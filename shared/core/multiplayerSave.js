@@ -42,6 +42,7 @@ export function worldPart(data) {
             amputatorGraveyard: w.amputatorGraveyard || null,
             amputatorQuarry: w.amputatorQuarry || null,
             strangerGrave: w.strangerGrave || null,
+            kagerouBones: w.kagerouBones || null,
         },
     });
 }

@@ -610,7 +610,8 @@ export class SceneManager {
                             w.interiorId = `${data.context.col}_${data.context.row}`;
                         }
                         w.isInterior = true;
-                        w.interiorType = data.roomType || 'HOUSE_INTERIOR';
+                        // (`roomTypes`: the kind of room by the biome the door stands in, a cave mouth in the snow leading into an ice cave)
+                        w.interiorType = (data.roomTypes && !w.interiorStack.length && data.roomTypes[w.interiorBiome]) || data.roomType || 'HOUSE_INTERIOR';
                         w.interiorMapId = null;   // a map read in an earlier visit is spent
 
                         // Generate the interior map

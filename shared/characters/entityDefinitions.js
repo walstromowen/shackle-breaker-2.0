@@ -466,6 +466,19 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "CURSED"]
     },
 
+    /* Kagerou (story/encounters/story/kagerou.js): a swordsman from across the sea in a wide straw hat and a cloth mask, sitting by a great beast's bones in
+       the desert (GREAT_SKELETON), chasing the Sand Castle. Never fought. */
+    "KAGEROU": {
+        ...HUMANOID_TEMPLATE,
+        name: "Kagerou",
+        level: 1,
+        spriteOverworld: "kagerouSprite",
+        spritePortrait: "kagerouPortrait",
+        crySound: "watchmanCry",
+        deathSound: "watchmanCry",
+        abilities: [...REGULAR_HUMANOID_ABILITIES]
+    },
+
     /* THE AMPUTATORS (story/covenants.js, story/encounters/story/amputators.js): a covenant of the not-yet-shackled who would stop the curse by cutting
        the shackles off the afflicted, and the limb with them when the iron will not give. Most of them wear the proof: a stump, a hook, a wooden leg.
        Slightly mad, all of them; none shackled. Art: borrowed for now (Osric the watchman's hunter look, Garrick the madman's). */

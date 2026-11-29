@@ -258,7 +258,7 @@ const CROP_FIELD = (herb) => ({
 });
 
 /* the buildings of a village, each as a yard with a biome's props (`t`): the five houses, the smithy and the workshop (every one has a door), and the SIDE houses for the
-   plots beside north-south roads (sealed: no door). `suffix` names the biome ('' for the plains: ABANDONED_HOUSE, 'DESERT': ABANDONED_HOUSE_DESERT, ...); `t.base` is merged into
+   plots beside north-south roads (sealed: no door). `suffix` names the biome ('' for the plains: ABANDONED_HOUSE, 'SNOWY': ABANDONED_HOUSE_SNOWY, ...); `t.base` is merged into
    every yard spec, `t.sides.<kind>` holds the props of the two modules of each side house (the second one has its left and right sprites swapped). */
 function buildingSet(suffix, t) {
     const n = (base) => (suffix ? `${base}_${suffix}` : base);
@@ -484,53 +484,17 @@ export const STRUCTURES = {
 };
 
 /* =============================================================================================================
-   BIOME VARIANTS OF THE ABANDONED VILLAGE
-   The desert and the snowy mountains each get their own village: the same roads, yards, workshop and scarecrows (it is copied from ABANDONED_VILLAGE, so
-   every number above, the scarecrow rate included, applies), dressed for the ground it stands on. No grass is laid (sand and snow stay as they are), the
-   plaza and the yards are strewn with the biome's own litter, cacti or snowy pines and stumps stand along the roads, and the desert's crop fields grow
-   aloe (the herbs do not grow there). The houses use the same two sprites as the plains village (the abandoned house, the crafting house for the workshop): give ABANDONED_HOUSE_1 /
-   CRAFTING_HOUSE a per-biome `sheet` in mapObjectDefinitions.js, like the small rocks have, to give them their own look.
-   Biome ids a road can run into: PLAINS, DESERT and SNOWY_MOUNTAINS; each variant lists all three in `trees` and `streetProps`, so a street that leaves
-   its own biome is dressed like the village it came from in that biome.
+   THE SNOWY VILLAGE
+   The snowy mountains get their own village: the same roads, yards, workshop and scarecrows (it is copied from ABANDONED_VILLAGE, so every number
+   above, the scarecrow rate included, applies), dressed for the ground it stands on. No grass is laid (the snow stays as it is), the plaza and the
+   yards are strewn with stones and sticks, snowy pines and stumps stand along the roads. The houses use the same sprites as the plains village.
+   Biome ids a road can run into: PLAINS, DESERT and SNOWY_MOUNTAINS; it lists all three in `trees` and `streetProps`, so a street that leaves its own
+   biome is dressed like the village it came from in that biome. (The desert has no village: it has its forts, DESERT_FORT below.)
    ============================================================================================================= */
 
-const DESERT_DECOR = ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'SAND_DUNE_1', 'SAND_DUNE_2', 'SAND_DUNE_3', 'DESERT_SKULL', 'BONE_PILE'];
 const SNOWY_DECOR = ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'STICK'];
 
 Object.assign(STRUCTURES, {
-    ABANDONED_CENTER_DESERT: buildCenter({
-        noGrass: true,
-        scatterPool: DESERT_DECOR,
-        corners(put) {
-            // north-west: bones and stones in the sand
-            put(1, 1, 'SMALL_ROCKS_2'); put(2, 1, 'BONE_PILE'); put(1, 2, 'DESERT_SKULL'); put(2, 2, 'SAND_DUNE_1');
-            // north-east: a market table
-            put(8, 1, 'TABLE_LONG'); put(10, 1, 'BARREL'); put(9, 2, 'CRATE_SACK'); put(8, 3, 'SAND_DUNE_2');
-            // south-east: a lone cactus
-            put(9, 9, 'SMALL_CACTUS_1'); put(8, 9, 'SAND_DUNE_3'); put(8, 8, 'DESERT_SKULL'); put(10, 9, 'SMALL_ROCKS_2');
-            // south-west: a fallen fence, half buried
-            put(1, 9, 'WOODEN_FENCE_FALLEN'); put(2, 9, 'BONE_PILE'); put(1, 8, 'SAND_DUNE_1'); put(2, 8, 'SMALL_ROCKS_1');
-        },
-    }),
-    ...buildingSet('DESERT', {
-        base: { scatterPool: DESERT_DECOR, scatterChance: 0.4, fenceBreak: 0.25 },     // the sand has had the fences down more often
-        house: [[2, 5, 'BONE_PILE'], [5, 5, 'BARREL']],
-        cottage: [[2, 5, 'SACKS'], [5, 5, 'DESERT_SKULL']],
-        farmhouse: [[2, 5, 'BARREL'], [4, 5, 'CRATE'], [5, 5, 'SACKS']],
-        hut: [[2, 5, 'SMALL_ROCKS_1'], [4, 5, 'SAND_DUNE_1'], [5, 5, 'BONE_PILE']],
-        stone: [[2, 5, 'CRATE'], [5, 5, 'DESERT_SKULL']],
-        smithy: [[2, 5, 'BARREL'], [4, 5, 'SMALL_ROCKS_1'], [5, 5, 'BONE_PILE']],
-        workshop: [[2, 5, 'BARREL'], [4, 5, 'CRATE'], [5, 5, 'CRATE_SACK']],
-        sides: {
-            ABANDONED_HOUSE: [[[2, 5, 'BONE_PILE'], [5, 5, 'BARREL']], [[2, 5, 'SACKS'], [4, 5, 'SAND_DUNE_1']]],
-            ABANDONED_STONE_HOUSE: [[[2, 5, 'CRATE'], [5, 5, 'DESERT_SKULL']], [[2, 5, 'BARREL'], [5, 5, 'SMALL_ROCKS_2']]],
-            ABANDONED_SMITHY: [[[2, 5, 'BARREL'], [5, 5, 'CRATE']], [[2, 5, 'SMALL_ROCKS_1'], [4, 5, 'BONE_PILE']]],
-            ABANDONED_WORKSHOP: [[[2, 5, 'CRATE'], [5, 5, 'CRATE_SACK']], [[2, 5, 'BARREL'], [5, 5, 'SACKS']]],
-        },
-    }),
-    /* the desert's crop field: the same fenced field, planted with aloe */
-    ABANDONED_CROP_FIELD_ALOE: yard({ ...CROP_FIELD('ALOE_PLANT'), scatterPool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SAND_DUNE_1'] }),
-
     ABANDONED_CENTER_SNOWY: buildCenter({
         noGrass: true,
         scatterPool: SNOWY_DECOR,
@@ -564,31 +528,40 @@ Object.assign(STRUCTURES, {
 });
 
 const PLAINS_VILLAGE = STRUCTURES.ABANDONED_VILLAGE;
-const CACTI = [{ id: 'SMALL_CACTUS_1', weight: 2 }, { id: 'MEDIUM_CACTUS_1', weight: 1 }];
 const SNOWY_TREES = PLAINS_VILLAGE.trees.biomes.SNOWY_MOUNTAINS;
-const DESERT_PROPS = ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SAND_DUNE_1', 'SAND_DUNE_2', 'DESERT_SKULL', 'BONE_PILE', 'BARREL', 'CRATE'];
 const SNOWY_PROPS = PLAINS_VILLAGE.streetProps.biomes.SNOWY_MOUNTAINS;
 
-STRUCTURES.ABANDONED_VILLAGE_DESERT = {
-    ...PLAINS_VILLAGE,
-    centerPrefab: 'ABANDONED_CENTER_DESERT',
-    modules: [
-        ...villageModules('DESERT'),
-        { prefab: 'ABANDONED_CROP_FIELD_ALOE', weight: 2.5 },   // the desert's fields: aloe (the herbs, cotton and wheat do not grow there)
-        { prefab: 'ABANDONED_WORKSHOP_DESERT', weight: 1.5, required: true, max: 1 },
-    ],
-    trees: {
-        ...PLAINS_VILLAGE.trees,
-        chance: 0.05,                                 // a cactus is not a tree: the desert village is open
-        max: 160,
-        pool: CACTI,
-        biomes: { PLAINS: PLAINS_VILLAGE.trees.pool, SNOWY_MOUNTAINS: SNOWY_TREES, DESERT: CACTI },
-    },
-    streetProps: {
-        ...PLAINS_VILLAGE.streetProps,
-        pool: DESERT_PROPS,
-        biomes: { PLAINS: PLAINS_VILLAGE.streetProps.pool, SNOWY_MOUNTAINS: SNOWY_PROPS, DESERT: DESERT_PROPS },
-    },
+/* =============================================================================================================
+   THE DESERT FORT
+   The desert's settlement: a wooden fort on the open sand (built by fortPlanner.js, where its layout is drawn out). A ring of log palisade with a
+   watchtower over each corner and a gate in the south wall; inside, the crafting tent (the desert's workshop, every crafting station: where the
+   Hooded Stranger goes in act 3), the soldiers' tents (each a small room: TENT_INTERIOR), a campfire, weapon racks, stores along the walls, a chest,
+   and legionaries on watch; outside, spike walls on all four sides.
+     sizes            the wall ring, W x H, largest first: the first that finds flat, free ground with its corner in the chunk is built
+     spacing          the open sand kept between it and any other fort (cells)
+     tower            the towers' feet ({ w }: their middle column stands on the corner)
+     craftTent, tent  the tents: { id, door, w, h, solid: [first, last] the columns the canvas stands on }
+     tents, racks, patrols                     how many soldiers' tents, weapon racks and legionaries (as many as there is room for)
+     chest, patrol    the objects it is built with
+     stores, storeChance                       what stands along the inside of the walls, and how often (per cell)
+     barricades, barricadeChance               the spike walls outside, and the chance for each of their places
+   ============================================================================================================= */
+STRUCTURES.DESERT_FORT = {
+    type: 'FORT',
+    sizes: [[30, 24], [28, 22], [26, 21], [24, 20], [22, 19]],
+    spacing: 10,
+    tower: { w: 5 },
+    craftTent: { id: 'FORT_CRAFT_TENT', door: 'FORT_CRAFT_TENT_DOOR', w: 7, h: 6, solid: [0, 6] },
+    tent: { id: 'FORT_TENT', door: 'FORT_TENT_DOOR', w: 7, h: 5, solid: [1, 5] },
+    tents: 4,
+    racks: 2,
+    chest: 'WOODEN_CHEST',
+    patrol: 'LEGIONARY_PATROL',
+    patrols: 3,
+    stores: ['BARREL', 'CRATE', 'SACKS', 'CRATE_SACK', 'BARREL', 'CRATE'],
+    storeChance: 0.22,
+    barricades: ['FORT_BARRICADE_1', 'FORT_BARRICADE_2'],
+    barricadeChance: 0.85,
 };
 
 /* =============================================================================================================

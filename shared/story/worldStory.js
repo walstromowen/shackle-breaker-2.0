@@ -20,7 +20,8 @@ export const WORLD_FLAGS = new Set([
     'friends_met', 'brothers_done',      // "friends" / "brothers": the reunion; Jaeger beaten in the snowy house
     'brothers_sword_taken', 'brothers_sword_shown',  // "ashes": the sword taken from the cold campfire; shown to Mentoras
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
-    'osric_met', 'garrick_slain'         // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)
+    'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)
+    'kagerou_met'                        // Kagerou met, by his great bones in the desert (story/encounters/story/kagerou.js)
 ]);
 
 const KEY = (id) => `story:${id}`;

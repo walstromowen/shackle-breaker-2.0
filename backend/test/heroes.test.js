@@ -155,7 +155,7 @@ test('act 2: his old workshop holds Nikoli if he was told, else the note he left
     story([]);
     gameState.milestones = ['darius_slain'];   // act 2, Codey not yet found
     assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), 'STRANGER_NOTE', 'no Nikoli: the note');
-    assert.match(E.stranger_note.stages.note_2.text, /desert village/, 'it says where');
+    assert.match(E.stranger_note.stages.note_2.text, /desert fort/, 'it says where');
     assert.equal(E.stranger_note.stages.note.decisions[0].outcomes[0].results[0].payload.stageId, 'note_2');
     gameState.milestones = ['darius_slain', 'nikoli_told'];
     assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), 'NIKOLI_NPC', 'Nikoli tells it instead');

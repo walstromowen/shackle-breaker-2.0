@@ -1,6 +1,6 @@
 // shared/world/structureSpawner.js
 //
-// Where a chunk's structure (a village, a graveyard) goes and how a PREFAB is written into the world: the objects of a prefab (wear, scatter, the
+// Where a chunk's structure (a village, a desert fort, a graveyard) goes and how a PREFAB is written into the world: the objects of a prefab (wear, scatter, the
 // graveyard's stones), the terrain it lays, and the check that a footprint is flat and free. Methods of the WorldManager, like the village planner:
 // worldManager.js copies them onto WorldManager.prototype, so `this` is the WorldManager.
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
@@ -19,6 +19,7 @@ const PREGEN_RADIUS = 2;
 // The terrain a structure job works out before it plans (cells round the chunk's centre): a village's roads and yards reach far, a graveyard does not.
 const WARM_VILLAGE = 56;
 const WARM_PREFAB = 12;
+const WARM_FORT = 32;   // a fort's wall may start anywhere in the chunk and reach 26 cells on
 
 export class StructureSpawner {
     /* Each chunk gets its turn at a structure ONCE per world. The record (gameState.world.structureChunks) is saved with the world: without it,
@@ -92,6 +93,12 @@ export class StructureSpawner {
         if (!structureId) return;
         const prefabOrBlueprint = STRUCTURES[structureId];
         if (!prefabOrBlueprint) return;
+        /* a desert fort (fortPlanner.js): it finds its own ground, trying its sizes largest first */
+        if (prefabOrBlueprint.type === 'FORT') {
+            if (warm) yield* this._warmTerrainSteps(centerCol, centerRow, WARM_FORT);
+            yield* this._planFortSteps(cx, cy, prefabOrBlueprint, biome.id, warm);
+            return;
+        }
         const isVillage = prefabOrBlueprint.type === 'BLUEPRINT';
         if (warm) yield* this._warmTerrainSteps(centerCol, centerRow, isVillage ? WARM_VILLAGE : WARM_PREFAB);
         const checkWidth = isVillage ? STRUCTURES[prefabOrBlueprint.centerPrefab].width : prefabOrBlueprint.width;
@@ -445,6 +452,7 @@ export class StructureSpawner {
                 if (this.isBlockedByFace(c, r)) return false;
                 if (this.isCliffFace(c, r)) return false;
                 if (biomeId && this.getBiomeAt(c, r).id !== biomeId) return false;
+                if (this._clearedSiteAt && this._clearedSiteAt(c, r) !== undefined) return false;   // the ground the sand castle keeps clear
             }
         }
         return !this._higherNear(col, row, w, h, baseElev);

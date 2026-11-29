@@ -1,4 +1,26 @@
 // src/data/interiorDefinitions.js
+/* What lies at the bottom of the deepest room of a cave (CaveGenerator._placeDepth). Offsets are from the anchor cell; a multi-cell entry gives
+   `w` and `h`, and (dx, dy) is then its bottom-left cell. The cells the cluster spans are kept clear of other objects. */
+// an iron chest flanked by a standing torch on each side, two cells away from it
+const CHEST_AND_TORCHES = [
+    { id: 'IRON_CHEST', dx: 0, dy: 0 },
+    { id: 'STANDING_TORCH', dx: -2, dy: 0 },
+    { id: 'STANDING_TORCH', dx: 2, dy: 0 }
+];
+// the mysterious altar (3 x 3, centred on the middle of the square) with a standing torch on each corner of a 5 x 5 square around it
+const ALTAR = [
+    { id: 'MYSTERIOUS_ALTAR', dx: -1, dy: 1, w: 3, h: 3 },
+    { id: 'STANDING_TORCH', dx: -2, dy: -2 },
+    { id: 'STANDING_TORCH', dx: 2, dy: -2 },
+    { id: 'STANDING_TORCH', dx: -2, dy: 2 },
+    { id: 'STANDING_TORCH', dx: 2, dy: 2 }
+];
+// the bones of someone who came down here long ago, two cells long; searched, they give up an insight of the cave's own element (ANCIENT_SKELETON)
+const ANCIENT_SKELETON = [{ id: 'ANCIENT_SKELETON', dx: 0, dy: 0, w: 2, h: 1 }];
+/* `depthAlternatives`: each cave rolls once per entry, from its own seed (so a cave is always the same), and the first that hits replaces
+   `depthObjects`. One entry at 0.5 is one cave in two; a second at 0.5 is half of the rest (one in four). */
+const SKELETON_HALF = { chance: 0.5, objects: ANCIENT_SKELETON };
+
 export const INTERIOR_DEFINITIONS = {
     // The plain house door (HOUSE_DOOR_WOODEN) and the warp's own default both ask for HOUSE_INTERIOR:
     HOUSE_INTERIOR: {
@@ -24,6 +46,31 @@ export const INTERIOR_DEFINITIONS = {
         doorObject: 'HOUSE_EXIT_DOOR',
         craftingStations: ['ANVIL', 'FORGE', 'CARPENTERS_BENCH', 'STONE_BANKER', 'TAILORS_BENCH', 'ENCHANTERS_TABLE']
     },
+    /* A desert fort's tents (world/fortPlanner.js), canvas inside (biome TENT_INTERIOR), and grim: a very small, dim room with a bedroll or two, one
+       guttering lantern, a soldier's stores, bones in the dirt and, one tent in three, a chest (generators/tentGenerator.js) ... */
+    TENT_INTERIOR: {
+        generatorType: 'TENT',
+        biome: 'TENT_INTERIOR',
+        floorTile: 'LAYER_2',   // the straw mat
+        wallTile: 'LAYER_3',    // canvas
+        exitObject: 'TENT_EXIT_DOOR', exitDx: -1,   // (the way out is three cells wide, its middle the doorway)
+        lootObject: 'WOODEN_CHEST',
+        lootChance: 0.35,
+        lamp: 'TENT_LANTERN'
+    },
+    /* ... and its crafting tent: the desert's workshop, every crafting station in a row, canvas inside. The Hooded Stranger moves into the first one
+       entered in act 3 (InteriorFactory.workshopResident; its door's biome is the desert). */
+    TENT_WORKSHOP: {
+        generatorType: 'CRAFTING_HOUSE',
+        biome: 'TENT_INTERIOR',
+        floorTile: 'LAYER_2',
+        wallTile: 'LAYER_3',
+        exitObject: 'TENT_EXIT_DOOR', exitDx: -1,   // (the way out is three cells wide, its middle the doorway)
+        craftingStations: ['ANVIL', 'FORGE', 'CARPENTERS_BENCH', 'STONE_BANKER', 'TAILORS_BENCH', 'ENCHANTERS_TABLE'],
+        wallProps: [],                                                   // (no shelves against canvas)
+        ringProps: ['RUINED_BARREL', 'CRATE', 'SACKS', 'CRATE_SACK', 'BARREL', 'SACKS'],
+        rugs: [], doormat: false, lamp: 'TENT_LANTERN', litter: ['BONE_PILE', 'DESERT_SKULL']   // bare, grim, and dim
+    },
     CAVE: {
         generatorType: 'CAVE',
         floorTile: 'LAYER_1', // Dirt floor
@@ -45,29 +92,84 @@ export const INTERIOR_DEFINITIONS = {
             { pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'], chance: 0.04, ground: true }  // loose stones (pick-up), about 80 per cave
         ],
 
-        // The bottom of the deepest room: an iron chest flanked by a standing torch on each side, two cells away from it (offsets from the chest's cell).
-        // The row of five cells they span is kept clear of other objects.
-        depthObjects: [
-            { id: 'IRON_CHEST', dx: 0, dy: 0 },
-            { id: 'STANDING_TORCH', dx: -2, dy: 0 },
-            { id: 'STANDING_TORCH', dx: 2, dy: 0 }
-        ],
+        // The bottom of the deepest room: the mysterious altar in one cave in two (only the plains' caves have it); of the rest, half hold the
+        // iron chest between its torches and half the ancient skeleton.
+        depthObjects: CHEST_AND_TORCHES,
+        depthAlternatives: [{ chance: 0.5, objects: ALTAR }, SKELETON_HALF]
+    },
+    /* The caves of the snowy mountains and of the desert: the same cave system (generators/caveGenerator.js), each of a different make and in its
+       own stone (biomes ICE_CAVE_INTERIOR and DESERT_CAVE_INTERIOR in biomeDefinitions.js). A cave mouth leads into the kind of its biome
+       (CAVE_ENTRANCE's `roomTypes`). At the bottom of the deepest room: the iron chest between its torches or, one cave in two, the ancient
+       skeleton (never the altar: that is the plains' caves' alone).
 
-        // Other things that can lie at the bottom instead (CaveGenerator._placeDepth): each cave rolls once per entry, from its own seed, so a cave is always the same.
-        // The first that hits replaces `depthObjects`: here the mysterious altar in about 1 cave in 2 (0.5), with a standing torch on each corner of a 5 x 5 square around it (four in all).
-        // A multi-cell entry gives `w` and `h`; (dx, dy) is then its bottom-left cell. The altar is 3 x 3, centred on the middle of the square.
-        depthAlternatives: [
-            {
-                chance: 0.5,
-                objects: [
-                    { id: 'MYSTERIOUS_ALTAR', dx: -1, dy: 1, w: 3, h: 3 },
-                    { id: 'STANDING_TORCH', dx: -2, dy: -2 },
-                    { id: 'STANDING_TORCH', dx: 2, dy: -2 },
-                    { id: 'STANDING_TORCH', dx: -2, dy: 2 },
-                    { id: 'STANDING_TORCH', dx: 2, dy: 2 }
-                ]
-            }
-        ]
+       ICE_CAVE: round domes of glacier ice (roomShape 2), the main dome wider than a cave's; its floor a sheet of clear ice that you slide across
+       (iceFloor); crevasses (long, narrow chutes that drop nearly to the floor) cut back into the ice from its ledges; snow drifted onto the ledges.
+       In one ice cave in two, in the main dome's lake rises an island, a ragged crag one cliff high with the prize on top; its one way up is a
+       flight of stairs whose foot is on the ice, and only the right slides, in the right order, past the boulders on the ice, stop you there
+       (icePuzzle, generators/icePuzzle.js). In the others the bottom of the lake holds nothing but ore (icePuzzle.otherwise). */
+    ICE_CAVE: {
+        generatorType: 'CAVE',
+        biome: 'ICE_CAVE_INTERIOR',
+        floorTile: 'LAYER_1', // the ice sheet
+        wallTile: 'LAYER_5',  // glacier ice
+        doorObject: 'CAVE_EXIT_DOOR',
+        size: { min: 40, max: 50 },        // bigger than a cave: room for the lake
+        roomShape: 2,
+        roomStretch: { min: 0.95, max: 1.2 },
+        mainFloor: { min: 13, max: 16 },   // the lake
+        iceFloor: true,
+        icePuzzle: {
+            chance: 0.5,
+            rocks: ['ICE_BOULDER_1', 'ICE_BOULDER_2'],
+            // no island: at the bottom, iron and coal frozen into the floor
+            otherwise: [
+                { id: 'IRON_ORE_DEPOSIT', dx: -2, dy: 0 },
+                { id: 'COAL_DEPOSIT', dx: 0, dy: 0 },
+                { id: 'IRON_ORE_DEPOSIT', dx: 2, dy: 0 },
+                { id: 'COAL_DEPOSIT', dx: -1, dy: -2 },
+                { id: 'IRON_ORE_DEPOSIT', dx: 1, dy: -2 }
+            ]
+        },
+        canyons: { min: 0, max: 1 },
+        chutes: { min: 3, max: 6, width: 1.6, length: { min: 16, max: 26 }, drop: { min: 3, max: 4 } },
+        scatter: [
+            { id: 'WOODEN_CHEST', chance: 0.0015 },
+            { id: 'IRON_ORE_DEPOSIT', chance: 0.005, above: { max: 1 } },                         // the ice has kept more of it
+            { id: 'COAL_DEPOSIT', chance: 0.006 },
+            { pool: ['SNOWY_BOULDER_1', 'SNOWY_BOULDER_2'], chance: 0.014 },
+            { id: 'BONE_PILE', chance: 0.008, ground: true },                                     // what froze down here
+            { id: 'FLINT_ROCK', chance: 0.006, ground: true },
+            { pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'], chance: 0.03, ground: true }
+        ],
+        depthObjects: CHEST_AND_TORCHES,
+        depthAlternatives: [SKELETON_HALF]
+    },
+    /* DESERT_CAVE: square sandstone halls (roomShape 5), drawn out wide; buttes of sandstone left standing on their floors (mesas); more canyons,
+       and wider, than a cave, and hardly a chute; the floor deep in blown sand, more of it drifted onto the ledges. */
+    DESERT_CAVE: {
+        generatorType: 'CAVE',
+        biome: 'DESERT_CAVE_INTERIOR',
+        floorTile: 'LAYER_1', // blown sand
+        wallTile: 'LAYER_5',  // sandstone
+        doorObject: 'CAVE_EXIT_DOOR',
+        roomShape: 5,
+        roomStretch: { min: 0.9, max: 1.6 },
+        mainFloor: { min: 11, max: 14 },   // a wide hall, room for the buttes on its floor
+        canyons: { min: 1, max: 3, width: { min: 4.5, max: 5.5 } },
+        chutes: { min: 0, max: 1 },
+        mesas: { min: 2, max: 4, radius: { min: 3, max: 4.5 }, height: 2, step: 2.5 },
+        scatter: [
+            { id: 'WOODEN_CHEST', chance: 0.0015 },
+            { id: 'COPPER_ORE_DEPOSIT', chance: 0.006 },
+            { id: 'TIN_ORE_DEPOSIT', chance: 0.005 },
+            { id: 'SALT_DEPOSIT', chance: 0.008 },
+            { pool: ['BOULDER_1', 'BOULDER_2'], chance: 0.008 },
+            { id: 'DESERT_SKULL', chance: 0.008, ground: true },
+            { id: 'BONE_PILE', chance: 0.006, ground: true },
+            { pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'], chance: 0.03, ground: true }
+        ],
+        depthObjects: CHEST_AND_TORCHES,
+        depthAlternatives: [SKELETON_HALF]
     },
     /* Inside a ruined castle's keep and its armory (generators/castleInteriorGenerator.js), through their doors (CASTLE_KEEP_DOOR, CASTLE_ARMORY_DOOR):
        stone rooms in the castle's own tiles (biome CASTLE_INTERIOR), the floor cobbled throughout (LAYER_1, the castle's cobbles), its walls the castle's.
@@ -96,6 +198,17 @@ export const INTERIOR_DEFINITIONS = {
        lever of a second gate into the main chamber; and somewhere
        off the halls a vault of chests and crates behind a door that a small iron key opens (story/encounters/catacombDepths.js).
        Like a cave it is the same every time and keeps what was done in it (its changes are keyed INT_<cave id>_<stair col>_<stair row>_...). */
+    /* Inside the Sand Castle (through its gateway, SAND_CASTLE_GATEWAY): a castle's halls (generators/sandCastleGenerator.js): long passages, a
+       pillared great hall, two wings with block-and-plate puzzles, gates that levers and plates raise (world/sandCastlePuzzle.js), and the throne
+       room where the Sand King sits (story/encounters/sandCastle.js). In sandstone (biome SAND_CASTLE_INTERIOR). Out again by its stairway up
+       (SAND_CASTLE_EXIT), into the desert, whatever the weather. The same castle is the same every time, and keeps what was done in it. */
+    SAND_CASTLE: {
+        generatorType: 'SAND_CASTLE',
+        biome: 'SAND_CASTLE_INTERIOR',
+        floorTile: 'LAYER_6',
+        wallTile: 'LAYER_7',
+        doorObject: 'SAND_CASTLE_EXIT'
+    },
     CATACOMBS: {
         generatorType: 'CATACOMBS',
         biome: 'CATACOMBS_INTERIOR',

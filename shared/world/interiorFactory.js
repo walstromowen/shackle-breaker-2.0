@@ -5,23 +5,29 @@ import { CaveGenerator } from './generators/caveGenerator.js';
 import { CraftingHouseGenerator } from './generators/craftingHouseGenerator.js';
 import { CatacombGenerator } from './generators/catacombGenerator.js';
 import { KeepGenerator, ArmoryGenerator } from './generators/castleInteriorGenerator.js';
+import { SandCastleGenerator } from './generators/sandCastleGenerator.js';
+import { TentGenerator } from './generators/tentGenerator.js';
 import { gameState } from '../core/gameState.js';
 import { ActSystem } from '../story/actSystem.js';
 import { movedNorth, snowHouseResidents, catacombResidents } from '../story/heroes.js';
 
-const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, ARMORY: ArmoryGenerator };
+const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator };
 
 /* The places in a world that a story character takes as theirs the first time the player comes upon one (saved with the world; in multiplayer
    the host's world decides, see multiplayerSession):
      strangerHome          the Hooded Stranger's workshop: the first workshop the player walks into (an interior id, the door's cell "col_row")
-     strangerDesertHome    where he goes in act 3: the first workshop in a desert village the player walks into in act 3
+     strangerDesertHome    where he goes in act 3: the first desert workshop the player walks into in act 3 (a desert fort's crafting tent)
      nikoliCampfire        Nikoli's camp: the first campfire of the snowy mountains the world puts down near the player ("col,row", WorldManager)
      jaegerCatacomb        where Jaeger waits, posing as Nikoli: the first catacombs the player walks into (an interior id); he stands in its hoard until met
      strangerSnowHome      act 4: the first snowy-mountain crafting house entered once Codey is back, where Mentoras and Codey go (story/heroes.js)
      amputatorGraveyard    Senior Surgeon Osric's seat: the cell he sits on, in the first small graveyard the player comes near in act 1 ("col,row", WorldManager)
      amputatorQuarry       where Surgeon Garrick is, picked when Osric's quest starts ("col,row", WorldManager.pickAmputatorQuarry)
-     strangerGrave         the old gravestone the Stranger buried his stone under, picked once his quest is given ("col,row", WorldManager.noticeStrangerGrave) */
-export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave'];
+     strangerGrave         the old gravestone the Stranger buried his stone under, picked once his quest is given ("col,row", WorldManager.noticeStrangerGrave)
+     kagerouBones          Kagerou's seat: the cell before the first great skeleton of the desert the player comes near ("col,row", WorldManager.noticeKagerouBones) */
+export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'kagerouBones'];
+
+/* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
+export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP']);
 
 // the story's flags belong to the world being played (story/worldStory.js): ActSystem routes them there
 const hasMilestone = (id) => ActSystem.hasMilestone(id);
@@ -54,7 +60,7 @@ export class InteriorFactory {
 
     /** Who stands in the workshop `interiorId` (an NPC map object id, or null), from the world's claims and this player's story:
      *    act 1             the Hooded Stranger, in his workshop (the first one entered is claimed for him)
-     *    act 3             he has gone to the first desert workshop entered in act 3 (`biomeId` is the village's biome); his old workshop
+     *    act 3             he has gone to the first desert workshop entered in act 3 (`biomeId` is the biome its door stands in); his old workshop
      *                      holds Nikoli if the player told Nikoli where to look, and otherwise the note he left (pointing to the desert),
      *                      until he has gone north in act 4. Never both in one place. */
     static workshopResident(interiorId, biomeId = null) {
@@ -90,20 +96,20 @@ export class InteriorFactory {
         // In multiplayer the host's world decides, however many players there are: the claim goes to the host (onStrangerHome, set by
         // multiplayerSession), whose answer every player takes, and a guest who joins gets it with the world.
         // In act 3 he moves on (workshopResident): to the first desert workshop entered, with Nikoli one step behind him.
-        if (type === 'ABANDONED_WORKSHOP' && interiorId) {
+        if (WORKSHOPS.has(type) && interiorId) {
             const resident = InteriorFactory.workshopResident(interiorId, gameState.world && gameState.world.interiorBiome);
             if (resident) config = { ...config, questGiver: resident };
         }
 
         // Jaeger waits in the hoard of the first catacombs entered, for each player until they have met him (milestone jaeger_met)
-        if (config.generatorType === 'CATACOMBS' && interiorId) {
+        if (type === 'CATACOMBS' && interiorId) {   // (the catacombs themselves: not the sand castle's dungeon, which is built the same way)
             InteriorFactory.claimHome('jaegerCatacomb', interiorId);
             const who = gameState.world && gameState.world.jaegerCatacomb === interiorId ? catacombResidents() : [];
             if (who.length) config = { ...config, storyNpc: who };
         }
 
         const Generator = GENERATORS[config.generatorType];
-        if (!Generator) throw new Error(`[InteriorFactory] ${type} has unknown generatorType "${config.generatorType}" (use HOUSE, CRAFTING_HOUSE, CAVE, CATACOMBS, KEEP or ARMORY)`);
+        if (!Generator) throw new Error(`[InteriorFactory] ${type} has unknown generatorType "${config.generatorType}" (use HOUSE, CRAFTING_HOUSE, CAVE, CATACOMBS, KEEP, ARMORY or SAND_CASTLE)`);
         return new Generator(seed, type, config, interiorId);
     }
 }

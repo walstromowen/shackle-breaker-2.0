@@ -682,6 +682,30 @@ export const QuestDefinitions = {
             { id: "obj_garrick", type: "kill_enemy", targetId: "AMPUTATOR_GARRICK", amount: 1, description: "Put Surgeon Garrick to rest" }
         ],
         rewards: { exp: 140, currency: 90, items: [{ id: "bandage", amount: 3 }, { id: "healing_tonic", amount: 1 }] }
+    },
+
+    // ========================================================
+    // KAGEROU (story/encounters/story/kagerou.js): the swordsman by the great bones in the desert, chasing the Sand Castle. Both handed in to him.
+    // ========================================================
+    "kagerou_stalkers": {
+        id: "kagerou_stalkers",
+        name: "Teeth in the Dunes",
+        turnIn: "KAGEROU",
+        description: "Kagerou, a swordsman from across the sea, sits in the shade of a great beast's bones in the desert. He swears there is a castle out there made of sand, one that sinks into the dunes whenever he walks toward it, and that the sand stalkers come from where it stood. Kill three of them, and bring back what they leave behind.",
+        objectives: [
+            { id: "obj_kagerou_stalkers", type: "kill_enemy", targetId: "SAND_STALKER", amount: 3, description: "Kill sand stalkers" }
+        ],
+        rewards: { exp: 350, currency: 100 }
+    },
+    "kagerou_castle": {
+        id: "kagerou_castle",
+        name: "The Castle That Breathes",
+        turnIn: "KAGEROU",
+        description: "The grit the last stalker bled was castle mortar: Kagerou was right. The Sand Castle only rises during a sandstorm, out of the open desert, and lies down into the dunes again when the storm passes. Wait for a sandstorm, find the castle in the heart of it, and go inside. Then go back to Kagerou, and tell him it is real.",
+        objectives: [
+            { id: "obj_kagerou_enter", type: "milestone", targetId: "sand_castle_entered", amount: 1, description: "Enter the Sand Castle in a sandstorm" }
+        ],
+        rewards: { exp: 700, currency: 250, items: [{ id: "healing_tonic", amount: 2 }] }
     }
 };
 
@@ -689,5 +713,5 @@ export const QuestDefinitions = {
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
     'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8', 'act2_red_moon',
-    'codey1', 'codey2', 'codey3', 'the_pursuer', 'panzerian_war_beast', 'amputators_trial'
+    'codey1', 'codey2', 'codey3', 'the_pursuer', 'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
 ]);

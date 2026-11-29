@@ -122,7 +122,7 @@
         "The light gutters out. Behind you, Darius draws one more breath.": "[low, hushed] The light gutters out. [pause] Behind you, Darius draws one more breath.",
         "Your shackles are warm. They have never been warm before. Far above, through a mile of stone, many voices begin to laugh at once.": "[low, dread building] Your shackles are warm. [pause] They have never been warm before. [long pause] Far above, through a mile of stone, many voices begin to laugh at once.",
         "The forge is cold, and the hooded man is gone. A scrap of paper is nailed to a crate beside it. The hand is shaky, the ink smudged with soot.": "[quiet, still] The forge is cold, and the hooded man is gone. [pause] A scrap of paper is nailed to a crate beside it. [low] The hand is shaky, the ink smudged with soot.",
-        "Gone to the sand. Someone I owe walked in and did not walk out. Find the forge in a desert village if you want me. If I am mad by then, be polite about it.": "[reading a note aloud, dry and tired, a hint of grim humor] Gone to the sand. Someone I owe walked in and did not walk out. [pause] Find the forge in a desert village if you want me. [pause] [deadpan] If I am mad by then, be polite about it."
+        "Gone to the sand. Someone I owe walked in and did not walk out. Find the forge in a desert fort if you want me. If I am mad by then, be polite about it.": "[reading a note aloud, dry and tired, a hint of grim humor] Gone to the sand. Someone I owe walked in and did not walk out. [pause] Find the forge in a desert fort if you want me. [pause] [deadpan] If I am mad by then, be polite about it."
       }
     },
     "STRANGER": {
@@ -458,6 +458,14 @@
         "He is gone from my head. Do you know how long it has been? He has others still kneeling. He will send them.": "[weak, relieved, a free man's voice, tired almost to laughing] He is gone from my head. [a broken breath] Do you know how long it has been? [fading to a dying whisper, a warning] He has others still kneeling. [barely audible] He will send them.",
         "He knows your face.": "[hollow, compelled, cold, not his own words] He knows your face.",
         "Stand still, shackled one. It is easier this way.": "[low, cold, almost gentle, the calm of an executioner] Stand still, shackled one. [quieter] It is easier this way."
+      }
+    },
+    "KAGEROU": {
+      "id": "RNnHAEhoJNMP2pjtLpUr",
+      "name": "Kagerou (Shackle Breaker): designed for him, a Japanese swordsman in his fifties, a wandering hunter at the end of a very long night like a Bloodborne character: English with a light, natural Japanese accent; low, soft-spoken and husky, courteous and formal, slow; a faraway, dreamy fervour that makes him sound a little unhinged though every word is true; a quiet, breathy laugh now and then",
+      "model": "eleven_v3",
+      "settings": {
+        "stability": 0.5
       }
     }
   }

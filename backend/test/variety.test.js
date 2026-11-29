@@ -156,7 +156,7 @@ test('ambushes are 1 to 3 (normal): a bigger party meets bigger groups, Dolos ti
 test('every village keeps about three madmen in its streets, a disturbing sight each', async () => {
     const { STRUCTURES } = await import('../../shared/world/structures.js');
     const { WorldManager } = await import('../../shared/world/worldManager.js');
-    for (const id of ['ABANDONED_VILLAGE', 'ABANDONED_VILLAGE_DESERT', 'ABANDONED_VILLAGE_SNOWY']) {
+    for (const id of ['ABANDONED_VILLAGE', 'ABANDONED_VILLAGE_SNOWY']) {
         assert.equal(STRUCTURES[id].madmen?.id, 'MADMAN_NPC', `${id} has madmen`);
         assert.equal(STRUCTURES[id].madmen.max, 3);
     }

@@ -344,6 +344,7 @@ export const SaveManager = {
                 amputatorGraveyard: world.amputatorGraveyard || null,   // Senior Surgeon Osric's seat among the graves, "col,row" (WorldManager)
                 amputatorQuarry: world.amputatorQuarry || null,         // where Surgeon Garrick is (WorldManager.pickAmputatorQuarry)
                 strangerGrave: world.strangerGrave || null,             // where the Stranger buried his stone (WorldManager.noticeStrangerGrave)
+                kagerouBones: world.kagerouBones || null,               // Kagerou's seat before his great bones in the desert, "col,row" (WorldManager)
                 discoveredChunks: clone(world.discoveredChunks || []),
                 structureChunks: clone(world.structureChunks || {}),
                 castlesBuilt: clone(world.castlesBuilt || {}),   // the castles whose objects are written into the world (StructureSpawner._buildCastle)
@@ -475,6 +476,7 @@ export const SaveManager = {
             amputatorGraveyard: data.world.amputatorGraveyard || null,
             amputatorQuarry: data.world.amputatorQuarry || null,
             strangerGrave: data.world.strangerGrave || null,
+            kagerouBones: data.world.kagerouBones || null,
             discoveredChunks: data.world.discoveredChunks || [],
             // undefined in a save made before the record existed: WorldManager then works out which chunks already have their structure (see structureSpawner.js)
             structureChunks: data.world.structureChunks,

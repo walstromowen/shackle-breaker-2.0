@@ -11,6 +11,7 @@ import { biomeFactory } from './biomeFactory.js';
 import { InteriorFactory } from './interiorFactory.js';
 import { VillagePlanner } from './villagePlanner.js';
 import { StructureSpawner } from './structureSpawner.js';
+import { FortPlanner } from './fortPlanner.js';
 /* Multiplayer: every change a player makes to the map (an object taken away or put down, a container searched, a regrowth scheduled) is
    reported through worldSync.onLocalChange(key, value) so it can be sent to the others; a change that arrives from another player is put in
    with WorldManager.applyRemoteChange, which is not reported again. Null when nobody is listening (single player). Generated structures
@@ -48,6 +49,12 @@ function amputatorObjects(out) {
     if (seat) out.set(seat, 'OSRIC_NPC');
     const quarry = cell(w.amputatorQuarry);
     if (quarry && !storyHas('garrick_slain')) out.set(quarry, 'GARRICK_NPC');
+}
+
+/* Kagerou (story/encounters/story/kagerou.js): on his seat before his great bones in the desert (world.kagerouBones), once claimed, for good. */
+function kagerouObjects(out) {
+    const [c, r] = String(gameState.world.kagerouBones || '').split(',').map(Number);
+    if (Number.isFinite(c) && Number.isFinite(r)) out.set(`${c},${r}`, 'KAGEROU_NPC');
 }
 
 /* An Arc Knight (story/encounters/story/arcKnight.js): once shackled3 is handed in (world flag arc_knight_roused; an older save: the quest done),
@@ -131,6 +138,8 @@ export class WorldManager {
             console.log(`%c[WorldManager] Interior Mode: ${gameState.world.interiorType}`, 'color: #00ffaa; font-weight: bold;');
             /* --- NEW: Use the Factory to generate the layout based on the ID --- */
             this.terrain = InteriorFactory.create(this.seed, gameState.world.interiorType, gameState.world.interiorId);
+            // (an interior with something to do on the way in: the sand castle sets back a puzzle left unsolved)
+            if (this.terrain.onEnter) this.terrain.onEnter(this);
         } else {
             console.log(`%c[WorldManager] Seed: ${this.seed} (Chunked Mode)`, 'color: #00ff00; font-weight: bold;');
             this.terrain = new TerrainGenerator(this.seed);
@@ -298,7 +307,15 @@ export class WorldManager {
         return mask;
     }
     getActiveObjects() {
-        return Array.from(this.objects.values());
+        const all = Array.from(this.objects.values());
+        return all.some((o) => o.weather) ? all.filter((o) => !this._hiddenByWeather(o)) : all;
+    }
+    /* An object that is there only in some weather (`weather` on its definition: the sand castle in a sandstorm): in any other weather, or inside,
+       it is not drawn, not solid, and cannot be used. Its cells stay its own, so nothing else grows there in the meantime. */
+    _hiddenByWeather(obj) {
+        if (!obj || !obj.weather) return false;
+        const w = gameState.world.currentWeather;
+        return String((w && w.id) || 'CLEAR').toUpperCase() !== obj.weather;
     }
     getVisibleObjects(camera, canvasWidth, canvasHeight) {
         const TILE_SIZE = CONFIG.TILE_SIZE;
@@ -324,7 +341,8 @@ export class WorldManager {
                 this._placeObject(col, row, forcedObjId);
             }
         }
-        return this.objects.get(key) || null;
+        const obj = this.objects.get(key) || null;
+        return obj && this._hiddenByWeather(obj) ? null : obj;
     }
     _placeObject(col, row, id) {
         const newObj = this.createObjectInstance(col, row, id);
@@ -333,6 +351,7 @@ export class WorldManager {
         if (newObj.wander) { newObj._home = [col, row]; (this._wanderers ||= new Set()).add(newObj); }   // (a step to another cell keeps the first home: _moveWanderer)
         if (id === 'CAMPFIRE') this._campfirePlaced(col, row);
         else if (id === 'TOMBSTONE' || id === 'OLD_GRAVESTONE') this._gravestonePlaced(col, row);
+        else if (id === 'GREAT_SKELETON' && !gameState.world.isInterior && !gameState.world.kagerouBones) (this._greatSkeletons ||= new Set()).add(`${col},${row}`);
         let activeHitboxes = [];
         if (newObj.hitboxes && Array.isArray(newObj.hitboxes)) {
             activeHitboxes = newObj.hitboxes;
@@ -362,6 +381,7 @@ export class WorldManager {
         const w = gameState.world;
         if (w.isInterior) return out;
         amputatorObjects(out);
+        kagerouObjects(out);
         arcKnightObjects(out);
         strangerGraveObjects(out);
         if (!w.nikoliCampfire) return out;
@@ -412,6 +432,26 @@ export class WorldManager {
         if (!seat) { for (const [c, r] of stones) this._graveCandidates.delete(`${c},${r}`); return false; }
         InteriorFactory.claimHome('amputatorGraveyard', `${seat[0]},${seat[1]}`);
         this._graveCandidates.clear();
+        this.refreshStoryObjects();
+        return true;
+    }
+    /** Called as each step ends: the nearest great skeleton of the desert within NIKOLI_CAMP_SIGHT of the player (just beyond the screen) becomes
+     *  Kagerou's, if he has none yet (a great skeleton was put down: _placeObject keeps it as a candidate). He sits in front of it, on the open sand
+     *  its clearance keeps (GREAT_SKELETON: two cells right of its anchor, one row below), facing the player as they come. */
+    noticeKagerouBones(col, row) {
+        const w = gameState.world;
+        if (w.kagerouBones || w.isInterior || !this._greatSkeletons || !this._greatSkeletons.size) return false;
+        let best = null, bestD = Infinity;
+        for (const key of this._greatSkeletons) {
+            const [c, r] = key.split(',').map(Number);
+            const dc = Math.abs(c - col), dr = Math.abs(r - row);
+            if (dc > NIKOLI_CAMP_SIGHT.cols || dr > NIKOLI_CAMP_SIGHT.rows) continue;
+            const d = dc * dc + dr * dr;
+            if (d < bestD) { best = [c, r]; bestD = d; }
+        }
+        if (!best) return false;
+        InteriorFactory.claimHome('kagerouBones', `${best[0] + 2},${best[1] + 1}`);
+        this._greatSkeletons.clear();
         this.refreshStoryObjects();
         return true;
     }
@@ -780,7 +820,9 @@ export class WorldManager {
         const p = gameState.world.levelPaths;
         if (p && p[this._s(col, row)] === 1) return true;
         const castles = this.terrain.castles;   // a castle's cobbled yards, on the plateau's level and the inner ward's
-        return !!castles && castles.levelPathAt(col, row);
+        if (castles && castles.levelPathAt(col, row)) return true;
+        // the sand blown in over the Sand Castle's flagstones (generators/sandCastleGenerator.js): drawn the same way, so its edges blend
+        return !!(this.terrain.isSandAt && this.terrain.isSandAt(col, row));
     }
     _nearStair(col, row) {
         if (!this.terrain || !this.terrain.getStairAt) return false;
@@ -796,6 +838,9 @@ export class WorldManager {
             return forcedObjId;
         }
         if (!this.GENERATE_MAP_OBJECTS) return null;
+        // a big object that keeps its ground clear (`clearance`: the sand castle): its own cell, its companions' (its door), and nothing else round it
+        const site = this._clearedSiteAt(col, row);
+        if (site !== undefined) return site;
         if (this._isCaveMouth(col, row)) return 'CAVE_ENTRANCE';
         if (this._nearCaveMouth(col, row)) return null;
         if (this._nearStair(col, row)) return null;
@@ -837,6 +882,7 @@ export class WorldManager {
                     if (col !== pc || row !== pr || this.pseudoRandom(rx * 89 + 1500, ry * 97 + i * 7 + 1500) >= rule.chance) continue;
                 } else if (this.pseudoRandom(col * 53 + i * 13 + 900, row * 59 + i * 17 + 900) >= rule.chance) continue;
                 const adef = MAP_OBJECTS_DEFINITIONS[rule.id];
+                if (adef && adef.clearance) continue;   // (placed by _clearedSiteAt, where its whole ground was checked)
                 if (!adef || !this.isFootprintValid(col, row, adef.w || adef.width || 1, adef.h || adef.height || 1)) continue;
                 return rule.id;
             }
@@ -861,6 +907,60 @@ export class WorldManager {
             } finally { this._probingAbove = false; }
         }
         return spawnData.id;
+    }
+    /* The sand castle and its like: an `_ANYWHERE` rule with a `region` whose object has a `clearance` ({ left, right, up, down }: the cells round its
+       anchor that it keeps clear: its picture, and the step before its door). The region's one picked cell holds it if the chance says so and the ground
+       under its footprint (the rows its hitboxes stand on, down to the clearance's bottom) is level, open and all the one biome. Then, for every cell of
+       its clearance: its id on its anchor, a companion's id on a companion's cell (`companions`: [{ id, dx, dy }], the castle's door), and null on the
+       rest. undefined: no such site here. The answer for a region is worked out once. */
+    _clearedSiteAt(col, row) {
+        if (gameState.world.isInterior) return undefined;
+        const biome = this.getBiomeAt(col, row);
+        const rules = biome && biome.mapObjects && biome.mapObjects._ANYWHERE;
+        if (!rules) return undefined;
+        for (let i = 0; i < rules.length; i++) {
+            const rule = rules[i];
+            const def = rule.region && MAP_OBJECTS_DEFINITIONS[rule.id];
+            if (!def || !def.clearance) continue;
+            const S = rule.region, cl = def.clearance;
+            // the clearance can reach into the next region's cells only from a site near the edge; the site is kept to the middle half, so its own region is enough
+            const at = this._regionSite(rule, i, Math.floor(col / S), Math.floor(row / S), biome.id);
+            if (!at) continue;
+            const [pc, pr] = at;
+            if (col < pc - cl.left || col > pc + cl.right || row < pr - cl.up || row > pr + cl.down) continue;
+            if (col === pc && row === pr) return rule.id;
+            for (const cp of def.companions || []) if (col === pc + cp.dx && row === pr + cp.dy) return cp.id;
+            return null;
+        }
+        return undefined;
+    }
+    /* the anchor of a region's cleared site ([col, row]) or null: the cell `_ANYWHERE`'s region rules pick (or, where its ground is not level, the
+       first of up to 24 others round it in the region's middle half that is), if the region's chance says so */
+    _regionSite(rule, i, rx, ry, biomeId) {
+        const key = `${rule.id}:${rx},${ry}`;
+        if (!this._sites) this._sites = new Map();
+        if (this._sites.has(key)) return this._sites.get(key);
+        const S = rule.region, m = Math.floor(S / 4), span = S - 2 * m;
+        const pc = rx * S + m + Math.floor(this.pseudoRandom(rx * 71 + i * 3 + 1300, ry * 73 + 1300) * span);
+        const pr = ry * S + m + Math.floor(this.pseudoRandom(rx * 79 + 1400, ry * 83 + i * 5 + 1400) * span);
+        let site = null;
+        if (this.pseudoRandom(rx * 89 + 1500, ry * 97 + i * 7 + 1500) < rule.chance) {
+            const def = MAP_OBJECTS_DEFINITIONS[rule.id], cl = def.clearance;
+            const top = Math.min(0, ...(def.hitboxes || [def.hitbox || { yOffset: 0 }]).map((h) => h.yOffset || 0));
+            const fits = (c, r) => this.getBiomeAt(c, r).id === biomeId && this.getTileAt(c, r) === CONFIG.TILE_TYPES.LAYER_2
+                && this.isFootprintValid(c - cl.left, r + top, cl.left + cl.right + 1, cl.down - top + 1);
+            // the picked cell, else the first of a ring of others round it (a big footprint seldom finds level ground at one given cell), all in the middle half
+            const step = Math.max(8, Math.floor(span / 6));
+            const tries = [[0, 0]];
+            for (let d = 1; d <= 2; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === d) tries.push([dx * step, dy * step]);
+            for (const [dx, dy] of tries) {
+                const c = pc + dx, r = pr + dy;
+                if (c < rx * S + m || c >= rx * S + S - m || r < ry * S + m || r >= ry * S + S - m) continue;
+                if (fits(c, r)) { site = [c, r]; break; }
+            }
+        }
+        this._sites.set(key, site);
+        return site;
     }
     /* Cave mouths: a CAVE_ENTRANCE (3 x 3 cells) is painted into a straight, south-facing cliff face. `col, row` is its anchor, the left cell of the ground row
        in front of the face: the face is the row above, the plateau edge the row above that, and the doorway is the middle cell (col + 1, row). The biome decides
@@ -1007,7 +1107,8 @@ export class WorldManager {
     getObjectAt(col, row) {
         this.ensureChunkLoaded(col, row);
         this.ensureChunkLoaded(col - 2, row); // an object anchored in the chunk to the left (a cave mouth's doorway is one cell right of its anchor)
-        return this._collisionMap.get(this._s(col, row)) || null;
+        const obj = this._collisionMap.get(this._s(col, row)) || null;
+        return obj && this._hiddenByWeather(obj) ? null : obj;
     }
     getSolidObjectAt(col, row) {
         const obj = this.getObjectAt(col, row);
@@ -1186,6 +1287,10 @@ export class WorldManager {
     getWallFaceDepth(tileId) {
         return isPlateau(tileId) ? 1 : 0;
     }
+    /* Ice underfoot (the ice caves' floor, CaveGenerator.isIce): a step onto it slides on (OverworldController.continueSlide). */
+    isIce(col, row) {
+        return !!(this.terrain && this.terrain.isIce && this.terrain.isIce(col, row));
+    }
     isBlockedByFace(col, row) {
         if (this.terrain && this.terrain.isDoorway && this.terrain.isDoorway(col, row)) return false; // the doorway of a cave mouth in an interior's rim
         const myElev = this.getElevation(col, row);
@@ -1220,8 +1325,8 @@ export class WorldManager {
 }
 
 
-/* The village planner and the structure spawner are methods of the WorldManager that live in files of their own (see their headers). */
-for (const part of [VillagePlanner, StructureSpawner]) {
+/* The village planner, the fort planner and the structure spawner are methods of the WorldManager that live in files of their own (see their headers). */
+for (const part of [VillagePlanner, StructureSpawner, FortPlanner]) {
     for (const name of Object.getOwnPropertyNames(part.prototype)) {
         if (name !== 'constructor') Object.defineProperty(WorldManager.prototype, name, Object.getOwnPropertyDescriptor(part.prototype, name));
     }

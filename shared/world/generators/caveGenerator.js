@@ -17,9 +17,31 @@
 // Options of the cave definition (all optional, see interiorDefinitions.js):
 //   size { min, max }      half-width / half-height of the map in cells, picked per cave (default 28..46)
 //   rooms { min, max }     number of rooms (2..5), canyons { min, max } (0..2), chutes { min, max } (1..4)
+//
+// How a cave of one kind differs from another's (the ice caves and the sandstone caves of the desert, interiorDefinitions.js):
+//   roomShape  p              the rooms' outline: the distance is (|x|^p + |y|^p)^(1/p), so 2 is a round dome, 3 (default) a rounded square, 5 a
+//                             nearly square hall
+//   roomStretch { min, max }  how far a room is drawn out along x and along y (default 0.7..1.35; 1 is even)
+//   mainFloor { min, max }    the radius of the main room's floor (default 6..9)
+//   canyons { width: { min, max } }       the canyons' floor half-width (default 3.5..4.5)
+//   chutes { width, length: { min, max }, drop: { min, max } }   the chutes' half-width (2.5), length (12..20) and how many layers they drop (2..4):
+//                             long narrow ones that drop far are crevasses
+//   iceFloor true             the cave floor is ice: a step onto it slides on until something solid or land (isIce, OverworldController)
+//   icePuzzle { chance, rocks: [ids], otherwise: [depth objects] }  in `chance` of the caves (0.5: one in two) the main dome's lake gets an island, a crag one cliff high holding the depth objects, whose one way up is a
+//                             flight of stairs with its foot on the ice, and boulders on the ice to stop a slide at the right places
+//                             (generators/icePuzzle.js); in the others the depth objects are `otherwise`
+//   mesas { min, max, radius: { min, max }, height, step }   flat-topped buttes left standing on the rooms' floors: a top `radius` cells across
+//                             (a rounded square), `height` layers above the floor, one layer down every `step` cells round it. Their tops are
+//                             ledges like any other, reached by the stairs the planner adds.
 
 import { CONFIG } from '../../core/constants.js';
 import { biomeFactory } from '../biomeFactory.js';
+import { buildIcePuzzle } from './icePuzzle.js';
+import { FIRST_PLATEAU } from '../biomeDefinitions.js';
+
+/* The two ground layers below the first cliff (the cave floor, LAYER_1, and the first ledge, LAYER_2) are one ground to walk on, as
+   worldManager.canMove has it (dirt to grass): no rock face between them and no stair needed. Every layer from FIRST_PLATEAU up is a cliff. */
+const walkGroup = (lv) => (lv < FIRST_PLATEAU ? 0 : lv);
 
 /* What each cell of a stair piece is (same table as terrainGenerator.js): W walkway, F / G / T open ground, R rock. */
 const STAIR_MASK = {
@@ -110,7 +132,8 @@ export class CaveGenerator {
        warped by smooth noise (slow enough that the field has no dip or bump of its own, so every ledge is one connected ring). */
     _roomLevel(rm, c, r) {
         const dx = (c - rm.cx) / rm.ax, dy = (r - rm.cy) / rm.ay;
-        let d = Math.pow(Math.pow(Math.abs(dx), 3) + Math.pow(Math.abs(dy), 3), 1 / 3);
+        const p = rm.p || 3;
+        let d = Math.pow(Math.pow(Math.abs(dx), p) + Math.pow(Math.abs(dy), p), 1 / p);
         d += rm.n1 * this._vnoise(c, r, rm.l1, rm.salt) + rm.n2 * this._vnoise(c, r, rm.l2, rm.salt + 1);
         if (d < rm.f) return rm.b;
         return Math.min(this.wallN, rm.b + 1 + Math.floor((d - rm.f) / rm.tw));
@@ -122,9 +145,11 @@ export class CaveGenerator {
         const want = Math.min(this._int(cfg.min || 2, cfg.max || 5), Math.max(2, Math.floor(area / 1500)));
         const rooms = [];
         const small = Math.min(W, H);
+        const stretch = this.config.roomStretch || {};
         for (let i = 0, tries = 0; i < want && tries < 900; tries++) {
             const main = i === 0;
-            let f = main ? this._range(6, 9) : this._range(3, 7);
+            const mf = this.config.mainFloor || {};
+            let f = main ? this._range(mf.min || 6, mf.max || 9) : this._range(3, 7);
             let tw = main ? this._range(4.5, 6) : this._range(4, 5.5);
             const maxE = small * (main ? 0.38 : this._range(0.2, 0.32));
             // the main room is deep (it reaches the cave floor); the others go as deep as their size allows, so small pockets are shallow
@@ -148,7 +173,8 @@ export class CaveGenerator {
             if (rooms.some((o) => Math.hypot(cx - o.cx, cy - o.cy) < gap * (e + o.e))) continue;
             rooms.push({
                 cx, cy, b, f, tw, e,
-                ax: this._range(0.7, 1.35), ay: this._range(0.7, 1.35),
+                ax: this._range(stretch.min || 0.7, stretch.max || 1.35), ay: this._range(stretch.min || 0.7, stretch.max || 1.35),
+                p: this.config.roomShape || 3,
                 n1: 0.36 * tw, l1: Math.max(10, 3 * tw), n2: 0.12 * tw, l2: Math.max(5, 1.4 * tw),
                 salt: 100 + i * 37,
             });
@@ -205,7 +231,47 @@ export class CaveGenerator {
             const v = this._pathLevel(p, c, r);
             if (v < lv) lv = v;
         }
+        // a butte stands up out of whatever was dug round it (never above the rim)
+        for (const m of this.mesas) {
+            if (lv >= m.top) continue;
+            const v = this._mesaLevel(m, c, r);
+            if (v > lv) lv = v;
+        }
         return lv;
+    }
+
+    /* A butte (`mesas` in the definition): its flat top inside `rm` cells of its centre (a rounded square, its edge roughened by noise), then one
+       layer lower every `step` cells, down to whatever is round it. -1 where it does not reach. */
+    _mesaLevel(m, c, r) {
+        const dx = c - m.cx, dy = r - m.cy;
+        if (Math.abs(dx) > m.reach || Math.abs(dy) > m.reach) return -1;
+        let d = Math.pow(Math.pow(Math.abs(dx) / m.ax, 4) + Math.pow(Math.abs(dy) / m.ay, 4), 1 / 4);
+        d += 0.8 * this._vnoise(c, r, 5, m.salt);
+        if (d <= m.rad) return m.top;
+        return m.top - 1 - Math.floor((d - m.rad) / m.step);
+    }
+
+    /* Buttes on the rooms' floors, standing apart (the depth objects find the open floor that is left: CaveGenerator._placeDepth). */
+    _placeMesas() {
+        const cfg = this.config.mesas;
+        const out = [];
+        if (!cfg) return out;
+        const want = this._int(cfg.min || 0, cfg.max || 0);
+        const rr = cfg.radius || {};
+        for (let tries = 0; out.length < want && tries < 400; tries++) {
+            const rm = this.rooms[this._int(0, this.rooms.length - 1)];
+            const top = Math.min(this.wallN - 1, rm.b + (cfg.height || 2));
+            if (top <= rm.b) continue;
+            const rad = this._range(rr.min || 2, rr.max || 3.5), step = cfg.step || 2.5;
+            const reach = Math.ceil(rad + (top - rm.b) * step + 2);
+            const ang = this._range(0, 6.283), dist = this._range(rm.f * 0.3, rm.f);
+            const cx = Math.round(rm.cx + Math.cos(ang) * dist), cy = Math.round(rm.cy + Math.sin(ang) * dist);
+            if (Math.abs(cx) > this.halfC - reach - 2 || Math.abs(cy) > this.halfR - reach - 2) continue;
+            if (this._roomLevel(rm, cx, cy) !== rm.b) continue;
+            if (out.some((o) => Math.hypot(cx - o.cx, cy - o.cy) < reach + o.reach)) continue;
+            out.push({ cx, cy, top, rad, step, reach, ax: this._range(0.85, 1.3), ay: this._range(0.85, 1.3), salt: 900 + out.length * 41 });
+        }
+        return out;
     }
 
     _build() {
@@ -220,6 +286,7 @@ export class CaveGenerator {
         this.rooms = this._placeRooms();
         this.paths = [];
         this._planPaths();
+        this.mesas = this._placeMesas();
 
         /* 2. the level of every cell: the lowest of all the features, rock at the edge of the map */
         this.level = new Int8Array(this.W * this.H);
@@ -259,6 +326,15 @@ export class CaveGenerator {
         }
         this._reach = this._reachable();
 
+        // the ice caves' island, raised out of the main dome's lake with its stairs (its boulders are set down with the other objects, once the
+        // prize is on it). Its stairs join it to the lake like any other stair, so it counts as reached.
+        this.puzzle = null;
+        const ip = this.config.icePuzzle;
+        if (ip && this._hash(0, 0, 9300) < (ip.chance ?? 1)) {
+            this.puzzle = buildIcePuzzle(this, ip.rocks);
+            if (this.puzzle) this._reach = this._reachable();
+        }
+
         this._moss();
         this._scatter();
     }
@@ -287,7 +363,8 @@ export class CaveGenerator {
             const i = this._int(0, rooms.length - 1);
             let j = this._int(0, rooms.length - 1);
             if (j === i) j = (i + 1) % rooms.length;
-            this.paths.push(this._makePath([rooms[i].cx, rooms[i].cy], [rooms[j].cx, rooms[j].cy], { w: this._range(3.5, 4.5), bank: this._int(3, 4), la: rooms[i].b, lb: rooms[j].b, wind: true }));
+            const cw = cc.width || {};
+            this.paths.push(this._makePath([rooms[i].cx, rooms[i].cy], [rooms[j].cx, rooms[j].cy], { w: this._range(cw.min || 3.5, cw.max || 4.5), bank: this._int(3, 4), la: rooms[i].b, lb: rooms[j].b, wind: true }));
         }
         // chutes: narrow trenches from a top ledge outward into the rock, dropping two to four layers
         const ch = cfg.chutes || {};
@@ -303,14 +380,15 @@ export class CaveGenerator {
                 if (this._roomLevel(rm, c, r) >= this.wallN) { found = true; break; }
             }
             if (!found) continue;
-            const len = this._range(12, 20);
+            const cl = ch.length || {}, cd = ch.drop || {};
+            const len = this._range(cl.min || 12, cl.max || 20);
             const sx = rm.cx + dx * (t - 3), sy = rm.cy + dy * (t - 3);
             let ex = sx + dx * len, ey = sy + dy * len;
             const m = 5;
             ex = Math.max(-this.halfC + m, Math.min(this.halfC - m, ex));
             ey = Math.max(-this.halfR + m, Math.min(this.halfR - m, ey));
             if (Math.hypot(ex - sx, ey - sy) < 9) continue;
-            this.paths.push(this._makePath([sx, sy], [ex, ey], { w: 2.5, bank: 2, la: this.top, lb: Math.max(this.floorN + 1, this.top - this._int(2, 4)), wind: false }));
+            this.paths.push(this._makePath([sx, sy], [ex, ey], { w: ch.width || 2.5, bank: 2, la: this.top, lb: Math.max(this.floorN + 1, this.top - this._int(cd.min || 2, cd.max || 4)), wind: false }));
         }
     }
 
@@ -401,8 +479,9 @@ export class CaveGenerator {
     _walkable(c, r) {
         const lv = this._lv(c, r);
         if (lv < this.floorN || lv >= this.wallN || !this._inside(c, r)) return false;
-        if (this._lv(c, r - 1) > lv) return false; // under a rock face
-        if (this._lv(c, r + 1) < lv) return false; // the lip of a south face
+        const up = this._lv(c, r - 1), down = this._lv(c, r + 1);
+        if (up > lv && up >= FIRST_PLATEAU) return false; // under a rock face (a cliff's: the first ledge has none over the floor)
+        if (down < lv && lv >= FIRST_PLATEAU) return false; // the lip of a south face
         return !this._stairCells.has(KEY(c, r));
     }
 
@@ -417,7 +496,7 @@ export class CaveGenerator {
             const c = (i % W) + this.bounds.minC, r = Math.floor(i / W) + this.bounds.minR;
             if (!this._walkable(c, r)) continue;
             const id = sizes.length;
-            const lv = this.level[i];
+            const lv = walkGroup(this.level[i]);
             let sp = 0, size = 0;
             stack[sp++] = i;
             comp[i] = id;
@@ -429,7 +508,7 @@ export class CaveGenerator {
                     const nc = jc + dc, nr = jr + dr;
                     if (!this._inside(nc, nr)) continue;
                     const k = this._idx(nc, nr);
-                    if (comp[k] !== -1 || this.level[k] !== lv || !this._walkable(nc, nr)) continue;
+                    if (comp[k] !== -1 || walkGroup(this.level[k]) !== lv || !this._walkable(nc, nr)) continue;
                     comp[k] = id;
                     stack[sp++] = k;
                 }
@@ -572,7 +651,7 @@ export class CaveGenerator {
         for (let r = this.bounds.minR + 4; r <= this.bounds.maxR - 4; r++)
             for (let c = this.bounds.minC + 4; c <= this.bounds.maxC - 4; c++) {
                 const h = this.level[this._idx(c, r)];
-                if (h <= this.floorN || h >= this.wallN) continue;
+                if (h <= this.floorN || h >= this.wallN || h < FIRST_PLATEAU) continue;   // stairs only climb cliffs
                 if (this._lv(c, r + 1) === h - 1) out.push(['S', c - 1, r, h]);
                 if (this._lv(c, r - 1) === h - 1) out.push(['N', c - 1, r, h]);
                 if (this._lv(c + 1, r) === h - 1) out.push(['E', c, r, h]);
@@ -765,6 +844,7 @@ export class CaveGenerator {
         this.solid = new Set();
         this.reserved = new Set(); // cells kept clear of scatter (the square round the depth cluster)
         this._placeDepth();
+        if (this.puzzle) this._placePuzzle();
         const list = this.config.scatter || (this.config.lootObject ? [this.config.lootObject] : []);
         if (!list.length) return;
         const ruled = list.filter((e) => typeof e === 'object');
@@ -808,6 +888,20 @@ export class CaveGenerator {
             }
     }
 
+    /* The ice puzzle's boulders, and nothing else on the lake, beside it or on the island: one stray rock would change the puzzle. */
+    _placePuzzle() {
+        for (const [k, id] of this.puzzle.rocks) {
+            if (this.objects.has(k)) continue;
+            this.objects.set(k, id);
+            this.solid.add(k);
+        }
+        for (const set of [this.puzzle.lake, this.puzzle.island])
+            for (const k of set) {
+                const [c, r] = k.split(',').map(Number);
+                for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) this.reserved.add(`${c + dc},${r + dr}`);
+            }
+    }
+
     /* The bottom of the deepest room. `depthObjects: [{ id, dx, dy }, ...]` is a cluster with offsets from one anchor cell (the first spot, spiralling out from the
        middle of the main room, where every cell of the cluster is open ground on the lowest level of the cave (its floor), with the cell in front of it (south) open as well, so it can be reached,
        and every cell of the square the cluster spans is walkable ground on that level; that square is then kept free of scattered objects).
@@ -818,9 +912,11 @@ export class CaveGenerator {
        always the same), the first that hits replaces `depthObjects` (e.g. the altar in place of the iron chest in about 1 cave in 2). If the alternative does not
        fit anywhere, the ordinary cluster is placed instead. */
     _placeDepth() {
-        const base = this.config.depthObjects || (this.config.depthObject ? [{ id: this.config.depthObject, dx: 0, dy: 0 }] : null);
+        let base = this.config.depthObjects || (this.config.depthObject ? [{ id: this.config.depthObject, dx: 0, dy: 0 }] : null);
         if (!this.rooms.length) return;
-        const alts = this.config.depthAlternatives || [];
+        let alts = this.config.depthAlternatives || [];
+        // an ice cave without its island: only the ore of `icePuzzle.otherwise`
+        if (this.config.icePuzzle && !this.puzzle && this.config.icePuzzle.otherwise) { base = this.config.icePuzzle.otherwise; alts = []; }
         const picked = alts.find((alt, i) => this._hash(0, 0, 9100 + i * 17) < alt.chance);
         const candidates = [];
         if (picked) candidates.push(picked.objects);
@@ -829,7 +925,9 @@ export class CaveGenerator {
         const levels = new Set();
         for (let r = this.bounds.minR; r <= this.bounds.maxR; r++)
             for (let c = this.bounds.minC; c <= this.bounds.maxC; c++) if (this._groundCell(c, r)) levels.add(this._lv(c, r));
-        const rm = this.rooms[0];
+        // (the ice puzzle's island: the prize goes on top of it, so the search starts at its centre and keeps to it)
+        const rm = this.puzzle ? { cx: this.puzzle.centre.c, cy: this.puzzle.centre.r } : this.rooms[0];
+        const onIsland = (c, r) => !this.puzzle || this.puzzle.island.has(`${c},${r}`);
         const reach = Math.max(this.halfC, this.halfR);
         const spots = [];
         for (let dr = -reach; dr <= reach; dr++) for (let dc = -reach; dc <= reach; dc++) spots.push([dc, dr, dc * dc + dr * dr]);
@@ -853,10 +951,13 @@ export class CaveGenerator {
             const area = [];
             for (let ar = y0; ar <= y1; ar++) for (let ac = x0; ac <= x1; ac++) area.push([ac, ar]);
             for (const low of [...levels].sort((a, b) => a - b)) {
+                if (this.config.iceFloor && low === this.floorN) continue;   // never on the ice
+                if (this.puzzle && low !== this.puzzle.top) continue;
                 for (const [dc, dr] of spots) {
                     const c = rm.cx + dc, r = rm.cy + dr;
                     if (this._lv(c, r) !== low) continue;
-                    const ok = all.every(([ac, ar]) => this._lv(c + ac, r + ar) === low && this._openCell(c + ac, r + ar)) &&
+                    const ok = area.every(([ac, ar]) => onIsland(c + ac, r + ar)) &&
+                        all.every(([ac, ar]) => this._lv(c + ac, r + ar) === low && this._openCell(c + ac, r + ar)) &&
                         cluster.every((o) => frontRow(o).every(([ac, ar]) => this._openCell(c + ac, r + ar))) &&
                         // every cell of the square the cluster spans is ordinary ground on that level, so the whole square can be walked
                         area.every(([ac, ar]) => this._lv(c + ac, r + ar) === low && this._groundCell(c + ac, r + ar));
@@ -890,6 +991,11 @@ export class CaveGenerator {
         const lv = this.level[i];
         if (lv === this.floorN && this.moss[i]) return this.TILES['LAYER_' + this.mossN];
         return this.TILES['LAYER_' + lv];
+    }
+
+    /* Ice (`iceFloor`): the cave floor. A step onto it slides on (OverworldController.continueSlide, through WorldManager.isIce). */
+    isIce(col, row) {
+        return !!this.config.iceFloor && this._inside(col, row) && this._lv(col, row) === this.floorN;
     }
 
     /* the doorway cell: the first open row under the hanging rock face (worldManager.isBlockedByFace is also told to let it through) */

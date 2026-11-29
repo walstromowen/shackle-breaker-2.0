@@ -85,6 +85,14 @@ export class LootTableFactory {
     /* Searching a container on the map (crate, wardrobe, sacks). Now and then it is empty (EMPTY_CHANCE); otherwise one or two rolls of the
        container's own table, so a wardrobe gives clothes and a crate gives cargo. Returns [{ id, qty }], merged by item, possibly empty. */
     static EMPTY_CHANCE = 0.25;
+    /* What a search always finds, when the object says (`finds` on a SEARCH: a list, or lists keyed by the biome it lies in, with `default`),
+       instead of a roll of its loot table: the ancient skeleton's insight. null: roll the table. */
+    static fixedFinds(interaction, biomeId) {
+        const f = interaction && interaction.finds;
+        if (!f) return null;
+        return Array.isArray(f) ? f : (f[biomeId] || f.default || []);
+    }
+
     static searchContainer(tableId) {
         if (rng() < this.EMPTY_CHANCE) return [];
         const rolls = rng() < 0.35 ? 2 : 1;

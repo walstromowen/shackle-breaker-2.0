@@ -79,6 +79,14 @@ ui_icons: './assets/icons/ui_icons.png',
     houseInteriorCliffWall: './assets/tilesets/house_interior/cliff_blob47_wall.png',
     houseInteriorCliffExt:  './assets/tilesets/house_interior/cliff_blob47_ext.png',
     houseInteriorCliffShadow:'./assets/tilesets/house_interior/cliff_blob47_shadow.png',
+    // inside a desert fort's tents: canvas on a straw mat (tools/art/tentInterior.py)
+    tentInteriorPrimaryFloor: './assets/tilesets/tent_interior/primary_floor_blob47.png',
+    tentInteriorSecondaryFloor: './assets/tilesets/tent_interior/secondary_floor_blob47.png',
+    tentInteriorSecondaryOnLevel: './assets/tilesets/tent_interior/secondary_floor_on_level.png',
+    tentInteriorCliffFloor: './assets/tilesets/tent_interior/cliff_blob47_floor.png',
+    tentInteriorCliffWall: './assets/tilesets/tent_interior/cliff_blob47_wall.png',
+    tentInteriorCliffExt: './assets/tilesets/tent_interior/cliff_blob47_ext.png',
+    tentInteriorCliffShadow: './assets/tilesets/tent_interior/cliff_blob47_shadow.png',
 
     /* cave interior (no water: LAYER_0 is void) */
     caveInteriorPrimaryFloor:     './assets/tilesets/cave_interior/primary_floor_blob47.png',
@@ -90,6 +98,28 @@ ui_icons: './assets/icons/ui_icons.png',
     caveInteriorCliffShadow:      './assets/tilesets/cave_interior/cliff_blob47_shadow.png',
     caveInteriorCliffStairs:      './assets/tilesets/cave_interior/cliff_stairs.png',   // after caveInteriorCliffShadow
     // the catacombs under the mysterious altar: the cave's tiles made into crypt stone (bricked walls, flagstones, bones, grave soil), darker
+    iceCavePrimaryFloor:     './assets/tilesets/ice_cave_interior/primary_floor_blob47.png',
+    iceCaveSecondaryFloor:   './assets/tilesets/ice_cave_interior/secondary_floor_blob47.png',
+    iceCaveSecondaryOnLevel: './assets/tilesets/ice_cave_interior/secondary_floor_on_level.png',
+    iceCaveCliffFloor:       './assets/tilesets/ice_cave_interior/cliff_blob47_floor.png',
+    iceCaveCliffWall:        './assets/tilesets/ice_cave_interior/cliff_blob47_wall.png',
+    iceCaveCliffExt:         './assets/tilesets/ice_cave_interior/cliff_blob47_ext.png',
+    iceCaveCliffStairs:      './assets/tilesets/ice_cave_interior/cliff_stairs.png',
+    desertCavePrimaryFloor:     './assets/tilesets/desert_cave_interior/primary_floor_blob47.png',
+    desertCaveSecondaryFloor:   './assets/tilesets/desert_cave_interior/secondary_floor_blob47.png',
+    desertCaveSecondaryOnLevel: './assets/tilesets/desert_cave_interior/secondary_floor_on_level.png',
+    desertCaveCliffFloor:       './assets/tilesets/desert_cave_interior/cliff_blob47_floor.png',
+    desertCaveCliffWall:        './assets/tilesets/desert_cave_interior/cliff_blob47_wall.png',
+    desertCaveCliffExt:         './assets/tilesets/desert_cave_interior/cliff_blob47_ext.png',
+    desertCaveCliffStairs:      './assets/tilesets/desert_cave_interior/cliff_stairs.png',
+    sandCastlePrimaryFloor: './assets/tilesets/sand_castle_interior/primary_floor_blob47.png',
+    sandCastleSecondaryFloor: './assets/tilesets/sand_castle_interior/secondary_floor_blob47.png',
+    sandCastleSecondaryOnLevel: './assets/tilesets/sand_castle_interior/secondary_floor_on_level.png',
+    sandCastleCliffFloor: './assets/tilesets/sand_castle_interior/cliff_blob47_floor.png',
+    sandCastleCliffWall: './assets/tilesets/sand_castle_interior/cliff_blob47_wall.png',
+    sandCastleCliffExt: './assets/tilesets/sand_castle_interior/cliff_blob47_ext.png',
+    sandCastleCliffStairs: './assets/tilesets/sand_castle_interior/cliff_stairs.png',
+    sandCastleCliffVoid: './assets/tilesets/sand_castle_interior/cliff_blob47_void.png',   // the void on its walls' tops, cut to their rims
     catacombsPrimaryFloor:     './assets/tilesets/catacombs_interior/primary_floor_blob47.png',
     catacombsSecondaryFloor:   './assets/tilesets/catacombs_interior/secondary_floor_blob47.png',
     catacombsSecondaryOnLevel: './assets/tilesets/catacombs_interior/secondary_floor_on_level.png',
@@ -211,7 +241,36 @@ ui_icons: './assets/icons/ui_icons.png',
     objCaveEntrance: './assets/mapObjects/objCaveEntrance.png',
     objCaveEntranceDesert: './assets/mapObjects/objCaveEntranceDesert.png',
     objCaveEntranceSnow: './assets/mapObjects/objCaveEntranceSnow.png',
+    objAncientSkeleton: './assets/mapObjects/objAncientSkeleton.png',
     objCaveExit: './assets/mapObjects/objCaveExit.png',
+    objSandCastle: './assets/mapObjects/objSandCastle.png',             // the Sand Castle: the ruin (PixelLab), its gateway, the way out of its halls
+    objSandCastleGateway: './assets/mapObjects/objSandCastleGateway.png',
+    objSandCastleExit: './assets/mapObjects/objSandCastleExit.png',
+    objSandGate: './assets/mapObjects/objSandGate.png',                 // its portcullis in sandstone (tools/art/sandCastle.py)
+    objSandGateOpen: './assets/mapObjects/objSandGateOpen.png',
+    objSandBlock: './assets/mapObjects/objSandBlock.png',               // its block puzzles: PixelLab statues (tools/art/sandCastlePuzzle.py)
+    objSandPlate: './assets/mapObjects/objSandPlate.png',
+    objSandPlateBlock: './assets/mapObjects/objSandPlateBlock.png',
+    objSandStatue: './assets/mapObjects/objSandStatue.png',
+    objGreatSkeleton: './assets/mapObjects/objGreatSkeleton.png',       // a great beast's bones in the desert, where Kagerou sits (PixelLab, tools/art/greatSkeleton.py)
+    objFortPalisade: './assets/mapObjects/objFortPalisade.png',         // the desert fort (PixelLab, tools/art/desertFort.py): its log wall, 32 frames
+    objFortGate: './assets/mapObjects/objFortGate.png',
+    objFortTower: './assets/mapObjects/objFortTower.png',
+    objFortTent: './assets/mapObjects/objFortTent.png',
+    objFortBarricade1: './assets/mapObjects/objFortBarricade1.png',
+    objFortBarricade2: './assets/mapObjects/objFortBarricade2.png',
+    objFortRack: './assets/mapObjects/objFortRack.png',
+    objFortCraftTent: './assets/mapObjects/objFortCraftTent.png',
+    objFortTentDoor: './assets/mapObjects/objFortTentDoor.png',
+    objTentExitDoor: './assets/mapObjects/objTentExitDoor.png',     // the way out of a tent, seen from inside (tools/art/tentInterior.py)
+    objTentBedroll: './assets/mapObjects/objTentBedroll.png',       // a soldier's bedroll (PixelLab)
+    objTentLantern: './assets/mapObjects/objTentLantern.png',       // a guttering lantern on a pole (PixelLab)
+    objSandPillar: './assets/mapObjects/objSandPillar.png',             // its ruined columns (PixelLab, tools/art/sandCastlePuzzle.py)
+    objSandKing: './assets/mapObjects/objSandKing.png',
+    objSandThrone: './assets/mapObjects/objSandThrone.png',
+    encounter_sand_king: './assets/icons/encounters/sand_king.png',
+    objCaveExitIce: './assets/mapObjects/objCaveExitIce.png',
+    objCaveExitDesert: './assets/mapObjects/objCaveExitDesert.png',
     objCatacombsStairs: './assets/mapObjects/objCatacombsStairs.png',   // the hidden staircase under the mysterious altar
     objCatacombsExit: './assets/mapObjects/objCatacombsExit.png',       // the stairway up out of the catacombs
     objLever: './assets/mapObjects/objLever.png',                       // the catacombs' gate puzzle (world/catacombPuzzle.js)
@@ -296,8 +355,9 @@ ui_icons: './assets/icons/ui_icons.png',
     warlordHeroSprite: './assets/sprites/warlord_hero/warlord_hero_sprite.png',
     nightbladeHeroSprite: './assets/sprites/nightblade_hero/nightblade_hero_sprite.png',
     madmanSprite: './assets/sprites/madman/madman_sprite.png',
-    osricSprite: './assets/sprites/amputator_osric/osric_sprite.png',       // Senior Surgeon Osric, the old one-armed Amputator on his cane (his first, straw-hat look is kept in sprites/reserved/straw_hat_amputator)
+    osricSprite: './assets/sprites/amputator_osric/osric_sprite.png',       // Senior Surgeon Osric, the old one-armed Amputator on his cane (his first, straw-hat look became Kagerou's)
     garrickSprite: './assets/sprites/amputator_garrick/garrick_sprite.png',
+    kagerouSprite: './assets/sprites/kagerou/kagerou_sprite.png',           // Kagerou, the straw-hat swordsman by the great bones in the desert (story/encounters/story/kagerou.js)
     arcKnightSprite: './assets/sprites/arc_knight/arc_knight_sprite.png',   // made from its 8-direction idle frames (tools/art/overworldSheetFromRotations.py)
     shadyMerchantSprite: './assets/sprites/shady_merchant/shady_merchant_spritesheet.png',
     infernusSentinelSprite: './assets/sprites/infernus_sentinel/infernus_sentinel_sprite.png',   // the catacombs' boss as its map object draws it (128 px frames, a still statue)
@@ -322,6 +382,7 @@ ui_icons: './assets/icons/ui_icons.png',
     madmanPortrait: './assets/sprites/madman/madman_portrait.png',
     osricPortrait: './assets/sprites/amputator_osric/osric_portrait.png',
     garrickPortrait: './assets/sprites/amputator_garrick/garrick_portrait.png',
+    kagerouPortrait: './assets/sprites/kagerou/kagerou_portrait.png',
     arcKnightPortrait: './assets/sprites/arc_knight/arc_knight_portrait.png',   // an Arc Knight, act 1's mini boss (story/encounters/story/arcKnight.js): 32 front idle frames
     magicAddictPortrait: './assets/sprites/magic_addict/magic_addict_portrait.png',
     rotterPortrait: './assets/sprites/rotter/rotter_portrait.png',

@@ -58,7 +58,7 @@ const world = await quiet(() => generate(16));
 const climbing = world.plans.filter(p => p.stairs.length > 0);
 
 test('the blueprint of every village asks for stairs, and the terrain keeps village stairs in a saved list of its own', () => {
-    for (const id of ['ABANDONED_VILLAGE', 'ABANDONED_VILLAGE_DESERT', 'ABANDONED_VILLAGE_SNOWY']) {
+    for (const id of ['ABANDONED_VILLAGE', 'ABANDONED_VILLAGE_SNOWY']) {
         const lv = STRUCTURES[id].levels;
         assert.ok(lv && lv.max >= 3 && lv.depth >= 2, `${id} has levels`);
     }

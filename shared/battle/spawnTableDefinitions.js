@@ -242,6 +242,152 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
+    // ICE CAVES (under the snowy mountains; same table at every hour): the frozen shackled of the snow above, the cave's spiders, and the icecoils
+    // that sleep in the ice
+    // ==========================================
+    "ice_cave_battles": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "wildlife",
+                weight: 40,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 2, maxSize: 5 }
+                },
+                members: [
+                    { id: 'CAVE_SPIDER', weight: 60, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
+                    { id: 'ICECOIL', weight: 40, modifiers: { traits: [{ id: 'intimidating', chance: 0.25 }] } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 60,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'FROZEN_TRAPPER', weight: 40, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
+                    { id: 'FROSTBITTEN_WARRIOR', weight: 35, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'RIME_HERMIT', weight: 25, minAct: 3, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
+    // SANDSTONE CAVES (under the desert; same table at every hour): the desert's shackled out of the sun, its locusts and the cave's spiders
+    // ==========================================
+    "desert_cave_battles": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "wildlife",
+                weight: 40,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 2, maxSize: 5 }
+                },
+                members: [
+                    { id: 'CAVE_SPIDER', weight: 60, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
+                    { id: 'THUNDER_LOCUST', weight: 40, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 3 } } }
+                ]
+            },
+            {
+                factionId: "shifting_sands",
+                weight: 35,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SAND_STALKER', weight: 50, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
+                    { id: 'CALCIFIED_CRUSADER', weight: 30, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'MIRAGEWRIGHT', weight: 25, minAct: 3, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SCORCHED_VAGRANT', weight: 100 }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
+    // THE SAND CASTLE'S HALLS: the castle's garrison, bound in sand (the calcified crusaders), the mirages that walk its halls, and the
+    // scorched who crawled in out of the storm. A level or two above the desert outside.
+    // ==========================================
+    "sand_castle_battles": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "shifting_sands",
+                weight: 75,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'CALCIFIED_CRUSADER', weight: 45, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } },
+                    { id: 'SAND_STALKER', weight: 35, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } },
+                    { id: 'MIRAGEWRIGHT', weight: 25, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [{ id: 'SCORCHED_VAGRANT', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }]
+            }
+        ]
+    },
+    /* the Sand King's fight (story/encounters/sandCastle.js): the King and the knights of his hall, calcified crusaders two or three levels up,
+       and the mirages that served him */
+    "sand_king_boss": {
+        type: "faction_pool",
+        fixedSize: true,
+        pools: [{
+            factionId: "shifting_sands",
+            weight: 100,
+            difficultySettings: {
+                easy: { minSize: 3, maxSize: 3 },
+                normal: { minSize: 3, maxSize: 3 },
+                hard: { minSize: 3, maxSize: 3 },
+                nightmare: { minSize: 3, maxSize: 3 }
+            },
+            members: [
+                { id: 'CALCIFIED_CRUSADER', weight: 60, modifiers: { levelOffset: { chance: 1, min: 2, max: 3 }, traits: [{ id: 'tough', chance: 0.5 }] } },
+                { id: 'MIRAGEWRIGHT', weight: 40, modifiers: { levelOffset: { chance: 1, min: 1, max: 2 } } }
+            ]
+        }]
+    },
+
+    // ==========================================
     // CATACOMBS (under the mysterious altar): the shackled dead, in numbers, and the spiders that nest among them. A few levels deeper than a cave.
     // ==========================================
     "catacombs_battles": {

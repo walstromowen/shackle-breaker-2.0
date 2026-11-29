@@ -102,6 +102,7 @@ export function resetWorldForNewGame() {
     w.amputatorGraveyard = null;   // nor has Senior Surgeon Osric sat down among the graves (the Amputators)
     w.amputatorQuarry = null;      // nor has Surgeon Garrick been found
     w.strangerGrave = null;        // nor where the Stranger buried his stone
+    w.kagerouBones = null;         // nor has Kagerou sat down by his great bones in the desert
     w.structureChunks = {};
     w.castlesBuilt = {};
     w.castleGatesOpened = {};

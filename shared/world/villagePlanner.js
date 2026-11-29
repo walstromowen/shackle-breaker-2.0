@@ -252,6 +252,7 @@ export class VillagePlanner {
         if (this.getElevation(c, r) !== (elev ?? plan.baseElev)) return false;
         if (this.isBlockedByFace(c, r) || this.isCliffFace(c, r)) return false;
         if (this._stairBlocksRoad(c, r)) return false;
+        if (this._clearedSiteAt(c, r) !== undefined) return false;   // never through the sand castle's ground
         return true;
     }
     /* can the road `road` have a centre at (c, r)? `step` is the index that centre would get on the road */
@@ -1065,6 +1066,7 @@ export class VillagePlanner {
                         const j = (r + y - y0) * W + (c + x - x0);
                         const key = this._s(c + x, r + y);
                         if (dRoad[j] < clearRoad || dBld[j] < clearBuilding || taken[j] || this._collisionMap.has(key) || gameState.world.changes[key] !== undefined) { ok = false; break; }
+                        if (this._clearedSiteAt(c + x, r + y) !== undefined) { ok = false; break; }   // the sand castle's ground
                         /* the whole footprint stays in one biome (isFootprintValid below keeps the other cells off the biome border, the anchor is checked here) */
                         if ((x || y) && this.getBiomeAt(c + x, r + y).id !== biomeId) { ok = false; break; }
                         if (!x && !y && this.isBiomeEdge(c, r)) { ok = false; break; }
@@ -1214,6 +1216,7 @@ export class VillagePlanner {
                         const k = this._s(c + dx, r + dy);
                         if (isRoad.has(k) || plan.hubTiles.has(k) || plan.buildingTiles.has(k)) continue;
                         if (gameState.world.changes[k] !== undefined) continue;
+                        if (this._clearedSiteAt(c + dx, r + dy) !== undefined) continue;   // the sand castle's ground is the castle's
                         this.modifyWorld(c + dx, r + dy, null);
                     }
                 }

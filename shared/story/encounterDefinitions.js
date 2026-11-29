@@ -20,6 +20,7 @@ import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story
 import { dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
 import { jaeger } from './encounters/story/jaeger.js';
 import { amputatorOsric, amputatorGarrick, amputatorGarrickFallen } from './encounters/story/amputators.js';
+import { kagerou } from './encounters/story/kagerou.js';
 import { arcKnight, arcKnightFallen, arcKnightPatrol } from './encounters/story/arcKnight.js';
 import { codey, strangerMark, strangerNote, brothersSword, pursuer, pursuerWon } from './encounters/story/heroesNorth.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
@@ -31,6 +32,7 @@ import { oldGravestone } from './encounters/oldGravestone.js';
 import { caveIn } from './encounters/caveIn.js';
 import { arrowTrap, pitTrap, swingingAxes } from './encounters/catacombTraps.js';
 import { catacombVaultDoor, infernusSentinel, infernusSentinelFallen } from './encounters/catacombDepths.js';
+import { sandKing, sandKingFallen } from './encounters/sandCastle.js';
 import { shackledBetrayal, shackledBetrayalEnd } from './encounters/story/shackledBetrayal.js';
 
 // <-- Import your new encounter here
@@ -64,6 +66,7 @@ export const encounterDefinitions = {
     [arcKnightPatrol.id]: arcKnightPatrol,   // act 3: Arc Knights on patrol in the plains, rare
     [amputatorGarrick.id]: amputatorGarrick,   // Surgeon Garrick, going mad: Osric's quest
     [amputatorGarrickFallen.id]: amputatorGarrickFallen,
+    [kagerou.id]: kagerou,   // Kagerou, by the great bones in the desert: the Sand Castle's two quests (story/encounters/story/kagerou.js)
     [dryKrakenAmbush.id]: dryKrakenAmbush,   // act 3: the Dry Kraken rises out of the desert, holding Codey (story/encounters/story/codey.js, story/storyAmbush.js)
     [codeyFreed.id]: codeyFreed,
     [jaeger.id]: jaeger,
@@ -91,6 +94,8 @@ export const encounterDefinitions = {
     [catacombVaultDoor.id]: catacombVaultDoor,   // the catacombs' locked vault, its boss and the boss's end (story/encounters/catacombDepths.js)
     [infernusSentinel.id]: infernusSentinel,
     [infernusSentinelFallen.id]: infernusSentinelFallen,
+    [sandKing.id]: sandKing,   // the Sand Castle's boss, on his throne (story/encounters/sandCastle.js)
+    [sandKingFallen.id]: sandKingFallen,
     [shackledBetrayal.id]: shackledBetrayal,
     [shackledBetrayalEnd.id]: shackledBetrayalEnd,
 

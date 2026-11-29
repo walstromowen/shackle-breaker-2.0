@@ -1,7 +1,7 @@
 // src/world/generators/CraftingHouseGenerator.js
 import { CONFIG } from '../../core/constants.js';
 import { biomeFactory } from '../biomeFactory.js';
-import { hashString, makeRng, Furnisher } from './houseGenerator.js';
+import { hashString, makeRng, Furnisher, FURNITURE } from './houseGenerator.js';
 
 /* A single workshop room (9 x 8 cells) with its crafting stations against the north wall. config.craftingStations lists several (the village workshop
    has them all, in a row in the middle of the wall); config.craftingStation names a single one, and then the room is dressed for that trade: a hearth
@@ -45,8 +45,12 @@ export class CraftingHouseGenerator {
         const a = F.area(room), cx = (a.c0 + a.c1) / 2, cy = (a.r0 + a.r1) / 2;
         this.stationPos = null;
 
-        F.place('DOORMAT', 0, room.maxR - 1);
-        F.placeRugNear(room, rand.pick(['RUG_SMALL', 'RUG_GREEN', 'RUG_LONG']), cx, cy + 1);
+        // (config.rugs: the rugs it may have, [] for none; config.doormat: false for none; config.lamp: what lights it, in two corners; config.litter:
+        //  what lies on the floor besides. The crafting tent of a desert fort is bare and grim inside.)
+        if (this.config.doormat !== false) F.place('DOORMAT', 0, room.maxR - 1);
+        const rugs = this.config.rugs || ['RUG_SMALL', 'RUG_GREEN', 'RUG_LONG'];
+        const rug = rugs.length ? rand.pick(rugs) : null;
+        if (rug) F.placeRugNear(room, rug, cx, cy + 1);
         // a work table in the middle of the floor with a stool at each end
         const spots = [];
         for (let r = a.r0 + 2; r <= a.r1 - 1; r++) for (let c = a.c0 + 1; c + 1 <= a.c1 - 1; c++) spots.push([c, r, Math.abs(c + 0.5 - cx) + Math.abs(r - cy - 0.5)]);
@@ -84,12 +88,12 @@ export class CraftingHouseGenerator {
             }
         }
         // what the trade has around it
-        const wallProps = {
+        const wallProps = this.config.wallProps || {
             smith: ['FIREPLACE', 'BARREL'], carpenter: ['BOOKSHELF', 'WARDROBE'], mason: ['BOOKSHELF'], tailor: ['WARDROBE', 'BOOKSHELF'], generic: ['BOOKSHELF'],
             workshop: ['BOOKSHELF', 'WARDROBE'],
         }[trade];
         for (const id of wallProps) F.placeOnNorthWall(room, id, rand, id === 'FIREPLACE' ? sc + (rand() < 0.5 ? -4 : 3) : sc + rand.pick([-3, 3]));
-        const ringProps = {
+        const ringProps = this.config.ringProps || {
             smith: ['BARREL', 'BARREL', 'CRATE', 'SACKS'], carpenter: ['CRATE', 'CRATE', 'CRATE_SACK', 'BARREL'], mason: ['CRATE', 'CRATE', 'BARREL', 'SACKS', 'SACKS'],
             tailor: ['SACKS', 'SACKS', 'CRATE_SACK', 'POTTED_PLANT'], generic: ['CRATE', 'BARREL'],
             workshop: ['BARREL', 'CRATE', 'CRATE', 'SACKS', 'CRATE_SACK'],
@@ -97,13 +101,16 @@ export class CraftingHouseGenerator {
         for (const id of ringProps) F.placeOnRing(room, id, rand);
         if (trade === 'tailor' || trade === 'generic') F.placeAnywhere(room, 'SMALL_TABLE', rand);
         if (rand() < 0.5) F.placeAnywhere(room, rand.pick(['CRATE', 'BARREL']), rand);
-        for (const c of [a.c0, a.c1]) if (rand() < 0.9) F.place('CANDELABRA', c, a.r1);
+        const lamp = this.config.lamp || 'CANDELABRA', lw = (FURNITURE[lamp] || { w: 1 }).w;
+        for (const c of [a.c0, a.c1 - lw + 1]) if (rand() < 0.9) F.place(lamp, c, a.r1);   // in the two front corners
+        for (const id of this.config.litter || []) if (rand() < 0.7) F.placeLitter(room, id, rand);
         if (this.config.lootObject) F.placeOnRing(room, this.config.lootObject, rand);
         this.furniture = F;
     }
 
     getBiomeAt(col, row) {
-        return biomeFactory.getBiome('HOUSE_INTERIOR') || biomeFactory.getBiome('PLAINS');
+        // (config.biome: the crafting tent of a desert fort is a tent inside, TENT_INTERIOR)
+        return biomeFactory.getBiome(this.config.biome || 'HOUSE_INTERIOR') || biomeFactory.getBiome('HOUSE_INTERIOR') || biomeFactory.getBiome('PLAINS');
     }
 
     getTileAt(col, row) {
@@ -116,7 +123,7 @@ export class CraftingHouseGenerator {
     getObjectIdAt(col, row) {
         const b = this.bounds;
         /* the exit door is 2 tiles tall: it is anchored on the row BELOW the doorway cell (the lower wall-face row) and draws upward over both wall rows; its hitbox sits on the doorway cell. config.doorObject is the outside version of the door and would warp into another building */
-        if (col === 0 && row === b.maxR + 1) return this.config.exitObject || 'HOUSE_EXIT_DOOR';
+        if (col === (this.config.exitDx || 0) && row === b.maxR + 1) return this.config.exitObject || 'HOUSE_EXIT_DOOR';   // (exitDx: a way out wider than the doorway, anchored to its left)
         if (col < b.minC || col > b.maxC || row < b.minR || row > b.maxR) return null;
         return this.furniture.objectAt(col, row);
     }

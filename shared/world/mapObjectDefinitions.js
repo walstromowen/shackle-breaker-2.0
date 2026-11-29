@@ -29,11 +29,11 @@ export const MAP_OBJECTS_DEFINITIONS = {
     TULIPS_RED: { sheet: 'objTulipsRed', spriteX: 3, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'plant_fibers', amount: 1 } },
     
     // --- UPDATED: SMALL ROCKS WITH PICKUP ---
-    SMALL_ROCKS_1: { sheet: { default: 'objSmallRocks1', DESERT: 'objSmallRocks1Desert', SNOWY_MOUNTAINS: 'objSmallRocks1Snow' }, spriteX: 4, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
-    SMALL_ROCKS_2: { sheet: { default: 'objSmallRocks2', DESERT: 'objSmallRocks2Desert', SNOWY_MOUNTAINS: 'objSmallRocks2Snow' }, spriteX: 5, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
-    SMALL_ROCKS_3: { sheet: { default: 'objSmallRocks3', DESERT: 'objSmallRocks3Desert', SNOWY_MOUNTAINS: 'objSmallRocks3Snow' }, spriteX: 10, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_1: { sheet: { default: 'objSmallRocks1', DESERT: 'objSmallRocks1Desert', SNOWY_MOUNTAINS: 'objSmallRocks1Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks1Desert', ICE_CAVE_INTERIOR: 'objSmallRocks1Snow' }, spriteX: 4, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_2: { sheet: { default: 'objSmallRocks2', DESERT: 'objSmallRocks2Desert', SNOWY_MOUNTAINS: 'objSmallRocks2Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks2Desert', ICE_CAVE_INTERIOR: 'objSmallRocks2Snow' }, spriteX: 5, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_3: { sheet: { default: 'objSmallRocks3', DESERT: 'objSmallRocks3Desert', SNOWY_MOUNTAINS: 'objSmallRocks3Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks3Desert', ICE_CAVE_INTERIOR: 'objSmallRocks3Snow' }, spriteX: 10, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
     /* FLINT: a dark nodule with a chalky tan rind. Walk over it (or face it and interact) to pick up 1 flint. Generates on the dirt (LAYER_1) of the plains and the snowy mountains, see biomeDefinitions. */
-    FLINT_ROCK: { sheet: { default: 'objFlintRock', SNOWY_MOUNTAINS: 'objFlintRockSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'flint', amount: 1 } },
+    FLINT_ROCK: { sheet: { default: 'objFlintRock', SNOWY_MOUNTAINS: 'objFlintRockSnow', ICE_CAVE_INTERIOR: 'objFlintRockSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'flint', amount: 1 } },
     STICK: { sheet: 'objStick', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'soft_wood', amount: 1, lootTableId: 'stick_wood' } /* a stick is soft wood, or hard wood one time in four (see LootTableDefinitions.stick_wood) */ },
     // ----------------------------------------
 
@@ -147,7 +147,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SNOWY_BOULDER_2: { sheet: 'objSnowyBoulder2', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     /* ORE DEPOSITS: solid rock with a vein in it. Mined with a pickaxe (it must be equipped, like an axe for a tree): the deposit gives `amount` of `itemId` and is gone. `duration` = seconds of swinging. */
     COAL_DEPOSIT: { sheet: 'objCoalDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'coal', amount: 2, duration: 2 } }, // caves
-    IRON_ORE_DEPOSIT: { sheet: { default: 'objIronOreDeposit', SNOWY_MOUNTAINS: 'objIronOreDepositSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'iron_ore', amount: 1, duration: 3 } }, // deep caves, high in the snowy mountains
+    IRON_ORE_DEPOSIT: { sheet: { default: 'objIronOreDeposit', SNOWY_MOUNTAINS: 'objIronOreDepositSnow', ICE_CAVE_INTERIOR: 'objIronOreDepositSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'iron_ore', amount: 1, duration: 3 } }, // deep caves, high in the snowy mountains
     COPPER_ORE_DEPOSIT: { sheet: 'objCopperOreDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'copper_ore', amount: 2, duration: 2.5 } }, // caves
     TIN_ORE_DEPOSIT: { sheet: 'objTinOreDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'tin_ore', amount: 2, duration: 2.5 } }, // plains
     SALT_DEPOSIT: { sheet: 'objSaltDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'salt', amount: 2, duration: 2 } }, // desert
@@ -255,6 +255,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // the Amputators (story/encounters/story/amputators.js): Osric among the stones of the first small graveyard the player came upon in act 1, and Surgeon
     // Garrick where Osric sends you (WorldManager._storyObjects puts them there); coming within 2 tiles of Garrick starts the fight
     OSRIC_NPC: { ...npcBody('AMPUTATOR_OSRIC'), interaction: { type: 'ENCOUNTER', id: 'amputator_osric' } },
+    // Kagerou by his great bones in the desert (world.kagerouBones: WorldManager.noticeKagerouBones; story/encounters/story/kagerou.js)
+    KAGEROU_NPC: { ...npcBody('KAGEROU'), interaction: { type: 'ENCOUNTER', id: 'kagerou' } },
     // an Arc Knight standing in the gate of the Hooded Stranger's yard, facing the house (story/encounters/story/arcKnight.js, WorldManager
     // arcKnightObjects): the only way out. Coming within a tile of him is the meeting (the door is further off than that: walking out is not)
     ARC_KNIGHT_NPC: { ...npcBody('ARC_KNIGHT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'arc_knight', triggerRadius: 1 } },
@@ -378,11 +380,13 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // ==========================================
     // CAVE MOUTHS (3 x 3 cells, painted into a cliff face; only the middle cell of the bottom row is the doorway).
     // `walkIn: true` on a WARP: with a single frame there is no door to open, so OverworldController.finishMove warps as soon as you step on the doorway cell.
+    // `roomTypes` on a WARP: the interior by the biome the door stands in (SceneManager), `roomType` where the biome is not listed: a cave mouth
+    // in the snowy mountains opens into an ice cave, one in the desert into a sandstone cave (interiorDefinitions.js).
     // ==========================================
     CAVE_ENTRANCE: {
         sheet: { default: 'objCaveEntrance', DESERT: 'objCaveEntranceDesert', SNOWY_MOUNTAINS: 'objCaveEntranceSnow' },
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
-        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', isRepeatable: true, walkIn: true }
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
     },
     /* The hidden staircase: what the mysterious altar gives way to once Darius the Groveler is beaten (the act_two encounter, or searching any altar in act 3:
        REPLACE_OBJECT). The altar's 3 x 3 cells; the stairwell runs down the middle column and its top step (the middle of the bottom row) leads into the
@@ -406,8 +410,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     LEVER_ON: { sheet: 'objLeverOn', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 1.6, color: '120, 220, 255', maxAlpha: 0.45 } },
     BRAZIER_UNLIT: { sheet: 'objBrazierUnlit', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     /* 3 cells wide, 2 tall; its bottom row closes the corridor into the main chamber. Raised, it can be walked under. */
-    CATACOMB_GATE: { sheet: 'objCatacombGate', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 3, h: 1 } },
-    CATACOMB_GATE_OPEN: { sheet: 'objCatacombGateOpen', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
+    CATACOMB_GATE: { sheet: { default: 'objCatacombGate', SAND_CASTLE_INTERIOR: 'objSandGate' }, spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 3, h: 1 } },
+    CATACOMB_GATE_OPEN: { sheet: { default: 'objCatacombGateOpen', SAND_CASTLE_INTERIOR: 'objSandGateOpen' }, spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
     // THE BOSS'S HALL (world/catacombPuzzle.js): between the gate and the main chamber, a dark round hall where the Infernus Sentinel, a living stone statue
     // of a cosmic knight on its plinth, guards the doorway down to the Infernus kingdom: the lever behind it raises a second gate into the main chamber.
     // Coming within 3 cells wakes it (story/encounters/catacombDepths.js). The lever does nothing while the Sentinel stands. Drawn like the hooded stranger,
@@ -440,8 +444,95 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // and little is left in it but staves and scraps
     ANCIENT_BARREL: { sheet: 'objAncientBarrel', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'SEARCH', lootTableId: 'container_ancient_barrel', name: 'ancient barrel' } },
     RUINED_BARREL: { sheet: 'objRuinedBarrel', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'SEARCH', lootTableId: 'container_ruined_barrel', name: 'ruined barrel' } },
+    // the ice caves' puzzle boulders (generators/icePuzzle.js): frozen into the lake, so they cannot be mined or moved, only slid against
+    ICE_BOULDER_1: { sheet: 'objSnowyBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    ICE_BOULDER_2: { sheet: 'objSnowyBoulder2', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    /* The bones of someone who came down into the cave long ago, at the bottom of its deepest room in place of the iron chest (one cave in two,
+       interiorDefinitions.js). Searched, they give up what they held on to: an insight of the cave's own element (`finds`, by the biome the
+       bones lie in: the plains' caves earth, the ice caves ice, the sandstone caves fire). Once only. */
+    ANCIENT_SKELETON: {
+        sheet: 'objAncientSkeleton', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
+        interaction: {
+            type: 'SEARCH', name: 'ancient skeleton', message: 'Under the bony fingers, an insight, kept safe all these years.',
+            finds: { default: [{ id: 'insight_of_earth', qty: 1 }], ICE_CAVE_INTERIOR: [{ id: 'insight_of_ice', qty: 1 }], DESERT_CAVE_INTERIOR: [{ id: 'insight_of_fire', qty: 1 }] }
+        }
+    },
+    /* THE SAND CASTLE (story/encounters/sandCastle.js): the ruin of a towered castle of packed sand, standing in the open desert only while a
+       sandstorm blows (`weather`: WorldManager hides it, and its gateway, in any other weather: not drawn, not solid, not there). One spot in each
+       160 x 160 cells of desert can hold one (biomeDefinitions.js DESERT, `_ANYWHERE`; `clearance`: nothing else grows on its ground). 12 x 12 cells,
+       its walls the four rows above its bottom row (solid but for the gateway's two columns), the dunes heaped before them walked over. Its gateway
+       (SAND_CASTLE_GATEWAY, a `companion`) is walked into, like a cave mouth, and leads into its halls (interiorDefinitions.js SAND_CASTLE). */
+    /* The bones of a great horned beast, long dead in the open desert (4 x 4, solid across its bottom two rows): one region site in 96 x 96 cells
+       holds one, half the time. The first the player comes near is where Kagerou sits (WorldManager.noticeKagerouBones), in front of it. */
+    GREAT_SKELETON: { sheet: 'objGreatSkeleton', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true,
+        hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 },
+        clearance: { left: 1, right: 4, up: 3, down: 2 } },   // (its picture, and open sand round it and before it, where Kagerou sits)
+    SAND_CASTLE: { sheet: 'objSandCastle', spriteX: 0, spriteY: 0, width: 12, height: 12, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, weather: 'SANDSTORM',
+        hitboxes: [{ xOffset: 1, yOffset: -4, w: 10, h: 3 }, { xOffset: 1, yOffset: -1, w: 4, h: 1 }, { xOffset: 7, yOffset: -1, w: 4, h: 1 }],
+        clearance: { left: 0, right: 11, up: 11, down: 3 },   // (its picture, and three rows of open sand before its gateway)
+        companions: [{ id: 'SAND_CASTLE_GATEWAY', dx: 5, dy: -1 }] },
+    SAND_CASTLE_GATEWAY: { sheet: 'objSandCastleGateway', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: false, isGround: true, isAnchor: true, weather: 'SANDSTORM', hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'SAND_CASTLE', isRepeatable: true, walkIn: true } },
+    // the way back up out of its halls, into the desert (a stairway in the entrance hall's north wall, in sand)
+    SAND_CASTLE_EXIT: {
+        sheet: 'objSandCastleExit',
+        spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
+        interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true }
+    },
+    /* Its block puzzles (world/sandCastlePuzzle.js, tools/art/sandCastlePuzzle.py): a hooded knight's statue on its plinth, pushed a cell by walking into it
+       (`pushable`), never out of its room; a pressure plate set into the floor; and the statue on the plate, pressing it (that plate's gate rises) */
+    SAND_BLOCK: { sheet: 'objSandBlock', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, pushable: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    SAND_PLATE: { sheet: 'objSandPlate', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    SAND_PLATE_BLOCK: { sheet: 'objSandPlateBlock', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, pushable: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    // a ruined sandstone column standing in the castle's halls (2 x 4, solid across its base: SandCastleGenerator._pillar)
+    SAND_PILLAR: { sheet: 'objSandPillar', spriteX: 0, spriteY: 0, width: 2, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    // a great hooded knight carved in sandstone, hands on his planted sword, flanking the way north out of the great hall (3 x 4)
+    SAND_STATUE: { sheet: 'objSandStatue', spriteX: 0, spriteY: 0, width: 3, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 3, h: 1 } },
+    /* the Sand King on his throne at the head of the throne room (5 x 4: the throne in the middle three columns, its dais the bottom two rows); coming
+       within 4 cells wakes him (story/encounters/sandCastle.js). Beaten, he is gone, and his throne stands empty (SAND_THRONE). */
+    SAND_KING: { sheet: 'objSandKing', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 3, h: 2 },
+        interaction: { type: 'ENCOUNTER', id: 'sand_king', triggerRadius: 4 } },
+    SAND_THRONE: { sheet: 'objSandThrone', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 3, h: 2 } },
+    /* THE DESERT FORT (structures.js DESERT_FORT, fortPlanner.js; art: tools/art/desertFort.py). A ring of log palisade with a watchtower on each corner,
+       a gate in the south wall, tents and the crafting tent inside, spike walls out on the sand.
+       FORT_PALISADE_n: one stake post of the wall (1 x 3, solid on its cell), frame n of its sheet: n = N 1 + E 2 + S 4 + W 8 for the sides the wall
+       goes on (the gate and the towers count as wall), + 16 for the second look (the logs in another order). The planner works the frame out as it
+       builds, so a piece always meets the gate and the towers. */
+    ...Object.fromEntries(Array.from({ length: 32 }, (_, n) => [`FORT_PALISADE_${n}`, { sheet: 'objFortPalisade', spriteX: 0, spriteY: 0, width: 1, height: 3, frames: 32, frame: n, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } }])),
+    // the gate (6 x 6): two log posts on the wall line with the doors flung wide and lying back against them (the two cells either side, solid), the
+    // two middle cells clear sand to walk through, a walkway over them; its outer cells are the palisade's straight run, so the wall goes on into it
+    FORT_GATE: { sheet: 'objFortGate', spriteX: 0, spriteY: 0, width: 6, height: 6, isSolid: true, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 0, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
+    // a watchtower over a corner of the wall (5 x 6, seen square from the front; its legs solid across the bottom two rows, its middle column on the corner)
+    FORT_TOWER: { sheet: 'objFortTower', spriteX: 0, spriteY: 0, width: 5, height: 6, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } },
+    /* the tents (doorway on the middle column of the bottom row; the cell itself is the door object, FORT_TENT_DOOR / FORT_CRAFT_TENT_DOOR):
+       a soldier's tent (7 x 5: the canvas solid across the five middle columns of its bottom two rows, its guy ropes on open sand either side),
+       and the crafting tent (7 x 6, solid across its bottom two rows), the fort's workshop */
+    FORT_TENT: { sheet: 'objFortTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true,
+        hitboxes: [{ xOffset: 1, yOffset: -1, w: 5, h: 1 }, { xOffset: 1, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
+    FORT_CRAFT_TENT: { sheet: 'objFortCraftTent', spriteX: 0, spriteY: 0, width: 7, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6,
+        hitboxes: [{ xOffset: 0, yOffset: -1, w: 7, h: 1 }, { xOffset: 0, yOffset: 0, w: 3, h: 1 }, { xOffset: 4, yOffset: 0, w: 3, h: 1 }] },
+    // a tent's doorway: walk in (`walkIn`: it has no door to open; the picture of the opening is the tent's own, this one is clear)
+    FORT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_INTERIOR', isRepeatable: true, walkIn: true } },
+    FORT_CRAFT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_WORKSHOP', isRepeatable: true, walkIn: true } },
+    // inside a tent: the way out, a lantern and a bedroll
+    /* the way out of a tent, as a cave's: a gap of dusty daylight between the flaps (3 x 2, drawn over the south wall; its middle column the doorway,
+       so it is anchored a column to the left: interiorDefinitions `exitDx`), and a light in the gloom */
+    TENT_EXIT_DOOR: { sheet: 'objTentExitDoor', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 1, h: 1 },
+        lights: [{ hasLight: true, dx: 1.5, dy: 0.2, radius: 4.2, color: '255, 214, 150', maxAlpha: 0.62, flickerSpeed: 0.02, flickerAmp: 0.05 }],
+        interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true } },
+    // its light: a battered oil lantern sitting on a rough little table, square to the room (2 x 2, the table solid along its bottom row), a weak dirty flame: the only
+    // light in a tent but the day at its doorway, and not much of one (the light at the flame: tools/art/tentInterior.py prints where it is)
+    TENT_LANTERN: { sheet: 'objTentLantern', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
+        lights: [{ hasLight: true, dx: 0.8, dy: 0.64, radius: 3.6, color: '225, 140, 60', maxAlpha: 0.6, flickerSpeed: 0.09, flickerAmp: 0.45 }] },
+    TENT_BEDROLL: { sheet: 'objTentBedroll', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 2 } },
+    // spike walls out on the sand (4 x 3, seen square from the front; solid along their bottom row), and a rack of spears and a shield in the yard
+    FORT_BARRICADE_1: { sheet: 'objFortBarricade1', spriteX: 0, spriteY: 0, width: 4, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 4, h: 1 } },
+    FORT_BARRICADE_2: { sheet: 'objFortBarricade2', spriteX: 0, spriteY: 0, width: 4, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 4, h: 1 } },
+    FORT_WEAPON_RACK: { sheet: 'objFortRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     CAVE_EXIT_DOOR: {
-        sheet: 'objCaveExit',
+        sheet: { default: 'objCaveExit', ICE_CAVE_INTERIOR: 'objCaveExitIce', DESERT_CAVE_INTERIOR: 'objCaveExitDesert' },
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true }
     },

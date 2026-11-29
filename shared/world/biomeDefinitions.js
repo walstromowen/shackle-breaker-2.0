@@ -226,10 +226,12 @@ export const BIOME_DEFINITIONS = {
             ground += (-0.22 - ground) * _bed(c, hill - (t0 - 0.35));
             return ground + _lift(hill - 4 * _cut(c), HILL_TIERS.desert);
         },
-        structures: { rate: 0.08, pools: [{ chance: 1.0, id: 'ABANDONED_VILLAGE_DESERT' }] },
+        structures: { rate: 0.4, pools: [{ chance: 1.0, id: 'DESERT_FORT' }] },   // the desert's wooden forts (structures.js DESERT_FORT); a fort is big and needs flat sand (and keeps apart from the next), so only a few rolls in twenty find room for one
         landmarks: { rate: 0.08, pools: [{ chance: 1.0, id: 'GRAVEYARD_DESERT' }] },
         mapObjects: {
-            _ANYWHERE: OBELISKS,
+            /* the Sand Castle: one picked spot in every 160 x 160 cells of desert, kept in 7 regions in 10 where the sand is flat enough for it
+               (WorldManager.isFootprintValid over its whole footprint and the step before its door); it stands there only while a sandstorm blows */
+            _ANYWHERE: [...OBELISKS, { id: 'SAND_CASTLE', region: 160, chance: 0.7 }, { id: 'GREAT_SKELETON', region: 96, chance: 0.5 }],
             [CONFIG.TILE_TYPES.LAYER_3]: [{ chance: 0.01, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] }],
             [CONFIG.TILE_TYPES.LAYER_2]: [
                 { chance: 0.001, id: 'DESERT_SKULL' },
@@ -350,6 +352,36 @@ export const BIOME_DEFINITIONS = {
         encounters: { rate: 0, pools: [] },
         battles: { rate: 0, tables: null },
     },
+    /* Inside a desert fort's tents (interiorDefinitions TENT_INTERIOR, TENT_WORKSHOP): old stained canvas hung in the shape of a castle's inner walls,
+       on a filthy mat, dirt underfoot where the mat ends (tools/art/tentInterior.py, from the castle's and the house's sheets); gloomy and dark, lit by a guttering lantern; the desert's music. */
+    TENT_INTERIOR: {
+        id: 'TENT_INTERIOR',
+        name: 'A Tent',
+        defaultLootTable: 'desert',
+        blobTileset: {
+            primaryFloor: 'tentInteriorPrimaryFloor',
+            secondaryFloor: 'tentInteriorSecondaryFloor',
+            secondaryOnLevel: 'tentInteriorSecondaryOnLevel',
+            cliffFloor: 'tentInteriorCliffFloor',
+            cliffWall: 'tentInteriorCliffWall',
+            cliffExt: 'tentInteriorCliffExt',
+            cliffShadow: 'tentInteriorCliffShadow',
+            water: false,
+            shadows: true,
+            voidColor: '#0c0805',
+            levelTop: 'void',
+            hashVariants: true,   // (the walls' eight looks, a castle's shapes in canvas, picked by the cell)
+        },
+        ambientLight: { r: 8, g: 6, b: 10, a: 0.68 },   // gloomy: darker than a house, the lanterns the only warmth
+        allowedWeather: [],
+        music: { day: 'desertBgmDay', night: 'desertBgmNight', battle: 'desertBattleBgm' },
+        battleBackgrounds: { day: 'houseInteriorBg', dusk: 'houseInteriorBg', night: 'houseInteriorBg' },
+        shapeElevation: (noise) => noise,
+        structures: { rate: 0, pools: [] },
+        mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [], _WALLS: [] },
+        encounters: { rate: 0, pools: [] },
+        battles: { rate: 0, tables: null },
+    },
     /* Inside a ruined castle (interiorDefinitions KEEP_INTERIOR, ARMORY_INTERIOR): the castle's own tiles, its cobbles for the floor (LAYER_1) and its walls
        (LAYER_3, their tops void as in a house), cracked and decorated stones anywhere along them; dim, the torches and braziers its light; the castle grounds'
        music carrying on from outside (Abandoned Town); now and then what is left of the garrison (the castle grounds' tables, less often than outside). */
@@ -415,6 +447,101 @@ export const BIOME_DEFINITIONS = {
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] } /* the CaveGenerator places the rocks itself (see `scatter` in interiorDefinitions.js) */,
         encounters: { rate: 0.0015, type: 'time_weighted', pools: [{ weight: 100, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] }] } /* RARE: a step in 650 or so, under the rarest elsewhere (the snowy mountains' 0.0025); a cave has no daylight, so every hour counts */,
         battles: { rate: 0.0125, tables: { day: 'cave_battles', dusk: 'cave_battles', night: 'cave_battles' } } /* a step in 80: a little more often than anywhere outside (1 in 200 by day, 1 in 100 at night); same table at every hour */,
+    },
+    /* The ice caves under the snowy mountains (interiorDefinitions.js ICE_CAVE): a cave in glacier ice (assets/tilesets/ice_cave_interior: blue ice
+       walls with glints and frozen streaks, frosted rock ledges, a floor of clear ice, snow drifted onto the ledges). The ice gives back a little
+       light, so it is never quite pitch black: a dim cold blue. What lives here is what lives in the snow above, and the cave's spiders. */
+    ICE_CAVE_INTERIOR: {
+        id: 'ICE_CAVE_INTERIOR',
+        name: 'The Ice Caves',
+        defaultLootTable: 'cave',
+        blobTileset: {
+            primaryFloor: 'iceCavePrimaryFloor',
+            secondaryFloor: 'iceCaveSecondaryFloor',
+            secondaryOnLevel: 'iceCaveSecondaryOnLevel',
+            cliffFloor: 'iceCaveCliffFloor',
+            cliffWall: 'iceCaveCliffWall',
+            cliffExt: 'iceCaveCliffExt',
+            cliffShadow: 'plainsCliffShadow',
+            cliffStairs: 'iceCaveCliffStairs',
+            water: false,
+            voidColor: '#04070d',
+            voidFromLayer: 7,
+            levelDirt: { scale: 6, threshold: 0.6 } /* snow drifts on the ledges */,
+            depthShade: { from: 6, step: 0.08, max: 0.36, color: '2,8,22' },
+        },
+        ambientLight: { r: 6, g: 14, b: 30, a: 0.92 } /* the ice glows faintly: shapes can just be made out without a light */,
+        allowedWeather: [],
+        music: { day: 'caveBgm', night: 'caveBgm', battle: 'caveBattleBgm' },
+        battleBackgrounds: { day: 'caveBattleBg', dusk: 'caveBattleBg', night: 'caveBattleBg' },
+        shapeElevation: (noise) => noise,
+        structures: { rate: 0, pools: [] },
+        mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },
+        encounters: { rate: 0.0015, type: 'time_weighted', pools: [{ weight: 100, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] }] },
+        battles: { rate: 0.0125, tables: { day: 'ice_cave_battles', dusk: 'ice_cave_battles', night: 'ice_cave_battles' } },
+    },
+    /* The sandstone caves under the desert (interiorDefinitions.js DESERT_CAVE): halls cut through layered sandstone (assets/tilesets/desert_cave_interior:
+       banded ochre walls, ledges of packed grit, a floor of blown sand that drifts up onto the ledges). Pitch black like any cave, a warmer dark.
+       The desert's own shackled shelter here from the sun, with the spiders. */
+    DESERT_CAVE_INTERIOR: {
+        id: 'DESERT_CAVE_INTERIOR',
+        name: 'The Sandstone Caves',
+        defaultLootTable: 'cave',
+        blobTileset: {
+            primaryFloor: 'desertCavePrimaryFloor',
+            secondaryFloor: 'desertCaveSecondaryFloor',
+            secondaryOnLevel: 'desertCaveSecondaryOnLevel',
+            cliffFloor: 'desertCaveCliffFloor',
+            cliffWall: 'desertCaveCliffWall',
+            cliffExt: 'desertCaveCliffExt',
+            cliffShadow: 'plainsCliffShadow',
+            cliffStairs: 'desertCaveCliffStairs',
+            water: false,
+            voidColor: '#0a0603',
+            voidFromLayer: 7,
+            levelDirt: { scale: 9, threshold: 0.45 } /* sand blown up onto the ledges: more of it, in broader drifts, than a cave's earth */,
+            depthShade: { from: 6, step: 0.1, max: 0.42, color: '14,6,2' },
+        },
+        ambientLight: { r: 0, g: 0, b: 0, a: 1 },
+        allowedWeather: [],
+        music: { day: 'caveBgm', night: 'caveBgm', battle: 'caveBattleBgm' },
+        battleBackgrounds: { day: 'caveBattleBg', dusk: 'caveBattleBg', night: 'caveBattleBg' },
+        shapeElevation: (noise) => noise,
+        structures: { rate: 0, pools: [] },
+        mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },
+        encounters: { rate: 0.0015, type: 'time_weighted', pools: [{ weight: 100, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] }] },
+        battles: { rate: 0.0125, tables: { day: 'desert_cave_battles', dusk: 'desert_cave_battles', night: 'desert_cave_battles' } },
+    },
+    /* The dungeon under the Sand Castle (interiorDefinitions.js SAND_CASTLE): the catacombs' halls and caverns in sandstone (assets/tilesets/
+       sand_castle_interior, tools/art/sandCastle.py), dark as any dungeon, its fights the desert's own and harder: the sand-bound dead of the keep. */
+    SAND_CASTLE_INTERIOR: {
+        id: 'SAND_CASTLE_INTERIOR',
+        name: 'The Sand Castle',
+        defaultLootTable: 'desert',
+        blobTileset: {
+            primaryFloor: 'sandCastlePrimaryFloor',
+            secondaryFloor: 'sandCastleSecondaryFloor',
+            secondaryOnLevel: 'sandCastleSecondaryOnLevel',
+            cliffFloor: 'sandCastleCliffFloor',
+            cliffWall: 'sandCastleCliffWall',
+            cliffExt: 'sandCastleCliffExt',
+            cliffShadow: 'plainsCliffShadow',
+            cliffStairs: 'sandCastleCliffStairs',
+            cliffVoid: 'sandCastleCliffVoid',
+            water: false,
+            voidColor: '#0a0603',
+            voidFromLayer: 7,
+            depthShade: { from: 6, step: 0.1, max: 0.42, color: '14,6,2' },
+        },
+        ambientLight: { r: 0, g: 0, b: 0, a: 1 },
+        allowedWeather: [],
+        music: { day: 'caveBgm', night: 'caveBgm', battle: 'desertBattleBgm' },
+        battleBackgrounds: { day: 'caveBattleBg', dusk: 'caveBattleBg', night: 'caveBattleBg' },
+        shapeElevation: (noise) => noise,
+        structures: { rate: 0, pools: [] },
+        mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },
+        encounters: { rate: 0, pools: [] },
+        battles: { rate: 0.015, tables: { day: 'sand_castle_battles', dusk: 'sand_castle_battles', night: 'sand_castle_battles' } } /* as often as the catacombs */,
     },
     /* The catacombs (interiorDefinitions.js CATACOMBS): a cave the dead were laid in, under the mysterious altar. Like CAVE_INTERIOR, but darker and colder:
        crypt-stone tiles (assets/tilesets/catacombs_interior: bricked walls, flagstones, bones, grave soil), every ledge further down sinks deeper into a green-black

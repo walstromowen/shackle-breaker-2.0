@@ -11,6 +11,8 @@
 //              wavy edge (ties go by sheet name). Every outdoor biome blends with every other on its own; this only picks the side (see _planBlend).
 //   levelTop   'void' for interiors: the top of a cliff level (the roof of a wall) is void instead of floor, so only the wall face
 //              (wall + ext) is drawn on those cells
+//   cliffVoid  an image key: that void cut to each wall tile (laid out like cliffWall), so the void fills only the hollow inside the wall's rim and
+//              the floor under the wall shows past its ragged edge and rounded inner corners; without it a wall's cell is filled with void whole
 //   cliffFront an image key: battlements (a castle's walls). Over every south face, a parapet piece FRONT_H px tall that rises FRONT_RISE px
 //              above its cell, drawn not with the terrain but sorted with the map objects and characters (frontPieces / drawFront), so it
 //              hides the legs of whoever walks the wall behind it and is hidden by whoever stands in front of the wall. Not over a stair's cells.
@@ -161,6 +163,7 @@ const SLOT = {
     waterInterior: 8,
     cliffStairs: 9,
     cliffExtStep: 10,
+    cliffVoid: 11,
 };
 const PACK_KEYS = [
     'primaryFloor',
@@ -174,6 +177,7 @@ const PACK_KEYS = [
     'waterInterior',
     'cliffStairs',
     'cliffExtStep',
+    'cliffVoid',
 ];
 
 export class BlobTerrainRenderer {
@@ -416,7 +420,7 @@ export class BlobTerrainRenderer {
                         if (!(bm & S)) cell.push([onStep ? SLOT.cliffExtStep : SLOT.cliffExt, tp[0], tp[1], 1]);
                     }
                     if (pack.cliffFront && open && !(bm & S)) lp.front = tp;   // the battlements over this south face (frontPieces)
-                    if (voidTop) cell.unshift([SLOT.void, 0, 0, 0]);
+                    if (voidTop) cell.unshift(open && pack.cliffVoid ? [SLOT.cliffVoid, tp[0], tp[1], 0] : [SLOT.void, 0, 0, 0]);
                     // a cell with the level on every side shows the ground's own tile, unless the pack's cliff floor has a tile for it (fullCliffFloor:
                     // a castle's wall-walk is flagstones all the way across, not grass)
                     // (terrain.fullCliffFloorAt, if the terrain has it, narrows that: a castle's yards and the cobbles before its gates, on the plateau's
@@ -458,6 +462,7 @@ export class BlobTerrainRenderer {
         imgs = PACK_KEYS.map((k) => (pack[k] ? this.loader.get(pack[k]) : null));
         if (imgs.slice(0, need).some((im) => !im)) return null; // not loaded yet: draw nothing for this pack this frame
         if (pack.cliffExtStep && !imgs[SLOT.cliffExtStep]) return null;
+        if (pack.cliffVoid && !imgs[SLOT.cliffVoid]) return null;
         this._imgCache.set(pack, imgs);
         return imgs;
     }
@@ -523,7 +528,7 @@ export class BlobTerrainRenderer {
             // Cliff sheets may hold 8 variants side by side (see "variants" in blob47_manifest.json): the variant is the part of the long rock
             // strip under the cell, (column & 3) + 4 * (row & 1), so a straight run of cliff never repeats on a one-tile beat. A sheet
             // that is only one variant wide (the older sets) is drawn as before.
-            if (op[0] === SLOT.cliffFloor || op[0] === SLOT.cliffWall || op[0] === SLOT.cliffExt || op[0] === SLOT.cliffExtStep || op[0] === SLOT.onLevel) {
+            if (op[0] === SLOT.cliffFloor || op[0] === SLOT.cliffWall || op[0] === SLOT.cliffVoid || op[0] === SLOT.cliffExt || op[0] === SLOT.cliffExtStep || op[0] === SLOT.onLevel) {
                 const baseW = (op[0] === SLOT.onLevel ? OVERLAY_COLS : BLOB_SHEET_COLS) * BLOB_TILE_PX;
                 const nv = Math.round(img.width / baseW);
                 if (pack && pack.hashVariants && nv > 1) {

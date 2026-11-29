@@ -22,6 +22,8 @@ import { multiplayerSession } from '../../engine/multiplayerSession.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { collectGrave } from '../../../../shared/world/graves.js';
 import { pullLever } from '../../../../shared/world/catacombPuzzle.js';
+import { castleOf, pullSwitch, pushBlock } from '../../../../shared/world/sandCastlePuzzle.js';
+import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
 import { iconSheetFor, pushItemToast } from '../../ui/toasts.js';
 
 /* Multiplayer: the question box (another player's request, or what to do with the player in front of you), centred on the screen */
@@ -632,7 +634,11 @@ export class OverworldController extends BaseController {
         }
         this.worldManager.markSearched(obj.col, obj.row);
         this.worldManager.scheduleRespawn(obj.col, obj.row, obj.interaction.refillDays, 'searched:');
-        const found = LootTableFactory.searchContainer(obj.interaction.lootTableId);
+        // (`finds`: what it always holds, by the biome it lies in, e.g. the ancient skeleton's insight; otherwise its loot table is rolled)
+        const biome = this.worldManager.getBiomeAt(obj.col, obj.row);
+        const fixed = LootTableFactory.fixedFinds(obj.interaction, biome && biome.id);
+        const found = fixed || LootTableFactory.searchContainer(obj.interaction.lootTableId);
+        if (fixed && obj.interaction.message) this.showNotice(obj.interaction.message, true);
         if (!found.length) {
             this.showNotice(`The ${name} is empty.`, false);
             return;
@@ -762,7 +768,8 @@ export class OverworldController extends BaseController {
 
             // --- A lever of the catacombs' gate puzzle (world/catacombPuzzle.js): down for good, a brazier lights, the last one opens the gate ---
             if (obj.interaction.type === 'SWITCH') {
-                const r = pullLever(this.worldManager, obj.col, obj.row);
+                // (inside the Sand Castle its levers raise its own gates: world/sandCastlePuzzle.js)
+                const r = (castleOf(this.worldManager) ? pullSwitch : pullLever)(this.worldManager, obj.col, obj.row);
                 this.showNotice(r.message, r.ok);
                 if (r.ok) {
                     events.emit('PLAY_SFX', { id: 'doorOpen', volume: 0.7, pitch: 0.55 });
@@ -832,8 +839,30 @@ export class OverworldController extends BaseController {
         if (dir === "RIGHT") nextX += TILE_SIZE;
 
         if (this.isSpaceFree(nextX, nextY)) {
+            this.player.sliding = false;
             this.startMove(nextX, nextY);
+        } else if (this.tryPush(dir)) {
+            this.player.sliding = false;
+            this.startMove(nextX, nextY);   // the block moved on: step after it
         }
+    }
+
+    /* Walking into a block that can be pushed (`pushable`: the Sand Castle's sand blocks) pushes it a cell that way, if there is room beyond it
+       (world/sandCastlePuzzle.js decides, and opens a gate when the block presses a plate). True when it moved. */
+    tryPush(dir) {
+        const step = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] }[dir];
+        if (!step) return false;
+        const c = gameState.player.col + step[0], r = gameState.player.row + step[1];
+        const obj = this.worldManager.getObjectAt(c, r);
+        if (!obj || !(MAP_OBJECTS_DEFINITIONS[obj.id] && MAP_OBJECTS_DEFINITIONS[obj.id].pushable)) return false;
+        const res = pushBlock(this.worldManager, c, r, step[0], step[1]);
+        if (!res.ok) return false;
+        events.emit('PLAY_SFX', { id: 'rockThud', volume: 0.55, pitch: 1.3 });
+        if (res.opened) {
+            this.showNotice(res.message, true);
+            events.emit('PLAY_SFX', { id: 'doorOpen', volume: 0.7, pitch: 0.55 });
+        }
+        return true;
     }
 
     /* Holding shift runs (Input.run). Read once per tile (in startMove), so a step is never half walk, half run. */
@@ -844,6 +873,7 @@ export class OverworldController extends BaseController {
     /* Seconds one tile takes: CONFIG.WALK_DURATION on foot, CONFIG.RUN_DURATION when running (default: a little over half the walking time). */
     getMoveDuration() {
         const walk = this.config.WALK_DURATION;
+        if (this.player.sliding) return this.config.SLIDE_DURATION ?? walk * 0.5;   // across ice: quicker than a walk
         return this.player.isRunning ? (this.config.RUN_DURATION ?? walk * 0.55) : walk;
     }
 
@@ -871,8 +901,9 @@ export class OverworldController extends BaseController {
         this.player.isMoving = true;
 
         const wasIdle = this.player.animState === 'idle';
-        this.player.isRunning = this.isRunHeld();
-        this.player.animState = this.player.isRunning ? 'run' : 'walk';
+        // sliding on ice: no steps, the standing pose held as the player glides (its clock stands still while moving)
+        this.player.isRunning = !this.player.sliding && this.isRunHeld();
+        this.player.animState = this.player.sliding ? 'idle' : this.player.isRunning ? 'run' : 'walk';
         if (wasIdle) this.player.animPhase = 0; // a fresh start; a chained step keeps the cycle going
     }
 
@@ -915,6 +946,8 @@ export class OverworldController extends BaseController {
         if (this.worldManager.noticeNikoliCampfire) this.worldManager.noticeNikoliCampfire(gameState.player.col, gameState.player.row);
         // and in act 1, the first small graveyard the player comes upon is where Senior Surgeon Osric waits (WorldManager.noticeAmputatorGraveyard)
         if (this.worldManager.noticeAmputatorGraveyard) this.worldManager.noticeAmputatorGraveyard(gameState.player.col, gameState.player.row);
+        // and the first great skeleton of the desert the player comes near is where Kagerou sits (WorldManager.noticeKagerouBones)
+        if (this.worldManager.noticeKagerouBones) this.worldManager.noticeKagerouBones(gameState.player.col, gameState.player.row);
         const stepOnObj = this.worldManager.getObjectAt(gameState.player.col, gameState.player.row);
         // --- UPDATED: Handle Walk-Over Pickups ---
         if (stepOnObj && stepOnObj.interaction?.type === 'PICKUP' && !stepOnObj.isFading) {
@@ -955,6 +988,11 @@ export class OverworldController extends BaseController {
         // Lines of sight (`triggerLine` on an ENCOUNTER, e.g. PECULIAR_SCARECROW): stepping onto the cells it sees (5 tiles beneath its base) starts the encounter
         if (this.checkEncounterZones()) return;
 
+        // ice (WorldManager.isIce, the ice caves' floor): a step onto it slides on the same way until something solid or land stops it; no fight
+        // is rolled on the way
+        if (this.continueSlide()) return;
+        this.player.sliding = false;
+
         this.checkTileEvents();
         this.validateBiomeWeather();
 
@@ -965,6 +1003,25 @@ export class OverworldController extends BaseController {
         } else {
             this.setAnimIdle();
         }
+    }
+
+    /* On ice, on the way the player is facing, if the next cell is free: start the next tile of the slide and return true. Off the ice (landed),
+       or stopped by something solid: false, and the step ends as any other. Input is not read while sliding: the ice decides. */
+    continueSlide() {
+        const wm = this.worldManager;
+        if (!wm || !wm.isIce || !wm.isIce(gameState.player.col, gameState.player.row)) return false;
+        const step = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] }[String(this.player.direction || '').toUpperCase()];
+        if (!step) return false;
+        const { TILE_SIZE } = this.config;
+        const nextX = this.player.x + step[0] * TILE_SIZE, nextY = this.player.y + step[1] * TILE_SIZE;
+        if (!this.isSpaceFree(nextX, nextY)) return false;
+        if (!this._slideHinted) {
+            this._slideHinted = true;
+            this.showNotice('The floor is ice: you slide until something stops you.', true);
+        }
+        this.player.sliding = true;
+        this.startMove(nextX, nextY);
+        return true;
     }
 
     /* The ENCOUNTER objects the player is in the line of sight of: a Map of "col,row" -> object. An object with `interaction.triggerLine = { direction, length }`

@@ -3,7 +3,7 @@
 
      codey            Codey in the snowy house: a nod; or, Mentoras taken ("pursuer"), the wrecked house, Codey wounded, his signs, the quest the_pursuer.
      stranger_mark    the desert workshop once they have gone north: Codey's mark scratched into the anvil, and mountains under snow.
-     stranger_note    (act 3) his old workshop when Nikoli is not waiting there: the note he left, pointing to a desert village's forge.
+     stranger_note    (act 3) his old workshop when Nikoli is not waiting there: the note he left, pointing to a desert fort's forge.
      brothers_sword   "ashes": Nikoli's cold campfire, his greatsword planted in the snow. Taking it is the player's own doing.
      pursuer          "pursuer": in the hoard of the catacombs, Jaeger and his prisoner; the fight (a boss, no escape), then pursuer_won.
      pursuer_won      Jaeger flees into the dark; the chains broken; Mentoras's thanks. He never blames the player: he does not know.
@@ -57,7 +57,7 @@ export const strangerNote = {
             text: "The forge is cold, and the hooded man is gone. A scrap of paper is nailed to a crate beside it. The hand is shaky, the ink smudged with soot.",
             decisions: [{ text: "Read it.", outcomes: toStage("note_2") }, ...end()] },
         note_2: { displayText: "A Note", image: STRANGER_IMG,
-            text: "\"Gone to the sand. Someone I owe walked in and did not walk out. Find the forge in a desert village if you want me. If I am mad by then, be polite about it.\"",
+            text: "\"Gone to the sand. Someone I owe walked in and did not walk out. Find the forge in a desert fort if you want me. If I am mad by then, be polite about it.\"",
             decisions: end() }
     }
 };

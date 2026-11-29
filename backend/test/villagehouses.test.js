@@ -76,7 +76,7 @@ test('the door of a front yard is on the bottom row of its house and has a footp
 });
 
 test('every module of every village exists, the side houses stand only beside north-south streets, and the one workshop (a blacksmith house) and a stable are required', () => {
-    for (const id of ['ABANDONED_VILLAGE', 'ABANDONED_VILLAGE_DESERT', 'ABANDONED_VILLAGE_SNOWY']) {
+    for (const id of ['ABANDONED_VILLAGE', 'ABANDONED_VILLAGE_SNOWY']) {
         const mods = STRUCTURES[id].modules;
         for (const m of mods) assert.ok(STRUCTURES[m.prefab], `${id}: ${m.prefab} exists`);
         const sides = mods.filter(m => /_SIDE_/.test(m.prefab));
