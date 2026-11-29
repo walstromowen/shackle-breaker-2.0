@@ -194,9 +194,9 @@ for y in range(4, 7):
     for x in range(W3):
         if abs(x - CX) <= half(0) and (x + y) % 2 == 0: put(x, y, (246, 226, 180), 0.35)
 Image.fromarray(np.clip(d, 0, 255).astype(np.uint8), 'RGBA').save(MO + 'objTentExitDoor.png', optimize=True)
-# its lantern, sitting on a rough little table with a candle stub and a cup (PixelLab, tools/art/sources/tent_lamptable.png), 64 x 64
+# its lantern, sitting on a rough little table the size of the game's other small tables (PixelLab at 32 px, tools/art/sources/tent_lamptable.png), 32 x 32
 lan = Image.open('tools/art/sources/tent_lamptable.png').convert('RGBA'); lan = lan.crop(lan.getbbox())
-sheet = Image.new('RGBA', (64, 64), (0, 0, 0, 0)); sheet.alpha_composite(lan, ((64 - lan.width) // 2, 64 - lan.height)); sheet.save(MO + 'objTentLantern.png', optimize=True)
+sheet = Image.new('RGBA', (32, 32), (0, 0, 0, 0)); sheet.alpha_composite(lan, ((32 - lan.width) // 2, 32 - lan.height)); sheet.save(MO + 'objTentLantern.png', optimize=True)
 a = np.array(sheet).astype(int); warm = (a[..., 3] > 0) & (a[..., 0] > 200) & (a[..., 1] > 120) & (a[..., 2] < 140)
-ys, xs = np.nonzero(warm); print('lantern flame at', round(xs.mean() / 32, 2), round(ys.mean() / 32, 2), 'tiles from the top left') if len(xs) else None
+ys, xs = np.nonzero(warm); print('lantern flame at', round(xs.mean() / 32, 2), round(ys.mean() / 32, 2), 'tiles from the top left') if len(xs) else print('(no flame pixels found)')
 print('ok')

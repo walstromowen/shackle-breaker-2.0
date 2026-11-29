@@ -1,21 +1,22 @@
 // shared/world/fortPlanner.js
 //
 // The desert fort (structures.js DESERT_FORT): how the chunk's roll becomes a wooden fort on the sand. A ring of log palisade with a watchtower over
-// each corner and the gate in the middle of its south wall; inside, the crafting tent at the head of the yard (the desert's workshop: the Hooded
+// each corner, inside it, and the gate in the middle of its south wall; inside, the crafting tent at the head of the yard (the desert's workshop: the Hooded
 // Stranger's home in act 3, InteriorFactory.workshopResident), the soldiers' tents down both sides (each a small room inside: TENT_INTERIOR), a
 // campfire, weapon racks, stores along the walls, a chest and legionaries on watch; outside, spike walls on all four sides. Like the village
 // planner these are methods of the WorldManager (worldManager.js copies them onto its prototype, so `this` is the WorldManager).
 //
 // Cells are counted from the wall's top-left corner (0, 0); the wall ring is W x H:
 //
-//     -2 .. 0 .. 2       mid          W-1
-//   0   [ T  +  ] - - - - - - - - [  +  T ]       T  a tower (5 x 2 solid, its middle column over the corner post; the top two anchored on row 1,
-//   1   [ T     ] |  [ crafting ] |       ]          the bottom two on row H, one below the wall, so a tower is always drawn in front of it)
-//  ..           |      [ tent ] :           |     :  the dirt path from the crafting tent's doorway down through the gate and out onto the sand
-//  ..           | tent      :        tent   |
-//  H-1  [ T  +  ] - - - [ gate ] - - - [  +  T ]
-//   H                       :                     spike walls out on the sand: before the gate, beyond the north wall, off each side
-//
+//      0  1 .. 5          mid             W-1
+//   0   + - - - - - - - - - - - - - - - - - +
+//   1   | [ T ]    [ crafting ]     [ T ] |     T  a tower (5 x 2 solid), inside each corner, clear of the wall
+//  ..   |            [ tent ] :           |     :  the dirt path from the crafting tent's doorway down through the gate and out onto the sand
+//  ..   | tent           :           tent |
+//  H-2  | [ T ]          :          [ T ] |
+//  H-1  + - - - - - - [ gate ] - - - - - +
+//   H                 i  :  i                   torches flanking the gateway; spike walls out on the sand: before the gate, beyond the north wall,
+//                                               off each side
 // Nothing about it is random but the seeded rolls (pseudoRandom), so a fort is the same every time it is generated.
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { gameState } from '../core/gameState.js';
@@ -26,7 +27,7 @@ const k = (x, y) => `${x},${y}`;
 
 export class FortPlanner {
     /* The chunk's fort, in steps: the first size of `spec.sizes` (largest first) that finds flat, free ground with its wall's corner in the chunk.
-       The whole of it is checked (_isStructureFootprintValid): the ring, the towers that stand two columns outside it, and a free row and column round
+       The whole of it is checked (_isStructureFootprintValid): the ring, and a free row and column or two round
        them, and no other fort within `spec.spacing` cells of that. What lies further out (the barricades, the path onto the sand) is put down only
        where the ground allows. */
     *_planFortSteps(cx, cy, spec, biomeId, warm) {
@@ -38,7 +39,7 @@ export class FortPlanner {
             for (let dr = 0; dr < C; dr++) {
                 for (let dc = 0; dc < C; dc++) {
                     const c = x0 + (sx + dc) % C, r = y0 + (sy + dr) % C;
-                    if (this._isStructureFootprintValid(c - 4, r - 1, w + 8, h + 3, biomeId) && !this._fortNear(c - 4, r - 1, w + 8, h + 3, spec.spacing)) {
+                    if (this._isStructureFootprintValid(c - 2, r - 1, w + 4, h + 3, biomeId) && !this._fortNear(c - 2, r - 1, w + 4, h + 3, spec.spacing)) {
                         this._buildFort(c, r, w, h, spec, biomeId);
                         return;
                     }
@@ -67,7 +68,7 @@ export class FortPlanner {
         const cells = new Map();          // what is written: an object id at its anchor, null on every other cell claimed
         const solid = new Set();          // cells something stands on (or that must stay clear: the path, before a door)
         const path = new Set();
-        const box = { x: -4, y: -1, w: w + 8, h: h + 3 };   // the ring, the towers that stand two columns out over its corners, and a free cell round them
+        const box = { x: -2, y: -1, w: w + 4, h: h + 3 };   // the ring and a free cell or two round it
         for (let y = box.y; y < box.y + box.h; y++) for (let x = box.x; x < box.x + box.w; x++) cells.set(k(x, y), null);
         const free = (x, y) => !solid.has(k(x, y)) && !path.has(k(x, y));
         /* an object at (x, y) whose solid cells are `foot` ([dx, dy] from the anchor): placed only when they are all free */
@@ -89,15 +90,14 @@ export class FortPlanner {
         const doorRow = craft.h;                              // its bottom row (its picture fills the rows above, from row 1)
         for (let y = doorRow + 1; y <= h + 2; y++) for (const x of [mid - 1, mid]) { path.add(k(x, y)); if (!cells.has(k(x, y))) cells.set(k(x, y), null); }
 
-        // the wall: every cell of the ring but the gate's six; the towers and the gate count as wall for the way a piece meets its neighbours
-        const half = T.w >> 1;
-        const towers = [[-half, 1], [w - 1 - half, 1], [-half, h], [w - 1 - half, h]];
+        // the wall: every cell of the ring but the gate's six, the gate counting as wall for the way a piece meets its neighbours (so the wall runs
+        // on into it); its corners are the wall's own corner posts. The towers stand inside the corners, clear of the wall.
+        const towers = [[1, 2], [w - 1 - T.w, 2], [1, h - 2], [w - 1 - T.w, h - 2]];
         const gate = new Set([0, 1, 2, 3, 4, 5].map((i) => k(gx + i, h - 1)));
         const ring = [];
         for (let x = 0; x < w; x++) { ring.push([x, 0]); ring.push([x, h - 1]); }
         for (let y = 1; y < h - 1; y++) { ring.push([0, y]); ring.push([w - 1, y]); }
         const joins = new Set(ring.map(([x, y]) => k(x, y)));
-        for (const [tx, ty] of towers) for (const [dx, dy] of rect(T.w, 2)) joins.add(k(tx + dx, ty + dy));
         const wall = ring.filter(([x, y]) => !gate.has(k(x, y)));
         for (const [x, y] of wall) {
             const j = (a, b) => joins.has(k(a, b));
@@ -122,13 +122,13 @@ export class FortPlanner {
         };
         tent(mid - (craft.w >> 1), doorRow, craft, true);
         for (let y = 1; y < doorRow - 1; y++) for (let x = mid - (craft.w >> 1); x < mid - (craft.w >> 1) + craft.w; x++) solid.add(k(x, y));   // under its picture
-        put(mid - 3, h - 2, 'STANDING_TORCH');   // (against the gate's posts)
-        put(mid + 2, h - 2, 'STANDING_TORCH');
+        put(mid - 2, h, 'STANDING_TORCH', [[0, 0]], true);   // two torches outside, flanking the gateway
+        put(mid + 1, h, 'STANDING_TORCH', [[0, 0]], true);
 
         // the soldiers' tents down both sides of the yard, one below another while there is room above the bottom towers
         const tt = spec.tent, tw = tt.w;
         const tents = [];
-        for (let y = doorRow + 4; y <= h - 4; y += 6) tents.push([1 - tt.solid[0] + 1, y], [w - 2 - tt.solid[1] - 1, y]);
+        for (let y = doorRow + 4; y <= h - 9; y += 6) tents.push([1 - tt.solid[0] + 1, y], [w - 2 - tt.solid[1] - 1, y]);   // (clear of the bottom towers' pictures)
         let pitched = 0;
         for (const [x, y] of tents) if (pitched < spec.tents && tent(x, y, tt)) pitched++;
 
@@ -139,8 +139,29 @@ export class FortPlanner {
         const away = (x, y, gap) => { for (let dy = -gap; dy <= gap; dy++) for (let dx = -gap; dx <= gap; dx++) if (solid.has(k(x + dx, y + dy)) || path.has(k(x + dx, y + dy))) return false; return true; };
         const scatter = (id, n, foot, gap) => { let placed = 0; for (const [, x, y] of yard) { if (placed >= n) break; if (foot.every(([dx, dy]) => away(x + dx, y + dy, gap)) && put(x, y, id, foot)) placed++; } };
         scatter('CAMPFIRE', 1, [[0, 0]], 2);
+        // the war machines: a trebuchet, then ballistas, on open ground with room round them (their pictures rise above their bases: nothing put there)
+        const machine = (id, mw, mh, n) => {
+            let placed = 0;
+            for (const [, x, y] of yard) {
+                if (placed >= n) break;
+                if (x + mw > w - 2 || y - mh < 1) continue;
+                const pic = rect(mw, mh);
+                if (!pic.every(([dx, dy]) => away(x + dx, y + dy, 1))) continue;
+                if (put(x, y, id, rect(mw, 2))) { for (const [dx, dy] of pic) solid.add(k(x + dx, y + dy)); placed++; }
+            }
+        };
+        machine('FORT_TREBUCHET', 5, 6, spec.trebuchets);
+        for (let i = 0; i < spec.ballistas; i++) machine(i % 2 ? 'FORT_BALLISTA_2' : 'FORT_BALLISTA_1', 3, 3, 1);
         scatter('FORT_WEAPON_RACK', spec.racks, rect(2, 1), 1);
         scatter(spec.chest, 1, [[0, 0]], 1);
+
+        // rocks about the yard: loose stones on the sand (picked up, never in the way), and now and then a boulder off by itself
+        for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+            if (!free(x, y) || path.has(k(x, y + 1))) continue;
+            const roll = rnd(x, y, 8);
+            if (roll < spec.boulderChance && away(x, y, 1)) put(x, y, spec.boulders[Math.floor(rnd(x, y, 9) * spec.boulders.length) % spec.boulders.length]);
+            else if (roll < spec.boulderChance + spec.rockChance) { const id = spec.rocks[Math.floor(rnd(x, y, 9) * spec.rocks.length) % spec.rocks.length]; cells.set(k(x, y), id); }
+        }
 
         // stores along the inside of the walls (never beside the path)
         const stores = spec.stores;
@@ -167,14 +188,18 @@ export class FortPlanner {
         // outside: open sand before the gate (nothing grows there), and spike walls on all four sides: two before the gate either side of the
         // path and two further out, two beyond the north wall, two off each side
         for (let y = h + 2; y <= h + 5; y++) for (let x = mid - 9; x <= mid + 8; x++) if (!cells.has(k(x, y))) cells.set(k(x, y), null);
-        const B = spec.barricades;
-        const spots = [[mid - 6, h + 2], [mid + 2, h + 2], [mid - 10, h + 5], [mid + 6, h + 5],
-            [mid - 7, -4], [mid + 3, -4], [-8, (h >> 1) - 3], [-8, (h >> 1) + 3], [w + 4, (h >> 1) - 3], [w + 4, (h >> 1) + 3]];
-        for (const [x, y] of spots) {
-            if (rnd(x, y, 5) > spec.barricadeChance) continue;
-            const id = B[Math.floor(rnd(x, y, 6) * B.length) % B.length];
-            if (put(x, y, id, rect(4, 1))) for (let dx = 1; dx < 4; dx++) if (!cells.has(k(x + dx, y))) cells.set(k(x + dx, y), null);
-        }
+        const B = spec.barricades, run = spec.barricadeRun;
+        /* a spike wall: `n` segments (2 cells each) end to end from (x, y), each put down where its ground is free */
+        const spikeWall = (x, y, n) => {
+            for (let i = 0; i < n; i++) {
+                const sx = x + 2 * i, id = B[Math.floor(rnd(sx, y, 6) * B.length) % B.length];
+                if (put(sx, y, id, rect(2, 1)) && !cells.has(k(sx + 1, y))) cells.set(k(sx + 1, y), null);
+            }
+        };
+        // before the gate, a run either side of the path, and two more further out; two beyond the north wall; one off each side
+        const runs = [[mid - 2 - 2 * run, h + 2, run], [mid + 2, h + 2, run], [mid - 6 - 3 * run, h + 5, run], [mid + 5 + run, h + 5, run],
+            [mid - 3 - 2 * run, -4, run], [mid + 3, -4, run], [-7, (h >> 1) - 1, 2], [w + 3, (h >> 1) - 1, 2]];
+        for (const [x, y, n] of runs) if (rnd(x, y, 5) <= spec.barricadeChance) spikeWall(x, y, n);
         return { cells, path, box };
     }
 

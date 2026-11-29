@@ -41,7 +41,7 @@ export const FURNITURE = {
     BED_RED: { w: 1, h: 2, wall: true }, BED_BLUE: { w: 1, h: 2, wall: true }, TENT_BEDROLL: { w: 1, h: 2, wall: true },
     BOOKSHELF: { w: 1, h: 1, wall: true }, WARDROBE: { w: 1, h: 1, wall: true }, FIREPLACE: { w: 2, h: 1, wall: true },
     RUG_SMALL: { w: 2, h: 2, ground: true }, RUG_GREEN: { w: 2, h: 2, ground: true }, RUG_LONG: { w: 3, h: 2, ground: true }, DOORMAT: { w: 1, h: 1, ground: true },
-    TENT_LANTERN: { w: 2, h: 1 },   // a lantern on a little table (a desert fort's tents)
+    TENT_LANTERN: { w: 1, h: 1 },   // a lantern on a little table (a desert fort's tents)
     BONE_PILE: { w: 1, h: 1, ground: true }, DESERT_SKULL: { w: 1, h: 1, ground: true },   // litter in the dirt of a tent (picked up, never in the way)
 };
 /* objects from the game's own list that have no entry above are treated as one solid cell */

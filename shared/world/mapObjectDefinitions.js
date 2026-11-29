@@ -522,14 +522,19 @@ export const MAP_OBJECTS_DEFINITIONS = {
     TENT_EXIT_DOOR: { sheet: 'objTentExitDoor', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 1, h: 1 },
         lights: [{ hasLight: true, dx: 1.5, dy: 0.2, radius: 4.2, color: '255, 214, 150', maxAlpha: 0.62, flickerSpeed: 0.02, flickerAmp: 0.05 }],
         interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true } },
-    // its light: a battered oil lantern sitting on a rough little table, square to the room (2 x 2, the table solid along its bottom row), a weak dirty flame: the only
-    // light in a tent but the day at its doorway, and not much of one (the light at the flame: tools/art/tentInterior.py prints where it is)
-    TENT_LANTERN: { sheet: 'objTentLantern', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
-        lights: [{ hasLight: true, dx: 0.8, dy: 0.64, radius: 3.6, color: '225, 140, 60', maxAlpha: 0.6, flickerSpeed: 0.09, flickerAmp: 0.45 }] },
+    // its light: a battered oil lantern sitting on a rough little table, square to the room and the size of the game's other small tables (1 x 1), a
+    // weak dirty flame: the only light in a tent but the day at its doorway, and not much of one (the light at the lantern, on the table's top)
+    TENT_LANTERN: { sheet: 'objTentLantern', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        lights: [{ hasLight: true, dx: 0.55, dy: 0.25, radius: 3.6, color: '225, 140, 60', maxAlpha: 0.6, flickerSpeed: 0.09, flickerAmp: 0.45 }] },
     TENT_BEDROLL: { sheet: 'objTentBedroll', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 2 } },
-    // spike walls out on the sand (4 x 3, seen square from the front; solid along their bottom row), and a rack of spears and a shield in the yard
-    FORT_BARRICADE_1: { sheet: 'objFortBarricade1', spriteX: 0, spriteY: 0, width: 4, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 4, h: 1 } },
-    FORT_BARRICADE_2: { sheet: 'objFortBarricade2', spriteX: 0, spriteY: 0, width: 4, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 4, h: 1 } },
+    // spike walls out on the sand: segments (2 x 2, seen square from the front, slim stakes; solid along their bottom row) laid end to end in runs,
+    // and a rack of spears and a shield in the yard (seen square from the front)
+    FORT_BARRICADE_1: { sheet: 'objFortBarricade1', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    FORT_BARRICADE_2: { sheet: 'objFortBarricade2', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    // the war machines: ballistas (3 x 3) and a trebuchet (5 x 6), seen square from the front, solid across their bases
+    FORT_BALLISTA_1: { sheet: 'objFortBallista1', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    FORT_BALLISTA_2: { sheet: 'objFortBallista2', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    FORT_TREBUCHET: { sheet: 'objFortTrebuchet', spriteX: 0, spriteY: 0, width: 5, height: 6, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } },
     FORT_WEAPON_RACK: { sheet: 'objFortRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     CAVE_EXIT_DOOR: {
         sheet: { default: 'objCaveExit', ICE_CAVE_INTERIOR: 'objCaveExitIce', DESERT_CAVE_INTERIOR: 'objCaveExitDesert' },
@@ -537,6 +542,22 @@ export const MAP_OBJECTS_DEFINITIONS = {
         interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true }
     },
 };
+
+/* Objects whose art has no shadow of its own (the trees, rocks and houses have theirs painted in) get a soft contact shadow from the renderer
+   (MapRenderer.drawContactShadow): 'band' for pieces that stand side by side in a run (a wall's stakes, a fence, the fort's gate), 'ellipse' for
+   the rest. Doors and gates set into walls, cave mouths and exits, and a castle's own towers and keep stand in the terrain and have none. */
+const CONTACT_SHADOWS = {
+    band: ['WOODEN_FENCE_H', 'WOODEN_FENCE_V', 'WOODEN_FENCE_TL_CORNER', 'WOODEN_FENCE_TR_CORNER', 'WOODEN_FENCE_BL_CORNER', 'WOODEN_FENCE_BR_CORNER',
+        ...Array.from({ length: 32 }, (_, n) => `FORT_PALISADE_${n}`), 'FORT_GATE', 'FORT_BARRICADE_1', 'FORT_BARRICADE_2'],
+    ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'SNOWY_TREE_STUMP',
+        'STRANGE_OBELISK', 'RUINED_CARRIAGE', 'RUINED_CARRIAGE_LOOTED', ...Array.from({ length: 15 }, (_, n) => `FALLEN_SOLDIER_${n + 1}`), 'MYSTERIOUS_ALTAR',
+        'CAMPFIRE', 'STANDING_TORCH', 'COUNTER', 'LEVER', 'LEVER_ON', 'BRAZIER_UNLIT', 'ANCIENT_BARREL', 'RUINED_BARREL', 'ANCIENT_SKELETON', 'GREAT_SKELETON',
+        'SAND_CASTLE', 'SAND_BLOCK', 'SAND_PLATE_BLOCK', 'SAND_PILLAR', 'SAND_STATUE', 'SAND_KING', 'SAND_THRONE'],
+};
+for (const [kind, ids] of Object.entries(CONTACT_SHADOWS)) {
+    for (const id of ids) if (MAP_OBJECTS_DEFINITIONS[id]) MAP_OBJECTS_DEFINITIONS[id] = { ...MAP_OBJECTS_DEFINITIONS[id], shadow: kind };
+}
+
 
 /* ==========================================
    RESPAWNING: what grows back, and after how many in-game days.

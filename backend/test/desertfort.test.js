@@ -39,7 +39,7 @@ test('the desert builds forts now, not villages, and every piece of a fort is a 
     const fort = STRUCTURES.DESERT_FORT;
     assert.equal(fort.type, 'FORT');
     const main = read('frontend/src/main.js');
-    const ids = ['FORT_GATE', 'FORT_TOWER', 'FORT_WEAPON_RACK', 'TENT_EXIT_DOOR', 'TENT_BEDROLL', ...Array.from({ length: 32 }, (_, n) => `FORT_PALISADE_${n}`),
+    const ids = ['FORT_GATE', 'FORT_TOWER', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_TREBUCHET', 'TENT_EXIT_DOOR', 'TENT_BEDROLL', ...Array.from({ length: 32 }, (_, n) => `FORT_PALISADE_${n}`),
         fort.craftTent.id, fort.craftTent.door, fort.tent.id, fort.tent.door, fort.chest, fort.patrol, ...fort.stores, ...fort.barricades];
     for (const id of ids) {
         const def = D[id];
@@ -62,16 +62,19 @@ test('the desert builds forts now, not villages, and every piece of a fort is a 
     }
 });
 
-const towersOf = (w, h) => { const half = STRUCTURES.DESERT_FORT.tower.w >> 1; return [[-half, 1], [w - 1 - half, 1], [-half, h], [w - 1 - half, h]]; };
+const TW = STRUCTURES.DESERT_FORT.tower.w;
+const towersOf = (w, h) => [[1, 2], [w - 1 - TW, 2], [1, h - 2], [w - 1 - TW, h - 2]];
 
 test('forts are built in the desert, whole: four towers, a gate, the crafting tent at the head of the yard, soldiers\' tents, a chest, legionaries, spike walls', () => {
     const { wm, forts } = world;
     const spec = STRUCTURES.DESERT_FORT;
     assert.ok(forts.length >= 5, `${forts.length} forts`);
+    let machines = 0, rocks = 0;
     for (const { c, r, w, h } of forts) {
         const mid = w >> 1;
         assert.equal(wm.getBiomeAt(c, r).id, 'DESERT');
-        for (const [tx, ty] of towersOf(w, h)) assert.equal(at(wm, c + tx, r + ty), 'FORT_TOWER', 'a tower over every corner');
+        for (const [tx, ty] of towersOf(w, h)) assert.equal(at(wm, c + tx, r + ty), 'FORT_TOWER', 'a tower inside every corner');
+        for (const [tx, ty] of towersOf(w, h)) for (let dx = 0; dx < TW; dx++) for (const dy of [0, -1]) assert.ok(!/^FORT_PALISADE/.test(at(wm, c + tx + dx, r + ty + dy) || ''), 'clear of the wall');
         assert.equal(at(wm, c + mid - 3, r + h - 1), 'FORT_GATE', 'the gate in the middle of the south wall');
         assert.equal(at(wm, c + mid - 3, r + spec.craftTent.h), 'FORT_CRAFT_TENT');
         assert.equal(at(wm, c + mid, r + spec.craftTent.h), 'FORT_CRAFT_TENT_DOOR', 'its doorway, at the head of the path');
@@ -84,12 +87,16 @@ test('forts are built in the desert, whole: four towers, a gate, the crafting te
             assert.equal(at(wm, c + x + 3, r + y + 1), null, 'and the step before it clear');
         }
         assert.equal(inside.filter(([, , id]) => id === 'WOODEN_CHEST').length, 1);
+        machines += inside.filter(([, , id]) => /^FORT_(BALLISTA|TREBUCHET)/.test(id || '')).length;
+        rocks += inside.filter(([, , id]) => /^(SMALL_ROCKS|BOULDER)/.test(id || '')).length;
         const watch = inside.filter(([, , id]) => id === 'LEGIONARY_PATROL').length;
         assert.ok(watch >= 1 && watch <= spec.patrols, `${watch} on watch`);
         let barricades = 0;
         for (let y = -8; y < h + 8; y++) for (let x = -10; x < w + 10; x++) if (/^FORT_BARRICADE/.test(at(wm, c + x, r + y) || '')) barricades++;
         assert.ok(barricades >= 2, 'spike walls outside');
     }
+    assert.ok(machines >= forts.length, `war machines in the yards (${machines})`);
+    assert.ok(rocks >= forts.length * 3, `rocks strewn about (${rocks})`);
 });
 
 test('the tents inside: a soldier\'s is a very small room of canvas, the crafting tent the desert\'s workshop, where the Stranger can live', () => {
@@ -126,8 +133,7 @@ test('the wall is closed but for the gate, and each piece shows the sides it goe
     const { N, E, S, W } = FENCE_BITS;
     for (const { c, r, w, h } of forts) {
         const gx = (w >> 1) - 3;
-        const joins = (x, y) => (y === 0 || y === h - 1 ? x >= 0 && x < w : (x === 0 || x === w - 1) && y > 0 && y < h - 1) || (y === h - 1 && x >= gx && x < gx + 6)
-            || towersOf(w, h).some(([tx, ty]) => x >= tx && x < tx + STRUCTURES.DESERT_FORT.tower.w && (y === ty || y === ty - 1));
+        const joins = (x, y) => (y === 0 || y === h - 1 ? x >= 0 && x < w : (x === 0 || x === w - 1) && y > 0 && y < h - 1) || (y === h - 1 && x >= gx && x < gx + 6);
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
             if (!(y === 0 || y === h - 1 || x === 0 || x === w - 1)) continue;
             const id = at(wm, c + x, r + y);

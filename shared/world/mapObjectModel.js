@@ -18,6 +18,7 @@ export class MapObjectModel {
         this.sheet = sheet; // resolved loader key (string), never the per-biome map
         this.character = definition.character || null; // an NPC drawn from a character sheet's idle row: { sheet, facing } (see MapRenderer.drawCharacterObject)
         this.castleGate = definition.castleGate || null; // a castle's gatehouse ('outer' / 'inner'): shown closed (frame 1) while that gate is shut (WorldManager.castleGatesShut)
+        this.shadow = definition.shadow || null;     // a soft contact shadow drawn under it ('ellipse' / 'band'; for art that has none of its own: MapRenderer.drawContactShadow)
         this.connects = definition.connects || null; // objects of the same kind next to each other join up (the fence): the renderer picks the frame
         this.isAnchor = definition.isAnchor !== undefined ? definition.isAnchor : true;
 

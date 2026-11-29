@@ -259,6 +259,7 @@ export class MapRenderer {
         if (obj.alpha !== undefined) {
             this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
         }
+        if (obj.shadow) this.drawContactShadow(obj, imageSource, frameOffset, wTiles * OBJECT_SIZE, hTiles * OBJECT_SIZE, dx, drawY, dW / (wTiles * OBJECT_SIZE));
         this.ctx.drawImage(imageSource, sx, 0, wTiles * OBJECT_SIZE, hTiles * OBJECT_SIZE, dx, drawY, dW, dH);
         // where the art actually is on screen (every frame of it), for the interaction outline (OverworldUIRenderer.drawInteractionBrackets)
         const fw = wTiles * OBJECT_SIZE, fh = hTiles * OBJECT_SIZE;
@@ -338,6 +339,69 @@ export class MapRenderer {
         } catch (e) { b = null; }
         perImage.set(key, b);
         return b;
+    }
+
+    /* A soft contact shadow under a map object whose art has none of its own (definition `shadow`), drawn just before it, so it lies under the
+       object and spreads a few pixels in front of its foot, onto the ground of the row below (which is drawn before it; whatever stands in that row
+       is drawn after it, over the shadow). Found from the frame's own pixels: its foot is the lowest row of its art, and the columns that come down
+       to within a few pixels of it are what stands on the ground.
+         'ellipse'  a soft oval under the foot, a little wider than it (most things)
+         'band'     an even band under the standing columns, flat across, so pieces side by side (a wall's stakes, a fence) cast one unbroken shadow */
+    drawContactShadow(obj, image, frame, fw, fh, dx, drawY, s) {
+        const base = this._footOf(image, frame, fw, fh);
+        if (!base) return;
+        const tex = this._shadowTexture(obj.shadow === 'band');
+        const ctx = this.ctx, prev = ctx.globalAlpha;
+        ctx.globalAlpha = prev * 0.5;
+        const footY = drawY + (base.y + 1) * s;
+        if (obj.shadow === 'band') {
+            const ry = 4 * s;
+            ctx.drawImage(tex, dx + (base.x0 - 2) * s, footY - ry, (base.x1 - base.x0 + 5) * s, ry * 2);
+        } else {
+            const rx = ((base.x1 - base.x0) / 2 + 3) * s, ry = Math.max(3, Math.min(7, rx / s * 0.28)) * s;
+            ctx.drawImage(tex, dx + ((base.x0 + base.x1) / 2) * s - rx, footY - ry * 0.9, rx * 2, ry * 2);
+        }
+        ctx.globalAlpha = prev;
+    }
+    /* the foot of frame `frame` of a sheet: { x0, x1, y } in the frame's pixels (cached) */
+    _footOf(image, frame, fw, fh) {
+        if (!this._feet) this._feet = new WeakMap();
+        let per = this._feet.get(image);
+        if (!per) { per = new Map(); this._feet.set(image, per); }
+        const key = `${frame}:${fw}x${fh}`;
+        if (per.has(key)) return per.get(key);
+        let foot = null;
+        try {
+            const px = this._pixelsOf(image);
+            if (px) {
+                const ox = frame * fw, A = (x, y) => px.data[(y * px.w + ox + x) * 4 + 3];
+                let yb = -1;
+                for (let y = Math.min(fh, px.h) - 1; y >= 0 && yb < 0; y--) for (let x = 0; x < fw && ox + x < px.w; x++) if (A(x, y) > 24) { yb = y; break; }
+                if (yb >= 0) {
+                    const depth = Math.max(3, Math.min(8, Math.round(fh * 0.12)));
+                    let x0 = fw, x1 = -1;
+                    for (let y = Math.max(0, yb - depth); y <= yb; y++) for (let x = 0; x < fw && ox + x < px.w; x++) if (A(x, y) > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
+                    if (x1 >= 0) foot = { x0, x1, y: yb };
+                }
+            }
+        } catch (e) { foot = null; }
+        per.set(key, foot);
+        return foot;
+    }
+    /* the soft shape a contact shadow is drawn with, made once: an oval fading out from its middle, or a band fading out above and below */
+    _shadowTexture(band) {
+        const k = band ? '_shadowBand' : '_shadowOval';
+        if (this[k]) return this[k];
+        // (a circle or a strip; drawImage stretches it to the oval or the band it is wanted as)
+        const c = document.createElement('canvas'); c.width = 64; c.height = band ? 32 : 64;
+        const g = c.getContext('2d');
+        const grad = band ? g.createLinearGradient(0, 0, 0, 32) : g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        if (band) { grad.addColorStop(0, 'rgba(18,12,8,0)'); grad.addColorStop(0.5, 'rgba(18,12,8,0.85)'); grad.addColorStop(1, 'rgba(18,12,8,0)'); }
+        else { grad.addColorStop(0, 'rgba(18,12,8,0.9)'); grad.addColorStop(0.55, 'rgba(18,12,8,0.5)'); grad.addColorStop(1, 'rgba(18,12,8,0)'); }
+        g.fillStyle = grad;
+        g.fillRect(0, 0, c.width, c.height);
+        this[k] = c;
+        return c;
     }
 
     /* A character sheet's box: every frame of every row (walk, run, idle in all directions). */

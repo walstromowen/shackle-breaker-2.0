@@ -8,14 +8,17 @@
 #                          The logs are cut from fort_palisade.png and toned to the gate's darker wood.
 #   objFortGate.png        the gate, 192 x 192 (6 x 6): two log posts, a walkway over the gateway, the doors flung wide and lying back against the
 #                          posts, so the middle two columns are clear. Its outer cells are the palisade itself (the straight frame, drawn behind
-#                          the posts), so the wall runs on into it without a seam.
+#                          the posts), its wood is toned to the stakes' and the wall's rope bands go on round its posts, so the wall runs on into
+#                          it without a seam.
 #   objFortTower.png       a watchtower, 160 x 192 (5 x 6), centred on the middle cell (it stands over a corner post of the wall)
 #   objFortTent.png        a tent, 224 x 160 (7 x 5), its doorway on the middle cell
 #   objFortCraftTent.png   the crafting tent, 224 x 192 (7 x 6), its doorway on the middle cell: a striped workshop tent with an anvil and a stove pipe
-#   objFortBarricade1/2    spike walls, 128 x 96 (4 x 3)
-#   objFortRack.png        a weapon rack, 64 x 64 (2 x 2)
+#   objFortBarricade1/2    spike wall segments, 64 x 64 (2 x 2; laid in runs), slim stakes at the game's scale
+#   objFortRack.png        a weapon rack, 64 x 64 (2 x 2), seen square from the front
+#   objFortBallista1/2     ballistas, 96 x 96 (3 x 3), and objFortTrebuchet.png a trebuchet, 160 x 192 (5 x 6): seen square from the front, their wood
+#                          the wall's
 #   objFortTentDoor.png    a tent's doorway (32 x 64, clear: the tent's own picture shows the opening; the door object is what you walk into)
-# Run tools/art/speckCheck.py --fix on them after.
+# Their shadows are drawn by the game (`shadow` on their map objects). Run tools/art/speckCheck.py --fix on them after.
 import numpy as np
 from PIL import Image
 SRC = 'tools/art/sources/'
@@ -27,6 +30,19 @@ def wood_mask(a):
     rgb = a[..., :3].astype(float); L = rgb @ [0.299, 0.587, 0.114]
     sat = (rgb.max(-1) - rgb.min(-1)) / np.maximum(rgb.max(-1), 1)
     return (a[..., 3] > 0) & (L < 150) & ~((sat > 0.3) & (L > 110))
+
+def match_wood(a, ref):
+    """the wood of `a` given exactly the wood colours of `ref`: each channel's values mapped through the two pictures' cumulative histograms, so
+    the darkest of a's wood becomes the darkest of ref's, its middle ref's middle, and so on (the outlines and the sand stay)"""
+    a = a.copy(); m, r = wood_mask(a), wood_mask(ref)
+    src = a[..., :3][m].astype(float); dst = ref[..., :3][r].astype(float)
+    # rank by lightness, so a pixel keeps its place in the light and takes the colour ref has at that place
+    Ls, Ld = src @ [0.299, 0.587, 0.114], dst @ [0.299, 0.587, 0.114]
+    q = np.argsort(np.argsort(Ls)) / max(len(Ls) - 1, 1)
+    order = np.argsort(Ld)
+    pick = order[np.clip((q * (len(Ld) - 1)).round().astype(int), 0, len(Ld) - 1)]
+    a[..., :3][m] = np.clip(dst[pick] * 0.85 + src * 0.15 * (dst[pick].mean() / max(src.mean(), 1)), 0, 255).astype(np.uint8)
+    return a
 
 def tone_to(a, ref):
     """the wood of `a` moved to the mean and spread of `ref`'s wood, channel by channel (the outlines and the sand stay)"""
@@ -84,7 +100,18 @@ sheet.save(OUT + 'objFortPalisade.png', optimize=True)
 GATE_DROP = 12
 src = load('fort_gate_wide.png'); src = src.crop(src.getbbox())
 gi = Image.new('RGBA', (192, 192 + GATE_DROP), (0, 0, 0, 0)); gi.alpha_composite(src, ((192 - src.width) // 2, 192 + GATE_DROP - src.height))
-g = np.array(gi)[:192]; g[:, :16] = 0; g[:, 176:] = 0
+g = np.array(gi)[:192]; g[:, :12] = 0; g[:, 180:] = 0     # (only the picture's own stubs of wall: the posts run from 12 to 179)
+# one with the wall: the gate's wood toned to the stakes' own, and the wall's two rope bands carried on round its posts at the same heights
+g = match_wood(g, np.array(sheet))
+pal_frame = np.array(sheet)[:, 10 * W:11 * W]          # the straight run (W + E)
+for top, bot in ((H - 44, H - 40), (H - 13, H - 10)):
+    rope = pal_frame[top:bot + 1, 13:16]                # a little of the band on the middle log
+    for y in range(top, bot + 1):
+        gy = 192 - H + y
+        for x0, x1 in ((12, 34), (158, 180)):           # the two posts (not the doors beside them)
+            for x in range(x0, x1):
+                if g[gy, x, 3] > 0 and wood_mask(g[gy:gy + 1, x:x + 1])[0, 0]:
+                    g[gy, x, :3] = rope[y - top, (x - x0) % 3, :3]
 out = Image.new('RGBA', (192, 192), (0, 0, 0, 0))
 for x, v in ((0, 0), (160, 1)):
     out.alpha_composite(piece(2 | 8, v), (x, 192 - H))
@@ -94,8 +121,12 @@ out.save(OUT + 'objFortGate.png', optimize=True)
 place(load('fort_tower.png'), 160, 192).save(OUT + 'objFortTower.png', optimize=True)
 place(load('fort_tent.png'), 224, 160).save(OUT + 'objFortTent.png', optimize=True)
 place(load('fort_craft_tent.png'), 224, 192).save(OUT + 'objFortCraftTent.png', optimize=True)
-place(load('fort_barricade_1.png'), 128, 96).save(OUT + 'objFortBarricade1.png', optimize=True)
-place(load('fort_barricade_2.png'), 128, 96).save(OUT + 'objFortBarricade2.png', optimize=True)
+place(load('fort_barricade_1.png'), 64, 64).save(OUT + 'objFortBarricade1.png', optimize=True)
+place(load('fort_barricade_2.png'), 64, 64).save(OUT + 'objFortBarricade2.png', optimize=True)
 place(load('fort_rack.png'), 64, 64).save(OUT + 'objFortRack.png', optimize=True)
+# the war machines, their wood matched to the wall's like the gate's
+for n, w, h in (('ballista_1', 96, 96), ('ballista_2', 96, 96), ('trebuchet', 160, 192)):
+    im = Image.fromarray(match_wood(np.array(place(load(f'fort_{n}.png'), w, h)), np.array(sheet)), 'RGBA')
+    im.save(OUT + 'objFort' + ''.join(p.capitalize() for p in n.split('_')) + '.png', optimize=True)
 Image.new('RGBA', (32, 64), (0, 0, 0, 0)).save(OUT + 'objFortTentDoor.png', optimize=True)
 print('ok')

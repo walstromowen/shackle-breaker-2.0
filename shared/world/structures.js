@@ -539,12 +539,14 @@ const SNOWY_PROPS = PLAINS_VILLAGE.streetProps.biomes.SNOWY_MOUNTAINS;
    and legionaries on watch; outside, spike walls on all four sides.
      sizes            the wall ring, W x H, largest first: the first that finds flat, free ground with its corner in the chunk is built
      spacing          the open sand kept between it and any other fort (cells)
-     tower            the towers' feet ({ w }: their middle column stands on the corner)
+     tower            the towers' feet ({ w }: a tower stands inside its corner, clear of the wall)
      craftTent, tent  the tents: { id, door, w, h, solid: [first, last] the columns the canvas stands on }
      tents, racks, patrols                     how many soldiers' tents, weapon racks and legionaries (as many as there is room for)
+     trebuchets, ballistas                     the war machines in the yard (as many as there is room for)
      chest, patrol    the objects it is built with
      stores, storeChance                       what stands along the inside of the walls, and how often (per cell)
-     barricades, barricadeChance               the spike walls outside, and the chance for each of their places
+     rocks, rockChance, boulders, boulderChance  loose stones strewn over the yard (ground, picked up) and the odd boulder, per cell
+     barricades, barricadeRun, barricadeChance the spike wall segments outside (2 cells each), how many make a run, and the chance for each run
    ============================================================================================================= */
 STRUCTURES.DESERT_FORT = {
     type: 'FORT',
@@ -555,12 +557,19 @@ STRUCTURES.DESERT_FORT = {
     tent: { id: 'FORT_TENT', door: 'FORT_TENT_DOOR', w: 7, h: 5, solid: [1, 5] },
     tents: 4,
     racks: 2,
+    trebuchets: 1,
+    ballistas: 2,
     chest: 'WOODEN_CHEST',
     patrol: 'LEGIONARY_PATROL',
     patrols: 3,
     stores: ['BARREL', 'CRATE', 'SACKS', 'CRATE_SACK', 'BARREL', 'CRATE'],
     storeChance: 0.22,
+    rocks: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'],
+    rockChance: 0.03,
+    boulders: ['BOULDER_1', 'BOULDER_2'],
+    boulderChance: 0.008,
     barricades: ['FORT_BARRICADE_1', 'FORT_BARRICADE_2'],
+    barricadeRun: 3,
     barricadeChance: 0.85,
 };
 

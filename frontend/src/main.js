@@ -260,6 +260,9 @@ ui_icons: './assets/icons/ui_icons.png',
     objFortBarricade1: './assets/mapObjects/objFortBarricade1.png',
     objFortBarricade2: './assets/mapObjects/objFortBarricade2.png',
     objFortRack: './assets/mapObjects/objFortRack.png',
+    objFortBallista1: './assets/mapObjects/objFortBallista1.png',   // the fort's war machines (PixelLab, tools/art/desertFort.py)
+    objFortBallista2: './assets/mapObjects/objFortBallista2.png',
+    objFortTrebuchet: './assets/mapObjects/objFortTrebuchet.png',
     objFortCraftTent: './assets/mapObjects/objFortCraftTent.png',
     objFortTentDoor: './assets/mapObjects/objFortTentDoor.png',
     objTentExitDoor: './assets/mapObjects/objTentExitDoor.png',     // the way out of a tent, seen from inside (tools/art/tentInterior.py)
