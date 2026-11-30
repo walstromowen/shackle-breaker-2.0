@@ -354,7 +354,7 @@ export const ENTITY_DEFINITIONS = {
         },
         equipment: { ...HUMANOID_TEMPLATE.equipment, mainHand: "shortsword" },
         currencyReward: { min: 5, max: 15 },
-        lootTableId: "mad_man_drops",
+        lootTableId: "legionary_drops",
         abilities: [...REGULAR_HUMANOID_ABILITIES],
         tags: [...HUMANOID_TEMPLATE.tags, "SOLDIER"]
     },

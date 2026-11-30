@@ -43,7 +43,7 @@ test('taking on all of them: one fight against all ten (their XP), and a great r
     }
 });
 
-test('joining a side: its squad fights beside the party (one on the field, the rest in reserve), and its armour set is the likely reward', () => {
+test('joining a side: its squad fights beside the party (one on the field, the rest in reserve), and one piece of its armour set is the reward', () => {
     const sides = [
         ['with_alterians', ['LEGIONARY', 'LEGIONARY', 'LEGIONARY', 'WATCHMAN', 'WATCHMAN'], ['FROSTBITTEN_WARRIOR', 'FROZEN_TRAPPER'], 'skirmish_alterian_won', 'artificers_'],
         ['with_panzerians', ['FROSTBITTEN_WARRIOR', 'FROSTBITTEN_WARRIOR', 'FROSTBITTEN_WARRIOR', 'FROZEN_TRAPPER', 'FROZEN_TRAPPER'], ['LEGIONARY', 'WATCHMAN'], 'skirmish_panzerian_won', 'panzerian_'],
@@ -56,12 +56,10 @@ test('joining a side: its squad fights beside the party (one on the field, the r
         assert.equal(b.afterVictory.encounterId, after);
         const won = encounterDefinitions[after];
         const outcomes = won.stages[won.initialStage].decisions[0].outcomes;
-        const total = outcomes.reduce((s, o) => s + o.weight, 0);
-        const whole = outcomes.filter((o) => o.results.some((r) => r.type === 'GIVE_ITEM' && (r.payload.items || []).length === 5)).reduce((s, o) => s + o.weight, 0);
-        assert.ok(whole / total >= 0.7, `${after}: the whole set, most of the time`);
-        for (const o of outcomes) for (const r of o.results) if (r.type === 'GIVE_ITEM') for (const it of r.payload.items) {
-            assert.ok(it.id.startsWith(set) && I[it.id], `${after}: ${it.id}`);
-        }
+        const given = outcomes.map((o) => o.results.filter((r) => r.type === 'GIVE_ITEM').flatMap((r) => r.payload.items.map((it) => it.id)));
+        assert.ok(given.every((g) => g.length === 1), `${after}: one piece of the set, never the whole of it`);
+        assert.deepEqual(given.flat().sort(), I && Object.keys(I).filter((k) => k.startsWith(set) && I[k].type === 'armor').sort(), `${after}: any one of its five pieces`);
+        assert.ok(new Set(outcomes.map((o) => o.weight)).size === 1, 'each as likely');
     }
 });
 
@@ -102,6 +100,18 @@ test('allies held in reserve (allySlots): only so many on the field; a small par
     gameState.party.members = make(3);
     s = createBattleState(foes, { allies: allies.slice(0, 1) });
     assert.equal(s.activeParty.filter((c) => !c.isAlly).length, 2, 'without allySlots, as before: Nikoli and two of the party');
+});
+
+test('each side\'s own fighters drop pieces of its armour set, now and then', async () => {
+    const { LootTableDefinitions: L } = await import('../../shared/items/lootTableDefinitions.js');
+    const { ENTITY_DEFINITIONS: E } = await import('../../shared/characters/entityDefinitions.js');
+    for (const [who, set] of [['LEGIONARY', 'artificers_'], ['WATCHMAN', 'artificers_'], ['FROSTBITTEN_WARRIOR', 'panzerian_'], ['FROZEN_TRAPPER', 'panzerian_']]) {
+        const t = L[E[who].lootTableId];
+        const ps = t.items.filter((it) => it.id.startsWith(set));
+        assert.equal(ps.length, 5, `${who}: every piece of the set`);
+        for (const it of ps) assert.ok(it.dropRate > 0 && it.dropRate <= 0.03, `${who}: ${it.id} rare`);
+    }
+    assert.notEqual(E.LEGIONARY.lootTableId, 'mad_man_drops', 'the legionary has a table of its own');
 });
 
 test('the skirmish stands before every snowy fort\'s gate, and starts when the party comes near', () => {

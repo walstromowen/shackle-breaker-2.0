@@ -9,9 +9,10 @@
                             time in three a waypoint.
      join the Alterians     fight beside them (a legionary on the field, the rest of the squad in reserve: START_BATTLE allySlots) against the
                             frozen warriors and their trappers. Won (skirmish_alterian_won): the Alterians' thanks, most likely an Artificers'
-                            armour set from their quartermaster's packs (3 in 4 the whole set, else two pieces of it).
+                            armour piece from their quartermaster's packs (one of the set's five; legionaries and watchmen drop them too).
      join the Panzerians    fight beside them against the legionaries and the watchmen. Won (skirmish_panzerian_won): most likely a Panzerian
-                            Warrior's armour set (itemDefinitions.js panzerian_*; 3 in 4 the whole set, else two pieces of it).
+                            Warrior's armour piece (itemDefinitions.js panzerian_*; one of the set's five; frozen warriors and trappers drop
+                            them too).
      let it play out        stand back and watch: one side or the other wins (an even chance), and goes back behind the walls. What is left on
                             the field is the party's: a little loot from the fallen.
    Whatever the party does, the skirmish is over once it is decided (DESTROY_OBJECT); a fight lost or fled from leaves it where it is.
@@ -39,15 +40,12 @@ const battle = (enemies, allies, after) => [{ weight: 100, results: [{ type: "ST
     afterVictory: { encounterId: after }
 } }] }];
 
-/* an armour set: 3 in 4 the whole of it, else two of its pieces */
 const SETS = {
     artificers: ["artificers_hood", "artificers_robe", "artificers_wraps", "artificers_leggings", "artificers_boots"],
     panzerian: ["panzerian_helm", "panzerian_cuirass", "panzerian_gauntlets", "panzerian_greaves", "panzerian_sabatons"],
 };
-const armourSet = (set, extra) => [
-    { weight: 3, results: [{ type: "GIVE_ITEM", payload: { items: SETS[set].map((id) => ({ id, qty: 1 })) } }, ...extra, DONE, END] },
-    ...[[0, 1], [1, 3], [2, 4], [1, 2], [3, 4]].map(([a, b]) => ({ weight: 0.2, results: [{ type: "GIVE_ITEM", payload: { items: [{ id: SETS[set][a], qty: 1 }, { id: SETS[set][b], qty: 1 }] } }, ...extra, DONE, END] }))
-];
+/* one piece of an armour set, each as likely as the others (the rest of it is in the enemies' own drops: lootTableDefinitions.js) */
+const armourPiece = (set, extra) => SETS[set].map((id) => ({ weight: 1, results: [{ type: "GIVE_ITEM", payload: { items: [{ id, qty: 1 }] } }, ...extra, DONE, END] }));
 
 /* what the whole field gives the party that beat both sides (on top of the XP of ten enemies, the fight's own: an encounter gives none by itself,
    ExperienceSystem): coin, the field's loot, and one time in three a waypoint */
@@ -98,10 +96,10 @@ const stages = {
         ] }],
         { bgm: "none", image: FALLEN }),
     alterian_won: stage("The last frozen warrior topples into the snow. The legionaries' sergeant pulls off his helm, breathing hard, and jerks his head toward the packs piled by the gate. \"The quartermaster's. He won't be needing them. Take what fits.\"",
-        [{ text: "Open the packs.", outcomes: armourSet("artificers", []) }],
+        [{ text: "Open the packs.", outcomes: armourPiece("artificers", []) }],
         { bgm: "none", image: ALTERIANS_WIN }),
     panzerian_won: stage("The last legionary falls. The tallest Panzerian plants his hammer in the snow, unbuckles a bundle of blackened plate from a pack mule and drops it at your feet with a laugh like a rockslide. A gift, or a challenge. With the Panzerians it is often both.",
-        [{ text: "Take it.", outcomes: armourSet("panzerian", []) }],
+        [{ text: "Take it.", outcomes: armourPiece("panzerian", []) }],
         { bgm: "none", image: PANZERIANS_WIN }),
 };
 

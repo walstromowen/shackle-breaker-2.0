@@ -583,6 +583,23 @@ export const LootTableDefinitions = {
             { id: "small_iron_key", dropRate: 0.02 },
         ]
     },
+    // The legionary's own (entityDefinitions.js LEGIONARY, and the patrol searched after a quiet kill): what was mad_man_drops, plus now and
+    // then a piece of the Artificers' armour from the old garrison's stores
+    "legionary_drops": {
+        type: "independent",
+        items: [
+            { id: "healing_herb", dropRate: 0.172, min: 1, max: 2 },
+            { id: "dagger", dropRate: 0.10 },
+            { id: "plant_fibers", dropRate: 0.08, min: 1, max: 2 },
+            { id: "throwing_knife", dropRate: 0.05 },
+            { id: "small_iron_key", dropRate: 0.02 },
+            { id: "artificers_hood", dropRate: 0.015 },   // rare: the Artificers' armour
+            { id: "artificers_robe", dropRate: 0.015 },   // rare: the Artificers' armour
+            { id: "artificers_wraps", dropRate: 0.015 },   // rare: the Artificers' armour
+            { id: "artificers_leggings", dropRate: 0.015 },   // rare: the Artificers' armour
+            { id: "artificers_boots", dropRate: 0.015 },   // rare: the Artificers' armour
+        ]
+    },
     // The madman's own table (mad_man_drops is shared with the merchant, the legionary and others): the same drops plus a very rare piece of leather armor (1% each)
     "madman_drops": {
         type: "independent",
@@ -1037,7 +1054,12 @@ export const LootTableDefinitions = {
             { id: "iron_armor", dropRate: 0.05 },
             { id: "iron_gauntlets", dropRate: 0.05 },
             { id: "healing_herb", dropRate: 0.12 },
-            { id: "kurtus_brew", dropRate: 0.03 }   // rare
+            { id: "kurtus_brew", dropRate: 0.03 },   // rare
+            { id: "panzerian_helm", dropRate: 0.02 },   // rare: the Panzerian Warriors' armour (a frozen warrior wears it)
+            { id: "panzerian_cuirass", dropRate: 0.02 },   // rare: the Panzerian Warriors' armour (a frozen warrior wears it)
+            { id: "panzerian_gauntlets", dropRate: 0.02 },   // rare: the Panzerian Warriors' armour (a frozen warrior wears it)
+            { id: "panzerian_greaves", dropRate: 0.02 },   // rare: the Panzerian Warriors' armour (a frozen warrior wears it)
+            { id: "panzerian_sabatons", dropRate: 0.02 },   // rare: the Panzerian Warriors' armour (a frozen warrior wears it)
         ]
     },
     // the snow trio's caster (characters/entityDefinitions.js RIME_HERMIT)
@@ -1081,6 +1103,11 @@ export const LootTableDefinitions = {
             { id: "small_iron_key", dropRate: 0.06 },
             { id: "large_iron_key", dropRate: 0.02 },
             { id: "quiver", dropRate: 0.03 },   // rare
+            { id: "panzerian_helm", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
+            { id: "panzerian_cuirass", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
+            { id: "panzerian_gauntlets", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
+            { id: "panzerian_greaves", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
+            { id: "panzerian_sabatons", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
         ]
     },
     // ------------------------------------------
@@ -1158,6 +1185,11 @@ export const LootTableDefinitions = {
             { id: "small_iron_key", dropRate: 0.1 },
             { id: "large_iron_key", dropRate: 0.04 },
             { id: "quiver", dropRate: 0.03 },   // rare
+            { id: "artificers_hood", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
+            { id: "artificers_robe", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
+            { id: "artificers_wraps", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
+            { id: "artificers_leggings", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
+            { id: "artificers_boots", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
         ]
     },
     "deer_drops": {

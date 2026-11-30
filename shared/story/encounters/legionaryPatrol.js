@@ -76,7 +76,7 @@ export const legionaryPatrol = {
                 outcomes: end([
                     { type: "RECORD_KILL", payload: { enemyId: "LEGIONARY", amount: 1 } },
                     { type: "MODIFY_CURRENCY", payload: { amount: 12 } },
-                    { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "mad_man_drops", rolls: 1 } },
+                    { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "legionary_drops", rolls: 1 } },
                     { type: "DESTROY_OBJECT" }
                 ])
             }], { image: SLAIN, tone: "blood", effect: "blood", sfx: "quickStabSfx" }),
@@ -87,7 +87,7 @@ export const legionaryPatrol = {
                 text: "Count your take.",
                 outcomes: end([
                     { type: "MODIFY_CURRENCY", payload: { amount: 25 } },
-                    { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "mad_man_drops", rolls: 1 } },
+                    { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "legionary_drops", rolls: 1 } },
                     { type: "DESTROY_OBJECT" }
                 ])
             }], { image: ROBBED }),

@@ -38,9 +38,9 @@ test('the Artificers\' armor: tier 3, column 4, a hybrid that leans magical', ()
     }
 });
 
-test('the Artificers\' armor drops rarely from encounter loot, and of the creatures only Darius carries it', () => {
+test('the Artificers\' armor drops rarely from encounter loot, and of the creatures Darius and the Alterian garrison (legionaries, watchmen) carry it', () => {
     const where = Object.entries(T).filter(([, t]) => (t.items || []).some(i => SET[i.id])).map(([k]) => k).sort();
-    assert.deepEqual(where, ['alterian_officer_loot', 'battlefield_loot', 'boss_darius_drops', 'iron_chest_loot', 'ruined_carriage_valuables']);
+    assert.deepEqual(where, ['alterian_officer_loot', 'battlefield_loot', 'boss_darius_drops', 'iron_chest_loot', 'legionary_drops', 'ruined_carriage_valuables', 'watchman_drops']);
     for (const k of where) {
         const t = T[k];
         const pieces = t.items.filter(i => SET[i.id]);
@@ -53,5 +53,6 @@ test('the Artificers\' armor drops rarely from encounter loot, and of the creatu
         }
     }
     const carriers = Object.entries(E).filter(([, e]) => e.lootTableId && where.includes(e.lootTableId)).map(([k]) => k);
-    assert.ok(carriers.length >= 1 && carriers.every(k => E[k].lootTableId === 'boss_darius_drops'), `only Darius: ${carriers}`);
+    assert.ok(carriers.length >= 1 && carriers.every(k => ['boss_darius_drops', 'legionary_drops', 'watchman_drops'].includes(E[k].lootTableId)), `only Darius and the garrison: ${carriers}`);
+    assert.ok(carriers.includes('LEGIONARY') && carriers.includes('WATCHMAN'));
 });
