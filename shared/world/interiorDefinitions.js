@@ -71,6 +71,29 @@ export const INTERIOR_DEFINITIONS = {
         ringProps: ['RUINED_BARREL', 'CRATE', 'SACKS', 'CRATE_SACK', 'BARREL', 'SACKS'],
         rugs: [], doormat: false, lamp: 'TENT_LANTERN', litter: ['BONE_PILE', 'DESERT_SKULL']   // bare, grim, and dim
     },
+    /* the snowy stone fort's tents (generators as above), on snow: biome TENT_INTERIOR_SNOW */
+    TENT_INTERIOR_SNOW: {
+        generatorType: 'TENT',
+        biome: 'TENT_INTERIOR_SNOW',
+        floorTile: 'LAYER_2',   // snow
+        wallTile: 'LAYER_3',    // canvas
+        exitObject: 'TENT_EXIT_DOOR', exitDx: -1,   // (the way out is three cells wide, its middle the doorway)
+        lootObject: 'WOODEN_CHEST',
+        lootChance: 0.35,
+        lamp: 'TENT_LANTERN',
+        skull: false            // (bones in the snow, no desert skulls)
+    },
+    TENT_WORKSHOP_SNOW: {
+        generatorType: 'CRAFTING_HOUSE',
+        biome: 'TENT_INTERIOR_SNOW',
+        floorTile: 'LAYER_2',
+        wallTile: 'LAYER_3',
+        exitObject: 'TENT_EXIT_DOOR', exitDx: -1,   // (the way out is three cells wide, its middle the doorway)
+        craftingStations: ['ANVIL', 'FORGE', 'CARPENTERS_BENCH', 'STONE_BANKER', 'TAILORS_BENCH', 'ENCHANTERS_TABLE'],
+        wallProps: [],                                                   // (no shelves against canvas)
+        ringProps: ['RUINED_BARREL', 'CRATE', 'SACKS', 'CRATE_SACK', 'BARREL', 'SACKS'],
+        rugs: [], doormat: false, lamp: 'TENT_LANTERN', litter: ['BONE_PILE']   // bare, grim, and dim
+    },
     CAVE: {
         generatorType: 'CAVE',
         floorTile: 'LAYER_1', // Dirt floor

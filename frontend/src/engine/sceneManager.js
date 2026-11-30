@@ -752,7 +752,7 @@ export class SceneManager {
             const fromEncounter = encMp && encMp.players && encMp.players.length > 1 ? encMp.players : null;
             // (in a party of players every fight is a shared one, even with nobody near: a party member can walk up and ask to join it)
             if (fromEncounter || multiplayerSocial.sharesFights || (multiplayerSession.active && multiplayerSocial.partyPlayers().length > 0)) {
-                multiplayerSocial.startPartyBattle(scaledEnemies, { background: data.background, weather: data.weather || null, bgm: data.bgm || (data.context && data.context.bgm) || null, noEscape: !!data.noEscape, betrayal: data.betrayal || null, players: fromEncounter, afterVictory: this.pendingAfterVictory, allies });
+                multiplayerSocial.startPartyBattle(scaledEnemies, { background: data.background, weather: data.weather || null, bgm: data.bgm || (data.context && data.context.bgm) || null, noEscape: !!data.noEscape, betrayal: data.betrayal || null, players: fromEncounter, afterVictory: this.pendingAfterVictory, allies, allySlots: Number.isInteger(data.allySlots) ? data.allySlots : null });
                 return;
             }
 
@@ -767,6 +767,7 @@ export class SceneManager {
                 context.weather = data.weather;
                 if (data.noEscape) context.noEscape = true;   // a betrayal (or a story fight that says so): no Retreat
                 context.allies = allies;
+                if (Number.isInteger(data.allySlots)) context.allySlots = data.allySlots;   // only so many allies on the field (battleState.createBattleState)
                 this.battleController.start(scaledEnemies, context);
                 
                 // --- FIX: Fallback to currently playing encounter music if no explicit BGM was passed ---

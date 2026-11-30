@@ -182,6 +182,43 @@ export const BIOME_DEFINITIONS = {
         encounters: { rate: 0, pools: [] },
         battles: { rate: 0.01, tables: { day: 'castle_grounds_battles_day', dusk: 'castle_grounds_battles_day', night: 'castle_grounds_battles_night', bloodMoon: 'castle_grounds_battles_blood_moon' } },
     },
+    /* A snowy stone fort's walls and yard (world/fortSites.js): the castle's tile set under snow (tools/art/snowCastleTileset.py), its yard the
+       mountains' own snow, its cobbled way the castle's cobbles; only a fort's own cells are this biome. Its weather, music and fights are the
+       mountains'. */
+    SNOW_CASTLE_GROUNDS: {
+        id: 'SNOW_CASTLE_GROUNDS',
+        name: 'Snowy Mountains',
+        castleOnly: true,
+        defaultLootTable: 'plains',
+        blobTileset: {
+            primaryFloor: 'snowCastlePrimaryFloor',
+            secondaryFloor: 'snowCastleSecondaryFloor',
+            secondaryOnLevel: 'snowCastleSecondaryOnLevel',
+            cliffFloor: 'snowCastleCliffFloor',
+            cliffWall: 'snowCastleCliffWall',
+            cliffExt: 'snowCastleCliffExt',
+            cliffShadow: 'snowCastleCliffShadow',
+            cliffStairs: 'snowCastleCliffStairs',
+            waterAnim: 'snowyMountainsWaterAnim',
+            waterInterior: 'snowyMountainsWaterInterior',
+            cliffFront: 'snowCastleCliffFront' /* battlements in front of whoever walks a wall */,
+            cliffExtStep: 'snowCastleCliffExtStep',
+            levelDirt: null,
+            fullCliffFloor: true,
+            hashVariants: true,
+            plainVariants: 12,
+            stackShadows: true,
+        },
+        minimap: { grass: '#e6eef3', dirt: '#8f9499', water: '#4a86b5', rock: '#8c969f', stair: '#e0a030' },
+        allowedWeather: ['fog', 'blizzard'],
+        music: { day: 'snowyMountainsBgmDay', night: 'snowyMountainsBgmNight', battle: 'snowyMountainsBattleBgm' },
+        battleBackgrounds: { day: 'snowyMountainsBattleDayBg', dusk: 'snowyMountainsBattleDuskBg', night: 'snowyMountainsBattleNightBg' },
+        shapeElevation: (noise) => noise,
+        structures: { rate: 0, pools: [] },
+        mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [], _WALLS: [] } /* the fort's plan places everything in it */,
+        encounters: { rate: 0, pools: [] },
+        battles: { rate: 0.005, tables: { day: 'snowy_mountains_battles_day', dusk: 'snowy_mountains_battles_day', night: 'snowy_mountains_battles_night', bloodMoon: 'snowy_mountains_battles_blood_moon' } },
+    },
     DESERT: {
         id: 'DESERT',
         name: 'The Desert' /* shown on the overworld's status plaque */,
@@ -289,6 +326,7 @@ export const BIOME_DEFINITIONS = {
             let ground = noise < 0 ? noise * (1 - _step(H, -0.2, -0.05)) : 0.1 + Math.min(noise, 0.5) * 0.14;
             return ground + _lift(H, HILL_TIERS.snowy, 0.25, 0.07); /* no gorges: every terrace stays whole, so the mountain can be climbed */
         },
+        // (the snowy stone forts are not rolled per chunk: they stand where world/fortSites.js puts them)
         structures: { rate: 0.08, pools: [{ chance: 1.0, id: 'ABANDONED_VILLAGE_SNOWY' }] },
         landmarks: { rate: 0.08, pools: [{ chance: 1.0, id: 'GRAVEYARD_SNOWY' }] },
         mapObjects: {
@@ -375,6 +413,34 @@ export const BIOME_DEFINITIONS = {
         ambientLight: { r: 8, g: 6, b: 10, a: 0.68 },   // gloomy: darker than a house, the lanterns the only warmth
         allowedWeather: [],
         music: { day: 'desertBgmDay', night: 'desertBgmNight', battle: 'desertBattleBgm' },
+        battleBackgrounds: { day: 'houseInteriorBg', dusk: 'houseInteriorBg', night: 'houseInteriorBg' },
+        shapeElevation: (noise) => noise,
+        structures: { rate: 0, pools: [] },
+        mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [], _WALLS: [] },
+        encounters: { rate: 0, pools: [] },
+        battles: { rate: 0, tables: null },
+    },    // ... and the snowy stone fort's: the same canvas pitched on snow, the snowy mountains' music
+    TENT_INTERIOR_SNOW: {
+        id: 'TENT_INTERIOR_SNOW',
+        name: 'A Tent',
+        defaultLootTable: 'desert',
+        blobTileset: {
+            primaryFloor: 'tentInteriorSnowPrimaryFloor',
+            secondaryFloor: 'tentInteriorSnowSecondaryFloor',
+            secondaryOnLevel: 'tentInteriorSnowSecondaryOnLevel',
+            cliffFloor: 'tentInteriorSnowCliffFloor',
+            cliffWall: 'tentInteriorSnowCliffWall',
+            cliffExt: 'tentInteriorSnowCliffExt',
+            cliffShadow: 'tentInteriorSnowCliffShadow',
+            water: false,
+            shadows: true,
+            voidColor: '#0c0805',
+            levelTop: 'void',
+            hashVariants: true,   // (the walls' eight looks, a castle's shapes in canvas, picked by the cell)
+        },
+        ambientLight: { r: 8, g: 6, b: 10, a: 0.68 },   // gloomy: darker than a house, the lanterns the only warmth
+        allowedWeather: [],
+        music: { day: 'snowyMountainsBgmDay', night: 'snowyMountainsBgmNight', battle: 'snowyMountainsBattleBgm' },
         battleBackgrounds: { day: 'houseInteriorBg', dusk: 'houseInteriorBg', night: 'houseInteriorBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },

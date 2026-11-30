@@ -27,7 +27,7 @@ const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerat
 export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'kagerouBones'];
 
 /* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
-export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP']);
+export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW']);
 
 // the story's flags belong to the world being played (story/worldStory.js): ActSystem routes them there
 const hasMilestone = (id) => ActSystem.hasMilestone(id);

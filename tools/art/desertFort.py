@@ -15,7 +15,7 @@
 #   objFortCraftTent.png   the crafting tent, 224 x 192 (7 x 6), its doorway on the middle cell: a striped workshop tent with an anvil and a stove pipe
 #   objFortBarricade1/2    spike wall segments, 64 x 64 (2 x 2; laid in runs), slim stakes at the game's scale
 #   objFortRack.png        a weapon rack, 64 x 64 (2 x 2), seen square from the front
-#   objFortBallista1/2     ballistas, 96 x 96 (3 x 3), and objFortTrebuchet.png a trebuchet, 160 x 192 (5 x 6): seen square from the front, their wood
+#   objFortBallista1/2     ballistas (aiming north), 128 x 128 (4 x 4), and objFortTrebuchet.png a trebuchet, 160 x 192 (5 x 6): seen square from the front, their wood
 #                          the wall's
 #   objFortTentDoor.png    a tent's doorway (32 x 64, clear: the tent's own picture shows the opening; the door object is what you walk into)
 # Their shadows are drawn by the game (`shadow` on their map objects). Run tools/art/speckCheck.py --fix on them after.
@@ -125,7 +125,7 @@ place(load('fort_barricade_1.png'), 64, 64).save(OUT + 'objFortBarricade1.png', 
 place(load('fort_barricade_2.png'), 64, 64).save(OUT + 'objFortBarricade2.png', optimize=True)
 place(load('fort_rack.png'), 64, 64).save(OUT + 'objFortRack.png', optimize=True)
 # the war machines, their wood matched to the wall's like the gate's
-for n, w, h in (('ballista_1', 96, 96), ('ballista_2', 96, 96), ('trebuchet', 160, 192)):
+for n, w, h in (('ballista_1', 128, 128), ('ballista_2', 128, 128), ('trebuchet', 160, 192)):
     im = Image.fromarray(match_wood(np.array(place(load(f'fort_{n}.png'), w, h)), np.array(sheet)), 'RGBA')
     im.save(OUT + 'objFort' + ''.join(p.capitalize() for p in n.split('_')) + '.png', optimize=True)
 Image.new('RGBA', (32, 64), (0, 0, 0, 0)).save(OUT + 'objFortTentDoor.png', optimize=True)

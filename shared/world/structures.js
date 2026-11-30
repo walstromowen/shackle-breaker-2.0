@@ -537,7 +537,10 @@ const SNOWY_PROPS = PLAINS_VILLAGE.streetProps.biomes.SNOWY_MOUNTAINS;
    watchtower over each corner and a gate in the south wall; inside, the crafting tent (the desert's workshop, every crafting station: where the
    Hooded Stranger goes in act 3), the soldiers' tents (each a small room: TENT_INTERIOR), a campfire, weapon racks, stores along the walls, a chest,
    and legionaries on watch; outside, spike walls on all four sides.
-     sizes            the wall ring, W x H, largest first: the first that finds flat, free ground with its corner in the chunk is built
+     name, pieces     what it is called (the build log), and the objects it is built of: the wall's frames (an id prefix, + 0..31), the gate, the
+                      towers, the torches, the rack, the trebuchet, and the ballistas by the way they point (each aims out over its nearest wall)
+     sizes            the box, W x H, largest first: the first that finds flat, free ground with its corner in the chunk is built
+     irregular        (optional) { chance, min }: a notch (at least min x min) cut from each corner with this chance, at least one
      spacing          the open sand kept between it and any other fort (cells)
      tower            the towers' feet ({ w }: a tower stands inside its corner, clear of the wall)
      craftTent, tent  the tents: { id, door, w, h, solid: [first, last] the columns the canvas stands on }
@@ -550,6 +553,11 @@ const SNOWY_PROPS = PLAINS_VILLAGE.streetProps.biomes.SNOWY_MOUNTAINS;
    ============================================================================================================= */
 STRUCTURES.DESERT_FORT = {
     type: 'FORT',
+    name: 'desert fort',
+    pieces: {
+        wall: 'FORT_PALISADE_', gate: 'FORT_GATE', tower: 'FORT_TOWER', torch: 'STANDING_TORCH', rack: 'FORT_WEAPON_RACK', trebuchet: 'FORT_TREBUCHET',
+        ballista: { N: ['FORT_BALLISTA_1', 'FORT_BALLISTA_2'], S: ['FORT_BALLISTA_S'], E: ['FORT_BALLISTA_E'], W: ['FORT_BALLISTA_W'] },
+    },
     sizes: [[30, 24], [28, 22], [26, 21], [24, 20], [22, 19]],
     spacing: 10,
     tower: { w: 5 },
@@ -571,6 +579,27 @@ STRUCTURES.DESERT_FORT = {
     barricades: ['FORT_BARRICADE_1', 'FORT_BARRICADE_2'],
     barricadeRun: 3,
     barricadeChance: 0.85,
+};
+
+/* THE SNOWY STONE FORT: a small castle in the snowy mountains (world/fortSites.js picks where, from the world's seed): its walls the ruined castle's,
+   raised in the terrain three cells deep under snow, the castle's towers at its corners and along its sides and its gatehouse in the south wall; inside,
+   the desert fort's camp (fortPlanner._fortLayout in its castle mode): tents under snow (their rooms pitched on snow: TENT_INTERIOR_SNOW), the same
+   war machines and stores, frozen trappers on watch. Bigger than the desert's, and its outline irregular: a notch cut from some of its corners, so it
+   stands as an L, a T or a stepped shape. */
+STRUCTURES.SNOWY_FORT = {
+    ...STRUCTURES.DESERT_FORT,
+    name: 'snowy stone fort',
+    pieces: {
+        ...STRUCTURES.DESERT_FORT.pieces,
+        wall: null, gate: null, tower: null,   // (the terrain's walls, the castle's towers and gatehouse)
+    },
+    sizes: [[42, 34], [40, 33], [38, 32], [36, 30]],
+    irregular: { chance: 0.5, min: 7 },
+    craftTent: { id: 'SNOW_FORT_CRAFT_TENT', door: 'SNOW_FORT_CRAFT_TENT_DOOR', w: 7, h: 6, solid: [0, 6] },
+    tent: { id: 'SNOW_FORT_TENT', door: 'SNOW_FORT_TENT_DOOR', w: 7, h: 5, solid: [1, 5] },
+    patrol: 'FROZEN_TRAPPER_PATROL',
+    boulders: ['SNOWY_BOULDER_1', 'SNOWY_BOULDER_2'],
+    skirmish: 'SKIRMISH',   // before its gate, the Alterians and the Panzerians at each other (story/encounters/skirmish.js)
 };
 
 /* =============================================================================================================

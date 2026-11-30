@@ -80,6 +80,17 @@ export const MAP_OBJECTS_DEFINITIONS = {
     CASTLE_KEEP_DOOR: { sheet: 'objCastleKeepDoor', spriteX: 0, spriteY: 0, width: 2, height: 4, frames: 4, speed: 0.17, spriteDy: -32, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'KEEP_INTERIOR', returnDy: 0, isRepeatable: true } },
     CASTLE_GATEHOUSE: { sheet: 'objCastleGatehouse', spriteX: 0, spriteY: 0, width: 6, height: 11, frames: 2, frame: 0, castleGate: 'outer', isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
+    /* the snowy stone fort's own tower and gatehouse (world/fortSites.js; tools/art/snowCastleTileset.py): squat, flat-topped, rough fieldstone under snow.
+       Nothing about them is solid: they stand over cells the fort's walls already wall in, as a castle's do. SNOW_FORT_TOWER_n: 4 x 7 on its 4 x 4
+       footprint's last row, its foot hanging 28 px into the row below (frames as the castle tower's: 0-1 whole, 2-4 its foot cut where a wall runs on
+       south from it). SNOW_FORT_GATEHOUSE: 6 x 6 on the south wall's last row, the passage under its lintel (its middle two columns) see-through, its
+       doors swung back against its face. */
+    SNOW_FORT_TOWER_0: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 0, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
+    SNOW_FORT_TOWER_1: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 1, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
+    SNOW_FORT_TOWER_2: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 2, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
+    SNOW_FORT_TOWER_3: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 3, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
+    SNOW_FORT_TOWER_4: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 4, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
+    SNOW_FORT_GATEHOUSE: { sheet: 'objSnowFortGatehouse', spriteX: 0, spriteY: 0, width: 6, height: 6, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
     // the inner ward's smaller gatehouse (castle_gatehouse_inner_obj.png, 4 x 8), on the inner wall's last row, the flight up ending at the foot of its arch;
     // two frames like the gatehouse's (closed while the inner gate is shut: WorldManager.castleGatesShut('inner'))
     CASTLE_GATEHOUSE_INNER: { sheet: 'objCastleGatehouseInner', spriteX: 0, spriteY: 0, width: 4, height: 8, frames: 2, frame: 0, castleGate: 'inner', isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
@@ -519,7 +530,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // inside a tent: the way out, a lantern and a bedroll
     /* the way out of a tent, as a cave's: a gap of dusty daylight between the flaps (3 x 2, drawn over the south wall; its middle column the doorway,
        so it is anchored a column to the left: interiorDefinitions `exitDx`), and a light in the gloom */
-    TENT_EXIT_DOOR: { sheet: 'objTentExitDoor', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 1, h: 1 },
+    TENT_EXIT_DOOR: { sheet: { default: 'objTentExitDoor', TENT_INTERIOR_SNOW: 'objTentExitDoorSnow' }, spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 1, h: 1 },
         lights: [{ hasLight: true, dx: 1.5, dy: 0.2, radius: 4.2, color: '255, 214, 150', maxAlpha: 0.62, flickerSpeed: 0.02, flickerAmp: 0.05 }],
         interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true } },
     // its light: a battered oil lantern sitting on a rough little table, square to the room and the size of the game's other small tables (1 x 1), a
@@ -531,9 +542,29 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // and a rack of spears and a shield in the yard (seen square from the front)
     FORT_BARRICADE_1: { sheet: 'objFortBarricade1', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     FORT_BARRICADE_2: { sheet: 'objFortBarricade2', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
-    // the war machines: ballistas (3 x 3) and a trebuchet (5 x 6), seen square from the front, solid across their bases
-    FORT_BALLISTA_1: { sheet: 'objFortBallista1', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
-    FORT_BALLISTA_2: { sheet: 'objFortBallista2', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    /* THE SNOWY STONE FORT (structures.js SNOWY_FORT, world/fortSites.js): a stone battlement fort, its walls raised in the terrain and its towers and gatehouse
+       its own (SNOW_FORT_TOWER_n, SNOW_FORT_GATEHOUSE above); its tents and the rest are these (art: tools/art/snowFort.py) */
+    /* SKIRMISH: Alterians and Panzerians at each other in the snow before a snowy fort's gate (fortPlanner.js, castle mode), 5 x 2 tiles: two legionaries
+       against a horned frozen warrior and a frozen trapper, shuffling as they fight (8 frames: tools/art/skirmishSprite.py). Come within 4 tiles and the
+       Skirmish encounter starts (story/encounters/skirmish.js); once it is decided they are gone. Solid along its bottom row. */
+    SKIRMISH: { sheet: 'objSkirmish', spriteX: 0, spriteY: 0, width: 5, height: 2, frames: 8, speed: 0.16, isSolid: true, isGround: false, isAnchor: true,
+        hitbox: { xOffset: 0, yOffset: 0, w: 5, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'skirmish', triggerRadius: 4 } },
+    // its tents under snow, as the desert fort's (the same feet and doorways); inside, the same rooms pitched on snow
+    SNOW_FORT_TENT: { sheet: 'objSnowFortTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true,
+        hitboxes: [{ xOffset: 1, yOffset: -1, w: 5, h: 1 }, { xOffset: 1, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
+    SNOW_FORT_CRAFT_TENT: { sheet: 'objSnowFortCraftTent', spriteX: 0, spriteY: 0, width: 7, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6,
+        hitboxes: [{ xOffset: 0, yOffset: -1, w: 7, h: 1 }, { xOffset: 0, yOffset: 0, w: 3, h: 1 }, { xOffset: 4, yOffset: 0, w: 3, h: 1 }] },
+    SNOW_FORT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_INTERIOR_SNOW', isRepeatable: true, walkIn: true } },
+    SNOW_FORT_CRAFT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_WORKSHOP_SNOW', isRepeatable: true, walkIn: true } },
+    /* the war machines: ballistas (4 x 4), each aiming out over the wall nearest it (1 and 2 aim north, away from the viewer; S at the viewer; E
+       and W side-on), and a trebuchet (5 x 6); solid across their bases */
+    FORT_BALLISTA_1: { sheet: 'objFortBallista1', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
+    FORT_BALLISTA_2: { sheet: 'objFortBallista2', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
+    FORT_BALLISTA_S: { sheet: 'objFortBallistaS', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
+    FORT_BALLISTA_E: { sheet: 'objFortBallistaE', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
+    FORT_BALLISTA_W: { sheet: 'objFortBallistaW', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
     FORT_TREBUCHET: { sheet: 'objFortTrebuchet', spriteX: 0, spriteY: 0, width: 5, height: 6, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } },
     FORT_WEAPON_RACK: { sheet: 'objFortRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     CAVE_EXIT_DOOR: {
@@ -549,7 +580,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
 const CONTACT_SHADOWS = {
     band: ['WOODEN_FENCE_H', 'WOODEN_FENCE_V', 'WOODEN_FENCE_TL_CORNER', 'WOODEN_FENCE_TR_CORNER', 'WOODEN_FENCE_BL_CORNER', 'WOODEN_FENCE_BR_CORNER',
         ...Array.from({ length: 32 }, (_, n) => `FORT_PALISADE_${n}`), 'FORT_GATE', 'FORT_BARRICADE_1', 'FORT_BARRICADE_2'],
-    ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'SNOWY_TREE_STUMP',
+    ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'SNOW_FORT_TENT', 'SNOW_FORT_CRAFT_TENT', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E', 'FORT_BALLISTA_W', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'SNOWY_TREE_STUMP',
         'STRANGE_OBELISK', 'RUINED_CARRIAGE', 'RUINED_CARRIAGE_LOOTED', ...Array.from({ length: 15 }, (_, n) => `FALLEN_SOLDIER_${n + 1}`), 'MYSTERIOUS_ALTAR',
         'CAMPFIRE', 'STANDING_TORCH', 'COUNTER', 'LEVER', 'LEVER_ON', 'BRAZIER_UNLIT', 'ANCIENT_BARREL', 'RUINED_BARREL', 'ANCIENT_SKELETON', 'GREAT_SKELETON',
         'SAND_CASTLE', 'SAND_BLOCK', 'SAND_PLATE_BLOCK', 'SAND_PILLAR', 'SAND_STATUE', 'SAND_KING', 'SAND_THRONE'],

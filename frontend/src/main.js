@@ -40,6 +40,20 @@ ui_icons: './assets/icons/ui_icons.png',
     castleCliffFront: './assets/tilesets/castle_ruins_exterior/cliff_blob47_front.png',
     castleWaterAnim: './assets/tilesets/castle_ruins_exterior/water_blob47_anim.png',
     castleWaterInterior: './assets/tilesets/castle_ruins_exterior/water_interior_anim.png',
+    // the snowy stone forts: the castle's tile set in rough fieldstone under snow (biome SNOW_CASTLE_GROUNDS: tools/art/snowCastleTileset.py)
+    snowCastlePrimaryFloor: './assets/tilesets/snow_castle_exterior/primary_floor_blob47.png',
+    snowCastleSecondaryFloor: './assets/tilesets/snow_castle_exterior/secondary_floor_blob47.png',
+    snowCastleSecondaryOnLevel: './assets/tilesets/snow_castle_exterior/secondary_floor_on_level.png',
+    snowCastleCliffFloor: './assets/tilesets/snow_castle_exterior/cliff_blob47_floor.png',
+    snowCastleCliffWall: './assets/tilesets/snow_castle_exterior/cliff_blob47_wall.png',
+    snowCastleCliffExt: './assets/tilesets/snow_castle_exterior/cliff_blob47_ext.png',
+    snowCastleCliffExtStep: './assets/tilesets/snow_castle_exterior/cliff_blob47_ext_step.png',
+    snowCastleCliffShadow: './assets/tilesets/snow_castle_exterior/cliff_blob47_shadow.png',
+    snowCastleCliffStairs: './assets/tilesets/snow_castle_exterior/cliff_stairs.png',
+    snowCastleCliffFront: './assets/tilesets/snow_castle_exterior/cliff_blob47_front.png',
+    objSkirmish: './assets/mapObjects/objSkirmish.png',   // the Skirmish before a snowy fort's gate (tools/art/skirmishSprite.py)
+    objSnowFortTower: './assets/mapObjects/objSnowFortTower.png',           // its own squat tower and gatehouse
+    objSnowFortGatehouse: './assets/mapObjects/objSnowFortGatehouse.png',
     objCastleTower: './assets/tilesets/castle_ruins_exterior/castle_tower_obj.png',       // (tools/art/castleObjects.py)
     objCastleKeep: './assets/tilesets/castle_ruins_exterior/castle_keep_obj.png',
     objCastleGatehouse: './assets/tilesets/castle_ruins_exterior/castle_gatehouse_obj.png',
@@ -87,6 +101,14 @@ ui_icons: './assets/icons/ui_icons.png',
     tentInteriorCliffWall: './assets/tilesets/tent_interior/cliff_blob47_wall.png',
     tentInteriorCliffExt: './assets/tilesets/tent_interior/cliff_blob47_ext.png',
     tentInteriorCliffShadow: './assets/tilesets/tent_interior/cliff_blob47_shadow.png',
+    // inside the snowy fort's tents: the same canvas, on snow (tools/art/tentInterior.py)
+    tentInteriorSnowPrimaryFloor: './assets/tilesets/tent_interior_snow/primary_floor_blob47.png',
+    tentInteriorSnowSecondaryFloor: './assets/tilesets/tent_interior_snow/secondary_floor_blob47.png',
+    tentInteriorSnowSecondaryOnLevel: './assets/tilesets/tent_interior_snow/secondary_floor_on_level.png',
+    tentInteriorSnowCliffFloor: './assets/tilesets/tent_interior_snow/cliff_blob47_floor.png',
+    tentInteriorSnowCliffWall: './assets/tilesets/tent_interior_snow/cliff_blob47_wall.png',
+    tentInteriorSnowCliffExt: './assets/tilesets/tent_interior_snow/cliff_blob47_ext.png',
+    tentInteriorSnowCliffShadow: './assets/tilesets/tent_interior_snow/cliff_blob47_shadow.png',
 
     /* cave interior (no water: LAYER_0 is void) */
     caveInteriorPrimaryFloor:     './assets/tilesets/cave_interior/primary_floor_blob47.png',
@@ -263,11 +285,17 @@ ui_icons: './assets/icons/ui_icons.png',
     objFortBallista1: './assets/mapObjects/objFortBallista1.png',   // the fort's war machines (PixelLab, tools/art/desertFort.py)
     objFortBallista2: './assets/mapObjects/objFortBallista2.png',
     objFortTrebuchet: './assets/mapObjects/objFortTrebuchet.png',
+    objFortBallistaS: './assets/mapObjects/objFortBallistaS.png',   // ballistas aiming south, east and west (tools/art/snowFort.py)
+    objFortBallistaE: './assets/mapObjects/objFortBallistaE.png',
+    objFortBallistaW: './assets/mapObjects/objFortBallistaW.png',
+    objSnowFortTent: './assets/mapObjects/objSnowFortTent.png',
+    objSnowFortCraftTent: './assets/mapObjects/objSnowFortCraftTent.png',
     objFortCraftTent: './assets/mapObjects/objFortCraftTent.png',
     objFortTentDoor: './assets/mapObjects/objFortTentDoor.png',
     objTentExitDoor: './assets/mapObjects/objTentExitDoor.png',     // the way out of a tent, seen from inside (tools/art/tentInterior.py)
     objTentBedroll: './assets/mapObjects/objTentBedroll.png',       // a soldier's bedroll (PixelLab)
-    objTentLantern: './assets/mapObjects/objTentLantern.png',       // a guttering lantern on a pole (PixelLab)
+    objTentLantern: './assets/mapObjects/objTentLantern.png',
+    objTentExitDoorSnow: './assets/mapObjects/objTentExitDoorSnow.png',   // the way out of a snowy fort's tent: snow beyond it       // a guttering lantern on a pole (PixelLab)
     objSandPillar: './assets/mapObjects/objSandPillar.png',             // its ruined columns (PixelLab, tools/art/sandCastlePuzzle.py)
     objSandKing: './assets/mapObjects/objSandKing.png',
     objSandThrone: './assets/mapObjects/objSandThrone.png',
@@ -575,6 +603,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     encounter_old_gravestone: './assets/icons/encounters/old_gravestone.png',
     encounter_suspicious_merchant: './assets/icons/encounters/suspicious_merchant.png',
     encounter_aftermath: './assets/icons/encounters/aftermath.png',
+    encounter_skirmish: './assets/icons/encounters/skirmish.png',   // 4 cells of 128: the clash, the Alterians' victory, the Panzerians', the fallen (story/encounters/skirmish.js)
     encounter_ruined_carriage: './assets/icons/encounters/ruined_carriage.png',   // one 128 px picture
     encounter_quicksand: './assets/icons/encounters/quicksand.png',   // the desert's hazards (story/encounters/desertHazards.js): placeholders, tools/art/desertHazards.py
     encounter_cyclone: './assets/icons/encounters/cyclone.png',

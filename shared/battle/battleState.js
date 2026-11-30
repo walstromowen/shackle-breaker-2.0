@@ -22,7 +22,11 @@ export function createBattleState(enemies, context = {}) {
         return c;
     });
     [...party, ...allies, ...preparedEnemies].forEach(c => stripNonBattleAbilities(c)); // overworld-only abilities (a torch...) never show up in a fight
-    const ownSlots = Math.max(1, maxActive - allies.length);
+    // `context.allySlots`: at most this many of the allies take the field (the Skirmish's side, a whole squad); the rest wait in reserve with the
+    // party's own and step in as anyone falls. A party too small to fill its places leaves them to more of the allies.
+    const allyCap = Number.isInteger(context.allySlots) ? Math.max(0, Math.min(allies.length, context.allySlots)) : allies.length;
+    const ownSlots = Math.max(1, Math.min(party.length, maxActive - allyCap));
+    const fieldAllies = allies.slice(0, Math.max(allyCap, Math.min(allies.length, maxActive - ownSlots)));
 
     return {
         active: true,
@@ -32,7 +36,7 @@ export function createBattleState(enemies, context = {}) {
         weather: context.weather || null,
         partyRoster: [...party, ...allies],
         enemyRoster: preparedEnemies,
-        activeParty: [...party.slice(0, ownSlots), ...allies],
+        activeParty: [...party.slice(0, ownSlots), ...fieldAllies],
         activeEnemies: preparedEnemies.slice(0, maxActive),
         activePartyIndex: 0,
         selectedAction: null,

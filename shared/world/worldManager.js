@@ -165,7 +165,8 @@ export class WorldManager {
     getBiomeAt(col, row) {
         // inside a ruined castle (castleSites.js) the cells are the castle's own biome: drawn with its tile set, growing nothing of the plains'
         const castles = this.terrain.castles;
-        if (castles && castles.isCastleCell(col, row)) return biomeFactory.getBiome('CASTLE_GROUNDS');
+        const grounds = castles && castles.groundsBiomeAt(col, row);   // (a snowy fort's walls and yard: SNOW_CASTLE_GROUNDS)
+        if (grounds) return biomeFactory.getBiome(grounds);
         return this.terrain.getBiomeAt(col, row);
     }
     ensureChunkLoaded(col, row) {

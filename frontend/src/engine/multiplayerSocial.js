@@ -475,7 +475,7 @@ class MultiplayerSocial {
 
     /** A fight I start (sceneManager START_BATTLE) with my party near me (or `players`: the ones in the encounter it came out of): our
      *  line-up against these enemies, on every one of their screens too. I am its authority. */
-    startPartyBattle(enemies, { background = null, weather = null, bgm = null, noEscape = false, betrayal = null, players = null, afterVictory = null, allies = [] } = {}) {
+    startPartyBattle(enemies, { background = null, weather = null, bgm = null, noEscape = false, betrayal = null, players = null, afterVictory = null, allies = [], allySlots = null } = {}) {
         if (!players) this.declined.clear();   // (a fight out of a shared encounter keeps out whoever declined that encounter)
         const ids = [this.me, ...(players ? players.filter(id => id !== this.me && this.groupParties.has(id) && this.partyHere([id]).length) : this.nearbyParty())];
         const parties = { [this.me]: gameState.party.members.map(serializeEntity) };
@@ -487,6 +487,7 @@ class MultiplayerSocial {
             lineup: lineup.map(e => ({ ...e, data: parties[e.owner][e.idx] })),
             enemies: enemies.map(serializeEntity), background, weather: weatherSpec(weather), bgm, noEscape, betrayal,
             allies: (allies || []).map(serializeEntity),   // who fights beside the line-up this once (Nikoli): the same fighter on every screen
+            allySlots: Number.isInteger(allySlots) ? allySlots : null,   // how many of them take the field at once (battleState.createBattleState)
             afterVictory: afterVictory && afterVictory.encounterId ? { encounterId: afterVictory.encounterId, context: afterVictory.context || {} } : null,
         };
         for (const id of ids) if (id !== this.me) this._send({ k: 'bt_start', spec }, id);
@@ -594,7 +595,7 @@ class MultiplayerSocial {
             resume: spec.resume || null,   // let into it in progress (bt_join): as it stood at the start of a round
         };
         this.early.delete(spec.bid);
-        events.emit('MP_START_BATTLE', { enemies, context: { mp, partyEntities, allies, backgroundId: spec.background || undefined, weather: weatherFromSpec(spec.weather), noEscape: !!spec.noEscape }, bgm: spec.bgm || null, afterVictory: spec.afterVictory || null });
+        events.emit('MP_START_BATTLE', { enemies, context: { mp, partyEntities, allies, ...(Number.isInteger(spec.allySlots) ? { allySlots: spec.allySlots } : {}), backgroundId: spec.background || undefined, weather: weatherFromSpec(spec.weather), noEscape: !!spec.noEscape }, bgm: spec.bgm || null, afterVictory: spec.afterVictory || null });
     }
 
     /** In a fight, an encounter or a trade right now (a request to join another one is refused). */

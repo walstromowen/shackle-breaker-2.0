@@ -1190,6 +1190,117 @@ export const ItemDefinitions = {
     }
   },
 
+  // --- THE PANZERIAN WARRIORS' ARMOR SET (tier 3: the spoils of a Skirmish outside a snowy fort won on the Panzerians' side, and now and then of one
+  // won against both sides; lootTableDefinitions.js panzerian_armor_set, story/encounters/skirmish.js) ---
+  // The war plate of the Panzerians of the frozen north, the warlord's own (warlord_hero): blackened steel under a fur mantle, a horned great helm.
+  // The heaviest of the tier: against blows and blades past even iron (blunt 21, slash 23, pierce 21 and 20% resistance for the set), and made for the
+  // north's own weather, ice and the wind off the peaks (20 defense and 25% resistance to each); against the other elements no better than plate.
+  // It is heavy: -3 speed for the set (iron's is -4).
+  // Icons: the armor sheet's column 7 (a column per set, a row per slot, head to feet).
+  "panzerian_helm": {
+    id: "panzerian_helm",
+    name: "Panzerian Warrior's Helm",
+    slot: "head",
+    type: "armor",
+    description: "A closed great helm of blackened steel crowned with two curved horns, fur packed thick around the gorget against the wind off the peaks.",
+    value: 460,
+    icon: { col: 7, row: 0 },
+    tier: 3,
+    defense: { blunt: 3, slash: 4, pierce: 3, ice: 4, wind: 4 },
+    resistance: { ...perPhysType(0.04), ...perMagicType(0.01), ice: 0.05, wind: 0.05 },
+    combat: { speed: -1 },
+    maxLevel: 5,
+    statGrowth: { defense: { slash: 1, ice: 1, wind: 1 } },
+    upgradeCosts: {
+      2: { currency: 150, materials: { "iron_ingot": 3, "fur": 2 } },
+      3: { currency: 400, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
+      4: { currency: 750, materials: { "steel_ingot": 5, "fur": 4 } },
+      5: { currency: 1200, materials: { "steel_ingot": 8, "fur": 6 } }
+    }
+  },
+  "panzerian_cuirass": {
+    id: "panzerian_cuirass",
+    name: "Panzerian Warrior's Cuirass",
+    slot: "torso",
+    type: "armor",
+    description: "A heavy cuirass of blackened steel under a mantle of grey fur, a dark tabard to the knee. The Panzerians fight in the snow, and dress for it.",
+    value: 980,
+    icon: { col: 7, row: 1 },
+    tier: 3,
+    defense: { blunt: 7, slash: 8, pierce: 7, ice: 6, wind: 6 },
+    resistance: { ...perPhysType(0.06), ...perMagicType(0.01), ice: 0.07, wind: 0.07 },
+    combat: { speed: -1 },
+    maxLevel: 5,
+    statGrowth: { defense: { blunt: 1, slash: 2, pierce: 1, ice: 1, wind: 1 } },
+    upgradeCosts: {
+      2: { currency: 300, materials: { "iron_ingot": 3, "fur": 2 } },
+      3: { currency: 800, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
+      4: { currency: 1500, materials: { "steel_ingot": 5, "fur": 4 } },
+      5: { currency: 2400, materials: { "steel_ingot": 8, "fur": 6 } }
+    }
+  },
+  "panzerian_gauntlets": {
+    id: "panzerian_gauntlets",
+    name: "Panzerian Warrior's Gauntlets",
+    slot: "arms",
+    type: "armor",
+    description: "Plate gauntlets of blackened steel with fur-lined cuffs, the knuckles ridged for a blow when the haft breaks.",
+    value: 360,
+    icon: { col: 7, row: 2 },
+    tier: 3,
+    defense: { blunt: 3, slash: 3, pierce: 3, ice: 3, wind: 3 },
+    resistance: { ...perPhysType(0.03), ice: 0.04, wind: 0.04 },
+    maxLevel: 5,
+    statGrowth: { defense: { slash: 1, ice: 1 } },
+    upgradeCosts: {
+      2: { currency: 120, materials: { "iron_ingot": 3, "fur": 2 } },
+      3: { currency: 320, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
+      4: { currency: 600, materials: { "steel_ingot": 5, "fur": 4 } },
+      5: { currency: 960, materials: { "steel_ingot": 8, "fur": 6 } }
+    }
+  },
+  "panzerian_greaves": {
+    id: "panzerian_greaves",
+    name: "Panzerian Warrior's Greaves",
+    slot: "legs",
+    type: "armor",
+    description: "Blackened steel greaves and cuisses over a skirt of dark leather, laced tight over wool against the cold.",
+    value: 640,
+    icon: { col: 7, row: 3 },
+    tier: 3,
+    defense: { blunt: 5, slash: 5, pierce: 5, ice: 4, wind: 4 },
+    resistance: { ...perPhysType(0.04), ...perMagicType(0.01), ice: 0.05, wind: 0.05 },
+    combat: { speed: -1 },
+    maxLevel: 5,
+    statGrowth: { defense: { blunt: 1, slash: 1, pierce: 1, wind: 1 } },
+    upgradeCosts: {
+      2: { currency: 210, materials: { "iron_ingot": 3, "fur": 2 } },
+      3: { currency: 560, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
+      4: { currency: 1050, materials: { "steel_ingot": 5, "fur": 4 } },
+      5: { currency: 1680, materials: { "steel_ingot": 8, "fur": 6 } }
+    }
+  },
+  "panzerian_sabatons": {
+    id: "panzerian_sabatons",
+    name: "Panzerian Warrior's Sabatons",
+    slot: "feet",
+    type: "armor",
+    description: "Heavy sabatons of blackened steel, fur at the ankle, hobnailed for ice.",
+    value: 420,
+    icon: { col: 7, row: 4 },
+    tier: 3,
+    defense: { blunt: 3, slash: 3, pierce: 3, ice: 3, wind: 3 },
+    resistance: { ...perPhysType(0.03), ice: 0.04, wind: 0.04 },
+    maxLevel: 5,
+    statGrowth: { defense: { pierce: 1, ice: 1 } },
+    upgradeCosts: {
+      2: { currency: 150, materials: { "iron_ingot": 3, "fur": 2 } },
+      3: { currency: 400, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
+      4: { currency: 750, materials: { "steel_ingot": 5, "fur": 4 } },
+      5: { currency: 1200, materials: { "steel_ingot": 8, "fur": 6 } }
+    }
+  },
+
   // --- LEATHER ARMOR SET ---
   "leather_helmet": {
     id: "leather_helmet",

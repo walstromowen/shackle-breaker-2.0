@@ -698,6 +698,8 @@ export class EncounterLogic {
                         afterVictory: payload.afterVictory || null,
                         // `allies: [{ id, levelOffset }]`: who fights beside the party this once (Nikoli), built by the SceneManager at the party's level
                         allies: Array.isArray(payload.allies) ? payload.allies : null,
+                        // `allySlots: n`: only n of them on the field at once, the rest in reserve (the Skirmish: a whole squad at your side)
+                        allySlots: Number.isInteger(payload.allySlots) ? payload.allySlots : null,
                         noEscape: !!(payload.betrayer || payload.noEscape), betrayal,
                     });
                     break;

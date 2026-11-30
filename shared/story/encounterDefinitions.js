@@ -24,6 +24,7 @@ import { kagerou } from './encounters/story/kagerou.js';
 import { arcKnight, arcKnightFallen, arcKnightPatrol } from './encounters/story/arcKnight.js';
 import { codey, strangerMark, strangerNote, brothersSword, pursuer, pursuerWon } from './encounters/story/heroesNorth.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
+import { skirmish, skirmishAllWon, skirmishAlterianWon, skirmishPanzerianWon } from './encounters/skirmish.js';
 import { quicksand, cyclone, cycloneHeart } from './encounters/desertHazards.js';
 import { prologue } from './encounters/story/prologue.js';
 import { actTwo } from './encounters/story/actTwo.js';
@@ -81,6 +82,10 @@ export const encounterDefinitions = {
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,
     [cycloneHeart.id]: cycloneHeart,
+    [skirmish.id]: skirmish,   // Alterians and Panzerians at each other outside a snowy fort: take them all on, join a side, or watch (encounters/skirmish.js)
+    [skirmishAllWon.id]: skirmishAllWon,
+    [skirmishAlterianWon.id]: skirmishAlterianWon,
+    [skirmishPanzerianWon.id]: skirmishPanzerianWon,
     [ruinedCarriage.id]: ruinedCarriage,   // a broken merchant carriage on the plains: loot, or the shackled steeds (encounters/ruinedCarriage.js)
     [ruinedCarriageCleared.id]: ruinedCarriageCleared,   // ... and searched at leisure once its herd is beaten
     [prologue.id]: prologue,

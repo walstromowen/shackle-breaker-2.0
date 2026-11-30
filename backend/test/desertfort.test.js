@@ -12,6 +12,7 @@ import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefini
 import { FENCE_BITS } from '../../shared/world/fenceConnections.js';
 import { InteriorFactory, WORKSHOPS } from '../../shared/world/interiorFactory.js';
 import { INTERIOR_DEFINITIONS } from '../../shared/world/interiorDefinitions.js';
+import { planSnowFort } from '../../shared/world/fortSites.js';
 
 const quiet = (fn) => { const log = console.log, warn = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = log; console.warn = warn; } };
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -162,4 +163,89 @@ test('forts keep apart: ten cells of sand between any two', () => {
 test('the same world builds the same forts', () => {
     const again = build(777);
     assert.deepEqual(again.forts, world.forts);
+});
+
+test('snowy stone forts: battlement forts in the snowy mountains, their walls raised in the terrain as a castle\'s, irregular, whole but for the gate', () => {
+    const snow = BIOME_DEFINITIONS.SNOWY_MOUNTAINS.structures;
+    assert.deepEqual(snow.pools.map((p) => p.id), ['ABANDONED_VILLAGE_SNOWY'], 'not rolled per chunk: they stand where fortSites.js puts them');
+    assert.equal(+(snow.rate * snow.pools[0].chance).toFixed(4), 0.08, 'the villages keep exactly the rolls they had');
+    const spec = STRUCTURES.SNOWY_FORT;
+    assert.ok(spec.sizes[0][0] > STRUCTURES.DESERT_FORT.sizes[0][0], 'bigger than the desert\'s');
+    let notched = 0;
+    for (let seed = 1; seed <= 16; seed++) { const p = planSnowFort(seed * 7919); if (p.shape.size < p.w * p.h) notched++; }
+    assert.ok(notched >= 8, `most outlines are irregular (${notched} of 16)`);
+
+    Object.assign(gameState.world, { isInterior: false, changes: {}, terrainOverrides: {}, levelPaths: {}, villageStairs: [], structureChunks: null, castlesBuilt: {} });
+    gameState.seed = 4242;
+    const wm = quiet(() => new WorldManager());
+    const F = wm.terrain.castles.forts;
+    const sites = [];
+    for (let ry = -3; ry <= 3; ry++) for (let rx = -3; rx <= 3; rx++) { const s2 = F._site(rx, ry); if (s2) sites.push(s2); }
+    assert.ok(sites.length >= 2, `forts stand in the mountains (${sites.length})`);
+    for (const site of sites.slice(0, 3)) {
+        const { plan, ox, oy } = F._data(site);
+        quiet(() => { for (let x = Math.floor(site.bx / 16) - 1; x <= Math.floor((site.bx + 64) / 16) + 1; x++) for (let y = Math.floor(site.by / 16) - 1; y <= Math.floor((site.by + 64) / 16) + 1; y++) wm._ensureStructuresSpawned(x, y); });
+        const cell = (x, y) => [ox + x, oy + y];
+        // the wall: every cell of the outline's rim is raised a level (the castle's wall tiles), but the way through the gatehouse
+        const g = plan.gate;
+        for (const key of plan.shape) {
+            const [x, y] = key.split(',').map(Number);
+            if (!plan.isWall(x, y)) continue;
+            const way = y >= plan.h - 3 && x >= g.col + 2 && x < g.col + 4;
+            assert.equal(wm.terrain._getLevel(...cell(x, y)), way ? 1 : 3, `${site.id}: the wall at ${x},${y}`);
+            assert.equal(wm.getBiomeAt(...cell(x, y)).id, 'SNOW_CASTLE_GROUNDS', 'drawn with the castle\'s tiles under snow');
+        }
+        const ids = (re) => Object.entries(gameState.world.changes).filter(([, v]) => v && re.test(v)).map(([k2]) => k2.split(',').map(Number))
+            .filter(([c, r]) => F.siteAt(c, r) === site);
+        assert.equal(ids(/^SNOW_FORT_GATEHOUSE$/).length, 1, 'its gatehouse');
+        assert.ok(ids(/^SNOW_FORT_TOWER_\d$/).length >= 4, 'a tower at each outer corner');
+        // from the open snow before the gate, everyone can walk in to every tent's door
+        const start = cell(g.col + 2, plan.h + 4);
+        const seen = new Set([start.join(',')]), q = [start];
+        const steps = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT']];
+        while (q.length) {
+            const [c, r] = q.pop();
+            for (const [dc, dr, dir] of steps) {
+                const n = [c + dc, r + dr], key = n.join(',');
+                if (seen.has(key) || F.siteAt(...n) !== site || !wm.canMove(c, r, n[0], n[1], dir)) continue;
+                const obj = wm.getObjectAt(...n);
+                if (obj && obj.isSolid !== false && !/DOOR/.test(gameState.world.changes[key] || '')) continue;
+                seen.add(key); q.push(n);
+            }
+        }
+        const doors = ids(/^SNOW_FORT_(CRAFT_)?TENT_DOOR$/);
+        assert.ok(doors.length >= 3, `${site.id}: the crafting tent and soldiers' tents (${doors.length} doors)`);
+        for (const [c, r] of doors) assert.ok(seen.has(`${c},${r + 1}`) || seen.has(`${c},${r}`), `${site.id}: the tent door at ${c},${r} can be reached`);
+        assert.ok(!seen.has(cell(plan.w >> 1, 1).join(',')), 'the wall-walk is not walked onto from the yard');
+    }
+    assert.equal(D.SNOW_FORT_TENT_DOOR.interaction.roomType, 'TENT_INTERIOR_SNOW');
+    assert.equal(D.SNOW_FORT_CRAFT_TENT_DOOR.interaction.roomType, 'TENT_WORKSHOP_SNOW');
+    assert.ok(WORKSHOPS.has('TENT_WORKSHOP_SNOW'));
+    const room = InteriorFactory.create(9, 'TENT_INTERIOR_SNOW', '3_3');
+    assert.equal(room.getBiomeAt().id, 'TENT_INTERIOR_SNOW', 'pitched on snow');
+    for (const k2 of ['snowCastleCliffWall', 'snowCastleCliffFloor', 'snowCastleCliffFront', 'objSnowFortTower', 'objSnowFortGatehouse']) assert.match(read('frontend/src/main.js'), new RegExp(`${k2}:`), `${k2} registered`);
+});
+
+test('the ballistas stand near a wall and aim out over the one nearest them', () => {
+    const P = STRUCTURES.DESERT_FORT.pieces.ballista;
+    for (const ids of Object.values(P)) for (const id of ids) assert.ok(D[id] && D[id].width === 4, `${id}`);
+    const wm = quiet(() => new WorldManager());
+    let seen = 0;
+    for (const sid of ['DESERT_FORT', 'SNOWY_FORT']) for (let seed = 1; seed <= 8; seed++) {
+        const spec = STRUCTURES[sid], plan = sid === 'SNOWY_FORT' ? planSnowFort(seed * 104729) : null, [w, h] = plan ? [plan.w, plan.h] : spec.sizes[0];
+        const { cells, shape } = quiet(() => wm._fortLayout(seed * 53, seed * 3, w, h, spec, plan));
+        const ins = (x, y) => shape.has(`${x},${y}`);
+        const wallCell = plan ? (x, y) => !ins(x, y) || plan.isWall(x, y)
+            : (x, y) => !ins(x, y) || [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].some(([dx, dy]) => !ins(x + dx, y + dy));
+        const toWall = (x, y, dx, dy) => { let d = 0; while (d < 40 && !wallCell(x, y)) { x += dx; y += dy; d++; } return d; };
+        for (const [key, id] of cells) {
+            const dir = Object.keys(P).find((d) => P[d].includes(id));
+            if (!dir) continue;
+            const [x, y] = key.split(',').map(Number), cx = x + 2, cy = y - 1;
+            const d = { N: toWall(cx, cy, 0, -1), S: toWall(cx, cy, 0, 1), E: toWall(cx, cy, 1, 0), W: toWall(cx, cy, -1, 0) };
+            assert.equal(d[dir], Math.min(...Object.values(d)), `${sid} ${seed}: ${id} aims at its nearest wall`);
+            seen++;
+        }
+    }
+    assert.ok(seen >= 10, `${seen} ballistas`);
 });

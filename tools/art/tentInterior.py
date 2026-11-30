@@ -199,4 +199,21 @@ lan = Image.open('tools/art/sources/tent_lamptable.png').convert('RGBA'); lan = 
 sheet = Image.new('RGBA', (32, 32), (0, 0, 0, 0)); sheet.alpha_composite(lan, ((32 - lan.width) // 2, 32 - lan.height)); sheet.save(MO + 'objTentLantern.png', optimize=True)
 a = np.array(sheet).astype(int); warm = (a[..., 3] > 0) & (a[..., 0] > 200) & (a[..., 1] > 120) & (a[..., 2] < 140)
 ys, xs = np.nonzero(warm); print('lantern flame at', round(xs.mean() / 32, 2), round(ys.mean() / 32, 2), 'tiles from the top left') if len(xs) else print('(no flame pixels found)')
+
+# ---- the snowy fort's tents (TENT_INTERIOR_SNOW): the same canvas walls, the snowy mountains' ground (a little darker in the tent's shade), and a
+#      way out with snow and a pale sky beyond it in place of the desert's sand
+import shutil
+SNOW_OUT = 'frontend/src/assets/tilesets/tent_interior_snow/'
+os.makedirs(SNOW_OUT, exist_ok=True)
+for n in ('cliff_blob47_wall.png', 'cliff_blob47_ext.png', 'cliff_blob47_floor.png', 'cliff_blob47_shadow.png'): shutil.copy(OUT + n, SNOW_OUT + n)
+SNOWY = 'frontend/src/assets/tilesets/snowy_mountains/'
+for n in ('primary_floor_blob47.png', 'secondary_floor_blob47.png', 'secondary_floor_on_level.png'):
+    im = np.array(Image.open(SNOWY + n).convert('RGBA')).astype(float)
+    im[..., :3] = im[..., :3] * 0.8 + np.array([0, 2, 8])
+    Image.fromarray(np.clip(im, 0, 255).astype(np.uint8), 'RGBA').save(SNOW_OUT + n, optimize=True)
+ex = np.array(Image.open(MO + 'objTentExitDoor.png').convert('RGBA')).astype(float)
+rgb = ex[..., :3]; L = rgb @ [0.299, 0.587, 0.114]
+warm = (ex[..., 3] > 0) & (rgb[..., 0] > rgb[..., 2] + 30) & (L > 120)          # the day outside: sand and sky
+ex[..., :3][warm] = np.clip(np.stack([L[warm] * 0.92 + 6, L[warm] * 0.96 + 10, L[warm] * 1.0 + 22], -1), 0, 255)
+Image.fromarray(ex.astype(np.uint8), 'RGBA').save(MO + 'objTentExitDoorSnow.png', optimize=True)
 print('ok')

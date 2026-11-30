@@ -254,7 +254,10 @@ export class BattleCombatantRenderer {
                 
                 // --- 2 ROWS OF 16 LOGIC (Per Facing) --- 
                 // Enemies (Front facing) use rows 0-1. Players (Back facing) use rows 4-5.
-                const baseRow = formSheet ? formSheet.baseRow : (isPlayer ? 4 : 0); 
+                // (an enemy fighting on the party's side, a Skirmish's squad: its sheet has no back view, so it is drawn from the front, mirrored
+                //  to face the enemies)
+                const noBack = isPlayer && !formSheet && entity.customRowIndex === undefined && !this._hasBackRows(img, frameSize, framesPerRow);
+                const baseRow = formSheet ? formSheet.baseRow : (isPlayer && !noBack ? 4 : 0); 
                 
                 // Which of the 2 rows does this frame belong to? 
                 const rowOffset = Math.floor(currentFrame / framesPerRow); 
@@ -263,6 +266,7 @@ export class BattleCombatantRenderer {
                 const rowIndex = (entity.customRowIndex !== undefined && !formSheet) ? entity.customRowIndex : (baseRow + rowOffset); 
                 const srcY = rowIndex * frameSize; 
                 
+                if (noBack) { this.ctx.translate(x, 0); this.ctx.scale(-1, 1); this.ctx.translate(-x, 0); }
                 this.ui.drawSprite( 
                     img, 
                     srcX, 
@@ -281,6 +285,29 @@ export class BattleCombatantRenderer {
             this.ctx.restore(); 
         }); 
     } 
+
+    /* Has this battle sheet a back view (rows 4-5, the party's side)? An enemy's sheet has only its front (rows 0-1). Looked at once per image. */
+    _hasBackRows(img, frameSize, framesPerRow) {
+        if (!img) return true;
+        if (!this._backRows) this._backRows = new WeakMap();
+        let v = this._backRows.get(img);
+        if (v !== undefined) return v;
+        v = true;
+        try {
+            if ((img.height || 0) < 6 * frameSize) v = false;
+            else if (typeof document !== 'undefined') {
+                const c = document.createElement('canvas');
+                c.width = Math.min(img.width, frameSize * framesPerRow); c.height = 2 * frameSize;
+                const g = c.getContext('2d', { willReadFrequently: true });
+                g.drawImage(img, 0, 4 * frameSize, c.width, c.height, 0, 0, c.width, c.height);
+                const d = g.getImageData(0, 0, c.width, c.height).data;
+                v = false;
+                for (let i = 3; i < d.length; i += 4 * 7) if (d[i]) { v = true; break; }
+            }
+        } catch (e) { v = true; }   // (an image that cannot be read: drawn as before)
+        this._backRows.set(img, v);
+        return v;
+    }
 
     /* The familiars (battle/summons.js): each beside its caster, two thirds the size, with a small health bar. They take no slot and cannot be picked
        as a target: they only ever take a blow meant for their caster. */

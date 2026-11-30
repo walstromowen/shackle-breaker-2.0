@@ -253,6 +253,7 @@ export class VillagePlanner {
         if (this.isBlockedByFace(c, r) || this.isCliffFace(c, r)) return false;
         if (this._stairBlocksRoad(c, r)) return false;
         if (this._clearedSiteAt(c, r) !== undefined) return false;   // never through the sand castle's ground
+        if (this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0) return false;   // nor a castle's or a snowy fort's
         return true;
     }
     /* can the road `road` have a centre at (c, r)? `step` is the index that centre would get on the road */

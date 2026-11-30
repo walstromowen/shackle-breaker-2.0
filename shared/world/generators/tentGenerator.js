@@ -48,7 +48,7 @@ export class TentGenerator {
         for (const id of rand.shuffle(['SACKS', 'CRATE', 'RUINED_BARREL', 'CRATE_SACK', 'BARREL']).slice(0, rand.int(1, 3))) F.placeOnRing(room, id, rand);
         // what the men who slept here left in the dirt
         if (rand() < 0.7) F.placeLitter(room, 'BONE_PILE', rand);
-        if (rand() < 0.35) F.placeLitter(room, 'DESERT_SKULL', rand);
+        if (rand() < 0.35 && this.config.skull !== false) F.placeLitter(room, 'DESERT_SKULL', rand);
         if (this.config.lootObject && rand() < (this.config.lootChance ?? 1)) F.placeOnRing(room, this.config.lootObject, rand);
         this.furniture = F;
     }
