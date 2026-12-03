@@ -21,6 +21,16 @@ SOUNDS=(
   "chain_lightning|1.6|crackling electric arcs jumping rapidly from point to point, three fast sharp electric zaps in a row, sizzling, no music"
   "lightning_strike_charge|1.4|static electricity building in the air, rising electric hum and crackle before a lightning strike, tense, no music"
   "lightning_strike_impact|2.2|a huge lightning bolt striking the ground right here, blinding explosive crack of thunder then a deep rumble, no music"
+  # the fifth rank's spells (and the Insight of Fire's and of Arcane's fourth)
+  "immolate|2.2|a sudden roaring burst of fire igniting around a person, a deep whoosh of flames then a fierce crackling blaze, no music"
+  "maelstrom|3|a deep churning whirlpool of sea water roaring and swirling, a sucking gurgling vortex dragging everything down, no music"
+  "thunderstorm|3|a violent thunderstorm, several rapid lightning bolts cracking one after another with heavy rolling thunder, no music"
+  "blizzard|3|a howling freezing blizzard wind with driving snow and ice pellets hissing past, cold and fierce, no music"
+  "hurricane|3|a colossal hurricane roaring, deafening spiralling wind building to a crescendo with tearing debris, no music"
+  "mind_siphon|2|an eerie magical drain, a warbling wobbling tone pulled backwards with a soft crystalline shimmer, no music"
+  "arcane_nova|2.4|magical energy charging up to a high whine then exploding in a huge resonant shimmering arcane blast, no music"
+  "radiance|2.4|a bright holy shimmering swell building into a radiant burst of light, sparkling bell-like chime, no music"
+  "soul_harvest|2.6|ghostly wailing souls torn away and rushing in, a dark low swish of a great scythe, eerie and cold, no music"
 )
 for entry in "${SOUNDS[@]}"; do
   IFS='|' read -r name secs prompt <<< "$entry"

@@ -714,6 +714,22 @@ export const AbilityDefinitions = {
             { type: "recover", resource: "hp", calculation: "percent", power: 0.2 }
         ]
     },
+    "maelstrom": {
+        id: "maelstrom",
+        name: "Maelstrom",
+        description: "Drag one enemy down into a churning whirlpool. Crushing damage, half as much again if it is already soaked, and it leaves it slowed.",
+        range: "ranged",
+        tags: ["magical", "water", "heavy"],
+        battleMessage: "{user} drags {target} into a {ability}!",
+        icon: { col: 10, row: 8 },
+        animationId: "maelstrom",
+        targeting: { scope: "enemy", select: "single" },
+        cost: { insight: 28 },
+        accuracy: 0.95,
+        speedModifier: 0.85,
+        effects: [{ type: "damage", damageType: "water", power: 2.0, condition: { target_has_status: "wet", multiplier: 1.5 } }],
+        statusEffects: [{ id: "slowed", chance: 1.0, duration: 2 }]
+    },
     // ICE
     "glacial_spike": {
         id: "glacial_spike",
@@ -746,6 +762,22 @@ export const AbilityDefinitions = {
         effects: [],
         statusEffects: [{ id: "fortified", chance: 1.0, duration: 3 }]
     },
+    "blizzard": {
+        id: "blizzard",
+        name: "Blizzard",
+        description: "Bury every enemy in a howling blizzard. It slows them all, with a chance to freeze each.",
+        range: "ranged",
+        tags: ["magical", "aoe", "ice"],
+        battleMessage: "{user} unleashes a {ability}!",
+        icon: { col: 6, row: 4 },
+        animationId: "blizzard",
+        targeting: { scope: "all_enemies", select: "auto" },
+        cost: { insight: 32 },
+        accuracy: 0.9,
+        speedModifier: 0.85,
+        effects: [{ type: "damage", damageType: "ice", power: 1.3 }],
+        statusEffects: [{ id: "slowed", chance: 1.0, duration: 2 }, { id: "frozen", chance: 0.2, duration: 2 }]
+    },
     // LIGHTNING
     "chain_lightning": {
         id: "chain_lightning",
@@ -777,6 +809,23 @@ export const AbilityDefinitions = {
         speedModifier: 0.85,
         effects: [{ type: "damage", damageType: "lightning", power: 2.2 }],
         statusEffects: [{ id: "paralyzed", chance: 0.35, duration: 2 }]
+    },
+    "thunderstorm": {
+        id: "thunderstorm",
+        name: "Thunderstorm",
+        description: "Call a storm down over the enemy: four to six bolts fall among them at random, each with a chance to paralyze.",
+        range: "ranged",
+        tags: ["magical", "lightning", "multihit"],
+        battleMessage: "{user} calls down a {ability}!",
+        icon: { col: 6, row: 5 },
+        animationId: "thunderstorm",
+        targeting: { scope: "random_enemy", select: "random", allowRepeats: true },
+        multihit: { min: 4, max: 6, distinctChecks: true },
+        cost: { insight: 32 },
+        accuracy: 0.85,
+        speedModifier: 0.85,
+        effects: [{ type: "damage", damageType: "lightning", power: 0.85 }],
+        statusEffects: [{ id: "paralyzed", chance: 0.15, duration: 2 }]
     },
     "arcane_dart": {
         id: "arcane_dart",
@@ -823,6 +872,36 @@ export const AbilityDefinitions = {
         accuracy: 0.95,
         effects: [{ type: "damage", damageType: "arcane", power: 2.5 }],
         selfStatusEffects: [{ id: "recharging", chance: 1.0, duration: 1 }]
+    },
+    "mind_siphon": {
+        id: "mind_siphon",
+        name: "Mind Siphon",
+        description: "Tear the insight out of one enemy's mind, and keep half of what you take.",
+        range: "ranged",
+        tags: ["magical", "arcane", "leech"],
+        battleMessage: "{user} reaches into {target}'s mind with {ability}!",
+        icon: { col: 6, row: 9 },
+        animationId: "mind_siphon",
+        targeting: { scope: "enemy", select: "single" },
+        cost: { insight: 10 },
+        accuracy: 1.0,
+        effects: [{ type: "damage", damageType: "arcane", resource: "insight", power: 3, drain: 0.5 }]
+    },
+    "arcane_nova": {
+        id: "arcane_nova",
+        name: "Arcane Nova",
+        description: "Let all your insight go at once in a ring of arcane force that strikes every enemy. Devastating, but you must recharge next turn.",
+        range: "ranged",
+        tags: ["magical", "aoe", "arcane", "heavy"],
+        battleMessage: "{user} unleashes an {ability}!",
+        icon: { col: 7, row: 9 },
+        animationId: "arcane_nova",
+        targeting: { scope: "all_enemies", select: "auto" },
+        cost: { insight: 30 },
+        speedModifier: 0.85,
+        accuracy: 0.95,
+        effects: [{ type: "damage", damageType: "arcane", power: 1.8 }],
+        selfStatusEffects: [{ id: "recharging", chance: 1, duration: 1 }]
     },
 
     // =========================================================================
@@ -891,6 +970,22 @@ export const AbilityDefinitions = {
         accuracy: 0.90,
         effects: [{ type: "damage", damageType: "fire", power: 1.0 }],
         statusEffects: [{ id: "burn", chance: 0.35, duration: 3 }]
+    },
+    "immolate": {
+        id: "immolate",
+        name: "Immolate",
+        description: "Wrap one enemy in a roaring column of fire. Heavy damage, and it is sure to burn.",
+        range: "ranged",
+        tags: ["magical", "fire", "heavy"],
+        battleMessage: "{user} sets {target} ablaze with {ability}!",
+        icon: { col: 7, row: 3 },
+        animationId: "immolate",
+        targeting: { scope: "enemy", select: "single" },
+        cost: { insight: 22 },
+        speedModifier: 0.9,
+        accuracy: 0.9,
+        effects: [{ type: "damage", damageType: "fire", power: 1.9 }],
+        statusEffects: [{ id: "burn", chance: 1.0, duration: 3 }]
     },
 
     // =========================================================================
@@ -1133,7 +1228,7 @@ export const AbilityDefinitions = {
         range: "ranged",
         tags: ["magical", "projectile", "wind", "heavy"],
         battleMessage: "The Storm Front breaks on {target}!",
-        icon: { col: 3, row: 14 },   // a storm cloud, wind and a bolt (tools/art/stormFrontAssets.py)
+        icon: { col: 3, row: 14 },
         targeting: { scope: "enemy", select: "single" },
         cost: { insight: 16 },
         speedModifier: 0.85,
@@ -1144,6 +1239,22 @@ export const AbilityDefinitions = {
         chargeAnimationId: "downwind",
         animationId: "storm_front",
         effects: [{ type: "damage", damageType: "wind", power: 2.5 }]
+    },
+    "hurricane": {
+        id: "hurricane",
+        name: "Hurricane",
+        description: "Raise a hurricane over the whole enemy line. Heavy wind damage to every enemy, with a good chance to knock each off its feet.",
+        range: "ranged",
+        tags: ["magical", "aoe", "wind"],
+        battleMessage: "{user} raises a {ability}!",
+        icon: { col: 4, row: 14 },
+        animationId: "hurricane",
+        targeting: { scope: "all_enemies", select: "auto" },
+        cost: { insight: 32 },
+        accuracy: 0.9,
+        speedModifier: 0.85,
+        effects: [{ type: "damage", damageType: "wind", power: 1.5 }],
+        statusEffects: [{ id: "knocked_down", chance: 0.3, duration: 1 }]
     },
     "spite": {
         id: "spite",
@@ -1157,6 +1268,21 @@ export const AbilityDefinitions = {
         targeting: { scope: "enemy", select: "single" },
         cost: { insight: 10 },
         speedModifier: 1.1,
+        accuracy: 1.0,
+        effects: [{ type: "damage", damageType: "light", power: 1.0, condition: { target_has_tag: "undead", multiplier: 3.0 } }]
+    },
+    "radiance": {
+        id: "radiance",
+        name: "Radiance",
+        description: "Blaze with holy light that sears every enemy, and the undead three times over.",
+        range: "ranged",
+        tags: ["magical", "aoe", "light"],
+        battleMessage: "{user} blazes with {ability}!",
+        icon: { col: 4, row: 10 },
+        animationId: "radiance",
+        targeting: { scope: "all_enemies", select: "auto" },
+        cost: { insight: 28 },
+        speedModifier: 0.95,
         accuracy: 1.0,
         effects: [{ type: "damage", damageType: "light", power: 1.0, condition: { target_has_tag: "undead", multiplier: 3.0 } }]
     },
@@ -1177,6 +1303,21 @@ export const AbilityDefinitions = {
         accuracy: 0.90,
         animationId: "gravity",
         effects: [{ type: "damage", damageType: "dark", calculation: "percent_current", power: 0.5 }]
+    },
+    "soul_harvest": {
+        id: "soul_harvest",
+        name: "Soul Harvest",
+        description: "Reap at the souls of every enemy at once, and take a share of the life torn from each.",
+        range: "ranged",
+        tags: ["magical", "aoe", "dark", "leech"],
+        battleMessage: "{user} reaps a {ability}!",
+        icon: { col: 5, row: 11 },
+        animationId: "soul_harvest",
+        targeting: { scope: "all_enemies", select: "auto" },
+        cost: { insight: 32 },
+        accuracy: 0.95,
+        speedModifier: 0.85,
+        effects: [{ type: "damage", damageType: "dark", power: 1.1, drain: 0.35 }]
     },
     "spirit_reap": {
         id: "spirit_reap",

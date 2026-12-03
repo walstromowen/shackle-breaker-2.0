@@ -83,12 +83,12 @@ test('arrow and knife sprites are all drawn pointing right: no animation turns t
     }
 });
 
-test('those sprite files exist and are wider than tall (pointing right)', async () => {
+test('those sprite files exist: a row of eight 64 px frames, pointing right', async () => {
     const fs = await import('node:fs');
     const dir = new URL('../../frontend/src/assets/abilityAnimations/', import.meta.url);
     for (const f of ['loose_arrow', 'quick_draw', 'poisoned_arrow', 'throwing_knife', 'poison_throwing_knife']) {
         const png = fs.readFileSync(new URL(`${f}.png`, dir));
-        assert.equal(png.readUInt32BE(16), 64, `${f} is 64 wide`);
+        assert.equal(png.readUInt32BE(16), 8 * 64, `${f} is eight frames wide`);
         assert.equal(png.readUInt32BE(20), 64, `${f} is 64 tall`);
     }
 });

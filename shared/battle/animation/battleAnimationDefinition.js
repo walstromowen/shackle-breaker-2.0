@@ -5,6 +5,9 @@
  * Every ability that can be used in a fight points at an animation of its own through `animationId` (the ability's own id is the usual choice).
  * Status effects, weather and the battle engine use the rest; those have a comment saying so.
  *
+ * Every sprite sheet the animations draw (frontend/src/assets/abilityAnimations/) is a PixelLab animation of 8 frames, laid out by
+ * tools/art/abilityEffectSheets.py: any spawn / travel / stream of one names `frames: 8`.
+ *
  * After editing, run:  node tools/checkAnimations.mjs
  * It checks for typos, missing or shared animations, sounds / sprite sheets that do not exist, cues that run past the end, and look-alike animations.
  */
@@ -43,11 +46,11 @@ export const BattleAnimationDefinitions = {
         seconds: true,
         audio: [sfx(0.05, 'acidPoolSfx', { volume: 1 }), sfx(0.9, 'poisonSplashSfx', { volume: 0.4, pitch: 1.5 })],
         vfx: [
-            spawn(0, 'acidPoolAnimation', { life: 2.2, move: 'spread_and_fade', scale: 2.6, blend: 'normal' }),
-            spawn(0.15, 'acidPoolAnimation', { life: 1.4, move: 'spread_and_fade', scale: 3.2, blend: 'normal', alpha: 0.45 }),
+            spawn(0, 'acidPoolAnimation', { frames: 8, life: 2.2, move: 'spread_and_fade', scale: 2.6, blend: 'normal' }),
+            spawn(0.15, 'acidPoolAnimation', { frames: 8, life: 1.4, move: 'spread_and_fade', scale: 3.2, blend: 'normal', alpha: 0.45 }),
             burst(0.05, { count: 14, color: '#9be84a', scale: 0.9, minSpeed: 140, maxSpeed: 320, minLife: 0.4, maxLife: 0.7, gravity: 600, offsetY: 20 }),
             ...repeat(0.25, 6, 0.28, t => burst(t, { count: 3, color: '#9be84a', scale: 1.2, minSpeed: 10, maxSpeed: 40, minLife: 0.4, maxLife: 0.7, gravity: -90, glow: false, area: [150, 40], offsetY: 20 })),
-            ...repeat(0.5, 4, 0.4, t => spawn(t, 'acidicSmogAnimation', { life: 0.7, move: 'float_up_and_pop', scale: 1.2, blend: 'source-over', offsetX: ((t * 100) % 3 - 1) * 40 }))
+            ...repeat(0.5, 4, 0.4, t => spawn(t, 'acidicSmogAnimation', { frames: 8, life: 0.7, move: 'float_up_and_pop', scale: 1.2, blend: 'source-over', offsetX: ((t * 100) % 3 - 1) * 40 }))
         ],
         target: { shake: shake(0.1, 0.8, 8), flash: flash(0.05, 1.5, 'hue-rotate(70deg) saturate(180%) brightness(110%)') }
     }),
@@ -66,11 +69,11 @@ export const BattleAnimationDefinitions = {
         vfx: [
             orbit(0.05, { at: 'source', life: 0.6, turns: 1.25, radius: 90, squash: 0.6, phase: 0, scale: 0.5, color: '#7fe0ff', offsetY: -30 }),
             orbit(0.05, { at: 'source', life: 0.6, turns: 1.25, radius: 90, squash: 0.6, phase: 3.1416, scale: 0.35, color: '#ffffff', offsetY: -30 }),
-            spawn(0.25, 'arcaneBlastAnimation', { at: 'source', life: 0.45, scale: 0.7, move: 'static', spin: 6 }),
+            spawn(0.25, 'arcaneBlastAnimation', { frames: 8, at: 'source', life: 0.45, scale: 0.7, move: 'static', spin: 6 }),
             // the beam: orbs fired one after another along ONE line (no scatter), close enough together to overlap into a solid, hard-driven cord,
             // with a wider, fainter row of orbs over it for the glow
-            ...stream(0.7, 70, 0.015, 'arcaneBlastAnimation', { life: 0.3, scale: 0.7, spin: 8 }),
-            ...stream(0.7, 35, 0.03, 'arcaneBlastAnimation', { life: 0.3, scale: 1.1, spin: -5, alpha: 0.3 })
+            ...stream(0.7, 70, 0.015, 'arcaneBlastAnimation', { frames: 8, life: 0.3, scale: 0.7, spin: 8 }),
+            ...stream(0.7, 35, 0.03, 'arcaneBlastAnimation', { frames: 8, life: 0.3, scale: 1.1, spin: -5, alpha: 0.3 })
         ],
         target: {
             shake: shake('hit', 'hit+1.0', 40),
@@ -78,12 +81,12 @@ export const BattleAnimationDefinitions = {
         }
     }),
     // ---- the Insights' newer spells (abilityDefinitions: gust, downwind, tempest, tidal_wave, mending_tide, glacial_spike, frost_ward,
-    // chain_lightning, lightning_strike). Each has its own sheet (tools/art/insightSpellSheets.py) and sounds (tools/voice/makeInsightSfx.sh). ----
+    // chain_lightning, lightning_strike). Each has its own sheet and sounds (tools/voice/makeInsightSfx.sh). ----
     "gust": anim(1.4, {
         audio: [sfx(0.05, 'gustSfx', { volume: 1.0 })],
         actor: { flash: flash(0, 0.3, 'brightness(170%) saturate(20%)') },
         vfx: [
-            travel(0.15, 'gustAnimation', { life: 0.45, frames: 4, scale: 1.8, blend: 'normal' }),
+            travel(0.15, 'gustAnimation', { life: 0.45, frames: 8, scale: 1.8, blend: 'normal' }),
             burst(0.55, { count: 12, color: '#e8f4f4', shape: 'streak', length: 60, scale: 0.7, rotation: 1.571, angle: 0, cone: 25, minSpeed: 260, maxSpeed: 520, minLife: 0.2, maxLife: 0.35, glow: false })
         ],
         target: { shake: shake(0.5, 0.85, 26), flash: flash(0.5, 0.75, 'brightness(200%) saturate(30%)') }
@@ -93,7 +96,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'downwindSfx', { volume: 0.9 })],
         actor: { flash: flash(0, 0.5, 'brightness(160%) saturate(40%)') },
         vfx: [
-            spawn(0.15, 'downwindAnimation', { life: 1.3, frames: 4, scale: 2.6, move: 'static', blend: 'normal' }),
+            spawn(0.15, 'downwindAnimation', { life: 1.3, frames: 8, scale: 2.6, move: 'static', blend: 'normal' }),
             ...repeat(0.2, 5, 0.15, t => burst(t, { count: 4, color: '#dff3ee', shape: 'streak', length: 80, scale: 0.6, rotation: 1.571, angle: 0, cone: 10, minSpeed: 380, maxSpeed: 620, minLife: 0.3, maxLife: 0.5, area: [140, 90], glow: false, envelope: true }))
         ],
         target: { flash: flash(0.3, 1.3, 'brightness(140%) saturate(60%) drop-shadow(0 0 8px #b6e3c6)') }
@@ -104,7 +107,7 @@ export const BattleAnimationDefinitions = {
         background: background(0, 2.2, 'current', 'brightness(65%) saturate(40%) contrast(110%)'),
         actor: wobble(0, 0.7, 6, { flash: flash(0, 0.8, 'brightness(170%) saturate(20%)') }),
         vfx: [
-            spawn(0.25, 'tempestAnimation', { life: 1.7, frames: 4, scale: 3.2, move: 'loom_over', blend: 'normal' }),
+            spawn(0.25, 'tempestAnimation', { life: 1.7, frames: 8, scale: 3.2, move: 'loom_over', blend: 'normal' }),
             ...repeat(0.35, 8, 0.14, t => burst(t, { count: 5, color: '#c9d0d8', shape: 'fleck', scale: 0.8, minSpeed: 220, maxSpeed: 480, minLife: 0.3, maxLife: 0.5, area: [220, 160], spinJitter: 12, glow: false, envelope: true }))
         ],
         target: { shake: shake(0.5, 1.8, 34), flash: flash(0.5, 1.6, 'brightness(170%) saturate(30%)') }
@@ -115,7 +118,7 @@ export const BattleAnimationDefinitions = {
         background: background(0, 2.4, 'current', 'brightness(80%) saturate(80%) sepia(20%) hue-rotate(170deg)'),
         actor: { flash: flash(0, 0.5, 'brightness(150%) sepia(100%) hue-rotate(200deg) saturate(300%)') },
         vfx: [
-            spawn(0.2, 'tidalWaveAnimation', { life: 1.2, frames: 4, scale: 2.6, move: 'rise_and_hold', blend: 'normal' }),
+            spawn(0.2, 'tidalWaveAnimation', { life: 1.2, frames: 8, scale: 2.6, move: 'rise_and_hold', blend: 'normal' }),
             burst(1.0, { count: 30, color: '#9fd8ff', scale: 1, minSpeed: 160, maxSpeed: 440, gravity: 600, angle: 270, cone: 120 })
         ],
         target: { shake: shake(0.9, 1.9, 40), flash: flash(0.9, 1.7, 'brightness(200%) sepia(100%) hue-rotate(200deg) saturate(300%) drop-shadow(0 0 10px blue)') }
@@ -125,7 +128,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'mendingTideSfx', { volume: 1.0 })],
         actor: { flash: flash(0, 0.4, 'brightness(150%) sepia(100%) hue-rotate(160deg) saturate(200%)') },
         vfx: [
-            spawn(0.15, 'mendingTideAnimation', { life: 1.2, frames: 4, scale: 2.2, move: 'static', blend: 'normal' }),
+            spawn(0.15, 'mendingTideAnimation', { life: 1.2, frames: 8, scale: 2.2, move: 'static', blend: 'normal' }),
             burst(0.4, { count: 16, color: '#9ff0e0', scale: 0.8, minSpeed: 40, maxSpeed: 140, gravity: -160 })
         ],
         target: { flash: flash(0.3, 1.3, 'brightness(150%) sepia(60%) hue-rotate(140deg) saturate(250%) drop-shadow(0 0 10px #7fe8d0)') }
@@ -137,8 +140,8 @@ export const BattleAnimationDefinitions = {
         actor: wobble(0, 0.8, 5, { flash: flash(0, 1.0, 'brightness(200%) sepia(100%) hue-rotate(190deg) saturate(300%)') }),
         vfx: [
             orbit(0.05, { at: 'source', life: 0.7, turns: 1, radius: 70, squash: 0.5, scale: 0.45, color: '#bfeaff', offsetY: -30 }),
-            spawn(0.2, 'glacialSpikeAnimation', { at: 'source', life: 0.6, frames: 4, scale: 2.4, move: 'static', blend: 'normal' }),
-            travel(0.8, 'glacialSpikeAnimation', { life: 0.2, frames: 4, scale: 2.4, blend: 'normal' }),
+            spawn(0.2, 'glacialSpikeAnimation', { at: 'source', life: 0.6, frames: 8, scale: 2.4, move: 'static', blend: 'normal' }),
+            travel(0.8, 'glacialSpikeAnimation', { life: 0.2, frames: 8, scale: 2.4, blend: 'normal' }),
             burst('hit', { count: 26, color: '#bfeaff', shape: 'fleck', scale: 1.1, minSpeed: 200, maxSpeed: 520, gravity: 500, spinJitter: 10 })
         ],
         target: { shake: shake('hit', 'hit+0.8', 44), flash: flash('hit', 'hit+0.9', 'brightness(250%) sepia(100%) hue-rotate(190deg) saturate(500%)') }
@@ -148,7 +151,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'frostWardSfx', { volume: 1.0 })],
         actor: { flash: flash(0, 0.4, 'brightness(180%) sepia(100%) hue-rotate(190deg) saturate(200%)') },
         vfx: [
-            spawn(0.15, 'frostWardAnimation', { life: 1.3, frames: 4, scale: 2.2, move: 'static', blend: 'normal' }),
+            spawn(0.15, 'frostWardAnimation', { life: 1.3, frames: 8, scale: 2.2, move: 'static', blend: 'normal' }),
             burst(0.3, { count: 14, color: '#d8f4ff', scale: 0.7, minSpeed: 30, maxSpeed: 120, gravity: -80 })
         ],
         target: { flash: flash(0.25, 1.4, 'brightness(170%) sepia(100%) hue-rotate(190deg) saturate(250%) drop-shadow(0 0 10px #bfeaff)') }
@@ -157,8 +160,8 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'chainLightningSfx', { volume: 1.0 })],
         actor: { flash: flash(0, 0.3, 'brightness(220%) drop-shadow(0 0 6px cyan)') },
         vfx: [
-            ...stream(0.1, 10, 0.01, 'chainLightningAnimation', { life: 0.18, frames: 4, scale: 1.6, jitter: 6 }),
-            spawn(0.32, 'chainLightningAnimation', { life: 0.35, frames: 4, scale: 2.2, move: 'expand_and_fade' })
+            ...stream(0.1, 10, 0.01, 'chainLightningAnimation', { life: 0.18, frames: 8, scale: 1.6, jitter: 6 }),
+            spawn(0.32, 'chainLightningAnimation', { life: 0.35, frames: 8, scale: 2.2, move: 'expand_and_fade' })
         ],
         target: { shake: shake(0.3, 0.7, 40), flash: flash(0.3, 0.65, 'brightness(300%) drop-shadow(0 0 10px cyan) drop-shadow(0 0 15px #3d8fe0)') }
     }),
@@ -169,16 +172,130 @@ export const BattleAnimationDefinitions = {
         background: background(0, 2.2, 'current', 'brightness(45%) saturate(60%) hue-rotate(220deg)'),
         actor: { flash: flash(0, 0.9, 'brightness(220%) drop-shadow(0 0 12px #8a6cff)') },
         vfx: [
-            spawn('hit-0.1', 'lightningStrikeAnimation', { life: 0.6, frames: 4, scale: 3.2, move: 'static', offsetY: -70 }),
+            spawn('hit-0.1', 'lightningStrikeAnimation', { life: 0.6, frames: 8, scale: 3.2, move: 'static', offsetY: -70 }),
             burst('hit', { count: 24, color: '#d6ccff', shape: 'streak', length: 70, scale: 0.8, minSpeed: 300, maxSpeed: 640, minLife: 0.2, maxLife: 0.4 })
         ],
         target: { shake: shake('hit', 'hit+1.0', 55), flash: flash('hit', 'hit+1.0', 'brightness(320%) drop-shadow(0 0 15px #8a6cff)') }
+    }),
+    // ---- the spells that complete each Insight to five (abilityDefinitions: immolate, maelstrom, thunderstorm, blizzard, hurricane, mind_siphon,
+    //      arcane_nova, radiance, soul_harvest). Sounds: tools/voice/makeInsightSfx.sh ----
+    // Immolate: a column of fire roars up round the target and holds there, embers flying off it.
+    "immolate": anim(2.0, {
+        seconds: true,
+        hit: 0.5,
+        audio: [sfx(0.05, 'immolateSfx', { volume: 1.0 })],
+        actor: { flash: flash(0, 0.6, 'brightness(200%) sepia(100%) hue-rotate(350deg) saturate(400%)') },
+        vfx: [
+            spawn(0.3, 'immolateAnimation', { life: 1.5, frames: 8, scale: 2.8, move: 'rise_and_hold', blend: 'normal', offsetY: -10 }),
+            ...repeat(0.5, 5, 0.2, t => burst(t, { count: 5, color: '#ffb24a', shape: 'fleck', scale: 0.8, minSpeed: 60, maxSpeed: 200, gravity: -160, minLife: 0.5, maxLife: 0.9, area: [90, 30], envelope: true }))
+        ],
+        target: { shake: shake('hit', 'hit+1.2', 30), flash: flash('hit', 'hit+1.3', 'brightness(260%) sepia(100%) hue-rotate(345deg) saturate(600%) drop-shadow(0 0 14px #ff5a1a)') }
+    }),
+    // Maelstrom: the light goes green-black, a whirlpool opens under the target and wheels round, spray thrown off its rim.
+    "maelstrom": anim(2.4, {
+        seconds: true,
+        audio: [sfx(0.05, 'maelstromSfx', { volume: 1.0 })],
+        background: background(0, 2.4, 'current', 'brightness(60%) saturate(70%) hue-rotate(160deg)'),
+        actor: { flash: flash(0, 0.5, 'brightness(150%) sepia(100%) hue-rotate(190deg) saturate(300%)') },
+        vfx: [
+            spawn(0.2, 'maelstromAnimation', { life: 2.0, frames: 8, scale: 3.2, move: 'spread_and_fade', blend: 'normal', offsetY: 40 }),
+            ...repeat(0.5, 6, 0.25, t => burst(t, { count: 6, color: '#bfe6ff', scale: 0.7, minSpeed: 120, maxSpeed: 300, gravity: 500, angle: 270, cone: 140, offsetY: 30 }))
+        ],
+        target: { shake: shake(0.5, 2.0, 30), flash: flash(0.5, 2.0, 'brightness(170%) sepia(100%) hue-rotate(190deg) saturate(400%) drop-shadow(0 0 10px #2a78c4)') }
+    }),
+    // Thunderstorm (one bolt of the four to six): the sky blackens, the thunderhead flickers over the one it strikes, and the bolt lands.
+    "thunderstorm": anim(1.3, {
+        seconds: true,
+        hit: 0.45,
+        audio: [sfx(0, 'thunderstormSfx', { volume: 0.7 })],
+        background: background(0, 1.3, 'current', 'brightness(40%) saturate(50%) hue-rotate(240deg)'),
+        vfx: [
+            spawn(0, 'thunderstormAnimation', { life: 1.1, frames: 8, scale: 3.2, move: 'static', blend: 'normal', offsetY: -60 }),
+            burst('hit', { count: 18, color: '#e4d6ff', shape: 'streak', length: 60, scale: 0.7, minSpeed: 260, maxSpeed: 560, minLife: 0.2, maxLife: 0.35 })
+        ],
+        target: { shake: shake('hit', 'hit+0.6', 40), flash: flash('hit', 'hit+0.6', 'brightness(300%) drop-shadow(0 0 14px #b28cff)') }
+    }),
+    // Blizzard: the light goes white and cold, driving snow swells over the enemies and snow blows through on the wind.
+    "blizzard": anim(2.4, {
+        seconds: true,
+        audio: [sfx(0.05, 'blizzardSfx', { volume: 1.0 })],
+        background: background(0, 2.4, 'current', 'brightness(120%) saturate(30%) sepia(30%) hue-rotate(170deg)'),
+        actor: { flash: flash(0, 0.5, 'brightness(200%) sepia(100%) hue-rotate(180deg) saturate(250%)') },
+        vfx: [
+            spawn(0.15, 'blizzardAnimation', { life: 2.0, frames: 8, scale: 3.4, move: 'loom_over', blend: 'normal' }),
+            ...repeat(0.2, 10, 0.18, t => burst(t, { count: 8, color: '#ffffff', scale: 0.5, minSpeed: 20, maxSpeed: 60, minLife: 0.6, maxLife: 1.0, area: [260, 200], wind: [-320, 140], windPull: 2, glow: false, envelope: true }))
+        ],
+        target: { shake: shake(0.5, 2.0, 22), flash: flash(0.4, 2.1, 'brightness(220%) sepia(100%) hue-rotate(180deg) saturate(300%) drop-shadow(0 0 10px #bfeaff)') }
+    }),
+    // Hurricane: the sky darkens, a great wheel of storm swells over the enemies and turns, rubble whirled off its rim.
+    "hurricane": anim(2.6, {
+        seconds: true,
+        audio: [sfx(0.05, 'hurricaneSfx', { volume: 1.0 })],
+        background: background(0, 2.6, 'current', 'brightness(55%) saturate(40%) hue-rotate(60deg)'),
+        actor: wobble(0, 0.8, 7, { flash: flash(0, 0.9, 'brightness(170%) saturate(30%)') }),
+        vfx: [
+            spawn(0.2, 'hurricaneAnimation', { life: 2.2, frames: 8, scale: 2.6, move: 'loom_over', spin: -3, blend: 'normal', alpha: 0.85 }),
+            ...repeat(0.4, 9, 0.18, t => burst(t, { count: 5, color: '#a9b8b0', shape: 'fleck', scale: 0.9, minSpeed: 240, maxSpeed: 520, minLife: 0.3, maxLife: 0.5, area: [240, 180], spinJitter: 14, glow: false, envelope: true }))
+        ],
+        target: { shake: shake(0.5, 2.3, 42), flash: flash(0.5, 2.2, 'brightness(160%) saturate(30%)') }
+    }),
+    // Mind Siphon: threads of thought coil out of the target's head, then motes of it pour across into the caster, who glows with it.
+    "mind_siphon": anim(2.0, {
+        seconds: true,
+        audio: [sfx(0.05, 'mindSiphonSfx', { volume: 1.0 })],
+        vfx: [
+            spawn(0.05, 'mindSiphonAnimation', { life: 1.1, frames: 8, scale: 2.4, move: 'static', spin: -2, offsetY: -30, blend: 'normal' }),
+            ...repeat(0.6, 6, 0.12, t => burst(t, { count: 3, color: '#b48cff', scale: 0.6, minSpeed: 40, maxSpeed: 90, minLife: 0.4, maxLife: 0.6, offsetY: -40 })),
+            ...repeat(1.1, 5, 0.12, t => burst(t, { at: 'source', count: 3, color: '#8fc4ff', scale: 0.6, minSpeed: 30, maxSpeed: 80, minLife: 0.4, maxLife: 0.6, gravity: 60 }))
+        ],
+        actor: { flash: flash(1.1, 1.9, tint('purple', { bright: 160, sat: 250, glow: 'purple', glowSize: 10 })) },
+        target: { shake: shake(0.1, 1.0, 14), flash: flash(0.1, 1.1, 'brightness(80%) sepia(60%) hue-rotate(230deg) saturate(250%)') }
+    }),
+    // Arcane Nova: the caster draws everything in with sparks circling, then a ring of arcane force bursts outward over every enemy.
+    "arcane_nova": anim(2.4, {
+        seconds: true,
+        hit: 0.9,
+        audio: [sfx(0.05, 'arcaneNovaSfx', { volume: 1.0 })],
+        background: background(0, 2.4, 'current', 'brightness(50%) saturate(150%) hue-rotate(260deg)'),
+        actor: wobble(0, 0.9, 6, { flash: flash(0, 1.2, tint('purple', { bright: 220, sat: 300, glow: 'magenta', glowSize: 14 })) }),
+        vfx: [
+            orbit(0.05, { at: 'source', life: 0.8, turns: 1.5, radius: 80, squash: 0.55, phase: 0, scale: 0.5, color: '#e04fd8', offsetY: -30 }),
+            orbit(0.05, { at: 'source', life: 0.8, turns: 1.5, radius: 80, squash: 0.55, phase: 3.1416, scale: 0.5, color: '#9a5cff', offsetY: -30 }),
+            spawn('hit', 'arcaneNovaAnimation', { life: 0.9, frames: 8, scale: 3.6, move: 'expand_and_fade' }),
+            burst('hit', { count: 30, color: '#f0d0ff', scale: 0.8, minSpeed: 200, maxSpeed: 480, minLife: 0.3, maxLife: 0.6 })
+        ],
+        target: { shake: shake('hit', 'hit+1.0', 45), flash: flash('hit', 'hit+1.1', tint('purple', { bright: 300, sat: 300, glow: 'magenta', glowSize: 18 })) }
+    }),
+    // Radiance: the caster blazes gold, the light goes white, and a turning sun flares over every enemy, motes of light raining off it.
+    "radiance": anim(2.2, {
+        seconds: true,
+        hit: 0.6,
+        audio: [sfx(0.05, 'radianceSfx', { volume: 1.0 })],
+        background: background(0, 2.2, 'current', 'brightness(160%) sepia(40%) saturate(120%)'),
+        actor: { flash: flash(0, 1.0, 'brightness(220%) sepia(100%) hue-rotate(10deg) saturate(300%) drop-shadow(0 0 14px #ffd84a)') },
+        vfx: [
+            spawn(0.4, 'radianceAnimation', { life: 1.4, frames: 8, scale: 2.6, move: 'expand_and_fade', spin: 1, offsetY: -20, blend: 'normal' }),
+            ...repeat(0.6, 6, 0.15, t => burst(t, { count: 4, color: '#fff3b8', scale: 0.6, minSpeed: 30, maxSpeed: 90, gravity: 120, area: [160, 40], offsetY: -60, envelope: true }))
+        ],
+        target: { shake: shake('hit', 'hit+0.9', 26), flash: flash('hit', 'hit+1.3', 'brightness(300%) sepia(100%) hue-rotate(10deg) saturate(400%) drop-shadow(0 0 16px #ffd84a)') }
+    }),
+    // Soul Harvest: the light goes sickly, wailing souls are torn up out of every enemy, and the caster glows with what they take.
+    "soul_harvest": anim(2.6, {
+        seconds: true,
+        audio: [sfx(0.05, 'soulHarvestSfx', { volume: 1.0 })],
+        background: background(0, 2.6, 'current', 'brightness(45%) saturate(60%) hue-rotate(100deg)'),
+        vfx: [
+            spawn(0.2, 'soulHarvestAnimation', { life: 1.7, frames: 8, scale: 2.6, move: 'rise_and_hold', blend: 'normal', offsetY: -10 }),
+            ...repeat(1.4, 5, 0.15, t => burst(t, { at: 'source', count: 3, color: '#6fd6a0', scale: 0.6, minSpeed: 30, maxSpeed: 90, minLife: 0.4, maxLife: 0.7, gravity: -60 }))
+        ],
+        actor: { flash: flash(1.4, 2.4, 'brightness(150%) sepia(100%) hue-rotate(90deg) saturate(300%) drop-shadow(0 0 10px #6fd6a0)') },
+        target: { shake: shake(0.3, 1.6, 26), flash: flash(0.3, 1.8, 'brightness(60%) sepia(100%) hue-rotate(90deg) saturate(300%)') }
     }),
     "arcane_dart": anim(1.5, {
         audio: [sfx(0.533, 'arcaneDartSfx')],
         actor: { flash: flash(0, 0.2, 'brightness(200%) hue-rotate(180deg) saturate(300%)') },
         vfx: [
-            travel(0.2, 'arcaneDartAnimation', { life: 0.4, frames: 4, scale: 2 })
+            travel(0.2, 'arcaneDartAnimation', { life: 0.4, frames: 8, scale: 2 })
         ],
         target: { shake: shake(0.4, 0.6, 24), flash: flash(0.4, 0.533, 'brightness(300%) sepia(50%) hue-rotate(180deg)') }
     }),
@@ -188,7 +305,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'rallySfx', { volume: 0.8, pitch: 1.4 })],
         actor: lunge(0, 0.25, -60, { flash: flash(0, 0.6, tint('gold', { glow: 'gold' })) }),
         vfx: [
-            spawn(0.05, 'rallyAnimation', { at: 'source', life: 0.55, scale: 1.3, move: 'float_up_and_pop', filter: tint('gold', { bright: 130, sat: 200 }) }),
+            spawn(0.05, 'rallyAnimation', { frames: 8, at: 'source', life: 0.55, scale: 1.3, move: 'float_up_and_pop', filter: tint('gold', { bright: 130, sat: 200 }) }),
             ...repeat(0.1, 5, 0.06, t => burst(t, { at: 'source', count: 4, color: '#ffd24a', shape: 'streak', length: 80, scale: 0.7, rotation: 1.571, angle: 180, cone: 10, minSpeed: 420, maxSpeed: 640, minLife: 0.25, maxLife: 0.4, area: [20, 80], glow: false, envelope: true })),
             burst(0.1, { at: 'source', count: 10, color: '#ffd24a', scale: 0.9, minSpeed: 80, maxSpeed: 220, gravity: -120 })
         ]
@@ -202,9 +319,9 @@ export const BattleAnimationDefinitions = {
         ],
         actor: wobble(0.1, 1.0, 16, { flash: flash(0, 1.6, 'brightness(70%) sepia(100%) hue-rotate(10deg) saturate(300%)') }),
         vfx: [
-            spawn(0.15, 'smokeAnimation', { life: 0.9, scale: 2.8, blend: 'normal' }),
-            spawn(0.6, 'smokeAnimation', { life: 0.9, scale: 3.4, blend: 'normal' }),
-            spawn(0.8, 'clawAnimation', { life: 0.4, scale: 2, move: 'swipe_diagonal', blend: 'normal' }),
+            spawn(0.15, 'smokeAnimation', { frames: 8, life: 0.9, scale: 2.8, blend: 'normal' }),
+            spawn(0.6, 'smokeAnimation', { frames: 8, life: 0.9, scale: 3.4, blend: 'normal' }),
+            spawn(0.8, 'clawAnimation', { frames: 8, life: 0.4, scale: 2, move: 'swipe_diagonal', blend: 'normal' }),
             ...repeat(0.2, 5, 0.12, t => burst(t, { count: 5, color: '#9a6a3a', scale: 0.8, minSpeed: 90, maxSpeed: 260, gravity: 260, blend: 'source-over', offsetY: 30 })),
             burst(0.65, { count: 14, color: '#c8a070', shape: 'streak', length: 80, scale: 0.8, spinJitter: 0.01, minSpeed: 420, maxSpeed: 680, minLife: 0.25, maxLife: 0.4, glow: false, envelope: true, offsetY: -30 })
         ]
@@ -213,7 +330,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.133, 'crunchSfx', { volume: 1 })],
         actor: lunge(0, 0.2, 96),
         vfx: [
-            spawn(0.133, 'biteAnimation', { life: 0.4, move: 'shrink_and_fade', scale: 3, blend: 'multiply' })
+            spawn(0.133, 'biteAnimation', { frames: 8, life: 0.4, move: 'shrink_and_fade', scale: 3, blend: 'multiply' })
         ],
         target: { shake: shake(0.133, 0.333, 29), flash: flash(0.133, 0.267, 'brightness(200%) sepia(100%) hue-rotate(300deg) saturate(300%)') }
     }),
@@ -221,7 +338,7 @@ export const BattleAnimationDefinitions = {
     "bleed": anim(1.5, {
         audio: [sfx(0.1, 'slashSfx', { volume: 0.6, pitch: 0.7 }), sfx(0.12, 'bleedSfx', { volume: 0.8 })],
         vfx: [
-            spawn(0.15, 'bleedAnimation', { life: 0.5, move: 'static', scale: 0.8 })
+            spawn(0.15, 'bleedAnimation', { frames: 8, life: 0.5, move: 'static', scale: 0.8 })
         ],
         target: { shake: shake(0.1, 0.3, 10), flash: flash(0.1, 0.6, 'brightness(120%) sepia(100%) hue-rotate(330deg) saturate(400%)') }
     }),
@@ -229,7 +346,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'strikeSfx', { volume: 1 })],
         actor: { flash: flash(0, 0.2, 'brightness(180%) saturate(150%)') },
         vfx: [
-            spawn(0.05, 'bolsterAnimation', { life: 0.5, move: 'expand_and_fade', scale: 2.2 })
+            spawn(0.05, 'bolsterAnimation', { frames: 8, life: 0.5, move: 'expand_and_fade', scale: 2.2 })
         ],
         target: { shake: shake(0.05, 0.2, 15), flash: flash(0.05, 1, 'brightness(130%) sepia(100%) hue-rotate(190deg) saturate(300%)') }
     }),
@@ -238,8 +355,8 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.2, 'strikeSfx', { volume: 1, pitch: 0.8 }), sfx(0.24, 'crunchSfx', { volume: 0.9 })],
         actor: lunge(0, 0.2, 120),
         vfx: [
-            spawn(0.2, 'impactAnimation', { life: 0.3, move: 'expand_and_fade', scale: 1.8 }),
-            spawn(0.22, 'guardBreakAnimation', { life: 0.5, move: 'expand_and_fade', scale: 1.7, blend: 'source-over' }),
+            spawn(0.2, 'impactAnimation', { frames: 8, life: 0.3, move: 'expand_and_fade', scale: 1.8 }),
+            spawn(0.22, 'guardBreakAnimation', { frames: 8, life: 0.5, move: 'expand_and_fade', scale: 1.7, blend: 'source-over' }),
             burst(0.22, { count: 10, color: '#c9d2df', scale: 0.6, minSpeed: 140, maxSpeed: 320, gravity: 500, glow: false })
         ],
         target: { shake: shake(0.2, 0.6, 40), flash: flash(0.2, 0.4, 'brightness(230%)') }
@@ -251,7 +368,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'wildSwingSfx', { volume: 0.8, pitch: 1.3 }), sfx('hit', 'cleaveSfx', { volume: 1, pitch: 0.85 }), sfx('hit+0.03', 'strikeSfx', { volume: 0.9, pitch: 0.7 })],
         actor: hop(0, 0.6, 150),
         vfx: [
-            spawn(0.45, 'leapingSlashAnimation', { life: 0.3, move: 'swipe_diagonal', scale: 3, offsetY: -40 }),
+            spawn(0.45, 'leapingSlashAnimation', { frames: 8, life: 0.3, move: 'swipe_diagonal', scale: 3, offsetY: -40 }),
             burst('hit', { count: 14, color: '#fff3d0', scale: 0.6, minSpeed: 120, maxSpeed: 320, gravity: 400 })
         ],
         target: { shake: shake('hit', 'hit+0.45', 52), flash: flash('hit', 'hit+0.3', 'brightness(260%)') }
@@ -261,9 +378,9 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'slashSfx', { volume: 1, pitch: 0.8 })],
         actor: lunge(0, 0.15, 110),
         vfx: [
-            spawn(0.1, 'lowSweepAnimation', { life: 0.22, move: 'static', scale: 2.2, offsetX: -70, offsetY: 60, alpha: 0.4 }),
-            spawn(0.13, 'lowSweepAnimation', { life: 0.22, move: 'static', scale: 2.2, offsetY: 60 }),
-            spawn(0.16, 'lowSweepAnimation', { life: 0.22, move: 'static', scale: 2.2, offsetX: 70, offsetY: 60, alpha: 0.4 }),
+            spawn(0.1, 'lowSweepAnimation', { frames: 8, life: 0.22, move: 'static', scale: 2.2, offsetX: -70, offsetY: 60, alpha: 0.4 }),
+            spawn(0.13, 'lowSweepAnimation', { frames: 8, life: 0.22, move: 'static', scale: 2.2, offsetY: 60 }),
+            spawn(0.16, 'lowSweepAnimation', { frames: 8, life: 0.22, move: 'static', scale: 2.2, offsetX: 70, offsetY: 60, alpha: 0.4 }),
             burst(0.15, { count: 8, color: '#b59a76', scale: 0.7, offsetY: 80, angle: 270, cone: 60, minSpeed: 60, maxSpeed: 160, gravity: 300, glow: false })
         ],
         target: { shake: shake(0.13, 0.4, 22), flash: flash(0.13, 0.3, 'brightness(220%)') }
@@ -304,8 +421,8 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.2, 40),
         vfx: [
-            travel(0.2, 'boulderThrowAnimation', { life: 0.4, frames: 4, scale: 3, blend: 'normal' }),
-            spawn(0.6, 'impactAnimation', { life: 0.5, move: 'expand_and_fade', scale: 2.5, blend: 'multiply' })
+            travel(0.2, 'boulderThrowAnimation', { life: 0.4, frames: 8, scale: 3, blend: 'normal' }),
+            spawn(0.6, 'impactAnimation', { frames: 8, life: 0.5, move: 'expand_and_fade', scale: 2.5, blend: 'multiply' })
         ],
         target: { shake: shake(0.6, 1.1, 40), flash: flash(0.6, 0.9, 'sepia(80%) brightness(80%) saturate(150%)') }
     }),
@@ -313,7 +430,7 @@ export const BattleAnimationDefinitions = {
     "bound": anim(1.5, {
         audio: [sfx(0.1, 'strikeSfx', { volume: 0.7, pitch: 0.5 })],
         vfx: [
-            spawn(0.15, 'boundAnimation', { life: 1, move: 'static', scale: 1.5, blend: 'multiply' })
+            spawn(0.15, 'boundAnimation', { frames: 8, life: 1, move: 'static', scale: 1.5, blend: 'multiply' })
         ],
         target: { shake: shake(0.1, 0.5, 4), flash: flash(0.1, 1.2, 'brightness(70%) sepia(60%) hue-rotate(80deg) saturate(120%)') }
     }),
@@ -336,7 +453,7 @@ export const BattleAnimationDefinitions = {
     "burn": anim(2, {
         audio: [sfx(0.1, 'fireballCastSfx', { volume: 0.5, pitch: 1.3 }), sfx(0.1, 'burnSfx', { volume: 0.8 })],
         vfx: [
-            spawn(0.1, 'burnAnimation', { life: 0.6, move: 'float_up_and_pop', scale: 0.9 })
+            spawn(0.1, 'burnAnimation', { frames: 8, life: 0.6, move: 'float_up_and_pop', scale: 0.9 })
         ],
         target: { shake: shake(0.1, 0.6, 8), flash: flash(0.05, 0.8, 'brightness(180%) sepia(100%) hue-rotate(15deg) saturate(350%)') }
     }),
@@ -347,8 +464,8 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.02, 'takeFlightSfx', { volume: 1 })],
         actor: hop(0.05, 0.75, 70, { flash: flash(0.05, 0.6, 'brightness(130%) saturate(120%)') }),
         vfx: [
-            spawn(0.05, 'takeFlightAnimation', { at: 'source', life: 0.9, move: 'float_up_and_pop', scale: 2.4, blend: 'normal' }),
-            spawn(0.12, 'takeFlightAnimation', { at: 'source', life: 0.7, move: 'expand_and_fade', scale: 3.2, blend: 'screen', alpha: 0.45 }),
+            spawn(0.05, 'takeFlightAnimation', { frames: 8, at: 'source', life: 0.9, move: 'float_up_and_pop', scale: 2.4, blend: 'normal' }),
+            spawn(0.12, 'takeFlightAnimation', { frames: 8, at: 'source', life: 0.7, move: 'expand_and_fade', scale: 3.2, blend: 'screen', alpha: 0.45 }),
             ...repeat(0.05, 4, 0.12, t => burst(t, { at: 'source', count: 6, color: '#e8f2ff', shape: 'streak', length: 46, scale: 0.6, angle: 270, cone: 70, minSpeed: 260, maxSpeed: 460, minLife: 0.25, maxLife: 0.45, glow: false, envelope: true, offsetY: 40 })),
             burst(0.1, { at: 'source', count: 12, color: '#f4f7fb', shape: 'fleck', scale: 0.7, minSpeed: 80, maxSpeed: 220, minLife: 0.7, maxLife: 1.1, gravity: 90, spinJitter: 4, glow: false, offsetY: 20 })
         ]
@@ -357,7 +474,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'clawSfx', { volume: 1, pitch: 1.1 })],
         actor: lunge(0, 0.15, 100),
         vfx: [
-            spawn(0.1, 'clawAnimation', { life: 0.3, move: 'swipe_diagonal', scale: 1.6, blend: 'normal' })
+            spawn(0.1, 'clawAnimation', { frames: 8, life: 0.3, move: 'swipe_diagonal', scale: 1.6, blend: 'normal' })
         ],
         target: { shake: shake(0.1, 0.3, 22), flash: flash(0.1, 0.3, 'brightness(150%) sepia(100%) hue-rotate(330deg) saturate(300%)') }
     }),
@@ -368,7 +485,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0, 'pounceSfx', { volume: 1 })],
         actor: lunge(0, 0.35, 150, { flash: flash(0.05, 0.35, 'brightness(125%)') }),
         vfx: [
-            spawn('hit', 'impactAnimation', { life: 0.35, move: 'expand_and_fade', scale: 2 }),
+            spawn('hit', 'impactAnimation', { frames: 8, life: 0.35, move: 'expand_and_fade', scale: 2 }),
             burst('hit', { count: 14, color: '#b89a74', shape: 'puff', scale: 0.9, minSpeed: 60, maxSpeed: 180, gravity: 120, minLife: 0.3, maxLife: 0.6, glow: false }),
             ...repeat(0.02, 3, 0.05, t => burst(t, { at: 'source', count: 3, color: '#e8e0d0', shape: 'streak', length: 60, scale: 0.6, rotation: 1.571, angle: 180, cone: 10, minSpeed: 300, maxSpeed: 500, minLife: 0.15, maxLife: 0.25, glow: false }))
         ],
@@ -381,9 +498,9 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.02, 'talonStrikeSfx', { volume: 1 })],
         actor: lunge(0, 0.3, 110),
         vfx: [
-            spawn(0.05, 'talonStrikeAnimation', { life: 0.32, move: 'diagonal_drop', drop: [-260, -300], scale: 2.6, blend: 'normal', fadeOut: false }),
-            spawn(0.08, 'talonStrikeAnimation', { life: 0.3, move: 'diagonal_drop', drop: [-260, -300], scale: 2.6, blend: 'normal', alpha: 0.35 }),
-            spawn(0.34, 'clawAnimation', { life: 0.28, move: 'swipe_diagonal', scale: 1.8, blend: 'normal' }),
+            spawn(0.05, 'talonStrikeAnimation', { frames: 8, life: 0.32, move: 'diagonal_drop', drop: [-260, -300], scale: 2.6, blend: 'normal', fadeOut: false }),
+            spawn(0.08, 'talonStrikeAnimation', { frames: 8, life: 0.3, move: 'diagonal_drop', drop: [-260, -300], scale: 2.6, blend: 'normal', alpha: 0.35 }),
+            spawn(0.34, 'clawAnimation', { frames: 8, life: 0.28, move: 'swipe_diagonal', scale: 1.8, blend: 'normal' }),
             burst(0.34, { count: 14, color: '#c8202a', scale: 0.7, minSpeed: 160, maxSpeed: 380, minLife: 0.3, maxLife: 0.6, gravity: 700, angle: 60, cone: 70, glow: false }),
             burst(0.34, { count: 8, color: '#ffb070', shape: 'streak', length: 60, scale: 0.7, minSpeed: 380, maxSpeed: 620, minLife: 0.18, maxLife: 0.3, angle: 45, cone: 40, envelope: true })
         ],
@@ -393,7 +510,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.08, 'cleaveSfx', { volume: 1 })],
         actor: lunge(0, 0.15, 130),
         vfx: [
-            spawn(0.1, 'cleaveAnimation', { life: 0.3, move: 'swipe_diagonal', scale: 2.6 })
+            spawn(0.1, 'cleaveAnimation', { frames: 8, life: 0.3, move: 'swipe_diagonal', scale: 2.6 })
         ],
         target: { shake: shake(0.1, 0.35, 32), flash: flash(0.1, 0.25, 'brightness(200%) sepia(30%)') }
     }),
@@ -403,8 +520,8 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'strikeSfx', { volume: 0.9, pitch: 1.3 })],
         actor: lunge(0, 0.15, -24, { flash: flash(0, 0.6, tint('fire', { bright: 140, sat: 250, glow: 'orange', glowSize: 8 })) }),
         vfx: [
-            spawn(0.1, 'impactAnimation', { at: 'source', life: 0.35, scale: 1.1, move: 'static', filter: tint('fire') }),
-            spawn(0.2, 'impactAnimation', { at: 'source', life: 0.4, scale: 1.8, move: 'expand_and_fade', filter: tint('fire') }),
+            spawn(0.1, 'impactAnimation', { frames: 8, at: 'source', life: 0.35, scale: 1.1, move: 'static', filter: tint('fire') }),
+            spawn(0.2, 'impactAnimation', { frames: 8, at: 'source', life: 0.4, scale: 1.8, move: 'expand_and_fade', filter: tint('fire') }),
             burst(0.2, { at: 'source', count: 12, color: '#ffb040', scale: 0.7, minSpeed: 160, maxSpeed: 360, minLife: 0.2, maxLife: 0.4 })
         ]
     }),
@@ -423,7 +540,7 @@ export const BattleAnimationDefinitions = {
         ],
         actor: { flash: flash(1.1, 2.0, tint('red', { bright: 150, sat: 350, glow: 'crimson' })) },
         vfx: [
-            spawn('hit', 'bleedAnimation', { life: 0.8, scale: 1.6, move: 'float_up_and_pop' }),
+            spawn('hit', 'bleedAnimation', { frames: 8, life: 0.8, scale: 1.6, move: 'float_up_and_pop' }),
             ...repeat(0.3, 7, 0.1, t => burst(t, { count: 3, color: '#c01838', scale: 0.7, area: [90, 40], offsetY: 20, angle: 270, cone: 25, minSpeed: 100, maxSpeed: 200, minLife: 0.6, maxLife: 0.9, gravity: -30, envelope: true })),
             // and the same motes gathering around the caster
             ...[0, 2.094, 4.189].map(phase => orbit(0.9, { at: 'source', life: 1.0, turns: 1.25, radius: 100, squash: 0.45, phase, scale: 0.45, color: '#e0405a', offsetY: -30 })),
@@ -443,9 +560,9 @@ export const BattleAnimationDefinitions = {
             sfx(0.8, 'earthquake3Sfx', { volume: 1 })
         ],
         vfx: [
-            spawn(0.8, 'earthquakeAnimation', { life: 0.8, move: 'expand_and_fade', scale: 2, blend: 'source-over' }),
-            spawn(1.6, 'earthquakeAnimation', { life: 0.8, move: 'expand_and_fade', scale: 2.5, blend: 'source-over' }),
-            spawn(2.4, 'earthquakeAnimation', { life: 0.8, move: 'expand_and_fade', scale: 1.8, blend: 'source-over' }),
+            spawn(0.8, 'earthquakeAnimation', { frames: 8, life: 0.8, move: 'expand_and_fade', scale: 2, blend: 'source-over' }),
+            spawn(1.6, 'earthquakeAnimation', { frames: 8, life: 0.8, move: 'expand_and_fade', scale: 2.5, blend: 'source-over' }),
+            spawn(2.4, 'earthquakeAnimation', { frames: 8, life: 0.8, move: 'expand_and_fade', scale: 1.8, blend: 'source-over' }),
             ...repeat(0.8, 3, 0.8, t => burst(t, { count: 12, color: '#6b5a44', scale: 1.0, minSpeed: 160, maxSpeed: 420, minLife: 0.6, maxLife: 1.0, gravity: 800, angle: 270, cone: 70, blend: 'source-over', offsetY: 50 })),
             ...repeat(0.8, 14, 0.2, t => burst(t, { count: 4, color: '#a08a6a', shape: 'puff', scale: 0.9, grow: 1.5, minSpeed: 20, maxSpeed: 90, minLife: 0.6, maxLife: 1.0, gravity: -30, glow: false, area: [170, 30], offsetY: 60, blend: 'normal', envelope: true }))
         ],
@@ -460,7 +577,7 @@ export const BattleAnimationDefinitions = {
     "evasive": anim(1.5, {
         audio: [sfx(0.1, 'smokeSfx', { volume: 1, pitch: 1.3 })],
         vfx: [
-            spawn(0.1, 'smokeAnimation', { life: 0.6, move: 'float_up_and_pop', scale: 1.8 })
+            spawn(0.1, 'smokeAnimation', { frames: 8, life: 0.6, move: 'float_up_and_pop', scale: 1.8 })
         ],
         target: { flash: flash(0.1, 0.8, 'brightness(150%) saturate(50%) blur(2px) drop-shadow(0 0 10px white)') }
     }),
@@ -471,7 +588,7 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.15, 140),
         vfx: [
-            spawn(0.1, 'eviscerateAnimation', { life: 0.35, move: 'swipe_diagonal', scale: 2.2 })
+            spawn(0.1, 'eviscerateAnimation', { frames: 8, life: 0.35, move: 'swipe_diagonal', scale: 2.2 })
         ],
         target: { shake: shake(0.1, 0.5, 38), flash: flash(0.1, 0.6, 'brightness(160%) sepia(100%) hue-rotate(330deg) saturate(500%)') }
     }),
@@ -479,7 +596,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.15, 'eviscerateSfx', { volume: 1, pitch: 0.8 })],
         actor: lunge(0, 0.15, 150, { flash: flash(0, 0.2, 'brightness(50%) sepia(100%) hue-rotate(330deg) saturate(500%)') }),
         vfx: [
-            spawn(0.15, 'eviscerateAnimation', { life: 0.5, move: 'expand_and_fade', scale: 1.5, blend: 'multiply' })
+            spawn(0.15, 'eviscerateAnimation', { frames: 8, life: 0.5, move: 'expand_and_fade', scale: 1.5, blend: 'multiply' })
         ],
         target: { shake: shake(0.15, 0.7, 50), flash: flash(0.15, 0.8, 'brightness(120%) sepia(100%) hue-rotate(330deg) saturate(400%) invert(20%)') }
     }),
@@ -508,7 +625,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.15, 'firePunchSfx', { volume: 1 })],
         actor: lunge(0, 0.2, 110, { flash: flash(0, 0.2, 'brightness(150%) sepia(100%) hue-rotate(15deg) saturate(400%)') }),
         vfx: [
-            spawn(0.15, 'firePunchAnimation', { life: 0.4, move: 'expand_and_fade', scale: 2 })
+            spawn(0.15, 'firePunchAnimation', { frames: 8, life: 0.4, move: 'expand_and_fade', scale: 2 })
         ],
         target: { shake: shake(0.15, 0.5, 35), flash: flash(0.15, 0.5, 'brightness(200%) sepia(100%) hue-rotate(15deg) saturate(400%)') }
     }),
@@ -516,7 +633,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0, 'fireballCastSfx', { volume: 1 }), sfx(0.4, 'fireballImpactSfx', { volume: 1 })],
         actor: { flash: flash(0, 0.2, 'brightness(250%) sepia(100%) hue-rotate(10deg)') },
         vfx: [
-            travel(0.2, 'fireballAnimation', { life: 0.4, frames: 4, scale: 2 })
+            travel(0.2, 'fireballAnimation', { life: 0.4, frames: 8, scale: 2 })
         ],
         target: { shake: shake(0.4, 0.6, 28), flash: flash(0.4, 0.6, 'brightness(250%) sepia(100%) hue-rotate(350deg) saturate(500%)') }
     }),
@@ -525,7 +642,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0, 'fireballCastSfx', { volume: 1, pitch: 1.2 })],
         actor: { flash: flash(0, 0.6, 'brightness(150%) sepia(100%) hue-rotate(15deg) saturate(300%)') },
         vfx: [
-            ...stream(0.1, 21, 0.02, 'flamethrowerAnimation', { variants: [
+            ...stream(0.1, 21, 0.02, 'flamethrowerAnimation', { frames: 8, variants: [
                 { life: 0.5, offsetY: 0, scale: 1.5 },
                 { life: 0.45, offsetY: -15, scale: 1.6 },
                 { life: 0.55, offsetY: 12, scale: 1.4 },
@@ -565,9 +682,9 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.15, 120),
         vfx: [
-            spawn(0.15, 'slashAnimation', { life: 0.3, move: 'swipe_diagonal', scale: 1.8 }),
-            spawn(0.25, 'slashAnimation', { life: 0.3, move: 'swipe_diagonal_alt', scale: 2 }),
-            spawn(0.35, 'slashAnimation', { life: 0.3, move: 'swipe_diagonal', scale: 2.4 })
+            spawn(0.15, 'slashAnimation', { frames: 8, life: 0.3, move: 'swipe_diagonal', scale: 1.8 }),
+            spawn(0.25, 'slashAnimation', { frames: 8, life: 0.3, move: 'swipe_diagonal_alt', scale: 2 }),
+            spawn(0.35, 'slashAnimation', { frames: 8, life: 0.3, move: 'swipe_diagonal', scale: 2.4 })
         ],
         target: { shake: shake(0.15, 0.55, 35), flash: flash(0.15, 0.45, 'brightness(200%) sepia(50%) hue-rotate(330deg) saturate(300%)') }
     }),
@@ -575,8 +692,8 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'iceBoltCastSfx', { volume: 1.2, pitch: 0.7 })],
         actor: { flash: flash(0, 0.4, 'brightness(180%) sepia(100%) hue-rotate(190deg) saturate(200%)') },
         vfx: [
-            travel(0.2, 'frigidGaleAnimation', { life: 0.5, frames: 4, scale: 1.5 }),
-            travel(0.4, 'frigidGaleAnimation', { life: 0.5, frames: 4, scale: 2 })
+            travel(0.2, 'frigidGaleAnimation', { life: 0.5, frames: 8, scale: 1.5 }),
+            travel(0.4, 'frigidGaleAnimation', { life: 0.5, frames: 8, scale: 2 })
         ],
         target: { shake: shake(0.5, 1.2, 25), flash: flash(0.5, 1, 'brightness(200%) sepia(80%) hue-rotate(190deg) saturate(300%) drop-shadow(0 0 10px cyan)') }
     }),
@@ -584,7 +701,7 @@ export const BattleAnimationDefinitions = {
     "frozen": anim(2, {
         audio: [sfx(0.05, 'frozenSfx', { volume: 0.8, pitch: 2 })],
         vfx: [
-            spawn(0.1, 'frozenAnimation', { life: 1.5, move: 'static', scale: 1.8 })
+            spawn(0.1, 'frozenAnimation', { frames: 8, life: 1.5, move: 'static', scale: 1.8 })
         ],
         target: { shake: shake(0.05, 0.2, 10), flash: flash(0.05, 1.8, 'brightness(140%) sepia(100%) hue-rotate(190deg) saturate(250%)') }
     }),
@@ -601,7 +718,7 @@ export const BattleAnimationDefinitions = {
             // dark motes fall onto the target from above, faster and faster, as if the air itself were pressing down
             ...repeat(0.3, 10, 0.09, t => burst(t, { count: 4, color: '#8a4ad8', shape: 'streak', length: 90, scale: 0.9, angle: 90, cone: 4, minSpeed: 500, maxSpeed: 800, minLife: 0.35, maxLife: 0.5, area: [130, 10], offsetY: -240, glow: false, envelope: true })),
             ...[0, 2.094, 4.189].map(phase => orbit(0.3, { life: 0.9, turns: 1.25, radius: 110, squash: 0.4, phase, scale: 0.5, color: '#5a2a8a', offsetY: -40 })),
-            spawn(1.2, 'earthquakeAnimation', { life: 0.9, scale: 2.2, move: 'static', blend: 'multiply' }),
+            spawn(1.2, 'earthquakeAnimation', { frames: 8, life: 0.9, scale: 2.2, move: 'static', blend: 'multiply' }),
             burst(1.2, { count: 12, color: '#2a1050', shape: 'puff', scale: 1.6, grow: 2.5, minSpeed: 80, maxSpeed: 220, minLife: 0.6, maxLife: 0.9, blend: 'normal', glow: false, envelope: true, offsetY: 50 }),
             burst(1.2, { count: 18, color: '#5a2a8a', scale: 1.4, minSpeed: 60, maxSpeed: 220, gravity: 500, offsetY: 40 })
         ],
@@ -629,7 +746,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'smokeSfx', { volume: 1, pitch: 1.1 })],
         actor: wobble(0.1, 0.3, 5),
         vfx: [
-            spawn(0.1, 'smokeAnimation', { life: 0.6, move: 'expand_and_fade', scale: 1.5, blend: 'normal' })
+            spawn(0.1, 'smokeAnimation', { frames: 8, life: 0.6, move: 'expand_and_fade', scale: 1.5, blend: 'normal' })
         ],
         target: { flash: flash(0.1, 1.5, 'brightness(40%) grayscale(50%) blur(1px) drop-shadow(0 0 8px #111)') }
     }),
@@ -645,11 +762,11 @@ export const BattleAnimationDefinitions = {
             lunge(0.45, 1.0, -90, { flash: flash(0.45, 1.0, 'brightness(80%) blur(2px)') })
         ],
         vfx: [
-            spawn(0.13, 'slashAnimation', { life: 0.2, scale: 1.4, move: 'swipe_diagonal_alt' }),
+            spawn(0.13, 'slashAnimation', { frames: 8, life: 0.2, scale: 1.4, move: 'swipe_diagonal_alt' }),
             burst(0.14, { count: 8, color: '#ffffff', scale: 0.6, minSpeed: 160, maxSpeed: 360, minLife: 0.2, maxLife: 0.4 }),
             // speed lines trailing the caster as it pulls away, and the dust it kicks up
             ...repeat(0.45, 4, 0.08, t => burst(t, { at: 'source', count: 3, color: '#e8e0cc', shape: 'streak', length: 70, scale: 0.6, rotation: 1.571, angle: 0, cone: 8, minSpeed: 380, maxSpeed: 560, minLife: 0.2, maxLife: 0.35, area: [20, 70], glow: false, envelope: true })),
-            spawn(0.4, 'smokeAnimation', { at: 'source', life: 0.7, scale: 1.4, blend: 'normal' })
+            spawn(0.4, 'smokeAnimation', { frames: 8, at: 'source', life: 0.7, scale: 1.4, blend: 'normal' })
         ],
         target: { shake: shake(0.13, 0.4, 22), flash: flash(0.13, 0.3, 'brightness(220%)') }
     }),
@@ -674,8 +791,8 @@ export const BattleAnimationDefinitions = {
         ],
         actor: { flash: flash(0, 0.2, 'brightness(200%) sepia(100%) hue-rotate(190deg) saturate(300%)') },
         vfx: [
-            travel(0.2, 'iceBoltAnimation', { life: 0.4, frames: 4, scale: 1 }),
-            spawn('hit', 'frozenAnimation', { life: 0.5, scale: 1.2 }),
+            travel(0.2, 'iceBoltAnimation', { life: 0.4, frames: 8, scale: 1 }),
+            spawn('hit', 'frozenAnimation', { frames: 8, life: 0.5, scale: 1.2 }),
             burst('hit', { count: 10, color: '#bfeaff', scale: 0.9, minSpeed: 160, maxSpeed: 380, gravity: 400 })
         ],
         target: {
@@ -692,9 +809,9 @@ export const BattleAnimationDefinitions = {
         actor: { shake: { start: 0.6, end: 1.2, intensity: 20 }, flash: flash(0.5, 1.5, 'brightness(250%) sepia(100%) hue-rotate(350deg) saturate(500%) drop-shadow(0 0 15px red)') },
         // the burn's own flames (the burn status's sheet), roaring up over every target and swelling, with embers flung off them
         vfx: [
-            spawn(0.4, 'burnAnimation', { life: 1.1, move: 'expand_and_fade', scale: 3.4 }),
-            spawn(0.5, 'burnAnimation', { life: 0.9, move: 'float_up_and_pop', scale: 2.4, offsetX: -40, offsetY: 20 }),
-            spawn(0.55, 'burnAnimation', { life: 0.9, move: 'float_up_and_pop', scale: 2.4, offsetX: 40, offsetY: 20 }),
+            spawn(0.4, 'burnAnimation', { frames: 8, life: 1.1, move: 'expand_and_fade', scale: 3.4 }),
+            spawn(0.5, 'burnAnimation', { frames: 8, life: 0.9, move: 'float_up_and_pop', scale: 2.4, offsetX: -40, offsetY: 20 }),
+            spawn(0.55, 'burnAnimation', { frames: 8, life: 0.9, move: 'float_up_and_pop', scale: 2.4, offsetX: 40, offsetY: 20 }),
             burst(0.6, { count: 24, color: '#ff8a2a', shape: 'fleck', scale: 0.9, minSpeed: 80, maxSpeed: 260, gravity: -140, minLife: 0.5, maxLife: 0.9, spinJitter: 8 })
         ],
         target: { shake: shake(0.6, 1.5, 45), flash: flash(0.6, 1.6, 'brightness(300%) sepia(100%) hue-rotate(350deg) saturate(600%) drop-shadow(0 0 15px red)') }
@@ -705,8 +822,8 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'intimidateSfx', { volume: 1.1, pitch: 0.45 }), sfx(0.35, 'earthquake1Sfx', { volume: 0.5, pitch: 0.7 })],
         actor: { flash: flash(0, 1.4, tint('purple', { bright: 70, sat: 400, glow: 'purple' })) },
         vfx: [
-            spawn(0.4, 'intimidateAnimation', { life: 0.9, move: 'expand_and_fade', scale: 2.4, blend: 'multiply' }),
-            spawn(0.75, 'intimidateAnimation', { life: 0.7, move: 'expand_and_fade', scale: 1.6, blend: 'multiply', alpha: 0.6 }),
+            spawn(0.4, 'intimidateAnimation', { frames: 8, life: 0.9, move: 'expand_and_fade', scale: 2.4, blend: 'multiply' }),
+            spawn(0.75, 'intimidateAnimation', { frames: 8, life: 0.7, move: 'expand_and_fade', scale: 1.6, blend: 'multiply', alpha: 0.6 }),
             ...repeat(0.4, 6, 0.15, t => burst(t, { count: 4, color: '#7a4fd0', shape: 'puff', scale: 0.8, grow: 1.4, minSpeed: 20, maxSpeed: 80, minLife: 0.6, maxLife: 0.9, gravity: -20, glow: false, area: [160, 40], offsetY: 40, blend: 'normal', envelope: true }))
         ],
         target: { shake: shake(0.4, 1.6, 18), flash: flash(0.4, 1.8, 'brightness(55%) sepia(80%) hue-rotate(250deg) saturate(220%)') }
@@ -715,7 +832,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'intimidateSfx', { volume: 1, pitch: 0.7 })],
         actor: lunge(0, 0.2, 40, { flash: flash(0, 0.5, 'brightness(50%) sepia(100%) hue-rotate(260deg) saturate(400%) drop-shadow(0 0 10px purple)') }),
         vfx: [
-            spawn(0.3, 'intimidateAnimation', { life: 0.6, move: 'expand_and_fade', scale: 1.5, blend: 'multiply' })
+            spawn(0.3, 'intimidateAnimation', { frames: 8, life: 0.6, move: 'expand_and_fade', scale: 1.5, blend: 'multiply' })
         ],
         target: { shake: shake(0.3, 1.2, 15), flash: flash(0.3, 1.2, 'brightness(60%) sepia(80%) hue-rotate(260deg) saturate(200%)') }
     }),
@@ -730,7 +847,7 @@ export const BattleAnimationDefinitions = {
         vfx: [
             burst(0.15, { count: 4, color: '#aab0b8', shape: 'streak', length: 130, scale: 1.1, rotation: 1.571, angle: 20, cone: 4, minSpeed: 500, maxSpeed: 560, minLife: 0.22, maxLife: 0.26, offsetX: -110, offsetY: 40, glow: false, envelope: true }),
             burst(0.15, { count: 4, color: '#aab0b8', shape: 'streak', length: 130, scale: 1.1, rotation: 1.571, angle: 160, cone: 4, minSpeed: 500, maxSpeed: 560, minLife: 0.22, maxLife: 0.26, offsetX: 110, offsetY: 40, glow: false, envelope: true }),
-            spawn(0.4, 'impactAnimation', { life: 0.3, scale: 1.2, filter: 'brightness(120%) sepia(60%)' }),
+            spawn(0.4, 'impactAnimation', { frames: 8, life: 0.3, scale: 1.2, filter: 'brightness(120%) sepia(60%)' }),
             burst(0.4, { count: 12, color: '#d9d2c3', scale: 0.8, minSpeed: 140, maxSpeed: 340, gravity: 500 })
         ]
     }),
@@ -742,8 +859,8 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.1, -14),
         vfx: [
-            travel(0.1, 'thrustAnimation', { life: 0.22, scale: 1, blend: 'normal', move: 'arc', arc: -50, spin: 22, filter: tint('green', { bright: 130, sat: 200 }) }),
-            spawn('hit', 'poisonAnimation', { life: 0.6, scale: 1.2, move: 'float_up_and_pop', blend: 'multiply' }),
+            travel(0.1, 'thrustAnimation', { frames: 8, life: 0.22, scale: 1, blend: 'normal', move: 'arc', arc: -50, spin: 22, filter: tint('green', { bright: 130, sat: 200 }) }),
+            spawn('hit', 'poisonAnimation', { frames: 8, life: 0.6, scale: 1.2, move: 'float_up_and_pop', blend: 'multiply' }),
             burst('hit', { count: 8, color: '#58c040', scale: 0.9, gravity: -90 })
         ],
         target: {
@@ -760,9 +877,9 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.15, -12),
         vfx: [
-            travel(0.08, 'smokeAnimation', { life: 0.3, scale: 0.4, blend: 'normal', move: 'arc', arc: -90 }),
-            spawn(0.4, 'smokeAnimation', { life: 1.1, scale: 2.8, blend: 'normal' }),
-            spawn(0.55, 'smokeAnimation', { life: 1.1, scale: 2.2, move: 'float_up_and_pop', blend: 'normal' }),
+            travel(0.08, 'smokeAnimation', { frames: 8, life: 0.3, scale: 0.4, blend: 'normal', move: 'arc', arc: -90 }),
+            spawn(0.4, 'smokeAnimation', { frames: 8, life: 1.1, scale: 2.8, blend: 'normal' }),
+            spawn(0.55, 'smokeAnimation', { frames: 8, life: 1.1, scale: 2.2, move: 'float_up_and_pop', blend: 'normal' }),
             burst(0.4, { count: 10, color: '#b8b8b8', shape: 'puff', scale: 1.2, minSpeed: 60, maxSpeed: 200, minLife: 0.6, maxLife: 1.0, glow: false, envelope: true })
         ],
         target: { flash: flash(0.45, 1.7, 'brightness(55%) grayscale(50%) blur(1px)') }
@@ -777,7 +894,7 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.2, -20),
         vfx: [
-            travel(0.1, 'boundAnimation', { life: 0.35, scale: 0.9, blend: 'normal', move: 'arc', arc: -50, spin: 7 }),
+            travel(0.1, 'boundAnimation', { frames: 8, life: 0.35, scale: 0.9, blend: 'normal', move: 'arc', arc: -50, spin: 7 }),
             // the cords: two crossing sets of lines laid over the target, a few at a time, so it reads as a mesh
             ...repeat(0.45, 3, 0.05, t => burst(t, { count: 5, color: '#e8d098', shape: 'streak', length: 150, scale: 1.4, rotation: 0.785, angle: 0, cone: 0, minSpeed: 1, maxSpeed: 3, minLife: 1.0, maxLife: 1.1, area: [110, 110], offsetY: -30, glow: false, envelope: true })),
             ...repeat(0.45, 3, 0.05, t => burst(t, { count: 5, color: '#e8d098', shape: 'streak', length: 150, scale: 1.4, rotation: -0.785, angle: 0, cone: 0, minSpeed: 1, maxSpeed: 3, minLife: 1.0, maxLife: 1.1, area: [110, 110], offsetY: -30, glow: false, envelope: true })),
@@ -799,8 +916,8 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.18, -14),
         vfx: [
-            travel(0.12, 'throwingKnifeAnimation', { life: 0.28, hold: 1.3, scale: 0.5, blend: 'source-over', aim: true, fadeOut: false }),
-            travel(0.15, 'throwingKnifeAnimation', { life: 0.28, scale: 0.5, blend: 'source-over', aim: true, fadeOut: false, alpha: 0.25 }),
+            travel(0.12, 'throwingKnifeAnimation', { frames: 8, life: 0.28, hold: 1.3, scale: 0.5, blend: 'source-over', aim: true, fadeOut: false }),
+            travel(0.15, 'throwingKnifeAnimation', { frames: 8, life: 0.28, scale: 0.5, blend: 'source-over', aim: true, fadeOut: false, alpha: 0.25 }),
             burst('hit', { count: 7, color: '#e8e8f0', scale: 0.3, minSpeed: 60, maxSpeed: 180, gravity: 320, minLife: 0.25, maxLife: 0.5, glow: false })
         ],
         target: { shake: shake('hit', 'hit+0.2', 14), flash: flash('hit', 'hit+0.12', 'brightness(190%)') }
@@ -816,9 +933,9 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.18, -14),
         vfx: [
-            travel(0.12, 'poisonKnifeAnimation', { life: 0.28, hold: 1.7, scale: 0.5, blend: 'source-over', aim: true, fadeOut: false }),
-            travel(0.15, 'poisonKnifeAnimation', { life: 0.28, scale: 0.5, blend: 'source-over', aim: true, fadeOut: false, alpha: 0.25 }),
-            spawn('hit+0.05', 'poisonAnimation', { life: 0.8, scale: 0.5, move: 'expand_and_fade', blend: 'multiply' }),
+            travel(0.12, 'poisonKnifeAnimation', { frames: 8, life: 0.28, hold: 1.7, scale: 0.5, blend: 'source-over', aim: true, fadeOut: false }),
+            travel(0.15, 'poisonKnifeAnimation', { frames: 8, life: 0.28, scale: 0.5, blend: 'source-over', aim: true, fadeOut: false, alpha: 0.25 }),
+            spawn('hit+0.05', 'poisonAnimation', { frames: 8, life: 0.8, scale: 0.5, move: 'expand_and_fade', blend: 'multiply' }),
             burst('hit', { count: 8, color: '#58c040', scale: 0.45, minSpeed: 60, maxSpeed: 200, gravity: 300 }),
             // drops of poison falling off the knife for as long as it hangs in the target
             ...repeat(0.5, 9, 0.17, t => burst(t, { count: 2, color: '#58c040', scale: 0.3, minSpeed: 5, maxSpeed: 40, gravity: 280, minLife: 0.35, maxLife: 0.6, glow: false, area: [16, 6] }))
@@ -833,8 +950,8 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.08, -14),
         vfx: [
-            travel(0.08, 'thrustAnimation', { life: 0.14, scale: 0.9, blend: 'normal', move: 'arc', arc: -25, spin: 28 }),
-            spawn('hit', 'slashAnimation', { life: 0.15, scale: 1, move: 'swipe_diagonal' })
+            travel(0.08, 'thrustAnimation', { frames: 8, life: 0.14, scale: 0.9, blend: 'normal', move: 'arc', arc: -25, spin: 28 }),
+            spawn('hit', 'slashAnimation', { frames: 8, life: 0.15, scale: 1, move: 'swipe_diagonal' })
         ],
         target: { shake: shake('hit', 'hit+0.13', 14), flash: flash('hit', 'hit+0.08', 'brightness(200%)') }
     }),
@@ -850,8 +967,8 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.2, -12),
         vfx: [
-            travel(0.1, 'looseArrowAnimation', { life: 0.45, hold: 1.4, scale: 0.85, blend: 'source-over', aim: true, fadeOut: false }),
-            spawn('hit', 'looseArrowImpactAnimation', { life: 0.5, frames: 4, scale: 0.75, blend: 'source-over' })
+            travel(0.1, 'looseArrowAnimation', { frames: 8, life: 0.45, hold: 1.4, scale: 0.85, blend: 'source-over', aim: true, fadeOut: false }),
+            spawn('hit', 'looseArrowImpactAnimation', { life: 0.5, frames: 8, scale: 0.75, blend: 'source-over' })
         ],
         target: { shake: shake('hit', 'hit+0.3', 15), flash: flash('hit', 'hit+0.2', 'brightness(180%) sepia(30%)') }
     }),
@@ -860,8 +977,8 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'arcaneDartSfx', { volume: 0.9, pitch: 1.4 })],
         actor: { flash: flash(0, 0.12, 'brightness(200%) hue-rotate(250deg) saturate(300%)') },
         vfx: [
-            travel(0.1, 'arcaneDartAnimation', { life: 0.3, frames: 4, scale: 1.3, move: 'arc', arc: -70, filter: 'hue-rotate(60deg) brightness(130%)' }),
-            spawn('hit', 'impactAnimation', { life: 0.2, scale: 1.1, filter: tint('pink') }),
+            travel(0.1, 'arcaneDartAnimation', { life: 0.3, frames: 8, scale: 1.3, move: 'arc', arc: -70, filter: 'hue-rotate(60deg) brightness(130%)' }),
+            spawn('hit', 'impactAnimation', { frames: 8, life: 0.2, scale: 1.1, filter: tint('pink') }),
             burst('hit', { count: 6, color: '#ff8de0', scale: 0.8, minSpeed: 140, maxSpeed: 300 })
         ],
         target: {
@@ -888,8 +1005,8 @@ export const BattleAnimationDefinitions = {
         background: background(0, 1.5, 'voidBackground', 'brightness(30%) sepia(100%) hue-rotate(330deg) saturate(400%)'),
         actor: { flash: flash(0, 0.8, 'brightness(250%) sepia(100%) hue-rotate(350deg) saturate(500%) drop-shadow(0 0 10px orange)') },
         vfx: [
-            spawn(0, 'meteorShowerAnimation', { life: 0.8, frames: 4, move: 'diagonal_drop', scale: 3.5, offsetX: 0, offsetY: 0, drop: [1400, 1400], fadeOut: false }),
-            spawn(0.8, 'impactAnimation', { life: 0.6, move: 'expand_and_fade', scale: 3.5 })
+            spawn(0, 'meteorShowerAnimation', { life: 0.8, frames: 8, move: 'diagonal_drop', scale: 3.5, offsetX: 0, offsetY: 0, drop: [1400, 1400], fadeOut: false }),
+            spawn(0.8, 'impactAnimation', { frames: 8, life: 0.6, move: 'expand_and_fade', scale: 3.5 })
         ],
         target: { shake: shake(0.8, 1.3, 55), flash: flash(0.8, 1.4, 'brightness(350%) sepia(100%) hue-rotate(350deg) saturate(600%) drop-shadow(0 0 20px red)') }
     }),
@@ -923,8 +1040,8 @@ export const BattleAnimationDefinitions = {
         background: background(0.1, 0.5, 'voidBackground', 'brightness(200%) sepia(50%) hue-rotate(60deg) invert(10%)'),
         actor: { flash: flash(0.1, 1, 'brightness(300%) drop-shadow(0 0 15px yellow)') },
         vfx: [
-            spawn(0.2, 'overloadAnimation', { life: 0.8, frames: 4, move: 'expand_and_fade', scale: 3.5 }),
-            spawn(0.4, 'overloadAnimation', { life: 0.6, frames: 4, move: 'static', scale: 2.5 })
+            spawn(0.2, 'overloadAnimation', { life: 0.8, frames: 8, move: 'expand_and_fade', scale: 3.5 }),
+            spawn(0.4, 'overloadAnimation', { life: 0.6, frames: 8, move: 'static', scale: 2.5 })
         ],
         target: { shake: shake(0.2, 1.2, 50), flash: flash(0.2, 1, 'brightness(300%) sepia(100%) hue-rotate(50deg) saturate(500%) drop-shadow(0 0 15px yellow)') }
     }),
@@ -944,9 +1061,9 @@ export const BattleAnimationDefinitions = {
     "poison": anim(2, {
         audio: [sfx(0.1, 'poisonSfx', { volume: 0.6, pitch: 1.2 })],
         vfx: [
-            spawn(0.05, 'poisonAnimation', { life: 0.4, move: 'float_up_and_pop', scale: 0.6, blend: 'source-over' }),
-            spawn(0.1, 'poisonAnimation', { life: 0.4, move: 'float_up_and_pop', scale: 0.75, blend: 'source-over' }),
-            spawn(0.15, 'poisonAnimation', { life: 0.4, move: 'float_up_and_pop', scale: 0.45, blend: 'source-over' })
+            spawn(0.05, 'poisonAnimation', { frames: 8, life: 0.4, move: 'float_up_and_pop', scale: 0.6, blend: 'source-over' }),
+            spawn(0.1, 'poisonAnimation', { frames: 8, life: 0.4, move: 'float_up_and_pop', scale: 0.75, blend: 'source-over' }),
+            spawn(0.15, 'poisonAnimation', { frames: 8, life: 0.4, move: 'float_up_and_pop', scale: 0.45, blend: 'source-over' })
         ],
         target: { flash: flash(0, 0.75, 'brightness(110%) saturate(160%) hue-rotate(100deg)') }
     }),
@@ -962,9 +1079,9 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.2, -14),
         vfx: [
-            travel(0.1, 'poisonedArrowAnimation', { life: 0.5, hold: 1.8, scale: 0.85, blend: 'source-over', aim: true, fadeOut: false }),
-            spawn('hit', 'poisonedArrowImpactAnimation', { life: 0.5, frames: 4, scale: 0.75, blend: 'source-over' }),
-            spawn('hit+0.1', 'poisonAnimation', { life: 1.2, move: 'expand_and_fade', scale: 1.0, blend: 'multiply' }),
+            travel(0.1, 'poisonedArrowAnimation', { frames: 8, life: 0.5, hold: 1.8, scale: 0.85, blend: 'source-over', aim: true, fadeOut: false }),
+            spawn('hit', 'poisonedArrowImpactAnimation', { life: 0.5, frames: 8, scale: 0.75, blend: 'source-over' }),
+            spawn('hit+0.1', 'poisonAnimation', { frames: 8, life: 1.2, move: 'expand_and_fade', scale: 1.0, blend: 'multiply' }),
             burst('hit', { count: 7, color: '#7ddc3a', scale: 0.7, minSpeed: 100, maxSpeed: 240, gravity: 300 })
         ],
         target: { shake: shake('hit', 'hit+0.4', 20), flash: flash('hit', 'hit+1.4', 'brightness(120%) saturate(200%) hue-rotate(100deg)') }
@@ -973,7 +1090,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'punchSfx', { volume: 1 })],
         actor: lunge(0, 0.15, 80),
         vfx: [
-            spawn(0.1, 'punchAnimation', { life: 0.25, move: 'expand_and_fade', scale: 1.3 })
+            spawn(0.1, 'punchAnimation', { frames: 8, life: 0.25, move: 'expand_and_fade', scale: 1.3 })
         ],
         target: { shake: shake(0.1, 0.25, 18), flash: flash(0.1, 0.2, 'brightness(180%)') }
     }),
@@ -984,7 +1101,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'lightShimmerSfx', { volume: 0.9, pitch: 1.0 }), sfx(0.35, 'lightBellSfx', { volume: 0.7, pitch: 1.1 })],   // the holy sounds
         actor: { flash: flash(0, 0.6, 'brightness(170%) sepia(80%) hue-rotate(5deg) saturate(220%)') },
         vfx: [
-            spawn(0.35, 'purifyAnimation', { life: 1.3, move: 'float_up_and_pop', scale: 1.6 }),
+            spawn(0.35, 'purifyAnimation', { frames: 8, life: 1.3, move: 'float_up_and_pop', scale: 1.6 }),
             ...repeat(0.3, 10, 0.1, t => burst(t, { count: 3, color: '#ffe9a8', scale: 0.5, area: [110, 20], offsetY: -90, angle: 90, cone: 18, minSpeed: 60, maxSpeed: 130, minLife: 0.7, maxLife: 1.0, envelope: true })),
             burst(1.1, { count: 16, color: '#fff6d6', scale: 0.5, minSpeed: 40, maxSpeed: 130, minLife: 0.3, maxLife: 0.6, gravity: -40, offsetY: -20 })
         ],
@@ -995,14 +1112,14 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'healSfx', { volume: 1, pitch: 1.2 }), sfx(0.9, 'purifySfx', { volume: 0.6, pitch: 1.3 })],
         actor: { flash: flash(0, 0.6, 'brightness(180%) sepia(50%) hue-rotate(180deg) saturate(200%)') },
         vfx: [
-            spawn(0.4, 'purifyAnimation', { life: 1.2, move: 'float_up_and_pop', scale: 1.5 }),
+            spawn(0.4, 'purifyAnimation', { frames: 8, life: 1.2, move: 'float_up_and_pop', scale: 1.5 }),
             ...repeat(0.5, 8, 0.1, t => burst(t, { count: 3, color: '#d8f4ff', scale: 0.5, area: [100, 30], offsetY: 40, angle: 270, cone: 20, minSpeed: 90, maxSpeed: 180, minLife: 0.6, maxLife: 0.9, envelope: true })),
             burst(1.0, { count: 14, color: '#ffffff', scale: 0.5, minSpeed: 40, maxSpeed: 140, minLife: 0.3, maxLife: 0.6, gravity: -50, offsetY: -30 })
         ],
         target: { flash: flash(0.4, 2.0, 'brightness(200%) sepia(30%) hue-rotate(180deg) saturate(150%) drop-shadow(0 0 10px white)') }
     }),
     // Rapid shot: a fast arrow (the ability's icon already carries its speed lines) trailed by two faint copies.
-    "quick_draw": anim(1.8, (() => { const arrow = { life: 0.3, hold: 1.2, scale: 0.9, blend: 'source-over', aim: true, fadeOut: false }; return {
+    "quick_draw": anim(1.8, (() => { const arrow = { frames: 8, life: 0.3, hold: 1.2, scale: 0.9, blend: 'source-over', aim: true, fadeOut: false }; return {
         seconds: true,
         hit: 0.4,
         audio: [
@@ -1012,9 +1129,9 @@ export const BattleAnimationDefinitions = {
         actor: lunge(0, 0.1, -8),
         vfx: [
             travel(0.1, 'quickDrawAnimation', arrow),
-            travel(0.13, 'quickDrawAnimation', { ...arrow, hold: undefined, alpha: 0.35 }),
-            travel(0.16, 'quickDrawAnimation', { ...arrow, hold: undefined, alpha: 0.18 }),
-            spawn('hit', 'quickDrawImpactAnimation', { life: 0.4, frames: 4, scale: 0.7, blend: 'source-over' })
+            travel(0.13, 'quickDrawAnimation', { frames: 8, ...arrow, hold: undefined, alpha: 0.35 }),
+            travel(0.16, 'quickDrawAnimation', { frames: 8, ...arrow, hold: undefined, alpha: 0.18 }),
+            spawn('hit', 'quickDrawImpactAnimation', { life: 0.4, frames: 8, scale: 0.7, blend: 'source-over' })
         ],
         target: { shake: shake('hit', 'hit+0.25', 12), flash: flash('hit', 'hit+0.2', 'brightness(150%)') }
     }; })()),
@@ -1023,7 +1140,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'shockZapSfx', { volume: 1, pitch: 1.4 })],
         actor: { flash: flash(0, 0.15, 'brightness(180%) sepia(50%) hue-rotate(45deg) saturate(400%)') },
         vfx: [
-            spawn(0.05, 'shockAnimation', { life: 0.25, move: 'static', scale: 1.4 })
+            spawn(0.05, 'shockAnimation', { frames: 8, life: 0.25, move: 'static', scale: 1.4 })
         ],
         target: { shake: shake(0.05, 0.35, 18), flash: flash(0.05, 0.25, 'brightness(250%) sepia(100%) hue-rotate(45deg) saturate(500%)') }
     }),
@@ -1031,7 +1148,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'quickStabSfx', { volume: 1, pitch: 1.3 })],
         actor: lunge(0, 0.1, 100),
         vfx: [
-            spawn(0.05, 'quickStabAnimation', { life: 0.15, move: 'expand_and_fade', scale: 1 })
+            spawn(0.05, 'quickStabAnimation', { frames: 8, life: 0.15, move: 'expand_and_fade', scale: 1 })
         ],
         target: { shake: shake(0.05, 0.2, 15), flash: flash(0.05, 0.15, 'brightness(200%)') }
     }),
@@ -1046,9 +1163,9 @@ export const BattleAnimationDefinitions = {
         background: background(0.1, 2.2, 'arcaneVortexBg', 'brightness(40%) sepia(100%) hue-rotate(100deg) saturate(250%)'),
         actor: wobble(0.1, 1.2, 8, { flash: flash(0.1, 1.6, 'brightness(70%) sepia(100%) hue-rotate(250deg) saturate(300%)') }),
         vfx: [
-            spawn(0.6, 'earthquakeAnimation', { life: 1.4, scale: 2.4, move: 'static', blend: 'multiply' }),
+            spawn(0.6, 'earthquakeAnimation', { frames: 8, life: 1.4, scale: 2.4, move: 'static', blend: 'multiply' }),
             ...repeat(0.7, 8, 0.12, t => burst(t, { count: 3, color: '#7dff9a', scale: 0.6, area: [140, 20], offsetY: 40, angle: 270, cone: 15, minSpeed: 90, maxSpeed: 200, minLife: 0.7, maxLife: 1.0, gravity: -20, envelope: true })),
-            spawn(1.0, 'spiritReapAnimation', { life: 1.4, scale: 2.0, move: 'float_up_and_pop' }),
+            spawn(1.0, 'spiritReapAnimation', { frames: 8, life: 1.4, scale: 2.0, move: 'float_up_and_pop' }),
             burst(1.5, { count: 16, color: '#e8e2cc', scale: 1.2, minSpeed: 140, maxSpeed: 340, gravity: 700, blend: 'source-over', offsetY: 30 }),
             burst(1.5, { count: 10, color: '#7dff9a', scale: 0.7, minSpeed: 40, maxSpeed: 130, minLife: 0.6, maxLife: 1.0, gravity: -70, offsetY: -20 })
         ]
@@ -1057,7 +1174,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'rallySfx', { volume: 1, pitch: 1 })],
         actor: { flash: flash(0, 0.5, 'brightness(180%) sepia(80%) hue-rotate(35deg) saturate(300%)') },
         vfx: [
-            spawn(0.5, 'rallyAnimation', { life: 0.6, move: 'expand_and_fade', scale: 1.5 })
+            spawn(0.5, 'rallyAnimation', { frames: 8, life: 0.6, move: 'expand_and_fade', scale: 1.5 })
         ],
         target: { flash: flash(0.3, 1.2, 'brightness(150%) sepia(80%) hue-rotate(35deg) saturate(300%) drop-shadow(0 0 10px gold)') }
     }),
@@ -1068,7 +1185,7 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.2, 160, { flash: flash(0.25, 0.55, 'brightness(130%) sepia(100%) hue-rotate(330deg) saturate(400%)') }),
         vfx: [
-            spawn(0.2, 'impactAnimation', { life: 0.4, move: 'expand_and_fade', scale: 2.5 })
+            spawn(0.2, 'impactAnimation', { frames: 8, life: 0.4, move: 'expand_and_fade', scale: 2.5 })
         ],
         target: { shake: shake(0.2, 0.6, 48), flash: flash(0.2, 0.4, 'brightness(250%)') }
     }),
@@ -1108,7 +1225,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.15, 'strikeSfx', { volume: 1, pitch: 0.7 })],
         actor: lunge(0, 0.2, 110),
         vfx: [
-            spawn(0.15, 'impactAnimation', { life: 0.3, move: 'expand_and_fade', scale: 2, blend: 'normal' })
+            spawn(0.15, 'impactAnimation', { frames: 8, life: 0.3, move: 'expand_and_fade', scale: 2, blend: 'normal' })
         ],
         target: { shake: shake(0.15, 0.5, 40), flash: flash(0.15, 0.4, 'brightness(150%) sepia(30%) saturate(50%)') }
     }),
@@ -1117,7 +1234,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'shockSfx', { volume: 1 })],
         actor: { flash: flash(0, 0.35, 'brightness(200%) drop-shadow(0 0 5px yellow) drop-shadow(0 0 10px cyan)') },
         vfx: [
-            ...stream(0.15, 20, 0.005, 'shockAnimation', { life: 0.2, frames: 4, scale: 1.2, filter: 'brightness(200%) sepia(60%) hue-rotate(180deg) saturate(300%) drop-shadow(0 0 8px yellow)' })
+            ...stream(0.15, 20, 0.005, 'shockAnimation', { life: 0.2, frames: 8, scale: 1.2, filter: 'brightness(200%) sepia(60%) hue-rotate(180deg) saturate(300%) drop-shadow(0 0 8px yellow)' })
         ],
         target: { shake: shake(0.32, 0.8, 45), flash: flash(0.32, 0.7, 'brightness(300%) drop-shadow(0 0 10px yellow) drop-shadow(0 0 15px cyan)') }
     }),
@@ -1125,7 +1242,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.067, 'slashSfx', { volume: 1 })],
         actor: lunge(0, 0.133, 120),
         vfx: [
-            spawn(0.1, 'slashAnimation', { life: 0.2, move: 'swipe_diagonal', scale: 1.8 })
+            spawn(0.1, 'slashAnimation', { frames: 8, life: 0.2, move: 'swipe_diagonal', scale: 1.8 })
         ],
         target: { shake: shake(0.1, 0.233, 24), flash: flash(0.1, 0.167, 'brightness(250%)') }
     }),
@@ -1133,7 +1250,7 @@ export const BattleAnimationDefinitions = {
     "sluggish": anim(1.5, {
         audio: [sfx(0.1, 'strikeSfx', { volume: 1, pitch: 0.7 })],
         vfx: [
-            spawn(0.1, 'sluggishAnimation', { life: 0.6, move: 'shrink_and_fade', scale: 1.8, blend: 'multiply' })
+            spawn(0.1, 'sluggishAnimation', { frames: 8, life: 0.6, move: 'shrink_and_fade', scale: 1.8, blend: 'multiply' })
         ],
         target: { shake: shake(0.1, 0.5, 10), flash: flash(0.1, 0.8, 'brightness(60%) grayscale(60%) drop-shadow(0 10px 5px black)') }
     }),
@@ -1145,7 +1262,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'lightShimmerSfx', { volume: 0.9, pitch: 1.1 }), sfx(0.4, 'lightBellSfx', { volume: 0.65, pitch: 1.25 })],
         actor: { flash: flash(0, 0.6, 'brightness(180%) sepia(50%) hue-rotate(180deg) saturate(200%)') },
         vfx: [
-            spawn(0.4, 'purifyAnimation', { life: 1.2, move: 'float_up_and_pop', scale: 1.5 }),
+            spawn(0.4, 'purifyAnimation', { frames: 8, life: 1.2, move: 'float_up_and_pop', scale: 1.5 }),
             ...repeat(0.5, 8, 0.1, t => burst(t, { count: 3, color: '#d8f4ff', scale: 0.5, area: [100, 30], offsetY: 40, angle: 270, cone: 20, minSpeed: 90, maxSpeed: 180, minLife: 0.6, maxLife: 0.9, envelope: true })),
             burst(1.0, { count: 14, color: '#ffffff', scale: 0.5, minSpeed: 40, maxSpeed: 140, minLife: 0.3, maxLife: 0.6, gravity: -50, offsetY: -30 })
         ],
@@ -1158,7 +1275,7 @@ export const BattleAnimationDefinitions = {
         background: background(0, 2.4, 'current', 'brightness(55%) saturate(35%) contrast(115%)'),
         actor: wobble(0, 0.8, 6, { flash: flash(0, 0.9, 'brightness(170%) saturate(20%)') }),
         vfx: [
-            spawn(0.2, 'stormFrontAnimation', { life: 1.6, frames: 4, scale: 3.4, move: 'loom_over', blend: 'normal' }),
+            spawn(0.2, 'stormFrontAnimation', { life: 1.6, frames: 8, scale: 3.4, move: 'loom_over', blend: 'normal' }),
             ...repeat(1.3, 6, 0.12, t => burst(t, { count: 8, color: '#dfe8ee', shape: 'streak', length: 90, scale: 0.8, rotation: 1.571, angle: 0, cone: 30, minSpeed: 320, maxSpeed: 640, minLife: 0.25, maxLife: 0.45, glow: false, envelope: true }))
         ],
         target: { shake: shake(1.25, 2.1, 38), flash: flash(1.25, 2.0, 'brightness(190%) saturate(30%)') }
@@ -1172,7 +1289,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0, 'spiritReapSfx', { volume: 1, pitch: 0.9 })],
         actor: lunge(0, 0.15, 80, { flash: flash(3.9, 4.4, 'brightness(180%) saturate(200%) hue-rotate(120deg)') }),
         vfx: [
-            spawn(0.2, 'spiritReapAnimation', { life: 4.2, move: 'loom_over', scale: 2.5, blend: 'normal' })
+            spawn(0.2, 'spiritReapAnimation', { frames: 8, life: 4.2, move: 'loom_over', scale: 2.5, blend: 'normal' })
         ],
         target: { shake: shake(1.7, 4.0, 14), flash: flash(0.3, 4.2, 'brightness(130%) sepia(60%) hue-rotate(270deg) saturate(80%)') }
     }),
@@ -1183,7 +1300,7 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.2, 96, { flash: flash(0, 0.3, 'brightness(200%) sepia(100%) hue-rotate(35deg) saturate(300%)') }),
         vfx: [
-            spawn(0.133, 'spiteAnimation', { life: 0.3, move: 'expand_and_fade', scale: 2.5 })
+            spawn(0.133, 'spiteAnimation', { frames: 8, life: 0.3, move: 'expand_and_fade', scale: 2.5 })
         ],
         target: { shake: shake(0.133, 0.333, 29), flash: flash(0.133, 0.4, 'brightness(300%) sepia(100%) hue-rotate(35deg) saturate(300%) drop-shadow(0 0 15px gold)') }
     }),
@@ -1191,7 +1308,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.133, 'strikeSfx', { volume: 1 })],
         actor: lunge(0, 0.2, 96),
         vfx: [
-            spawn(0.133, 'strikeAnimation', { life: 0.3, move: 'expand_and_fade', scale: 1.44 })
+            spawn(0.133, 'strikeAnimation', { frames: 8, life: 0.3, move: 'expand_and_fade', scale: 1.44 })
         ],
         target: { shake: shake(0.133, 0.333, 29), flash: flash(0.133, 0.267, 'brightness(200%) sepia(100%) hue-rotate(300deg) saturate(300%)') }
     }),
@@ -1201,7 +1318,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.05, 'smokeSfx', { volume: 0.5, pitch: 1.6 })],
         actor: { flash: flash(0, 0.4, 'brightness(150%) blur(2px)') },
         vfx: [
-            spawn(0.05, 'smokeAnimation', { at: 'source', life: 0.5, scale: 1 }),
+            spawn(0.05, 'smokeAnimation', { frames: 8, at: 'source', life: 0.5, scale: 1 }),
             burst(0.05, { at: 'source', count: 8, color: '#ffffff', scale: 0.5, minSpeed: 60, maxSpeed: 180, minLife: 0.2, maxLife: 0.4, offsetY: -30 })
         ]
     }),
@@ -1210,7 +1327,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.133, 'thrustSfx', { volume: 1 })],
         actor: lunge(0, 0.2, 96),
         vfx: [
-            spawn(0.133, 'thrustAnimation', { life: 0.2, move: 'shrink_and_fade', scale: 2 })
+            spawn(0.133, 'thrustAnimation', { frames: 8, life: 0.2, move: 'shrink_and_fade', scale: 2 })
         ],
         target: { shake: shake(0.133, 0.333, 29), flash: flash(0.133, 0.267, 'brightness(200%) sepia(100%) hue-rotate(300deg) saturate(300%)') }
     }),
@@ -1222,7 +1339,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.2, 'punchSfx', { volume: 1, pitch: 0.8 })],
         actor: lunge(0, 0.2, 90),
         vfx: [
-            spawn(0.2, 'uppercutAnimation', { life: 0.4, move: 'float_up_and_pop', scale: 1.8 })
+            spawn(0.2, 'uppercutAnimation', { frames: 8, life: 0.4, move: 'float_up_and_pop', scale: 1.8 })
         ],
         target: { shake: shake(0.2, 0.6, 35), flash: flash(0.2, 0.4, 'brightness(250%) sepia(50%) hue-rotate(330deg)') }
     }),
@@ -1230,7 +1347,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'vineLashSfx', { volume: 1 })],
         actor: lunge(0, 0.15, 60),
         vfx: [
-            spawn(0.1, 'vineLashAnimation', { life: 0.35, move: 'swipe_diagonal', scale: 1.8, blend: 'normal' })
+            spawn(0.1, 'vineLashAnimation', { frames: 8, life: 0.35, move: 'swipe_diagonal', scale: 1.8, blend: 'normal' })
         ],
         target: { shake: shake(0.1, 0.4, 26), flash: flash(0.1, 0.35, 'brightness(130%) sepia(80%) hue-rotate(90deg) saturate(250%)') }
     }),
@@ -1238,7 +1355,7 @@ export const BattleAnimationDefinitions = {
     "vulnerable": anim(1.4, {
         audio: [sfx(0.1, 'crunchSfx', { volume: 0.6, pitch: 1.3 })],
         vfx: [
-            spawn(0.1, 'vulnerableAnimation', { life: 0.7, move: 'shrink_and_fade', scale: 1.6, blend: 'source-over' })
+            spawn(0.1, 'vulnerableAnimation', { frames: 8, life: 0.7, move: 'shrink_and_fade', scale: 1.6, blend: 'source-over' })
         ],
         target: { flash: flash(0.1, 0.8, 'brightness(80%) sepia(40%) hue-rotate(200deg) saturate(160%)') }
     }),
@@ -1247,7 +1364,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'waterBlastSfx', { volume: 1 })],
         actor: { flash: flash(0, 0.35, 'brightness(200%) sepia(100%) hue-rotate(200deg) saturate(300%) drop-shadow(0 0 10px blue)') },
         vfx: [
-            ...stream(0.15, 20, 0.005, 'waterBlastAnimation', { life: 0.4, scale: 1.2, filter: 'brightness(150%) sepia(100%) hue-rotate(200deg) saturate(300%)' })
+            ...stream(0.15, 20, 0.005, 'waterBlastAnimation', { frames: 8, life: 0.4, scale: 1.2, filter: 'brightness(150%) sepia(100%) hue-rotate(200deg) saturate(300%)' })
         ],
         target: { shake: shake(0.55, 1, 35), flash: flash(0.55, 0.95, 'brightness(250%) sepia(100%) hue-rotate(200deg) saturate(400%) drop-shadow(0 0 10px cyan)') }
     }),
@@ -1255,7 +1372,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'waterBlastSfx', { volume: 1.2, pitch: 0.8 })],
         actor: { flash: flash(0, 0.3, 'brightness(150%) sepia(100%) hue-rotate(200deg) saturate(300%)') },
         vfx: [
-            spawn(0.2, 'waterfallAnimation', { life: 0.6, frames: 4, move: 'shrink_and_fade', scale: 2.5, drop: [0, 400] })
+            spawn(0.2, 'waterfallAnimation', { life: 0.6, frames: 8, move: 'shrink_and_fade', scale: 2.5, drop: [0, 400] })
         ],
         target: { shake: shake(0.5, 1, 30), flash: flash(0.5, 0.8, 'brightness(200%) sepia(100%) hue-rotate(200deg) saturate(300%) drop-shadow(0 0 10px blue)') }
     }),
@@ -1264,8 +1381,8 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.08, 'cleaveSfx', { volume: 0.9, pitch: 1.1 }), sfx(0.32, 'slashSfx', { volume: 1, pitch: 1.2 })],
         actor: wobble(0, 0.35, 14),
         vfx: [
-            spawn(0.05, 'whirlwindSlashAnimation', { at: 'source', life: 0.4, move: 'static', scale: 2.2, spin: 16 }),
-            spawn(0.3, 'whirlwindSlashAnimation', { life: 0.35, move: 'expand_and_fade', scale: 1.8, spin: 14 })
+            spawn(0.05, 'whirlwindSlashAnimation', { frames: 8, at: 'source', life: 0.4, move: 'static', scale: 2.2, spin: 16 }),
+            spawn(0.3, 'whirlwindSlashAnimation', { frames: 8, life: 0.35, move: 'expand_and_fade', scale: 1.8, spin: 14 })
         ],
         target: { shake: shake(0.3, 0.6, 28), flash: flash(0.3, 0.45, 'brightness(230%)') }
     }),
@@ -1273,7 +1390,7 @@ export const BattleAnimationDefinitions = {
         audio: [sfx(0.1, 'wildSwingSfx', { volume: 1, pitch: 0.8 })],
         actor: lunge(0, 0.25, 140, { flash: flash(0, 0.3, 'brightness(150%) sepia(50%) hue-rotate(15deg) saturate(200%)') }),
         vfx: [
-            spawn(0.25, 'wildSwingAnimation', { life: 0.25, move: 'swipe_diagonal', scale: 3 })
+            spawn(0.25, 'wildSwingAnimation', { frames: 8, life: 0.25, move: 'swipe_diagonal', scale: 3 })
         ],
         target: { shake: shake(0.25, 0.75, 45), flash: flash(0.25, 0.45, 'brightness(250%)') }
     })

@@ -17,10 +17,10 @@ test('the arcane vortex plays behind Arcane Blast, and no longer behind Arcane D
 
 test('the Insights of Wind, Water, Ice and Lightning: new spells as each is raised, every one with its animation, a free icon cell and real effects', () => {
     const want = {
-        insight_of_wind: { 1: ['gust'], 2: ['downwind'], 3: ['tempest'], 4: ['storm_front'] },
-        insight_of_water: { 1: ['water_blast'], 2: ['waterfall'], 3: ['tidal_wave'], 4: ['mending_tide'] },
-        insight_of_ice: { 1: ['ice_shard'], 2: ['frigid_gale'], 3: ['glacial_spike'], 4: ['frost_ward'] },
-        insight_of_lightning: { 1: ['shock'], 2: ['overload'], 3: ['chain_lightning'], 4: ['lightning_strike'] }
+        insight_of_wind: { 1: ['gust'], 2: ['downwind'], 3: ['tempest'], 4: ['storm_front'], 5: ['hurricane'] },
+        insight_of_water: { 1: ['water_blast'], 2: ['waterfall'], 3: ['tidal_wave'], 4: ['mending_tide'], 5: ['maelstrom'] },
+        insight_of_ice: { 1: ['ice_shard'], 2: ['frigid_gale'], 3: ['glacial_spike'], 4: ['frost_ward'], 5: ['blizzard'] },
+        insight_of_lightning: { 1: ['shock'], 2: ['overload'], 3: ['chain_lightning'], 4: ['lightning_strike'], 5: ['thunderstorm'] }
     };
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
     const used = new Map();

@@ -508,7 +508,7 @@ export const ItemDefinitions = {
       attackGrowth: { fire: 3 },
       requirements: { attunement: 9, intelligence: 7 },
       requirementGrowth: { attunement: 2, intelligence: 2 },
-      spells: { 1: ["fireball"], 3: ["meteor_shower"] }
+      spells: { 1: ["fireball"], 2: ["flamethrower"], 3: ["meteor_shower"], 4: ["immolate"], 5: ["inferno"] }
     }
   },
   "insight_of_water": {
@@ -530,7 +530,7 @@ export const ItemDefinitions = {
       attackGrowth: { water: 3 },
       requirements: { attunement: 9, intelligence: 7 },
       requirementGrowth: { attunement: 2, intelligence: 2 },
-      spells: { 1: ["water_blast"], 2: ["waterfall"], 3: ["tidal_wave"], 4: ["mending_tide"] }
+      spells: { 1: ["water_blast"], 2: ["waterfall"], 3: ["tidal_wave"], 4: ["mending_tide"], 5: ["maelstrom"] }
     }
   },
   "insight_of_earth": {
@@ -574,7 +574,7 @@ export const ItemDefinitions = {
       attackGrowth: { lightning: 3 },
       requirements: { attunement: 9, intelligence: 7 },
       requirementGrowth: { attunement: 2, intelligence: 2 },
-      spells: { 1: ["shock"], 2: ["overload"], 3: ["chain_lightning"], 4: ["lightning_strike"] }
+      spells: { 1: ["shock"], 2: ["overload"], 3: ["chain_lightning"], 4: ["lightning_strike"], 5: ["thunderstorm"] }
     }
   },
   "insight_of_ice": {
@@ -596,7 +596,7 @@ export const ItemDefinitions = {
       attackGrowth: { ice: 3 },
       requirements: { attunement: 9, intelligence: 7 },
       requirementGrowth: { attunement: 2, intelligence: 2 },
-      spells: { 1: ["ice_shard"], 2: ["frigid_gale"], 3: ["glacial_spike"], 4: ["frost_ward"] }
+      spells: { 1: ["ice_shard"], 2: ["frigid_gale"], 3: ["glacial_spike"], 4: ["frost_ward"], 5: ["blizzard"] }
     }
   },
   "insight_of_wind": {
@@ -618,7 +618,7 @@ export const ItemDefinitions = {
       attackGrowth: { wind: 3 },
       requirements: { attunement: 9, intelligence: 7 },
       requirementGrowth: { attunement: 2, intelligence: 2 },
-      spells: { 1: ["gust"], 2: ["downwind"], 3: ["tempest"], 4: ["storm_front"] }
+      spells: { 1: ["gust"], 2: ["downwind"], 3: ["tempest"], 4: ["storm_front"], 5: ["hurricane"] }
     }
   },
   "insight_of_arcane": {
@@ -640,7 +640,7 @@ export const ItemDefinitions = {
       attackGrowth: { arcane: 3 },
       requirements: { intelligence: 10, attunement: 7 },
       requirementGrowth: { intelligence: 2, attunement: 2 },
-      spells: { 1: ["arcane_dart"], 2: ["magic_missile"], 3: ["arcane_blast"] }
+      spells: { 1: ["arcane_dart"], 2: ["magic_missile"], 3: ["arcane_blast"], 4: ["mind_siphon"], 5: ["arcane_nova"] }
     }
   },
   "insight_of_light": {
@@ -662,7 +662,7 @@ export const ItemDefinitions = {
       attackGrowth: { light: 3 },
       requirements: { intelligence: 10, attunement: 7 },
       requirementGrowth: { intelligence: 2, attunement: 2 },
-      spells: { 1: ["spite"], 2: ["purify"], 3: ["healing_rain"] }
+      spells: { 1: ["spite"], 2: ["purify"], 3: ["healing_rain"], 4: ["bless"], 5: ["radiance"] }
     }
   },
   "insight_of_darkness": {
@@ -684,7 +684,7 @@ export const ItemDefinitions = {
       attackGrowth: { dark: 3 },
       requirements: { intelligence: 10, attunement: 7 },
       requirementGrowth: { intelligence: 2, attunement: 2 },
-      spells: { 1: ["spirit_reap"], 3: ["raise_skeleton"] }
+      spells: { 1: ["spirit_reap"], 2: ["drain_life"], 3: ["raise_skeleton"], 4: ["gravity"], 5: ["soul_harvest"] }
     }
   },
 
