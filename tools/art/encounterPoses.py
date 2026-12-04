@@ -2,7 +2,7 @@
 # The encounters' pose sheets (shared/story/encounterPoses.js: each set's poses, in order): a character at the angle and in the pose of what is
 # being said on each stage, a scene as it unfolds. Each pose is a PixelLab picture (generate-with-style-v2, 128 px, transparent: styled on the
 # game's encounter poses, the character's own portrait as the reference so he stays himself), kept in tools/art/sources/encounter_poses/<set>/
-# <pose>.png; a set's sheet is one row of 128 px cells in its order, frontend/src/assets/icons/encounters/poses/<set>.png (`poses_<set>`).
+# <pose>.png (with, for Nikoli and Jaeger, the pictures their poses were edited from: _helm.png, _nikoli_face.png, _face.png); a set's sheet is one row of 128 px cells in its order, frontend/src/assets/icons/encounters/poses/<set>.png (`poses_<set>`).
 import json, os, subprocess, sys
 from PIL import Image
 

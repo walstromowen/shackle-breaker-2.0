@@ -43,11 +43,11 @@ test('he waits in the hoard of the first catacombs entered, in no other, and not
     resetWorldForNewGame();
 });
 
-test('the clues come before the question: the even smile, the cold, no laughter, the slip into "I", and no memory of a player Nikoli fought beside', () => {
+test('the clues come before the question: the even teeth, the cold, no laughter, the slip into "I", and no memory of a player Nikoli fought beside', () => {
     const order = []; let id = 'waiting';
     while (id && id !== 'debt') { order.push(id); id = nexts(J.stages[id]).find(s => s !== 'remember') || null; }
     assert.ok(order.indexOf('ask') > order.indexOf('host'), 'he asks only after the clues');
-    assert.match(J.stages.smile.text, /straight, white, even smile/);
+    assert.match(J.stages.smile.text, /even teeth/);   // (helmed, as Nikoli was in the snow: the clue is heard, not seen)
     assert.match(J.stages.cold.text, /Frost/);
     assert.match(J.stages.host.text, /but I\.\.\. Nikoli/);
     assert.match(J.stages.host.text, /does not laugh/);

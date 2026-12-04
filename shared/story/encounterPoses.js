@@ -1,17 +1,20 @@
 /* ENCOUNTER POSES - who is shown, and how, on each stage of the encounters: a character seen at the angle and in the pose of what is being said
    (his back as he saws, turned to you when he turns, sitting, rising, bowing...), a scene seen as it unfolds. Each set of poses is one sheet,
    one row of 128 px cells in the order below (frontend/src/assets/icons/encounters/poses/<set>.png, registered as `poses_<set>`; PixelLab
-   pictures made from the character's own portrait: tools/art/encounterPoses.py). A stage shows a pose of its own encounter's set by name, or
+   pictures: tools/art/encounterPoses.py). A character keeps one face through every pose: Nikoli's, Jaeger's, Kagerou's and Codey's poses are each
+   edited from one picture of them (PixelLab edit-image), so the face never turns into someone else's. Nikoli and Jaeger wear the same closed
+   horned helm at their first meetings (the snow, the tomb), so the player has to tell the brothers apart by what they say; after, Nikoli shows
+   his black-bearded face and Jaeger his colder copy of it. A stage shows a pose of its own encounter's set by name, or
    another set's as 'set:pose' (Jaeger and the Hooded Stranger speak in Nikoli's scenes). applyEncounterPoses (encounterDefinitions.js) sets each
    listed stage's `image`; a stage not listed keeps the one it names. */
 
 /** each set's poses, in their sheet's order */
 export const POSE_SETS = {
     garrick: ["back", "shoulder", "listen", "front", "fallen"],   // Surgeon Garrick
-    kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "bow", "polish"],   // Kagerou
+    kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric
-    nikoli: ["back", "shoulder", "wipe", "sit", "prod", "laugh", "pack", "chain", "crate", "alarm", "weary", "give"],   // Nikoli
-    jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive"],   // Jaeger (as Nikoli)
+    nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give"],   // Nikoli: helmed (h_) at the first meeting in the snow, his black-bearded face after
+    jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive"],   // Jaeger: helmed as Nikoli at his first meeting (seat .. gauntlet), his own colder face after
     stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained"],   // the Hooded Stranger
     arc_knight: ["gate", "turn", "throat", "knee"],   // the Arc Knight
     codey: ["watch", "wounded", "sign"],   // Codey
@@ -34,7 +37,7 @@ export const ENCOUNTER_POSES = {
         "kagerou": { meet: "sit", meet_2: "sit", meet_2b: "pat", meet_4: "sit", meet_4b: "hat", meet_5: "dream", lore: "hat", lore_1: "hat",
             lore_2: "sit", task: "sit", task_2: "sit", sent: "hat", later: "pat", again: "hat", waiting: "sit", "return": "hand", return_2: "hand",
             return_3: "hand", return_4: "hand", reveal: "sit", reveal_2: "sit", reveal_3: "dream", reveal_4: "sit", reveal_5: "dream",
-            sent_castle: "hat", waiting_castle: "sit", castle_back: "stand", castle_back_2: "stand", thanks: "bow", after: "polish" },
+            sent_castle: "hat", waiting_castle: "sit", castle_back: "stand", castle_back_2: "stand", thanks: "stand", after: "polish" },
     },
     osric: {
         "amputator_osric": { meet: "sharpen", meet_2: "look", meet_3: "look", meet_key: "chuckle", meet_4: "tap", meet_5: "tap", lore: "sharpen",
@@ -48,11 +51,12 @@ export const ENCOUNTER_POSES = {
         "pursuer": { captive: "captive", captive_2: "captive", captive_3: "stranger:chained", captive_4: "captive", freed_again: "stranger:listen" },
     },
     nikoli: {
-        "nikoli": { meet: "back", meet_2: "shoulder", walk_away: "back", after: "wipe", after_2: "sit", ask: "sit", told: "laugh", told_2: "give",
-            dunno: "sit", beast: "prod", beast_2: "prod", beast_3: "prod", beast_waiting: "prod", beast_done: "laugh", again: "sit",
-            told_again: "pack", workshop: "chain", workshop_2: "chain", reunion: "crate", reunion_2: "crate", reunion_3: "crate", reunion_4: "crate",
-            reunion_m1: "stranger:lean", reunion_5: "crate", reunion_m2: "stranger:listen", reunion_6: "codey:sign", reunion_7: "give",
-            friends_after: "crate", brothers: "crate", brothers_2: "crate", brothers_door: "jaeger:door", brothers_door_2: "jaeger:door",
+        "nikoli": { meet: "h_back", meet_2: "h_shoulder", walk_away: "h_back", after: "h_wipe", after_2: "h_talk", ask: "h_talk", told: "h_laugh",
+            told_2: "h_give", dunno: "h_talk", beast: "h_kneel", beast_2: "h_kneel", beast_3: "h_talk", told_later: "laugh", told_later_2: "give",
+            beast_later: "kneel", beast_later_2: "kneel", beast_later_3: "talk", beast_waiting: "kneel", beast_done: "laugh", again: "talk",
+            told_again: "pack", workshop: "chain", workshop_2: "chain", reunion: "story", reunion_2: "story", reunion_3: "laugh", reunion_4: "talk",
+            reunion_m1: "stranger:lean", reunion_5: "story", reunion_m2: "stranger:listen", reunion_6: "codey:sign", reunion_7: "give",
+            friends_after: "story", brothers: "story", brothers_2: "story", brothers_door: "jaeger:door", brothers_door_2: "jaeger:door",
             brothers_3: "alarm", brothers_j1: "jaeger:door", brothers_4: "alarm", brothers_m1: "stranger:bowed", brothers_j2: "jaeger:door",
             won: "jaeger:wounded", won_j1: "jaeger:wounded", won_2: "jaeger:wounded", won_3: "weary", won_4: "weary", won_m1: "stranger:listen",
             won_5: "weary", won_m2: "stranger:listen", won_6: "give" },
