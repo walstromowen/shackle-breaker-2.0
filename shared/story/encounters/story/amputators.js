@@ -38,7 +38,10 @@ import { toStage, next } from '../stageKit.js';
 
 const TITLE = "Senior Surgeon Osric";
 const IMG = { col: 0, row: 0 };
+/* Garrick's pictures: his own portrait, each stage then showing him as the dialogue has him (his back as he saws, over his shoulder, listening to
+   his arm, turned to face you, fallen): story/encounterPoses.js */
 const GARRICK_IMG = { sheet: "garrickPortrait", col: 0, row: 0 };
+const FIGHT_BGM = "plainsBattleBgm";   // (the generic battle track: played as the battle music of wherever he is, EncounterLogic.resolveBattleBgm)
 export const AMPUTATOR_QUEST = "amputators_trial";
 const COVENANT = COVENANTS.amputators;
 
@@ -196,15 +199,16 @@ const GARRICK_STAGES = {
         next("g_2b")),
     g_2b: gStage("\"But listen. Listen! Can you hear it? The chain sings when you cut it. Every link, a little song.\"",
         next("g_3")),
+    // he turns round to face you, and the battle music starts with it (and plays on into the fight)
     g_3: gStage("He turns. His eyes are wet and very wide. \"You've iron on you. Let me take it off, friend, I'm a surgeon. Only the hand. Hold still...\"",
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
                 enemies: [{ id: "AMPUTATOR_GARRICK", levelOffset: 1 }],
-                bgm: "plainsBattleBgm",   // an ordinary fight: the battle music of wherever he is
+                bgm: FIGHT_BGM,   // an ordinary fight: the battle music of wherever he is
                 afterVictory: { encounterId: "amputator_garrick_fallen" }
             } }] }]
-        }, { text: "Back away.", outcomes: end() }]),
+        }, { text: "Back away.", outcomes: end() }], { bgm: FIGHT_BGM }),
     // after the fight
     fallen: gStage("Garrick sags into the grass, and the saw slips from his fingers. For a moment his eyes clear. \"Tell Doctor Osric... the song was a lie. It was only screaming.\" Then he is still.",
         [{ text: "Leave him to the grass.", outcomes: end([

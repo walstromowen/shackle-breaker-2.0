@@ -150,7 +150,8 @@ export const ENTITY_DEFINITIONS = {
     },
 
     /* The snow trio: the Frozen Trapper above, and two more of the shackled of the peaks, as the desert has its Sand Stalker, Calcified Crusader and
-       Miragewright and the plains their Madman, Magic Addict and Rotter. Battle only (no map sprite), like the Sand Stalker. */
+       Miragewright and the plains their Madman, Magic Addict and Rotter. Battle only (no map sprite), like the Sand Stalker, but for the Frostbitten
+       Warriors who hold the Panzerian outposts (FROSTBITTEN_WARRIOR_PATROL). */
 
     // Frostbitten Warrior: a big armoured warrior who went shackled in the snow and froze inside his plate, a crust of ice over it and a closed, horned great
     // helm rimed white, like the Panzerian warlord's. The snow's heavy, as the Calcified Crusader is the desert's: slow and hard to cut or pierce, but the
@@ -159,6 +160,7 @@ export const ENTITY_DEFINITIONS = {
         ...HUMANOID_TEMPLATE,
         name: "Frostbitten Warrior",
         level: 1,
+        spriteOverworld: "frostbittenWarriorSprite",   // the Panzerian outposts' garrison on the map (FROSTBITTEN_WARRIOR_PATROL)
         spritePortrait: "frostbittenWarriorPortrait",
         crySound: "frostbittenWarriorCry",
         deathSound: "frostbittenWarriorCry",

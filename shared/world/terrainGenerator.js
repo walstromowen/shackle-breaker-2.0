@@ -2,13 +2,13 @@ import { CONFIG } from '../core/constants.js';
 import { gameState } from '../core/gameState.js';
 import { biomeFactory } from './biomeFactory.js';
 import { BIOME_DEFINITIONS, isPlateau } from './biomeDefinitions.js';
-import { SiteSet } from './fortSites.js';
+import { SiteSet } from './outpostSites.js';
 export class TerrainGenerator {
     constructor(seed) {
         this.seed = seed;
         /* The ruined castles on the plains' great plateaus (castleSites.js): where one stands its plan sets the level of every cell exactly (the
            slope limit and the sliver clean-up leave them alone), and its stairs are the terrain's. */
-        this.castles = new SiteSet(this);   // (and the snowy forts: fortSites.js)
+        this.castles = new SiteSet(this);   // (and the Panzerian outposts: outpostSites.js)
         this.offsetX = (this.seed % 10000) * 13.7;
         this.offsetY = (this.seed % 10000) * 19.3;
         this.TILES = CONFIG.TILE_TYPES;
@@ -116,7 +116,7 @@ export class TerrainGenerator {
     }
     getBiomeAt(col, row) {
         // a castle's plateau and the ring round its foot are plains whatever lies beside them (castleSites.js picks mostly-plains ground for them)
-        const base = this.castles && this.castles.baseBiomeAt(col, row);   // (a snowy fort's flat ground: the snowy mountains)
+        const base = this.castles && this.castles.baseBiomeAt(col, row);   // (a Panzerian outpost's flat ground: the snowy mountains)
         if (base) return biomeFactory.getBiome(base);
         return this._naturalBiomeAt(col, row);
     }
@@ -381,7 +381,7 @@ export class TerrainGenerator {
     }
     _getRawElevationLevel(col, row) {
         const key = this._s(col, row);
-        { const cl = this.castles.levelAt(col, row); if (cl >= 0) return cl; }   // (a castle's or a snowy fort's cells are its plan's, whatever was written there)
+        { const cl = this.castles.levelAt(col, row); if (cl >= 0) return cl; }   // (a castle's or a Panzerian outpost's cells are its plan's, whatever was written there)
         if (gameState.world.terrainOverrides[key] !== undefined) {
             return gameState.world.terrainOverrides[key];
         }

@@ -78,7 +78,7 @@ export class FortPlanner {
         for (let r = row - gap; r < row + h + gap; r++) {
             for (let c = col - gap; c < col + w + gap; c++) {
                 const id = changes[this._s(c, r)];
-                if (id && (id.startsWith('FORT_') || id.startsWith('SNOW_FORT_'))) return true;
+                if (id && (id.startsWith('FORT_') || id.startsWith('OUTPOST_'))) return true;
             }
         }
         return false;
@@ -112,9 +112,9 @@ export class FortPlanner {
         const P = spec.pieces;                                // the objects it is built of (the wall's frames, the gate, the towers, ...)
         // the outline: the cells inside it, and its wall (the cells inside with any neighbour outside); nothing else stands on the wall or outside
         // the outline but what is put there on purpose
-        // (a snowy fort's `plan` (fortSites.planSnowFort): its outline, and walls raised in the terrain three cells deep, the castle's towers and
-        // gatehouse over them; nothing of the wall is put down here, only kept clear: the walls, the row under a wall's face, and what the towers'
-        // and the gatehouse's pictures rise over)
+        // (an outpost's `plan` (outpostSites.planOutpost): its outline, and walls raised in the terrain three cells deep, its towers and gatehouse
+        // over them; nothing of the wall is put down here, only kept clear: the walls, the row under a wall's face, what the towers' and the
+        // gatehouse's pictures rise over, and the yard before each stone flight up onto the walls)
         const shape = plan ? plan.shape : this._fortShape(w, h, spec, rnd);
         const ins = (x, y) => shape.has(k(x, y));
         const isWall = plan ? (x, y) => plan.isWall(x, y) || plan.towerAt.has(k(x, y))
@@ -122,13 +122,14 @@ export class FortPlanner {
         for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!ins(x, y) || isWall(x, y)) solid.add(k(x, y));
         if (plan) {
             for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (isWall(x, y - 1) && !isWall(x, y)) solid.add(k(x, y));   // a wall's face
-            for (const t of plan.towers) for (let y = t.row - 3; y < t.row + 4; y++) for (let x = t.col; x < t.col + 4; x++) solid.add(k(x, y));
+            for (const t of plan.towers) for (let y = t.row - 3; y < t.row + 4; y++) for (let x = t.col; x < t.col + 3; x++) solid.add(k(x, y));
             for (let y = plan.gate.row - 6; y <= plan.gate.row; y++) for (let x = plan.gate.col; x < plan.gate.col + plan.gate.w; x++) solid.add(k(x, y));
+            for (const st of plan.stairs) for (let y = st.oy + 1; y <= st.oy + 4; y++) for (let x = st.ox - 1; x <= st.ox + 2; x++) solid.add(k(x, y));
         }
 
         // the crafting tent at the head of the yard, its doorway on the path; the dirt path runs from there down through the gate and out onto the sand
         const craft = spec.craftTent;
-        const doorRow = plan ? plan.craftDoor : craft.h;      // its bottom row (its picture fills the rows above, from row 1: in a snowy fort, under the wall's face)
+        const doorRow = plan ? plan.craftDoor : craft.h;      // its bottom row (its picture fills the rows above, from row 1: in an outpost, under the wall's face)
         for (let y = doorRow + 1; y <= h + 2; y++) for (const x of [mid - 1, mid]) { path.add(k(x, y)); if (!cells.has(k(x, y))) cells.set(k(x, y), null); }
         if (plan) for (const key of plan.pathSet) { path.add(key); if (!cells.has(key)) cells.set(key, null); }
 
@@ -173,12 +174,12 @@ export class FortPlanner {
             cells.set(k(x + dc, y), null);
             put(x + dc, y, t.door, [[0, 0]], true);
             solid.add(k(x + dc, y + 1));                      // (the step before the doorway stays open)
-            if (plan) for (let dx = -1; dx <= t.w; dx++) solid.add(k(x + dx, y + 1));   // (in a snowy fort the whole row before it: a way along to the yard)
+            if (plan) for (let dx = -1; dx <= t.w; dx++) solid.add(k(x + dx, y + 1));   // (in an outpost the whole row before it: a way along to the yard)
             return true;
         };
         tent(mid - (craft.w >> 1), doorRow, craft, true);
         for (let y = 1; y < doorRow - 1; y++) for (let x = mid - (craft.w >> 1); x < mid - (craft.w >> 1) + craft.w; x++) solid.add(k(x, y));   // under its picture
-        if (!plan) {   // two torches outside, flanking the gateway (a snowy fort's gatehouse has its own braziers)
+        if (!plan) {   // two torches outside, flanking the gateway
             put(mid - 2, h, P.torch, [[0, 0]], true);
             put(mid + 1, h, P.torch, [[0, 0]], true);
         }
@@ -191,7 +192,7 @@ export class FortPlanner {
             for (let x = 2 - tt.solid[0]; x < mid - tt.w - 1 && pitched < spec.tents; x++) if (tent(x, y, tt)) { pitched++; break; }
             for (let x = w - 3 - tt.solid[1]; x > mid + 1 && pitched < spec.tents; x--) if (tent(x, y, tt)) { pitched++; break; }
         }
-        else {   // (a snowy fort's yard: any row with room, each side's tents a tent's height apart)
+        else {   // (an outpost's yard: any row with room, each side's tents a tent's height apart)
             const last = [-99, -99];
             for (let y = doorRow + 3; y <= h - 6 && pitched < spec.tents; y++) {
                 if (y - last[0] > tt.h) for (let x = 1; x < mid - tt.w - 1 && pitched < spec.tents; x++) if (tent(x, y, tt)) { pitched++; last[0] = y; break; }
@@ -205,7 +206,11 @@ export class FortPlanner {
         yard.sort((a, b) => a[0] - b[0]);
         const away = (x, y, gap) => { for (let dy = -gap; dy <= gap; dy++) for (let dx = -gap; dx <= gap; dx++) if (solid.has(k(x + dx, y + dy)) || path.has(k(x + dx, y + dy))) return false; return true; };
         const scatter = (id, n, foot, gap) => { let placed = 0; for (const [, x, y] of yard) { if (placed >= n) break; if (foot.every(([dx, dy]) => away(x + dx, y + dy, gap)) && put(x, y, id, foot)) placed++; } };
-        scatter('CAMPFIRE', 1, [[0, 0]], 2);
+        if (!plan) scatter('CAMPFIRE', 1, [[0, 0]], 2);
+        else {   // an outpost's yard: the horde's war banners and iron braziers about it
+            scatter(P.brazier, spec.braziers, rect(1, 1), 1);
+            scatter(P.banner, spec.banners, rect(2, 1), 1);
+        }
         // the war machines: a trebuchet, then ballistas, on open ground with room round them (their pictures rise above their bases: nothing put there)
         const machine = (id, mw, mh, n) => {
             let placed = 0;
@@ -217,20 +222,21 @@ export class FortPlanner {
                 if (put(x, y, id, rect(mw, 2))) { for (const [dx, dy] of pic) solid.add(k(x + dx, y + dy)); placed++; }
             }
         };
-        machine(P.trebuchet, 5, 6, spec.trebuchets);
+        machine(P.trebuchet, MAP_OBJECTS_DEFINITIONS[P.trebuchet].width, MAP_OBJECTS_DEFINITIONS[P.trebuchet].height, spec.trebuchets);
         /* the ballistas: near a wall, each aimed out over the wall nearest it (its picture by the way it points: P.ballista[N/S/E/W]) */
         const toWall = (x, y, dx, dy) => { let d = 0; while (d < 40 && ins(x, y) && !isWall(x, y)) { x += dx; y += dy; d++; } return d; };
         let shot = 0;
         for (const [, x, y] of yard) {
             if (shot >= spec.ballistas) break;
-            const cx = x + 2, cy = y - 1;
+            const bw = MAP_OBJECTS_DEFINITIONS[P.ballista.N[0]].width;   // (4 x 4 in the desert, 3 x 3 in an outpost)
+            const cx = x + (bw >> 1), cy = y - 1;
             const dists = [['N', toWall(cx, cy, 0, -1)], ['S', toWall(cx, cy, 0, 1)], ['E', toWall(cx, cy, 1, 0)], ['W', toWall(cx, cy, -1, 0)]].sort((a, b) => a[1] - b[1]);
             if (dists[0][1] > 5) continue;                    // (only near a wall)
             const pick = P.ballista[dists[0][0]], id = pick[Math.floor(rnd(x, y, 12) * pick.length) % pick.length];
-            if (x + 4 > w - 2 || y - 4 < 1) continue;
-            const pic = rect(4, 4);
+            if (x + bw > w - 2 || y - bw < 1) continue;
+            const pic = rect(bw, bw);
             if (!pic.every(([dx, dy]) => away(x + dx, y + dy, 1))) continue;
-            if (put(x, y, id, rect(4, 2))) { for (const [dx, dy] of pic) solid.add(k(x + dx, y + dy)); shot++; }
+            if (put(x, y, id, rect(bw, 2))) { for (const [dx, dy] of pic) solid.add(k(x + dx, y + dy)); shot++; }
         }
         scatter(P.rack, spec.racks, rect(2, 1), 1);
         scatter(spec.chest, 1, [[0, 0]], 1);
@@ -252,16 +258,38 @@ export class FortPlanner {
             if (rnd(x, y, 2) < spec.storeChance) put(x, y, stores[Math.floor(rnd(x, y, 3) * stores.length) % stores.length]);
         }
 
-        // the watch: legionaries on open ground in the yard, away from the walls and from one another
+        // the watch: on open ground in the yard, away from the walls and from one another (an outpost's garrison by turns of its kinds)
         const open = [];
         for (let y = doorRow + 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) if (free(x, y) && !path.has(k(x, y))) open.push([rnd(x, y, 4), x, y]);
         open.sort((a, b) => a[0] - b[0]);
         const posted = [];
+        const kinds = spec.patrolKinds || [spec.patrol];
         for (const [, x, y] of open) {
             if (posted.length >= spec.patrols) break;
             if (!away(x, y, 1)) continue;
             if (posted.some(([px, py]) => Math.abs(px - x) + Math.abs(py - y) < 6)) continue;   // each on a post of his own
-            if (put(x, y, spec.patrol)) posted.push([x, y]);
+            if (put(x, y, kinds[posted.length % kinds.length])) posted.push([x, y]);
+        }
+        // an outpost's sentries: frozen warriors walking the wall-walk, on its inner edge (the cells of the wall beside the yard), clear of the
+        // towers, the gatehouse and the flights, and far apart
+        if (plan && spec.sentries) {
+            const onWalk = [];
+            const nearAny = (x, y) => plan.towers.some((t) => x >= t.col - 2 && x < t.col + 5 && y >= t.row - 2 && y < t.row + 5)
+                || plan.stairs.some((st) => Math.abs(st.ox - x) < 5 && Math.abs(st.oy - y) < 5)
+                || (Math.abs(x - mid) < 6 && y >= h - 6);
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                if (!plan.isWall(x, y) || plan.towerAt.has(k(x, y)) || nearAny(x, y)) continue;
+                if (![[0, -1], [1, 0], [0, 1], [-1, 0]].some(([dx, dy]) => ins(x + dx, y + dy) && !isWall(x + dx, y + dy))) continue;
+                onWalk.push([rnd(x, y, 14), x, y]);
+            }
+            onWalk.sort((a, b) => a[0] - b[0]);
+            const watch = [];
+            for (const [, x, y] of onWalk) {
+                if (watch.length >= spec.sentries) break;
+                if (watch.some(([px, py]) => Math.abs(px - x) + Math.abs(py - y) < 16)) continue;
+                cells.set(k(x, y), 'FROSTBITTEN_WARRIOR_PATROL');
+                watch.push([x, y]);
+            }
         }
 
         // outside: open sand before the gate (nothing grows there), and spike walls on all four sides: two before the gate either side of the
@@ -276,20 +304,21 @@ export class FortPlanner {
             }
         };
         // before the gate, a run either side of the path, and two more further out; two beyond the north wall; one off each side
-        const sy = plan ? 3 : 0;   // (a snowy fort's gate towers stand a cell proud: its spike walls further out)
+        const sy = plan ? 3 : 0;   // (an outpost's gatehouse stands over its wall's face: its spike walls further out)
         const runs = [[mid - 2 - 2 * run - sy, h + 2 + sy, run], [mid + 2 + sy, h + 2 + sy, run], [mid - 6 - 3 * run, h + 5 + sy, run], [mid + 5 + run, h + 5 + sy, run],
             [mid - 3 - 2 * run, -4, run], [mid + 3, -4, run], [-7, (h >> 1) - 1, 2], [w + 3, (h >> 1) - 1, 2]];
         for (const [x, y, n] of runs) if (rnd(x, y, 5) <= spec.barricadeChance) spikeWall(x, y, n);
-        // a snowy fort: the Skirmish in the snow before its gate, beyond the spike walls (Alterians and Panzerians at each other: skirmish.js)
+        // an outpost: the Skirmish in the snow before its gate, beyond the spike walls (an Alterian legion's assault on it: skirmish.js)
         if (plan && spec.skirmish) put(mid - 2, h + 11, spec.skirmish, rect(5, 1));
         return { cells, path, box, shape };
     }
 
-    /* A snowy fort (fortSites.js) written into the world's changes, once (StructureSpawner._buildCastle): what stands in its yard and round it (the
-       layout in its castle mode, every cell of it inside the fort's box: that ground is all flat), then its towers and gatehouse. Its walls and its
-       cobbled way are the terrain's. */
-    _buildFortSite(site) {
-        const forts = this.terrain.castles.forts, d = forts._data(site), spec = STRUCTURES.SNOWY_FORT;
+    /* A Panzerian outpost (outpostSites.js) written into the world's changes, once (StructureSpawner._buildCastle): what stands in its yard and
+       round it (the layout in its outpost mode, every cell of it inside the outpost's box: that ground is all flat), then its towers and gatehouse.
+       Its walls, its stone flights and its cobbled way are the terrain's. Anything else already written in its box (a snowy fort's tents and
+       stores, from a world saved before the forts became outposts) is cleared. */
+    _buildOutpostSite(site) {
+        const outposts = this.terrain.castles.outposts, d = outposts._data(site), spec = STRUCTURES.PANZERIAN_OUTPOST;
         console.log(`[WorldManager] Building a ${d.plan.w} x ${d.plan.h} ${spec.name} at ${d.ox}, ${d.oy}`);
         const { cells } = this._fortLayout(d.ox, d.oy, d.plan.w, d.plan.h, spec, d.plan);
         const changes = gameState.world.changes;
@@ -299,13 +328,20 @@ export class FortPlanner {
             changes[key] = id;
             if (id) this._placeObject(c, r, id);
         };
+        const writes = new Map();
         for (const [key, id] of cells) {
             const [x, y] = key.split(',').map(Number);
             const c = d.ox + x, r = d.oy + y;
-            if (forts.siteAt(c, r) !== site || (id && !MAP_OBJECTS_DEFINITIONS[id])) continue;
-            write(c, r, id);
+            if (outposts.siteAt(c, r) !== site || (id && !MAP_OBJECTS_DEFINITIONS[id])) continue;
+            writes.set(c + ',' + r, id);
         }
-        for (const o of forts.objects(site)) if (MAP_OBJECTS_DEFINITIONS[o.id]) write(o.col, o.row, o.id);
+        const B = 64;   // (the outpost's box: OUTPOST_SITES.BOX)
+        for (let r = site.by; r < site.by + B; r++) for (let c = site.bx; c < site.bx + B; c++) {
+            const key = c + ',' + r;
+            if (!writes.has(key) && changes[this._s(c, r)]) writes.set(key, null);
+        }
+        for (const [key, id] of writes) { const [c, r] = key.split(',').map(Number); write(c, r, id); }
+        for (const o of outposts.objects(site)) if (MAP_OBJECTS_DEFINITIONS[o.id]) write(o.col, o.row, o.id);
     }
 
     /* The fort written into the world: the checked box claims every cell (null where nothing stands, so no cactus grows in the yard); outside it a

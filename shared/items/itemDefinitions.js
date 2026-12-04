@@ -1190,7 +1190,7 @@ export const ItemDefinitions = {
     }
   },
 
-  // --- THE PANZERIAN WARRIORS' ARMOR SET (tier 3: the spoils of a Skirmish outside a snowy fort won on the Panzerians' side, and now and then of one
+  // --- THE PANZERIAN WARRIORS' ARMOR SET (tier 3: the spoils of a Skirmish outside a Panzerian outpost won on the Panzerians' side, and now and then of one
   // won against both sides; lootTableDefinitions.js panzerian_armor_set, story/encounters/skirmish.js) ---
   // The war plate of the Panzerians of the frozen north, the warlord's own (warlord_hero): blackened steel under a fur mantle, a horned great helm.
   // The heaviest of the tier: against blows and blades past even iron (blunt 21, slash 23, pierce 21 and 20% resistance for the set), and made for the

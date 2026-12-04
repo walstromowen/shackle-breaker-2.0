@@ -561,8 +561,8 @@ STRUCTURES.DESERT_FORT = {
     sizes: [[30, 24], [28, 22], [26, 21], [24, 20], [22, 19]],
     spacing: 10,
     tower: { w: 5 },
-    craftTent: { id: 'FORT_CRAFT_TENT', door: 'FORT_CRAFT_TENT_DOOR', w: 7, h: 6, solid: [0, 6] },
-    tent: { id: 'FORT_TENT', door: 'FORT_TENT_DOOR', w: 7, h: 5, solid: [1, 5] },
+    craftTent: { id: 'FORT_CRAFT_TENT', door: 'FORT_CRAFT_TENT_DOOR', w: 7, h: 5, solid: [0, 6] },
+    tent: { id: 'FORT_TENT', door: 'FORT_TENT_DOOR', w: 5, h: 4, solid: [0, 4] },   // (the tents and war machines at the player's scale)
     tents: 4,
     racks: 2,
     trebuchets: 1,
@@ -581,25 +581,36 @@ STRUCTURES.DESERT_FORT = {
     barricadeChance: 0.85,
 };
 
-/* THE SNOWY STONE FORT: a small castle in the snowy mountains (world/fortSites.js picks where, from the world's seed): its walls the ruined castle's,
-   raised in the terrain three cells deep under snow, the castle's towers at its corners and along its sides and its gatehouse in the south wall; inside,
-   the desert fort's camp (fortPlanner._fortLayout in its castle mode): tents under snow (their rooms pitched on snow: TENT_INTERIOR_SNOW), the same
-   war machines and stores, frozen trappers on watch. Bigger than the desert's, and its outline irregular: a notch cut from some of its corners, so it
-   stands as an L, a T or a stepped shape. */
-STRUCTURES.SNOWY_FORT = {
+/* THE PANZERIAN WAR OUTPOST: one of the Panzerian horde's walled camps in the snowy mountains (world/outpostSites.js picks where, from the world's
+   seed): its walls raised in the terrain three cells deep, black basalt bound in iron with spiked battlements, walked all round (stone flights up
+   from the yard onto the north wall), watchtowers over its corners and along its sides, its gatehouse in the south wall. Inside, the horde's war camp
+   (fortPlanner._fortLayout in its outpost mode): the command tent at the head of the yard (the workshop inside: TENT_WORKSHOP_SNOW), the soldiers'
+   tents (TENT_INTERIOR_SNOW), war banners and braziers, the war machines and stores, a war chest; and its garrison, hostile: frozen warriors and
+   frozen trappers walking the yard, sentries on the wall-walk. Its outline irregular: a notch cut from some of its corners, so it stands as an L, a
+   T or a stepped shape. */
+STRUCTURES.PANZERIAN_OUTPOST = {
     ...STRUCTURES.DESERT_FORT,
-    name: 'snowy stone fort',
+    type: 'OUTPOST',
+    name: 'Panzerian war outpost',
     pieces: {
         ...STRUCTURES.DESERT_FORT.pieces,
-        wall: null, gate: null, tower: null,   // (the terrain's walls, the castle's towers and gatehouse)
+        wall: null, gate: null, tower: null,   // (the terrain's walls, the outpost's own towers and gatehouse: outpostSites.js)
+        banner: 'OUTPOST_BANNER', brazier: 'OUTPOST_BRAZIER',
     },
     sizes: [[42, 34], [40, 33], [38, 32], [36, 30]],
     irregular: { chance: 0.5, min: 7 },
-    craftTent: { id: 'SNOW_FORT_CRAFT_TENT', door: 'SNOW_FORT_CRAFT_TENT_DOOR', w: 7, h: 6, solid: [0, 6] },
-    tent: { id: 'SNOW_FORT_TENT', door: 'SNOW_FORT_TENT_DOOR', w: 7, h: 5, solid: [1, 5] },
-    patrol: 'FROZEN_TRAPPER_PATROL',
+    craftTent: { id: 'OUTPOST_COMMAND_TENT', door: 'OUTPOST_COMMAND_TENT_DOOR', w: 7, h: 5, solid: [0, 6] },
+    tent: { id: 'OUTPOST_TENT', door: 'OUTPOST_TENT_DOOR', w: 5, h: 4, solid: [0, 4] },   // (at the player's scale, as the desert fort's)
+    tents: 4,
+    banners: 6,                                   // war banners about the yard
+    braziers: 4,                                  // and iron braziers burning
+    chest: 'WOODEN_CHEST',
+    patrol: 'FROSTBITTEN_WARRIOR_PATROL',         // the garrison in the yard: frozen warriors and frozen trappers, by turns
+    patrolKinds: ['FROSTBITTEN_WARRIOR_PATROL', 'FROZEN_TRAPPER_PATROL'],
+    patrols: 4,
+    sentries: 2,                                  // and on the wall-walk
     boulders: ['SNOWY_BOULDER_1', 'SNOWY_BOULDER_2'],
-    skirmish: 'SKIRMISH',   // before its gate, the Alterians and the Panzerians at each other (story/encounters/skirmish.js)
+    skirmish: 'SKIRMISH',   // before its gate, an Alterian legion's assault on it (story/encounters/skirmish.js)
 };
 
 /* =============================================================================================================

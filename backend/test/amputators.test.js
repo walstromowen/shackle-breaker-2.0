@@ -17,6 +17,7 @@ import { isWorldFlag } from '../../shared/story/worldStory.js';
 import { VOICED } from '../../shared/story/voiceLines.js';
 import { ActSystem } from '../../shared/story/actSystem.js';
 import fs from 'node:fs';
+import { POSE_SETS } from '../../shared/story/encounterPoses.js';
 
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 const OSRIC = encounterDefinitions.amputator_osric, GARRICK = encounterDefinitions.amputator_garrick;
@@ -60,7 +61,7 @@ test('Osric and Garrick have their own sheets, registered and on disk at the siz
             assert.deepEqual(size(u), want, `${d.name}: ${key} is ${want.join('x')}`);
         }
     }
-    assert.ok(Object.values(GARRICK.stages).every(st => !st.image || st.image.sheet === E.AMPUTATOR_GARRICK.spritePortrait), 'Garrick\'s stages show his sheet');
+    assert.ok(Object.values(GARRICK.stages).every(st => !st.image || st.image.sheet === 'poses_garrick'), 'Garrick\'s stages show him as the dialogue has him (encounterPoses.js)');
 });
 
 test('Osric opens with what this player\'s story has: the meeting, the errand, the oath, the surgeon', () => {
@@ -251,4 +252,16 @@ test('Osric keeps a shop once Garrick is at rest: a plain club and mace until Da
     const tables = JSON.stringify(LootTableDefinitions);
     for (const id of set) assert.ok(!tables.includes(`"${id}"`), `${id}: in no loot table`);
     assert.ok(!/\bsins?\b/i.test(Object.values(OSRIC.stages).map(s => s.text).join(' ')), 'Osric speaks of no sins');
+});
+
+test('Garrick is seen as the dialogue has him: his back as he saws, over his shoulder, listening, turned to you (the battle music with it), fallen', () => {
+    const S = GARRICK.stages;
+    const pose = (id) => POSE_SETS.garrick[S[id].image.col];
+    assert.deepEqual(['g_meet', 'g_2', 'g_2b', 'g_3', 'fallen'].map(pose), ['back', 'shoulder', 'listen', 'front', 'fallen']);
+    assert.ok(Object.values(S).every((st) => st.image.sheet === 'poses_garrick' && !st.image.frames), 'stills, not an animation');
+    assert.match(S.g_3.text, /^He turns/);
+    assert.ok(S.g_3.bgm && /Battle/i.test(S.g_3.bgm), 'the battle music starts as he turns');
+    assert.ok(!S.g_meet.bgm && !S.g_2.bgm && !S.g_2b.bgm, 'and not before');
+    const fight = S.g_3.decisions[0].outcomes[0].results.find((r) => r.type === 'START_BATTLE').payload;
+    assert.equal(fight.bgm, S.g_3.bgm, 'the same music carries into the fight');
 });

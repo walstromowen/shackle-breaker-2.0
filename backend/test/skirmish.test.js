@@ -1,4 +1,4 @@
-// backend/test/skirmish.test.js: `npm test`. The Skirmish outside the snowy forts (story/encounters/skirmish.js): Alterians against Panzerians, and
+// backend/test/skirmish.test.js: `npm test`. The Skirmish before the Panzerian outposts (story/encounters/skirmish.js): an Alterian legion's assault, and
 // the party may take them all on, join either side, or watch; the Panzerian Warriors' armour set it can give; allies held in reserve (allySlots).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -114,13 +114,13 @@ test('each side\'s own fighters drop pieces of its armour set, now and then', as
     assert.notEqual(E.LEGIONARY.lootTableId, 'mad_man_drops', 'the legionary has a table of its own');
 });
 
-test('the skirmish stands before every snowy fort\'s gate, and starts when the party comes near', () => {
+test('the skirmish stands before every outpost\'s gate, and starts when the party comes near', () => {
     assert.equal(D.SKIRMISH.interaction.id, 'skirmish');
     assert.ok(D.SKIRMISH.interaction.triggerRadius >= 3);
     Object.assign(gameState.world, { isInterior: false, changes: {}, terrainOverrides: {}, levelPaths: {}, villageStairs: [], structureChunks: null, castlesBuilt: {} });
     gameState.seed = 11;
     const wm = quiet(() => new WorldManager());
-    const F = wm.terrain.castles.forts;
+    const F = wm.terrain.castles.outposts;
     let forts = 0;
     for (let ry = -2; ry <= 2; ry++) for (let rx = -2; rx <= 2; rx++) {
         const site = F._site(rx, ry);

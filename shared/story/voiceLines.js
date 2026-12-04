@@ -40,6 +40,7 @@ export const VOICED = {
     madman_spots_you: [[/./, 'MADMAN']],            // one who sees you coming
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
+    frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only
     sand_king: [], sand_king_fallen: [],  // the Sand Castle's king: the narrator only
     suspicious_merchant: [[/./, 'MERCHANT']],       // the mad peddler (and the giggling of his friends)
     aftermath: [[/./, 'SURVIVOR']],                 // the legionary left standing

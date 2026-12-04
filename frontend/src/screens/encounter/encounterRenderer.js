@@ -299,6 +299,7 @@ export class EncounterRenderer {
 
                 // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn in the same frame
                 const nativeRes = info.size || 128;
+                const col = info.col || 0;
                 const drawSize = 128 * 2;
                 const imgX = rightColX + (rightW / 2) - (drawSize / 2);
                 const imgY = imageY + (targetAreaSize / 2) - (drawSize / 2);
@@ -306,7 +307,7 @@ export class EncounterRenderer {
                 ctx.save();
                 ctx.globalAlpha = alpha * colsAlpha;
                 ctx.imageSmoothingEnabled = false;
-                ui.drawSprite(sheetImg, (info.col || 0) * nativeRes, (info.row || 0) * nativeRes, nativeRes, nativeRes, imgX, imgY, drawSize, drawSize);
+                ui.drawSprite(sheetImg, col * nativeRes, (info.row || 0) * nativeRes, nativeRes, nativeRes, imgX, imgY, drawSize, drawSize);
                 ctx.imageSmoothingEnabled = true;
                 ctx.restore();
             };

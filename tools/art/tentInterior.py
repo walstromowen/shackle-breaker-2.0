@@ -200,7 +200,7 @@ sheet = Image.new('RGBA', (32, 32), (0, 0, 0, 0)); sheet.alpha_composite(lan, ((
 a = np.array(sheet).astype(int); warm = (a[..., 3] > 0) & (a[..., 0] > 200) & (a[..., 1] > 120) & (a[..., 2] < 140)
 ys, xs = np.nonzero(warm); print('lantern flame at', round(xs.mean() / 32, 2), round(ys.mean() / 32, 2), 'tiles from the top left') if len(xs) else print('(no flame pixels found)')
 
-# ---- the snowy fort's tents (TENT_INTERIOR_SNOW): the same canvas walls, the snowy mountains' ground (a little darker in the tent's shade), and a
+# ---- the Panzerian outposts' tents (TENT_INTERIOR_SNOW): the same canvas walls, the snowy mountains' ground (a little darker in the tent's shade), and a
 #      way out with snow and a pale sky beyond it in place of the desert's sand
 import shutil
 SNOW_OUT = 'frontend/src/assets/tilesets/tent_interior_snow/'

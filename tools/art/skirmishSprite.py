@@ -1,8 +1,8 @@
 # tools/art/skirmishSprite.py: python3 tools/art/skirmishSprite.py   (from the repository root)
-# The Skirmish outside a snowy fort on the map (map object SKIRMISH, story/encounters/skirmish.js): two legionaries of the Alterian garrison facing
-# right against a horned Panzerian frozen warrior and a frozen trapper facing left, at close quarters, shuffling as they fight. Made from the
-# game's own walking sheets (64 px frames, rows 0-3 standing facing down / right / up / left, rows 4-7 walking the same way), so they are the
-# people met elsewhere on the map: the legionary on patrol, the frozen trapper, and the Panzerian warlord's plate for the frozen warrior.
+# The Skirmish before a Panzerian outpost's gate on the map (map object SKIRMISH, story/encounters/skirmish.js): two legionaries of the assaulting
+# Alterian legion facing right against a horned frozen warrior and a frozen trapper of the outpost's garrison facing left, at close quarters,
+# shuffling as they fight. Made from the game's own walking sheets (64 px frames, rows 0-3 standing facing down / right / up / left, rows 4-7
+# walking the same way), so they are the people met elsewhere on the map: the legionary on patrol, the outposts' frozen warrior and the trapper.
 #   objSkirmish.png   8 frames of 160 x 64 (5 x 2 tiles) side by side, the figures walking in place
 #   (and the encounter's pictures, at the end)
 import numpy as np
@@ -14,10 +14,10 @@ F = 64
 sheet = lambda p: Image.open(S + p).convert('RGBA')
 legion = sheet('legionary/legionary_patrol_sprite.png')
 trapper = sheet('frozen_trapper/frozen_trapper_sprite.png')
-warlord = sheet('warlord_hero/warlord_hero_sprite.png')
+warrior = sheet('frostbitten_warrior/frostbitten_warrior_sprite.png')
 RIGHT, LEFT = 4 + 1, 4 + 3                  # the walking rows, facing right and facing left
 # (who, row, x of the frame's left edge, y, frame offset so they do not step in time)
-FIGHTERS = [(legion, RIGHT, -2, 0, 0), (legion, RIGHT, 26, -4, 3), (warlord, LEFT, 64, -4, 5), (trapper, LEFT, 94, 0, 2)]
+FIGHTERS = [(legion, RIGHT, -2, 0, 0), (legion, RIGHT, 26, -4, 3), (warrior, LEFT, 64, -4, 5), (trapper, LEFT, 94, 0, 2)]
 W, H, N = 160, 64, 8
 out = Image.new('RGBA', (W * N, H), (0, 0, 0, 0))
 for f in range(N):

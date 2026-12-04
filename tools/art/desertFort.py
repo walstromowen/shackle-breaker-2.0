@@ -11,11 +11,12 @@
 #                          the posts), its wood is toned to the stakes' and the wall's rope bands go on round its posts, so the wall runs on into
 #                          it without a seam.
 #   objFortTower.png       a watchtower, 160 x 192 (5 x 6), centred on the middle cell (it stands over a corner post of the wall)
-#   objFortTent.png        a tent, 224 x 160 (7 x 5), its doorway on the middle cell
-#   objFortCraftTent.png   the crafting tent, 224 x 192 (7 x 6), its doorway on the middle cell: a striped workshop tent with an anvil and a stove pipe
+#   objFortTent.png        a tent, 160 x 128 (5 x 4), its doorway on the middle cell
+#   objFortCraftTent.png   the crafting tent, 224 x 160 (7 x 5), its doorway on the middle cell: a striped workshop tent with an anvil and a stove pipe
+#                          (the tents and the war machines scaled down from their pictures to the player's size: a person stands a tile and a half tall)
 #   objFortBarricade1/2    spike wall segments, 64 x 64 (2 x 2; laid in runs), slim stakes at the game's scale
 #   objFortRack.png        a weapon rack, 64 x 64 (2 x 2), seen square from the front
-#   objFortBallista1/2     ballistas (aiming north), 128 x 128 (4 x 4), and objFortTrebuchet.png a trebuchet, 160 x 192 (5 x 6): seen square from the front, their wood
+#   objFortBallista1/2     ballistas (aiming north), 96 x 96 (3 x 3), and objFortTrebuchet.png a trebuchet, 128 x 160 (4 x 5): seen square from the front, their wood
 #                          the wall's
 #   objFortTentDoor.png    a tent's doorway (32 x 64, clear: the tent's own picture shows the opening; the door object is what you walk into)
 # Their shadows are drawn by the game (`shadow` on their map objects). Run tools/art/speckCheck.py --fix on them after.
@@ -52,9 +53,14 @@ def tone_to(a, ref):
     a[..., :3][m] = np.clip((src - src.mean(0)) * k + dst.mean(0), 0, 255).astype(np.uint8)
     return a
 
-def place(img, w, h, cx=None):
-    """cut to its pixels, standing on the bottom row of a w x h sheet, its middle at x = cx (the sheet's middle by default)"""
+def place(img, w, h, cx=None, shrink=False):
+    """cut to its pixels, standing on the bottom row of a w x h sheet, its middle at x = cx (the sheet's middle by default); `shrink`: first
+    scaled down (box-filtered, hard-edged) to fit the sheet whole"""
     img = img.crop(img.getbbox())
+    if shrink:
+        k = min(w / img.width, h / img.height, 1)
+        img = img.resize((round(img.width * k), round(img.height * k)), Image.BOX)
+        a = np.array(img); a[..., 3] = np.where(a[..., 3] >= 128, 255, 0); img = Image.fromarray(a, 'RGBA')
     out = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     out.alpha_composite(img, ((w if cx is None else 2 * cx) // 2 - img.width // 2, h - img.height))
     return out
@@ -119,14 +125,14 @@ out.alpha_composite(Image.fromarray(g, 'RGBA'))
 out.save(OUT + 'objFortGate.png', optimize=True)
 
 place(load('fort_tower.png'), 160, 192).save(OUT + 'objFortTower.png', optimize=True)
-place(load('fort_tent.png'), 224, 160).save(OUT + 'objFortTent.png', optimize=True)
-place(load('fort_craft_tent.png'), 224, 192).save(OUT + 'objFortCraftTent.png', optimize=True)
+place(load('fort_tent.png'), 160, 128, shrink=True).save(OUT + 'objFortTent.png', optimize=True)
+place(load('fort_craft_tent.png'), 224, 160, shrink=True).save(OUT + 'objFortCraftTent.png', optimize=True)
 place(load('fort_barricade_1.png'), 64, 64).save(OUT + 'objFortBarricade1.png', optimize=True)
 place(load('fort_barricade_2.png'), 64, 64).save(OUT + 'objFortBarricade2.png', optimize=True)
 place(load('fort_rack.png'), 64, 64).save(OUT + 'objFortRack.png', optimize=True)
 # the war machines, their wood matched to the wall's like the gate's
-for n, w, h in (('ballista_1', 128, 128), ('ballista_2', 128, 128), ('trebuchet', 160, 192)):
-    im = Image.fromarray(match_wood(np.array(place(load(f'fort_{n}.png'), w, h)), np.array(sheet)), 'RGBA')
+for n, w, h in (('ballista_1', 96, 96), ('ballista_2', 96, 96), ('trebuchet', 128, 160)):
+    im = Image.fromarray(match_wood(np.array(place(load(f'fort_{n}.png'), w, h, shrink=True)), np.array(sheet)), 'RGBA')
     im.save(OUT + 'objFort' + ''.join(p.capitalize() for p in n.split('_')) + '.png', optimize=True)
 Image.new('RGBA', (32, 64), (0, 0, 0, 0)).save(OUT + 'objFortTentDoor.png', optimize=True)
 print('ok')

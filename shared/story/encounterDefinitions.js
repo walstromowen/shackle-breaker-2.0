@@ -1,10 +1,12 @@
 // 1. Directly import the individual encounters
 import { applyEncounterTraits } from './encounterTraits.js';
+import { applyEncounterPoses } from './encounterPoses.js';
 import { aDisturbingSight, madmanSpotsYou } from './encounters/aDisturbingSight.js';
 import { woundedMutt } from './encounters/woundedMutt.js';
 import { bearPatrol } from './encounters/bearPatrol.js';
 import { legionaryPatrol, legionarySpotsYou } from './encounters/legionaryPatrol.js';
 import { frozenTrapperPatrol, frozenTrapperSpotsYou } from './encounters/frozenTrapperPatrol.js';
+import { outpostSentry, outpostSentrySpotsYou } from './encounters/outpostSentry.js';
 import { bonfire } from './encounters/bonfire.js';
 import { wildHunt } from './encounters/wildHunt.js';
 import { treasureChest } from './encounters/treasureChest.js';
@@ -48,6 +50,8 @@ export const encounterDefinitions = {
     [legionarySpotsYou.id]: legionarySpotsYou,   // one who sees you coming: the fight
     [frozenTrapperPatrol.id]: frozenTrapperPatrol,       // a frozen trapper on the prowl in the snowy mountains, walked up to from behind (FROZEN_TRAPPER_PATROL)
     [frozenTrapperSpotsYou.id]: frozenTrapperSpotsYou,   // one who sees you coming: the fight
+    [outpostSentry.id]: outpostSentry,                   // a frozen warrior of a Panzerian outpost's garrison, walked up to from behind (FROSTBITTEN_WARRIOR_PATROL)
+    [outpostSentrySpotsYou.id]: outpostSentrySpotsYou,   // one who sees you coming: the fight
     [bonfire.id]: bonfire,
     [wildHunt.id]: wildHunt,
     [treasureChest.id]: treasureChest,
@@ -82,7 +86,7 @@ export const encounterDefinitions = {
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,
     [cycloneHeart.id]: cycloneHeart,
-    [skirmish.id]: skirmish,   // Alterians and Panzerians at each other outside a snowy fort: take them all on, join a side, or watch (encounters/skirmish.js)
+    [skirmish.id]: skirmish,   // an Alterian legion's assault on a Panzerian outpost: take them all on, join a side, or watch (encounters/skirmish.js)
     [skirmishAllWon.id]: skirmishAllWon,
     [skirmishAlterianWon.id]: skirmishAlterianWon,
     [skirmishPanzerianWon.id]: skirmishPanzerianWon,
@@ -114,3 +118,5 @@ export const encounterDefinitions = {
 
 // The moments that sometimes teach a trait, good or bad (story/encounterTraits.js): put into the stages above, once.
 export const MISSING_TRAIT_STAGES = applyEncounterTraits(encounterDefinitions);
+// each stage's picture: the character at the angle and in the pose of what is being said, a scene as it unfolds (encounterPoses.js)
+applyEncounterPoses(encounterDefinitions);

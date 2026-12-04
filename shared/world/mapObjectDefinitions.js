@@ -80,17 +80,24 @@ export const MAP_OBJECTS_DEFINITIONS = {
     CASTLE_KEEP_DOOR: { sheet: 'objCastleKeepDoor', spriteX: 0, spriteY: 0, width: 2, height: 4, frames: 4, speed: 0.17, spriteDy: -32, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'KEEP_INTERIOR', returnDy: 0, isRepeatable: true } },
     CASTLE_GATEHOUSE: { sheet: 'objCastleGatehouse', spriteX: 0, spriteY: 0, width: 6, height: 11, frames: 2, frame: 0, castleGate: 'outer', isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
-    /* the snowy stone fort's own tower and gatehouse (world/fortSites.js; tools/art/snowCastleTileset.py): squat, flat-topped, rough fieldstone under snow.
-       Nothing about them is solid: they stand over cells the fort's walls already wall in, as a castle's do. SNOW_FORT_TOWER_n: 4 x 7 on its 4 x 4
-       footprint's last row, its foot hanging 28 px into the row below (frames as the castle tower's: 0-1 whole, 2-4 its foot cut where a wall runs on
-       south from it). SNOW_FORT_GATEHOUSE: 6 x 6 on the south wall's last row, the passage under its lintel (its middle two columns) see-through, its
-       doors swung back against its face. */
-    SNOW_FORT_TOWER_0: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 0, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
-    SNOW_FORT_TOWER_1: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 1, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
-    SNOW_FORT_TOWER_2: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 2, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
-    SNOW_FORT_TOWER_3: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 3, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
-    SNOW_FORT_TOWER_4: { sheet: 'objSnowFortTower', spriteX: 0, spriteY: 0, width: 4, height: 7, frames: 5, frame: 4, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
-    SNOW_FORT_GATEHOUSE: { sheet: 'objSnowFortGatehouse', spriteX: 0, spriteY: 0, width: 6, height: 6, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
+    /* the Panzerian war outpost's own towers and gatehouse (world/outpostSites.js; art tools/art/outpostArt.py, PixelLab): stone of many greys
+       and blue-greys bound in iron, spiked, the horde's blue, white and gold tiger-claw banners. OUTPOST_TOWER_n: 3 x 6 on its 3 x 3 footprint's
+       last row (the footprint raised to the wall's level, over the wall's outer two cells and a cell proud of it), solid, its foot 28 px into the
+       row below as a wall's face's is, so its face runs down into the wall's beside it; n: the columns (bits 1, 2, 4) where the wall-walk runs on
+       south from it, its foot cut away there so the walk meets it. The gatehouse in three pieces on the south
+       wall's last row, each 2 x 6, their foot 28 px into the row below as the wall's face's is: OUTPOST_GATE_L and _R its piers (solid over the
+       wall's depth: the walk ends at them), OUTPOST_GATE_M its gateway, the opening under the portcullis clear so whoever walks through shows. */
+    OUTPOST_TOWER_0: { sheet: 'objOutpostTower', spriteX: 0, spriteY: 0, width: 3, height: 6, frames: 8, frame: 0, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 3, h: 3 } },
+    OUTPOST_TOWER_1: { sheet: 'objOutpostTower', spriteX: 0, spriteY: 0, width: 3, height: 6, frames: 8, frame: 1, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 3, h: 3 } },
+    OUTPOST_TOWER_2: { sheet: 'objOutpostTower', spriteX: 0, spriteY: 0, width: 3, height: 6, frames: 8, frame: 2, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 3, h: 3 } },
+    OUTPOST_TOWER_3: { sheet: 'objOutpostTower', spriteX: 0, spriteY: 0, width: 3, height: 6, frames: 8, frame: 3, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 3, h: 3 } },
+    OUTPOST_TOWER_4: { sheet: 'objOutpostTower', spriteX: 0, spriteY: 0, width: 3, height: 6, frames: 8, frame: 4, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 3, h: 3 } },
+    OUTPOST_TOWER_5: { sheet: 'objOutpostTower', spriteX: 0, spriteY: 0, width: 3, height: 6, frames: 8, frame: 5, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 3, h: 3 } },
+    OUTPOST_TOWER_6: { sheet: 'objOutpostTower', spriteX: 0, spriteY: 0, width: 3, height: 6, frames: 8, frame: 6, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 3, h: 3 } },
+    OUTPOST_TOWER_7: { sheet: 'objOutpostTower', spriteX: 0, spriteY: 0, width: 3, height: 6, frames: 8, frame: 7, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 3, h: 3 } },
+    OUTPOST_GATE_L: { sheet: 'objOutpostGatehouse', spriteX: 0, spriteY: 0, width: 2, height: 6, frames: 3, frame: 0, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 2, h: 3 } },
+    OUTPOST_GATE_M: { sheet: 'objOutpostGatehouse', spriteX: 0, spriteY: 0, width: 2, height: 6, frames: 3, frame: 1, spriteDy: 28, isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
+    OUTPOST_GATE_R: { sheet: 'objOutpostGatehouse', spriteX: 0, spriteY: 0, width: 2, height: 6, frames: 3, frame: 2, spriteDy: 28, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -2, w: 2, h: 3 } },
     // the inner ward's smaller gatehouse (castle_gatehouse_inner_obj.png, 4 x 8), on the inner wall's last row, the flight up ending at the foot of its arch;
     // two frames like the gatehouse's (closed while the inner gate is shut: WorldManager.castleGatesShut('inner'))
     CASTLE_GATEHOUSE_INNER: { sheet: 'objCastleGatehouseInner', spriteX: 0, spriteY: 0, width: 4, height: 8, frames: 2, frame: 0, castleGate: 'inner', isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
@@ -290,6 +297,11 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // (story/encounters/frozenTrapperPatrol.js): assassinate, distract, steal, or walk away. Like every patrol, back with each new act (world/patrols.js)
     FROZEN_TRAPPER_PATROL: { ...npcBody('FROZEN_TRAPPER', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'frozen_trapper_patrol', seenId: 'frozen_trapper_spots_you', sight: 5 },
         wander: { radius: 6, stepMs: [850, 1150], pauseChance: 0.25, pauseMs: [1200, 3500], straight: 0.6, waypoints: 5 } },
+    // a frozen warrior of a Panzerian outpost's garrison (structures.js PANZERIAN_OUTPOST), walking the yard or the wall-walk. He sees 5 tiles ahead,
+    // in a half circle the way he faces (`sight`): seen, it is the fight (frostbitten_warrior_spots_you); walked up to from behind, "A Frozen Warrior on
+    // Watch" (story/encounters/outpostSentry.js). Slow and heavy on his round. Like every patrol, back with each new act (world/patrols.js)
+    FROSTBITTEN_WARRIOR_PATROL: { ...npcBody('FROSTBITTEN_WARRIOR', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'frostbitten_warrior_patrol', seenId: 'frostbitten_warrior_spots_you', sight: 5 },
+        wander: { radius: 6, stepMs: [1000, 1300], pauseChance: 0.25, pauseMs: [1500, 3500], straight: 0.7, waypoints: 4 } },
     BEAR_PATROL: { ...npcBody('BEAR', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'bear_patrol', sight: 5 },
         wander: { radius: 2, stepMs: [1500, 2100], pauseChance: 0.6, pauseMs: [3000, 7000], waypoints: 3 } },
     GARRICK_NPC: { ...npcBody('AMPUTATOR_GARRICK', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'amputator_garrick', triggerRadius: 2 } },
@@ -518,11 +530,10 @@ export const MAP_OBJECTS_DEFINITIONS = {
     /* the tents (doorway on the middle column of the bottom row; the cell itself is the door object, FORT_TENT_DOOR / FORT_CRAFT_TENT_DOOR):
        a soldier's tent (7 x 5: the canvas solid across the five middle columns of its bottom two rows, its guy ropes on open sand either side),
        and the crafting tent (7 x 6, solid across its bottom two rows), the fort's workshop */
-    FORT_TENT: { sheet: 'objFortTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true,
-        hitboxes: [{ xOffset: 1, yOffset: -1, w: 5, h: 1 }, { xOffset: 1, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
-    FORT_CRAFT_TENT: { sheet: 'objFortCraftTent', spriteX: 0, spriteY: 0, width: 7, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6,
+    FORT_TENT: { sheet: 'objFortTent', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true,
+        hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 1 }, { xOffset: 0, yOffset: 0, w: 2, h: 1 }, { xOffset: 3, yOffset: 0, w: 2, h: 1 }] },
+    FORT_CRAFT_TENT: { sheet: 'objFortCraftTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 5,
         hitboxes: [{ xOffset: 0, yOffset: -1, w: 7, h: 1 }, { xOffset: 0, yOffset: 0, w: 3, h: 1 }, { xOffset: 4, yOffset: 0, w: 3, h: 1 }] },
-    // a tent's doorway: walk in (`walkIn`: it has no door to open; the picture of the opening is the tent's own, this one is clear)
     FORT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_INTERIOR', isRepeatable: true, walkIn: true } },
     FORT_CRAFT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
@@ -542,30 +553,33 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // and a rack of spears and a shield in the yard (seen square from the front)
     FORT_BARRICADE_1: { sheet: 'objFortBarricade1', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     FORT_BARRICADE_2: { sheet: 'objFortBarricade2', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
-    /* THE SNOWY STONE FORT (structures.js SNOWY_FORT, world/fortSites.js): a stone battlement fort, its walls raised in the terrain and its towers and gatehouse
-       its own (SNOW_FORT_TOWER_n, SNOW_FORT_GATEHOUSE above); its tents and the rest are these (art: tools/art/snowFort.py) */
-    /* SKIRMISH: Alterians and Panzerians at each other in the snow before a snowy fort's gate (fortPlanner.js, castle mode), 5 x 2 tiles: two legionaries
-       against a horned frozen warrior and a frozen trapper, shuffling as they fight (8 frames: tools/art/skirmishSprite.py). Come within 4 tiles and the
+    /* SKIRMISH: an Alterian legion's assault on a Panzerian outpost, in the snow before its gate (fortPlanner.js, outpost mode), 5 x 2 tiles: two
+       legionaries against a horned frozen warrior and a frozen trapper of its garrison, shuffling as they fight (8 frames: tools/art/skirmishSprite.py). Come within 4 tiles and the
        Skirmish encounter starts (story/encounters/skirmish.js); once it is decided they are gone. Solid along its bottom row. */
     SKIRMISH: { sheet: 'objSkirmish', spriteX: 0, spriteY: 0, width: 5, height: 2, frames: 8, speed: 0.16, isSolid: true, isGround: false, isAnchor: true,
         hitbox: { xOffset: 0, yOffset: 0, w: 5, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'skirmish', triggerRadius: 4 } },
-    // its tents under snow, as the desert fort's (the same feet and doorways); inside, the same rooms pitched on snow
-    SNOW_FORT_TENT: { sheet: 'objSnowFortTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true,
-        hitboxes: [{ xOffset: 1, yOffset: -1, w: 5, h: 1 }, { xOffset: 1, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
-    SNOW_FORT_CRAFT_TENT: { sheet: 'objSnowFortCraftTent', spriteX: 0, spriteY: 0, width: 7, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6,
+    /* THE PANZERIAN WAR OUTPOST's camp (structures.js PANZERIAN_OUTPOST; art tools/art/outpostArt.py, PixelLab): the soldiers' war tents of black
+       canvas and hide on iron poles (the same feet and doorways as the desert fort's, the rooms inside pitched on snow), the command tent at the head
+       of the yard (the workshop inside), the horde's war banners and its iron braziers */
+    OUTPOST_TENT: { sheet: 'objOutpostTent', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true,
+        hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 1 }, { xOffset: 0, yOffset: 0, w: 2, h: 1 }, { xOffset: 3, yOffset: 0, w: 2, h: 1 }] },
+    OUTPOST_COMMAND_TENT: { sheet: 'objOutpostCommandTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 5,
         hitboxes: [{ xOffset: 0, yOffset: -1, w: 7, h: 1 }, { xOffset: 0, yOffset: 0, w: 3, h: 1 }, { xOffset: 4, yOffset: 0, w: 3, h: 1 }] },
-    SNOW_FORT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+    OUTPOST_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_INTERIOR_SNOW', isRepeatable: true, walkIn: true } },
-    SNOW_FORT_CRAFT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+    OUTPOST_COMMAND_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_WORKSHOP_SNOW', isRepeatable: true, walkIn: true } },
+    OUTPOST_BANNER: { sheet: 'objOutpostBanner', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    OUTPOST_BRAZIER: { sheet: 'objOutpostBrazier', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        light: { hasLight: true, radius: 5, color: '255, 110, 40', maxAlpha: 0.75, flickerSpeed: 0.1, flickerAmp: 0.4 } },
     /* the war machines: ballistas (4 x 4), each aiming out over the wall nearest it (1 and 2 aim north, away from the viewer; S at the viewer; E
        and W side-on), and a trebuchet (5 x 6); solid across their bases */
-    FORT_BALLISTA_1: { sheet: 'objFortBallista1', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
-    FORT_BALLISTA_2: { sheet: 'objFortBallista2', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
-    FORT_BALLISTA_S: { sheet: 'objFortBallistaS', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
-    FORT_BALLISTA_E: { sheet: 'objFortBallistaE', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
-    FORT_BALLISTA_W: { sheet: 'objFortBallistaW', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
-    FORT_TREBUCHET: { sheet: 'objFortTrebuchet', spriteX: 0, spriteY: 0, width: 5, height: 6, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } },
+    FORT_BALLISTA_1: { sheet: 'objFortBallista1', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    FORT_BALLISTA_2: { sheet: 'objFortBallista2', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    FORT_BALLISTA_S: { sheet: 'objFortBallistaS', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    FORT_BALLISTA_E: { sheet: 'objFortBallistaE', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    FORT_BALLISTA_W: { sheet: 'objFortBallistaW', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    FORT_TREBUCHET: { sheet: 'objFortTrebuchet', spriteX: 0, spriteY: 0, width: 4, height: 5, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
     FORT_WEAPON_RACK: { sheet: 'objFortRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     CAVE_EXIT_DOOR: {
         sheet: { default: 'objCaveExit', ICE_CAVE_INTERIOR: 'objCaveExitIce', DESERT_CAVE_INTERIOR: 'objCaveExitDesert' },
@@ -580,7 +594,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
 const CONTACT_SHADOWS = {
     band: ['WOODEN_FENCE_H', 'WOODEN_FENCE_V', 'WOODEN_FENCE_TL_CORNER', 'WOODEN_FENCE_TR_CORNER', 'WOODEN_FENCE_BL_CORNER', 'WOODEN_FENCE_BR_CORNER',
         ...Array.from({ length: 32 }, (_, n) => `FORT_PALISADE_${n}`), 'FORT_GATE', 'FORT_BARRICADE_1', 'FORT_BARRICADE_2'],
-    ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'SNOW_FORT_TENT', 'SNOW_FORT_CRAFT_TENT', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E', 'FORT_BALLISTA_W', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'SNOWY_TREE_STUMP',
+    ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'OUTPOST_TENT', 'OUTPOST_COMMAND_TENT', 'OUTPOST_BANNER', 'OUTPOST_BRAZIER', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E', 'FORT_BALLISTA_W', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'SNOWY_TREE_STUMP',
         'STRANGE_OBELISK', 'RUINED_CARRIAGE', 'RUINED_CARRIAGE_LOOTED', ...Array.from({ length: 15 }, (_, n) => `FALLEN_SOLDIER_${n + 1}`), 'MYSTERIOUS_ALTAR',
         'CAMPFIRE', 'STANDING_TORCH', 'COUNTER', 'LEVER', 'LEVER_ON', 'BRAZIER_UNLIT', 'ANCIENT_BARREL', 'RUINED_BARREL', 'ANCIENT_SKELETON', 'GREAT_SKELETON',
         'SAND_CASTLE', 'SAND_BLOCK', 'SAND_PLATE_BLOCK', 'SAND_PILLAR', 'SAND_STATUE', 'SAND_KING', 'SAND_THRONE'],

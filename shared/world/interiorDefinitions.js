@@ -71,7 +71,7 @@ export const INTERIOR_DEFINITIONS = {
         ringProps: ['RUINED_BARREL', 'CRATE', 'SACKS', 'CRATE_SACK', 'BARREL', 'SACKS'],
         rugs: [], doormat: false, lamp: 'TENT_LANTERN', litter: ['BONE_PILE', 'DESERT_SKULL']   // bare, grim, and dim
     },
-    /* the snowy stone fort's tents (generators as above), on snow: biome TENT_INTERIOR_SNOW */
+    /* the Panzerian outposts' tents (generators as above), on snow: biome TENT_INTERIOR_SNOW */
     TENT_INTERIOR_SNOW: {
         generatorType: 'TENT',
         biome: 'TENT_INTERIOR_SNOW',

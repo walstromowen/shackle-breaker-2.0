@@ -155,7 +155,7 @@ export class StructureSpawner {
         if (world.castlesBuilt[site.id]) return;
         world.castlesBuilt[site.id] = site.bx + ',' + site.by;
         if (!world.changes) world.changes = {};
-        if (site.kind === 'fort') { this._buildFortSite(site); return; }   // a snowy fort (fortSites.js, fortPlanner.js)
+        if (site.kind === 'outpost') { this._buildOutpostSite(site); return; }   // a Panzerian outpost (outpostSites.js, fortPlanner.js)
         for (const o of this.terrain.castles.objects(site)) {
             if (!MAP_OBJECTS_DEFINITIONS[o.id]) continue;
             const key = this._s(o.col, o.row);
@@ -454,7 +454,7 @@ export class StructureSpawner {
                 if (this.isCliffFace(c, r)) return false;
                 if (biomeId && this.getBiomeAt(c, r).id !== biomeId) return false;
                 if (this._clearedSiteAt && this._clearedSiteAt(c, r) !== undefined) return false;   // the ground the sand castle keeps clear
-                if (this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0) return false;   // a castle's or a snowy fort's ground
+                if (this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0) return false;   // a castle's or a Panzerian outpost's ground
             }
         }
         return !this._higherNear(col, row, w, h, baseElev);
