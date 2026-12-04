@@ -318,13 +318,14 @@ test('a bigger party meets a bigger group, a lone fighter a smaller one, and mor
 });
 
 test('an ambush brings 1-3 enemies on easy and normal, 1-4 on hard, 2-4 on nightmare, whatever the table and the party size', async () => {
-    const { SpawnTableFactory, AMBUSH_SIZE } = await import('../../shared/battle/spawnTableFactory.js');
+    const { SpawnTableFactory, AMBUSH_SIZE, ambushCap } = await import('../../shared/battle/spawnTableFactory.js');
     const { SpawnTableDefinitions } = await import('../../shared/battle/spawnTableDefinitions.js');
     assert.deepEqual(AMBUSH_SIZE, { easy: [1, 3], normal: [1, 3], hard: [1, 4], nightmare: [2, 4] });
     const tables = Object.keys(SpawnTableDefinitions).filter(t => /_battles_/.test(t));
     for (const diff of Object.keys(AMBUSH_SIZE)) for (const t of tables) for (const fighters of [1, 3]) for (let i = 0; i < 20; i++) {
         const n = SpawnTableFactory.generateBattle(t, diff, { fighters, ambush: true }).enemies.length;
         if (!n) continue;
-        assert.ok(n >= AMBUSH_SIZE[diff][0] && n <= AMBUSH_SIZE[diff][1], `${t} on ${diff} with ${fighters} fighters: ${n}`);
+        const cap = ambushCap(fighters);   // (before act 2, or in Dolos's respite, never more than the party's fighters: earlygame.test.js)
+        assert.ok(n >= Math.min(AMBUSH_SIZE[diff][0], cap) && n <= Math.min(AMBUSH_SIZE[diff][1], cap), `${t} on ${diff} with ${fighters} fighters: ${n}`);
     }
 });

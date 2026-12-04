@@ -24,6 +24,13 @@ export const AMBUSH_TILT = { respite: 0.7, calm: 1, stirring: 1.2, gaze: 1.45 };
    against it, a weapon forged to the party's level; a lone one against a full party is Tough too). No extra health beyond its level: it is
    better equipped, not inflated. `outnumbered` on the config is how many fighters it is short (SceneManager readies it). */
 export const OUTNUMBERED = { levels: 3 };
+/* Before act 2, and in any act during Dolos's respite, an ambush never brings more enemies than the party has fighters (a lone player at the
+   start of the game meets one at a time): the start of the game, and his rests, are a breather. */
+export const AMBUSH_FAIR = { untilAct: 2, phases: ['respite'] };
+export function ambushCap(fighters = 1, act = ActSystem.getAct(), phase = Dolos.effects().phase) {
+    const f = Math.max(1, Math.min(3, fighters || 1));
+    return act < AMBUSH_FAIR.untilAct || AMBUSH_FAIR.phases.includes(phase) ? f : Infinity;
+}
 export function ambushSize(difficulty = 'normal', fighters = 1, phase = 'calm', rand = Math.random) {
     const [min, max] = AMBUSH_SIZE[difficulty] || AMBUSH_SIZE.normal;
     const base = AMBUSH_WEIGHTS[Math.max(1, Math.min(3, fighters || 1))];
@@ -73,7 +80,7 @@ export class SpawnTableFactory {
         const extra = Math.floor(want) + (Math.random() < want - Math.floor(want) ? 1 : 0);
         const lo = Math.max(1, diffSettings.minSize + extra);
         let partySize = this._getRandomInt(lo, Math.max(lo, diffSettings.maxSize + extra));
-        if (ambush) partySize = ambushSize(difficulty, fighters, Dolos.effects().phase);   // 1-3 on normal, weighted by party size and Dolos's phase
+        if (ambush) partySize = Math.min(ambushSize(difficulty, fighters, Dolos.effects().phase), ambushCap(fighters));   // 1-3 on normal, weighted by party size and Dolos's phase; never more than the party before act 2 or in his respite
         const outnumbered = ambush ? Math.max(0, Math.min(3, fighters || 1) - partySize) : 0;
 
         // 3. Generate the specific enemies

@@ -35,8 +35,8 @@ export const ItemDefinitions = {
       3: ["reckless_charge", "guard_break"],
       4: ["wild_swing"]
     },
-    upgradeCosts: {
-      2: { currency: 30, materials: { "hard_wood": 4, "soft_wood": 6 } },
+    upgradeCosts: {   // (the first upgrade, to level 2, every weapon's: about a quarter fewer materials than it was, so the first one comes early)
+      2: { currency: 30, materials: { "hard_wood": 3, "soft_wood": 5 } },
       3: { currency: 80, materials: { "hard_wood": 6, "stone": 8 } },
       4: { currency: 160, materials: { "iron_ingot": 3, "hard_wood": 8 } },
       5: { currency: 300, materials: { "bronze_ingot": 5, "iron_ingot": 5, "hard_wood": 10 } }
@@ -64,7 +64,7 @@ export const ItemDefinitions = {
       4: ["wild_swing"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "iron_ingot": 2, "hard_wood": 2 } },
+      2: { currency: 50, materials: { "iron_ingot": 2, "hard_wood": 1 } },
       3: { currency: 130, materials: { "iron_ingot": 4, "bronze_ingot": 2 } },
       4: { currency: 260, materials: { "iron_ingot": 6, "bronze_ingot": 4 } },
       5: { currency: 450, materials: { "steel_ingot": 4, "iron_ingot": 6 } }
@@ -91,7 +91,7 @@ export const ItemDefinitions = {
       3: ["throw_poison_dagger", "low_sweep"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -118,7 +118,7 @@ export const ItemDefinitions = {
       3: ["flurry", "leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -146,7 +146,7 @@ export const ItemDefinitions = {
       3: ["wild_swing", "leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "bronze_ingot": 10, "hard_wood": 15, "stone": 10 } },   // no iron: the handaxe is a tool first, like the pickaxe
       5: { currency: 500, materials: { "bronze_ingot": 15, "hard_wood": 20, "stone": 15 } }
@@ -173,7 +173,7 @@ export const ItemDefinitions = {
       attack: { pierce: 1 }
     },
     upgradeCosts: {
-      2: { currency: 40, materials: { "hard_wood": 3, "stone": 8 } },
+      2: { currency: 40, materials: { "hard_wood": 2, "stone": 6 } },
       3: { currency: 120, materials: { "iron_ingot": 3, "hard_wood": 5 } }
     }
   },
@@ -198,7 +198,7 @@ export const ItemDefinitions = {
       3: ["triple_shot"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -225,7 +225,7 @@ export const ItemDefinitions = {
       3: ["triple_shot"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -253,7 +253,7 @@ export const ItemDefinitions = {
       3: ["guard_break"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -282,7 +282,7 @@ export const ItemDefinitions = {
       3: ["leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 75, materials: { "iron_ingot": 3, "leather": 2 } },
+      2: { currency: 75, materials: { "iron_ingot": 2, "leather": 2 } },
       3: { currency: 200, materials: { "iron_ingot": 6, "leather": 3 } },
       4: { currency: 400, materials: { "steel_ingot": 4, "iron_ingot": 6 } },
       5: { currency: 650, materials: { "steel_ingot": 8, "iron_ingot": 10 } }
@@ -313,7 +313,7 @@ export const ItemDefinitions = {
       3: ["leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 100, materials: { "iron_ingot": 4, "leather": 2 } },
+      2: { currency: 100, materials: { "iron_ingot": 3, "leather": 2 } },
       3: { currency: 250, materials: { "iron_ingot": 8, "leather": 3 } },
       4: { currency: 450, materials: { "steel_ingot": 5, "iron_ingot": 6 } },
       5: { currency: 700, materials: { "steel_ingot": 9, "iron_ingot": 10 } }
@@ -340,7 +340,7 @@ export const ItemDefinitions = {
       3: ["leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -368,7 +368,7 @@ export const ItemDefinitions = {
       3: ["low_sweep", "whirlwind_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -396,7 +396,7 @@ export const ItemDefinitions = {
       3: ["execute"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -425,7 +425,7 @@ export const ItemDefinitions = {
       3: ["flurry", "execute"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
@@ -452,7 +452,7 @@ export const ItemDefinitions = {
       3: ["execute", "leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "stone": 10, "soft_wood": 10, "plant_fibers": 15 } },
+      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
       3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
       4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
       5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }

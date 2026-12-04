@@ -14,6 +14,7 @@ import { EntityFactory } from '../../../../shared/characters/entityFactory.js';
 import { CorruptionSystem } from '../../../../shared/characters/corruptionSystem.js';
 import { rng, withoutSeed } from '../../../../shared/core/random.js';
 import { Dolos } from '../../../../shared/story/dolos.js';
+import { capPatrolFight } from '../../../../shared/world/patrols.js';
 import { SCAR_TRAITS } from '../../../../shared/abilities/abilityTraits.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
@@ -680,6 +681,7 @@ export class EncounterLogic {
                             return tags.includes('BOSS') || !!(def && def.fallsWith);
                         };
                         enemyList = Dolos.adjustEncounterGroup(enemyList, { rand: rng, isBoss, fixed: !!(payload.betrayer || payload.noEscape || (Array.isArray(payload.allies) && payload.allies.length)) });
+                        enemyList = capPatrolFight(model.id, enemyList);   // a patrol's fight: never more than three (world/patrols.js)
                     }
                     let battleBgAsset = payload.background;
                     if (!battleBgAsset) {
