@@ -19,7 +19,7 @@
    Every conversation is three to five stages. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
    The chain, in order: shackled_stranger, shackled1, shackled2, shackled3, shackled7, shackled8 (questDefinitions.js; every step has turnIn: "HOODED_STRANGER").
    He has the stone (the Fallen Meteorite) and the player is never sent to find one: handing in shackled3 rouses the King's Arc Knight at his gate
-   (knight_at_gate), and until he is dead he only says so (knight_waits). Then he trusts the player (trust_shackled7) and gives shackled7: his stone,
+   (knight_at_gate: he only knows that someone is there, not who, nor who sent him), and until he is dead he only says so (knight_waits). Then he trusts the player (trust_shackled7) and gives shackled7: his stone,
    buried under an old gravestone he marks on the map (world.strangerGrave; the grave's own choice, story/encounters/oldGravestone.js). Handed in, he
    lets it stay with them and tells how he came by it (Darius lost it; he found it). At first he is a man who has accepted his own madness to come,
    with a dry, morbid humour about it.
@@ -176,11 +176,11 @@ export const hoodedStranger = {
         }]),
         lore_shackled3: stage("\"Every one of them could work a spell. Those who never could laugh later. Or not at all.\"", next("lore_shackled3_2")),
         lore_shackled3_2: stage("\"I do not know why. Perhaps I never will. I have given up on the weather entirely.\"", next("knight_at_gate")),
-        knight_at_gate: stage("He glances at the door, and is quiet a moment. \"Someone is standing at my gate. One of the King's. ...He is not here for me. Go out the way you came. I will be here, if you come back.\"", [leave("Leave.")]),
+        knight_at_gate: stage("He stops in the middle of a word. His head turns toward the door, and he goes very still, listening. [pause 2] \"Someone is at my gate.\" [pause] \"...Go out the way you came. Quietly. I will be here, if you come back.\"", [leave("Leave.")]),
 
         // ---- shackled7: his stone, once you have killed the King's knight at his gate ----
         knight_waits: stage("\"He is still out there. The gate is the only way out. ...I always meant to build another.\"", next("knight_waits_2")),
-        knight_waits_2: stage("\"I know what he is. I will not say how. He feels nothing now, and fears less.\"", next("knight_waits_3")),
+        knight_waits_2: stage("\"He has not moved since he came. Not to knock. Not to leave.\" [pause] \"I do not know who he is. I would rather not find out through the door.\"", next("knight_waits_3")),
         knight_waits_3: stage("\"Go when you are ready. If you are not ready, go anyway. That is how most of us managed.\"", [leave("Leave.")]),
         ...offer('shackled7', 'trust_shackled7'),
         trust_shackled7: stage("\"You killed one of the King's own. I watched from the doorway. I did not help. ...I am not proud of it. I am not often proud of anything.\"", next("give_shackled7")),
