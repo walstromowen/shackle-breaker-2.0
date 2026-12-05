@@ -3,11 +3,13 @@ import { INSIGHT_CORRUPTION } from '../abilities/insights.js';
 import { HP_PER_VIGOR_SCALE, VIGOR_DEFENSE_PER_POINT, STAMINA_RECOVERY_PER_DEX, INSIGHT_RECOVERY_PER_ATT, STAMINA_ATTRIBUTES, INSIGHT_ATTRIBUTES,
     ENEMY_VIGOR_DEFENSE_PER_POINT, ENEMY_RECOVERY_PER_POINT, StatCalculator } from './statCalculator.js';
 import { rollModifier, formatModifier, rollRuleText } from '../story/encounterRolls.js';
+import { ATTRIBUTE_CAPS, nextPointRate, capsSummary } from './attributeCaps.js';
 
 // What each attribute and stat does, for the in-game help (hover / select one on the level-up, character creator, character summary and
 // encounter screens). The words are the game's own: the descriptions come from the first version of the game's stat help, brought up to date.
-// The numbers are not typed in here: damage comes from DAMAGE_SCALING (core/constants.js) and the pools from the same constants
-// StatCalculator uses, so changing the balance changes the help text with it.
+// The numbers are not typed in here: damage comes from DAMAGE_SCALING (core/constants.js), the pools from the same constants StatCalculator uses
+// and the soft and hard caps from ATTRIBUTE_CAPS (attributeCaps.js), so changing the balance changes the help text with it. A "+N per point" is a
+// full point's worth, below the first soft cap.
 
 export const ATTRIBUTE_KEYS = ['vigor', 'strength', 'dexterity', 'intelligence', 'attunement'];
 
@@ -244,6 +246,10 @@ function describeStat(key, type, opts) {
         note = "A hit lands with this divided by the target's evasion, never more than 95%.";
     }
 
+    // a stat fed by attributes: its "per point" is a full point's, and a point counts for less past an attribute's soft caps (attributeCaps.js)
+    if (!beast && ['maxHp', 'maxStamina', 'maxInsight', 'staminaRecovery', 'insightRecovery', 'attack', 'defense'].includes(key)) {
+        note = [note, `An attribute's points count for less past its soft caps (${ATTRIBUTE_CAPS.SOFT.join(' / ')}).`].filter(Boolean).join(' ');
+    }
     return { key: type ? `${key}:${type}` : key, name, description, rows, detail: '', note, flavor: '' };
 }
 
@@ -274,6 +280,17 @@ function describeAttribute(key, opts) {
         rows.push({ label: 'Insight recovery', value: perPoint(beast ? ENEMY_RECOVERY_PER_POINT : INSIGHT_RECOVERY_PER_ATT), kind: 'insight' });
     }
 
+    // The soft and hard caps (attributeCaps.js): what a point is worth falls past each soft cap; with the character's own points, what the next one is
+    // worth now. A beast's attributes are not capped.
+    const ownPoints = opts.rollAttributes && opts.rollAttributes[key];
+    if (!beast) {
+        rows.push({ label: 'Soft caps', value: `${ATTRIBUTE_CAPS.SOFT.join(' / ')}, hard cap ${ATTRIBUTE_CAPS.HARD}`, kind: 'cap' });
+        if (Number.isFinite(ownPoints)) {
+            const r = nextPointRate(ownPoints);
+            rows.push({ label: `Next point now (${ownPoints})`, value: r === 0 ? 'nothing: at the hard cap' : `worth ${Math.round(r * 100)}%`, kind: 'cap' });
+        }
+    }
+
     // Encounters: every attribute is rolled for in skill checks (shared/story/encounterRolls.js). With the character's own points, what it adds now.
     const difficulty = opts.difficulty || 'normal';
     rows.push({ label: 'Encounter rolls', value: '+1 per 3 above 10', kind: 'check' });
@@ -290,7 +307,7 @@ function describeAttribute(key, opts) {
         description: DESCRIPTIONS[key],
         rows,
         detail,
-        note: [beast ? BEAST_NOTES[key] : NOTES[key], rollRuleText(difficulty)].filter(Boolean).join(' '),
+        note: [beast ? BEAST_NOTES[key] : NOTES[key], beast ? '' : `Each point is worth less the higher it climbs: ${capsSummary()} Encounter rolls and weapon requirements count every point.`, rollRuleText(difficulty)].filter(Boolean).join(' '),
         flavor: FLAVOR[key] || '',
     };
 }

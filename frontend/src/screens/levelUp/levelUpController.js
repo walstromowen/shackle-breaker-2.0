@@ -1,5 +1,6 @@
 import { events } from '../../../../shared/core/eventBus.js';
 import { StatCalculator } from '../../../../shared/characters/statCalculator.js';
+import { ATTRIBUTE_CAPS } from '../../../../shared/characters/attributeCaps.js';
 import { BaseController } from '../../engine/baseController.js';
 
 export class LevelUpController extends BaseController {
@@ -101,12 +102,13 @@ export class LevelUpController extends BaseController {
 
         if (hitboxId.startsWith('ADD_')) {
             const attr = hitboxId.split('_')[1].toLowerCase();
-            if (this.availablePoints > 0) {
+            const atHardCap = ((this.member.attributes?.[attr] || 0) + this.pendingAllocations[attr]) >= ATTRIBUTE_CAPS.HARD;   // (attributeCaps.js)
+            if (this.availablePoints > 0 && !atHardCap) {
                 this.pendingAllocations[attr]++;
                 this.availablePoints--;
                 this.playConfirmSound();
             } else {
-                this.playErrorSound(); // no points left
+                this.playErrorSound(); // no points left, or the attribute is at its hard cap
             }
         } else if (hitboxId.startsWith('SUB_')) {
             const attr = hitboxId.split('_')[1].toLowerCase();

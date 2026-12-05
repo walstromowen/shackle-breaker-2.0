@@ -5,6 +5,7 @@ import { DAMAGE_TYPES, CORRUPTION, MAGIC_DAMAGE_TYPES, DEFENSE_PER_SCALING_POINT
 import { ActSystem } from '../story/actSystem.js'; 
 import { requirementsOf, unmetRequirements, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../items/weaponRequirements.js'; 
 import { insightAttack } from '../abilities/insights.js';
+import { cappedAttributes } from './attributeCaps.js';
 
 // BALANCE KNOB: scales the HP that Vigor grants, for EVERYONE (party, enemies, bosses and already-saved characters).
 // Saved characters keep their own copy of statMultipliers.hpPerVigor, so lowering it in the entity templates would not
@@ -158,10 +159,15 @@ export class StatCalculator {
         const charLevel = character.level || 1; 
         const levelDefenseBonus = Math.floor(charLevel * 0.5); 
         
-        // Vitality Pillar
-        breakdown.resources.derived.hp = Math.floor(finalStats.vigor * mults.hpPerVigor * HP_PER_VIGOR_SCALE); 
-        // Vigor is health, not armour: defense comes from the attributes each damage type scales with (below) and from level. 
+        // What the attributes give is weighed by the soft and hard caps (attributeCaps.js): past the first soft cap a point is worth less, past the
+        // hard cap nothing. finalStats keeps the attributes' own points (shown on the screens, read by weapon requirements and encounter rolls).
+        // A creature on the enemy rules is not capped.
         const enemyRules = this.usesEnemyScaling(character); 
+        const worth = enemyRules ? finalStats : cappedAttributes(finalStats);
+
+        // Vitality Pillar
+        breakdown.resources.derived.hp = Math.floor(worth.vigor * mults.hpPerVigor * HP_PER_VIGOR_SCALE); 
+        // Vigor is health, not armour: defense comes from the attributes each damage type scales with (below) and from level. 
         const vigorDefense = Math.floor(finalStats.vigor * (enemyRules ? ENEMY_VIGOR_DEFENSE_PER_POINT : VIGOR_DEFENSE_PER_POINT)); 
         this.DAMAGE_TYPES.forEach(t => { finalStats.defense[t] += vigorDefense + levelDefenseBonus; }); 
         
@@ -169,20 +175,20 @@ export class StatCalculator {
         // the higher of Strength or Dexterity for slash, Attunement for the six elements and Intelligence for light, dark and arcane.
         this.DAMAGE_TYPES.forEach(t => { 
             if (enemyRules) { finalStats.attack[t] += scalingFor(t, finalStats, ENEMY_DAMAGE_SCALING).value; return; } 
-            const { value } = scalingFor(t, finalStats); 
+            const { value } = scalingFor(t, worth); 
             finalStats.attack[t] += value; 
             finalStats.defense[t] += value * DEFENSE_PER_SCALING_POINT; 
         }); 
 
         // Physical Pillar 
         const staminaAttrs = enemyRules ? ['dexterity'] : STAMINA_ATTRIBUTES; 
-        breakdown.resources.derived.stamina = Math.floor(sumOf(finalStats, staminaAttrs) * mults.staminaPerDex); 
-        finalStats.staminaRecovery += sumOf(finalStats, staminaAttrs) * (enemyRules ? ENEMY_RECOVERY_PER_POINT : STAMINA_RECOVERY_PER_DEX); 
+        breakdown.resources.derived.stamina = Math.floor(sumOf(worth, staminaAttrs) * mults.staminaPerDex); 
+        finalStats.staminaRecovery += sumOf(worth, staminaAttrs) * (enemyRules ? ENEMY_RECOVERY_PER_POINT : STAMINA_RECOVERY_PER_DEX); 
         
         // Magical Pillar 
         const insightAttrs = enemyRules ? ['attunement'] : INSIGHT_ATTRIBUTES; 
-        breakdown.resources.derived.insight = Math.floor(sumOf(finalStats, insightAttrs) * mults.insightPerAtt); 
-        finalStats.insightRecovery += sumOf(finalStats, insightAttrs) * (enemyRules ? ENEMY_RECOVERY_PER_POINT : INSIGHT_RECOVERY_PER_ATT); 
+        breakdown.resources.derived.insight = Math.floor(sumOf(worth, insightAttrs) * mults.insightPerAtt); 
+        finalStats.insightRecovery += sumOf(worth, insightAttrs) * (enemyRules ? ENEMY_RECOVERY_PER_POINT : INSIGHT_RECOVERY_PER_ATT); 
         
         // --- STEP 4: FLAT BONUSES & TRAITS --- 
         const applyFlat = (source) => { 

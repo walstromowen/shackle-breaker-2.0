@@ -19,13 +19,14 @@ export const AMBUSH_SIZE = { easy: [1, 3], normal: [1, 3], hard: [1, 4], nightma
    weight times tilt^(size - 1)): smaller groups in his respite, bigger as he stirs and watches, never past the difficulty's most. */
 export const AMBUSH_WEIGHTS = { 1: [62, 30, 8, 2], 2: [36, 40, 20, 4], 3: [20, 38, 36, 6] };
 export const AMBUSH_TILT = { respite: 0.7, calm: 1, stirring: 1.2, gaze: 1.45 };
-/* An outnumbered ambush is a better-prepared one: for each fighter the party has beyond the group's size, every enemy in it is
-   OUTNUMBERED.levels higher, and it comes readied by Dolos (story/dolos.js counter, forced: the trait that blunts the party's damage, armour
-   against it, a weapon forged to the party's level; a lone one against a full party is Tough too). No extra health beyond its level: it is
-   better equipped, not inflated. `outnumbered` on the config is how many fighters it is short (SceneManager readies it). */
-export const OUTNUMBERED = { levels: 3 };
+/* An outnumbered ambush is a better-prepared one, not a stronger one: it comes readied by Dolos (story/dolos.js counter, forced: the trait
+   that blunts the party's damage, armour against it, a weapon forged to the party's level; a lone one against a full party is Tough too), but
+   at the party's own level: OUTNUMBERED.levels for each fighter it is short (0: none), and none of its table's chance to roll a level or two
+   higher. `outnumbered` on the config is how many fighters it is short (SceneManager readies it). */
+export const OUTNUMBERED = { levels: 0 };
 /* Before act 2, and in any act during Dolos's respite, an ambush never brings more enemies than the party has fighters (a lone player at the
-   start of the game meets one at a time): the start of the game, and his rests, are a breather. */
+   start of the game meets one at a time), and none of them above the party's level (its table's chance to roll a level or two higher is
+   dropped; the difficulty's own offset still counts): the start of the game, and his rests, are a breather. */
 export const AMBUSH_FAIR = { untilAct: 2, phases: ['respite'] };
 export function ambushCap(fighters = 1, act = ActSystem.getAct(), phase = Dolos.effects().phase) {
     const f = Math.max(1, Math.min(3, fighters || 1));
@@ -82,6 +83,7 @@ export class SpawnTableFactory {
         let partySize = this._getRandomInt(lo, Math.max(lo, diffSettings.maxSize + extra));
         if (ambush) partySize = Math.min(ambushSize(difficulty, fighters, Dolos.effects().phase), ambushCap(fighters));   // 1-3 on normal, weighted by party size and Dolos's phase; never more than the party before act 2 or in his respite
         const outnumbered = ambush ? Math.max(0, Math.min(3, fighters || 1) - partySize) : 0;
+        const atPartyLevel = ambush && (outnumbered > 0 || ambushCap(fighters) !== Infinity);   // (AMBUSH_FAIR, OUTNUMBERED: never above the party)
 
         // 3. Generate the specific enemies
         const generatedEnemies = [];
@@ -90,8 +92,9 @@ export class SpawnTableFactory {
             const enemyConfig = this._applyModifiers(rolledMember);
             // The shackled are the cursed: every one of them is born at the top of the corruption scale (see CORRUPTION in core/constants.js)
             if (factionPool.factionId === 'shackled') enemyConfig.baseStats = { corruption: 100, naturalCorruption: true };
+            if (atPartyLevel && enemyConfig.levelOffset > 0) delete enemyConfig.levelOffset;
             if (outnumbered) {   // fewer of them, each better prepared
-                enemyConfig.levelOffset = (enemyConfig.levelOffset || 0) + outnumbered * OUTNUMBERED.levels;
+                if (OUTNUMBERED.levels) enemyConfig.levelOffset = (enemyConfig.levelOffset || 0) + outnumbered * OUTNUMBERED.levels;
                 enemyConfig.outnumbered = outnumbered;
             }
             generatedEnemies.push(enemyConfig);

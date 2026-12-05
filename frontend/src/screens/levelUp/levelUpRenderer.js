@@ -7,6 +7,7 @@ import { gameState } from '../../../../shared/core/gameState.js';
 import { Formatting } from '../../../../shared/core/formatting.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { CorruptionSystem } from '../../../../shared/characters/corruptionSystem.js';
+import { ATTRIBUTE_CAPS, nextPointRate } from '../../../../shared/characters/attributeCaps.js';
 
 export class LevelUpRenderer {
     constructor(ctx, config, loader) {
@@ -88,7 +89,10 @@ export class LevelUpRenderer {
         // attribute rows: the one thing on this screen that does not change, so it hides neither the projected stats (which move as the points go
         // in) nor the + / - buttons and Reset / Confirm
         const block = this._attrBlock;
-        const opts = { width: block.w, compact: true, plateAlpha: 0.86, ...helpOptionsFor(state.member, gameState.difficulty || 'normal') };
+        const help = helpOptionsFor(state.member, gameState.difficulty || 'normal');
+        // (the points being added count: the card's "next point" is the one after them, as the NEXT column's)
+        if (help.rollAttributes) help.rollAttributes = Object.fromEntries(Object.entries(help.rollAttributes).map(([k, v]) => [k, v + ((state.pendingAllocations || {})[k] || 0)]));
+        const opts = { width: block.w, compact: true, plateAlpha: 0.86, ...help };
         const lay = layoutStatTooltip(this.ui, attr, opts);
         if (!lay) return;
         const top = this._portraitTop ?? (block.y - lay.h - 30);
@@ -143,8 +147,12 @@ export class LevelUpRenderer {
         // The ROLL column: what each attribute adds to an encounter's d20 skill check on this difficulty (shared/story/encounterRolls.js), and what
         // it will add with the points being spent (rolls use the character's own points, which is what this screen raises)
         const difficulty = gameState.difficulty || 'normal';
-        const ROLL_X = startX + 444;
+        const ROLL_X = startX + 484;
         this.ui.drawText('ROLL', ROLL_X, currentY - 8, UITheme.fonts.small, UITheme.colors.textMuted, 'center');
+        // The NEXT column: what the next point in each attribute is worth after the soft caps (attributeCaps.js): 100% below the first, less past
+        // each, MAX at the hard cap. It moves as points are added, so the screen shows where spreading them starts to pay more than piling them on.
+        const NEXT_X = startX + 392;
+        this.ui.drawText('NEXT', NEXT_X, currentY - 8, UITheme.fonts.small, UITheme.colors.textMuted, 'center');
 
         attributes.forEach((attr, index) => {
             const rowY = currentY + (index * this.layout.attrRowHeight);
@@ -166,6 +174,12 @@ export class LevelUpRenderer {
             if (pendingVal > 0) {
                 this.ui.drawText(`+${pendingVal}`, startX + 312, textY, UITheme.fonts.mono, UITheme.colors.success, "left");
             }
+
+            // what the next point is worth (after the points already being added)
+            const rate = nextPointRate(currentVal + (pendingVal || 0));
+            const rateText = rate === 0 ? 'MAX' : `${Math.round(rate * 100)}%`;
+            const rateColor = rate >= 1 ? UITheme.colors.textMain : rate >= ATTRIBUTE_CAPS.RATES[1] ? UITheme.colors.textHighlight : rate > 0 ? UITheme.colors.textMuted : UITheme.colors.error;
+            this.ui.drawText(rateText, NEXT_X, textY, UITheme.fonts.mono, rateColor, 'center');
 
             // encounter roll: now, and (when the pending points change it) after
             const rollNow = rollModifier(currentVal, difficulty), rollThen = rollModifier(currentVal + (pendingVal || 0), difficulty);
@@ -193,7 +207,7 @@ export class LevelUpRenderer {
             this.hitboxes.push(subBox);
 
             // --- ADD BUTTON (+) ---
-            const canAdd = availablePoints > 0;
+            const canAdd = availablePoints > 0 && rate > 0;   // (not past the hard cap)
             const addId = `ADD_${attr.toUpperCase()}`;
             this.ui.drawButton(startX + 644, rowY + 5, 40, 40, "+",
                 this.ui.flags(addId, hoveredId, { disabled: !canAdd }),

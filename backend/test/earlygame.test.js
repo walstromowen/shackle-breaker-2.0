@@ -26,6 +26,17 @@ test('before act 2, and in Dolos\'s respite, an ambush never outnumbers the part
     gameState.milestones = saved;
 });
 
+test('an act 1 ambush, and an outnumbered one, is never above the party\'s level', () => {
+    const saved = gameState.milestones; gameState.milestones = [];
+    const r = Math.random; Math.random = () => 0.01;   // every table's chance of a level or two higher comes up
+    try {
+        for (const fighters of [1, 3]) for (const t of ['plains_battles_day', 'snowy_mountains_battles_day', 'desert_battles_day']) {
+            const m = SpawnTableFactory.generateBattle(t, 'normal', { fighters, ambush: true });
+            for (const e of m.enemies) assert.ok(!(e.levelOffset > 0), `${t}, ${fighters} fighter(s): ${e.id} +${e.levelOffset}`);
+        }
+    } finally { Math.random = r; gameState.milestones = saved; }
+});
+
 test('a patrol\'s fight is never more than three, whatever its encounter names and Dolos adds', () => {
     assert.equal(MAX_PATROL_ENEMIES, 3);
     for (const id of ['LEGIONARY_PATROL', 'FROZEN_TRAPPER_PATROL', 'FROSTBITTEN_WARRIOR_PATROL', 'BEAR_PATROL', 'ARC_KNIGHT_PATROL']) {

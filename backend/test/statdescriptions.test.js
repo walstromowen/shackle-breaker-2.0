@@ -36,10 +36,10 @@ test('the numbers in the text match what the calculator really does', () => {
         }
     }
     const rowValue = (attr, label) => getStatDescription(attr).rows.find(r => r.label === label)?.value;
-    const hp = calc({ vigor: 40 }).maxHp.total ?? calc({ vigor: 40 }).maxHp;
+    const hp = calc({ vigor: 20 }).maxHp.total ?? calc({ vigor: 20 }).maxHp;   // (below the first soft cap: every point in full, attributeCaps.js)
     assert.equal(rowValue('vigor', 'Max HP'), '+3 per point');
     assert.equal(rowValue('vigor', 'Defense (all types)'), undefined, 'Vigor is health only');
-    assert.ok(hp >= 40 * 3, `Vigor 40 should give about 120 HP, got ${hp}`);
+    assert.ok(hp >= 20 * 3, `Vigor 20 should give about 60 HP, got ${hp}`);
     assert.equal(rowValue('dexterity', 'Max stamina'), '+2 per point');
     assert.equal(rowValue('dexterity', 'Stamina recovery'), '+0.25 per point');
     assert.equal(rowValue('strength', 'Max stamina'), '+2 per point');

@@ -154,7 +154,7 @@ export function drawStatTooltip(ui, attr, anchor, opts = {}) {
     }
     for (const row of desc.rows) {
         ui.drawText(row.label, x + PADDING, curY, UITheme.fonts.cardSmall, UITheme.colors.textMuted, 'left');
-        ui.drawText(row.value, x + w - PADDING, curY, UITheme.fonts.cardSmall, UITheme.colors.textMain, 'right');
+        ui.drawText(row.value, x + w - PADDING, curY, UITheme.fonts.cardSmall, row.kind === 'cap' ? UITheme.colors.textHighlight : UITheme.colors.textMain, 'right');   // (the soft caps in brass)
         curY += LINE_H;
     }
     if (detailLines.length) curY += DETAIL_GAP;

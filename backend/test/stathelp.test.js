@@ -28,15 +28,16 @@ function realRates(entity, attr, n = 8) {
 function checkCard(entity, label) {
     const opts = helpOptionsFor(entity, 'normal');
     for (const attr of ATTRIBUTE_KEYS) {
-        // give the attribute a high value first, so slash's "higher of Strength or Dexterity" is this attribute
-        const base = { ...entity.attributes }; for (const k of ATTRIBUTE_KEYS) base[k] = k === attr ? 30 : 8;
+        // give the attribute a higher value first, so slash's "higher of Strength or Dexterity" is this attribute (and below the first soft cap, where
+        // "+N per point" is a full point's worth: attributeCaps.js)
+        const base = { ...entity.attributes }; for (const k of ATTRIBUTE_KEYS) base[k] = k === attr ? 15 : 8;
         entity.state.attributes = base;
         const real = realRates(entity, attr);
         const card = getStatDescription(attr, opts);
         const claimed = { attack: new Set(), defense: new Set() };
         for (const row of card.rows) {
             const L = row.label.toLowerCase();
-            if (row.kind === 'check') continue;
+            if (row.kind === 'check' || row.kind === 'cap') continue;   // (the encounter roll, the soft caps: not a per-point rate)
             const r = rate(row.value);
             if (L === 'max hp') assert.equal(real.maxHp, r, `${label} ${attr}: max HP`);
             else if (L === 'max stamina') assert.equal(real.maxStamina, r, `${label} ${attr}: max stamina`);

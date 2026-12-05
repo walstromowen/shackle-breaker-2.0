@@ -124,7 +124,7 @@ test('indoors, a fight plays the plains\' battle music', async () => {
     assert.equal(BIOME_DEFINITIONS.HOUSE_INTERIOR.music.battle, BIOME_DEFINITIONS.PLAINS.music.battle);
 });
 
-test('ambushes are 1 to 3 (normal): a bigger party meets bigger groups, Dolos tilts them, and an outnumbered group is fiercer', async () => {
+test('ambushes are 1 to 3 (normal): a bigger party meets bigger groups, Dolos tilts them, and an outnumbered group is better readied, at the party\'s level', async () => {
     const { ambushSize, AMBUSH_TILT, OUTNUMBERED, SpawnTableFactory } = await import('../../shared/battle/spawnTableFactory.js');
     const tally = (fighters, phase) => { const h = { 1: 0, 2: 0, 3: 0 }; let i = 0; for (; i < 3000; i++) h[ambushSize('normal', fighters, phase, () => (i * 0.6180339) % 1)]++; return h; };
     for (const f of [1, 2, 3]) for (const ph of Object.keys(AMBUSH_TILT)) {
@@ -139,7 +139,8 @@ test('ambushes are 1 to 3 (normal): a bigger party meets bigger groups, Dolos ti
     try {
         const m = SpawnTableFactory.generateBattle('plains_battles_day', 'normal', { fighters: 3, ambush: true });
         assert.equal(m.enemies.length, 1);
-        assert.ok(m.enemies[0].levelOffset >= 2 * OUTNUMBERED.levels, 'a lone enemy against three is a higher level');
+        assert.equal(OUTNUMBERED.levels, 0);
+        assert.ok(!(m.enemies[0].levelOffset > 0), 'a lone enemy against three is at the party\'s level (not above it)');
         assert.equal(m.enemies[0].outnumbered, 2, 'and is marked to be readied');
         assert.ok(!(m.enemies[0].baseStats && m.enemies[0].baseStats.maxHpMultiplier), 'no inflated health');
     } finally { Math.random = r; }
