@@ -85,6 +85,7 @@ export const TIPS = {
             { keys: ['W', 'S'], text: 'Choose an attribute' },
             { keys: ['A', 'D'], text: 'Take a point off / put a point on it (or click the − and + buttons)' },
             { keys: ['Hover'], text: 'Point at an attribute to see what each point does' },
+            { keys: ['NEXT'], text: 'What your next point is worth: full to 25, then less past each soft cap (40, 60), nothing past 99' },
             { keys: ['Enter'], text: 'Confirm your choices; Reset starts over' }
         ]
     },
