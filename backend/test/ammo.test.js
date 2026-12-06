@@ -1,0 +1,71 @@
+// backend/test/ammo.test.js: `npm test`. Two accessory slots and an ammo slot for everyone (entityDefinitions.js, entityModel.js), and the
+// arrows in the ammo slot changing the bow's Loose Arrow (items/ammo.js).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ItemDefinitions as I } from '../../shared/items/itemDefinitions.js';
+import { AbilityDefinitions as A } from '../../shared/abilities/abilityDefinitions.js';
+import { LootTableDefinitions as T } from '../../shared/items/lootTableDefinitions.js';
+import { EntityFactory } from '../../shared/characters/entityFactory.js';
+import { EntityModel } from '../../shared/characters/entityModel.js';
+import { CombatantModel } from '../../shared/battle/combatantModel.js';
+import { ItemFactory } from '../../shared/items/itemFactory.js';
+import { AbilitySystem } from '../../shared/abilities/abilitySystem.js';
+import { withAmmo, equippedAmmo } from '../../shared/items/ammo.js';
+
+const AMMO = Object.values(I).filter((d) => d.slot === 'ammo');
+
+test('every person and beast has two accessory slots and an ammo slot; an old save gets them, empty', () => {
+    for (const id of ['HUMANOID', 'WOLF']) {
+        const e = EntityFactory.create(id);
+        for (const s of ['accessory', 'accessory2', 'ammo']) assert.ok(s in e.equipment, `${id}: ${s}`);
+    }
+    const old = new EntityModel({ name: 'Old', tags: ['BIOLOGICAL', 'HUMANOID'], equipment: { mainHand: null, accessory: null } });
+    assert.deepEqual(Object.keys(old.equipment).sort(), ['accessory', 'accessory2', 'ammo', 'mainHand']);
+    const hero = EntityFactory.create('HUMANOID');
+    hero.equipItem('accessory', ItemFactory.createItem('nobles_ring'));
+    hero.equipItem('accessory2', ItemFactory.createItem('quiver'));
+    assert.equal(hero.equipment.accessory.defId, 'nobles_ring');
+    assert.equal(hero.equipment.accessory2.defId, 'quiver');
+});
+
+test('the arrows: ammo items with icons, found in loot; Loose Arrow takes them, nothing else is changed by them', () => {
+    assert.ok(AMMO.length >= 6);
+    for (const d of AMMO) {
+        assert.equal(d.type, 'ammo');
+        assert.ok(d.ammo && d.icon && d.description, d.id);
+        for (const s of d.ammo.statusEffects || []) assert.ok(s.id && s.chance > 0 && s.duration > 0, d.id);
+        assert.ok(Object.values(T).some((t) => t.items.some((x) => x.id === d.id)), `${d.id} can be found`);
+    }
+    assert.equal(A.loose_arrow.usesAmmo, true);
+    assert.equal(withAmmo(A.quick_draw, { equipment: { ammo: ItemFactory.createItem('bodkin_arrows') } }), A.quick_draw);
+    assert.equal(withAmmo(A.loose_arrow, { equipment: { ammo: null } }), A.loose_arrow, 'no ammo: the plain shot');
+});
+
+test('the ammo changes the shot: bodkins hit harder, fire and frost add their own blow, the rest their status', () => {
+    const mk = (id, team, ammo) => {
+        const e = EntityFactory.create(id, { level: 8 });
+        if (ammo) e.equipItem('ammo', ItemFactory.createItem(ammo));
+        if (id === 'HUMANOID') e.equipItem('mainHand', ItemFactory.createItem('shortbow'));
+        return new CombatantModel(e, team);
+    };
+    assert.equal(equippedAmmo(mk('HUMANOID', 'party', 'fire_arrows')).id, 'fire_arrows', 'read through the combatant to its entity');
+    const avg = (ammo) => {
+        let sum = 0, n = 0, statuses = {};
+        for (let k = 0; k < 400; k++) {
+            const u = mk('HUMANOID', 'party', ammo), t = mk('MAD_MAN', 'enemies');
+            t.modifyResource('hp', 999);
+            const hp = t.hp, r = AbilitySystem.execute('loose_arrow', u, t, {});
+            if (r.outcome === 'MISS') continue;
+            sum += hp - t.hp; n++;
+            for (const s of t.statusEffects || []) statuses[s.id] = (statuses[s.id] || 0) + 1;
+            if (ammo === 'fire_arrows' || ammo === 'frost_arrows') assert.equal((r.message.match(/takes \d+/g) || []).length, 2, 'the arrow, then the flames (or the cold)');
+        }
+        return { dmg: sum / n, statuses, n };
+    };
+    const plain = avg(null), bodkin = avg('bodkin_arrows'), fire = avg('fire_arrows'), frost = avg('frost_arrows');
+    assert.ok(bodkin.dmg > plain.dmg * 1.1, `bodkins hit harder (${plain.dmg.toFixed(1)} -> ${bodkin.dmg.toFixed(1)})`);
+    assert.ok(fire.dmg > plain.dmg && frost.dmg > plain.dmg * 0.98 && bodkin.dmg > fire.dmg, 'fire and frost: a little less pierce, a blow of their own; bodkins the most');
+    assert.ok(fire.statuses.burn > 0 && frost.statuses.slowed > 0, 'and set burning, or slow');
+    assert.ok(!plain.statuses.poison && avg('venom_arrows').statuses.poison > 0, 'venom poisons');
+    assert.ok(avg('broadhead_arrows').statuses.bleed > 0, 'broadheads bleed');
+});

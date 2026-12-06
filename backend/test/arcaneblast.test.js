@@ -64,3 +64,43 @@ test('thrown daggers and arrows are drawn small (scale below 1) in flight and on
         }
     }
 });
+
+test('Recharging really costs the next turn: the end of the turn it was put on in does not use it up', async () => {
+    const { StatusEffectFactory } = await import('../../shared/abilities/statusEffectFactory.js');
+    const who = { name: 'Mage' };
+    const s = StatusEffectFactory.createEffect('recharging', 1, who);
+    s.onEvent('ON_TURN_END', who);                       // the end of the turn Arcane Blast was cast in
+    assert.equal(s.isExpired(), false, 'still there for the next turn');
+    assert.equal(s.onEvent('ON_TURN_START', who).cancelAction, true, 'the next turn is lost');
+    s.onEvent('ON_TURN_END', who);
+    assert.equal(s.isExpired(), true, 'and then it is over');
+    // a status without the flag ticks as before
+    const k = StatusEffectFactory.createEffect('knocked_down', 1, who);
+    if (k) { k.onEvent('ON_TURN_END', who); assert.equal(k.isExpired(), true); }
+});
+
+test('the drains: Drain Life, Spirit Reap and Mind Siphon take what they say and give back half of what was really there', async () => {
+    const { EntityFactory } = await import('../../shared/characters/entityFactory.js');
+    const { CombatantModel } = await import('../../shared/battle/combatantModel.js');
+    const { AbilitySystem } = await import('../../shared/abilities/abilitySystem.js');
+    const mk = (id, team) => new CombatantModel(EntityFactory.create(id, { level: 8 }), team);
+    for (const [ab, res] of [['drain_life', 'hp'], ['spirit_reap', 'stamina'], ['mind_siphon', 'insight']]) {
+        for (let k = 0; k < 20; k++) {
+            const u = mk('MAGIC_ADDICT', 'party'), t = mk('LEGIONARY', 'enemies');
+            u.modifyResource(res, -Math.floor(u[res] / 2));
+            const ub = u[res], tb = t[res], thp = t.hp;
+            const r = AbilitySystem.execute(ab, u, t, {});
+            if (r.outcome === 'MISS') { assert.equal(t[res], tb, `${ab}: a miss takes nothing`); continue; }
+            const took = tb - t[res], got = u[res] - ub;
+            assert.ok(took > 0, `${ab}: takes ${res}`);
+            assert.ok(got >= Math.floor(took / 2) && got <= Math.ceil(took / 2) + 1, `${ab}: gives back half (${took} -> ${got})`);
+            assert.match(r.message, new RegExp(`takes ${took} `), `${ab}: says what it took`);
+            if (ab === 'spirit_reap') assert.ok(t.hp < thp, 'Spirit Reap wounds a little too, never a miss once the spirit is hit');
+        }
+    }
+    // a mind with little in it: Mind Siphon says only what was there
+    const u = mk('MAGIC_ADDICT', 'party'), wolf = mk('WOLF', 'enemies');
+    u.modifyResource('insight', -u.insight);
+    const had = wolf.insight, r = AbilitySystem.execute('mind_siphon', u, wolf, {});
+    if (r.outcome !== 'MISS' && had > 0) assert.match(r.message, new RegExp(`takes ${had} INSIGHT`));
+});

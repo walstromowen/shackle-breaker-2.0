@@ -7,6 +7,10 @@ import { isCursed, drawCursedPortrait } from '../../../ui/curseOverlay.js';
 import { portraitFrame } from '../../../ui/animatedPortrait.js';
 import { StatusTips } from '../../../ui/statusTooltip.js';
 import { Covenants } from '../../../../../shared/story/covenants.js';
+import { slotTakes } from '../characterSummaryLogic.js';
+
+/* what a slot is called on its card (the second accessory slot is an accessory slot too) */
+const SLOT_LABEL = { accessory2: 'ACCESSORY', mainHand: 'MAIN HAND', offHand: 'OFF HAND' };
 
 export class EquipmentPanel {
   constructor(ui, loader) {
@@ -75,9 +79,13 @@ export class EquipmentPanel {
     const equipStartY = y + 228;
     this._drawEquipmentLayout(member, activeSlots, selectedIndex, isChoosingItem, centerX, equipStartY, w, hitboxes, heldItem, hoveredId, menuOpen);
 
-    const traitsStartY = equipStartY + Math.max(this.PORTRAIT_SIZE, activeSlots.length / 2 * 125) + 60;
+    const traitsStartY = equipStartY + Math.max(this.PORTRAIT_SIZE, Math.ceil(activeSlots.length / 2) * this._slotPitch(activeSlots)) + 60;
     this._drawTraitBadges(member, x, traitsStartY, w, hitboxes, menuOpen ? null : hoveredId);
   }
+
+  /* five slots a column (ten: two accessories and the ammo with the rest) are packed a little closer than four, to leave the traits their room */
+  _slotHeight(slots) { return Math.ceil(slots.length / 2) > 4 ? 100 : this.SLOT_HEIGHT; }
+  _slotPitch(slots) { return this._slotHeight(slots) + (Math.ceil(slots.length / 2) > 4 ? 4 : 10); }
 
   _drawVitals(member, stats, centerX, y, fullX, fullW) {
     const totalMaxHp = this._getVal(stats.maxHp) || this._getVal(member.maxHp);
@@ -157,10 +165,11 @@ export class EquipmentPanel {
 
     this._drawStatusEffects(member, pX, pY, this.PORTRAIT_SIZE);
 
+    const SLOT_H = this._slotHeight(activeSlots), PITCH = this._slotPitch(activeSlots);
     const drawSlot = (slotName, index, isLeft) => {
       const slotW = Math.floor((w - this.PORTRAIT_SIZE - 62) / 2);
       const slotX = isLeft ? (centerX - (this.PORTRAIT_SIZE / 2) - slotW - 19) : (centerX + (this.PORTRAIT_SIZE / 2) + 19);
-      const slotY = startY + (index * (this.SLOT_HEIGHT + 10));
+      const slotY = startY + (index * PITCH);
 
       const isOffhandSlot = slotName.toLowerCase().replace(/\s/g, '') === 'offhand';
       const isBlocked = isOffhandSlot && isOffhandBlocked;
@@ -173,7 +182,7 @@ export class EquipmentPanel {
           const iSlot = (def.slot || def.type || '').toLowerCase().replace(/[\s-]/g, '');
           const sSlot = slotName.toLowerCase().replace(/\s/g, '');
 
-          isValidDrop = (iSlot === sSlot) ||
+          isValidDrop = slotTakes(sSlot, iSlot) ||
                         (sSlot === 'mainhand' && (iSlot === 'weapon' || iSlot === 'tool' || iSlot === 'onehand' || iSlot.includes('twohand'))) ||
                         (sSlot === 'offhand' && (iSlot === 'shield' || iSlot === 'weapon' || iSlot === 'onehand') && !iSlot.includes('twohand'));
         }
@@ -189,20 +198,20 @@ export class EquipmentPanel {
         x: slotX,
         y: slotY,
         w: slotW,
-        h: this.SLOT_HEIGHT,
+        h: SLOT_H,
         type: 'slot',
         slotId: slotName,
 
         clickSfx: isBlocked ? UI_SFX.error : undefined
       });
 
-      this.ui.drawPanel(slotX, slotY, slotW, this.SLOT_HEIGHT, isBlocked ? "rgba(140, 28, 28, 0.15)" : UITheme.colors.panelBg);
+      this.ui.drawPanel(slotX, slotY, slotW, SLOT_H, isBlocked ? "rgba(140, 28, 28, 0.15)" : UITheme.colors.panelBg);
 
       // While an item is carried, every slot that would take it is marked (gold dashes); a blocked slot shows red
-      if (isValidDrop) this.ui.drawDropTarget(slotX, slotY, slotW, this.SLOT_HEIGHT, !isBlocked);
+      if (isValidDrop) this.ui.drawDropTarget(slotX, slotY, slotW, SLOT_H, !isBlocked);
 
       // The slots are stacked close together, so the brackets are drawn inside
-      this.ui.drawStateBox(slotX, slotY, slotW, this.SLOT_HEIGHT, flags, { inset: true });
+      this.ui.drawStateBox(slotX, slotY, slotW, SLOT_H, flags, { inset: true });
 
       let item = equipData[slotName];
 
@@ -233,12 +242,12 @@ export class EquipmentPanel {
       const textW = slotW - 96;
       const align = isLeft ? "right" : "left";
 
-      if (def) this._drawIcon(def, iconX, slotY + 19);
+      if (def) this._drawIcon(def, iconX, slotY + Math.round((SLOT_H - 77) / 2));
 
-      this.ui.drawStyled('cardLabel', slotName.toUpperCase(), textX, slotY + 29, { align });
+      this.ui.drawStyled('cardLabel', SLOT_LABEL[slotName] || slotName.toUpperCase(), textX, slotY + 29, { align });
 
       const nameLines = this.ui.getWrappedLines(itemName, textW, UITheme.fonts.cardSmall);
-      let nameY = slotY + 58;
+      let nameY = slotY + (SLOT_H < this.SLOT_HEIGHT ? 56 : 58);
       if (nameLines.length === 1) nameY += 10;
 
       nameLines.forEach((line, i) => {

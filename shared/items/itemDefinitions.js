@@ -2194,6 +2194,47 @@ export const ItemDefinitions = {
     resistance: { dark: 0.2 }
   },
 
+  // --- AMMO ---
+  // Bundles of arrows for the ammo slot. They change the bow's Loose Arrow (items/ammo.js: `ammo` says how) and are not used up. Icons: row 1 of
+  // the weapons sheet from column 9 (tools/art/ammoIcons.py, PixelLab). Balance: bodkins are the most damage; fire and frost a little less
+  // pierce and a blow of their own (flat armour eats a small one: it has to be worth something after it), and a status.
+  "hunting_arrows": {
+    id: "hunting_arrows", name: "Hunting Arrows", slot: "ammo", type: "ammo", rarity: "common",
+    description: "Straight ash shafts with plain iron points, fletched with goose feathers. Better made than whatever was to hand. Loose Arrow: a little harder and truer.",
+    value: 30, icon: { col: 9, row: 1 },
+    ammo: { power: 0.15, accuracy: 0.02, battleMessage: "{user} looses a hunting arrow at {target}!" }
+  },
+  "broadhead_arrows": {
+    id: "broadhead_arrows", name: "Broadhead Arrows", slot: "ammo", type: "ammo", rarity: "uncommon",
+    description: "Wide, barbed steel heads that open a wound and keep it open. Loose Arrow: a little harder, and often leaves the target bleeding.",
+    value: 60, icon: { col: 10, row: 1 },
+    ammo: { power: 0.1, statusEffects: [{ id: "bleed", chance: 0.35, duration: 3 }], battleMessage: "{user} looses a broadhead arrow at {target}!" }
+  },
+  "bodkin_arrows": {
+    id: "bodkin_arrows", name: "Bodkin Arrows", slot: "ammo", type: "ammo", rarity: "uncommon",
+    description: "Long, narrow steel points made to punch through mail. Loose Arrow: hits much harder.",
+    value: 70, icon: { col: 11, row: 1 },
+    ammo: { power: 0.25, battleMessage: "{user} looses a bodkin arrow at {target}!" }
+  },
+  "fire_arrows": {
+    id: "fire_arrows", name: "Fire Arrows", slot: "ammo", type: "ammo", rarity: "uncommon",
+    description: "Heads wrapped in pitch-soaked cloth, lit as they are nocked. Loose Arrow: the flames burn as well, and may set the target alight.",
+    value: 90, icon: { col: 12, row: 1 },
+    ammo: { power: -0.1, extra: [{ damageType: "fire", attackType: "pierce", power: 0.6 }], statusEffects: [{ id: "burn", chance: 0.3, duration: 3 }], battleMessage: "{user} looses a burning arrow at {target}!" }
+  },
+  "venom_arrows": {
+    id: "venom_arrows", name: "Venom Arrows", slot: "ammo", type: "ammo", rarity: "uncommon",
+    description: "Iron points dipped in a green venom that never quite dries. Loose Arrow: often poisons the target.",
+    value: 80, icon: { col: 13, row: 1 },
+    ammo: { statusEffects: [{ id: "poison", chance: 0.45, duration: 3 }], battleMessage: "{user} looses a venomed arrow at {target}!" }
+  },
+  "frost_arrows": {
+    id: "frost_arrows", name: "Frost Arrows", slot: "ammo", type: "ammo", rarity: "rare",
+    description: "Points of pale blue ice that do not melt, rimed with frost. Loose Arrow: the cold bites as well, and may slow the target.",
+    value: 110, icon: { col: 14, row: 1 },
+    ammo: { power: -0.1, extra: [{ damageType: "ice", attackType: "pierce", power: 0.55 }], statusEffects: [{ id: "slowed", chance: 0.35, duration: 2 }], battleMessage: "{user} looses a frost arrow at {target}!" }
+  },
+
   // --- ACCESSORIES ---
   "artifact_of_the_dev": {
     id: "artifact_of_the_dev",

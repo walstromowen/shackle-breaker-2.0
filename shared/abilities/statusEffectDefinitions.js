@@ -179,6 +179,8 @@ export const StatusEffectDefinitions = {
         icon: { col: 1, row: 3 },   // the artist's hourglass (it plays out as Knocked Down does, the next turn lost, but does not pull a flier down)
         defaultCharges: 1,
         maxStacks: 1,
+        // put on by the user's own attack, in its own turn: the end of that turn must not use it up, or it is gone before the turn it is to cost
+        skipFirstTurnEnd: true,
         effects: [
             { trigger: 'ON_TURN_START', flag: 'skipAction', battleMessage: "{target} must recharge and cannot act!" }
         ]

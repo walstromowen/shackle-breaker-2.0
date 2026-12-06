@@ -844,6 +844,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     rimeHermitCry: './assets/audio/sfx/cries/rime_hermit_cry.mp3',
     panzerkamferCry: './assets/audio/sfx/cries/panzerkamfer_cry.mp3',
     watchmanCry: './assets/audio/sfx/cries/watchman_cry.mp3',
+    ancientCultistCry: './assets/audio/sfx/cries/ancient_cultist_cry.mp3',   // the skeletal cultist's own (tools/voice/makeCultistCry.sh)
     // --- UI SFX ---
     diceTick: './assets/audio/sfx/ui/dice_tick.mp3',
     hoverTick: './assets/audio/sfx/ui/hover_tick.mp3',

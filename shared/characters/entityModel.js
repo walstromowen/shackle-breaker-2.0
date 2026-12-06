@@ -4,6 +4,8 @@ import { isImmuneToStatus } from '../abilities/statusImmunity.js';
 import { AbilityFactory } from '../abilities/abilityFactory.js';
 import { insightSpells } from '../abilities/insights.js';
 
+const EXTRA_SLOTS = ['accessory', 'accessory2', 'ammo'];
+
 export class EntityModel {
     constructor(config) {
         this.state = structuredClone(config);
@@ -45,6 +47,11 @@ export class EntityModel {
         
         if (!this.state.traits) this.state.traits = [];
         if (!this.state.equipment) this.state.equipment = {};
+        // every person and beast has two accessory slots and an ammo slot: a save from before they were there, or a companion defined with
+        // a few slots of its own, gets the missing ones, empty
+        if ((this.state.tags || []).some(t => t === 'HUMANOID' || t === 'BEAST')) {
+            for (const slot of EXTRA_SLOTS) if (!(slot in this.state.equipment)) this.state.equipment[slot] = null;
+        }
         if (!Array.isArray(this.state.inventory)) this.state.inventory = [];
         if (!this.state.statusEffects) this.state.statusEffects = [];
         if (typeof this.state.lootTableId === 'undefined') this.state.lootTableId = null;

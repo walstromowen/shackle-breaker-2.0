@@ -12,6 +12,7 @@ import { INSIGHT_ITEMS, rankOf, maxRank, requirementsForRank, corruptionForRank,
 import { unmetRequirements } from '../items/weaponRequirements.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
 import { enchantmentStatuses, STATUS_CHANCE_CAP } from '../items/enchantments.js';
+import { withAmmo } from '../items/ammo.js';
 
 /* Effect types that are real but resolved by the battle code itself, not here: they must not trigger the "unknown effect type" warning. */
 const EFFECTS_HANDLED_ELSEWHERE = ['summon', 'switch_self', 'transform'];   // summon / transform: battle/summons.js
@@ -31,7 +32,8 @@ export class AbilitySystem {
     /* ctx.context = 'overworld' when the ability is used outside a fight (the character summary screen, a hotbar...). Battle callers pass nothing.
        Overworld effects (the static _world_* methods at the bottom of this class) only run with it; in a battle they are skipped. */
     static execute(abilityId, source, target, ctx = {}) {
-        const def = AbilityDefinitions[abilityId];
+        // a shot that takes ammo is as the arrows in the shooter's ammo slot make it (items/ammo.js)
+        const def = withAmmo(AbilityDefinitions[abilityId], source);
         if (!def) return { success: false, message: "Invalid Ability" };
 
         // --- Intercept Flee Behavior (Evasion-Based) ---
@@ -84,11 +86,15 @@ export class AbilitySystem {
         const result = { success: false, outcome: 'NONE', delta: 0, resource: 'hp', message: "", addedTags: [] };
         let attackHit = true;
         let dealtDamage = false;   // a damage effect landed for more than 0 (an enchantment's status may follow it)
+        let landed = false;        // a damage effect of this use has hit: the rest of the same blow comes with it (one roll to hit per use)
 
         if (def.effects && Array.isArray(def.effects)) {
             for (const effect of def.effects) {
                 if (effect.type === 'damage') {
-                    const calc = this._handleDamage(effect, source, target, def.sureHit ? Infinity : def.accuracy, def);   // `sureHit`: it never misses
+                    // `sureHit`: it never misses. A blow of two parts (Spirit Reap: the spirit, then a little to health) is rolled for once: its
+                    // second part cannot miss once the first has hit (it did, and then the whole use was told as a miss)
+                    const calc = this._handleDamage(effect, source, target, (def.sureHit || landed) ? Infinity : def.accuracy, def);
+                    if (calc.hit) landed = true;
                     result.success = calc.hit;
                     result.outcome = calc.crit ? 'CRIT' : (calc.hit ? 'HIT' : 'MISS');
                     result.delta = -calc.damage;
@@ -281,15 +287,17 @@ export class AbilitySystem {
             console.log(`[BATTLE DEBUG] Condition met! Multiplier applied: x${conditionMultiplier} (Final Power: ${finalPower})`);
         }
 
-        const calc = CombatCalculator.calculateDamage(source, target, finalPower, effect.damageType || 'blunt', abilityAccuracy);
+        const calc = CombatCalculator.calculateDamage(source, target, finalPower, effect.damageType || 'blunt', abilityAccuracy, effect.attackType || null);
 
         if (calc.hit) {
             const targetResource = effect.resource || 'hp';
             // what the target had BEFORE the blow: a drain steals a share of what the blow really took (it cannot take more than was there)
             const resourceBefore = Math.max(0, (target[targetResource] ?? target.stats?.[targetResource]) || 0);
             target.modifyResource(targetResource, -calc.damage);
+            // a blow at stamina or insight says what it really took: no more than was there (Mind Siphon on a mind nearly empty)
+            const told = targetResource === 'hp' ? calc.damage : Math.min(calc.damage, resourceBefore);
             const template = calc.crit ? (def.critMessage || "{target} takes {damage} damage (Critical)") : (def.hitMessage || "{target} takes {damage} damage");
-            calc.message = this._parseMessage(template, source, target, def, { damage: calc.damage });
+            calc.message = this._parseMessage(template, source, target, def, { damage: told });
             if (shattered) calc.message = `${this._parseMessage(shattered.message || "{target}'s guard is broken!", source, target, def)} ${calc.message}`;
             
             if (targetResource !== 'hp') {
@@ -298,11 +306,13 @@ export class AbilitySystem {
 
             if (effect.drain && effect.drain > 0) {
                 const effectiveDamage = Math.min(calc.damage, resourceBefore);
-                const drainAmount = Math.floor(effectiveDamage * effect.drain);
+                // at least 1 of any blow that took something (a scratch still feeds the drain), and only what the user had room for is told
+                const drainAmount = effectiveDamage > 0 ? Math.max(1, Math.floor(effectiveDamage * effect.drain)) : 0;
                 if (drainAmount > 0) {
                     const drainResource = effect.drainResource || targetResource;
-                    source.modifyResource(drainResource, drainAmount);
-                    calc.message += ` ${source.name} absorbed ${drainAmount} ${drainResource.toUpperCase()}`;
+                    const got = source.modifyResource(drainResource, drainAmount);
+                    const gained = typeof got === 'number' ? Math.max(0, got) : drainAmount;
+                    calc.message += gained > 0 ? ` ${source.name} absorbed ${gained} ${drainResource.toUpperCase()}` : ` ${source.name} can hold no more ${drainResource.toUpperCase()}`;
                 }
             }
 

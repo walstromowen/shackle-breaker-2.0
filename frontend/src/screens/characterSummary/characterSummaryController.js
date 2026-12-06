@@ -9,6 +9,7 @@ import { ContextMenuManager } from '../../ui/contextMenuManager.js';
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { AbilitySystem } from '../../../../shared/abilities/abilitySystem.js';
+import { ItemUpgradeSystem } from '../../../../shared/items/itemUpgradeSystem.js';
 import { CharacterSummaryLogic } from './characterSummaryLogic.js';
 
 // This screen's own keys, on top of the shared ones (arrows / WASD, Enter / Space, Esc / Backspace / Tab)
@@ -441,12 +442,17 @@ export class CharacterSummaryController extends BaseController {
                     if (this.filteredInventory.length > 0) options.push({ label: 'Swap', actionId: 'NAV_TO_INV' });
                     options.push({ label: 'Unequip', actionId: 'UNEQUIP_AND_NAV' });
                 } else {
-                    const isEquippable = item.equipSlot || ['weapon', 'armor', 'accessory', 'equipment'].includes(item.type);
+                    const isEquippable = item.equipSlot || ['weapon', 'armor', 'accessory', 'ammo', 'equipment'].includes(item.type);
                     if (isEquippable) {
                         options.push({ label: 'Equip', actionId: 'EQUIP' });
                     }
                 }
                 
+                // gear is upgraded wherever the party is, not only at a workshop's station: the cost is the same, paid from the bag
+                if (item.isUpgradeable && !item.isMaxLevel && item.nextUpgradeCost) {
+                    options.push({ label: `Upgrade to Lv. ${(item.level || 1) + 1}`, actionId: 'UPGRADE' });
+                }
+
                 if (isStackable) {
                     options.push({ label: 'Drop 1', actionId: 'DROP_ONE' });
                     options.push({ label: 'Drop Multiple...', actionId: 'DROP_MANY' }); // a slider; it has an "All" button
@@ -501,6 +507,9 @@ export class CharacterSummaryController extends BaseController {
             case 'EQUIP':
                 this.equipItem(item);
                 break;
+            case 'UPGRADE':
+                this._upgrade(item);
+                break;
             case 'USE':
                 if (this.logic.useItem) {
                     this.logic.useItem(item, this.currentMember);
@@ -530,6 +539,25 @@ export class CharacterSummaryController extends BaseController {
                 break;
         }
         this.updateFilteredInventory();
+    }
+
+    /** Upgrades a piece of gear here and now (ItemUpgradeSystem), or says what the party is short of. */
+    _upgrade(item) {
+        if (ItemUpgradeSystem.upgradeItem(item)) {
+            this.playSfx(UI_SFX.pickup, 0.8, 1.2);
+            this.showNotice(`${item.name} is now level ${item.level}.`);
+            if (this.logic.refresh) this.logic.refresh();
+            return;
+        }
+        const cost = item.nextUpgradeCost || {};
+        const short = [];
+        if (cost.currency && (gameState.party.currency || 0) < cost.currency) short.push(`${cost.currency - (gameState.party.currency || 0)} more coin`);
+        for (const [id, n] of Object.entries(cost.materials || {})) {
+            const have = ItemUpgradeSystem.countAvailable(id, item);
+            if (have < n) short.push(`${n - have} more ${(ItemDefinitions[id] && ItemDefinitions[id].name) || id}`);
+        }
+        this.playErrorSound();
+        this.showNotice(short.length ? `Not enough to upgrade: ${short.join(', ')}.` : 'This cannot be upgraded any further.', 4000);
     }
 
     /** The slider for dropping part of a stack (1 to all of it). */

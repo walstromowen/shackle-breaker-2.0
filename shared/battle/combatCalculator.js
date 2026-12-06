@@ -32,7 +32,9 @@ export class CombatCalculator {
         return Math.floor(Math.max(1, damage)); 
     } 
 
-    static calculateDamage(attacker, defender, power = 1.0, damageType = 'blunt', abilityAccuracy = 1.0) { 
+    /* attackType: the attack the blow is reckoned from, where it is not its own type (a fire arrow's flames: shot from the bow's pierce, burning
+       as fire against the target's fire defense and resistance; items/ammo.js). Without it, the blow's own type. */
+    static calculateDamage(attacker, defender, power = 1.0, damageType = 'blunt', abilityAccuracy = 1.0, attackType = null) { 
         const result = { hit: false, crit: false, damage: 0 }; 
         const attStats = attacker.stats || attacker.baseStats || attacker.attributes || {}; 
         const defStats = defender.stats || defender.baseStats || defender.attributes || {}; 
@@ -59,7 +61,8 @@ export class CombatCalculator {
         if (rng() < critChance) result.crit = true; 
         
         // --- 3. Gather Initial Stats --- 
-        const attackVal = attacker.getAttack ? attacker.getAttack(safeType) : (attStats.attack?.[safeType] || 0); 
+        const atkType = attackType ? String(attackType).toLowerCase() : safeType; 
+        const attackVal = attacker.getAttack ? attacker.getAttack(atkType) : (attStats.attack?.[atkType] || 0); 
         const defenseVal = defender.getDefense ? defender.getDefense(safeType) : (defStats.defense?.[safeType] || 0); 
         const resistanceVal = defender.getResistance ? defender.getResistance(safeType) : (defStats.resistance?.[safeType] || 0); 
         

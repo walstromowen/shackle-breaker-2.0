@@ -6,7 +6,10 @@ import { AbilitySystem } from '../../../../shared/abilities/abilitySystem.js';
 import { TextEntry } from '../../../../shared/core/textEntry.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 
-const SLOT_ORDER = ['head', 'torso', 'arms', 'mainHand', 'legs', 'feet', 'accessory', 'offHand'];
+// two columns either side of the portrait: the main hand and the off hand on the same row, the ammo beside the arms, an accessory under each hand
+const SLOT_ORDER = ['head', 'torso', 'arms', 'mainHand', 'accessory', 'legs', 'feet', 'ammo', 'offHand', 'accessory2'];
+/* the slot an item of this kind goes in also takes it under its other name: an accessory fits either accessory slot */
+export const slotTakes = (slotKey, itemSlot) => itemSlot === slotKey || (itemSlot === 'accessory' && slotKey === 'accessory2');
 
 export class CharacterSummaryLogic {
     constructor(config) {
@@ -96,7 +99,7 @@ export class CharacterSummaryLogic {
         if (!canWear(def, this.currentMember)) return false;   // a ring is for a person, a saddle for a dog or a leopard (shared/items/equipRules.js)
         const itemSlot = (def.slot || def.type || '').toLowerCase().replace(/\s/g, '');
         const slotKey = targetSlotRaw.toLowerCase().replace(/\s/g, '');
-        return (itemSlot === slotKey) ||
+        return slotTakes(slotKey, itemSlot) ||
                (slotKey === 'mainhand' && ['weapon', 'tool', 'twohand', 'onehand'].includes(itemSlot)) ||
                (slotKey === 'offhand' && ['shield', 'weapon', 'onehand'].includes(itemSlot));
     }
@@ -130,7 +133,10 @@ export class CharacterSummaryLogic {
             } else if (rawItemType === 'shield') {
                 slotName = offHandSlot;
             } else {
-                slotName = activeSlots.find(s => {
+                // an accessory goes in the first accessory slot that is free (the first, if both are taken)
+                const accs = rawItemType === 'accessory' ? activeSlots.filter(s => slotTakes(s.toLowerCase(), 'accessory')) : [];
+                if (accs.length) slotName = accs.find(s => !member.equipment[s]) || accs[0];
+                else slotName = activeSlots.find(s => {
                     const sKey = s.toLowerCase();
                     if (sKey === rawItemType) return true;
                     if (sKey === 'mainhand' && rawItemType === 'tool') return true;

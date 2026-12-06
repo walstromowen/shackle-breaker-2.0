@@ -128,10 +128,10 @@ test('crates and barrels: copper and small keys are common finds', () => {
     assert.ok(share('container_crate', 'copper_ore') + share('container_crate', 'copper_ingot') >= 0.2, 'a crate: copper often');
 });
 
-test('no encounter or chest hands out the common materials: stone, sand, fibres, bones, wood and the like', async () => {
+test('no encounter or chest hands out the common materials: stone, sand, fibres, bones, soft wood and the like (hard wood and leather it may)', async () => {
     const common = LootExclusionSets.common_materials;
-    for (const id of ['stone', 'sand', 'plant_fibers', 'bone', 'soft_wood', 'hard_wood', 'flint', 'wheat', 'cotton', 'salt', 'coal', 'fur']) assert.ok(common.includes(id), id);
-    for (const id of ['copper_ore', 'copper_ingot', 'iron_ingot', 'leather']) assert.ok(!common.includes(id), `${id} is still a reward`);
+    for (const id of ['stone', 'sand', 'plant_fibers', 'bone', 'soft_wood', 'flint', 'wheat', 'cotton', 'salt', 'coal', 'fur']) assert.ok(common.includes(id), id);
+    for (const id of ['copper_ore', 'copper_ingot', 'iron_ingot', 'leather', 'hard_wood']) assert.ok(!common.includes(id), `${id} is still a reward`);
     // the encounter roll always leaves them out (a chest is an encounter: treasure_chest, iron_chest)
     const logic = fs.readFileSync(new URL('../../frontend/src/screens/encounter/encounterLogic.js', import.meta.url), 'utf8');
     assert.match(logic, /'common_materials'\];\s*\n\s*const lootModel = LootTableFactory\.generateLoot\(actualTableId, computedRolls, payload\.baseCurrency \|\| 0, exclude\)/);

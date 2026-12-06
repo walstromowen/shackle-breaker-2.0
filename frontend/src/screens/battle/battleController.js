@@ -241,7 +241,7 @@ export class BattleController extends BaseController {
         s.message = `Too late to change ${pick.actor.name}'s action: the round had already begun.`;
         // on to the first of my fighters still without a pick, or wait for the others
         const picked = new Set(this._myPicks.map(p => p.actor));
-        const next = s.activeParty.findIndex(c => c && !c.isDead() && this._isMine(c) && !picked.has(c) && !c._charging);
+        const next = s.activeParty.findIndex(c => c && !c.isDead() && this._isMine(c) && !picked.has(c) && !this._noPick(c));
         if (next >= 0) { s.activePartyIndex = next; s.phase = PHASE.SELECT_ACTION; s.selectedAction = null; }
         else this._waitForOthers();
     }
@@ -427,7 +427,7 @@ export class BattleController extends BaseController {
             this.state.activePartyIndex++;
         } while (
             this.state.activePartyIndex < this.state.activeParty.length &&
-            (!this.state.activeParty[this.state.activePartyIndex] || this.state.activeParty[this.state.activePartyIndex].isDead() || !this._isMine(this.state.activeParty[this.state.activePartyIndex]) || this.state.activeParty[this.state.activePartyIndex]._charging)
+            (!this.state.activeParty[this.state.activePartyIndex] || this.state.activeParty[this.state.activePartyIndex].isDead() || !this._isMine(this.state.activeParty[this.state.activePartyIndex]) || this._noPick(this.state.activeParty[this.state.activePartyIndex]))
         );
 
         if (this.state.activePartyIndex < this.state.activeParty.length) {
@@ -511,11 +511,16 @@ export class BattleController extends BaseController {
         // a fighter gathering a charged attack (Storm Front) picks nothing this round: its release goes in the queue, on every screen alike
         for (const c of [...this.state.activeParty, ...this.state.activeEnemies]) {
             if (c && !c.isDead() && c._charging) this.state.turnQueue.push({ actor: c, action: c._charging.action, target: c._charging.target });
+            // one recharging (Arcane Blast) picks nothing either: its turn is lost, so its place in the queue is only that (the turn's start says so)
+            else if (c && !c.isDead() && this.state.activeParty.includes(c) && this._noPick(c)) {
+                const idle = c.abilities.find(a => a.id === 'rest') || c.abilities[0];
+                if (idle) this.state.turnQueue.push({ actor: c, action: idle, target: c });
+            }
         }
 
         while (
             this.state.activePartyIndex < this.state.activeParty.length &&
-            (!this.state.activeParty[this.state.activePartyIndex] || this.state.activeParty[this.state.activePartyIndex].isDead() || !this._isMine(this.state.activeParty[this.state.activePartyIndex]) || this.state.activeParty[this.state.activePartyIndex]._charging)
+            (!this.state.activeParty[this.state.activePartyIndex] || this.state.activeParty[this.state.activePartyIndex].isDead() || !this._isMine(this.state.activeParty[this.state.activePartyIndex]) || this._noPick(this.state.activeParty[this.state.activePartyIndex]))
         ) {
             this.state.activePartyIndex++;
         }
@@ -593,12 +598,16 @@ export class BattleController extends BaseController {
     _isMine(c) { if (c && c.isAlly) return false; return !this.state.mp || !c || c.netOwner === this.state.mp.me; }
 
     /** The combatants whose picks come from other players this round: their characters on the field who can still act. */
+    /* A fighter of the party that picks nothing this round: one gathering a charged attack (its release is queued), or one recharging (its
+       turn is lost: Arcane Blast). */
+    _noPick(c) { return !!(c && (c._charging || (c.statusEffects || []).some(s => s.id === 'recharging'))); }
+
     _othersToWaitFor() {
         const s = this.state;
         const field = s.mp.kind === 'duel' ? [...s.activeParty, ...s.activeEnemies] : s.activeParty;
         // (a fighter whose player is not in the fight, busy elsewhere or gone, has nobody to pick for it: it holds its ground)
         const here = new Set(multiplayerSocial.partyHere(s.mp.players));
-        return field.filter(c => c && !c.isDead() && !c._charging && c.netOwner && c.netOwner !== s.mp.me && (s.mp.kind === 'duel' || here.has(c.netOwner)));   // (a charging fighter's turn is its release)
+        return field.filter(c => c && !c.isDead() && !this._noPick(c) && c.netOwner && c.netOwner !== s.mp.me && (s.mp.kind === 'duel' || here.has(c.netOwner)));   // (a charging fighter's turn is its release)
     }
 
     _beginSharedRound() {

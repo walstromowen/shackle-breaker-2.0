@@ -564,10 +564,11 @@ export const AbilityDefinitions = {
     "loose_arrow": {
         id: "loose_arrow",
         name: "Loose Arrow",
-        description: "Fire a standard arrow at the target. A reliable ranged attack.",
+        description: "Fire an arrow at the target. A reliable ranged attack. The arrows in the ammo slot change the shot: harder, burning, poisoned, freezing...",
         range: "ranged",
         tags: ["physical", "projectile", "weapon", "pierce", "bow"],
-        battleMessage: "{user} looses and arrow at {target}!",
+        battleMessage: "{user} looses an arrow at {target}!",
+        usesAmmo: true,   // the arrows in the ammo slot change it (items/ammo.js)
         icon: { col: 6, row: 2 }, 
         speedModifier: 1.0,
         targeting: { scope: "enemy", select: "single" },
@@ -1110,7 +1111,7 @@ export const AbilityDefinitions = {
         targeting: { scope: "all_enemies", select: "auto" },
         cost: { stamina: 30 },
         accuracy: 0.90,
-        effects: [{ type: "damage", damageType: "earth", power: 1.0 }]
+        effects: [{ type: "damage", damageType: "earth", power: 1.15 }]   // (was 1.0: a little more for its cost)
     },
     "acid_pool": {
         id: "acid_pool",

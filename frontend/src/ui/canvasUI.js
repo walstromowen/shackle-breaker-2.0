@@ -895,7 +895,7 @@ export class CanvasUI {
     const category = String(def.category || def.itemType || '').toLowerCase();
     const slot = String(def.slot || '').toLowerCase();
 
-    if (['mainhand', 'offhand'].includes(slot) || ['weapon', 'shield', 'tool'].includes(type)) return 'weapons';
+    if (['mainhand', 'offhand'].includes(slot) || ['weapon', 'shield', 'tool', 'ammo'].includes(type)) return 'weapons';
     if (type === 'armor' || ['head', 'body', 'legs', 'feet', 'hands', 'accessory'].includes(slot)) return 'armor';
     if (CanvasUI.CONSUMABLE_TYPES.includes(type) || CanvasUI.CONSUMABLE_TYPES.includes(category)) return 'consumables';
     if (type === 'material' || category === 'material' || category === 'materials') return 'materials';

@@ -319,7 +319,7 @@ export class JournalRenderer {
         const type = (def.type || '').toLowerCase();
         const slot = (def.slot || '').toLowerCase();
 
-        if (slot === 'mainhand' || slot === 'offhand' || type === 'weapon' || type === 'shield' || type === 'tool') {
+        if (slot === 'mainhand' || slot === 'offhand' || type === 'weapon' || type === 'shield' || type === 'tool' || type === 'ammo') {
             sheetName = 'weapons';
         } else if (type === 'armor' || ['head', 'body', 'legs', 'feet', 'hands', 'accessory'].includes(slot)) {
             sheetName = 'armor';

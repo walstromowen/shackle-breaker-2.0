@@ -97,7 +97,10 @@ export class StatusEffectModel {
         const result = { messages: [], cancelAction: false, applyStatuses: [] };
         
         if (eventName === 'ON_TURN_END') {
-            this.consumeCharge();
+            // `skipFirstTurnEnd` (Recharging): a status its bearer puts on itself in its own turn lets the end of that turn go by, so it lasts
+            // through the next one
+            if (!(this.def.skipFirstTurnEnd && !this._firstEndSkipped)) this.consumeCharge();
+            else this._firstEndSkipped = true;
             this.turnsActive++;
         }
         

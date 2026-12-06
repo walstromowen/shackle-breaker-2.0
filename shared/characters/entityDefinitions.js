@@ -54,7 +54,8 @@ const HUMANOID_TEMPLATE = {
         maxHp: 20, maxStamina: 10, maxInsight: 10, staminaRecovery: 1, speed: 5, critical: 0.05,
         baseAttack: { blunt: 1, slash: 0, pierce: 0 }
     },
-    equipment: { mainHand: null, offHand: null, head: null, torso: null, arms: null, legs: null, feet: null, accessory: null },
+    // two accessories, and the ammo the bow's Loose Arrow shoots (items/ammo.js)
+    equipment: { mainHand: null, offHand: null, head: null, torso: null, arms: null, legs: null, feet: null, accessory: null, accessory2: null, ammo: null },
     currencyReward: { min: 1, max: 10 },
     abilities: [...BASE_ENTITY.abilities, "punch"],
     tags: ["BIOLOGICAL", "HUMANOID"]
@@ -81,7 +82,7 @@ const BEAST_TEMPLATE = {
         baseResistance: { fire: -0.2 },
         baseAttack: { blunt: 6, slash: 8, pierce: 4 }
     },
-    equipment: { accessory: null },
+    equipment: { accessory: null, accessory2: null, ammo: null },
     currencyReward: { min: 0, max: 0 },
     abilities: [...BASE_ENTITY.abilities, "bite"],
     tags: ["BIOLOGICAL", "BEAST"]
@@ -812,8 +813,8 @@ export const ENTITY_DEFINITIONS = {
         level: 1,
         spriteOverworld: "ancientCultistSprite",
         spritePortrait: "ancientCultistPortrait",
-        crySound: "hollowHarvesterCry",   // placeholder: reuses the Hollow Harvester cry until a cultist cry exists
-        deathSound: "hollowHarvesterCry",
+        crySound: "ancientCultistCry",    // its own: a dry, bony chant (tools/voice/makeCultistCry.sh)
+        deathSound: "ancientCultistCry",
         attributes: {
             ...HUMANOID_TEMPLATE.attributes,
             vigor: 8, strength: 4, dexterity: 8, intelligence: 15, attunement: 15

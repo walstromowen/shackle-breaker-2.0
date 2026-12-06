@@ -7,7 +7,7 @@ export const LootTableDefinitions = {
         type: "weighted",
         items: [
             { id: "soft_wood", weight: 3 },
-            { id: "hard_wood", weight: 1 }
+            { id: "hard_wood", weight: 2 }
         ]
     },
     "plains": {
@@ -16,9 +16,9 @@ export const LootTableDefinitions = {
             // --- MATERIALS (High Drop Rate, Multiple Quantities) ---
             { id: "soft_wood", weight: 50, min: 1, max: 3 },
             { id: "stone", weight: 50, min: 1, max: 3 },
-            { id: "leather", weight: 40, min: 1, max: 2 },
+            { id: "leather", weight: 64, min: 1, max: 2 },
             { id: "iron_ingot", weight: 20, min: 1, max: 2 },
-            { id: "hard_wood", weight: 22, min: 1, max: 2 },
+            { id: "hard_wood", weight: 44, min: 1, max: 2 },
             { id: "flint", weight: 22, min: 1, max: 2 },
             { id: "plant_fibers", weight: 30, min: 1, max: 3 },
             { id: "wheat", weight: 20, min: 1, max: 3 },
@@ -69,11 +69,11 @@ export const LootTableDefinitions = {
             { id: "insight_of_darkness", weight: 5, min: 1, max: 1 },
 
             // --- TATTERED ARMOR (Common Drop Rate) ---
-            { id: "tattered_hood", weight: 25, min: 1, max: 1 },
-            { id: "tattered_shirt", weight: 25, min: 1, max: 1 },
-            { id: "tattered_gloves", weight: 25, min: 1, max: 1 },
-            { id: "tattered_pants", weight: 25, min: 1, max: 1 },
-            { id: "tattered_boots", weight: 25, min: 1, max: 1 },
+            { id: "tattered_hood", weight: 10, min: 1, max: 1 },
+            { id: "tattered_shirt", weight: 10, min: 1, max: 1 },
+            { id: "tattered_gloves", weight: 10, min: 1, max: 1 },
+            { id: "tattered_pants", weight: 10, min: 1, max: 1 },
+            { id: "tattered_boots", weight: 10, min: 1, max: 1 },
 
             // --- CLOTH ARMOR (Standard Drop Rate) ---
             { id: "cloth_hood", weight: 15, min: 1, max: 1 },
@@ -94,7 +94,11 @@ export const LootTableDefinitions = {
             { id: "iron_armor", weight: 5, min: 1, max: 1 },
             { id: "iron_gauntlets", weight: 5, min: 1, max: 1 },
             { id: "iron_greaves", weight: 5, min: 1, max: 1 },
-            { id: "iron_boots", weight: 5, min: 1, max: 1 }
+            { id: "iron_boots", weight: 5, min: 1, max: 1 },
+            // arrows for the ammo slot (items/ammo.js)
+            { id: "hunting_arrows", weight: 8, min: 1, max: 1 },
+            { id: "broadhead_arrows", weight: 3, min: 1, max: 1 },
+            { id: "venom_arrows", weight: 2, min: 1, max: 1 },
         ]
     },
     "desert": {
@@ -103,11 +107,11 @@ export const LootTableDefinitions = {
             // --- MATERIALS (High Drop Rate, Multiple Quantities) ---
             { id: "soft_wood", weight: 50, min: 1, max: 3 },
             { id: "stone", weight: 50, min: 1, max: 3 },
-            { id: "leather", weight: 40, min: 1, max: 2 },
+            { id: "leather", weight: 64, min: 1, max: 2 },
             { id: "iron_ingot", weight: 20, min: 1, max: 2 },
             { id: "sand", weight: 50, min: 1, max: 3 },
             { id: "salt", weight: 25, min: 1, max: 2 },
-            { id: "hard_wood", weight: 8, min: 1, max: 2 },
+            { id: "hard_wood", weight: 16, min: 1, max: 2 },
             { id: "flint", weight: 15, min: 1, max: 2 },
             { id: "plant_fibers", weight: 20, min: 1, max: 2 },
             { id: "bone", weight: 15, min: 1, max: 2 },
@@ -158,11 +162,11 @@ export const LootTableDefinitions = {
             { id: "insight_of_darkness", weight: 5, min: 1, max: 1 },
 
             // --- TATTERED ARMOR (Common Drop Rate) ---
-            { id: "tattered_hood", weight: 25, min: 1, max: 1 },
-            { id: "tattered_shirt", weight: 25, min: 1, max: 1 },
-            { id: "tattered_gloves", weight: 25, min: 1, max: 1 },
-            { id: "tattered_pants", weight: 25, min: 1, max: 1 },
-            { id: "tattered_boots", weight: 25, min: 1, max: 1 },
+            { id: "tattered_hood", weight: 10, min: 1, max: 1 },
+            { id: "tattered_shirt", weight: 10, min: 1, max: 1 },
+            { id: "tattered_gloves", weight: 10, min: 1, max: 1 },
+            { id: "tattered_pants", weight: 10, min: 1, max: 1 },
+            { id: "tattered_boots", weight: 10, min: 1, max: 1 },
 
             // --- CLOTH ARMOR (Standard Drop Rate) ---
             { id: "cloth_hood", weight: 15, min: 1, max: 1 },
@@ -185,6 +189,10 @@ export const LootTableDefinitions = {
             { id: "iron_greaves", weight: 5, min: 1, max: 1 },
             { id: "iron_boots", weight: 5, min: 1, max: 1 },
             { id: "jar_of_shifting_sands", weight: 2, min: 1, max: 1 },   // rare: the sand never settles in it
+            // arrows for the ammo slot (items/ammo.js)
+            { id: "hunting_arrows", weight: 6, min: 1, max: 1 },
+            { id: "fire_arrows", weight: 3, min: 1, max: 1 },
+            { id: "bodkin_arrows", weight: 2, min: 1, max: 1 },
         ]
     },
 
@@ -203,7 +211,7 @@ export const LootTableDefinitions = {
             { id: "iron_ingot", weight: 15, min: 1, max: 2 },
             { id: "bronze_ingot", weight: 6, min: 1, max: 1 },
             { id: "copper_ingot", weight: 10, min: 1, max: 2 },
-            { id: "hard_wood", weight: 8, min: 1, max: 2 },
+            { id: "hard_wood", weight: 16, min: 1, max: 2 },
             { id: "plant_fibers", weight: 12, min: 1, max: 2 },
             { id: "meteorite", weight: 1, min: 1, max: 1 },
 
@@ -243,11 +251,11 @@ export const LootTableDefinitions = {
             { id: "insight_of_ice", weight: 3, min: 1, max: 1 },
 
             // --- ARMOR ---
-            { id: "tattered_hood", weight: 15, min: 1, max: 1 },
-            { id: "tattered_shirt", weight: 15, min: 1, max: 1 },
-            { id: "tattered_gloves", weight: 15, min: 1, max: 1 },
-            { id: "tattered_pants", weight: 15, min: 1, max: 1 },
-            { id: "tattered_boots", weight: 15, min: 1, max: 1 },
+            { id: "tattered_hood", weight: 6, min: 1, max: 1 },
+            { id: "tattered_shirt", weight: 6, min: 1, max: 1 },
+            { id: "tattered_gloves", weight: 6, min: 1, max: 1 },
+            { id: "tattered_pants", weight: 6, min: 1, max: 1 },
+            { id: "tattered_boots", weight: 6, min: 1, max: 1 },
             { id: "leather_helmet", weight: 8, min: 1, max: 1 },
             { id: "leather_armor", weight: 8, min: 1, max: 1 },
             { id: "leather_bracers", weight: 8, min: 1, max: 1 },
@@ -272,10 +280,10 @@ export const LootTableDefinitions = {
             { id: "waypoint", weight: 30, min: 1, max: 1 },
             // --- MATERIALS ---
             { id: "iron_ingot", weight: 40, min: 1, max: 3 },
-            { id: "leather", weight: 30, min: 1, max: 2 },
+            { id: "leather", weight: 48, min: 1, max: 2 },
             { id: "bronze_ingot", weight: 10, min: 1, max: 2 },
             { id: "copper_ingot", weight: 10, min: 1, max: 2 },
-            { id: "hard_wood", weight: 12, min: 1, max: 2 },
+            { id: "hard_wood", weight: 24, min: 1, max: 2 },
             { id: "plant_fibers", weight: 15, min: 1, max: 3 },
 
             // --- CONSUMABLES ---
@@ -301,11 +309,11 @@ export const LootTableDefinitions = {
             { id: "wooden_buckler", weight: 20, min: 1, max: 1 },
 
             // --- TATTERED ARMOR ---
-            { id: "tattered_hood", weight: 15, min: 1, max: 1 },
-            { id: "tattered_shirt", weight: 15, min: 1, max: 1 },
-            { id: "tattered_gloves", weight: 15, min: 1, max: 1 },
-            { id: "tattered_pants", weight: 15, min: 1, max: 1 },
-            { id: "tattered_boots", weight: 15, min: 1, max: 1 },
+            { id: "tattered_hood", weight: 6, min: 1, max: 1 },
+            { id: "tattered_shirt", weight: 6, min: 1, max: 1 },
+            { id: "tattered_gloves", weight: 6, min: 1, max: 1 },
+            { id: "tattered_pants", weight: 6, min: 1, max: 1 },
+            { id: "tattered_boots", weight: 6, min: 1, max: 1 },
 
             // --- LEATHER ARMOR ---
             { id: "leather_helmet", weight: 15, min: 1, max: 1 },
@@ -338,6 +346,11 @@ export const LootTableDefinitions = {
             { id: "artificers_leggings", weight: 2, min: 1, max: 1 },
             { id: "artificers_boots", weight: 2, min: 1, max: 1 },
             { id: "namuh_charm", weight: 10, min: 1, max: 1 },   // rare (about 1 in 60): the Namuh fell here too
+            // arrows for the ammo slot (items/ammo.js)
+            { id: "hunting_arrows", weight: 8, min: 1, max: 1 },
+            { id: "bodkin_arrows", weight: 5, min: 1, max: 1 },
+            { id: "broadhead_arrows", weight: 5, min: 1, max: 1 },
+            { id: "fire_arrows", weight: 3, min: 1, max: 1 },
         ]
     },
 
@@ -391,9 +404,9 @@ export const LootTableDefinitions = {
             { id: "dagger", weight: 12, min: 1, max: 1 },
             { id: "shortsword", weight: 10, min: 1, max: 1 },
             { id: "handaxe", weight: 10, min: 1, max: 1 },
-            { id: "tattered_hood", weight: 12, min: 1, max: 1 },
-            { id: "tattered_shirt", weight: 12, min: 1, max: 1 },
-            { id: "tattered_gloves", weight: 12, min: 1, max: 1 },
+            { id: "tattered_hood", weight: 5, min: 1, max: 1 },
+            { id: "tattered_shirt", weight: 5, min: 1, max: 1 },
+            { id: "tattered_gloves", weight: 5, min: 1, max: 1 },
             { id: "healing_tonic", weight: 12, min: 1, max: 1 },
             { id: "bronze_ingot", weight: 10, min: 1, max: 2 },
             { id: "iron_ingot", weight: 8, min: 1, max: 2 },
@@ -484,6 +497,11 @@ export const LootTableDefinitions = {
             { id: "artificers_boots", weight: 2, min: 1, max: 1 },
             { id: "royal_guards_signet", weight: 3, min: 1, max: 1 },   // rare: the Royal Guard kept these chests
             { id: "shmindolyns_draught", weight: 3, min: 1, max: 1 },   // rare: worth locking away
+            // arrows for the ammo slot (items/ammo.js)
+            { id: "bodkin_arrows", weight: 5, min: 1, max: 1 },
+            { id: "fire_arrows", weight: 4, min: 1, max: 1 },
+            { id: "venom_arrows", weight: 3, min: 1, max: 1 },
+            { id: "frost_arrows", weight: 2, min: 1, max: 1 },
         ]
     },
 
@@ -493,9 +511,9 @@ export const LootTableDefinitions = {
             // --- MATERIALS (High Drop Rate, Multiple Quantities) ---
             { id: "soft_wood", weight: 50, min: 1, max: 3 },
             { id: "stone", weight: 50, min: 1, max: 3 },
-            { id: "leather", weight: 40, min: 1, max: 2 },
+            { id: "leather", weight: 64, min: 1, max: 2 },
             { id: "iron_ingot", weight: 20, min: 1, max: 2 },
-            { id: "hard_wood", weight: 25, min: 1, max: 2 },
+            { id: "hard_wood", weight: 50, min: 1, max: 2 },
             { id: "plant_fibers", weight: 20, min: 1, max: 3 },
             { id: "wheat", weight: 25, min: 1, max: 3 },
             { id: "salt", weight: 20, min: 1, max: 2 },
@@ -541,11 +559,11 @@ export const LootTableDefinitions = {
             { id: "insight_of_darkness", weight: 5, min: 1, max: 1 },
 
             // --- TATTERED ARMOR (Common Drop Rate) ---
-            { id: "tattered_hood", weight: 25, min: 1, max: 1 },
-            { id: "tattered_shirt", weight: 25, min: 1, max: 1 },
-            { id: "tattered_gloves", weight: 25, min: 1, max: 1 },
-            { id: "tattered_pants", weight: 25, min: 1, max: 1 },
-            { id: "tattered_boots", weight: 25, min: 1, max: 1 },
+            { id: "tattered_hood", weight: 10, min: 1, max: 1 },
+            { id: "tattered_shirt", weight: 10, min: 1, max: 1 },
+            { id: "tattered_gloves", weight: 10, min: 1, max: 1 },
+            { id: "tattered_pants", weight: 10, min: 1, max: 1 },
+            { id: "tattered_boots", weight: 10, min: 1, max: 1 },
 
             // --- CLOTH ARMOR (Standard Drop Rate) ---
             { id: "cloth_hood", weight: 15, min: 1, max: 1 },
@@ -566,7 +584,7 @@ export const LootTableDefinitions = {
             { id: "iron_armor", weight: 5, min: 1, max: 1 },
             { id: "iron_gauntlets", weight: 5, min: 1, max: 1 },
             { id: "iron_greaves", weight: 5, min: 1, max: 1 },
-            { id: "iron_boots", weight: 5, min: 1, max: 1 }
+            { id: "iron_boots", weight: 5, min: 1, max: 1 },
         ]
     },
 
@@ -655,9 +673,9 @@ export const LootTableDefinitions = {
         items: [
             { id: "executioners_axe", dropRate: 0.03 },
             { id: "iron_ingot", dropRate: 0.12, min: 1, max: 2 },
-            { id: "leather", dropRate: 0.15, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.24, min: 1, max: 2 },
             { id: "healing_herb", dropRate: 0.15 },
-            { id: "tattered_hood", dropRate: 0.04 },
+            { id: "tattered_hood", dropRate: 0.016 },
             { id: "small_iron_key", dropRate: 0.04 },
             { id: "iron_helmet", dropRate: 0.01 },
         ]
@@ -667,7 +685,7 @@ export const LootTableDefinitions = {
         items: [
             { id: "cotton", dropRate: 0.15, min: 1, max: 2 },
             { id: "plant_fibers", dropRate: 0.2, min: 1, max: 3 },
-            { id: "leather", dropRate: 0.1 },
+            { id: "leather", dropRate: 0.16 },
             { id: "healing_herb", dropRate: 0.15 },
             { id: "bandage", dropRate: 0.08 },
             { id: "escape_rope", dropRate: 0.06 },
@@ -706,21 +724,21 @@ export const LootTableDefinitions = {
         type: "independent",
         items: [
             { id: "scythe", dropRate: 0.02 },
-            { id: "tattered_hood", dropRate: 0.02 },
-            { id: "tattered_shirt", dropRate: 0.02 },
-            { id: "tattered_gloves", dropRate: 0.02 },
-            { id: "tattered_pants", dropRate: 0.02 },
-            { id: "tattered_boots", dropRate: 0.02 },
+            { id: "tattered_hood", dropRate: 0.008 },
+            { id: "tattered_shirt", dropRate: 0.008 },
+            { id: "tattered_gloves", dropRate: 0.008 },
+            { id: "tattered_pants", dropRate: 0.008 },
+            { id: "tattered_boots", dropRate: 0.008 },
             { id: "wheat", dropRate: 0.3, min: 1, max: 3 },
             { id: "plant_fibers", dropRate: 0.2, min: 1, max: 3 },
-            { id: "hard_wood", dropRate: 0.1 },
+            { id: "hard_wood", dropRate: 0.2 },
             { id: "cotton", dropRate: 0.08 },
         ]
     },
     "canine_drops": {
         type: "independent",
         items: [
-            { id: "leather", dropRate: 0.20, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.32, min: 1, max: 2 },
             { id: "healing_herb", dropRate: 0.05 },
             { id: "fur", dropRate: 0.25, min: 1, max: 2 },
             { id: "bone", dropRate: 0.2, min: 1, max: 2 },
@@ -751,7 +769,7 @@ export const LootTableDefinitions = {
         type: "independent",
         items: [
             { id: "invigorating_herb", dropRate: 0.10 },
-            { id: "leather", dropRate: 0.20, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.32, min: 1, max: 2 },
             { id: "dagger", dropRate: 0.10 },
             { id: "shortsword", dropRate: 0.08 },
             { id: "leather_bracers", dropRate: 0.04 },
@@ -809,7 +827,7 @@ export const LootTableDefinitions = {
     "grim_stag_drops": {
         type: "independent",
         items: [
-            { id: "leather", dropRate: 0.90, min: 2, max: 4 },
+            { id: "leather", dropRate: 0.9, min: 2, max: 4 },
             { id: "healing_herb", dropRate: 0.10 },
             { id: "invigorating_herb", dropRate: 0.10 },
             { id: "insight_of_darkness", dropRate: 0.04 },
@@ -822,7 +840,7 @@ export const LootTableDefinitions = {
         type: "independent",
         items: [
             { id: "stone", dropRate: 0.50, min: 1, max: 3 },
-            { id: "leather", dropRate: 0.40, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.64, min: 1, max: 2 },
             { id: "iron_ingot", dropRate: 0.10 },
             { id: "insight_of_earth", dropRate: 0.04 },
             { id: "sand", dropRate: 0.35, min: 1, max: 3 },
@@ -832,7 +850,7 @@ export const LootTableDefinitions = {
     "icecoil_drops": {
         type: "independent",
         items: [
-            { id: "leather", dropRate: 0.40, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.64, min: 1, max: 2 },
             { id: "bone", dropRate: 0.35, min: 1, max: 2 },
             { id: "stone", dropRate: 0.30, min: 1, max: 2 },
             { id: "iron_ingot", dropRate: 0.08 },
@@ -886,7 +904,7 @@ export const LootTableDefinitions = {
         items: [
             { id: "fur", dropRate: 1.0, min: 4, max: 6 },
             { id: "bone", dropRate: 0.90, min: 3, max: 5 },
-            { id: "leather", dropRate: 0.80, min: 3, max: 5 },
+            { id: "leather", dropRate: 0.8, min: 3, max: 5 },
             { id: "iron_ingot", dropRate: 0.85, min: 3, max: 6 },
             { id: "healing_tonic", dropRate: 0.50, min: 1, max: 2 },
             { id: "invigorating_tonic", dropRate: 0.30 },
@@ -953,7 +971,7 @@ export const LootTableDefinitions = {
             { id: "kurtus_brew", dropRate: 0.60, min: 1, max: 2 },
             { id: "insight_of_arcane", dropRate: 0.50 },
             { id: "insight_of_darkness", dropRate: 0.15 },
-            { id: "tattered_hood", dropRate: 0.40 },
+            { id: "tattered_hood", dropRate: 0.16 },
             { id: "cloth_hood", dropRate: 0.30 },
             { id: "cloth_robe", dropRate: 0.35 },
             { id: "cloth_gloves", dropRate: 0.30 },
@@ -1006,7 +1024,7 @@ export const LootTableDefinitions = {
         type: "independent",
         items: [
             { id: "fur", dropRate: 0.70, min: 1, max: 3 },
-            { id: "leather", dropRate: 0.40, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.64, min: 1, max: 2 },
             { id: "bone", dropRate: 0.30, min: 1, max: 2 },
             { id: "healing_herb", dropRate: 0.08 },
             { id: "insight_of_earth", dropRate: 0.03 }
@@ -1016,7 +1034,7 @@ export const LootTableDefinitions = {
         type: "independent",
         items: [
             { id: "fur", dropRate: 0.60, min: 1, max: 2 },
-            { id: "leather", dropRate: 0.25, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.4, min: 1, max: 2 },
             { id: "bone", dropRate: 0.25, min: 1, max: 2 },
             { id: "healing_herb", dropRate: 0.05 },
             { id: "insight_of_ice", dropRate: 0.03 }
@@ -1072,7 +1090,7 @@ export const LootTableDefinitions = {
             { id: "insight_of_wind", dropRate: 0.05 },
             { id: "cloth_robe", dropRate: 0.12 },
             { id: "cloth_hood", dropRate: 0.10 },
-            { id: "tattered_hood", dropRate: 0.08 },
+            { id: "tattered_hood", dropRate: 0.032 },
             { id: "illuminating_tonic", dropRate: 0.06 },
             { id: "linen", dropRate: 0.1 },
             { id: "smoke_bomb", dropRate: 0.05 },
@@ -1083,15 +1101,15 @@ export const LootTableDefinitions = {
         type: "independent",
         items: [
             { id: "fur", dropRate: 0.40, min: 1, max: 2 },
-            { id: "leather", dropRate: 0.25, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.4, min: 1, max: 2 },
             { id: "flint", dropRate: 0.15 },
             { id: "torch", dropRate: 0.15 },
             { id: "healing_herb", dropRate: 0.172 },
             { id: "spear", dropRate: 0.08 },
             { id: "dagger", dropRate: 0.05 },
-            { id: "tattered_hood", dropRate: 0.10 },
-            { id: "tattered_gloves", dropRate: 0.06 },
-            { id: "tattered_boots", dropRate: 0.06 },
+            { id: "tattered_hood", dropRate: 0.04 },
+            { id: "tattered_gloves", dropRate: 0.024 },
+            { id: "tattered_boots", dropRate: 0.024 },
             { id: "leather_boots", dropRate: 0.03 },
             { id: "leather_bracers", dropRate: 0.03 },
             { id: "insight_of_ice", dropRate: 0.10 },
@@ -1108,6 +1126,10 @@ export const LootTableDefinitions = {
             { id: "panzerian_gauntlets", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
             { id: "panzerian_greaves", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
             { id: "panzerian_sabatons", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
+            // arrows for the ammo slot (items/ammo.js)
+            { id: "hunting_arrows", dropRate: 0.08 },
+            { id: "broadhead_arrows", dropRate: 0.04 },
+            { id: "frost_arrows", dropRate: 0.03 },
         ]
     },
     // ------------------------------------------
@@ -1122,10 +1144,10 @@ export const LootTableDefinitions = {
             { id: "shortsword", dropRate: 0.08 },
             { id: "spear", dropRate: 0.05 },
             { id: "wooden_buckler", dropRate: 0.05 },
-            { id: "tattered_shirt", dropRate: 0.04 },
-            { id: "tattered_gloves", dropRate: 0.04 },
-            { id: "tattered_pants", dropRate: 0.04 },
-            { id: "tattered_boots", dropRate: 0.04 },
+            { id: "tattered_shirt", dropRate: 0.016 },
+            { id: "tattered_gloves", dropRate: 0.016 },
+            { id: "tattered_pants", dropRate: 0.016 },
+            { id: "tattered_boots", dropRate: 0.016 },
             { id: "iron_helmet", dropRate: 0.02 },
             { id: "iron_armor", dropRate: 0.02 },
             { id: "insight_of_darkness", dropRate: 0.02 },
@@ -1154,7 +1176,7 @@ export const LootTableDefinitions = {
             { id: "kurtus_brew", dropRate: 0.10 },
             { id: "insight_of_darkness", dropRate: 0.20 },
             { id: "insight_of_light", dropRate: 0.20 },
-            { id: "tattered_hood", dropRate: 0.20 },
+            { id: "tattered_hood", dropRate: 0.08 },
             { id: "cloth_hood", dropRate: 0.10 },
             { id: "cloth_robe", dropRate: 0.12 },
             { id: "cloth_gloves", dropRate: 0.08 },
@@ -1171,7 +1193,7 @@ export const LootTableDefinitions = {
         type: "independent",
         items: [
             { id: "healing_herb", dropRate: 0.19 },
-            { id: "leather", dropRate: 0.15, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.24, min: 1, max: 2 },
             { id: "iron_ingot", dropRate: 0.10, min: 1, max: 2 },
             { id: "crossbow", dropRate: 0.06 },
             { id: "leather_helmet", dropRate: 0.04 },
@@ -1190,6 +1212,9 @@ export const LootTableDefinitions = {
             { id: "artificers_wraps", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
             { id: "artificers_leggings", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
             { id: "artificers_boots", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
+            // arrows for the ammo slot (items/ammo.js)
+            { id: "hunting_arrows", dropRate: 0.06 },
+            { id: "bodkin_arrows", dropRate: 0.03 },
         ]
     },
     "deer_drops": {
@@ -1211,7 +1236,7 @@ LootTableDefinitions.container_crate = {
     type: "weighted",
     items: [
         { id: "soft_wood", weight: 30, min: 1, max: 3 },
-        { id: "hard_wood", weight: 16, min: 1, max: 2 },
+        { id: "hard_wood", weight: 22, min: 1, max: 2 },   // (a crate: still copper often, ambushers.test.js)
         { id: "stone", weight: 14, min: 1, max: 3 },
         { id: "coal", weight: 14, min: 1, max: 2 },
         { id: "iron_ore", weight: 10, min: 1, max: 2 },
@@ -1303,7 +1328,7 @@ LootTableDefinitions.container_sacks = {
         { id: "cotton", weight: 14, min: 1, max: 2 },
         { id: "plant_fibers", weight: 12, min: 1, max: 2 },
         { id: "fur", weight: 8, min: 1, max: 1 },
-        { id: "leather", weight: 8, min: 1, max: 1 },
+        { id: "leather", weight: 13, min: 1, max: 1 },
         { id: "bandage", weight: 12, min: 1, max: 2 },
         { id: "healing_herb", weight: 10, min: 1, max: 2 },
         { id: "torch", weight: 10, min: 1, max: 1 },
@@ -1316,11 +1341,11 @@ LootTableDefinitions.container_sacks = {
 LootTableDefinitions.container_wardrobe = {
     type: "weighted",
     items: [
-        { id: "tattered_hood", weight: 12 },
-        { id: "tattered_shirt", weight: 12 },
-        { id: "tattered_gloves", weight: 12 },
-        { id: "tattered_pants", weight: 12 },
-        { id: "tattered_boots", weight: 12 },
+        { id: "tattered_hood", weight: 5 },
+        { id: "tattered_shirt", weight: 5 },
+        { id: "tattered_gloves", weight: 5 },
+        { id: "tattered_pants", weight: 5 },
+        { id: "tattered_boots", weight: 5 },
         { id: "cloth_hood", weight: 6 },
         { id: "cloth_robe", weight: 4 },
         { id: "cloth_gloves", weight: 6 },
@@ -1351,7 +1376,7 @@ LootTableDefinitions.castle = {
         { id: "iron_ingot", weight: 40, min: 1, max: 3 },
         { id: "bronze_ingot", weight: 25, min: 1, max: 2 },
         { id: "steel_ingot", weight: 6, min: 1, max: 1 },
-        { id: "leather", weight: 25, min: 1, max: 2 },
+        { id: "leather", weight: 40, min: 1, max: 2 },
         { id: "healing_herb", weight: 40, min: 1, max: 3 },
         { id: "bandage", weight: 25, min: 1, max: 2 },
         { id: "healing_tonic", weight: 10, min: 1, max: 1 },
@@ -1381,8 +1406,8 @@ LootTableDefinitions.house = LootTableDefinitions.house_interior;
 export const LootExclusionSets = {
     /* The common crafting materials: what lies about on the ground or comes off any carcass. No encounter hands them out, chests included (every
        encounter's ROLL_LOOT_TABLE leaves them out, frontend/src/screens/encounter/encounterLogic.js): a reward is something worth the trouble.
-       Crates, barrels and sacks still hold them: that is what they are for. Ores and ingots are not on it. */
-    common_materials: ['plant_fibers', 'soft_wood', 'hard_wood', 'stone', 'flint', 'sand', 'wheat', 'cotton', 'bone', 'salt', 'coal', 'fur'],
+       Crates, barrels and sacks still hold them: that is what they are for. Ores and ingots are not on it, nor hard wood or leather (worth having). */
+    common_materials: ['plant_fibers', 'soft_wood', 'stone', 'flint', 'sand', 'wheat', 'cotton', 'bone', 'salt', 'coal', 'fur'],
     low_tier: [
         'plant_fibers', 'soft_wood', 'hard_wood', 'stone', 'flint', 'sand', 'wheat', 'cotton', 'bone',
         'tattered_hood', 'tattered_shirt', 'tattered_gloves', 'tattered_pants', 'tattered_boots',

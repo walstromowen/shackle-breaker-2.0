@@ -17,7 +17,7 @@ export function iconSheetFor(itemDef) {
     if (itemDef) {
         const type = (itemDef.type || '').toLowerCase();
         const slot = (itemDef.slot || '').toLowerCase();
-        if (slot === 'mainhand' || slot === 'offhand' || type === 'weapon' || type === 'shield' || type === 'tool') {
+        if (slot === 'mainhand' || slot === 'offhand' || type === 'weapon' || type === 'shield' || type === 'tool' || type === 'ammo') {
             sheetName = 'weapons';
         } else if (type === 'armor' || ['head', 'body', 'legs', 'feet', 'hands', 'accessory'].includes(slot)) {
             sheetName = 'armor';
