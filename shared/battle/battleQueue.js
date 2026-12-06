@@ -300,11 +300,15 @@ export function queueSwap(state, replacement, isForced, slotIndex) {
     }
 }
 
-/* The party got away: the queue is replaced by the escape line and the end of the battle. */
+/* The party got away: the queue is replaced by the escape line, what the enemies it killed are worth (XP and traits:
+   BattleRewardSystem.processRetreat; never in a duel), and the end of the battle. */
 export function queueFlee(state, actor) {
     state.fled = true;
+    const duel = state.mp && state.mp.kind === 'duel';
+    const earned = duel ? [] : BattleRewardSystem.processRetreat(state.partyRoster.filter(c => !c.isAlly), state.enemyRoster, state.battleLedger);
     state.turnQueue = [
         { type: TURN_TYPES.MESSAGE_STATUS, message: `${actor.name}'s party escapes!` },
+        ...earned.map(message => ({ type: TURN_TYPES.MESSAGE_STATUS, message })),
         { type: TURN_TYPES.BATTLE_END }
     ];
 }

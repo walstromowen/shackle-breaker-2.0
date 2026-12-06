@@ -101,12 +101,14 @@ test('the dead man: a Noble\'s Ring or a Royal Guard\'s Signet (the carriage is 
     assert.ok(!all(E.stages.journal).some(r => r.type === 'REPLACE_OBJECT'), 'the journal is a bonus: the carriage keeps its loot');
 });
 
-test('a carriage visited again and again: no stage only informs and sends the party back, and nothing that failed takes a choice away', () => {
+test('a carriage visited again and again: no stage only informs and sends the party back, and nothing that failed takes a choice away but the snapped ring', () => {
     for (const [id, s] of Object.entries(E.stages)) {
         const leads = all(s).filter(r => r.type === 'ADVANCE_STAGE').map(r => r.payload.stageId);
         assert.ok(!leads.includes('discovery'), `${id}: never back to the start`);
         assert.ok(!all(s).some(r => r.type === 'SET_CONTEXT_FLAG'), `${id}: no flags that hide a choice later`);
         for (const d of s.decisions) for (const c of d.conditions || []) assert.ok(!/^context_flag/.test(c.type), `${id}: "${d.text}" is never blocked by a flag`);
+        // the one exception: the dead man's stuck ring, which snapped a finger, is not tried again (variety.test.js)
+        for (const d of s.decisions) if (d.unlessKept) assert.equal(d.unlessKept, 'ring_snapped', `${id}: "${d.text}"`);
     }
     // the same rule at the treasure chest: a failure ends the visit (or springs a trap), a key found nearby opens it there and then
     const chest = encounterDefinitions.treasure_chest;

@@ -33,6 +33,8 @@ const WITH_STRANGER = "stone_with_stranger";   // (a context flag: this scene be
 const fight = (tableId, spend, afterVictory, bgm, enemyStatuses) => [{
     weight: 100,
     results: [
+        // facing Darius before finding the hooded man beside the altar: the search for him is over all the same (it starts shackled8, so the kill counts)
+        ...(tableId === 'darius_boss' ? [{ type: "COMPLETE_QUEST", payload: { questId: "shackled_altar", force: true } }] : []),
         { type: "START_BATTLE", payload: { tableId, ...(afterVictory ? { afterVictory } : {}), ...(bgm ? { bgm } : {}), ...(enemyStatuses ? { enemyStatuses } : {}) } },
         ...(spend ? [UNCOVER_CATACOMBS] : [])
     ]

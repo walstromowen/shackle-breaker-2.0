@@ -127,7 +127,6 @@
         "The miragewright's body twists and turns, folding in on itself.": "[slow, unsettled] The miragewright's body twists and turns, folding in on itself.",
         "Then it bursts apart into a vortex of sand. The sand streams away across the dunes and gathers in the distance.": "[sudden, rising] Then it bursts apart into a vortex of sand. [slower, ominous] The sand streams away across the dunes and gathers in the distance.",
         "You mark the place on your map.": "[quiet, matter-of-fact] You mark the place on your map.",
-        "Behind you, the workshop door bangs open. The hooded man is in the yard, a shortsword in his hand.": "[sudden, sharp] Behind you, the workshop door bangs open. [tense] The hooded man is in the yard, a shortsword in his hand.",
         "The hooded man stands up straight, looking at you with new insight.": "[slow, uneasy] The hooded man stands up straight, looking at you with new insight.",
         "Kagerou is on his feet before you reach him, one hand holding his hat down against the wind. Under its brim, above the mask, you catch the glint of his eyes for the first time.": "[quiet, wondering] Kagerou is on his feet before you reach him, one hand holding his hat down against the wind. [hushed] Under its brim, above the mask, you catch the glint of his eyes for the first time.",
         "He bows again, not so low this time: the bow of one traveller to another.": "[warm, quiet] He bows again, not so low this time: the bow of one traveller to another.",
@@ -365,6 +364,11 @@
       },
       "fx": "ghoul",
       "directions": {
+        "stability": 0.5,
+        "Lies! The stones are just sleeping! Hush! Take the loud coins and leave us be!": "[shrill, offended] Lies! The stones are just sleeping! [hissing] Hush! [frantic] Take the loud coins and leave us be!",
+        "The big ones! The scary ones! They eat the magic!": "[terrified shriek] The big ones! The scary ones! [panicked] They eat the magic!",
+        "Psst! You, with the eyes! The shiny things whisper to me! They want you to have them! Hee hee!": "[hissing whisper] Psst! [sly] You, with the eyes! [conspiratorial, quick] The shiny things whisper to me! They want you to have them! [manic giggling] Hee hee!",
+        "The cutters! The saw-men! No cutting, no cutting! Take it, take it all!": "[a terrified shriek] The cutters! The saw-men! [panicked, babbling, clutching his wrists] No cutting, no cutting! [frantic, sobbing] Take it, take it all!",
         "It's really you...": [
           "[a short burst of fast, hysterical giggling, then a bestial growl] It's...",
           {
@@ -402,22 +406,6 @@
       },
       "fx": "dolos",
       "hush": true
-    },
-    "MERCHANT": {
-      "id": "5GKLs5NRY2u1NuttoOep",
-      "name": "Suspicious Merchant (Shackle Breaker): designed for him, a nasal, hissing, sing-song peddler who giggles under his breath and talks to his wares",
-      "model": "eleven_v3",
-      "settings": {
-        "stability": 0.5
-      },
-      "directions": {
-        "Lies! The stones are just sleeping! Hush! Take the loud coins and leave us be!": "[shrill, offended] Lies! The stones are just sleeping! [hissing] Hush! [frantic] Take the loud coins and leave us be!",
-        "The big ones! The scary ones! They eat the magic!": "[terrified shriek] The big ones! The scary ones! [panicked] They eat the magic!",
-        "The voices say you have too much blood... Come out, friends! Let's let it out!": "[soft, dead calm, giggling quietly] The voices say you have too much blood... [calling out, gleeful] Come out, friends! Let's let it out!",
-        "Hee hee!": "[manic giggling] Hee hee!",
-        "Psst! You, with the eyes! The shiny things whisper to me! They want you to have them! Hee hee!": "[hissing whisper] Psst! [sly] You, with the eyes! [conspiratorial, quick] The shiny things whisper to me! They want you to have them! [manic giggling] Hee hee!",
-        "The cutters! The saw-men! No cutting, no cutting! Take it, take it all!": "[a terrified shriek] The cutters! The saw-men! [panicked, babbling, clutching his wrists] No cutting, no cutting! [frantic, sobbing] Take it, take it all!"
-      }
     },
     "SURVIVOR": {
       "id": "b8CLtjW2Cjk42q6dXfeC",

@@ -94,7 +94,6 @@ test('the Panzerian War Beast: asking starts it, killing a Panzerkamfer complete
     assert.equal(quest.name, 'Panzerian War Beast');
     assert.equal(quest.turnIn, 'NIKOLI');
     assert.deepEqual(quest.objectives.filter(o => o.type === 'kill_enemy').map(o => [o.type, o.targetId, o.amount]), [['kill_enemy', 'PANZERKAMFER', 1]]);
-    assert.equal(quest.objectives.find(o => o.type === 'party_level').targetLevel, 14);
     assert.ok(quest.rewards.items.some(i => i.id === 'insight_of_ice'), 'the second Insight of Ice');
     assert.ok(N.stages.beast.decisions.some(d => /Panzerkamfer\?/.test(d.text)), 'the option to inquire');
     const hunt = N.stages.beast_3.decisions.find(d => /hunt it/.test(d.text));

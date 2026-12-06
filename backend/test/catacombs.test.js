@@ -344,10 +344,12 @@ test('the Infernus Sentinel: a stone wall of blunt and earth that saps magic, wi
         assert.ok(AbilityDefinitions[id], `${id} exists`);
         assert.ok(BattleAnimationDefinitions[AbilityDefinitions[id].animationId], `${id} has its animation`);
     }
-    // Mass Fear is Intimidate on every enemy at once
+    // Mass Fear is Intimidate on every enemy at once, though shorter (3 turns; Intimidate lasts 5)
     const fear = AbilityDefinitions.mass_fear, intim = AbilityDefinitions.intimidate;
     assert.equal(fear.targeting.scope, 'all_enemies');
-    assert.deepEqual(fear.statusEffects, intim.statusEffects);
+    const effect = (list) => list.map(({ id, chance }) => ({ id, chance }));
+    assert.deepEqual(effect(fear.statusEffects), effect(intim.statusEffects));
+    assert.deepEqual([fear.statusEffects[0].duration, intim.statusEffects[0].duration], [3, 5]);
     // Sapping Slam: blunt to health, then earth to insight, half of that drained into its own stamina
     const slam = AbilityDefinitions.sapping_slam.effects;
     assert.equal(slam[0].damageType, 'blunt');

@@ -20,6 +20,7 @@ import { FortPlanner } from './fortPlanner.js';
 export { worldSync } from '../core/worldSync.js';   // (it lives in core so the story can use it: shared/story/worldStory.js)
 import { worldSync } from '../core/worldSync.js';
 import { ActSystem } from '../story/actSystem.js';
+import { QuestModel } from '../story/questModel.js';
 import { CASTLE_SITES } from './castleSites.js';
 import { OUTPOST_SITES } from './outpostSites.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
@@ -169,6 +170,12 @@ export class WorldManager {
             this.terrain = InteriorFactory.create(this.seed, gameState.world.interiorType, gameState.world.interiorId);
             // (an interior with something to do on the way in: the sand castle sets back a puzzle left unsolved)
             if (this.terrain.onEnter) this.terrain.onEnter(this);
+            // Mentoras's camp reached (act 4: the quest "Look for the Fire", mentoras_camp)
+            const camp = gameState.world.mentorasCamp;
+            if (camp && movedNorth() && String(camp).replace(',', '_') === gameState.world.interiorId) {
+                if (!ActSystem.hasMilestone('camp_reached')) ActSystem.grantMilestone('camp_reached');
+                QuestModel.noteMilestone(gameState, 'camp_reached');
+            }
         } else {
             console.log(`%c[WorldManager] Seed: ${this.seed} (Chunked Mode)`, 'color: #00ff00; font-weight: bold;');
             this.terrain = new TerrainGenerator(this.seed);
@@ -486,11 +493,13 @@ export class WorldManager {
         return true;
     }
     /** Called every frame on the map: the wanderers near the player go to where the clock has them on their round (see `wander` above).
-     *  `now`: the clock (ms), the same on every player's screen. Returns how many moved. */
+     *  `now`: the clock (ms), the same on every player's screen. Returns how many moved. `wanderersStirred` is left true when one moved or
+     *  turned this tick (a patrol's eyes may have come onto the player: OverworldController checks its sight then). */
     tickWanderers(now = Date.now()) {
+        this.wanderersStirred = false;
         if (gameState.world.isInterior || !this._wanderers || !this._wanderers.size) return 0;
         const p = gameState.player || {};
-        let moved = 0;
+        let moved = 0, turned = 0;
         for (const obj of [...this._wanderers]) {
             if (this.objects.get(this._s(obj.col, obj.row)) !== obj) { this._wanderers.delete(obj); continue; }   // gone (its chunk unmade, or taken away)
             if (!obj.wander || obj.isFading || Math.abs(obj.col - (p.col || 0)) > 24 || Math.abs(obj.row - (p.row || 0)) > 24) continue;
@@ -498,12 +507,13 @@ export class WorldManager {
             if (!round) continue;
             const i = ((Math.floor(now / round.stepMs) + round.phase) % round.cells.length + round.cells.length) % round.cells.length;
             const [tc, tr] = round.cells[i];
-            if (tc === obj.col && tr === obj.row) { obj._facing = round.facing[i]; continue; }   // a pause
+            if (tc === obj.col && tr === obj.row) { if (obj._facing !== round.facing[i]) turned++; obj._facing = round.facing[i]; continue; }   // a pause
             const there = this.objects.get(this._s(tc, tr));
             if (there && there !== obj && !(there.isGround && !there.isSolid)) continue;   // another wanderer in the way: it waits
             if (tc === p.col && tr === p.row) continue;   // not onto the player
             if (this._moveWanderer(obj, tc, tr, round.facing[i], round.stepMs)) moved++;
         }
+        this.wanderersStirred = moved + turned > 0;
         return moved;
     }
     /** A wanderer's round: { cells: [[col, row], ...], facing: [...], stepMs, phase }, the same for everyone (the world's seed, its home, the land);
@@ -737,7 +747,7 @@ export class WorldManager {
     /** The cave the Hooded Stranger marks on the map after the Arc Knight (world.strangerAltarCave, the world's, picked once), where he waits
      *  beside the altar for Darius (interiorFactory.js strangerAtAltar): the nearest cave mouth of the plains (a cave with an altar: not the ice
      *  or desert caves) to his workshop door, within 256 cells (caves are rare), whose cave has room for its altar and whose altar has not been spent. Asked on every
-     *  return to the overworld while a player has Darius (shackled8) and has been sent there; puts a gold pin on its doorway on this player's map,
+     *  return to the overworld while a player is on the way to him (shackled_altar) or has Darius (shackled8) and has been sent there; puts a gold pin on its doorway on this player's map,
      *  and takes it off once Darius is dead. [col, row] of the doorway, or null (world.strangerAltarCave is the mouth's anchor, the interior id). */
     noticeStrangerAltar() {
         const w = gameState.world;
@@ -745,7 +755,7 @@ export class WorldManager {
         if (w.isInterior) return null;
         const parse = (s) => { const [c, r] = String(s || '').split(/[_,]/).map(Number); return Number.isFinite(c) && Number.isFinite(r) ? [c, r] : null; };
         const LABEL = 'Meet him here';
-        if (!(q.active && q.active.shackled8) || !storyHas('stranger_to_altar') || storyHas('darius_slain')) {
+        if (!(q.active && (q.active.shackled8 || q.active.shackled_altar)) || !storyHas('stranger_to_altar') || storyHas('darius_slain')) {
             // not yet sent, or Darius dead (he has gone on to the sands): no pin
             const at = parse(w.strangerAltarCave);
             const pin = at && getMarkers().find(m => m.col === at[0] + 1 && m.row === at[1] && !m.map && m.label === LABEL);

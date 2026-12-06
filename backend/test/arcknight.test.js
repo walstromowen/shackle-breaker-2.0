@@ -252,7 +252,7 @@ test('the Arc Knights\' armor: a tier 3 set in the armor sheet\'s column 6, just
 
 test('the Hooded Stranger comes out of his workshop and fights beside you (an ally, as Nikoli is in the snow): a swordsman, no spells, his own battle sheet', () => {
     const ak4 = encounterDefinitions.arc_knight.stages.ak_4;
-    assert.match(ak4.text, /The hooded man is in the yard/);
+    assert.doesNotMatch(ak4.text, /workshop door bangs open/, 'the scene does not announce him: he is simply beside you in the fight');
     const fight = results(ak4.decisions[0]).find(r => r.type === 'START_BATTLE');
     assert.deepEqual(fight.payload.allies, [{ id: 'HOODED_STRANGER_ALLY' }]);
     const him = E.HOODED_STRANGER_ALLY;

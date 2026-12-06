@@ -350,7 +350,7 @@ export const AbilityDefinitions = {
     "intimidate": {
         id: "intimidate",
         name: "Intimidate",
-        description: "A terrifying display that lowers a single target's attack power by 20% for 3 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
+        description: "A terrifying display that lowers a single target's attack power by 20% for 5 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
         range: "ranged",
         tags: ["support", "sound", "debuff", "fear"],
         battleMessage: "{user} glares intensely to {ability} {target}!",
@@ -360,12 +360,12 @@ export const AbilityDefinitions = {
         accuracy: 1.0,
         animationId: "intimidate",
         effects: [],
-        statusEffects: [{ id: "weakened", chance: 1.0, duration: 3 }]
+        statusEffects: [{ id: "weakened", chance: 1.0, duration: 5 }]
     },
     "howl": {
         id: "howl",
         name: "Howl",
-        description: "A primal howl that awakens a target's fighting spirit, raising their attack power by 20% for 3 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
+        description: "A primal howl that awakens a target's fighting spirit, raising their attack power by 20% for 5 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
         range: "ranged",
         tags: ["support", "sound", "buff", "beast"],
         battleMessage: "{user} lets out a ferocious {ability}, boosting {target}'s strength!",
@@ -375,7 +375,7 @@ export const AbilityDefinitions = {
         accuracy: 1.0,
         animationId: "howl",
         effects: [],
-        statusEffects: [{ id: "enraged", chance: 1.0, duration: 3 }]
+        statusEffects: [{ id: "enraged", chance: 1.0, duration: 5 }]
     },
     "hide": {
         id: "hide",
@@ -1304,7 +1304,7 @@ export const AbilityDefinitions = {
     "spirit_reap": {
         id: "spirit_reap",
         name: "Spirit Reap",
-        description: "A spectral reaping that tears at the target's spirit. Deals heavy dark damage (three times a normal blow) to stamina only, and steals half of the stamina it takes to replenish your own.",
+        description: "A spectral reaping that tears at the target's spirit. Deals heavy dark damage (three times a normal blow) to stamina, steals half of the stamina it takes to replenish your own, and wounds a little (a third of a normal blow to health).",
         range: "ranged",
         tags: ["magical", "dark", "leech"],
         battleMessage: "{user} reaps {target}'s spirit!",
@@ -1313,7 +1313,8 @@ export const AbilityDefinitions = {
         targeting: { scope: "enemy", select: "single" },
         cost: { insight: 20 },
         effects: [
-            { type: "damage", damageType: "dark", resource: "stamina", power: 3.0, drain: 0.5 }
+            { type: "damage", damageType: "dark", resource: "stamina", power: 3.0, drain: 0.5 },
+            { type: "damage", damageType: "dark", power: 0.3 }   // and a little to health
         ]
     },
     "drain_life": {

@@ -457,7 +457,6 @@ ARC_KNIGHT: "He knows your face."
 [ak_4]
 He lifts his blade and lays its burning edge at your throat.
 ARC_KNIGHT: "Stand still, shackled one. It is easier this way."
-Behind you, the workshop door bangs open. The hooded man is in the yard, a shortsword in his hand.
   > Draw your weapon.
   > Back away.
       You step back from the blade. He does not follow. He does not leave the gate.
@@ -476,22 +475,22 @@ Then he is still.
 
 [fallen_m1]
 [hooded man panting]
-ARC_KNIGHT: "That was no ordinary madman."
+STRANGER: "That was no ordinary madman."
   > Continue.
 
 [fallen_m2]
 The hooded man stands up straight, looking at you with new insight.
-ARC_KNIGHT: "So you hear the voices too now? I can see it in your eyes."
+STRANGER: "So you hear the voices too now? I can see it in your eyes."
   > Continue.
 
 [fallen_m3]
-ARC_KNIGHT: "We can't stay here long. Gather your things, we must move quickly."
+STRANGER: "We can't stay here long. Gather your things, we must move quickly."
   > Continue.
 
 [fallen_m4]
-ARC_KNIGHT: "Meet me at this location."
+STRANGER: "Meet me at this location."
 The hooded man hastily draws on your map.
-ARC_KNIGHT: "Make sure you are well prepared."
+STRANGER: "Make sure you are well prepared."
   > "I'll be there."
 
 
@@ -543,7 +542,6 @@ ARC_KNIGHT: "He knows your face."
 [ak_4]
 He lifts his blade and lays its burning edge at your throat.
 ARC_KNIGHT: "Stand still, shackled one. It is easier this way."
-Behind you, the workshop door bangs open. The hooded man is in the yard, a shortsword in his hand.
   > Draw your weapon.
   > Back away.
       You step back from the blade. He does not follow. He does not leave the gate.
@@ -1064,7 +1062,7 @@ A broad man in dark Panzerian armour stands with his back to the campfire, a gre
 
 [meet_2]
 NIKOLI: "Three cats, one Nikoli. Is bad arithmetic, even for general."
-He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth, booming inside his horned helm.
+He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth and booms out over the snow.
 NIKOLI: "You have weapon, da? Then stand with Nikoli."
   > Draw your weapon.
   > Walk away.
@@ -1074,7 +1072,7 @@ You back away from the light. Behind you a deep voice curses in Panzerian, and t
   > Keep walking.
 
 [after]
-The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through his helm.
+The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through the gaps in his teeth.
 NIKOLI: "Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli."
   > Continue.
 
@@ -1312,7 +1310,7 @@ NIKOLI: "Take. For finding him."
 ===== NIKOLI (nikoli_after_battle) =====
 
 [after]
-The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through his helm.
+The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through the gaps in his teeth.
 NIKOLI: "Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli."
   > Continue.
 
@@ -1360,7 +1358,7 @@ A broad man in dark Panzerian armour stands with his back to the campfire, a gre
 
 [meet_2]
 NIKOLI: "Three cats, one Nikoli. Is bad arithmetic, even for general."
-He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth, booming inside his horned helm.
+He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth and booms out over the snow.
 NIKOLI: "You have weapon, da? Then stand with Nikoli."
   > Draw your weapon.
   > Walk away.
@@ -1577,7 +1575,7 @@ JAEGER: "Ah. You are one who kill statue. Is good. Nikoli was tired of waiting f
   > Continue.
 
 [smile]
-Behind the slit of his helm, a breath let out through even teeth: a straight, clean, cold sound, like a blade drawn. It is gone at once.
+Something like a smile: a breath let out through straight, even teeth, a clean, cold sound, like a blade drawn. It is gone at once.
   > Continue.
   > Continue.
 
@@ -1587,7 +1585,7 @@ JAEGER: "You look at Nikoli as if you know him. Many people know Nikoli. Few rem
 
 [host]
 JAEGER: "Nikoli would offer you drink, but I... Nikoli has none. Tombs are poor hosts."
-He does not laugh. He does not move at all; only the dark slit of his helm follows you.
+He does not laugh. He does not move at all; only his eyes follow you.
   > Continue.
 
 [ask]
@@ -1600,7 +1598,7 @@ JAEGER: "He owe Nikoli a debt. Nikoli intends to collect it. In full."
   > "I don't know anyone by that name."
 
 [told]
-For a moment the helm does not move at all.
+For a moment his face does not move at all.
 JAEGER: "A workshop. Of course. He always did like to be near a fire."
   > Continue.
 
@@ -1676,7 +1674,7 @@ A broad man in dark Panzerian armour stands with his back to the campfire, a gre
 
 [meet_2]
 NIKOLI: "Three cats, one Nikoli. Is bad arithmetic, even for general."
-He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth, booming inside his horned helm.
+He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth and booms out over the snow.
 NIKOLI: "You have weapon, da? Then stand with Nikoli."
   > Draw your weapon.
   > Walk away.
@@ -1686,7 +1684,7 @@ You back away from the light. Behind you a deep voice curses in Panzerian, and t
   > Keep walking.
 
 [after]
-The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through his helm.
+The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through the gaps in his teeth.
 NIKOLI: "Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli."
   > Continue.
 
@@ -2024,6 +2022,7 @@ A covered wagon stands abandoned in the tall grass, its canvas stained and its t
   > [DEX] Search the wagon bed.
   > [STR] Pry open the strongbox.
   > Search the dead man slumped against the front wheel.
+  > Search the dead man's coat.
   > Search the dead man slumped against the front wheel.
   > Hunt down the herd before you search.
   > Leave it be.
@@ -2134,6 +2133,7 @@ A covered wagon stands abandoned in the tall grass, its canvas stained and its t
   > [DEX] Search the wagon bed.
   > [STR] Pry open the strongbox.
   > Search the dead man slumped against the front wheel.
+  > Search the dead man's coat.
   > Search the dead man slumped against the front wheel.
   > Hunt down the herd before you search.
   > Leave it be.
@@ -2267,9 +2267,14 @@ He is quiet for a while.
 OSRIC: "Poor Garrick. He'd have thanked you, once. Perhaps he did, at the end, in his way."
   > "He said the song was a lie."
 
-[offer]
+[gift]
 OSRIC: "It always is."
-He rises, joints cracking.
+He rises, joints cracking, and presses the saw into your hands, handle first.
+OSRIC: "It's yours now. Mind the teeth. They've no loyalty to anyone."
+  > Continue.
+
+[offer]
+He lowers himself back onto the stone.
 OSRIC: "You've a steady hand, and you came back sane. That's two more than most. We could use you, iron and all: an orderly to start, a surgeon in time. Will you take the oath?"
   > [Take the oath] "Cut the chain, spare the soul."
   > Switch party member.
@@ -2277,8 +2282,7 @@ OSRIC: "You've a steady hand, and you came back sane. That's two more than most.
 
 [joined]
 OSRIC: "Ha! Welcome, Orderly."
-He presses the saw into your hands, handle first.
-OSRIC: "It's yours now. Mind the teeth. They've no loyalty to anyone."
+He grips your hand in his one, hard, and does not let go at once.
   > Continue.
 
 [joined_2]
@@ -2893,7 +2897,7 @@ The hooded man hastily draws on your map.
 STRANGER: "Make sure you are well prepared."
   > "I'll be there."
 
-[waiting_shackled8]
+[meet_altar]
 The hooded man sheaths his blade as you approach.
 STRANGER: "Do you have the stone?"
   > Continue.
@@ -2911,6 +2915,12 @@ STRANGER: "Give me the stone, and put an end to Darius's groveling."
 [stone_given]
 STRANGER: "Go, put an end to it. Meet me in the sands."
   > Leave.
+
+[waiting_shackled8]
+The hooded man sheaths his blade as you approach.
+STRANGER: "Do you have the stone?"
+  > Continue.
+  > "Not with me."
 
 [turnin_shackled8]
 The workshop is cold. The hooded man sits against a dead forge. He does not look surprised to see you.
@@ -3137,7 +3147,7 @@ His sword falls first. Then the rest of him lets go, all at once, and there is o
 
 [discovery]
 A robed figure scratching at his own neck snaps his head around.
-MERCHANT: "Psst! You, with the eyes! The shiny things whisper to me! They want you to have them! Hee hee!"
+MADMAN: "Psst! You, with the eyes! The shiny things whisper to me! They want you to have them! Hee hee!"
   > Trade with him.
   > [INT] Inspect his goods for fakes.
   > [STR] Intimidate him into handing over his stash.
@@ -3148,20 +3158,13 @@ MERCHANT: "Psst! You, with the eyes! The shiny things whisper to me! They want y
 
 [call_out_fakes]
 You quickly realize that half of the 'magical' gems are just painted glass. Confronted, the merchant violently pulls at his hair.
-MERCHANT: "Lies! The stones are just sleeping! Hush! Take the loud coins and leave us be!"
+MADMAN: "Lies! The stones are just sleeping! Hush! Take the loud coins and leave us be!"
   > Take the bribe.
   > Refuse the bribe.
       You slap the coins away and draw your weapon.
 
 [merchant_attacks]
-The merchant stops twitching. His eyes go completely dead. He draws a wickedly curved, poisoned dagger, giggling softly.
-MERCHANT: "The voices say you have too much blood..."
-MERCHANT: "Come out, friends! Let's let it out!"
-  > Continue.
-
-[merchant_attacks_4]
-MERCHANT: "Hee hee!"
-From the shadows, manic giggling echoes as deranged figures step into the light!
+The merchant stops twitching. His eyes go completely dead. He draws a wickedly curved, poisoned dagger, giggling softly. From the shadows, manic giggling echoes as deranged figures step into the light!
   > Draw your weapon!
 
 [distracted_buyer]
@@ -3174,13 +3177,13 @@ By the time you realize you've been robbed, the mad merchant has vanished into t
 
 [merchant_flees]
 The merchant's eyes bug out with terror.
-MERCHANT: "The big ones! The scary ones! They eat the magic!"
+MADMAN: "The big ones! The scary ones! They eat the magic!"
 He shrieks, dropping his heavy sack and scuttling away on all fours.
   > Loot the abandoned sack.
 
 [fears_the_saw]
 His eyes find the saw, and he goes white.
-MERCHANT: "The cutters! The saw-men! No cutting, no cutting! Take it, take it all!"
+MADMAN: "The cutters! The saw-men! No cutting, no cutting! Take it, take it all!"
 He flings his whole sack at your feet and flees, clutching his wrists.
   > Take the sack.
 

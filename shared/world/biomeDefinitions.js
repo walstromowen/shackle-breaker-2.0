@@ -87,6 +87,7 @@ export const BIOME_DEFINITIONS = {
         minimap: { grass: '#5b9448', dirt: '#8c6c47', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' } /* colours of the minimap (see MinimapRenderer): ground, dirt, water, the rock that the cliff levels turn into, and the walkable part of a stair */,
         allowedWeather: ['rain', 'thunderstorm', 'fog'],
         music: { day: 'plainsBgmDay', night: 'plainsBgmNight', battle: 'plainsBattleBgm' },
+        nightAmbience: 'nightCrickets' /* crickets in the grass at night, under the weather's own sound (but not in rain or a storm): BiomeModel.getNightAmbience */,
         battleBackgrounds: { day: 'plainsBattleDayBg', dusk: 'plainsBattleDuskBg', night: 'plainsBattleNightBg' },
         shapeElevation: (noise, hill = 0, c = 1) => {
             /* Plains: like the snowy mountains the ground is nearly flat and the massif field carries it up in tiers, but there are five of them

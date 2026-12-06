@@ -28,12 +28,14 @@ const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: IMG
 const STRANGER_IMG = { sheet: "encounter_hooded_stranger", col: 0, row: 0 };
 const mentoras = (text, decisions, extra = {}) => stage(text, decisions, { displayText: "The Hooded Stranger", image: STRANGER_IMG, bgm: "none", ...extra });
 
-/* Where the hooded man sends you after the knight: a cave with an altar, drawn on your map; Darius is given here (shackled8), and he goes ahead
-   (stranger_to_altar: he waits beside that altar, not in his workshop, until Darius is handed in). Also hoodedStranger.js give_shackled8, for a
+/* Where the hooded man sends you after the knight: a cave with an altar, drawn on your map; the journal's next step is to find him there
+   (shackled_altar), and he goes ahead (stranger_to_altar: he waits beside that altar, not in his workshop, until Darius is dead). Found there, he
+   gives Darius (hoodedStranger.js meet_altar). Also hoodedStranger.js give_shackled8, for a
    save that killed the knight before this scene existed. */
 export const TO_THE_ALTAR = "\"Meet me at this location.\" The hooded man hastily draws on your map. \"Make sure you are well prepared.\"";
 export const GO_TO_THE_ALTAR = [
-    { type: "START_QUEST", payload: { questId: "shackled8" } },
+    { type: "COMPLETE_QUEST", payload: { questId: "shackled_knight", force: true } },   // the knight at the gate, faced
+    { type: "START_QUEST", payload: { questId: "shackled_altar" } },   // find him there (he gives Darius, shackled8, beside the altar)
     { type: "GRANT_MILESTONE", payload: { id: "stranger_to_altar" } }
 ];
 
@@ -43,7 +45,7 @@ const STAGES = {
     // he turns on you: the fight's music starts here, before the choice, and carries on into the battle unbroken (the same track)
     ak_hold: stage("The helm turns toward you, slow. \"Hold.\" The fire along his blade flickers. \"He knows your face.\"",
         next("ak_4"), { bgm: "apexPredatorBgm" }),
-    ak_4: stage("He lifts his blade and lays its burning edge at your throat. \"Stand still, shackled one. It is easier this way.\" Behind you, the workshop door bangs open. The hooded man is in the yard, a shortsword in his hand.",
+    ak_4: stage("He lifts his blade and lays its burning edge at your throat. \"Stand still, shackled one. It is easier this way.\"",
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
@@ -64,7 +66,7 @@ const STAGES = {
             { type: "ADVANCE_STAGE", payload: { stageId: "fallen_m1" } }
         ] }] }], { bgm: "none" }),
     // the hooded man, after the fight he joined: the first whisper comes as he gets his breath back (sfx), and he sees that you hear them too.
-    // He gives Darius here, and goes ahead to the altar he marks on your map (world.strangerAltarCave, WorldManager.noticeStrangerAltar)
+    // He goes ahead to the altar he marks on your map (world.strangerAltarCave, WorldManager.noticeStrangerAltar), and is found there (shackled_altar)
     fallen_m1: mentoras("[hooded man panting] \"That was no ordinary madman.\"", next("fallen_m2"), { sfx: "whisper3" }),
     fallen_m2: mentoras("The hooded man stands up straight, looking at you with new insight. \"So you hear the voices too now? I can see it in your eyes.\"", next("fallen_m3")),
     fallen_m3: mentoras("\"We can't stay here long. Gather your things, we must move quickly.\"", next("fallen_m4")),

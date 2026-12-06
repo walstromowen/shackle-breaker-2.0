@@ -23,7 +23,8 @@
    Panzerian outpost (act 4: WorldManager.noticeMentorasCamp); after_codey .. after_codey_3 afterwards, there.
    A visit before the step is done can be one stage; a hand-in as long as the story needs. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
    The chain, in order: shackled_stranger (and the chest piece), shackled1 (three madmen), shackled3 (two magic addicts), shackled7 (his stone and
-   the legionary), the Arc Knight, shackled8 (Darius) (questDefinitions.js; every step but shackled3 has turnIn: "HOODED_STRANGER").
+   the legionary), shackled_knight (the Arc Knight at his gate), shackled_altar (find him beside the altar he marks), shackled8 (Darius); the journal
+   always holds one of them (backend/test/mainquest.test.js) (questDefinitions.js; every step but shackled3 has turnIn: "HOODED_STRANGER").
    The magic addicts are not handed in to him: collected in the journal, their ravings start shackled7, his stone, buried under one of three old
    gravestones marked on the map (world.strangerGrave, world.strangerGraveDecoys; the graves' own choice, story/encounters/oldGravestone.js).
    Dug up, the player brings it back to him (turnin_shackled7: the first he hears of it, and he knows it at once). That hand-in rouses the King's Arc Knight at his gate
@@ -57,7 +58,8 @@ import { movedNorth, heroesOutcome, has as hasMilestone } from '../../heroes.js'
 import { toStage, next } from '../stageKit.js';
 import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
 
-const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled8'];
+const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8'];
+const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between his stone and Darius: the knight at his gate, and finding him at the altar
 const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
 const DESERT = ['codey_cape', 'codey1', 'codey3'];   // act 3: the search for Codey
 const IMG = { col: 0, row: 0 };
@@ -80,12 +82,19 @@ function opening() {
     for (const id of CHAIN.slice(1)) {
         if (done(id)) continue;
         // a step not handed in to him (the magic addicts: collected in the journal) only ever gets the reminder
+        // (the knight's and the altar's steps: a save already further on, from before these steps existed, goes straight past them)
+        if (BRIDGES.includes(id) && !active(id) && CHAIN.slice(CHAIN.indexOf(id) + 1).some(x => active(x) || done(x))) continue;
+        // the knight at the gate: until he is dead, only "he is still out there" (which gives the step to an old save that never had it)
+        if (id === 'shackled_knight') { if (hasMilestone('arc_knight_slain')) continue; return 'knight_waits'; }
+        // found beside the altar he marked (he is only ever there while you look for him): the step handed in, and Darius given
+        if (id === 'shackled_altar' && active(id)) return 'meet_altar';
         if (active(id) && QuestModel.checkCompletion(gameState, id) && QuestDefinitions[id].turnIn) return `turnin_${id}`;
         if (active(id)) return id === 'shackled8' && hasMilestone('stone_to_stranger') ? 'stone_given' : `waiting_${id}`;
         // the stone is never his to give: the magic addicts start its search (an old save that missed it: the reminder starts it)
         if (id === 'shackled7') return 'waiting_shackled7';
-        // Darius is only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js)
-        if (id === 'shackled8' && !hasMilestone('arc_knight_slain')) return 'knight_waits';
+        // the way to the altar, and Darius, only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js);
+        // an old save that killed him before the scene after the fight existed is given the way here (offer_shackled8 .. give_shackled8)
+        if (id === 'shackled_altar') return 'offer_shackled8';
         return `offer_${id}`;
     }
     if (!hasMilestone('darius_slain')) return 'after_darius';
@@ -105,6 +114,13 @@ function opening() {
     }
     return 'after_codey';
 }
+
+/* found beside the altar: the knight's step (if a party member never had it handed in) and the search for him handed in; the second gives Darius
+   (shackled_altar's rewards start shackled8) */
+const FOUND_AT_ALTAR = [
+    { type: "COMPLETE_QUEST", payload: { questId: "shackled_knight", force: true } },
+    { type: "COMPLETE_QUEST", payload: { questId: "shackled_altar", force: true } }
+];
 
 /* the tracks (desert_meet_4, desert_who): the player's word starts the search */
 const LOOK_FOR_HIM = { text: "\"I'll look for him.\"", outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "codey_cape" } }, { type: "END_ENCOUNTER", payload: null }] }] };
@@ -216,6 +232,7 @@ export const hoodedStranger = {
             outcomes: [{ weight: 100, results: [
                 { type: "COMPLETE_QUEST", payload: { questId: "shackled7" } },
                 { type: "GRANT_MILESTONE", payload: { id: "arc_knight_roused" } },
+                { type: "START_QUEST", payload: { questId: "shackled_knight" } },   // the journal's next step: face the knight at the gate
                 { type: "ADVANCE_STAGE", payload: { stageId: "lore_shackled7" } }
             ] }]
         }]),
@@ -227,10 +244,16 @@ export const hoodedStranger = {
         knight_at_gate: stage("He stops in the middle of a word. His head turns toward the door, and he goes very still, listening. [pause 2] [with haste] \"Someone is at the gate.\" [pause] \"...Prepare yourself.\"", [leave("Leave.")]),
 
         // ---- shackled8: Darius, once you have killed the King's knight at his gate ----
-        knight_waits: stage("\"He is still out there. The gate is the only way out.\"", [leave("Leave.")]),
+        knight_waits: stage("\"He is still out there. The gate is the only way out.\"", [{ text: "Leave.", outcomes: [{ weight: 100, results: [
+            { type: "START_QUEST", payload: { questId: "shackled_knight" } }, { type: "END_ENCOUNTER", payload: null }] }] }]),
         // the old saves' way to Darius (the knight killed before the scene after his fight existed: arcKnight.js fallen_m1 .. m4 gives it there)
         ...offer('shackled8'),
         give_shackled8: stage(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [...GO_TO_THE_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }]),
+        // found at the altar (shackled_altar handed in, which gives shackled8, Darius): the same question as every later visit there
+        meet_altar: stage("The hooded man sheaths his blade as you approach. \"Do you have the stone?\"", [
+            { text: "Continue.", conditions: [{ type: "has_item", itemId: "meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
+            { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }
+        ]),
         // at the altar (he went ahead: interiorFactory.js strangerAtAltar): the stone, and his plan for it. Kept, Darius feels its light and
         // fights with it in him; given, he never feels it and only turns on you (mysteriousAltar.js STONE_BUFFS, darius_turns)
         waiting_shackled8: stage("The hooded man sheaths his blade as you approach. \"Do you have the stone?\"", [
@@ -305,7 +328,7 @@ export const hoodedStranger = {
         codey_back_4: named("\"Thank you... I mean it...\" [uncomfortably] \"My name is Mentoras, by the way.\" [pause] \"You can call me that.\"", next("codey_back_5")),
         // act 4 begins: he and Codey leave the sands for his camp by a Panzerian outpost (WorldManager.noticeMentorasCamp)
         codey_back_5: named("\"We are done with these sands. There is a Panzerian outpost in the snowy mountains. Meet me at the tent outside its walls. Look for the fire.\"",
-            [leave("\"I'll be there.\"")]),
+            [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "mentoras_camp" } }, { type: "END_ENCOUNTER", payload: null }] }] }]),
 
         // ---- afterwards ----
         after_codey: named("\"...You again. Good.\"", next("after_codey_2")),

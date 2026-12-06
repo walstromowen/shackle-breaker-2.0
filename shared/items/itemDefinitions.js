@@ -825,8 +825,8 @@ export const ItemDefinitions = {
     }
   },
 
-  // --- THE ARTIFICERS' ARMOR SET (tier 3: rare, found only in encounter loot - battlefield_loot, alterian_officer_loot, ruined_carriage_valuables,
-  // iron_chest_loot - and now and then on Darius; lootTableDefinitions.js) ---
+  // --- THE ARTIFICERS' ARMOR SET (tier 3: rare, found in encounter loot - battlefield_loot, alterian_officer_loot, ruined_carriage_valuables,
+  // iron_chest_loot - now and then on Darius, and very rarely folded away in a wardrobe; lootTableDefinitions.js) ---
   // The working clothes of the king's artificers, who wove magic into cloth and steel. A hybrid that leans to the magical: against blows and
   // blades a little short of leather (blunt 8, slash 11, pierce 8 and 7% resistance for the set, against leather's 9 / 13 / 9 and 9%), and
   // better than cloth against every element (16 defense and 20% resistance to each, against cloth's 11 and 15%). Each piece feeds the wearer's

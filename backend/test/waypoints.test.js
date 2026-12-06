@@ -126,6 +126,32 @@ test('a banner cannot be planted on water, in a cave or house, or on another lev
     gameState.world.isInterior = false;
 });
 
+test('a banner needs open ground on its level all around it, so it never blocks a path, a gap or a doorway', () => {
+    const wm = world();
+    const at = openSpot(wm);
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dc && !dr) continue;
+        const c = at.col + dc, r = at.row + dr;
+        assert.ok(wm.isTileFree(c, r) && wm.getTileAt(c, r) !== wm.TILES.LAYER_0, `${dc},${dr} round it is open`);
+    }
+    for (const [dc, dr] of [[1, 1], [-1, 0], [0, 1], [1, -1]]) {
+        const key = (at.col + dc) + ',' + (at.row + dr);
+        gameState.world.changes[key] = 'BARREL';
+        const res = W.canPlaceWaypointAt(wm, at.col, at.row);
+        assert.equal(res.ok, false, `a barrel at ${dc},${dr} is in the way`);
+        assert.match(res.reason, /all around/);
+        delete gameState.world.changes[key];
+    }
+    assert.equal(W.canPlaceWaypointAt(wm, at.col, at.row).ok, true, 'clear again');
+    // next to water or a cliff: no
+    let shore = null;
+    for (let r = -200; r < 200 && !shore; r++) for (let c = -200; c < 200; c++) {
+        if (wm.getTileAt(c, r) === wm.TILES.LAYER_0 || !wm.isTileFree(c + 1, r) || wm.getTileAt(c + 1, r) === wm.TILES.LAYER_0) continue;
+        if (wm.getTileAt(c + 2, r) === wm.TILES.LAYER_0) { shore = { col: c + 1, row: r }; break; }
+    }
+    if (shore) assert.equal(W.canPlaceWaypointAt(wm, shore.col, shore.row).ok, false, 'not on the edge of the water');
+});
+
 test('the front tile follows the way the player faces', () => {
     assert.deepEqual(W.frontTile(10, 10, 'up'), { col: 10, row: 9 });
     assert.deepEqual(W.frontTile(10, 10, 'DOWN'), { col: 10, row: 11 });

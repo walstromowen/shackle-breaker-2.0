@@ -252,21 +252,7 @@ export const suspiciousMerchant = {
             sfx: "unsheathSwordSfx",
             image: { col: 3, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "The merchant stops twitching. His eyes go completely dead. He draws a wickedly curved, poisoned dagger, giggling softly. \"The voices say you have too much blood...\" \"Come out, friends! Let's let it out!\"",
-            decisions: [
-                {
-                    text: "Continue.",
-                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "merchant_attacks_4" } }] }]
-                }
-            ]
-        },
-
-        merchant_attacks_4: {
-            displayText: "A Deadly Mistake",
-            tone: "blood",
-            image: { col: 3, row: 0 },
-            bgm: "plainsBattleBgm",
-            text: "\"Hee hee!\" From the shadows, manic giggling echoes as deranged figures step into the light!",
+            text: "The merchant stops twitching. His eyes go completely dead. He draws a wickedly curved, poisoned dagger, giggling softly. From the shadows, manic giggling echoes as deranged figures step into the light!",
             decisions: [
                 {
                     text: "Draw your weapon!",

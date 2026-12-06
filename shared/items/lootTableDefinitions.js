@@ -1312,7 +1312,7 @@ LootTableDefinitions.container_sacks = {
         { id: "small_iron_key", weight: 2, min: 1, max: 1 }
     ]
 };
-// A wardrobe: clothes, cloth and whatever has been folded away in it.
+// A wardrobe: clothes, cloth and whatever has been folded away in it (a leather piece now and then, an artificer's very rarely).
 LootTableDefinitions.container_wardrobe = {
     type: "weighted",
     items: [
@@ -1326,6 +1326,17 @@ LootTableDefinitions.container_wardrobe = {
         { id: "cloth_gloves", weight: 6 },
         { id: "cloth_pants", weight: 5 },
         { id: "cloth_shoes", weight: 6 },
+        // now and then a leather piece put away (about one search in fifteen), and very rarely an artificer's (about one in 250)
+        { id: "leather_helmet", weight: 1.6 },
+        { id: "leather_armor", weight: 1.6 },
+        { id: "leather_bracers", weight: 1.6 },
+        { id: "leather_leggings", weight: 1.6 },
+        { id: "leather_boots", weight: 1.6 },
+        { id: "artificers_hood", weight: 0.1 },
+        { id: "artificers_robe", weight: 0.1 },
+        { id: "artificers_wraps", weight: 0.1 },
+        { id: "artificers_leggings", weight: 0.1 },
+        { id: "artificers_boots", weight: 0.1 },
         { id: "cotton", weight: 14, min: 1, max: 3 },
         { id: "linen", weight: 8, min: 1, max: 2 },
         { id: "fur", weight: 6, min: 1, max: 2 },

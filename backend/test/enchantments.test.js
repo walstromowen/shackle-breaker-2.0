@@ -133,3 +133,20 @@ test('at the table: only weapons and Insights are shown; enchanting spends one I
         assert.ok(shown().includes('shortbow') && !shown().includes('shortsword'), 'the carpenter: bows');
     } finally { gameState.party.inventory = keep.inventory; gameState.party.members = keep.members; }
 });
+
+test('in every workshop the floor in front of each station is clear: no barrel or crate ever stands before the enchanter\'s table', async () => {
+    const { CraftingHouseGenerator } = await import('../../shared/world/generators/craftingHouseGenerator.js');
+    const { INTERIOR_DEFINITIONS } = await import('../../shared/world/interiorDefinitions.js');
+    let workshops = 0;
+    for (const type of ['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW']) for (let i = 0; i < 150; i++) {
+        const g = new CraftingHouseGenerator(1000 + i, type, { ...INTERIOR_DEFINITIONS[type], questGiver: i % 2 ? 'HOODED_STRANGER' : undefined }, `ws_${i}`);
+        assert.equal(g.stationPositions.length, 6, `${type} ${i}: every station`);
+        for (const [c, r] of g.stationPositions) {
+            const front = g.getObjectIdAt(c, r + 1);
+            assert.ok(!front || !M[front] || !M[front].isSolid, `${type} ${i}: ${g.getObjectIdAt(c, r)} is blocked by ${front}`);
+        }
+        if (i % 2) assert.ok(g.questGiverPos, `${type} ${i}: the hooded man still has his place`);
+        workshops++;
+    }
+    assert.equal(workshops, 450);
+});

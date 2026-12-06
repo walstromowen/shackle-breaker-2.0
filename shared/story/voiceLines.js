@@ -45,7 +45,7 @@ export const VOICED = {
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only
     sand_king: [], sand_king_fallen: [],  // the Sand Castle's king: the narrator only
-    suspicious_merchant: [[/./, 'MERCHANT']],       // the mad peddler (and the giggling of his friends)
+    suspicious_merchant: [[/./, 'MADMAN']],         // the mad peddler, in the madmen's voice (and the giggling of his friends)
     aftermath: [[/./, 'SURVIVOR']],                 // the legionary left standing
     wounded_mutt: [], bear_patrol: [], bonfire: [], wild_hunt: [], treasure_chest: [], strange_obelisk: [], iron_chest: [], tracks_in_the_snow: [], codey_cape: [],
     quicksand: [], cyclone: [], cyclone_heart: [], ruined_carriage: [], ruined_carriage_cleared: [], peculiar_scarecrow: [], old_gravestone: [],
@@ -67,7 +67,7 @@ export const SPEAKERS = {
     jaeger: [[/./, 'JAEGER']],
     a_disturbing_sight: [[/./, 'MADMAN']],
     madman_spots_you: [[/./, 'MADMAN']],
-    suspicious_merchant: [[/./, 'MERCHANT']],
+    suspicious_merchant: [[/./, 'MADMAN']],
     aftermath: [[/./, 'SURVIVOR']],
     arc_knight: [[/_m\d$/, 'STRANGER'], [/./, 'ARC_KNIGHT']],
     arc_knight_fallen: [[/_m\d$/, 'STRANGER'], [/./, 'ARC_KNIGHT']],   // fallen_m1 .. m4: the hooded man, after the fight

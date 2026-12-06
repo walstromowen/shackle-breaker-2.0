@@ -246,6 +246,32 @@ test('fleeing replaces the queue with the escape line and the end of the battle;
     });
 });
 
+test('running away still pays for the enemies already killed: their XP and the traits earned, but no loot, and nothing when none fell', () => {
+    withSeed(8, () => {
+        party(['HUMANOID', 5]);
+        let bc = newBattle([['WOLF', 2], ['WOLF', 2]]);
+        let s = bc.state;
+        const hero = s.activeParty[0].originalEntity, xp0 = hero.xp, coin0 = gameState.party.currency || 0;
+        queueFlee(s, s.activeParty[0]);
+        assert.deepEqual(s.turnQueue.map(t => t.type), [TURN_TYPES.MESSAGE_STATUS, TURN_TYPES.BATTLE_END], 'nobody killed: just the escape');
+        assert.equal(hero.xp, xp0);
+
+        bc = newBattle([['WOLF', 2], ['WOLF', 2]]);
+        s = bc.state;
+        const wolf = s.activeEnemies[0];
+        wolf.modifyResource('hp', -wolf.hp);
+        assert.ok(wolf.isDead());
+        registerDeath(s, s.activeParty[0], wolf);
+        queueFlee(s, s.activeParty[0]);
+        const lines = s.turnQueue.filter(t => t.type === TURN_TYPES.MESSAGE_STATUS).map(t => t.message);
+        assert.match(lines[0], /escapes/);
+        assert.ok(lines.some(l => /gained \d+ XP for the enemy it killed/.test(l)), lines.join(' | '));
+        assert.ok(hero.xp > xp0 || hero.level > 5, 'the XP is the hero\'s');
+        assert.equal(gameState.party.currency || 0, coin0, 'no coin: nothing was searched');
+        assert.equal(s.turnQueue.at(-1).type, TURN_TYPES.BATTLE_END);
+    });
+});
+
 test('the opening: everyone steps in, and the ledger and the active pools work on a bare state', () => {
     withSeed(9, () => {
         party(['MAD_MAN', 5], ['DOG', 5]);

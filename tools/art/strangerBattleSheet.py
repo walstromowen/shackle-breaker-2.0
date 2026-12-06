@@ -2,8 +2,9 @@
 
 A battle sheet is 16 frames of 128 px to a row; a facing loops through 2 rows (32 frames): the front in rows 0-1, the back (the party's side) in
 rows 4-5 (frontend/src/screens/battle/battleCombatantRenderer.js). He has no drawn animation: each facing is one picture (sources/battle/
-hooded_stranger/front.png, his encounter "stand" pose; back.png, PixelLab edit-image of it seen from behind) that breathes, its upper body
-lowered a pixel for half the loop. Rows 2-3 repeat the front.
+hooded_stranger/front.png, sword drawn; back.png, a three-quarter rear view turned to the top right with the sword out to the right, like
+the party's other battle sprites; both PixelLab generate-with-style-v2 from his old views (*_before_sword.png) and Nikoli's back row, the
+other options in options/) that breathes, its upper body lowered a pixel for half the loop. Rows 2-3 repeat the front.
 
     python3 tools/art/strangerBattleSheet.py
 """

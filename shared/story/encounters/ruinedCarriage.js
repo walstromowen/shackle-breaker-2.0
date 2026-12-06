@@ -3,7 +3,9 @@
    A covered wagon abandoned in the grass, its strongbox still aboard and its owner dead against the wheel. Its horses went mad and broke their
    traces: they are shackled steeds now, and they graze close by. The carriage stays on the map until it has been looted, so the party may come
    back to it again and again: every choice does something (no stage only tells the party something and sends it back), and nothing that went
-   wrong takes a choice away (a failure ends the visit; the next visit offers every choice again).
+   wrong takes a choice away (a failure ends the visit; the next visit offers every choice again), but the dead man's ring: a finger snapped
+   working it off, and the ring is not tried again at that carriage (failureKeeps "ring_snapped", remembered by the carriage, also after the
+   herd is beaten; his journal can still be taken from his coat).
 
      discovery        Search the wagon bed [DEX 12], pry open the strongbox [STR 14], search the dead man, hunt down the herd, or leave.
      search           success: a heavy purse (found_gold) or a merchant's crates (found_valuables). Failure: the noise brings the herd (steeds) or a
@@ -12,7 +14,8 @@
                       and the herd comes (strongbox_noise).
      the dead man     not on every carriage (offerGroup, picked once per carriage and kept: 45% his ring is stuck, 20% it hangs loose, 35% there
                       is no dead man). Stuck (body): [DEX 11] work it off: a Noble's Ring (ring_noble) or, on a cord at his throat, a Royal Guard's
-                      Signet (ring_signet); failure snaps the finger, and the herd hears it (bone_snap). Loose (body_loose): it slips off, no roll.
+                      Signet (ring_signet); failure snaps the finger, and the herd hears it (bone_snap): that ring is never tried again.
+                      Loose (body_loose): it slips off, no roll.
                       Half of them carry a journal, which starts the quest Cursed Populace (journal; offered until that quest has been taken up).
                       Or leave him in peace.
      the herd         hunt it down first (hunt), or fight it when the noise brings it: 2 to 4 shackled steeds. Win, and the wagon can be searched at
@@ -55,6 +58,7 @@ const ringFinds = [
 const BODY = { id: "carriage_body", weights: { stuck: 45, loose: 20, none: 35 } };
 const JOURNAL = { id: "carriage_journal", weights: { yes: 50, no: 50 } };
 const body = (variant) => ({ ...BODY, variant });
+const RING_SNAPPED = "ring_snapped";   // the stuck ring failed once at this carriage: not offered again (EncounterController failureKeeps)
 const journal = {
     text: "Take the journal from inside his coat.",
     offerGroup: { ...JOURNAL, variant: "yes" },
@@ -80,7 +84,9 @@ const stages = {
             failureOutcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "strongbox_noise" } }] }]
         },
         // a dead man by the wheel, on some carriages: his ring stuck fast, or loose on a shrunken finger
-        { text: "Search the dead man slumped against the front wheel.", offerGroup: body("stuck"), outcomes: toStage("body") },
+        { text: "Search the dead man slumped against the front wheel.", offerGroup: body("stuck"), unlessKept: RING_SNAPPED, outcomes: toStage("body") },
+        // his ring snapped a finger last time: only his coat is left to search, if it holds a journal
+        { ...journal, text: "Search the dead man's coat.", ifKept: RING_SNAPPED },
         { text: "Search the dead man slumped against the front wheel.", offerGroup: body("loose"), outcomes: toStage("body_loose") },
         { text: "Hunt down the herd before you search.", outcomes: toStage("hunt") },
         { text: "Leave it be.", outcomes: [{ weight: 100, results: [END] }] }
@@ -91,6 +97,7 @@ const stages = {
         {
             text: "[DEX] Work the ring off his hand.",
             type: "skill_check", attribute: "dexterity", threshold: 11,
+            failureKeeps: RING_SNAPPED, unlessKept: RING_SNAPPED,
             successOutcomes: ringFinds,
             failureOutcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "bone_snap" } }] }]
         },
@@ -136,7 +143,7 @@ const stages = {
             text: "Take your time over the strongbox.",
             outcomes: [{ weight: 1, results: [{ type: "ADVANCE_TIME", payload: { hours: 1 } }, { type: "ADVANCE_STAGE", payload: { stageId: "strongbox_open" } }] }]
         },
-        { text: "Search the dead man.", offerGroup: body("stuck"), outcomes: ringFinds },
+        { text: "Search the dead man.", offerGroup: body("stuck"), unlessKept: RING_SNAPPED, outcomes: ringFinds },
         { text: "Search the dead man.", offerGroup: body("loose"), outcomes: ringFinds },
         journal
     ]),
@@ -183,5 +190,6 @@ export const ruinedCarriage = {
 export const ruinedCarriageCleared = {
     ...ruinedCarriage,
     id: "ruined_carriage_cleared",
+    keepAs: "ruined_carriage",   // the same carriage: its dead man, his journal and a snapped ring are remembered as they were
     initialStage: "cleared"
 };

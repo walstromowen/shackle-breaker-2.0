@@ -758,6 +758,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     caveBgm: './assets/audio/music/cave_bgm.mp3',
 
     weatherFog: './assets/audio/sfx/weather_fog.wav',
+    nightCrickets: './assets/audio/sfx/night_crickets.wav',   // the plains at night (BiomeModel.getNightAmbience; tools/voice/makeCricketLoop.sh)
     weatherRain: './assets/audio/sfx/weather_rain.wav',
     weatherRainShort: './assets/audio/sfx/weather_rain_short.mp3',
     // a thunderstorm's thunder, three of each by how far off it struck (engine/thunder.js; tools/voice/makeThunder.sh)

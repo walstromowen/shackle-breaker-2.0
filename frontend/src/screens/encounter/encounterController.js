@@ -380,6 +380,9 @@ export class EncounterController extends BaseController {
      a variant no decision has meaning "none of them") and kept, and only the decisions of that variant are offered, in every stage of the
      encounter. One carriage has a dead man whose ring will not come off, another one whose ring slips free, another no dead man at all. */
   _isOffered(decision, index) {
+    // `unlessKept` / `ifKept`: a choice gone (or only there) once this object remembers something (`failureKeeps`: the ring that would not come off)
+    if (decision.unlessKept && this._keptFlag(decision.unlessKept)) return false;
+    if (decision.ifKept && !this._keptFlag(decision.ifKept)) return false;
     if (decision.offerGroup) {
       const g = decision.offerGroup;
       const chosen = this._kept(`group:${g.id}`, () => {
@@ -402,24 +405,35 @@ export class EncounterController extends BaseController {
   /* A roll this object keeps: made the first time, then the same every visit (the world's changes: saved, and the same for every player). An
      encounter that is not about an object on the map rolls once per visit. */
   _kept(slot, roll) {
-    const ctx = (this.model && this.model.context) || {};
-    if (ctx.col === undefined || ctx.row === undefined) {
-      const rolled = (this.model.offered ||= {});
-      if (rolled[slot] === undefined) rolled[slot] = roll();
-      return rolled[slot];
-    }
-    const where = gameState.world.isInterior && gameState.world.interiorId ? `INT_${gameState.world.interiorId}_` : '';
-    const key = `choices:${this._encounterId}:${where}${ctx.col},${ctx.row}`;
-    const changes = gameState.world.changes || (gameState.world.changes = {});
-    const kept = changes[key] && typeof changes[key] === 'object' ? changes[key] : {};
-    if (kept[slot] === undefined) {
-      const next = { ...kept, [slot]: roll() };
-      changes[key] = next;
-      if (worldSync.onLocalChange) worldSync.onLocalChange(key, next);   // the same choices for every player at this chest
-      return next[slot];
-    }
+    const kept = this._keptSlots();
+    if (kept[slot] === undefined) { this._keep(slot, roll()); return this._keptSlots()[slot]; }
     return kept[slot];
   }
+  /* Where this object's kept rolls live: the world's changes for an object on the map (an encounter played after its fight, `keepAs`, shares
+     its object's: the carriage after the herd is the same carriage), else this visit's model. */
+  _keptKey() {
+    const ctx = (this.model && this.model.context) || {};
+    if (ctx.col === undefined || ctx.row === undefined) return null;
+    const where = gameState.world.isInterior && gameState.world.interiorId ? `INT_${gameState.world.interiorId}_` : '';
+    const def = encounterDefinitions[this._encounterId];
+    return `choices:${(def && def.keepAs) || this._encounterId}:${where}${ctx.col},${ctx.row}`;
+  }
+  _keptSlots() {
+    const key = this._keptKey();
+    if (!key) return (this.model.offered ||= {});
+    const changes = gameState.world.changes || {};
+    return changes[key] && typeof changes[key] === 'object' ? changes[key] : {};
+  }
+  _keep(slot, value) {
+    const key = this._keptKey();
+    if (!key) { (this.model.offered ||= {})[slot] = value; return; }
+    const changes = gameState.world.changes || (gameState.world.changes = {});
+    const next = { ...this._keptSlots(), [slot]: value };
+    changes[key] = next;
+    if (worldSync.onLocalChange) worldSync.onLocalChange(key, next);   // the same choices for every player at this chest
+  }
+  /** Something this object remembers (a decision's `failureKeeps`), read without rolling. */
+  _keptFlag(id) { return !!this._keptSlots()[`flag:${id}`]; }
 
   // ================================================================ SHARED ENCOUNTERS (a party of players)
   /** The leader: tell the party what can be chosen now, and settle the vote when it is time. The choices are sent again every
@@ -1068,6 +1082,8 @@ export class EncounterController extends BaseController {
         roll_result: this.rollData.isSuccess ? "SUCCESS" : "FAILED"
       });
       targetOutcomes = this.rollData.isSuccess ? decision.successOutcomes : decision.failureOutcomes;
+      // a failure this object remembers: the choice that tried it is not offered again (`unlessKept`), the ring that snapped the finger
+      if (!this.rollData.isSuccess && decision.failureKeeps) this._keep(`flag:${decision.failureKeeps}`, true);
     }
     
     const selectedOutcome = EncounterLogic.selectOutcome(targetOutcomes);

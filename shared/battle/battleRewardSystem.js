@@ -127,6 +127,33 @@ export class BattleRewardSystem {
         return messages;
     }
 
+    /**
+     * The party got away: what the enemies it had already killed are worth still counts. Their XP (shared by those standing, as after a win),
+     * the covenant reputation they are worth, and the traits earned in the fight (a kill, an ability used or suffered, a status), but not those
+     * for surviving it, and no loot or coin: nothing was searched. Returns the lines to show (none when nobody had been killed).
+     */
+    static processRetreat(partyRoster, enemyRoster, battleLedger = []) {
+        const killed = (enemyRoster || []).filter(e => e.isDead && e.isDead());
+        if (!killed.length) return [];
+        const messages = [];
+        const totalXp = killed.reduce((n, e) => n + this._calculateEnemyXp(e), 0);
+        messages.push(`The party gained ${totalXp} XP for the ${killed.length === 1 ? 'enemy' : `${killed.length} enemies`} it killed.`);
+        const aliveParty = partyRoster.filter(m => !m.isDead());
+        const xpPerMember = Math.floor(totalXp / Math.max(1, aliveParty.length));
+        aliveParty.forEach(member => {
+            if (ExperienceSystem.addXp(member.originalEntity, xpPerMember)) messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
+        });
+        const reputation = this.reputationFor(killed);
+        aliveParty.forEach(member => {
+            const covenant = Covenants.of(member.originalEntity);
+            if (!covenant) return;
+            const rose = Covenants.addReputation(member.originalEntity, reputation);
+            if (rose) messages.push(`${member.name} rose to ${rose} of ${COVENANTS[covenant].name}!`);
+        });
+        if (battleLedger && battleLedger.length) messages.push(...this._processTraitRewards(battleLedger, partyRoster, killed, { survive: false }));
+        return messages;
+    }
+
     /** The covenant reputation a won fight is worth to each sworn member who stands: each enemy's level, at least 1. */
     static reputationFor(enemyRoster) {
         return (enemyRoster || []).reduce((n, enemy) => n + Math.max(1, Math.floor((enemy.originalEntity && enemy.originalEntity.level) || enemy.level || 1)), 0);
@@ -166,7 +193,8 @@ export class BattleRewardSystem {
         return messages;
     }
 
-    static _processTraitRewards(battleLedger, partyRoster, enemyRoster) {
+    /* `survive: false`: no traits for surviving the fight (a retreat: the party did not see it out) */
+    static _processTraitRewards(battleLedger, partyRoster, enemyRoster, { survive = true } = {}) {
         const messages = [];
 
         const tryAwardTrait = (partyMember, sourceData, condition) => {
@@ -239,7 +267,7 @@ export class BattleRewardSystem {
             }
         });
 
-        partyRoster.forEach(partyMember => {
+        if (survive) partyRoster.forEach(partyMember => {
             if (!partyMember.isDead()) {
                 enemyRoster.forEach(enemy => {
                     tryAwardTrait(partyMember, enemy.originalEntity, 'survive');

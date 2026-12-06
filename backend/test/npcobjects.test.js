@@ -145,6 +145,44 @@ test('the madman sees 5 tiles ahead, in a half circle the way he faces, and noth
     } finally { Object.assign(gameState.player, keep); }
 });
 
+test('a patrol that walks up until the player, standing still, is in its sight has seen them: the fight starts without the player taking a step', async () => {
+    const { events } = await import('../../shared/core/eventBus.js');
+    const madman = mapObjectFactory.create('MADMAN_NPC', 10, 13, BIOME_DEFINITIONS.PLAINS);
+    madman._facing = 'UP'; madman._home = [10, 13];
+    let at = madman;
+    const wm = { getObject: (c, r) => (at && c === at.col && r === at.row ? at : null), ensureChunkLoaded() {}, wanderersStirred: false };
+    const P = OverworldController.prototype;
+    const keep = { ...gameState.player };
+    const ctrl = { worldManager: wm, player: { isMoving: false }, isLocked: false, setAnimIdle() {}, seesPlayer: P.seesPlayer, sightClear: P.sightClear, findEncounterZones: P.findEncounterZones, checkEncounterZones: P.checkEncounterZones };
+    const met = [];
+    const on = (d) => met.push(d.id);
+    events.on('INTERACT', on);
+    try {
+        gameState.player.col = 10; gameState.player.row = 5;
+        ctrl.encounterZones = ctrl.findEncounterZones(10, 5);
+        assert.equal(ctrl.encounterZones.size, 0, '8 tiles off: not seen');
+        // he walks two tiles north: 6 away, still out of sight
+        const step = (r) => { const moved = mapObjectFactory.create('MADMAN_NPC', 10, r, BIOME_DEFINITIONS.PLAINS); moved._facing = 'UP'; moved._home = [10, 13]; at = moved; wm.wanderersStirred = true; };
+        step(11);
+        assert.equal(P.checkPatrolSight.call(ctrl), false);
+        // mid-step, the player's own step end checks instead
+        step(10); ctrl.player.isMoving = true;
+        assert.equal(P.checkPatrolSight.call(ctrl), false);
+        ctrl.player.isMoving = false;
+        assert.equal(P.checkPatrolSight.call(ctrl), true, '5 tiles off, ahead of him: seen');
+        assert.deepEqual(met, ['madman_spots_you']);
+        assert.equal(ctrl.isLocked, true);
+        // after it, the same patrol walking on with the player still in its sight is not a new pair of eyes
+        ctrl.isLocked = false;
+        step(9);
+        assert.equal(P.checkPatrolSight.call(ctrl), false, 'quiet while the player stays in its sight');
+        // nothing stirred: nothing checked
+        wm.wanderersStirred = false;
+        ctrl.encounterZones = new Map();
+        assert.equal(P.checkPatrolSight.call(ctrl), false);
+    } finally { events.off ? events.off('INTERACT', on) : null; Object.assign(gameState.player, keep); }
+});
+
 test('walls and solid things block their sight: a tree, a boulder or a cliff between the madman and you, and he does not see you', () => {
     const madman = mapObjectFactory.create('MADMAN_NPC', 10, 10, BIOME_DEFINITIONS.PLAINS);
     madman._facing = 'UP';

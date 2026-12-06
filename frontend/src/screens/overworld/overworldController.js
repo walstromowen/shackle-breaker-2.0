@@ -54,6 +54,10 @@ const ENTER_LIFT = 0.6;
 const ENTER_CAVE_SECONDS = 0.6;
 const ENTER_FADE_FROM = 0.55;   // the part of the way in (0..1) after which the player starts to darken away
 
+/* Which zone an object's is (OverworldController.findEncounterZones): its cell, or for a wanderer (a patrol) its home, so a patrol that walks on
+   while the player stays in its sight (after the encounter it started) does not count as a new pair of eyes on every step */
+const zoneKey = (obj) => (obj._home ? `home:${obj._home[0]},${obj._home[1]}` : `${obj.col},${obj.row}`);
+
 export class OverworldController extends BaseController {
     constructor(input, config, worldManager) {
         super(input);
@@ -420,6 +424,7 @@ export class OverworldController extends BaseController {
         this.validateBiomeWeather(); // every frame: the weather must fit the biome the player stands in even when no step ends (a warp, standing still)
         this.checkEnvironmentMusic();
         if (this.worldManager.tickWanderers) this.worldManager.tickWanderers();   // an Arc Knight walking his beat (story/encounters/story/arcKnight.js)
+        this.checkPatrolSight();
         if (!this.encounterZones) {
             // standing in a zone when the world opens: it does not fire, unless it is an ambush (interaction.onArrival: the Arc Knight waiting outside
             // the Hooded Stranger's door), which does, a moment after the world is there
@@ -1046,7 +1051,7 @@ export class OverworldController extends BaseController {
             for (let dx = -MAX_RADIUS; dx <= MAX_RADIUS; dx++) {
                 const obj = wm.getObject(col + dx, row + dy);
                 const radius = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.triggerRadius;
-                if (radius && Math.max(Math.abs(dx), Math.abs(dy)) <= radius) zones.set(`${obj.col},${obj.row}`, obj);
+                if (radius && Math.max(Math.abs(dx), Math.abs(dy)) <= radius) zones.set(zoneKey(obj), obj);
             }
         }
         /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears): it sees that many tiles ahead, in a half circle the way it
@@ -1058,7 +1063,7 @@ export class OverworldController extends BaseController {
                 const obj = wm.getObject(col + dx, row + dy);
                 const sight = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.sight
                     && !multiplayerSocial.claimedBy(...(obj._home || [obj.col, obj.row])) ? obj.interaction.sight : 0;   // (its eyes are on another player, in their encounter: a wanderer by its home)
-                if (sight && Math.hypot(dx, dy) <= sight && this.seesPlayer(obj, 'ahead') && this.sightClear(obj, col, row)) zones.set(`${obj.col},${obj.row}`, obj);
+                if (sight && Math.hypot(dx, dy) <= sight && this.seesPlayer(obj, 'ahead') && this.sightClear(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
         for (const [direction, [dx, dy]] of Object.entries(LOOKING)) {
@@ -1072,11 +1077,19 @@ export class OverworldController extends BaseController {
                     if (!line || line.direction !== direction || k > line.length) continue;
                     const w = obj.w || 1;
                     if (dx === 0 ? j >= w : (dx > 0 ? j !== w - 1 : j > 0)) continue;
-                    zones.set(`${obj.col},${obj.row}`, obj);
+                    zones.set(zoneKey(obj), obj);
                 }
             }
         }
         return zones;
+    }
+
+    /* A patrol that stepped or turned this frame (WorldManager.tickWanderers: wanderersStirred) so that the player, standing still, is now in its
+       sight: seen, as if the player had walked into it. Not mid-step (the step's end checks), nor while something else holds the player. */
+    checkPatrolSight() {
+        if (!this.worldManager || !this.worldManager.wanderersStirred || !this.encounterZones) return false;
+        if (this.isLocked || (this.player && this.player.isMoving) || this._arrivalAmbush !== undefined) return false;
+        return this.checkEncounterZones();
     }
 
     /* Called when a step ends. A line of sight fires once when the player steps into it; while the player stays inside (after the encounter, or after the

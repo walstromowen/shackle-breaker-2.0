@@ -48,7 +48,7 @@ test('no step asks the player to find a stone (one legionary, no watchmen): the 
         assert.equal(E.initialStage(), 'offer_shackled8');
         assert.equal(nextOf(nextOf('offer_shackled8')), 'give_shackled8', 'an old save: he marks the altar on the map');
         const marked = E.stages.give_shackled8.decisions[0].outcomes[0].results;
-        assert.ok(marked.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled8'));
+        assert.ok(marked.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled_altar'), 'find him there (he gives Darius beside the altar)');
         assert.ok(marked.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'stranger_to_altar'), 'and goes ahead to the altar');
     } finally { restore(kept); }
 });

@@ -4,6 +4,8 @@ export const QuestDefinitions = {
     // ========================================================
     // Every step of the questline is handed out, and handed in, by the Hooded Stranger in a village workshop (turnIn: talk to him; the journal has no
     // Collect for these). He gives the next step when you hand one in (story/encounters/story/hoodedStranger.js), so no step starts the next by itself.
+    // The journal is never without a step of it: from the first "find someone" to the camp in the snow, the next one starts as the last one ends
+    // (backend/test/mainquest.test.js walks the whole line).
     "shackled_stranger": {
         id: "shackled_stranger",
         name: "The Broken Line",
@@ -14,11 +16,13 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 20 }
     },
-    // The first meeting's gift (hoodedStranger.js meet_5): the materials for one chest piece, of the player's choosing; make it at his stations.
+    // The first meeting's gift (hoodedStranger.js meet_5): the materials for one chest piece, of the player's choosing; make it at his stations, and
+    // show him (handed in as he greets you, offer_shackled1).
     "stranger_garb_iron": {
         id: "stranger_garb_iron",
         name: "Something Useful",
-        description: "The hooded stranger gave you iron and leather. \"You won't survive long with garb like that.\" Forge yourself a suit of Iron Armor at the anvil in the back of his shop.",
+        description: "The hooded stranger gave you iron and leather. \"You won't survive long with garb like that.\" Forge yourself a suit of Iron Armor at the anvil in the back of his shop. Then show him.",
+        turnIn: "HOODED_STRANGER",
         objectives: [
             { id: "obj_craft_iron_armor", type: "craft", targetId: "iron_armor", amount: 1, description: "Forge Iron Armor at the anvil" }
         ],
@@ -27,7 +31,8 @@ export const QuestDefinitions = {
     "stranger_garb_cloth": {
         id: "stranger_garb_cloth",
         name: "Something Useful",
-        description: "The hooded stranger gave you linen and cotton. \"You won't survive long with garb like that.\" Sew yourself a Cloth Robe at the tailor's bench in the back of his shop.",
+        description: "The hooded stranger gave you linen and cotton. \"You won't survive long with garb like that.\" Sew yourself a Cloth Robe at the tailor's bench in the back of his shop. Then show him.",
+        turnIn: "HOODED_STRANGER",
         objectives: [
             { id: "obj_craft_cloth_robe", type: "craft", targetId: "cloth_robe", amount: 1, description: "Sew a Cloth Robe at the tailor's bench" }
         ],
@@ -36,7 +41,8 @@ export const QuestDefinitions = {
     "stranger_garb_leather": {
         id: "stranger_garb_leather",
         name: "Something Useful",
-        description: "The hooded stranger gave you leather, linen and plant fibers. \"You won't survive long with garb like that.\" Make yourself Leather Armor at the tailor's bench in the back of his shop.",
+        description: "The hooded stranger gave you leather, linen and plant fibers. \"You won't survive long with garb like that.\" Make yourself Leather Armor at the tailor's bench in the back of his shop. Then show him.",
+        turnIn: "HOODED_STRANGER",
         objectives: [
             { id: "obj_craft_leather_armor", type: "craft", targetId: "leather_armor", amount: 1, description: "Make Leather Armor at the tailor's bench" }
         ],
@@ -48,8 +54,7 @@ export const QuestDefinitions = {
         turnIn: "HOODED_STRANGER",
         description: "You went back to the hooded stranger, still determined. \"We are not the first, you and I.\" Others wear the same iron, and laugh in the grass. He wants you to meet them. \"And when you do, make it quick.\"",
         objectives: [
-            { id: "obj_kill_madmen_part_1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3, description: "Put three madmen down" },
-            { id: "obj_reach_level_2", type: "party_level", targetLevel: 4, amount: 1 }
+            { id: "obj_kill_madmen_part_1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3, description: "Put three madmen down" }
         ],
         rewards: { exp: 70, currency: 50 }
     },
@@ -59,7 +64,6 @@ export const QuestDefinitions = {
         name: "Sparks of the Mad",
         description: "The shackles have no keyhole, and the weight on your spirit is as heavy as the iron. The ravings of the mad are not all nonsense: they speak of stones fallen from the sky, and of soldiers in the old colors who search for one still. Many of the mad still conjure sparks and cannot stop. Listen closely, then put them down.",
         objectives: [
-            { id: "obj_reach_level_5", type: "party_level", targetLevel: 8, amount: 1 },
             { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2 }
         ],
         rewards: {
@@ -81,7 +85,6 @@ export const QuestDefinitions = {
         turnIn: "HOODED_STRANGER",
         description: "The last of the casters raved of a stone from the sky, buried in an old grave out where nobody walks. Three old graves near the hooded man's workshop are marked on your map; the stone lies under one of them. A legionary in the old colors is searching for it too: put him down. Dig until you find it, then take it to the hooded man, as he asked.",
         objectives: [
-            { id: "obj_reach_level_9", type: "party_level", targetLevel: 13, amount: 1 },   // the chain's pace: Darius waits for level 15
             { id: "obj_kill_legionary", type: "kill_enemy", targetId: "LEGIONARY", amount: 1 },   // the one hunting for it: the chain's only legionary, and no watchmen
             { id: "obj_dig_stone", type: "milestone", targetId: "stranger_stone_dug", amount: 1, description: "Find the stone under one of the marked graves" }
         ],
@@ -93,13 +96,36 @@ export const QuestDefinitions = {
                 { id: "interior_map", amount: 1 }
             ] }
     },
+    // Started by handing in the stone (hoodedStranger.js turnin_shackled7: the knight at the gate); done when he falls (arc_knight_slain, granted in
+    // arcKnight.js fallen_2), and handed in by the scene after the fight, which starts shackled_altar.
+    "shackled_knight": {
+        id: "shackled_knight",
+        name: "The Knight at the Gate",
+        turnIn: "HOODED_STRANGER",
+        description: "No sooner had you shown the hooded man the stone than he heard someone at the gate of his yard, the only way out. A knight in blackened plate stands there, his sword a bar of living flame. Prepare yourself, then face him.",
+        objectives: [
+            { id: "obj_slay_arc_knight", type: "milestone", targetId: "arc_knight_slain", amount: 1, description: "Face the knight at the gate" }
+        ],
+        rewards: { exp: 300 }
+    },
+    // Started after the Arc Knight (arcKnight.js fallen_m4): he marks a cave with an altar on the map and goes ahead to wait beside it
+    // (WorldManager.noticeStrangerAltar pins it). Handed in when he is found there (hoodedStranger.js meet_altar), which gives shackled8, Darius.
+    "shackled_altar": {
+        id: "shackled_altar",
+        name: "Meet Me in the Dark",
+        turnIn: "HOODED_STRANGER",
+        description: "The knight is dead, and the voices have found you too. \"We can't stay here long.\" The hooded man drew a cave on your map and went on ahead. Gather your things, prepare yourself well, and find him there.",
+        objectives: [
+            { id: "obj_find_stranger_altar", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Find the hooded man in the marked cave" }
+        ],
+        rewards: { exp: 100, quests: ["shackled8"] }
+    },
     "shackled8": {
         id: "shackled8",
         name: "The Groveler",
         turnIn: "HOODED_STRANGER",
-        description: "A stone altar waits in the dark below, though not every depth holds one. A skull rests above a hollow the size of a fallen star. Take the stone he trusted you with down to it. Descend when you are strong.",
+        description: "The hooded man waits beside an altar deep in the cave he marked on your map. Darius the Groveler, the governor who lost the king's stone, kneels in the dark beneath it. Put an end to his groveling. Then go to the sands: the hooded man will be waiting in the crafting tent of a desert fort.",
         objectives: [
-            { id: "obj_reach_level_10", type: "party_level", targetLevel: 15, amount: 1 },   // Darius is met around level 15: the end of act 1
             { id: "obj_kill_darius", type: "kill_enemy", targetId: "DARIUS_THE_GROVELER", amount: 1 }
         ],
         rewards: {
@@ -120,7 +146,6 @@ export const QuestDefinitions = {
         name: "A Dark Truth",
         description: "Darius is dead. \"It was never the stone,\" he said at the end. \"Mind what you give.\" Your shackles were warm when you climbed out of the dark, and they have not cooled since. The dead walk the roads now. The hooded man will want to hear of it, if he is still at his forge. Grow strong, and keep your torch lit.",
         objectives: [
-            { id: "obj_reach_level_12", type: "party_level", targetLevel: 20, amount: 1 },
             { id: "obj_kill_risen", type: "kill_enemy", targetId: "SKELETAL_WARRIOR", amount: 5 }
         ],
         rewards: {
@@ -648,8 +673,7 @@ export const QuestDefinitions = {
         turnIn: "HOODED_STRANGER",
         description: "The hooded stranger has come to the desert after someone: a Namuh named Codey, who walked into the sand and did not walk out. The sand stalkers drag what they kill into the dunes. If Codey fell, they will know where.",
         objectives: [
-            { id: "obj_codey_stalkers", type: "kill_enemy", targetId: "SAND_STALKER", amount: 4, description: "Kill sand stalkers" },
-            { id: "obj_codey1_level", type: "party_level", targetLevel: 18, amount: 1 }
+            { id: "obj_codey_stalkers", type: "kill_enemy", targetId: "SAND_STALKER", amount: 4, description: "Kill sand stalkers" }
         ],
         rewards: { exp: 600, currency: 150 }
     },
@@ -660,10 +684,20 @@ export const QuestDefinitions = {
         description: "The blood on Codey's cape was not his, and the sand stalkers did not have him: he got away from them. The miragewrights hide what they find. Break one of their illusions, and see what it was hiding.",
         objectives: [
             { id: "obj_codey_miragewrights", type: "kill_enemy", targetId: "MIRAGEWRIGHT", amount: 1, description: "Break a miragewright's illusion" },
-            { id: "obj_codey3_level", type: "party_level", targetLevel: 21, amount: 1 },
             { id: "obj_codey_found", type: "kill_enemy", targetId: "DRY_KRAKEN", amount: 1, description: "Find Codey" }
         ],
         rewards: { exp: 2000, currency: 800, items: [{ id: "shmindolyns_draught", amount: 1 }, { id: "healing_tonic", amount: 3 }] }
+    },
+    // Act 4: Mentoras sends the player to his camp outside a Panzerian outpost (hoodedStranger.js codey_back_5; pinned by
+    // WorldManager.noticeMentorasCamp). Done on reaching it (camp_reached: the camp tent entered, interiorFactory.js), whoever is in it.
+    "mentoras_camp": {
+        id: "mentoras_camp",
+        name: "Look for the Fire",
+        description: "Codey is back, and the hooded man has a name at last: Mentoras. They are done with the sands. He has a camp in the snowy mountains, a tent outside the walls of a Panzerian outpost. Meet him there, and look for the fire.",
+        objectives: [
+            { id: "obj_reach_camp", type: "milestone", targetId: "camp_reached", amount: 1, description: "Find Mentoras's camp" }
+        ],
+        rewards: { exp: 300, currency: 100 }
     },
 
     // Act 4, "Jaeger only" (story/heroes.js): the snowy workshop wrecked, the hooded man taken. Codey's signs point to the catacombs where the player
@@ -673,8 +707,7 @@ export const QuestDefinitions = {
         name: "The Pursuer",
         description: "The snowy workshop is wrecked and white with frost, and the hooded man is gone. Codey, wounded, signed a big man with a greatsword, a hood, hands bound at the wrist, and then a skull, and steps going down into the dark. Bring him back.",
         objectives: [
-            { id: "obj_pursuer_free", type: "kill_enemy", targetId: "JAEGER_BOSS", amount: 1, description: "Free the hooded man" },
-            { id: "obj_pursuer_level", type: "party_level", targetLevel: 24, amount: 1 }
+            { id: "obj_pursuer_free", type: "kill_enemy", targetId: "JAEGER_BOSS", amount: 1, description: "Free the hooded man" }
         ],
         rewards: { exp: 2500, currency: 600, items: [{ id: "healing_tonic", amount: 3 }] }
     },
@@ -685,8 +718,7 @@ export const QuestDefinitions = {
         turnIn: "NIKOLI",
         description: "Panzeria sent many Panzerkamfers into the war: snow tigers raised on iron and bound in plate, bred to break shield walls. When the Panzerian army broke, they went wild. Nikoli says one of them hunts the snowy mountains. Follow the great tracks through the high snow, kill the beast, and return to Nikoli.",
         objectives: [
-            { id: "obj_kill_panzerkamfer", type: "kill_enemy", targetId: "PANZERKAMFER", amount: 1, description: "Kill the Panzerkamfer" },
-            { id: "obj_beast_level", type: "party_level", targetLevel: 14, amount: 1 }
+            { id: "obj_kill_panzerkamfer", type: "kill_enemy", targetId: "PANZERKAMFER", amount: 1, description: "Kill the Panzerkamfer" }
         ],
         rewards: { exp: 400, currency: 100, items: [{ id: "insight_of_ice", amount: 1 }] }
     },
@@ -702,7 +734,8 @@ export const QuestDefinitions = {
         objectives: [
             { id: "obj_garrick", type: "kill_enemy", targetId: "AMPUTATOR_GARRICK", amount: 1, description: "Put Surgeon Garrick to rest" }
         ],
-        rewards: { exp: 140, currency: 90, items: [{ id: "bandage", amount: 3 }, { id: "healing_tonic", amount: 1 }] }
+        // the Amputator's Saw: Osric hands it over with the quest, once per player (not with the oath: a party could swear every member for one)
+        rewards: { exp: 140, currency: 90, items: [{ id: "amputators_saw", amount: 1 }, { id: "bandage", amount: 3 }, { id: "healing_tonic", amount: 1 }] }
     },
 
     // ========================================================
@@ -733,6 +766,6 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'shackled1', 'shackled3', 'shackled7', 'shackled8', 'act2_red_moon',
+    'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'act2_red_moon', 'mentoras_camp',
     'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
 ]);

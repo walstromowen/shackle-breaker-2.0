@@ -8,6 +8,12 @@
 //                                                    ElevenLabs history) instead of recording: re-treats a take without paying for it again
 //   node tools/voice/generateVoices.mjs --sample "Some words." --voice <voiceId> --out sample.mp3      try a voice on one line
 //   node tools/voice/generateVoices.mjs --level         level every clip already recorded to the same loudness (LEVEL), in place: nothing is sent
+//   node tools/voice/generateVoices.mjs --generate --recut     also record again every clip whose take stops mid-sound (cutOff)
+//   node tools/voice/generateVoices.mjs --finish        give every clip that has none its ending (finish), in place: nothing is sent
+//
+// Endings: a take can come back from ElevenLabs stopped in the middle of its last sound, which plays as a chop. A take that does (cutOff: its
+// last 30 ms within CUT_DB of its loudest) is recorded again, up to TAKES times, and the cleanest ending kept; and every clip is finished
+// (finish: its last FADE seconds faded out, then TAIL seconds of silence), so a voice never stops dead. Finished clips have "t": 1 in the manifest.
 //
 // Every clip is levelled as it is made (after its "fx"): the whole clip is turned up or down to LEVEL's loudness (EBU R128, two passes, linear,
 // so the acting inside a line keeps its rise and fall), and its peaks are kept under LEVEL.tp, so no line plays much louder than another.
@@ -217,9 +223,9 @@ const voiceTag = (l) => {
 
 /** How long one part of a line fades into the next (seconds): the voices overlap that long, so one runs into the other. */
 const BLEND = 0.12;
-/** The silence at both ends of a take cut off (a part joined to the next). */
+/** The silence at both ends of a take cut off (a part joined to the next). The end keeps more of the quiet (a word dies away into it) than the start. */
 function trimmed(audio) {
-    return ffmpegAf(audio, 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.06,areverse');
+    return ffmpegAf(audio, 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.12,areverse');
 }
 /** The dead silence before a hushing voice (voices.json "hush") speaks, and after it if the line goes on (seconds). */
 const HUSH_GAP = 0.45, HUSH_AFTER = 0.3;
@@ -267,6 +273,34 @@ function joined(takes) {
         return { audio: r.stdout, hush: hush.map(([a, b]) => [onsetNear(r.stdout, a), b]) };
     } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
+/** How a take ends: the loudness of its last 30 ms, in dB under its loudest 10 ms (0 = as loud as it gets; speech that has died away is far below). */
+const CUT_DB = -20, TAKES = 3, FADE = 0.04, TAIL = 0.3;
+export function endLevel(audio) {
+    const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-f', 'mp3', '-i', 'pipe:0', '-ac', '1', '-ar', '16000', '-f', 's16le', 'pipe:1'], { input: audio, maxBuffer: 64 << 20 });
+    if (r.status !== 0 || !r.stdout || r.stdout.length < 640) return -Infinity;
+    const pcm = new Int16Array(r.stdout.buffer, r.stdout.byteOffset, Math.floor(r.stdout.length / 2));
+    const N = 160, db = [];
+    for (let i = 0; i + N <= pcm.length; i += N) { let s = 0; for (let j = i; j < i + N; j++) s += (pcm[j] / 32768) ** 2; db.push(10 * Math.log10(s / N + 1e-12)); }
+    return Math.max(...db.slice(-3)) - Math.max(...db);
+}
+const cutOff = (audio) => endLevel(audio) > CUT_DB;
+/** The clip's ending: the last FADE seconds faded out (a take stopped mid-sound no longer clicks off) and TAIL seconds of silence after. */
+function finish(audio) {
+    return ffmpegAf(audio, `areverse,afade=t=in:d=${FADE},areverse,apad=pad_dur=${TAIL}`);
+}
+/** One part's take, recorded again while it stops mid-sound (up to TAKES in all): the one that ends most cleanly. */
+async function cleanTake(make) {
+    let best = null, bestEnd = Infinity;
+    for (let n = 0; n < TAKES; n++) {
+        const take = await make();
+        const end = endLevel(take);
+        if (end < bestEnd) { best = take; bestEnd = end; }
+        if (end <= CUT_DB) break;
+        console.log(`    (take ${n + 1} stops mid-sound, ${end.toFixed(1)} dB: ${n + 1 < TAKES ? 'again' : 'keeping the cleanest'})`);
+    }
+    return best;
+}
+
 /** A line recorded: each part by its voice, with that voice's treatment; a line read in more than one take has each take trimmed, levelled and
  *  joined. Returns { audio, hush } (joined). */
 async function record(l) {
@@ -275,7 +309,7 @@ async function record(l) {
     for (const p of parts) {
         const v = CONFIG.voices[p.voice];
         if (!v) throw new Error(`No voice ${p.voice} in tools/voice/voices.json (a part of ${l.speaker}'s "${l.text.slice(0, 40)}")`);
-        const take = applyFx(v.fx, await tts(v.id, respell(p.text), v.settings || CONFIG.defaultSettings, v.model || CONFIG.model));
+        const take = applyFx(v.fx, await cleanTake(() => tts(v.id, respell(p.text), v.settings || CONFIG.defaultSettings, v.model || CONFIG.model)));
         takes.push({ audio: parts.length > 1 ? levelClip(trimmed(take)) : take, hush: !!v.hush });
     }
     return joined(takes);
@@ -307,7 +341,10 @@ async function main() {
     const fileIn = (e) => (typeof e === 'string' ? e : e && e.f);
     // an older manifest (key -> file name): each clip's length is measured now
     for (const [k, e] of Object.entries(manifest)) if (typeof e === 'string' && fs.existsSync(path.join(OUT_DIR, e))) manifest[k] = { f: e, d: mp3Duration(fs.readFileSync(path.join(OUT_DIR, e))) };
-    const missing = lines.filter(l => (!only || l.speaker === only) && !(fileIn(manifest[l.key]) === fileOf(l) && fs.existsSync(path.join(OUT_DIR, fileOf(l)))));
+    const have = (l) => fileIn(manifest[l.key]) === fileOf(l) && fs.existsSync(path.join(OUT_DIR, fileOf(l)));
+    // --recut: a clip not yet finished whose take stops mid-sound is recorded again
+    const recut = (l) => flag('--recut') && have(l) && !manifest[l.key].t && cutOff(fs.readFileSync(path.join(OUT_DIR, fileOf(l))));
+    const missing = lines.filter(l => (!only || l.speaker === only) && (!have(l) || recut(l)));
     const chars = missing.reduce((n, l) => n + spokenText(l).length, 0);
     const bySpeaker = {};
     for (const l of missing) bySpeaker[l.speaker] = (bySpeaker[l.speaker] || 0) + spokenText(l).length;
@@ -326,6 +363,22 @@ async function main() {
         }
         fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 1));
         console.log(`Levelled ${n} clips to ${LEVEL.i} LUFS.`);
+        return;
+    }
+    if (flag('--finish')) {
+        // every clip without its ending, given one in place (the words keep their timings: only silence is added after them)
+        let n = 0;
+        for (const e of Object.values(manifest)) {
+            const f = e && typeof e === 'object' && !e.t && e.f && path.join(OUT_DIR, e.f);
+            if (!f || !fs.existsSync(f)) continue;
+            const audio = finish(fs.readFileSync(f));
+            fs.writeFileSync(f, audio);
+            e.d = mp3Duration(audio);
+            e.t = 1;
+            n++;
+        }
+        fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 1));
+        console.log(`Finished ${n} clips (${FADE} s fade, ${TAIL} s of silence after).`);
         return;
     }
     if (flag('--align')) {
@@ -350,9 +403,9 @@ async function main() {
         const v = CONFIG.voices[l.speaker];
         const rawFile = opt('--raw') && path.join(opt('--raw'), `${l.key}.mp3`);
         const rec = rawFile && fs.existsSync(rawFile) ? { audio: applyFx(v.fx, fs.readFileSync(rawFile)), hush: [] } : await record(l);
-        const audio = levelClip(rec.audio);
+        const audio = finish(levelClip(rec.audio));
         fs.writeFileSync(path.join(OUT_DIR, fileOf(l)), audio);
-        manifest[l.key] = { f: fileOf(l), d: mp3Duration(audio) };   // the file, and its length in seconds (the words on screen keep time with it)
+        manifest[l.key] = { f: fileOf(l), d: mp3Duration(audio), t: 1 };   // the file, and its length in seconds (the words on screen keep time with it); t: finished
         if (rec.hush.length) manifest[l.key].h = rec.hush;            // when the world falls silent around a hushing voice (voices.json "hush")
         const w = await wordTimes(audio, l.text);
         if (w) manifest[l.key].w = w;                                 // and when each word is said

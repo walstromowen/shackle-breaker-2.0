@@ -76,6 +76,9 @@ export class CraftingHouseGenerator {
             });
             if (this.stationPositions.length) this.stationPos = this.stationPositions[Math.floor(this.stationPositions.length / 2)];
         }
+        // the floor in front of each station is kept clear: nothing set down later (a barrel, a crate, the quest giver) stands where the player
+        // works it (the enchanter's table, in the corner, has no other side to be reached from)
+        for (const [c, r] of this.stationPositions) F.reserve(c, r + 1);
         const sc = this.stationPos ? this.stationPos[0] : 0;
         // the quest giver (config.questGiver: the one workshop he lives in, or a list of those who are there: Mentoras's camp of act 4, story/heroes.js),
         // standing beside the work table, facing the door; each in the next free place

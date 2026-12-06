@@ -78,10 +78,14 @@ test('Osric opens with what this player\'s story has: the meeting, the errand, t
     const take = OSRIC.stages.task_3.decisions.find(d => /find him/.test(d.text));
     const types = results(take).map(r => r.type);
     assert.ok(['GRANT_MILESTONE', 'START_QUEST', 'AMPUTATOR_QUARRY'].every(t => types.includes(t)));
-    // the oath: joins, and gives the saw
+    // the oath joins, and gives nothing: the saw is the quest's reward, once per player (a big party cannot farm it by swearing every member)
     const oath = OSRIC.stages.offer.decisions[0];
     assert.ok(results(oath).some(r => r.type === 'JOIN_COVENANT' && r.payload.covenantId === 'amputators'));
-    assert.ok(results(oath).some(r => r.type === 'GIVE_ITEM' && r.payload.itemId === 'amputators_saw'));
+    for (const st of Object.values(OSRIC.stages)) for (const d of st.decisions || []) assert.ok(!(d.outcomes || []).flatMap(o => o.results).some(r => r.type === 'GIVE_ITEM' && r.payload.itemId === 'amputators_saw'), `"${d.text}" gives no saw`);
+    assert.deepEqual(Q.amputators_trial.rewards.items.filter(i => i.id === 'amputators_saw'), [{ id: 'amputators_saw', amount: 1 }]);
+    assert.ok(results(OSRIC.stages.return.decisions[0]).some(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'amputators_trial'), 'handed in on return');
+    assert.ok(results(OSRIC.stages.return.decisions[0]).some(r => r.type === 'ADVANCE_STAGE' && r.payload.stageId === 'gift'));
+    assert.match(OSRIC.stages.gift.text, /presses the saw into your hands/, 'he hands it over with the quest');
     // Garrick: a fight, then his last words put him to rest and take him off the map
     const fight = results(GARRICK.stages.g_3.decisions[0]).find(r => r.type === 'START_BATTLE');
     assert.equal(fight.payload.enemies[0].id, 'AMPUTATOR_GARRICK');

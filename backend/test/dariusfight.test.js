@@ -29,8 +29,8 @@ test('his moveset is exactly Spirit Reap, Cleanse, Bless, Arcane Blast and Earth
     assert.ok(Object.values(D.equipment).every(v => v == null), 'no gear, so nothing grants him extra abilities');
 });
 
-test('Spirit Reap: 3x dark damage to stamina only, half of it stolen back as stamina', () => {
-    assert.deepEqual(AbilityDefinitions.spirit_reap.effects, [{ type: 'damage', damageType: 'dark', resource: 'stamina', power: 3.0, drain: 0.5 }]);
+test('Spirit Reap: 3x dark damage to stamina, half of it stolen back as stamina, and a little to HP', () => {
+    assert.deepEqual(AbilityDefinitions.spirit_reap.effects, [{ type: 'damage', damageType: 'dark', resource: 'stamina', power: 3.0, drain: 0.5 }, { type: 'damage', damageType: 'dark', power: 0.3 }]);
 });
 
 test('every move he has exists, has its animation, and is one he can pay for', () => {
@@ -75,7 +75,7 @@ test('the enemy AI does not waste a turn: no Bless while blessed, no Cleanse wit
     assert.equal(worthUsing(quake, caster(['blessed', 'poison'])), true, 'attacks are always worth it');
 });
 
-test('built for battle, Darius has only his five moves (plus rest), and Spirit Reap leaves HP alone and steals half the stamina it takes', async () => {
+test('built for battle, Darius has only his five moves (plus rest), and Spirit Reap wounds a little and steals half the stamina it takes', async () => {
     const { EntityFactory } = await import('../../shared/characters/entityFactory.js');
     const { CombatantModel } = await import('../../shared/battle/combatantModel.js');
     const { AbilitySystem } = await import('../../shared/abilities/abilitySystem.js');
@@ -91,7 +91,8 @@ test('built for battle, Darius has only his five moves (plus rest), and Spirit R
     const rnd = Math.random; Math.random = () => 0.5;
     try { AbilitySystem.execute('spirit_reap', darius, hero); } finally { Math.random = rnd; console.log = log; }
     const taken = stamina - hero.stamina;
-    assert.equal(hero.hp, hp, 'HP untouched');
+    const wound = hp - hero.hp;
+    assert.ok(wound > 0 && wound < taken / 4, `a little HP too (${wound} HP against ${taken} stamina)`);
     assert.ok(taken > 0, `stamina taken: ${taken}`);
     assert.equal(darius.stamina, Math.min(darius.maxStamina, Math.floor(taken * 0.5)), 'half is stolen back');
 });

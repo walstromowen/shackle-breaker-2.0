@@ -42,8 +42,8 @@ export const ENCOUNTER_POSES = {
     osric: {
         "amputator_osric": { meet: "sharpen", meet_2: "look", meet_3: "look", meet_key: "chuckle", meet_4: "tap", meet_5: "tap", lore: "sharpen",
             lore_1: "chuckle", lore_ranks: "tap", lore_2: "look", task: "look", task_1: "grief", task_2: "grief", task_3: "grief", sent: "tap",
-            later: "sharpen", again: "look", waiting: "look", "return": "grief", offer: "rise", offer_again: "sharpen", not_yet: "sharpen",
-            joined: "give", joined_2: "rise", member: "look", renounce_ask: "weigh", renounced: "weigh", rejoined: "give" },
+            later: "sharpen", again: "look", waiting: "look", "return": "grief", gift: "give", offer: "rise", offer_again: "sharpen", not_yet: "sharpen",
+            joined: "rise", joined_2: "rise", member: "look", renounce_ask: "weigh", renounced: "weigh", rejoined: "give" },
     },
     jaeger: {
         "jaeger": { waiting: "sit", cold: "sit", greet: "stand", smile: "stand", remember: "stand", host: "stand", ask: "stand", debt: "stand",
@@ -73,7 +73,7 @@ export const ENCOUNTER_POSES = {
             knight_at_gate: "stand", knight_waits: "stand",
             waiting_shackled7: "stand",
             turnin_shackled7: "stand", lore_shackled7: "stand",
-            lore_shackled7_2: "stand", lore_shackled7_3: "stand", lore_shackled7_4: "stand", offer_shackled8: "stand", offer_shackled8_2: "stand", give_shackled8: "stand", waiting_shackled8: "stand",
+            lore_shackled7_2: "stand", lore_shackled7_3: "stand", lore_shackled7_4: "stand", offer_shackled8: "stand", offer_shackled8_2: "stand", give_shackled8: "stand", waiting_shackled8: "stand", meet_altar: "stand",
             waiting_shackled8_2: "stand", waiting_shackled8_3: "stand", stone_given: "stand", turnin_shackled8: "stand",
             after_darius: "stand", after_darius_2: "stand", after_darius_3: "stand",
             desert_meet_2: "stand", desert_meet_3: "stand", desert_meet_4: "stand", desert_who: "stand", waiting_codey_cape: "stand",

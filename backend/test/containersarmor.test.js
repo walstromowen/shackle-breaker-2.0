@@ -114,7 +114,11 @@ test('crates, sacks and wardrobes are searched (no encounter) and each has its o
 
 test('what a container holds fits it', () => {
     const ids = (t) => T[t].items.map(e => e.id);
-    for (const id of ids('container_wardrobe')) assert.ok(/^(tattered|cloth)_|cotton|linen|fur|bedroll/.test(id), `wardrobe: ${id}`);
+    for (const id of ids('container_wardrobe')) assert.ok(/^(tattered|cloth|leather|artificers)_|cotton|linen|fur|bedroll/.test(id), `wardrobe: ${id}`);
+    // a leather piece now and then (5 to 10% of rolls), an artificer's very rarely (under 1%)
+    const share = (re) => T.container_wardrobe.items.filter(e => re.test(e.id)).reduce((n, e) => n + e.weight, 0) / T.container_wardrobe.items.reduce((n, e) => n + e.weight, 0);
+    assert.ok(share(/^leather_/) >= 0.05 && share(/^leather_/) <= 0.1, `leather ${(share(/^leather_/) * 100).toFixed(1)}%`);
+    assert.ok(share(/^artificers_/) > 0 && share(/^artificers_/) < 0.01, `artificer ${(share(/^artificers_/) * 100).toFixed(2)}%`);
     assert.ok(!ids('container_wardrobe').some(id => /ore|ingot|wheat|torch/.test(id)));
     assert.ok(!ids('container_crate').some(id => /^(tattered|cloth|leather)_/.test(id)), 'no clothes in a crate');
     assert.ok(ids('container_sacks').includes('wheat') && ids('container_crate_sack').includes('wheat'));

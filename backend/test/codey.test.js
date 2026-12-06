@@ -39,9 +39,8 @@ test('three steps, all handed in to him: the stalkers, the old road, the miragew
     assert.deepEqual(Q.codey3.objectives.filter(o => o.type === 'kill_enemy').map(o => o.targetId), ['MIRAGEWRIGHT', 'DRY_KRAKEN']);
     assert.equal(Q.codey3.objectives[0].amount, 1, 'one miragewright');
     assert.equal(Q.codey3.objectives.find(o => o.targetId === 'DRY_KRAKEN').description, 'Find Codey', 'the kraken is not named before it rises');
-    // every story quest asks for a level (story/questDefinitions.js), rising through the story
-    const lvl = (id) => (Q[id].objectives.find(o => o.type === 'party_level') || {}).targetLevel;
-    assert.deepEqual(['panzerian_war_beast', 'codey1', 'codey3', 'the_pursuer'].map(lvl), [14, 18, 21, 24]);
+    // no story quest asks for a level (story/questDefinitions.js)
+    for (const id of ['panzerian_war_beast', 'codey1', 'codey3', 'the_pursuer']) assert.ok(!Q[id].objectives.some(o => o.type === 'party_level'), id);
     for (const o of [Q.codey1, Q.codey3].flatMap(q => q.objectives).filter(o => o.type === 'kill_enemy')) assert.ok(ENT[o.targetId], o.targetId);
     for (const it of Q.codey3.rewards.items) assert.ok(I[it.id], it.id);
 });
@@ -65,7 +64,7 @@ test('what he opens with in the desert follows the search, from the first visit 
     story({ completed: [...gameState.quests.completed, 'codey1'] });
     assert.equal(S.initialStage(), 'offer_codey3', 'a step left ungiven is offered: after the stalkers, the miragewrights');
     story({ completed: [...gameState.quests.completed], active: ['codey3'] });
-    finish('codey3', ['obj_codey_miragewrights', 'obj_codey3_level']);
+    finish('codey3', ['obj_codey_miragewrights']);
     assert.equal(S.initialStage(), 'waiting_codey3', 'the miragewright alone is not enough: Codey is still out there');
     finish('codey3');
     assert.equal(S.initialStage(), 'turnin_codey3', 'the kraken dead: the reunion');
@@ -112,7 +111,7 @@ test('the miragewright dead, its sand gathers in the distance, and the Dry Krake
     story({ active: ['codey3'] });
     assert.equal(mirageVortexDue(), false, 'not before the miragewright');
     assert.equal(krakenAmbushDue('DESERT', 0, 0), false);
-    finish('codey3', ['obj_codey_miragewrights', 'obj_codey3_level']);
+    finish('codey3', ['obj_codey_miragewrights']);
     assert.equal(mirageVortexDue(), true, 'its end is seen after the fight');
     assert.equal(krakenSpot(), null, 'no spot before it is seen and picked');
     assert.equal(krakenAmbushDue('DESERT', 0, 0), false, 'never just anywhere on the sand');
@@ -135,9 +134,6 @@ test('the miragewright dead, its sand gathers in the distance, and the Dry Krake
         Object.assign(gameState.player, { col: 10, row: 10 });
         assert.equal(storyAmbush('DESERT'), null);
     } finally { Object.assign(gameState.player, keep); }
-    const level = Q.codey3.objectives.find(o => o.type === 'party_level');
-    gameState.quests.active.codey3.progress[level.id] = 0;
-    assert.equal(krakenAmbushDue('DESERT', 40, -12), false, 'not before the quest\'s level');
     finish('codey3');
     assert.equal(krakenAmbushDue('DESERT', 40, -12), false, 'once killed, it is gone');
     assert.equal(krakenSpot(), null);

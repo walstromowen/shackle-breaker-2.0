@@ -12,10 +12,11 @@
      task .. task_2        Surgeon Garrick is going shackled (mad: docs/story.md, the shackled), and has begun to hear the chain sing. He cannot do it himself. "I'll find him" starts the quest and marks
                            Garrick's spot on your map (AMPUTATOR_QUARRY); "Not now" leaves the offer open (again).
      waiting               Garrick still lives.
-     return .. offer       Garrick is dead: the quest is handed in, and Osric offers the oath. Take it (joined: the Amputator's Saw) or not yet (not_yet:
-                           the offer stands, offer_again on any later visit).
+     return .. offer       Garrick is dead: the quest is handed in (its reward is the Amputator's Saw, once per player: questDefinitions.js
+                           amputators_trial, so a big party cannot farm saws by swearing each member), and Osric offers the oath. Take it (joined)
+                           or not yet (not_yet: the offer stands, offer_again on any later visit).
      member                the lead is sworn. Whoever the conversation is about can take the oath (one not sworn) or give it back (renounce_ask,
-                           renounced), and swear again after (rejoined: no second saw, back to Orderly): each character swears for themselves;
+                           renounced), and swear again after (rejoined: back to Orderly): each character swears for themselves;
                            switch party member to choose (story/covenants.js).
    His shop ("What have you to trade?", for the sworn only: joined_2, member, rejoined; a stranger is told he does not trade with strangers,
    offer_again): the Amputators' wares for the act
@@ -78,17 +79,17 @@ const notNow = {
 };
 /* The oath */
 /* The oath: the character the conversation is about swears (switch party member to choose who), one not already sworn to the Amputators.
-   It breaks any other oath of theirs (one covenant at a time). Each party member can be in a different covenant. */
+   It breaks any other oath of theirs (one covenant at a time). Each party member can be in a different covenant. It gives nothing: the saw was
+   the quest's reward. */
 const takeOath = {
     text: `[Take the oath] "${COVENANT.creed}"`,
     conditions: [{ type: "not_in_covenant", covenant: COVENANT.id }, { type: "covenant_never_sworn", covenant: COVENANT.id }],
     outcomes: [{ weight: 100, results: [
         { type: "JOIN_COVENANT", payload: { covenantId: COVENANT.id } },
-        { type: "GIVE_ITEM", payload: { itemId: COVENANT.gift, qty: 1 } },
         { type: "ADVANCE_STAGE", payload: { stageId: "joined" } }
     ] }]
 };
-/* Sworn again, after renouncing: the oath without its gift (the saw is given once), and back to the first rank */
+/* Sworn again, after renouncing: back to the first rank */
 const retakeOath = {
     text: `[Swear again] "${COVENANT.creed}"`,
     conditions: [{ type: "not_in_covenant", covenant: COVENANT.id }, { type: "covenant_sworn_before", covenant: COVENANT.id }],
@@ -158,15 +159,18 @@ const STAGES = {
 
     // ---- Garrick is dead: the oath ----
     return: stage("Osric reads your face before you say a word. \"Done, then.\" He is quiet for a while. \"Poor Garrick. He'd have thanked you, once. Perhaps he did, at the end, in his way.\"",
-        [{ text: "\"He said the song was a lie.\"", outcomes: [{ weight: 100, results: [{ type: "COMPLETE_QUEST", payload: { questId: AMPUTATOR_QUEST } }, { type: "ADVANCE_STAGE", payload: { stageId: "offer" } }] }] }]),
-    offer: stage("\"It always is.\" He rises, joints cracking. \"You've a steady hand, and you came back sane. That's two more than most. We could use you, iron and all: an orderly to start, a surgeon in time. Will you take the oath?\"",
+        [{ text: "\"He said the song was a lie.\"", outcomes: [{ weight: 100, results: [{ type: "COMPLETE_QUEST", payload: { questId: AMPUTATOR_QUEST } }, { type: "ADVANCE_STAGE", payload: { stageId: "gift" } }] }] }]),
+    // the saw is the quest's reward (COMPLETE_QUEST just before): he hands it over here, sworn or not
+    gift: stage("\"It always is.\" He rises, joints cracking, and presses the saw into your hands, handle first. \"It's yours now. Mind the teeth. They've no loyalty to anyone.\"",
+        next("offer")),
+    offer: stage("He lowers himself back onto the stone. \"You've a steady hand, and you came back sane. That's two more than most. We could use you, iron and all: an orderly to start, a surgeon in time. Will you take the oath?\"",
         [takeOath, switchMember, notYet]),
     // a stranger (never sworn, or sworn once and gone): cool, and nothing to trade, but the oath is still offered
     offer_again: stage("\"You again.\" He doesn't look up from the whetstone. \"I don't trade with strangers, friend. Take the oath, and we'll talk.\"",
         [takeOath, retakeOath, renounce, shop, switchMember, { text: "\"Not yet.\"", outcomes: end() }]),
     not_yet: stage("\"Wise, perhaps. An oath's a heavier thing than a saw. I'll be here, among the stones.\"",
         [{ text: "Leave.", outcomes: end() }]),
-    joined: stage("\"Ha! Welcome, Orderly.\" He presses the saw into your hands, handle first. \"It's yours now. Mind the teeth. They've no loyalty to anyone.\"",
+    joined: stage("\"Ha! Welcome, Orderly.\" He grips your hand in his one, hard, and does not let go at once.",
         next("joined_2")),
     joined_2: stage("\"Remember: we're not the cure, only the knife. And when your own iron starts to sing...\" He smiles, not unkindly. \"Come find me. I'll make it quick.\"",
         [shop, { text: "Leave.", outcomes: end() }]),

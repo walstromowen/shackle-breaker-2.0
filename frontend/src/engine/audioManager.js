@@ -18,6 +18,9 @@ export const AUDIO_CHANNELS = {
     voice:   { label: 'Voices',   max: 1.4, default: 0.6 }    // 0.84 gain (the recorded encounter lines: assets/audio/voice, tools/voice)
 };
 const VOICE_DIR = './assets/audio/voice/';
+const NIGHT_BED_LEVEL = 0.8;      // the night's sound bed (setNightBed), on the ambience slider: a little under the weather
+const VOICE_STOP_FADE = 0.12;      // a line cut short fades out over this long (seconds)
+const VOICE_UNDUCK_DELAY = 0.5;    // and the music waits this long after the last word before it comes back up
 const VOICE_DUCK = 0.55;   // the music while someone speaks (a share of its own level)
 // Dolos speaking (a hushing voice, tools/voice "hush"): every other sound is muffled, as if through a wall
 const MUFFLE_OPEN = 20000; // the world's low-pass when nothing muffles it (Hz: open)
@@ -554,23 +557,36 @@ class AudioManager {
                 await new Promise((resolve) => {
                     const src = this.ctx.createBufferSource();
                     src.buffer = buffer;
-                    src.connect(this.voiceGain);
-                    src.onended = resolve;
-                    this._voiceSource = src;
+                    // its own gain, so a line cut short (the player moves on) fades out instead of stopping dead (stopVoice)
+                    const gain = this.ctx.createGain();
+                    src.connect(gain);
+                    gain.connect(this.voiceGain);
+                    src.onended = () => { try { gain.disconnect(); } catch (e) { /* gone */ } resolve(); };
+                    this._voiceSource = { src, gain };
                     const t0 = this.ctx.currentTime;
                     src.start(t0);
                     if (item.hush) this._hushDuring(t0, item.hush);
                 });
             }
         } finally {
-            if (token === this._voiceToken) { this._voiceSource = null; this._duck(false); }
+            // the music comes back up a moment after the last word, not on it
+            if (token === this._voiceToken) { this._voiceSource = null; this._duck(false, VOICE_UNDUCK_DELAY); }
         }
     }
 
-    /** Stops the voice at once (the stage changed, the encounter ended). */
+    /** Stops the voice (the stage changed, the encounter ended): a quick fade (VOICE_STOP_FADE), never a click. */
     stopVoice() {
         this._voiceToken = (this._voiceToken || 0) + 1;
-        if (this._voiceSource) { try { this._voiceSource.stop(); } catch (e) { /* already done */ } this._voiceSource = null; }
+        if (this._voiceSource) {
+            const { src, gain } = this._voiceSource, now = this.ctx.currentTime;
+            try {
+                gain.gain.cancelScheduledValues(now);
+                gain.gain.setValueAtTime(gain.gain.value, now);
+                gain.gain.linearRampToValueAtTime(0, now + VOICE_STOP_FADE);
+                src.stop(now + VOICE_STOP_FADE + 0.02);
+            } catch (e) { /* already done */ }
+            this._voiceSource = null;
+        }
         this._duck(false);
         this._unhush();
     }
@@ -600,12 +616,41 @@ class AudioManager {
         f.exponentialRampToValueAtTime(MUFFLE_OPEN, now + 0.4);
     }
 
-    _duck(on) {
+    _duck(on, delay = 0) {
         if (!this.musicDuck) return;
         const now = this.ctx.currentTime;
         this.musicDuck.gain.cancelScheduledValues(now);
-        this.musicDuck.gain.setValueAtTime(this.musicDuck.gain.value, now);
-        this.musicDuck.gain.linearRampToValueAtTime(on ? VOICE_DUCK : 1, now + (on ? 0.25 : 0.8));
+        this.musicDuck.gain.setValueAtTime(this.musicDuck.gain.value, now + delay);
+        this.musicDuck.gain.linearRampToValueAtTime(on ? VOICE_DUCK : 1, now + delay + (on ? 0.25 : 1.2));
+    }
+
+    /** A biome's night sound bed (the plains' crickets), its own loop under the weather's ambience: `key` starts it (fading in, or out of the one
+     *  before), null or 'none' fades it out. Asking for the one already playing does nothing. */
+    setNightBed(key, fadeTime = 3.0) {
+        if (!this.isInitialized || !this.loader) return;
+        const want = key && key !== 'none' ? key : null;
+        if ((this.nightBed ? this.nightBed.id : null) === want) return;
+        const now = this.ctx.currentTime;
+        if (this.nightBed) {
+            const { source, gain } = this.nightBed;
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setValueAtTime(gain.gain.value, now);
+            gain.gain.linearRampToValueAtTime(0, now + fadeTime);
+            try { source.stop(now + fadeTime + 0.05); } catch (e) { /* already stopped */ }
+            this.nightBed = null;
+        }
+        const buffer = want && this.loader.get(want);
+        if (!buffer) return;
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0;
+        source.connect(gain);
+        gain.connect(this.ambientGain);
+        source.start(0, Math.random() * buffer.duration);   // somewhere in the loop: not the same chirp every night
+        gain.gain.linearRampToValueAtTime(NIGHT_BED_LEVEL, now + fadeTime);
+        this.nightBed = { id: want, source, gain };
     }
 
     stopAmbience(fadeTime = 2.0) {

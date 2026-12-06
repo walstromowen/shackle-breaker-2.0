@@ -8,6 +8,8 @@ import { storyAmbush } from '../story/storyAmbush.js';
 
 /* How often a step out in the open starts an ambush, in every outdoor biome: 1 in 200 by day (dusk counts as day), 1 in 100 at night. */
 export const OUTDOOR_BATTLE_RATE = { day: 1 / 200, night: 1 / 100 };
+/* Weather that drowns a biome's night sound bed (getNightAmbience): the crickets fall quiet in the rain and the storm. */
+export const WEATHER_HUSHES = ['RAIN', 'THUNDERSTORM', 'SANDSTORM', 'BLIZZARD'];
 
 export class BiomeModel {
     constructor(definition) {
@@ -20,6 +22,7 @@ export class BiomeModel {
         this.ambientLight = definition.ambientLight || null; // natural darkness { r, g, b, a } of the biome, see MapRenderer.naturalAmbient
         this.battleBackgrounds = definition.battleBackgrounds || { day: null, dusk: null, night: null };
         this.music = definition.music || { day: null, night: null, battle: null };
+        this.nightAmbience = definition.nightAmbience || null; // a sound bed of its own nights (the plains' crickets), under the weather's sound
         this.shapeElevation = definition.shapeElevation || ((noise) => noise);
         this.plateauWidth = definition.plateauWidth !== undefined ? definition.plateauWidth : 2;
         this.mapObjects = definition.mapObjects;
@@ -157,6 +160,12 @@ export class BiomeModel {
         if (!this.battleBackgrounds) return null;
         const timeOfDay = this.getTimeOfDay(currentHour);
         return this.battleBackgrounds[timeOfDay];
+    }
+
+    /** The night's own sound bed (the plains' crickets: nightAmbience), or null: by night, in weather that lets it be heard (WEATHER_HUSHES). */
+    getNightAmbience(currentHour, weatherId = 'CLEAR') {
+        if (!this.nightAmbience || this.getTimeOfDay(currentHour) !== 'night') return null;
+        return WEATHER_HUSHES.includes(String(weatherId || 'CLEAR').toUpperCase()) ? null : this.nightAmbience;
     }
 
     getMusic(currentHour, isBattle = false) {

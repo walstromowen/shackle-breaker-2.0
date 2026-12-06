@@ -283,6 +283,25 @@ export class SceneManager {
         return 'none';
     }
 
+    /** The night's sound bed for a scene (the plains' crickets: BiomeModel.getNightAmbience), 'none', or null to keep what plays (the menus). Only
+     *  out on the map: indoors, in an encounter and in a fight it is quiet. */
+    resolveNightBed(targetScene) {
+        if (['party', 'character_summary', 'level_up', 'shop', 'workshop', 'saves', 'settings', 'trade'].includes(targetScene)) return null;
+        if (targetScene !== 'overworld' || !this.worldManager || !gameState.world || gameState.world.isInterior) return 'none';
+        const biome = this.worldManager.getBiomeAt(gameState.player.col, gameState.player.row);
+        const weather = gameState.world.currentWeather && gameState.world.currentWeather.id;
+        return (biome && biome.getNightAmbience && biome.getNightAmbience((gameState.world.time || 0) / 60, weather)) || 'none';
+    }
+
+    /** The night's sound bed follows the clock, the weather and the biome underfoot while on the map (checked about once a second). */
+    _updateNightBed(dt) {
+        this._nightBedIn = (this._nightBedIn || 0) - dt;
+        if (this._nightBedIn > 0) return;
+        this._nightBedIn = 1;
+        const bed = this.resolveNightBed(this.currentScene);
+        if (bed !== null) audioManager.setNightBed(bed);
+    }
+
     changeScene(sceneName, sceneContext = {}) {
         if (this.currentScene === 'encounter' && sceneName !== 'encounter') audioManager.stopVoice();   // a voice never follows you out of an encounter
         console.log(`[SceneManager] Switching to: ${sceneName}`);
@@ -323,6 +342,8 @@ export class SceneManager {
             }
         }
 
+        const nightBed = this.resolveNightBed(sceneName);
+        if (nightBed !== null) audioManager.setNightBed(nightBed, nightBed === 'none' ? 1.0 : 3.0);
         const targetAmbience = this.resolveTargetAmbience(sceneName);
         if (targetAmbience !== null) {
             if (targetAmbience === 'none') {
@@ -1018,6 +1039,7 @@ export class SceneManager {
 
     update(dt) {
         multiplayerSession.update(dt);   // positions, the clock and saves go on under menus and tip cards too
+        if (this.currentScene === 'overworld') this._updateNightBed(dt);
         if (multiplayerSession.active) multiplayerSocial.update(dt);
         let click = this.input.getAndResetClick();
         let rightClick = this.input.getAndResetRightClick();

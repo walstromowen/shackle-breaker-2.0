@@ -35,7 +35,7 @@ export const COVENANTS = {
         legacyMilestone: 'covenant_amputators',   // where an older save kept the oath (Covenants.migrate)
         creed: 'Cut the chain, spare the soul.',
         description: 'A college of surgeons, the not-yet-shackled, who would stop the curse by cutting the shackles off the afflicted, and the limb with them if the iron will not give.',
-        gift: 'amputators_saw',
+        gift: 'amputators_saw',   // given once, as the reward of Garrick's quest (amputators_trial), not with the oath
         // the old surgical ranks they call each other by, lowest first; whoever takes the oath starts at the first (no way up them yet)
         ranks: ['Orderly', 'Dresser', 'Surgeon', 'Senior Surgeon', 'Chief Surgeon'],
         // what its face sells, by act (from the act on, until a later act names its own): Osric's shop opens once Surgeon Garrick is at rest.

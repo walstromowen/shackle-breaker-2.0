@@ -57,6 +57,28 @@ test('each carriage has its own dead man, or none: stuck ring, loose ring or nob
     assert.ok(!/dead man|man in a good coat/.test(E.ruined_carriage.stages.discovery.text), 'the opening says nothing of a body that may not be there');
 });
 
+test('a ring that snapped a finger is never tried again at that carriage, not even after the herd is beaten; his journal is still in his coat', () => {
+    gameState.world.changes = {};
+    gameState.world.isInterior = false;
+    gameState.quests = { active: {}, completed: [] };
+    gameState.party.members = [quiet(() => EntityFactory.create('HUMANOID', { level: 8 }))];
+    worldSync.onLocalChange = null;
+    const work = E.ruined_carriage.stages.body.decisions[0];
+    assert.equal(work.failureKeeps, 'ring_snapped', 'a failed roll is remembered by the carriage');
+    // a stuck ring with a journal (0.3: stuck, and a journal)
+    const at = (stage, id = 'ruined_carriage') => withRandom(0.3, () => { const c = visit(7, 7, stage); c._encounterId = id; return offered(c); });
+    assert.ok(at('discovery').some(t => /slumped against the front wheel\.\|stuck/.test(t)));
+    assert.ok(at('body').some(t => /Work the ring off/.test(t)));
+    assert.ok(at('cleared', 'ruined_carriage_cleared').some(t => /Search the dead man\.\|stuck/.test(t)), 'after the herd: the ring, no roll');
+    withRandom(0.3, () => visit(7, 7, 'body'))._keep('flag:ring_snapped', true);   // what a failed roll does (EncounterController failureKeeps)
+    assert.ok(!at('body').some(t => /Work the ring off/.test(t)), 'not tried again');
+    assert.ok(!at('discovery').some(t => /slumped against the front wheel/.test(t)), 'the dead man is not offered for his ring');
+    assert.ok(at('discovery').some(t => /Search the dead man's coat/.test(t)), 'but his journal is still in his coat');
+    assert.ok(!at('cleared', 'ruined_carriage_cleared').some(t => /Search the dead man\./.test(t)), 'and the ring is not handed over after the fight either');
+    // a carriage whose ring never snapped has no coat-only choice
+    assert.ok(!withRandom(0.3, () => offered(visit(8, 8))).some(t => /coat/.test(t)));
+});
+
 test('Dolos decides how many come to an encounter\'s fight; a set piece is left as written', () => {
     gameState.world.changes = { 'story:arc_knight_slain': true };   // he is awake
     gameState.world.time = 600;

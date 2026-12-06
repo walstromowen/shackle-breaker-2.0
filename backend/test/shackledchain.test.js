@@ -9,13 +9,12 @@ import { STRANGER_CHAIN } from '../../shared/story/encounters/story/hoodedStrang
 // the steps after "find him", in the order the Hooded Stranger hands them out
 const chain = () => STRANGER_CHAIN.slice(1);
 
-test('the chain: madmen at level 4, magic addicts, the Stranger\'s stone, then Darius at level 15 (the end of act 1)', () => {
-    assert.deepEqual(chain(), ['shackled1', 'shackled3', 'shackled7', 'shackled8']);
+test('the chain: madmen, magic addicts, the Stranger\'s stone, the knight at his gate, finding him at the altar, then Darius (the end of act 1); no step asks for a level', () => {
+    assert.deepEqual(chain(), ['shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8']);
     for (const cut of ['shackled2', 'shackled4', 'shackled5', 'shackled6']) assert.equal(Q[cut], undefined, `${cut} is gone`);
     const targets = chain().flatMap(id => Q[id].objectives.filter(o => o.type === 'kill_enemy').map(o => o.targetId));
     for (const far of ['SAND_STALKER', 'MIRAGEWRIGHT', 'FROZEN_TRAPPER']) assert.ok(!targets.includes(far), `no ${far} hunt`);
-    const level = (id) => Q[id].objectives.find(o => o.type === 'party_level').targetLevel;
-    assert.deepEqual(chain().map(level), [4, 8, 13, 15]);
+    for (const id of chain()) assert.ok(!Q[id].objectives.some(o => o.type === 'party_level'), `${id}: no level asked`);
     assert.deepEqual(chain().flatMap(id => Q[id].objectives.filter(o => o.type === 'kill_enemy').map(o => [o.targetId, o.amount])),
         [['MAD_MAN', 3], ['MAGIC_ADDICT', 2], ['LEGIONARY', 1], ['DARIUS_THE_GROVELER', 1]], 'one hunt of each: no second madmen');
     assert.ok(Q.shackled8.objectives.some(o => o.targetId === 'DARIUS_THE_GROVELER'));

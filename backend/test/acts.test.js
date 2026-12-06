@@ -328,7 +328,7 @@ bloodTest('act 2: by day the night\'s enemies are sometimes abroad (nightByDay),
     assert.equal(ActSystem.nightEnemiesByDay(0.99, act2()), false);
 });
 
-test('the quest after Darius (A Dark Truth) asks for level 20', () => {
-    const q = QuestDefinitions.act2_red_moon;
-    assert.equal(q.objectives.find(o => o.type === 'party_level').targetLevel, 20);
+test('no quest asks for a level: the quest after Darius (A Dark Truth) is the risen to put down', () => {
+    for (const q of Object.values(QuestDefinitions)) assert.ok(!(q.objectives || []).some(o => o.type === 'party_level'), `${q.id}: no level asked`);
+    assert.deepEqual(QuestDefinitions.act2_red_moon.objectives.map(o => o.targetId), ['SKELETAL_WARRIOR']);
 });

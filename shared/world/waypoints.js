@@ -116,21 +116,32 @@ function open(wm, col, row) {
     if (wm.isBlockedByFace(col, row) || wm.isCliffFace(col, row)) return false;
     return !wm.getSolidObjectAt(col, row);
 }
+/* something the world put on a tile (a prop, a crop, a sign, another banner) that is in the way; a bit of ground cover (grass, a pebble, a flower)
+   is not: it is trampled under the banner */
+function placedThing(col, row) {
+    const id = gameState.world.changes[col + ',' + row];
+    const def = id && MAP_OBJECTS_DEFINITIONS[id];
+    return !!(id && (!def || !def.isGround));
+}
 /* dirt (level 1) and grass (level 2) are one walkable ground: a road never counts as a level of its own */
 const ground = (elev) => Math.max(elev, 2);
 
-/** Can a banner stand on (col, row)? `fromElevation` is the level the player stands on: the banner goes on the same level, on open ground. */
+/** Can a banner stand on (col, row)? `fromElevation` is the level the player stands on: the banner goes on the same level, on open ground, with
+ *  open ground on that level on all eight tiles round it. */
 export function canPlaceWaypointAt(wm, col, row, fromElevation) {
     if (gameState.world.isInterior) return { ok: false, reason: 'A waypoint needs open ground: not in here.' };
     if (getWaypoints().length >= WAYPOINT.MAX) return { ok: false, reason: 'There are too many waypoints in the world already.' };
     if (!open(wm, col, row) || !open(wm, col, row - 1)) return { ok: false, reason: 'There is no room for a banner there.' };
     // something the world put there (a prop, a crop, a sign) is in the way; only a bit of ground cover (grass, a pebble, a flower) is trampled under the banner
-    for (const r of [row, row - 1]) {
-        const id = gameState.world.changes[col + ',' + r];
-        const def = id && MAP_OBJECTS_DEFINITIONS[id];
-        if (id && (!def || !def.isGround)) return { ok: false, reason: 'There is no room for a banner there.' };
-    }
+    for (const r of [row, row - 1]) if (placedThing(col, r)) return { ok: false, reason: 'There is no room for a banner there.' };
     if (fromElevation !== undefined && ground(wm.getElevation(col, row)) !== ground(fromElevation)) return { ok: false, reason: 'The banner has to stand on the ground you are on.' };
+    // a ring of open ground all the way round it, on its own level: a banner never closes a gap, a path, a doorway or the way to a stair
+    const level = ground(wm.getElevation(col, row));
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dc && !dr) continue;
+        const c = col + dc, r = row + dr;
+        if (!open(wm, c, r) || placedThing(c, r) || ground(wm.getElevation(c, r)) !== level) return { ok: false, reason: 'A banner needs open ground all around it.' };
+    }
     if (wm._nearStair && wm._nearStair(col, row)) return { ok: false, reason: 'Not on a stair.' };
     if (getWaypoints().some((w) => w.col === col && w.row === row)) return { ok: false, reason: 'A banner already stands here.' };
     return { ok: true };

@@ -38,9 +38,9 @@ test('the Artificers\' armor: tier 3, column 4, a hybrid that leans magical', ()
     }
 });
 
-test('the Artificers\' armor drops rarely from encounter loot, and of the creatures Darius and the Alterian garrison (legionaries, watchmen) carry it', () => {
+test('the Artificers\' armor drops rarely from encounter loot and wardrobes, and of the creatures Darius and the Alterian garrison (legionaries, watchmen) carry it', () => {
     const where = Object.entries(T).filter(([, t]) => (t.items || []).some(i => SET[i.id])).map(([k]) => k).sort();
-    assert.deepEqual(where, ['alterian_officer_loot', 'battlefield_loot', 'boss_darius_drops', 'iron_chest_loot', 'legionary_drops', 'ruined_carriage_valuables', 'watchman_drops']);
+    assert.deepEqual(where, ['alterian_officer_loot', 'battlefield_loot', 'boss_darius_drops', 'container_wardrobe', 'iron_chest_loot', 'legionary_drops', 'ruined_carriage_valuables', 'watchman_drops']);
     for (const k of where) {
         const t = T[k];
         const pieces = t.items.filter(i => SET[i.id]);

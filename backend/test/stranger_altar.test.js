@@ -18,7 +18,7 @@ const F = encounterDefinitions.arc_knight_fallen;
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 const results = (d) => d.outcomes.flatMap(o => o.results);
 
-test('the knight dead, the hooded man: out of breath, the voices, then Darius and the map', () => {
+test('the knight dead, the hooded man: out of breath, the voices, then the map: find him there (Darius is given beside the altar)', () => {
     const leave = results(F.stages.fallen_2.decisions[0]);
     assert.ok(leave.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_slain'));
     assert.equal(leave.at(-1).type, 'ADVANCE_STAGE');
@@ -36,7 +36,9 @@ test('the knight dead, the hooded man: out of breath, the voices, then Darius an
     for (const id of seen) assert.equal(F.stages[id].displayText, 'The Hooded Stranger');
     if (typeof speakerOf === 'function') for (const id of seen) assert.equal(speakerOf('arc_knight_fallen', id), 'STRANGER', 'his voice');
     const last = results(F.stages.fallen_m4.decisions[0]);
-    assert.ok(last.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled8'), 'Darius given');
+    assert.ok(last.some(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'shackled_knight'), 'the knight at the gate, faced');
+    assert.ok(last.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled_altar'), 'the next step: find him at the cave');
+    assert.ok(!last.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled8'), 'not Darius yet');
     assert.ok(last.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'stranger_to_altar'), 'and he goes ahead');
     assert.equal(last.at(-1).type, 'END_ENCOUNTER');
 });
