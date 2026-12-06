@@ -286,7 +286,7 @@ function describeAttribute(key, opts) {
     const difficulty = opts.difficulty || 'normal';
     const own = opts.rollAttributes && opts.rollAttributes[key];
     rows.push(Number.isFinite(own)
-        ? { label: 'Encounter roll', value: `d20 ${formatModifier(rollModifier(own, difficulty))}`, kind: 'check' }
+        ? { label: 'Encounter roll', value: `d20 ${rollModifier(own, difficulty) === 0 ? '+0' : formatModifier(rollModifier(own, difficulty))}`, kind: 'check' }
         : { label: 'Encounter roll', value: '+1 per 3 above 10', kind: 'check' });
 
     // For the elements, say which ones (the row label can only say "Every elemental attack")

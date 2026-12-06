@@ -13,6 +13,7 @@ export const woundedMutt = {
             decisions: [
                 {
                     text: "Approach calmly to offer help.",
+                    corruption: -1,   // a kind act: corruption goes down (stopping to help)
                     customActionText: "You step forward slowly, speaking in a low, soothing voice to calm the anxious animal...",
                     outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "offer_help" } }] }]
                 },
@@ -33,7 +34,7 @@ export const woundedMutt = {
             decisions: [
                 {
                     text: "[Healing Herb] [ATT] Treat the wound.",
-                    corruption: -2,   // a kind act: corruption goes down
+                    corruption: -3,   // a kind act: corruption goes down
                     type: "skill_check",
                     attribute: "attunement",
                     threshold: 12,
@@ -43,7 +44,7 @@ export const woundedMutt = {
                 },
                 {
                     text: "[DEX] Clean the wound barehanded.",
-                    corruption: -2,   // a kind act: corruption goes down
+                    corruption: -3,   // a kind act: corruption goes down
                     type: "skill_check",
                     attribute: "dexterity",
                     threshold: 15,

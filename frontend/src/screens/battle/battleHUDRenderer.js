@@ -851,7 +851,10 @@ export class BattleHUDRenderer {
 
   drawDialogueBox(text, title = null) {
     const w = this.config.CANVAS_WIDTH;
-    const h = 216;
+    // three lines fit the box; a longer message (a shot, its flames and the burn they left) makes it taller, upward, so nothing runs off the screen
+    const role = UITheme.text.body;
+    const lines = this.ui.getWrappedLines ? String(text || '').split('\n').reduce((n, p) => n + Math.max(1, this.ui.getWrappedLines(this.ui.styledText ? this.ui.styledText('body', p) : p, w - 96, role && role.font).length), 0) : 1;
+    const h = 216 + Math.max(0, lines + (title ? 1 : 0) - 3) * 48;
     const x = 0;
     const y = this.config.CANVAS_HEIGHT - h;
 

@@ -1,6 +1,7 @@
 import { AbilityDefinitions } from '../abilities/abilityDefinitions.js';
 // ITEM VALUES (currency): the scale is 5x the old one, so a Shortsword is 100. Every item keeps its price relative to the others.
 // (artifact_of_the_dev, a test item, keeps its 9999.)
+// UPGRADE COSTS (`upgradeCosts`): the materials were all cut by a quarter (rounded, at least 1) so gear can be raised more often; the coin is as it was.
 
 // ARMOR TIERS. Tier 0 is the tattered starter gear. Tier 1 is cloth, leather and iron: the same tier, built for different characters, so a set is chosen
 // by the build and not by which is "best":
@@ -36,10 +37,10 @@ export const ItemDefinitions = {
       4: ["wild_swing"]
     },
     upgradeCosts: {   // (the first upgrade, to level 2, every weapon's: about a quarter fewer materials than it was, so the first one comes early)
-      2: { currency: 30, materials: { "hard_wood": 3, "soft_wood": 5 } },
-      3: { currency: 80, materials: { "hard_wood": 6, "stone": 8 } },
-      4: { currency: 160, materials: { "iron_ingot": 3, "hard_wood": 8 } },
-      5: { currency: 300, materials: { "bronze_ingot": 5, "iron_ingot": 5, "hard_wood": 10 } }
+      2: { currency: 30, materials: { "hard_wood": 2, "soft_wood": 4 } },
+      3: { currency: 80, materials: { "hard_wood": 5, "stone": 6 } },
+      4: { currency: 160, materials: { "iron_ingot": 2, "hard_wood": 6 } },
+      5: { currency: 300, materials: { "bronze_ingot": 4, "iron_ingot": 4, "hard_wood": 8 } }
     }
   },
   "mace": {
@@ -65,9 +66,9 @@ export const ItemDefinitions = {
     },
     upgradeCosts: {
       2: { currency: 50, materials: { "iron_ingot": 2, "hard_wood": 1 } },
-      3: { currency: 130, materials: { "iron_ingot": 4, "bronze_ingot": 2 } },
-      4: { currency: 260, materials: { "iron_ingot": 6, "bronze_ingot": 4 } },
-      5: { currency: 450, materials: { "steel_ingot": 4, "iron_ingot": 6 } }
+      3: { currency: 130, materials: { "iron_ingot": 3, "bronze_ingot": 2 } },
+      4: { currency: 260, materials: { "iron_ingot": 5, "bronze_ingot": 3 } },
+      5: { currency: 450, materials: { "steel_ingot": 3, "iron_ingot": 5 } }
     }
   },
   "dagger": {
@@ -91,10 +92,10 @@ export const ItemDefinitions = {
       3: ["throw_poison_dagger", "low_sweep"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   "shortsword": {
@@ -118,10 +119,10 @@ export const ItemDefinitions = {
       3: ["flurry", "leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   }, 
   "handaxe": {
@@ -146,10 +147,10 @@ export const ItemDefinitions = {
       3: ["wild_swing", "leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "bronze_ingot": 10, "hard_wood": 15, "stone": 10 } },   // no iron: the handaxe is a tool first, like the pickaxe
-      5: { currency: 500, materials: { "bronze_ingot": 15, "hard_wood": 20, "stone": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "bronze_ingot": 8, "hard_wood": 11, "stone": 8 } },   // no iron: the handaxe is a tool first, like the pickaxe
+      5: { currency: 500, materials: { "bronze_ingot": 11, "hard_wood": 15, "stone": 11 } }
     }
   },
   "pickaxe": {
@@ -173,8 +174,8 @@ export const ItemDefinitions = {
       attack: { pierce: 1 }
     },
     upgradeCosts: {
-      2: { currency: 40, materials: { "hard_wood": 2, "stone": 6 } },
-      3: { currency: 120, materials: { "iron_ingot": 3, "hard_wood": 5 } }
+      2: { currency: 40, materials: { "hard_wood": 2, "stone": 5 } },
+      3: { currency: 120, materials: { "iron_ingot": 2, "hard_wood": 4 } }
     }
   },
     "shortbow": {
@@ -198,10 +199,10 @@ export const ItemDefinitions = {
       3: ["triple_shot"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   "crossbow": {
@@ -225,10 +226,10 @@ export const ItemDefinitions = {
       3: ["triple_shot"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   "warhammer": {
@@ -253,10 +254,10 @@ export const ItemDefinitions = {
       3: ["guard_break"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   // The greatsword of the Panzerian officers, forged in the cold: Nikoli carries one (entityDefinitions NIKOLI). A strength weapon whose steel bites
@@ -283,9 +284,9 @@ export const ItemDefinitions = {
     },
     upgradeCosts: {
       2: { currency: 75, materials: { "iron_ingot": 2, "leather": 2 } },
-      3: { currency: 200, materials: { "iron_ingot": 6, "leather": 3 } },
-      4: { currency: 400, materials: { "steel_ingot": 4, "iron_ingot": 6 } },
-      5: { currency: 650, materials: { "steel_ingot": 8, "iron_ingot": 10 } }
+      3: { currency: 200, materials: { "iron_ingot": 5, "leather": 2 } },
+      4: { currency: 400, materials: { "steel_ingot": 3, "iron_ingot": 5 } },
+      5: { currency: 650, materials: { "steel_ingot": 6, "iron_ingot": 8 } }
     }
   },
   "spear": {
@@ -309,10 +310,10 @@ export const ItemDefinitions = {
       3: ["leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   "scythe": {
@@ -337,10 +338,10 @@ export const ItemDefinitions = {
       3: ["low_sweep", "whirlwind_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   // The castle executioners' axe (EXECUTIONER carries it, and now and then drops it): a long-hafted headsman's axe. (Icon: the handaxe's for now.)
@@ -365,10 +366,10 @@ export const ItemDefinitions = {
       3: ["execute"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   // The Amputators' saw (story/covenants.js): a toothed bone-saw on a hooked haft, made to take a shackle off and the hand with it if it must.
@@ -394,10 +395,10 @@ export const ItemDefinitions = {
       3: ["flurry", "execute"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   "glaive": {
@@ -421,10 +422,10 @@ export const ItemDefinitions = {
       3: ["execute", "leaping_slash"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 4, "stone": 8, "soft_wood": 8, "plant_fibers": 11 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 3, "stone": 6, "soft_wood": 6, "plant_fibers": 8 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
   "wooden_buckler": {
@@ -446,10 +447,10 @@ export const ItemDefinitions = {
       2: ["bolster"]
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "hard_wood": 5, "soft_wood": 10, "plant_fibers": 15 } },
-      3: { currency: 150, materials: { "bronze_ingot": 5, "hard_wood": 10, "soft_wood": 15 } },
-      4: { currency: 300, materials: { "iron_ingot": 5, "bronze_ingot": 10, "hard_wood": 15 } },
-      5: { currency: 500, materials: { "steel_ingot": 5, "iron_ingot": 10, "bronze_ingot": 15 } }
+      2: { currency: 50, materials: { "hard_wood": 4, "soft_wood": 8, "plant_fibers": 11 } },
+      3: { currency: 150, materials: { "bronze_ingot": 4, "hard_wood": 8, "soft_wood": 11 } },
+      4: { currency: 300, materials: { "iron_ingot": 4, "bronze_ingot": 8, "hard_wood": 11 } },
+      5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
 
@@ -759,7 +760,7 @@ export const ItemDefinitions = {
       defense: perMagicType(1)
     },
     upgradeCosts: {
-      2: { currency: 40, materials: { "soft_wood": 3 } },
+      2: { currency: 40, materials: { "soft_wood": 2 } },
       3: { currency: 100, materials: { "leather": 2 } }
     }
   },
@@ -847,10 +848,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: perMagicType(1) },
     upgradeCosts: {
-      2: { currency: 120, materials: { "linen": 3, "iron_ingot": 1 } },
-      3: { currency: 320, materials: { "linen": 5, "iron_ingot": 2 } },
-      4: { currency: 600, materials: { "linen": 6, "steel_ingot": 2 } },
-      5: { currency: 950, materials: { "linen": 8, "steel_ingot": 3 } }
+      2: { currency: 120, materials: { "linen": 2, "iron_ingot": 1 } },
+      3: { currency: 320, materials: { "linen": 4, "iron_ingot": 2 } },
+      4: { currency: 600, materials: { "linen": 5, "steel_ingot": 2 } },
+      5: { currency: 950, materials: { "linen": 6, "steel_ingot": 2 } }
     }
   },
   "artificers_robe": {
@@ -869,10 +870,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, ...perMagicType(1) } },
     upgradeCosts: {
-      2: { currency: 280, materials: { "linen": 5, "iron_ingot": 2 } },
-      3: { currency: 700, materials: { "linen": 8, "iron_ingot": 3 } },
-      4: { currency: 1250, materials: { "linen": 10, "steel_ingot": 3 } },
-      5: { currency: 2000, materials: { "linen": 12, "steel_ingot": 5 } }
+      2: { currency: 280, materials: { "linen": 4, "iron_ingot": 2 } },
+      3: { currency: 700, materials: { "linen": 6, "iron_ingot": 2 } },
+      4: { currency: 1250, materials: { "linen": 8, "steel_ingot": 2 } },
+      5: { currency: 2000, materials: { "linen": 9, "steel_ingot": 4 } }
     }
   },
   "artificers_wraps": {
@@ -891,9 +892,9 @@ export const ItemDefinitions = {
     statGrowth: { defense: perMagicType(1) },
     upgradeCosts: {
       2: { currency: 100, materials: { "linen": 2, "iron_ingot": 1 } },
-      3: { currency: 260, materials: { "linen": 4, "iron_ingot": 1 } },
-      4: { currency: 480, materials: { "linen": 5, "steel_ingot": 1 } },
-      5: { currency: 760, materials: { "linen": 6, "steel_ingot": 2 } }
+      3: { currency: 260, materials: { "linen": 3, "iron_ingot": 1 } },
+      4: { currency: 480, materials: { "linen": 4, "steel_ingot": 1 } },
+      5: { currency: 760, materials: { "linen": 5, "steel_ingot": 2 } }
     }
   },
   "artificers_leggings": {
@@ -911,10 +912,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: perMagicType(1) },
     upgradeCosts: {
-      2: { currency: 200, materials: { "linen": 4, "iron_ingot": 1 } },
-      3: { currency: 500, materials: { "linen": 6, "iron_ingot": 2 } },
-      4: { currency: 900, materials: { "linen": 8, "steel_ingot": 2 } },
-      5: { currency: 1400, materials: { "linen": 10, "steel_ingot": 3 } }
+      2: { currency: 200, materials: { "linen": 3, "iron_ingot": 1 } },
+      3: { currency: 500, materials: { "linen": 5, "iron_ingot": 2 } },
+      4: { currency: 900, materials: { "linen": 6, "steel_ingot": 2 } },
+      5: { currency: 1400, materials: { "linen": 8, "steel_ingot": 2 } }
     }
   },
   "artificers_boots": {
@@ -932,10 +933,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: perMagicType(1) },
     upgradeCosts: {
-      2: { currency: 130, materials: { "linen": 3, "iron_ingot": 1 } },
-      3: { currency: 340, materials: { "linen": 4, "iron_ingot": 1 } },
-      4: { currency: 620, materials: { "linen": 6, "steel_ingot": 1 } },
-      5: { currency: 980, materials: { "linen": 7, "steel_ingot": 2 } }
+      2: { currency: 130, materials: { "linen": 2, "iron_ingot": 1 } },
+      3: { currency: 340, materials: { "linen": 3, "iron_ingot": 1 } },
+      4: { currency: 620, materials: { "linen": 5, "steel_ingot": 1 } },
+      5: { currency: 980, materials: { "linen": 5, "steel_ingot": 2 } }
     }
   },
 
@@ -959,10 +960,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, pierce: 1 } },
     upgradeCosts: {
-      2: { currency: 100, materials: { "leather": 3, "bone": 3 } },
-      3: { currency: 250, materials: { "leather": 5, "bone": 5, "iron_ingot": 1 } },
-      4: { currency: 450, materials: { "leather": 6, "steel_ingot": 1 } },
-      5: { currency: 700, materials: { "leather": 8, "steel_ingot": 2, "bone": 8 } }
+      2: { currency: 100, materials: { "leather": 2, "bone": 2 } },
+      3: { currency: 250, materials: { "leather": 4, "bone": 4, "iron_ingot": 1 } },
+      4: { currency: 450, materials: { "leather": 5, "steel_ingot": 1 } },
+      5: { currency: 700, materials: { "leather": 6, "steel_ingot": 2, "bone": 6 } }
     }
   },
   "amputators_apron": {
@@ -980,10 +981,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { blunt: 1, slash: 2, pierce: 1 } },
     upgradeCosts: {
-      2: { currency: 250, materials: { "leather": 5, "bone": 4 } },
-      3: { currency: 600, materials: { "leather": 8, "bone": 6, "iron_ingot": 3 } },
-      4: { currency: 1000, materials: { "leather": 10, "steel_ingot": 3 } },
-      5: { currency: 1600, materials: { "leather": 12, "steel_ingot": 5, "bone": 10 } }
+      2: { currency: 250, materials: { "leather": 4, "bone": 3 } },
+      3: { currency: 600, materials: { "leather": 6, "bone": 5, "iron_ingot": 2 } },
+      4: { currency: 1000, materials: { "leather": 8, "steel_ingot": 2 } },
+      5: { currency: 1600, materials: { "leather": 9, "steel_ingot": 4, "bone": 8 } }
     }
   },
   "amputators_gloves": {
@@ -1003,9 +1004,9 @@ export const ItemDefinitions = {
     statGrowth: { defense: { slash: 1 } },
     upgradeCosts: {
       2: { currency: 80, materials: { "leather": 2, "bone": 2 } },
-      3: { currency: 200, materials: { "leather": 4, "bone": 4, "iron_ingot": 1 } },
-      4: { currency: 350, materials: { "leather": 5, "steel_ingot": 1 } },
-      5: { currency: 550, materials: { "leather": 6, "steel_ingot": 2, "bone": 6 } }
+      3: { currency: 200, materials: { "leather": 3, "bone": 3, "iron_ingot": 1 } },
+      4: { currency: 350, materials: { "leather": 4, "steel_ingot": 1 } },
+      5: { currency: 550, materials: { "leather": 5, "steel_ingot": 2, "bone": 5 } }
     }
   },
   "amputators_trousers": {
@@ -1023,10 +1024,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, pierce: 1 } },
     upgradeCosts: {
-      2: { currency: 160, materials: { "leather": 4, "bone": 3 } },
-      3: { currency: 400, materials: { "leather": 6, "bone": 5, "iron_ingot": 2 } },
-      4: { currency: 700, materials: { "leather": 8, "steel_ingot": 2 } },
-      5: { currency: 1100, materials: { "leather": 10, "steel_ingot": 3, "bone": 8 } }
+      2: { currency: 160, materials: { "leather": 3, "bone": 2 } },
+      3: { currency: 400, materials: { "leather": 5, "bone": 4, "iron_ingot": 2 } },
+      4: { currency: 700, materials: { "leather": 6, "steel_ingot": 2 } },
+      5: { currency: 1100, materials: { "leather": 8, "steel_ingot": 2, "bone": 6 } }
     }
   },
   "amputators_boots": {
@@ -1044,10 +1045,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { pierce: 1 } },
     upgradeCosts: {
-      2: { currency: 110, materials: { "leather": 3, "bone": 2 } },
-      3: { currency: 280, materials: { "leather": 4, "bone": 4, "iron_ingot": 1 } },
-      4: { currency: 500, materials: { "leather": 6, "steel_ingot": 1 } },
-      5: { currency: 800, materials: { "leather": 7, "steel_ingot": 2, "bone": 6 } }
+      2: { currency: 110, materials: { "leather": 2, "bone": 2 } },
+      3: { currency: 280, materials: { "leather": 3, "bone": 3, "iron_ingot": 1 } },
+      4: { currency: 500, materials: { "leather": 5, "steel_ingot": 1 } },
+      5: { currency: 800, materials: { "leather": 5, "steel_ingot": 2, "bone": 5 } }
     }
   },
 
@@ -1072,10 +1073,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, wind: 1 } },
     upgradeCosts: {
-      2: { currency: 100, materials: { "linen": 3, "leather": 2 } },
-      3: { currency: 250, materials: { "linen": 5, "leather": 3, "iron_ingot": 1 } },
-      4: { currency: 450, materials: { "linen": 6, "steel_ingot": 1 } },
-      5: { currency: 700, materials: { "linen": 8, "steel_ingot": 2, "leather": 4 } }
+      2: { currency: 100, materials: { "linen": 2, "leather": 2 } },
+      3: { currency: 250, materials: { "linen": 4, "leather": 2, "iron_ingot": 1 } },
+      4: { currency: 450, materials: { "linen": 5, "steel_ingot": 1 } },
+      5: { currency: 700, materials: { "linen": 6, "steel_ingot": 2, "leather": 3 } }
     }
   },
   "dreamers_coat": {
@@ -1094,10 +1095,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, pierce: 1, wind: 1 } },
     upgradeCosts: {
-      2: { currency: 250, materials: { "linen": 5, "leather": 3 } },
-      3: { currency: 600, materials: { "linen": 8, "leather": 5, "iron_ingot": 2 } },
-      4: { currency: 1000, materials: { "linen": 10, "steel_ingot": 3 } },
-      5: { currency: 1600, materials: { "linen": 12, "steel_ingot": 5, "leather": 6 } }
+      2: { currency: 250, materials: { "linen": 4, "leather": 2 } },
+      3: { currency: 600, materials: { "linen": 6, "leather": 4, "iron_ingot": 2 } },
+      4: { currency: 1000, materials: { "linen": 8, "steel_ingot": 2 } },
+      5: { currency: 1600, materials: { "linen": 9, "steel_ingot": 4, "leather": 5 } }
     }
   },
   "dreamers_wraps": {
@@ -1117,9 +1118,9 @@ export const ItemDefinitions = {
     statGrowth: { defense: { pierce: 1 } },
     upgradeCosts: {
       2: { currency: 80, materials: { "linen": 2, "leather": 1 } },
-      3: { currency: 200, materials: { "linen": 4, "leather": 2, "iron_ingot": 1 } },
-      4: { currency: 350, materials: { "linen": 5, "steel_ingot": 1 } },
-      5: { currency: 550, materials: { "linen": 6, "steel_ingot": 2, "leather": 3 } }
+      3: { currency: 200, materials: { "linen": 3, "leather": 2, "iron_ingot": 1 } },
+      4: { currency: 350, materials: { "linen": 4, "steel_ingot": 1 } },
+      5: { currency: 550, materials: { "linen": 5, "steel_ingot": 2, "leather": 2 } }
     }
   },
   "dreamers_hakama": {
@@ -1138,10 +1139,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, pierce: 1 } },
     upgradeCosts: {
-      2: { currency: 160, materials: { "linen": 4, "leather": 2 } },
-      3: { currency: 400, materials: { "linen": 6, "leather": 3, "iron_ingot": 1 } },
-      4: { currency: 700, materials: { "linen": 8, "steel_ingot": 2 } },
-      5: { currency: 1100, materials: { "linen": 10, "steel_ingot": 3, "leather": 4 } }
+      2: { currency: 160, materials: { "linen": 3, "leather": 2 } },
+      3: { currency: 400, materials: { "linen": 5, "leather": 2, "iron_ingot": 1 } },
+      4: { currency: 700, materials: { "linen": 6, "steel_ingot": 2 } },
+      5: { currency: 1100, materials: { "linen": 8, "steel_ingot": 2, "leather": 3 } }
     }
   },
   "dreamers_tabi": {
@@ -1160,10 +1161,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { wind: 1 } },
     upgradeCosts: {
-      2: { currency: 110, materials: { "linen": 3, "leather": 1 } },
-      3: { currency: 280, materials: { "linen": 4, "leather": 2, "iron_ingot": 1 } },
-      4: { currency: 500, materials: { "linen": 6, "steel_ingot": 1 } },
-      5: { currency: 800, materials: { "linen": 7, "steel_ingot": 2, "leather": 3 } }
+      2: { currency: 110, materials: { "linen": 2, "leather": 1 } },
+      3: { currency: 280, materials: { "linen": 3, "leather": 2, "iron_ingot": 1 } },
+      4: { currency: 500, materials: { "linen": 5, "steel_ingot": 1 } },
+      5: { currency: 800, materials: { "linen": 5, "steel_ingot": 2, "leather": 2 } }
     }
   },
 
@@ -1187,10 +1188,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, pierce: 1 } },
     upgradeCosts: {
-      2: { currency: 150, materials: { "iron_ingot": 3, "steel_ingot": 1 } },
-      3: { currency: 400, materials: { "iron_ingot": 4, "steel_ingot": 3 } },
-      4: { currency: 750, materials: { "steel_ingot": 5, "coal": 4 } },
-      5: { currency: 1200, materials: { "steel_ingot": 8, "coal": 6 } }
+      2: { currency: 150, materials: { "iron_ingot": 2, "steel_ingot": 1 } },
+      3: { currency: 400, materials: { "iron_ingot": 3, "steel_ingot": 2 } },
+      4: { currency: 750, materials: { "steel_ingot": 4, "coal": 3 } },
+      5: { currency: 1200, materials: { "steel_ingot": 6, "coal": 5 } }
     }
   },
   "arc_knight_cuirass": {
@@ -1208,10 +1209,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { blunt: 1, slash: 2, pierce: 1 } },
     upgradeCosts: {
-      2: { currency: 300, materials: { "iron_ingot": 3, "steel_ingot": 1 } },
-      3: { currency: 800, materials: { "iron_ingot": 4, "steel_ingot": 3 } },
-      4: { currency: 1400, materials: { "steel_ingot": 5, "coal": 4 } },
-      5: { currency: 2200, materials: { "steel_ingot": 8, "coal": 6 } }
+      2: { currency: 300, materials: { "iron_ingot": 2, "steel_ingot": 1 } },
+      3: { currency: 800, materials: { "iron_ingot": 3, "steel_ingot": 2 } },
+      4: { currency: 1400, materials: { "steel_ingot": 4, "coal": 3 } },
+      5: { currency: 2200, materials: { "steel_ingot": 6, "coal": 5 } }
     }
   },
   "arc_knight_gauntlets": {
@@ -1228,10 +1229,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1 } },
     upgradeCosts: {
-      2: { currency: 120, materials: { "iron_ingot": 3, "steel_ingot": 1 } },
-      3: { currency: 320, materials: { "iron_ingot": 4, "steel_ingot": 3 } },
-      4: { currency: 600, materials: { "steel_ingot": 5, "coal": 4 } },
-      5: { currency: 950, materials: { "steel_ingot": 8, "coal": 6 } }
+      2: { currency: 120, materials: { "iron_ingot": 2, "steel_ingot": 1 } },
+      3: { currency: 320, materials: { "iron_ingot": 3, "steel_ingot": 2 } },
+      4: { currency: 600, materials: { "steel_ingot": 4, "coal": 3 } },
+      5: { currency: 950, materials: { "steel_ingot": 6, "coal": 5 } }
     }
   },
   "arc_knight_greaves": {
@@ -1248,10 +1249,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { blunt: 1, slash: 1 } },
     upgradeCosts: {
-      2: { currency: 200, materials: { "iron_ingot": 3, "steel_ingot": 1 } },
-      3: { currency: 550, materials: { "iron_ingot": 4, "steel_ingot": 3 } },
-      4: { currency: 1000, materials: { "steel_ingot": 5, "coal": 4 } },
-      5: { currency: 1600, materials: { "steel_ingot": 8, "coal": 6 } }
+      2: { currency: 200, materials: { "iron_ingot": 2, "steel_ingot": 1 } },
+      3: { currency: 550, materials: { "iron_ingot": 3, "steel_ingot": 2 } },
+      4: { currency: 1000, materials: { "steel_ingot": 4, "coal": 3 } },
+      5: { currency: 1600, materials: { "steel_ingot": 6, "coal": 5 } }
     }
   },
   "arc_knight_sabatons": {
@@ -1268,10 +1269,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { pierce: 1 } },
     upgradeCosts: {
-      2: { currency: 150, materials: { "iron_ingot": 3, "steel_ingot": 1 } },
-      3: { currency: 400, materials: { "iron_ingot": 4, "steel_ingot": 3 } },
-      4: { currency: 750, materials: { "steel_ingot": 5, "coal": 4 } },
-      5: { currency: 1200, materials: { "steel_ingot": 8, "coal": 6 } }
+      2: { currency: 150, materials: { "iron_ingot": 2, "steel_ingot": 1 } },
+      3: { currency: 400, materials: { "iron_ingot": 3, "steel_ingot": 2 } },
+      4: { currency: 750, materials: { "steel_ingot": 4, "coal": 3 } },
+      5: { currency: 1200, materials: { "steel_ingot": 6, "coal": 5 } }
     }
   },
 
@@ -1297,10 +1298,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, ice: 1, wind: 1 } },
     upgradeCosts: {
-      2: { currency: 150, materials: { "iron_ingot": 3, "fur": 2 } },
-      3: { currency: 400, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
-      4: { currency: 750, materials: { "steel_ingot": 5, "fur": 4 } },
-      5: { currency: 1200, materials: { "steel_ingot": 8, "fur": 6 } }
+      2: { currency: 150, materials: { "iron_ingot": 2, "fur": 2 } },
+      3: { currency: 400, materials: { "iron_ingot": 3, "steel_ingot": 2, "fur": 2 } },
+      4: { currency: 750, materials: { "steel_ingot": 4, "fur": 3 } },
+      5: { currency: 1200, materials: { "steel_ingot": 6, "fur": 5 } }
     }
   },
   "panzerian_cuirass": {
@@ -1318,10 +1319,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { blunt: 1, slash: 2, pierce: 1, ice: 1, wind: 1 } },
     upgradeCosts: {
-      2: { currency: 300, materials: { "iron_ingot": 3, "fur": 2 } },
-      3: { currency: 800, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
-      4: { currency: 1500, materials: { "steel_ingot": 5, "fur": 4 } },
-      5: { currency: 2400, materials: { "steel_ingot": 8, "fur": 6 } }
+      2: { currency: 300, materials: { "iron_ingot": 2, "fur": 2 } },
+      3: { currency: 800, materials: { "iron_ingot": 3, "steel_ingot": 2, "fur": 2 } },
+      4: { currency: 1500, materials: { "steel_ingot": 4, "fur": 3 } },
+      5: { currency: 2400, materials: { "steel_ingot": 6, "fur": 5 } }
     }
   },
   "panzerian_gauntlets": {
@@ -1338,10 +1339,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { slash: 1, ice: 1 } },
     upgradeCosts: {
-      2: { currency: 120, materials: { "iron_ingot": 3, "fur": 2 } },
-      3: { currency: 320, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
-      4: { currency: 600, materials: { "steel_ingot": 5, "fur": 4 } },
-      5: { currency: 960, materials: { "steel_ingot": 8, "fur": 6 } }
+      2: { currency: 120, materials: { "iron_ingot": 2, "fur": 2 } },
+      3: { currency: 320, materials: { "iron_ingot": 3, "steel_ingot": 2, "fur": 2 } },
+      4: { currency: 600, materials: { "steel_ingot": 4, "fur": 3 } },
+      5: { currency: 960, materials: { "steel_ingot": 6, "fur": 5 } }
     }
   },
   "panzerian_greaves": {
@@ -1359,10 +1360,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { blunt: 1, slash: 1, pierce: 1, wind: 1 } },
     upgradeCosts: {
-      2: { currency: 210, materials: { "iron_ingot": 3, "fur": 2 } },
-      3: { currency: 560, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
-      4: { currency: 1050, materials: { "steel_ingot": 5, "fur": 4 } },
-      5: { currency: 1680, materials: { "steel_ingot": 8, "fur": 6 } }
+      2: { currency: 210, materials: { "iron_ingot": 2, "fur": 2 } },
+      3: { currency: 560, materials: { "iron_ingot": 3, "steel_ingot": 2, "fur": 2 } },
+      4: { currency: 1050, materials: { "steel_ingot": 4, "fur": 3 } },
+      5: { currency: 1680, materials: { "steel_ingot": 6, "fur": 5 } }
     }
   },
   "panzerian_sabatons": {
@@ -1379,10 +1380,10 @@ export const ItemDefinitions = {
     maxLevel: 5,
     statGrowth: { defense: { pierce: 1, ice: 1 } },
     upgradeCosts: {
-      2: { currency: 150, materials: { "iron_ingot": 3, "fur": 2 } },
-      3: { currency: 400, materials: { "iron_ingot": 4, "steel_ingot": 2, "fur": 3 } },
-      4: { currency: 750, materials: { "steel_ingot": 5, "fur": 4 } },
-      5: { currency: 1200, materials: { "steel_ingot": 8, "fur": 6 } }
+      2: { currency: 150, materials: { "iron_ingot": 2, "fur": 2 } },
+      3: { currency: 400, materials: { "iron_ingot": 3, "steel_ingot": 2, "fur": 2 } },
+      4: { currency: 750, materials: { "steel_ingot": 4, "fur": 3 } },
+      5: { currency: 1200, materials: { "steel_ingot": 6, "fur": 5 } }
     }
   },
 
@@ -1404,7 +1405,7 @@ export const ItemDefinitions = {
     },
     upgradeCosts: {
       2: { currency: 30, materials: { "leather": 2 } },
-      3: { currency: 90, materials: { "leather": 4, "iron_ingot": 1 } }
+      3: { currency: 90, materials: { "leather": 3, "iron_ingot": 1 } }
     }
   },
   "leather_armor": {
@@ -1426,8 +1427,8 @@ export const ItemDefinitions = {
       defense: { blunt: 1, slash: 2, pierce: 1 }
     },
     upgradeCosts: {
-      2: { currency: 80, materials: { "leather": 4 } },
-      3: { currency: 200, materials: { "leather": 6, "iron_ingot": 2 } }
+      2: { currency: 80, materials: { "leather": 3 } },
+      3: { currency: 200, materials: { "leather": 5, "iron_ingot": 2 } }
     }
   },
   "leather_bracers": {
@@ -1448,7 +1449,7 @@ export const ItemDefinitions = {
     },
     upgradeCosts: {
       2: { currency: 25, materials: { "leather": 2 } },
-      3: { currency: 70, materials: { "leather": 3, "iron_ingot": 1 } }
+      3: { currency: 70, materials: { "leather": 2, "iron_ingot": 1 } }
     }
   },
   "leather_leggings": {
@@ -1468,8 +1469,8 @@ export const ItemDefinitions = {
       defense: { blunt: 1, slash: 1 }
     },
     upgradeCosts: {
-      2: { currency: 50, materials: { "leather": 3 } },
-      3: { currency: 130, materials: { "leather": 5, "iron_ingot": 1 } }
+      2: { currency: 50, materials: { "leather": 2 } },
+      3: { currency: 130, materials: { "leather": 4, "iron_ingot": 1 } }
     }
   },
   "leather_boots": {
@@ -1490,7 +1491,7 @@ export const ItemDefinitions = {
     },
     upgradeCosts: {
       2: { currency: 35, materials: { "leather": 2 } },
-      3: { currency: 100, materials: { "leather": 3, "iron_ingot": 1 } }
+      3: { currency: 100, materials: { "leather": 2, "iron_ingot": 1 } }
     }
   },
 
@@ -1513,7 +1514,7 @@ export const ItemDefinitions = {
     },
     upgradeCosts: {
       2: { currency: 100, materials: { "iron_ingot": 2, "leather": 1 } },
-      3: { currency: 250, materials: { "iron_ingot": 4, "leather": 2 } }
+      3: { currency: 250, materials: { "iron_ingot": 3, "leather": 2 } }
     }
   },
   "iron_armor": {
@@ -1535,8 +1536,8 @@ export const ItemDefinitions = {
       defense: { blunt: 2, slash: 2, pierce: 2 }
     },
     upgradeCosts: {
-      2: { currency: 200, materials: { "iron_ingot": 4, "leather": 2 } },
-      3: { currency: 500, materials: { "iron_ingot": 8, "leather": 4 } }
+      2: { currency: 200, materials: { "iron_ingot": 3, "leather": 2 } },
+      3: { currency: 500, materials: { "iron_ingot": 6, "leather": 3 } }
     }
   },
   "iron_gauntlets": {
@@ -1556,7 +1557,7 @@ export const ItemDefinitions = {
     },
     upgradeCosts: {
       2: { currency: 80, materials: { "iron_ingot": 2, "leather": 1 } },
-      3: { currency: 200, materials: { "iron_ingot": 3, "leather": 2 } }
+      3: { currency: 200, materials: { "iron_ingot": 2, "leather": 2 } }
     }
   },
   "iron_greaves": {
@@ -1576,8 +1577,8 @@ export const ItemDefinitions = {
       defense: { blunt: 1, slash: 2, pierce: 1 }
     },
     upgradeCosts: {
-      2: { currency: 150, materials: { "iron_ingot": 3, "leather": 2 } },
-      3: { currency: 350, materials: { "iron_ingot": 6, "leather": 3 } }
+      2: { currency: 150, materials: { "iron_ingot": 2, "leather": 2 } },
+      3: { currency: 350, materials: { "iron_ingot": 5, "leather": 2 } }
     }
   },
   "iron_boots": {
@@ -1598,7 +1599,7 @@ export const ItemDefinitions = {
     },
     upgradeCosts: {
       2: { currency: 90, materials: { "iron_ingot": 2, "leather": 1 } },
-      3: { currency: 220, materials: { "iron_ingot": 4, "leather": 2 } }
+      3: { currency: 220, materials: { "iron_ingot": 3, "leather": 2 } }
     }
   },
 
@@ -2194,43 +2195,84 @@ export const ItemDefinitions = {
     resistance: { dark: 0.2 }
   },
 
+  // --- ELEMENTAL RINGS ---
+  // A little attack in their element, and a small chance that a damaging hit on an enemy puts the element's status on it (`hitStatus`, read with the
+  // weapon enchantments' in items/enchantments.js enchantmentStatuses: the same roll as an ability's own chance of that status). Poison goes with
+  // earth, as the Venomous enchantment does. Icons: row 6 of the armor sheet from column 10 (tools/art/ringIcons.py, PixelLab).
+  "poisonous_ring": {
+    id: "poisonous_ring", name: "Poisonous Ring", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
+    description: "A tarnished bronze band round a sickly green stone that is always wet. Earth attack +3, and hits on an enemy have a 12% chance to poison it.",
+    value: 240, icon: { col: 10, row: 6 },
+    attack: { earth: 3 },
+    hitStatus: { status: "poison", chance: 0.12, duration: 3 }
+  },
+  "burning_ring": {
+    id: "burning_ring", name: "Burning Ring", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
+    description: "Blackened iron round an ember that never goes out. Warm to wear. Fire attack +3, and hits on an enemy have a 10% chance to burn it.",
+    value: 240, icon: { col: 11, row: 6 },
+    attack: { fire: 3 },
+    hitStatus: { status: "burn", chance: 0.10, duration: 3 }
+  },
+  "frozen_ring": {
+    id: "frozen_ring", name: "Frozen Ring", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
+    description: "A silver band rimed with frost that no fire melts, set with a shard of blue ice. Ice attack +3, and hits on an enemy have a 6% chance to freeze it.",
+    value: 260, icon: { col: 12, row: 6 },
+    attack: { ice: 3 },
+    hitStatus: { status: "frozen", chance: 0.06, duration: 2 }
+  },
+  "gusting_ring": {
+    id: "gusting_ring", name: "Gusting Ring", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
+    description: "Pale silver cut with curling lines, and a moonstone that hums when the wind blows. Wind attack +3, and hits on an enemy have an 8% chance to knock it down.",
+    value: 250, icon: { col: 13, row: 6 },
+    attack: { wind: 3 },
+    hitStatus: { status: "knocked_down", chance: 0.08, duration: 1 }
+  },
+  "shocking_ring": {
+    id: "shocking_ring", name: "Shocking Ring", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
+    description: "Dark steel round a yellow stone that snaps at the fingers that touch it. Lightning attack +3, and hits on an enemy have an 8% chance to paralyze it.",
+    value: 260, icon: { col: 14, row: 6 },
+    attack: { lightning: 3 },
+    hitStatus: { status: "paralyzed", chance: 0.08, duration: 2 }
+  },
+
   // --- AMMO ---
-  // Bundles of arrows for the ammo slot. They change the bow's Loose Arrow (items/ammo.js: `ammo` says how) and are not used up. Icons: row 1 of
+  // Bundles of arrows for the ammo slot, stacked (up to 50 in the slot). They change the bow's Loose Arrow (items/ammo.js: `ammo` says how), and
+  // each shot of it in a fight spends one; crafted in tens (craftingRecipeDefinitions.js). Icons: row 1 of
   // the weapons sheet from column 9 (tools/art/ammoIcons.py, PixelLab). Balance: bodkins are the most damage; fire and frost a little less
   // pierce and a blow of their own (flat armour eats a small one: it has to be worth something after it), and a status.
   "hunting_arrows": {
-    id: "hunting_arrows", name: "Hunting Arrows", slot: "ammo", type: "ammo", rarity: "common",
-    description: "Straight ash shafts with plain iron points, fletched with goose feathers. Better made than whatever was to hand. Loose Arrow: a little harder and truer.",
+    id: "hunting_arrows", name: "Hunting Arrows", slot: "ammo", type: "ammo", rarity: "common", stackable: true, maxStack: 50,
+    description: "Straight ash shafts with plain iron points, fletched with goose feathers. Better made than whatever was to hand. Loose Arrow: a little harder and truer. One is spent each shot.",
     value: 30, icon: { col: 9, row: 1 },
     ammo: { power: 0.15, accuracy: 0.02, battleMessage: "{user} looses a hunting arrow at {target}!" }
   },
   "broadhead_arrows": {
-    id: "broadhead_arrows", name: "Broadhead Arrows", slot: "ammo", type: "ammo", rarity: "uncommon",
-    description: "Wide, barbed steel heads that open a wound and keep it open. Loose Arrow: a little harder, and often leaves the target bleeding.",
+    id: "broadhead_arrows", name: "Broadhead Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
+    description: "Wide, barbed steel heads that open a wound and keep it open. Loose Arrow: a little harder, and often leaves the target bleeding. One is spent each shot.",
     value: 60, icon: { col: 10, row: 1 },
     ammo: { power: 0.1, statusEffects: [{ id: "bleed", chance: 0.35, duration: 3 }], battleMessage: "{user} looses a broadhead arrow at {target}!" }
   },
   "bodkin_arrows": {
-    id: "bodkin_arrows", name: "Bodkin Arrows", slot: "ammo", type: "ammo", rarity: "uncommon",
-    description: "Long, narrow steel points made to punch through mail. Loose Arrow: hits much harder.",
+    id: "bodkin_arrows", name: "Bodkin Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
+    description: "Long, narrow steel points made to punch through mail. Loose Arrow: hits much harder. One is spent each shot.",
     value: 70, icon: { col: 11, row: 1 },
     ammo: { power: 0.25, battleMessage: "{user} looses a bodkin arrow at {target}!" }
   },
   "fire_arrows": {
-    id: "fire_arrows", name: "Fire Arrows", slot: "ammo", type: "ammo", rarity: "uncommon",
-    description: "Heads wrapped in pitch-soaked cloth, lit as they are nocked. Loose Arrow: the flames burn as well, and may set the target alight.",
+    id: "fire_arrows", name: "Fire Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
+    description: "Heads wrapped in pitch-soaked cloth, lit as they are nocked. Loose Arrow: the flames burn as well, and may set the target alight. One is spent each shot.",
     value: 90, icon: { col: 12, row: 1 },
     ammo: { power: -0.1, extra: [{ damageType: "fire", attackType: "pierce", power: 0.6 }], statusEffects: [{ id: "burn", chance: 0.3, duration: 3 }], battleMessage: "{user} looses a burning arrow at {target}!" }
   },
   "venom_arrows": {
-    id: "venom_arrows", name: "Venom Arrows", slot: "ammo", type: "ammo", rarity: "uncommon",
-    description: "Iron points dipped in a green venom that never quite dries. Loose Arrow: often poisons the target.",
+    id: "venom_arrows", name: "Venom Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
+    description: "Iron points dipped in a green venom that never quite dries. Loose Arrow: often poisons the target. One is spent each shot.",
     value: 80, icon: { col: 13, row: 1 },
     ammo: { statusEffects: [{ id: "poison", chance: 0.45, duration: 3 }], battleMessage: "{user} looses a venomed arrow at {target}!" }
   },
   "frost_arrows": {
-    id: "frost_arrows", name: "Frost Arrows", slot: "ammo", type: "ammo", rarity: "rare",
-    description: "Points of pale blue ice that do not melt, rimed with frost. Loose Arrow: the cold bites as well, and may slow the target.",
+    id: "frost_arrows", name: "Frost Arrows", slot: "ammo", type: "ammo", rarity: "rare", stackable: true, maxStack: 50,
+    description: "Points of pale blue ice that do not melt, rimed with frost. Loose Arrow: the cold bites as well, and may slow the target. One is spent each shot.",
     value: 110, icon: { col: 14, row: 1 },
     ammo: { power: -0.1, extra: [{ damageType: "ice", attackType: "pierce", power: 0.55 }], statusEffects: [{ id: "slowed", chance: 0.35, duration: 2 }], battleMessage: "{user} looses a frost arrow at {target}!" }
   },

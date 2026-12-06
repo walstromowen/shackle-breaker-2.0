@@ -266,7 +266,7 @@ export class CharacterSummaryRenderer {
 
   // A short message from the controller ("You light the Torch...", "Healing Herb is on hotbar 3."), centred above the input prompts
   _drawNotice(text, centerX, y) {
-    this.ui.drawMessageBox(text, centerX, y, { kind: 'info', maxWidth: 760 });
+    this.ui.drawMessageBox(text, centerX, y + 30, { kind: 'info', maxWidth: 760, bottom: true });   // a long message wraps and grows upward
   }
 
   _drawContextMenu(menu, selectedIndex = 0, hoveredHitboxId = null) {
@@ -274,7 +274,12 @@ export class CharacterSummaryRenderer {
 
     const btnHeight = 77;
     const padding = 14;
-    const menuW = 312;
+    // as wide as its longest choice needs ("Move on Hotbar (0)...", "Upgrade to Lv. 5"), never narrower than it was
+    this.ctx.save();
+    this.ctx.font = UITheme.fonts.cardSmall;
+    const longest = Math.max(0, ...menu.options.map(o => this.ctx.measureText(String(o.label || '')).width + (o.iconSheet ? 60 : 0)));
+    this.ctx.restore();
+    const menuW = Math.max(312, Math.ceil(longest) + 64);
     const menuH = (menu.options.length * btnHeight) + (padding * 2);
 
     const screenW = this.ctx.canvas.width;

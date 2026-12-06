@@ -95,10 +95,10 @@ export const LootTableDefinitions = {
             { id: "iron_gauntlets", weight: 5, min: 1, max: 1 },
             { id: "iron_greaves", weight: 5, min: 1, max: 1 },
             { id: "iron_boots", weight: 5, min: 1, max: 1 },
-            // arrows for the ammo slot (items/ammo.js)
-            { id: "hunting_arrows", weight: 8, min: 1, max: 1 },
-            { id: "broadhead_arrows", weight: 3, min: 1, max: 1 },
-            { id: "venom_arrows", weight: 2, min: 1, max: 1 },
+            // arrows for the ammo slot (items/ammo.js), a handful at a time: each shot spends one
+            { id: "hunting_arrows", weight: 8, min: 5, max: 12 },
+            { id: "broadhead_arrows", weight: 3, min: 5, max: 12 },
+            { id: "venom_arrows", weight: 2, min: 5, max: 12 },
         ]
     },
     "desert": {
@@ -189,10 +189,10 @@ export const LootTableDefinitions = {
             { id: "iron_greaves", weight: 5, min: 1, max: 1 },
             { id: "iron_boots", weight: 5, min: 1, max: 1 },
             { id: "jar_of_shifting_sands", weight: 2, min: 1, max: 1 },   // rare: the sand never settles in it
-            // arrows for the ammo slot (items/ammo.js)
-            { id: "hunting_arrows", weight: 6, min: 1, max: 1 },
-            { id: "fire_arrows", weight: 3, min: 1, max: 1 },
-            { id: "bodkin_arrows", weight: 2, min: 1, max: 1 },
+            // arrows for the ammo slot (items/ammo.js), a handful at a time: each shot spends one
+            { id: "hunting_arrows", weight: 6, min: 5, max: 12 },
+            { id: "fire_arrows", weight: 3, min: 5, max: 12 },
+            { id: "bodkin_arrows", weight: 2, min: 5, max: 12 },
         ]
     },
 
@@ -346,11 +346,14 @@ export const LootTableDefinitions = {
             { id: "artificers_leggings", weight: 2, min: 1, max: 1 },
             { id: "artificers_boots", weight: 2, min: 1, max: 1 },
             { id: "namuh_charm", weight: 10, min: 1, max: 1 },   // rare (about 1 in 60): the Namuh fell here too
-            // arrows for the ammo slot (items/ammo.js)
-            { id: "hunting_arrows", weight: 8, min: 1, max: 1 },
-            { id: "bodkin_arrows", weight: 5, min: 1, max: 1 },
-            { id: "broadhead_arrows", weight: 5, min: 1, max: 1 },
-            { id: "fire_arrows", weight: 3, min: 1, max: 1 },
+            // arrows for the ammo slot (items/ammo.js), a handful at a time: each shot spends one
+            { id: "hunting_arrows", weight: 8, min: 5, max: 12 },
+            { id: "bodkin_arrows", weight: 5, min: 5, max: 12 },
+            { id: "broadhead_arrows", weight: 5, min: 5, max: 12 },
+            { id: "fire_arrows", weight: 3, min: 5, max: 12 },
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "burning_ring", weight: 1, min: 1, max: 1 },
+            { id: "shocking_ring", weight: 1, min: 1, max: 1 },
         ]
     },
 
@@ -497,11 +500,17 @@ export const LootTableDefinitions = {
             { id: "artificers_boots", weight: 2, min: 1, max: 1 },
             { id: "royal_guards_signet", weight: 3, min: 1, max: 1 },   // rare: the Royal Guard kept these chests
             { id: "shmindolyns_draught", weight: 3, min: 1, max: 1 },   // rare: worth locking away
-            // arrows for the ammo slot (items/ammo.js)
-            { id: "bodkin_arrows", weight: 5, min: 1, max: 1 },
-            { id: "fire_arrows", weight: 4, min: 1, max: 1 },
-            { id: "venom_arrows", weight: 3, min: 1, max: 1 },
-            { id: "frost_arrows", weight: 2, min: 1, max: 1 },
+            // arrows for the ammo slot (items/ammo.js), a handful at a time: each shot spends one
+            { id: "bodkin_arrows", weight: 5, min: 5, max: 12 },
+            { id: "fire_arrows", weight: 4, min: 5, max: 12 },
+            { id: "venom_arrows", weight: 3, min: 5, max: 12 },
+            { id: "frost_arrows", weight: 2, min: 5, max: 12 },
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "poisonous_ring", weight: 2, min: 1, max: 1 },
+            { id: "burning_ring", weight: 2, min: 1, max: 1 },
+            { id: "frozen_ring", weight: 2, min: 1, max: 1 },
+            { id: "gusting_ring", weight: 2, min: 1, max: 1 },
+            { id: "shocking_ring", weight: 2, min: 1, max: 1 },
         ]
     },
 
@@ -665,6 +674,9 @@ export const LootTableDefinitions = {
             { id: "cloth_gloves", dropRate: 0.01 },
             { id: "cloth_pants", dropRate: 0.01 },
             { id: "cloth_shoes", dropRate: 0.01 },
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "burning_ring", dropRate: 0.02 },
+            { id: "shocking_ring", dropRate: 0.02 },
         ]
     },
     // the castle grounds' executioner and abductor (entityDefinitions EXECUTIONER, ABDUCTOR)
@@ -781,6 +793,9 @@ export const LootTableDefinitions = {
             { id: "salt", dropRate: 0.08 },
             { id: "bone", dropRate: 0.1 },
             { id: "elbow_blade", dropRate: 0.03 },   // rare
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "gusting_ring", dropRate: 0.02 },
+            { id: "poisonous_ring", dropRate: 0.02 },
         ]
     },
     "miragewright_drops": {
@@ -798,6 +813,8 @@ export const LootTableDefinitions = {
             { id: "linen", dropRate: 0.1 },
             { id: "smoke_bomb", dropRate: 0.06 },
             { id: "jar_of_shifting_sands", dropRate: 0.03 },   // rare
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "gusting_ring", dropRate: 0.04 },
         ]
     },
     "calcified_crusader_drops": {
@@ -865,6 +882,8 @@ export const LootTableDefinitions = {
             { id: "insight_of_lightning", dropRate: 0.08 },
             { id: "insight_of_wind", dropRate: 0.04 },
             { id: "plant_fibers", dropRate: 0.1 },
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "shocking_ring", dropRate: 0.03 },
         ]
     },
 
@@ -1051,6 +1070,8 @@ export const LootTableDefinitions = {
             { id: "invigorating_herb", dropRate: 0.05 },
             { id: "insight_of_earth", dropRate: 0.02 },
             { id: "poison_throwing_knife", dropRate: 0.02 },
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "poisonous_ring", dropRate: 0.03 },
         ]
     },
 
@@ -1078,6 +1099,8 @@ export const LootTableDefinitions = {
             { id: "panzerian_gauntlets", dropRate: 0.02 },   // rare: the Panzerian Warriors' armour (a frozen warrior wears it)
             { id: "panzerian_greaves", dropRate: 0.02 },   // rare: the Panzerian Warriors' armour (a frozen warrior wears it)
             { id: "panzerian_sabatons", dropRate: 0.02 },   // rare: the Panzerian Warriors' armour (a frozen warrior wears it)
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "frozen_ring", dropRate: 0.03 },
         ]
     },
     // the snow trio's caster (characters/entityDefinitions.js RIME_HERMIT)
@@ -1094,7 +1117,9 @@ export const LootTableDefinitions = {
             { id: "illuminating_tonic", dropRate: 0.06 },
             { id: "linen", dropRate: 0.1 },
             { id: "smoke_bomb", dropRate: 0.05 },
-            { id: "kurtus_brew", dropRate: 0.06 }
+            { id: "kurtus_brew", dropRate: 0.06 },
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "frozen_ring", dropRate: 0.04 },
         ]
     },
     "frozen_trapper_drops": {
@@ -1126,10 +1151,10 @@ export const LootTableDefinitions = {
             { id: "panzerian_gauntlets", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
             { id: "panzerian_greaves", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
             { id: "panzerian_sabatons", dropRate: 0.01 },   // rare: the Panzerian Warriors' armour
-            // arrows for the ammo slot (items/ammo.js)
-            { id: "hunting_arrows", dropRate: 0.08 },
-            { id: "broadhead_arrows", dropRate: 0.04 },
-            { id: "frost_arrows", dropRate: 0.03 },
+            // arrows for the ammo slot (items/ammo.js), a handful at a time: each shot spends one
+            { id: "hunting_arrows", dropRate: 0.08, min: 3, max: 8 },
+            { id: "broadhead_arrows", dropRate: 0.04, min: 3, max: 8 },
+            { id: "frost_arrows", dropRate: 0.03, min: 3, max: 8 },
         ]
     },
     // ------------------------------------------
@@ -1212,9 +1237,9 @@ export const LootTableDefinitions = {
             { id: "artificers_wraps", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
             { id: "artificers_leggings", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
             { id: "artificers_boots", dropRate: 0.015 },   // rare: the Artificers' armour (the garrison's quartermaster's)
-            // arrows for the ammo slot (items/ammo.js)
-            { id: "hunting_arrows", dropRate: 0.06 },
-            { id: "bodkin_arrows", dropRate: 0.03 },
+            // arrows for the ammo slot (items/ammo.js), a handful at a time: each shot spends one
+            { id: "hunting_arrows", dropRate: 0.06, min: 3, max: 8 },
+            { id: "bodkin_arrows", dropRate: 0.03, min: 3, max: 8 },
         ]
     },
     "deer_drops": {

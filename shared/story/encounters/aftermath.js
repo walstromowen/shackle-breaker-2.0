@@ -251,6 +251,7 @@ export const aftermath = {
             decisions: [
                 {
                     text: "[Healing Herb] Treat the warrior.",
+                    corruption: -2,   // a kind act: corruption goes down (whatever he does with it)
                     type: "skill_check",
                     attribute: "none",
                     threshold: 8,

@@ -29,7 +29,7 @@ export const INSIGHT_ELEMENTS = Object.keys(INSIGHT_ITEMS);
 const ELEMENT_OF_ITEM = Object.fromEntries(Object.entries(INSIGHT_ITEMS).map(([el, id]) => [id, el]));
 
 // BALANCE KNOB: the corruption each rank costs to learn (rank 1 first). The deeper the understanding, the more it takes from you.
-export const INSIGHT_CORRUPTION = [5, 6, 7, 8, 10];
+export const INSIGHT_CORRUPTION = [3, 4, 5, 6, 7];   // (was 5, 6, 7, 8, 10: reading cost too dear)
 
 /** The element an Insight item teaches ('fire'...), or null. Takes an item id, a definition or an item instance. */
 export function elementOfInsight(item) {

@@ -47,8 +47,8 @@ test('reading raises the rank one at a time: that rank\'s spells, the old weapon
     assert.deepEqual(c.abilities.filter(a => a.source === 'insight').map(a => a.id), ['gust', 'downwind', 'tempest']);
     assert.equal(StatCalculator.calculate(c).attack.wind - atk0, 11, 'rank 3: 5 + 3 + 3');
     assert.deepEqual(c.state.insightLog.map(e => e.rank), [1, 2, 3]);
-    assert.deepEqual(c.state.insightLog.map(e => e.corruption), [5, 6, 7], 'each rank costs more');
-    assert.equal(CorruptionSystem.valueOf(c), 18);
+    assert.deepEqual(c.state.insightLog.map(e => e.corruption), [3, 4, 5], 'each rank costs more');
+    assert.equal(CorruptionSystem.valueOf(c), 12);
     read(c, 'wind'); read(c, 'wind');
     assert.equal(X.rankOf(c, 'wind'), 5);
     r = read(c, 'wind');

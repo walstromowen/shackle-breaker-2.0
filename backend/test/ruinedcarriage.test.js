@@ -139,7 +139,7 @@ test('the Shmindolyn\'s Draught: found in the carriage, it takes back the Insigh
     const before = CorruptionSystem.valueOf(hero);
     assert.ok(drink().success);
     assert.deepEqual(hero.state.insights, { fire: 1, wind: 1 }, 'the last one learned: wind, rank 2');
-    assert.equal(CorruptionSystem.valueOf(hero), before - 6, 'and rank 2\'s corruption back');
+    assert.equal(CorruptionSystem.valueOf(hero), before - 4, 'and rank 2\'s corruption back');
     assert.ok(!hero.abilities.some(a => a.id === 'downwind'), 'its spell is forgotten with it');
     drink(); drink();
     assert.deepEqual(hero.state.insights, {});

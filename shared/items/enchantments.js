@@ -117,6 +117,10 @@ export function enchantmentStatuses(entity) {
     for (const item of Object.values(equipment)) {
         const e = item && typeof item === 'object' ? enchantmentOf(item) : null;
         if (e && e.kind === 'status') out.push({ status: e.status, chance: e.chance, duration: e.duration, source: e.name });
+        // worn gear with a status of its own (the elemental rings: itemDefinitions.js `hitStatus`)
+        const def = item && typeof item === 'object' ? defOfItem(item) : null;
+        const hs = def && def.hitStatus;
+        if (hs) out.push({ status: hs.status, chance: hs.chance, duration: hs.duration, source: def.name });
     }
     return out;
 }

@@ -69,3 +69,25 @@ test('the ammo changes the shot: bodkins hit harder, fire and frost add their ow
     assert.ok(!plain.statuses.poison && avg('venom_arrows').statuses.poison > 0, 'venom poisons');
     assert.ok(avg('broadhead_arrows').statuses.bleed > 0, 'broadheads bleed');
 });
+
+test('arrows stack, are spent one a shot in a fight (not outside one), empty the slot when gone, and can be crafted', async () => {
+    const { craftingRecipeDefinitions: R } = await import('../../shared/items/craftingRecipeDefinitions.js');
+    for (const d of AMMO) {
+        assert.ok(d.stackable && d.maxStack >= 20, `${d.id} stacks`);
+        const r = Object.values(R).find((x) => x.outputItemId === d.id);
+        assert.ok(r && r.outputQuantity >= 5, `${d.id} can be crafted`);
+        for (const m of Object.keys(r.materials)) assert.ok(I[m], `${r.id}: ${m} exists`);
+    }
+    const e = EntityFactory.create('HUMANOID', { level: 8 });
+    e.equipItem('mainHand', ItemFactory.createItem('shortbow'));
+    e.equipItem('ammo', ItemFactory.createItem('fire_arrows', { qty: 2 }));
+    const u = new CombatantModel(e, 'party');
+    const shoot = () => { const t = new CombatantModel(EntityFactory.create('MAD_MAN', { level: 8 }), 'enemies'); u.modifyResource('stamina', 99); return AbilitySystem.execute('loose_arrow', u, t, {}); };
+    shoot();
+    assert.equal(e.equipment.ammo.qty, 1, 'one spent');
+    const last = shoot();
+    assert.equal(e.equipment.ammo, null, 'the last one gone, the slot is empty');
+    assert.match(last.message, /no Fire Arrows left/);
+    const after = shoot();
+    assert.equal(after.message.includes('burning'), false, 'then a plain arrow');
+});

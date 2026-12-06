@@ -7,13 +7,27 @@
 //                  so a fire arrow burns as hard as it is shot, not by the archer's fire magic
 //   statusEffects  added to the ability's own, rolled when the shot lands ({ id, chance, duration })
 //   battleMessage  what the battle says of the shot ("{user} looses a fire arrow at {target}!")
-// The arrows are not used up: the archer gathers them again after the fight. No ammo in the slot: the shot is as the ability defines it.
+// Each shot in a fight spends one arrow from the stack in the slot (spendAmmo, from AbilitySystem.execute); the last one gone, the slot is
+// empty. No ammo in the slot: the shot is as the ability defines it (plain arrows, never run out).
 import { ItemDefinitions } from './itemDefinitions.js';
+
+const equipmentOf = (entity) => entity && (entity.equipment || (entity.state && entity.state.equipment) || (entity.originalEntity && entity.originalEntity.equipment)) || null;
+
+/** Spends one arrow from the ammo slot. Returns { name, left } (left: how many are still there), or null when nothing is loaded. */
+export function spendAmmo(entity) {
+    const eq = equipmentOf(entity);
+    const item = eq && eq.ammo;
+    if (!item || typeof item !== 'object' || !equippedAmmo(entity)) return null;
+    const name = item.name || ItemDefinitions[item.defId].name;
+    item.qty = Math.max(0, (item.qty || 1) - 1);
+    if (item.qty === 0) eq.ammo = null;
+    return { name, left: item.qty };
+}
 
 /** The ammo slot's item def of a party member, an enemy or a combatant (its originalEntity's), or null. */
 export function equippedAmmo(entity) {
     if (!entity) return null;
-    const eq = entity.equipment || (entity.state && entity.state.equipment) || (entity.originalEntity && entity.originalEntity.equipment) || null;
+    const eq = equipmentOf(entity);
     const item = eq && eq.ammo;
     const id = item && (typeof item === 'string' ? item : item.defId);
     const def = id && ItemDefinitions[id];

@@ -573,7 +573,7 @@ export class TooltipSystem {
         // the item's numbers in short labelled blocks, then its skills (see _drawSections)
         let gridHeight = 0;
         if (rawLine.sections.table) gridHeight += this._blockHeight(rawLine.sections.table.rows.length, this.ROW_H);
-        for (const blk of rawLine.sections.blocks) gridHeight += this._blockHeight(Math.ceil(blk.items.length / 2), this.ROW_H);
+        for (const blk of rawLine.sections.blocks) gridHeight += this._blockHeight(Math.ceil(blk.items.length / this._blockCols(blk)), this.ROW_H);
         if (rawLine.abilities.length) gridHeight += this._blockHeight(Math.ceil(rawLine.abilities.length / 2), this.ROW_H + 2);
         wrappedLines.push({ ...rawLine });
         contentHeight += gridHeight;
@@ -629,20 +629,22 @@ export class TooltipSystem {
     this.ui.ctx.restore();
 
     // 5. Draw Header Text
-    this.ui.drawText(title, tx + this.PADDING, ty + 42, headerFont, color, "left");
+    // a long name is set smaller so it never runs into the level on its right
+    let levelW = 0;
+    if (level !== undefined) { this.ui.ctx.save(); this.ui.ctx.font = headerFont; levelW = this.ui.ctx.measureText(`Lv. ${level}`).width + 20; this.ui.ctx.restore(); }
+    this.ui.drawText(title, tx + this.PADDING, ty + 42, this._fitFont(headerFont, title, this.WIDTH - this.PADDING * 2 - levelW), color, "left");
 
     if (level !== undefined) {
       this.ui.drawText(`Lv. ${level}`, tx + this.WIDTH - this.PADDING, ty + 42, headerFont, UITheme.colors.textHighlight, "right");
     }
 
-    this.ui.drawText(type, tx + this.PADDING, ty + 70, typeFont, UITheme.colors.textMuted, "left");
-
-    if (weight !== undefined || value !== undefined) {
-      const rightMeta = [];
-      if (weight !== undefined) rightMeta.push(`Wt: ${weight}`);
-      if (value !== undefined) rightMeta.push(`Val: ${value}`);
-      this.ui.drawText(rightMeta.join("   "), tx + this.WIDTH - this.PADDING, ty + 70, bodyFont, UITheme.colors.textMuted, "right");
-    }
+    const rightMeta = [];
+    if (weight !== undefined) rightMeta.push(`Wt: ${weight}`);
+    if (value !== undefined) rightMeta.push(`Val: ${value}`);
+    let metaW = 0;
+    if (rightMeta.length) { this.ui.ctx.save(); this.ui.ctx.font = bodyFont; metaW = this.ui.ctx.measureText(rightMeta.join("   ")).width + 20; this.ui.ctx.restore(); }
+    this.ui.drawText(type, tx + this.PADDING, ty + 70, this._fitFont(typeFont, type, this.WIDTH - this.PADDING * 2 - metaW), UITheme.colors.textMuted, "left");
+    if (rightMeta.length) this.ui.drawText(rightMeta.join("   "), tx + this.WIDTH - this.PADDING, ty + 70, bodyFont, UITheme.colors.textMuted, "right");
 
     // Header Bottom Border Line
     this.ui.ctx.save();
@@ -705,6 +707,30 @@ export class TooltipSystem {
   }
 
   // Height of one block of the item card: its heading and rule, `rows` rows, and the gap under it
+  /* A block's stats go two to a row, or one to a row when a label and its value would not fit side by side in half the card */
+  _blockCols(blk) {
+    const ctx = this.ui.ctx, half = (this.WIDTH - this.PADDING * 2) / 2 - 28;
+    ctx.save();
+    ctx.font = UITheme.fonts.cardMono;
+    const tight = blk.items.some(it => ctx.measureText(String(it.label)).width + ctx.measureText(String(it.val)).width + 14 > half);
+    ctx.restore();
+    return tight ? 1 : 2;
+  }
+
+  /* The font for a header line: the given one, made smaller (to 65% at the least) until `text` fits in `room` px */
+  _fitFont(font, text, room) {
+    const ctx = this.ui.ctx;
+    const m = /(\d+(?:\.\d+)?)px/.exec(font);
+    if (!m) return font;
+    ctx.save();
+    ctx.font = font;
+    const tw = ctx.measureText(String(text)).width;
+    ctx.restore();
+    if (tw <= room) return font;
+    const px = Math.max(parseFloat(m[1]) * 0.65, Math.floor(parseFloat(m[1]) * room / tw));
+    return font.replace(m[0], `${px}px`);
+  }
+
   _blockHeight(rows, rowH) {
     return 38 + (rows - 1) * rowH + 36;
   }
@@ -746,12 +772,13 @@ export class TooltipSystem {
     const colW = inner / 2;
     for (const blk of sec.blocks) {
       header(cy, blk.title);
+      const cols = this._blockCols(blk), w = inner / cols;
       blk.items.forEach((it, i) => {
-        const x = left + (i % 2) * colW, by = rowY(cy, Math.floor(i / 2));
+        const x = left + (i % cols) * w, by = rowY(cy, Math.floor(i / cols));
         this.ui.drawText(it.label, x, by, mono, UITheme.colors.textMuted, 'left');
-        this.ui.drawText(String(it.val), x + colW - 28, by, mono, UITheme.colors.textMain, 'right');
+        this.ui.drawText(String(it.val), x + w - (cols > 1 ? 28 : 0), by, mono, UITheme.colors.textMain, 'right');
       });
-      cy += this._blockHeight(Math.ceil(blk.items.length / 2), ROW_H);
+      cy += this._blockHeight(Math.ceil(blk.items.length / cols), ROW_H);
     }
     if (lineObj.abilities.length) {
       header(cy, 'Skills');

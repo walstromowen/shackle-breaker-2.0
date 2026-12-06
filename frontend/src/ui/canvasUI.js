@@ -217,11 +217,23 @@ export class CanvasUI {
     const size = parseFloat((/(\d+(?:\.\d+)?)px/.exec(role.font) || [])[1]) || 24;
     ctx.save();
     ctx.font = role.font;
-    let shown = String(text);
+    // a message wider than its room is wrapped onto more lines (up to `maxLines`, 4), not cut short: what an item did is read whole
     const limit = opts.maxWidth ? opts.maxWidth - padX * 2 : Infinity;
-    while (shown.length > 1 && ctx.measureText(shown).width > limit) shown = shown.slice(0, -2).trimEnd() + '\u2026';
-    const w = Math.round(ctx.measureText(shown).width + padX * 2);
-    const h = Math.round(size + padY * 2);
+    const maxLines = opts.maxLines ?? 4;
+    let lines = [];
+    for (const para of String(text).split('\n')) {
+      let cur = '';
+      for (const word of para.split(' ')) {
+        const tryLine = cur ? `${cur} ${word}` : word;
+        if (cur && ctx.measureText(tryLine).width > limit) { lines.push(cur); cur = word; } else cur = tryLine;
+      }
+      lines.push(cur);
+    }
+    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += '\u2026'; }
+    lines = lines.map(l => { let s = l; while (s.length > 1 && ctx.measureText(s).width > limit) s = s.slice(0, -2).trimEnd() + '\u2026'; return s; });
+    const lineH = Math.round(size * 1.3);
+    const w = Math.round(Math.max(...lines.map(l => ctx.measureText(l).width)) + padX * 2);
+    const h = Math.round(size + lineH * (lines.length - 1) + padY * 2);
     const x = Math.round(cx - w / 2), y = Math.round(opts.bottom ? cy - h : cy - h / 2);   // `bottom`: cy is the plate's bottom edge, to stack plates upward
     ctx.restore();
     const accent = opts.kind === 'error' ? UITheme.colors.error
@@ -236,7 +248,8 @@ export class CanvasUI {
         ctx.fillRect(x + 14, y + 2, w - 28, 2);
         ctx.restore();
     }
-    this.drawStyled(opts.role || 'notice', shown, x + w / 2, y + h / 2 + 1, { kind: opts.kind, align: 'center', baseline: 'middle' });
+    const top = y + padY + size / 2 + 1;
+    lines.forEach((line, i) => this.drawStyled(opts.role || 'notice', line, x + w / 2, top + i * lineH, { kind: opts.kind, align: 'center', baseline: 'middle' }));
     return { x, y, w, h };
   }
 

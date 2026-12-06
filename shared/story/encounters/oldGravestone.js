@@ -320,7 +320,7 @@ export const oldGravestone = {
             decisions: [
                 {
                     text: "Take the grave goods and fill it in.",
-                    corruption: -1,   // a kind act: corruption goes down
+                    corruption: -2,   // a kind act: corruption goes down
                     outcomes: [{
                         weight: 100,
                         results: [

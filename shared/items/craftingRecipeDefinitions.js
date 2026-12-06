@@ -408,6 +408,71 @@ export const craftingRecipeDefinitions = {
       "invigorating_herb": 2  // STAND-IN: the game has no venom material. Boiled down, a heart-racing herb makes a fair toxin. Swap when one exists.
     }
   },
+  // --- ARROWS (the ammo slot: items/ammo.js). Ten to a batch; the special ones are made from plain hunting arrows ---
+  "recipe_hunting_arrows": {
+    id: "recipe_hunting_arrows",
+    outputItemId: "hunting_arrows",
+    outputQuantity: 10,
+    station: "any",
+    materials: {
+      "soft_wood": 2,      // the shafts
+      "flint": 2,          // knapped points
+      "plant_fibers": 2    // binding and fletching
+    }
+  },
+  "recipe_broadhead_arrows": {
+    id: "recipe_broadhead_arrows",
+    outputItemId: "broadhead_arrows",
+    outputQuantity: 10,
+    station: "anvil",
+    materials: {
+      "hunting_arrows": 10,
+      "iron_ingot": 1      // wide barbed heads
+    }
+  },
+  "recipe_bodkin_arrows": {
+    id: "recipe_bodkin_arrows",
+    outputItemId: "bodkin_arrows",
+    outputQuantity: 10,
+    station: "anvil",
+    materials: {
+      "hard_wood": 2,      // stiffer shafts for the heavier heads
+      "iron_ingot": 2,     // long needle points
+      "plant_fibers": 2
+    }
+  },
+  "recipe_fire_arrows": {
+    id: "recipe_fire_arrows",
+    outputItemId: "fire_arrows",
+    outputQuantity: 10,
+    station: "any",
+    materials: {
+      "hunting_arrows": 10,
+      "coal": 2,           // ground into the pitch
+      "linen": 1           // wrapped round the heads
+    }
+  },
+  "recipe_venom_arrows": {
+    id: "recipe_venom_arrows",
+    outputItemId: "venom_arrows",
+    outputQuantity: 10,
+    station: "any",
+    materials: {
+      "hunting_arrows": 10,
+      "invigorating_herb": 3   // STAND-IN, as for the Poison Throwing Knife: there is no venom material yet
+    }
+  },
+  "recipe_frost_arrows": {
+    id: "recipe_frost_arrows",
+    outputItemId: "frost_arrows",
+    outputQuantity: 10,
+    station: "anvil",
+    materials: {
+      "hunting_arrows": 10,
+      "salt": 4,           // packed round the heads with snow, salt makes a freezing brine (a cold no fire draws out)
+      "copper_ingot": 1    // thin caps to hold the ice
+    }
+  },
   "recipe_bear_trap": {
     id: "recipe_bear_trap",
     outputItemId: "bear_trap",

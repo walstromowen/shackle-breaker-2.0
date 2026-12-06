@@ -186,6 +186,7 @@ export const midnightHarvest = {
                 {
                     // Only appears once all three inspections are done
                     text: "[INT] Put the pieces together and lay it to rest.",
+                    corruption: -2,   // a kind act: corruption goes down
                     type: "skill_check",
                     attribute: "intelligence",
                     threshold: 12,

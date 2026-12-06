@@ -6,6 +6,8 @@ import { getStatDescription } from '../../../shared/characters/statDescriptions.
 // then calls drawStatTooltip LAST in its render so the card sits on top. The text comes from shared/characters/statDescriptions.js.
 
 const WIDTH = 500;
+const MAX_WIDTH = 720;   // the most a card widens to fit a long row
+const ROW_GAP = 28;      // the least room between a row's label and its value
 const PADDING = 26;
 const GAP = 16;
 const HEADER_H = 84;      // the banner (name on the left, what kind of stat it is on the right) and the rule under it
@@ -42,7 +44,13 @@ export function layoutStatTooltip(ui, attr, opts = {}) {
     if (!desc) return null;
     // compact: no skill-check rows either (the level-up screen shows the roll in a column of its own)
     if (opts.compact) desc = { ...desc, rows: desc.rows.filter(r => r.kind !== 'check') };
-    const w = opts.width || WIDTH;
+    // wide enough for its widest row, label and value side by side with a gap ("Light / Dark / Arcane defense   +1 per 2 points" ran together)
+    const ctx = ui.ctx;
+    ctx.save();
+    ctx.font = UITheme.fonts.cardSmall;
+    const rowW = desc.rows.reduce((m, r) => Math.max(m, ctx.measureText(String(r.label)).width + ctx.measureText(String(r.value)).width + ROW_GAP), 0);
+    ctx.restore();
+    const w = Math.max(opts.width || WIDTH, Math.min(MAX_WIDTH, Math.ceil(rowW) + PADDING * 2));
     const textW = w - PADDING * 2;
     // compact (opts.compact): only what it is, in its first sentence, and the numbers; no detail, notes or story line (the level-up screen, where the
     // card must leave the numbers it changes in view)

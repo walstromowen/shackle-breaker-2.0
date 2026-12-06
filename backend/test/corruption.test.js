@@ -301,7 +301,7 @@ test('START_BATTLE with betrayer: true sends the shackled member out of the part
 
 test('the corruption stat card lists what an Insight costs and what the tiers do, from the same table', () => {
     const d = getStatDescription('corruption');
-    assert.ok(d.rows.some(r => r.label === 'Each Insight read' && r.value === '+5% to +10%'));
+    assert.ok(d.rows.some(r => r.label === 'Each Insight read' && r.value === '+3% to +7%'));
     assert.ok(!d.rows.some(r => /magical ability/i.test(r.label)), 'casting is not on it');
     assert.ok(d.rows.some(r => r.label === 'At 50%' && /max health halved/.test(r.value) && /magic damage \+25%/.test(r.value)));
     assert.ok(d.rows.some(r => r.label === 'At 100%' && r.value === 'Shackled'));

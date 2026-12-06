@@ -235,6 +235,7 @@ export class EquipmentPanel {
         if (item.level && item.level > 1) {
           itemName += ` Lv.${item.level}`;
         }
+        if (def.stackable && (item.qty || 1) > 1) itemName += ` x${item.qty}`;   // how many arrows are left in the ammo slot
       }
 
       const iconX = isLeft ? (slotX + slotW - 82) : (slotX + 5);

@@ -164,6 +164,18 @@ export class CharacterSummaryLogic {
 
         // --- EXECUTION ---
         const currentEquip = member.equipment[slotName];
+        // more of the arrows already in the slot go onto that stack (up to its most), what does not fit stays in the bag
+        if (currentEquip && currentEquip !== inventoryItem && currentEquip.defId === inventoryItem.defId && currentEquip.stackable) {
+            const room = Math.max(0, (currentEquip.maxStack || 1) - (currentEquip.qty || 1));
+            const moved = Math.min(room, inventoryItem.qty || 1);
+            currentEquip.qty = (currentEquip.qty || 1) + moved;
+            inventoryItem.qty = (inventoryItem.qty || 1) - moved;
+            if (inventoryItem.qty <= 0) {
+                const i = gameState.party.inventory.indexOf(inventoryItem);
+                if (i > -1) gameState.party.inventory.splice(i, 1);
+            }
+            return slotName;
+        }
         if (currentEquip && currentEquip !== inventoryItem) {
             gameState.party.inventory.push(currentEquip);
         }

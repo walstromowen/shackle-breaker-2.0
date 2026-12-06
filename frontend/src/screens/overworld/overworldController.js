@@ -26,6 +26,7 @@ import { castleOf, pullSwitch, pushBlock } from '../../../../shared/world/sandCa
 import { hallsOf, pullHallsSwitch, pushHallsBlock } from '../../../../shared/world/hallsPuzzle.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
 import { iconSheetFor, pushItemToast } from '../../ui/toasts.js';
+import { walkStep } from '../../../../shared/characters/walkRecovery.js';
 
 /* Multiplayer: the question box (another player's request, or what to do with the player in front of you), centred on the screen */
 const PROMPT = { w: 640, optH: 58, gap: 10, pad: 36 };
@@ -955,6 +956,7 @@ export class OverworldController extends BaseController {
         gameState.player.col = Math.floor(this.player.x / this.config.TILE_SIZE);
         gameState.player.row = Math.floor(this.player.y / this.config.TILE_SIZE);
         gameState.player.direction = this.player.direction;
+        walkStep();   // walking slowly gives back stamina and insight (characters/walkRecovery.js)
 
         // the first snowy campfire the player comes upon becomes Nikoli's camp (WorldManager.noticeNikoliCampfire)
         if (this.worldManager.noticeNikoliCampfire) this.worldManager.noticeNikoliCampfire(gameState.player.col, gameState.player.row);

@@ -12,7 +12,7 @@ import { INSIGHT_ITEMS, rankOf, maxRank, requirementsForRank, corruptionForRank,
 import { unmetRequirements } from '../items/weaponRequirements.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
 import { enchantmentStatuses, STATUS_CHANCE_CAP } from '../items/enchantments.js';
-import { withAmmo } from '../items/ammo.js';
+import { withAmmo, spendAmmo } from '../items/ammo.js';
 
 /* Effect types that are real but resolved by the battle code itself, not here: they must not trigger the "unknown effect type" warning. */
 const EFFECTS_HANDLED_ELSEWHERE = ['summon', 'switch_self', 'transform'];   // summon / transform: battle/summons.js
@@ -209,6 +209,11 @@ export class AbilitySystem {
                     }
                 }
             }
+        }
+        // a shot from the ammo slot spends one arrow, hit or miss (items/ammo.js); the last one spent says so
+        if (def.ammoName && ctx.context !== 'overworld') {
+            const spent = spendAmmo(source);
+            if (spent && spent.left === 0) result.message = `${result.message || ''} ${source.name} has no ${spent.name} left.`.trim();
         }
         return result;
     }

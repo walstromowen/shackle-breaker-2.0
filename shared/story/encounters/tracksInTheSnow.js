@@ -270,6 +270,7 @@ export const tracksInTheSnow = {
             decisions: [
                 {
                     text: "[Healing Herb] Tend the Snow Leopard's wounds.",
+                    corruption: -3,   // a kind act: corruption goes down
                     type: "skill_check",
                     attribute: "none",
                     threshold: 5,
