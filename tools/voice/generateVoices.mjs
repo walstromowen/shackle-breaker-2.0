@@ -23,6 +23,7 @@
 //   "directions"  { "the line as it reads on screen": "what the voice is given instead" }: the same words with acting cues in square brackets
 //                 ("[voice breaking] No, you are not him."), for eleven_v3. Only the recording hears them; the screen shows the line as written.
 //                 Changing a line's direction records that line again.
+//                 A line with its own cues in the script ("[weary chuckle] No lock, I take it?") is read with those, not a direction.
 //                 A direction can also be a list of parts, each read by its own voice: a string is read by the line's voice, { "voice": "OTHER",
 //                 "text": "..." } by voices.OTHER (its own model, settings and fx). The parts are recorded one by one, their silent ends trimmed,
 //                 and crossfaded into the line's one clip (BLEND seconds), so the voices run into each other: a speaker with another self inside
@@ -185,9 +186,11 @@ export function mp3Duration(buf) {
 const PRONOUNCE = Object.entries(CONFIG.pronounce || {}).sort((a, b) => b[0].length - a[0].length);
 const respell = (text) => PRONOUNCE.reduce((t, [word, said]) => t.replace(new RegExp(`\\b${word}\\b`, 'g'), said), text);
 
+/** A line's direction: the acting cues written into the script ("[weary chuckle]", the line's `said`), else voices.json's direction for it. */
+const directionOf = (l) => l.said || (CONFIG.voices[l.speaker].directions || {})[l.text];
 /** The parts a line is read in: [{ voice, text }], one part (the line's voice) unless its direction is a list of parts (a part's voice reads it). */
 const partsOf = (l) => {
-    const dir = (CONFIG.voices[l.speaker].directions || {})[l.text];
+    const dir = directionOf(l);
     const list = Array.isArray(dir) ? dir : [dir || l.text];
     return list.map(p => (typeof p === 'string' ? { voice: l.speaker, text: p } : { voice: p.voice || l.speaker, text: p.text }));
 };
@@ -199,10 +202,10 @@ const spokenText = (l) => partsOf(l).map(p => respell(p.text)).join(' ');
 const voiceTag = (l) => {
     const v = CONFIG.voices[l.speaker];
     const parts = [v.id, v.model || CONFIG.model, v.settings || CONFIG.defaultSettings];
-    const dir = (v.directions || {})[l.text];
+    const dir = directionOf(l);
     if (v.fx || dir) parts.push(v.fx || null, dir || null);
     if (v.fx) parts.push(FX[v.fx] || null);   // the treatment itself: retuning it (less echo) makes new clips
-    const plain = (v.directions || {})[l.text] || l.text;
+    const plain = dir || l.text;
     const said = typeof plain === 'string' ? plain : JSON.stringify(plain);
     if (respell(said) !== said) parts.push(['say', respell(said)]);   // a respelled word: a line it changes is recorded again
     for (const p of partsOf(l)) if (p.voice !== l.speaker) {          // a part read by another voice: that voice as it is

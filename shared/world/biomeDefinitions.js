@@ -120,7 +120,7 @@ export const BIOME_DEFINITIONS = {
                 { chance: 0.28008, rangeStart: 0.28, id: 'BEAR_PATROL' } /* a grizzly keeping to its patch, rare: 0.008% of the ground (two thirds as common as the Arc Knights), its own band [0.28, 0.28008) (story/encounters/bearPatrol.js) */,
                 { chance: 0.27012, rangeStart: 0.27, id: 'ARC_KNIGHT_PATROL', minAct: 3 } /* act 3 (the blood moon): an Arc Knight on patrol, rare (0.012% of the ground, a third as common as a madman): its own band [0.27, 0.27012), from act 2 on (story/encounters/story/arcKnight.js) */,
                 { chance: 0.244, rangeStart: 0.24, id: 'COTTON_PLANT' } /* wild cotton, 0.4% of the ground (as common as a herb): its own band [0.24, 0.244), in the free gap between the madman and the shady merchant. Walk over it to pick it up, like the cotton of the village fields */,
-                { chance: 0.7, rangeStart: 0.3, pool: ['GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3'] },
+                { chance: 0.8, rangeStart: 0.3, pool: ['GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3'] } /* tufts over half the ground (was 40%), as thick as the blight's withered ones */,
                 { chance: 0.1, id: 'CAVE_ENTRANCE' } /* a cave mouth painted into a straight south-facing cliff: the share of fitting cliff faces that get one (WorldManager._isCaveMouth). Keep this rule LAST in the LAYER_2 list */,
             ],
             /* `_ALTITUDE` (see the snowy mountains below): ore lies bare on the higher terraces of the plains (LAYER_4 and LAYER_5), the hills being low.

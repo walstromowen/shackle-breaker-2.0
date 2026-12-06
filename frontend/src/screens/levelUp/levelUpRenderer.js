@@ -1,13 +1,13 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { drawStatTooltip, layoutStatTooltip, statAt } from '../../ui/statTooltip.js';
-import { helpOptionsFor } from '../../../../shared/characters/statDescriptions.js';
+import { helpOptionsFor, getStatDescription, trimNumber } from '../../../../shared/characters/statDescriptions.js';
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { Formatting } from '../../../../shared/core/formatting.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { CorruptionSystem } from '../../../../shared/characters/corruptionSystem.js';
-import { ATTRIBUTE_CAPS, nextPointRate } from '../../../../shared/characters/attributeCaps.js';
+import { nextPointRate } from '../../../../shared/characters/attributeCaps.js';
 
 export class LevelUpRenderer {
     constructor(ctx, config, loader) {
@@ -19,7 +19,7 @@ export class LevelUpRenderer {
 
         this.layout = {
             p: 48, startY: 48, titleOffsetY: 64, contentOffsetY: 72,
-            portraitSize: 224, attrRowHeight: 50, attrBlockWidth: 724,
+            portraitSize: 224, attrRowHeight: 50, attrBlockWidth: 800,
             btnWidth: 216, btnHeight: 76, btnSpacing: 36
         };
     }
@@ -90,8 +90,6 @@ export class LevelUpRenderer {
         // in) nor the + / - buttons and Reset / Confirm
         const block = this._attrBlock;
         const help = helpOptionsFor(state.member, gameState.difficulty || 'normal');
-        // (the points being added count: the card's "next point" is the one after them, as the NEXT column's)
-        if (help.rollAttributes) help.rollAttributes = Object.fromEntries(Object.entries(help.rollAttributes).map(([k, v]) => [k, v + ((state.pendingAllocations || {})[k] || 0)]));
         const opts = { width: block.w, compact: true, plateAlpha: 0.86, ...help };
         const lay = layoutStatTooltip(this.ui, attr, opts);
         if (!lay) return;
@@ -147,12 +145,13 @@ export class LevelUpRenderer {
         // The ROLL column: what each attribute adds to an encounter's d20 skill check on this difficulty (shared/story/encounterRolls.js), and what
         // it will add with the points being spent (rolls use the character's own points, which is what this screen raises)
         const difficulty = gameState.difficulty || 'normal';
-        const ROLL_X = startX + 484;
+        const ROLL_X = startX + 618;
         this.ui.drawText('ROLL', ROLL_X, currentY - 8, UITheme.fonts.small, UITheme.colors.textMuted, 'center');
-        // The NEXT column: what the next point in each attribute is worth after the soft caps (attributeCaps.js): 100% below the first, less past
-        // each, MAX at the hard cap. It moves as points are added, so the screen shows where spreading them starts to pay more than piling them on.
-        const NEXT_X = startX + 392;
-        this.ui.drawText('NEXT', NEXT_X, currentY - 8, UITheme.fonts.small, UITheme.colors.textMuted, 'center');
+        // The PER POINT column: what the next point in each attribute adds to the stats (after the points already being added, and the soft caps:
+        // see _pointGains). It changes as points go in, so it shows where a point now does the most.
+        const GAIN_X = startX + 316;
+        this.ui.drawText('PER POINT', GAIN_X, currentY - 8, UITheme.fonts.small, UITheme.colors.textMuted, 'left');
+        const help = helpOptionsFor(member, difficulty);
 
         attributes.forEach((attr, index) => {
             const rowY = currentY + (index * this.layout.attrRowHeight);
@@ -169,17 +168,15 @@ export class LevelUpRenderer {
             const currentVal = member.attributes?.[attr] || 0;
             const pendingVal = pendingAllocations[attr];
 
-            this.ui.drawStyled('value', currentVal.toString(), startX + 264, textY, { align: 'center' });
+            this.ui.drawStyled('value', currentVal.toString(), startX + 224, textY, { align: 'center' });
 
             if (pendingVal > 0) {
-                this.ui.drawText(`+${pendingVal}`, startX + 312, textY, UITheme.fonts.mono, UITheme.colors.success, "left");
+                this.ui.drawText(`+${pendingVal}`, startX + 258, textY, UITheme.fonts.mono, UITheme.colors.success, "left");
             }
 
-            // what the next point is worth (after the points already being added)
-            const rate = nextPointRate(currentVal + (pendingVal || 0));
-            const rateText = rate === 0 ? 'MAX' : `${Math.round(rate * 100)}%`;
-            const rateColor = rate >= 1 ? UITheme.colors.textMain : rate >= ATTRIBUTE_CAPS.RATES[1] ? UITheme.colors.textHighlight : rate > 0 ? UITheme.colors.textMuted : UITheme.colors.error;
-            this.ui.drawText(rateText, NEXT_X, textY, UITheme.fonts.mono, rateColor, 'center');
+            // what the next point adds (after the points already being added)
+            const gains = this._pointGains(attr, currentVal + (pendingVal || 0), help);
+            this.ui.drawText(gains.text, GAIN_X, textY, UITheme.fonts.small, gains.max ? UITheme.colors.error : UITheme.colors.textMain, 'left');
 
             // encounter roll: now, and (when the pending points change it) after
             const rollNow = rollModifier(currentVal, difficulty), rollThen = rollModifier(currentVal + (pendingVal || 0), difficulty);
@@ -198,28 +195,48 @@ export class LevelUpRenderer {
             // --- SUB BUTTON (-) ---
             const canSub = pendingVal > 0;
             const subId = `SUB_${attr.toUpperCase()}`;
-            this.ui.drawButton(startX + 560, rowY + 5, 40, 40, "-",
+            this.ui.drawButton(startX + 676, rowY + 5, 40, 40, "-",
                 this.ui.flags(subId, hoveredId, { disabled: !canSub }),
                 { font: UITheme.fonts.bold, bg: "rgba(0,0,0,0.4)", color: UITheme.colors.textMain, inset: true });
 
-            const subBox = { id: subId, x: startX + 560, y: rowY + 5, w: 40, h: 40 };
+            const subBox = { id: subId, x: startX + 676, y: rowY + 5, w: 40, h: 40 };
             if (!canSub) subBox.hoverSfx = 'none'; // no hover sound when it can't be used
             this.hitboxes.push(subBox);
 
             // --- ADD BUTTON (+) ---
-            const canAdd = availablePoints > 0 && rate > 0;   // (not past the hard cap)
+            const canAdd = availablePoints > 0 && !gains.max;   // (not past the hard cap)
             const addId = `ADD_${attr.toUpperCase()}`;
-            this.ui.drawButton(startX + 644, rowY + 5, 40, 40, "+",
+            this.ui.drawButton(startX + 760, rowY + 5, 40, 40, "+",
                 this.ui.flags(addId, hoveredId, { disabled: !canAdd }),
                 { font: UITheme.fonts.bold, bg: "rgba(0,0,0,0.4)", color: UITheme.colors.success, inset: true });
 
-            const addBox = { id: addId, x: startX + 644, y: rowY + 5, w: 40, h: 40 };
+            const addBox = { id: addId, x: startX + 760, y: rowY + 5, w: 40, h: 40 };
             if (!canAdd) addBox.hoverSfx = 'none'; // no hover sound when it can't be used
             this.hitboxes.push(addBox);
         });
 
         // where the attribute rows end: the Reset / Confirm buttons sit below this, inside the panel
         this._attrRowsEndY = currentY + attributes.length * this.layout.attrRowHeight;
+    }
+
+    /* What one more point in an attribute adds, from the attribute's own card rows (the same per-point numbers the calculator uses: statDescriptions.js)
+       times what the next point is worth past the soft caps (attributeCaps.js; a beast is not capped): "+3 HP", "+1 ATK  +2 STM". MAX at the
+       hard cap. Defense and recovery are left out to keep it to one short line; the Projected Stats panel shows them as the points go in. */
+    _pointGains(attr, points, help) {
+        const rate = help.enemyRules ? 1 : nextPointRate(points);
+        if (rate === 0) return { text: 'MAX', max: true };
+        const card = getStatDescription(attr, help);
+        const per = (row) => { const m = row && /^\+([\d.]+) per point$/.exec(row.value); return m ? +m[1] * rate : 0; };
+        const parts = [];
+        const hp = per(card.rows.find(r => r.kind === 'hp' && /HP/.test(r.label)));
+        if (hp) parts.push(`+${trimNumber(hp)} HP`);
+        const atk = per(card.rows.find(r => r.kind === 'attack'));
+        if (atk) parts.push(`+${trimNumber(atk)} ATK`);
+        const stm = per(card.rows.find(r => r.label === 'Max stamina'));
+        if (stm) parts.push(`+${trimNumber(stm)} STM`);
+        const ins = per(card.rows.find(r => r.label === 'Max insight'));
+        if (ins) parts.push(`+${trimNumber(ins)} INS`);
+        return { text: parts.join('  ') || '-', max: false };
     }
 
     _renderStatsColumn(currentStats, previewStats, x, y, w, h) {

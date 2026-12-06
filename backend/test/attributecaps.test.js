@@ -44,19 +44,18 @@ test('the caps weigh what an attribute gives, not the attribute itself; a beast 
     assert.ok(b.attack.blunt - a.attack.blunt >= 59, 'a beast\'s strength counts in full');
 });
 
-test('the level-up screen stops an attribute at its hard cap, and shows what the next point is worth', () => {
+test('the level-up screen stops an attribute at its hard cap, and shows what the next point adds', () => {
     const ctrl = fs.readFileSync(new URL('../../frontend/src/screens/levelUp/levelUpController.js', import.meta.url), 'utf8');
     assert.match(ctrl, /ATTRIBUTE_CAPS\.HARD/);
     const view = fs.readFileSync(new URL('../../frontend/src/screens/levelUp/levelUpRenderer.js', import.meta.url), 'utf8');
-    assert.match(view, /'NEXT'/); assert.match(view, /nextPointRate/);
+    assert.match(view, /'PER POINT'/); assert.match(view, /nextPointRate/); assert.doesNotMatch(view, /'NEXT'/);
 });
 
-test('the help cards say where the caps are, and what this character\'s next point is worth', () => {
+test('the help cards say where the caps are, in one short row', () => {
     const hero = person({ strength: 33 });
     const card = getStatDescription('strength', helpOptionsFor(hero));
-    assert.equal(card.rows.find((r) => r.label === 'Soft caps').value, `${ATTRIBUTE_CAPS.SOFT.join(' / ')}, hard cap ${ATTRIBUTE_CAPS.HARD}`);
-    assert.equal(card.rows.find((r) => r.label.startsWith('Next point now')).value, `worth ${Math.round(ATTRIBUTE_CAPS.RATES[1] * 100)}%`);
-    assert.match(card.note, /less the higher it climbs/);
+    assert.equal(card.rows.find((r) => r.label === 'Soft caps').value, `${ATTRIBUTE_CAPS.SOFT.join(' / ')}, max ${ATTRIBUTE_CAPS.HARD}`);
+    assert.equal(card.rows.filter((r) => r.kind === 'cap').length, 1);
     assert.match(getStatDescription('maxHp', helpOptionsFor(hero)).note, /soft caps/);
     const dog = quiet(() => EntityFactory.create('DOG', { level: 1 }));
     assert.ok(!getStatDescription('strength', helpOptionsFor(dog)).rows.some((r) => r.kind === 'cap'), 'not on a beast\'s cards');

@@ -91,7 +91,17 @@ test('a thunderstorm is its own weather: rain with lightning, rolled on the plai
     const { BATTLE_WEATHER } = await import('../../frontend/src/screens/battle/battleWeather.js');
     assert.ok(BATTLE_WEATHER.thunderstorm.lightning && !t.animationId);
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
-    for (const k of ['thunderClose', 'thunderMid', 'thunderFar']) {
+    const { THUNDER_KEYS, thunderFor } = await import('../../frontend/src/engine/thunder.js');
+    assert.equal(THUNDER_KEYS.length, 9);
+    // a strike's thunder: a registered recording, panned to where it struck, later and darker the farther off; sometimes a second peal
+    for (let i = 0; i < 200; i++) {
+        const d = Math.random(), x = Math.random();
+        const [first, ...rest] = thunderFor({ distance: d, x });
+        assert.ok(THUNDER_KEYS.includes(first.id) && first.in >= 0.15 + d * 3.2 && Math.abs(first.pan) <= 0.9 && first.distance === d);
+        assert.ok(rest.length <= 1 && rest.every(r => r.in > first.in && r.volume < first.volume && THUNDER_KEYS.includes(r.id)));
+    }
+    assert.ok(thunderFor({ distance: 0.1, indoors: true })[0].distance >= 0.85, 'indoors only the low roll comes through');
+    for (const k of THUNDER_KEYS) {
         const m = main.match(new RegExp(`${k}: '\\./(assets/[^']+)'`));
         assert.ok(m && fs.existsSync(new URL(`../../frontend/src/${m[1]}`, import.meta.url)), `${k} is registered and on disk`);
     }

@@ -3,7 +3,7 @@
     python3 tools/art/blightTileset.py [option] [--preview out.png]
 
 Writes frontend/src/assets/tilesets/capital_blight/ (every sheet of the plains' set, green pixels recoloured, the rest as it is) and
-frontend/src/assets/mapObjects/objBlightGrass{1,2,3}.png (the plains' grass tufts, withered the same way). The grass gets withered blotches, the dirt is half ashed.
+frontend/src/assets/mapObjects/objBlightGrass{1,2,3}.png (the plains' grass tufts, withered the same way). The grass keeps the plains' texture (tools/art/grassTexture.py: run that first), withered; the dirt is half ashed.
 option: 1 ashen olive (default), 2 withered straw, 3 sickly violet-grey. A pixel is grass when its green leads its red and blue; it keeps its
 lightness, so the sheets' shading and edges carry over."""
 import sys, os, shutil
@@ -20,13 +20,6 @@ OPTIONS = {
     3: [(46, 40, 50), (106, 96, 104), (164, 152, 150)],
 }
 
-import math
-def blotch(x, y):
-    """0..1: withered blotches that repeat every 32 pixels (one tile), so neighbouring tiles meet seamlessly"""
-    T = 2 * math.pi / 32
-    v = math.sin(x * T + 1.3) * math.cos(y * T * 2 + 0.4) + 0.6 * math.sin((x + y) * T * 3 + 2.1) + 0.4 * math.cos((x - 2 * y) * T * 2 + 0.7)
-    return 1.0 if v > 0.9 else 0.0
-
 def wither(px, opt, x=0, y=0):
     r, g, b, a = px
     if a == 0: return px
@@ -35,7 +28,6 @@ def wither(px, opt, x=0, y=0):
         return (round(r * 0.55 + L * 0.45), round(g * 0.55 + L * 0.45), round(b * 0.55 + L * 0.45), a)
     if not (g > r + 6 and g > b + 6): return px
     L = 0.299 * r + 0.587 * g + 0.114 * b
-    if blotch(x, y): L *= 0.8
     lo, mid, hi = OPTIONS[opt]
     t = min(1.0, max(0.0, (L - 40) / 150))
     if t < 0.5: u = t / 0.5; c = [lo[i] + (mid[i] - lo[i]) * u for i in range(3)]

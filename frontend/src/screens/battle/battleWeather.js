@@ -9,7 +9,7 @@
 import { ParticleSystem } from '../../ui/particles/particleSystem.js';
 import { drawSmoke } from '../../ui/particles/smoke.js';
 import { graphics } from '../../engine/graphics.js';
-import { events } from '../../../../shared/core/eventBus.js';
+import { thunderFor, playThunder } from '../../engine/thunder.js';
 import { burst } from '../../../../shared/battle/animation/animationKit.js';
 
 
@@ -32,7 +32,7 @@ export const BATTLE_WEATHER = {
             { x: w * 0.5, y: -30, count: n, config: burst(0, { glow: false, shape: 'streak', length: 56, rotation: 0.22, color: '#b4d0f4', scale: 0.7, alpha: 0.9, angle: 102, cone: 5, minSpeed: 1000, maxSpeed: 1250, minLife: 0.8, maxLife: 1.0, area: [w * 1.3, 20] }).config },
         ],
         splash: { rate: 70, color: '#dff0ff' },
-        lightning: { every: [6, 14], sfx: 'thunderClose' },
+        lightning: { every: [6, 14] },   // (its thunder: engine/thunder.js, close by)
     },
     blizzard: {
         bgFilter: 'brightness(112%) saturate(40%) hue-rotate(195deg) contrast(92%)',
@@ -135,11 +135,13 @@ export class BattleWeather {
             if (this._nextBolt <= 0) {
                 this._nextBolt = this._boltDelay(look);
                 this._flash = 1;
-                this._thunderIn = 0.25 + Math.random() * 0.6;
+                // close by, over the field (engine/thunder.js: its own recording, side and echo)
+                this._thunder = (this._thunder || []).concat(thunderFor({ distance: Math.random() * 0.4, x: Math.random(), volume: 0.85 }));
             }
-            if (this._thunderIn >= 0) {
-                this._thunderIn -= dt;
-                if (this._thunderIn < 0) events.emit('PLAY_SFX', { id: look.lightning.sfx, volume: 0.7 + Math.random() * 0.25 });
+            if (this._thunder && this._thunder.length) {
+                for (const t of this._thunder) t.in -= dt;
+                while (this._thunder.length && this._thunder[0].in <= 0) playThunder(this._thunder.shift());
+                this._thunder.sort((a, b) => a.in - b.in);
             }
             if (this._flash > 0) {
                 if (!light) {

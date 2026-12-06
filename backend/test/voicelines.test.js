@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { segmentsOf, lineKey, linesOf, VOICED, normalize } from '../../shared/story/voiceLines.js';
+import { segmentsOf, lineKey, linesOf, VOICED, normalize, shownText } from '../../shared/story/voiceLines.js';
 import { encounterDefinitions as E } from '../../shared/story/encounterDefinitions.js';
 
 test('a character speaks their quoted words; the narrator reads the rest', () => {
@@ -13,12 +13,37 @@ test('a character speaks their quoted words; the narrator reads the rest', () =>
     assert.equal(segmentsOf('prologue', 'iron', 'You look down at your wrists.')[0].speaker, 'NARRATOR');
 });
 
-test('marks: [pause N] is a pause, (( )) and [stage directions] are shown but never read, and "......" is silence', () => {
+test('marks: [pause N] is a pause, (( )) is shown but never read, [acting cues] are never read, and "......" is silence', () => {
     assert.deepEqual(segmentsOf('x', 'y', 'The door creaks. [pause 2] Nothing moves. ((not read))'),
         [{ speaker: 'NARRATOR', text: 'The door creaks.' }, { pause: 2 }, { speaker: 'NARRATOR', text: 'Nothing moves.' }]);
     assert.deepEqual(segmentsOf('x', 'y', '[Deep breathing]'), [], 'a direction on the narrator\'s screen is not read');
     assert.deepEqual(segmentsOf('mysterious_altar', 'darius_x', 'He turns. [Deep breathing]'), [{ speaker: 'NARRATOR', text: 'He turns.' }], 'nor one among other words');
     assert.deepEqual(segmentsOf('mysterious_altar', 'darius_x', '"......"'), []);
+});
+
+test('an acting cue ("[weary chuckle]") is never on screen: it is handed to ElevenLabs with the next words spoken, and the clip keeps the words\' key', () => {
+    assert.deepEqual(segmentsOf('hooded_stranger', 'x', '[weary chuckle] "No lock, I take it?"'),
+        [{ speaker: 'STRANGER', text: 'No lock, I take it?', said: '[weary chuckle] No lock, I take it?' }]);
+    assert.deepEqual(segmentsOf('hooded_stranger', 'x', '"Take what you like." [weary chuckle] "It wasn\'t mine."'),
+        [{ speaker: 'STRANGER', text: "Take what you like. It wasn't mine.", said: "Take what you like. [weary chuckle] It wasn't mine." }], 'mid line, where it falls');
+    assert.deepEqual(segmentsOf('hooded_stranger', 'x', 'He stops. [pause 2] [with haste] "Someone is at the gate."'),
+        [{ speaker: 'NARRATOR', text: 'He stops.' }, { pause: 2 }, { speaker: 'STRANGER', text: 'Someone is at the gate.', said: '[with haste] Someone is at the gate.' }], 'past a pause');
+    assert.equal(shownText('He stops. [pause 2] [with haste] "Someone is at the gate."'), 'He stops. "Someone is at the gate."');
+    assert.equal(shownText('"Ah yes," [sarcastically] "the king\'s rock."'), '"Ah yes," "the king\'s rock."');
+    assert.equal(shownText('The door creaks. ((barely)) [pause] Nothing.'), 'The door creaks. barely Nothing.', '(( )) words shown without the marks');
+    assert.equal(shownText('[Deep breathing]'), '...', 'a screen that is only a cue');
+    assert.equal(shownText('Plain words.\n\nMore.'), 'Plain words.\n\nMore.');
+    // no voiced stage shows a bracket, and every cued line has its cues in the recording
+    const C = JSON.parse(fs.readFileSync(new URL('../../tools/voice/voices.json', import.meta.url), 'utf8'));
+    let cued = 0;
+    for (const id of Object.keys(VOICED)) for (const st of Object.values((E[id] || {}).stages || {})) {
+        if (st.text) assert.ok(!/[[\]]|\(\(/.test(shownText(st.text)), `${id}: "${shownText(st.text).slice(0, 40)}" shows no marks`);
+    }
+    for (const id of Object.keys(VOICED)) for (const l of E[id] ? linesOf(id, E[id]) : []) if (l.said) {
+        cued++;
+        assert.ok(!(C.voices[l.speaker].directions || {})[l.text], `"${l.text.slice(0, 30)}": the script's cues, not a direction, are what is recorded`);
+    }
+    assert.ok(cued >= 19, `${cued} cued lines`);
 });
 
 test('a clip with word timings shows each word when it is said; the chuckles at the end of Darius\'s lines are on screen too', async () => {

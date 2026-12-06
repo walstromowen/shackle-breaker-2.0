@@ -13,7 +13,7 @@ import { hydrateEntity, serializeEntity } from '../../engine/saveManager.js';
 import { multiplayerSession } from '../../engine/multiplayerSession.js';
 import { worldSync } from '../../../../shared/world/worldManager.js';
 import { audioManager } from '../../engine/audioManager.js';
-import { segmentsOf, lineKey, VOICED } from '../../../../shared/story/voiceLines.js';
+import { segmentsOf, lineKey, VOICED, shownText } from '../../../../shared/story/voiceLines.js';
 import { encounterDefinitions } from '../../../../shared/story/encounterDefinitions.js';
 import { Covenants } from '../../../../shared/story/covenants.js';
 import { ActSystem } from '../../../../shared/story/actSystem.js';
@@ -81,7 +81,9 @@ export class EncounterController extends BaseController {
     if (!this.model || !text) { audioManager.stopVoice(); return; }
     const parts = [], items = [];
     let complete = true;
-    for (const s of segmentsOf(this.model.id, this.model.currentStageId, text)) {
+    // the words as written (with their pauses and acting cues) are what is voiced; `text` is what the screen shows (_shown)
+    const written = (this._written && this._written.get(text)) || text;
+    for (const s of segmentsOf(this.model.id, this.model.currentStageId, written)) {
       if (s.pause) { parts.push({ pause: s.pause }); items.push({ pause: s.pause }); continue; }
       const clip = audioManager.voiceClip(lineKey(s.speaker, s.text));
       if (!clip) { complete = false; continue; }
@@ -99,6 +101,17 @@ export class EncounterController extends BaseController {
       this._pendingVoice = null;
     }
     this._preloadAhead();
+  }
+
+  /* What the screen shows of written words: no pauses or acting cues (voiceLines.shownText). The written words are kept for _speak. */
+  _shown(written) {
+    const shown = shownText(written);
+    if (shown !== written) {
+      if (!this._written) this._written = new Map();
+      this._written.set(shown, written);
+      if (this._written.size > 50) this._written.delete(this._written.keys().next().value);
+    }
+    return shown;
   }
 
   /* The clips of the stages one choice away (and the lines the choices say), loaded while this one plays: never the whole encounter. */
@@ -1014,7 +1027,7 @@ export class EncounterController extends BaseController {
       this.textTimer = STAGE_START_TIMER;
       this.hasDoneIntro = true;
       this.skipMessageAnimation = false;
-      this.actionMessage = this._fillNames(decision.customActionText, actorName);
+      this.actionMessage = this._shown(this._fillNames(decision.customActionText, actorName));
       this.lastText = this.actionMessage;
       this._speak(this.actionMessage);   // the line the choice says is read aloud too
     } else {
@@ -1405,7 +1418,7 @@ export class EncounterController extends BaseController {
     let displayStageName = this.model.getStageDisplayText ? this.model.getStageDisplayText() : "Unknown Stage";
     const actorName = EncounterLogic.rollerEntity()?.name || "The party";
     
-    displayText = this._fillNames(displayText, actorName);
+    displayText = this._shown(this._fillNames(displayText, actorName));
     displayStageName = this._fillNames(displayStageName, actorName);
     const raw = this.model.getAvailableDecisions() || [];
     displayDecisions = displayDecisions.map(decision => {

@@ -1,9 +1,10 @@
 import { gameState } from '../../../../shared/core/gameState.js';
 import { events } from '../../../../shared/core/eventBus.js';
+import { thunderFor, playThunder } from '../../engine/thunder.js';
 
 /* A thunderstorm's lightning: a strike every GAP seconds (random in the range); how far off it struck (0 = overhead .. 1 = on the horizon) sets how bright
-   the flash is, and how long until the thunder (about 3 s at the farthest) and which thunder plays. */
-const LIGHTNING = { GAP: [10, 35], FIRST: [3, 10], THUNDER_DELAY: 3.2 };
+   the flash is, and how long until the thunder (about 3 s at the farthest) and how it sounds (engine/thunder.js). */
+const LIGHTNING = { GAP: [10, 35], FIRST: [3, 10] };
 
 export class WeatherRenderer {
     constructor(canvas, ctx, config) {
@@ -411,10 +412,7 @@ export class WeatherRenderer {
     updateLightning(dt, stateId) {
         const st = this._lightning || (this._lightning = { next: null, thunder: [] });
         for (const th of st.thunder) th.in -= dt;
-        while (st.thunder.length && st.thunder[0].in <= 0) {
-            const th = st.thunder.shift();
-            events.emit('PLAY_SFX', th.sfx);
-        }
+        while (st.thunder.length && st.thunder[0].in <= 0) playThunder(st.thunder.shift());
         const storm = stateId === 'THUNDERSTORM';
         if (!storm) { st.next = null; return; }
         const rnd = (r) => r[0] + Math.random() * (r[1] - r[0]);
@@ -424,12 +422,11 @@ export class WeatherRenderer {
         st.next -= dt;
         if (st.next > 0) return;
         st.next = rnd(LIGHTNING.GAP);
-        const distance = Math.random();
+        const distance = Math.random(), x = 0.15 + Math.random() * 0.7;
         const indoors = !!gameState.world.isInterior;
-        if (!indoors) events.emit('LIGHTNING_STRIKE', { distance, x: 0.15 + Math.random() * 0.7 });
-        const id = distance < 0.3 ? 'thunderClose' : distance < 0.7 ? 'thunderMid' : 'thunderFar';
-        const volume = (indoors ? 0.45 : 1) * (0.95 - distance * 0.45);
-        st.thunder.push({ in: 0.15 + distance * LIGHTNING.THUNDER_DELAY, sfx: { id, volume, pitch: 0.92 + Math.random() * 0.16 } });
+        if (!indoors) events.emit('LIGHTNING_STRIKE', { distance, x });
+        // its thunder (engine/thunder.js): one of three recordings for the distance, panned to where it struck, echoing; sometimes a second peal
+        st.thunder.push(...thunderFor({ distance, x, indoors }));
         st.thunder.sort((a, b) => a.in - b.in);
     }
 

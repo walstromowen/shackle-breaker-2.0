@@ -66,9 +66,9 @@ test('the text follows a character\'s own multipliers, and every attribute card 
     const tough = getStatDescription('vigor', { multipliers: { hpPerVigor: 4 } });
     assert.equal(tough.rows.find(r => r.label === 'Max HP').value, '+4 per point');
     // every attribute is rolled for in encounters, on every screen; with the character's own points the card says what it adds now
-    assert.ok(getStatDescription('vigor').rows.some(r => r.label === 'Encounter rolls'));
-    assert.ok(!getStatDescription('vigor').rows.some(r => r.label.startsWith('Your roll now')));
-    assert.equal(getStatDescription('vigor', { rollAttributes: { vigor: 13 } }).rows.find(r => r.label.startsWith('Your roll now')).value, 'd20 +1');
+    assert.equal(getStatDescription('vigor').rows.find(r => r.label === 'Encounter roll').value, '+1 per 3 above 10');
+    assert.equal(getStatDescription('vigor', { rollAttributes: { vigor: 13 } }).rows.find(r => r.label === 'Encounter roll').value, 'd20 +1');
+    assert.equal(getStatDescription('vigor', { rollAttributes: { vigor: 13 } }).rows.filter(r => r.kind === 'check').length, 1, 'one roll row');
 });
 
 test('the six elements are listed in full, the smaller groups by name', () => {
@@ -88,15 +88,20 @@ test('every attribute card carries one short story line that holds no numbers', 
     }
 });
 
-test('the attribute wording is the first version\'s, brought up to date', () => {
+test('the attribute cards are short: what it raises in the first sentence, what it is rolled for in the second, a note of one sentence at most', () => {
     const d = (k) => getStatDescription(k).description;
-    assert.match(d('vigor'), /^A measure of how many hits one can take\./);
-    assert.match(d('strength'), /blunt and slash damage/);
-    assert.match(d('dexterity'), /slash and pierce damage/);
-    assert.match(d('dexterity'), /maximum stamina and how quickly it recovers/);
-    assert.match(d('intelligence'), /light, dark and arcane/);
-    assert.match(d('attunement'), /maximum insight and how quickly it recovers/);
-    assert.match(d('attunement'), /attachment to the elements/);
+    assert.match(d('vigor'), /^Toughness: raises max health\./);
+    assert.match(d('strength'), /blunt and slash damage and defense, and stamina\./);
+    assert.match(d('dexterity'), /slash and pierce damage and defense, and stamina\./);
+    assert.match(d('intelligence'), /light, dark and arcane damage and defense, and insight\./);
+    assert.match(d('attunement'), /elemental damage and defense, and insight\./);
+    for (const k of ATTRIBUTE_KEYS) {
+        const c = getStatDescription(k, { rollAttributes: { [k]: 12 } });
+        assert.ok(c.description.length <= 120, `${k}: ${c.description.length} characters`);
+        assert.ok(c.description.split(/[.!?](\s|$)/).filter(s => s && s.trim()).length <= 2, `${k}: two sentences at most`);
+        assert.ok(c.note.length <= 60, `${k} note: ${c.note}`);
+        assert.ok(c.rows.length <= 8, `${k}: ${c.rows.length} rows`);
+    }
 });
 
 test('every other stat has a card too, in the first version\'s words', () => {

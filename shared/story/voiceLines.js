@@ -7,9 +7,11 @@
 //   "words"          a quoted run: the speaker of this stage (SPEAKERS), else the narrator
 //   [pause] [pause 3] a pause of about a second / that many seconds
 //   (( words ))      shown on screen, never read
-//   [Anything else]  a stage direction ("[Deep breathing]"): shown, never read
-//                    except on a speaker's screen whose whole text is one direction: that is a sound the speaker makes (Darius's
-//                    "[Deep breathing]"), recorded in their voice like a line (voices.json gives the recording its acting)
+//   [Anything else]  an acting cue ("[weary chuckle]"): never shown, never read as words, but handed to ElevenLabs with the next words
+//                    spoken (the segment's `said`), so the voice acts it; one with no words after it is dropped
+//                    a speaker's screen whose whole text is one cue is a sound the speaker makes (Darius's "[Deep breathing]"), recorded in
+//                    their voice like a line (voices.json gives the recording its acting); the screen shows "..."
+// None of the marks are shown: the screen gets shownText(text).
 // Quoted runs with no letters ("......") are silence.
 
 /* Which encounters are voiced (the generation script records only these, so a draft is never paid for), and who speaks the quoted words of
@@ -88,7 +90,24 @@ export function normalize(text) {
         .replace(/\s+/g, ' ').trim();
 }
 
-/** The segments of a text: [{ speaker, text }] and [{ pause: seconds }], in order. */
+const CUE = /\[[^\]]*\]/g;
+const isPause = (mark) => /^\[\s*pause(?:\s+[\d.]+)?\s*\]$/i.test(mark);
+
+/** The words a text shows on screen: without its pauses and acting cues, and with the words of its (( )) marks but not the marks. A screen
+ *  that is only marks shows "..." (Darius breathing). */
+export function shownText(text) {
+    const raw = String(text || '');
+    if (!/[[(]/.test(raw)) return raw;
+    const out = raw
+        .replace(/\(\(\s*([\s\S]*?)\s*\)\)/g, '$1')
+        .replace(CUE, ' ')
+        .split('\n').map(l => l.replace(/[ \t]+/g, ' ').replace(/ ([,.!?;:])/g, '$1').trim()).join('\n')
+        .replace(/^\n+|\n+$/g, '');
+    return out || (raw.trim() ? '...' : '');
+}
+
+/** The segments of a text: [{ speaker, text }] and [{ pause: seconds }], in order. A segment with an acting cue also has `said`: its words with
+ *  the cues where they fall ("[weary chuckle] No lock, I take it?"), what ElevenLabs is given; `text` (its key) is the words alone. */
 export function segmentsOf(encounterId, stageId, text) {
     const speaker = speakerOf(encounterId, stageId);
     const out = [];
@@ -96,12 +115,17 @@ export function segmentsOf(encounterId, stageId, text) {
     const only = String(text || '').trim();
     if (speaker && /^\[[^\]]*\]$/.test(only) && !/^\[\s*pause\b/i.test(only)) return [{ speaker, text: normalize(only) }];
     let t = String(text || '').replace(/\(\([\s\S]*?\)\)/g, ' ');            // shown, not read
+    let cue = '';                                                              // acting cues waiting for the next words spoken
     const push = (who, words) => {
         const w = normalize(words);
         if (!/[a-z0-9]/i.test(w)) return;                                      // punctuation only: silence
+        const said = cue ? `${cue} ${w}` : w;
         const last = out[out.length - 1];
-        if (last && last.speaker === who && !last.pause) last.text = normalize(last.text + ' ' + w);
-        else out.push({ speaker: who, text: w });
+        if (last && last.speaker === who && !last.pause) {
+            if (cue || last.said) last.said = normalize((last.said || last.text) + ' ' + said);
+            last.text = normalize(last.text + ' ' + w);
+        } else out.push(cue ? { speaker: who, text: w, said } : { speaker: who, text: w });
+        cue = '';
     };
     // split into quoted / unquoted runs, then each run at its bracket marks
     for (const m of t.matchAll(/"([^"]*)"|([^"]+)/g)) {
@@ -111,12 +135,12 @@ export function segmentsOf(encounterId, stageId, text) {
         for (const part of run.split(/(\[[^\]]*\])/)) {
             const mark = part.match(/^\[\s*pause(?:\s+([\d.]+))?\s*\]$/i);
             if (mark) { out.push({ pause: Math.min(10, Number(mark[1] || 1)) }); continue; }
-            if (/^\[[^\]]*\]$/.test(part)) continue;                           // a stage direction
+            if (/^\[[^\]]*\]$/.test(part)) { cue = normalize(cue + ' ' + part); continue; }   // an acting cue: with the next words
             push(who, quoted ? `"${part}"` : part);
         }
     }
     // a quoted segment is spoken without its quote marks
-    for (const s of out) if (s.text) s.text = normalize(s.text.replace(/"/g, ''));
+    for (const s of out) if (s.text) { s.text = normalize(s.text.replace(/"/g, '')); if (s.said) s.said = normalize(s.said.replace(/"/g, '')); }
     return out.filter(s => s.pause || s.text);
 }
 
@@ -134,13 +158,13 @@ export function lineKey(speaker, text) {
     return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
-/** Every line of a voiced encounter: [{ encounterId, stageId, speaker, text, key }] (stage texts and the lines choices say when picked). */
+/** Every line of a voiced encounter: [{ encounterId, stageId, speaker, text, key, said? }] (stage texts and the lines choices say when picked). */
 export function linesOf(encounterId, encounter) {
     const lines = [];
     for (const [stageId, stage] of Object.entries(encounter.stages || {})) {
         const texts = [stage.text, ...(stage.decisions || []).map(d => d.customActionText)].filter(Boolean);
         for (const text of texts) for (const s of segmentsOf(encounterId, stageId, text)) {
-            if (s.text) lines.push({ encounterId, stageId, speaker: s.speaker, text: s.text, key: lineKey(s.speaker, s.text) });
+            if (s.text) lines.push({ encounterId, stageId, speaker: s.speaker, text: s.text, key: lineKey(s.speaker, s.text), ...(s.said ? { said: s.said } : {}) });
         }
     }
     return lines;

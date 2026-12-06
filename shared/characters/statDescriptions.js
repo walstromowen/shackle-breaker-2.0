@@ -2,8 +2,8 @@ import { DAMAGE_SCALING, ENEMY_DAMAGE_SCALING, BEST_OF_SCALING, DEFENSE_PER_SCAL
 import { INSIGHT_CORRUPTION } from '../abilities/insights.js';
 import { HP_PER_VIGOR_SCALE, VIGOR_DEFENSE_PER_POINT, STAMINA_RECOVERY_PER_DEX, INSIGHT_RECOVERY_PER_ATT, STAMINA_ATTRIBUTES, INSIGHT_ATTRIBUTES,
     ENEMY_VIGOR_DEFENSE_PER_POINT, ENEMY_RECOVERY_PER_POINT, StatCalculator } from './statCalculator.js';
-import { rollModifier, formatModifier, rollRuleText } from '../story/encounterRolls.js';
-import { ATTRIBUTE_CAPS, nextPointRate, capsSummary } from './attributeCaps.js';
+import { rollModifier, formatModifier } from '../story/encounterRolls.js';
+import { ATTRIBUTE_CAPS } from './attributeCaps.js';
 
 // What each attribute and stat does, for the in-game help (hover / select one on the level-up, character creator, character summary and
 // encounter screens). The words are the game's own: the descriptions come from the first version of the game's stat help, brought up to date.
@@ -21,13 +21,14 @@ const NAMES = {
     attunement: 'Attunement',
 };
 
-// The first version's wording, with the facts brought up to date (what each attribute really feeds now) and the spelling mended.
+// Kept short: the first sentence is what the attribute raises (the level-up screen's compact card shows only that), the second what encounters
+// roll it for. The numbers are in the rows under it.
 const DESCRIPTIONS = {
-    vigor: "A measure of how many hits one can take. Affects max health points. Also determines the effectiveness of decisions that require one to endure hardship.",
-    strength: "A measure of one's physical prowess. Affects blunt and slash damage and defense, one's maximum stamina and how quickly it recovers. Also determines the effectiveness of decisions that require one to utilize strength.",
-    dexterity: "A measure of one's finesse. Affects slash and pierce damage and defense, one's maximum stamina and how quickly it recovers. Also determines the effectiveness of decisions that require sleight of hand, stealth, and mobility.",
-    intelligence: "A measure of one's knowledge. Affects light, dark and arcane damage and defense, one's maximum insight and how quickly it recovers. Also determines the effectiveness of decisions that require perception, problem solving, academia, and logical reasoning.",
-    attunement: "A measure of one's attachment to the elements. Affects the damage and defense of the six elements, one's maximum insight and how quickly it recovers. Also determines the effectiveness of decisions that utilize perception, intuition, and nature.",
+    vigor: "Toughness: raises max health. Rolled to endure hardship.",
+    strength: "Physical power: raises blunt and slash damage and defense, and stamina. Rolled for feats of strength.",
+    dexterity: "Finesse: raises slash and pierce damage and defense, and stamina. Rolled for stealth, sleight of hand and agility.",
+    intelligence: "Knowledge: raises light, dark and arcane damage and defense, and insight. Rolled for perception and reasoning.",
+    attunement: "Bond with the elements: raises elemental damage and defense, and insight. Rolled for intuition and nature.",
 };
 
 // A line of the game's story for each attribute, shown last and quietly on the card (italic, muted). Each says how that attribute keeps madness at bay, in the
@@ -41,13 +42,10 @@ const FLAVOR = {
     attunement: 'Touch magic and it touches back. This is how long you can listen before it answers.',
 };
 
-// Statements of fact about stats that are not in the formulas (kept short; the rows below carry the numbers)
+// A fact the rows cannot show, where there is one (one short sentence)
 const NOTES = {
-    vigor: 'Health is what every hit takes away; the other attributes decide how much of each hit gets through.',
-    strength: 'Stamina pays for physical abilities. Slash uses the higher of Strength or Dexterity, not both.',
-    dexterity: 'Stamina pays for physical abilities. Slash uses the higher of Strength or Dexterity, not both.',
-    intelligence: 'Insight pays for spells.',
-    attunement: 'Insight pays for spells.',
+    strength: 'Slash uses the higher of Strength or Dexterity.',
+    dexterity: 'Slash uses the higher of Strength or Dexterity.',
 };
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -63,11 +61,11 @@ const perPoint = (n) => `+${trimNumber(n)} per point`;
    ENEMY_RECOVERY_PER_POINT per point. */
 const BEAST_STAMINA = ['dexterity'], BEAST_INSIGHT = ['attunement'];
 const BEAST_NOTES = {
-    vigor: 'A beast: Vigor is its health and its hide, against every kind of attack.',
-    strength: 'A beast: Strength drives all of its physical attacks (blunt, slash and pierce), but gives it no defense and no stamina.',
-    dexterity: 'A beast: Dexterity is all of its stamina, but no attack or defense.',
-    intelligence: 'A beast: Intelligence drives all of its magic, the elements too, but gives it no defense and no insight.',
-    attunement: 'A beast: Attunement is all of its insight, but no attack or defense.',
+    vigor: 'A beast: Vigor is its health and its defense.',
+    strength: 'A beast: Strength drives all its physical attacks.',
+    dexterity: 'A beast: Dexterity is all its stamina.',
+    intelligence: 'A beast: Intelligence drives all its magic.',
+    attunement: 'A beast: Attunement is all its insight.',
 };
 
 /** The options a screen hands the help cards for one character: its multipliers, whether it is a beast, its own attribute points (for the
@@ -280,22 +278,16 @@ function describeAttribute(key, opts) {
         rows.push({ label: 'Insight recovery', value: perPoint(beast ? ENEMY_RECOVERY_PER_POINT : INSIGHT_RECOVERY_PER_ATT), kind: 'insight' });
     }
 
-    // The soft and hard caps (attributeCaps.js): what a point is worth falls past each soft cap; with the character's own points, what the next one is
-    // worth now. A beast's attributes are not capped.
-    const ownPoints = opts.rollAttributes && opts.rollAttributes[key];
-    if (!beast) {
-        rows.push({ label: 'Soft caps', value: `${ATTRIBUTE_CAPS.SOFT.join(' / ')}, hard cap ${ATTRIBUTE_CAPS.HARD}`, kind: 'cap' });
-        if (Number.isFinite(ownPoints)) {
-            const r = nextPointRate(ownPoints);
-            rows.push({ label: `Next point now (${ownPoints})`, value: r === 0 ? 'nothing: at the hard cap' : `worth ${Math.round(r * 100)}%`, kind: 'cap' });
-        }
-    }
+    // The soft and hard caps (attributeCaps.js): a point counts for less past each soft cap, and nothing past the hard cap. A beast is not capped.
+    if (!beast) rows.push({ label: 'Soft caps', value: `${ATTRIBUTE_CAPS.SOFT.join(' / ')}, max ${ATTRIBUTE_CAPS.HARD}`, kind: 'cap' });
 
-    // Encounters: every attribute is rolled for in skill checks (shared/story/encounterRolls.js). With the character's own points, what it adds now.
+    // Encounters: every attribute is rolled for in skill checks (shared/story/encounterRolls.js): with the character's own points, what it adds
+    // now; without, the rule
     const difficulty = opts.difficulty || 'normal';
-    rows.push({ label: 'Encounter rolls', value: '+1 per 3 above 10', kind: 'check' });
     const own = opts.rollAttributes && opts.rollAttributes[key];
-    if (Number.isFinite(own)) rows.push({ label: `Your roll now (${own})`, value: `d20 ${formatModifier(rollModifier(own, difficulty))}`, kind: 'check' });
+    rows.push(Number.isFinite(own)
+        ? { label: 'Encounter roll', value: `d20 ${formatModifier(rollModifier(own, difficulty))}`, kind: 'check' }
+        : { label: 'Encounter roll', value: '+1 per 3 above 10', kind: 'check' });
 
     // For the elements, say which ones (the row label can only say "Every elemental attack")
     const wide = damageTypesFor(key, table).find(g => g.types.length > 3);
@@ -307,7 +299,7 @@ function describeAttribute(key, opts) {
         description: DESCRIPTIONS[key],
         rows,
         detail,
-        note: [beast ? BEAST_NOTES[key] : NOTES[key], beast ? '' : `Each point is worth less the higher it climbs: ${capsSummary()} Encounter rolls and weapon requirements count every point.`, rollRuleText(difficulty)].filter(Boolean).join(' '),
+        note: (beast ? BEAST_NOTES[key] : NOTES[key]) || '',
         flavor: FLAVOR[key] || '',
     };
 }

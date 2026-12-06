@@ -105,7 +105,6 @@ test("each card shows the character's own current roll for that attribute", () =
     const hero = quiet(() => EntityFactory.create('HUMANOID', { name: 'Hero' }));
     hero.state.attributes = { ...hero.state.attributes, dexterity: 16 };
     const card = getStatDescription('dexterity', helpOptionsFor(hero, 'normal'));
-    const row = card.rows.find(r => r.label.startsWith('Your roll now'));
+    const row = card.rows.find(r => r.label === 'Encounter roll');
     assert.equal(row.value, 'd20 +2');
-    assert.match(card.note, /d20/);
 });

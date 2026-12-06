@@ -127,6 +127,7 @@ class AudioManager {
 
         // Listen for global game events to trigger audio via EventBus
         events.on('PLAY_SFX', (data) => this.playSFX(data.id, data.volume, data.pitch));
+        events.on('PLAY_THUNDER', (data) => this.playThunder(data.id, data));
         events.on('PLAY_MUSIC', (data) => this.playMusic(data.id, data.fadeTime));
         events.on('STOP_MUSIC', (data) => this.stopMusic(data.fadeTime));
 
@@ -247,6 +248,83 @@ class AudioManager {
         localGain.connect(this.sfxGain);
 
         source.start(0);
+    }
+
+    /**
+     * A thunderclap, with the land throwing it back (engine/thunder.js picks the recording and draws the strike's numbers):
+     * the clip itself, darker the farther it struck (a low-pass from ~9 kHz overhead to ~1 kHz on the horizon) and panned to its side of the sky;
+     * two to four echoes off the hills, each later, darker, quieter and from somewhere else; and a long reverb tail, wetter for a far strike.
+     * The echo taps are drawn afresh for every strike.
+     */
+    playThunder(key, { volume = 1, pitch = 1, pan = 0, distance = 0.5 } = {}) {
+        if (!this.isInitialized || !this.loader || !this.ctx) return;
+        const buffer = this.loader.get(key);
+        if (!buffer) { console.warn(`[AudioManager] Missing SFX buffer: ${key}`); return; }
+        const ctx = this.ctx, nodes = [];
+        const node = (n) => { nodes.push(n); return n; };
+        const panTo = (value, dest) => {
+            if (!ctx.createStereoPanner) return dest;
+            const p = node(ctx.createStereoPanner()); p.pan.value = value; p.connect(dest); return p;
+        };
+        const level = volume * this._sfxNormalizationFor(buffer, key);
+
+        const src = node(ctx.createBufferSource());
+        src.buffer = buffer;
+        src.playbackRate.value = pitch;
+        const tone = node(ctx.createBiquadFilter());
+        tone.type = 'lowpass';
+        tone.frequency.value = 9000 * Math.pow(0.11, Math.max(0, Math.min(1, distance)));
+        src.connect(tone);
+
+        const dry = node(ctx.createGain());
+        dry.gain.value = level;
+        tone.connect(dry);
+        dry.connect(panTo(pan, this.sfxGain));
+
+        // the echoes: the same roll coming back off the land
+        const taps = 2 + Math.floor(Math.random() * 3);
+        let at = 0.16 + Math.random() * 0.3;
+        for (let i = 0; i < taps; i++) {
+            const delay = node(ctx.createDelay(5));
+            delay.delayTime.value = at;
+            const dull = node(ctx.createBiquadFilter());
+            dull.type = 'lowpass';
+            dull.frequency.value = 300 + 2200 / (i + 1.5);
+            const g = node(ctx.createGain());
+            g.gain.value = level * (0.5 - i * 0.09) * (0.6 + Math.random() * 0.5);
+            tone.connect(delay); delay.connect(dull); dull.connect(g);
+            g.connect(panTo(Math.max(-1, Math.min(1, -pan * 0.6 + (Math.random() - 0.5) * 1.2)), this.sfxGain));
+            at += 0.3 + Math.random() * 0.7;
+        }
+
+        // the tail: the storm's air ringing on
+        const verb = node(ctx.createConvolver());
+        verb.buffer = this._thunderImpulse();
+        const wet = node(ctx.createGain());
+        wet.gain.value = level * (0.3 + distance * 0.4);
+        tone.connect(verb); verb.connect(wet); wet.connect(this.sfxGain);
+
+        src.onended = () => setTimeout(() => nodes.forEach(n => { try { n.disconnect(); } catch (e) { /* already gone */ } }), 8000);
+        src.start(0);
+    }
+
+    /** One of a few made-up halls for the thunder's tail: stereo noise dying away over ~4 s, its highs going first. Made once each. */
+    _thunderImpulse() {
+        this._thunderImpulses = this._thunderImpulses || [];
+        const k = Math.floor(Math.random() * 3);
+        if (this._thunderImpulses[k]) return this._thunderImpulses[k];
+        const rate = this.ctx.sampleRate, len = Math.floor(rate * (3.4 + k * 0.6));
+        const ir = this.ctx.createBuffer(2, len, rate);
+        for (let c = 0; c < 2; c++) {
+            const d = ir.getChannelData(c);
+            let low = 0;
+            for (let i = 0; i < len; i++) {
+                const t = i / rate;
+                low += ((Math.random() * 2 - 1) - low) * Math.max(0.02, 0.35 * Math.exp(-t * 1.5));   // darker as it dies
+                d[i] = low * Math.exp(-t * (1.1 + k * 0.15)) * (t < 0.03 ? t / 0.03 : 1);
+            }
+        }
+        return (this._thunderImpulses[k] = ir);
     }
 
     // What is playing (or fading out as the latest track), kept under the old names for anything that reads them.
