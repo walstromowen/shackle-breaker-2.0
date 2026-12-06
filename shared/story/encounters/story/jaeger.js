@@ -1,8 +1,8 @@
 /* Jaeger Ironson, "The Pursuer" (object JAEGER_NPC): Nikoli's brother, a Panzerian general corrupted by the artifact (docs/story.md). He is hunting
    Commander Mentoras (the Hooded Stranger) to kill him, and passes himself off as Nikoli to find him. He looks like Nikoli and speaks like him, but more
    seriously: the player has to see through him themselves. Nothing points it out; the clues are all there before he asks:
-     he keeps his horned helm on, as Nikoli did when the player met him in the snow, so no face gives him away (story/encounterPoses.js); what comes
-     from behind it is a breath through straight, even teeth (Nikoli's laugh whistles through the gaps in his); the torches burn low and frost rims his gauntlets; he does not
+     he has Nikoli's face, his twin's, only paler, flecked with frost, and more serious (story/encounterPoses.js); what comes
+     from it is a breath through straight, even teeth (Nikoli's laugh whistles through the gaps in his); the torches burn low and frost rims his gauntlets; he does not
      move; he slips into "I" before catching himself (Nikoli never forgets his third person); and a player who has met Nikoli gets no sign that he
      remembers them (remember). Told nothing, he nearly says his own name ("Jae... Nikoli will find you"). Neither he nor the narrator ever names him.
 
@@ -53,14 +53,14 @@ export const jaeger = {
             next("greet")),
         greet: stage("\"Ah. You are one who kill statue. Is good. Nikoli was tired of waiting for it to fall over.\"",
             next("smile")),
-        smile: stage("Behind the slit of his helm, a breath let out through even teeth: a straight, clean, cold sound, like a blade drawn. It is gone at once.", [
+        smile: stage("Something like a smile: a breath let out through straight, even teeth, a clean, cold sound, like a blade drawn. It is gone at once.", [
             { text: "Continue.", conditions: [{ type: "has_milestone", id: "nikoli_met" }], outcomes: toStage("remember") },
             { text: "Continue.", conditions: [{ type: "lacks_milestone", id: "nikoli_met" }], outcomes: toStage("host") }
         ]),
         // only for a player who has met the real Nikoli: he does not know them
         remember: stage("\"You look at Nikoli as if you know him. Many people know Nikoli. Few remember him correctly.\"",
             next("host")),
-        host: stage("\"Nikoli would offer you drink, but I... Nikoli has none. Tombs are poor hosts.\" He does not laugh. He does not move at all; only the dark slit of his helm follows you.",
+        host: stage("\"Nikoli would offer you drink, but I... Nikoli has none. Tombs are poor hosts.\" He does not laugh. He does not move at all; only his eyes follow you.",
             next("ask")),
 
         // ---- the question ----
@@ -76,7 +76,7 @@ export const jaeger = {
         ]),
 
         // ---- told: he has what he came for ----
-        told: stage("For a moment the helm does not move at all. \"A workshop. Of course. He always did like to be near a fire.\"",
+        told: stage("For a moment his face does not move at all. \"A workshop. Of course. He always did like to be near a fire.\"",
             next("told_2")),
         told_2: stage("\"Thank you, my friend. You have been more helpful than you know.\"",
             next("told_3")),

@@ -55,7 +55,7 @@ test('the clues come before the question: the even teeth, the cold, no laughter,
     const order = []; let id = 'waiting';
     while (id && id !== 'debt') { order.push(id); id = nexts(J.stages[id]).find(s => s !== 'remember') || null; }
     assert.ok(order.indexOf('ask') > order.indexOf('host'), 'he asks only after the clues');
-    assert.match(J.stages.smile.text, /even teeth/);   // (helmed, as Nikoli was in the snow: the clue is heard, not seen)
+    assert.match(J.stages.smile.text, /even teeth/);   // (Nikoli's laugh whistles through the gaps in his teeth)
     assert.match(J.stages.cold.text, /Frost/);
     assert.match(J.stages.host.text, /but I\.\.\. Nikoli/);
     assert.match(J.stages.host.text, /does not laugh/);

@@ -2,9 +2,8 @@
    (his back as he saws, turned to you when he turns, sitting, rising, bowing...), a scene seen as it unfolds. Each set of poses is one sheet,
    one row of 128 px cells in the order below (frontend/src/assets/icons/encounters/poses/<set>.png, registered as `poses_<set>`; PixelLab
    pictures: tools/art/encounterPoses.py). A character keeps one face through every pose: Nikoli's, Jaeger's, Kagerou's and Codey's poses are each
-   edited from one picture of them (PixelLab edit-image), so the face never turns into someone else's. Nikoli and Jaeger wear the same closed
-   horned helm at their first meetings (the snow, the tomb), so the player has to tell the brothers apart by what they say; after, Nikoli shows
-   his black-bearded face and Jaeger his colder copy of it. A stage shows a pose of its own encounter's set by name, or
+   edited from one picture of them (PixelLab edit-image), so the face never turns into someone else's. Nikoli and Jaeger are twins: the same
+   face, Jaeger's paler, flecked with frost and more serious; the player has to tell the brothers apart by that and by what they say. A stage shows a pose of its own encounter's set by name, or
    another set's as 'set:pose' (Jaeger and the Hooded Stranger speak in Nikoli's scenes). applyEncounterPoses (encounterDefinitions.js) sets each
    listed stage's `image`; a stage not listed keeps the one it names. */
 
@@ -13,8 +12,8 @@ export const POSE_SETS = {
     garrick: ["back", "shoulder", "listen", "front", "fallen"],   // Surgeon Garrick
     kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou (stand: on his feet, his hat on: he never takes it off)
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric
-    nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "helm", "cats"],   // Nikoli: helmed (h_) at the first meeting in the snow, his black-bearded face after (stand: standing still, bare-headed, the big black beard; helm: the same, his great helm on, for the first meeting; cats: helmed, his back to us, greatsword ready, facing the snow leopards beyond the firelight)
-    jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "helm", "sit"],   // Jaeger, Nikoli's twin: helmed as Nikoli at his first meeting (seat .. gauntlet), his own colder face after (stand: Nikoli's standing picture, his face and hair, the skin pale and frozen; helm: the very same helmed picture as Nikoli's; sit: helmed, seated on a stone chest in the hoard, his greatsword across his knees)
+    nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikoli: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
+    jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "sit"],   // Jaeger, Nikoli's twin, bare-headed from his first meeting on (the older poses, seat .. gauntlet, helmed, are no longer shown; stand: Nikoli's standing picture, the expression serious, frost specks on his skin; sit: the same, seated on a burial chest in the hoard, his greatsword across his knees)
     stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained", "stand"],   // the Hooded Stranger (stand: the lean without the workbench, his picture for all his dialogue)
     arc_knight: ["gate", "turn", "throat", "knee"],   // the Arc Knight: the vigil (sword planted, helm bowed), the helm raised, the blade at your throat, fallen
     codey: ["watch", "wounded", "sign", "sand", "rise", "crossed"],   // Codey (sand: dropped by the kraken; rise: up again, a nod; crossed: arms folded as the hooded man stands)
@@ -47,14 +46,14 @@ export const ENCOUNTER_POSES = {
             joined: "give", joined_2: "rise", member: "look", renounce_ask: "weigh", renounced: "weigh", rejoined: "give" },
     },
     jaeger: {
-        "jaeger": { waiting: "sit", cold: "sit", greet: "helm", smile: "helm", remember: "helm", host: "helm", ask: "helm", debt: "helm",
-            told: "helm", told_2: "helm", told_3: "helm", dunno: "helm", dunno_2: "helm", again: "sit", again_told: "helm" },
+        "jaeger": { waiting: "sit", cold: "sit", greet: "stand", smile: "stand", remember: "stand", host: "stand", ask: "stand", debt: "stand",
+            told: "stand", told_2: "stand", told_3: "stand", dunno: "stand", dunno_2: "stand", again: "sit", again_told: "stand" },
         "pursuer": { captive: "stand", captive_2: "stand", captive_3: "stranger:chained", captive_4: "stand", freed_again: "stranger:stand" },
         "pursuer_won": { fled: "stand" },
     },
     nikoli: {
-        "nikoli": { meet: "cats", meet_2: "helm", walk_away: "cats", after: "helm", after_2: "helm", ask: "helm", told: "helm",
-            told_2: "helm", dunno: "helm", beast: "helm", beast_2: "helm", beast_3: "helm", told_later: "stand", told_later_2: "stand",
+        "nikoli": { meet: "cats", meet_2: "stand", walk_away: "cats", after: "stand", after_2: "stand", ask: "stand", told: "stand",
+            told_2: "stand", dunno: "stand", beast: "stand", beast_2: "stand", beast_3: "stand", told_later: "stand", told_later_2: "stand",
             beast_later: "stand", beast_later_2: "stand", beast_later_3: "stand", beast_waiting: "stand", beast_done: "stand", again: "stand",
             told_again: "stand", workshop: "stand", workshop_2: "stand", reunion: "stand", reunion_2: "stand", reunion_2n: "stand", reunion_3: "stand", reunion_4: "stand", reunion_4u: "stand",
             reunion_m1: "stranger:stand", reunion_5: "stand", reunion_m2: "stranger:stand", reunion_6: "codey:sign", reunion_7: "stand", reunion_7u: "stand",

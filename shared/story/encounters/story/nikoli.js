@@ -83,7 +83,7 @@ const tellHim = {
     conditions: [{ type: "has_milestone", id: "stranger_met" }, { type: "lacks_milestone", id: "nikoli_told" }],   // someone in this world has met the Stranger
     outcomes: toStage("told")
 };
-/* (on a later visit the same answers lead to the same words, but he has his helmet off by then: told_later ... beast_later_3, copies of the first
+/* (on a later visit the same answers lead to the same words, in stages of their own: told_later ... beast_later_3, copies of the first
    meeting's stages: LATER below) */
 const tellHimLater = { ...tellHim, outcomes: toStage("told_later") };
 /* Asking about the war beast he mentioned, on a later visit: until the quest is taken. */
@@ -97,7 +97,7 @@ const STAGES = {
     // ---- the first meeting: starving snow leopards come for his fire ----
     meet: stage("A broad man in dark Panzerian armour stands with his back to the campfire, a greatsword in his hands. Beyond the light, pale shapes slink through the snow: snow leopards, starved thin, their eyes on the fire.",
         next("meet_2"), { image: LEOPARDS_IMG, bgm: BATTLE_BGM }),
-    meet_2: stage("\"Three cats, one Nikoli. Is bad arithmetic, even for general.\" He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth, booming inside his horned helm. \"You have weapon, da? Then stand with Nikoli.\"",
+    meet_2: stage("\"Three cats, one Nikoli. Is bad arithmetic, even for general.\" He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth and booms out over the snow. \"You have weapon, da? Then stand with Nikoli.\"",
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [
@@ -120,7 +120,7 @@ const STAGES = {
 
     // ---- after the fight: thanks, who he is, and who he is looking for ----
     // (in a party of players everyone who fought beside him plays this on their own screen: they have met him now too)
-    after: stage("The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through his helm. \"Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli.\"",
+    after: stage("The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through the gaps in his teeth. \"Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli.\"",
         [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } }, { type: "ADVANCE_STAGE", payload: { stageId: "after_2" } }] }] }]),
     after_2: stage("\"Nikoli was general of Panzeria, when Panzeria still have army worth name. Now Nikoli walk long way to find Alterian Commander: Mentoras, of Altus royal guard.\"",
         next("ask")),
@@ -220,9 +220,8 @@ const STAGES = {
     ]) }])
 };
 
-/* The first meeting is in the snow with his horned helm on (story/encounterPoses.js: so that the player, meeting Jaeger helmed in the tomb, cannot
-   tell the brothers apart by sight); on later visits he has it off. The stages a later visit shares with the first meeting are copied for it,
-   so each shows him as he is then. */
+/* The first meeting is in the snow, his face bare to the cold (story/encounterPoses.js: the same face the player will meet again on Jaeger, his twin,
+   in the tomb). The stages a later visit shares with the first meeting are copied for it, so each can show him as he is then. */
 const LATER = { told: "told_later", told_2: "told_later_2", beast: "beast_later", beast_2: "beast_later_2", beast_3: "beast_later_3" };
 for (const [from, to] of Object.entries(LATER)) STAGES[to] = JSON.parse(JSON.stringify(STAGES[from]), (k, v) => (k === "stageId" && LATER[v]) ? LATER[v] : v);
 
