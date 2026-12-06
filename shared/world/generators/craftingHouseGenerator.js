@@ -77,11 +77,25 @@ export class CraftingHouseGenerator {
             if (this.stationPositions.length) this.stationPos = this.stationPositions[Math.floor(this.stationPositions.length / 2)];
         }
         const sc = this.stationPos ? this.stationPos[0] : 0;
-        // the quest giver (config.questGiver: the one workshop he lives in, or a list of those who are there: the snowy house of act 4, story/heroes.js),
+        // the quest giver (config.questGiver: the one workshop he lives in, or a list of those who are there: Mentoras's camp of act 4, story/heroes.js),
         // standing beside the work table, facing the door; each in the next free place
-        if (this.config.questGiver) {
+        // Two facing each other (ids ..._LEFT, then ..._RIGHT: the desert tent once Codey is back): on one row, a few steps apart, the first on the right
+        const ids = [].concat(this.config.questGiver || []);
+        if (ids.length === 2 && /_LEFT$/.test(ids[0]) && /_RIGHT$/.test(ids[1])) {
+            const pairs = [];
+            for (let r = a.r0 + 2; r <= a.r1 - 1; r++) for (let cl = a.c0; cl <= a.c1; cl++) for (let cr = cl + 2; cr <= Math.min(a.c1, cl + 5); cr++)
+                pairs.push([cl, cr, r, Math.abs((cl + cr) / 2 - cx) + Math.abs(cr - cl - 3) + 0.5 * Math.abs(r - cy)]);
+            pairs.sort((p, q) => p[3] - q[3] || p[2] - q[2] || p[0] - q[0]);
+            const clear = (cl, cr, r) => { for (let c = cl + 1; c < cr; c++) if (!F.free(c, r)) return false; return true; };   // (nothing between them)
+            for (const [cl, cr, r] of pairs) {
+                if (!clear(cl, cr, r) || !F.place(ids[0], cr, r)) continue;
+                if (F.place(ids[1], cl, r)) { this.questGiverPos = [cr, r]; break; }
+                F.unplace(ids[0], cr, r);
+            }
+        }
+        if (this.config.questGiver && !this.questGiverPos) {
             const spots = [[a.c1 - 1, a.r0 + 2], [a.c0 + 1, a.r0 + 2], [a.c1 - 1, a.r0 + 3], [a.c0 + 1, a.r0 + 3], [a.c1, a.r0 + 2], [a.c0, a.r0 + 2], [a.c1 - 2, a.r0 + 3], [a.c0 + 2, a.r0 + 3]];
-            for (const id of [].concat(this.config.questGiver)) {
+            for (const id of ids) {
                 for (const [c, r] of spots) {
                     if (F.place(id, c, r)) { if (!this.questGiverPos) this.questGiverPos = [c, r]; break; }
                 }

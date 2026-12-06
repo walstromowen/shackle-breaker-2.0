@@ -19,12 +19,18 @@ const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerat
      strangerDesertHome    where he goes in act 3: the first desert workshop the player walks into in act 3 (a desert fort's crafting tent)
      nikoliCampfire        Nikoli's camp: the first campfire of the snowy mountains the world puts down near the player ("col,row", WorldManager)
      jaegerCatacomb        where Jaeger waits, posing as Nikoli: the first catacombs the player walks into (an interior id); he stands in its hoard until met
-     strangerSnowHome      act 4: the first snowy-mountain crafting house entered once Codey is back, where Mentoras and Codey go (story/heroes.js)
+     strangerSnowHome      (old saves only: the snowy house act 4 used before Mentoras's camp; nobody lives there now)
+     mentorasCamp          act 4: Mentoras's camp, a crafting tent with a campfire outside a Panzerian outpost's walls, "col,row" of its door
+                           (WorldManager.noticeMentorasCamp); Mentoras, Codey and, unless he was killed, Nikoli (story/heroes.js)
      amputatorGraveyard    Senior Surgeon Osric's seat: the cell he sits on, in the first small graveyard the player comes near in act 1 ("col,row", WorldManager)
      amputatorQuarry       where Surgeon Garrick is, picked when Osric's quest starts ("col,row", WorldManager.pickAmputatorQuarry)
      strangerGrave         the old gravestone the Stranger buried his stone under, picked once his quest is given ("col,row", WorldManager.noticeStrangerGrave)
-     kagerouBones          Kagerou's seat: the cell before the first great skeleton of the desert the player comes near ("col,row", WorldManager.noticeKagerouBones) */
-export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'kagerouBones'];
+     strangerAltarCave     the cave with an altar the Stranger marks on the map after the Arc Knight and waits in, beside the altar, until Darius is
+                           handed in: the nearest plains cave whose altar fits (an interior id: its mouth's anchor cell "col_row", WorldManager.noticeStrangerAltar)
+     kagerouBones          Kagerou's seat: the cell before the first great skeleton of the desert the player comes near ("col,row", WorldManager.noticeKagerouBones)
+     codeyCave             the sand cave Codey's tracks lead to from the desert fort's gate, where a strip of his cape lies ("Tracks in the Sand": the
+                           nearest desert cave mouth to the gate that can be walked to; an interior id, its mouth's anchor "col_row", WorldManager.noticeCodeyTracks) */
+export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'kagerouBones', 'codeyCave', 'mentorasCamp'];
 
 /* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
 export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW']);
@@ -60,25 +66,57 @@ export class InteriorFactory {
 
     /** Who stands in the workshop `interiorId` (an NPC map object id, or null), from the world's claims and this player's story:
      *    act 1             the Hooded Stranger, in his workshop (the first one entered is claimed for him)
-     *    act 3             he has gone to the first desert workshop entered in act 3 (`biomeId` is the biome its door stands in); his old workshop
-     *                      holds Nikoli if the player told Nikoli where to look, and otherwise the note he left (pointing to the desert),
-     *                      until he has gone north in act 4. Never both in one place. */
-    static workshopResident(interiorId, biomeId = null) {
+     *    act 3             he has gone to the first crafting tent of a desert fort entered in act 3 (`type` TENT_WORKSHOP; `biomeId` is the
+     *                      biome its door stands in); his old workshop holds Nikoli if the player told Nikoli where to look, and otherwise
+     *                      nothing at all (he left no word: did he trick you?), until he has gone north in act 4. Never both in one place.
+     *    act 4             once Codey is back: Mentoras's camp (world.mentorasCamp), its tent holding story/heroes.js snowHouseResidents */
+    static workshopResident(interiorId, biomeId = null, type = null) {
         const w = gameState.world;
         if (!w || !interiorId) return null;
         if (!hasMilestone('darius_slain')) {
             InteriorFactory.claimStrangerHome(interiorId);
-            return w.strangerHome === interiorId ? 'HOODED_STRANGER_NPC' : null;
+            // gone ahead to the altar he marked on the map after the Arc Knight (strangerAtAltar): the workshop stands empty meanwhile
+            return w.strangerHome === interiorId && !InteriorFactory.strangerAtAltar() ? 'HOODED_STRANGER_NPC' : null;
         }
         // his old workshop: Nikoli waits there once told, until he goes north to find Mentoras (act 4)
-        if (w.strangerHome === interiorId) return movedNorth() ? null : hasMilestone('nikoli_told') ? 'NIKOLI_NPC' : 'STRANGER_NOTE';
-        // act 4, Codey back: the snowy house, and whoever this player's story has there (story/heroes.js); a list, placed side by side
-        if (movedNorth() && biomeId === 'SNOWY_MOUNTAINS' && w.strangerDesertHome !== interiorId) InteriorFactory.claimHome('strangerSnowHome', interiorId);
-        if (w.strangerSnowHome === interiorId) { const who = snowHouseResidents(); return who.length ? who : null; }
-        if (biomeId === 'DESERT') InteriorFactory.claimHome('strangerDesertHome', interiorId);
-        // the desert workshop: Mentoras, until he has gone north; then only the mark he scratched into the anvil
-        if (w.strangerDesertHome === interiorId) return movedNorth() ? 'STRANGER_MARK' : 'HOODED_STRANGER_NPC';
+        if (w.strangerHome === interiorId) return movedNorth() || !hasMilestone('nikoli_told') ? null : 'NIKOLI_NPC';
+        // act 4, Codey back: the tent of Mentoras's camp by the Panzerian outpost (its door "col,row"; the interior id is "col_row"), and whoever this
+        // player's story has there (story/heroes.js); a list, placed side by side
+        if (w.mentorasCamp && String(w.mentorasCamp).replace(',', '_') === interiorId) { const who = snowHouseResidents(); return who.length ? who : null; }
+        if (biomeId === 'DESERT' && type === 'TENT_WORKSHOP') InteriorFactory.claimHome('strangerDesertHome', interiorId);   // a desert fort's crafting tent
+        // the desert workshop: Mentoras; once the kraken is dead, Codey too (he made his own way back: story/encounters/story/codey.js), the
+        // two of them face to face across the tent until the reunion (hoodedStranger.js turnin_codey3); then only the mark scratched into the anvil
+        if (w.strangerDesertHome === interiorId) return movedNorth() ? 'STRANGER_MARK' : hasMilestone('kraken_slain') ? ['HOODED_STRANGER_NPC_LEFT', 'CODEY_NPC_RIGHT'] : 'HOODED_STRANGER_NPC';
         return null;
+    }
+
+    /** Whether the strip of Codey's cape lies in world.codeyCave for this player: the quest codey_cape under way and the strip not yet in the pack. */
+    static codeyCapeLies() {
+        const q = gameState.quests || {};
+        if (!(q.active && q.active.codey_cape)) return false;
+        const inv = (gameState.party && gameState.party.inventory) || [];
+        return !inv.some((it) => it && it.defId === 'codey_cape_scrap');
+    }
+
+    /** Whether the Hooded Stranger waits beside the altar of world.strangerAltarCave: from the scene after the Arc Knight (stranger_to_altar)
+     *  until Darius is dead (he has gone on to the desert: Darius is handed in to him there) or, an older save, handed in. */
+    static strangerAtAltar() {
+        const q = gameState.quests || {};
+        return !!(gameState.world && gameState.world.strangerAltarCave) && hasMilestone('stranger_to_altar') && !hasMilestone('darius_slain')
+            && !(Array.isArray(q.completed) && q.completed.includes('shackled8'));
+    }
+
+    /** A cave's definition with its altar for certain (the altar among its depth alternatives, always picked): the Stranger's altar cave. */
+    static withAltar(config) {
+        const alt = (config.depthAlternatives || []).find(a => (a.objects || []).some(o => o.id === 'MYSTERIOUS_ALTAR'));
+        return alt ? { ...config, depthAlternatives: [{ ...alt, chance: 1 }] } : config;
+    }
+
+    /** Whether the plains cave `interiorId` (made from `seed`) has room for its altar: then it can be the Stranger's altar cave. */
+    static altarFits(seed, interiorId) {
+        const config = InteriorFactory.withAltar(INTERIOR_DEFINITIONS.CAVE);
+        const gen = new CaveGenerator(seed, 'CAVE', config, interiorId);
+        return !!(gen.depthSpot && gen.objects && [...gen.objects.values()].includes('MYSTERIOUS_ALTAR'));
     }
 
     static create(seed, interiorType, interiorId) {
@@ -97,7 +135,7 @@ export class InteriorFactory {
         // multiplayerSession), whose answer every player takes, and a guest who joins gets it with the world.
         // In act 3 he moves on (workshopResident): to the first desert workshop entered, with Nikoli one step behind him.
         if (WORKSHOPS.has(type) && interiorId) {
-            const resident = InteriorFactory.workshopResident(interiorId, gameState.world && gameState.world.interiorBiome);
+            const resident = InteriorFactory.workshopResident(interiorId, gameState.world && gameState.world.interiorBiome, type);
             if (resident) config = { ...config, questGiver: resident };
         }
 
@@ -107,6 +145,17 @@ export class InteriorFactory {
             const who = gameState.world && gameState.world.jaegerCatacomb === interiorId ? catacombResidents() : [];
             if (who.length) config = { ...config, storyNpc: who };
         }
+
+        // the cave he marked on the map after the Arc Knight: its altar always there, and him beside it while he waits (strangerAtAltar)
+        if (type === 'CAVE' && interiorId && gameState.world && gameState.world.strangerAltarCave === interiorId) {
+            config = InteriorFactory.withAltar(config);
+            if (InteriorFactory.strangerAtAltar()) config = { ...config, storyNpc: 'HOODED_STRANGER_NPC' };
+        }
+
+        // the sand cave the tracks from the desert fort lead to ("Tracks in the Sand": WorldManager.noticeCodeyTracks): a strip of Codey's cape
+        // lies in it while the player is looking for him and has not picked it up
+        if (type === 'DESERT_CAVE' && interiorId && gameState.world && gameState.world.codeyCave === interiorId && InteriorFactory.codeyCapeLies())
+            config = { ...config, storyItem: 'CODEY_CAPE_SCRAP' };
 
         const Generator = GENERATORS[config.generatorType];
         if (!Generator) throw new Error(`[InteriorFactory] ${type} has unknown generatorType "${config.generatorType}" (use HOUSE, CRAFTING_HOUSE, CAVE, CATACOMBS, KEEP, ARMORY or SAND_CASTLE)`);

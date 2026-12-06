@@ -3,7 +3,7 @@
 // The desert fort (structures.js DESERT_FORT): how the chunk's roll becomes a wooden fort on the sand. A ring of log palisade with a watchtower over
 // each corner, inside it, and the gate in the middle of its south wall; inside, the crafting tent at the head of the yard (the desert's workshop: the Hooded
 // Stranger's home in act 3, InteriorFactory.workshopResident), the soldiers' tents down both sides (each a small room inside: TENT_INTERIOR), a
-// campfire, weapon racks, stores along the walls, a chest and legionaries on watch; outside, spike walls on all four sides. Like the village
+// campfire, weapon racks, stores along the walls, a chest, legionaries on watch and dead ones lying in the yard; outside, spike walls on all four sides. Like the village
 // planner these are methods of the WorldManager (worldManager.js copies them onto its prototype, so `this` is the WorldManager).
 //
 // Cells are counted from the wall's top-left corner (0, 0); the wall ring is W x H:
@@ -240,6 +240,20 @@ export class FortPlanner {
         }
         scatter(P.rack, spec.racks, rect(2, 1), 1);
         scatter(spec.chest, 1, [[0, 0]], 1);
+        // a desert fort: the dead of the fight that emptied it, legionaries lying in the yard (FALLEN_SOLDIER_1 .. 15, 2 x 2, solid; a walkable
+        // cell kept round each, off the path)
+        if (!plan) {
+            const want = 3 + Math.floor(rnd(0, 0, 21) * 3);   // 3 to 5
+            const foot = rect(2, 2);
+            // with room round them first; in a crowded yard, beside other things too, but never on or beside the path
+            const roomy = (x, y) => foot.every(([dx, dy]) => away(x + dx, y + dy, 1));
+            const offPath = (x, y) => foot.every(([dx, dy]) => free(x + dx, y + dy) && [[0, -1], [1, 0], [0, 1], [-1, 0]].every(([ex, ey]) => !path.has(k(x + dx + ex, y + dy + ey))));
+            let laid = 0;
+            for (const fits of [roomy, offPath]) for (const [, x, y] of yard) {
+                if (laid >= want) break;
+                if (fits(x, y) && put(x, y, `FALLEN_SOLDIER_${1 + Math.floor(rnd(x, y, 22) * 15) % 15}`, foot)) laid++;
+            }
+        }
 
         // rocks about the yard: loose stones on the sand (picked up, never in the way), and now and then a boulder off by itself
         for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {

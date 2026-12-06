@@ -288,37 +288,6 @@ export const ItemDefinitions = {
       5: { currency: 650, materials: { "steel_ingot": 8, "iron_ingot": 10 } }
     }
   },
-  // Nikoli's own greatsword, the Brother's Sword: found planted in the snow beside his cold campfire when neither brother was told where Mentoras is
-  // (story/heroes.js "ashes", story/encounters/story/heroesNorth.js). One of a kind: a better Panzerian greatsword, and its own move, Last Watch.
-  // Icon: col 15 of the weapon sheet (tools/art/brothersSwordIcon.py).
-  "brothers_sword": {
-    id: "brothers_sword",
-    name: "Brother's Sword",
-    slot: "twoHand",
-    type: "weapon",
-    unique: true,
-    description: "A Panzerian greatsword, found planted in the snow beside a cold fire. A length of broken chain hangs from its hilt. Its owner never came back for it.",
-    value: 400,
-    icon: { col: 15, row: 0 },
-    attack: { slash: 10, blunt: 2, ice: 6 },
-    requirements: { strength: 13, vigor: 10 },
-    requirementGrowth: { strength: 3, vigor: 2 },
-    grantedAbilities: ["slash", "last_watch"],
-    maxLevel: 5,
-    statGrowth: {
-      attack: { slash: 4, ice: 3 }
-    },
-    abilityUnlocks: {
-      2: ["cleave"],
-      3: ["leaping_slash"]
-    },
-    upgradeCosts: {
-      2: { currency: 100, materials: { "iron_ingot": 3, "leather": 2 } },
-      3: { currency: 250, materials: { "iron_ingot": 8, "leather": 3 } },
-      4: { currency: 450, materials: { "steel_ingot": 5, "iron_ingot": 6 } },
-      5: { currency: 700, materials: { "steel_ingot": 9, "iron_ingot": 10 } }
-    }
-  },
   "spear": {
     id: "spear",
     name: "Spear",
@@ -1082,6 +1051,122 @@ export const ItemDefinitions = {
     }
   },
 
+  // --- THE DREAMERS' ARMOR SET (tier 3: unique, sold only by Kagerou to the sworn Dreamers; story/covenants.js COVENANTS.dreamers.wares) ---
+  // Icons: the armor sheet's column 8 (tools/art/dreamersArmorIcons.py), after the Panzerians'. Kagerou's own attire: the straw kasa and mask, the
+  // padded coat, the wraps. Cloth and padding for a swordsman who goes light: strong against cuts and stabs (slash 16, pierce 14 for the set),
+  // weak against blunt blows (6), and the desert wind in it (wind 10 defense, 15% wind resistance). Each piece sharpens the wearer's blade and
+  // their wind magic (+1 slash, pierce and wind attack, +5 each for the set) and quickens them (+1 speed, +5 for the set, where leather's is +1).
+  "dreamers_hat": {
+    id: "dreamers_hat",
+    name: "Dreamer's Hat",
+    slot: "head",
+    type: "armor",
+    description: "A wide conical hat of woven sedge, and a cloth mask beneath its brim. Whoever wears it sees the world a little through the shimmer.",
+    value: 280,
+    icon: { col: 8, row: 0 },
+    tier: 3,
+    defense: { blunt: 1, slash: 3, pierce: 2, wind: 2 },
+    resistance: { ...perPhysType(0.02), ...perMagicType(0.01), wind: 0.03 },
+    attack: { slash: 1, pierce: 1, wind: 1 },
+    combat: { speed: 1 },
+    maxLevel: 5,
+    statGrowth: { defense: { slash: 1, wind: 1 } },
+    upgradeCosts: {
+      2: { currency: 100, materials: { "linen": 3, "leather": 2 } },
+      3: { currency: 250, materials: { "linen": 5, "leather": 3, "iron_ingot": 1 } },
+      4: { currency: 450, materials: { "linen": 6, "steel_ingot": 1 } },
+      5: { currency: 700, materials: { "linen": 8, "steel_ingot": 2, "leather": 4 } }
+    }
+  },
+  "dreamers_coat": {
+    id: "dreamers_coat",
+    name: "Dreamer's Coat",
+    slot: "torso",
+    type: "armor",
+    description: "A dark padded coat, wrapped and sashed, frayed at the hem by a long walk across the sand. It moves with the wind, not against it.",
+    value: 700,
+    icon: { col: 8, row: 1 },
+    tier: 3,
+    defense: { blunt: 2, slash: 5, pierce: 4, wind: 3 },
+    resistance: { ...perPhysType(0.03), ...perMagicType(0.02), wind: 0.05 },
+    attack: { slash: 1, pierce: 1, wind: 1 },
+    combat: { speed: 1 },
+    maxLevel: 5,
+    statGrowth: { defense: { slash: 1, pierce: 1, wind: 1 } },
+    upgradeCosts: {
+      2: { currency: 250, materials: { "linen": 5, "leather": 3 } },
+      3: { currency: 600, materials: { "linen": 8, "leather": 5, "iron_ingot": 2 } },
+      4: { currency: 1000, materials: { "linen": 10, "steel_ingot": 3 } },
+      5: { currency: 1600, materials: { "linen": 12, "steel_ingot": 5, "leather": 6 } }
+    }
+  },
+  "dreamers_wraps": {
+    id: "dreamers_wraps",
+    name: "Dreamer's Wraps",
+    slot: "arms",
+    type: "armor",
+    description: "Cloth wrappings bound tight from knuckle to elbow, a small plate of dark leather on the back of each hand. Light enough to forget, until the sword is drawn.",
+    value: 220,
+    icon: { col: 8, row: 2 },
+    tier: 3,
+    defense: { blunt: 1, slash: 3, pierce: 3, wind: 2 },
+    resistance: { ...perPhysType(0.01), ...perMagicType(0.01), wind: 0.02 },
+    attack: { slash: 1, pierce: 1, wind: 1 },
+    combat: { speed: 1 },
+    maxLevel: 5,
+    statGrowth: { defense: { pierce: 1 } },
+    upgradeCosts: {
+      2: { currency: 80, materials: { "linen": 2, "leather": 1 } },
+      3: { currency: 200, materials: { "linen": 4, "leather": 2, "iron_ingot": 1 } },
+      4: { currency: 350, materials: { "linen": 5, "steel_ingot": 1 } },
+      5: { currency: 550, materials: { "linen": 6, "steel_ingot": 2, "leather": 3 } }
+    }
+  },
+  "dreamers_hakama": {
+    id: "dreamers_hakama",
+    name: "Dreamer's Hakama",
+    slot: "legs",
+    type: "armor",
+    description: "Loose dark trousers, wide in the leg, the shins bound in grey cloth and the knees padded for long nights sitting in the sand.",
+    value: 450,
+    icon: { col: 8, row: 3 },
+    tier: 3,
+    defense: { blunt: 1, slash: 3, pierce: 3, wind: 2 },
+    resistance: { ...perPhysType(0.02), ...perMagicType(0.01), wind: 0.03 },
+    attack: { slash: 1, pierce: 1, wind: 1 },
+    combat: { speed: 1 },
+    maxLevel: 5,
+    statGrowth: { defense: { slash: 1, pierce: 1 } },
+    upgradeCosts: {
+      2: { currency: 160, materials: { "linen": 4, "leather": 2 } },
+      3: { currency: 400, materials: { "linen": 6, "leather": 3, "iron_ingot": 1 } },
+      4: { currency: 700, materials: { "linen": 8, "steel_ingot": 2 } },
+      5: { currency: 1100, materials: { "linen": 10, "steel_ingot": 3, "leather": 4 } }
+    }
+  },
+  "dreamers_tabi": {
+    id: "dreamers_tabi",
+    name: "Dreamer's Tabi",
+    slot: "feet",
+    type: "armor",
+    description: "Soft split-toed boots bound to the ankle with cord. They leave almost no track; the wind fills in what little they do.",
+    value: 320,
+    icon: { col: 8, row: 4 },
+    tier: 3,
+    defense: { blunt: 1, slash: 2, pierce: 2, wind: 1 },
+    resistance: { ...perPhysType(0.01), ...perMagicType(0.01), wind: 0.02 },
+    attack: { slash: 1, pierce: 1, wind: 1 },
+    combat: { speed: 1 },
+    maxLevel: 5,
+    statGrowth: { defense: { wind: 1 } },
+    upgradeCosts: {
+      2: { currency: 110, materials: { "linen": 3, "leather": 1 } },
+      3: { currency: 280, materials: { "linen": 4, "leather": 2, "iron_ingot": 1 } },
+      4: { currency: 500, materials: { "linen": 6, "steel_ingot": 1 } },
+      5: { currency: 800, materials: { "linen": 7, "steel_ingot": 2, "leather": 3 } }
+    }
+  },
+
   // --- THE ARC KNIGHTS' ARMOR SET (tier 3: dropped, rarely, by Arc Knights; story/encounters/story/arcKnight.js) ---
   // The plate of the king's Arc Knights, his new royal guard (docs/story.md), the artifact's magic worked into the steel: against blows and blades just short of iron (blunt 13, slash
   // 16, pierce 13 and 14% resistance for the set, against iron's 14 / 17 / 14 and 15%), and strong against fire, ice and the arcane (9 defense
@@ -1732,6 +1817,18 @@ export const ItemDefinitions = {
     useAbility: "meteorite_unshackle",
     usability: ['overworld'],
     noHotbar: true,                      // the menu only: it is a quest item too, not something to fire off by key
+    stackable: false,
+    maxStack: 1
+  },
+  // QUEST ITEM: found in the sand cave the tracks from the desert fort lead to (story/encounters/codeyCape.js); handed in to the hooded man (codey_cape)
+  "codey_cape_scrap": {
+    id: "codey_cape_scrap",
+    name: "Torn Black Cloth",
+    type: "material",
+    description: "A strip torn from a black cape, stiff with dried blood. Someone will want to see it.",
+    value: 0,
+    icon: { sheet: "iconCodeyCape", col: 0, row: 0, size: 64 },
+    questItem: true,
     stackable: false,
     maxStack: 1
   },

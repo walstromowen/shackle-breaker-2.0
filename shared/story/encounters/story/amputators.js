@@ -19,14 +19,16 @@
                            switch party member to choose (story/covenants.js).
    His shop ("What have you to trade?", for the sworn only: joined_2, member, rejoined; a stranger is told he does not trade with strangers,
    offer_again): the Amputators' wares for the act
-   (COVENANTS.amputators.wares: act 1 a plain club and mace, act 3 on the Amputators' own armor set, sold nowhere else).
+   (COVENANTS.amputators.wares: act 1 a plain club and mace, act 3 on the Amputators' own armor set, sold nowhere else), and the Insight of
+   Arcane, as many as the asker's rank allows (story/covenants.js INSIGHT_ALLOWANCE).
    Garrick: g_meet .. g_3, then the fight (afterVictory amputator_garrick_fallen: his last clear moment, garrick_slain).
 
    How Osric talks: a Bloodborne hunter at the end of a long night. Courteous, weary, dry, a little unhinged at the edges; archaic now and then
    ("friend", "I'd wager", "mind the graves"); a hollow chuckle now and then ("Heh heh..."), at the wrong moments. Garrick: sing-song, wet-eyed, patient, wrong.
 
    The ranks (COVENANTS.amputators.ranks): the Amputators call each other by the old surgical ranks, Orderly, Dresser, Surgeon, Senior
-   Surgeon, Chief Surgeon ("Doctor" for a surgeon). Osric is a Senior Surgeon, Garrick a Surgeon; whoever takes the oath starts an Orderly.
+   Surgeon, Chief Surgeon ("Doctor" for a surgeon). Osric is a Senior Surgeon, Garrick a Surgeon; whoever takes the oath starts an Orderly,
+   and climbs with the reputation they earn in battle (story/covenants.js REPUTATION_RANKS).
 
    The world's: like Nikoli, his story belongs to the world being played (story/worldStory.js): in a party everyone meets the same Osric, and the players
    near the one who talks to him are pulled in. The oath is each player's own. */
@@ -100,14 +102,16 @@ const notYet = { text: "\"Not yet.\"", outcomes: toStage("not_yet") };
 const renounce = { text: "[Renounce your oath]", conditions: [{ type: "in_covenant", covenant: COVENANT.id }], outcomes: toStage("renounce_ask") };
 const switchMember = { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] };
 /* His shop: for sworn Amputators only (a stranger gets the oath offered, and nothing more). What the Amputators make, changing with the act
-   (COVENANTS.amputators.wares). Each player shops for himself. */
+   (COVENANTS.amputators.wares), and the Insight of Arcane, more of them the higher the asker's rank (COVENANTS.amputators.insights).
+   Each player shops for himself. */
 const shop = {
     text: "\"What have you to trade?\"",
     conditions: [{ type: "in_covenant", covenant: COVENANT.id }],
     type: "open_shop",
     shopId: "amputators_shop",
     shopName: TITLE,
-    get wares() { return Covenants.waresFor(COVENANT.id, ActSystem.getAct()); }
+    covenant: COVENANT.id,   // the shop asks the covenant what to sell the character who asks (their rank: EncounterController._openShop)
+    get wares() { return Covenants.waresFor(COVENANT.id, ActSystem.getAct(), (gameState.party?.members || [])[0]); }
 };
 
 const STAGES = {

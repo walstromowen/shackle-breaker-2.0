@@ -24,6 +24,8 @@ test('nothing comes out of the grave without a roll: every way in is a skill che
     const lootStages = Object.entries(g.stages).filter(([, st]) => st.decisions.some(d => results(d).some(r => r.type === 'ROLL_LOOT_TABLE'))).map(([id]) => id);
     for (const [id, st] of Object.entries(g.stages)) for (const d of st.decisions) {
         if (d.type === 'skill_check') continue;
+        // (the graves marked by the Hooded Stranger's quest, offered only there: the stone under one, goods or the dead under the others)
+        if ((d.conditions || []).some(c => c.type === 'at_story_place')) continue;
         for (const r of results(d)) if (r.type === 'ADVANCE_STAGE') assert.ok(!lootStages.includes(r.payload.stageId), `${id}: "${d.text}" leads to loot without a roll`);
     }
 });

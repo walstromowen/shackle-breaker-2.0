@@ -1,10 +1,14 @@
 /* The Dry Kraken, and Codey (act 3, "Behind the Mirage", questDefinitions.js codey3; the Hooded Stranger's desert search: story/encounters/story/hoodedStranger.js).
 
-   dry_kraken_ambush   once the miragewrights are dead, any step on the open sand may wake it (story/storyAmbush.js): the desert goes still, a dune
-                       breathes in, and the Dry Kraken rises, Codey held high in one of its tentacles. No way round it: the fight (a boss, no
-                       escape) starts at once. Its head and eight tentacles: entityDefinitions.js DRY_KRAKEN.
-   codey_freed         after the fight (START_BATTLE afterVictory): Codey lands, cleans his blade, and asks the player, in signs, about the hooded man.
-                       The kraken's death has already counted for the quest ("Find Codey"); the player takes him back to the workshop.
+   mirage_vortex       after the fight in which the miragewright dies (SceneManager, story/storyAmbush.js mirageVortexDue): its body twists and
+                       bursts into a vortex of sand, and the sand gathers in the distance. The spot (open sand) is pinned on the map
+                       (WorldManager.noticeKrakenSand).
+   dry_kraken_ambush   stepping onto that sand (story/storyAmbush.js) once the quest's level is reached: the desert goes still, a dune
+                       breathes in, and the Dry Kraken rises, Codey bound high in one of its tentacles and helpless: he does not fight, the
+                       player must free him. No way round it: the fight (a boss, no escape) starts at once. Its head and eight tentacles: entityDefinitions.js DRY_KRAKEN.
+   codey_freed         after the fight (START_BATTLE afterVictory): the kraken drops Codey into the sand, too weak to land on his feet; he gets up,
+                       nods to the player and leaves (back to the hooded man's tent, where the player finds them both: interiorFactory).
+                       The kraken's death has already counted for the quest ("Find Codey").
 
    Codey: a Namuh nightblade, mute; he speaks with his hands (the narrator tells the signs). The Namuh nightblade's portrait stands in for his.
    Narrated (shared/story/voiceLines.js VOICED: no speakers). The world's (story/worldStory.js): the party near you is pulled in, and the fight is theirs too (the fight may still pull in
@@ -16,6 +20,38 @@ const CODEY_IMG = { sheet: "nightbladeHeroPortrait", col: 0, row: 0 };
 const KRAKEN = ["DRY_KRAKEN", ...Array(8).fill("DRY_KRAKEN_TENTACLE")];
 
 
+const MIRAGEWRIGHT_IMG = { sheet: "miragewrightPortrait", col: 0, row: 0, size: 128 };
+// the approach (tools/art/dryKrakenScenes.py): the sand vortex, the still desert, the dune breathing in
+const SCENE = (col) => ({ sheet: "encounter_dry_kraken", col, row: 0 });
+
+export const mirageVortex = {
+    id: "mirage_vortex",
+    title: "Behind the Mirage",
+    personal: true,   // this player's kill: the spot is pinned on their map
+    tone: "gold",
+    initialStage: "twists",
+    stages: {
+        twists: {
+            displayText: "The Miragewright",
+            image: MIRAGEWRIGHT_IMG,
+            effect: "shake",
+            text: "The miragewright's body twists and turns, folding in on itself.",
+            decisions: next("vortex")
+        },
+        vortex: {
+            displayText: "Behind the Mirage",
+            image: SCENE(0),
+            sfx: "cinematicBoom",
+            text: "Then it bursts apart into a vortex of sand. The sand streams away across the dunes and gathers in the distance.",
+            decisions: [{
+                text: "Follow the sand.",
+                customActionText: "You mark the place on your map.",
+                outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "mirage_vortex" } }, { type: "END_ENCOUNTER", payload: null }] }]
+            }]
+        }
+    }
+};
+
 export const dryKrakenAmbush = {
     id: "dry_kraken_ambush",
     title: TITLE,
@@ -25,6 +61,7 @@ export const dryKrakenAmbush = {
     stages: {
         stillness: {
             displayText: "Stillness",
+            image: SCENE(1),
             bgm: "none",
             ambience: "none",
             text: "The wind dies. Every grain of sand around you stops moving at once.",
@@ -32,6 +69,7 @@ export const dryKrakenAmbush = {
         },
         breath: {
             displayText: "Stillness",
+            image: SCENE(2),
             effect: "shake",
             sfx: "cinematicBoom",
             text: "Then the dune ahead breathes in.",
@@ -47,15 +85,15 @@ export const dryKrakenAmbush = {
         captive: {
             displayText: TITLE,
             image: KRAKEN_IMG,
-            text: "One tentacle hangs half-severed, bleeding grey. Another holds a man in torn black high above the sand, a curved blade still in his fist. He is not struggling. He is waiting for his moment.",
-            decisions: next("signal")
+            text: "One tentacle hangs half-severed, bleeding grey. Another is coiled tight around a man in torn black, holding him high above the sand. A curved blade hangs from his fist, his arm pinned useless at his side.",
+            decisions: next("bound")
         },
-        signal: {
+        bound: {
             displayText: "Codey",
             image: CODEY_IMG,
-            text: "Seeing you, he frees one hand and signs a single word, sharp and plain: Now.",
+            text: "He strains against the coil, and it only tightens. He cannot free himself.",
             decisions: [{
-                text: "Draw your weapons.",
+                text: "Free him.",
                 outcomes: [{ weight: 100, results: [
                     { type: "START_BATTLE", payload: { enemies: KRAKEN, bgm: "apexPredatorBgm", noEscape: true, afterVictory: { encounterId: "codey_freed" } } }
                 ] }]
@@ -82,14 +120,14 @@ export const codeyFreed = {
         landed: {
             displayText: "Codey",
             image: CODEY_IMG,
-            text: "The nightblade lands on his feet. Of course he does. He cleans his blade before he looks at you, then studies you a long while with strange, patient eyes.",
-            decisions: next("signs")
+            text: "The tentacle goes slack and drops the man into a heap of sand. He does not land on his feet. He lies there a long moment, too spent from the fight to rise.",
+            decisions: next("rises")
         },
-        signs: {
+        rises: {
             displayText: "Codey",
             image: CODEY_IMG,
-            text: "He raises his hands and signs slowly, so that even you can follow: a hood, drawn low over the face. Then a question.",
-            decisions: [{ text: "\"He's waiting for you.\"", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
+            text: "At last he gets up, slowly, and shakes the sand from his cloak. He looks at you, gives you a single nod, and walks off into the dunes.",
+            decisions: [{ text: "Leave.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
         }
     }
 };

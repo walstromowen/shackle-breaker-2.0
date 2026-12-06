@@ -1,6 +1,7 @@
 import { gameState } from '../../../../shared/core/gameState.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
+import { Covenants } from '../../../../shared/story/covenants.js';
 
 export class ShopLogic {
     constructor(config) {
@@ -78,6 +79,8 @@ export class ShopLogic {
         if (gameState.party.currency >= totalCost) {
             gameState.party.currency -= totalCost;
             InventorySystem.addItem(item.defId, amount);
+            // an insight from a covenant's face counts against what the asker's rank allows (story/covenants.js INSIGHT_ALLOWANCE)
+            if (item.covenant) Covenants.recordPurchase(item.covenant, item.defId, amount);
 
             const vendorIdx = this.vendorWares.indexOf(item);
             if (vendorIdx > -1) {

@@ -133,18 +133,19 @@ test('from visit to visit: by the fire until told; in act 2, told, he is in the 
     assert.ok(!/\b(north|south|east|west)\b/i.test(Object.values(N.stages).map(st => st.text).join(' ')), 'no compass directions');
 });
 
-test('the workshops: act 1 the Stranger; act 2 he moves to the first desert workshop entered, and Nikoli (if told) takes his old one', () => {
+test('the workshops: act 1 the Stranger; act 2 he moves to the first crafting tent of a desert fort entered, and Nikoli (if told) takes his old one', () => {
     const w = gameState.world;
     w.strangerHome = null; w.strangerDesertHome = null;
     story();
     assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), 'HOODED_STRANGER_NPC', 'the first workshop is his');
-    assert.equal(InteriorFactory.workshopResident('20_20', 'DESERT'), null, 'only one of him');
+    assert.equal(InteriorFactory.workshopResident('20_20', 'DESERT', 'TENT_WORKSHOP'), null, 'only one of him');
     story({ milestones: ['darius_slain'] });
-    assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), 'STRANGER_NOTE', 'act 2, Nikoli never told: only the note he left');
+    assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), null, 'act 2, Nikoli never told: empty, he left no word');
+    assert.equal(InteriorFactory.workshopResident('25_25', 'DESERT', 'ABANDONED_WORKSHOP'), null, 'a desert village\'s workshop: not his');
     assert.equal(InteriorFactory.workshopResident('30_30', 'PLAINS'), null, 'not a desert village: nobody');
-    assert.equal(InteriorFactory.workshopResident('20_20', 'DESERT'), 'HOODED_STRANGER_NPC', 'the first desert workshop entered in act 2');
+    assert.equal(InteriorFactory.workshopResident('20_20', 'DESERT', 'TENT_WORKSHOP'), 'HOODED_STRANGER_NPC', 'the first desert fort\'s crafting tent entered in act 2');
     assert.equal(w.strangerDesertHome, '20_20');
-    assert.equal(InteriorFactory.workshopResident('40_40', 'DESERT'), null, 'and only that one');
+    assert.equal(InteriorFactory.workshopResident('40_40', 'DESERT', 'TENT_WORKSHOP'), null, 'and only that one');
     story({ milestones: ['darius_slain', 'nikoli_told'] });
     assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), 'NIKOLI_NPC', 'Nikoli, a step behind');
     assert.equal(InteriorFactory.workshopResident('20_20', 'DESERT'), 'HOODED_STRANGER_NPC', 'never in the same place');
@@ -154,11 +155,11 @@ test('the workshops: act 1 the Stranger; act 2 he moves to the first desert work
 test('the Stranger and Nikoli have not met: the Stranger never speaks of him, however far the player has taken Nikoli\'s story', () => {
     const S = encounterDefinitions.hooded_stranger;
     story({ milestones: ['darius_slain', 'nikoli_met', 'nikoli_told'], completed: ['shackled_stranger', 'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8'] });
-    assert.equal(S.initialStage(), 'desert_meet', 'in act 2 he is in the desert, after someone else');
+    assert.equal(S.initialStage(), 'desert_meet_2', 'in act 2 he is in the desert, after someone else');
     assert.ok(!/Nikoli/.test(JSON.stringify(S.stages)), 'not a word about him');
-    // the one exception is act 3's cold campfire (story/heroes.js "ashes"): shown the sword, he knows the steel, and still does not say the name
+    // (the one Panzerian thing he speaks of is the outpost his camp stands by)
     const panz = Object.entries(S.stages).filter(([, s]) => /Panzerian/.test(s.text)).map(([id]) => id);
-    assert.deepEqual(panz, ['sword'], 'only the sword is Panzerian to him');
+    assert.deepEqual(panz, ['codey_back_5']);
 });
 
 test('the Panzerkamfer is one of many war beasts from the war, and Mentoras an old friend he did not always agree with', () => {

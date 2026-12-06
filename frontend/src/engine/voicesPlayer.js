@@ -5,6 +5,7 @@
 
 import { gameState } from '../../../shared/core/gameState.js';
 import { Voices } from '../../../shared/story/voices.js';
+import { Dolos } from '../../../shared/story/dolos.js';
 import { ActSystem } from '../../../shared/story/actSystem.js';
 import { audioManager } from './audioManager.js';
 
@@ -16,12 +17,19 @@ export class VoicesPlayer {
         this.play = play;
         this.wait = null;          // seconds until the next whisper
         this.heard = 0;
+        this.wokeAt = null;        // the Dolos.wake already answered
     }
 
     /** Called every frame while the party walks the overworld. */
     update(dt) {
         const level = Voices.level(gameState, ActSystem.isBloodMoon((gameState.world.time || 0) / 60));
         if (level <= 0) { this.wait = null; return; }
+        // he has just woken (the first Arc Knight dead, Dolos.wake): the first whisper comes within seconds, not a minute or more
+        const wokeAt = Dolos.state(gameState).wokeAt;
+        if (typeof wokeAt === 'number' && wokeAt !== this.wokeAt) {
+            this.wokeAt = wokeAt;
+            if ((gameState.world.time || 0) - wokeAt < 60) this.wait = 2 + 2 * this.rand();
+        }
         if (this.wait === null) this.wait = Voices.nextWhisper(level, this.rand);
         this.wait -= dt;
         if (this.wait > 0) return;

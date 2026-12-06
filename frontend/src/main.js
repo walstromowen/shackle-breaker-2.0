@@ -197,8 +197,6 @@ ui_icons: './assets/icons/ui_icons.png',
     objSandDune3: './assets/mapObjects/objSandDune3.png',
     objDesertSkull: './assets/mapObjects/objDesertSkull.png',
     objBonePile: './assets/mapObjects/objBonePile.png',
-    objStrangerNote: './assets/mapObjects/objStrangerNote.png',     // the Hooded Stranger's note in his old workshop (act 3: tools/art/strangerNote.py)
-    objBrothersSword: './assets/mapObjects/objBrothersSword.png',   // Nikoli's greatsword planted in the snow (act 4: tools/art/brothersSwordObject.py)
     objAbandonedHouse1: './assets/mapObjects/objAbandonedHouse1.png',
     objAbandonedStoneHouse: './assets/mapObjects/objAbandonedStoneHouse.png',
     objStoneWorkshop: './assets/mapObjects/objStoneWorkshop.png',   // the stone house as the workshop: lit windows, a smouldering chimney
@@ -250,6 +248,9 @@ ui_icons: './assets/icons/ui_icons.png',
     objTinOreDeposit: './assets/mapObjects/objTinOreDeposit.png',
     objSaltDeposit: './assets/mapObjects/objSaltDeposit.png',
     objAnimalTracks: './assets/mapObjects/objAnimalTracks.png',
+    objSandTracks: './assets/mapObjects/objSandTracks.png',   // 4 cells: boot prints walking up, right, down, left (tools/art/codeyCape.py)
+    objCodeyCapeScrap: './assets/mapObjects/objCodeyCapeScrap.png',
+    iconCodeyCape: './assets/icons/codey_cape.png',   // the Torn Black Cloth item (one 64 px cell)
     objWoodenChest: './assets/mapObjects/objWoodenChest.png',
     objIronChest: './assets/mapObjects/objIronChest.png',
     objPineTree: './assets/mapObjects/objPineTree.png',
@@ -395,7 +396,8 @@ ui_icons: './assets/icons/ui_icons.png',
     arcKnightSprite: './assets/sprites/arc_knight/arc_knight_sprite.png',   // made from its 8-direction idle frames (tools/art/overworldSheetFromRotations.py)
     shadyMerchantSprite: './assets/sprites/shady_merchant/shady_merchant_spritesheet.png',
     infernusSentinelSprite: './assets/sprites/infernus_sentinel/infernus_sentinel_sprite.png',   // the catacombs' boss as its map object draws it (128 px frames, a still statue)
-    hoodedStrangerSprite: './assets/sprites/hooded_stranger/hooded_stranger_sprite.png',   // the quest giver in a village workshop (one front frame; tools/art/overworldSheetFromFrame.py)
+    hoodedStrangerSprite: './assets/sprites/hooded_stranger/hooded_stranger_sprite.png',
+    hoodedStrangerBattle: './assets/sprites/hooded_stranger/hooded_stranger_battle.png',   // beside the party against the Arc Knight (HOODED_STRANGER_ALLY; tools/art/strangerBattleSheet.py)   // the quest giver in a village workshop (one front frame; tools/art/overworldSheetFromFrame.py)
     snowLeopardSprite: './assets/sprites/snow_leopard/snow_leopard_sprite.png',
     artificerHeroPortrait: './assets/sprites/artificer_hero/artificer_hero_portrait.png',   // the Artificer look: battle sheet (rows 0-1 facing, 4-5 back; made with PixelLab)
     artificerHeroSprite: './assets/sprites/artificer_hero/artificer_hero_sprite.png',
@@ -614,6 +616,8 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     encounter_darius_kneeling: './assets/icons/encounters/story/darius_kneeling.png',   // Darius turned to face you, crowned: only when he turns on you, right before the fight
     encounter_darius_defeated: './assets/icons/encounters/story/darius_defeated.png',
     encounter_hooded_stranger: './assets/icons/encounters/story/hooded_stranger.png',   // the Hooded Stranger, arms folded (story/encounters/story/hoodedStranger.js)   // Darius slumped over the altar (act_two)
+    encounter_codey_cape: './assets/icons/encounters/story/codey_cape.png',   // the black cape in the sand cave (story/encounters/codeyCape.js)
+    encounter_dry_kraken: './assets/icons/encounters/story/dry_kraken.png',   // 3 cells of 128: the sand vortex, the still desert, the dune breathing in (tools/art/dryKrakenScenes.py)
     encounter_old_gravestone: './assets/icons/encounters/old_gravestone.png',
     encounter_suspicious_merchant: './assets/icons/encounters/suspicious_merchant.png',
     encounter_aftermath: './assets/icons/encounters/aftermath.png',
@@ -633,7 +637,6 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     poses_cyclone: './assets/icons/encounters/poses/cyclone.png',
     poses_carriage: './assets/icons/encounters/poses/carriage.png',
     poses_betrayal: './assets/icons/encounters/poses/betrayal.png',
-    poses_note: './assets/icons/encounters/poses/note.png',
     poses_scarecrow: './assets/icons/encounters/poses/scarecrow.png',
     encounter_skirmish: './assets/icons/encounters/skirmish.png',   // 4 cells of 128: the clash, the Alterians' victory, the Panzerians', the fallen (story/encounters/skirmish.js)
     encounter_ruined_carriage: './assets/icons/encounters/ruined_carriage.png',   // one 128 px picture

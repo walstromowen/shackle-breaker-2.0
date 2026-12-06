@@ -340,11 +340,15 @@ export const SaveManager = {
                 strangerDesertHome: world.strangerDesertHome || null,   // where he goes in act 3 (InteriorFactory.workshopResident)
                 nikoliCampfire: world.nikoliCampfire || null,           // Nikoli's camp, "col,row" of the campfire (WorldManager)
                 jaegerCatacomb: world.jaegerCatacomb || null,           // the catacombs Jaeger waits in (InteriorFactory)
-                strangerSnowHome: world.strangerSnowHome || null,       // act 4: the snowy house Mentoras and Codey go to (story/heroes.js)
+                strangerSnowHome: world.strangerSnowHome || null,       // (old saves: the snowy house act 4 used before Mentoras's camp)
                 amputatorGraveyard: world.amputatorGraveyard || null,   // Senior Surgeon Osric's seat among the graves, "col,row" (WorldManager)
                 amputatorQuarry: world.amputatorQuarry || null,         // where Surgeon Garrick is (WorldManager.pickAmputatorQuarry)
                 strangerGrave: world.strangerGrave || null,             // where the Stranger buried his stone (WorldManager.noticeStrangerGrave)
+                strangerGraveDecoys: clone(world.strangerGraveDecoys || null),   // the two other old graves marked with it, not dug yet
+                strangerAltarCave: world.strangerAltarCave || null,     // the cave whose altar he waits beside (WorldManager.noticeStrangerAltar)
                 kagerouBones: world.kagerouBones || null,               // Kagerou's seat before his great bones in the desert, "col,row" (WorldManager)
+                codeyCave: world.codeyCave || null,                     // the sand cave Codey's tracks lead to, its mouth's anchor (WorldManager.noticeCodeyTracks)
+                mentorasCamp: world.mentorasCamp || null,               // act 4: Mentoras's camp, its tent door "col,row" (WorldManager.noticeMentorasCamp)
                 discoveredChunks: clone(world.discoveredChunks || []),
                 structureChunks: clone(world.structureChunks || {}),
                 castlesBuilt: clone(world.castlesBuilt || {}),   // the castles whose objects are written into the world (StructureSpawner._buildCastle)
@@ -366,7 +370,8 @@ export const SaveManager = {
                 members: members.map(serializeEntity),
                 inventory: clone(gameState.party.inventory),   // ItemModel.toJSON() -> { defId, instanceId, qty, level }
                 currency: gameState.party.currency || 0,
-                unlockedCraftingRecipes: clone(gameState.party.unlockedCraftingRecipes || [])
+                unlockedCraftingRecipes: clone(gameState.party.unlockedCraftingRecipes || []),
+                covenantPurchases: clone(gameState.party.covenantPurchases || {})   // the insights bought of each covenant (story/covenants.js)
             },
             shops: clone(gameState.shops || {}),
             // a world that has been played in multiplayer keeps each guest's party, inventory and position (shared/core/multiplayerSave.js)
@@ -476,7 +481,11 @@ export const SaveManager = {
             amputatorGraveyard: data.world.amputatorGraveyard || null,
             amputatorQuarry: data.world.amputatorQuarry || null,
             strangerGrave: data.world.strangerGrave || null,
+            strangerGraveDecoys: data.world.strangerGraveDecoys || null,
+            strangerAltarCave: data.world.strangerAltarCave || null,
             kagerouBones: data.world.kagerouBones || null,
+            codeyCave: data.world.codeyCave || null,
+            mentorasCamp: data.world.mentorasCamp || null,
             discoveredChunks: data.world.discoveredChunks || [],
             // undefined in a save made before the record existed: WorldManager then works out which chunks already have their structure (see structureSpawner.js)
             structureChunks: data.world.structureChunks,
@@ -491,6 +500,7 @@ export const SaveManager = {
             inventory,
             currency: data.party.currency || 0,
             unlockedCraftingRecipes: data.party.unlockedCraftingRecipes || [],
+            covenantPurchases: data.party.covenantPurchases || {},
             members
         });
 

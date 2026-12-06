@@ -3,7 +3,8 @@
  *   Act I     the start of the game
  *   Act II    the first of the King's Arc Knights is dead (arc_knight_slain, story/encounters/story/arcKnight.js): Dolos turns his attention to the
  *             party (story/dolos.js), and the world is a little harder
- *   Act III   Darius the Groveler is dead (darius_slain, story/encounters/story/actTwo.js "A Dark Truth"): the blood moon
+ *   Act III   Darius the Groveler is dead (darius_slain, story/encounters/story/actTwo.js "A Dark Truth")
+ *   (the blood moon: no act has it yet; it is kept below, BLOOD_MOON, for the later act it will come in)
  *   Act IV    the Dry Kraken is dead (kraken_slain, story/encounters/story/codey.js): the heroes go north
  * The quests keep their own pace: the acts only say how hard the world is around them.
  *
@@ -49,29 +50,13 @@ export const ACT_DEFINITIONS = {
         enemyInsightRanks: 1
     },
 
-    // Act III begins when Darius the Groveler dies ("A Dark Truth"): the blood moon. Levels and Insight ranks stay as act II set them.
+    // Act III begins when Darius the Groveler dies ("A Dark Truth"). Levels and Insight ranks stay as act II set them. No blood moon: it waits for
+    // a later act (BLOOD_MOON below).
     3: {
-        name: 'Act III: The Blood Moon',
+        name: 'Act III',
         milestone: 'darius_slain',
 
-        lighting: {
-            // The night is the blood moon: black darkness with only a trace of crimson in it. The red is the moonlight below, a pool around the player that
-            // fades into the black; the player's torch and every other light cut through both.
-            night: { r: 24, g: 2, b: 5, a: 0.97 },
-            dusk: { r: 118, g: 20, b: 24, a: 0.46 },
-            dawn: { r: 96, g: 30, b: 42, a: 0.52 },
-            golden: { r: 235, g: 120, b: 60, a: 0.12 },
-            // moonlight = the red pool of the blood moon around the player (outdoors, at night): color 'r, g, b', radius in tiles, strength 0..1 at its centre.
-            // It fades in over dusk and out over dawn, and is not there in a cave or a house.
-            moonlight: { color: '255, 30, 36', radius: 11, strength: 0.58 },
-            // Even the day is darker, redder and the pool of daylight around the player is smaller
-            dayGloom: { alpha: 0.58, color: '44, 8, 18', radius: 7, strength: 1 }
-        },
-
-        bloodMoon: true,
         battleRate: 1.25,
-        bloodMoonBattleRate: 1.8,
-        nightByDay: 0.25,
         enemyBoosts: {
             traitChance: 0.35,
             traits: ['tough', 'quick', 'nimble', 'deadeye', 'brawler', 'ironhide', 'berserker', 'enduring', 'iron_willed', 'intimidating', 'athletic'],
@@ -118,4 +103,25 @@ export const ACT_DEFINITIONS = {
         milestone: 'kraken_slain',
         enemyInsightRanks: 2
     }
+};
+
+/* The blood moon, held back for a later act (not yet decided): spread these into that act's definition. Every night red (the biome battles' `bloodMoon`
+   tables, the battle rate up), the night's enemies abroad by day now and then, and the lighting below. */
+export const BLOOD_MOON = {
+    lighting: {
+        // The night is the blood moon: black darkness with only a trace of crimson in it. The red is the moonlight below, a pool around the player that
+        // fades into the black; the player's torch and every other light cut through both.
+        night: { r: 24, g: 2, b: 5, a: 0.97 },
+        dusk: { r: 118, g: 20, b: 24, a: 0.46 },
+        dawn: { r: 96, g: 30, b: 42, a: 0.52 },
+        golden: { r: 235, g: 120, b: 60, a: 0.12 },
+        // moonlight = the red pool of the blood moon around the player (outdoors, at night): color 'r, g, b', radius in tiles, strength 0..1 at its centre.
+        // It fades in over dusk and out over dawn, and is not there in a cave or a house.
+        moonlight: { color: '255, 30, 36', radius: 11, strength: 0.58 },
+        // Even the day is darker, redder and the pool of daylight around the player is smaller
+        dayGloom: { alpha: 0.58, color: '44, 8, 18', radius: 7, strength: 1 }
+    },
+    bloodMoon: true,
+    bloodMoonBattleRate: 1.8,
+    nightByDay: 0.25
 };

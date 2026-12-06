@@ -844,6 +844,8 @@ export class CaveGenerator {
         this.solid = new Set();
         this.reserved = new Set(); // cells kept clear of scatter (the square round the depth cluster)
         this._placeDepth();
+        this._placeStoryNpc();
+        this._placeStoryItem();
         if (this.puzzle) this._placePuzzle();
         const list = this.config.scatter || (this.config.lootObject ? [this.config.lootObject] : []);
         if (!list.length) return;
@@ -974,6 +976,47 @@ export class CaveGenerator {
                     return;
                 }
             }
+        }
+    }
+
+    /* A story object lying on the floor (config.storyItem: the strip of Codey's cape at the end of the tracks, "Tracks in the Sand";
+       interiorFactory.js): on open ground the player can reach, as near the cave's bottom (its depth cluster) as there is room, never in
+       front of the cluster. */
+    _placeStoryItem() {
+        const id = this.config.storyItem;
+        if (!id || !this.rooms.length) return;
+        const s = this.depthSpot || { c: this.rooms[0].cx, r: this.rooms[0].cy };
+        const reach = Math.max(this.halfC, this.halfR);
+        const spots = [];
+        for (let dr = -reach; dr <= reach; dr++) for (let dc = -reach; dc <= reach; dc++) spots.push([dc, dr, dc * dc + dr * dr]);
+        spots.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+        for (const [dc, dr] of spots) {
+            const c = s.c + dc, r = s.r + dr, key = `${c},${r}`;
+            if (!this._groundCell(c, r) || this.solid.has(key) || this.objects.has(key) || this.reserved.has(key)) continue;
+            this.objects.set(key, id);
+            this.storyItemPos = [c, r];
+            return;
+        }
+    }
+
+    /* A story character beside the altar (config.storyNpc: the Hooded Stranger, waiting in the cave he marked on the map; interiorFactory.js):
+       just to the side of it, where the player can walk up to him, and never in the way of the altar's front. */
+    _placeStoryNpc() {
+        const id = this.config.storyNpc;
+        const s = this.depthSpot;
+        if (!id || !s || this.objects.get(`${s.c - 1},${s.r + 1}`) !== 'MYSTERIOUS_ALTAR') return;
+        const free = (c, r) => !this.solid.has(`${c},${r}`) && !this.objects.has(`${c},${r}`);
+        const ground = (c, r) => this._groundCell(c, r) && this._lv(c, r) === this._lv(s.c, s.r) && free(c, r);
+        // beside the altar's front corner (the player comes up from the open side), else in front of its corner (the row in front of it is
+        // all open ground, so the altar can still be walked up to beside him)
+        const spots = [[2, 1, 3, 1], [-2, 1, -3, 1], [1, 2, 1, 3], [-1, 2, -1, 3]];
+        for (const [dx, dy, tx, ty] of spots) {
+            const c = s.c + dx, r = s.r + dy;
+            if (!ground(c, r) || !ground(s.c + tx, s.r + ty)) continue;
+            this.objects.set(`${c},${r}`, id);
+            this.solid.add(`${c},${r}`);
+            this.storyNpcPos = [c, r];
+            return;
         }
     }
 

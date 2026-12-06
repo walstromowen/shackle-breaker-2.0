@@ -42,7 +42,11 @@ export function worldPart(data) {
             amputatorGraveyard: w.amputatorGraveyard || null,
             amputatorQuarry: w.amputatorQuarry || null,
             strangerGrave: w.strangerGrave || null,
+            strangerGraveDecoys: w.strangerGraveDecoys || null,
+            strangerAltarCave: w.strangerAltarCave || null,
             kagerouBones: w.kagerouBones || null,
+            codeyCave: w.codeyCave || null,
+            mentorasCamp: w.mentorasCamp || null,
         },
     });
 }

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ActSystem } from '../../shared/story/actSystem.js';
-import { ACT_DEFINITIONS } from '../../shared/story/actDefinitions.js';
+import { ACT_DEFINITIONS, BLOOD_MOON } from '../../shared/story/actDefinitions.js';
 import { gameState } from '../../shared/core/gameState.js';
 import { TimeSystem } from '../../shared/world/timeSystem.js';
 import { SpawnTableFactory } from '../../shared/battle/spawnTableFactory.js';
@@ -17,7 +17,13 @@ import * as abilityData from '../../shared/abilities/abilityDefinitions.js';
 
 const ABILITIES = Object.values(abilityData).find(v => v && typeof v === 'object' && v.strike);
 const act1 = () => ({ milestones: [] });
-const act2 = () => ({ milestones: ['darius_slain'] });   // the blood moon world: act III since act II moved to the first Arc Knight
+const act2 = () => ({ milestones: ['darius_slain'] });   // act III (since act II moved to the first Arc Knight)
+/* The blood moon is held back for a later act (actDefinitions.js BLOOD_MOON): no act has it now. Its rules are still tested, on act III, lent it
+   for the length of a test. */
+const bloodTest = (name, fn) => test(name, async () => {
+    Object.assign(ACT_DEFINITIONS[3], BLOOD_MOON);
+    try { await fn(); } finally { for (const key of Object.keys(BLOOD_MOON)) delete ACT_DEFINITIONS[3][key]; }
+});
 
 test('the act comes from the milestones, and an old save (no list) is act 1', () => {
     assert.equal(ActSystem.getAct(act1()), 1);
@@ -26,7 +32,7 @@ test('the act comes from the milestones, and an old save (no list) is act 1', ()
     assert.equal(ActSystem.getAct({ milestones: ['something_else'] }), 1);
 });
 
-test('the acts: II when the first Arc Knight dies (Dolos wakes, a little harder, no blood moon), III at Darius (the blood moon), IV at the Kraken', () => {
+test('the acts: II when the first Arc Knight dies (Dolos wakes, a little harder), III at Darius, IV at the Kraken; no blood moon in any of them yet', () => {
     const at = (...ms) => ActSystem.getAct({ milestones: ms });
     assert.equal(at('arc_knight_slain'), 2);
     assert.equal(at('arc_knight_slain', 'darius_slain'), 3);
@@ -35,7 +41,11 @@ test('the acts: II when the first Arc Knight dies (Dolos wakes, a little harder,
     assert.equal(two.milestone, 'arc_knight_slain');
     assert.ok(!two.bloodMoon, 'no blood moon before Darius');
     assert.equal(ActSystem.isBloodMoon(23, { milestones: ['arc_knight_slain'] }), false);
-    assert.equal(ActSystem.isBloodMoon(23, { milestones: ['darius_slain'] }), true);
+    assert.equal(ActSystem.isBloodMoon(23, { milestones: ['darius_slain'] }), false, 'not after Darius either: it waits for a later act');
+    assert.equal(ActSystem.isBloodMoon(23, { milestones: ['darius_slain', 'kraken_slain'] }), false);
+    for (const def of Object.values(ACT_DEFINITIONS)) assert.ok(!def.bloodMoon && !(def.lighting && def.lighting.moonlight), `${def.name}: no blood moon`);
+    assert.equal(BLOOD_MOON.bloodMoon, true, 'kept for the act it will come in');
+    for (const [id, st] of Object.entries(encounterDefinitions.act_two.stages)) assert.doesNotMatch(st.text, /moon/i, `A Dark Truth no longer turns the moon red (${id})`);
     assert.equal(ActSystem.getEnemyLevelOffset({ milestones: ['arc_knight_slain'] }), 1, 'a little harder');
     assert.equal(ACT_DEFINITIONS[2].enemyInsightRanks, 1);
     // Darius and the Kraken grant them
@@ -43,7 +53,7 @@ test('the acts: II when the first Arc Knight dies (Dolos wakes, a little harder,
     assert.ok(grants('act_two').some(g => g.includes('darius_slain')));
     assert.ok(grants('codey_freed').some(g => g.includes('kraken_slain')));
     // a save from before: Darius recorded as 'act2', the Kraken as 'act3'
-    assert.equal(at('act2'), 3, 'an old act 2 save (Darius beaten) is the blood moon act');
+    assert.equal(at('act2'), 3, 'an old act 2 save (Darius beaten) is act III');
     assert.equal(at('act2', 'act3'), 4);
     assert.equal(ActSystem.hasMilestone('darius_slain', { milestones: ['act2'], world: { changes: {} } }), true);
 });
@@ -56,7 +66,7 @@ test('a milestone is granted once', () => {
     assert.equal(ActSystem.getAct(state), 3);
 });
 
-test('every night of act 2 is a blood moon, no night of act 1 is, and no day ever is', () => {
+bloodTest('every night of act 2 is a blood moon, no night of act 1 is, and no day ever is', () => {
     for (const hour of [20, 22, 23.5, 0, 3, 5.9]) {
         assert.equal(ActSystem.isBloodMoon(hour, act2()), true, `hour ${hour}`);
         assert.equal(ActSystem.isBloodMoon(hour, act1()), false, `hour ${hour}`);
@@ -64,7 +74,7 @@ test('every night of act 2 is a blood moon, no night of act 1 is, and no day eve
     for (const hour of [6, 9, 12, 17, 19.9]) assert.equal(ActSystem.isBloodMoon(hour, act2()), false, `hour ${hour}`);
 });
 
-test('the blood moon\'s red moonlight: only in act 2, only at night, fading in at dusk and out at dawn', () => {
+bloodTest('the blood moon\'s red moonlight: only in act 2, only at night, fading in at dusk and out at dawn', () => {
     assert.equal(ActSystem.getMoonlight(23, act1()), null);
     assert.equal(ActSystem.getMoonlight(12, act2()), null);
     const deep = ActSystem.getMoonlight(23, act2());
@@ -77,7 +87,7 @@ test('the blood moon\'s red moonlight: only in act 2, only at night, fading in a
     assert.equal(ActSystem.getMoonlight(6, act2()), null);
 });
 
-test('act 2 makes ambushes more frequent, most of all on a blood moon night', () => {
+bloodTest('act 2 makes ambushes more frequent, most of all on a blood moon night', () => {
     assert.equal(ActSystem.getBattleRateMultiplier(12, act1()), 1);
     assert.equal(ActSystem.getBattleRateMultiplier(23, act1()), 1);
     assert.ok(ActSystem.getBattleRateMultiplier(12, act2()) > 1);
@@ -126,7 +136,7 @@ test('every ability, trait and enemy named in the acts exists', () => {
     }
 });
 
-test('the clock is red on a night of act 2 and black on a night of act 1', () => {
+bloodTest('the clock is red on a night of act 2 and black on a night of act 1', () => {
     const time = new TimeSystem();
     const saved = { time: gameState.world.time, milestones: gameState.milestones };
     try {
@@ -221,7 +231,7 @@ test('every encounter an act asks for exists, with all its stages wired up', () 
     assert.ok(QuestDefinitions.act2_red_moon, 'the quest the act 2 encounter starts exists');
 });
 
-test('a biome ambush uses the table of the hour: night in act 1, the blood moon table in act 2', () => {
+bloodTest('a biome ambush uses the table of the hour: night in act 1, the blood moon table in act 2', () => {
     const saved = gameState.milestones;
     try {
         const plains = new BiomeModel(BIOME_DEFINITIONS.PLAINS);
@@ -311,8 +321,8 @@ test('act 2 makes every enemy possibly stronger: one more trait, better gear (ne
     assert.deepEqual(ActSystem.boostEnemy(EntityFactory.create('DARIUS_THE_GROVELER', 10), { rand: always, makeItem }, act2()), { trait: null, gear: 0 }, 'a boss is never changed');
 });
 
-test('act 2: by day the night\'s enemies are sometimes abroad (nightByDay), in act 1 never', () => {
-    assert.ok(ACT_DEFINITIONS[3].nightByDay > 0 && ACT_DEFINITIONS[3].nightByDay < 1);
+bloodTest('act 2: by day the night\'s enemies are sometimes abroad (nightByDay), in act 1 never', () => {
+    assert.ok(BLOOD_MOON.nightByDay > 0 && BLOOD_MOON.nightByDay < 1);
     assert.equal(ActSystem.nightEnemiesByDay(0, { milestones: [] }), false);
     assert.equal(ActSystem.nightEnemiesByDay(0, act2()), true);
     assert.equal(ActSystem.nightEnemiesByDay(0.99, act2()), false);

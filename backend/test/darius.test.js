@@ -10,18 +10,20 @@ import { TONES, EFFECTS } from '../../frontend/src/ui/encounterFx.js';
 
 const stages = mysteriousAltar.stages;
 const results = (d) => [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])].flatMap(o => o.results);
-const nextOf = (stageId) => stages[stageId].decisions.flatMap(d => results(d)).filter(r => r.type === 'ADVANCE_STAGE').map(r => r.payload.stageId);
+// `given`: the stone given to the hooded man (the context flag the approach without it sets): darius_late goes on to darius_turns instead
+const onPath = (d, given) => !(d.conditions || []).some(c => c.type === (given ? 'context_flag_not_set' : 'context_flag_set'));
+const nextOf = (stageId, given = false) => stages[stageId].decisions.filter(d => onPath(d, given)).flatMap(d => results(d)).filter(r => r.type === 'ADVANCE_STAGE').map(r => r.payload.stageId);
 
 const lastBeat = 'darius_wrath';   // the fight starts on the last stage
 
 // walk the conversation from the moment the party walks up with the meteorite
-const walk = () => {
+const walk = (given = false) => {
     const seen = [], queue = ['darius_rises'];
     while (queue.length) {
         const id = queue.shift();
         if (seen.includes(id)) continue;
         seen.push(id);
-        queue.push(...nextOf(id));
+        queue.push(...nextOf(id, given));
     }
     return seen;
 };
@@ -30,17 +32,19 @@ test('walking up with the meteorite starts the scene, and it plays out in eight 
     const withIt = stages.approach.decisions.find(d => /meteorite/i.test(d.text));
     assert.ok(results(withIt).some(r => r.type === 'ADVANCE_STAGE' && r.payload.stageId === 'darius_rises'));
     assert.deepEqual(walk(), ['darius_rises', 'darius_rises_2', 'darius_speaks', 'darius_speaks_2', 'darius_late', 'darius_sees', 'darius_pause', 'darius_wrath']);
+    // the stone given to the hooded man: he never feels its light, and only turns on you
+    assert.deepEqual(walk(true), ['darius_rises', 'darius_rises_2', 'darius_speaks', 'darius_speaks_2', 'darius_late', 'darius_turns']);
 });
 
 test('Darius does all the talking: up to the fight, the only button is "Continue."', () => {
     for (const id of ['darius_rises', 'darius_rises_2', 'darius_speaks', 'darius_speaks_2', 'darius_late', 'darius_sees', 'darius_pause']) {
-        assert.deepEqual(stages[id].decisions.map(d => d.text), ['Continue.'], id);
+        assert.deepEqual([...new Set(stages[id].decisions.map(d => d.text))], ['Continue.'], id);
     }
     assert.deepEqual(stages.darius_wrath.decisions.map(d => d.text), ['Draw your weapon.']);
 });
 
 test('every stage of it is wired: it has a way on, its cues exist, its text fits, and only the last one fights', () => {
-    for (const id of walk()) {
+    for (const id of new Set([...walk(), ...walk(true)])) {
         const s = stages[id];
         assert.ok(s.text && s.displayText && s.image, `${id} has text, a title and a picture`);
         assert.ok(s.text.length <= 300, `${id}: the text fits the box (${s.text.length})`);
@@ -50,7 +54,7 @@ test('every stage of it is wired: it has a way on, its cues exist, its text fits
         if (s.tone) assert.ok(TONES[s.tone], `${id}: unknown tone ${s.tone}`);
         if (s.effect) assert.ok(EFFECTS[s.effect], `${id}: unknown effect ${s.effect}`);
         const fights = s.decisions.flatMap(results).filter(r => r.type === 'START_BATTLE');
-        assert.equal(fights.length > 0, id === lastBeat, `${id}: only the last stage starts the fight`);
+        assert.equal(fights.length > 0, id === lastBeat || id === 'darius_turns', `${id}: only the last stage starts the fight`);
         for (const n of nextOf(id)) assert.ok(stages[n], `${id}: ADVANCE_STAGE to the missing stage ${n}`);
     }
 });
@@ -92,6 +96,9 @@ test('he talks to you: every stage is his own words, spoken to you, with no narr
     assert.match(stages.darius_sees.text, /gave it to you/i);
     assert.match(stages.darius_wrath.text, /not possible/i);
     assert.match(stages.darius_wrath.text, /rightfully\.\.\. mine!"$/, 'short: the stone is rightfully his');
+    // the stone given to the hooded man: he turns with nothing to see, and snaps
+    assert.match(stages.darius_turns.text, /^Darius turns around\. "Empty hands!/);
+    assert.match(stages.darius_turns.text, /kneel beside me!"$/);
 });
 
 test('the music: none at all while he talks (only the altar\'s drone, kept low), his track the moment he turns, and the same track carries on into the fight', async () => {

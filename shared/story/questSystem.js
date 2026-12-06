@@ -12,8 +12,9 @@ let initialised = false;
 
 /* Quests that were cut, and the quest that took their place. A save made while one of them was in the journal picks up from its successor
    (SaveManager calls retireQuests when it loads). The Shackled chain lost its trips to the dunes and the peaks (shackled4-6): it goes from
-   the magic addicts (shackled3) straight to the legionaries (shackled7). */
-const RETIRED_QUESTS = { shackled4: 'shackled7', shackled5: 'shackled7', shackled6: 'shackled7' };
+   the magic addicts (shackled3) straight to the legionaries (shackled7); and its second madmen hunt (shackled2): from the first madmen (shackled1)
+   straight to the magic addicts. */
+const RETIRED_QUESTS = { shackled2: 'shackled3', shackled4: 'shackled7', shackled5: 'shackled7', shackled6: 'shackled7', codey2: 'codey3' };   // codey2, the old road and its crusaders: cut, the search goes straight on to the miragewrights
 
 export function retireQuests(state) {
     const quests = state && state.quests;
@@ -28,6 +29,9 @@ export function retireQuests(state) {
         quests.trackedIds = quests.trackedIds.filter(id => id !== old);
         if (wasActive && QuestDefinitions[next] && !quests.active[next] && !quests.completed.includes(next)) QuestModel.startQuest(state, next);
     }
+    // the magic addicts (shackled3) now start the search for the stone themselves: a save that handed them in to the Stranger before, and was not
+    // given the stone yet, starts it
+    if (quests.completed.includes('shackled3') && !quests.active.shackled7 && !quests.completed.includes('shackled7')) QuestModel.startQuest(state, 'shackled7');
 }
 
 export const QuestSystem = {

@@ -44,6 +44,7 @@ export const gameState = {
         inventory: [],
         currency: 0,
         unlockedCraftingRecipes: [],
+        covenantPurchases: {},   // insights bought of each covenant's face (story/covenants.js): { covenantId: { itemId: n } }
         members: []
     },
     
@@ -98,11 +99,15 @@ export function resetWorldForNewGame() {
     w.strangerDesertHome = null;   // nor where he goes in act 3
     w.nikoliCampfire = null;       // and Nikoli has not made camp
     w.jaegerCatacomb = null;       // nor has Jaeger found his catacombs
-    w.strangerSnowHome = null;     // nor have Mentoras and Codey gone north (act 4)
+    w.strangerSnowHome = null;     // (old saves: the snowy house act 4 used before Mentoras's camp)
     w.amputatorGraveyard = null;   // nor has Senior Surgeon Osric sat down among the graves (the Amputators)
     w.amputatorQuarry = null;      // nor has Surgeon Garrick been found
     w.strangerGrave = null;        // nor where the Stranger buried his stone
+    w.strangerGraveDecoys = null;  // nor the two other old graves marked with it
+    w.strangerAltarCave = null;    // nor the cave with the altar he sends you to after the Arc Knight
     w.kagerouBones = null;         // nor has Kagerou sat down by his great bones in the desert
+    w.codeyCave = null;            // nor the sand cave Codey's tracks lead to
+    w.mentorasCamp = null;         // nor Mentoras's camp by a Panzerian outpost (act 4)
     w.structureChunks = {};
     w.castlesBuilt = {};
     w.castleGatesOpened = {};

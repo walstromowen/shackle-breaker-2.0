@@ -1,4 +1,4 @@
-// backend/test/arcknight.test.js: `npm test`. An Arc Knight, act 1's mini boss: roused when the Hooded Stranger's "Sparks of the Mad" (shackled3) is
+// backend/test/arcknight.test.js: `npm test`. An Arc Knight, act 1's mini boss: roused when the Hooded Stranger's stone ("What the Dead Keep", shackled7) is
 // handed in, he paces his beat before the Stranger's workshop door (the clock's: every player sees him in the same place) until he is put down.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,9 +52,9 @@ test('an Arc Knight: a boss of his own, his art, his scene and fight, voiced, an
     assert.ok(rest.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_slain'));
     assert.ok(isWorldFlag('arc_knight_roused') && isWorldFlag('arc_knight_slain'), 'the world\'s story');
     assert.ok(VOICED.arc_knight && VOICED.arc_knight_fallen, 'voiced');
-    const handIn = results(encounterDefinitions.hooded_stranger.stages.turnin_shackled3.decisions[0]);
-    assert.ok(handIn.some(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'shackled3'));
-    assert.ok(handIn.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_roused'), 'handing in Sparks of the Mad rouses him');
+    const handIn = results(encounterDefinitions.hooded_stranger.stages.turnin_shackled7.decisions[0]);
+    assert.ok(handIn.some(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'shackled7'));
+    assert.ok(handIn.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_roused'), 'handing in his stone rouses him');
 });
 
 test('once roused he stands in the gate of the Stranger\'s yard, the only way out (the fence mended round him), until put down', () => {
@@ -64,7 +64,7 @@ test('once roused he stands in the gate of the Stranger\'s yard, the only way ou
     const objs = () => [...WorldManager.prototype._storyObjects.call(wm)];
     const knight = () => objs().filter(([, id]) => /^ARC_KNIGHT_NPC/.test(id)).map(([k, id]) => `${k} ${id}`);
     assert.deepEqual(knight(), [], 'not before the hand-in');
-    gameState.quests.completed = ['shackled3'];
+    gameState.quests.completed = ['shackled7'];
     assert.deepEqual(knight(), ['40,15 ARC_KNIGHT_NPC'], 'an older save that handed it in: he is there, in the south gate (three rows below the door)');
     gameState.quests.completed = [];
     gameState.world.changes['story:arc_knight_roused'] = true;
@@ -248,4 +248,21 @@ test('the Arc Knights\' armor: a tier 3 set in the armor sheet\'s column 6, just
     const drops = LootTableDefinitions[E.ARC_KNIGHT.lootTableId].items;
     for (const id of set) { const it = drops.find(i => i.id === id); assert.ok(it && it.dropRate > 0 && it.dropRate <= 0.1, `${id}: a low chance`); }
     for (const t of Object.values(LootTableDefinitions)) if (t !== LootTableDefinitions[E.ARC_KNIGHT.lootTableId]) for (const id of set) assert.ok(!JSON.stringify(t).includes(`"${id}"`), `${id} only from Arc Knights`);
+});
+
+test('the Hooded Stranger comes out of his workshop and fights beside you (an ally, as Nikoli is in the snow): a swordsman, no spells, his own battle sheet', () => {
+    const ak4 = encounterDefinitions.arc_knight.stages.ak_4;
+    assert.match(ak4.text, /The hooded man is in the yard/);
+    const fight = results(ak4.decisions[0]).find(r => r.type === 'START_BATTLE');
+    assert.deepEqual(fight.payload.allies, [{ id: 'HOODED_STRANGER_ALLY' }]);
+    const him = E.HOODED_STRANGER_ALLY;
+    assert.equal(him.name, 'Hooded Stranger', 'still only the Hooded Stranger: who he was is not given away');
+    assert.equal(him.equipment.mainHand, 'shortsword');
+    for (const slot of ['mainHand', 'torso']) assert.ok(ItemDefinitions[him.equipment[slot]], `${slot}: a real item`);
+    for (const a of him.abilities) assert.ok(AbilityDefinitions[a], `${a}: a real ability`);
+    const attrs = ['vigor', 'strength', 'dexterity', 'intelligence', 'attunement'].reduce((n, k) => n + him.attributes[k], 0);
+    assert.equal(attrs, 50, 'the player rules: 50 points');
+    const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
+    const m = main.match(new RegExp(`${him.spritePortrait}: '([^']+)'`));
+    assert.ok(m && fs.existsSync(new URL(`../../frontend/src/${m[1].replace('./', '')}`, import.meta.url)), 'his battle sheet is a real file');
 });

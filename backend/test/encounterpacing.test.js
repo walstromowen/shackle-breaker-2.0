@@ -53,7 +53,8 @@ test('no beat is chopped into crumbs: a bare "Continue." stage is never followed
     // Darius, and the Hooded Stranger, speak one line at a time, on purpose
     // as are the act 3 scenes where three of them speak in turn (Nikoli, Mentoras and Jaeger: story/heroes.js)
     const slowStage = (id, sid) => (id === 'mysterious_altar' && sid.startsWith('darius_')) || id === 'hooded_stranger' || id === 'jaeger'
-        || (['nikoli', 'nikoli_after_battle', 'brothers_won'].includes(id) && /^(reunion|brothers|won)/.test(sid));
+        || (['nikoli', 'nikoli_after_battle', 'brothers_won'].includes(id) && /^(reunion|brothers|won)/.test(sid))
+        || (/^arc_knight/.test(id) && /_m\d$/.test(sid));   // the hooded man after the Arc Knight (one line at a time, as everywhere)
     for (const [id, enc] of Object.entries(encounterDefinitions)) {
         if (exempt.has(id)) continue;
         const inbound = {};

@@ -22,14 +22,15 @@ export const VOICED = {
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // act 4: _m1 / _m2 stages are Mentoras, _j1 / _j2 Jaeger
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // the same stages as nikoli: the same clips
     brothers_won: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
-    codey: [], stranger_mark: [], stranger_note: [], brothers_sword: [],   // the narrator only (his note is read by the narrator)
+    codey: [], stranger_mark: [],   // the narrator only
     pursuer: [[/^captive_3$|^freed/, 'STRANGER'], [/./, 'JAEGER']],
     pursuer_won: [[/./, 'STRANGER']],
+    mirage_vortex: [],       // the narrator only
     dry_kraken_ambush: [],   // the narrator only: Codey speaks with his hands
     codey_freed: [],
     jaeger: [[/./, 'JAEGER']],   // Nikoli's brother, posing as him: Nikoli's voice, played cold
-    arc_knight: [[/./, 'ARC_KNIGHT']],              // an Arc Knight, act 1's mini boss (story/encounters/story/arcKnight.js)
-    arc_knight_fallen: [[/./, 'ARC_KNIGHT']],
+    arc_knight: [[/_m\d$/, 'STRANGER'], [/./, 'ARC_KNIGHT']],   // an Arc Knight, act 1's mini boss (story/encounters/story/arcKnight.js; its fallen_m stages are the hooded man's)
+    arc_knight_fallen: [[/_m\d$/, 'STRANGER'], [/./, 'ARC_KNIGHT']],   // fallen_m1 .. m4: the hooded man, after the fight
     arc_knight_patrol: [],                          // the narrator only: they say nothing
     amputator_osric: [[/./, 'OSRIC']],              // the Amputators: Senior Surgeon Osric (story/encounters/story/amputators.js)
     amputator_garrick: [[/./, 'GARRICK']],          // and Surgeon Garrick, going mad
@@ -44,7 +45,7 @@ export const VOICED = {
     sand_king: [], sand_king_fallen: [],  // the Sand Castle's king: the narrator only
     suspicious_merchant: [[/./, 'MERCHANT']],       // the mad peddler (and the giggling of his friends)
     aftermath: [[/./, 'SURVIVOR']],                 // the legionary left standing
-    wounded_mutt: [], bear_patrol: [], bonfire: [], wild_hunt: [], treasure_chest: [], strange_obelisk: [], iron_chest: [], tracks_in_the_snow: [],
+    wounded_mutt: [], bear_patrol: [], bonfire: [], wild_hunt: [], treasure_chest: [], strange_obelisk: [], iron_chest: [], tracks_in_the_snow: [], codey_cape: [],
     quicksand: [], cyclone: [], cyclone_heart: [], ruined_carriage: [], ruined_carriage_cleared: [], peculiar_scarecrow: [], old_gravestone: [],
     cave_in: [], arrow_trap: [], pit_trap: [], swinging_axes: [], catacomb_vault_door: [], infernus_sentinel: [], infernus_sentinel_fallen: [],
     shackled_betrayal: [], shackled_betrayal_end: []   // the narrator only (the carriage's journal and the sentinel's last whisper are read by him)
@@ -66,8 +67,8 @@ export const SPEAKERS = {
     madman_spots_you: [[/./, 'MADMAN']],
     suspicious_merchant: [[/./, 'MERCHANT']],
     aftermath: [[/./, 'SURVIVOR']],
-    arc_knight: [[/./, 'ARC_KNIGHT']],
-    arc_knight_fallen: [[/./, 'ARC_KNIGHT']],
+    arc_knight: [[/_m\d$/, 'STRANGER'], [/./, 'ARC_KNIGHT']],
+    arc_knight_fallen: [[/_m\d$/, 'STRANGER'], [/./, 'ARC_KNIGHT']],   // fallen_m1 .. m4: the hooded man, after the fight
     amputator_osric: [[/./, 'OSRIC']],
     amputator_garrick: [[/./, 'GARRICK']],
     amputator_garrick_fallen: [[/./, 'GARRICK']],

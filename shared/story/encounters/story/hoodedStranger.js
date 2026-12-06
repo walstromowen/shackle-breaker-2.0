@@ -6,29 +6,44 @@
    his own expense (the weather, the anvil, the voices he hears), closes every step he gives.
 
    What he says depends on the player's quests (initialStage below):
-     shackled_stranger active          meet .. meet_4: the first meeting; hands in "find him" and gives shackled1
+     shackled_stranger active          meet .. meet_5: the first meeting; the materials for a chest piece of the player's choosing (iron, cloth
+                                        or leather) and its stranger_garb_ quest; hands in "find him"
+     the chest piece not made yet       waiting_garb: "The bench is in the back."
+     made                               offer_shackled1 .. give_shackled1: "Still determined, are we?" (the garb quest handed in), gives shackled1
      a step active, objectives done     turnin_<step>: he hears the report (COMPLETE_QUEST: its rewards), lore_<step> and lore_<step>_2: a piece
                                         of the story, then give_<next>: the next step (START_QUEST). After Darius: turnin, lore, lore_2, lore_3, the end.
      a step active, not done yet        waiting_<step> .. waiting_<step>_3: small talk and a reminder of what he asked
      a step not yet given               offer_<step>, offer_<step>_2, then give_<step> (an old save, or a step handed in before he existed)
      every step handed in, act 1        after_darius .. after_darius_3
-   Act 3, in the desert workshop (world.strangerDesertHome): "The Hands That Speak", the search for Codey (codey1, codey2, codey3, all turnIn
-   HOODED_STRANGER): desert_meet .. desert_meet_4 and give_codey1 the first time; then waiting_ / turnin_ / lore_ / give_ as above. codey3's last
-   objective is the Dry Kraken, which ambushes the player in the open desert once the miragewrights are dead (story/storyAmbush.js,
-   story/encounters/story/codey.js); the hand-in is the reunion; after_codey .. after_codey_3 afterwards.
-   Every conversation is three to five stages. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
-   The chain, in order: shackled_stranger, shackled1, shackled2, shackled3, shackled7, shackled8 (questDefinitions.js; every step has turnIn: "HOODED_STRANGER").
-   He has the stone (the Fallen Meteorite) and the player is never sent to find one: handing in shackled3 rouses the King's Arc Knight at his gate
-   (knight_at_gate: he only knows that someone is there, not who, nor who sent him), and until he is dead he only says so (knight_waits). Then he trusts the player (trust_shackled7) and gives shackled7: his stone,
-   buried under an old gravestone he marks on the map (world.strangerGrave; the grave's own choice, story/encounters/oldGravestone.js). Handed in, he
-   lets it stay with them and tells how he came by it (Darius lost it; he found it). At first he is a man who has accepted his own madness to come,
+   Act 3, in the desert workshop (world.strangerDesertHome): "The Hands That Speak", the search for Codey (codey_cape, codey1, codey3, all turnIn
+   HOODED_STRANGER): turnin_shackled8, then desert_meet_2 .. desert_meet_4 and give_codey1 the first time; then waiting_ / turnin_ / lore_ / give_ as above. codey3's last
+   objective is the Dry Kraken, which rises where the dead miragewright's sand gathered, a spot pinned on the map (story/storyAmbush.js,
+   story/encounters/story/codey.js); the hand-in is the reunion (Codey is already back in the tent, the two of them face to face): codey_back_4
+   tells the player his name, Mentoras (from then on he is shown as Mentoras), and codey_back_5 sends the player to his camp outside a
+   Panzerian outpost (act 4: WorldManager.noticeMentorasCamp); after_codey .. after_codey_3 afterwards, there.
+   A visit before the step is done can be one stage; a hand-in as long as the story needs. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
+   The chain, in order: shackled_stranger (and the chest piece), shackled1 (three madmen), shackled3 (two magic addicts), shackled7 (his stone and
+   the legionary), the Arc Knight, shackled8 (Darius) (questDefinitions.js; every step but shackled3 has turnIn: "HOODED_STRANGER").
+   The magic addicts are not handed in to him: collected in the journal, their ravings start shackled7, his stone, buried under one of three old
+   gravestones marked on the map (world.strangerGrave, world.strangerGraveDecoys; the graves' own choice, story/encounters/oldGravestone.js).
+   Dug up, the player brings it back to him (turnin_shackled7: the first he hears of it, and he knows it at once). That hand-in rouses the King's Arc Knight at his gate
+   (knight_at_gate: he only knows that someone is there, not who, nor who sent him), and until he is dead he only says so (knight_waits). He
+   fights beside the player (arcKnight.js, HOODED_STRANGER_ALLY), and after it gives shackled8, Darius, there (arcKnight.js fallen_m1 .. m4):
+   Dolos has woken, the player hears the voices now, and he marks a cave with an altar on the map and goes ahead to wait beside it
+   (stranger_to_altar; world.strangerAltarCave). An old save that killed the knight before that scene gets it here (offer_shackled8).
+   At the altar he asks for the stone (waiting_shackled8 .. _3): a distraction, to get away. Given to him (stone_to_stranger), Darius never feels
+   its light and fights as he is; kept, Darius fights with it in him (story/encounters/story/mysteriousAltar.js STONE_BUFFS). Once given he only
+   sends you on (stone_given: "Meet me in the sands"), and once Darius is dead he is gone from the altar and leaves no word anywhere: he is next
+   met in the first crafting tent of a desert fort entered (interiorFactory.js workshopResident), where Darius is handed in (turnin_shackled8),
+   straight on into the search for Codey (desert_meet_2 ..).
+   At first he is a man who has accepted his own madness to come,
    with a dry, morbid humour about it.
    What he lets slip, visit by visit: the shackles count you; the brightest stone (the artifact) came before the war and the king called it a gift, the rest kept falling all through the war;
    the ones who could work a spell went strange first (he does not know why, and would rather not); the king gave one of the stones to Darius, a
    governor and one of his advisers, to keep until he came back, and Darius lost it (his soldiers in the old colors search for it still) and he
    found it; the red moon.
    He is Cornelius Mentoras, once commander of the royal guard (docs/story.md): never said, and nothing he says may give it away before the story does. (Act 3, story/encounters/story/actTwo.js, shows the rest.)
-   His grief (his son, docs/story.md) is never spoken of. Once only, when Codey comes back alive, it slips out: "One of you did."
+   His grief (his son, docs/story.md) is never spoken of. Once only, when Codey comes back alive, it slips out: "Unlike someone else."
 
    Shared: in a party of players he is met together, like every encounter (the party near you is pulled in, and votes; one further off
    can walk up and ask to join). He
@@ -37,16 +52,22 @@
    Art: assets/icons/encounters/story/hooded_stranger.png registered as `encounter_hooded_stranger` (one 128 px picture). */
 import { gameState } from '../../../core/gameState.js';
 import { QuestModel } from '../../questModel.js';
+import { QuestDefinitions } from '../../questDefinitions.js';
 import { movedNorth, heroesOutcome, has as hasMilestone } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
+import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
 
-const CHAIN = ['shackled_stranger', 'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8'];
-const DESERT = ['codey1', 'codey2', 'codey3'];   // act 3: the search for Codey
+const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled8'];
+const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
+const DESERT = ['codey_cape', 'codey1', 'codey3'];   // act 3: the search for Codey
 const IMG = { col: 0, row: 0 };
 const TITLE = "The Hooded Stranger";
 
 const leave = (text = "Leave him to his work.") => ({ text, outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] });
 const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: IMG, text, decisions, ...extra });
+// told his name at the reunion (codey_back_4): Mentoras to the player from then on
+const NAME = "Mentoras";
+const named = (text, decisions, extra = {}) => stage(text, decisions, { displayText: NAME, ...extra });
 
 /** The stage he opens with, from the player's quests (and, in act 3, the desert search). */
 function opening() {
@@ -54,21 +75,29 @@ function opening() {
     const active = (id) => !!(q.active && q.active[id]);
     const done = (id) => Array.isArray(q.completed) && q.completed.includes(id);
     if (active('shackled_stranger')) return 'meet';
+    // the chest piece he gave the materials for comes first: until it is made, he sends you to the back
+    if (GARB.some(id => active(id) && !QuestModel.checkCompletion(gameState, id))) return 'waiting_garb';
     for (const id of CHAIN.slice(1)) {
         if (done(id)) continue;
-        if (active(id)) return QuestModel.checkCompletion(gameState, id) ? `turnin_${id}` : `waiting_${id}`;
-        // his stone is only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js)
-        if (id === 'shackled7' && !hasMilestone('arc_knight_slain')) return 'knight_waits';
+        // a step not handed in to him (the magic addicts: collected in the journal) only ever gets the reminder
+        if (active(id) && QuestModel.checkCompletion(gameState, id) && QuestDefinitions[id].turnIn) return `turnin_${id}`;
+        if (active(id)) return id === 'shackled8' && hasMilestone('stone_to_stranger') ? 'stone_given' : `waiting_${id}`;
+        // the stone is never his to give: the magic addicts start its search (an old save that missed it: the reminder starts it)
+        if (id === 'shackled7') return 'waiting_shackled7';
+        // Darius is only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js)
+        if (id === 'shackled8' && !hasMilestone('arc_knight_slain')) return 'knight_waits';
         return `offer_${id}`;
     }
     if (!hasMilestone('darius_slain')) return 'after_darius';
     // act 3: the desert
     for (const id of DESERT) {
         if (done(id)) continue;
+        // (a save already on the sand stalkers when the tracks came in: the tracks are behind it)
+        if (id === 'codey_cape' && DESERT.slice(1).some(x => active(x) || done(x))) continue;
         if (active(id)) return QuestModel.checkCompletion(gameState, id) ? `turnin_${id}` : `waiting_${id}`;
-        return id === 'codey1' ? 'desert_meet' : `offer_${id}`;
+        return id === 'codey_cape' ? 'desert_meet_2' : `offer_${id}`;   // (desert_meet_2: also a save that handed Darius in before he moved to the desert)
     }
-    // act 4, in the snowy house (story/heroes.js)
+    // act 4, in his camp's tent by the Panzerian outpost (story/heroes.js)
     if (movedNorth()) {
         const o = heroesOutcome();
         if (o === 'friends' || o === 'brothers') return 'friends_m';
@@ -76,6 +105,9 @@ function opening() {
     }
     return 'after_codey';
 }
+
+/* the tracks (desert_meet_4, desert_who): the player's word starts the search */
+const LOOK_FOR_HIM = { text: "\"I'll look for him.\"", outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "codey_cape" } }, { type: "END_ENCOUNTER", payload: null }] }] };
 
 /* A step handed out: his words, then the player's word starts it. */
 const give = (questId, text, answer = "\"I'll see it done.\"") => stage(text, [{
@@ -102,6 +134,19 @@ const offer = (id, to = `give_${id}`) => ({
     [`offer_${id}_2`]: stage("\"Listen.\"", next(to))
 });
 
+/* the first meeting's last choice (meet_5): the materials for one chest piece, and the quest to make it ("garb"), then the meeting ends as it always
+   has: "find him" handed in. shackled1 waits for the next visit (offer_shackled1: "Still determined, are we?") */
+const garb = (kind, piece, questId, items) => ({
+    text: `${kind}: the materials for ${piece}.`,
+    outcomes: [{ weight: 100, results: [
+        { type: "GIVE_ITEM", payload: { items } },
+        { type: "START_QUEST", payload: { questId } },
+        { type: "COMPLETE_QUEST", payload: { questId: "shackled_stranger", force: true } },
+        { type: "GRANT_MILESTONE", payload: { id: "stranger_met" } },   // the world's: Nikoli and Jaeger can be told of him now
+        { type: "END_ENCOUNTER", payload: null }
+    ] }]
+});
+
 export const STRANGER_CHAIN = CHAIN;
 export const STRANGER_DESERT = DESERT;
 
@@ -110,165 +155,164 @@ const CODEY_IMG = { sheet: "nightbladeHeroPortrait", col: 0, row: 0 };
 
 export const hoodedStranger = {
     id: "hooded_stranger",
-    title: TITLE,
+    // (Codey back: he has told the player his name)
+    get title() { return hasMilestone('codey_back') ? NAME : TITLE; },
     imageSheet: "encounter_hooded_stranger",
     personal: false,   // met together: see the note at the top
     tone: "cold",
     initialStage: opening,
     stages: {
         // ---- the first meeting: he takes the player for one more doomed man, and is sorry for it ----
-        meet: stage("A hooded man leans against the workbench. He looks at your wrists before he looks at your face, and something in his own face closes. \"Another one.\"",
+        meet: stage("A hooded man leans against the workbench. He looks at your wrists before he looks at your face, and something in his own face closes.",
             next("meet_2")),
-        meet_2: stage("\"Those shackles have no lock. Neither do mine. We all end up laughing in the grass, sooner or later. ...I would prefer later. The grass is damp.\"",
+        meet_2: stage("[weary chuckle] \"No lock, I take it? Neither does mine. It seems we share the same fate.\"",
             next("meet_3")),
-        meet_3: stage("\"I am sorry. I was not good enough for them. I do not think I would be for you.\"",
+        meet_3: stage("\"Forgive me, I am rather pessimistic these days, yet we all end up laughing sooner or later.\"",
             next("meet_4")),
-        meet_4: stage("\"Stay alive. If you can. ...I say the same to myself every morning. So far it has worked. Mostly.\"",
-            [{
-                text: "\"I'll be back.\"",
-                outcomes: [{ weight: 100, results: [
-                    { type: "COMPLETE_QUEST", payload: { questId: "shackled_stranger", force: true } },
-                    { type: "GRANT_MILESTONE", payload: { id: "stranger_met" } },   // the world's: Nikoli and Jaeger can be told of him now
-                    { type: "START_QUEST", payload: { questId: "shackled1" } },
-                    { type: "END_ENCOUNTER", payload: null }
-                ] }]
-            }]),
+        meet_4: stage("\"If you are looking for help, I have none to offer other than this: you won't survive long with garb like that.\"",
+            next("meet_5")),
+        // he gives the materials for one chest piece of the player's choosing, and the quest to make it at his stations (the anvil, the tailor's bench)
+        meet_5: stage("\"Take what you like and fashion yourself something useful in the back. My shop is your shop.\" [weary chuckle] \"It wasn't mine to begin with.\"",
+            [garb("Iron", "Iron Armor (the anvil)", "stranger_garb_iron", [{ id: "iron_ingot", qty: 10 }, { id: "leather", qty: 4 }]),
+             garb("Cloth", "a Cloth Robe (the tailor's bench)", "stranger_garb_cloth", [{ id: "linen", qty: 4 }, { id: "cotton", qty: 4 }]),
+             garb("Leather", "Leather Armor (the tailor's bench)", "stranger_garb_leather", [{ id: "leather", qty: 6 }, { id: "linen", qty: 2 }, { id: "plant_fibers", qty: 4 }])]),
 
-        // ---- shackled1 (Not Good Enough): grow strong; he sees something in the one who comes back ----
-        ...offer('shackled1'),
-        give_shackled1: give("shackled1", "\"Stay alive. If you can. ...I say the same to myself every morning. So far it has worked. Mostly.\"", "\"I'll be back.\""),
-        ...waiting('shackled1',
-            "\"You came back. ...Not yet. Not like this.\"",
-            "\"The last one who stood where you are stood there only once.\"",
-            "\"Stay alive. I will go mad before you do, I expect. I have had a head start. ...Do try to make it quick, when it comes. For me, I mean.\""),
-        turnin_shackled1: turnIn("shackled1", "He looks at your wrists, then at your face. Longer, this time. \"...You are still yourself. Most are not, by now.\"", "lore_shackled1"),
-        lore_shackled1: stage("\"I was wrong about you. ...I am glad of it. Good enough.\"", next("lore_shackled1_2")),
-        lore_shackled1_2: stage("\"The iron is not there to hold you. It counts you. Everyone in chains is being kept for something.\"", next("lore_shackled1_3")),
-        lore_shackled1_3: stage("\"I have my suspicions. You do not need them yet. The voices have theories too. They mostly want to talk about the weather.\"", next("give_shackled2")),
-
-        // ---- shackled2: the madmen ----
-        ...offer('shackled2'),
-        give_shackled2: give("shackled2", "\"The madmen in the grass wear the same iron. Put three of them down. Listen before you swing. The mad say true things. ...Try not to agree with them. That is how it starts.\""),
-        ...waiting('shackled2',
-            "\"Three madmen.\"",
-            "\"Follow the laughter.\"",
-            "\"If it starts to sound like a tune, you have stayed too long. ...And if you catch yourself humming it on the way back, do not tell me. I would rather not know.\""),
-        turnin_shackled2: turnIn("shackled2", "\"Stones from the sky. They all say it.\"", "lore_shackled2"),
-        lore_shackled2: stage("\"They are right. The brightest fell first, before the war. The rest kept falling all through it.\"", next("lore_shackled2_2")),
-        lore_shackled2_2: stage("\"The king knelt before the brightest and called it a gift. It was not.\"", next("give_shackled3_pre")),
+        // ---- shackled1 (Our Neighbors): the player comes back, still determined; he sends them to meet the madmen ----
+        waiting_garb: stage("\"The bench is in the back. Go on. I will still be here, sadly.\"", [leave()]),
+        // the chest piece made: its quest is handed in as he greets you (it has no hand-in of its own)
+        offer_shackled1: stage("[hmph] \"Still determined, are we? Fair enough.\"", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
+            ...GARB.map(questId => ({ type: "COMPLETE_QUEST", payload: { questId } })),
+            { type: "ADVANCE_STAGE", payload: { stageId: "offer_shackled1_2" } }] }] }]),
+        offer_shackled1_2: stage("\"You may have escaped the line, Shackle Breaker,\" [almost mockingly] \"but what does that mean exactly?\"", next("offer_shackled1_3")),
+        offer_shackled1_3: stage("\"We are not the first, you and I.\" [pause] \"Perhaps it is time to acquaint you with our neighbors.\"", next("give_shackled1")),
+        give_shackled1: give("shackled1", "\"And when you do,\" [pause] \"make it quick.\""),
+        ...waiting('shackled1', "\"I'm not quite fond of the neighbors, though I must admit they seem overly fond of me.\""),
+        turnin_shackled1: turnIn("shackled1", "He looks at your wrists, then at your face. Longer, this time.", "lore_shackled1"),
+        lore_shackled1: stage("\"...You are still yourself. Most are not, by now.\"", next("lore_shackled1_2")),
+        lore_shackled1_2: stage("\"Strange, isn't it? How the shackles seem familiar by now.\" [pause] \"Some would even say ...comforting.\"", next("lore_shackled1_3")),
+        lore_shackled1_3: stage("[dry chuckle] \"Never mind that. So you met the neighbors? Lively company, are they not?\"", next("lore_shackled1_4")),
+        // the artifact: the mad speak of it, and he steers the player off it (he has the stone buried: shackled7)
+        lore_shackled1_4: stage("\"Still, even the mad say true things.\" [pause] \"Just louder than most. They speak of an artifact, do they not?\"", next("lore_shackled1_5")),
+        lore_shackled1_5: stage("\"Ah yes,\" [sarcastically] \"the king's precious rock, entrusted to his finest advisor, the groveling Governor Darius.\"", next("lore_shackled1_6")),
+        lore_shackled1_6: stage("\"The former governor Darius, mind you.\" [dry chuckle] \"At least there is some humor left in this world.\"", next("lore_shackled1_7")),
+        lore_shackled1_7: stage("\"Still, the governor's men, crazed by their own power, search for the artifact. Rumor has it that it has been found.\"", next("lore_shackled1_8")),
+        lore_shackled1_8: stage("[serious] \"If you hear word of this rock, you come to me at once.\"", next("give_shackled3_pre")),
 
         // ---- shackled3: the spellcasters (he does not know why they went first) ----
         ...offer('shackled3', 'give_shackled3_pre'),
         give_shackled3_pre: stage("\"There are others. The ones who cannot stop casting. Healers, scholars, soldiers with bright blades. The clever went strange first. Make of that what you will.\"", next("give_shackled3")),
-        give_shackled3: give("shackled3", "\"Put three of them down. It is a mercy. I would want the same. ...Remind me I said that, when the time comes. I may not take it well.\""),
-        ...waiting('shackled3',
-            "\"Three of the spellcasters.\"",
-            "\"Do not let them show you a trick.\"",
-            "\"Go. I will be here, talking to the anvil. It is a good listener. Better than most.\""),
-        // handing in shackled3 rouses an Arc Knight: he paces outside this workshop from then on (story/encounters/story/arcKnight.js)
-        turnin_shackled3: stage("\"It is done. ...I should have been the one to do it.\"", [{
-            text: "Continue.",
-            outcomes: [{ weight: 100, results: [
-                { type: "COMPLETE_QUEST", payload: { questId: "shackled3" } },
-                { type: "GRANT_MILESTONE", payload: { id: "arc_knight_roused" } },
-                { type: "ADVANCE_STAGE", payload: { stageId: "lore_shackled3" } }
-            ] }]
-        }]),
-        lore_shackled3: stage("\"Every one of them could work a spell. Those who never could laugh later. Or not at all.\"", next("lore_shackled3_2")),
-        lore_shackled3_2: stage("\"I do not know why. Perhaps I never will. I have given up on the weather entirely.\"", next("knight_at_gate")),
-        knight_at_gate: stage("He stops in the middle of a word. His head turns toward the door, and he goes very still, listening. [pause 2] \"Someone is at my gate.\" [pause] \"...Go out the way you came. Quietly. I will be here, if you come back.\"", [leave("Leave.")]),
+        give_shackled3: give("shackled3", "\"Put two of them down. It is a mercy. I would want the same. ...Remind me I said that, when the time comes. I may not take it well.\""),
+        ...waiting('shackled3', "[solemnly] \"Curse that rock. It should never have been found.\""),
 
-        // ---- shackled7: his stone, once you have killed the King's knight at his gate ----
-        knight_waits: stage("\"He is still out there. The gate is the only way out. ...I always meant to build another.\"", next("knight_waits_2")),
-        knight_waits_2: stage("\"He has not moved since he came. Not to knock. Not to leave.\" [pause] \"I do not know who he is. I would rather not find out through the door.\"", next("knight_waits_3")),
-        knight_waits_3: stage("\"Go when you are ready. If you are not ready, go anyway. That is how most of us managed.\"", [leave("Leave.")]),
-        ...offer('shackled7', 'trust_shackled7'),
-        trust_shackled7: stage("\"You killed one of the King's own. I watched from the doorway. I did not help. ...I am not proud of it. I am not often proud of anything.\"", next("give_shackled7")),
-        give_shackled7: stage("\"I have kept something from you. A stone from the sky. I buried it under an old grave, out where nobody walks, and marked it on your map. Dig it up. Bring it to me. ...The dead will not mind. I asked.\"", [{
-            text: "\"I'll bring it back.\"",
+        // ---- shackled7: his stone. The magic addicts' ravings start it (questDefinitions: shackled3 rewards); three graves are marked on the
+        // map, the stone under one (story/encounters/oldGravestone.js); dug up, the player brings it back to him ----
+        waiting_shackled7: stage("[solemnly] \"Curse that rock. It should never have been found.\"", [{
+            text: "Leave him to his work.",
             outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "shackled7" } }, { type: "END_ENCOUNTER", payload: null }] }]
         }]),
-        ...waiting('shackled7',
-            "\"The grave. The stone.\"",
-            "\"A legionary has been nosing round that grave. One of the old colors. Put him in it, if you like. It is a grave, after all.\"",
-            "\"Dig. Then come back. I have not decided yet what I will do if you do not.\""),
-        turnin_shackled7: turnIn("shackled7", "He weighs the stone in his palm, then folds your fingers back around it. \"Keep it. It is lighter in your hands than it ever was in mine.\"", "lore_shackled7"),
-        lore_shackled7: stage("\"A governor named Darius had the king's ear. The king gave him that stone to keep until he returned.\"", next("lore_shackled7_2")),
-        lore_shackled7_2: stage("\"Darius lost it. ...I found it. I have kept it buried ever since, waiting for someone I trusted to give it back to him.\"", next("give_shackled8")),
+        // handing in his stone rouses an Arc Knight: he stands in the gate of this workshop's yard from then on (story/encounters/story/arcKnight.js)
+        turnin_shackled7: stage("\"You're back, and with your sanity intact.\" [dry chuckle] \"Good enough.\"", [{
+            text: "Continue.",
+            outcomes: [{ weight: 100, results: [
+                { type: "COMPLETE_QUEST", payload: { questId: "shackled7" } },
+                { type: "GRANT_MILESTONE", payload: { id: "arc_knight_roused" } },
+                { type: "ADVANCE_STAGE", payload: { stageId: "lore_shackled7" } }
+            ] }]
+        }]),
+        // the stone shown: the first he knows of it being found
+        lore_shackled7: stage("You move your hand to reach for the discovery in your pocket. In doing so, the hooded man's expression tenses.", next("lore_shackled7_2")),
+        lore_shackled7_2: stage("[seriously] \"What did you find?\"", next("lore_shackled7_3")),
+        lore_shackled7_3: stage("You reveal a rock from your clenched fist, slightly larger than the palm of your hand. It gives off a slight glow, humming softly in an otherworldly way.", next("lore_shackled7_4")),
+        lore_shackled7_4: stage("\"That... can't be...\"", next("knight_at_gate")),
+        knight_at_gate: stage("He stops in the middle of a word. His head turns toward the door, and he goes very still, listening. [pause 2] [with haste] \"Someone is at the gate.\" [pause] \"...Prepare yourself.\"", [leave("Leave.")]),
 
-        // ---- shackled8: Darius ----
+        // ---- shackled8: Darius, once you have killed the King's knight at his gate ----
+        knight_waits: stage("\"He is still out there. The gate is the only way out.\"", [leave("Leave.")]),
+        // the old saves' way to Darius (the knight killed before the scene after his fight existed: arcKnight.js fallen_m1 .. m4 gives it there)
         ...offer('shackled8'),
-        give_shackled8: give("shackled8", "\"There is an altar of dark stone deep in the caves, above a hollow the size of a fallen star. He kneels there still. Show him the stone. He will not take it well. ...I suppose it serves him right.\""),
-        ...waiting('shackled8',
-            "\"The altar. The Groveler. The stone.\"",
-            "\"Go when you are strong.\"",
-            "\"He has had a long time to grow angry.\""),
-        turnin_shackled8: turnIn("shackled8", "\"The Groveler is dead. He waited his whole life for a king. Nobody came. ...Nobody ever comes.\"", "lore_shackled8"),
-        lore_shackled8: stage("\"Whatever that stone held back, it is loose now. You feel it in the iron.\"", next("lore_shackled8_2")),
-        lore_shackled8_2: stage("\"I do not know what comes next. ...I rarely do. I simply hide it better than most.\"", next("lore_shackled8_3")),
-        lore_shackled8_3: stage("\"Go carefully.\"", [leave("Leave.")]),
+        give_shackled8: stage(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [...GO_TO_THE_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }]),
+        // at the altar (he went ahead: interiorFactory.js strangerAtAltar): the stone, and his plan for it. Kept, Darius feels its light and
+        // fights with it in him; given, he never feels it and only turns on you (mysteriousAltar.js STONE_BUFFS, darius_turns)
+        waiting_shackled8: stage("The hooded man sheaths his blade as you approach. \"Do you have the stone?\"", [
+            { text: "Continue.", conditions: [{ type: "has_item", itemId: "meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
+            { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }
+        ]),
+        waiting_shackled8_2: stage("\"Good, do not take it out. I did not want to come here, but we need a distraction if we are to escape.\"", next("waiting_shackled8_3")),
+        waiting_shackled8_3: stage("\"Give me the stone, and put an end to Darius's groveling.\"", [
+            { text: "Give him the stone.", outcomes: [{ weight: 100, results: [
+                { type: "REMOVE_ITEM", payload: { itemId: "meteorite", qty: 1 } },
+                { type: "GRANT_MILESTONE", payload: { id: "stone_to_stranger" } },
+                { type: "ADVANCE_STAGE", payload: { stageId: "stone_given" } }
+            ] }] },
+            { text: "Keep the stone.", outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "stone_given" } }] }] }
+        ]),
+        // the stone given (or kept: either way it is up to you now): Darius is yours, and he goes on ahead to the desert; he leaves no word
+        // behind (no note in his workshop: the player may well wonder whether he was tricked), and is next met in a desert fort's crafting
+        // tent (interiorFactory.js workshopResident), where Darius is handed in to him (turnin_shackled8)
+        stone_given: stage("\"Go, put an end to it. Meet me in the sands.\"", [leave("Leave.")]),
+        // handed in in the desert, the first time he is met there (he went on ahead after the altar): then on into the search for Codey
+        turnin_shackled8: turnIn("shackled8", "The workshop is cold. The hooded man sits against a dead forge. He does not look surprised to see you. \"So the Groveler is dead, then?\"", "desert_meet_2", { ambience: "none" }),
 
-        // ---- every step handed in, still act 1 (the same words as the last hand-in: the same clips) ----
+        // ---- every step handed in, still act 1 (a party's world where the Groveler still kneels) ----
         after_darius: stage("\"Whatever that stone held back, it is loose now. You feel it in the iron.\"", next("after_darius_2")),
         after_darius_2: stage("\"I do not know what comes next. ...I rarely do. I simply hide it better than most.\"", next("after_darius_3")),
         after_darius_3: stage("\"Go carefully.\"", [leave("Leave.")]),
 
         // ==== act 3, the desert workshop: "The Hands That Speak" ====
-        // ---- the first visit: the red moon (as new to him as to the player), and Codey ----
-        desert_meet: stage("The workshop is cold. The hooded man sits against a dead forge, the broken chain across his knees. He does not look surprised to see you. \"You have seen the moon.\"",
-            next("desert_meet_2"), { ambience: "none" }),
-        desert_meet_2: stage("\"In all my years I have never seen it that colour. Neither have the voices. They have gone very quiet. ...I do not like it when they are quiet.\"",
-            next("desert_meet_3")),
-        desert_meet_3: stage("\"I need someone found. A Namuh. ...They are not from here. They see in the dark, and they speak with their hands. You will not mistake him.\"",
-            next("desert_meet_4")),
-        desert_meet_4: stage("\"His name is Codey. He went into this desert. He has not come out.\"", [
-            { text: "Continue.", outcomes: toStage("give_codey1") },
+        // ---- the first visit (after the hand-in, turnin_shackled8): the quiet voices, and Codey ----
+        desert_meet_2: stage("\"He won't be missed. Nevertheless, his death will distract the realm.\"", next("desert_meet_3")),
+        desert_meet_3: stage("\"I need someone found, a young Namuh.\"", next("desert_meet_4")),
+        // the tracks from the gate to the nearest sand cave (codey_cape: WorldManager.noticeCodeyTracks), a strip of his cape in it
+        desert_meet_4: stage("\"I told him to meet me here, but he has not returned. Search for him, he should not be far.\"", [
+            LOOK_FOR_HIM,
             { text: "\"Who is he to you?\"", outcomes: toStage("desert_who") }
         ]),
-        desert_who: stage("\"Someone I owe. More than I can repay.\"", next("give_codey1")),
-        give_codey1: give("codey1", "\"The sand stalkers drag what they kill into the dunes. Start there. If he fell, they will know where. ...He will not have fallen easily. Neither will you, I hope. I am running short of people to send.\"", "\"I'll find him.\""),
+        desert_who: stage("\"A former adversary, now a friend. It is a complicated relationship, though he has my respect.\"", [LOOK_FOR_HIM]),
+        ...waiting('codey_cape', "\"He should not be far. Look outside the gate.\""),
+        turnin_codey_cape: stage("You lay a strip of black cloth before him, stiff with dried blood. He studies it, then sets it down.", [{
+            text: "Continue.",
+            outcomes: [{ weight: 100, results: [
+                { type: "REMOVE_ITEM", payload: { itemId: "codey_cape_scrap", qty: 1 } },
+                { type: "COMPLETE_QUEST", payload: { questId: "codey_cape" } },
+                { type: "ADVANCE_STAGE", payload: { stageId: "lore_codey_cape" } }
+            ] }]
+        }]),
+        lore_codey_cape: stage("\"Blood.\" [pause] \"Not his.\" [pause] \"And fresh.\"", next("give_codey1")),
+        ...offer('codey1'),
+        give_codey1: give("codey1", "\"Sand stalkers. They must be close. Find them quickly.\"", "\"I'll find him.\""),
 
         // ---- codey1: the sand stalkers ----
-        ...waiting('codey1',
-            "\"The stalkers. Go.\"",
-            "\"Look for black cloth. He wears black. He always has.\"",
-            "\"The voices say he is close. The voices say a great many things. Twice now, they have been right. That worries me more than the rest.\""),
-        turnin_codey1: turnIn("codey1", "You lay a strip of black cloth before him, stiff with dried blood. He studies it, then sets it down.", "lore_codey1"),
-        lore_codey1: stage("\"His. Not his blood.\"", next("give_codey2")),
-
-        // ---- codey2: the old road and its crusaders ----
-        ...offer('codey2'),
-        give_codey2: give("codey2", "\"There is an old road under the sand. Calcified crusaders walk it. He would have gone that way. Clear it. ...They have been dead for years, and they still keep better order than I do.\""),
-        ...waiting('codey2', "\"The road. The crusaders will not step aside for you. Do not ask them to.\""),
-        turnin_codey2: turnIn("codey2", "Among the shattered crusaders you found a mark cut into a road-stone: a hand, fingers spread, then closed into a fist.", "lore_codey2"),
-        lore_codey2: stage("\"His mark. He was alive when he made it.\"", next("give_codey3")),
+        ...waiting('codey1', "\"The stalkers. Go.\""),
+        turnin_codey1: turnIn("codey1", "You tell the man of your encounter with the stalkers.", "lore_codey1"),
+        lore_codey1: stage("\"So he is still hidden from us.\" [pause] [inquisitively, as if realizing something] \"Perhaps literally.\"", next("lore_codey1_2")),
 
         // ---- codey3: the miragewrights (and, waiting in the open sand, the Dry Kraken) ----
-        ...offer('codey3'),
-        give_codey3: give("codey3", "\"The miragewrights hide what they find. If he is anywhere, he is behind one of their illusions. Break one. ...And if you see me out there, it is not me. Probably.\""),
+        // (offered later, if it was not taken then: "Listen." and on into the tales)
+        ...offer('codey3', 'lore_codey1_2'),
+        lore_codey1_2: stage("\"There are tales of powerful sand stalkers, miragewrights as they are called, with the power of illusion.\"", next("lore_codey1_3")),
+        lore_codey1_3: stage("[dry chuckle] \"There was a time I wouldn't believe in such things, but a man will believe anything if he is desperate enough.\"", next("lore_codey1_4")),
+        lore_codey1_4: stage("\"Legend has it that killing said creature will reveal the desert as it once was.\"", next("give_codey3")),
+        give_codey3: give("codey3", "[dry chuckle] \"Listen to me. I'll never see him again, will I?\"", "\"You will.\""),
         ...waiting('codey3', "\"Do not trust what you see out there. I stopped trusting my eyes years ago. They have yet to notice.\""),
         // the reunion: Codey is back (the Dry Kraken is dead). The one time his grief slips out.
         // (handing it in also tells the world Codey is back: codey_back, below in codey_back's button)
         turnin_codey3: turnIn("codey3", "He is on his feet before you are through the door. He does not go to Codey. Codey does not go to him. They stand across the room like two soldiers deciding whether to salute.", "codey_back", { image: CODEY_IMG, ambience: "none" }),
         codey_back: stage("Codey strikes his fist twice against his chest. The old man returns it, stiffly, as if his arm has forgotten how. \"You took your time.\"",
             [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "codey_back" } }, { type: "ADVANCE_STAGE", payload: { stageId: "codey_back_2" } }] }] }], { image: CODEY_IMG }),
-        codey_back_2: stage("\"...You came back. [pause] One of you did.\"", next("codey_back_3")),
-        codey_back_3: stage("The words seem to surprise him. He turns to the forge at once. \"That will be all.\"", [leave("Leave them to it.")]),
+        codey_back_2: stage("The shadowy figure looks annoyed, motions quickly with his hands and takes a seat angrily.", next("codey_back_3")),
+        codey_back_3: stage("[talking to the player now] \"...You... came back!\" [pause] [annoyed] \"Unlike someone else.\"", next("codey_back_4")),
+        // his name, at last: from here on the player knows him as Mentoras (NAMED)
+        codey_back_4: named("\"Thank you... I mean it...\" [uncomfortably] \"My name is Mentoras, by the way.\" [pause] \"You can call me that.\"", next("codey_back_5")),
+        // act 4 begins: he and Codey leave the sands for his camp by a Panzerian outpost (WorldManager.noticeMentorasCamp)
+        codey_back_5: named("\"We are done with these sands. There is a Panzerian outpost in the snowy mountains. Meet me at the tent outside its walls. Look for the fire.\"",
+            [leave("\"I'll be there.\"")]),
 
         // ---- afterwards ----
-        after_codey: stage("\"...You again. Good.\"", [
-            { text: "Continue.", outcomes: toStage("after_codey_2") },
-            // "ashes" (story/heroes.js): show him the sword found by the cold campfire
-            { text: "[Brother's Sword] Show him the sword.", conditions: [{ type: "has_item", itemId: "brothers_sword", qty: 1 }, { type: "lacks_milestone", id: "brothers_sword_shown" }], outcomes: toStage("sword") }
-        ]),
-        sword: stage("He takes it from you and turns it over in his hands, slowly, the way he turned the black cloth. \"...Panzerian steel.\"", next("sword_2")),
-        sword_2: stage("\"He was looking for me. Wasn't he.\"", next("sword_3")),
-        sword_3: stage("He does not wait for an answer. For a long while he only looks at it. Then he holds it out to you, hilt first. \"Keep it. He would want it used.\"",
-            [leave("Take it back.")].map(d => ({ ...d, outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "brothers_sword_shown" } }, { type: "END_ENCOUNTER", payload: null }] }] }))),
+        after_codey: named("\"...You again. Good.\"", next("after_codey_2")),
         // act 4: with Nikoli there ("friends", "brothers"); back from the catacombs ("pursuer")
-        friends_m: stage("\"He cheats at cards. In three languages.\"", [leave("Leave.")]),
-        rescued_m: stage("\"Codey has forgiven me for being caught. I have not.\"", [leave("Leave.")]),
-        after_codey_2: stage("\"He keeps watch at the door. So do I. Between the two of us and the voices, it is getting crowded in here.\"", next("after_codey_3")),
-        after_codey_3: stage("\"The voices are louder since the moon turned. One of them sounds like me. It is more optimistic. I do not trust it.\"", [leave("Leave.")])
+        friends_m: named("\"He cheats at cards. In three languages.\"", [leave("Leave.")]),
+        rescued_m: named("\"Codey has forgiven me for being caught. I have not.\"", [leave("Leave.")]),
+        after_codey_2: named("\"He keeps watch at the door. So do I. Between the two of us and the voices, it is getting crowded in here.\"", next("after_codey_3")),
+        after_codey_3: named("\"The voices are louder since the moon turned. One of them sounds like me. It is more optimistic. I do not trust it.\"", [leave("Leave.")])
     }
 };

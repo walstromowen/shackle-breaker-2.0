@@ -7,6 +7,9 @@
    Flow:  approach     -> [VIG] walk up to the altar (a miss: the bones stir, or a cloud of smoke drains stamina and insight)
           at_the_altar -> [INT] examine the skull: blue glow (full restore) / green glow (loot) on a success, red glow (skeleton fight) on a failure
    (approach)  [Fallen Meteorite] approach with it: no roll, and Darius the Groveler wakes at once (the meteorite is spent). Offered while the party carries one.
+               He fights with the stone's light in him: blessed, his magic strengthened (STONE_BUFFS).
+   (approach)  [The hooded man has the stone] the player gave it to him (stone_to_stranger): Darius wakes the same, but never feels the light
+               (no darius_sees, no darius_pause): he turns on you (darius_turns), and fights without the buffs.
                           darius_rises .. darius_wrath: Darius speaking to you (the king's adviser, given a fallen star to keep until the king came back; he lost it,
                           his soldiers search for it still, and he waits; then he sees the glow of the star you carry and takes it for the king's sign), a silent pause
                           as he understands, then envy and the boss fight. No music while he talks, only the altar's drone kept low; his music starts on the
@@ -22,10 +25,15 @@ const HUMANOID = { type: "has_tag", tag: "HUMANOID" };
 const AWAKENED_ALTAR = "MYSTERIOUS_ALTAR_AWAKENED";
 /* The altar is spent: it gives way to the stair down into the catacombs beneath it. */
 const UNCOVER_CATACOMBS = { type: "REPLACE_OBJECT", payload: { objectId: "CATACOMBS_STAIRS" } };
-const fight = (tableId, spend, afterVictory, bgm) => [{
+/* The stone, kept: Darius has felt its light and takes it for his king's sign, and he fights blessed and with his magic strengthened (STONE_BUFFS).
+   Given to the hooded man instead (milestone stone_to_stranger, story/encounters/story/hoodedStranger.js waiting_shackled8_3): he never feels it
+   (no darius_sees, no pause), he only turns on you, and fights as he is. */
+export const STONE_BUFFS = [{ id: "blessed", duration: 5 }, { id: "enlightened", duration: 5 }, { id: "attuned", duration: 5 }];
+const WITH_STRANGER = "stone_with_stranger";   // (a context flag: this scene began without the stone)
+const fight = (tableId, spend, afterVictory, bgm, enemyStatuses) => [{
     weight: 100,
     results: [
-        { type: "START_BATTLE", payload: { tableId, ...(afterVictory ? { afterVictory } : {}), ...(bgm ? { bgm } : {}) } },
+        { type: "START_BATTLE", payload: { tableId, ...(afterVictory ? { afterVictory } : {}), ...(bgm ? { bgm } : {}), ...(enemyStatuses ? { enemyStatuses } : {}) } },
         ...(spend ? [UNCOVER_CATACOMBS] : [])
     ]
 }];
@@ -104,6 +112,15 @@ export const mysteriousAltar = {
                             ]
                         }
                     ]
+                },
+                {
+                    // the stone given to the hooded man (he waits beside this altar): nothing in your hands, and Darius wakes all the same
+                    text: "[The hooded man has the stone] Approach the altar.",
+                    conditions: [{ type: "has_milestone", id: "stone_to_stranger" }, { type: "lacks_milestone", id: "darius_slain" }, HUMANOID],
+                    outcomes: [{ weight: 100, results: [
+                        { type: "SET_CONTEXT_FLAG", payload: { flagId: WITH_STRANGER } },
+                        { type: "ADVANCE_STAGE", payload: { stageId: "darius_rises" } }
+                    ] }]
                 },
                 {
                     // once Darius the Groveler is beaten (act 3), every altar hides the same thing: a stair down into the catacombs
@@ -326,7 +343,11 @@ export const mysteriousAltar = {
             bgm: "none",
             image: { sheet: "encounter_darius_approach", col: 0, row: 0 },   // his back to you, bowed over the altar
             text: "\"You think he is not coming. I can hear it in your silence. And if anyone is found to have kept the stone from me, well... they shall be punished most severely. Heh... heh. Heh heh.\"",
-            decisions: [{ text: "Continue.", outcomes: toStage("darius_sees") }]
+            decisions: [
+                { text: "Continue.", conditions: [{ type: "context_flag_not_set", flagId: WITH_STRANGER }], outcomes: toStage("darius_sees") },
+                // the stone is with the hooded man: no light at his back; he only turns on you
+                { text: "Continue.", conditions: [{ type: "context_flag_set", flagId: WITH_STRANGER }], outcomes: toStage("darius_turns") }
+            ]
         },
         darius_sees: {
             displayText: "Darius the Groveler",
@@ -364,6 +385,26 @@ export const mysteriousAltar = {
                     conditions: [HUMANOID],
                     // Winning plays the encounter that starts act 3 (story/encounters/story/actTwo.js) before the party is back on the map
                     // the altar stays through the fight (lose, and it still waits for you); A Dark Truth, after a win, uncovers the stair down
+                    outcomes: fight("darius_boss", false, { encounterId: "act_two" }, "dariusEncounterBgm", STONE_BUFFS)
+                }
+            ]
+        },
+        // the stone with the hooded man: he never feels its light, never understands; he turns on you, and his music starts with the turn
+        darius_turns: {
+            displayText: "Darius the Groveler",
+            tone: "blood",
+            effect: "shake",
+            sfx: "cinematicBoom",
+            ambience: "none",
+            ambienceFade: 1.2,
+            bgm: "dariusEncounterBgm",
+            image: { sheet: "encounter_darius_kneeling", col: 0, row: 0 },
+            text: "Darius turns around. \"Empty hands! Years on my knees, and they send me a beggar in chains! Heh... heh-heh... HAH! Then you will kneel beside me!\"",   // he snaps: the giggle breaks into a scream
+            decisions: [
+                {
+                    text: "Draw your weapon.",
+                    customActionText: "You draw your weapon.",
+                    conditions: [HUMANOID],
                     outcomes: fight("darius_boss", false, { encounterId: "act_two" }, "dariusEncounterBgm")
                 }
             ]

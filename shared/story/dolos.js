@@ -230,9 +230,25 @@ export const Dolos = {
         return e;
     },
 
+    /** The moment the first Arc Knight falls (WAKES_ON) he turns his head: straight to stirring, so the party hears the voices at once
+     *  (wokeAt: engine/voicesPlayer.js whispers within seconds). Once per world; a world that had already noticed the party before this
+     *  existed keeps its own phase. Only the world's owner wakes him. */
+    wake(state = gameState) {
+        if (!worldSync.ownsWorld || !this.noticed(state)) return null;
+        const d = this.state(state);
+        if (d.woken) return null;
+        d.woken = true;
+        if (d.phase !== 'calm' || (d.tension || 0) > 0) return null;
+        d.tension = THRESHOLDS.stirring;
+        d.wokeAt = nowOf(state);
+        return this._enter(state, 'stirring');
+    },
+
     /** Moves him on to the world's time: tension from the hours passed, and the phase changes they bring. Only the world's owner moves him. */
     tick(state = gameState, bloodMoon = false) {
         if (!worldSync.ownsWorld) return null;
+        const woke = this.wake(state);
+        if (woke) return woke;
         const d = this.state(state), now = nowOf(state), t = this.temperament(state);
         const hours = Math.max(0, (now - (d.last ?? now)) / 60);
         d.last = now;

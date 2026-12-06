@@ -86,6 +86,8 @@ export class EncounterLogic {
                     return gameState.party?.members?.length > 1;
                 case "has_item":
                     return InventorySystem.hasItem(cond.itemId, cond.qty || 1);
+                case "lacks_item":
+                    return !InventorySystem.hasItem(cond.itemId, cond.qty || 1);
                 case "has_currency":
                     return (gameState.party?.currency || 0) >= (cond.amount || 0);
                 case "context_flag_set":
@@ -111,12 +113,15 @@ export class EncounterLogic {
                     return !(Array.isArray(gameState.quests?.completed) && gameState.quests.completed.includes(cond.id));
                 case "lacks_milestone":
                     return !ActSystem.hasMilestone(cond.id);
-                // the place a story picked in the world (world[cond.key], "col,row": the Stranger's grave) is where this encounter's object stands;
-                // questActive / lacksMilestone narrow it to while the story asks for it
+                // the place a story picked in the world (world[cond.key], "col,row": the Stranger's grave; or a list of them: the graves marked with it)
+                // is where this encounter's object stands; questActive / lacksMilestone narrow it to while the story asks for it
                 case "at_story_place":
                 case "not_at_story_place": {
-                    const [c, r] = String((gameState.world || {})[cond.key] || '').split(',').map(Number);
-                    let here = Number.isFinite(c) && Number.isFinite(r) && context.col === c && context.row === r;
+                    const placed = (gameState.world || {})[cond.key];
+                    let here = (Array.isArray(placed) ? placed : [placed]).some(at => {
+                        const [c, r] = String(at || '').split(',').map(Number);
+                        return Number.isFinite(c) && Number.isFinite(r) && context.col === c && context.row === r;
+                    });
                     if (here && cond.questActive) here = !!(gameState.quests?.active && gameState.quests.active[cond.questActive]);
                     if (here && cond.lacksMilestone) here = !ActSystem.hasMilestone(cond.lacksMilestone);
                     return cond.type === 'at_story_place' ? here : !here;
@@ -371,9 +376,18 @@ export class EncounterLogic {
                 // their browser applies it
                 // the story is done with a place it picked (world[key]: the Stranger's grave, dug): this player's pin on it comes off the map, and the
                 // story objects are brought up to date (the grave goes back to being nobody's)
+                // A list of places (the graves marked with it): all of them, or with `here` only the one this encounter's object stands on, which
+                // leaves the list
                 case "CLEAR_STORY_PLACE": {
-                    const [c, r] = String((gameState.world || {})[payload.key] || '').split(',').map(Number);
-                    for (const m of [...getMarkers()]) if (m.col === c && m.row === r && !m.map) removeMarker(m.id);
+                    const w = gameState.world || {}, ctx = model.context || {};
+                    const list = Array.isArray(w[payload.key]) ? w[payload.key] : [w[payload.key]];
+                    const isHere = (at) => at === `${ctx.col},${ctx.row}`;
+                    const gone = payload.here ? list.filter(isHere) : list;
+                    if (payload.here && Array.isArray(w[payload.key])) w[payload.key] = list.filter(at => !isHere(at));
+                    for (const at of gone) {
+                        const [c, r] = String(at || '').split(',').map(Number);
+                        for (const m of [...getMarkers()]) if (m.col === c && m.row === r && !m.map) removeMarker(m.id);
+                    }
                     if (worldManager && worldManager.refreshStoryObjects) worldManager.refreshStoryObjects();
                     break;
                 }
@@ -668,7 +682,9 @@ export class EncounterLogic {
                     if (payload.tableId) {
                         const spawnModel = SpawnTableFactory.generateBattle(payload.tableId, currentDifficulty, multiplayerSocial.partySize());
                         if (spawnModel && spawnModel.hasEnemies()) {
-                            enemyList = [...enemyList, ...spawnModel.enemies];
+                            // `enemyStatuses: [id | { id, duration }]`: the table's enemies start the fight with these (Darius, when the player kept the stone)
+                            const statuses = Array.isArray(payload.enemyStatuses) ? payload.enemyStatuses : null;
+                            enemyList = [...enemyList, ...spawnModel.enemies.map(en => (statuses && en && typeof en === 'object' ? { ...en, startingStatuses: statuses } : en))];
                         }
                     }
                     // Dolos decides how many come (story/dolos.js): one fewer in his respite, more while he stirs or watches. A story set piece

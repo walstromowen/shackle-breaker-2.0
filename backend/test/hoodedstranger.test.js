@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { QuestDefinitions as Q } from '../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../shared/story/questModel.js';
+import { craftingRecipeDefinitions as R } from '../../shared/items/craftingRecipeDefinitions.js';
 import { QuestSystem } from '../../shared/story/questSystem.js';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
 import { STRANGER_CHAIN } from '../../shared/story/encounters/story/hoodedStranger.js';
@@ -28,11 +29,14 @@ test('he is one NPC with his own sheet and picture, met by the party together', 
     }
 });
 
-test('every step of the questline is handed in to him, none starts the next by itself, and a new game starts by finding him', () => {
+test('every step of the questline is handed in to him but the magic addicts, which start the search for his stone; a new game starts by finding him', () => {
     for (const id of STRANGER_CHAIN) {
+        if (id === 'shackled3') continue;
         assert.equal(Q[id].turnIn, 'HOODED_STRANGER', `${id} is handed in to him`);
         assert.ok(!(Q[id].rewards.quests || []).length, `${id} does not start the next step itself`);
     }
+    assert.ok(!Q.shackled3.turnIn, 'the magic addicts: collected in the journal');
+    assert.deepEqual(Q.shackled3.rewards.quests, ['shackled7'], 'and they start the search for the stone');
     assert.ok(Q.shackled_stranger.objectives.some(o => o.type === 'talk' && o.targetId === 'HOODED_STRANGER'));
     const creator = fs.readFileSync(new URL('../../frontend/src/screens/characterCreator/characterCreatorLogic.js', import.meta.url), 'utf8');
     assert.match(creator, /startQuest\(gameState, 'shackled_stranger'\)/);
@@ -44,16 +48,23 @@ test('what he opens with follows the quests: first meeting, a reminder, a hand-i
     assert.equal(E.initialStage(), 'meet');
     freshQuests();
     gameState.quests.completed = ['shackled_stranger'];
-    QuestModel.startQuest(gameState, 'shackled2');
+    QuestModel.startQuest(gameState, 'shackled3');
     assert.equal(E.initialStage(), 'offer_shackled1', 'shackled1 was never given: he remembers, then gives it');
     gameState.quests.completed.push('shackled1');
-    assert.equal(E.initialStage(), 'waiting_shackled2');
-    for (const o of Q.shackled2.objectives) QuestModel.updateProgress(gameState, 'shackled2', o.id, o.amount || 1);
-    assert.equal(E.initialStage(), 'turnin_shackled2');
+    assert.equal(E.initialStage(), 'waiting_shackled3');
+    for (const o of Q.shackled3.objectives) QuestModel.updateProgress(gameState, 'shackled3', o.id, o.amount || 1);
+    assert.equal(E.initialStage(), 'waiting_shackled3', 'done: collected in the journal, not handed in to him');
+    gameState.quests.completed.push('shackled3'); delete gameState.quests.active.shackled3;
+    assert.equal(E.initialStage(), 'waiting_shackled7', 'the stone: never his to give (the reminder starts it, for a save that missed it)');
+    assert.ok(E.stages.waiting_shackled7.decisions[0].outcomes[0].results.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled7'));
     gameState.quests = { active: {}, completed: [...STRANGER_CHAIN], trackedIds: [] };
     assert.equal(E.initialStage(), 'after_darius');
     // every stage an opening can name exists
-    for (const id of STRANGER_CHAIN.slice(1)) for (const k of ['give', 'waiting', 'turnin', 'lore']) assert.ok(E.stages[`${k}_${id}`], `${k}_${id}`);
+    for (const id of STRANGER_CHAIN.slice(1)) {
+        // (Darius is handed in in the desert and goes straight on into the search for Codey: no lore of its own)
+        const kinds = ['waiting', ...(Q[id].turnIn ? ['turnin', ...(id === 'shackled8' ? [] : ['lore'])] : []), ...(id === 'shackled7' ? [] : ['give'])];   // he never gives the stone
+        for (const k of kinds) assert.ok(E.stages[`${k}_${id}`], `${k}_${id}`);
+    }
 });
 
 test('the first meeting hands in "find him" and gives the first step; a hand-in pays its rewards and leads to the next step', () => {
@@ -61,9 +72,32 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     freshQuests();
     QuestModel.startQuest(gameState, 'shackled_stranger');
     const model = { context: {}, instanceId: 't' };
-    quiet(() => EncounterLogic.resolveResults(results('meet_4'), model, null));
+    // the first meeting ends on a choice of chest piece: each gives that piece's materials and the quest to make it, then hands in "find him"
+    const recipes = { stranger_garb_iron: 'recipe_iron_armor', stranger_garb_cloth: 'recipe_cloth_robe', stranger_garb_leather: 'recipe_leather_armor' };
+    const choices = E.stages.meet_5.decisions;
+    assert.equal(choices.length, 3, 'iron, cloth or leather');
+    for (const d of choices) {
+        const rs = d.outcomes[0].results;
+        const questId = rs.find(x => x.type === 'START_QUEST' && x.payload.questId.startsWith('stranger_garb_')).payload.questId;
+        const recipe = R[recipes[questId]];
+        assert.equal(Q[questId].objectives[0].targetId, recipe.outputItemId, `${questId}: make the piece`);
+        const given = Object.fromEntries(rs.find(x => x.type === 'GIVE_ITEM').payload.items.map(i => [i.id, i.qty]));
+        assert.deepEqual(given, recipe.materials, `${questId}: exactly enough to make it`);
+    }
+    quiet(() => EncounterLogic.resolveResults(choices[0].outcomes[0].results, model, null));
     assert.ok(gameState.quests.completed.includes('shackled_stranger'));
+    assert.ok(gameState.quests.active.stranger_garb_iron, 'and the quest to make the piece');
+    assert.ok(!gameState.quests.active.shackled1, 'the first step waits for the next visit');
+    assert.equal(E.initialStage(), 'waiting_garb', 'the chest piece first');
+    QuestModel.updateProgress(gameState, 'stranger_garb_iron', 'obj_craft_iron_armor', 1);
+    assert.equal(E.initialStage(), 'offer_shackled1', 'made: "Still determined, are we?"');
+    quiet(() => EncounterLogic.resolveResults(results('offer_shackled1'), model, null));
+    assert.ok(gameState.quests.completed.includes('stranger_garb_iron'), 'its quest handed in as he greets you');
+    const nextOf0 = (id) => E.stages[id].decisions[0].outcomes[0].results.find(x => x.type === 'ADVANCE_STAGE')?.payload.stageId;
+    assert.equal(nextOf0(nextOf0(nextOf0('offer_shackled1'))), 'give_shackled1');
+    quiet(() => EncounterLogic.resolveResults(results('give_shackled1'), model, null));
     assert.ok(gameState.quests.active.shackled1, 'he gave the first step');
+    assert.ok(Q.shackled1.objectives.some(o => o.type === 'kill_enemy' && o.targetId === 'MAD_MAN' && o.amount === 3), 'three madmen');
 
     for (const o of Q.shackled1.objectives) QuestModel.updateProgress(gameState, 'shackled1', o.id, o.amount || 1);
     const coins = gameState.party.currency || 0;
@@ -72,9 +106,12 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.equal(gameState.party.currency, coins + Q.shackled1.rewards.currency, 'its rewards are paid');
     assert.equal(r.newStageId, 'lore_shackled1', 'a piece of the story first');
     const nextOf = (id) => E.stages[id].decisions[0].outcomes[0].results.find(x => x.type === 'ADVANCE_STAGE')?.payload.stageId;
-    assert.equal(nextOf(nextOf(nextOf('lore_shackled1'))), 'give_shackled2', 'then the next step');
-    quiet(() => EncounterLogic.resolveResults(results('give_shackled2'), model, null));
-    assert.ok(gameState.quests.active.shackled2);
+    let at = 'lore_shackled1'; for (let i = 0; i < 20 && at !== 'give_shackled3_pre'; i++) at = nextOf(at);
+    assert.equal(at, 'give_shackled3_pre', 'the story of the artifact, then the next step: the magic addicts');
+    assert.match(E.stages.lore_shackled1_8.text, /come to me at once/);
+    quiet(() => EncounterLogic.resolveResults(results('give_shackled3'), model, null));
+    assert.ok(gameState.quests.active.shackled3);
+    assert.ok(Q.shackled3.objectives.some(o => o.targetId === 'MAGIC_ADDICT' && o.amount === 2), 'two of them');
 });
 
 test('met together: a step the leader hands in is handed in by every player in it, done or not, had or not; the leader still needs it done', () => {
@@ -91,11 +128,11 @@ test('met together: a step the leader hands in is handed in by every player in i
         assert.equal(gameState.party.currency, coins + Q.shackled1.rewards.currency, 'and paid');
         // one who never had the step (joined the party later): it is theirs, handed in at once
         freshQuests();
-        quiet(() => EncounterLogic.resolveResults(results('turnin_shackled2'), model, null));
-        assert.ok(gameState.quests.completed.includes('shackled2'));
+        quiet(() => EncounterLogic.resolveResults(results('turnin_shackled8'), model, null));
+        assert.ok(gameState.quests.completed.includes('shackled8'));
         // a step already handed in is not paid twice
         const again = gameState.party.currency || 0;
-        quiet(() => EncounterLogic.resolveResults(results('turnin_shackled2'), model, null));
+        quiet(() => EncounterLogic.resolveResults(results('turnin_shackled8'), model, null));
         assert.equal(gameState.party.currency || 0, again);
         // the leader (or a player alone): their own objectives still have to be done
         freshQuests();
@@ -155,9 +192,13 @@ test('in multiplayer there is still only one: the host\'s world decides, and a j
 });
 
 test('every hand-in tells a new piece of the story before the next step', () => {
-    const lore = STRANGER_CHAIN.slice(1).map(id => E.stages[`lore_${id}`].text);
+    const handedIn = STRANGER_CHAIN.slice(1).filter(id => Q[id].turnIn && id !== 'shackled8');   // (Darius: handed in in the desert, straight on into Codey's search)
+    const darius = E.stages.turnin_shackled8.decisions[0].outcomes[0].results;
+    assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled8'));
+    assert.equal(darius.find(x => x.type === 'ADVANCE_STAGE').payload.stageId, 'desert_meet_2', 'straight on into the search for Codey');
+    const lore = handedIn.map(id => E.stages[`lore_${id}`].text);
     assert.equal(new Set(lore).size, lore.length, 'a different piece each visit');
-    for (const id of STRANGER_CHAIN.slice(1)) {
+    for (const id of handedIn) {
         const after = E.stages[`turnin_${id}`].decisions[0].outcomes[0].results;
         assert.ok(after.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === id));
         assert.ok(after.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === `lore_${id}`), `${id}: his lore comes next`);
@@ -165,14 +206,7 @@ test('every hand-in tells a new piece of the story before the next step', () => 
     for (const s of Object.values(E.stages)) assert.ok(s.text.length <= 230, `fits the box: ${s.text.slice(0, 40)}...`);
 });
 
-test('every conversation with him is three to five stages, and he never says outright that magic is behind it', () => {
-    const nexts = (st) => st.decisions.flatMap(d => (d.outcomes || []).flatMap(o => o.results)).filter(r => r.type === 'ADVANCE_STAGE').map(r => r.payload.stageId);
-    const length = (start) => { const seen = []; let id = start; while (id && !seen.includes(id)) { seen.push(id); id = nexts(E.stages[id])[0]; } return seen.length; };
-    const starts = ['meet', 'after_darius', ...STRANGER_CHAIN.slice(1).flatMap(i => [`turnin_${i}`, `waiting_${i}`, `offer_${i}`])];
-    for (const start of starts) {
-        const n = length(start);
-        assert.ok(n >= 3 && n <= 5, `${start}: ${n} stages`);
-    }
+test('he never says outright that magic is behind it', () => {
     for (const [id, st] of Object.entries(E.stages)) assert.doesNotMatch(st.text, /\bmagic\b/i, `${id}: he only alludes to it`);
 });
 

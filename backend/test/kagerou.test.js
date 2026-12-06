@@ -1,5 +1,5 @@
 // backend/test/kagerou.test.js: `npm test`. Kagerou, the straw-hat swordsman by a great beast's bones in the desert, and his two quests: three
-// sand stalkers, then the Sand Castle, which only rises in a sandstorm (story/encounters/story/kagerou.js).
+// miragewrights, then the Sand Castle, which only rises in a sandstorm (story/encounters/story/kagerou.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -63,7 +63,7 @@ test('his dialogue: every stage a choice leads to exists, and his quests start a
         assert.ok(STORY_QUESTS.has(id), `${id} is the world's story`);
     }
     const [stalkers] = QuestDefinitions.kagerou_stalkers.objectives;
-    assert.deepEqual([stalkers.type, stalkers.targetId, stalkers.amount], ['kill_enemy', 'SAND_STALKER', 3]);
+    assert.deepEqual([stalkers.type, stalkers.targetId, stalkers.amount], ['kill_enemy', 'MIRAGEWRIGHT', 3], 'three miragewrights, not sand stalkers');
     assert.match(QuestDefinitions.kagerou_castle.description, /sandstorm/, 'the second quest tells you when it rises');
     assert.match(enc.stages.reveal_2.text, /sky turns brown/);
 });
@@ -76,7 +76,7 @@ test('how he opens: a stranger, the hunt, the proof, the castle, and after', () 
         QuestModel.startQuest(gameState, 'kagerou_stalkers');
         assert.equal(enc.initialStage(), 'waiting');
         QuestModel.updateProgress(gameState, 'kagerou_stalkers', 'obj_kagerou_stalkers', 3);
-        assert.equal(enc.initialStage(), 'return', 'three stalkers dead');
+        assert.equal(enc.initialStage(), 'return', 'three miragewrights dead');
         QuestModel.completeQuest(gameState, 'kagerou_stalkers');
         assert.equal(enc.initialStage(), 'reveal', 'handed in, the castle not yet asked for');
         QuestModel.startQuest(gameState, 'kagerou_castle');

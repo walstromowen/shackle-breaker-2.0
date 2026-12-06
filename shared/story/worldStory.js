@@ -17,9 +17,9 @@ export const WORLD_FLAGS = new Set([
     'nikoli_met', 'nikoli_told',         // Nikoli
     'jaeger_met', 'jaeger_told',         // Jaeger
     'mentoras_taken', 'pursuer_done',    // "pursuer": Jaeger takes Mentoras; he is freed
-    'friends_met', 'brothers_done',      // "friends" / "brothers": the reunion; Jaeger beaten in the snowy house
-    'brothers_sword_taken', 'brothers_sword_shown',  // "ashes": the sword taken from the cold campfire; shown to Mentoras
+    'friends_met', 'brothers_done',      // "friends" / "brothers": the reunion; Jaeger beaten in Mentoras's camp
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
+    'stranger_to_altar',                       // after the knight, the Stranger goes ahead to the altar he marked on the map (interiorFactory.js strangerAtAltar)
     'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)
     'kagerou_met'                        // Kagerou met, by his great bones in the desert (story/encounters/story/kagerou.js)
 ]);

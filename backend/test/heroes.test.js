@@ -1,5 +1,5 @@
 // backend/test/heroes.test.js: `npm test`. Act 3: the stories of Mentoras, Nikoli and Jaeger come together (story/heroes.js). What the player told the
-// two brothers decides it: ashes (neither), friends (Nikoli), pursuer (Jaeger), brothers (both). Mentoras never dies and never blames the player;
+// two brothers decides it: friends (Nikoli, or neither), pursuer (Jaeger), brothers (both). Mentoras never dies and never blames the player;
 // nobody vanishes in front of the player; each player's story is their own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,7 +17,7 @@ import { encounterDefinitions as E } from '../../shared/story/encounterDefinitio
 import { VOICED, linesOf } from '../../shared/story/voiceLines.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
 
-const DESERT_DONE = ['shackled_stranger', 'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8', 'codey1', 'codey2', 'codey3'];
+const DESERT_DONE = ['shackled_stranger', 'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8', 'codey_cape', 'codey1', 'codey3'];
 const story = (milestones = [], { completed = DESERT_DONE, active = {} } = {}) => {
     gameState.milestones = ['darius_slain', 'kraken_slain', ...milestones];
     gameState.quests = { active: { ...active }, completed: completed.slice(), trackedIds: [] };
@@ -29,12 +29,12 @@ test('act 4 begins when the Dry Kraken dies, and keeps act 3\'s world', () => {
     assert.ok(results('codey_freed', 'sinks').some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'kraken_slain'));
     gameState.milestones = ['darius_slain', 'kraken_slain'];
     assert.equal(ActSystem.getAct(), 4);
-    assert.equal(ActSystem.getActDefinition().bloodMoon, true, 'the blood moon goes on');
+    assert.ok(!ActSystem.getActDefinition().bloodMoon, 'no blood moon yet (it waits for a later act)');
     gameState.milestones = [];
 });
 
-test('the four outcomes follow who was told; Jaeger never met counts as not told', () => {
-    story([]); assert.equal(heroesOutcome(), 'ashes');
+test('the three outcomes follow who was told (neither told is "friends" too); Jaeger never met counts as not told', () => {
+    story([]); assert.equal(heroesOutcome(), 'friends', 'Nikoli finds Mentoras on his own');
     story(['nikoli_told']); assert.equal(heroesOutcome(), 'friends');
     story(['jaeger_told']); assert.equal(heroesOutcome(), 'pursuer');
     story(['nikoli_told', 'jaeger_told']); assert.equal(heroesOutcome(), 'brothers');
@@ -43,7 +43,7 @@ test('the four outcomes follow who was told; Jaeger never met counts as not told
 });
 
 test('who is in the snowy house, outcome by outcome; Mentoras is always there unless Jaeger holds him, and is never killed', () => {
-    story([]); assert.deepEqual(snowHouseResidents(), ['HOODED_STRANGER_NPC', 'CODEY_NPC']);
+    story([]); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], 'neither told: Nikoli there all the same');
     story(['nikoli_told']); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
     story(['nikoli_told', 'friends_met']); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
     story(['nikoli_told', 'jaeger_told']); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
@@ -55,49 +55,87 @@ test('who is in the snowy house, outcome by outcome; Mentoras is always there un
     assert.deepEqual(catacombResidents(), []);
 });
 
-test('the workshops: the snowy house takes them in, the desert workshop keeps only the mark on the anvil, the old one empties', () => {
+test('the workshops: the camp\'s tent takes them in, the desert workshop keeps only the mark on the anvil, the old one empties', () => {
     resetWorldForNewGame();
     const w = gameState.world;
-    w.strangerHome = '1_1'; w.strangerDesertHome = '2_2';
+    w.strangerHome = '1_1'; w.strangerDesertHome = '2_2'; w.mentorasCamp = '3,3';
     story(['nikoli_told']);
     assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), null, 'Nikoli has gone north from the old workshop');
     assert.equal(InteriorFactory.workshopResident('2_2', 'DESERT'), 'STRANGER_MARK');
-    assert.deepEqual(InteriorFactory.workshopResident('3_3', 'SNOWY_MOUNTAINS'), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
-    assert.equal(w.strangerSnowHome, '3_3');
-    assert.equal(InteriorFactory.workshopResident('4_4', 'SNOWY_MOUNTAINS'), null, 'only the first');
-    // all three really stand in the house
-    const house = InteriorFactory.create(9, 'ABANDONED_WORKSHOP', '3_3');
+    assert.deepEqual(InteriorFactory.workshopResident('3_3', 'SNOWY_MOUNTAINS', 'TENT_WORKSHOP_SNOW'), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
+    assert.equal(InteriorFactory.workshopResident('4_4', 'SNOWY_MOUNTAINS'), null, 'no snowy house of their own any more: only the camp');
+    assert.equal(w.strangerSnowHome, null);
+    // all three really stand in the tent
+    const house = InteriorFactory.create(9, 'TENT_WORKSHOP_SNOW', '3_3');
     const found = [];
     for (let r = house.bounds.minR; r <= house.bounds.maxR; r++) for (let c = house.bounds.minC; c <= house.bounds.maxC; c++) {
         const id = house.getObjectIdAt(c, r); if (['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'].includes(id)) found.push(id);
     }
     assert.deepEqual(found.sort(), ['CODEY_NPC', 'HOODED_STRANGER_NPC', 'NIKOLI_NPC_REUNION']);
-    // before Codey is back, the desert still has Mentoras
+    // before Codey is back, the desert still has Mentoras; once the kraken is dead, Codey too, the two face to face
     story(['nikoli_told'], { completed: DESERT_DONE.slice(0, -1) });
-    assert.equal(InteriorFactory.workshopResident('2_2', 'DESERT'), 'HOODED_STRANGER_NPC');
+    assert.deepEqual(InteriorFactory.workshopResident('2_2', 'DESERT'), ['HOODED_STRANGER_NPC_LEFT', 'CODEY_NPC_RIGHT']);
+    assert.equal(M.HOODED_STRANGER_NPC_LEFT.character.facing, 'LEFT');
+    assert.equal(M.CODEY_NPC_RIGHT.character.facing, 'RIGHT');
+    assert.equal(M.CODEY_NPC_RIGHT.interaction.id, 'codey');
+    assert.equal(E.codey.initialStage(), 'standoff');
+    const tent = InteriorFactory.create(9, 'TENT_WORKSHOP', '2_2');
+    const at = {};
+    for (let r = tent.bounds.minR; r <= tent.bounds.maxR; r++) for (let c = tent.bounds.minC; c <= tent.bounds.maxC; c++) {
+        const id = tent.getObjectIdAt(c, r); if (id === 'HOODED_STRANGER_NPC_LEFT' || id === 'CODEY_NPC_RIGHT') at[id] = c;
+    }
+    assert.ok(at.HOODED_STRANGER_NPC_LEFT > at.CODEY_NPC_RIGHT, 'Mentoras on the right facing left, Codey on the left facing right');
+    gameState.milestones = ['darius_slain'];
+    assert.equal(InteriorFactory.workshopResident('2_2', 'DESERT'), 'HOODED_STRANGER_NPC', 'alone before the kraken dies');
     resetWorldForNewGame();
 });
 
-test('ashes: Nikoli\'s campfire goes cold and his greatsword stands in the snow, until taken; never in another outcome', () => {
+test('act 4: Nikoli leaves his campfire for Mentoras\'s camp, told or not; only in "pursuer" does he stay by his fire', () => {
     gameState.world.nikoliCampfire = '40,60'; gameState.world.isInterior = false;
     const at = () => WorldManager.prototype._storyObjects.call({}).get('40,59');
-    story(['nikoli_met']); assert.equal(at(), 'BROTHERS_SWORD');
-    story(['nikoli_met', 'brothers_sword_taken']); assert.equal(at(), undefined);
+    story(['nikoli_met']); assert.equal(at(), undefined, 'neither told: gone to the camp');
     story(['nikoli_met', 'jaeger_told']); assert.equal(at(), 'NIKOLI_NPC', 'pursuer: Nikoli, never told, still waits by his fire');
+    story(['nikoli_met'], { completed: DESERT_DONE.slice(0, -1) }); assert.equal(at(), 'NIKOLI_NPC', 'before act 4 moves them north, by his fire');
     gameState.world.nikoliCampfire = null; gameState.milestones = [];
 });
 
-test('the Brother\'s Sword: a special greatsword with its own move, Last Watch; taken by the player, handed back by Mentoras', () => {
-    const s = I.brothers_sword;
-    assert.equal(s.name, "Brother's Sword");
-    assert.ok(s.attack.slash > I.panzerian_greatsword.attack.slash && s.attack.ice > I.panzerian_greatsword.attack.ice, 'better than the Panzerian greatsword');
-    assert.ok(s.grantedAbilities.includes('last_watch'));
-    assert.ok(A.last_watch.selfStatusEffects.some(e => e.id === 'fortified'));
-    assert.ok(results('brothers_sword', 'sword').some(r => r.type === 'GIVE_ITEM' && r.payload.itemId === 'brothers_sword'));
-    const show = E.hooded_stranger.stages.after_codey.decisions.find(d => /Brother's Sword/.test(d.text));
-    assert.ok(show.conditions.some(c => c.type === 'has_item' && c.itemId === 'brothers_sword'));
-    assert.match(E.hooded_stranger.stages.sword_3.text, /Keep it\. He would want it used\./);
-    assert.ok(!results('hooded_stranger', 'sword_3').some(r => r.type === 'REMOVE_ITEM'), 'he hands it back');
+test('no Brother\'s Sword, and nothing says Nikoli died', () => {
+    assert.equal(I.brothers_sword, undefined);
+    assert.equal(A.last_watch, undefined);
+    assert.equal(E.brothers_sword, undefined);
+    assert.equal(M.BROTHERS_SWORD, undefined);
+    for (const id of ['sword', 'sword_2', 'sword_3']) assert.equal(E.hooded_stranger.stages[id], undefined);
+    assert.ok(!JSON.stringify(E.hooded_stranger.stages).includes('brothers_sword'));
+});
+
+test('neither told: Nikoli meets them at the camp all the same, but has no Insight of Ice for the player; told, he thanks them with one', () => {
+    const path = (milestones) => {
+        story(milestones);
+        const ok = (d) => (d.conditions || []).every(c => c.type === 'has_milestone' ? gameState.milestones.includes(c.id) : c.type === 'lacks_milestone' ? !gameState.milestones.includes(c.id) : true);
+        const seen = []; let id = E.nikoli.initialStage();
+        while (id && !seen.includes(id)) {
+            seen.push(id);
+            const d = E.nikoli.stages[id].decisions.find(ok);
+            const rs = d.outcomes.flatMap(o => o.results);
+            for (const r of rs) if (r.type === 'GRANT_MILESTONE') gameState.milestones.push(r.payload.id);
+            id = (rs.find(r => r.type === 'ADVANCE_STAGE') || {}).payload?.stageId;
+            if (!id) return { seen, rs };
+        }
+        return { seen, rs: [] };
+    };
+    const gifts = (p) => p.seen.flatMap(s => results('nikoli', s)).filter(r => r.type === 'GIVE_ITEM' && r.payload.itemId === 'insight_of_ice');
+    const told = path(['nikoli_met', 'nikoli_told']);
+    assert.ok(told.seen.includes('reunion_4') && told.seen.includes('reunion_7'));
+    assert.ok(told.rs.some(r => r.type === 'GIVE_ITEM' && r.payload.itemId === 'insight_of_ice'));
+    const untold = path(['nikoli_met']);
+    assert.ok(untold.seen.includes('reunion_4u') && untold.seen.includes('reunion_7u') && !untold.seen.includes('reunion_7'));
+    assert.ok(!untold.rs.some(r => r.type === 'GIVE_ITEM'), 'nothing for the player');
+    assert.ok(gameState.milestones.includes('friends_met'));
+    const stranger = path([]);
+    assert.ok(stranger.seen.includes('reunion_2n'), 'never met by his fire: he introduces himself');
+    assert.ok(gameState.milestones.includes('nikoli_met'));
+    story(['nikoli_met', 'friends_met']); assert.equal(E.nikoli.initialStage(), 'friends_after');
+    gameState.milestones = [];
 });
 
 test('pursuer: Codey, wounded, starts the quest; Jaeger, beaten in the catacombs, flees as the scene tells it; Mentoras thanks you and never blames you', () => {
@@ -127,21 +165,18 @@ test('brothers: Jaeger walks in, the player and Nikoli fight him, he flees; then
 });
 
 test('nobody vanishes: no scene takes a character off the map without the scene saying they leave', () => {
-    for (const id of ['codey', 'stranger_mark', 'brothers_sword', 'pursuer', 'pursuer_won', 'brothers_won', 'nikoli', 'hooded_stranger', 'jaeger']) {
+    for (const id of ['codey', 'stranger_mark', 'pursuer', 'pursuer_won', 'brothers_won', 'nikoli', 'hooded_stranger', 'jaeger']) {
         for (const [sid, s] of Object.entries(E[id].stages)) for (const r of results(id, sid)) {
             assert.ok(!['DESTROY_OBJECT', 'UNPLACE_OBJECT'].includes(r.type) || id === 'nikoli', `${id}.${sid}: ${r.type}`);
-            if (r.type === 'REMOVE_STORY_NPC') assert.match(s.text, /gone|Take|sword/i, `${id}.${sid}: the scene tells it`);
+            if (r.type === 'REMOVE_STORY_NPC') assert.match(s.text, /gone/i, `${id}.${sid}: the scene tells it`);
         }
     }
 });
 
-test('the assets: Codey on the male nightblade\'s sheets, the sword\'s icon and its sprite in the snow; every voiced line has a voice', () => {
+test('the assets: Codey on the male nightblade\'s sheets; every voiced line has a voice', () => {
     assert.equal(ENT.CODEY.spriteOverworld, 'nightbladeHeroSprite');
     assert.equal(ENT.CODEY.spritePortrait, 'nightbladeHeroPortrait');
-    const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
-    assert.match(main, /objBrothersSword: '\.\/assets\/mapObjects\/objBrothersSword\.png'/);
-    assert.ok(fs.existsSync(new URL('../../frontend/src/assets/mapObjects/objBrothersSword.png', import.meta.url)));
-    for (const id of ['CODEY_NPC', 'CODEY_NPC_WOUNDED', 'NIKOLI_NPC_REUNION', 'JAEGER_CAPTOR', 'MENTORAS_CHAINED', 'STRANGER_MARK', 'BROTHERS_SWORD']) {
+    for (const id of ['CODEY_NPC', 'CODEY_NPC_WOUNDED', 'NIKOLI_NPC_REUNION', 'JAEGER_CAPTOR', 'MENTORAS_CHAINED', 'STRANGER_MARK']) {
         assert.ok(M[id], id);
         assert.ok(E[M[id].interaction.id], `${id}: its scene exists`);
     }
@@ -149,14 +184,13 @@ test('the assets: Codey on the male nightblade\'s sheets, the sword\'s icon and 
     for (const id of Object.keys(VOICED)) for (const l of linesOf(id, E[id])) assert.ok(voices[l.speaker], `${id}.${l.stageId}: ${l.speaker}`);
 });
 
-test('act 2: his old workshop holds Nikoli if he was told, else the note he left pointing to the desert; both gone once he has gone north', () => {
+test('act 2: his old workshop holds Nikoli if he was told, else nothing (he left no word); Nikoli gone once he has gone north', () => {
     resetWorldForNewGame();
     gameState.world.strangerHome = '1_1';
     story([]);
     gameState.milestones = ['darius_slain'];   // act 2, Codey not yet found
-    assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), 'STRANGER_NOTE', 'no Nikoli: the note');
-    assert.match(E.stranger_note.stages.note_2.text, /desert fort/, 'it says where');
-    assert.equal(E.stranger_note.stages.note.decisions[0].outcomes[0].results[0].payload.stageId, 'note_2');
+    assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), null, 'no Nikoli: an empty workshop, no note');
+    assert.ok(!E.stranger_note, 'the note is gone');
     gameState.milestones = ['darius_slain', 'nikoli_told'];
     assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), 'NIKOLI_NPC', 'Nikoli tells it instead');
     gameState.milestones = ['darius_slain', 'kraken_slain', 'codey_back'];

@@ -130,6 +130,14 @@ export class Furnisher {
         this.solidIds.push({ id, col, row });
         return true;
     }
+    /* takes back what place(id, col, row) put down (the last solid object placed) */
+    unplace(id, col, row) {
+        if (this.items.get(k(col, row)) !== id) return;
+        this.items.delete(k(col, row));
+        for (const [c, r] of this._footprint(id, col, row)) this.solid.delete(k(c, r));
+        const i = this.solidIds.findIndex(o => o.id === id && o.col === col && o.row === row);
+        if (i >= 0) this.solidIds.splice(i, 1);
+    }
     /* usable floor rectangle of a room: inside its walls, below the blocked row under the north wall */
     area(room) { return { c0: room.minC + 1, c1: room.maxC - 1, r0: room.minR + 2, r1: room.maxR - 1 }; }
     /* candidate anchors along the north wall of a room, nearest to `prefer` (a column) first, or shuffled */

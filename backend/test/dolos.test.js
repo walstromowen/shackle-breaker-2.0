@@ -17,7 +17,7 @@ const reset = (difficulty = 'normal') => {
     gameState.difficulty = difficulty;
     gameState.party.members = [];
     worldSync.ownsWorld = true;
-    Dolos.state();   // he starts watching now
+    Dolos.state().woken = true;   // he starts watching now (past the moment he woke, which goes straight to stirring: stranger_altar.test.js)
 };
 const hours = (h, blood = false) => { gameState.world.time += h * 60; return Dolos.tick(gameState, blood); };
 const signs = [];

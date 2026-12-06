@@ -81,7 +81,7 @@ test('a flag from another player lands in the world\'s changes without disturbin
 });
 
 test('the story\'s scenes are shared and voted on, the Hooded Stranger and A Dark Truth too', () => {
-    for (const id of ['nikoli', 'nikoli_after_battle', 'brothers_won', 'jaeger', 'codey', 'stranger_mark', 'brothers_sword', 'pursuer', 'pursuer_won', 'dry_kraken_ambush', 'codey_freed', 'hooded_stranger', 'act_two']) {
+    for (const id of ['nikoli', 'nikoli_after_battle', 'brothers_won', 'jaeger', 'codey', 'stranger_mark', 'pursuer', 'pursuer_won', 'dry_kraken_ambush', 'codey_freed', 'hooded_stranger', 'act_two']) {
         assert.equal(E[id].personal, false, `${id} is the world's`);
     }
     // the story pulls in the party near you, like any encounter (a party member further off can ask to join it)

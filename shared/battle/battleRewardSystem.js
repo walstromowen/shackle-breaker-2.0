@@ -5,6 +5,7 @@ import { LootTableFactory } from '../items/lootTableFactory.js';
 import { rng } from '../core/random.js';
 import { ABILITY_TRAIT_CHANCE, SCAR_TRAITS, scarForAbility } from '../abilities/abilityTraits.js';
 import { Dolos } from '../story/dolos.js';
+import { Covenants, COVENANTS } from '../story/covenants.js';
 
 export class BattleRewardSystem {
     /**
@@ -63,6 +64,16 @@ export class BattleRewardSystem {
             }
         });
 
+        // 2b. Reputation: each sworn member still standing earns it in their covenant, the defeated enemies' levels (at least 1 each), and
+        //     climbs its ranks with it (story/covenants.js)
+        const reputation = this.reputationFor(enemyRoster);
+        aliveParty.forEach(member => {
+            const covenant = Covenants.of(member.originalEntity);
+            if (!covenant) return;
+            const rose = Covenants.addReputation(member.originalEntity, reputation);
+            if (rose) messages.push(`${member.name} rose to ${rose} of ${COVENANTS[covenant].name}!`);
+        });
+
         // 3. Distribute Currency
         const players = share && Array.isArray(share.players) && share.players.length > 1 ? share.players : null;
         if (totalCurrency > 0 && players) {
@@ -114,6 +125,11 @@ export class BattleRewardSystem {
         }
 
         return messages;
+    }
+
+    /** The covenant reputation a won fight is worth to each sworn member who stands: each enemy's level, at least 1. */
+    static reputationFor(enemyRoster) {
+        return (enemyRoster || []).reduce((n, enemy) => n + Math.max(1, Math.floor((enemy.originalEntity && enemy.originalEntity.level) || enemy.level || 1)), 0);
     }
 
     static _calculateEnemyXp(enemy) {

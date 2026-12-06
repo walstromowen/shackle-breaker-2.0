@@ -25,6 +25,9 @@ test('every pose set is a sheet on disk, one row of 128 px cells, every pose dra
     }
 });
 
+// shown in one picture through all their talk, by choice: the Hooded Stranger stands (his "stand" pose) whatever he says
+const ONE_PICTURE = new Set(['hooded_stranger']);
+
 test('each listed stage shows its pose, and nobody talks through a long scene in one picture', () => {
     for (const [set, encs] of Object.entries(ENCOUNTER_POSES)) for (const [id, stages] of Object.entries(encs)) for (const [stageId, pose] of Object.entries(stages)) {
         const [s, p] = pose.includes(':') ? pose.split(':') : [set, pose];
@@ -36,6 +39,7 @@ test('each listed stage shows its pose, and nobody talks through a long scene in
         if (seen.has(e.stages)) continue; seen.add(e.stages);
         const st = Object.values(e.stages || {});
         if (st.length < 4) continue;
+        if (ONE_PICTURE.has(id)) continue;
         const pics = new Set(st.map((s) => s.image ? `${s.image.sheet || e.imageSheet}:${s.image.col},${s.image.row}` : 'none'));
         assert.ok(pics.size >= 3, `${id}: ${st.length} stages, ${pics.size} pictures`);
     }

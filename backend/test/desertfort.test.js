@@ -66,7 +66,7 @@ test('the desert builds forts now, not villages, and every piece of a fort is a 
 const TW = STRUCTURES.DESERT_FORT.tower.w;
 const towersOf = (w, h) => [[1, 2], [w - 1 - TW, 2], [1, h - 2], [w - 1 - TW, h - 2]];
 
-test('forts are built in the desert, whole: four towers, a gate, the crafting tent at the head of the yard, soldiers\' tents, a chest, legionaries, spike walls', () => {
+test('forts are built in the desert, whole: four towers, a gate, the crafting tent at the head of the yard, soldiers\' tents, a chest, legionaries (on watch, and dead), spike walls', () => {
     const { wm, forts } = world;
     const spec = STRUCTURES.DESERT_FORT;
     assert.ok(forts.length >= 5, `${forts.length} forts`);
@@ -92,6 +92,8 @@ test('forts are built in the desert, whole: four towers, a gate, the crafting te
         rocks += inside.filter(([, , id]) => /^(SMALL_ROCKS|BOULDER)/.test(id || '')).length;
         const watch = inside.filter(([, , id]) => id === 'LEGIONARY_PATROL').length;
         assert.ok(watch >= 1 && watch <= spec.patrols, `${watch} on watch`);
+        const dead = inside.filter(([, , id]) => /^FALLEN_SOLDIER_\d+$/.test(id || '')).length;
+        assert.ok(dead >= 3 && dead <= 5, `${dead} dead legionaries in the yard`);
         let barricades = 0;
         for (let y = -8; y < h + 8; y++) for (let x = -10; x < w + 10; x++) if (/^FORT_BARRICADE/.test(at(wm, c + x, r + y) || '')) barricades++;
         assert.ok(barricades >= 2, 'spike walls outside');

@@ -6,6 +6,9 @@
      act 1, or never told        beside the first campfire of the snowy mountains the player came upon (world.nikoliCampfire)
      act 3 and told              in the Hooded Stranger's old workshop (world.strangerHome), one step behind him: the Stranger has gone to the
                                  first desert workshop the player walks into in act 3 (world.strangerDesertHome). They are never in one place.
+     act 4                       in the tent of Mentoras's camp (story/heroes.js), whether told or not; only if Jaeger alone was told
+                                 ("pursuer") is he still by his own fire. Told, he thanks the player with an Insight of Ice at the reunion;
+                                 never told, he found Mentoras himself and has nothing for them (reunion_4u, reunion_7u).
 
    How it goes (milestones: nikoli_met, nikoli_told):
      meet .. meet_2              the first time: starving snow leopards close in on his fire, and he asks you to stand with him (or you
@@ -44,6 +47,11 @@ const BATTLE_BGM = "snowyMountainsBattleBgm";
 const STRANGER_IMG = { sheet: "encounter_hooded_stranger", col: 0, row: 0 };
 const CODEY_IMG = { sheet: "nightbladeHeroPortrait", col: 0, row: 0 };
 
+/* two ways on from a stage: `yes` when the world has the milestone `id`, `no` when it has not (each with its own results) */
+const either = (id, yes, no, yesResults = [], noResults = []) => [
+    { text: "Continue.", conditions: [{ type: "has_milestone", id }], outcomes: [{ weight: 100, results: [...yesResults, { type: "ADVANCE_STAGE", payload: { stageId: yes } }] }] },
+    { text: "Continue.", conditions: [{ type: "lacks_milestone", id }], outcomes: [{ weight: 100, results: [...noResults, { type: "ADVANCE_STAGE", payload: { stageId: no } }] }] }
+];
 const end = (results = []) => [{ weight: 100, results: [...results, { type: "END_ENCOUNTER", payload: null }] }];
 const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: IMG, text, decisions, ...extra });
 
@@ -52,10 +60,13 @@ const has = (id) => ActSystem.hasMilestone(id);
 
 /** The stage he opens with, from this player's milestones and quests. */
 function opening() {
-    // act 4, told: he has found Mentoras, in the snowy house (story/heroes.js): the reunion, or his brother's arrival, then the old friends
-    if (movedNorth() && has('nikoli_told')) {
+    // act 4: he has found Mentoras, in the tent of his camp (story/heroes.js), told by the player or not ("friends"; only in "pursuer" is he
+    // still by his own fire): the reunion, or his brother's arrival, then the old friends
+    if (movedNorth() && heroesOutcome() !== 'pursuer') {
         if (heroesOutcome() === 'brothers' && !has('brothers_done')) return 'brothers';
         if (heroesOutcome() === 'friends' && !has('friends_met')) return 'reunion';
+        const bq = gameState.quests || {};
+        if (bq.active && bq.active[BEAST_QUEST] && QuestModel.checkCompletion(gameState, BEAST_QUEST)) return 'beast_done';
         return 'friends_after';
     }
     if (!has('nikoli_met')) return 'meet';
@@ -153,23 +164,29 @@ const STAGES = {
     workshop_2: stage("\"He leave in hurry, and he leave this.\" He holds up the chain. \"To desert, Nikoli think. Some village with forge, like this one. Always one step ahead of Nikoli, that one.\"",
         [askBeast, { text: "Leave him to his hunt.", outcomes: end() }]),
 
-    // ==== act 4, the snowy house (story/heroes.js). A stage id ending _m1 / _m2 is Mentoras speaking, _j1 / _j2 Jaeger (voiceLines.js SPEAKERS) ====
-    // ---- "Old Friends": only Nikoli was told ----
+    // ==== act 4, the tent of Mentoras's camp (story/heroes.js). A stage id ending _m1 / _m2 is Mentoras speaking, _j1 / _j2 Jaeger (voiceLines.js SPEAKERS) ====
+    // ---- "Old Friends": Jaeger was not told. Nikoli found Mentoras: told by the player (reunion_4, and an Insight of Ice to thank them, reunion_7),
+    //      or on his own (reunion_4u: nothing for the player, reunion_7u). A player who never met him by his fire meets him here (reunion_2n) ----
     reunion: stage("There is a third man in the workshop tonight. A broad Panzerian sits on an upturned crate by the forge, a greatsword across his knees, and he is talking. By the look of things, he has been talking for some time.",
-        next("reunion_2"), { ambience: "fireCrackle" }),
+        either("nikoli_met", "reunion_2", "reunion_2n", [], [{ type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } }]), { ambience: "fireCrackle" }),
     reunion_2: stage("\"...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!\"", next("reunion_3")),
-    reunion_3: stage("He grins his gap-toothed grin. Across the forge, the hooded man has his hood down. For the first time, you see him almost smile.", next("reunion_4")),
+    reunion_2n: stage("\"...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic.\" He breaks off and looks you up and down. \"Ah! You are friend Commander talk about. Nikoli is Nikoli. Is pleasure.\"", next("reunion_3")),
+    reunion_3: stage("He grins his gap-toothed grin. Across the forge, the hooded man has his hood down. For the first time, you see him almost smile.", either("nikoli_told", "reunion_4", "reunion_4u")),
     reunion_4: stage("\"You find him for Nikoli. Tired eyes, sharp tongue, da? Exactly as Nikoli say.\"", next("reunion_m1")),
-    reunion_m1: stage("\"He has not stopped talking since he arrived. I had forgotten. ...I had not forgotten. I had hoped.\"", next("reunion_5"), { displayText: "The Hooded Stranger", image: STRANGER_IMG }),
+    reunion_4u: stage("\"Nikoli climb every mountain in snow to find him, and here he sit, by Panzerian outpost, under Nikoli's nose. Nobody tell Nikoli anything.\"", next("reunion_m1")),
+    reunion_m1: stage("\"He has not stopped talking since he arrived. I had forgotten. ...I had not forgotten. I had hoped.\"", next("reunion_5"), { displayText: "Mentoras", image: STRANGER_IMG }),
     reunion_5: stage("\"Nikoli and Commander walk together now. Old friends, old arguments. Nikoli is right about all of them.\"", next("reunion_m2")),
-    reunion_m2: stage("\"He is not.\"", next("reunion_6"), { displayText: "The Hooded Stranger", image: STRANGER_IMG }),
-    reunion_6: stage("In the corner, Codey watches them both, and signs something you cannot follow. Whatever it was, it makes the old man look away.", next("reunion_7"), { image: CODEY_IMG }),
+    reunion_m2: stage("\"He is not.\"", next("reunion_6"), { displayText: "Mentoras", image: STRANGER_IMG }),
+    reunion_6: stage("In the corner, Codey watches them both, and signs something you cannot follow. Whatever it was, it makes the old man look away.", either("nikoli_told", "reunion_7", "reunion_7u"), { image: CODEY_IMG }),
     reunion_7: stage("\"Take. For finding him. Ice remember what rest of us forget.\"", [{ text: "Take it.", outcomes: end([
         { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
         { type: "GRANT_MILESTONE", payload: { id: "friends_met" } }
     ]) }]),
+    reunion_7u: stage("\"Next time you see old friend of Nikoli, you tell Nikoli, da? Is how friends work.\"", [{ text: "Leave them to it.", outcomes: end([
+        { type: "GRANT_MILESTONE", payload: { id: "friends_met" } }
+    ]) }]),
     friends_after: stage("Nikoli is at the forge, mid-argument with the hooded man. \"Nikoli and Commander argue about everything. Is wonderful.\"",
-        [{ text: "Leave them to it.", outcomes: end() }], { ambience: "fireCrackle" }),
+        [askBeast, { text: "Leave them to it.", outcomes: end() }], { ambience: "fireCrackle" }),
 
     // ---- "Brothers": both were told. Jaeger followed Nikoli here ----
     brothers: stage("There is a third man in the workshop tonight: a broad Panzerian with a gap-toothed grin, a greatsword across his knees. He is mid-story, and the hooded man is almost smiling.",
@@ -180,7 +197,7 @@ const STAGES = {
     brothers_3: stage("\"...Jaeger.\"", next("brothers_j1")),
     brothers_j1: stage("\"Brother. Always you leave trail child could follow.\"", next("brothers_4"), { displayText: "Jaeger" }),
     brothers_4: stage("\"Nikoli lead you here.\"", next("brothers_m1")),
-    brothers_m1: stage("\"Not your fault. It never is, with him.\"", next("brothers_j2"), { displayText: "The Hooded Stranger", image: STRANGER_IMG }),
+    brothers_m1: stage("\"Not your fault. It never is, with him.\"", next("brothers_j2"), { displayText: "Mentoras", image: STRANGER_IMG }),
     brothers_j2: stage("\"Commander. You look tired.\"", [{
         text: "Draw your weapon.",
         outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
@@ -194,9 +211,9 @@ const STAGES = {
     won_2: stage("Then he is through the door and gone into the night.", next("won_3")),
     won_3: stage("\"No. Is not.\"", next("won_4")),
     won_4: stage("Nikoli sits down heavily by the forge. After a while, the hooded man sits beside him.", next("won_m1")),
-    won_m1: stage("\"We leave at first light. Both of us.\"", next("won_5"), { displayText: "The Hooded Stranger", image: STRANGER_IMG }),
+    won_m1: stage("\"We leave at first light. Both of us.\"", next("won_5"), { displayText: "Mentoras", image: STRANGER_IMG }),
     won_5: stage("\"Old friends, old arguments. Nikoli is right about all of them.\"", next("won_m2")),
-    won_m2: stage("\"He is not.\"", next("won_6"), { displayText: "The Hooded Stranger", image: STRANGER_IMG }),
+    won_m2: stage("\"He is not.\"", next("won_6"), { displayText: "Mentoras", image: STRANGER_IMG }),
     won_6: stage("\"Take. For finding him.\"", [{ text: "Take it.", outcomes: end([
         { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
         { type: "GRANT_MILESTONE", payload: { id: "brothers_done" } }

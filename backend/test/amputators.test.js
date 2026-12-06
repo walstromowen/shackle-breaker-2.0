@@ -223,19 +223,20 @@ test('Osric keeps a shop once Garrick is at rest: a plain club and mace until Da
     for (const sid of ['not_yet', 'renounced']) assert.ok(!shopIn(sid), `${sid}: no shop for a stranger`);
     assert.deepEqual(shopIn('member').conditions, [{ type: 'in_covenant', covenant: 'amputators' }], 'for the sworn only');
     assert.ok(shopIn('offer_again') && shopIn('offer_again').conditions.some(c => c.type === 'in_covenant'), 'a stranger sees no shop');
-    assert.deepEqual(Covenants.waresFor('amputators', 1).map(w => w.id), ['wooden_club', 'mace']);
-    const set = ['amputators_hood', 'amputators_apron', 'amputators_gloves', 'amputators_trousers', 'amputators_boots'];
-    assert.deepEqual(Covenants.waresFor('amputators', 2).map(w => w.id), ['wooden_club', 'mace'], 'act 2 (after the first Arc Knight) still the plain stock');
+    // (and, in every act, the Insight of Arcane: story/covenants.js INSIGHT_ALLOWANCE, covenants.test.js)
+    assert.deepEqual(Covenants.waresFor('amputators', 1).map(w => w.id), ['wooden_club', 'mace', 'insight_of_arcane']);
+    const set = ['amputators_hood', 'amputators_apron', 'amputators_gloves', 'amputators_trousers', 'amputators_boots', 'insight_of_arcane'];
+    assert.deepEqual(Covenants.waresFor('amputators', 2).map(w => w.id), ['wooden_club', 'mace', 'insight_of_arcane'], 'act 2 (after the first Arc Knight) still the plain stock');
     assert.deepEqual(Covenants.waresFor('amputators', 3).map(w => w.id), set);
     assert.deepEqual(Covenants.waresFor('amputators', 4).map(w => w.id), set, 'act 4 keeps the act 3 stock');
     // the shop's stock follows the act it is opened in
     story({ milestones: ['darius_slain'] });
     assert.deepEqual(shopIn('member').wares.map(w => w.id), Covenants.waresFor('amputators', ActSystem.getAct()).map(w => w.id));
     story({});
-    assert.deepEqual(shopIn('member').wares.map(w => w.id), ['wooden_club', 'mace']);
+    assert.deepEqual(shopIn('member').wares.map(w => w.id), ['wooden_club', 'mace', 'insight_of_arcane']);
     // the armor: tier 3, each piece +1 HP recovery, not leather's Stamina recovery, and dearer than the leather piece for the same slot
     const leather = Object.values(ItemDefinitions).filter(d => /^leather_/.test(d.id) && d.type === 'armor');
-    for (const id of set) {
+    for (const id of set.filter(i => !i.startsWith('insight_'))) {
         const d = ItemDefinitions[id], l = leather.find(x => x.slot === d.slot);
         assert.equal(d.tier, 3, id);
         assert.equal(d.resources.hpRecovery, 1, `${id}: +1 HP recovery`);
@@ -247,10 +248,10 @@ test('Osric keeps a shop once Garrick is at rest: a plain club and mace until Da
     // their icons: the armor sheet's own column for the set (a row per slot, head to feet), painted
     const png = fs.readFileSync(new URL('../../frontend/src/assets/icons/armor.png', import.meta.url));
     assert.ok(png.readUInt32BE(16) >= 6 * 64, 'the armor sheet has the set\'s column');
-    set.forEach((id, row) => { const d = ItemDefinitions[id]; assert.ok(!d.iconSheet && d.icon.col === 5 && d.icon.row === row, `${id}: column 5, row ${row}`); });
+    set.filter(i => !i.startsWith('insight_')).forEach((id, row) => { const d = ItemDefinitions[id]; assert.ok(!d.iconSheet && d.icon.col === 5 && d.icon.row === row, `${id}: column 5, row ${row}`); });
     // the armor is the Amputators' own: no loot table and no other shop has it
     const tables = JSON.stringify(LootTableDefinitions);
-    for (const id of set) assert.ok(!tables.includes(`"${id}"`), `${id}: in no loot table`);
+    for (const id of set.filter(i => !i.startsWith('insight_'))) assert.ok(!tables.includes(`"${id}"`), `${id}: in no loot table`);
     assert.ok(!/\bsins?\b/i.test(Object.values(OSRIC.stages).map(s => s.text).join(' ')), 'Osric speaks of no sins');
 });
 

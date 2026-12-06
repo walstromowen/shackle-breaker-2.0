@@ -3,6 +3,7 @@ import { movedNorth, heroesOutcome, has as storyHas } from '../story/heroes.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { isPlateau, layerIndex } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
+import { miragewrightDead, krakenSpot } from '../story/storyAmbush.js';
 import { mapObjectFactory } from './mapObjectsFactory.js';
 import { WeatherFactory } from './weatherFactory.js';
 import { TerrainGenerator } from './terrainGenerator.js';
@@ -20,7 +21,8 @@ export { worldSync } from '../core/worldSync.js';   // (it lives in core so the 
 import { worldSync } from '../core/worldSync.js';
 import { ActSystem } from '../story/actSystem.js';
 import { CASTLE_SITES } from './castleSites.js';
-import { addMarker, getMarkers } from './mapMarkers.js';
+import { OUTPOST_SITES } from './outpostSites.js';
+import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
 
 const MASK_DIRECTIONS = [
@@ -57,14 +59,14 @@ function kagerouObjects(out) {
     if (Number.isFinite(c) && Number.isFinite(r)) out.set(`${c},${r}`, 'KAGEROU_NPC');
 }
 
-/* An Arc Knight (story/encounters/story/arcKnight.js): once shackled3 is handed in (world flag arc_knight_roused; an older save: the quest done),
+/* An Arc Knight (story/encounters/story/arcKnight.js): once shackled7 (his stone) is handed in (world flag arc_knight_roused; an older save: the quest done),
    he stands in the gate of the Hooded Stranger's yard, facing the house, until he is put down (arc_knight_slain): the only way out, and coming near
    him is the meeting. The workshop's yard (structures.js, a compact smithy yard) is a 7 x 7 fence ring round the door: the door in the middle of the
    house's bottom row, the footpath on the row below it, and ONE gate: south of the door in the bottom fence, or in the east or west fence on the
    footpath's row (the footpath's dirt tells which). While he waits the fence is whole again: a piece the years knocked out (wear) is mended. */
 function arcKnightRoused() {
     if (storyHas('arc_knight_slain')) return false;
-    const done = gameState.quests && Array.isArray(gameState.quests.completed) && gameState.quests.completed.includes('shackled3');
+    const done = gameState.quests && Array.isArray(gameState.quests.completed) && gameState.quests.completed.includes('shackled7');
     return !!(gameState.world.strangerHome && (storyHas('arc_knight_roused') || done));
 }
 export function strangerYardGate(dc, dr) {
@@ -88,13 +90,40 @@ function arcKnightObjects(out) {
 }
 
 /* The Hooded Stranger's stone (quest shackled7, story/encounters/story/hoodedStranger.js): he buried it under an old gravestone, out where nobody walks
-   (world.strangerGrave, picked once: WorldManager.noticeStrangerGrave). The grave stands there on the map of a player who has the quest, until the stone
-   is dug up (milestone stranger_stone_dug). */
+   (world.strangerGrave, picked once: WorldManager.noticeStrangerGrave), and the rumor marks two more old graves with it (world.strangerGraveDecoys):
+   three alike on the map. The graves stand there on the map of a player who has the quest, until the stone is dug up (milestone stranger_stone_dug);
+   a decoy, until it is dug. */
 function strangerGraveObjects(out) {
     const q = gameState.quests || {};
     if (!(q.active && q.active.shackled7) || storyHas('stranger_stone_dug')) return;
-    const [c, r] = String(gameState.world.strangerGrave || '').split(',').map(Number);
-    if (Number.isFinite(c) && Number.isFinite(r)) out.set(`${c},${r}`, 'STRANGER_GRAVE');
+    const put = (at, id) => { const [c, r] = String(at || '').split(',').map(Number); if (Number.isFinite(c) && Number.isFinite(r)) out.set(`${c},${r}`, id); };
+    put(gameState.world.strangerGrave, 'STRANGER_GRAVE');
+    for (const at of gameState.world.strangerGraveDecoys || []) put(at, 'STRANGER_GRAVE_DECOY');
+}
+
+/* Codey's boot prints across the sand (quest codey_cape), while the quest is under way: `tracks` as WorldManager.noticeCodeyTracks laid them. */
+function codeyTrackObjects(out, tracks) {
+    const q = gameState.quests || {};
+    if (!(q.active && q.active.codey_cape) || !tracks) return;
+    for (const [c, r, dir] of tracks.prints) if (!out.has(`${c},${r}`)) out.set(`${c},${r}`, `SAND_TRACKS_${dir}`);
+}
+
+/* Mentoras's camp (act 4, world.mentorasCamp: its tent door, "col,row"; WorldManager.noticeMentorasCamp): a crafting tent (OUTPOST_COMMAND_TENT, its
+   door three cells in from its left edge) and a burning campfire before it, two cells right of the door and two down. The ground round them (campRect)
+   is cleared of the trees and rocks the world puts there: a null story object is a cell kept empty. */
+export const CAMP = { TENT_DX: -3, FIRE: [2, 2], LABEL: "Mentoras's camp" };
+/** the camp's ground for its door (c, r): [x0, y0, x1, y1], the tent, the fire and a cell all round */
+export const campRect = (c, r) => [c + CAMP.TENT_DX - 1, r - 5, c + CAMP.TENT_DX + 7, r + CAMP.FIRE[1] + 1];
+function mentorasCampObjects(out) {
+    const at = gameState.world.mentorasCamp;
+    if (!at) return;
+    const [c, r] = String(at).split(',').map(Number);
+    if (!Number.isFinite(c) || !Number.isFinite(r)) return;
+    const [x0, y0, x1, y1] = campRect(c, r);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) out.set(`${x},${y}`, null);
+    out.set(`${c + CAMP.TENT_DX},${r}`, 'OUTPOST_COMMAND_TENT');
+    out.set(`${c},${r}`, 'OUTPOST_COMMAND_TENT_DOOR');
+    out.set(`${c + CAMP.FIRE[0]},${r + CAMP.FIRE[1]}`, 'CAMPFIRE');
 }
 
 /* Wanderers: map objects whose definition has `wander` (the madmen, the act 3 Arc Knights on patrol) walk about their home cell, never leaving its
@@ -208,6 +237,7 @@ export class WorldManager {
                 // a story character standing here because of this player's story (Nikoli by his campfire): before anything the map would put there
                 const story = storyObjects.get(`${c},${r}`);
                 if (story) { this._placeStory(c, r, story); continue; }
+                if (story === null) continue;   // (kept empty: the ground of Mentoras's camp)
                 const forcedObjId = gameState.world.changes?.[key];
                 if (forcedObjId !== undefined) {
                     /* nothing is ever placed on open water; a saved object there is left over from another world (see resetWorldForNewGame) */
@@ -385,17 +415,16 @@ export class WorldManager {
         kagerouObjects(out);
         arcKnightObjects(out);
         strangerGraveObjects(out);
+        codeyTrackObjects(out, this._codeyTracks);
+        mentorasCampObjects(out);
         if (!w.nikoliCampfire) return out;
         // the story's flags belong to the world (story/worldStory.js): everyone in it sees the same scene
         const ms = { includes: (id) => storyHas(id) };
         if (ms.includes('darius_slain') && ms.includes('nikoli_told')) return out;
         const [c, r] = String(w.nikoliCampfire).split(',').map(Number);
         if (!Number.isFinite(c) || !Number.isFinite(r)) return out;
-        // act 4, neither brother told ("ashes", story/heroes.js): his camp is cold, and his greatsword stands planted in the snow where he stood
-        if (movedNorth() && heroesOutcome() === 'ashes') {
-            if (!ms.includes('brothers_sword_taken')) out.set(`${c},${r - 1}`, 'BROTHERS_SWORD');
-            return out;
-        }
+        // act 4: he has found Mentoras's camp, told or not (story/heroes.js "friends"); only in "pursuer" does he still wait by his own fire
+        if (movedNorth() && heroesOutcome() !== 'pursuer') return out;
         const met = ms.includes('nikoli_met');
         out.set(`${c},${r - 1}`, met ? 'NIKOLI_NPC' : 'NIKOLI_NPC_WATCHING');
         // the cats on the village's north road (the hub's road cells, which hold no objects), the middle one a step further back
@@ -666,56 +695,384 @@ export class WorldManager {
         }
         return null;
     }
-    /** The grave the Hooded Stranger buried his stone under (world.strangerGrave, the world's, picked once): asked on every return to the overworld
-     *  while a player has his quest (shackled7). A free cell of open country, away from every village and road (no structure wrote there), 18 to 32
-     *  cells from his workshop door and reachable from it on foot. Puts a gold pin on this player's map. [col, row], or null. */
+    /** The grave the Hooded Stranger buried his stone under (world.strangerGrave, the world's, picked once), and the two other old graves the rumor
+     *  marks with it (world.strangerGraveDecoys): asked on every return to the overworld while a player has his quest (shackled7). Free cells of open
+     *  country, away from every village and road (no structure wrote there), 18 to 32 cells from his workshop door, reachable from it on foot and at
+     *  least 8 cells from one another; which of the three holds the stone is the world's seed's. Puts a gold pin on each (not yet dug) on this
+     *  player's map. [col, row] of the stone's grave, or null. */
     noticeStrangerGrave() {
         const w = gameState.world;
         const q = gameState.quests || {};
         if (w.isInterior || !(q.active && q.active.shackled7) || storyHas('stranger_stone_dug')) return null;
         const parse = (s) => { const [c, r] = String(s || '').split(/[_,]/).map(Number); return Number.isFinite(c) && Number.isFinite(r) ? [c, r] : null; };
         let at = parse(w.strangerGrave);
-        if (!at) {
+        if (!at || !Array.isArray(w.strangerGraveDecoys)) {
             const door = parse(w.strangerHome);
             if (!door) return null;
-            const start = [door[0], door[1] + 1];
-            const seen = new Map([[`${start[0]},${start[1]}`, 0]]), queue = [start], cands = [];
-            const D = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT']];
-            const wild = (c, r) => (w.changes || {})[`${c},${r}`] === undefined && !this.getObjectAt(c, r) && !this._storyObjectAt(c, r);
-            for (let i = 0; i < queue.length && i < 30000; i++) {
-                const [c, r] = queue[i], d = seen.get(`${c},${r}`);
-                const far = Math.hypot(c - door[0], r - door[1]);
-                if (far >= 18 && far <= 32 && wild(c, r) && !(this.terrain && this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0)) cands.push([c, r]);
-                if (d >= 80) continue;
-                for (const [dc, dr, dir] of D) {
-                    const nc = c + dc, nr = r + dr, k = `${nc},${nr}`;
-                    if (seen.has(k) || Math.hypot(nc - door[0], nr - door[1]) > 34) continue;
-                    if (!this.canMove(c, r, nc, nr, dir)) continue;
-                    seen.set(k, d + 1); queue.push([nc, nr]);
-                }
+            const pool = this._strangerGravePool(door);
+            const rnd = (k) => this.pseudoRandom(door[0] * 11 + 431 + k * 97, door[1] * 17 + 59 + k * 13);
+            const picks = at ? [at] : [];
+            for (let k = 0; picks.length < 3 && pool.length && k < 64; k++) {
+                const p = pool[Math.floor(rnd(k) * pool.length) % pool.length];
+                if (picks.every(o => Math.hypot(o[0] - p[0], o[1] - p[1]) >= 8)) picks.push(p);
             }
-            // somewhere the grave can be walked up to from a side
-            let pool = cands.filter(([c, r]) => D.some(([dc, dr]) => seen.has(`${c + dc},${r + dr}`) && !this.getObjectAt(c + dc, r + dr)));
-            // the yard shut in (something standing in its gate): any open spot in the ring with open ground beside it, so the quest never stalls
-            if (!pool.length) {
-                for (let r = door[1] - 32; r <= door[1] + 32; r++) for (let c = door[0] - 32; c <= door[0] + 32; c++) {
-                    const far = Math.hypot(c - door[0], r - door[1]);
-                    if (far < 18 || far > 32 || !wild(c, r) || (this.terrain && this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0)) continue;
-                    const back = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
-                    if (D.some(([dc, dr, dir]) => this.canMove(c + dc, r + dr, c, r, back[dir]))) pool.push([c, r]);
-                }
-            }
-            if (!pool.length) return null;
-            const pick = pool[Math.floor(this.pseudoRandom(door[0] * 11 + 431, door[1] * 17 + 59) * pool.length) % pool.length];
-            InteriorFactory.claimHome('strangerGrave', `${pick[0]},${pick[1]}`);
-            at = parse(w.strangerGrave) || pick;
+            if (!picks.length) return null;
+            if (!at) {
+                // the stone lies under one of the three, the same one for every player
+                const stone = picks.splice(Math.floor(rnd(99) * picks.length) % picks.length, 1)[0];
+                InteriorFactory.claimHome('strangerGrave', `${stone[0]},${stone[1]}`);
+                at = parse(w.strangerGrave) || stone;
+            } else picks.shift();
+            w.strangerGraveDecoys = picks.map(p => `${p[0]},${p[1]}`);
         }
-        if (!getMarkers().some(m => m.col === at[0] && m.row === at[1] && !m.map)) {
-            const m = addMarker(at[0], at[1], { color: 'gold' });
-            if (m) m.label = 'An old grave';
+        for (const g of [at, ...(w.strangerGraveDecoys || []).map(parse).filter(Boolean)]) {
+            if (!getMarkers().some(m => m.col === g[0] && m.row === g[1] && !m.map)) {
+                const m = addMarker(g[0], g[1], { color: 'gold' });
+                if (m) m.label = 'An old grave';
+            }
         }
         this.refreshStoryObjects();
         return at;
+    }
+    /** The cave the Hooded Stranger marks on the map after the Arc Knight (world.strangerAltarCave, the world's, picked once), where he waits
+     *  beside the altar for Darius (interiorFactory.js strangerAtAltar): the nearest cave mouth of the plains (a cave with an altar: not the ice
+     *  or desert caves) to his workshop door, within 256 cells (caves are rare), whose cave has room for its altar and whose altar has not been spent. Asked on every
+     *  return to the overworld while a player has Darius (shackled8) and has been sent there; puts a gold pin on its doorway on this player's map,
+     *  and takes it off once Darius is dead. [col, row] of the doorway, or null (world.strangerAltarCave is the mouth's anchor, the interior id). */
+    noticeStrangerAltar() {
+        const w = gameState.world;
+        const q = gameState.quests || {};
+        if (w.isInterior) return null;
+        const parse = (s) => { const [c, r] = String(s || '').split(/[_,]/).map(Number); return Number.isFinite(c) && Number.isFinite(r) ? [c, r] : null; };
+        const LABEL = 'Meet him here';
+        if (!(q.active && q.active.shackled8) || !storyHas('stranger_to_altar') || storyHas('darius_slain')) {
+            // not yet sent, or Darius dead (he has gone on to the sands): no pin
+            const at = parse(w.strangerAltarCave);
+            const pin = at && getMarkers().find(m => m.col === at[0] + 1 && m.row === at[1] && !m.map && m.label === LABEL);
+            if (pin) removeMarker(pin.id);
+            return null;
+        }
+        let at = parse(w.strangerAltarCave);
+        if (!at) {
+            const door = parse(w.strangerHome);
+            if (!door || this._altarSearched === w.strangerHome) return null;   // a search that found nothing is not run again on every return outside
+            this._altarSearched = w.strangerHome;
+            const R = 256, cands = [];
+            for (let r = door[1] - R; r <= door[1] + R; r++)
+                for (let c = (door[0] - R) & ~3; c <= door[0] + R; c += 4) {
+                    const d = Math.hypot(c + 1 - door[0], r - door[1]);
+                    if (d <= R) cands.push([c, r, d]);
+                }
+            cands.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+            const changes = w.changes || {};
+            let tries = 0;
+            for (const [c, r] of cands) {
+                if (!this._isCaveMouth(c, r)) continue;
+                const biome = this.getBiomeAt(c, r);
+                if (!biome || biome.id === 'SNOWY_MOUNTAINS' || biome.id === 'DESERT') continue;   // their caves are ice and sand, with no altar
+                // (a cave is known by its mouth's anchor cell: the walk-in warp carries the object's own col / row, overworldController.js)
+                const id = `${c}_${r}`;
+                if (Object.keys(changes).some(k => k.startsWith(`INT_${id}_`) && changes[k] === 'CATACOMBS_STAIRS')) continue;   // its altar spent
+                // the cave's seed, as the warp into it makes it (engine/sceneManager.js)
+                if (!InteriorFactory.altarFits(gameState.seed + c * 73856 + r * 19349, id)) { if (++tries >= 12) break; continue; }
+                InteriorFactory.claimHome('strangerAltarCave', id);
+                break;
+            }
+            at = parse(w.strangerAltarCave);
+            if (!at) return null;
+        }
+        // the pin on its doorway (the middle of the mouth)
+        if (!getMarkers().some(m => m.col === at[0] + 1 && m.row === at[1] && !m.map)) {
+            const m = addMarker(at[0] + 1, at[1], { color: 'gold' });
+            if (m) m.label = LABEL;
+        }
+        return [at[0] + 1, at[1]];
+    }
+    /** "Tracks in the Sand" (quest codey_cape, story/encounters/story/hoodedStranger.js): a young Namuh's boot prints from the gate of the desert
+     *  fort the hooded man waits in (world.strangerDesertHome, its crafting tent's door "col_row") across the sand to the nearest desert cave
+     *  mouth that can be walked to (world.codeyCave, the mouth's anchor: claimed once for the world), where a strip of his cape lies
+     *  (InteriorFactory.codeyCapeLies). The way is worked out here, the same for every player from the same world, and kept for the session;
+     *  the prints are story objects (never written into the world's changes), there while the quest is under way. Asked on every return
+     *  to the overworld. [col, row] of the cave's doorway, or null. */
+    noticeCodeyTracks() {
+        const w = gameState.world;
+        const q = gameState.quests || {};
+        if (w.isInterior || !(q.active && q.active.codey_cape)) return null;
+        const parse = (s) => { const [c, r] = String(s || '').split(/[_,]/).map(Number); return Number.isFinite(c) && Number.isFinite(r) ? [c, r] : null; };
+        const door = parse(w.strangerDesertHome);
+        if (!door) return null;
+        const key = `${w.strangerDesertHome}|${w.codeyCave || ''}`;
+        if (this._codeyTracksFor !== key) {
+            this._codeyTracksFor = key;
+            this._codeyTracks = this._layCodeyTracks(door, parse(w.codeyCave));
+            if (this._codeyTracks && !w.codeyCave) {
+                InteriorFactory.claimHome('codeyCave', this._codeyTracks.cave);
+                this._codeyTracksFor = `${w.strangerDesertHome}|${w.codeyCave || ''}`;
+            }
+            this.refreshStoryObjects();
+        }
+        const at = parse(w.codeyCave);
+        return at ? [at[0] + 1, at[1]] : null;
+    }
+    /* The way from the fort's gate to a cave: { cave: "col_row" (the mouth's anchor), prints: [[col, row, dir]] }, or null. `cave` [col, row]
+       when the world has one already; else the desert cave mouths nearest the gate are tried in turn. */
+    _layCodeyTracks(door, cave) {
+        // the gate: the fort's FORT_GATE, straight down the path from the tent's door (its open middle is the door's column and the one left
+        // of it, the gate's anchor three to the left); the prints start on the sand just outside it
+        let start = null;
+        for (let r = door[1] + 1; r <= door[1] + 40 && !start; r++) {
+            const o = this.getObjectAt(door[0] - 3, r);
+            if (o && o.id === 'FORT_GATE') start = [door[0], r + 1];
+        }
+        if (!start) start = [door[0], door[1] + 12];   // (no gate found: a dozen cells down the path from the door)
+        const isDoorway = (c, r) => ((c - 1) & 3) === 0 && this._isCaveMouth(c - 1, r);
+        let goals;
+        if (cave) goals = [[cave[0], cave[1]]];
+        else {
+            const R = 160, cands = [];
+            for (let r = start[1] - R; r <= start[1] + R; r++)
+                for (let c = (start[0] - R) & ~3; c <= start[0] + R; c += 4) {
+                    const d = Math.hypot(c + 1 - start[0], r - start[1]);
+                    if (d <= R) cands.push([c, r, d]);
+                }
+            cands.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+            goals = [];
+            for (const [c, r] of cands) {
+                if (goals.length >= 5) break;
+                if (!this._isCaveMouth(c, r)) continue;
+                const biome = this.getBiomeAt(c, r);
+                if (biome && biome.id === 'DESERT') goals.push([c, r]);
+            }
+        }
+        const D = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT']];
+        for (const [ac, ar] of goals) {
+            const goal = [ac + 1, ar];   // its doorway
+            const h = (c, r) => Math.abs(c - goal[0]) + Math.abs(r - goal[1]);
+            // A* over the cells the player can walk (canMove), to a cell beside the doorway
+            const sk = `${start[0]},${start[1]}`;
+            const g = new Map([[sk, 0]]), from = new Map();
+            const open = [[h(start[0], start[1]), 0, start[0], start[1]]];
+            let end = null;
+            for (let n = 0; open.length && n < 40000; n++) {
+                let bi = 0;
+                for (let i = 1; i < open.length; i++) if (open[i][0] < open[bi][0]) bi = i;
+                const [, gc, c, r] = open[bi];
+                open[bi] = open[open.length - 1]; open.pop();
+                if (gc > g.get(`${c},${r}`)) continue;
+                if (D.some(([dc, dr]) => c + dc === goal[0] && r + dr === goal[1])) { end = [c, r]; break; }
+                for (const [dc, dr, dir] of D) {
+                    const nc = c + dc, nr = r + dr, k = `${nc},${nr}`;
+                    if (isDoorway(nc, nr) || !this.canMove(c, r, nc, nr, dir)) continue;
+                    const ng = gc + 1;
+                    if (g.has(k) && g.get(k) <= ng) continue;
+                    g.set(k, ng); from.set(k, `${c},${r}`);
+                    open.push([ng + h(nc, nr), ng, nc, nr]);
+                }
+            }
+            if (!end) continue;
+            const path = [goal, end];
+            for (let k = `${end[0]},${end[1]}`; from.has(k); ) { k = from.get(k); path.push(k.split(',').map(Number)); }
+            path.reverse();   // gate .. doorway
+            const prints = [];
+            // a print faces the way the walker was heading over the next few cells (a slant across the sand reads as one heading, not a zig-zag)
+            const dirOf = (a, b) => {
+                const dx = b[0] - a[0], dy = b[1] - a[1];
+                return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP');
+            };
+            // every other cell, and only on bare sand: never over a dune, a rock or anything a player put down
+            for (let i = 0; i < path.length - 1; i += 2) {
+                const [c, r] = path[i];
+                if (this.objects.get(this._s(c, r))) continue;
+                prints.push([c, r, dirOf(path[i], path[Math.min(i + 4, path.length - 1)])]);
+            }
+            return { cave: `${ac}_${ar}`, prints };
+        }
+        return null;
+    }
+    /** "Behind the Mirage" (codey3): once the player has seen the miragewright burst into sand (milestone mirage_vortex), the place its sand
+     *  gathered: an open stretch of desert (a 7 x 7 of bare, level sand; failing that a 3 x 3) some 18 to 60 steps' walk from where the player
+     *  stands, kept on the quest (`krakenAt`, this player's) and pinned on the map. The Dry Kraken rises there (story/storyAmbush.js). The pin
+     *  comes off once the kraken is dead. Asked on every return to the overworld. [col, row] of the spot, or null. */
+    noticeKrakenSand() {
+        const w = gameState.world;
+        if (w.isInterior) return null;
+        const LABEL = 'The sand gathers here';
+        const q = gameState.quests && gameState.quests.active && gameState.quests.active.codey3;
+        const seen = Array.isArray(gameState.milestones) && gameState.milestones.includes('mirage_vortex');
+        if (!q || !seen || !miragewrightDead()) {
+            for (const m of getMarkers().filter(m => !m.map && m.label === LABEL)) removeMarker(m.id);
+            return null;
+        }
+        let at = krakenSpot();
+        if (!at) {
+            const p = gameState.player;
+            if (!p || this._krakenSearchedAt === `${p.col},${p.row}`) return null;   // nothing found from here: not again until the player has moved
+            this._krakenSearchedAt = `${p.col},${p.row}`;
+            at = this._openSandNear(p.col, p.row);
+            if (!at) return null;
+            q.krakenAt = `${at[0]},${at[1]}`;
+        }
+        if (!getMarkers().some(m => m.col === at[0] && m.row === at[1] && !m.map)) {
+            const m = addMarker(at[0], at[1], { color: 'gold' });
+            if (m) m.label = LABEL;
+        }
+        return at;
+    }
+    /* an open stretch of desert a walk away from (col, row): [col, row] of its middle, or null */
+    _openSandNear(col, row) {
+        const D = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT']];
+        const seen = new Map([[`${col},${row}`, 0]]), queue = [[col, row]], cands = [];
+        for (let i = 0; i < queue.length && i < 30000; i++) {
+            const [c, r] = queue[i], d = seen.get(`${c},${r}`);
+            if (d >= 18) cands.push([c, r, d]);
+            if (d >= 60) continue;
+            for (const [dc, dr, dir] of D) {
+                const nc = c + dc, nr = r + dr, k = `${nc},${nr}`;
+                if (seen.has(k) || !this.canMove(c, r, nc, nr, dir)) continue;
+                seen.set(k, d + 1); queue.push([nc, nr]);
+            }
+        }
+        const castle = (c, r) => !!(this.terrain && this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0);
+        const bare = (c, r, elev) => {
+            const biome = this.getBiomeAt(c, r);
+            return !!biome && biome.id === 'DESERT' && !castle(c, r) && this.getElevation(c, r) === elev && this.getTileAt(c, r) !== this.TILES.LAYER_0 &&
+                !this.objects.get(this._s(c, r)) && !this.getObjectAt(c, r) && (gameState.world.changes || {})[this._s(c, r)] == null;
+        };
+        const open = (c, r, rad) => {
+            const elev = this.getElevation(c, r);
+            for (let y = r - rad; y <= r + rad; y++) for (let x = c - rad; x <= c + rad; x++) if (!bare(x, y, elev)) return false;
+            return true;
+        };
+        // the farther the better (the sand "gathers in the distance"), the same pick for the same place
+        cands.sort((a, b) => b[2] - a[2] || a[1] - b[1] || a[0] - b[0]);
+        for (const rad of [3, 1]) {
+            const fits = [];
+            for (const [c, r] of cands) {
+                if (open(c, r, rad)) fits.push([c, r]);
+                if (fits.length >= 12) break;
+            }
+            if (fits.length) return fits[Math.floor(this.pseudoRandom(col * 7 + 13, row * 11 + 5) * fits.length) % fits.length];
+        }
+        return null;
+    }
+    /** Act 4 (story/heroes.js movedNorth: Codey brought back): Mentoras's camp, if the world has none yet. At the reunion he tells the player to meet
+     *  him at a tent outside a Panzerian outpost: the outpost nearest his desert tent (or the player), and on its flat ground outside the walls,
+     *  near the way out of its gate, a clear patch of snow for the tent and its campfire (claimed for the world: world.mentorasCamp, the tent
+     *  door "col,row"; the tent and the fire are story objects, nothing is written into the world's changes). Pinned on the map, in gold.
+     *  Called on every return to the overworld (SceneManager). The door, or null. */
+    noticeMentorasCamp() {
+        const w = gameState.world;
+        if (w.isInterior || !movedNorth()) return null;
+        if (!w.mentorasCamp) {
+            if (this._campSearched) return null;   // (nowhere fit: not again this session)
+            this._campSearched = true;
+            const at = this._mentorasCampSite();
+            if (!at) return null;
+            InteriorFactory.claimHome('mentorasCamp', `${at[0]},${at[1]}`);
+            if (!w.mentorasCamp) return null;
+            this.refreshStoryObjects();
+        }
+        const [c, r] = String(w.mentorasCamp).split(',').map(Number);
+        if (!getMarkers().some(m => !m.map && m.label === CAMP.LABEL)) {
+            const m = addMarker(c, r + 1, { color: 'gold' });
+            if (m) m.label = CAMP.LABEL;
+        }
+        return [c, r];
+    }
+    /* the tent door of a camp outside the Panzerian outpost nearest the desert tent (or the player), [col, row], or null */
+    _mentorasCampSite() {
+        const sites = this.terrain && this.terrain.castles && this.terrain.castles.outposts;
+        if (!sites) return null;
+        const w = gameState.world, p = gameState.player || {};
+        const home = w.strangerDesertHome ? String(w.strangerDesertHome).split('_').map(Number) : null;
+        const [fc, fr] = home && home.every(Number.isFinite) ? home : [p.col | 0, p.row | 0];
+        const R = OUTPOST_SITES.REGION, B = OUTPOST_SITES.BOX;
+        const dist = (s) => Math.hypot(s.bx + B / 2 - fc, s.by + B / 2 - fr);
+        let found = [];
+        // rings outward until there are outposts, then one ring more (one just past the first ring's corner can be nearer)
+        for (let k = 1, extra = -1; k <= 16 && extra !== 0; k++) {
+            found = sites.sitesIn(fc - k * R, fr - k * R, fc + k * R, fr + k * R);
+            if (found.length) extra = extra < 0 ? 1 : extra - 1;
+        }
+        found.sort((a, b) => dist(a) - dist(b));
+        for (const site of found.slice(0, 4)) {
+            const at = this._campOutside(sites, site);
+            if (at) return at;
+        }
+        return null;
+    }
+    /* the door of a camp on the outpost `site`'s flat ground outside its walls: the tent (7 x 5 above the door's row) and the fire, with a clear
+       cell all round, on bare snow of one height; the nearest such place to the end of the road out of its gate, never on the road */
+    _campOutside(sites, site) {
+        const { plan, ox, oy } = sites._data(site);
+        const B = OUTPOST_SITES.BOX;
+        // the road out of the gate: where it ends, in the world
+        let ex = 0, ey = -Infinity;
+        for (const k of plan.pathSet) { const [x, y] = k.split(',').map(Number); if (y > ey || (y === ey && x < ex)) { ex = x; ey = y; } }
+        ex += ox; ey += oy + 1;
+        const inBox = (c, r) => c >= site.bx && c < site.bx + B && r >= site.by && r < site.by + B;
+        const changes = gameState.world.changes || {};
+        // the wild's own small things (a tree, a boulder, a stick: nothing to open or meet, no structure): cleared for the camp when they stand
+        // wholly on the camp's ground
+        const decor = (o) => { const d = MAP_OBJECTS_DEFINITIONS[o.id] || {}; const t = d.interaction && d.interaction.type;
+            return (!t || t === 'HARVEST' || t === 'PICKUP') && !o.wander && (d.width || 1) <= 2 && (d.height || 1) <= 3; };
+        const fits = (dc, dr) => {
+            const elev = this.getElevation(dc, dr);
+            const [x0, y0, x1, y1] = campRect(dc, dr);
+            // clear of the road and its end by two cells
+            if (ex >= x0 - 2 && ex <= x1 + 2 && ey >= y0 - 2 && ey <= y1 + 2) return false;
+            const inside = new Set();
+            for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+                if (!inBox(x, y) || sites.isCastleCell(x, y) || this.getElevation(x, y) !== elev || this.getTileAt(x, y) === this.TILES.LAYER_0) return false;
+                if (changes[this._s(x, y)] != null || this._storyObjectAt(x, y)) return false;
+                this.getObjectAt(x, y);   // (its chunk made)
+                const o = this.objects.get(this._s(x, y));
+                if (o) { if (!decor(o)) return false; inside.add(o); }
+            }
+            for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = this.getObjectAt(x, y); if (o && !inside.has(o)) return false; }
+            return true;
+        };
+        const cands = [];
+        for (let r = site.by + 6; r < site.by + B - 4; r++) for (let c = site.bx + 4; c < site.bx + B - 4; c++) {
+            const d = Math.hypot(c - ex, r - ey);
+            if (d >= 6 && d <= 24) cands.push([c, r, d]);
+        }
+        cands.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+        for (const [c, r] of cands) if (fits(c, r)) return [c, r];
+        return null;
+    }
+    /** Where an old grave of the Stranger's quest can be: open country 18 to 32 cells from his door, walked up to from a side. */
+    _strangerGravePool(door) {
+        const w = gameState.world;
+        const start = [door[0], door[1] + 1];
+        const seen = new Map([[`${start[0]},${start[1]}`, 0]]), queue = [start], cands = [];
+        const D = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT']];
+        const wild = (c, r) => (w.changes || {})[`${c},${r}`] === undefined && !this.getObjectAt(c, r) && !this._storyObjectAt(c, r);
+        const castle = (c, r) => !!(this.terrain && this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0);
+        for (let i = 0; i < queue.length && i < 30000; i++) {
+            const [c, r] = queue[i], d = seen.get(`${c},${r}`);
+            const far = Math.hypot(c - door[0], r - door[1]);
+            if (far >= 18 && far <= 32 && wild(c, r) && !castle(c, r)) cands.push([c, r]);
+            if (d >= 80) continue;
+            for (const [dc, dr, dir] of D) {
+                const nc = c + dc, nr = r + dr, k = `${nc},${nr}`;
+                if (seen.has(k) || Math.hypot(nc - door[0], nr - door[1]) > 34) continue;
+                if (!this.canMove(c, r, nc, nr, dir)) continue;
+                seen.set(k, d + 1); queue.push([nc, nr]);
+            }
+        }
+        // somewhere the grave can be walked up to from a side
+        let pool = cands.filter(([c, r]) => D.some(([dc, dr]) => seen.has(`${c + dc},${r + dr}`) && !this.getObjectAt(c + dc, r + dr)));
+        // the yard shut in (something standing in its gate): any open spot in the ring with open ground beside it, so the quest never stalls
+        if (!pool.length) {
+            const back = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
+            for (let r = door[1] - 32; r <= door[1] + 32; r++) for (let c = door[0] - 32; c <= door[0] + 32; c++) {
+                const far = Math.hypot(c - door[0], r - door[1]);
+                if (far < 18 || far > 32 || !wild(c, r) || castle(c, r)) continue;
+                if (D.some(([dc, dr, dir]) => this.canMove(c + dc, r + dr, c, r, back[dir]))) pool.push([c, r]);
+            }
+        }
+        return pool;
     }
     _storyObjectAt(col, row) {
         return this._storyObjects().get(`${col},${row}`) || null;
@@ -751,6 +1108,7 @@ export class WorldManager {
         for (const [key, id] of want) {
             if (had.get(key) === id) continue;
             const [c, r] = key.split(',').map(Number);
+            if (id === null) { this._unplaceObject(c, r); had.set(key, null); continue; }   // (a cell kept empty: what the world put there goes)
             this._placeStory(c, r, id);
         }
     }
@@ -762,12 +1120,15 @@ export class WorldManager {
         const w = gameState.world;
         if (w.isInterior) return;
         if (!w.nikoliCampfire) {
+            // (the fire of Mentoras's camp is never Nikoli's)
+            if (w.mentorasCamp && w.mentorasCamp === `${col - CAMP.FIRE[0]},${row - CAMP.FIRE[1]}`) return;
             const biome = this.getBiomeAt(col, row);
             if (biome && biome.id === 'SNOWY_MOUNTAINS') (this._snowyCampfires ||= new Set()).add(`${col},${row}`);
             return;
         }
         if (w.nikoliCampfire !== `${col},${row}`) return;
         for (const [key, id] of this._storyObjects()) {
+            if (!id) continue;
             const [c, r] = key.split(',').map(Number);
             this._placeStory(c, r, id);
         }

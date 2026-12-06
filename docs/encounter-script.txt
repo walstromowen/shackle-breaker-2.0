@@ -20,17 +20,6 @@ Write "you" for the player: a recorded voice cannot say a name the player chose.
 
 
 
-===== A COLD FIRE (brothers_sword) =====
-
-[cold]
-The campfire is cold. Snow has drifted into the ashes, and no one has sat here for many nights.
-  > Continue.
-
-[sword]
-A greatsword stands planted in the snow beside it, rimed with frost. A length of broken chain hangs from its hilt.
-  > Take the sword.
-
-
 ===== A DARK TRUTH (act_two) =====
 
 [silence]
@@ -42,32 +31,29 @@ Then the altar flickers. One last time its light rises and fills the cave, and i
   > Continue.
 
 [the_mage]
-A young man in a clean blue robe kneels before the fallen stone. A governor, one of the king's advisers, with steady hands and a quick smile. His name is Darius. The king rests a hand on his shoulder and gives him one task: keep this stone safe until I return.
+A young man in a clean blue robe kneels before the fallen stone, steady hands and a quick smile. Darius. The king rests a hand on his shoulder. Keep it safe until I return.
   > Continue.
 
 [first_winter]
-Every night Darius pours a spell into the stone, and every night the light answers him. It is beautiful. He does not notice what it takes. A name he once knew. The taste of bread. The sound of his mother's voice.
+Every night he kneels, and every night the light answers him. It is beautiful. A name he once knew slips away. Then the taste of bread. Then his mother's voice. He does not notice.
   > Continue.
 
 [long_dark]
-Years pass. The king does not come back. Then one night the stone is gone. Darius sends every soldier he has to find it, and kneels, and casts into the empty hollow.
+Years pass. The king does not come back. One night the stone is gone, and still he kneels before the empty hollow.
 DARIUS: "Not yet, my king, not yet. I am still here. Heh... heh."
   > Continue.
 
 [groveler]
-The robe rots. His back bends until it will not straighten. The quick smile becomes a grin he cannot stop. Spell by spell the man runs out, until all that is left is the kneeling, and the light, and the waiting.
+The robe rots. His back bends until it will not straighten. The quick smile becomes a grin he cannot stop, until all that is left is the kneeling, and the waiting.
   > Continue.
 
 [truth]
-The light gutters out, and you understand. The stone did not curse him. Neither did the war, or the king. His own magic did. Every spell is paid for with a piece of the one who casts it, and the price is never named. The ones who could work a spell went mad first because they cast the most.
+The light gutters out. Behind you, Darius draws one more breath.
+DARIUS: "It was never the stone. It was what I gave it, a little every night. Mind what you give, chained one. It always counts."
   > Continue.
 
 [iron]
-Your shackles are warm. They have never been warm. You think of every spell you have cast, and you feel what each one cost you, counted in the iron. Cast enough, and there will be nothing left of you either. Far above, through a mile of stone, many voices begin to laugh at once.
-  > Continue.
-
-[moon]
-The ground shudders once. Somewhere above, where you cannot see it, the moon turns red.
+Your shackles are warm. They have never been warm before. Far above, through a mile of stone, many voices begin to laugh at once.
   > Climb toward the light.
       Behind the broken altar, worn steps lead down into a deeper dark. You climb the other way.
 
@@ -116,11 +102,14 @@ The rock goes nowhere near the stranger. Instead, it lands right in the middle o
   > Prepare for a fierce fight!
 
 [a_moment_of_clarity]
-You speak with the stranger, and he answers in rambling, broken scraps. Finally, the stranger smiles, and with tears in his eyes, hands you his knapsack. Just before darting off, he mutters, "It's really you..."
+You speak with the stranger, and he answers in rambling, broken scraps. Finally, the stranger smiles, and with tears in his eyes, hands you his knapsack. Just before darting off, he mutters,
+MADMAN: "It's really you..."
   > Accept the knapsack.
 
 [speaking_to_the_voices]
-You manage to get the stranger's attention. He tilts his head. "Magic tell me things! Hee Hee!" "Tell me what magic say!"
+You manage to get the stranger's attention. He tilts his head.
+MADMAN: "Magic tell me things! Hee Hee!"
+MADMAN: "Tell me what magic say!"
   > [STR] Shout at the stranger to run away.
   > [ATN] Manipulate him into giving items.
   > [STR] Command him to bow.
@@ -130,28 +119,144 @@ Upon hearing you, the stranger falls back and hisses. He scrambles to his feet a
   > Take the abandoned knapsack.
 
 [a_new_friend]
-"Freak? .. Friend!" "Magic know many freak friend! You be freak friend too!" he screams, lunging forward.
+MADMAN: "Freak? .. Friend!"
+MADMAN: "Magic know many freak friend! You be freak friend too!"
+he screams, lunging forward.
   > Draw your weapons!
 
 [pleased_the_magic]
-"Magic like you! So me like you!" "Hahahaha! Me give these now!"
+MADMAN: "Magic like you! So me like you!"
+MADMAN: "Hahahaha! Me give these now!"
   > Accept the bizarre offerings.
 
 [rejected_by_the_magic]
-"Hahaha! Magic no like you!" "So me no like neither!"
+MADMAN: "Hahaha! Magic no like you!"
+MADMAN: "So me no like neither!"
   > Prepare for battle!
 
 [a_new_servant]
-The man falls to his knees, weeping. "No no!" "No hurt! Me help magic!" "Me help!"
+The man falls to his knees, weeping.
+MADMAN: "No no!"
+MADMAN: "No hurt! Me help magic!"
+MADMAN: "Me help!"
   > Command the weeping man to follow.
 
 [shattered_illusions]
-He glares at you with sudden, horrifying clarity. "No hear magic!" "Me hurt you now!"
+He glares at you with sudden, horrifying clarity.
+MADMAN: "No hear magic!"
+MADMAN: "Me hurt you now!"
   > Draw your weapon!
 
 [descent_into_madness]
 The stranger stops, looks you dead in the eyes, and bursts into laughter that is far too loud. He draws a rusted blade!
   > Draw your weapon!
+
+
+===== A DISTURBING SIGHT (madman_spots_you) =====
+
+[spotted]
+The madman wheels round, and his wet eyes find you.
+MADMAN: "Hee hee! Found you! Magic say open you up!"
+He comes at you on all fours.
+  > Draw your weapon.
+
+
+===== A FROZEN WARRIOR ON WATCH (frostbitten_warrior_patrol) =====
+
+[unseen]
+A Panzerian warrior walks his round ahead of you, his back turned. Frost has crusted his horned plate white, and his hammer hangs from one fist as if it weighed nothing. His breath does not steam. He has not heard you.
+  > [DEX] Assassinate him: a blade through the gap at the back of his helm.
+  > [INT] Distract him: kick a brazier's coals across the snow.
+  > [DEX] Steal from him: lift the pouch from his belt.
+  > Switch party member.
+  > Walk away.
+
+[slain]
+The blade finds the gap. He stands a moment longer, as if he has not noticed, then goes down like a felled tree, and the snow takes the sound.
+  > Search the body.
+
+[turned]
+The snow crunches under your foot. He turns, far quicker than a man in that much iron should, and the hammer comes up.
+  > Fight.
+
+[distracted]
+The coals hiss and spit across the snow. His helm turns to the sound, slowly, and he stamps off round the tents after it, hammer first.
+  > Go on your way.
+
+[robbed]
+The pouch comes away in your hand. He walks on, plate grinding, and never looks round.
+  > Count your take.
+
+[caught]
+A gauntlet like a vice closes on your wrist. He turns, unhurried, and the dark slit of his helm looks down at you.
+  > Tear free and fight.
+
+
+===== A FROZEN WARRIOR ON WATCH (frostbitten_warrior_spots_you) =====
+
+[spotted]
+The warrior stops. His horned helm turns your way, and he lifts his hammer in both hands. Intruders in the outpost.
+  > Draw your weapon.
+
+
+===== A GRIZZLY (bear_patrol) =====
+
+[spotted]
+A great brown bear is grubbing at the roots a stone's throw off, turning the earth over with one paw. It stops. Its head comes up, and it huffs at the air, at you. The fur along its shoulders rises.
+  > Fight it.
+  > [DEX] Back away slowly.
+  > [STR] Stand tall and roar back.
+  > Switch party member.
+
+[backed_off]
+You give it the width of the field, one slow step at a time. It watches you all the way, then lowers its head to the roots again.
+  > Leave it be.
+
+[charge]
+It drops onto all fours and comes at you, faster than anything so big has any right to move.
+  > Brace yourself.
+
+[driven_off]
+You spread your arms and roar. The bear rears up, huge against the sky, and for a long moment neither of you moves. Then it drops, snorts, and lumbers away, unhurried, as if it had meant to all along.
+  > Let it go.
+
+
+===== A LEGIONARY ON PATROL (legionary_patrol) =====
+
+[unseen]
+A legionary walks his round ahead of you, his back turned. Rust weeps from every joint of his plate, and the sword in his hand drags a thin line through the dirt. He mutters orders to men long dead. He has not heard you.
+  > [DEX] Assassinate him: a blade through the gap beneath his helm.
+  > [INT] Distract him: toss a stone into the shadows.
+  > [DEX] Steal from him: lift the purse at his belt.
+  > Switch party member.
+  > Walk away.
+
+[slain]
+Steel finds the gap beneath his helm. He sags against you without a sound, heavy as a sack of iron, and is still. Whatever orders he was muttering, he has given his last.
+  > Search the body.
+
+[turned]
+A stone shifts under your foot. He turns, faster than rust should allow, and his sword comes up.
+  > Fight.
+
+[distracted]
+The stone clatters off into the dark. His helm turns toward the sound. He listens, then stamps off after it, sword raised, barking at nothing. He does not come back.
+  > Go on your way.
+
+[robbed]
+Your fingers find the purse and slip it free. He never breaks stride. By the time he pats his belt you are long gone, and somewhere behind you he goes off searching the wrong streets.
+  > Count your take.
+
+[caught]
+His gauntlet closes on your wrist like a trap. The helm turns, slowly, and the dark slit of it settles on you.
+  > Tear free and fight.
+
+
+===== A LEGIONARY ON PATROL (legionary_spots_you) =====
+
+[spotted]
+The legionary halts mid-stride. His helm turns, and the dark slit of it settles on you. He lifts his sword in salute to no one, and comes for you.
+  > Draw your weapon.
 
 
 ===== A STRANGE OBELISK (strange_obelisk) =====
@@ -202,6 +307,44 @@ The glyphs crawl toward your hand and the stone grows warm. Whatever you have be
   > Pull your hand away.
 
 
+===== A TRAPPER ON THE PROWL (frozen_trapper_patrol) =====
+
+[unseen]
+A trapper picks his way through the snow ahead of you, his back turned, his spear over his shoulder. Frost has grown on his rags like moss. He is counting under his breath: snares, or days, or nothing at all. He has not heard you.
+  > [DEX] Assassinate him: a blade under the hood, before he turns.
+  > [INT] Distract him: snap a branch off in the trees.
+  > [DEX] Steal from him: cut the pouch from his belt.
+  > Switch party member.
+  > Walk away.
+
+[slain]
+He folds into the snow without a sound. The counting stops. Snow is already settling on his back.
+  > Search the body.
+
+[turned]
+The snow crunches under your foot. He spins, quicker than the cold should let him, and the spear comes down level with your chest.
+  > Fight.
+
+[distracted]
+The branch cracks in the trees behind you. His head snaps round to the sound. He sniffs the air like a dog, then goes off after it, spear first, and the snow swallows him.
+  > Go on your way.
+
+[robbed]
+One cut and the pouch is in your hand. He walks on along his line, still counting, and never looks back. By the time he misses it you are long gone.
+  > Count your take.
+
+[caught]
+A hand like a frozen iron trap closes on your wrist. He turns, slowly, and the eyes in the hood are pale and empty.
+  > Tear free and fight.
+
+
+===== A TRAPPER ON THE PROWL (frozen_trapper_spots_you) =====
+
+[spotted]
+The trapper stops dead. His hood turns your way, and the spear comes up, pointing at you. Fresh meat for the line.
+  > Draw your weapon.
+
+
 ===== AFTERMATH (aftermath) =====
 
 [aftermath]
@@ -235,36 +378,41 @@ You approach a wounded warrior, still breathing but bleeding badly.
   > Leave the warrior to his fate.
 
 [battle_survivor]
-The warrior stands up from the ground and looks at you. "What do you want?"
+The warrior stands up from the ground and looks at you.
+SURVIVOR: "What do you want?"
   > "What happened?"
   > "Who are you?"
   > [ALT] "You should come with me, we are safer together."
   > Part ways.
 
 [survivor_story]
-"A group of madmen chased me straight into this mess. It's a miracle you showed up, but don't expect any more thanks than that."
+SURVIVOR: "A group of madmen chased me straight into this mess. It's a miracle you showed up, but don't expect any more thanks than that."
   > "Why were they chasing you?"
   > Return to conversation.
 
 [survivor_chased_reply]
-"How should I know? Those madmen will chase anything that moves." "Speaking of which, you should get a move on if you know what is good for you."
+SURVIVOR: "How should I know? Those madmen will chase anything that moves."
+SURVIVOR: "Speaking of which, you should get a move on if you know what is good for you."
   > Return to conversation.
 
 [survivor_identity]
-"Legionary, thirty first cohort. Or I was, before all this."
+SURVIVOR: "Legionary, thirty first cohort. Or I was, before all this."
   > Return to conversation.
 
 [survivor_refusal]
-"Safe! Heh." "You won't last long out here. I can't remember the last time I felt safe, much less so traveling with others."
+SURVIVOR: "Safe! Heh."
+SURVIVOR: "You won't last long out here. I can't remember the last time I felt safe, much less so traveling with others."
   > Return to conversation.
 
 [survivor_bribe_demand]
-"Hmm... I am not convinced..."
+SURVIVOR: "Hmm... I am not convinced..."
   > [50 currency] "Perhaps some incentive?"
   > Return to conversation.
 
 [survivor_bribed]
-The warrior weighs the coins in his palm and sighs. "Fine." "Put like that, I suppose I can find the time. Lead on."
+The warrior weighs the coins in his palm and sighs.
+SURVIVOR: "Fine."
+SURVIVOR: "Put like that, I suppose I can find the time. Lead on."
   > Welcome him to the party.
 
 [warrior_betrayal_ambush]
@@ -293,6 +441,121 @@ You search high and low, but find no survivors.
   > Reassess the area.
 
 
+===== ARC KNIGHT (arc_knight) =====
+
+[ak_meet]
+A knight in blackened plate fills the gate of the yard, the only way out. His great helm is scorched about the eye-slit, and his sword is a bar of living flame. He stands as still as the fence posts beside him.
+  > Continue.
+
+[ak_hold]
+The helm turns toward you, slow.
+ARC_KNIGHT: "Hold."
+The fire along his blade flickers.
+ARC_KNIGHT: "He knows your face."
+  > Continue.
+
+[ak_4]
+He lifts his blade and lays its burning edge at your throat.
+ARC_KNIGHT: "Stand still, shackled one. It is easier this way."
+Behind you, the workshop door bangs open. The hooded man is in the yard, a shortsword in his hand.
+  > Draw your weapon.
+  > Back away.
+      You step back from the blade. He does not follow. He does not leave the gate.
+
+[fallen]
+The knight drops to one knee. The fire on his blade gutters and goes out, and something leaves the helm with it: the far voice behind his own.
+ARC_KNIGHT: "Cold. I had forgotten cold."
+  > Continue.
+
+[fallen_2]
+A tired breath, a man's.
+ARC_KNIGHT: "He is gone from my head. Do you know how long it has been?"
+ARC_KNIGHT: "He has others still kneeling. He will send them."
+Then he is still.
+  > Leave him to the dark.
+
+[fallen_m1]
+[hooded man panting]
+ARC_KNIGHT: "That was no ordinary madman."
+  > Continue.
+
+[fallen_m2]
+The hooded man stands up straight, looking at you with new insight.
+ARC_KNIGHT: "So you hear the voices too now? I can see it in your eyes."
+  > Continue.
+
+[fallen_m3]
+ARC_KNIGHT: "We can't stay here long. Gather your things, we must move quickly."
+  > Continue.
+
+[fallen_m4]
+ARC_KNIGHT: "Meet me at this location."
+The hooded man hastily draws on your map.
+ARC_KNIGHT: "Make sure you are well prepared."
+  > "I'll be there."
+
+
+===== ARC KNIGHT (arc_knight_fallen) =====
+
+[fallen]
+The knight drops to one knee. The fire on his blade gutters and goes out, and something leaves the helm with it: the far voice behind his own.
+ARC_KNIGHT: "Cold. I had forgotten cold."
+  > Continue.
+
+[fallen_2]
+A tired breath, a man's.
+ARC_KNIGHT: "He is gone from my head. Do you know how long it has been?"
+ARC_KNIGHT: "He has others still kneeling. He will send them."
+Then he is still.
+  > Leave him to the dark.
+
+[fallen_m1]
+[hooded man panting]
+STRANGER: "That was no ordinary madman."
+  > Continue.
+
+[fallen_m2]
+The hooded man stands up straight, looking at you with new insight.
+STRANGER: "So you hear the voices too now? I can see it in your eyes."
+  > Continue.
+
+[fallen_m3]
+STRANGER: "We can't stay here long. Gather your things, we must move quickly."
+  > Continue.
+
+[fallen_m4]
+STRANGER: "Meet me at this location."
+The hooded man hastily draws on your map.
+STRANGER: "Make sure you are well prepared."
+  > "I'll be there."
+
+[ak_meet]
+A knight in blackened plate fills the gate of the yard, the only way out. His great helm is scorched about the eye-slit, and his sword is a bar of living flame. He stands as still as the fence posts beside him.
+  > Continue.
+
+[ak_hold]
+The helm turns toward you, slow.
+ARC_KNIGHT: "Hold."
+The fire along his blade flickers.
+ARC_KNIGHT: "He knows your face."
+  > Continue.
+
+[ak_4]
+He lifts his blade and lays its burning edge at your throat.
+ARC_KNIGHT: "Stand still, shackled one. It is easier this way."
+Behind you, the workshop door bangs open. The hooded man is in the yard, a shortsword in his hand.
+  > Draw your weapon.
+  > Back away.
+      You step back from the blade. He does not follow. He does not leave the gate.
+
+
+===== ARC KNIGHT (arc_knight_patrol) =====
+
+[spotted]
+An Arc Knight of the King's guard, keeping these roads in his master's name, turns and sees you. The fire along his blade flares white. He says nothing. He does not need to.
+  > Draw your weapon.
+
+
 ===== ARROW TRAP (arrow_trap) =====
 
 [click]
@@ -306,6 +569,18 @@ A volley of arrows hisses over your back and shatters against the far wall.
 [struck]
 The arrows are faster. You are hit before you can drop.
   > Pull the arrows out and press on.
+
+
+===== BEHIND THE MIRAGE (mirage_vortex) =====
+
+[twists]
+The miragewright's body twists and turns, folding in on itself.
+  > Continue.
+
+[vortex]
+Then it bursts apart into a vortex of sand. The sand streams away across the dunes and gathers in the distance.
+  > Follow the sand.
+      You mark the place on your map.
 
 
 ===== BONFIRE (bonfire) =====
@@ -372,22 +647,26 @@ The Dry Kraken sinks back into the sand it came from, and the desert closes over
   > Continue.
 
 [landed]
-The nightblade lands on his feet. Of course he does. He cleans his blade before he looks at you, then studies you a long while with strange, patient eyes.
+The tentacle goes slack and drops the man into a heap of sand. He does not land on his feet. He lies there a long moment, too spent from the fight to rise.
   > Continue.
 
-[signs]
-He raises his hands and signs slowly, so that even you can follow: a hood, drawn low over the face. Then a question.
-  > "He's waiting for you."
+[rises]
+At last he gets up, slowly, and shakes the sand from his cloak. He looks at you, gives you a single nod, and walks off into the dunes.
+  > Leave.
 
 
 ===== CODEY (codey) =====
+
+[standoff]
+Codey stands across the tent from the hooded man, arms crossed. He does not take his eyes off him, not even for you.
+  > Leave.
 
 [idle]
 Codey sits with his back to the wall, facing the door. He gives you a short nod, and goes back to watching it.
   > Leave.
 
 [taken]
-The door hangs from one hinge. Inside, frost has crept over everything: the anvil, the tools, the walls. The forge is dead and white with frost.
+The tent flap hangs torn. Inside, frost has crept over everything: the anvil, the tools, the canvas walls. Someone fought here, and lost.
   > Continue.
 
 [taken_2]
@@ -410,7 +689,7 @@ Out of the sandstorm a cyclone tears across the dunes toward you: a pillar of sa
   > [STR] Brace, and reach into the wall.
   > [DEX] Time the gusts and dash through its eye.
   > [ATT] Stand still, and read the storm.
-  > Throw yourself down behind a dune.
+  > [VIG] Throw yourself down behind a dune and hold on.
 
 [seized]
 Your arm goes into the wall up to the shoulder, and the wind tries to flay it. Your fingers close on something warm, and you tear it free.
@@ -427,7 +706,7 @@ The cyclone spits you out, and something else with you: a swarm of thunder locus
 [eye]
 You run with the gusts, and then you are through, into the eye. Deeper in, at the cyclone's heart, lightning gathers around something bright, and a great swarm of thunder locusts wheels about it, crackling.
   > Fight your way into its heart.
-  > Get out while you can.
+  > [DEX] Ride the next gust out.
 
 [slipped]
 You go with the next gust and let it carry you out the far side of the storm. The cyclone roars away across the dunes, its heart still burning.
@@ -482,6 +761,207 @@ The iron lid swings up on its hinges. Inside, packed tight in rotted cloth, lies
   > Gather the loot and depart.
 
 
+===== KAGEROU (kagerou) =====
+
+[meet]
+In the shadow of a great ribcage, where the bones arch over the sand like the timbers of a sunken ship, a man sits cross-legged with a sword across his knees. A wide straw hat hides his eyes; a cloth mask hides the rest. He does not look up.
+  > Continue.
+
+[meet_2]
+KAGEROU: "Ah. A visitor. Forgive me if I do not stand. I have been sitting with this old one for some days now."
+  > Continue.
+
+[meet_2b]
+He pats the bone beside him.
+KAGEROU: "He does not mind the company. Nor do I. I am Kagerou. I came a long way across the water, and then a long way across the sand, chasing a castle."
+  > Continue.
+
+[meet_4]
+KAGEROU: "Yes. A castle. Made of sand. Towers, and gates, and a throne, all of sand, standing in the open desert."
+  > Continue.
+
+[meet_4b]
+A soft laugh.
+KAGEROU: "You need not look at me so. I have seen it with my own eyes. Three times now."
+  > Continue.
+
+[meet_5]
+KAGEROU: "Each time I walk toward it, it is gone. The dunes close over it like water over a stone. And each night I dream of its gates... and of someone within, waiting for me."
+  > "A castle made of sand?"
+  > "Can I help?"
+
+[lore]
+KAGEROU: "In my country there is a word: kagerou. The shimmer above hot ground. The thing you see that is not there."
+  > Continue.
+
+[lore_1]
+He tilts his hat back a little.
+KAGEROU: "My master named me for it, as a joke. Now I chase one. Heaven has a cruel wit."
+  > Continue.
+
+[lore_2]
+KAGEROU: "But hear me, friend. A mirage leaves no tracks. The castle does. The miragewrights come from where it stood, and they carry its sand in their wounds."
+  > "Can I help?"
+
+[task]
+KAGEROU: "There is a thing you could do, if you have the stomach for it. The miragewrights: sand stalkers who wear shapes that are not theirs. They walk these dunes, and they come near me, I think, because I am drawn to it."
+  > Continue.
+
+[task_2]
+KAGEROU: "Kill three of them. Look at what comes out of them when they fall. Then come back, and tell me I am mad."
+You can hear him smile behind the mask.
+KAGEROU: "Or tell me I am not."
+  > "I'll hunt them."
+  > "Not now."
+
+[sent]
+KAGEROU: "Good. Good hunting, then. Trust nothing out there that shimmers. That is them, wearing the air."
+  > Leave him to his bones.
+
+[later]
+KAGEROU: "Of course. The castle has waited this long. It can wait for you as well. I shall be here, with my old friend."
+  > Leave.
+
+[again]
+Kagerou lifts the brim of his hat a finger's width.
+KAGEROU: "You return. Will you hunt the miragewrights for me now?"
+  > "I'll hunt them."
+  > "Not now."
+
+[waiting]
+KAGEROU: "Still they walk? Then the hunt is not over. Three, friend. Count them as they fall, and be sure the ones you count were real."
+  > Leave.
+
+[return]
+KAGEROU: "You smell of them. Dry, and old, like a tomb opened to the air."
+He holds out his hand.
+KAGEROU: "Show me."
+  > Continue.
+
+[return_2]
+You open your hand. The grit you shook from the last of them is not desert sand: it is square-grained and pale, like crumbled brick. Kagerou closes his fingers over it, very gently, and laughs: a short, broken, delighted sound.
+  > Continue.
+
+[return_3]
+KAGEROU: "Mortar. Castle mortar. Do you see? Do you see now?"
+  > Continue.
+
+[return_4]
+He presses the grains back into your palm.
+KAGEROU: "I am not mad. I was never mad. Only alone in it."
+  > "Where is it, then?"
+
+[reveal]
+KAGEROU: "Listen closely, for this is the whole of what I know. The castle does not stand in the desert. It stands in the storm."
+  > Continue.
+
+[reveal_2]
+KAGEROU: "When the sky turns brown and the wind takes the horizon, it rises. Wall by wall, out of the sand, as if it had only been holding its breath. When the storm passes, it lies down again."
+  > Continue.
+
+[reveal_3]
+KAGEROU: "I walked toward it in the storm, each time. And each time the storm broke before I reached the gate."
+He looks down at his sword.
+KAGEROU: "I am too slow, now. You are not."
+  > Continue.
+
+[reveal_4]
+KAGEROU: "Wait for a sandstorm. Walk into the heart of it. Find the gate, and go inside. And then..."
+  > Continue.
+
+[reveal_5]
+His voice drops.
+KAGEROU: "Then come back, and tell me it is real. I have dreamt it so many times. I would like, once, to know."
+  > "I'll find it."
+  > "Not yet."
+
+[sent_castle]
+KAGEROU: "Then go with the wind at your back. And if the castle speaks to you, friend... do not answer it."
+  > Leave.
+
+[waiting_castle]
+KAGEROU: "Not yet? The storm will come. It always comes. When the sky turns brown, go to the heart of it."
+  > Leave.
+
+[castle_back]
+Kagerou is on his feet before you reach him, one hand holding his hat down against the wind. Under its brim, above the mask, you catch the glint of his eyes for the first time.
+KAGEROU: "You went in. I can see it on you: sand in the creases of your eyes that no wind put there."
+  > Continue.
+
+[castle_back_2]
+KAGEROU: "Tell me. No... wait."
+He holds up a hand, and breathes.
+KAGEROU: "It is real. That is enough, for today. That is more than I have had in a long time."
+  > "It's real."
+
+[thanks]
+He bows, low and long.
+KAGEROU: "Then I am only a man who was right too soon. Thank you, friend. Take these. They were heavy in my pack, and my heart is lighter now."
+  > Continue.
+
+[offer]
+KAGEROU: "There are others, you know. Not many. Wanderers who have seen what is not there, and would not stop looking. We call ourselves the Dreamers."
+  > Continue.
+
+[offer_2]
+KAGEROU: "We swear to nothing but the looking. If you would walk with us, I would be glad of it. I can teach you the light, the earth and the wind, and dress you for the road."
+  > [Take the oath] "What is not there is only waiting."
+  > [Swear again] "What is not there is only waiting."
+  > Switch party member.
+  > "Not yet."
+
+[joined]
+He bows again, not so low this time: the bow of one traveller to another.
+KAGEROU: "Then welcome, Sleeper. We all begin asleep."
+  > Continue.
+
+[joined_2]
+KAGEROU: "Come to me when you need the road's things. And when you dream of the gates, friend... tell me what you saw."
+  > "What do you carry?"
+  > Leave.
+
+[rejoined]
+KAGEROU: "Back again? Good. Then sleep, and begin again. Welcome back, Sleeper."
+  > "What do you carry?"
+  > Leave.
+
+[not_yet]
+KAGEROU: "Of course. A dream cannot be hurried. The offer will keep, as I do."
+  > Leave.
+
+[member]
+Kagerou lifts the brim of his hat a finger's width.
+KAGEROU: "Ah. A fellow dreamer. Sit, if you like. The shade is wide enough for two."
+  > "What do you carry?"
+  > [Take the oath] "What is not there is only waiting."
+  > [Swear again] "What is not there is only waiting."
+  > [Renounce your oath]
+  > Switch party member.
+  > Leave.
+
+[renounce_ask]
+KAGEROU: "You would wake?"
+He is quiet a moment.
+KAGEROU: "No one is held here, friend. But one who wakes does not keep the dream. If you come back, you come back a Sleeper."
+  > [Renounce] "I'm done dreaming."
+  > "No. I'll stay."
+
+[renounced]
+He nods, and looks out at the dunes.
+KAGEROU: "Then walk well, awake. The castle will still be there. It is very patient."
+  > Leave.
+
+[after]
+Kagerou sits again in the shade of the ribs, polishing his blade.
+KAGEROU: "When next the sky turns brown, I will walk with it a little way. Perhaps it will wait for me, now that it has been seen."
+  > [Take the oath] "What is not there is only waiting."
+  > [Swear again] "What is not there is only waiting."
+  > [Renounce your oath]
+  > "What do you carry?"
+  > Switch party member.
+  > Leave.
+
+
 ===== MYSTERIOUS ALTAR (mysterious_altar) =====
 
 [awakened]
@@ -510,6 +990,7 @@ DARIUS: "It was no fault of my own, you see. But perhaps... you have seen it? Fo
 [darius_late]
 DARIUS: "You think he is not coming. I can hear it in your silence. And if anyone is found to have kept the stone from me, well... they shall be punished most severely. Heh... heh. Heh heh."
   > Continue.
+  > Continue.
 
 [darius_sees]
 DARIUS: "That light at my back... I can feel it. His sign, at last."
@@ -522,7 +1003,13 @@ DARIUS: "But he gave it to you. A stranger in chains. Hah."
 
 [darius_wrath]
 Darius turns around.
-DARIUS: "No... no, that is not possible. I am the king's adviser, I kept it for him! You thief, you filthy thief! Give it back! That stone is mine!"
+DARIUS: "No... No, that is not possible! That stone is rightfully... mine!"
+  > Draw your weapon.
+      You draw your weapon.
+
+[darius_turns]
+Darius turns around.
+DARIUS: "Empty hands! Years on my knees, and they send me a beggar in chains! Heh... heh-heh... HAH! Then you will kneel beside me!"
   > Draw your weapon.
       You draw your weapon.
 
@@ -536,6 +1023,7 @@ Your party comes upon a mysterious altar of dark stone. Bones lie scattered acro
   > [VIG] Approach the altar.
   > [Fallen Meteorite] Approach with the meteorite.
       You hold the fallen meteorite out in front of you. The bones lie still, the air stays clear, and you walk up to the altar unchallenged.
+  > [The hooded man has the stone] Approach the altar.
   > [The Groveler is dead] Search behind the altar.
       You put your shoulder to the altar. Stone grinds on stone, and it slides aside.
   > Step up to the altar again.
@@ -576,7 +1064,7 @@ A broad man in dark Panzerian armour stands with his back to the campfire, a gre
 
 [meet_2]
 NIKOLI: "Three cats, one Nikoli. Is bad arithmetic, even for general."
-He grins over his shoulder, and you count more gaps than teeth.
+He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth, booming inside his horned helm.
 NIKOLI: "You have weapon, da? Then stand with Nikoli."
   > Draw your weapon.
   > Walk away.
@@ -586,57 +1074,82 @@ You back away from the light. Behind you a deep voice curses in Panzerian, and t
   > Keep walking.
 
 [after]
-The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and grins his gap-toothed grin at you.
-NIKOLI: "Thank you, stranger. Without you, Nikoli is supper for cats."
+The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through his helm.
+NIKOLI: "Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli."
   > Continue.
 
 [after_2]
-NIKOLI: "Nikoli was general of Panzeria, when Panzeria still had armies worth the name. Now Nikoli walks long way for one man: Commander Mentoras, of Altus royal guard."
+NIKOLI: "Nikoli was general of Panzeria, when Panzeria still have army worth name. Now Nikoli walk long way to find Alterian Commander: Mentoras, of Altus royal guard."
   > Continue.
 
 [ask]
-NIKOLI: "Old friend of Nikoli. Friends, not always agreeing. He knows thing Nikoli must know. You have seen him? Tired eyes, sharp tongue, melancholic disposition, as professors in Altus would say."
+NIKOLI: "Old friend of Nikoli. Friends, not always agreeing. He know thing Nikoli must know. You have seen him? Tired eyes, sharp tongue, melancholic disposition, as professors in Altus say."
   > [Hooded Stranger] "There's a hooded man in a village workshop. He might be the one."
   > "I don't know anyone by that name."
 
 [told]
 Nikoli is quiet for a long moment.
-NIKOLI: "A hood. Da. This is like him."
+NIKOLI: "Hood. Da. This is like him."
 He laughs once, without much in it.
   > Continue.
 
 [told_2]
-NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remembers what rest of us forget."
+NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remember what rest of us forget."
   > Take it.
 
 [beast]
 He prods the fire.
-NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eats their game. Panzerkamfer, if Nikoli knows tracks. And Nikoli knows tracks."
+NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eat their game. Panzerkamfer, if Nikoli know tracks. And Nikoli know tracks."
   > [Panzerkamfer] "A Panzerkamfer?"
   > Leave him to the fire.
 
 [beast_2]
-NIKOLI: "War beast of my people. In war, Panzeria sent many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When our army broke, they went wild. This is one of them."
+NIKOLI: "War beast of Nikoli's people. In war, Panzeria send many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When army break, they go wild. This is one of them."
   > Continue.
 
 [beast_3]
-NIKOLI: "It hunts these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli makes it worth your while. Is promise."
+NIKOLI: "It hunt these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli make it worth your while. Is promise."
   > "I'll hunt it."
   > "Not today."
 
 [dunno]
-NIKOLI: "No? Few do, these days. If you hear name, come find Nikoli. Nikoli waits here, by fire, until he has reason to leave."
+NIKOLI: "No? Few do, these days. If you hear name, come find Nikoli. Nikoli wait here, by fire, until Nikoli has reason to leave."
   > Continue.
 
 [beast_waiting]
 Nikoli looks up from the fire.
-NIKOLI: "Beast still lives. Nikoli smells it on wind. Follow tracks through high snow, my friend."
+NIKOLI: "Beast still live. Nikoli smell it on wind. Follow tracks through high snow, my friend."
   > [Hooded Stranger] "There's a hooded man in a village workshop. He might be the one."
   > Leave him to the fire.
 
+[told_later]
+Nikoli is quiet for a long moment.
+NIKOLI: "Hood. Da. This is like him."
+He laughs once, without much in it.
+  > Continue.
+
+[told_later_2]
+NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remember what rest of us forget."
+  > Take it.
+
+[beast_later]
+He prods the fire.
+NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eat their game. Panzerkamfer, if Nikoli know tracks. And Nikoli know tracks."
+  > [Panzerkamfer] "A Panzerkamfer?"
+  > Leave him to the fire.
+
+[beast_later_2]
+NIKOLI: "War beast of Nikoli's people. In war, Panzeria send many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When army break, they go wild. This is one of them."
+  > Continue.
+
+[beast_later_3]
+NIKOLI: "It hunt these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli make it worth your while. Is promise."
+  > "I'll hunt it."
+  > "Not today."
+
 [beast_done]
 Nikoli takes one look at you and laughs, a big gap-toothed laugh, the first real one you have heard from him.
-NIKOLI: "You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promised."
+NIKOLI: "You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promise."
   > Take it.
 
 [again]
@@ -648,36 +1161,38 @@ NIKOLI: "Back again! Fire is free, company is poor. Any word of Commander Mentor
 
 [told_again]
 Nikoli is packing a worn saddlebag by the fire.
-NIKOLI: "Nikoli leaves when snow lets him. Workshop, you said. Nikoli will find it."
+NIKOLI: "Nikoli leave when snow let him. Workshop, you say. Nikoli will find it."
   > [Panzerkamfer] "Tell me about that war beast."
   > Leave him to his packing.
 
 [workshop]
 Nikoli stands at the cold forge where the hooded man used to wait, turning a length of broken chain over in his hands.
-NIKOLI: "He was here. Ashes still warm when Nikoli came."
+NIKOLI: "He was here. Ashes still warm when Nikoli come."
   > Continue.
 
 [workshop_2]
-NIKOLI: "He leaves in hurry, and he leaves this."
+NIKOLI: "He leave in hurry, and he leave this."
 He holds up the chain.
-NIKOLI: "Toward sand, Nikoli thinks. Always one step ahead of Nikoli, that one. Always he was."
+NIKOLI: "To desert, Nikoli think. Some village with forge, like this one. Always one step ahead of Nikoli, that one."
   > [Panzerkamfer] "Tell me about that war beast."
   > Leave him to his hunt.
 
 [reunion]
 There is a third man in the workshop tonight. A broad Panzerian sits on an upturned crate by the forge, a greatsword across his knees, and he is talking. By the look of things, he has been talking for some time.
   > Continue.
+  > Continue.
 
 [reunion_2]
-NIKOLI: "...and Nikoli says to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!"
+NIKOLI: "...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!"
   > Continue.
 
 [reunion_3]
 He grins his gap-toothed grin. Across the forge, the hooded man has his hood down. For the first time, you see him almost smile.
   > Continue.
+  > Continue.
 
 [reunion_4]
-NIKOLI: "You find him for Nikoli. Tired eyes, sharp tongue, da? Exactly as Nikoli said."
+NIKOLI: "You find him for Nikoli. Tired eyes, sharp tongue, da? Exactly as Nikoli say."
   > Continue.
 
 [reunion_m1]
@@ -695,14 +1210,30 @@ STRANGER: "He is not."
 [reunion_6]
 In the corner, Codey watches them both, and signs something you cannot follow. Whatever it was, it makes the old man look away.
   > Continue.
+  > Continue.
 
 [reunion_7]
-NIKOLI: "Take. For finding him. Ice remembers what rest of us forget."
+NIKOLI: "Take. For finding him. Ice remember what rest of us forget."
   > Take it.
+
+[reunion_7u]
+NIKOLI: "Next time you see old friend of Nikoli, you tell Nikoli, da? Is how friends work."
+  > Leave them to it.
+
+[reunion_4u]
+NIKOLI: "Nikoli climb every mountain in snow to find him, and here he sit, by Panzerian outpost, under Nikoli's nose. Nobody tell Nikoli anything."
+  > Continue.
+
+[reunion_2n]
+NIKOLI: "...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic."
+He breaks off and looks you up and down.
+NIKOLI: "Ah! You are friend Commander talk about. Nikoli is Nikoli. Is pleasure."
+  > Continue.
 
 [friends_after]
 Nikoli is at the forge, mid-argument with the hooded man.
 NIKOLI: "Nikoli and Commander argue about everything. Is wonderful."
+  > [Panzerkamfer] "Tell me about that war beast."
   > Leave them to it.
 
 [brothers]
@@ -726,11 +1257,11 @@ NIKOLI: "...Jaeger."
   > Continue.
 
 [brothers_j1]
-JAEGER: "Brother. You always did leave a trail a child could follow."
+JAEGER: "Brother. Always you leave trail child could follow."
   > Continue.
 
 [brothers_4]
-NIKOLI: "Nikoli led you here."
+NIKOLI: "Nikoli lead you here."
   > Continue.
 
 [brothers_m1]
@@ -746,7 +1277,7 @@ Jaeger falls back against the door frame, frost bleeding from his wounds. For a 
   > Continue.
 
 [won_j1]
-JAEGER: "This is not finished, brother."
+JAEGER: "Is not finished, brother."
   > Continue.
 
 [won_2]
@@ -781,46 +1312,46 @@ NIKOLI: "Take. For finding him."
 ===== NIKOLI (nikoli_after_battle) =====
 
 [after]
-The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and grins his gap-toothed grin at you.
-NIKOLI: "Thank you, stranger. Without you, Nikoli is supper for cats."
+The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through his helm.
+NIKOLI: "Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli."
   > Continue.
 
 [after_2]
-NIKOLI: "Nikoli was general of Panzeria, when Panzeria still had armies worth the name. Now Nikoli walks long way for one man: Commander Mentoras, of Altus royal guard."
+NIKOLI: "Nikoli was general of Panzeria, when Panzeria still have army worth name. Now Nikoli walk long way to find Alterian Commander: Mentoras, of Altus royal guard."
   > Continue.
 
 [ask]
-NIKOLI: "Old friend of Nikoli. Friends, not always agreeing. He knows thing Nikoli must know. You have seen him? Tired eyes, sharp tongue, melancholic disposition, as professors in Altus would say."
+NIKOLI: "Old friend of Nikoli. Friends, not always agreeing. He know thing Nikoli must know. You have seen him? Tired eyes, sharp tongue, melancholic disposition, as professors in Altus say."
   > [Hooded Stranger] "There's a hooded man in a village workshop. He might be the one."
   > "I don't know anyone by that name."
 
 [told]
 Nikoli is quiet for a long moment.
-NIKOLI: "A hood. Da. This is like him."
+NIKOLI: "Hood. Da. This is like him."
 He laughs once, without much in it.
   > Continue.
 
 [told_2]
-NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remembers what rest of us forget."
+NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remember what rest of us forget."
   > Take it.
 
 [beast]
 He prods the fire.
-NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eats their game. Panzerkamfer, if Nikoli knows tracks. And Nikoli knows tracks."
+NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eat their game. Panzerkamfer, if Nikoli know tracks. And Nikoli know tracks."
   > [Panzerkamfer] "A Panzerkamfer?"
   > Leave him to the fire.
 
 [beast_2]
-NIKOLI: "War beast of my people. In war, Panzeria sent many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When our army broke, they went wild. This is one of them."
+NIKOLI: "War beast of Nikoli's people. In war, Panzeria send many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When army break, they go wild. This is one of them."
   > Continue.
 
 [beast_3]
-NIKOLI: "It hunts these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli makes it worth your while. Is promise."
+NIKOLI: "It hunt these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli make it worth your while. Is promise."
   > "I'll hunt it."
   > "Not today."
 
 [dunno]
-NIKOLI: "No? Few do, these days. If you hear name, come find Nikoli. Nikoli waits here, by fire, until he has reason to leave."
+NIKOLI: "No? Few do, these days. If you hear name, come find Nikoli. Nikoli wait here, by fire, until Nikoli has reason to leave."
   > Continue.
 
 [meet]
@@ -829,7 +1360,7 @@ A broad man in dark Panzerian armour stands with his back to the campfire, a gre
 
 [meet_2]
 NIKOLI: "Three cats, one Nikoli. Is bad arithmetic, even for general."
-He grins over his shoulder, and you count more gaps than teeth.
+He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth, booming inside his horned helm.
 NIKOLI: "You have weapon, da? Then stand with Nikoli."
   > Draw your weapon.
   > Walk away.
@@ -840,13 +1371,38 @@ You back away from the light. Behind you a deep voice curses in Panzerian, and t
 
 [beast_waiting]
 Nikoli looks up from the fire.
-NIKOLI: "Beast still lives. Nikoli smells it on wind. Follow tracks through high snow, my friend."
+NIKOLI: "Beast still live. Nikoli smell it on wind. Follow tracks through high snow, my friend."
   > [Hooded Stranger] "There's a hooded man in a village workshop. He might be the one."
   > Leave him to the fire.
 
+[told_later]
+Nikoli is quiet for a long moment.
+NIKOLI: "Hood. Da. This is like him."
+He laughs once, without much in it.
+  > Continue.
+
+[told_later_2]
+NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remember what rest of us forget."
+  > Take it.
+
+[beast_later]
+He prods the fire.
+NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eat their game. Panzerkamfer, if Nikoli know tracks. And Nikoli know tracks."
+  > [Panzerkamfer] "A Panzerkamfer?"
+  > Leave him to the fire.
+
+[beast_later_2]
+NIKOLI: "War beast of Nikoli's people. In war, Panzeria send many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When army break, they go wild. This is one of them."
+  > Continue.
+
+[beast_later_3]
+NIKOLI: "It hunt these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli make it worth your while. Is promise."
+  > "I'll hunt it."
+  > "Not today."
+
 [beast_done]
 Nikoli takes one look at you and laughs, a big gap-toothed laugh, the first real one you have heard from him.
-NIKOLI: "You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promised."
+NIKOLI: "You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promise."
   > Take it.
 
 [again]
@@ -858,36 +1414,38 @@ NIKOLI: "Back again! Fire is free, company is poor. Any word of Commander Mentor
 
 [told_again]
 Nikoli is packing a worn saddlebag by the fire.
-NIKOLI: "Nikoli leaves when snow lets him. Workshop, you said. Nikoli will find it."
+NIKOLI: "Nikoli leave when snow let him. Workshop, you say. Nikoli will find it."
   > [Panzerkamfer] "Tell me about that war beast."
   > Leave him to his packing.
 
 [workshop]
 Nikoli stands at the cold forge where the hooded man used to wait, turning a length of broken chain over in his hands.
-NIKOLI: "He was here. Ashes still warm when Nikoli came."
+NIKOLI: "He was here. Ashes still warm when Nikoli come."
   > Continue.
 
 [workshop_2]
-NIKOLI: "He leaves in hurry, and he leaves this."
+NIKOLI: "He leave in hurry, and he leave this."
 He holds up the chain.
-NIKOLI: "Toward sand, Nikoli thinks. Always one step ahead of Nikoli, that one. Always he was."
+NIKOLI: "To desert, Nikoli think. Some village with forge, like this one. Always one step ahead of Nikoli, that one."
   > [Panzerkamfer] "Tell me about that war beast."
   > Leave him to his hunt.
 
 [reunion]
 There is a third man in the workshop tonight. A broad Panzerian sits on an upturned crate by the forge, a greatsword across his knees, and he is talking. By the look of things, he has been talking for some time.
   > Continue.
+  > Continue.
 
 [reunion_2]
-NIKOLI: "...and Nikoli says to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!"
+NIKOLI: "...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!"
   > Continue.
 
 [reunion_3]
 He grins his gap-toothed grin. Across the forge, the hooded man has his hood down. For the first time, you see him almost smile.
   > Continue.
+  > Continue.
 
 [reunion_4]
-NIKOLI: "You find him for Nikoli. Tired eyes, sharp tongue, da? Exactly as Nikoli said."
+NIKOLI: "You find him for Nikoli. Tired eyes, sharp tongue, da? Exactly as Nikoli say."
   > Continue.
 
 [reunion_m1]
@@ -905,14 +1463,30 @@ STRANGER: "He is not."
 [reunion_6]
 In the corner, Codey watches them both, and signs something you cannot follow. Whatever it was, it makes the old man look away.
   > Continue.
+  > Continue.
 
 [reunion_7]
-NIKOLI: "Take. For finding him. Ice remembers what rest of us forget."
+NIKOLI: "Take. For finding him. Ice remember what rest of us forget."
   > Take it.
+
+[reunion_7u]
+NIKOLI: "Next time you see old friend of Nikoli, you tell Nikoli, da? Is how friends work."
+  > Leave them to it.
+
+[reunion_4u]
+NIKOLI: "Nikoli climb every mountain in snow to find him, and here he sit, by Panzerian outpost, under Nikoli's nose. Nobody tell Nikoli anything."
+  > Continue.
+
+[reunion_2n]
+NIKOLI: "...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic."
+He breaks off and looks you up and down.
+NIKOLI: "Ah! You are friend Commander talk about. Nikoli is Nikoli. Is pleasure."
+  > Continue.
 
 [friends_after]
 Nikoli is at the forge, mid-argument with the hooded man.
 NIKOLI: "Nikoli and Commander argue about everything. Is wonderful."
+  > [Panzerkamfer] "Tell me about that war beast."
   > Leave them to it.
 
 [brothers]
@@ -936,11 +1510,11 @@ NIKOLI: "...Jaeger."
   > Continue.
 
 [brothers_j1]
-JAEGER: "Brother. You always did leave a trail a child could follow."
+JAEGER: "Brother. Always you leave trail child could follow."
   > Continue.
 
 [brothers_4]
-NIKOLI: "Nikoli led you here."
+NIKOLI: "Nikoli lead you here."
   > Continue.
 
 [brothers_m1]
@@ -956,7 +1530,7 @@ Jaeger falls back against the door frame, frost bleeding from his wounds. For a 
   > Continue.
 
 [won_j1]
-JAEGER: "This is not finished, brother."
+JAEGER: "Is not finished, brother."
   > Continue.
 
 [won_2]
@@ -999,11 +1573,11 @@ The torches burn low on his side of the hall. Frost rims his gauntlets, though t
   > Continue.
 
 [greet]
-JAEGER: "Ah. You are one who killed statue. Is good. Nikoli was tired of waiting for it to fall over."
+JAEGER: "Ah. You are one who kill statue. Is good. Nikoli was tired of waiting for it to fall over."
   > Continue.
 
 [smile]
-He smiles. It is a straight, white, even smile. It does not reach his eyes.
+Behind the slit of his helm, a breath let out through even teeth: a straight, clean, cold sound, like a blade drawn. It is gone at once.
   > Continue.
   > Continue.
 
@@ -1013,20 +1587,20 @@ JAEGER: "You look at Nikoli as if you know him. Many people know Nikoli. Few rem
 
 [host]
 JAEGER: "Nikoli would offer you drink, but I... Nikoli has none. Tombs are poor hosts."
-He does not laugh. He does not move at all, except his eyes.
+He does not laugh. He does not move at all; only the dark slit of his helm follows you.
   > Continue.
 
 [ask]
-JAEGER: "Nikoli searches for old friend. Commander Mentoras, of Altus royal guard. Tired eyes. Sharp tongue. You have seen him, da?"
+JAEGER: "Nikoli search for old friend. Alterian Commander, Mentoras, of royal guard. Tired eyes. Sharp tongue. You have seen him, da?"
   > Continue.
 
 [debt]
-JAEGER: "He owes Nikoli a debt. Nikoli intends to collect it. In full."
+JAEGER: "He owe Nikoli a debt. Nikoli intends to collect it. In full."
   > [Hooded Stranger] "There's a hooded man in a village workshop. He might be the one."
   > "I don't know anyone by that name."
 
 [told]
-For a moment nothing in his face moves at all.
+For a moment the helm does not move at all.
 JAEGER: "A workshop. Of course. He always did like to be near a fire."
   > Continue.
 
@@ -1044,17 +1618,17 @@ He studies you a long moment, the way a man studies a lock.
   > Continue.
 
 [dunno_2]
-JAEGER: "Jae... Nikoli will find you. [pause] Nikoli always finds people."
+JAEGER: "Jae... Nikoli will find you. [pause] Nikoli always find people."
   > Leave him to the dark.
 
 [again]
 He does not look up from the greatsword across his knees.
-JAEGER: "Nikoli has nothing more to ask you."
+JAEGER: "Nikoli have nothing more to ask you."
   > Leave.
 
 [again_told]
 He is buckling on his gauntlets.
-JAEGER: "Nikoli has what he came for. Go, my friend."
+JAEGER: "Nikoli have what he come for. Go, my friend."
   > Leave.
 
 
@@ -1065,7 +1639,7 @@ Jaeger falls back against the door frame, frost bleeding from his wounds. For a 
   > Continue.
 
 [won_j1]
-JAEGER: "This is not finished, brother."
+JAEGER: "Is not finished, brother."
   > Continue.
 
 [won_2]
@@ -1102,7 +1676,7 @@ A broad man in dark Panzerian armour stands with his back to the campfire, a gre
 
 [meet_2]
 NIKOLI: "Three cats, one Nikoli. Is bad arithmetic, even for general."
-He grins over his shoulder, and you count more gaps than teeth.
+He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth, booming inside his horned helm.
 NIKOLI: "You have weapon, da? Then stand with Nikoli."
   > Draw your weapon.
   > Walk away.
@@ -1112,57 +1686,82 @@ You back away from the light. Behind you a deep voice curses in Panzerian, and t
   > Keep walking.
 
 [after]
-The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and grins his gap-toothed grin at you.
-NIKOLI: "Thank you, stranger. Without you, Nikoli is supper for cats."
+The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through his helm.
+NIKOLI: "Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli."
   > Continue.
 
 [after_2]
-NIKOLI: "Nikoli was general of Panzeria, when Panzeria still had armies worth the name. Now Nikoli walks long way for one man: Commander Mentoras, of Altus royal guard."
+NIKOLI: "Nikoli was general of Panzeria, when Panzeria still have army worth name. Now Nikoli walk long way to find Alterian Commander: Mentoras, of Altus royal guard."
   > Continue.
 
 [ask]
-NIKOLI: "Old friend of Nikoli. Friends, not always agreeing. He knows thing Nikoli must know. You have seen him? Tired eyes, sharp tongue, melancholic disposition, as professors in Altus would say."
+NIKOLI: "Old friend of Nikoli. Friends, not always agreeing. He know thing Nikoli must know. You have seen him? Tired eyes, sharp tongue, melancholic disposition, as professors in Altus say."
   > [Hooded Stranger] "There's a hooded man in a village workshop. He might be the one."
   > "I don't know anyone by that name."
 
 [told]
 Nikoli is quiet for a long moment.
-NIKOLI: "A hood. Da. This is like him."
+NIKOLI: "Hood. Da. This is like him."
 He laughs once, without much in it.
   > Continue.
 
 [told_2]
-NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remembers what rest of us forget."
+NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remember what rest of us forget."
   > Take it.
 
 [beast]
 He prods the fire.
-NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eats their game. Panzerkamfer, if Nikoli knows tracks. And Nikoli knows tracks."
+NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eat their game. Panzerkamfer, if Nikoli know tracks. And Nikoli know tracks."
   > [Panzerkamfer] "A Panzerkamfer?"
   > Leave him to the fire.
 
 [beast_2]
-NIKOLI: "War beast of my people. In war, Panzeria sent many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When our army broke, they went wild. This is one of them."
+NIKOLI: "War beast of Nikoli's people. In war, Panzeria send many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When army break, they go wild. This is one of them."
   > Continue.
 
 [beast_3]
-NIKOLI: "It hunts these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli makes it worth your while. Is promise."
+NIKOLI: "It hunt these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli make it worth your while. Is promise."
   > "I'll hunt it."
   > "Not today."
 
 [dunno]
-NIKOLI: "No? Few do, these days. If you hear name, come find Nikoli. Nikoli waits here, by fire, until he has reason to leave."
+NIKOLI: "No? Few do, these days. If you hear name, come find Nikoli. Nikoli wait here, by fire, until Nikoli has reason to leave."
   > Continue.
 
 [beast_waiting]
 Nikoli looks up from the fire.
-NIKOLI: "Beast still lives. Nikoli smells it on wind. Follow tracks through high snow, my friend."
+NIKOLI: "Beast still live. Nikoli smell it on wind. Follow tracks through high snow, my friend."
   > [Hooded Stranger] "There's a hooded man in a village workshop. He might be the one."
   > Leave him to the fire.
 
+[told_later]
+Nikoli is quiet for a long moment.
+NIKOLI: "Hood. Da. This is like him."
+He laughs once, without much in it.
+  > Continue.
+
+[told_later_2]
+NIKOLI: "You do Nikoli great kindness, stranger. Take. Ice remember what rest of us forget."
+  > Take it.
+
+[beast_later]
+He prods the fire.
+NIKOLI: "Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eat their game. Panzerkamfer, if Nikoli know tracks. And Nikoli know tracks."
+  > [Panzerkamfer] "A Panzerkamfer?"
+  > Leave him to the fire.
+
+[beast_later_2]
+NIKOLI: "War beast of Nikoli's people. In war, Panzeria send many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When army break, they go wild. This is one of them."
+  > Continue.
+
+[beast_later_3]
+NIKOLI: "It hunt these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli make it worth your while. Is promise."
+  > "I'll hunt it."
+  > "Not today."
+
 [beast_done]
 Nikoli takes one look at you and laughs, a big gap-toothed laugh, the first real one you have heard from him.
-NIKOLI: "You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promised."
+NIKOLI: "You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promise."
   > Take it.
 
 [again]
@@ -1174,36 +1773,38 @@ NIKOLI: "Back again! Fire is free, company is poor. Any word of Commander Mentor
 
 [told_again]
 Nikoli is packing a worn saddlebag by the fire.
-NIKOLI: "Nikoli leaves when snow lets him. Workshop, you said. Nikoli will find it."
+NIKOLI: "Nikoli leave when snow let him. Workshop, you say. Nikoli will find it."
   > [Panzerkamfer] "Tell me about that war beast."
   > Leave him to his packing.
 
 [workshop]
 Nikoli stands at the cold forge where the hooded man used to wait, turning a length of broken chain over in his hands.
-NIKOLI: "He was here. Ashes still warm when Nikoli came."
+NIKOLI: "He was here. Ashes still warm when Nikoli come."
   > Continue.
 
 [workshop_2]
-NIKOLI: "He leaves in hurry, and he leaves this."
+NIKOLI: "He leave in hurry, and he leave this."
 He holds up the chain.
-NIKOLI: "Toward sand, Nikoli thinks. Always one step ahead of Nikoli, that one. Always he was."
+NIKOLI: "To desert, Nikoli think. Some village with forge, like this one. Always one step ahead of Nikoli, that one."
   > [Panzerkamfer] "Tell me about that war beast."
   > Leave him to his hunt.
 
 [reunion]
 There is a third man in the workshop tonight. A broad Panzerian sits on an upturned crate by the forge, a greatsword across his knees, and he is talking. By the look of things, he has been talking for some time.
   > Continue.
+  > Continue.
 
 [reunion_2]
-NIKOLI: "...and Nikoli says to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!"
+NIKOLI: "...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!"
   > Continue.
 
 [reunion_3]
 He grins his gap-toothed grin. Across the forge, the hooded man has his hood down. For the first time, you see him almost smile.
   > Continue.
+  > Continue.
 
 [reunion_4]
-NIKOLI: "You find him for Nikoli. Tired eyes, sharp tongue, da? Exactly as Nikoli said."
+NIKOLI: "You find him for Nikoli. Tired eyes, sharp tongue, da? Exactly as Nikoli say."
   > Continue.
 
 [reunion_m1]
@@ -1221,14 +1822,30 @@ STRANGER: "He is not."
 [reunion_6]
 In the corner, Codey watches them both, and signs something you cannot follow. Whatever it was, it makes the old man look away.
   > Continue.
+  > Continue.
 
 [reunion_7]
-NIKOLI: "Take. For finding him. Ice remembers what rest of us forget."
+NIKOLI: "Take. For finding him. Ice remember what rest of us forget."
   > Take it.
+
+[reunion_7u]
+NIKOLI: "Next time you see old friend of Nikoli, you tell Nikoli, da? Is how friends work."
+  > Leave them to it.
+
+[reunion_4u]
+NIKOLI: "Nikoli climb every mountain in snow to find him, and here he sit, by Panzerian outpost, under Nikoli's nose. Nobody tell Nikoli anything."
+  > Continue.
+
+[reunion_2n]
+NIKOLI: "...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic."
+He breaks off and looks you up and down.
+NIKOLI: "Ah! You are friend Commander talk about. Nikoli is Nikoli. Is pleasure."
+  > Continue.
 
 [friends_after]
 Nikoli is at the forge, mid-argument with the hooded man.
 NIKOLI: "Nikoli and Commander argue about everything. Is wonderful."
+  > [Panzerkamfer] "Tell me about that war beast."
   > Leave them to it.
 
 [brothers]
@@ -1252,11 +1869,11 @@ NIKOLI: "...Jaeger."
   > Continue.
 
 [brothers_j1]
-JAEGER: "Brother. You always did leave a trail a child could follow."
+JAEGER: "Brother. Always you leave trail child could follow."
   > Continue.
 
 [brothers_4]
-NIKOLI: "Nikoli led you here."
+NIKOLI: "Nikoli lead you here."
   > Continue.
 
 [brothers_m1]
@@ -1272,55 +1889,22 @@ JAEGER: "Commander. You look tired."
 
 [approach]
 A gravestone leans in the long grass, its name worn smooth by the weather. Few graves are tended any more. The earth in front of it has sunk, as though something beneath had settled, or shifted.
-  > Dig it up.
-      You kneel at the foot of the stone and push your hands into the cold earth.
-  > [ATT] Listen to what lies beneath.
+  > [A Marked Grave] Dig.
+  > [A Marked Grave] Dig.
+  > [STR] Dig it up.
+  > [ATT] Feel for what lies beneath, and dig only where it is quiet.
   > Switch party member.
   > Leave the dead in peace.
       You rest a hand on the cold stone for a moment, then walk on.
 
-[dig]
-The soil is loose, as if it has been turned before. Something shifts beneath your hands, and the air around the stone grows quiet.
-  > [STR] Heave the earth out.
-  > [DEX] Dig slowly, by hand.
-  > Stop. Fill it in.
-      You press the earth back down with your palms and step away from the stone.
+[his_stone]
+The earth gives easily, as if it had been waiting. A forearm down, your hands find a bundle wrapped in an old soldier's cloak. Inside lies a stone the size of a fist, faintly aglow, and warm as a living hand.
+  > Take the stone.
+      You wrap it again and put it away. The hooded man will want to see this.
 
 [buried_things]
 Beneath the stone lies a bundle wrapped in rotted oilcloth, left with the dead for reasons no one remembers. Whatever bound it here has loosened its grip.
   > Take what was buried.
-  > [STR] Dig deeper still.
-
-[deeper_find]
-Under the first bundle lies another, wrapped in older cloth and left by a deeper hand.
-  > Take both bundles.
-
-[deeper_nothing]
-There is nothing below but wet clay and pale roots. You take the bundle you found first.
-  > Take what was buried.
-
-[spirit_rises]
-A cold breath rolls out of the hole, and something pale rises with it, still dragging the broken chains it died in. It turns toward you, and it has noticed you.
-  > [ATT] Speak to the spirit.
-  > Stand your ground!
-
-[spirit_at_rest]
-The chains stop dragging, and the pale shape bows its head and lets go of whatever it was holding. Then it is gone.
-  > Take the grave goods and fill it in.
-
-[spirit_unmoved]
-It does not hear you, or it hears and does not care. The chains lift, and the cold comes at you.
-  > Stand your ground!
-
-[sealed_coffin]
-Your hands strike wood: a coffin lid, nailed shut. It creaks as you press on it.
-  > [STR] Pry the lid open.
-  > Leave it sealed.
-      You push the earth back over the lid and step away from the stone.
-
-[coffin_opened]
-The nails shriek and the lid comes away. The dead were buried with more than their shrouds.
-  > Take what lies inside.
 
 [bones_rise]
 The soil heaves. Fingers of bone claw out of the grave, and what was buried here pulls itself free, and it is not alone.
@@ -1335,45 +1919,36 @@ You roll out onto the grass and run. Behind you the bones rattle at the lip of t
 A hand of bone closes on your ankle and drags you back down into the grave. There is no way out but through them.
   > Draw your weapons!
 
+[sealed_coffin]
+Your hands strike wood: a coffin lid, nailed shut. It creaks as you press on it.
+  > [STR] Pry the lid open.
+  > Leave it sealed.
+      You push the earth back over the lid and step away from the stone.
+
+[coffin_opened]
+The nails shriek and the lid comes away. The dead were buried with more than their shrouds.
+  > Take what lies inside.
+
+[spirit_rises]
+A cold breath rolls out of the hole, and something pale rises with it, still dragging the broken chains it died in. It turns toward you, and it has noticed you.
+  > [ATT] Speak to the spirit.
+  > Stand your ground!
+
+[spirit_at_rest]
+The chains stop dragging, and the pale shape bows its head and lets go of whatever it was holding. Then it is gone.
+  > Take the grave goods and fill it in.
+
+[spirit_unmoved]
+It does not hear you, or it hears and does not care. The chains lift, and the cold comes at you.
+  > Stand your ground!
+
 [empty_grave]
 There is only dark soil and a few splinters of coffin wood. Whatever lay here is long gone.
   > Fill it in and move on.
 
-[listen_bundle]
-The ground is still, and close under the sod something small and soft lies wrapped and waiting, left here on purpose. Nothing else stirs.
-  > [DEX] Dig carefully down to the bundle.
-  > Leave the dead in peace.
-      You thank the stone with a nod, and walk on.
-
-[listen_bones]
-A dry shifting runs through the earth, many small things settling against each other. The grave is crowded, and what is in it is light-sleeping.
-  > [DEX] Dig anyway.
-  > Leave the dead in peace.
-      You thank the stone with a nod, and walk on.
-
-[listen_spirit]
-The quiet has a cold edge. Below you, something is awake, and it is turned toward you, and it is waiting.
-  > [DEX] Dig anyway.
-  > Leave the dead in peace.
-      You thank the stone with a nod, and walk on.
-
-[listen_hollow]
-There is nothing to hear but soil, a few roots and the slow tick of settling wood. Whatever lay here has long gone.
-  > [DEX] Dig anyway.
-  > Leave the dead in peace.
-      You thank the stone with a nod, and walk on.
-
-[listen_coffin]
-A hollow, wooden knock answers your palm: a lid, sealed tight, a hand's breadth down.
-  > [DEX] Dig carefully down to the coffin.
-  > Leave the dead in peace.
-      You thank the stone with a nod, and walk on.
-
 [listen_failed]
-A rushing fills your head like surf, and the quiet will not come. You learn nothing, and the effort leaves you drained.
-  > Dig it up anyway.
-      You shake the noise out of your head and push your hands into the earth.
-  > Leave the dead in peace.
+A rushing fills your head like surf, and the quiet will not come. You learn nothing, and the effort leaves you drained. The grave keeps its secret, for now.
+  > Walk on.
       You rub your temples, give the stone a last look, and walk on.
 
 
@@ -1445,11 +2020,12 @@ The rope bites around a jutting rock. Hand over hand, you pull yourself free. Th
 ===== RUINED CARRIAGE (ruined_carriage) =====
 
 [discovery]
-A covered wagon stands abandoned in the tall grass, its canvas stained and its team long gone. The traces hang empty, ending in links of black iron, and fresh hoofprints circle it.
-  > [DEX] Search the carriage.
-  > [DEX] Search the carriage quietly, one eye on the grass.
+A covered wagon stands abandoned in the tall grass, its canvas stained and its team long gone. The traces hang empty, ending in links of black iron. Fresh hoofprints circle the wagon.
+  > [DEX] Search the wagon bed.
   > [STR] Pry open the strongbox.
-  > [INT] Study the hoofprints.
+  > Search the dead man slumped against the front wheel.
+  > Search the dead man slumped against the front wheel.
+  > Hunt down the herd before you search.
   > Leave it be.
 
 [found_gold]
@@ -1465,12 +2041,8 @@ A board splits with a crack like a whip. Out in the grass something answers: a s
   > Draw your weapons!
 
 [splinters]
-A rotten board gives way under your hand, and splinters drive deep into your palm. Whatever was in there, the rain has had it.
-  > Leave it be.
-
-[slip_away]
-You find nothing worth the risk, and something heavy is moving out in the grass. You back away from the wagon before it finds you.
-  > Leave quietly.
+A rotten board gives way under your hand, and splinters drive deep into your palm. Whatever was under it, the rain has had it.
+  > Pull your hand free and back away.
 
 [strongbox_open]
 The lock gives with a crack. The strongbox is full: coin to the brim, a sealed draught glowing amber in its straw, Shmindolyn's mark on the wax, and a merchant's papers wrapped around something heavier.
@@ -1480,46 +2052,325 @@ The lock gives with a crack. The strongbox is full: coin to the brim, a sealed d
 The lid holds, but the iron bands ring out across the plain like a bell. Out in the grass, heads come up. Chains rattle, and the shackled steeds come running.
   > Draw your weapons!
 
-[tracks_read]
-The prints are deep and unshod, and between them run the drag-marks of chains. Shackled steeds: whatever took the people took the horses too. They graze close by, and they will come back to the wagon. Work quietly.
-  > Back to the carriage.
+[body]
+He has been dead for days; the cold has kept him. His boots are good and his hands are soft. A ring glints on one swollen finger, sunk deep in the flesh.
+  > [DEX] Work the ring off his hand.
+  > Take the journal from inside his coat.
+  > Leave the dead in peace.
 
-[tracks_lost]
-The prints cross and recross until they mean nothing at all. Whatever made them could be anywhere.
-  > Back to the carriage.
+[ring_noble]
+The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.
+  > Take it and go.
+
+[ring_signet]
+The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.
+  > Take the signet and go.
+
+[bone_snap]
+The finger will not give up the ring. You pull harder, and the bone snaps as loud as a branch. Out in the grass, chains rattle.
+  > Draw your weapons!
+
+[journal]
+The last page is written in a shaking hand. "We left the town at night. They laughed at nothing, never slept, and looked at us as though we were meat. They were not themselves. I am no longer sure they are still men. Somebody must find out what happened to them."
+  > Find out what happened to them.
+  > Leave the journal with him.
+
+[body_loose]
+He has been dead for days; the cold has kept him. His boots are good and his hands are soft. The flesh has shrunk on his fingers, and the ring hangs loose on one of them.
+  > Slip the ring from his finger.
+  > Take the journal from inside his coat.
+  > Leave the dead in peace.
+
+[hunt]
+You follow the hoofprints out into the grass. They do not go far. The steeds stand in a ring with their heads down, iron dragging from their legs, and as one they lift their heads and look at you.
+  > Draw your weapons!
+
+[cleared]
+The last of the steeds goes down in a tangle of chain. The plain is quiet. Nothing is left to hear you, and the wagon is yours to pick over at your leisure.
+  > Search the wagon bed.
+  > Take your time over the strongbox.
+  > Search the dead man.
+  > Search the dead man.
+  > Take the journal from inside his coat.
+
+
+===== RUINED CARRIAGE (ruined_carriage_cleared) =====
+
+[cleared]
+The last of the steeds goes down in a tangle of chain. The plain is quiet. Nothing is left to hear you, and the wagon is yours to pick over at your leisure.
+  > Search the wagon bed.
+  > Take your time over the strongbox.
+  > Search the dead man.
+  > Search the dead man.
+  > Take the journal from inside his coat.
+
+[found_gold]
+Under the seat, behind a loose board, sits a heavy purse sewn shut against thieves. Somebody's whole fortune, by the weight of it.
+  > Take it.
+
+[found_valuables]
+Crates stacked under the canvas held a merchant's best, wrapped in oilcloth and untouched by the rain.
+  > Take what you can carry.
+
+[strongbox_open]
+The lock gives with a crack. The strongbox is full: coin to the brim, a sealed draught glowing amber in its straw, Shmindolyn's mark on the wax, and a merchant's papers wrapped around something heavier.
+  > Empty it.
+
+[ring_noble]
+The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.
+  > Take it and go.
+
+[ring_signet]
+The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.
+  > Take the signet and go.
+
+[journal]
+The last page is written in a shaking hand. "We left the town at night. They laughed at nothing, never slept, and looked at us as though we were meat. They were not themselves. I am no longer sure they are still men. Somebody must find out what happened to them."
+  > Find out what happened to them.
+  > Leave the journal with him.
+
+[discovery]
+A covered wagon stands abandoned in the tall grass, its canvas stained and its team long gone. The traces hang empty, ending in links of black iron. Fresh hoofprints circle the wagon.
+  > [DEX] Search the wagon bed.
+  > [STR] Pry open the strongbox.
+  > Search the dead man slumped against the front wheel.
+  > Search the dead man slumped against the front wheel.
+  > Hunt down the herd before you search.
+  > Leave it be.
+
+[steeds]
+A board splits with a crack like a whip. Out in the grass something answers: a scream that is not quite a horse's. Black iron rattles as the shackled steeds come back for their wagon.
+  > Draw your weapons!
+
+[splinters]
+A rotten board gives way under your hand, and splinters drive deep into your palm. Whatever was under it, the rain has had it.
+  > Pull your hand free and back away.
+
+[strongbox_noise]
+The lid holds, but the iron bands ring out across the plain like a bell. Out in the grass, heads come up. Chains rattle, and the shackled steeds come running.
+  > Draw your weapons!
+
+[body]
+He has been dead for days; the cold has kept him. His boots are good and his hands are soft. A ring glints on one swollen finger, sunk deep in the flesh.
+  > [DEX] Work the ring off his hand.
+  > Take the journal from inside his coat.
+  > Leave the dead in peace.
+
+[bone_snap]
+The finger will not give up the ring. You pull harder, and the bone snaps as loud as a branch. Out in the grass, chains rattle.
+  > Draw your weapons!
+
+[body_loose]
+He has been dead for days; the cold has kept him. His boots are good and his hands are soft. The flesh has shrunk on his fingers, and the ring hangs loose on one of them.
+  > Slip the ring from his finger.
+  > Take the journal from inside his coat.
+  > Leave the dead in peace.
+
+[hunt]
+You follow the hoofprints out into the grass. They do not go far. The steeds stand in a ring with their heads down, iron dragging from their legs, and as one they lift their heads and look at you.
+  > Draw your weapons!
+
+
+===== SENIOR SURGEON OSRIC (amputator_osric) =====
+
+[meet]
+Among the leaning stones an old man sits hunched on a toppled grave marker, a cane across his knees, drawing a whetstone along the teeth of a saw. His hat is pulled so low that his eyes are lost in its shadow. His left sleeve is knotted up past the elbow, empty.
+  > Continue.
+
+[meet_2]
+OSRIC: "Ah. Another soul on the old road. Mind the graves, friend. The dead here have suffered enough of us."
+  > Continue.
+
+[meet_3]
+His eyes drop to your wrists, and stay there.
+OSRIC: "And there it is: the iron, still shut tight. No madness in your eyes yet. Lucky, or only early."
+  > Continue.
+
+[meet_key]
+OSRIC: "Looking for a key, are we? Heh heh... You'll not find one. But there's one sure way to free a wrist of any shackle, friend."
+He turns the saw so its teeth catch the light.
+  > Continue.
+
+[meet_4]
+OSRIC: "Don't fret. I'm not one to cut first and ask after. Not anymore."
+He taps the saw against his cane.
+OSRIC: "We are the Amputators."
+  > Continue.
+
+[meet_5]
+OSRIC: "Where the chain takes hold, we take it off. The shackle, and if the shackle won't come... well. Better a hand than a mind, I'd wager."
+  > "Who are the Amputators?"
+  > "What do you want from me?"
+
+[lore]
+OSRIC: "A college of surgeons, of sorts. Those who saw the laughing ones in the grass and decided not to join them."
+  > Continue.
+
+[lore_1]
+OSRIC: "Most of us gave something to the saw. A hand. A foot. A little sense, now and again."
+He laughs, then stops himself, as if surprised by the sound.
+  > Continue.
+
+[lore_ranks]
+OSRIC: "We keep the old ranks. Orderlies fetch the buckets. Dressers hold the limb still. Surgeons cut."
+He raps his cane against a gravestone.
+OSRIC: "Senior Surgeon, these days."
+  > Continue.
+
+[lore_2]
+OSRIC: "We're not the cure, mind. There is no cure. We're only the knife."
+  > "What do you want from me?"
+
+[task]
+He sets the whetstone down.
+OSRIC: "There's a matter. One of ours, Surgeon Garrick."
+  > Continue.
+
+[task_1]
+OSRIC: "Steady hands, once. Best of us. Lately he talks to his scars, and saws at nothing in the night. And he laughs."
+  > Continue.
+
+[task_2]
+OSRIC: "He was never chained, mind you. Never wore the iron. But since Altus fell, a man needn't be chained to go shackled."
+He turns the saw over in his lap.
+  > Continue.
+
+[task_3]
+OSRIC: "I can't do it. Old friends, you understand. Put him to rest, before he puts that saw to someone who never asked for it."
+  > "I'll find him."
+  > "Not now."
+
+[sent]
+OSRIC: "Last I saw him he was off past the stones, muttering at the crows."
+He scratches a mark into your map with the corner of the saw.
+OSRIC: "You'll know him by the laughing. Be quick about it. And be kind, if you can."
+  > Leave him to his saw.
+
+[later]
+OSRIC: "No hurry. The dead keep, and so do I. Garrick, I fear, does not."
+  > Leave.
+
+[again]
+Osric looks up from his saw.
+OSRIC: "Back again. Garrick's still out there, laughing. Will you see to him?"
+  > "I'll find him."
+  > "Not now."
+
+[waiting]
+OSRIC: "Garrick still breathing? ...Then the night's not over. Past the stones, friend. Follow the laughing."
+  > Leave.
+
+[return]
+Osric reads your face before you say a word.
+OSRIC: "Done, then."
+He is quiet for a while.
+OSRIC: "Poor Garrick. He'd have thanked you, once. Perhaps he did, at the end, in his way."
+  > "He said the song was a lie."
+
+[offer]
+OSRIC: "It always is."
+He rises, joints cracking.
+OSRIC: "You've a steady hand, and you came back sane. That's two more than most. We could use you, iron and all: an orderly to start, a surgeon in time. Will you take the oath?"
+  > [Take the oath] "Cut the chain, spare the soul."
+  > Switch party member.
+  > "Not yet."
+
+[joined]
+OSRIC: "Ha! Welcome, Orderly."
+He presses the saw into your hands, handle first.
+OSRIC: "It's yours now. Mind the teeth. They've no loyalty to anyone."
+  > Continue.
+
+[joined_2]
+OSRIC: "Remember: we're not the cure, only the knife. And when your own iron starts to sing..."
+He smiles, not unkindly.
+OSRIC: "Come find me. I'll make it quick."
+  > "What have you to trade?"
+  > Leave.
+
+[not_yet]
+OSRIC: "Wise, perhaps. An oath's a heavier thing than a saw. I'll be here, among the stones."
+  > Leave.
+
+[offer_again]
+OSRIC: "You again."
+He doesn't look up from the whetstone.
+OSRIC: "I don't trade with strangers, friend. Take the oath, and we'll talk."
+  > [Take the oath] "Cut the chain, spare the soul."
+  > [Swear again] "Cut the chain, spare the soul."
+  > [Renounce your oath]
+  > "What have you to trade?"
+  > Switch party member.
+  > "Not yet."
+
+[rejoined]
+He weighs you a long moment, then grunts.
+OSRIC: "Back to the saw, then. Welcome back, Orderly. From the bottom, mind. Rank's earned twice here."
+  > "What have you to trade?"
+  > Leave.
+
+[renounce_ask]
+OSRIC: "Give it back, would you?"
+He turns the saw slowly in the light.
+OSRIC: "An oath's no shackle, friend. Walk away if you must. But you'll walk away no surgeon of ours."
+  > [Renounce] "I'm done with the saw."
+  > "No. I'll keep it."
+
+[renounced]
+He nods, slow.
+OSRIC: "So be it. Keep the saw; I'll not take back a gift. Mind the graves on your way out."
+  > Leave.
+
+[member]
+OSRIC: "Orderly. Still whole? Good. Keep it that way, as long as you can."
+  > "What have you to trade?"
+  > [Take the oath] "Cut the chain, spare the soul."
+  > [Swear again] "Cut the chain, spare the soul."
+  > [Renounce your oath]
+  > Switch party member.
+  > Leave.
 
 
 ===== SHACKLED (prologue) =====
 
 [iron]
-You look down at your wrists. Metal shackles bind you to the prisoner ahead of you.
+Iron shackles bind your wrists, chained to the prisoner ahead of you.
   > Continue.
 
 [iron_2]
 It pulls, and you follow. You don't remember how you got here, or how long you have been walking.
   > Walk.
-      You walk forward, as you have done for so long.
+      Forward, as you have walked for so long.
 
 [the_others]
-The prisoners ahead laugh and mutter to themselves, their laughter has no joy in it, and it never stops.
+The prisoners ahead laugh and mutter to themselves. Their laughter has no joy in it, and it never stops.
   > Listen to them.
-      The prisoners' words make no sense, yet they laugh as if reminiscing over a shared memory.
   > Ignore them.
-      You stare at the ground and keep walking, hoping to drown out their endless laughter.
+
+[mad_turn]
+The one chained ahead of you twists around, grinning, his eyes wet and far too wide.
+MADMAN: "New one! Hee hee! New one hears it too, yes? The whispers?"
+  > "Hears what?"
+  > "Leave me alone."
+
+[mad_whispers]
+MADMAN: "Shhh! Magic tell me where we go!"
+He leans in, close enough that you smell the rot on his breath.
+MADMAN: "Nowhere! We go nowhere! Hahaha!"
+  > Pull away.
 
 [the_guards]
 A guard in dark armor walks beside you, his face hidden beneath his helmet. You try to catch a glimpse of his expression, but it remains obscured.
   > Look closer.
       The guard's expression is neutral, revealing nothing of his thoughts.
   > Keep your eyes on the ground.
-      You count your steps and do not look up, hoping the guard did not notice your gaze.
+      Head down, you count your steps, hoping the guard did not notice your gaze.
 
 [the_road]
 The road stretches endlessly ahead. Where this road ends, and why you walk it, you do not know.
   > Walk.
-      You continue walking, your labored steps sinking into the mud.
+      On you walk, your labored steps sinking into the mud.
   > Ask where you are going.
-      You sheepishly ask where you are going to anyone who is listening. After a short pause, the prisoners around you burst out in a chorus of laughter.
 
 [slack]
 In an instant, a sound like a bell struck underwater fills your ears. The chain that binds you to the line breaks, and goes slack.
@@ -1527,7 +2378,7 @@ In an instant, a sound like a bell struck underwater fills your ears. The chain 
       The chain lies broken in the dust, a few links still hanging from your wrists. You are free of the line.
 
 [still]
-You stand still, bewildered, as the convoy walks on past you as if you weren't there. Neither the guards nor the prisoners take any notice of your absence, and the line fades into the darkness, out of sight.
+Bewildered, you stand still as the convoy walks on past you as if you weren't there. Neither the guards nor the prisoners take any notice of your absence, and the line fades into the darkness, out of sight.
   > Continue.
 
 [no_key]
@@ -1535,7 +2386,7 @@ The shackles are still locked around your wrists. You turn them over, searching 
   > Continue.
 
 [awake]
-You draw a steadying breath as reality grounds you. Before you stretches a silent, hollow wasteland.
+A steadying breath, and reality grounds you. Before you stretches a silent, hollow wasteland.
   > Continue.
 
 [awake_2]
@@ -1545,6 +2396,21 @@ Memories flicker in and out of focus making it difficult to discern what is real
 [awake_3]
 But looking down at your wrists one thing is for certain: something is terribly wrong...
   > Draw a breath.
+
+[road_ask]
+You ask where you are going. A pause, then the whole line bursts out laughing, the one ahead of you loudest of all.
+MADMAN: "Where?! Hahaha! Where iron go! Where iron always go!"
+  > Walk.
+
+[mad_alone]
+MADMAN: "Alone? Hahaha! Never alone! Magic always listening!"
+He snaps his teeth at you like a dog, then turns back to the road, giggling.
+  > Walk on.
+
+[mad_ignore]
+You keep your eyes on the ground. Still, the one chained ahead of you giggles without turning.
+MADMAN: "Eyes down, eyes down! Hee hee! No help. Magic see you anyway."
+  > Walk on.
 
 
 ===== SHACKLING (shackled_betrayal) =====
@@ -1572,6 +2438,236 @@ The humming climbs to a whine. Your companion lurches upright, the chains draggi
 Whatever you shared on the road is gone. They are coming for you now.
   > Fight.
       You raise your guard against someone who was your friend.
+
+
+===== SKIRMISH (skirmish) =====
+
+[clash]
+Steel rings across the snow before the outpost's gate. An Alterian legion is trying its walls: three legionaries in a ragged line, watchmen behind them working their crossbows. Out of the gate come three Panzerian warriors in frost-white horned plate, trappers at their flanks.
+  > Take them all on.
+  > Join the Alterians.
+  > Join the Panzerians.
+  > Let the battle play out.
+
+[all_in]
+You walk into the middle of it. One by one they turn from each other to stare at you: legionary and frozen warrior, crossbow and spear. For a breath the skirmish is forgotten. Then all of them come at once.
+  > Draw your weapons!
+
+[with_alterians]
+You fall in beside the legionaries. The nearest snaps you a hard look, then a nod, and the line closes up around you as the outpost's warriors come on through the snow.
+  > Hold the line!
+
+[with_panzerians]
+You fall in beside the garrison. The tallest of them grunts something in his own tongue through the slit of his horned helm and swings his hammer toward the legion's line. You understand him well enough.
+  > Charge!
+
+[alterians_hold]
+You keep your distance and watch. The watchmen's bolts find the trappers first; the legionaries take the frozen warriors one at a time behind their shields. But the walls are beyond them: the survivors fall back to their camp, and leave the dead in the snow.
+  > Search the fallen.
+  > Walk on.
+
+[panzerians_hold]
+You keep your distance and watch. The frozen warriors wade through the crossbow bolts as if they were snow, and their hammers break the legion's line. The trappers finish what is left. Then the garrison goes back behind its walls, and the field is quiet.
+  > Search the fallen.
+  > Walk on.
+
+[all_won]
+The last of them goes down in the trampled snow, Alterian and Panzerian side by side. Nobody is left to hold the field but you, and it is a rich field.
+  > Search the field.
+
+[alterian_won]
+The last frozen warrior topples into the snow. The legionaries' sergeant pulls off his helm, breathing hard, and jerks his head toward the packs piled behind their line. "The quartermaster's. He won't be needing them. Take what fits."
+  > Open the packs.
+
+[panzerian_won]
+The last legionary falls. The tallest Panzerian plants his hammer in the snow, has a bundle of blackened plate thrown down from the wall and kicks it to your feet with a laugh like a rockslide. A gift, or a challenge. With the Panzerians it is often both.
+  > Take it.
+
+
+===== SKIRMISH (skirmish_all_won) =====
+
+[all_won]
+The last of them goes down in the trampled snow, Alterian and Panzerian side by side. Nobody is left to hold the field but you, and it is a rich field.
+  > Search the field.
+
+[clash]
+Steel rings across the snow before the outpost's gate. An Alterian legion is trying its walls: three legionaries in a ragged line, watchmen behind them working their crossbows. Out of the gate come three Panzerian warriors in frost-white horned plate, trappers at their flanks.
+  > Take them all on.
+  > Join the Alterians.
+  > Join the Panzerians.
+  > Let the battle play out.
+
+[all_in]
+You walk into the middle of it. One by one they turn from each other to stare at you: legionary and frozen warrior, crossbow and spear. For a breath the skirmish is forgotten. Then all of them come at once.
+  > Draw your weapons!
+
+[with_alterians]
+You fall in beside the legionaries. The nearest snaps you a hard look, then a nod, and the line closes up around you as the outpost's warriors come on through the snow.
+  > Hold the line!
+
+[with_panzerians]
+You fall in beside the garrison. The tallest of them grunts something in his own tongue through the slit of his horned helm and swings his hammer toward the legion's line. You understand him well enough.
+  > Charge!
+
+[alterians_hold]
+You keep your distance and watch. The watchmen's bolts find the trappers first; the legionaries take the frozen warriors one at a time behind their shields. But the walls are beyond them: the survivors fall back to their camp, and leave the dead in the snow.
+  > Search the fallen.
+  > Walk on.
+
+[panzerians_hold]
+You keep your distance and watch. The frozen warriors wade through the crossbow bolts as if they were snow, and their hammers break the legion's line. The trappers finish what is left. Then the garrison goes back behind its walls, and the field is quiet.
+  > Search the fallen.
+  > Walk on.
+
+[alterian_won]
+The last frozen warrior topples into the snow. The legionaries' sergeant pulls off his helm, breathing hard, and jerks his head toward the packs piled behind their line. "The quartermaster's. He won't be needing them. Take what fits."
+  > Open the packs.
+
+[panzerian_won]
+The last legionary falls. The tallest Panzerian plants his hammer in the snow, has a bundle of blackened plate thrown down from the wall and kicks it to your feet with a laugh like a rockslide. A gift, or a challenge. With the Panzerians it is often both.
+  > Take it.
+
+
+===== SKIRMISH (skirmish_alterian_won) =====
+
+[alterian_won]
+The last frozen warrior topples into the snow. The legionaries' sergeant pulls off his helm, breathing hard, and jerks his head toward the packs piled behind their line. "The quartermaster's. He won't be needing them. Take what fits."
+  > Open the packs.
+
+[clash]
+Steel rings across the snow before the outpost's gate. An Alterian legion is trying its walls: three legionaries in a ragged line, watchmen behind them working their crossbows. Out of the gate come three Panzerian warriors in frost-white horned plate, trappers at their flanks.
+  > Take them all on.
+  > Join the Alterians.
+  > Join the Panzerians.
+  > Let the battle play out.
+
+[all_in]
+You walk into the middle of it. One by one they turn from each other to stare at you: legionary and frozen warrior, crossbow and spear. For a breath the skirmish is forgotten. Then all of them come at once.
+  > Draw your weapons!
+
+[with_alterians]
+You fall in beside the legionaries. The nearest snaps you a hard look, then a nod, and the line closes up around you as the outpost's warriors come on through the snow.
+  > Hold the line!
+
+[with_panzerians]
+You fall in beside the garrison. The tallest of them grunts something in his own tongue through the slit of his horned helm and swings his hammer toward the legion's line. You understand him well enough.
+  > Charge!
+
+[alterians_hold]
+You keep your distance and watch. The watchmen's bolts find the trappers first; the legionaries take the frozen warriors one at a time behind their shields. But the walls are beyond them: the survivors fall back to their camp, and leave the dead in the snow.
+  > Search the fallen.
+  > Walk on.
+
+[panzerians_hold]
+You keep your distance and watch. The frozen warriors wade through the crossbow bolts as if they were snow, and their hammers break the legion's line. The trappers finish what is left. Then the garrison goes back behind its walls, and the field is quiet.
+  > Search the fallen.
+  > Walk on.
+
+[all_won]
+The last of them goes down in the trampled snow, Alterian and Panzerian side by side. Nobody is left to hold the field but you, and it is a rich field.
+  > Search the field.
+
+[panzerian_won]
+The last legionary falls. The tallest Panzerian plants his hammer in the snow, has a bundle of blackened plate thrown down from the wall and kicks it to your feet with a laugh like a rockslide. A gift, or a challenge. With the Panzerians it is often both.
+  > Take it.
+
+
+===== SKIRMISH (skirmish_panzerian_won) =====
+
+[panzerian_won]
+The last legionary falls. The tallest Panzerian plants his hammer in the snow, has a bundle of blackened plate thrown down from the wall and kicks it to your feet with a laugh like a rockslide. A gift, or a challenge. With the Panzerians it is often both.
+  > Take it.
+
+[clash]
+Steel rings across the snow before the outpost's gate. An Alterian legion is trying its walls: three legionaries in a ragged line, watchmen behind them working their crossbows. Out of the gate come three Panzerian warriors in frost-white horned plate, trappers at their flanks.
+  > Take them all on.
+  > Join the Alterians.
+  > Join the Panzerians.
+  > Let the battle play out.
+
+[all_in]
+You walk into the middle of it. One by one they turn from each other to stare at you: legionary and frozen warrior, crossbow and spear. For a breath the skirmish is forgotten. Then all of them come at once.
+  > Draw your weapons!
+
+[with_alterians]
+You fall in beside the legionaries. The nearest snaps you a hard look, then a nod, and the line closes up around you as the outpost's warriors come on through the snow.
+  > Hold the line!
+
+[with_panzerians]
+You fall in beside the garrison. The tallest of them grunts something in his own tongue through the slit of his horned helm and swings his hammer toward the legion's line. You understand him well enough.
+  > Charge!
+
+[alterians_hold]
+You keep your distance and watch. The watchmen's bolts find the trappers first; the legionaries take the frozen warriors one at a time behind their shields. But the walls are beyond them: the survivors fall back to their camp, and leave the dead in the snow.
+  > Search the fallen.
+  > Walk on.
+
+[panzerians_hold]
+You keep your distance and watch. The frozen warriors wade through the crossbow bolts as if they were snow, and their hammers break the legion's line. The trappers finish what is left. Then the garrison goes back behind its walls, and the field is quiet.
+  > Search the fallen.
+  > Walk on.
+
+[all_won]
+The last of them goes down in the trampled snow, Alterian and Panzerian side by side. Nobody is left to hold the field but you, and it is a rich field.
+  > Search the field.
+
+[alterian_won]
+The last frozen warrior topples into the snow. The legionaries' sergeant pulls off his helm, breathing hard, and jerks his head toward the packs piled behind their line. "The quartermaster's. He won't be needing them. Take what fits."
+  > Open the packs.
+
+
+===== SURGEON GARRICK (amputator_garrick) =====
+
+[g_meet]
+A thin man crouches in the grass with his back to you, sawing. Not at wood. At his own forearm, slow and patient, just above a ring of old scars. He is humming. The humming turns into a laugh.
+  > Continue.
+
+[g_2]
+GARRICK: "Osric sent you. Hah! Doctor Osric, Doctor Osric. Thinks I'm going shackled."
+  > Continue.
+
+[g_2b]
+GARRICK: "But listen. Listen! Can you hear it? The chain sings when you cut it. Every link, a little song."
+  > Continue.
+
+[g_3]
+He turns. His eyes are wet and very wide.
+GARRICK: "You've iron on you. Let me take it off, friend, I'm a surgeon. Only the hand. Hold still..."
+  > Draw your weapon.
+  > Back away.
+
+[fallen]
+Garrick sags into the grass, and the saw slips from his fingers. For a moment his eyes clear.
+GARRICK: "Tell Doctor Osric... the song was a lie. It was only screaming."
+Then he is still.
+  > Leave him to the grass.
+
+
+===== SURGEON GARRICK (amputator_garrick_fallen) =====
+
+[fallen]
+Garrick sags into the grass, and the saw slips from his fingers. For a moment his eyes clear.
+GARRICK: "Tell Doctor Osric... the song was a lie. It was only screaming."
+Then he is still.
+  > Leave him to the grass.
+
+[g_meet]
+A thin man crouches in the grass with his back to you, sawing. Not at wood. At his own forearm, slow and patient, just above a ring of old scars. He is humming. The humming turns into a laugh.
+  > Continue.
+
+[g_2]
+GARRICK: "Osric sent you. Hah! Doctor Osric, Doctor Osric. Thinks I'm going shackled."
+  > Continue.
+
+[g_2b]
+GARRICK: "But listen. Listen! Can you hear it? The chain sings when you cut it. Every link, a little song."
+  > Continue.
+
+[g_3]
+He turns. His eyes are wet and very wide.
+GARRICK: "You've iron on you. Let me take it off, friend, I'm a surgeon. Only the hand. Hold still..."
+  > Draw your weapon.
+  > Back away.
 
 
 ===== SWINGING AXES (swinging_axes) =====
@@ -1611,108 +2707,116 @@ It rises out of the desert like a sunken ship: a vast head crusted in salt and s
   > Continue.
 
 [captive]
-One tentacle hangs half-severed, bleeding grey. Another holds a man in torn black high above the sand, a curved blade still in his fist. He is not struggling. He is waiting for his moment.
+One tentacle hangs half-severed, bleeding grey. Another is coiled tight around a man in torn black, holding him high above the sand. A curved blade hangs from his fist, his arm pinned useless at his side.
   > Continue.
 
-[signal]
-Seeing you, he frees one hand and signs a single word, sharp and plain: Now.
-  > Draw your weapons.
+[bound]
+He strains against the coil, and it only tightens. He cannot free himself.
+  > Free him.
 
 
 ===== THE HOODED STRANGER (hooded_stranger) =====
 
 [meet]
 A hooded man leans against the workbench. He looks at your wrists before he looks at your face, and something in his own face closes.
-STRANGER: "Another one."
   > Continue.
 
 [meet_2]
-STRANGER: "Those shackles have no lock. They were never meant to come off. I have watched many wear them. I tried to help some. It ended the same way, every time."
+[weary chuckle]
+STRANGER: "No lock, I take it? Neither does mine. It seems we share the same fate."
   > Continue.
 
 [meet_3]
-STRANGER: "I am sorry. I was not good enough for them. I do not think I would be for you."
+STRANGER: "Forgive me, I am rather pessimistic these days, yet we all end up laughing sooner or later."
   > Continue.
 
 [meet_4]
-STRANGER: "Stay alive. If you can. ...I say the same to myself every morning. So far it has worked. Mostly."
-  > "I'll be back."
+STRANGER: "If you are looking for help, I have none to offer other than this: you won't survive long with garb like that."
+  > Continue.
+
+[meet_5]
+STRANGER: "Take what you like and fashion yourself something useful in the back. My shop is your shop."
+[weary chuckle]
+STRANGER: "It wasn't mine to begin with."
+  > Iron: the materials for Iron Armor (the anvil).
+  > Cloth: the materials for a Cloth Robe (the tailor's bench).
+  > Leather: the materials for Leather Armor (the tailor's bench).
+
+[waiting_garb]
+STRANGER: "The bench is in the back. Go on. I will still be here, sadly."
+  > Leave him to his work.
 
 [offer_shackled1]
-STRANGER: "You. I wondered when you would come back."
+[hmph]
+STRANGER: "Still determined, are we? Fair enough."
   > Continue.
 
 [offer_shackled1_2]
-STRANGER: "Listen."
+STRANGER: "You may have escaped the line, Shackle Breaker,"
+[almost mockingly]
+STRANGER: "but what does that mean exactly?"
+  > Continue.
+
+[offer_shackled1_3]
+STRANGER: "We are not the first, you and I."
+[pause]
+STRANGER: "Perhaps it is time to acquaint you with our neighbors."
   > Continue.
 
 [give_shackled1]
-STRANGER: "Stay alive. If you can. ...I say the same to myself every morning. So far it has worked. Mostly."
-  > "I'll be back."
+STRANGER: "And when you do,"
+[pause]
+STRANGER: "make it quick."
+  > "I'll see it done."
 
 [waiting_shackled1]
-STRANGER: "You came back. ...Not yet. Not like this."
-  > Continue.
-
-[waiting_shackled1_2]
-STRANGER: "The last one who stood where you are stood there only once."
-  > Continue.
-
-[waiting_shackled1_3]
-STRANGER: "Stay alive. That is all I ask."
+STRANGER: "I'm not quite fond of the neighbors, though I must admit they seem overly fond of me."
   > Leave him to his work.
 
 [turnin_shackled1]
 He looks at your wrists, then at your face. Longer, this time.
-STRANGER: "...You are still yourself. Most are not, by now."
   > Continue.
 
 [lore_shackled1]
-STRANGER: "I was wrong about you. ...I am glad of it. Good enough."
+STRANGER: "...You are still yourself. Most are not, by now."
   > Continue.
 
 [lore_shackled1_2]
-STRANGER: "The iron is not there to hold you. It counts you. Everyone in chains is being kept for something."
+STRANGER: "Strange, isn't it? How the shackles seem familiar by now."
+[pause]
+STRANGER: "Some would even say ...comforting."
   > Continue.
 
 [lore_shackled1_3]
-STRANGER: "I have my suspicions. You do not need them yet. The voices have theories too. They mostly want to talk about the weather."
+[dry chuckle]
+STRANGER: "Never mind that. So you met the neighbors? Lively company, are they not?"
   > Continue.
 
-[give_shackled2]
-STRANGER: "The madmen in the grass wear the same iron. Put three of them down. Listen before you swing. The mad say true things. ...Try not to agree with them. That is how it starts."
-  > "I'll see it done."
-
-[offer_shackled2]
-STRANGER: "You. I wondered when you would come back."
+[lore_shackled1_4]
+STRANGER: "Still, even the mad say true things."
+[pause]
+STRANGER: "Just louder than most. They speak of an artifact, do they not?"
   > Continue.
 
-[offer_shackled2_2]
-STRANGER: "Listen."
+[lore_shackled1_5]
+STRANGER: "Ah yes,"
+[sarcastically]
+STRANGER: "the king's precious rock, entrusted to his finest advisor, the groveling Governor Darius."
   > Continue.
 
-[waiting_shackled2]
-STRANGER: "Three madmen."
+[lore_shackled1_6]
+STRANGER: "The former governor Darius, mind you."
+[dry chuckle]
+STRANGER: "At least there is some humor left in this world."
   > Continue.
 
-[waiting_shackled2_2]
-STRANGER: "Follow the laughter."
+[lore_shackled1_7]
+STRANGER: "Still, the governor's men, crazed by their own power, search for the artifact. Rumor has it that it has been found."
   > Continue.
 
-[waiting_shackled2_3]
-STRANGER: "If it starts to sound like a tune, you have stayed too long. ...And if you catch yourself humming it on the way back, do not tell me. I would rather not know."
-  > Leave him to his work.
-
-[turnin_shackled2]
-STRANGER: "Stones from the sky. They all say it."
-  > Continue.
-
-[lore_shackled2]
-STRANGER: "They are right. The brightest fell first, before the war. The rest kept falling all through it."
-  > Continue.
-
-[lore_shackled2_2]
-STRANGER: "The king knelt before the brightest and called it a gift. It was not."
+[lore_shackled1_8]
+[serious]
+STRANGER: "If you hear word of this rock, you come to me at once."
   > Continue.
 
 [give_shackled3_pre]
@@ -1720,7 +2824,7 @@ STRANGER: "There are others. The ones who cannot stop casting. Healers, scholars
   > Continue.
 
 [give_shackled3]
-STRANGER: "Put three of them down. It is a mercy. I would want the same. ...Remind me I said that, when the time comes. I may not take it well."
+STRANGER: "Put two of them down. It is a mercy. I would want the same. ...Remind me I said that, when the time comes. I may not take it well."
   > "I'll see it done."
 
 [offer_shackled3]
@@ -1732,72 +2836,48 @@ STRANGER: "Listen."
   > Continue.
 
 [waiting_shackled3]
-STRANGER: "Three of the spellcasters."
-  > Continue.
-
-[waiting_shackled3_2]
-STRANGER: "Do not let them show you a trick."
-  > Continue.
-
-[waiting_shackled3_3]
-STRANGER: "Go. I will be here, talking to the anvil. It is a good listener. Better than most."
+[solemnly]
+STRANGER: "Curse that rock. It should never have been found."
   > Leave him to his work.
 
-[turnin_shackled3]
-STRANGER: "It is done. ...I should have been the one to do it."
-  > Continue.
-
-[lore_shackled3]
-STRANGER: "Every one of them could work a spell. Those who never could laugh later. Or not at all."
-  > Continue.
-
-[lore_shackled3_2]
-STRANGER: "I do not know why. Perhaps I never will. I have given up on the weather entirely."
-  > Continue.
-
-[give_shackled7_pre]
-STRANGER: "Soldiers in the old colours still search for a stone. Legionaries, watchmen. They march as if the war never ended. Nobody told them."
-  > Continue.
-
-[give_shackled7]
-STRANGER: "Take one from them. ...If you find one who knows the war is over, bring him back. I have questions. So do the voices."
-  > "I'll see it done."
-
-[offer_shackled7]
-STRANGER: "You. I wondered when you would come back."
-  > Continue.
-
-[offer_shackled7_2]
-STRANGER: "Listen."
-  > Continue.
-
 [waiting_shackled7]
-STRANGER: "Three legionaries. Two watchmen."
-  > Continue.
-
-[waiting_shackled7_2]
-STRANGER: "They still salute each other."
-  > Continue.
-
-[waiting_shackled7_3]
-STRANGER: "Bring back a stone. And try not to die. I would have to find someone else to talk to, and the anvil has started sulking."
+[solemnly]
+STRANGER: "Curse that rock. It should never have been found."
   > Leave him to his work.
 
 [turnin_shackled7]
-STRANGER: "You found one. Do not hold it long. It should not be warm."
+STRANGER: "You're back, and with your sanity intact."
+[dry chuckle]
+STRANGER: "Good enough."
   > Continue.
 
 [lore_shackled7]
-STRANGER: "A governor named Darius had the king's ear. The king gave him one of the stones to keep until he returned."
+You move your hand to reach for the discovery in your pocket. In doing so, the hooded man's expression tenses.
   > Continue.
 
 [lore_shackled7_2]
-STRANGER: "Darius lost it. His soldiers still search. He waits in the dark for a king who is not coming."
+[seriously]
+STRANGER: "What did you find?"
   > Continue.
 
-[give_shackled8]
-STRANGER: "There is an altar of dark stone deep in the caves, above a hollow the size of a fallen star. He kneels there still. Show him your stone. He will not take it well. ...I suppose it serves him right."
-  > "I'll see it done."
+[lore_shackled7_3]
+You reveal a rock from your clenched fist, slightly larger than the palm of your hand. It gives off a slight glow, humming softly in an otherworldly way.
+  > Continue.
+
+[lore_shackled7_4]
+STRANGER: "That... can't be..."
+  > Continue.
+
+[knight_at_gate]
+He stops in the middle of a word. His head turns toward the door, and he goes very still, listening. [pause 2] [with haste]
+STRANGER: "Someone is at the gate."
+[pause]
+STRANGER: "...Prepare yourself."
+  > Leave.
+
+[knight_waits]
+STRANGER: "He is still out there. The gate is the only way out."
+  > Leave.
 
 [offer_shackled8]
 STRANGER: "You. I wondered when you would come back."
@@ -1807,33 +2887,52 @@ STRANGER: "You. I wondered when you would come back."
 STRANGER: "Listen."
   > Continue.
 
+[give_shackled8]
+STRANGER: "Meet me at this location."
+The hooded man hastily draws on your map.
+STRANGER: "Make sure you are well prepared."
+  > "I'll be there."
+
 [waiting_shackled8]
-STRANGER: "The altar. The Groveler. The stone."
+The hooded man sheaths his blade as you approach.
+STRANGER: "Do you have the stone?"
   > Continue.
+  > "Not with me."
 
 [waiting_shackled8_2]
-STRANGER: "Go when you are strong."
+STRANGER: "Good, do not take it out. I did not want to come here, but we need a distraction if we are to escape."
   > Continue.
 
 [waiting_shackled8_3]
-STRANGER: "He has had a long time to grow angry."
-  > Leave him to his work.
+STRANGER: "Give me the stone, and put an end to Darius's groveling."
+  > Give him the stone.
+  > Keep the stone.
+
+[stone_given]
+STRANGER: "Go, put an end to it. Meet me in the sands."
+  > Leave.
 
 [turnin_shackled8]
-STRANGER: "The Groveler is dead. He waited his whole life for a king. Nobody came. ...Nobody ever comes."
+The workshop is cold. The hooded man sits against a dead forge. He does not look surprised to see you.
+STRANGER: "So the Groveler is dead, then?"
   > Continue.
 
-[lore_shackled8]
-STRANGER: "Whatever that stone held back, it is loose now. You feel it in the iron."
+[desert_meet_2]
+STRANGER: "He won't be missed. Nevertheless, his death will distract the realm."
   > Continue.
 
-[lore_shackled8_2]
-STRANGER: "I do not know what comes next. ...I rarely do. I simply hide it better than most."
+[desert_meet_3]
+STRANGER: "I need someone found, a young Namuh."
   > Continue.
 
-[lore_shackled8_3]
-STRANGER: "Go carefully."
-  > Leave.
+[desert_meet_4]
+STRANGER: "I told him to meet me here, but he has not returned. Search for him, he should not be far."
+  > "I'll look for him."
+  > "Who is he to you?"
+
+[desert_who]
+STRANGER: "A former adversary, now a friend. It is a complicated relationship, though he has my respect."
+  > "I'll look for him."
 
 [after_darius]
 STRANGER: "Whatever that stone held back, it is loose now. You feel it in the iron."
@@ -1847,79 +2946,65 @@ STRANGER: "I do not know what comes next. ...I rarely do. I simply hide it bette
 STRANGER: "Go carefully."
   > Leave.
 
-[desert_meet]
-The workshop is cold. The hooded man sits against a dead forge, the broken chain across his knees. He does not look surprised to see you.
-STRANGER: "You have seen the moon."
+[waiting_codey_cape]
+STRANGER: "He should not be far. Look outside the gate."
+  > Leave him to his work.
+
+[turnin_codey_cape]
+You lay a strip of black cloth before him, stiff with dried blood. He studies it, then sets it down.
   > Continue.
 
-[desert_meet_2]
-STRANGER: "In all my years I have never seen it that colour. Neither have the voices. They have gone very quiet. ...I do not like it when they are quiet."
+[lore_codey_cape]
+STRANGER: "Blood."
+[pause]
+STRANGER: "Not his."
+[pause]
+STRANGER: "And fresh."
   > Continue.
-
-[desert_meet_3]
-STRANGER: "I need someone found. A Namuh. ...They are not from here. They see in the dark, and they speak with their hands. You will not mistake him."
-  > Continue.
-
-[desert_meet_4]
-STRANGER: "His name is Codey. He went into this desert. He has not come out."
-  > Continue.
-  > "Who is he to you?"
 
 [give_codey1]
-STRANGER: "The sand stalkers drag what they kill into the dunes. Start there. If he fell, they will know where. ...He will not have fallen easily. Neither will you, I hope. I am running short of people to send."
+STRANGER: "Sand stalkers. They must be close. Find them quickly."
   > "I'll find him."
 
-[desert_who]
-STRANGER: "Someone I owe. More than I can repay."
+[offer_codey1]
+STRANGER: "You. I wondered when you would come back."
+  > Continue.
+
+[offer_codey1_2]
+STRANGER: "Listen."
   > Continue.
 
 [waiting_codey1]
 STRANGER: "The stalkers. Go."
-  > Continue.
-
-[waiting_codey1_2]
-STRANGER: "Look for black cloth. He wears black. He always has."
-  > Continue.
-
-[waiting_codey1_3]
-STRANGER: "The voices say he is close. The voices say a great many things. Twice now, they have been right. That worries me more than the rest."
   > Leave him to his work.
 
 [turnin_codey1]
-You lay a strip of black cloth before him, stiff with dried blood. He studies it, then sets it down.
+You tell the man of your encounter with the stalkers.
   > Continue.
 
 [lore_codey1]
-STRANGER: "His. Not his blood."
+STRANGER: "So he is still hidden from us."
+[pause] [inquisitively, as if realizing something]
+STRANGER: "Perhaps literally."
   > Continue.
 
-[give_codey2]
-STRANGER: "There is an old road under the sand. Calcified crusaders walk it. He would have gone that way. Clear it. ...They have been dead for years, and they still keep better order than I do."
-  > "I'll see it done."
-
-[offer_codey2]
-STRANGER: "You. I wondered when you would come back."
+[lore_codey1_2]
+STRANGER: "There are tales of powerful sand stalkers, miragewrights as they are called, with the power of illusion."
   > Continue.
 
-[offer_codey2_2]
-STRANGER: "Listen."
+[lore_codey1_3]
+[dry chuckle]
+STRANGER: "There was a time I wouldn't believe in such things, but a man will believe anything if he is desperate enough."
   > Continue.
 
-[waiting_codey2]
-STRANGER: "The road. The crusaders will not step aside for you. Do not ask them to."
-  > Leave him to his work.
-
-[turnin_codey2]
-Among the shattered crusaders you found a mark cut into a road-stone: a hand, fingers spread, then closed into a fist.
-  > Continue.
-
-[lore_codey2]
-STRANGER: "His mark. He was alive when he made it."
+[lore_codey1_4]
+STRANGER: "Legend has it that killing said creature will reveal the desert as it once was."
   > Continue.
 
 [give_codey3]
-STRANGER: "The miragewrights hide what they find. If he is anywhere, he is behind one of their illusions. Break one. ...And if you see me out there, it is not me. Probably."
-  > "I'll see it done."
+[dry chuckle]
+STRANGER: "Listen to me. I'll never see him again, will I?"
+  > "You will."
 
 [offer_codey3]
 STRANGER: "You. I wondered when you would come back."
@@ -1943,18 +3028,31 @@ STRANGER: "You took your time."
   > Continue.
 
 [codey_back_2]
-STRANGER: "...You came back. [pause] One of you did."
+The shadowy figure looks annoyed, motions quickly with his hands and takes a seat angrily.
   > Continue.
 
 [codey_back_3]
-The words seem to surprise him. He turns to the forge at once.
-STRANGER: "That will be all."
-  > Leave them to it.
+[talking to the player now]
+STRANGER: "...You... came back!"
+[pause] [annoyed]
+STRANGER: "Unlike someone else."
+  > Continue.
+
+[codey_back_4]
+STRANGER: "Thank you... I mean it..."
+[uncomfortably]
+STRANGER: "My name is Mentoras, by the way."
+[pause]
+STRANGER: "You can call me that."
+  > Continue.
+
+[codey_back_5]
+STRANGER: "We are done with these sands. There is a Panzerian outpost in the snowy mountains. Meet me at the tent outside its walls. Look for the fire."
+  > "I'll be there."
 
 [after_codey]
 STRANGER: "...You again. Good."
   > Continue.
-  > [Brother's Sword] Show him the sword.
 
 [after_codey_2]
 STRANGER: "He keeps watch at the door. So do I. Between the two of us and the voices, it is getting crowded in here."
@@ -1963,20 +3061,6 @@ STRANGER: "He keeps watch at the door. So do I. Between the two of us and the vo
 [after_codey_3]
 STRANGER: "The voices are louder since the moon turned. One of them sounds like me. It is more optimistic. I do not trust it."
   > Leave.
-
-[sword]
-He takes it from you and turns it over in his hands, slowly, the way he turned the black cloth.
-STRANGER: "...Panzerian steel."
-  > Continue.
-
-[sword_2]
-STRANGER: "He was looking for me. Wasn't he."
-  > Continue.
-
-[sword_3]
-He does not wait for an answer. For a long while he only looks at it. Then he holds it out to you, hilt first.
-STRANGER: "Keep it. He would want it used."
-  > Take it back.
 
 [friends_m]
 STRANGER: "He cheats at cards. In three languages."
@@ -1994,7 +3078,7 @@ Among the hoard, a broad man in dark Panzerian armour stands waiting, a greatswo
   > Continue.
 
 [captive_2]
-JAEGER: "You came. Good. Nikoli hates to wait."
+JAEGER: "You come. Good. Nikoli hate to wait."
   > Continue.
 
 [captive_3]
@@ -2035,42 +3119,49 @@ You do not know whether the one who knelt beneath that dark ever heard you call.
   > Bury what is left and move on.
 
 
+===== THE SAND KING (sand_king) =====
+
+[wakes]
+At the head of the hall a king of sand sits his throne, a sword across his knees. As you come up the runner, sand begins to run from his crown, and then it runs upward. The skull lifts. He rises, and from the floor of his hall the knights who kept it rise with him.
+  > Draw your weapon.
+
+
+===== THE SAND KING (sand_king_fallen) =====
+
+[fallen]
+His sword falls first. Then the rest of him lets go, all at once, and there is only a heap of sand on the seat of an empty throne, and a crown in it.
+  > Leave the throne to the wind.
+
+
 ===== THE SUSPICIOUS MERCHANT (suspicious_merchant) =====
 
 [discovery]
-You spot a robed figure violently scratching his own neck in the shadows. He snaps his head around and hisses, "Psst! You! Yes, you with the eyes!"
-  > Continue.
-
-[discovery_3]
-"The shiny things whisper to me! They say you need them... yes, yes, they want you to have them!"
-  > Ask to see his wares.
-      You nod cautiously and ask to see what the madman has for sale.
+A robed figure scratching at his own neck snaps his head around.
+MERCHANT: "Psst! You, with the eyes! The shiny things whisper to me! They want you to have them! Hee hee!"
+  > Trade with him.
   > [INT] Inspect his goods for fakes.
   > [STR] Intimidate him into handing over his stash.
+  > [AMP] Let him see the saw-mark of the Amputators.
   > Switch party member.
   > Walk away.
       Deciding to leave the raving lunatic alone, you walk away.
 
-[browse_wares]
-He rips his cloak open, giggling wildly! "Look! The pretties! They sing in the dark! Buy them before they bite me again!" Hee hee!
-  > Trade with the merchant.
-  > Step back.
-      You take a step back to reconsider.
-  > Leave.
-      You decide not to buy anything and back away slowly.
-
 [call_out_fakes]
-You quickly realize that half of the 'magical' gems are just painted glass. Confronted, the merchant violently pulls at his hair. "Lies! The stones are just sleeping! Hush! Take the loud coins and leave us be!"
+You quickly realize that half of the 'magical' gems are just painted glass. Confronted, the merchant violently pulls at his hair.
+MERCHANT: "Lies! The stones are just sleeping! Hush! Take the loud coins and leave us be!"
   > Take the bribe.
   > Refuse the bribe.
       You slap the coins away and draw your weapon.
 
 [merchant_attacks]
-The merchant stops twitching. His eyes go completely dead. He draws a wickedly curved, poisoned dagger, giggling softly. "The voices say you have too much blood..." "Come out, friends! Let's let it out!"
+The merchant stops twitching. His eyes go completely dead. He draws a wickedly curved, poisoned dagger, giggling softly.
+MERCHANT: "The voices say you have too much blood..."
+MERCHANT: "Come out, friends! Let's let it out!"
   > Continue.
 
 [merchant_attacks_4]
-"Hee hee!" From the shadows, manic giggling echoes as deranged figures step into the light!
+MERCHANT: "Hee hee!"
+From the shadows, manic giggling echoes as deranged figures step into the light!
   > Draw your weapon!
 
 [distracted_buyer]
@@ -2082,8 +3173,16 @@ By the time you realize you've been robbed, the mad merchant has vanished into t
   > Curse your luck.
 
 [merchant_flees]
-The merchant's eyes bug out with terror. "The big ones! The scary ones! They eat the magic!" He shrieks, dropping his heavy sack and scuttling away on all fours.
+The merchant's eyes bug out with terror.
+MERCHANT: "The big ones! The scary ones! They eat the magic!"
+He shrieks, dropping his heavy sack and scuttling away on all fours.
   > Loot the abandoned sack.
+
+[fears_the_saw]
+His eyes find the saw, and he goes white.
+MERCHANT: "The cutters! The saw-men! No cutting, no cutting! Take it, take it all!"
+He flings his whole sack at your feet and flees, clutching his wrists.
+  > Take the sack.
 
 
 ===== THE VAULT (catacomb_vault_door) =====
@@ -2133,6 +3232,15 @@ The wild mutt panics! It yelps in sudden terror and snaps fiercely, sinking its 
 You turn your back on the whimpering animal. The wilds are unforgiving, and one must look out for oneself.
   > Continue your journey.
       You press onward, trying to ignore the fading whimpers.
+
+
+===== TRACKS IN THE SAND (codey_cape) =====
+
+[found]
+The tracks end here. Half-buried in the sand lies part of a black cape, torn away and stiff with dried blood. There is no one else.
+  > Take it.
+      You take the cloth.
+  > Leave it.
 
 
 ===== TRACKS IN THE SNOW (tracks_in_the_snow) =====
@@ -2218,7 +3326,7 @@ The tracks lead you off the road to a lone deer grazing in the snow. It hasn't n
 
 [deer_hunted]
 You close the distance unseen and bring the deer down in a single, clean strike.
-  > Take the hide and bones.
+  > Take the hide.
 
 [deer_escapes]
 A branch cracks under your foot. The deer's head snaps up and it bounds off through the snow, gone in a heartbeat.
@@ -2257,7 +3365,7 @@ All the commotion attracts unwanted attention. Something approaches your positio
 
 [wont_budge]
 You pull and pry with all your might, but the chest won't budge an inch.
-  > Reassess the situation.
+  > Leave it for now.
 
 [chest_explosion]
 A hidden mechanism clicks menacingly. Suddenly, the chest emits a high-pitched whine and violently explodes, destroying the loot and engulfing you in searing flames!
@@ -2268,12 +3376,12 @@ With a grinding creak, the chest pops open—but immediately releases a dense cl
   > Cough and grab the loot anyway.
 
 [jammed_lock]
-You twist the tool slightly too hard, jamming the lock temporarily.
-  > Rethink the approach.
+You twist the tool slightly too hard, and the lock jams. It will take time to work loose.
+  > Leave it for now.
 
 [spell_fail]
 Your spell sparks against the metal bindings and quietly fizzles out into nothingness.
-  > Consider another option.
+  > Leave it for now.
 
 [summon_evil]
 The unstable magic backfires terribly! The chest remains locked, but a dark, swirling mass of energy coalesces into a shadowy spirit, dragging broken shackles, right before your eyes!
@@ -2281,11 +3389,11 @@ The unstable magic backfires terribly! The chest remains locked, but a dark, swi
 
 [found_key]
 You spot a glint of metal partially buried in the dirt nearby. It's a small iron key!
-  > Take the key and return.
+  > Unlock the chest with it.
 
 [no_key]
 You search every nook and cranny nearby, but the key is nowhere to be found.
-  > Give up the search.
+  > Give up for now.
 
 
 ===== WILD HUNT (wild_hunt) =====

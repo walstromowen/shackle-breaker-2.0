@@ -11,20 +11,19 @@
 /** each set's poses, in their sheet's order */
 export const POSE_SETS = {
     garrick: ["back", "shoulder", "listen", "front", "fallen"],   // Surgeon Garrick
-    kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou
+    kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou (stand: on his feet, his hat on: he never takes it off)
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric
     nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give"],   // Nikoli: helmed (h_) at the first meeting in the snow, his black-bearded face after
     jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive"],   // Jaeger: helmed as Nikoli at his first meeting (seat .. gauntlet), his own colder face after
-    stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained"],   // the Hooded Stranger
-    arc_knight: ["gate", "turn", "throat", "knee"],   // the Arc Knight
-    codey: ["watch", "wounded", "sign"],   // Codey
+    stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained", "stand"],   // the Hooded Stranger (stand: the lean without the workbench, his picture for all his dialogue)
+    arc_knight: ["gate", "turn", "throat", "knee"],   // the Arc Knight: the vigil (sword planted, helm bowed), the helm raised, the blade at your throat, fallen
+    codey: ["watch", "wounded", "sign", "sand", "rise", "crossed"],   // Codey (sand: dropped by the kraken; rise: up again, a nod; crossed: arms folded as the hooded man stands)
     bear: ["grub", "charge", "watch", "rear"],   // the grizzly
     frostbitten: ["back", "noise", "front", "grab", "dead"],   // a frozen warrior on watch
     quicksand: ["sink", "haul", "crawl", "float", "rope", "deep"],   // the quicksand
     cyclone: ["arm", "eye", "thrown", "struck", "swarm", "shelter", "gift"],   // the cyclone
     carriage: ["body", "ring", "signet", "journal", "steeds", "strongbox", "purse"],   // the ruined carriage
     betrayal: ["lying", "stare", "rise"],   // the shackled companion
-    note: ["note"],   // the Stranger's note
     scarecrow: ["stir", "behind"],   // the peculiar scarecrow (its first and its waking pictures are its own sheet's)
 };
 
@@ -37,7 +36,9 @@ export const ENCOUNTER_POSES = {
         "kagerou": { meet: "sit", meet_2: "sit", meet_2b: "pat", meet_4: "sit", meet_4b: "hat", meet_5: "dream", lore: "hat", lore_1: "hat",
             lore_2: "sit", task: "sit", task_2: "sit", sent: "hat", later: "pat", again: "hat", waiting: "sit", "return": "hand", return_2: "hand",
             return_3: "hand", return_4: "hand", reveal: "sit", reveal_2: "sit", reveal_3: "dream", reveal_4: "sit", reveal_5: "dream",
-            sent_castle: "hat", waiting_castle: "sit", castle_back: "stand", castle_back_2: "stand", thanks: "stand", after: "polish" },
+            sent_castle: "hat", waiting_castle: "sit", castle_back: "stand", castle_back_2: "stand", thanks: "stand", after: "polish",
+            offer: "hat", offer_2: "dream", not_yet: "sit", joined: "stand", joined_2: "hat", member: "hat", renounce_ask: "dream", renounced: "sit",
+            rejoined: "hat" },
     },
     osric: {
         "amputator_osric": { meet: "sharpen", meet_2: "look", meet_3: "look", meet_key: "chuckle", meet_4: "tap", meet_5: "tap", lore: "sharpen",
@@ -48,46 +49,48 @@ export const ENCOUNTER_POSES = {
     jaeger: {
         "jaeger": { waiting: "seat", cold: "seat", greet: "smile", smile: "smile", remember: "study", host: "smile", ask: "study", debt: "study",
             told: "study", told_2: "smile", told_3: "rise", dunno: "study", dunno_2: "study", again: "seat", again_told: "gauntlet" },
-        "pursuer": { captive: "captive", captive_2: "captive", captive_3: "stranger:chained", captive_4: "captive", freed_again: "stranger:listen" },
+        "pursuer": { captive: "captive", captive_2: "captive", captive_3: "stranger:chained", captive_4: "captive", freed_again: "stranger:stand" },
     },
     nikoli: {
         "nikoli": { meet: "h_back", meet_2: "h_shoulder", walk_away: "h_back", after: "h_wipe", after_2: "h_talk", ask: "h_talk", told: "h_laugh",
             told_2: "h_give", dunno: "h_talk", beast: "h_kneel", beast_2: "h_kneel", beast_3: "h_talk", told_later: "laugh", told_later_2: "give",
             beast_later: "kneel", beast_later_2: "kneel", beast_later_3: "talk", beast_waiting: "kneel", beast_done: "laugh", again: "talk",
             told_again: "pack", workshop: "chain", workshop_2: "chain", reunion: "story", reunion_2: "story", reunion_3: "laugh", reunion_4: "talk",
-            reunion_m1: "stranger:lean", reunion_5: "story", reunion_m2: "stranger:listen", reunion_6: "codey:sign", reunion_7: "give",
+            reunion_m1: "stranger:stand", reunion_5: "story", reunion_m2: "stranger:stand", reunion_6: "codey:sign", reunion_7: "give",
             friends_after: "story", brothers: "story", brothers_2: "story", brothers_door: "jaeger:door", brothers_door_2: "jaeger:door",
-            brothers_3: "alarm", brothers_j1: "jaeger:door", brothers_4: "alarm", brothers_m1: "stranger:bowed", brothers_j2: "jaeger:door",
-            won: "jaeger:wounded", won_j1: "jaeger:wounded", won_2: "jaeger:wounded", won_3: "weary", won_4: "weary", won_m1: "stranger:listen",
-            won_5: "weary", won_m2: "stranger:listen", won_6: "give" },
+            brothers_3: "alarm", brothers_j1: "jaeger:door", brothers_4: "alarm", brothers_m1: "stranger:stand", brothers_j2: "jaeger:door",
+            won: "jaeger:wounded", won_j1: "jaeger:wounded", won_2: "jaeger:wounded", won_3: "weary", won_4: "weary", won_m1: "stranger:stand",
+            won_5: "weary", won_m2: "stranger:stand", won_6: "give" },
     },
     stranger: {
-        "hooded_stranger": { meet: "wrists", meet_2: "listen", meet_3: "bowed", meet_4: "lean", offer_shackled1: "lean", offer_shackled1_2: "listen",
-            give_shackled1: "lean", waiting_shackled1: "lean", waiting_shackled1_2: "anvil", waiting_shackled1_3: "anvil",
-            turnin_shackled1: "wrists", lore_shackled1: "listen", lore_shackled1_2: "listen", lore_shackled1_3: "listen", offer_shackled2: "lean",
-            offer_shackled2_2: "listen", give_shackled2: "listen", waiting_shackled2: "lean", waiting_shackled2_2: "anvil",
-            waiting_shackled2_3: "anvil", turnin_shackled2: "listen", lore_shackled2: "listen", lore_shackled2_2: "listen", offer_shackled3: "lean",
-            offer_shackled3_2: "listen", give_shackled3_pre: "listen", give_shackled3: "listen", waiting_shackled3: "lean",
-            waiting_shackled3_2: "anvil", waiting_shackled3_3: "anvil", turnin_shackled3: "bowed", lore_shackled3: "listen",
-            lore_shackled3_2: "bowed", knight_at_gate: "door", knight_waits: "door", knight_waits_2: "door", knight_waits_3: "door",
-            offer_shackled7: "lean", offer_shackled7_2: "listen", trust_shackled7: "door", give_shackled7: "stone", waiting_shackled7: "lean",
-            waiting_shackled7_2: "anvil", waiting_shackled7_3: "anvil", turnin_shackled7: "stone", lore_shackled7: "stone",
-            lore_shackled7_2: "stone", offer_shackled8: "lean", offer_shackled8_2: "listen", give_shackled8: "listen", waiting_shackled8: "lean",
-            waiting_shackled8_2: "anvil", waiting_shackled8_3: "anvil", turnin_shackled8: "bowed", lore_shackled8: "listen",
-            lore_shackled8_2: "bowed", lore_shackled8_3: "lean", after_darius: "listen", after_darius_2: "bowed", after_darius_3: "lean",
-            desert_meet: "forge", desert_meet_2: "forge", desert_meet_3: "forge", desert_meet_4: "forge", desert_who: "bowed", give_codey1: "listen",
-            waiting_codey1: "lean", waiting_codey1_2: "anvil", waiting_codey1_3: "anvil", turnin_codey1: "cloth", lore_codey1: "cloth",
-            offer_codey2: "lean", offer_codey2_2: "listen", give_codey2: "listen", waiting_codey2: "lean", turnin_codey2: "listen",
-            lore_codey2: "listen", offer_codey3: "lean", offer_codey3_2: "listen", give_codey3: "listen", waiting_codey3: "lean",
-            turnin_codey3: "salute", codey_back: "salute", codey_back_2: "bowed", codey_back_3: "anvil", after_codey: "lean", sword: "sword",
-            sword_2: "sword", sword_3: "sword", friends_m: "lean", rescued_m: "bowed", after_codey_2: "door", after_codey_3: "bowed" },
-        "stranger_note": { note: "note:note", note_2: "note:note" },
+        "hooded_stranger": { meet: "stand", meet_2: "stand", meet_3: "stand", meet_4: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
+            give_shackled1: "stand", waiting_shackled1: "stand",
+            turnin_shackled1: "stand", lore_shackled1: "stand", lore_shackled1_2: "stand", lore_shackled1_3: "stand", lore_shackled1_4: "stand", lore_shackled1_5: "stand", lore_shackled1_6: "stand", lore_shackled1_7: "stand", lore_shackled1_8: "stand",
+           
+            offer_shackled3: "stand",
+            offer_shackled3_2: "stand", give_shackled3_pre: "stand", give_shackled3: "stand", waiting_shackled3: "stand",
+           
+            knight_at_gate: "stand", knight_waits: "stand",
+            waiting_shackled7: "stand",
+            turnin_shackled7: "stand", lore_shackled7: "stand",
+            lore_shackled7_2: "stand", lore_shackled7_3: "stand", lore_shackled7_4: "stand", offer_shackled8: "stand", offer_shackled8_2: "stand", give_shackled8: "stand", waiting_shackled8: "stand",
+            waiting_shackled8_2: "stand", waiting_shackled8_3: "stand", stone_given: "stand", turnin_shackled8: "stand",
+            after_darius: "stand", after_darius_2: "stand", after_darius_3: "stand",
+            desert_meet_2: "stand", desert_meet_3: "stand", desert_meet_4: "stand", desert_who: "stand", waiting_codey_cape: "stand",
+            turnin_codey_cape: "stand", lore_codey_cape: "stand", offer_codey1: "stand", offer_codey1_2: "stand", give_codey1: "stand",
+            waiting_codey1: "stand", turnin_codey1: "stand", lore_codey1: "stand", lore_codey1_2: "stand", lore_codey1_3: "stand", lore_codey1_4: "stand",
+            offer_codey3: "stand", offer_codey3_2: "stand", give_codey3: "stand", waiting_codey3: "stand",
+            turnin_codey3: "stand", codey_back: "stand", codey_back_2: "codey:crossed",
+            codey_back_3: "stand", codey_back_4: "stand", codey_back_5: "stand", after_codey: "stand",
+            friends_m: "stand", rescued_m: "stand", after_codey_2: "stand", after_codey_3: "stand" },
     },
     arc_knight: {
-        "arc_knight": { ak_meet: "gate", ak_hold: "turn", ak_4: "throat", fallen: "knee", fallen_2: "knee" },
+        "arc_knight": { ak_meet: "gate", ak_hold: "turn", ak_4: "throat", fallen: "knee", fallen_2: "knee",
+            fallen_m1: "stranger:stand", fallen_m2: "stranger:stand", fallen_m3: "stranger:stand", fallen_m4: "stranger:stand" },
     },
     codey: {
-        "codey": { idle: "watch", taken: "wounded", taken_2: "wounded", taken_3: "sign", taken_waiting: "sign" },
+        "codey": { standoff: "crossed", idle: "watch", taken: "wounded", taken_2: "wounded", taken_3: "sign", taken_waiting: "sign" },
+        "codey_freed": { landed: "sand", rises: "rise" },
     },
     bear: {
         "bear_patrol": { spotted: "grub", charge: "charge", backed_off: "watch", driven_off: "rear" },

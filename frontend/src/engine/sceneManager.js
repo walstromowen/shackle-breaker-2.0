@@ -66,6 +66,7 @@ import { WorldManager } from '../../../shared/world/worldManager.js';
 import { TimeSystem } from '../../../shared/world/timeSystem.js';
 import { placeWaypoint, frontTile, getWaypoints, findWaypoint, landingTile } from '../../../shared/world/waypoints.js';
 import { ActSystem } from '../../../shared/story/actSystem.js';
+import { mirageVortexDue } from '../../../shared/story/storyAmbush.js';
 import { ItemFactory } from '../../../shared/items/itemFactory.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
 import { gameState } from '../../../shared/core/gameState.js';
@@ -305,6 +306,14 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager) respawnPatrols(this.worldManager);
         // the Stranger's grave (his quest shackled7): picked and pinned on the map the first time the player is back outside with it
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeStrangerGrave) this.worldManager.noticeStrangerGrave();
+        // the cave with the altar he sent you to after the Arc Knight (Darius, shackled8): picked and pinned on the map, the pin gone once Darius is handed in
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeStrangerAltar) this.worldManager.noticeStrangerAltar();
+        // the tracks from the desert fort's gate to the sand cave where a strip of Codey's cape lies (codey_cape)
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeCodeyTracks) this.worldManager.noticeCodeyTracks();
+        // where the miragewright's sand gathered (codey3): picked near the player and pinned on the map, the pin gone once the Dry Kraken is dead
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeKrakenSand) this.worldManager.noticeKrakenSand();
+        // act 4: Mentoras's camp outside a Panzerian outpost (claimed once, then pinned)
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeMentorasCamp) this.worldManager.noticeMentorasCamp();
 
         const targetBGM = this.resolveTargetBGM(sceneName, sceneContext);
         if (targetBGM !== null) {
@@ -721,6 +730,8 @@ export class SceneManager {
                 }
 
                 const enemyEntity = EntityFactory.create(enemyId, factoryOverrides);
+                // statuses it starts the fight with (an encounter's `enemyStatuses`: battle/combatantModel.js _applyStartingStatuses)
+                if (typeof enemyData === 'object' && Array.isArray(enemyData.startingStatuses)) enemyEntity.startingStatuses = enemyData.startingStatuses;
                 const makeItem = (defId, level) => {
                     const def = ItemDefinitions[defId];
                     return def ? ItemFactory.createItem(defId, { level: Math.min(def.maxLevel || 1, level) }) : null;
@@ -850,6 +861,9 @@ export class SceneManager {
                 const solo = () => events.emit('START_ENCOUNTER', { encounterId: after.encounterId, context: after.context, noShare: true, ...music });
                 if (shared && mp.authority !== mp.me && multiplayerSocial.awaitAfterFight(after.encounterId, solo)) return;
                 events.emit('START_ENCOUNTER', { encounterId: after.encounterId, context: after.context, players: shared ? mp.players : undefined, ...music });
+            } else if (data.victory && !data.fled && mirageVortexDue()) {
+                // "Behind the Mirage": the miragewright died in this fight; its body bursts into sand that gathers in the distance (story/storyAmbush.js)
+                events.emit('START_ENCOUNTER', { encounterId: 'mirage_vortex', noShare: true, ...this._afterBattleBgm('mirage_vortex') });
             } else if (data.victory) {
                 events.emit('CHANGE_SCENE', { scene: 'overworld' });
             } else {

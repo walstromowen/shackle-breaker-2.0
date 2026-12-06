@@ -3,16 +3,21 @@
    The Arc Knights are the king's new royal guard (docs/story.md). In the year leading up to the fall of Altus the king came to rely on them over the
    old guard, Mentoras's, who used no magic: they took the artifact's fire into their weapons and armour, and the old guard was sent home. Now they are
    the guard of the corrupted king, enforcers of his will in the dark lands. "Soldiers with bright blades", the Hooded Stranger calls them (he does not
-   say what he was; nothing here may give him away). This one is just one of them, burning still. Once the player has put down three magic addicts for the Stranger (quest shackled3, "Sparks of the Mad") and handed it in, he
+   say what he was; nothing here may give him away). This one is just one of them, burning still. Once the player has dug up the Stranger's stone (quest shackled7, "What the Dead Keep") and handed it in, he
    stands in the gate of the Stranger's yard, the only way out (world flag arc_knight_roused; WorldManager arcKnightObjects), and coming near him
-   is the meeting: the narrator sees him, he speaks (the fight's music starts), his blade at your throat, and the fight. He is bound to the King's will and has one errand, the player's death; he says no more than
+   is the meeting: the narrator sees him, he speaks (the fight's music starts), his blade at your throat, the Hooded Stranger comes out of his
+   workshop, and the fight, the Stranger beside you (HOODED_STRANGER_ALLY, an ally as Nikoli is in the snow). He is bound to the King's will and has one errand, the player's death; he says no more than
    that. Put down, the voice leaves him, and he is gone for good (arc_knight_slain).
    From act 3 others like him are abroad, rare, on patrol in the plains (ARC_KNIGHT_PATROL): they say nothing; coming near one is the fight
    (arcKnightPatrol).
 
    The world's: like Nikoli and Osric, his story belongs to the world being played (story/worldStory.js): in a party everyone meets the same knight.
    How he talks: as little as he can. A knight of the King's guard on an errand, hollow, the fire crackling in his throat; the narrator gives only what
-   he does (the helm turning, the blade lifted), never what he thinks. Only in dying does he say more (fallen). */
+   he does (the helm turning, the blade lifted), never what he thinks. Only in dying does he say more (fallen).
+   His pictures (encounterPoses.js arc_knight) follow the text: met, he keeps a knight's vigil, the burning sword drawn but planted point-down,
+   both hands on the pommel, the helm bowed (gate); "the helm turns toward you", the same stance with the helm raised to look up at you and
+   the fire along the blade flaring (turn); "he lifts his blade", the sword drawn and laid at your throat (throat, with the steel's sound);
+   fallen, on one knee (knee). */
 import { next } from '../stageKit.js';
 
 const TITLE = "Arc Knight";
@@ -20,31 +25,50 @@ const IMG = { col: 0, row: 0 };
 const OBJECTS = ['ARC_KNIGHT_NPC', 'ARC_KNIGHT_NPC_LEFT', 'ARC_KNIGHT_NPC_RIGHT'];
 const end = (results = []) => [{ weight: 100, results: [...results, { type: "END_ENCOUNTER", payload: null }] }];
 const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: IMG, text, decisions, ...extra });
+const STRANGER_IMG = { sheet: "encounter_hooded_stranger", col: 0, row: 0 };
+const mentoras = (text, decisions, extra = {}) => stage(text, decisions, { displayText: "The Hooded Stranger", image: STRANGER_IMG, bgm: "none", ...extra });
+
+/* Where the hooded man sends you after the knight: a cave with an altar, drawn on your map; Darius is given here (shackled8), and he goes ahead
+   (stranger_to_altar: he waits beside that altar, not in his workshop, until Darius is handed in). Also hoodedStranger.js give_shackled8, for a
+   save that killed the knight before this scene existed. */
+export const TO_THE_ALTAR = "\"Meet me at this location.\" The hooded man hastily draws on your map. \"Make sure you are well prepared.\"";
+export const GO_TO_THE_ALTAR = [
+    { type: "START_QUEST", payload: { questId: "shackled8" } },
+    { type: "GRANT_MILESTONE", payload: { id: "stranger_to_altar" } }
+];
 
 const STAGES = {
     ak_meet: stage("A knight in blackened plate fills the gate of the yard, the only way out. His great helm is scorched about the eye-slit, and his sword is a bar of living flame. He stands as still as the fence posts beside him.",
-        next("ak_hold"), { sfx: "unsheathSwordSfx", sfxVolume: 0.5 }),
+        next("ak_hold")),
     // he turns on you: the fight's music starts here, before the choice, and carries on into the battle unbroken (the same track)
     ak_hold: stage("The helm turns toward you, slow. \"Hold.\" The fire along his blade flickers. \"He knows your face.\"",
         next("ak_4"), { bgm: "apexPredatorBgm" }),
-    ak_4: stage("He lifts his blade and lays its burning edge at your throat. \"Stand still, shackled one. It is easier this way.\"",
+    ak_4: stage("He lifts his blade and lays its burning edge at your throat. \"Stand still, shackled one. It is easier this way.\" Behind you, the workshop door bangs open. The hooded man is in the yard, a shortsword in his hand.",
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
                 enemies: [{ id: "ARC_KNIGHT", levelOffset: 2 }],
+                allies: [{ id: "HOODED_STRANGER_ALLY" }],   // the Hooded Stranger comes out of his workshop and fights beside you (as Nikoli does in the snow)
                 bgm: "apexPredatorBgm",   // a mini boss: a hunt's music, not the plains'
                 afterVictory: { encounterId: "arc_knight_fallen" }
             } }] }]
         }, { text: "Back away.", customActionText: "You step back from the blade. He does not follow. He does not leave the gate.", outcomes: end() }],
-        { bgm: "apexPredatorBgm" }),
+        { bgm: "apexPredatorBgm", sfx: "unsheathSwordSfx", sfxVolume: 0.5 }),
     // after the fight
     fallen: stage("The knight drops to one knee. The fire on his blade gutters and goes out, and something leaves the helm with it: the far voice behind his own. \"Cold. I had forgotten cold.\"",
         next("fallen_2"), { bgm: "none" }),
     fallen_2: stage("A tired breath, a man's. \"He is gone from my head. Do you know how long it has been?\" \"He has others still kneeling. He will send them.\" Then he is still.",
-        [{ text: "Leave him to the dark.", outcomes: end([
-            { type: "GRANT_MILESTONE", payload: { id: "arc_knight_slain" } },
-            ...OBJECTS.map(objectId => ({ type: "REMOVE_STORY_NPC", payload: { objectId } }))
-        ]) }], { bgm: "none" })
+        [{ text: "Leave him to the dark.", outcomes: [{ weight: 100, results: [
+            { type: "GRANT_MILESTONE", payload: { id: "arc_knight_slain" } },   // Dolos wakes (story/dolos.js wake): the voices start at once
+            ...OBJECTS.map(objectId => ({ type: "REMOVE_STORY_NPC", payload: { objectId } })),
+            { type: "ADVANCE_STAGE", payload: { stageId: "fallen_m1" } }
+        ] }] }], { bgm: "none" }),
+    // the hooded man, after the fight he joined: the first whisper comes as he gets his breath back (sfx), and he sees that you hear them too.
+    // He gives Darius here, and goes ahead to the altar he marks on your map (world.strangerAltarCave, WorldManager.noticeStrangerAltar)
+    fallen_m1: mentoras("[hooded man panting] \"That was no ordinary madman.\"", next("fallen_m2"), { sfx: "whisper3" }),
+    fallen_m2: mentoras("The hooded man stands up straight, looking at you with new insight. \"So you hear the voices too now? I can see it in your eyes.\"", next("fallen_m3")),
+    fallen_m3: mentoras("\"We can't stay here long. Gather your things, we must move quickly.\"", next("fallen_m4")),
+    fallen_m4: mentoras(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: end(GO_TO_THE_ALTAR) }])
 };
 
 export const arcKnight = {

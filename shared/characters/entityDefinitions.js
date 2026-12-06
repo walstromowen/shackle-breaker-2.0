@@ -274,6 +274,32 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags]
     },
 
+    /* The Hooded Stranger at the player's side: he fights beside the party against the Arc Knight at his gate (an ally: battleState context.allies,
+       story/encounters/story/arcKnight.js). Still only "the Hooded Stranger": who he was is not given away. Mentoras of the old guard, who used no
+       magic: a soldier's blade (the legion's shortsword, his own saying in its description), quick and plain, no spells. Art: his "stand" pose
+       (front) and a view from behind (back), still (tools/art/strangerBattleSheet.py). */
+    "HOODED_STRANGER_ALLY": {
+        ...HUMANOID_TEMPLATE,
+        name: "Hooded Stranger",
+        level: 1,
+        spriteOverworld: "hoodedStrangerSprite",
+        spritePortrait: "hoodedStrangerBattle",
+        // a swordsman's build (the player rules: 50 points): no attunement to speak of
+        attributes: {
+            ...HUMANOID_TEMPLATE.attributes,
+            vigor: 12, strength: 12, dexterity: 15, intelligence: 8, attunement: 3
+        },
+        baseStats: {
+            ...HUMANOID_TEMPLATE.baseStats,
+            maxHp: 20, maxStamina: 14,
+            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, blunt: 1, slash: 2, pierce: 2 },
+            baseAttack: { blunt: 1, slash: 3, pierce: 2 }
+        },
+        equipment: { ...HUMANOID_TEMPLATE.equipment, mainHand: "shortsword", torso: "leather_armor" },
+        abilities: [...REGULAR_HUMANOID_ABILITIES, "intimidate", "bolster"],
+        tags: [...HUMANOID_TEMPLATE.tags, "SOLDIER"]
+    },
+
     /* Nikoli: a general of the Panzerians, the good brother (his brother Jaeger, "The Pursuer", is the corrupted one: docs/story.md). Never fought: he camps beside the first
        campfire of the snowy mountains the player comes upon (world.nikoliCampfire, WorldManager), fights beside the party against the frozen
        trappers when they first meet (an ally: battleState context.allies), and hunts for Commander Mentoras (story/encounters/story/nikoli.js).

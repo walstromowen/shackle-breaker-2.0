@@ -14,35 +14,53 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 20 }
     },
-    "shackled1": {
-    id: "shackled1",
-    name: "Not Good Enough",
-        turnIn: "HOODED_STRANGER",
-    description: "The hooded stranger would not help you. Not out of cruelty: he has watched too many like you fall, and blames himself for each of them. Survive. Grow stronger. Show him you are still yourself.",
-    objectives: [
-        { id: "obj_reach_level_2", type: "party_level", targetLevel: 4, amount: 1 },
-    ],
-    rewards: { exp: 70, currency: 50 }
-},
-    "shackled2": {
-        id: "shackled2",
-        name: "Laughter in the Grass",
-        turnIn: "HOODED_STRANGER",
-        description: "The prisoners on the road were not the only ones. Others wear the same iron here, and they laugh in the streets, as though sharing a single dream. Whatever took them has not stopped at the road.",
+    // The first meeting's gift (hoodedStranger.js meet_5): the materials for one chest piece, of the player's choosing; make it at his stations.
+    "stranger_garb_iron": {
+        id: "stranger_garb_iron",
+        name: "Something Useful",
+        description: "The hooded stranger gave you iron and leather. \"You won't survive long with garb like that.\" Forge yourself a suit of Iron Armor at the anvil in the back of his shop.",
         objectives: [
-            { id: "obj_kill_madmen_part_2", type: "kill_enemy", targetId: "MAD_MAN", amount: 3 },
-            { id: "obj_reach_level_3", type: "party_level", targetLevel: 7, amount: 1 }
+            { id: "obj_craft_iron_armor", type: "craft", targetId: "iron_armor", amount: 1, description: "Forge Iron Armor at the anvil" }
         ],
-        rewards: { exp: 180, currency: 100 }
+        rewards: { exp: 20 }
     },
+    "stranger_garb_cloth": {
+        id: "stranger_garb_cloth",
+        name: "Something Useful",
+        description: "The hooded stranger gave you linen and cotton. \"You won't survive long with garb like that.\" Sew yourself a Cloth Robe at the tailor's bench in the back of his shop.",
+        objectives: [
+            { id: "obj_craft_cloth_robe", type: "craft", targetId: "cloth_robe", amount: 1, description: "Sew a Cloth Robe at the tailor's bench" }
+        ],
+        rewards: { exp: 20 }
+    },
+    "stranger_garb_leather": {
+        id: "stranger_garb_leather",
+        name: "Something Useful",
+        description: "The hooded stranger gave you leather, linen and plant fibers. \"You won't survive long with garb like that.\" Make yourself Leather Armor at the tailor's bench in the back of his shop.",
+        objectives: [
+            { id: "obj_craft_leather_armor", type: "craft", targetId: "leather_armor", amount: 1, description: "Make Leather Armor at the tailor's bench" }
+        ],
+        rewards: { exp: 20 }
+    },
+    "shackled1": {
+        id: "shackled1",
+        name: "Our Neighbors",
+        turnIn: "HOODED_STRANGER",
+        description: "You went back to the hooded stranger, still determined. \"We are not the first, you and I.\" Others wear the same iron, and laugh in the grass. He wants you to meet them. \"And when you do, make it quick.\"",
+        objectives: [
+            { id: "obj_kill_madmen_part_1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3, description: "Put three madmen down" },
+            { id: "obj_reach_level_2", type: "party_level", targetLevel: 4, amount: 1 }
+        ],
+        rewards: { exp: 70, currency: 50 }
+    },
+    // Not handed in to him: collected in the journal, and what the last of them raved about starts the search for the stone (shackled7).
     "shackled3": {
         id: "shackled3",
         name: "Sparks of the Mad",
-        turnIn: "HOODED_STRANGER",
         description: "The shackles have no keyhole, and the weight on your spirit is as heavy as the iron. The ravings of the mad are not all nonsense: they speak of stones fallen from the sky, and of soldiers in the old colors who search for one still. Many of the mad still conjure sparks and cannot stop. Listen closely, then put them down.",
         objectives: [
-            { id: "obj_reach_level_5", type: "party_level", targetLevel: 10, amount: 1 },
-            { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 3 }
+            { id: "obj_reach_level_5", type: "party_level", targetLevel: 8, amount: 1 },
+            { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2 }
         ],
         rewards: {
             exp: 410,
@@ -50,20 +68,22 @@ export const QuestDefinitions = {
             items: [
                 { id: "healing_tonic", amount: 1 },
                 { id: "bedroll", amount: 1 }
-            ]
+            ],
+            quests: ["shackled7"]
         }
     },
-    // Given once the Arc Knight at his gate is dead: he trusts you now. His stone lies under an old gravestone he pinned on your map
-    // (world.strangerGrave, WorldManager.noticeStrangerGrave); digging it up there (story/encounters/oldGravestone.js) grants stranger_stone_dug.
+    // Started when the magic addicts are collected (shackled3). The stone lies under one of three old gravestones pinned on the map (world.strangerGrave,
+    // world.strangerGraveDecoys, WorldManager.noticeStrangerGrave); digging it up (story/encounters/oldGravestone.js) grants stranger_stone_dug, and
+    // the player takes it to the hooded man (turnIn): the hand-in rouses the Arc Knight at his gate.
     "shackled7": {
         id: "shackled7",
         name: "What the Dead Keep",
         turnIn: "HOODED_STRANGER",
-        description: "The hooded man has kept something from you: a stone from the sky. He buried it under an old gravestone, out where nobody walks, and marked the place on your map. One legionary in the old colors has been nosing about that grave: put him down. Then dig it up, and bring it back to him.",
+        description: "The last of the casters raved of a stone from the sky, buried in an old grave out where nobody walks. Three old graves near the hooded man's workshop are marked on your map; the stone lies under one of them. A legionary in the old colors is searching for it too: put him down. Dig until you find it, then take it to the hooded man, as he asked.",
         objectives: [
             { id: "obj_reach_level_9", type: "party_level", targetLevel: 13, amount: 1 },   // the chain's pace: Darius waits for level 15
             { id: "obj_kill_legionary", type: "kill_enemy", targetId: "LEGIONARY", amount: 1 },   // the one hunting for it: the chain's only legionary, and no watchmen
-            { id: "obj_dig_stone", type: "milestone", targetId: "stranger_stone_dug", amount: 1, description: "Dig up his stone at the marked grave" }
+            { id: "obj_dig_stone", type: "milestone", targetId: "stranger_stone_dug", amount: 1, description: "Find the stone under one of the marked graves" }
         ],
         rewards: {
             exp: 850,
@@ -98,7 +118,7 @@ export const QuestDefinitions = {
     "act2_red_moon": {
         id: "act2_red_moon",
         name: "A Dark Truth",
-        description: "Darius is dead. \"It was never the stone,\" he said at the end. \"Mind what you give.\" Your shackles were warm when you climbed out of the dark, and they have not cooled since. The moon rises red every night now, and the dead walk the roads. The hooded man will want to hear of it, if he is still at his forge. Grow strong, and keep your torch lit.",
+        description: "Darius is dead. \"It was never the stone,\" he said at the end. \"Mind what you give.\" Your shackles were warm when you climbed out of the dark, and they have not cooled since. The dead walk the roads now. The hooded man will want to hear of it, if he is still at his forge. Grow strong, and keep your torch lit.",
         objectives: [
             { id: "obj_reach_level_12", type: "party_level", targetLevel: 20, amount: 1 },
             { id: "obj_kill_risen", type: "kill_enemy", targetId: "SKELETAL_WARRIOR", amount: 5 }
@@ -608,8 +628,20 @@ export const QuestDefinitions = {
     // ========================================================
     // ACT 2, THE DESERT: "The Hands That Speak" (the Hooded Stranger, in his desert workshop: story/encounters/story/hoodedStranger.js)
     // He is searching for Codey, a Namuh nightblade. The last step's last objective is the Dry Kraken, which holds Codey: it rises out of the open
-    // desert once the miragewrights are dead (story/storyAmbush.js), and its objective reads only "Find Codey".
+    // desert where the dead miragewright's sand gathered (story/storyAmbush.js), and its objective reads only "Find Codey".
     // ========================================================
+    // act 3, the first step in the desert: tracks from the fort's gate to the nearest sand cave (WorldManager.noticeCodeyTracks), and in it a
+    // strip of his cape (story/encounters/codeyCape.js); handed in to the hooded man, it starts the hunt for the sand stalkers (codey1)
+    "codey_cape": {
+        id: "codey_cape",
+        name: "Tracks in the Sand",
+        turnIn: "HOODED_STRANGER",
+        description: "The hooded man was to meet a young Namuh at the desert fort, and he never came. Tracks lead away from the fort's gate across the sand. Follow them, and bring back whatever you find.",
+        objectives: [
+            { id: "obj_codey_cape", type: "obtain_item", targetId: "codey_cape_scrap", amount: 1, description: "Follow the tracks" }
+        ],
+        rewards: { exp: 300, currency: 75 }
+    },
     "codey1": {
         id: "codey1",
         name: "The Hands That Speak",
@@ -621,25 +653,14 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 600, currency: 150 }
     },
-    "codey2": {
-        id: "codey2",
-        name: "The Old Road",
-        turnIn: "HOODED_STRANGER",
-        description: "A strip of black cloth, and blood that was not Codey's. An old road runs under the sand, walked by calcified crusaders. The stranger thinks Codey took it. Clear the road.",
-        objectives: [
-            { id: "obj_codey_crusaders", type: "kill_enemy", targetId: "CALCIFIED_CRUSADER", amount: 3, description: "Clear the old road of calcified crusaders" },
-            { id: "obj_codey2_level", type: "party_level", targetLevel: 21, amount: 1 }
-        ],
-        rewards: { exp: 800, currency: 200 }
-    },
     "codey3": {
         id: "codey3",
         name: "Behind the Mirage",
         turnIn: "HOODED_STRANGER",
-        description: "Codey's mark, cut into a road-stone: a hand, spread, then closed. The miragewrights hide what they find. Break one of their illusions, and see what it was hiding.",
+        description: "The blood on Codey's cape was not his, and the sand stalkers did not have him: he got away from them. The miragewrights hide what they find. Break one of their illusions, and see what it was hiding.",
         objectives: [
             { id: "obj_codey_miragewrights", type: "kill_enemy", targetId: "MIRAGEWRIGHT", amount: 1, description: "Break a miragewright's illusion" },
-            { id: "obj_codey3_level", type: "party_level", targetLevel: 24, amount: 1 },
+            { id: "obj_codey3_level", type: "party_level", targetLevel: 21, amount: 1 },
             { id: "obj_codey_found", type: "kill_enemy", targetId: "DRY_KRAKEN", amount: 1, description: "Find Codey" }
         ],
         rewards: { exp: 2000, currency: 800, items: [{ id: "shmindolyns_draught", amount: 1 }, { id: "healing_tonic", amount: 3 }] }
@@ -653,7 +674,7 @@ export const QuestDefinitions = {
         description: "The snowy workshop is wrecked and white with frost, and the hooded man is gone. Codey, wounded, signed a big man with a greatsword, a hood, hands bound at the wrist, and then a skull, and steps going down into the dark. Bring him back.",
         objectives: [
             { id: "obj_pursuer_free", type: "kill_enemy", targetId: "JAEGER_BOSS", amount: 1, description: "Free the hooded man" },
-            { id: "obj_pursuer_level", type: "party_level", targetLevel: 27, amount: 1 }
+            { id: "obj_pursuer_level", type: "party_level", targetLevel: 24, amount: 1 }
         ],
         rewards: { exp: 2500, currency: 600, items: [{ id: "healing_tonic", amount: 3 }] }
     },
@@ -691,9 +712,9 @@ export const QuestDefinitions = {
         id: "kagerou_stalkers",
         name: "Teeth in the Dunes",
         turnIn: "KAGEROU",
-        description: "Kagerou, a swordsman from across the sea, sits in the shade of a great beast's bones in the desert. He swears there is a castle out there made of sand, one that sinks into the dunes whenever he walks toward it, and that the sand stalkers come from where it stood. Kill three of them, and bring back what they leave behind.",
+        description: "Kagerou, a swordsman from across the sea, sits in the shade of a great beast's bones in the desert. He swears there is a castle out there made of sand, one that sinks into the dunes whenever he walks toward it, and that the miragewrights, the sand stalkers who weave illusions, come from where it stood. Kill three of them, and bring back what they leave behind.",
         objectives: [
-            { id: "obj_kagerou_stalkers", type: "kill_enemy", targetId: "SAND_STALKER", amount: 3, description: "Kill sand stalkers" }
+            { id: "obj_kagerou_stalkers", type: "kill_enemy", targetId: "MIRAGEWRIGHT", amount: 3, description: "Kill miragewrights" }
         ],
         rewards: { exp: 350, currency: 100 }
     },
@@ -701,7 +722,7 @@ export const QuestDefinitions = {
         id: "kagerou_castle",
         name: "The Castle That Breathes",
         turnIn: "KAGEROU",
-        description: "The grit the last stalker bled was castle mortar: Kagerou was right. The Sand Castle only rises during a sandstorm, out of the open desert, and lies down into the dunes again when the storm passes. Wait for a sandstorm, find the castle in the heart of it, and go inside. Then go back to Kagerou, and tell him it is real.",
+        description: "The grit the last miragewright bled was castle mortar: Kagerou was right. The Sand Castle only rises during a sandstorm, out of the open desert, and lies down into the dunes again when the storm passes. Wait for a sandstorm, find the castle in the heart of it, and go inside. Then go back to Kagerou, and tell him it is real. (Afterwards he offers the oath of his covenant, the Dreamers.)",
         objectives: [
             { id: "obj_kagerou_enter", type: "milestone", targetId: "sand_castle_entered", amount: 1, description: "Enter the Sand Castle in a sandstorm" }
         ],
@@ -712,6 +733,6 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8', 'act2_red_moon',
-    'codey1', 'codey2', 'codey3', 'the_pursuer', 'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
+    'shackled1', 'shackled3', 'shackled7', 'shackled8', 'act2_red_moon',
+    'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
 ]);

@@ -173,6 +173,14 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // --- ANIMAL TRACKS: a ground mark in the snow that starts the "Tracks In The Snow" encounter. Not solid: you walk onto it
     // (`walkIn: true`, needs the small OverworldController change in overworldController.walkin_encounter.patch.js; without it you face the tracks and press interact).
     ANIMAL_TRACKS: { sheet: 'objAnimalTracks', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'ENCOUNTER', id: 'tracks_in_the_snow', isRepeatable: false, walkIn: true } },
+    // --- SAND TRACKS: a young Namuh's boot prints, from the desert fort's gate to the nearest sand cave ("Tracks in the Sand",
+    // WorldManager.noticeCodeyTracks). Only marks on the ground, one per direction of travel; they are gone once the quest is done.
+    SAND_TRACKS_UP: { sheet: 'objSandTracks', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    SAND_TRACKS_RIGHT: { sheet: 'objSandTracks', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    SAND_TRACKS_DOWN: { sheet: 'objSandTracks', spriteX: 2, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    SAND_TRACKS_LEFT: { sheet: 'objSandTracks', spriteX: 3, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    // The strip of his cape at the end of the tracks, in the sand cave (CaveGenerator places config.storyItem). Walk onto it.
+    CODEY_CAPE_SCRAP: { sheet: 'objCodeyCapeScrap', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'ENCOUNTER', id: 'codey_cape', isRepeatable: false, walkIn: true } },
     
     WOODEN_CHEST: { sheet: 'objWoodenChest', spriteX: 0, spriteY: 5, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'treasure_chest', isRepeatable: false } },
     IRON_CHEST: { sheet: 'objIronChest', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'iron_chest', isRepeatable: false } },
@@ -222,6 +230,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // the old gravestone the Hooded Stranger buried his stone under (world.strangerGrave, WorldManager.noticeStrangerGrave): an Old Gravestone to look at, and
     // its encounter has one more choice here, to dig where he said (story/encounters/oldGravestone.js). Only on the map of a player whose quest it is.
     STRANGER_GRAVE: { ...GRAVESTONE, interaction: { type: 'ENCOUNTER', id: 'old_gravestone', isRepeatable: true } },
+    // the two other old graves marked with it (world.strangerGraveDecoys): dug, they hold grave goods or a skeleton, never the stone
+    STRANGER_GRAVE_DECOY: { ...GRAVESTONE, interaction: { type: 'ENCOUNTER', id: 'old_gravestone', isRepeatable: true } },
     /* PLAYER_GRAVE: where a multiplayer party fell, holding its bag and coin until its owner digs it up (world/graves.js). The gravestone's shape,
        cursed: violet-black stone with glowing cracks, a breathing aura and wisps rising off it (4 frames), and a faint violet light at night.
        The world map and the minimap mark it. */
@@ -265,6 +275,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
         wander: { radius: 3, stepMs: [1100, 1500], pauseChance: 0.35, pauseMs: [1500, 4500], waypoints: 5 } },
     // the quest giver: only ever one, in one village workshop (InteriorFactory picks it: world.strangerHome); talking to him hands out the Shackled questline
     HOODED_STRANGER_NPC: { ...npcBody('HOODED_STRANGER'), interaction: { type: 'ENCOUNTER', id: 'hooded_stranger' } },
+    // the desert tent once Codey is back (InteriorFactory.workshopResident): the two of them face to face across it
+    HOODED_STRANGER_NPC_LEFT: { ...npcBody('HOODED_STRANGER', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'hooded_stranger' } },
     // Nikoli, the Panzerian general: by the first snowy campfire, later in the Hooded Stranger's old workshop (WorldManager / InteriorFactory put him there)
     NIKOLI_NPC: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli' } },
     // before the player has met him: he stands just north of his campfire facing up, at the snow leopards stalking down toward him; coming within 3 tiles
@@ -308,20 +320,17 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // Jaeger, posing as his brother Nikoli: in the hoard of the first catacombs the player walks into, until he has been met (InteriorFactory, CatacombGenerator)
     JAEGER_NPC: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'jaeger' } },
     // ---- act 4 (story/heroes.js, story/encounters/story/heroesNorth.js): each player's own story puts these where they are ----
-    // Codey, with Mentoras in the snowy house; wounded, the house wrecked, when Jaeger has taken Mentoras (coming near starts it)
+    // Codey, with Mentoras in his camp's tent; wounded, the tent wrecked, when Jaeger has taken Mentoras (coming near starts it)
     CODEY_NPC: { ...npcBody('CODEY'), interaction: { type: 'ENCOUNTER', id: 'codey' } },
+    CODEY_NPC_RIGHT: { ...npcBody('CODEY', 'RIGHT'), interaction: { type: 'ENCOUNTER', id: 'codey' } },
     CODEY_NPC_WOUNDED: { ...npcBody('CODEY'), interaction: { type: 'ENCOUNTER', id: 'codey', triggerRadius: 3 } },
-    // Nikoli in the snowy house before the reunion (or his brother's arrival) has played: coming near starts it
+    // Nikoli in Mentoras's camp before the reunion (or his brother's arrival) has played: coming near starts it
     NIKOLI_NPC_REUNION: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli', triggerRadius: 3 } },
     // Jaeger in the catacombs' hoard with his prisoner: coming near starts the fight; Mentoras in chains beside him
     JAEGER_CAPTOR: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'pursuer', triggerRadius: 3 } },
     MENTORAS_CHAINED: { ...npcBody('HOODED_STRANGER'), interaction: { type: 'ENCOUNTER', id: 'pursuer' } },
-    // his old workshop in act 3, when Nikoli is not there (InteriorFactory.workshopResident): a crate with his note nailed to it (tools/art/strangerNote.py)
-    STRANGER_NOTE: { sheet: 'objStrangerNote', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'stranger_note' } },
     // the desert workshop once Mentoras has gone north: an anvil with Codey's mark scratched into it, and a drawing of mountains under snow
     STRANGER_MARK: { sheet: 'objAnvil', spriteX: 6, spriteY: 5, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'stranger_mark' } },
-    // Nikoli's greatsword planted in the snow by his cold campfire ("ashes"): take it
-    BROTHERS_SWORD: { sheet: 'objBrothersSword', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 1, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'brothers_sword' } },
     SNOW_LEOPARD_STALKING: { ...npcBody('SNOW_LEOPARD', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'nikoli', triggerRadius: 3 } },
 
     // --- ANIMATED ---

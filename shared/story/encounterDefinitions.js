@@ -16,15 +16,16 @@ import { suspiciousMerchant } from './encounters/suspiciousMerchant.js';
 import { aftermath } from './encounters/aftermath.js';
 import { ironChest } from './encounters/ironChest.js';
 import { tracksInTheSnow } from './encounters/tracksInTheSnow.js';
+import { codeyCape } from './encounters/codeyCape.js';
 import { mysteriousAltar } from './encounters/story/mysteriousAltar.js';
 import { hoodedStranger } from './encounters/story/hoodedStranger.js';
 import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story/nikoli.js';
-import { dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
+import { mirageVortex, dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
 import { jaeger } from './encounters/story/jaeger.js';
 import { amputatorOsric, amputatorGarrick, amputatorGarrickFallen } from './encounters/story/amputators.js';
 import { kagerou } from './encounters/story/kagerou.js';
 import { arcKnight, arcKnightFallen, arcKnightPatrol } from './encounters/story/arcKnight.js';
-import { codey, strangerMark, strangerNote, brothersSword, pursuer, pursuerWon } from './encounters/story/heroesNorth.js';
+import { codey, strangerMark, pursuer, pursuerWon } from './encounters/story/heroesNorth.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
 import { skirmish, skirmishAllWon, skirmishAlterianWon, skirmishPanzerianWon } from './encounters/skirmish.js';
 import { quicksand, cyclone, cycloneHeart } from './encounters/desertHazards.js';
@@ -61,6 +62,7 @@ export const encounterDefinitions = {
     [aftermath.id]: aftermath,
     [ironChest.id]: ironChest,
     [tracksInTheSnow.id]: tracksInTheSnow,
+    [codeyCape.id]: codeyCape,
     [mysteriousAltar.id]: mysteriousAltar,
     [hoodedStranger.id]: hoodedStranger,   // the Shackled quest giver, in one village workshop
     [nikoli.id]: nikoli,   // Nikoli, the Panzerian general, hunting for Commander Mentoras (story/encounters/story/nikoli.js)
@@ -72,14 +74,13 @@ export const encounterDefinitions = {
     [amputatorGarrick.id]: amputatorGarrick,   // Surgeon Garrick, going mad: Osric's quest
     [amputatorGarrickFallen.id]: amputatorGarrickFallen,
     [kagerou.id]: kagerou,   // Kagerou, by the great bones in the desert: the Sand Castle's two quests (story/encounters/story/kagerou.js)
+    [mirageVortex.id]: mirageVortex,   // act 3: the miragewright dies, its sand gathers in the distance (story/encounters/story/codey.js)
     [dryKrakenAmbush.id]: dryKrakenAmbush,   // act 3: the Dry Kraken rises out of the desert, holding Codey (story/encounters/story/codey.js, story/storyAmbush.js)
     [codeyFreed.id]: codeyFreed,
     [jaeger.id]: jaeger,
     // act 4: the three heroes' stories come together (story/heroes.js, story/encounters/story/heroesNorth.js)
     [codey.id]: codey,
     [strangerMark.id]: strangerMark,
-    [strangerNote.id]: strangerNote,
-    [brothersSword.id]: brothersSword,
     [pursuer.id]: pursuer,
     [pursuerWon.id]: pursuerWon,
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)

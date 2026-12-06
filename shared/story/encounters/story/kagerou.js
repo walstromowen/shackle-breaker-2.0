@@ -9,15 +9,21 @@
 
    How it goes (world flag kagerou_met; quests kagerou_stalkers, then kagerou_castle, both handed in to him):
      meet .. meet_5       who he is, and the castle. Ask about it (lore), or how to help (task).
-     task .. task_2       the sand stalkers come from where the castle stood: kill three, and see what they leave behind. "I'll hunt them" starts
-                          kagerou_stalkers; "Not now" leaves the offer open (again).
-     waiting              stalkers still to kill.
+     task .. task_2       the miragewrights (the sand stalkers who weave illusions) come from where the castle stood: kill three, and see what
+                          they leave behind. "I'll hunt them" starts kagerou_stalkers; "Not now" leaves the offer open (again).
+     waiting              miragewrights still to kill.
      return .. reveal_5   the three are dead: the grit the last one bled is castle mortar. He was right. The first quest is handed in, and he tells
                           what he knows: the castle only rises in a sandstorm. "I'll find it" starts kagerou_castle (enter it: milestone
                           sand_castle_entered, granted by SandCastleGenerator.onEnter).
      waiting_castle       not inside yet.
      castle_back ..       the player has been inside: the second quest is handed in.
-     after                both done.
+     offer .. offer_2     and he offers the oath of THE DREAMERS (story/covenants.js), his covenant: take it (joined) or not yet (not_yet).
+     after                both done, the one the conversation is about not sworn: the oath is still offered (or sworn again, rejoined).
+     member               the lead is sworn: his shop (the insights of light, earth and wind, as many as the asker's rank allows, and the
+                          Dreamer's armour, his own attire), the oath for whoever is not sworn yet, or giving it back (renounce_ask, renounced).
+                          Each character swears for themselves, and to one covenant at a time: swearing to the Dreamers breaks any other oath.
+
+   He never takes off his hat: his face stays under its brim and behind the mask from the first meeting to the last.
 
    How he talks: a hunter at the end of a very long night (Bloodborne). Courteous, formal, soft; a faraway fervour; a quiet laugh at the wrong
    moments. He calls the player "friend" and the skeleton his "old friend". English is not his first tongue, and it shows only in how careful it is.
@@ -27,6 +33,7 @@ import { gameState } from '../../../core/gameState.js';
 import { QuestModel } from '../../questModel.js';
 import { ActSystem } from '../../actSystem.js';
 import { toStage, next } from '../stageKit.js';
+import { Covenants, COVENANTS } from '../../covenants.js';
 
 const TITLE = "Kagerou";
 const IMG = { col: 0, row: 0 };
@@ -38,11 +45,12 @@ const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: IMG
 const has = (id) => ActSystem.hasMilestone(id);
 const done = (id) => Array.isArray(gameState.quests?.completed) && gameState.quests.completed.includes(id);
 const active = (id) => !!gameState.quests?.active?.[id];
+const COVENANT = COVENANTS.dreamers;
 
 /** The stage he opens with, from the world's flag and this player's quests. */
 function opening() {
     if (active(KAGEROU_CASTLE)) return QuestModel.checkCompletion(gameState, KAGEROU_CASTLE) ? 'castle_back' : 'waiting_castle';
-    if (done(KAGEROU_CASTLE)) return 'after';
+    if (done(KAGEROU_CASTLE)) return Covenants.isMember(COVENANT.id, (gameState.party?.members || [])[0]) ? 'member' : 'after';
     if (active(KAGEROU_STALKERS)) return QuestModel.checkCompletion(gameState, KAGEROU_STALKERS) ? 'return' : 'waiting';
     if (done(KAGEROU_STALKERS)) return 'reveal';   // the hunt handed in, the castle's quest not yet taken
     if (!has('kagerou_met')) return 'meet';
@@ -70,6 +78,32 @@ const takeCastle = {
 };
 const leave = (text = "Leave.") => ({ text, outcomes: end() });
 
+/* The Dreamers' oath: the character the conversation is about swears (switch party member to choose who), one not sworn to the Dreamers. It
+   breaks any other oath of theirs (one covenant at a time). There is no gift; swearing again after renouncing starts from the bottom. */
+const takeOath = {
+    text: `[Take the oath] "${COVENANT.creed}"`,
+    conditions: [{ type: "not_in_covenant", covenant: COVENANT.id }, { type: "covenant_never_sworn", covenant: COVENANT.id }],
+    outcomes: [{ weight: 100, results: [{ type: "JOIN_COVENANT", payload: { covenantId: COVENANT.id } }, { type: "ADVANCE_STAGE", payload: { stageId: "joined" } }] }]
+};
+const retakeOath = {
+    text: `[Swear again] "${COVENANT.creed}"`,
+    conditions: [{ type: "not_in_covenant", covenant: COVENANT.id }, { type: "covenant_sworn_before", covenant: COVENANT.id }],
+    outcomes: [{ weight: 100, results: [{ type: "JOIN_COVENANT", payload: { covenantId: COVENANT.id } }, { type: "ADVANCE_STAGE", payload: { stageId: "rejoined" } }] }]
+};
+const renounce = { text: "[Renounce your oath]", conditions: [{ type: "in_covenant", covenant: COVENANT.id }], outcomes: toStage("renounce_ask") };
+const switchMember = { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] };
+/* His shop: for sworn Dreamers only. The insights of light, earth and wind (more of each the higher the asker's rank) and the Dreamer's armour
+   (COVENANTS.dreamers). Each player shops for himself. */
+const shop = {
+    text: "\"What do you carry?\"",
+    conditions: [{ type: "in_covenant", covenant: COVENANT.id }],
+    type: "open_shop",
+    shopId: "dreamers_shop",
+    shopName: TITLE,
+    covenant: COVENANT.id,   // the shop asks the covenant what to sell the character who asks (their rank: EncounterController._openShop)
+    get wares() { return Covenants.waresFor(COVENANT.id, ActSystem.getAct(), (gameState.party?.members || [])[0]); }
+};
+
 const STAGES = {
     // ---- the first meeting ----
     meet: stage("In the shadow of a great ribcage, where the bones arch over the sand like the timbers of a sunken ship, a man sits cross-legged with a sword across his knees. A wide straw hat hides his eyes; a cloth mask hides the rest. He does not look up.",
@@ -91,19 +125,19 @@ const STAGES = {
         next("lore_1")),
     lore_1: stage("He tilts his hat back a little. \"My master named me for it, as a joke. Now I chase one. Heaven has a cruel wit.\"",
         next("lore_2")),
-    lore_2: stage("\"But hear me, friend. A mirage leaves no tracks. The castle does. The sand stalkers come from where it stood, and they carry its sand in their wounds.\"",
+    lore_2: stage("\"But hear me, friend. A mirage leaves no tracks. The castle does. The miragewrights come from where it stood, and they carry its sand in their wounds.\"",
         [{ text: "\"Can I help?\"", outcomes: toStage("task") }]),
-    task: stage("\"There is a thing you could do, if you have the stomach for it. The sand stalkers. They prowl these dunes, and they come to me, I think, because I am drawn to it.\"",
+    task: stage("\"There is a thing you could do, if you have the stomach for it. The miragewrights: sand stalkers who wear shapes that are not theirs. They walk these dunes, and they come near me, I think, because I am drawn to it.\"",
         next("task_2")),
     task_2: stage("\"Kill three of them. Look at what comes out of them when they fall. Then come back, and tell me I am mad.\" You can hear him smile behind the mask. \"Or tell me I am not.\"",
         [takeHunt, notNow]),
-    sent: stage("\"Good. Good hunting, then. Mind the dunes that move when there is no wind. That is them, breathing under the sand.\"",
+    sent: stage("\"Good. Good hunting, then. Trust nothing out there that shimmers. That is them, wearing the air.\"",
         [leave("Leave him to his bones.")]),
     later: stage("\"Of course. The castle has waited this long. It can wait for you as well. I shall be here, with my old friend.\"",
         [leave()]),
-    again: stage("Kagerou lifts the brim of his hat a finger's width. \"You return. Will you hunt the stalkers for me now?\"",
+    again: stage("Kagerou lifts the brim of his hat a finger's width. \"You return. Will you hunt the miragewrights for me now?\"",
         [takeHunt, leave("\"Not now.\"")]),
-    waiting: stage("\"Still they walk? Then the hunt is not over. Three, friend. Count them as they fall.\"",
+    waiting: stage("\"Still they walk? Then the hunt is not over. Three, friend. Count them as they fall, and be sure the ones you count were real.\"",
         [leave()]),
 
     // ---- the hunt is done: the proof, and the storm ----
@@ -131,14 +165,37 @@ const STAGES = {
         [leave()]),
 
     // ---- the castle entered ----
-    castle_back: stage("Kagerou is on his feet before you reach him, his hat in his hand. His face is lean and sun-dark, his eyes very bright. \"You went in. I can see it on you: sand in the creases of your eyes that no wind put there.\"",
+    castle_back: stage("Kagerou is on his feet before you reach him, one hand holding his hat down against the wind. Under its brim, above the mask, you catch the glint of his eyes for the first time. \"You went in. I can see it on you: sand in the creases of your eyes that no wind put there.\"",
         next("castle_back_2")),
     castle_back_2: stage("\"Tell me. No... wait.\" He holds up a hand, and breathes. \"It is real. That is enough, for today. That is more than I have had in a long time.\"",
         [{ text: "\"It's real.\"", outcomes: [{ weight: 100, results: [{ type: "COMPLETE_QUEST", payload: { questId: KAGEROU_CASTLE } }, { type: "ADVANCE_STAGE", payload: { stageId: "thanks" } }] }] }]),
     thanks: stage("He bows, low and long. \"Then I am only a man who was right too soon. Thank you, friend. Take these. They were heavy in my pack, and my heart is lighter now.\"",
+        next("offer")),
+
+    // ---- the Dreamers ----
+    offer: stage("\"There are others, you know. Not many. Wanderers who have seen what is not there, and would not stop looking. We call ourselves the Dreamers.\"",
+        next("offer_2")),
+    offer_2: stage("\"We swear to nothing but the looking. If you would walk with us, I would be glad of it. I can teach you the light, the earth and the wind, and dress you for the road.\"",
+        [takeOath, retakeOath, switchMember, { text: "\"Not yet.\"", outcomes: toStage("not_yet") }]),
+    not_yet: stage("\"Of course. A dream cannot be hurried. The offer will keep, as I do.\"",
         [leave()]),
+    joined: stage("He bows again, not so low this time: the bow of one traveller to another. \"Then welcome, Sleeper. We all begin asleep.\"",
+        next("joined_2")),
+    joined_2: stage("\"Come to me when you need the road's things. And when you dream of the gates, friend... tell me what you saw.\"",
+        [shop, leave()]),
+    member: stage("Kagerou lifts the brim of his hat a finger's width. \"Ah. A fellow dreamer. Sit, if you like. The shade is wide enough for two.\"",
+        [shop, takeOath, retakeOath, renounce, switchMember, leave()]),
+    renounce_ask: stage("\"You would wake?\" He is quiet a moment. \"No one is held here, friend. But one who wakes does not keep the dream. If you come back, you come back a Sleeper.\"",
+        [
+            { text: "[Renounce] \"I'm done dreaming.\"", outcomes: [{ weight: 100, results: [{ type: "RENOUNCE_COVENANT", payload: { covenantId: COVENANT.id } }, { type: "ADVANCE_STAGE", payload: { stageId: "renounced" } }] }] },
+            { text: "\"No. I'll stay.\"", outcomes: toStage("member") }
+        ]),
+    renounced: stage("He nods, and looks out at the dunes. \"Then walk well, awake. The castle will still be there. It is very patient.\"",
+        [leave()]),
+    rejoined: stage("\"Back again? Good. Then sleep, and begin again. Welcome back, Sleeper.\"",
+        [shop, leave()]),
     after: stage("Kagerou sits again in the shade of the ribs, polishing his blade. \"When next the sky turns brown, I will walk with it a little way. Perhaps it will wait for me, now that it has been seen.\"",
-        [leave()]),
+        [takeOath, retakeOath, renounce, shop, switchMember, leave()]),
 };
 
 export const kagerou = {
