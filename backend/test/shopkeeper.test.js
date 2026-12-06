@@ -105,3 +105,22 @@ test('the wild deer: 2 x 2 on the plains, starts the Wild Hunt within 5 tiles al
     const leather = LootTableDefinitions[table].items.find(i => i.id === 'leather');
     assert.ok(leather.dropRate === 1 && leather.min >= 10, 'at least 10 leather, every time');
 });
+
+test('the deer\'s ring is 5 tiles from its whole body, every side (the overworld scan reaches that far)', async () => {
+    const { mapObjectFactory } = await import('../../shared/world/mapObjectsFactory.js');
+    const { BIOME_DEFINITIONS } = await import('../../shared/world/biomeDefinitions.js');
+    const { OverworldController } = await import('../../frontend/src/screens/overworld/overworldController.js');
+    const deer = mapObjectFactory.create('DEER', 10, 10, BIOME_DEFINITIONS.PLAINS);
+    const wm = { getObject: (c, r) => (c === 10 && r === 10 ? deer : null), ensureChunkLoaded() {} };
+    const P = OverworldController.prototype;
+    const keep = { ...gameState.player };
+    const near = (c, r) => { gameState.player.col = c; gameState.player.row = r; return P.findEncounterZones.call({ worldManager: wm, seesPlayer: P.seesPlayer, sightClear: P.sightClear }, c, r).size > 0; };
+    try {
+        // its body is (10,10) and (11,10): within 5 of either, diagonals included
+        for (let r = 2; r <= 18; r++) for (let c = 2; c <= 19; c++) {
+            if ((c === 10 || c === 11) && r === 10) continue;
+            const inside = c >= 5 && c <= 16 && r >= 5 && r <= 15;
+            assert.equal(near(c, r), inside, `player at ${c},${r}`);
+        }
+    } finally { Object.assign(gameState.player, keep); }
+});

@@ -1050,8 +1050,9 @@ export class OverworldController extends BaseController {
         const wm = this.worldManager;
         if (!wm || !wm.getObject) return zones;
         /* Circles of unease (`triggerRadius` on an ENCOUNTER, e.g. MADMAN_NPC: 2): coming within that many tiles of the object, in any direction (a square around it,
-           diagonals included), is in its zone. */
-        const MAX_RADIUS = 4;
+           diagonals included), is in its zone. Measured from the edge of what it stands on (its hitbox), so a two-tile deer is ringed all the way round.
+           MAX_RADIUS is the largest triggerRadius in use (the deer: 5) plus one for a two-tile footprint. */
+        const MAX_RADIUS = 6;
         if (wm.ensureChunkLoaded) {
             wm.ensureChunkLoaded(col - MAX_RADIUS, row - MAX_RADIUS);
             wm.ensureChunkLoaded(col + MAX_RADIUS, row - MAX_RADIUS);
@@ -1062,7 +1063,11 @@ export class OverworldController extends BaseController {
             for (let dx = -MAX_RADIUS; dx <= MAX_RADIUS; dx++) {
                 const obj = wm.getObject(col + dx, row + dy);
                 const radius = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.triggerRadius;
-                if (radius && Math.max(Math.abs(dx), Math.abs(dy)) <= radius) zones.set(zoneKey(obj), obj);
+                if (!radius) continue;
+                const hb = obj.hitbox || { xOffset: 0, yOffset: 0, w: 1, h: 1 };
+                const x0 = dx + hb.xOffset, y0 = dy + hb.yOffset;   // the footprint, relative to the player
+                const gapX = Math.max(0, x0, -(x0 + hb.w - 1)), gapY = Math.max(0, y0, -(y0 + hb.h - 1));
+                if (Math.max(gapX, gapY) <= radius) zones.set(zoneKey(obj), obj);
             }
         }
         /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears): it sees that many tiles ahead, in a half circle the way it
