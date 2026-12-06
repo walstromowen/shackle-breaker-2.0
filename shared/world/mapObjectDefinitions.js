@@ -432,6 +432,19 @@ export const MAP_OBJECTS_DEFINITIONS = {
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: true, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CATACOMBS', isRepeatable: true, walkIn: true }
     },
+    /* The hatch into the Panzerian halls (act 4): a round iron hatch with a tiger on its lid, set flat in the yard of the outpost by Mentoras's camp
+       (a story object: WorldManager.noticeCampOutpost, hallsHatchObjects). 2 x 2, walked onto (halls_hatch: shut until the outpost is taken). */
+    HALLS_HATCH: {
+        sheet: 'objHallsHatch',
+        spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
+        interaction: { type: 'ENCOUNTER', id: 'halls_hatch', isRepeatable: true, walkIn: true }
+    },
+    // the hatch open (hatch_open): the way down, walked onto, into the halls (PANZERIAN_HALLS); out again a row below it
+    HALLS_HATCH_OPEN: {
+        sheet: 'objHallsHatchOpen',
+        spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PANZERIAN_HALLS', isRepeatable: true, walkIn: true }
+    },
     /* the way back up out of the catacombs, in the south rim where a cave has its mouth: it leads back to the cave, at the foot of the hidden staircase */
     CATACOMBS_EXIT: {
         sheet: 'objCatacombsExit',
@@ -599,6 +612,42 @@ export const MAP_OBJECTS_DEFINITIONS = {
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true }
     },
+
+    /* --- The Panzerian halls (generators/hallsGenerator.js, world/hallsPuzzle.js) --- */
+    // the stairway back up from the landing, into the outpost
+    HALLS_EXIT: {
+        sheet: 'objHallsExit',
+        spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
+        interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true }
+    },
+    // a block of slag, pushed by walking into it (`pushable`), never out of its room; into the lava of a channel it sinks and cools to a crust
+    HALLS_SLAG: { sheet: 'objHallsSlag', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, pushable: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        light: { hasLight: true, radius: 1.6, color: '255, 90, 20', maxAlpha: 0.35, flickerSpeed: 0.04, flickerAmp: 0.2 } },
+    SLAG_CRUST: { sheet: 'objSlagCrust', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    // the pressure plate of a plate room, and a block of slag pressing it
+    HALLS_PLATE: { sheet: 'objHallsPlate', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    HALLS_PLATE_SLAG: { sheet: 'objHallsPlateSlag', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, pushable: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    // an anvil bolted to the floor of a puzzle room: in the way, for good
+    HALLS_ANVIL: { sheet: 'objHallsAnvil', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    // a steam valve of the great gate (turned: its gauge by the gate lights), and the gauges themselves
+    HALLS_VALVE: { sheet: 'objHallsValve', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'SWITCH', isRepeatable: true } },
+    HALLS_VALVE_OPEN: { sheet: 'objHallsValveOpen', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    HALLS_GAUGE: { sheet: 'objHallsGauge', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    HALLS_GAUGE_LIT: { sheet: 'objHallsGaugeLit', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        light: { hasLight: true, radius: 3.5, color: '255, 170, 60', maxAlpha: 0.7, flickerSpeed: 0.08, flickerAmp: 0.3 } },
+    // the reset lever at the door of a puzzle room
+    HALLS_RESET: { sheet: 'objHallsReset', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'SWITCH', isRepeatable: true } },
+    // the Maulwurf: the Panzerians' digging construct, in the hangar
+    MAULWURF: { sheet: 'objMaulwurf', spriteX: 0, spriteY: 0, width: 6, height: 5, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 6, h: 2 },
+        interaction: { type: 'ENCOUNTER', id: 'maulwurf', isRepeatable: true } },
+    // the city's furniture: an upright boiler, its firebox glowing; a machine of great gears; a tiger in basalt on its plinth
+    HALLS_BOILER: { sheet: 'objHallsBoiler', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
+        light: { hasLight: true, radius: 3, color: '255, 120, 40', maxAlpha: 0.55, flickerSpeed: 0.1, flickerAmp: 0.35 } },
+    HALLS_GEARS: { sheet: 'objHallsGears', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    // a brazier of the Panzerian halls (the outpost's wears snow)
+    HALLS_BRAZIER: { sheet: 'objHallsBrazier', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        light: { hasLight: true, radius: 5.5, color: '255, 120, 40', tint: 0.8, maxAlpha: 0.9, glow: 0.07, flickerSpeed: 0.12, flickerAmp: 0.4 } },
+    HALLS_TIGER: { sheet: 'objHallsTiger', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
 };
 
 /* Objects whose art has no shadow of its own (the trees, rocks and houses have theirs painted in) get a soft contact shadow from the renderer
@@ -610,7 +659,8 @@ const CONTACT_SHADOWS = {
     ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'OUTPOST_TENT', 'OUTPOST_COMMAND_TENT', 'OUTPOST_BANNER', 'OUTPOST_BRAZIER', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E', 'FORT_BALLISTA_W', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'SNOWY_TREE_STUMP',
         'STRANGE_OBELISK', 'RUINED_CARRIAGE', 'RUINED_CARRIAGE_LOOTED', ...Array.from({ length: 15 }, (_, n) => `FALLEN_SOLDIER_${n + 1}`), 'MYSTERIOUS_ALTAR',
         'CAMPFIRE', 'STANDING_TORCH', 'COUNTER', 'LEVER', 'LEVER_ON', 'BRAZIER_UNLIT', 'ANCIENT_BARREL', 'RUINED_BARREL', 'ANCIENT_SKELETON', 'GREAT_SKELETON',
-        'SAND_CASTLE', 'SAND_BLOCK', 'SAND_PLATE_BLOCK', 'SAND_PILLAR', 'SAND_STATUE', 'SAND_KING', 'SAND_THRONE'],
+        'SAND_CASTLE', 'SAND_BLOCK', 'SAND_PLATE_BLOCK', 'SAND_PILLAR', 'SAND_STATUE', 'SAND_KING', 'SAND_THRONE',
+        'HALLS_SLAG', 'HALLS_PLATE_SLAG', 'HALLS_ANVIL', 'HALLS_VALVE', 'HALLS_VALVE_OPEN', 'HALLS_GAUGE', 'HALLS_GAUGE_LIT', 'HALLS_RESET', 'MAULWURF', 'HALLS_BOILER', 'HALLS_GEARS', 'HALLS_TIGER', 'HALLS_BRAZIER'],
 };
 for (const [kind, ids] of Object.entries(CONTACT_SHADOWS)) {
     for (const id of ids) if (MAP_OBJECTS_DEFINITIONS[id]) MAP_OBJECTS_DEFINITIONS[id] = { ...MAP_OBJECTS_DEFINITIONS[id], shadow: kind };

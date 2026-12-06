@@ -57,9 +57,10 @@
 import { gameState } from '../../../core/gameState.js';
 import { QuestModel } from '../../questModel.js';
 import { QuestDefinitions } from '../../questDefinitions.js';
-import { movedNorth, heroesOutcome, has as hasMilestone } from '../../heroes.js';
+import { movedNorth, heroesOutcome, campSettled, has as hasMilestone } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
 import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
+import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 
 const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
 const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between his stone and Darius: the knight at his gate, and finding him at the altar
@@ -113,6 +114,12 @@ function opening() {
     }
     // act 3, in his camp's tent by the Panzerian outpost (story/heroes.js)
     if (movedNorth()) {
+        // what waited in the camp is over: the three of them together, and the council (story/encounters/story/heroesNorth.js heroes_council),
+        // then act IV: the outpost to take, and the hatch under it
+        if (campSettled()) {
+            if (!hasMilestone('council_held')) return councilOpening();
+            return hasMilestone('outpost_stormed') ? 'halls_m' : 'storm_m';
+        }
         const o = heroesOutcome();
         if (o === 'friends' || o === 'brothers') return 'friends_m';
         if (o === 'pursuer' && hasMilestone('pursuer_done')) return 'rescued_m';
@@ -348,6 +355,10 @@ export const hoodedStranger = {
         // act 3: with Nikoli there ("friends", "brothers"); back from the catacombs ("pursuer")
         friends_m: named("\"He cheats at cards. In three languages.\"", [leave("Leave.")]),
         rescued_m: named("\"Codey has forgiven me for being caught. I have not.\"", [leave("Leave.")]),
+        // ==== act IV: the council around the fire (heroesNorth.js COUNCIL_STAGES, where Nikoli speaks too), then the outpost ====
+        ...COUNCIL_STAGES,
+        storm_m: named("\"Before the outpost's gate, when you are ready. We will be there.\"", [leave("Leave.")]),
+        halls_m: named("\"Nikoli says the lock will open. Nikoli also says he is good at cards.\"", [leave("Leave.")]),
         after_codey_2: named("\"He keeps watch at the door. So do I. Between the two of us and the voices, it is getting crowded in here.\"", next("after_codey_3")),
         after_codey_3: named("\"The voices are louder these days. One of them sounds like me. It is more optimistic. I do not trust it.\"", [leave("Leave.")])
     }

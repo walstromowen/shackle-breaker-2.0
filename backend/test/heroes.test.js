@@ -51,7 +51,7 @@ test('who is in the snowy house, outcome by outcome; Mentoras is always there un
     story(['jaeger_told', 'jaeger_met', 'mentoras_taken']);   // the wrecked house found (by anyone in this world)
     assert.deepEqual(catacombResidents(), ['JAEGER_CAPTOR', 'MENTORAS_CHAINED'], 'Jaeger holds him in the catacombs');
     story(['jaeger_told', 'jaeger_met', 'pursuer_done'], { completed: [...DESERT_DONE, 'the_pursuer'] });
-    assert.deepEqual(snowHouseResidents(), ['HOODED_STRANGER_NPC', 'CODEY_NPC'], 'freed, he is back');
+    assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], 'freed, he is back, and Nikoli with him (he tracked Jaeger to the camp)');
     assert.deepEqual(catacombResidents(), []);
 });
 

@@ -64,7 +64,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 15 },
         accuracy: 0.80,
         animationId: "reckless_charge",
-        effects: [{ type: "damage", damageType: "blunt", power: 2.0, recoil: 0.25 }]   // twice a blow's damage
+        effects: [{ type: "damage", damageType: "blunt", power: 1.85, recoil: 0.25 }]   // twice a blow's damage
     },
     // A blow meant for a raised guard: against a Fortified target it shatters the guard (the status is gone) and lands far harder.
     "guard_break": {
@@ -94,7 +94,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 15 },
         accuracy: 0.70,
         animationId: "wild_swing",
-        effects: [{ type: "damage", damageType: "blunt", power: 2 }]
+        effects: [{ type: "damage", damageType: "blunt", power: 1.85 }]
     },
     "fire_punch": {
         id: "fire_punch",
@@ -169,7 +169,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 20 },
         accuracy: 0.95,
         animationId: "execute",
-        effects: [{ type: "damage", damageType: "slash", power: 1.0, condition: { target_hp_below: 0.30, multiplier: 3 } }]
+        effects: [{ type: "damage", damageType: "slash", power: 1.0, condition: { target_hp_below: 0.30, multiplier: 2.5 } }]
     },
     "hit_and_run": {
         id: "hit_and_run",
@@ -252,7 +252,7 @@ export const AbilityDefinitions = {
         targeting: { scope: "enemy", select: "single" },
         cost: { stamina: 30 },
         accuracy: 0.85,
-        effects: [{ type: "damage", damageType: "slash", power: 2.6 }],
+        effects: [{ type: "damage", damageType: "slash", power: 2.2 }],
         selfStatusEffects: [{ id: "vulnerable", chance: 1.0, duration: 2 }]
     },
     "cleave": {
@@ -314,7 +314,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 25 },
         accuracy: 0.85,
         animationId: "eviscerate",
-        effects: [{ type: "damage", damageType: "slash", power: 1.25, condition: { target_has_status: "bleed", multiplier: 2.0 } }]
+        effects: [{ type: "damage", damageType: "slash", power: 1.25, condition: { target_has_status: "bleed", multiplier: 1.8 } }]
     },
     "rally": {
         id: "rally",
@@ -727,7 +727,7 @@ export const AbilityDefinitions = {
         cost: { insight: 28 },
         accuracy: 0.95,
         speedModifier: 0.85,
-        effects: [{ type: "damage", damageType: "water", power: 2.0, condition: { target_has_status: "wet", multiplier: 1.5 } }],
+        effects: [{ type: "damage", damageType: "water", power: 1.85, condition: { target_has_status: "wet", multiplier: 1.5 } }],
         statusEffects: [{ id: "slowed", chance: 1.0, duration: 2 }]
     },
     // ICE
@@ -744,7 +744,7 @@ export const AbilityDefinitions = {
         cost: { insight: 20 },
         accuracy: 0.9,
         speedModifier: 0.85,
-        effects: [{ type: "damage", damageType: "ice", power: 1.9 }],
+        effects: [{ type: "damage", damageType: "ice", power: 1.8 }],
         statusEffects: [{ id: "frozen", chance: 0.35, duration: 2 }]
     },
     "frost_ward": {
@@ -807,7 +807,7 @@ export const AbilityDefinitions = {
         cost: { insight: 24 },
         accuracy: 0.9,
         speedModifier: 0.85,
-        effects: [{ type: "damage", damageType: "lightning", power: 2.2 }],
+        effects: [{ type: "damage", damageType: "lightning", power: 1.95 }],
         statusEffects: [{ id: "paralyzed", chance: 0.35, duration: 2 }]
     },
     "thunderstorm": {
@@ -870,7 +870,7 @@ export const AbilityDefinitions = {
         cost: { insight: 16 },
         speedModifier: 0.85,
         accuracy: 0.95,
-        effects: [{ type: "damage", damageType: "arcane", power: 2.5 }],
+        effects: [{ type: "damage", damageType: "arcane", power: 2.0 }],
         selfStatusEffects: [{ id: "recharging", chance: 1.0, duration: 1 }]
     },
     "mind_siphon": {
@@ -900,7 +900,7 @@ export const AbilityDefinitions = {
         cost: { insight: 30 },
         speedModifier: 0.85,
         accuracy: 0.95,
-        effects: [{ type: "damage", damageType: "arcane", power: 1.8 }],
+        effects: [{ type: "damage", damageType: "arcane", power: 1.7 }],
         selfStatusEffects: [{ id: "recharging", chance: 1, duration: 1 }]
     },
 
@@ -953,7 +953,7 @@ export const AbilityDefinitions = {
         cost: { insight: 30 },
         speedModifier: 0.8,
         accuracy: 0.90,
-        effects: [{ type: "damage", damageType: "fire", power: 2.2, recoil: 0.30 }]   // was 2.5
+        effects: [{ type: "damage", damageType: "fire", power: 1.95, recoil: 0.30 }]   // was 2.5
     },
     "flamethrower": {
         id: "flamethrower",
@@ -984,7 +984,7 @@ export const AbilityDefinitions = {
         cost: { insight: 22 },
         speedModifier: 0.9,
         accuracy: 0.9,
-        effects: [{ type: "damage", damageType: "fire", power: 1.9 }],
+        effects: [{ type: "damage", damageType: "fire", power: 1.8 }],
         statusEffects: [{ id: "burn", chance: 1.0, duration: 3 }]
     },
 
@@ -1220,7 +1220,7 @@ export const AbilityDefinitions = {
         chargeMessage: "{user} gathers a Storm Front!",
         chargeAnimationId: "downwind",
         animationId: "storm_front",
-        effects: [{ type: "damage", damageType: "wind", power: 2.5 }]
+        effects: [{ type: "damage", damageType: "wind", power: 2.0 }]
     },
     "hurricane": {
         id: "hurricane",
@@ -1251,12 +1251,12 @@ export const AbilityDefinitions = {
         cost: { insight: 10 },
         speedModifier: 1.1,
         accuracy: 1.0,
-        effects: [{ type: "damage", damageType: "light", power: 1.0, condition: { target_has_tag: "undead", multiplier: 3.0 } }]
+        effects: [{ type: "damage", damageType: "light", power: 1.0, condition: { target_has_tag: "undead", multiplier: 2.5 } }]
     },
     "radiance": {
         id: "radiance",
         name: "Radiance",
-        description: "Blaze with holy light that sears every enemy, and the undead three times over.",
+        description: "Blaze with holy light that sears every enemy, and the undead far worse.",
         range: "ranged",
         tags: ["magical", "aoe", "light"],
         battleMessage: "{user} blazes with {ability}!",
@@ -1266,7 +1266,7 @@ export const AbilityDefinitions = {
         cost: { insight: 28 },
         speedModifier: 0.95,
         accuracy: 1.0,
-        effects: [{ type: "damage", damageType: "light", power: 1.0, condition: { target_has_tag: "undead", multiplier: 3.0 } }]
+        effects: [{ type: "damage", damageType: "light", power: 1.0, condition: { target_has_tag: "undead", multiplier: 2.5 } }]
     },
 
     // =========================================================================

@@ -10,7 +10,7 @@ import { gameState } from '../core/gameState.js';
 import { worldSync } from '../core/worldSync.js';
 
 export const WORLD_FLAGS = new Set([
-    'darius_slain', 'kraken_slain',      // the acts (story/actDefinitions.js; act II is arc_knight_slain, below)
+    'darius_slain', 'kraken_slain', 'council_held',   // the acts (story/actDefinitions.js: II, III, IV)
     'act2', 'act3',                      // what older saves called them (OLD_NAMES)
     'stranger_met',                      // someone has met the Hooded Stranger (what Nikoli and Jaeger can be told)
     'codey_back',                        // Codey has been brought back to Mentoras (act 3: they go north)
@@ -18,6 +18,8 @@ export const WORLD_FLAGS = new Set([
     'jaeger_met', 'jaeger_told',         // Jaeger
     'mentoras_taken', 'pursuer_done',    // "pursuer": Jaeger takes Mentoras; he is freed
     'friends_met', 'brothers_done',      // "friends" / "brothers": the reunion; Jaeger beaten in Mentoras's camp
+    'nikoli_arrived',                    // "pursuer": Nikoli has tracked his brother to Mentoras's camp (story/heroes.js)
+    'outpost_stormed', 'hatch_found',    // act IV: the outpost by the camp taken; the iron hatch to the halls under it found (heroesNorth.js)
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
     'stranger_to_altar',                       // after the knight, the Stranger goes ahead to the altar he marked on the map (interiorFactory.js strangerAtAltar)
     'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)

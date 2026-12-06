@@ -6,8 +6,12 @@
 //                       (WorldManager.noticeKrakenSand, kept on the quest as `krakenAt`). Once the rest of the quest is done (the level) and the
 //                       Dry Kraken is not, stepping onto that sand wakes it (story/encounters/story/codey.js). It holds Codey. A lost fight leaves
 //                       it waiting there for the next visit.
+//   outpost_storm       "Storm the Outpost" (act 4): walking up to the gate of the Panzerian outpost by Mentoras's camp (WorldManager.noticeCampOutpost
+//                       notes where it is: noteOutpostGate) while the quest is under way and the outpost not yet taken. It springs as the player
+//                       comes within OUTPOST_REACH of the gate, once each time they come: turned away ("Not yet."), it waits until they come again.
 import { gameState } from '../core/gameState.js';
 import { QuestDefinitions } from './questDefinitions.js';
+import { hasWorldFlag } from './worldStory.js';
 
 // how near the pinned spot a step must be to wake it (cells, either way): the open sand round the pin
 export const KRAKEN_REACH = 2;
@@ -51,8 +55,28 @@ export function krakenAmbushDue(biomeId, col = gameState.player && gameState.pla
     return !!at && Math.abs(col - at[0]) <= KRAKEN_REACH && Math.abs(row - at[1]) <= KRAKEN_REACH;
 }
 
+// how near the outpost's gate a step must be to start the storming (cells, either way)
+export const OUTPOST_REACH = 2;
+let outpostGate = null, atGate = false;
+/** Where the gate of the outpost by Mentoras's camp is: [col, row] of the forecourt cell before its gateway's left cell, or null
+ *  (WorldManager.noticeCampOutpost, on every return to the overworld). */
+export function noteOutpostGate(at) { outpostGate = Array.isArray(at) ? [at[0], at[1]] : null; }
+export const outpostGateAt = () => outpostGate;
+
+/** True on the step that brings this player to the outpost's gate (within OUTPOST_REACH of its two cells) while "Storm the Outpost" is under
+ *  way and the outpost stands: only on coming there, not on each step spent there. */
+export function outpostStormDue(col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
+    const g = outpostGate;
+    const near = !!g && !(gameState.world && gameState.world.isInterior) && col >= g[0] - OUTPOST_REACH && col <= g[0] + 1 + OUTPOST_REACH
+        && Math.abs(row - g[1]) <= OUTPOST_REACH;
+    const came = near && !atGate;
+    atGate = near;
+    return came && !!activeQuest('storm_outpost') && !hasWorldFlag('outpost_stormed');
+}
+
 /** The story scene that springs on this step, if any: { id } (BiomeModel.getEncounter). */
 export function storyAmbush(biomeId) {
     if (krakenAmbushDue(biomeId)) return { id: 'dry_kraken_ambush' };
+    if (outpostStormDue()) return { id: 'outpost_storm' };
     return null;
 }

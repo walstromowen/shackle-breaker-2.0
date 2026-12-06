@@ -67,7 +67,7 @@ test('Dolos wakes the moment the knight is dead: stirring, and the first whisper
     } finally { gameState.world.changes = keep.changes; gameState.world.time = keep.time; worldSync.ownsWorld = keep.owns; }
 });
 
-test('the cave he marks: the nearest plains cave with room for its altar, pinned on the map; he waits beside the altar, his workshop empty, until Darius is handed in', () => {
+test('the cave he marks: the nearest plains cave with room for its altar, pinned on the map; he waits outside it, at its mouth, his workshop empty, until Darius is dead', () => {
     const w = gameState.world;
     const keep = { seed: gameState.seed, milestones: gameState.milestones, quests: gameState.quests, changes: w.changes, home: w.strangerHome, cave: w.strangerAltarCave, markers: w.mapMarkers, party: gameState.party.members };
     try {
@@ -92,24 +92,23 @@ test('the cave he marks: the nearest plains cave with room for its altar, pinned
             assert.ok(getMarkers().some(m => m.col === at[0] && m.row === at[1] && m.color === 'gold'), 'a gold pin on the map');
             assert.deepEqual(wm.noticeStrangerAltar(), at, 'picked once');
 
-            // inside: the altar, and him beside it
+            // outside: him at the cave's mouth, beside the doorway; inside: the altar, and no one beside it
             const seed = gameState.seed + (at[0] - 1) * 73856 + at[1] * 19349;   // (as sceneManager makes it from the warp's col / row)
+            const outside = [...wm._storyObjects()].filter(([, v]) => v === 'HOODED_STRANGER_NPC').map(([k]) => k.split(',').map(Number));
+            assert.deepEqual(outside, [[at[0] + 1, at[1] + 1]], 'outside the cave, in front of its mouth beside the doorway');
             const cave = InteriorFactory.create(seed, 'CAVE', w.strangerAltarCave);
             const where = (id) => [...cave.objects].filter(([, v]) => v === id).map(([k]) => k.split(',').map(Number));
-            const [altar] = where('MYSTERIOUS_ALTAR'), [him] = where('HOODED_STRANGER_NPC');
-            assert.ok(altar, 'the altar is there');
-            assert.ok(him, 'and so is he');
-            const s = cave.depthSpot;   // the altar covers s.c - 1 .. s.c + 1, s.r - 1 .. s.r + 1
-            assert.ok(Math.abs(him[0] - s.c) <= 2 && Math.abs(him[1] - s.r) <= 2, 'right next to the altar');
-            assert.ok(cave.objects.get(`${s.c},${s.r + 2}`) === undefined, 'the altar can still be walked up to');
+            assert.ok(where('MYSTERIOUS_ALTAR').length, 'the altar is there');
+            assert.equal(where('HOODED_STRANGER_NPC').length, 0, 'but he is not beside it');
             assert.equal(InteriorFactory.workshopResident(w.strangerHome), null, 'his workshop empty meanwhile');
 
             // Darius dead: he is gone from the cave (its altar stays) and the pin comes off; his old workshop stands empty, no word left
             // behind; he is in the first desert fort's crafting tent entered, where Darius is handed in
             w.changes['story:darius_slain'] = true;
             const after = InteriorFactory.create(seed, 'CAVE', w.strangerAltarCave);
-            assert.ok(![...after.objects.values()].includes('HOODED_STRANGER_NPC'), 'gone from the altar');
+            assert.ok(![...after.objects.values()].includes('HOODED_STRANGER_NPC'), 'not in the cave');
             assert.ok([...after.objects.values()].includes('MYSTERIOUS_ALTAR'));
+            assert.ok(![...wm._storyObjects().values()].includes('HOODED_STRANGER_NPC'), 'gone from its mouth: on to the desert');
             wm.noticeStrangerAltar();
             assert.ok(!getMarkers().some(m => m.col === at[0] && m.row === at[1]), 'the pin off');
             assert.equal(InteriorFactory.workshopResident(w.strangerHome, 'PLAINS', 'ABANDONED_WORKSHOP'), null, 'no note, nobody');

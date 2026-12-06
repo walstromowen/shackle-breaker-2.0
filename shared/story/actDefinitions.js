@@ -1,9 +1,11 @@
-/* ACTS: the story's three parts, and how the world gets harder when each begins.
+/* ACTS: the story's four parts, and how the world gets harder when each begins.
  *
  *   Act I     the start of the game, until Darius the Groveler is dead. (The voices begin inside it, when the King's Arc Knight dies: Dolos
  *             wakes on that milestone, arc_knight_slain, story/dolos.js WAKES_ON, not on an act.)
  *   Act II    Darius is dead (darius_slain, story/encounters/story/actTwo.js "A Dark Truth"): the desert, and the search for Codey
  *   Act III   the Dry Kraken is dead (kraken_slain, story/encounters/story/codey.js): the heroes go north
+ *   Act IV    the three heroes have talked it through around the fire (council_held, story/encounters/story/heroesNorth.js "Around the Fire"):
+ *             the artifact must go back where it came from, below the capital, and this act is the search for a way in
  *   (the blood moon: no act has it; it is kept below, BLOOD_MOON, for a later act)
  * The quests keep their own pace: the acts only say how hard the world is around them.
  *
@@ -95,6 +97,13 @@ export const ACT_DEFINITIONS = {
         name: 'Act III',
         milestone: 'kraken_slain',
         enemyInsightRanks: 2
+    },
+
+    // Act IV begins when Mentoras, Nikoli and Codey have made their plan (heroesNorth.js heroes_council): the way below the capital. A level more again.
+    4: {
+        name: 'Act IV',
+        milestone: 'council_held',
+        enemyLevelOffset: 2
     }
 };
 

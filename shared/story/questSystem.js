@@ -7,6 +7,7 @@ import { events } from '../core/eventBus.js';
 import { gameState } from '../core/gameState.js';
 import { QuestModel } from './questModel.js';
 import { QuestDefinitions } from './questDefinitions.js';
+import { campSettled, has as storyHas } from './heroes.js';
 
 let initialised = false;
 
@@ -33,6 +34,18 @@ export function retireQuests(state) {
     // the magic addicts (shackled3) now start the search for the stone themselves: a save that handed them in to the Stranger before, and was not
     // given the stone yet, starts it
     if (quests.completed.includes('shackled3') && !quests.active.shackled7 && !quests.completed.includes('shackled7')) QuestModel.startQuest(state, 'shackled7');
+    // act 4's council: a save whose camp story was already over before the council existed (the reunion, the brothers or Mentoras freed) is given it
+    const known = (id) => !!quests.active[id] || quests.completed.includes(id);
+    if (state === gameState && campSettled() && !storyHas('council_held') && !known('heroes_council')) {
+        for (const id of ['mentoras_camp', 'the_pursuer']) {
+            const q = quests.active[id];
+            if (!q) continue;
+            q.progress = q.progress || {};
+            for (const o of QuestDefinitions[id].objectives) q.progress[o.id] = o.amount || 1;   // (its story is over: done)
+            QuestModel.completeQuest(state, id);
+        }
+        if (!known('heroes_council')) QuestModel.startQuest(state, 'heroes_council');
+    }
     // a step that now finishes by itself, done in a save from before (Darius dead, waiting to be handed in): finished now, and the next step given
     settleQuests(state);
 }

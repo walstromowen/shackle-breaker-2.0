@@ -241,5 +241,16 @@ export const INTERIOR_DEFINITIONS = {
         size: { min: 46, max: 56 },   // half-width of the square map: about 100 x 100 cells
         rooms: { min: 11, max: 15 },  // besides the entrance, the antechamber and the main chamber
         levers: { min: 3, max: 4 }
+    },
+    /* The Panzerian halls, down through the hatch in the outpost (HALLS_HATCH_OPEN): a sealed city of the Panzerians over a sea of lava
+       (generators/hallsGenerator.js): castles of basalt joined by walled bridges, the great hall of pillars, the foundry's and the clan halls'
+       slag yards, the works' plate room, three valves that open the great gate, and the hangar where the Maulwurf stands. Its puzzles are
+       world/hallsPuzzle.js. Out again by the stairway up from the landing (HALLS_EXIT), into the outpost. */
+    PANZERIAN_HALLS: {
+        generatorType: 'PANZERIAN_HALLS',
+        biome: 'PANZERIAN_HALLS_INTERIOR',
+        floorTile: 'LAYER_3',   // every floor: a floor's edge over the lava is a lip
+        wallTile: 'LAYER_4',    // every wall: its top void (PANZERIAN_HALLS_INTERIOR voidFromLayer 4)
+        doorObject: 'HALLS_EXIT'
     }
 };

@@ -5,14 +5,19 @@
 //   friends    Nikoli, or       Nikoli has found them: the three heroes in the camp's tent (friends_met once the reunion has played). Told by the
 //              neither          player, he thanks them with an Insight of Ice; never told, he found Mentoras on his own, and the player goes without
 //                               it (as without the one for telling him, story/encounters/story/nikoli.js).
-//   pursuer    Jaeger only      the camp's tent wrecked, Codey wounded, Mentoras taken (quest the_pursuer): Jaeger holds him in the hoard of the
+//   pursuer    Jaeger only      the camp's tent wrecked, Codey wounded, Mentoras taken (quest the_pursuer, "Jaeger"): Jaeger holds him in the hoard of the
 //                               catacombs where the player first met him. Won, Mentoras is freed (pursuer_done) and goes back; he never blames the player.
+//                               Nikoli, who followed his brother's trail, is waiting in the camp when they get back (nikoli_arrived once the
+//                               council has told it: story/encounters/story/heroesNorth.js).
 //   brothers   both             Jaeger followed his brother: in the camp's tent the player and Nikoli fight him (brothers_done), then the three heroes.
 //
 // When: act 3 begins when the Dry Kraken dies (kraken_slain). Codey makes his own way back to the desert tent, and the two wait there, face to face,
 // until codey3 is handed in (the reunion, where he tells the player his name and sends them to his camp); after that, between visits, they are in
 // Mentoras's camp: a crafting tent with a campfire outside the walls of the Panzerian outpost nearest the desert tent (world.mentorasCamp,
 // WorldManager.noticeMentorasCamp), the desert workshop left empty but for a mark scratched into its anvil. Nobody ever vanishes in front of the player: they are simply somewhere else the next time.
+//
+// Act IV: once what waited in the camp is over (campSettled), the three of them, Mentoras, Nikoli and Codey, are there together whatever the
+// outcome, and Mentoras calls the council (heroesNorth.js heroes_council, council_held).
 import { ActSystem } from './actSystem.js';
 
 // every flag here belongs to the WORLD (story/worldStory.js): in a party everyone sees the same people in the same places
@@ -30,12 +35,20 @@ export function heroesOutcome() {
 /** Mentoras taken by Jaeger, not yet freed. */
 export const mentorasTaken = () => movedNorth() && heroesOutcome() === 'pursuer' && !has('pursuer_done');
 
+/** What waited in the camp is over: Nikoli's reunion heard ("friends"), Jaeger beaten at the door ("brothers"), or Mentoras freed ("pursuer").
+ *  From then on the three of them are in the camp together, and the council can be held. */
+export function campSettled() {
+    if (!movedNorth()) return false;
+    const o = heroesOutcome();
+    return o === 'brothers' ? has('brothers_done') : o === 'pursuer' ? has('pursuer_done') : has('friends_met');
+}
+
 /** Who stands in the tent of Mentoras's camp (map object ids, in the order they are placed), or [] when it is not theirs yet. Nikoli is there
- *  in every outcome but "pursuer" (never told, he is still by his own fire). */
+ *  in every outcome; in "pursuer" (never told) only once Mentoras is freed: he followed his brother's trail there. */
 export function snowHouseResidents() {
     if (!movedNorth()) return [];
     const o = heroesOutcome();
-    if (o === 'pursuer') return has('pursuer_done') ? ['HOODED_STRANGER_NPC', 'CODEY_NPC'] : ['CODEY_NPC_WOUNDED'];
+    if (o === 'pursuer') return has('pursuer_done') ? ['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC'] : ['CODEY_NPC_WOUNDED'];
     if (o === 'brothers') return [has('brothers_done') ? 'NIKOLI_NPC' : 'NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'];
     return [has('friends_met') ? 'NIKOLI_NPC' : 'NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'];
 }

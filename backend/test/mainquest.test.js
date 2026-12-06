@@ -107,6 +107,8 @@ test('Darius killed and the scene after it skipped (an old save): back on the ma
     QuestModel.startQuest(gameState, 'mentoras_camp');
     assert.deepEqual(quiet(() => settleQuests(gameState)), []);
     ActSystem.grantMilestone('camp_reached'); QuestModel.noteMilestone(gameState, 'camp_reached');   // (as WorldManager does on entering the camp's tent)
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [], 'reached, but what waits in the tent not yet heard');
+    ActSystem.grantMilestone('camp_heard'); QuestModel.noteMilestone(gameState, 'camp_heard');   // (the scene in the tent: heroes.js, nikoli.js)
     assert.deepEqual(quiet(() => settleQuests(gameState)).map(s => s.questId), ['mentoras_camp']);
 });
 

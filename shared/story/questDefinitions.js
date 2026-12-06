@@ -109,15 +109,15 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 300 }
     },
-    // Started after the Arc Knight (arcKnight.js fallen_m4): he marks a cave with an altar on the map and goes ahead to wait beside it
-    // (WorldManager.noticeStrangerAltar pins it). Handed in when he is found there (hoodedStranger.js meet_altar), which gives shackled8, Darius.
+    // Started after the Arc Knight (arcKnight.js fallen_m4): he marks a cave with an altar on the map and goes ahead to wait outside it, at its
+    // mouth (WorldManager.noticeStrangerAltar pins it). Handed in when he is found there (hoodedStranger.js meet_altar), which gives shackled8, Darius.
     "shackled_altar": {
         id: "shackled_altar",
         name: "Meet Me in the Dark",
         turnIn: "HOODED_STRANGER",
-        description: "The knight is dead, and the voices have found you too. \"We can't stay here long.\" The hooded man drew a cave on your map and went on ahead. Gather your things, prepare yourself well, and find him there.",
+        description: "The knight is dead, and the voices have found you too. \"We can't stay here long.\" The hooded man drew a cave on your map and went on ahead. Gather your things, prepare yourself well, and find him at the mouth of the cave.",
         objectives: [
-            { id: "obj_find_stranger_altar", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Find the hooded man in the marked cave" }
+            { id: "obj_find_stranger_altar", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Find the hooded man outside the marked cave" }
         ],
         rewards: { exp: 100, quests: ["shackled8"] }
     },
@@ -126,7 +126,7 @@ export const QuestDefinitions = {
         id: "shackled8",
         name: "The Groveler",
         autoComplete: true,
-        description: "The hooded man waits beside an altar deep in the cave he marked on your map. Darius the Groveler, the governor who lost the king's stone, kneels in the dark beneath it. Put an end to his groveling.",
+        description: "The hooded man waits at the mouth of the cave he marked on your map. Deep inside, beside an altar, Darius the Groveler, the governor who lost the king's stone, kneels in the dark. Put an end to his groveling.",
         objectives: [
             { id: "obj_kill_darius", type: "kill_enemy", targetId: "DARIUS_THE_GROVELER", amount: 1 }
         ],
@@ -692,28 +692,88 @@ export const QuestDefinitions = {
         rewards: { exp: 2000, currency: 800, items: [{ id: "shmindolyns_draught", amount: 1 }, { id: "healing_tonic", amount: 3 }] }
     },
     // Act 3: Mentoras sends the player to his camp outside a Panzerian outpost (hoodedStranger.js codey_back_5; pinned by
-    // WorldManager.noticeMentorasCamp). Done on reaching it (camp_reached: the camp tent entered, interiorFactory.js), whoever is in it.
+    // WorldManager.noticeMentorasCamp). Reached (camp_reached: the camp tent entered, interiorFactory.js), what waits there is heard out
+    // (camp_heard): Nikoli's reunion, Jaeger at the door, or the tent wrecked and Codey's signs (nikoli.js, heroesNorth.js), which hand it in
+    // and give the next step themselves: "Around the Fire", or first "Jaeger" when Mentoras has been taken.
     "mentoras_camp": {
         id: "mentoras_camp",
         name: "Look for the Fire",
         autoComplete: true,
         description: "Codey is back, and the hooded man has a name at last: Mentoras. They are done with the sands. He has a camp in the snowy mountains, a tent outside the walls of a Panzerian outpost. Meet him there, and look for the fire.",
         objectives: [
-            { id: "obj_reach_camp", type: "milestone", targetId: "camp_reached", amount: 1, description: "Find Mentoras's camp" }
+            { id: "obj_reach_camp", type: "milestone", targetId: "camp_reached", amount: 1, description: "Find Mentoras's camp" },
+            { id: "obj_camp_heard", type: "milestone", targetId: "camp_heard", amount: 1, description: "See who is in the tent" }
         ],
         rewards: { exp: 300, currency: 100 }
     },
 
-    // Act 3, "Jaeger only" (story/heroes.js): the snowy workshop wrecked, the hooded man taken. Codey's signs point to the catacombs where the player
-    // met "Nikoli". Won when the fight there is won (story/encounters/story/heroesNorth.js hands it in itself).
+    // Act 3, "Jaeger only" (story/heroes.js): the camp's tent wrecked, the hooded man taken. Codey's signs point to the catacombs where the player
+    // met "Nikoli". Won when the fight there is won (story/encounters/story/heroesNorth.js hands it in itself, and gives "Around the Fire").
     "the_pursuer": {
         id: "the_pursuer",
-        name: "The Pursuer",
-        description: "The snowy workshop is wrecked and white with frost, and the hooded man is gone. Codey, wounded, signed a big man with a greatsword, a hood, hands bound at the wrist, and then a skull, and steps going down into the dark. Bring him back.",
+        name: "Jaeger",
+        autoComplete: true,
+        description: "The tent of Mentoras's camp is wrecked and white with frost, and the hooded man is gone. Codey, wounded, signed a big man with a greatsword, a hood, hands bound at the wrist, and then a skull, and steps going down into the dark. Bring him back.",
         objectives: [
             { id: "obj_pursuer_free", type: "kill_enemy", targetId: "JAEGER_BOSS", amount: 1, description: "Free the hooded man" }
         ],
-        rewards: { exp: 2500, currency: 600, items: [{ id: "healing_tonic", amount: 3 }] }
+        rewards: { exp: 2500, currency: 600, items: [{ id: "healing_tonic", amount: 3 }], quests: ["heroes_council"] }
+    },
+
+    // ========================================================
+    // ACT IV: THE WAY BELOW (story/encounters/story/heroesNorth.js). The three heroes together at last; the plan: take the artifact back where it was
+    // found, to a rift in the ruins under the capital; the way in: under the mountains, through the Panzerian halls.
+    // ========================================================
+    // Given when what waited in the camp is over (the reunion, Jaeger beaten at the door, or Mentoras freed); handed in by talking to him there,
+    // which plays the council (heroes_council) and begins act IV.
+    "heroes_council": {
+        id: "heroes_council",
+        name: "Around the Fire",
+        turnIn: "HOODED_STRANGER",
+        description: "Mentoras, Nikoli and Codey are together at last, in the tent of Mentoras's camp by the Panzerian outpost. Mentoras wants a word with all of you, around the fire.",
+        objectives: [
+            { id: "obj_council", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Talk to Mentoras in his camp" }
+        ],
+        rewards: { exp: 500, currency: 150 }
+    },
+    // Given at the council. The outpost the camp stands outside (WorldManager.noticeCampOutpost pins its gate): the three heroes meet the player
+    // before its gate, and the storming plays there (story/storyAmbush.js outpost_storm): its gate's sentries, then the war beast loosed in the
+    // yard; the heroes fight the rest of the garrison. Won, the outpost is theirs (outpost_stormed).
+    "storm_outpost": {
+        id: "storm_outpost",
+        name: "Storm the Outpost",
+        autoComplete: true,
+        description: "The way below the capital is under the mountains, through the halls the Panzerians cut long ago, and the way into the halls is under the Panzerian outpost beside Mentoras's camp. Its garrison has gone shackled like everyone else. Meet Mentoras, Nikoli and Codey before its gate, and take it.",
+        objectives: [
+            { id: "obj_storm", type: "milestone", targetId: "outpost_stormed", amount: 1, description: "Storm the outpost's gate" }
+        ],
+        rewards: { exp: 1500, currency: 400, items: [{ id: "healing_tonic", amount: 2 }], quests: ["halls_below"] }
+    },
+    // Given when the outpost falls. Codey found the way down: an iron hatch in the yard (WorldManager.noticeCampOutpost, HALLS_HATCH). Nikoli
+    // works at its lock; come back and it is open (hatch_open, HALLS_HATCH_OPEN), and down there are the halls (PANZERIAN_HALLS: halls_entered).
+    "halls_below": {
+        id: "halls_below",
+        name: "The Halls Below",
+        autoComplete: true,
+        description: "The outpost is taken. Codey found the way down: an iron hatch set in the yard before the command tent, the Panzerian tiger cast in it. Under it are the halls of Panzeria: great stone pillars, rivers of fire, and a city of steam and iron. Somewhere down there is the Maulwurf, the construct the Panzerians built to dig under the walls of Altus.",
+        objectives: [
+            { id: "obj_hatch", type: "milestone", targetId: "hatch_found", amount: 1, description: "Look at the iron hatch in the outpost's yard" },
+            { id: "obj_halls", type: "milestone", targetId: "halls_entered", amount: 1, description: "Go down into the Panzerian halls" }
+        ],
+        rewards: { exp: 800, currency: 200, quests: ["the_maulwurf"] }
+    },
+    // In the halls (generators/hallsGenerator.js, world/hallsPuzzle.js): three steam valves, behind the foundry's slag yard, the works' plate room
+    // and the clan halls' two, open the great gate (halls_gate_open); behind it, in the hangar, the Maulwurf (maulwurf_found, story maulwurf).
+    "the_maulwurf": {
+        id: "the_maulwurf",
+        name: "The Maulwurf",
+        autoComplete: true,
+        description: "The halls are a whole city of the Panzerians, built over a sea of fire. The Maulwurf must be in the hangar at the north of it, behind a great gate that steam once opened. Open the city's three valves, in the foundry, the works and the clan halls, and find the construct.",
+        objectives: [
+            { id: "obj_gate", type: "milestone", targetId: "halls_gate_open", amount: 1, description: "Open the three valves of the great gate" },
+            { id: "obj_find", type: "milestone", targetId: "maulwurf_found", amount: 1, description: "Find the Maulwurf in the hangar" }
+        ],
+        rewards: { exp: 2000, currency: 500, items: [{ id: "healing_tonic", amount: 3 }] }
     },
 
     "panzerian_war_beast": {
@@ -771,5 +831,6 @@ export const QuestDefinitions = {
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
     'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'mentoras_camp',
-    'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
+    'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
+    'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
 ]);

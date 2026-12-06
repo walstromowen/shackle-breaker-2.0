@@ -99,7 +99,7 @@ test('an enemy gathers and looses it too (the AI queues nothing else for it mean
 });
 
 test('Reckless Charge hits for twice a blow', () => {
-    assert.equal(A.reckless_charge.effects[0].power, 2.0);
+    assert.equal(A.reckless_charge.effects[0].power, 1.85);
 });
 
 test('every ability has an icon, and every icon cell has a picture in it (none blank)', async () => {

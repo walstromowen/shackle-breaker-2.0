@@ -759,6 +759,43 @@ The iron lid swings up on its hinges. Inside, packed tight in rotted cloth, lies
   > Gather the loot and depart.
 
 
+===== JAEGER (pursuer) =====
+
+[captive]
+Among the hoard, a broad man in dark Panzerian armour stands waiting, a greatsword in his hands. At his feet, chained and silent, kneels the hooded man.
+  > Continue.
+
+[captive_2]
+JAEGER: "You come. Good. Nikoli hate to wait."
+  > Continue.
+
+[captive_3]
+STRANGER: "That is not Nikoli. ...Nikoli has fewer teeth."
+  > Continue.
+
+[captive_4]
+JAEGER: "Quiet, Commander."
+  > Draw your weapon.
+
+[freed_again]
+STRANGER: "Go on. I know the way back. I usually do."
+  > Leave.
+
+
+===== JAEGER (pursuer_won) =====
+
+[fled]
+He staggers back between the graves, frost bleeding from his wounds, and is gone into the dark.
+  > Continue.
+
+[chains]
+You break the chains. The hooded man rises slowly, rubbing his wrists.
+STRANGER: "You came. ...I did not expect anyone to."
+[pause]
+STRANGER: "Thank you."
+  > Leave.
+
+
 ===== KAGEROU (kagerou) =====
 
 [meet]
@@ -3080,42 +3117,279 @@ STRANGER: "He cheats at cards. In three languages."
 STRANGER: "Codey has forgiven me for being caught. I have not."
   > Leave.
 
-
-===== THE PURSUER (pursuer) =====
-
-[captive]
-Among the hoard, a broad man in dark Panzerian armour stands waiting, a greatsword in his hands. At his feet, chained and silent, kneels the hooded man.
+[council_arrived]
+There is a third man in the tent tonight. Nikoli came in out of the snow an hour ago, following his brother's tracks. They ended at this door. He has not stopped talking since.
   > Continue.
 
-[captive_2]
-JAEGER: "You come. Good. Nikoli hate to wait."
+[council_arrived_n1]
+NIKOLI: "Nikoli follow Jaeger's trail three days. Trail end here, at Commander's fire. Is not where Nikoli expect to find old friend."
   > Continue.
 
-[captive_3]
-STRANGER: "That is not Nikoli. ...Nikoli has fewer teeth."
+[council_arrived_m1]
+STRANGER: "It is not where I expected to be found. ...By either of you."
   > Continue.
 
-[captive_4]
-JAEGER: "Quiet, Commander."
-  > Draw your weapon.
-
-[freed_again]
-STRANGER: "Go on. I know the way back. I usually do."
-  > Leave.
-
-
-===== THE PURSUER (pursuer_won) =====
-
-[fled]
-He staggers back between the graves, frost bleeding from his wounds, and is gone into the dark.
-  > Continue.
-
-[chains]
-You break the chains. The hooded man rises slowly, rubbing his wrists.
-STRANGER: "You came. ...I did not expect anyone to."
+[council_sit_m1]
+STRANGER: "Sit. All of you."
 [pause]
-STRANGER: "Thank you."
+STRANGER: "Nikoli, that means you."
+  > Sit.
+
+[council_fire]
+The fire has burned low. Mentoras sits closest to it, Nikoli across from him with his greatsword over his knees, and Codey with his back to the wall, facing the door, as always.
+  > Continue.
+
+[council_fire_m1]
+STRANGER: "The voices are louder every night. They come from somewhere. We all know where."
+  > Continue.
+
+[council_fire_n1]
+NIKOLI: "King's stone. In palace, in shrine king build for it."
+  > Continue.
+
+[council_fire_m2]
+STRANGER: "I tried to break it once."
+[pause]
+STRANGER: "It did not break. I did."
+  > Continue.
+
+[council_codey]
+Codey has been listening. He raises his hands, presses them together, then draws them slowly apart, like tearing cloth. One hand pushes something small through the gap. The gap closes.
+  > Continue.
+
+[council_codey_m1]
+STRANGER: "He says it does not belong here. Every day it stays, his people pay for it. He says put it back where it came from."
+  > Continue.
+
+[council_codey_n1]
+NIKOLI: "Where it come from? Sky. Is falling star, da? Everybody know."
+  > Continue.
+
+[council_codey_m2]
+STRANGER: "It fell."
+[pause]
+STRANGER: "It did not land where you think."
+  > Continue.
+
+[council_lore]
+Mentoras is quiet for a while. When he speaks again it is to the fire, not to any of you.
+  > Continue.
+
+[council_lore_m1]
+STRANGER: "There are ruins under the capital. Older than the keep. Older than Altus. The night the stars fell, the light went down into them, and the king sent us down after it."
+  > Continue.
+
+[council_lore_m2]
+STRANGER: "Deep under, there was a tear in the air. A rift. It hummed, the way the stone hums now. And the stone was lying before it, as if something had set it down."
+  > Continue.
+
+[council_lore_n1]
+NIKOLI: "Nikoli remember. King's expedition. Commander, king himself, Governor Darius. And the boy. Jacob."
+  > Continue.
+
+[council_quiet]
+Mentoras says nothing. The fire pops. Codey looks at him, and then away.
+  > Continue.
+
+[council_quiet_n1]
+NIKOLI: "Nikoli was not there. Nikoli only hear."
+[pause]
+NIKOLI: "Nikoli is sorry, Commander. Nikoli talk too much."
+  > Continue.
+
+[council_quiet_m1]
+[quietly]
+STRANGER: "...You do."
+  > Continue.
+
+[council_quiet_2]
+For a long while, nobody says anything at all.
+  > Continue.
+
+[council_plan_m1]
+STRANGER: "The rift. If it is still there, the stone goes back through it. And the voices with it, I hope. That is the plan."
+  > Continue.
+
+[council_plan_n1]
+NIKOLI: "Is good plan. Only one problem: capital. Walls shut, Arc Knights on every gate, and stair under keep, how you say... locked."
+  > Continue.
+
+[council_plan_m2]
+STRANGER: "The king had the stair sealed when we came back up. Whatever is left of him would not let us near it."
+  > Continue.
+
+[council_plan_m3]
+STRANGER: "So we do not go through the capital. We go under it."
+  > Continue.
+
+[council_plan_n2]
+NIKOLI: "Ha! Now Commander talk like Panzerian."
+  > Continue.
+
+[council_halls_n1]
+NIKOLI: "Under these mountains are halls of Panzeria. Pillars tall like mountain upside down. Rivers of fire. City of steam and iron. Nikoli's grandmother was born there."
+  > Continue.
+
+[council_halls_n2]
+NIKOLI: "In war, Panzerian engineers build machine to dig under walls of Altus. Big construct. They call it Maulwurf. Is mole, in Alterian."
+  > Continue.
+
+[council_halls_m1]
+STRANGER: "A mole."
+  > Continue.
+
+[council_halls_n3]
+NIKOLI: "Very big mole."
+  > Continue.
+
+[council_halls_n4]
+NIKOLI: "War end before Maulwurf finish digging. Is still down there, somewhere. And way down to halls is under that outpost."
+  > Continue.
+
+[council_halls_m2]
+STRANGER: "Full of what is left of its garrison. Shackled, every one of them."
+  > Continue.
+
+[council_codey_2]
+Codey taps the floor twice, then points through the canvas toward the outpost's walls. He is already on his feet.
+  > Continue.
+
+[council_end_m1]
+STRANGER: "Then we take it. Meet us before its gate when you are ready, and we go in together. If it goes badly, keep going."
+[pause]
+STRANGER: "...Good enough."
+  > "Before the gate."
+
+[council_arrived_u]
+There is a third man in the tent tonight: a broad Panzerian with a gap-toothed grin, a greatsword across his knees. He came in out of the snow an hour ago, following tracks that ended at this door.
+  > Continue.
+
+[council_arrived_u_n1]
+NIKOLI: "Ah! You are one who free Commander from Nikoli's brother. Nikoli is Nikoli. Is pleasure."
+  > Continue.
+
+[storm_m]
+STRANGER: "Before the outpost's gate, when you are ready. We will be there."
   > Leave.
+
+[halls_m]
+STRANGER: "Nikoli says the lock will open. Nikoli also says he is good at cards."
+  > Leave.
+
+
+===== THE IRON HATCH (halls_hatch) =====
+
+[shut]
+An iron hatch is set into the cobbles, the Panzerian tiger cast in it. It is shut fast.
+  > Leave.
+
+[hatch]
+Nikoli kneels at the hatch, working at its lock with a knife, a bit of wire and a great deal of muttering. Mentoras and Codey keep watch on the walls.
+  > Continue.
+
+[hatch_n1]
+NIKOLI: "Panzerian lock. Very stubborn. Like Panzerian."
+  > Continue.
+
+[hatch_m1]
+STRANGER: "How long?"
+  > Continue.
+
+[hatch_n2]
+NIKOLI: "Nikoli need time. Go, rest, come back. When you come back, Nikoli open it."
+[pause]
+NIKOLI: "Probably."
+  > Leave him to it.
+
+[opened]
+Iron clanks under the cobbles. Nikoli sits back on his heels as the hatch swings up, and warm air breathes out of the dark below, smelling of smoke and hot stone.
+  > Continue.
+
+[opened_n1]
+NIKOLI: "Open! Nikoli tell you. Probably, Nikoli say. Probably is yes."
+  > Continue.
+
+[opened_m1]
+STRANGER: "The garrison's stragglers are still in the hills. We hold the outpost, or there is nothing to come back up to."
+  > Continue.
+
+[opened_n2]
+NIKOLI: "You go down first. Find the Maulwurf. Big machine, like mole, nose of drill. You find it, Nikoli come and make it wake."
+  > "I'll find it."
+
+[waiting]
+The hatch stands open. A ladder goes down into the warm dark.
+  > Leave.
+
+
+===== THE MAULWURF (maulwurf) =====
+
+[found]
+In the middle of the hangar, under a skin of soot, it waits: a great iron mole on its treads, its nose one long spiral drill, brass stacks rising from its back. The Maulwurf.
+  > Continue.
+
+[found_2]
+Its boiler is cold and its gauges are dead. On its flank the Panzerian tiger is cast in the iron, and under it, scratched deep by some hand long gone, one word: Altus.
+  > Go back up for Nikoli.
+
+[again]
+The Maulwurf sleeps on its treads, cold. It will take Nikoli's hands to wake it.
+  > Leave.
+
+
+===== THE OUTPOST (outpost_storm) =====
+
+[gate]
+Mentoras, Nikoli and Codey are waiting below the outpost's gate, as agreed. Up on the wall, nothing moves. Nikoli is grinning anyway.
+  > Continue.
+
+[gate_n1]
+NIKOLI: "Is good morning for it, da? Cold. Quiet. Nikoli go left, Commander go right, Codey go... wherever Codey go."
+  > Continue.
+
+[gate_m1]
+STRANGER: "You take the gate. We keep the rest of them off you. If it goes badly, keep going."
+  > Continue.
+
+[gate_horn]
+A horn sounds on the wall. The gate's sentries come down to meet you, frost in their beards and nothing in their eyes, and the three of them are already gone into the smoke.
+  > Charge.
+  > Not yet.
+
+
+===== THE OUTPOST (outpost_yard) =====
+
+[yard]
+Through the gate the yard is chaos. Mentoras holds the foot of the north stair against three of them at once. Somewhere in the smoke Nikoli is laughing. On the wall-walk, the sentries are falling.
+  > Continue.
+
+[yard_beast]
+Then a chain snaps. Out from behind the tents comes something huge and striped, in plate rimed with frost: the outpost's war beast, a Panzerkamfer. It has seen you.
+  > Stand your ground.
+
+
+===== THE OUTPOST (outpost_taken) =====
+
+[taken]
+The beast goes down hard, and the yard goes quiet. What is left of the garrison has fled over the walls, or lies where it fell.
+  > Continue.
+
+[taken_n1]
+NIKOLI: "Is ours! Nikoli always want outpost."
+  > Continue.
+
+[taken_m1]
+[out of breath]
+STRANGER: "...Good enough."
+  > Continue.
+
+[taken_2]
+Codey crouches on the cobbles before the command tent and brushes the snow away. Under it is iron: a great round hatch, the Panzerian tiger cast in it, pouncing.
+  > Continue.
+
+[taken_n2]
+NIKOLI: "Da. Is there. Way down to halls."
+  > Continue.
 
 
 ===== THE QUIET AFTER (shackled_betrayal_end) =====

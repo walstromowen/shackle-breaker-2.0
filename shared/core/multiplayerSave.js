@@ -47,6 +47,7 @@ export function worldPart(data) {
             kagerouBones: w.kagerouBones || null,
             codeyCave: w.codeyCave || null,
             mentorasCamp: w.mentorasCamp || null,
+            outpostHatch: w.outpostHatch || null,
         },
     });
 }

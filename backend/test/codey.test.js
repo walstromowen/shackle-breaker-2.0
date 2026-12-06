@@ -89,11 +89,14 @@ test('each conversation leads where it should: meeting to codey1, each hand-in t
 });
 
 test('he says only what is needed: no direction, nothing named of his past, and his grief slips out once, at the reunion', () => {
-    const desert = Object.entries(S.stages).filter(([id]) => /codey|desert/.test(id)).map(([, s]) => s.text).join(' ');
+    // (until act 4: around the fire (council_*, heroesNorth.js COUNCIL_STAGES) the expedition under the capital comes out, Jacob with it)
+    const ACT4 = /^(council_|storm_m$|halls_m$)/;
+    const before = Object.fromEntries(Object.entries(S.stages).filter(([id]) => !ACT4.test(id)));
+    const desert = Object.entries(before).filter(([id]) => /codey|desert/.test(id)).map(([, s]) => s.text).join(' ');
     assert.doesNotMatch(desert, /\b(north|south|east|west)\b/i, 'the desert could lie in any direction');
-    assert.doesNotMatch(JSON.stringify(S.stages), /\b(son|family|Jacob|prison|cell|capital)\b/i);
+    assert.doesNotMatch(JSON.stringify(before), /\b(son|family|Jacob|prison|cell|capital)\b/i);
     // his name only once Codey is back: he tells it himself (codey_back_4), and is shown by it from then on
-    const named = Object.entries(S.stages).filter(([, s]) => /Mentoras/.test(JSON.stringify(s))).map(([id]) => id);
+    const named = Object.entries(before).filter(([, s]) => /Mentoras/.test(JSON.stringify(s))).map(([id]) => id);
     assert.equal(named.filter(id => !/^(codey_back_[45]|after_codey|sword|friends_m|rescued_m)/.test(id)).length, 0, `named too early: ${named}`);
     assert.match(S.stages.codey_back_4.text, /My name is Mentoras/);
     assert.equal(S.stages.codey_back_3.displayText, 'The Hooded Stranger');

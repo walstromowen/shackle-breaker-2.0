@@ -649,6 +649,39 @@ export const BIOME_DEFINITIONS = {
         encounters: { rate: 0, pools: [] },
         battles: { rate: 0.015, tables: { day: 'catacombs_battles', dusk: 'catacombs_battles', night: 'catacombs_battles' } } /* a step in 67: more often than a cave (1 in 80), and than anywhere outside: the dead do not sleep */,
     },
+    /* The Panzerian halls (interiorDefinitions.js PANZERIAN_HALLS): a city of basalt over lava (assets/tilesets/panzerian_halls, tools/art/panzerianHalls.py).
+       The lava is the pack's water, animated; its glow lights the dark about it (HallsGenerator.lightsIn). A warm, smoky dark, not a black one. */
+    PANZERIAN_HALLS_INTERIOR: {
+        id: 'PANZERIAN_HALLS_INTERIOR',
+        name: 'The Panzerian Halls',
+        defaultLootTable: 'cave',
+        blobTileset: {
+            primaryFloor: 'hallsPrimaryFloor',
+            secondaryFloor: 'hallsSecondaryFloor',
+            secondaryOnLevel: 'hallsSecondaryOnLevel',
+            cliffFloor: 'hallsCliffFloor',
+            cliffWall: 'hallsCliffWall',
+            cliffExt: 'hallsCliffExt',
+            cliffShadow: 'plainsCliffShadow',
+            cliffStairs: 'hallsCliffStairs',
+            cliffVoid: 'hallsCliffVoid',
+            waterAnim: 'hallsLavaAnim',
+            waterInterior: 'hallsLavaInterior',
+            // the lava flows as one sea: a field 8 tiles square on a loop of its own (tools/art/hallsLava.py, BlobTerrainRenderer), its rocky rim over it
+            waterField: { sheet: 'hallsLavaField', rim: 'hallsLavaRim', tiles: 8, frames: 32, seconds: 0.12 },
+            voidColor: '#080505',
+            voidFromLayer: 4,
+        },
+        ambientLight: { r: 26, g: 8, b: 4, a: 0.6 },
+        allowedWeather: [],
+        music: { day: 'caveBgm', night: 'caveBgm', battle: 'caveBattleBgm' },
+        battleBackgrounds: { day: 'caveBattleBg', dusk: 'caveBattleBg', night: 'caveBattleBg' },
+        shapeElevation: (noise) => noise,
+        structures: { rate: 0, pools: [] },
+        mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },
+        encounters: { rate: 0, pools: [] },
+        battles: { rate: 0.012, tables: { day: 'halls_battles', dusk: 'halls_battles', night: 'halls_battles' } },
+    },
 };
 
 /* The blight round the capital (the ruined castle, world/castleSites.js): the plains land round a castle, out to a ragged edge (TerrainGenerator.getBiomeAt),

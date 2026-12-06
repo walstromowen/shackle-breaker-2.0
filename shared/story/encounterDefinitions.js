@@ -25,7 +25,7 @@ import { jaeger } from './encounters/story/jaeger.js';
 import { amputatorOsric, amputatorGarrick, amputatorGarrickFallen } from './encounters/story/amputators.js';
 import { kagerou } from './encounters/story/kagerou.js';
 import { arcKnight, arcKnightFallen, arcKnightPatrol } from './encounters/story/arcKnight.js';
-import { codey, strangerMark, pursuer, pursuerWon } from './encounters/story/heroesNorth.js';
+import { codey, strangerMark, pursuer, pursuerWon, outpostStorm, outpostYard, outpostTaken, hallsHatch, maulwurf } from './encounters/story/heroesNorth.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
 import { skirmish, skirmishAllWon, skirmishAlterianWon, skirmishPanzerianWon } from './encounters/skirmish.js';
 import { quicksand, cyclone, cycloneHeart } from './encounters/desertHazards.js';
@@ -83,6 +83,13 @@ export const encounterDefinitions = {
     [strangerMark.id]: strangerMark,
     [pursuer.id]: pursuer,
     [pursuerWon.id]: pursuerWon,
+    // act 4: the way below (story/encounters/story/heroesNorth.js): the outpost stormed, the hatch to the Panzerian halls (the council is the
+    // Hooded Stranger's own: hoodedStranger.js)
+    [outpostStorm.id]: outpostStorm,
+    [outpostYard.id]: outpostYard,
+    [outpostTaken.id]: outpostTaken,
+    [hallsHatch.id]: hallsHatch,
+    [maulwurf.id]: maulwurf,
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,

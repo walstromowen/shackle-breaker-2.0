@@ -26,7 +26,7 @@ import { BIOME_DEFINITIONS } from '../../../../shared/world/biomeDefinitions.js'
  *     { hasLight, radius (tiles), maxAlpha (strength 0..1, default 1; `strength` is accepted as another name), color, flickerAmp, flickerSpeed }
  *   `color` is optional: '255, 120, 50' (as in the object definitions), 'rgb(255,120,50)', '#ff7832', [255, 120, 50] or { r, g, b }. Its brightest channel is
  *   scaled to full, so only the hue matters, and CONFIG.LIGHT_COLOR_TINT says how much of that hue shows (1 = the pure colour, 0 = white). No colour =
- *   plain white light. `flickerSpeed` 0.1 (the default) is the speed the flicker always had; more = faster.
+ *   plain white light; a light's own `tint` (0..1) overrides CONFIG.LIGHT_COLOR_TINT for it. `flickerSpeed` 0.1 (the default) is the speed the flicker always had; more = faster.
  *
  * Drawing: the darkness is a per-channel blend between the lit scene and the ambient colour, L being the light (0..1) of that channel:
  *     result = scene * ((1 - A) + A * L)  +  A * ambient * (1 - L)
@@ -143,6 +143,24 @@ export function addLight(dark, cols, rows, c0, r0, trace, radius, maxAlpha, colo
         dark[i] *= 1 - s * color[0];
         dark[i + 1] *= 1 - s * color[1];
         dark[i + 2] *= 1 - s * color[2];
+    }
+}
+
+/* Add one traced light's own glow to `glow` (cols x rows x 3, 0 = none): a light with `glow` in its definition (the halls' lava) does not only
+   lift the dark, it casts its colour onto what is about it, added over the scene. Same falloff as addLight. */
+export function addGlow(glow, cols, rows, c0, r0, trace, radius, amount, hue, ease = 0) {
+    if (!(radius > 0)) return;
+    for (let k = 0; k < trace.d.length; k++) {
+        const d = trace.d[k];
+        if (d >= radius) continue;
+        const c = trace.c[k] - c0, r = trace.r[k] - r0;
+        if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+        const x = 1 - d / radius;
+        const s = amount * (ease > 0 ? x + ease * (x * x * (3 - 2 * x) - x) : x);
+        const i = (r * cols + c) * 3;
+        glow[i] += s * hue[0];
+        glow[i + 1] += s * hue[1];
+        glow[i + 2] += s * hue[2];
     }
 }
 
@@ -349,10 +367,10 @@ export class LightingRenderer {
     }
 
     /* The colour of a light as the three channel weights: its hue, mixed with white by CONFIG.LIGHT_COLOR_TINT. */
-    lightColor(c) {
+    lightColor(c, tint = this.tint) {
         const hue = parseLightColor(c);
-        if (hue === WHITE || this.tint >= 1) return hue;
-        const t = Math.max(0, this.tint);
+        if (hue === WHITE || tint >= 1) return hue;
+        const t = Math.max(0, tint);
         return [1 - t * (1 - hue[0]), 1 - t * (1 - hue[1]), 1 - t * (1 - hue[2])];
     }
 
@@ -432,6 +450,7 @@ export class LightingRenderer {
         if (!this._dark || this._dark.length !== cols * rows * 3) this._dark = new Float32Array(cols * rows * 3);
         const dark = this._dark;
         dark.fill(1);
+        let glow = null;   // the colour cast by lights with `glow`, made only when one is in the view
 
         const wm = worldManager;
         // The blood moon (an act that has one): a red pool of moonlight around the player that fades into the black of the night. Outdoors only (a cave or a house is dark in its own way).
@@ -441,6 +460,8 @@ export class LightingRenderer {
             if (moon && moon.strength > 0) moonlight = { hasLight: true, radius: moon.radius, maxAlpha: moon.strength, color: moon.color };
         }
         const lights = this.collectLights(entities, mapObjects, interpolationFactor, daylight, moonlight);
+        // a terrain's own lights (the Panzerian halls' lava, generators/hallsGenerator.js lightsIn)
+        if (wm && wm.terrain && typeof wm.terrain.lightsIn === 'function') for (const L of wm.terrain.lightsIn(c0, r0, c0 + cols, r0 + rows)) lights.push(L);
         // memo box: the view plus the widest light's reach all round
         let pad = 2;
         for (const L of lights) pad = Math.max(pad, Math.ceil(L.light.radius + 0.15 * Math.abs(L.light.flickerAmp || 0)) + 3);
@@ -474,7 +495,8 @@ export class LightingRenderer {
             // far outside the view: nothing of it can reach the overlay
             if (L.x + radius < c0 || L.x - radius > c1 || L.y + radius < r0 || L.y - radius > r1) continue;
             const reach = lc.radius + 0.15 * Math.abs(lc.flickerAmp || 0) + 0.01;
-            const level = wm && wm.getTileAt ? (this.cellInfo(wm, Math.floor(L.x), Math.floor(L.y)) & 15) : 0;
+            // (a light may say what height it shines from: the halls' lava, low in its channel, lights the floors and bridges over it)
+            const level = L.level !== undefined ? L.level : wm && wm.getTileAt ? (this.cellInfo(wm, Math.floor(L.x), Math.floor(L.y)) & 15) : 0;
             let trace;
             if (L.fixed) {
                 const key = L.x + ',' + L.y + ',' + reach + ',' + level;
@@ -487,11 +509,20 @@ export class LightingRenderer {
             } else {
                 trace = traceLight(L.x, L.y, reach, this.makeAbsorb(wm, level), this.diag);
             }
-            addLight(dark, cols, rows, c0, r0, trace, radius, lc.maxAlpha ?? lc.strength ?? 1.0, this.lightColor(lc.color), this.ease);
+            addLight(dark, cols, rows, c0, r0, trace, radius, lc.maxAlpha ?? lc.strength ?? 1.0, this.lightColor(lc.color, lc.tint ?? this.tint), this.ease);
+            if (lc.glow > 0) {
+                if (!glow) {
+                    if (!this._glow || this._glow.length !== dark.length) this._glow = new Float32Array(dark.length);
+                    glow = this._glow;
+                    glow.fill(0);
+                }
+                addGlow(glow, cols, rows, c0, r0, trace, radius, lc.glow, parseLightColor(lc.color), this.ease);
+            }
         }
         if (this.smoothing > 0) {
             if (!this._tmp || this._tmp.length !== dark.length) this._tmp = new Float32Array(dark.length);
             smoothDark(dark, cols, rows, this.smoothing, this._tmp);
+            if (glow) smoothDark(glow, cols, rows, this.smoothing, this._tmp);
         }
 
         // light map -> two small canvases, one pixel per tile:  multiply layer = (1 - A) + A * L,  add layer = A * ambient * (1 - L)   (L = light of the channel)
@@ -503,7 +534,7 @@ export class LightingRenderer {
             for (let ch = 0; ch < 3; ch++) {
                 const L = 1 - dark[t * 3 + ch];
                 mul[p + ch] = ((1 - A) + A * L) * 255;
-                add[p + ch] = A * amb[ch] * (1 - L);
+                add[p + ch] = A * amb[ch] * (1 - L) + (glow ? Math.min(1, glow[t * 3 + ch]) * 255 : 0);
             }
             mul[p + 3] = 255;
             add[p + 3] = 255;

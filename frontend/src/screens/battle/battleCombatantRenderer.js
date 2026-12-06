@@ -1,5 +1,7 @@
 import { UITheme } from '../../ui/UITheme.js'; 
-import { FORMS } from '../../../../shared/battle/summons.js';
+import { FORMS, familiarOf } from '../../../../shared/battle/summons.js';
+
+const FAMILIAR_FADE = 0.65;   // how far a familiar at rest (and its caster, while the familiar strikes) is faded: drawn at 35%
 
 export class BattleCombatantRenderer { 
     constructor(ctx, config, loader, ui, vfxRenderer) { 
@@ -104,14 +106,27 @@ export class BattleCombatantRenderer {
         return null;
     }
 
-    /* Where a familiar stands (battle/summons.js): just ahead of its caster, toward the middle of the field and a little behind (up), so it is
-       clear of the ability card and the line-up panels at the screen's edges. */
+    /* Where a familiar stands (battle/summons.js): right behind its caster, a step up the field (further off), peeking out past the caster's
+       shoulder toward the middle, so it is clear of the ability card and the line-up panels at the screen's edges. */
     _familiarSpot(fam, state) {
         const owner = fam.familiarOf;
         const at = owner && this.getEntityPosition(owner, state);
         if (!at) return null;
         const isPlayer = owner.team === 'party';
-        return { x: at.x + Math.floor((isPlayer ? 0.07 : -0.07) * this.config.CANVAS_WIDTH), y: at.y - Math.floor(0.1 * this.config.CANVAS_HEIGHT) };
+        return { x: at.x + Math.floor((isPlayer ? 0.04 : -0.04) * this.config.CANVAS_WIDTH), y: at.y - Math.floor(0.07 * this.config.CANVAS_HEIGHT) };
+    }
+
+    /* How far each familiar has come out of the dark, `fam._vis`: 0, a faded shade behind its caster; 1, in full colour, while it is the one
+       acting (its caster fading meanwhile, drawGroup). Eased, quick out and slower back; called once a frame, before anything is drawn. */
+    updateFamiliars(state, familiars) {
+        const now = performance.now();
+        const dt = this._famT ? Math.min(0.1, (now - this._famT) / 1000) : 0;
+        this._famT = now;
+        const anim = state.activeAnimation;
+        for (const fam of familiars) {
+            const want = anim && anim.actor === fam ? 1 : 0, v = fam._vis || 0;
+            fam._vis = want > v ? Math.min(want, v + dt * 6) : Math.max(want, v - dt * 3);
+        }
     }
 
     getEntityPosition(entity, state) { 
@@ -184,6 +199,9 @@ export class BattleCombatantRenderer {
                 filter = transform.filter || 'none'; 
                 alpha = transform.alpha !== undefined ? transform.alpha : 1.0; 
             } 
+            // while its familiar strikes, the caster fades back into the shade it stood in (updateFamiliars)
+            const fam = familiarOf(entity);
+            if (fam && fam._vis) alpha *= 1 - FAMILIAR_FADE * fam._vis;
             
             // a fighter in a shapeshift (Bear Form) is drawn as the form once its sheet has art; until then bigger and bear-brown
             const shifted = !!entity._form;
@@ -309,16 +327,20 @@ export class BattleCombatantRenderer {
         return v;
     }
 
-    /* The familiars (battle/summons.js): each beside its caster, two thirds the size, with a small health bar. They take no slot and cannot be picked
-       as a target: they only ever take a blow meant for their caster. */
-    drawFamiliars(state, familiars) {
+    /* The familiars (battle/summons.js): each a faded shade right behind its caster, with no health bar of its own (its card says it,
+       summonCards.js), coming out in full colour only while it acts (updateFamiliars). Called twice a frame: `front` false before the fighters
+       are drawn, for the shades, so their casters stand over them; true after, for one that is out. They take no slot and cannot be picked as a
+       target: they only ever take a blow meant for their caster. */
+    drawFamiliars(state, familiars, front = false) {
         for (const fam of familiars) {
             if (!fam || fam.isDead()) continue;
+            const vis = fam._vis || 0;
+            if ((vis > 0.5) !== front) continue;
             const at = this._familiarSpot(fam, state);
             if (!at) continue;
             const isPlayer = fam.team === 'party';
             const frameSize = fam.frameSize || this.FRAME_SIZE;
-            const size = Math.floor(frameSize * this.SPRITE_SCALE * 0.66);
+            const size = Math.floor(frameSize * this.SPRITE_SCALE * 0.85);
             let { x, y } = at;
             const anim = state.activeAnimation;
             if (anim && typeof anim.getTransform === 'function' && (anim.actor === fam || (anim.targets && anim.targets.includes(fam)))) {
@@ -328,6 +350,7 @@ export class BattleCombatantRenderer {
             }
             const img = this.loader.get ? this.loader.get(fam.spritePortrait || fam.spriteOverworld) : this.loader.getAsset(fam.spritePortrait || fam.spriteOverworld);
             this.ctx.save();
+            this.ctx.globalAlpha = 1 - FAMILIAR_FADE * (1 - vis);
             this.drawShadow(x, y, size);
             if (img) {
                 const framesPerRow = fam.framesPerRow || this.FRAMES_PER_ROW;
@@ -339,10 +362,6 @@ export class BattleCombatantRenderer {
                 const row = (back ? 4 : 0) + Math.floor(frame / framesPerRow);
                 this.ui.drawSprite(img, (frame % framesPerRow) * frameSize, row * frameSize, frameSize, frameSize, x - size / 2, y - size / 2, size, size);
             }
-            // its health
-            const w = Math.floor(size * 0.6), h = 5, bx = Math.floor(x - w / 2), by = Math.floor(y + size * 0.42);
-            this.ctx.fillStyle = 'rgba(0, 0, 0, 0.7)'; this.ctx.fillRect(bx - 1, by - 1, w + 2, h + 2);
-            this.ctx.fillStyle = '#b9b2a2'; this.ctx.fillRect(bx, by, Math.floor(w * Math.max(0, fam.hp) / Math.max(1, fam.maxHp)), h);
             this.ctx.restore();
         }
     }

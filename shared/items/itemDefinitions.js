@@ -1416,8 +1416,8 @@ export const ItemDefinitions = {
     value: 200,
     icon: { col: 2, row: 1 },
     tier: 1,
-    grantedAbilities: ["recuperate"],
-    abilityUnlocks: { 2: ["hide"] },
+    grantedAbilities: ["recuperate", "hide"],
+    abilityUnlocks: {},   // (Hide comes with the armor itself, at level 1)
     defense: { blunt: 4, slash: 4, pierce: 3 },
     resistance: { ...perPhysType(0.03), ...perMagicType(0.03) },
     resources: { staminaRecovery: 2 },
@@ -1525,8 +1525,8 @@ export const ItemDefinitions = {
     value: 200,
     icon: { col: 3, row: 1 },
     tier: 1,
-    grantedAbilities: [],
-    abilityUnlocks: { 2: ["bolster"] },
+    grantedAbilities: ["bolster"],
+    abilityUnlocks: {},   // (Bolster comes with the armor itself, at level 1)
     defense: { blunt: 5, slash: 6, pierce: 5 },
     resistance: { ...perPhysType(0.05), ...perMagicType(0.01) },
     combat: { speed: -2 },

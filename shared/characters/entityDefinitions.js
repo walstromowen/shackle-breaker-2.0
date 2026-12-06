@@ -300,7 +300,7 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "SOLDIER"]
     },
 
-    /* Nikoli: a general of the Panzerians, the good brother (his brother Jaeger, "The Pursuer", is the corrupted one: docs/story.md). Never fought: he camps beside the first
+    /* Nikoli: a general of the Panzerians, the good brother (his brother Jaeger is the corrupted one: docs/story.md). Never fought: he camps beside the first
        campfire of the snowy mountains the player comes upon (world.nikoliCampfire, WorldManager), fights beside the party against the frozen
        trappers when they first meet (an ally: battleState context.allies), and hunts for Commander Mentoras (story/encounters/story/nikoli.js).
        Art: his own battle sheet (tools/art/brothersBattleSheets.py; his twin Jaeger, JAEGER below, has the same picture and the same back: they look alike
@@ -1332,7 +1332,7 @@ export const ENTITY_DEFINITIONS = {
         tags: ["HUMANOID", "CONSTRUCT", "MAGICAL", "BOSS", "ELITE"]
     },
 
-    /* Jaeger Ironson, "The Pursuer": Nikoli's brother, a Panzerian general corrupted by the artifact (docs/story.md), hunting Commander Mentoras to kill
+    /* Jaeger Ironson: Nikoli's brother, a Panzerian general corrupted by the artifact (docs/story.md), hunting Commander Mentoras to kill
        him. He passes himself off as Nikoli (story/encounters/story/jaeger.js). Not fought yet: only met, in the hoard of the first catacombs.
        Art: his battle sheet is Nikoli's picture, his twin's, more serious and flecked with frost, with the same back (tools/art/brothersBattleSheets.py);
        on the map, the Panzerian warlord's sprite, as Nikoli's. */
@@ -1348,7 +1348,7 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN"]
     },
 
-    /* Jaeger as he fights (act 3, story/heroes.js: "The Pursuer" in the catacombs, "Brothers" in the snowy house, where Nikoli fights beside the player).
+    /* Jaeger as he fights (act 3, story/heroes.js: "Jaeger" in the catacombs, "Brothers" in the snowy house, where Nikoli fights beside the player).
        A boss: Nikoli's own strength-and-ice build, crueller. He is never killed: beaten, he flees, and comes back later in the story. */
     "JAEGER_BOSS": {
         ...HUMANOID_TEMPLATE,

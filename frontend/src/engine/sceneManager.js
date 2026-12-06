@@ -349,6 +349,7 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeKrakenSand) this.worldManager.noticeKrakenSand();
         // act 3: Mentoras's camp outside a Panzerian outpost (claimed once, then pinned)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeMentorasCamp) this.worldManager.noticeMentorasCamp();
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeCampOutpost) this.worldManager.noticeCampOutpost();   // act 4: the outpost to storm, its hatch
 
         const targetBGM = this.resolveTargetBGM(sceneName, sceneContext);
         if (targetBGM !== null) {

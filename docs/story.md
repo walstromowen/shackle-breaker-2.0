@@ -42,6 +42,11 @@ fall, when the player breaks out of the king's chain line. This page is a living
 
 - **The artifact** is the first and **brightest** stone. It came **before the war**, found after a meteor shower some 3 to 5 years before the story
   opens. The king called it a gift and built a palace and a shrine to it.
+- **Where it was found**: not where it fell from the sky. The expedition (Mentoras, the king, Governor Darius and Jacob) found it in **ruins under
+  the capital, older than Altus**, lying before a **spatial rift**. Destroying it means taking it **back through the rift it came out of** (Codey's
+  idea; Mentoras once tried to break it, and "it did not break. I did."). The way down: the capital is shut and the king sealed its stair, so the
+  heroes go under it, through the **Panzerian halls** (stone pillars, rivers of lava, a steam-and-iron Panzerian city), where a Panzerian digging
+  construct, the **Maulwurf** ("mole" in Alterian), can dig up into the capital.
 - **The other stones kept falling all through the war**, one here, one there, year after year. (Not all on one night.)
 - **Magic** came with the artifact. It is like a science, neither good nor bad: the energy for a spell must come **from the caster or from someone
   else**. The artifact draws it from the Namuh's realm; in the game, what a character learns of it (each Insight read) and the cruelty of their choices take a piece of them (corruption, the shackles). Casting itself costs nothing of it.
@@ -70,7 +75,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
   the artifact) to keep safe until he came back; he lost it, sent his soldiers in the old colors to search for it forever, and kneels at the altar
   in the caves waiting for a king who never comes. When he sees the glow of the player's stone he takes it for the king's sign that the stranger in
   chains was entrusted too, and turns on them. (Darius the Groveler, the end of act 2.)
-- **Jaeger Ironson, "The Pursuer"**: Panzerian general, Mentoras's analytical rival; ruthless (a hunt where his four companions froze to death).
+- **Jaeger Ironson**: Panzerian general, Mentoras's analytical rival; ruthless (a hunt where his four companions froze to death).
   Spring boots, gauntlets. Later corrupted, sent to hunt the escaped Mentoras.
 - **Nikolai Ironson**: Jaeger's brother, Panzerian general. Witty, boyish grin, missing teeth, speaks in the third person in broken Alterian, yet
   educated at both a Panzerian and an Alterian university. Mentoras's friend. Later joins him and Codey.
@@ -91,7 +96,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
 
 ## The story, in order
 
-1. The artifact is found after a meteor shower. An expedition (Mentoras, the king, Darius, Jacob) brings it home; Jacob dies to its dark power.
+1. The artifact comes after a meteor shower. An expedition (Mentoras, the king, Darius, Jacob) finds it in the ruins under the capital, before a
+   rift, and brings it home; Jacob dies to its dark power.
 2. Years of plenty and festivity in Altus; magic spreads; the first madness. Tensions with Panzeria over the artifact (the book's chapters 1 and 2).
 3. The war. The Namuh appear and, with Panzeria, attack the capital ("the battle beneath no banner") to destroy the artifact. Mentoras and a
    nightblade fight to a standstill; the king breaks it up with the artifact's magic and binds the nightblade and a Panzerian general in magical
@@ -99,7 +105,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
 4. The king sends Jaeger after Gwen and her younger son; they escape to the rangers.
 5. **The fall of the Altus Kingdom**: the people go mad from gluttony and magic; the mad fill the prisons, then the kingdom becomes mindless
    hollows. Dolos rules through the king.
-6. Years later, Mentoras breaks out with Codey (the Shackle Breakers). Jaeger, now the Pursuer, hunts them. Nikolai joins them.
+6. Years later, Mentoras breaks out with Codey (the Shackle Breakers). Jaeger hunts them. Nikolai joins them.
 7. The end: Dolos is revealed as Jacob, blames Mentoras for everything; a last battle; Mentoras offers his son redemption, Dolos uses it to wound
    him mortally, and is defeated. Codey finds Mentoras and calls him Dad; Mentoras calls him son and dies at peace.
 
@@ -111,4 +117,20 @@ fall, when the player breaks out of the king's chain line. This page is a living
 - The catacombs (act 2) end in a dark round hall where an **Infernus Sentinel** stands (one in every catacomb, so never "the"): a living stone statue of a cosmic knight, cracks in its armour
   open onto a moving night sky. It guards the doorway down to Infernus. What the game says so far is short and cryptic: waking, *"Again the light. Again the fall."*; broken, *"Below, they remember."* That Infernus were the Alterians' own ancestors, driven mad by the same
   artifact, is **not stated yet**: keep it for when the story goes down there.
-- The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder; the desert, and the search for Codey); act 3 begins when the Dry Kraken dies and the heroes go north (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
+- The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder; the desert, and the search for Codey); act 3 begins when the Dry Kraken dies and the heroes go north; act 4 begins at the council around the fire at Mentoras's camp (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
+- **Act 4, the way below** (story/encounters/story/heroesNorth.js, hoodedStranger.js): once the camp's story is settled (the reunion, the brothers,
+  or Mentoras freed from Jaeger, in which case Nikoli has tracked Jaeger to the camp and arrives first), the three heroes sit around the fire
+  (quest "Around the Fire"). They plan to take the stone back through the rift; Nikoli lets slip who was on the expedition ("And the boy. Jacob.")
+  and Mentoras goes quiet. Little more is said of it yet. The way under the capital is under the Panzerian outpost by the camp: "Storm the
+  Outpost" (the gate's sentries, then its war beast, a Panzerkamfer; the player fights alone, the three are busy with the rest of the garrison),
+  then "The Halls Below": a hatch in the yard. Nikoli picks it; he and Mentoras stay up top to hold the yard ("You go down first. Find the
+  Maulwurf."), and the player goes down alone.
+- **The Panzerian halls** (world/generators/hallsGenerator.js, world/hallsPuzzle.js; quest "The Maulwurf"): a buried city as big as a biome. Its
+  districts stand like castles on rock islands in a sea of flowing, glowing lava, linked by long walled bridges with windows onto the lava. Inside
+  their walls they are packed tight with houses and blocks of basalt, narrow alleys between them, like a city of its own: the landing, the ward,
+  the barracks, the great hall of pillars, the foundry, the works, the clan halls and, past the great gate, the hangar. The puzzles are the
+  sand castle's, in steam and iron. A lever in the barracks raises the ward gate. Slag blocks pushed onto pressure plates raise gates. Slag pushed
+  into the lava of a channel sinks and cools to a crust you can walk on, and two in the right column bridge it. Three valves (foundry, works, clan
+  halls) send steam to three gauges at the great gate, and when all three are lit it opens. A reset lever stands at every puzzle room. In the
+  hangar the Maulwurf sleeps cold on its treads: "It will take Nikoli's hands to wake it." What comes after (waking it, the dig into the capital)
+  is still to be written.

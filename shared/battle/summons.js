@@ -3,7 +3,8 @@
 // The field holds three fighters a side, and a summon must not crowd it, so nothing summoned takes a slot:
 //
 //   FAMILIARS (an ability effect { type: 'summon', familiar: true, entityId, levelScale, hpShare }: Raise Skeleton)
-//     The creature stands beside its caster, smaller, with a health bar of its own (hpShare of the caster's max health). Right after each of the
+//     The creature stands behind its caster, a faded shade with no health bar on the field (its card shows its health: hpShare of the caster's
+//     max health), out in full colour only while it strikes, its caster fading meanwhile (BattleCombatantRenderer). Right after each of the
 //     caster's turns it acts by itself, at whoever the caster last struck (or anyone on the other side), with no menu: in a shared fight every
 //     screen rolls the same, so nobody waits on it. It may step in front of a single blow meant for its caster (GUARD_CHANCE). One summon per
 //     combatant: summoning again replaces the one it has (the old crumbles, a fresh one rises). It crumbles when it is destroyed, when its caster

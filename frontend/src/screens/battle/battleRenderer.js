@@ -222,9 +222,13 @@ export class BattleRenderer {
         this.weather.drawBehind(state, CANVAS_WIDTH, CANVAS_HEIGHT);
 
         // 2. Draw Entities
+        // summoned familiars (battle/summons.js): faded shades behind their casters, drawn first, but one that is striking drawn over all
+        const familiars = livingFamiliars(state);
+        this.combatantRenderer.updateFamiliars(state, familiars);
+        this.combatantRenderer.drawFamiliars(state, familiars, false);
         this.combatantRenderer.drawGroup(state.activeEnemies, false, state, hitboxes);
         this.combatantRenderer.drawGroup(state.activeParty, true, state, hitboxes);
-        this.combatantRenderer.drawFamiliars(state, livingFamiliars(state));   // summoned familiars beside their casters (battle/summons.js)
+        this.combatantRenderer.drawFamiliars(state, familiars, true);
 
         // the weather falling and blowing across the field, in front of the fighters
         this.weather.updateAndDrawFront(state, this.dt, CANVAS_WIDTH, CANVAS_HEIGHT);

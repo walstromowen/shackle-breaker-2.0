@@ -424,6 +424,28 @@ export const SpawnTableDefinitions = {
         ]
     },
 
+    // The Panzerian halls (PANZERIAN_HALLS_INTERIOR): what came down into the sealed city after the Panzerians left it, and burns there
+    "halls_battles": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "shackled",
+                weight: 100,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SCORCHED_VAGRANT', weight: 45, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } },
+                    { id: 'ANCIENT_CULTIST', weight: 30, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } },
+                    { id: 'EXECUTIONER', weight: 25, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
     // ==========================================
     // SNOWY MOUNTAINS BATTLES - DAY
     // ==========================================

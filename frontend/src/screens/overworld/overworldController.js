@@ -23,6 +23,7 @@ import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { collectGrave } from '../../../../shared/world/graves.js';
 import { pullLever } from '../../../../shared/world/catacombPuzzle.js';
 import { castleOf, pullSwitch, pushBlock } from '../../../../shared/world/sandCastlePuzzle.js';
+import { hallsOf, pullHallsSwitch, pushHallsBlock } from '../../../../shared/world/hallsPuzzle.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
 import { iconSheetFor, pushItemToast } from '../../ui/toasts.js';
 
@@ -774,7 +775,9 @@ export class OverworldController extends BaseController {
             // --- A lever of the catacombs' gate puzzle (world/catacombPuzzle.js): down for good, a brazier lights, the last one opens the gate ---
             if (obj.interaction.type === 'SWITCH') {
                 // (inside the Sand Castle its levers raise its own gates: world/sandCastlePuzzle.js)
-                const r = (castleOf(this.worldManager) ? pullSwitch : pullLever)(this.worldManager, obj.col, obj.row);
+                // (and in the Panzerian halls, their levers, valves and resets: world/hallsPuzzle.js)
+                const wm = this.worldManager;
+                const r = (hallsOf(wm) ? pullHallsSwitch : castleOf(wm) ? pullSwitch : pullLever)(wm, obj.col, obj.row);
                 this.showNotice(r.message, r.ok);
                 if (r.ok) {
                     events.emit('PLAY_SFX', { id: 'doorOpen', volume: 0.7, pitch: 0.55 });
@@ -860,9 +863,15 @@ export class OverworldController extends BaseController {
         const c = gameState.player.col + step[0], r = gameState.player.row + step[1];
         const obj = this.worldManager.getObjectAt(c, r);
         if (!obj || !(MAP_OBJECTS_DEFINITIONS[obj.id] && MAP_OBJECTS_DEFINITIONS[obj.id].pushable)) return false;
-        const res = pushBlock(this.worldManager, c, r, step[0], step[1]);
+        const res = (hallsOf(this.worldManager) ? pushHallsBlock : pushBlock)(this.worldManager, c, r, step[0], step[1]);
         if (!res.ok) return false;
         events.emit('PLAY_SFX', { id: 'rockThud', volume: 0.55, pitch: 1.3 });
+        if (res.sunk) {
+            // into the lava: it hisses down and cools (the player steps up after it, as after any push)
+            events.emit('PLAY_SFX', { id: 'burnSfx', volume: 0.6, pitch: 0.7 });
+            this.showNotice(res.message, true);
+            return true;
+        }
         if (res.opened) {
             this.showNotice(res.message, true);
             events.emit('PLAY_SFX', { id: 'doorOpen', volume: 0.7, pitch: 0.55 });

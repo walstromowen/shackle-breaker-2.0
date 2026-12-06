@@ -13,12 +13,12 @@ import { CombatantModel } from '../../shared/battle/combatantModel.js';
 
 const sumAttack = (o = {}) => Object.values(o).reduce((a, b) => a + b, 0);
 
-test('body armor abilities by level: cloth Draw Insight at 1, leather Recuperate at 1 and Hide at 2, iron Bolster at 2', () => {
+test('body armor abilities by level: cloth Draw Insight, leather Recuperate and Hide, iron Bolster, all at 1', () => {
     const at = (id, level) => new ItemModel(id, { level }).grantedAbilities;
     assert.deepEqual(at('cloth_robe', 1), ['draw_insight']);
-    assert.deepEqual(at('leather_armor', 1), ['recuperate']);
+    assert.deepEqual(at('leather_armor', 1), ['recuperate', 'hide']);
     assert.deepEqual(at('leather_armor', 2), ['recuperate', 'hide']);
-    assert.deepEqual(at('iron_armor', 1), []);
+    assert.deepEqual(at('iron_armor', 1), ['bolster']);
     assert.deepEqual(at('iron_armor', 2), ['bolster']);
     assert.deepEqual(at('iron_armor', 3), ['bolster']);
     for (const id of ['draw_insight', 'recuperate', 'bolster', 'hide']) assert.ok(A[id], id);

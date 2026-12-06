@@ -165,6 +165,19 @@ ui_icons: './assets/icons/ui_icons.png',
     catacombsCliffExt:         './assets/tilesets/catacombs_interior/cliff_blob47_ext.png',
     catacombsCliffShadow:      './assets/tilesets/catacombs_interior/cliff_blob47_shadow.png',
     catacombsCliffStairs:      './assets/tilesets/catacombs_interior/cliff_stairs.png',
+    // the Panzerian halls (tools/art/panzerianHalls.py): basalt, ash, and the lava as the pack's water
+    hallsPrimaryFloor:   './assets/tilesets/panzerian_halls/primary_floor_blob47.png',
+    hallsSecondaryFloor: './assets/tilesets/panzerian_halls/secondary_floor_blob47.png',
+    hallsSecondaryOnLevel: './assets/tilesets/panzerian_halls/secondary_floor_on_level.png',
+    hallsCliffFloor:     './assets/tilesets/panzerian_halls/cliff_blob47_floor.png',
+    hallsCliffWall:      './assets/tilesets/panzerian_halls/cliff_blob47_wall.png',
+    hallsCliffExt:       './assets/tilesets/panzerian_halls/cliff_blob47_ext.png',
+    hallsCliffStairs:    './assets/tilesets/panzerian_halls/cliff_stairs.png',
+    hallsCliffVoid:      './assets/tilesets/panzerian_halls/cliff_blob47_void.png',
+    hallsLavaAnim:       './assets/tilesets/panzerian_halls/water_blob47_anim.png',
+    hallsLavaInterior:   './assets/tilesets/panzerian_halls/water_interior_anim.png',
+    hallsLavaField:      './assets/tilesets/panzerian_halls/lava_field_anim.png',
+    hallsLavaRim:        './assets/tilesets/panzerian_halls/water_blob47_rim.png',
 
     /* map objects: one image per object (the `sheet` of each MAP_OBJECTS_DEFINITIONS entry). Delete the line of any object whose PNG does not exist yet;
        that object then keeps drawing from the plains / desert sheet above. */
@@ -320,6 +333,25 @@ ui_icons: './assets/icons/ui_icons.png',
     objCaveExitIce: './assets/mapObjects/objCaveExitIce.png',
     objCaveExitDesert: './assets/mapObjects/objCaveExitDesert.png',
     objCatacombsStairs: './assets/mapObjects/objCatacombsStairs.png',   // the hidden staircase under the mysterious altar
+    objHallsHatch: './assets/mapObjects/objHallsHatch.png',   // act 4: the hatch into the Panzerian halls, in the yard of the outpost by Mentoras's camp
+    objHallsHatchOpen: './assets/mapObjects/objHallsHatchOpen.png',   // the same, open: the way down
+    // the Panzerian halls (generators/hallsGenerator.js; PixelLab props and painted pieces: tools/art/hallsProps.py)
+    objHallsExit: './assets/mapObjects/objHallsExit.png',
+    objHallsSlag: './assets/mapObjects/objHallsSlag.png',
+    objSlagCrust: './assets/mapObjects/objSlagCrust.png',
+    objHallsPlate: './assets/mapObjects/objHallsPlate.png',
+    objHallsPlateSlag: './assets/mapObjects/objHallsPlateSlag.png',
+    objHallsAnvil: './assets/mapObjects/objHallsAnvil.png',
+    objHallsValve: './assets/mapObjects/objHallsValve.png',
+    objHallsValveOpen: './assets/mapObjects/objHallsValveOpen.png',
+    objHallsGauge: './assets/mapObjects/objHallsGauge.png',
+    objHallsGaugeLit: './assets/mapObjects/objHallsGaugeLit.png',
+    objMaulwurf: './assets/mapObjects/objMaulwurf.png',
+    objHallsBoiler: './assets/mapObjects/objHallsBoiler.png',
+    objHallsGears: './assets/mapObjects/objHallsGears.png',
+    objHallsTiger: './assets/mapObjects/objHallsTiger.png',
+    objHallsBrazier: './assets/mapObjects/objHallsBrazier.png',
+    objHallsReset: './assets/mapObjects/objLever.png',
     objCatacombsExit: './assets/mapObjects/objCatacombsExit.png',       // the stairway up out of the catacombs
     objLever: './assets/mapObjects/objLever.png',                       // the catacombs' gate puzzle (world/catacombPuzzle.js)
     objLeverOn: './assets/mapObjects/objLeverOn.png',

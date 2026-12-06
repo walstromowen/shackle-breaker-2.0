@@ -1,4 +1,4 @@
-/* Jaeger Ironson, "The Pursuer" (object JAEGER_NPC): Nikoli's brother, a Panzerian general corrupted by the artifact (docs/story.md). He is hunting
+/* Jaeger Ironson (object JAEGER_NPC): Nikoli's brother, a Panzerian general corrupted by the artifact (docs/story.md). He is hunting
    Commander Mentoras (the Hooded Stranger) to kill him, and passes himself off as Nikoli to find him. He looks like Nikoli and speaks like him, but more
    seriously: the player has to see through him themselves. Nothing points it out; the clues are all there before he asks:
      he has Nikoli's face, his twin's, only paler, flecked with frost, and more serious (story/encounterPoses.js); what comes

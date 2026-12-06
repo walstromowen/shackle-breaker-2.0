@@ -1,4 +1,4 @@
-/* Nikoli (object NIKOLI_NPC): a general of the Panzerians, the good one of two brothers (Jaeger Ironson, "The Pursuer", the corrupted one, comes later: docs/story.md). Both are hunting for
+/* Nikoli (object NIKOLI_NPC): a general of the Panzerians, the good one of two brothers (Jaeger Ironson, the corrupted one, comes later: docs/story.md). Both are hunting for
    Commander Mentoras, who is the Hooded Stranger: nobody knows that, and nothing here may say it outright. Nikoli and Mentoras are old friends,
    though they did not always agree (docs/story.md); they have not met again yet, and the Stranger does not know he is being looked for.
 
@@ -61,8 +61,9 @@ const has = (id) => ActSystem.hasMilestone(id);
 /** The stage he opens with, from this player's milestones and quests. */
 function opening() {
     // act 3: he has found Mentoras, in the tent of his camp (story/heroes.js), told by the player or not ("friends"; only in "pursuer" is he
-    // still by his own fire): the reunion, or his brother's arrival, then the old friends
-    if (movedNorth() && heroesOutcome() !== 'pursuer') {
+    // still by his own fire, until Mentoras is freed: then he has followed his brother's trail there): the reunion, or his brother's arrival,
+    // then the old friends
+    if (movedNorth() && (heroesOutcome() !== 'pursuer' || has('pursuer_done'))) {
         if (heroesOutcome() === 'brothers' && !has('brothers_done')) return 'brothers';
         if (heroesOutcome() === 'friends' && !has('friends_met')) return 'reunion';
         const bq = gameState.quests || {};
@@ -180,9 +181,15 @@ const STAGES = {
     reunion_6: stage("In the corner, Codey watches them both, and signs something you cannot follow. Whatever it was, it makes the old man look away.", either("nikoli_told", "reunion_7", "reunion_7u"), { image: CODEY_IMG }),
     reunion_7: stage("\"Take. For finding him. Ice remember what rest of us forget.\"", [{ text: "Take it.", outcomes: end([
         { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
+        { type: "GRANT_MILESTONE", payload: { id: "camp_heard" } },
+        { type: "COMPLETE_QUEST", payload: { questId: "mentoras_camp", force: true } },
+        { type: "START_QUEST", payload: { questId: "heroes_council" } },
         { type: "GRANT_MILESTONE", payload: { id: "friends_met" } }
     ]) }]),
     reunion_7u: stage("\"Next time you see old friend of Nikoli, you tell Nikoli, da? Is how friends work.\"", [{ text: "Leave them to it.", outcomes: end([
+        { type: "GRANT_MILESTONE", payload: { id: "camp_heard" } },
+        { type: "COMPLETE_QUEST", payload: { questId: "mentoras_camp", force: true } },
+        { type: "START_QUEST", payload: { questId: "heroes_council" } },
         { type: "GRANT_MILESTONE", payload: { id: "friends_met" } }
     ]) }]),
     friends_after: stage("Nikoli is at the forge, mid-argument with the hooded man. \"Nikoli and Commander argue about everything. Is wonderful.\"",
@@ -216,6 +223,9 @@ const STAGES = {
     won_m2: stage("\"He is not.\"", next("won_6"), { displayText: "Mentoras", image: STRANGER_IMG }),
     won_6: stage("\"Take. For finding him.\"", [{ text: "Take it.", outcomes: end([
         { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
+        { type: "GRANT_MILESTONE", payload: { id: "camp_heard" } },
+        { type: "COMPLETE_QUEST", payload: { questId: "mentoras_camp", force: true } },
+        { type: "START_QUEST", payload: { questId: "heroes_council" } },
         { type: "GRANT_MILESTONE", payload: { id: "brothers_done" } }
     ]) }])
 };

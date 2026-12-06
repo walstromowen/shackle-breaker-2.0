@@ -341,7 +341,11 @@ export class BlobTerrainRenderer {
             if (this.info(x, y).water) p.ground = [[SLOT.void, 0, 0, 0]];
         } else if (this.info(x, y).water) {
             const bm = neighbourMask((a, b) => this.info(a, b).water, x, y);
-            if (bm === 255)
+            // a pack whose water is one flowing field (the halls' lava, `waterField`): every cell shows the tile of the field its place asks for
+            const wf = pack.waterField, n = wf && wf.tiles;
+            const tile = wf ? (((x % n) + n) % n) + n * (((y % n) + n) % n) : 0;
+            if (wf) p.water = bm === 255 ? { interior: true, field: tile } : { interior: false, pos: pos(bm), field: tile };
+            else if (bm === 255)
                 p.water = { interior: true, variant: cellHash(x, y, 1) % WATER_VARIANTS, start: cellHash(x, y, 2) % WATER_FRAMES };
             else p.water = { interior: false, pos: pos(bm) };
         }
@@ -455,6 +459,27 @@ export class BlobTerrainRenderer {
     }
 
     // ---- drawing --------------------------------------------------------------------------------------------------------------------
+    /* A shore cell of a flowing field (`waterField`), on frame `f` of the shore and `ff` of the field: the shore's water and rim filled with the
+       field's tile, then the rim alone over it. Made on one scratch canvas and drawn at once (both move, so there is nothing worth keeping). */
+    _fieldShore(shore, field, rim, w, f, ff) {
+        let cv = this._fieldScratch;
+        if (!cv) {
+            cv = this._fieldScratch = document.createElement('canvas');
+            cv.width = cv.height = BLOB_TILE_PX;
+        }
+        const g = cv.getContext('2d');
+        g.imageSmoothingEnabled = false;
+        g.globalCompositeOperation = 'source-over';
+        g.clearRect(0, 0, BLOB_TILE_PX, BLOB_TILE_PX);
+        const sx = (w.pos[0] + f * BLOB_SHEET_COLS) * BLOB_TILE_PX, sy = w.pos[1] * BLOB_TILE_PX;
+        g.drawImage(shore, sx, sy, BLOB_TILE_PX, BLOB_TILE_PX, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX);
+        g.globalCompositeOperation = 'source-atop';
+        g.drawImage(field, w.field * BLOB_TILE_PX, ff * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX);
+        g.globalCompositeOperation = 'source-over';
+        if (rim) g.drawImage(rim, sx, sy, BLOB_TILE_PX, BLOB_TILE_PX, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX);
+        return cv;
+    }
+
     _images(pack) {
         let imgs = this._imgCache.get(pack);
         if (imgs) return imgs;
@@ -593,7 +618,14 @@ export class BlobTerrainRenderer {
                 ctx.drawImage(cut, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
             } else for (const op of p.ground) draw(gimgs, op, c, r, gp || p.pack);
             const w = p.water;
-            if (w) {
+            if (w && w.field !== undefined) {
+                // the flowing field: the shore's own shape, filled with the field, its rim over it
+                const wf = p.pack.waterField, sheet = this.loader.get(wf.sheet);
+                const ff = Math.floor(totalTime / wf.seconds) % wf.frames;
+                if (!sheet) continue;
+                if (w.interior) ctx.drawImage(sheet, w.field * BLOB_TILE_PX, ff * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
+                else ctx.drawImage(this._fieldShore(imgs[SLOT.waterAnim], sheet, this.loader.get(wf.rim), w, frame, ff), 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
+            } else if (w) {
                 if (w.interior) {
                     // open water: hashed variant + hashed start frame, so it does not pulse in lockstep
                     const f = (frame + w.start) % WATER_FRAMES;

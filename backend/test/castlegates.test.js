@@ -1,5 +1,5 @@
 // backend/test/castlegates.test.js: `npm test`. Every way into a ruined castle is a gate with its gatehouse, and the inner ward has its own: all open for
-// now (act 4 is not in the game yet); shut, a gatehouse shows its portcullis down and the way through it is barred.
+// now (act 5, the act that opens them, is not in the game yet); shut, a gatehouse shows its portcullis down and the way through it is barred.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -9,9 +9,9 @@ const { CASTLE_SITES } = await import('../../shared/world/castleSites.js');
 const { MAP_OBJECTS_DEFINITIONS } = await import('../../shared/world/mapObjectDefinitions.js');
 
 test('every castle gate is open for now; shut, a gate shows its closed frame and bars the way (outer: before act 4, inner: until opened)', () => {
-    assert.equal(CASTLE_SITES.GATES_SHUT, false, 'the outer gates open (act 4 is not in the game yet)');
+    assert.equal(CASTLE_SITES.GATES_SHUT, false, 'the outer gates open (the act that shuts them out is not in the game yet)');
     assert.equal(CASTLE_SITES.INNER_SHUT, false, 'the inner gates open');
-    assert.equal(CASTLE_SITES.OPEN_ACT, 4, 'after the last act there is (act 3)');
+    assert.equal(CASTLE_SITES.OPEN_ACT, 5, 'after the last act there is (act 4)');
     for (const id of ['CASTLE_GATEHOUSE', 'CASTLE_GATEHOUSE_INNER']) assert.equal(MAP_OBJECTS_DEFINITIONS[id].frames, 2, `${id}: open and closed`);
     assert.equal(MAP_OBJECTS_DEFINITIONS.CASTLE_GATEHOUSE.castleGate, 'outer');
     assert.equal(MAP_OBJECTS_DEFINITIONS.CASTLE_GATEHOUSE_INNER.castleGate, 'inner');

@@ -3,7 +3,8 @@ import { movedNorth, heroesOutcome, has as storyHas } from '../story/heroes.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { isPlateau, layerIndex } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
-import { miragewrightDead, krakenSpot } from '../story/storyAmbush.js';
+import { miragewrightDead, krakenSpot, noteOutpostGate } from '../story/storyAmbush.js';
+import { isPatrol } from './patrols.js';
 import { mapObjectFactory } from './mapObjectsFactory.js';
 import { WeatherFactory } from './weatherFactory.js';
 import { TerrainGenerator } from './terrainGenerator.js';
@@ -112,7 +113,7 @@ function codeyTrackObjects(out, tracks) {
 /* Mentoras's camp (act 3, world.mentorasCamp: its tent door, "col,row"; WorldManager.noticeMentorasCamp): a crafting tent (OUTPOST_COMMAND_TENT, its
    door three cells in from its left edge) and a burning campfire before it, two cells right of the door and two down. The ground round them (campRect)
    is cleared of the trees and rocks the world puts there: a null story object is a cell kept empty. */
-export const CAMP = { TENT_DX: -3, FIRE: [2, 2], LABEL: "Mentoras's camp" };
+export const CAMP = { TENT_DX: -3, FIRE: [2, 2], LABEL: "Mentoras's camp", GATE_LABEL: 'Storm the outpost', HATCH_LABEL: 'The hatch' };
 /** the camp's ground for its door (c, r): [x0, y0, x1, y1], the tent, the fire and a cell all round */
 export const campRect = (c, r) => [c + CAMP.TENT_DX - 1, r - 5, c + CAMP.TENT_DX + 7, r + CAMP.FIRE[1] + 1];
 function mentorasCampObjects(out) {
@@ -125,6 +126,28 @@ function mentorasCampObjects(out) {
     out.set(`${c + CAMP.TENT_DX},${r}`, 'OUTPOST_COMMAND_TENT');
     out.set(`${c},${r}`, 'OUTPOST_COMMAND_TENT_DOOR');
     out.set(`${c + CAMP.FIRE[0]},${r + CAMP.FIRE[1]}`, 'CAMPFIRE');
+}
+
+/* The hatch into the Panzerian halls (act 4, world.outpostHatch: its anchor, "col,row"; WorldManager.noticeCampOutpost): in the yard of the outpost
+   by Mentoras's camp, from the council on (stepped onto: halls_hatch, which keeps it shut until the outpost is taken). */
+/* "Meet Me in the Dark" (quest shackled_altar, then Darius): the hooded man waits outside the cave he marked (world.strangerAltarCave, its mouth's
+   anchor "col_row"), just in front of its mouth and to the right of the doorway, until Darius is dead (InteriorFactory.strangerAtAltar); then
+   he has gone on to the desert. */
+export const strangerAtCaveCell = (anchor) => {
+    const [c, r] = String(anchor || '').split(/[_,]/).map(Number);
+    return Number.isFinite(c) && Number.isFinite(r) ? [c + 2, r + 1] : null;
+};
+function strangerAltarObjects(out) {
+    if (!InteriorFactory.strangerAtAltar()) return;
+    const at = strangerAtCaveCell(gameState.world.strangerAltarCave);
+    if (at) out.set(`${at[0]},${at[1]}`, 'HOODED_STRANGER_NPC');
+}
+
+function hallsHatchObjects(out) {
+    const at = gameState.world.outpostHatch;
+    if (!at || !storyHas('council_held')) return;
+    const [c, r] = String(at).split(',').map(Number);
+    if (Number.isFinite(c) && Number.isFinite(r)) out.set(`${c},${r}`, storyHas('hatch_open') ? 'HALLS_HATCH_OPEN' : 'HALLS_HATCH');
 }
 
 /* Wanderers: map objects whose definition has `wander` (the madmen, the act 2 Arc Knights on patrol) walk about their home cell, never leaving its
@@ -422,16 +445,19 @@ export class WorldManager {
         kagerouObjects(out);
         arcKnightObjects(out);
         strangerGraveObjects(out);
+        strangerAltarObjects(out);
         codeyTrackObjects(out, this._codeyTracks);
         mentorasCampObjects(out);
+        hallsHatchObjects(out);
         if (!w.nikoliCampfire) return out;
         // the story's flags belong to the world (story/worldStory.js): everyone in it sees the same scene
         const ms = { includes: (id) => storyHas(id) };
         if (ms.includes('darius_slain') && ms.includes('nikoli_told')) return out;
         const [c, r] = String(w.nikoliCampfire).split(',').map(Number);
         if (!Number.isFinite(c) || !Number.isFinite(r)) return out;
-        // act 3: he has found Mentoras's camp, told or not (story/heroes.js "friends"); only in "pursuer" does he still wait by his own fire
-        if (movedNorth() && heroesOutcome() !== 'pursuer') return out;
+        // act 3: he has found Mentoras's camp, told or not (story/heroes.js "friends"); only in "pursuer" does he still wait by his own fire,
+        // until Mentoras is freed (he followed his brother's trail to the camp)
+        if (movedNorth() && (heroesOutcome() !== 'pursuer' || storyHas('pursuer_done'))) return out;
         const met = ms.includes('nikoli_met');
         out.set(`${c},${r - 1}`, met ? 'NIKOLI_NPC' : 'NIKOLI_NPC_WATCHING');
         // the cats on the village's north road (the hub's road cells, which hold no objects), the middle one a step further back
@@ -745,7 +771,7 @@ export class WorldManager {
         return at;
     }
     /** The cave the Hooded Stranger marks on the map after the Arc Knight (world.strangerAltarCave, the world's, picked once), where he waits
-     *  beside the altar for Darius (interiorFactory.js strangerAtAltar): the nearest cave mouth of the plains (a cave with an altar: not the ice
+     *  outside it for Darius (interiorFactory.js strangerAtAltar; strangerAltarObjects): the nearest cave mouth of the plains (a cave with an altar: not the ice
      *  or desert caves) to his workshop door, within 256 cells (caves are rare), whose cave has room for its altar and whose altar has not been spent. Asked on every
      *  return to the overworld while a player is on the way to him (shackled_altar) or has Darius (shackled8) and has been sent there; puts a gold pin on its doorway on this player's map,
      *  and takes it off once Darius is dead. [col, row] of the doorway, or null (world.strangerAltarCave is the mouth's anchor, the interior id). */
@@ -988,6 +1014,80 @@ export class WorldManager {
             if (m) m.label = CAMP.LABEL;
         }
         return [c, r];
+    }
+    /** Act 4 (the council held, council_held): the Panzerian outpost by Mentoras's camp is the one to storm. Called on every return to the overworld
+     *  (SceneManager), after noticeMentorasCamp:
+     *    - its gate (the forecourt cell before the gateway's left cell) is noted for story/storyAmbush.js, where walking up to it starts the storming
+     *      (outpost_storm, while "Storm the Outpost" is under way), and pinned on the map in gold until the outpost is taken;
+     *    - the hatch into the Panzerian halls (HALLS_HATCH, 2 x 2) lies in its yard beside the cobbled way: a free spot claimed for the world once
+     *      (world.outpostHatch, its anchor "col,row"; a story object, hallsHatchObjects), pinned once the outpost is taken;
+     *    - once it is taken (outpost_stormed), its garrison is gone from the map for good: every patrol of its box (written into the world's changes,
+     *      walking about, or waiting to come back with a new act, world/patrols.js) is cleared.
+     *  Returns { gate, hatch } ([col, row] each, hatch null until claimed), or null. */
+    noticeCampOutpost() {
+        const w = gameState.world;
+        if (w.isInterior || !w.mentorasCamp || !storyHas('council_held')) { if (!w.isInterior) noteOutpostGate(null); return null; }
+        const at = this._campOutpost();
+        if (!at) { noteOutpostGate(null); return null; }
+        const { site, plan, ox, oy } = at, mid = plan.w >> 1;
+        const gate = [ox + mid - 1, oy + plan.h];
+        noteOutpostGate(gate);
+        if (!w.outpostHatch) {
+            const spot = this._hatchSpot(at);
+            if (spot && InteriorFactory.claimHome('outpostHatch', `${spot[0]},${spot[1]}`)) this.refreshStoryObjects();
+        }
+        const hatch = w.outpostHatch ? String(w.outpostHatch).split(',').map(Number) : null;
+        const stormed = storyHas('outpost_stormed');
+        const pins = getMarkers().filter((m) => !m.map && (m.label === CAMP.GATE_LABEL || m.label === CAMP.HATCH_LABEL));
+        for (const m of pins) if (m.label === (stormed ? CAMP.GATE_LABEL : CAMP.HATCH_LABEL) || (m.label === CAMP.HATCH_LABEL && storyHas('halls_entered'))) removeMarker(m.id);
+        const pin = (c, r, label) => { if (!getMarkers().some((m) => !m.map && m.label === label)) { const m = addMarker(c, r, { color: 'gold' }); if (m) m.label = label; } };
+        if (!stormed) pin(gate[0], gate[1], CAMP.GATE_LABEL);
+        else if (hatch && !storyHas('halls_entered')) pin(hatch[0], hatch[1], CAMP.HATCH_LABEL);
+        if (stormed && !this._garrisonCleared) { this._garrisonCleared = true; this._clearGarrison(site); }
+        return { gate, hatch: hatch && hatch.every(Number.isFinite) ? hatch : null };
+    }
+    /* the outpost whose box holds Mentoras's camp: { site, plan, ox, oy }, or null */
+    _campOutpost() {
+        const sites = this.terrain && this.terrain.castles && this.terrain.castles.outposts;
+        const [c, r] = String(gameState.world.mentorasCamp || '').split(',').map(Number);
+        if (!sites || !Number.isFinite(c) || !Number.isFinite(r)) return null;
+        const B = OUTPOST_SITES.BOX;
+        const site = sites.sitesIn(c, r, c, r).find((s) => c >= s.bx && c < s.bx + B && r >= s.by && r < s.by + B);
+        if (!site) return null;
+        const { plan, ox, oy } = sites._data(site);
+        return { site, plan, ox, oy };
+    }
+    /* a free 2 x 2 spot for the hatch in the outpost's yard, beside the cobbled way below the command tent: [col, row] of its anchor (its bottom
+       left cell; it covers that row and the one above), or null. Every cell the yard's own level, off the walls and the way, with nothing standing
+       on it (the outpost's tents, stores and war machines are made first: getObjectAt makes their chunks). */
+    _hatchSpot({ plan, ox, oy }) {
+        const mid = plan.w >> 1, changes = gameState.world.changes || {};
+        const free = (x, y) => plan.level(x, y) === OUTPOST_SITES.GROUND && !plan.isWall(x, y) && !plan.pathSet.has(x + ',' + y)
+            && !this.getObjectAt(ox + x, oy + y) && changes[this._s(ox + x, oy + y)] == null && !this._storyObjectAt(ox + x, oy + y);
+        const cands = [];
+        for (let y = plan.craftDoor + 4; y < plan.h - OUTPOST_SITES.THICK - 1; y++)
+            for (const [x, side] of [[mid + 1, 0], [mid - 3, 0], [mid + 2, 1], [mid - 4, 1], [mid + 3, 2], [mid - 5, 2]]) cands.push([x, y, side * 100 + y]);
+        cands.sort((a, b) => a[2] - b[2]);
+        for (const [x, y] of cands) if (free(x, y) && free(x + 1, y) && free(x, y - 1) && free(x + 1, y - 1)) return [ox + x, oy + y];
+        return null;
+    }
+    /* the garrison of the outpost `site` taken off the map for good (it fell to the storming): its patrols in the world's changes, those walking
+       about now, and any waiting to come back with a new act */
+    _clearGarrison(site) {
+        const B = OUTPOST_SITES.BOX, w = gameState.world;
+        const inBox = (c, r) => c >= site.bx && c < site.bx + B && r >= site.by && r < site.by + B;
+        for (const o of [...this.objects.values()]) {
+            if (!o || !o.wander || !isPatrol(o.id)) continue;
+            const home = o._home || [o.col, o.row];
+            if (!inBox(home[0], home[1])) continue;
+            this.modifyWorld(o.col, o.row, null);
+            if (home[0] !== o.col || home[1] !== o.row) this.modifyWorld(home[0], home[1], null);
+        }
+        for (const [key, id] of Object.entries(w.changes || {})) {
+            const m = /^(-?\d+),(-?\d+)$/.exec(key);
+            if (m && isPatrol(id) && inBox(+m[1], +m[2])) this.modifyWorld(+m[1], +m[2], null);
+        }
+        for (const [key, f] of Object.entries(w.fallenPatrols || {})) if (f && !f.mapId && inBox(f.col, f.row)) delete w.fallenPatrols[key];
     }
     /* the tent door of a camp outside the Panzerian outpost nearest the desert tent (or the player), [col, row], or null */
     _mentorasCampSite() {
