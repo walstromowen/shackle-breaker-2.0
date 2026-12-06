@@ -303,14 +303,15 @@ export const ENTITY_DEFINITIONS = {
     /* Nikoli: a general of the Panzerians, the good brother (his brother Jaeger, "The Pursuer", is the corrupted one: docs/story.md). Never fought: he camps beside the first
        campfire of the snowy mountains the player comes upon (world.nikoliCampfire, WorldManager), fights beside the party against the frozen
        trappers when they first meet (an ally: battleState context.allies), and hunts for Commander Mentoras (story/encounters/story/nikoli.js).
-       Art: the Panzerian warlord's sheets for now (his brother Jaeger, JAEGER below, wears the same: they look alike on purpose). */
+       Art: his own battle sheet (tools/art/brothersBattleSheets.py; his twin Jaeger, JAEGER below, has the same picture and the same back: they look alike
+       on purpose); on the map, the Panzerian warlord's sprite. */
     "NIKOLI": {
         ...HUMANOID_TEMPLATE,
         name: "Nikoli",
         properName: true,   // "Return to Nikoli", not "the Nikoli" (a quest handed in to him)
         level: 1,
         spriteOverworld: "warlordHeroSprite",
-        spritePortrait: "warlordHeroPortrait",
+        spritePortrait: "nikoliBattle",
         crySound: "legionaryCry",
         deathSound: "legionaryCry",
         // a strength and ice build: the greatsword's weight, and the cold of the north in its edge and in his blood (the player rules: 50 points)
@@ -1333,14 +1334,15 @@ export const ENTITY_DEFINITIONS = {
 
     /* Jaeger Ironson, "The Pursuer": Nikoli's brother, a Panzerian general corrupted by the artifact (docs/story.md), hunting Commander Mentoras to kill
        him. He passes himself off as Nikoli (story/encounters/story/jaeger.js). Not fought yet: only met, in the hoard of the first catacombs.
-       Art: the Panzerian warlord's sheets, the same as Nikoli's: the player has to tell them apart by what they say. */
+       Art: his battle sheet is Nikoli's picture, his twin's, more serious and flecked with frost, with the same back (tools/art/brothersBattleSheets.py);
+       on the map, the Panzerian warlord's sprite, as Nikoli's. */
     "JAEGER": {
         ...HUMANOID_TEMPLATE,
         name: "Jaeger",
         properName: true,
         level: 1,
         spriteOverworld: "warlordHeroSprite",
-        spritePortrait: "warlordHeroPortrait",
+        spritePortrait: "jaegerBattle",
         crySound: "legionaryCry",
         deathSound: "legionaryCry",
         tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN"]
@@ -1354,7 +1356,7 @@ export const ENTITY_DEFINITIONS = {
         properName: true,
         level: 1,
         spriteOverworld: "warlordHeroSprite",
-        spritePortrait: "warlordHeroPortrait",
+        spritePortrait: "jaegerBattle",
         crySound: "legionaryCry",
         deathSound: "legionaryCry",
         attributes: {

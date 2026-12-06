@@ -1,7 +1,9 @@
 // backend/test/jaeger.test.js: `npm test`. Jaeger, Nikoli's corrupted brother, posing as Nikoli in the hoard of the first catacombs. He looks like Nikoli
-// (the same warlord art) and speaks like him, more seriously; the clues are in what he says and how, before he asks where Mentoras is.
+// (his twin: the same picture, more serious and flecked with frost) and speaks like him, more seriously; the clues are in what he says and how, before he asks where Mentoras is.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { ENTITY_DEFINITIONS as ENT } from '../../shared/characters/entityDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS as M } from '../../shared/world/mapObjectDefinitions.js';
@@ -16,11 +18,17 @@ const nexts = (st) => st.decisions.flatMap(d => (d.outcomes || []).flatMap(o => 
 const results = (id) => J.stages[id].decisions.flatMap(d => (d.outcomes || []).flatMap(o => o.results));
 const jaegerIn = (g) => { for (let r = g.bounds.minR; r <= g.bounds.maxR; r++) for (let c = g.bounds.minC; c <= g.bounds.maxC; c++) if (g.getObjectIdAt(c, r) === 'JAEGER_NPC') return [c, r]; return null; };
 
-test('the two brothers wear the same art: the Panzerian warlord\'s', () => {
-    for (const id of ['NIKOLI', 'JAEGER']) {
-        assert.equal(ENT[id].spritePortrait, 'warlordHeroPortrait');
-        assert.equal(ENT[id].spriteOverworld, 'warlordHeroSprite');
-    }
+test('the twins: each his own battle sheet, the same back on both, the warlord\'s sprite on the map', () => {
+    assert.equal(ENT.NIKOLI.spritePortrait, 'nikoliBattle');
+    for (const id of ['JAEGER', 'JAEGER_BOSS']) assert.equal(ENT[id].spritePortrait, 'jaegerBattle', id);
+    for (const id of ['NIKOLI', 'JAEGER']) assert.equal(ENT[id].spriteOverworld, 'warlordHeroSprite');
+    const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
+    const file = (key) => new URL(`../../frontend/src/${main.match(new RegExp(`${key}: '\\./([^']+)'`))[1]}`, import.meta.url).pathname;
+    // rows 0-1 his front, rows 4-5 his back: the fronts differ (Jaeger's frost), the backs are the very same picture
+    const py = `import sys\nfrom PIL import Image\na,b=[Image.open(p).convert('RGBA') for p in sys.argv[1:3]]\nrows=lambda im,r:im.crop((0,r*128,im.width,(r+2)*128)).tobytes()\nprint(int(rows(a,0)==rows(b,0)), int(rows(a,4)==rows(b,4)), int(bool(a.crop((0,0,128,128)).getbbox() and a.crop((0,512,128,640)).getbbox())))`;
+    let out;
+    try { out = execFileSync('python3', ['-c', py, file('nikoliBattle'), file('jaegerBattle')]).toString().trim(); } catch { return; }
+    assert.equal(out, '0 1 1', 'different fronts, one back, both drawn');
     assert.equal(encounterDefinitions.nikoli.imageSheet, J.imageSheet);
     assert.equal(J.title, 'Nikoli', 'he gives his brother\'s name');
     assert.equal(M.JAEGER_NPC.interaction.id, 'jaeger');

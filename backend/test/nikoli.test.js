@@ -31,10 +31,10 @@ const story = ({ milestones = [], completed = [], active = {} } = {}) => {
 const results = (decision) => decision.outcomes[0].results;
 const offered = (stage) => stage.decisions.filter(d => EncounterLogic.checkConditions(d, {})).map(d => d.text);
 
-test('Nikoli is a character with the Panzerian warlord\'s art for now, a map object, and two encounters that are the world\'s', async () => {
+test('Nikoli is a character with his own battle sheet (the warlord\'s on the map), a map object, and two encounters that are the world\'s', async () => {
     const def = ENTITY_DEFINITIONS.NIKOLI;
     assert.equal(def.spriteOverworld, 'warlordHeroSprite');
-    assert.equal(def.spritePortrait, 'warlordHeroPortrait');
+    assert.equal(def.spritePortrait, 'nikoliBattle');
     assert.ok(def.tags.includes('PANZERIAN') && def.tags.includes('HUMANOID'));
     // a strength and ice build with a greatsword
     assert.equal(def.equipment.mainHand, 'panzerian_greatsword');

@@ -13,8 +13,8 @@ export const POSE_SETS = {
     garrick: ["back", "shoulder", "listen", "front", "fallen"],   // Surgeon Garrick
     kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou (stand: on his feet, his hat on: he never takes it off)
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric
-    nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give"],   // Nikoli: helmed (h_) at the first meeting in the snow, his black-bearded face after
-    jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive"],   // Jaeger: helmed as Nikoli at his first meeting (seat .. gauntlet), his own colder face after
+    nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "helm"],   // Nikoli: helmed (h_) at the first meeting in the snow, his black-bearded face after (stand: standing still, bare-headed, the big black beard; helm: the same, his great helm on, for the first meeting; for now these two are all his pictures)
+    jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "helm"],   // Jaeger, Nikoli's twin: helmed as Nikoli at his first meeting (seat .. gauntlet), his own colder face after (stand: Nikoli's standing picture, his face and hair, the skin pale and frozen; helm: the very same helmed picture as Nikoli's; for now these two are all his pictures)
     stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained", "stand"],   // the Hooded Stranger (stand: the lean without the workbench, his picture for all his dialogue)
     arc_knight: ["gate", "turn", "throat", "knee"],   // the Arc Knight: the vigil (sword planted, helm bowed), the helm raised, the blade at your throat, fallen
     codey: ["watch", "wounded", "sign", "sand", "rise", "crossed"],   // Codey (sand: dropped by the kraken; rise: up again, a nod; crossed: arms folded as the hooded man stands)
@@ -47,20 +47,21 @@ export const ENCOUNTER_POSES = {
             joined: "give", joined_2: "rise", member: "look", renounce_ask: "weigh", renounced: "weigh", rejoined: "give" },
     },
     jaeger: {
-        "jaeger": { waiting: "seat", cold: "seat", greet: "smile", smile: "smile", remember: "study", host: "smile", ask: "study", debt: "study",
-            told: "study", told_2: "smile", told_3: "rise", dunno: "study", dunno_2: "study", again: "seat", again_told: "gauntlet" },
-        "pursuer": { captive: "captive", captive_2: "captive", captive_3: "stranger:chained", captive_4: "captive", freed_again: "stranger:stand" },
+        "jaeger": { waiting: "helm", cold: "helm", greet: "helm", smile: "helm", remember: "helm", host: "helm", ask: "helm", debt: "helm",
+            told: "helm", told_2: "helm", told_3: "helm", dunno: "helm", dunno_2: "helm", again: "helm", again_told: "helm" },
+        "pursuer": { captive: "stand", captive_2: "stand", captive_3: "stranger:chained", captive_4: "stand", freed_again: "stranger:stand" },
+        "pursuer_won": { fled: "stand" },
     },
     nikoli: {
-        "nikoli": { meet: "h_back", meet_2: "h_shoulder", walk_away: "h_back", after: "h_wipe", after_2: "h_talk", ask: "h_talk", told: "h_laugh",
-            told_2: "h_give", dunno: "h_talk", beast: "h_kneel", beast_2: "h_kneel", beast_3: "h_talk", told_later: "laugh", told_later_2: "give",
-            beast_later: "kneel", beast_later_2: "kneel", beast_later_3: "talk", beast_waiting: "kneel", beast_done: "laugh", again: "talk",
-            told_again: "pack", workshop: "chain", workshop_2: "chain", reunion: "story", reunion_2: "story", reunion_3: "laugh", reunion_4: "talk",
-            reunion_m1: "stranger:stand", reunion_5: "story", reunion_m2: "stranger:stand", reunion_6: "codey:sign", reunion_7: "give",
-            friends_after: "story", brothers: "story", brothers_2: "story", brothers_door: "jaeger:door", brothers_door_2: "jaeger:door",
-            brothers_3: "alarm", brothers_j1: "jaeger:door", brothers_4: "alarm", brothers_m1: "stranger:stand", brothers_j2: "jaeger:door",
-            won: "jaeger:wounded", won_j1: "jaeger:wounded", won_2: "jaeger:wounded", won_3: "weary", won_4: "weary", won_m1: "stranger:stand",
-            won_5: "weary", won_m2: "stranger:stand", won_6: "give" },
+        "nikoli": { meet: "helm", meet_2: "helm", walk_away: "helm", after: "helm", after_2: "helm", ask: "helm", told: "helm",
+            told_2: "helm", dunno: "helm", beast: "helm", beast_2: "helm", beast_3: "helm", told_later: "stand", told_later_2: "stand",
+            beast_later: "stand", beast_later_2: "stand", beast_later_3: "stand", beast_waiting: "stand", beast_done: "stand", again: "stand",
+            told_again: "stand", workshop: "stand", workshop_2: "stand", reunion: "stand", reunion_2: "stand", reunion_2n: "stand", reunion_3: "stand", reunion_4: "stand", reunion_4u: "stand",
+            reunion_m1: "stranger:stand", reunion_5: "stand", reunion_m2: "stranger:stand", reunion_6: "codey:sign", reunion_7: "stand", reunion_7u: "stand",
+            friends_after: "stand", brothers: "stand", brothers_2: "stand", brothers_door: "jaeger:stand", brothers_door_2: "jaeger:stand",
+            brothers_3: "stand", brothers_j1: "jaeger:stand", brothers_4: "stand", brothers_m1: "stranger:stand", brothers_j2: "jaeger:stand",
+            won: "jaeger:stand", won_j1: "jaeger:stand", won_2: "jaeger:stand", won_3: "stand", won_4: "stand", won_m1: "stranger:stand",
+            won_5: "stand", won_m2: "stranger:stand", won_6: "stand" },
     },
     stranger: {
         "hooded_stranger": { meet: "stand", meet_2: "stand", meet_3: "stand", meet_4: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
