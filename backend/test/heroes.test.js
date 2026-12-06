@@ -25,10 +25,10 @@ const story = (milestones = [], { completed = DESERT_DONE, active = {} } = {}) =
 const results = (enc, id) => E[enc].stages[id].decisions.flatMap(d => (d.outcomes || []).flatMap(o => o.results));
 const nexts = (enc, id) => results(enc, id).filter(r => r.type === 'ADVANCE_STAGE').map(r => r.payload.stageId);
 
-test('act 4 begins when the Dry Kraken dies, and keeps act 3\'s world', () => {
+test('act 3 begins when the Dry Kraken dies, and keeps act 2\'s world', () => {
     assert.ok(results('codey_freed', 'sinks').some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'kraken_slain'));
     gameState.milestones = ['darius_slain', 'kraken_slain'];
-    assert.equal(ActSystem.getAct(), 4);
+    assert.equal(ActSystem.getAct(), 3);
     assert.ok(!ActSystem.getActDefinition().bloodMoon, 'no blood moon yet (it waits for a later act)');
     gameState.milestones = [];
 });

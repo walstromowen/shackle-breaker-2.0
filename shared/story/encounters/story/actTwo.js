@@ -1,12 +1,12 @@
-/* A Dark Truth: the turning point of the game. It plays straight after Darius the Groveler is defeated (the START_BATTLE of the altar's last Darius stage carries
- * `afterVictory: { encounterId: "act_two" }`, see SceneManager), and its last choice grants the milestone 'darius_slain': act III.
+/* A Dark Truth: the end of act I. It plays straight after Darius the Groveler is defeated (the START_BATTLE of the altar's last Darius stage carries
+ * `afterVictory: { encounterId: "act_two" }`, see SceneManager), and its last choice grants the milestone 'darius_slain': act II begins. It hands
+ * in Darius's step (shackled8) and gives the next at once: the hooded man, gone ahead to the sands (shackled_sands).
  *
  * Where the curse is hinted at, never explained. The altar's last light shows Darius's life: the king's young adviser kneeling at the fallen stone
  * night after night, losing small things he does not notice, until only the kneeling was left. His last words (truth) are all the telling there is:
  * it was never the stone, it was what he gave it, and it counts. Then the player's shackles are warm. What that means is left to the player and to the
- * screens (corruption, shown from act 3 on: characters/corruptionSystem.js); far above, the voices laugh. The quest that follows is "A Dark Truth"
- * (questDefinitions.js, act2_red_moon: its id from when the moon turned red here).
- * From then on the world is in act 3 (story/actDefinitions.js): the spawn tables hold their act 3 entries and enemies are stronger. No blood moon
+ * screens (corruption, shown from act 2 on: characters/corruptionSystem.js); far above, the voices laugh.
+ * From then on the world is in act 2 (story/actDefinitions.js): the spawn tables hold their act 2 entries and enemies are stronger. No blood moon
  * (it waits for a later act: actDefinitions.js BLOOD_MOON).
  *
  * Voiced (shared/story/voiceLines.js): the narrator, and Darius's own words (long_dark in the vision, truth as he dies).
@@ -18,7 +18,7 @@ export const actTwo = {
     id: "act_two",
     title: "A Dark Truth",
     // the party that beat Darius sees it together, led by the fight's leader (SceneManager BATTLE_ENDED, multiplayerSocial.awaitAfterFight); every
-    // player in it is granted their act 3 and quest. One who missed it (an old save) sees it alone later, on the map (ActSystem.owesDarkTruth).
+    // player in it is granted their act 2 and next step. One who missed it (an old save) sees it alone later, on the map (ActSystem.owesDarkTruth).
     personal: false,
     initialStage: "silence",
     tone: "blood",
@@ -90,8 +90,9 @@ export const actTwo = {
                         weight: 1,
                         results: [
                             { type: "REPLACE_OBJECT", payload: { objectId: "CATACOMBS_STAIRS" } },   // the altar gives way to the hidden staircase into the catacombs
-                            { type: "GRANT_MILESTONE", payload: { id: "darius_slain" } },   // act III (story/actDefinitions.js)
-                            { type: "START_QUEST", payload: { questId: "act2_red_moon", questName: "A Dark Truth" } },
+                            { type: "GRANT_MILESTONE", payload: { id: "darius_slain" } },   // act II (story/actDefinitions.js)
+                            { type: "START_QUEST", payload: { questId: "shackled_sands" } },   // the next step, at once: find him in the sands
+                            { type: "COMPLETE_QUEST", payload: { questId: "shackled8", force: true } },   // Darius, handed in (its rewards)
                             { type: "END_ENCOUNTER", payload: null }
                         ]
                     }]

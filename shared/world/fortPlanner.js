@@ -2,7 +2,7 @@
 //
 // The desert fort (structures.js DESERT_FORT): how the chunk's roll becomes a wooden fort on the sand. A ring of log palisade with a watchtower over
 // each corner, inside it, and the gate in the middle of its south wall; inside, the crafting tent at the head of the yard (the desert's workshop: the Hooded
-// Stranger's home in act 3, InteriorFactory.workshopResident), the soldiers' tents down both sides (each a small room inside: TENT_INTERIOR), a
+// Stranger's home in act 2, InteriorFactory.workshopResident), the soldiers' tents down both sides (each a small room inside: TENT_INTERIOR), a
 // campfire, weapon racks, stores along the walls, a chest, legionaries on watch and dead ones lying in the yard; outside, spike walls on all four sides. Like the village
 // planner these are methods of the WorldManager (worldManager.js copies them onto its prototype, so `this` is the WorldManager).
 //

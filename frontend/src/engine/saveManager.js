@@ -337,10 +337,10 @@ export const SaveManager = {
                 waypoints: clone(world.waypoints || []),
                 mapMarkers: clone(world.mapMarkers || []),   // the player's pins on the map (world/mapMarkers.js)
                 strangerHome: world.strangerHome || null,   // the workshop the Hooded Stranger lives in (InteriorFactory)
-                strangerDesertHome: world.strangerDesertHome || null,   // where he goes in act 3 (InteriorFactory.workshopResident)
+                strangerDesertHome: world.strangerDesertHome || null,   // where he goes in act 2 (InteriorFactory.workshopResident)
                 nikoliCampfire: world.nikoliCampfire || null,           // Nikoli's camp, "col,row" of the campfire (WorldManager)
                 jaegerCatacomb: world.jaegerCatacomb || null,           // the catacombs Jaeger waits in (InteriorFactory)
-                strangerSnowHome: world.strangerSnowHome || null,       // (old saves: the snowy house act 4 used before Mentoras's camp)
+                strangerSnowHome: world.strangerSnowHome || null,       // (old saves: the snowy house act 3 used before Mentoras's camp)
                 amputatorGraveyard: world.amputatorGraveyard || null,   // Senior Surgeon Osric's seat among the graves, "col,row" (WorldManager)
                 amputatorQuarry: world.amputatorQuarry || null,         // where Surgeon Garrick is (WorldManager.pickAmputatorQuarry)
                 strangerGrave: world.strangerGrave || null,             // where the Stranger buried his stone (WorldManager.noticeStrangerGrave)
@@ -348,7 +348,7 @@ export const SaveManager = {
                 strangerAltarCave: world.strangerAltarCave || null,     // the cave whose altar he waits beside (WorldManager.noticeStrangerAltar)
                 kagerouBones: world.kagerouBones || null,               // Kagerou's seat before his great bones in the desert, "col,row" (WorldManager)
                 codeyCave: world.codeyCave || null,                     // the sand cave Codey's tracks lead to, its mouth's anchor (WorldManager.noticeCodeyTracks)
-                mentorasCamp: world.mentorasCamp || null,               // act 4: Mentoras's camp, its tent door "col,row" (WorldManager.noticeMentorasCamp)
+                mentorasCamp: world.mentorasCamp || null,               // act 3: Mentoras's camp, its tent door "col,row" (WorldManager.noticeMentorasCamp)
                 discoveredChunks: clone(world.discoveredChunks || []),
                 structureChunks: clone(world.structureChunks || {}),
                 castlesBuilt: clone(world.castlesBuilt || {}),   // the castles whose objects are written into the world (StructureSpawner._buildCastle)
@@ -445,7 +445,7 @@ export const SaveManager = {
             trackedIds: data.quests?.trackedIds || []
         };
         retireQuests(gameState);       // a save on a quest that was cut picks up from the one that replaced it
-        ActSystem.catchUp(gameState);   // a save that beat Darius but never saw A Dark Truth: it plays on the map (SceneManager), and grants act 3 there
+        ActSystem.catchUp(gameState);   // a save that beat Darius but never saw A Dark Truth: it plays on the map (SceneManager), and grants act 2 there
         Covenants.migrate(gameState);   // an oath kept as the player's milestone (older saves) goes to the party's lead
 
         replaceContents(gameState.player, {

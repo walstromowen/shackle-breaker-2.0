@@ -1,11 +1,10 @@
-/* ACTS: how the world gets harder when a milestone is reached.
+/* ACTS: the story's three parts, and how the world gets harder when each begins.
  *
- *   Act I     the start of the game
- *   Act II    the first of the King's Arc Knights is dead (arc_knight_slain, story/encounters/story/arcKnight.js): Dolos turns his attention to the
- *             party (story/dolos.js), and the world is a little harder
- *   Act III   Darius the Groveler is dead (darius_slain, story/encounters/story/actTwo.js "A Dark Truth")
- *   (the blood moon: no act has it yet; it is kept below, BLOOD_MOON, for the later act it will come in)
- *   Act IV    the Dry Kraken is dead (kraken_slain, story/encounters/story/codey.js): the heroes go north
+ *   Act I     the start of the game, until Darius the Groveler is dead. (The voices begin inside it, when the King's Arc Knight dies: Dolos
+ *             wakes on that milestone, arc_knight_slain, story/dolos.js WAKES_ON, not on an act.)
+ *   Act II    Darius is dead (darius_slain, story/encounters/story/actTwo.js "A Dark Truth"): the desert, and the search for Codey
+ *   Act III   the Dry Kraken is dead (kraken_slain, story/encounters/story/codey.js): the heroes go north
+ *   (the blood moon: no act has it; it is kept below, BLOOD_MOON, for a later act)
  * The quests keep their own pace: the acts only say how hard the world is around them.
  *
  * The game keeps a list of milestones (gameState.milestones, and the world's story flags: story/worldStory.js). A milestone is granted by the
@@ -42,19 +41,13 @@ export const ACT_DEFINITIONS = {
         name: 'Act I'
     },
 
-    // Act II begins when the first Arc Knight dies: Dolos wakes (story/dolos.js), and the world is a little harder. No blood moon yet.
+    // Act II begins when Darius the Groveler dies ("A Dark Truth"): enemies a level higher and an Insight rank stronger, more of them, and
+    // tougher. No blood moon: it waits for a later act (BLOOD_MOON below).
     2: {
         name: 'Act II',
-        milestone: 'arc_knight_slain',
-        enemyLevelOffset: 1,
-        enemyInsightRanks: 1
-    },
-
-    // Act III begins when Darius the Groveler dies ("A Dark Truth"). Levels and Insight ranks stay as act II set them. No blood moon: it waits for
-    // a later act (BLOOD_MOON below).
-    3: {
-        name: 'Act III',
         milestone: 'darius_slain',
+        enemyLevelOffset: 1,
+        enemyInsightRanks: 1,
 
         battleRate: 1.25,
         enemyBoosts: {
@@ -96,10 +89,10 @@ export const ACT_DEFINITIONS = {
         }
     },
 
-    // Act IV begins when the Dry Kraken dies (story/encounters/story/codey.js): Mentoras and Codey go north to the snowy mountains, and what the player
-    // told Nikoli and Jaeger comes to bear (story/heroes.js). The world stays as act III left it (everything not set here comes from the acts before).
-    4: {
-        name: 'Act IV',
+    // Act III begins when the Dry Kraken dies (story/encounters/story/codey.js): Mentoras and Codey go north to the snowy mountains, and what the player
+    // told Nikoli and Jaeger comes to bear (story/heroes.js). The world stays as act II left it (everything not set here comes from the acts before).
+    3: {
+        name: 'Act III',
         milestone: 'kraken_slain',
         enemyInsightRanks: 2
     }

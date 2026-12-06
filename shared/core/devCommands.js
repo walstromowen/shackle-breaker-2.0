@@ -83,7 +83,8 @@ const toInt = (word) => (/^-?\d+$/.test(String(word)) ? parseInt(word, 10) : nul
 
 const memberNames = () => members().map(m => m.name.replace(/ /g, '_'));
 const starting = (list, typed) => list.filter(x => norm(x).startsWith(norm(typed)));
-const milestoneIds = () => [...new Set(Object.values(ACT_DEFINITIONS).map(d => d.milestone).filter(Boolean))];
+// the acts' milestones, and the Arc Knight's (it wakes the voices inside act 1: story/dolos.js)
+const milestoneIds = () => [...new Set(['arc_knight_slain', ...Object.values(ACT_DEFINITIONS).map(d => d.milestone).filter(Boolean)])];
 
 const LISTABLE = {
     items: () => Object.keys(ItemDefinitions),
@@ -246,7 +247,7 @@ const COMMANDS = {
 
     corruption: {
         usage: '/corruption <amount> [member|all]',
-        summary: 'Raise (or with a minus, lower) corruption. Before act 3 it stops at 49: use /milestone darius_slain first to go further.',
+        summary: 'Raise (or with a minus, lower) corruption. Before act 2 it stops at 49: use /milestone darius_slain first to go further.',
         run(args) {
             const amount = toInt(args[0]);
             if (amount === null || amount === 0) return [fail('Usage: /corruption <amount> [member|all]')];
@@ -258,7 +259,7 @@ const COMMANDS = {
                 lines.push(ok(`${m.name}: corruption ${change.before}% -> ${change.after}%.`));
                 change.messages.forEach(text => lines.push(info(text)));
             }
-            if (!CorruptionSystem.isRevealed() && amount > 0) lines.push(info(`Before act 3: corruption cannot pass ${CorruptionSystem.ceiling()}% yet (/milestone darius_slain).`));
+            if (!CorruptionSystem.isRevealed() && amount > 0) lines.push(info(`Before act 2: corruption cannot pass ${CorruptionSystem.ceiling()}% yet (/milestone darius_slain).`));
             return lines;
         },
         complete: (i, typed) => (i === 1 ? starting(['all', ...memberNames()], typed) : []),
@@ -266,7 +267,7 @@ const COMMANDS = {
 
     milestone: {
         usage: '/milestone [id]',
-        summary: 'Grant a story milestone (arc_knight_slain starts act 2, darius_slain act 3, kraken_slain act 4). With no id, show the ones reached.',
+        summary: 'Grant a story milestone (darius_slain starts act 2, kraken_slain act 3; arc_knight_slain wakes the voices). With no id, show the ones reached.',
         run(args) {
             if (!args[0]) {
                 const reached = ActSystem.getMilestones();

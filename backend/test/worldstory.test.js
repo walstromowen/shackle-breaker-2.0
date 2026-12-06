@@ -37,7 +37,7 @@ test('ActSystem routes the story\'s flags to the world, and keeps a player\'s ot
     for (const id of ['darius_slain', 'kraken_slain', 'nikoli_told', 'jaeger_told', 'stranger_met', 'codey_back']) assert.ok(WORLD_FLAGS.has(id), id);
     ActSystem.grantMilestone('darius_slain');
     assert.equal(gameState.world.changes['story:darius_slain'], true, 'the act is the world\'s');
-    assert.equal(ActSystem.getAct(), 3);
+    assert.equal(ActSystem.getAct(), 2);
     ActSystem.grantMilestone('some_personal_thing');
     assert.equal(gameState.world.changes['story:some_personal_thing'], undefined, 'not a world flag: the player\'s own');
     assert.ok(gameState.milestones.includes('some_personal_thing'));

@@ -66,6 +66,8 @@ import { WorldManager } from '../../../shared/world/worldManager.js';
 import { TimeSystem } from '../../../shared/world/timeSystem.js';
 import { placeWaypoint, frontTile, getWaypoints, findWaypoint, landingTile } from '../../../shared/world/waypoints.js';
 import { ActSystem } from '../../../shared/story/actSystem.js';
+import { QuestSystem } from '../../../shared/story/questSystem.js';
+import { QuestDefinitions } from '../../../shared/story/questDefinitions.js';
 import { mirageVortexDue } from '../../../shared/story/storyAmbush.js';
 import { ItemFactory } from '../../../shared/items/itemFactory.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
@@ -293,13 +295,27 @@ export class SceneManager {
         return (biome && biome.getNightAmbience && biome.getNightAmbience((gameState.world.time || 0) / 60, weather)) || 'none';
     }
 
-    /** The night's sound bed follows the clock, the weather and the biome underfoot while on the map (checked about once a second). */
+    /** About once a second on the map: the night's sound bed follows the clock, the weather and the biome underfoot, and a quest step that
+     *  finishes by itself is settled (_settleQuests). */
     _updateNightBed(dt) {
         this._nightBedIn = (this._nightBedIn || 0) - dt;
         if (this._nightBedIn > 0) return;
         this._nightBedIn = 1;
         const bed = this.resolveNightBed(this.currentScene);
         if (bed !== null) audioManager.setNightBed(bed);
+        this._settleQuests();
+    }
+
+    /** A step that finishes by itself (questDefinitions.js autoComplete: the magic addicts, Darius, the camp) is completed once the player is on the
+     *  map, its rewards paid and the next step given at once, and the map says so. Never in a fight: a step done there finishes as it ends. */
+    _settleQuests() {
+        if (this.currentScene !== 'overworld') return;
+        for (const d of QuestSystem.settle()) {
+            const name = (id) => (QuestDefinitions[id] && QuestDefinitions[id].name) || id;
+            const next = d.started.map(name);
+            if (this.overworldController && this.overworldController.showNotice)
+                this.overworldController.showNotice(`Quest complete: ${name(d.questId)}.${next.length ? ` New quest: ${next.join(', ')}.` : ''}`, true, 5000);
+        }
     }
 
     changeScene(sceneName, sceneContext = {}) {
@@ -331,7 +347,7 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeCodeyTracks) this.worldManager.noticeCodeyTracks();
         // where the miragewright's sand gathered (codey3): picked near the player and pinned on the map, the pin gone once the Dry Kraken is dead
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeKrakenSand) this.worldManager.noticeKrakenSand();
-        // act 4: Mentoras's camp outside a Panzerian outpost (claimed once, then pinned)
+        // act 3: Mentoras's camp outside a Panzerian outpost (claimed once, then pinned)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeMentorasCamp) this.worldManager.noticeMentorasCamp();
 
         const targetBGM = this.resolveTargetBGM(sceneName, sceneContext);
@@ -342,6 +358,7 @@ export class SceneManager {
             }
         }
 
+        if (sceneName === 'overworld') this._settleQuests();   // a step finished in the fight just won: the next one, at once
         const nightBed = this.resolveNightBed(sceneName);
         if (nightBed !== null) audioManager.setNightBed(nightBed, nightBed === 'none' ? 1.0 : 3.0);
         const targetAmbience = this.resolveTargetAmbience(sceneName);
@@ -1048,7 +1065,7 @@ export class SceneManager {
         // A tip card waits for the screen to be fully visible, then eases in. While it is up the screen underneath waits (no controller
         // update, no clock, no weather): only the fade and the card move on. When it has finished easing out, the screen takes over again.
         // A player who has beaten Darius but never saw A Dark Truth (an old save, a party member before every screen played it) sees it now, on the
-        // map, once nothing else has the screen: it grants their act 3 and its quest (ActSystem.owesDarkTruth). Once per loaded game.
+        // map, once nothing else has the screen: it grants their act 2 and the next step (ActSystem.owesDarkTruth). Once per loaded game.
         if (this.currentScene === 'overworld' && this._darkTruthFor !== gameState.quests && !this.transitionRenderer.isActive && !this.tutorial.blocking
             && this.overworldController && !this.overworldController.isLocked && !multiplayerSocial.prompt && ActSystem.owesDarkTruth()) {
             this._darkTruthFor = gameState.quests;

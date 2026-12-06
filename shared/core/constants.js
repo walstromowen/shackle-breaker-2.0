@@ -191,7 +191,7 @@ export const CORRUPTION = {
     SHACKLE_AT: 100,
     UNSHACKLE_ITEM: 'meteorite',
     UNSHACKLE_TO: 40,
-    REVEAL_ACT: 3,
+    REVEAL_ACT: 2,
     BETRAYAL_WEIGHT: 80,
 };
 

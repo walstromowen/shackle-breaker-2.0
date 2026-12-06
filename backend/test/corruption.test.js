@@ -400,8 +400,8 @@ test('the act 2 story hints at the dark truth through Darius, and never explains
     assert.doesNotMatch(all, /magic|every spell|price|cost/i, 'the narrator explains nothing');
     assert.match(enc.stages.iron.text, /shackles are warm/, 'the player feels it in their own iron');
     for (const [id, s] of Object.entries(enc.stages)) assert.doesNotMatch(s.text, /corruption/i, `${id}: told as a story, the word is left to the screens`);
-    const quest = QuestDefinitions.act2_red_moon;
-    assert.equal(quest.name, 'A Dark Truth', 'the quest is not called the Red Moon');
+    assert.doesNotMatch(all, /moon/i, 'no blood moon in it');
+    assert.ok(!QuestDefinitions.act2_red_moon, 'no quest of that name: the next step is the hooded man in the sands');
 });
 
 test('the cursed portrait is used for exactly the shackled, and every portrait screen draws it', () => {

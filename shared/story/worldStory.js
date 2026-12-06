@@ -13,7 +13,7 @@ export const WORLD_FLAGS = new Set([
     'darius_slain', 'kraken_slain',      // the acts (story/actDefinitions.js; act II is arc_knight_slain, below)
     'act2', 'act3',                      // what older saves called them (OLD_NAMES)
     'stranger_met',                      // someone has met the Hooded Stranger (what Nikoli and Jaeger can be told)
-    'codey_back',                        // Codey has been brought back to Mentoras (act 4: they go north)
+    'codey_back',                        // Codey has been brought back to Mentoras (act 3: they go north)
     'nikoli_met', 'nikoli_told',         // Nikoli
     'jaeger_met', 'jaeger_told',         // Jaeger
     'mentoras_taken', 'pursuer_done',    // "pursuer": Jaeger takes Mentoras; he is freed

@@ -2,10 +2,10 @@ export const QuestDefinitions = {
     // ========================================================
     // MAIN QUESTLINE (SHACKLED)
     // ========================================================
-    // Every step of the questline is handed out, and handed in, by the Hooded Stranger in a village workshop (turnIn: talk to him; the journal has no
-    // Collect for these). He gives the next step when you hand one in (story/encounters/story/hoodedStranger.js), so no step starts the next by itself.
-    // The journal is never without a step of it: from the first "find someone" to the camp in the snow, the next one starts as the last one ends
-    // (backend/test/mainquest.test.js walks the whole line).
+    // Every step of the questline is handed out, and most are handed in, by the Hooded Stranger (turnIn: talk to him; the journal has no Collect for
+    // these). The rest finish by themselves (autoComplete: QuestSystem.settle, as soon as the player is back on the map) and start the next step
+    // (rewards.quests). Nothing is ever collected from the journal, and the journal is never without a step of the line: from the first "find
+    // someone" to the camp in the snow, the next one starts as the last one ends (backend/test/mainquest.test.js walks the whole line).
     "shackled_stranger": {
         id: "shackled_stranger",
         name: "The Broken Line",
@@ -58,10 +58,11 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 70, currency: 50 }
     },
-    // Not handed in to him: collected in the journal, and what the last of them raved about starts the search for the stone (shackled7).
+    // Not handed in to him: it finishes as the second one falls, and what the last of them raved about starts the search for the stone (shackled7).
     "shackled3": {
         id: "shackled3",
         name: "Sparks of the Mad",
+        autoComplete: true,
         description: "The shackles have no keyhole, and the weight on your spirit is as heavy as the iron. The ravings of the mad are not all nonsense: they speak of stones fallen from the sky, and of soldiers in the old colors who search for one still. Many of the mad still conjure sparks and cannot stop. Listen closely, then put them down.",
         objectives: [
             { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2 }
@@ -120,11 +121,12 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 100, quests: ["shackled8"] }
     },
+    // Done when Darius falls (and handed in by "A Dark Truth", story/encounters/story/actTwo.js): the end of act I. Its rewards start shackled_sands.
     "shackled8": {
         id: "shackled8",
         name: "The Groveler",
-        turnIn: "HOODED_STRANGER",
-        description: "The hooded man waits beside an altar deep in the cave he marked on your map. Darius the Groveler, the governor who lost the king's stone, kneels in the dark beneath it. Put an end to his groveling. Then go to the sands: the hooded man will be waiting in the crafting tent of a desert fort.",
+        autoComplete: true,
+        description: "The hooded man waits beside an altar deep in the cave he marked on your map. Darius the Groveler, the governor who lost the king's stone, kneels in the dark beneath it. Put an end to his groveling.",
         objectives: [
             { id: "obj_kill_darius", type: "kill_enemy", targetId: "DARIUS_THE_GROVELER", amount: 1 }
         ],
@@ -134,19 +136,20 @@ export const QuestDefinitions = {
             items: [
                 { id: "healing_tonic", amount: 3 },
                 { id: "invigorating_tonic", amount: 2 }
-            ]
+            ],
+            quests: ["shackled_sands"]
         }
     },
-
-    // ========================================================
-    // ACT 2 (started by the encounter that follows Darius the Groveler, story/encounters/story/actTwo.js)
-    // ========================================================
-    "act2_red_moon": {
-        id: "act2_red_moon",
-        name: "A Dark Truth",
-        description: "Darius is dead. \"It was never the stone,\" he said at the end. \"Mind what you give.\" Your shackles were warm when you climbed out of the dark, and they have not cooled since. The dead walk the roads now. The hooded man will want to hear of it, if he is still at his forge. Grow strong, and keep your torch lit.",
+    // Act II's first step: Darius is dead and the hooded man has gone ahead to the desert ("Meet me in the sands", hoodedStranger.js stone_given). He
+    // is found in the crafting tent of the first desert fort entered (interiorFactory.js workshopResident): turnin_shackled8 hands it in, and goes
+    // straight on into the search for Codey.
+    "shackled_sands": {
+        id: "shackled_sands",
+        name: "Meet Me in the Sands",
+        turnIn: "HOODED_STRANGER",
+        description: "Darius is dead. \"It was never the stone,\" he said at the end. \"Mind what you give.\" Your shackles were warm when you climbed out of the dark, and they have not cooled since. The hooded man went on ahead to the desert. He will be waiting in the crafting tent of a desert fort.",
         objectives: [
-            { id: "obj_kill_risen", type: "kill_enemy", targetId: "SKELETAL_WARRIOR", amount: 5 }
+            { id: "obj_find_stranger_sands", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Find the hooded man in a desert fort's crafting tent" }
         ],
         rewards: {
             exp: 1150,
@@ -648,14 +651,14 @@ export const QuestDefinitions = {
     },
 
     // Nikoli's hunt (story/encounters/story/nikoli.js): he mentions the beast after the snow leopards, and asking about it starts this. Handed in
-    // to him wherever he is (by his campfire, or in act 3 the Hooded Stranger's old workshop). The Panzerkamfer is found by following the great
+    // to him wherever he is (by his campfire, or in act 2 the Hooded Stranger's old workshop). The Panzerkamfer is found by following the great
     // tracks in the snow of the mountains (story/encounters/tracksInTheSnow.js).
     // ========================================================
     // ACT 2, THE DESERT: "The Hands That Speak" (the Hooded Stranger, in his desert workshop: story/encounters/story/hoodedStranger.js)
     // He is searching for Codey, a Namuh nightblade. The last step's last objective is the Dry Kraken, which holds Codey: it rises out of the open
     // desert where the dead miragewright's sand gathered (story/storyAmbush.js), and its objective reads only "Find Codey".
     // ========================================================
-    // act 3, the first step in the desert: tracks from the fort's gate to the nearest sand cave (WorldManager.noticeCodeyTracks), and in it a
+    // act 2, the first step in the desert: tracks from the fort's gate to the nearest sand cave (WorldManager.noticeCodeyTracks), and in it a
     // strip of his cape (story/encounters/codeyCape.js); handed in to the hooded man, it starts the hunt for the sand stalkers (codey1)
     "codey_cape": {
         id: "codey_cape",
@@ -688,11 +691,12 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 2000, currency: 800, items: [{ id: "shmindolyns_draught", amount: 1 }, { id: "healing_tonic", amount: 3 }] }
     },
-    // Act 4: Mentoras sends the player to his camp outside a Panzerian outpost (hoodedStranger.js codey_back_5; pinned by
+    // Act 3: Mentoras sends the player to his camp outside a Panzerian outpost (hoodedStranger.js codey_back_5; pinned by
     // WorldManager.noticeMentorasCamp). Done on reaching it (camp_reached: the camp tent entered, interiorFactory.js), whoever is in it.
     "mentoras_camp": {
         id: "mentoras_camp",
         name: "Look for the Fire",
+        autoComplete: true,
         description: "Codey is back, and the hooded man has a name at last: Mentoras. They are done with the sands. He has a camp in the snowy mountains, a tent outside the walls of a Panzerian outpost. Meet him there, and look for the fire.",
         objectives: [
             { id: "obj_reach_camp", type: "milestone", targetId: "camp_reached", amount: 1, description: "Find Mentoras's camp" }
@@ -700,7 +704,7 @@ export const QuestDefinitions = {
         rewards: { exp: 300, currency: 100 }
     },
 
-    // Act 4, "Jaeger only" (story/heroes.js): the snowy workshop wrecked, the hooded man taken. Codey's signs point to the catacombs where the player
+    // Act 3, "Jaeger only" (story/heroes.js): the snowy workshop wrecked, the hooded man taken. Codey's signs point to the catacombs where the player
     // met "Nikoli". Won when the fight there is won (story/encounters/story/heroesNorth.js hands it in itself).
     "the_pursuer": {
         id: "the_pursuer",
@@ -766,6 +770,6 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'act2_red_moon', 'mentoras_camp',
+    'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'mentoras_camp',
     'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
 ]);

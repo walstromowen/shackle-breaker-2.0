@@ -3069,7 +3069,7 @@ STRANGER: "He keeps watch at the door. So do I. Between the two of us and the vo
   > Continue.
 
 [after_codey_3]
-STRANGER: "The voices are louder since the moon turned. One of them sounds like me. It is more optimistic. I do not trust it."
+STRANGER: "The voices are louder these days. One of them sounds like me. It is more optimistic. I do not trust it."
   > Leave.
 
 [friends_m]

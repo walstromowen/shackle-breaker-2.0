@@ -62,7 +62,7 @@ export class TimeSystem {
         ];
     }
 
-    /** The keyframes of the current act: act 3 swaps the black night for the red sky of the blood moon (story/actDefinitions.js `lighting`). Rebuilt only when the act changes. */
+    /** The keyframes of the current act: an act with a blood moon swaps the black night for its red sky (story/actDefinitions.js `lighting`). Rebuilt only when the act changes. */
     getKeyframes() {
         const act = ActSystem.getAct();
         if (act !== this._keyframeAct) {

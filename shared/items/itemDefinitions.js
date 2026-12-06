@@ -939,7 +939,7 @@ export const ItemDefinitions = {
     }
   },
 
-  // --- THE AMPUTATORS' ARMOR SET (tier 3: unique, sold only by Senior Surgeon Osric, from act 3; story/covenants.js COVENANTS.amputators.wares) ---
+  // --- THE AMPUTATORS' ARMOR SET (tier 3: unique, sold only by Senior Surgeon Osric, from act 2; story/covenants.js COVENANTS.amputators.wares) ---
   // Icons: the armor sheet's column 5 (assets/icons/armor.png: a column per set, a row per slot, head to feet).
   // Built like leather (stitched hide, light on the feet) but for a surgeon's work: strong against cuts and stabs (slash 20, pierce 17 for the set,
   // against leather's 13 and 9), weaker against blunt blows (11), and each piece mends the wearer (+1 HP recovery, +5 for the set) where leather

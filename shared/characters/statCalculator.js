@@ -293,7 +293,7 @@ export class StatCalculator {
 
         // Corruption tiers (core/constants.js): while it is high enough, max health shrinks and magical damage grows. Nothing is stored, so they end when it drops. 
         // (the shackled faction's natural corruption, set by SpawnTableFactory, is a stat only: those enemies are tuned already, so no tier applies to them) 
-        // (and none is felt before the story reveals corruption: act 3, CORRUPTION.REVEAL_ACT) 
+        // (and none is felt before the story reveals corruption: act 2, CORRUPTION.REVEAL_ACT) 
         const tier = (combatSource.naturalCorruption || ActSystem.getAct() < CORRUPTION.REVEAL_ACT) ? null : this.corruptionTier(finalStats.corruption); 
         if (tier) { 
             if (tier.maxHpMultiplier !== undefined) finalStats.maxHp = Math.max(1, Math.floor(finalStats.maxHp * tier.maxHpMultiplier)); 

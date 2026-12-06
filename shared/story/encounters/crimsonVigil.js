@@ -1,5 +1,5 @@
-/* The Crimson Vigil: an act 3 encounter (the biomes list it with `minAct: 3`, at dusk and night only, see world/biomeDefinitions.js).
- * Candles nobody lit burn red along the road, around a ring of bones whose skulls all face the blood moon. It has no map object, so it is found by
+/* The Crimson Vigil: an act 2 encounter, after Darius (the biomes list it with `minAct: 2`, at dusk and night only, see world/biomeDefinitions.js).
+ * Candles nobody lit burn red along the road, around a ring of bones whose skulls all face the moon. It has no map object, so it is found by
  * walking, like the other roaming encounters. Written like the prologue: short, plain sentences in the second person. Fields: see story/encounters/story/prologue.js.
  *
  * Flow:  discovery -> [INT] read the ring            -> read_success (loot, XP)  / the dead rise (a fight)
@@ -72,7 +72,7 @@ export const crimsonVigil = {
             displayText: "The Meaning of Bones",
             sfx: "glowSwell",
             effect: "glow_red",
-            text: "The bones are a count: one for every night the moon has been red. The ring ends with an empty place, and a small offering left in it.",
+            text: "The bones are a count: one for every soul the shackles have taken. The ring ends with an empty place, and a small offering left in it.",
             decisions: [
                 {
                     text: "Take the offering.",

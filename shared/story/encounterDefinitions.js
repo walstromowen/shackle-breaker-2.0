@@ -70,15 +70,15 @@ export const encounterDefinitions = {
     [amputatorOsric.id]: amputatorOsric,   // the Amputators' Senior Surgeon Osric, in the first small graveyard of act 1 (story/encounters/story/amputators.js)
     [arcKnight.id]: arcKnight,   // an Arc Knight, act 1's mini boss, outside the Hooded Stranger's workshop (story/encounters/story/arcKnight.js)
     [arcKnightFallen.id]: arcKnightFallen,
-    [arcKnightPatrol.id]: arcKnightPatrol,   // act 3: Arc Knights on patrol in the plains, rare
+    [arcKnightPatrol.id]: arcKnightPatrol,   // act 2: Arc Knights on patrol in the plains, rare
     [amputatorGarrick.id]: amputatorGarrick,   // Surgeon Garrick, going mad: Osric's quest
     [amputatorGarrickFallen.id]: amputatorGarrickFallen,
     [kagerou.id]: kagerou,   // Kagerou, by the great bones in the desert: the Sand Castle's two quests (story/encounters/story/kagerou.js)
-    [mirageVortex.id]: mirageVortex,   // act 3: the miragewright dies, its sand gathers in the distance (story/encounters/story/codey.js)
-    [dryKrakenAmbush.id]: dryKrakenAmbush,   // act 3: the Dry Kraken rises out of the desert, holding Codey (story/encounters/story/codey.js, story/storyAmbush.js)
+    [mirageVortex.id]: mirageVortex,   // act 2: the miragewright dies, its sand gathers in the distance (story/encounters/story/codey.js)
+    [dryKrakenAmbush.id]: dryKrakenAmbush,   // act 2: the Dry Kraken rises out of the desert, holding Codey (story/encounters/story/codey.js, story/storyAmbush.js)
     [codeyFreed.id]: codeyFreed,
     [jaeger.id]: jaeger,
-    // act 4: the three heroes' stories come together (story/heroes.js, story/encounters/story/heroesNorth.js)
+    // act 3: the three heroes' stories come together (story/heroes.js, story/encounters/story/heroesNorth.js)
     [codey.id]: codey,
     [strangerMark.id]: strangerMark,
     [pursuer.id]: pursuer,

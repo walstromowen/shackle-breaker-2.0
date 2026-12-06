@@ -109,7 +109,7 @@ function codeyTrackObjects(out, tracks) {
     for (const [c, r, dir] of tracks.prints) if (!out.has(`${c},${r}`)) out.set(`${c},${r}`, `SAND_TRACKS_${dir}`);
 }
 
-/* Mentoras's camp (act 4, world.mentorasCamp: its tent door, "col,row"; WorldManager.noticeMentorasCamp): a crafting tent (OUTPOST_COMMAND_TENT, its
+/* Mentoras's camp (act 3, world.mentorasCamp: its tent door, "col,row"; WorldManager.noticeMentorasCamp): a crafting tent (OUTPOST_COMMAND_TENT, its
    door three cells in from its left edge) and a burning campfire before it, two cells right of the door and two down. The ground round them (campRect)
    is cleared of the trees and rocks the world puts there: a null story object is a cell kept empty. */
 export const CAMP = { TENT_DX: -3, FIRE: [2, 2], LABEL: "Mentoras's camp" };
@@ -127,7 +127,7 @@ function mentorasCampObjects(out) {
     out.set(`${c + CAMP.FIRE[0]},${r + CAMP.FIRE[1]}`, 'CAMPFIRE');
 }
 
-/* Wanderers: map objects whose definition has `wander` (the madmen, the act 3 Arc Knights on patrol) walk about their home cell, never leaving its
+/* Wanderers: map objects whose definition has `wander` (the madmen, the act 2 Arc Knights on patrol) walk about their home cell, never leaving its
    chunk (the chunk is made and unmade with them). Every player sees them in the same place: each walks a round of its own, worked out from the
    world's seed and its home (a few waypoints near home, the paths between them, pauses on the way), and where it is on that round is the clock's
    (Date.now, a step every stepMs). wander: { radius, stepMs: [min, max] (the mean is its step), pauseChance (a pause at a step of the way),
@@ -170,7 +170,7 @@ export class WorldManager {
             this.terrain = InteriorFactory.create(this.seed, gameState.world.interiorType, gameState.world.interiorId);
             // (an interior with something to do on the way in: the sand castle sets back a puzzle left unsolved)
             if (this.terrain.onEnter) this.terrain.onEnter(this);
-            // Mentoras's camp reached (act 4: the quest "Look for the Fire", mentoras_camp)
+            // Mentoras's camp reached (act 3: the quest "Look for the Fire", mentoras_camp)
             const camp = gameState.world.mentorasCamp;
             if (camp && movedNorth() && String(camp).replace(',', '_') === gameState.world.interiorId) {
                 if (!ActSystem.hasMilestone('camp_reached')) ActSystem.grantMilestone('camp_reached');
@@ -411,7 +411,7 @@ export class WorldManager {
        Nikoli makes camp beside the first campfire of the snowy mountains the world puts down near the player (claimed for the world:
        InteriorFactory.claimHome 'nikoliCampfire'). Until this player has met him, the scene of the meeting stands there: Nikoli just north of the
        fire facing up, and three snow leopards further north stalking down toward him (both start the meeting when the player comes near). Once met,
-       the cats are gone and he stands there facing the player, until this player's story sends him on (act 3, once told where to look: then he is in
+       the cats are gone and he stands there facing the player, until this player's story sends him on (act 2, once told where to look: then he is in
        the Hooded Stranger's old workshop, InteriorFactory.workshopResident). None of it is written into the world's changes: each player sees the
        scene where their own story has it, and refreshStoryObjects brings the loaded world up to date (SceneManager, on every return to the overworld). */
     _storyObjects() {
@@ -430,7 +430,7 @@ export class WorldManager {
         if (ms.includes('darius_slain') && ms.includes('nikoli_told')) return out;
         const [c, r] = String(w.nikoliCampfire).split(',').map(Number);
         if (!Number.isFinite(c) || !Number.isFinite(r)) return out;
-        // act 4: he has found Mentoras's camp, told or not (story/heroes.js "friends"); only in "pursuer" does he still wait by his own fire
+        // act 3: he has found Mentoras's camp, told or not (story/heroes.js "friends"); only in "pursuer" does he still wait by his own fire
         if (movedNorth() && heroesOutcome() !== 'pursuer') return out;
         const met = ms.includes('nikoli_met');
         out.set(`${c},${r - 1}`, met ? 'NIKOLI_NPC' : 'NIKOLI_NPC_WATCHING');
@@ -442,7 +442,7 @@ export class WorldManager {
        the first the player comes near (as with Nikoli's campfire: the world makes the land well beyond the screen). */
     _gravestonePlaced(col, row) {
         const w = gameState.world;
-        if (w.isInterior || w.amputatorGraveyard || ActSystem.getAct() >= 3) return;
+        if (w.isInterior || w.amputatorGraveyard || ActSystem.getAct() >= 2) return;
         if (this.terrain && this.terrain.castles && this.terrain.castles.isCastleCell(col, row)) return;
         (this._graveCandidates ||= new Set()).add(`${col},${row}`);
     }
@@ -450,7 +450,7 @@ export class WorldManager {
      *  Saw's, if he has none yet: he sits on a free cell beside its stones. */
     noticeAmputatorGraveyard(col, row) {
         const w = gameState.world;
-        if (w.amputatorGraveyard || w.isInterior || !this._graveCandidates || !this._graveCandidates.size || ActSystem.getAct() >= 3) return false;
+        if (w.amputatorGraveyard || w.isInterior || !this._graveCandidates || !this._graveCandidates.size || ActSystem.getAct() >= 2) return false;
         // a graveyard is 3 to 5 stones in one 7 x 7 plot (structures.js GRAVEYARD); the lone stones on a village's verge (9 or more steps apart) are not one
         const all = [...this._graveCandidates].map(k => k.split(',').map(Number));
         const inPlot = (c, r) => all.filter(([c2, r2]) => Math.abs(c2 - c) <= 6 && Math.abs(r2 - r) <= 6).length;
@@ -965,7 +965,7 @@ export class WorldManager {
         }
         return null;
     }
-    /** Act 4 (story/heroes.js movedNorth: Codey brought back): Mentoras's camp, if the world has none yet. At the reunion he tells the player to meet
+    /** Act 3 (story/heroes.js movedNorth: Codey brought back): Mentoras's camp, if the world has none yet. At the reunion he tells the player to meet
      *  him at a tent outside a Panzerian outpost: the outpost nearest his desert tent (or the player), and on its flat ground outside the walls,
      *  near the way out of its gate, a clear patch of snow for the tent and its campfire (claimed for the world: world.mentorasCamp, the tent
      *  door "col,row"; the tent and the fire are story objects, nothing is written into the world's changes). Pinned on the map, in gold.
@@ -1104,7 +1104,7 @@ export class WorldManager {
         }
         this.objects.delete(key);
     }
-    /* The story characters as this player's story has them now: what changed since they were put down (met, told, act 3) is swapped in place. */
+    /* The story characters as this player's story has them now: what changed since they were put down (met, told, act 2) is swapped in place. */
     refreshStoryObjects() {
         if (gameState.world.isInterior) return;
         const want = this._storyObjects();
@@ -1488,7 +1488,7 @@ export class WorldManager {
     }
     /* Whether a castle's gate is shut (its gatehouse showing the portcullis down, the way through barred). 'outer': every way into a castle, shut
        before act CASTLE_SITES.OPEN_ACT when GATES_SHUT; 'inner': the inner ward's gate at (col, row), shut when INNER_SHUT until openInnerGate.
-       Both open for now (act 4 is not in the game yet). */
+       Both open for now (act 3 is not in the game yet). */
     castleGatesShut(kind = 'outer', col = 0, row = 0) {
         if (kind === 'inner') return CASTLE_SITES.INNER_SHUT && !this._innerOpened(col, row);
         return CASTLE_SITES.GATES_SHUT && ActSystem.getAct() < CASTLE_SITES.OPEN_ACT;

@@ -535,7 +535,7 @@ const SNOWY_PROPS = PLAINS_VILLAGE.streetProps.biomes.SNOWY_MOUNTAINS;
    THE DESERT FORT
    The desert's settlement: a wooden fort on the open sand (built by fortPlanner.js, where its layout is drawn out). A ring of log palisade with a
    watchtower over each corner and a gate in the south wall; inside, the crafting tent (the desert's workshop, every crafting station: where the
-   Hooded Stranger goes in act 3), the soldiers' tents (each a small room: TENT_INTERIOR), a campfire, weapon racks, stores along the walls, a chest,
+   Hooded Stranger goes in act 2), the soldiers' tents (each a small room: TENT_INTERIOR), a campfire, weapon racks, stores along the walls, a chest,
    and legionaries on watch; outside, spike walls on all four sides.
      name, pieces     what it is called (the build log), and the objects it is built of: the wall's frames (an id prefix, + 0..31), the gate, the
                       towers, the torches, the rack, the trebuchet, and the ballistas by the way they point (each aims out over its nearest wall)

@@ -1,4 +1,4 @@
-/* Act 4: where the stories of Mentoras (the Hooded Stranger), Nikoli and Jaeger come together (story/heroes.js says which outcome a player has, and who
+/* Act 3: where the stories of Mentoras (the Hooded Stranger), Nikoli and Jaeger come together (story/heroes.js says which outcome a player has, and who
    stands where). Here are the scenes that are not Nikoli's or the Stranger's own (those are in nikoli.js and hoodedStranger.js):
 
      codey            Codey back in the desert tent before the reunion: arms crossed, facing Mentoras across it (standoff); then in Mentoras's camp

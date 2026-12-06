@@ -9,7 +9,7 @@
 //                               catacombs where the player first met him. Won, Mentoras is freed (pursuer_done) and goes back; he never blames the player.
 //   brothers   both             Jaeger followed his brother: in the camp's tent the player and Nikoli fight him (brothers_done), then the three heroes.
 //
-// When: act 4 begins when the Dry Kraken dies (kraken_slain). Codey makes his own way back to the desert tent, and the two wait there, face to face,
+// When: act 3 begins when the Dry Kraken dies (kraken_slain). Codey makes his own way back to the desert tent, and the two wait there, face to face,
 // until codey3 is handed in (the reunion, where he tells the player his name and sends them to his camp); after that, between visits, they are in
 // Mentoras's camp: a crafting tent with a campfire outside the walls of the Panzerian outpost nearest the desert tent (world.mentorasCamp,
 // WorldManager.noticeMentorasCamp), the desert workshop left empty but for a mark scratched into its anvil. Nobody ever vanishes in front of the player: they are simply somewhere else the next time.

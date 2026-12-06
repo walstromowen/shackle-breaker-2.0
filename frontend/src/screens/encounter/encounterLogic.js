@@ -771,7 +771,7 @@ export class EncounterLogic {
                     const targets = payload.target === 'entire_party' ? [...members] : [EncounterLogic.subject(payload)].filter(Boolean);
                     targets.filter(Boolean).forEach(char => {
                         const change = CorruptionSystem.change(char, payload.amount || 0);
-                        // Until the story reveals corruption (act 3) it builds quietly: nothing is said about it
+                        // Until the story reveals corruption (act 2) it builds quietly: nothing is said about it
                         if (CorruptionSystem.isRevealed()) {
                             if (change.amount > 0) generalMessages.push(`${char.name} feels the darkness take hold. (Corruption +${change.amount}%)`);
                             else if (change.amount < 0) generalMessages.push(`${char.name} feels a weight lift. (Corruption ${change.amount}%)`);

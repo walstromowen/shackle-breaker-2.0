@@ -14,7 +14,8 @@ let initialised = false;
    (SaveManager calls retireQuests when it loads). The Shackled chain lost its trips to the dunes and the peaks (shackled4-6): it goes from
    the magic addicts (shackled3) straight to the legionaries (shackled7); and its second madmen hunt (shackled2): from the first madmen (shackled1)
    straight to the magic addicts. */
-const RETIRED_QUESTS = { shackled2: 'shackled3', shackled4: 'shackled7', shackled5: 'shackled7', shackled6: 'shackled7', codey2: 'codey3' };   // codey2, the old road and its crusaders: cut, the search goes straight on to the miragewrights
+const RETIRED_QUESTS = { shackled2: 'shackled3', shackled4: 'shackled7', shackled5: 'shackled7', shackled6: 'shackled7', codey2: 'codey3',   // codey2, the old road and its crusaders: cut, the search goes straight on to the miragewrights
+    act2_red_moon: null };   // "A Dark Truth" (five skeletons after Darius): cut, the line goes straight on to the hooded man in the sands (shackled_sands)
 
 export function retireQuests(state) {
     const quests = state && state.quests;
@@ -32,6 +33,24 @@ export function retireQuests(state) {
     // the magic addicts (shackled3) now start the search for the stone themselves: a save that handed them in to the Stranger before, and was not
     // given the stone yet, starts it
     if (quests.completed.includes('shackled3') && !quests.active.shackled7 && !quests.completed.includes('shackled7')) QuestModel.startQuest(state, 'shackled7');
+    // a step that now finishes by itself, done in a save from before (Darius dead, waiting to be handed in): finished now, and the next step given
+    settleQuests(state);
+}
+
+/** Every active quest that finishes by itself (`autoComplete` in questDefinitions.js) and whose objectives are all done: completed, its rewards
+ *  paid, and the quests it leads to started. Returns [{ questId, started: [the quests it started] }]. The game calls it whenever the player is on
+ *  the map (SceneManager), so a step done in a fight finishes as the fight ends, never in the middle of it. */
+export function settleQuests(state = gameState) {
+    const done = [];
+    const active = (state && state.quests && state.quests.active) || {};
+    for (let guard = 0; guard < 8; guard++) {   // (a finished step may start another that is already done: settled in turn)
+        const id = Object.keys(active).find(q => QuestDefinitions[q] && QuestDefinitions[q].autoComplete && QuestModel.checkCompletion(state, q));
+        if (!id) break;
+        const before = new Set(Object.keys(active));
+        if (!QuestModel.completeQuest(state, id)) break;
+        done.push({ questId: id, started: Object.keys(active).filter(q => !before.has(q)) });
+    }
+    return done;
 }
 
 export const QuestSystem = {
@@ -48,6 +67,17 @@ export const QuestSystem = {
 
         // Encounters hand out quests with the START_QUEST result, which only emits this event.
         events.on('START_QUEST', this.onStartQuest.bind(this));
+    },
+
+    /** settleQuests, told to everything that listens: QUEST_COMPLETED for each step finished, QUEST_STARTED for each it started (a story step is
+     *  shared with the party). Returns the same list. */
+    settle() {
+        const done = settleQuests(gameState);
+        for (const d of done) {
+            events.emit('QUEST_COMPLETED', { questId: d.questId });
+            for (const questId of d.started) events.emit('QUEST_STARTED', { questId });
+        }
+        return done;
     },
 
     _updateObjectives(type, targetId, amount = 1) {
@@ -73,8 +103,8 @@ export const QuestSystem = {
                             objectiveId: objective.id,
                             isComplete: isComplete
                         });
-                        // A finished quest stays in the journal until the player presses COLLECT (JournalController.collectRewards),
-                        // exactly like an obtain_item quest does. Completing it here would hand out the rewards silently.
+                        // A finished quest stays in the journal until the player presses COLLECT (JournalController.collectRewards), or, one that
+                        // finishes by itself (autoComplete), until the player is back on the map (QuestSystem.settle): never in the middle of a fight.
                     }
                 }
             });

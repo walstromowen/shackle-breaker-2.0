@@ -78,7 +78,9 @@ test('every patrol (madmen, legionaries, Arc Knights, bears) is put back when a 
         notePatrolFallen('LEGIONARY_PATROL', 5, 6, null);
         notePatrolFallen('CRATE', 1, 1, null);            // not a patrol: never comes back
         assert.equal(respawnPatrols(wm), 0, 'still act 1: he stays dead');
-        ActSystem.grantMilestone('arc_knight_slain');     // act 2
+        ActSystem.grantMilestone('arc_knight_slain');     // the voices wake: still act 1
+        assert.equal(respawnPatrols(wm), 0, 'the Arc Knight dead: still act 1, he stays dead');
+        ActSystem.grantMilestone('darius_slain');         // act 2
         assert.equal(ActSystem.getAct(), 2);
         assert.equal(respawnPatrols(wm), 1, 'act 2: he is back');
         assert.equal(gameState.world.changes['5,6'], 'LEGIONARY_PATROL');

@@ -15,17 +15,19 @@
      a step active, not done yet        waiting_<step> .. waiting_<step>_3: small talk and a reminder of what he asked
      a step not yet given               offer_<step>, offer_<step>_2, then give_<step> (an old save, or a step handed in before he existed)
      every step handed in, act 1        after_darius .. after_darius_3
-   Act 3, in the desert workshop (world.strangerDesertHome): "The Hands That Speak", the search for Codey (codey_cape, codey1, codey3, all turnIn
+   Act 2, in the desert workshop (world.strangerDesertHome): "The Hands That Speak", the search for Codey (codey_cape, codey1, codey3, all turnIn
    HOODED_STRANGER): turnin_shackled8, then desert_meet_2 .. desert_meet_4 and give_codey1 the first time; then waiting_ / turnin_ / lore_ / give_ as above. codey3's last
    objective is the Dry Kraken, which rises where the dead miragewright's sand gathered, a spot pinned on the map (story/storyAmbush.js,
    story/encounters/story/codey.js); the hand-in is the reunion (Codey is already back in the tent, the two of them face to face): codey_back_4
    tells the player his name, Mentoras (from then on he is shown as Mentoras), and codey_back_5 sends the player to his camp outside a
-   Panzerian outpost (act 4: WorldManager.noticeMentorasCamp); after_codey .. after_codey_3 afterwards, there.
+   Panzerian outpost (act 3, from the Kraken's death: WorldManager.noticeMentorasCamp); after_codey .. after_codey_3 afterwards, there.
    A visit before the step is done can be one stage; a hand-in as long as the story needs. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
    The chain, in order: shackled_stranger (and the chest piece), shackled1 (three madmen), shackled3 (two magic addicts), shackled7 (his stone and
-   the legionary), shackled_knight (the Arc Knight at his gate), shackled_altar (find him beside the altar he marks), shackled8 (Darius); the journal
-   always holds one of them (backend/test/mainquest.test.js) (questDefinitions.js; every step but shackled3 has turnIn: "HOODED_STRANGER").
-   The magic addicts are not handed in to him: collected in the journal, their ravings start shackled7, his stone, buried under one of three old
+   the legionary), shackled_knight (the Arc Knight at his gate), shackled_altar (find him beside the altar he marks), shackled8 (Darius),
+   shackled_sands (meet him in the sands); the journal always holds one of them, and nothing is ever collected from it
+   (backend/test/mainquest.test.js) (questDefinitions.js: every step is handed in to him, turnIn: "HOODED_STRANGER", or finishes by itself,
+   autoComplete: the magic addicts and Darius).
+   The magic addicts are not handed in to him: finished, their ravings start shackled7, his stone, buried under one of three old
    gravestones marked on the map (world.strangerGrave, world.strangerGraveDecoys; the graves' own choice, story/encounters/oldGravestone.js).
    Dug up, the player brings it back to him (turnin_shackled7: the first he hears of it, and he knows it at once). That hand-in rouses the King's Arc Knight at his gate
    (knight_at_gate: he only knows that someone is there, not who, nor who sent him), and until he is dead he only says so (knight_waits). He
@@ -34,16 +36,17 @@
    (stranger_to_altar; world.strangerAltarCave). An old save that killed the knight before that scene gets it here (offer_shackled8).
    At the altar he asks for the stone (waiting_shackled8 .. _3): a distraction, to get away. Given to him (stone_to_stranger), Darius never feels
    its light and fights as he is; kept, Darius fights with it in him (story/encounters/story/mysteriousAltar.js STONE_BUFFS). Once given he only
-   sends you on (stone_given: "Meet me in the sands"), and once Darius is dead he is gone from the altar and leaves no word anywhere: he is next
-   met in the first crafting tent of a desert fort entered (interiorFactory.js workshopResident), where Darius is handed in (turnin_shackled8),
-   straight on into the search for Codey (desert_meet_2 ..).
+   sends you on (stone_given: "Meet me in the sands"), and once Darius is dead he is gone from the altar and leaves no word anywhere. Darius's
+   step finishes with the scene after the fight (actTwo.js, the end of act 1), which gives the next at once, shackled_sands: he is next met in the
+   first crafting tent of a desert fort entered (interiorFactory.js workshopResident), where that step is handed in (turnin_shackled8), straight on
+   into the search for Codey (desert_meet_2 ..).
    At first he is a man who has accepted his own madness to come,
    with a dry, morbid humour about it.
    What he lets slip, visit by visit: the shackles count you; the brightest stone (the artifact) came before the war and the king called it a gift, the rest kept falling all through the war;
    the ones who could work a spell went strange first (he does not know why, and would rather not); the king gave one of the stones to Darius, a
    governor and one of his advisers, to keep until he came back, and Darius lost it (his soldiers in the old colors search for it still) and he
-   found it; the red moon.
-   He is Cornelius Mentoras, once commander of the royal guard (docs/story.md): never said, and nothing he says may give it away before the story does. (Act 3, story/encounters/story/actTwo.js, shows the rest.)
+   found it.
+   He is Cornelius Mentoras, once commander of the royal guard (docs/story.md): never said, and nothing he says may give it away before the story does. (The end of act 1, story/encounters/story/actTwo.js, shows the rest.)
    His grief (his son, docs/story.md) is never spoken of. Once only, when Codey comes back alive, it slips out: "Unlike someone else."
 
    Shared: in a party of players he is met together, like every encounter (the party near you is pulled in, and votes; one further off
@@ -58,10 +61,10 @@ import { movedNorth, heroesOutcome, has as hasMilestone } from '../../heroes.js'
 import { toStage, next } from '../stageKit.js';
 import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
 
-const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8'];
+const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
 const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between his stone and Darius: the knight at his gate, and finding him at the altar
 const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
-const DESERT = ['codey_cape', 'codey1', 'codey3'];   // act 3: the search for Codey
+const DESERT = ['codey_cape', 'codey1', 'codey3'];   // act 2: the search for Codey
 const IMG = { col: 0, row: 0 };
 const TITLE = "The Hooded Stranger";
 
@@ -71,7 +74,7 @@ const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: IMG
 const NAME = "Mentoras";
 const named = (text, decisions, extra = {}) => stage(text, decisions, { displayText: NAME, ...extra });
 
-/** The stage he opens with, from the player's quests (and, in act 3, the desert search). */
+/** The stage he opens with, from the player's quests (and, in act 2, the desert search). */
 function opening() {
     const q = gameState.quests || {};
     const active = (id) => !!(q.active && q.active[id]);
@@ -88,6 +91,8 @@ function opening() {
         if (id === 'shackled_knight') { if (hasMilestone('arc_knight_slain')) continue; return 'knight_waits'; }
         // found beside the altar he marked (he is only ever there while you look for him): the step handed in, and Darius given
         if (id === 'shackled_altar' && active(id)) return 'meet_altar';
+        // Darius dead: met in the sands, where the step is handed in (a save that handed Darius in before this step existed goes straight past it)
+        if (id === 'shackled_sands') { if (active(id)) return 'turnin_shackled8'; continue; }
         if (active(id) && QuestModel.checkCompletion(gameState, id) && QuestDefinitions[id].turnIn) return `turnin_${id}`;
         if (active(id)) return id === 'shackled8' && hasMilestone('stone_to_stranger') ? 'stone_given' : `waiting_${id}`;
         // the stone is never his to give: the magic addicts start its search (an old save that missed it: the reminder starts it)
@@ -98,7 +103,7 @@ function opening() {
         return `offer_${id}`;
     }
     if (!hasMilestone('darius_slain')) return 'after_darius';
-    // act 3: the desert
+    // act 2: the desert
     for (const id of DESERT) {
         if (done(id)) continue;
         // (a save already on the sand stalkers when the tracks came in: the tracks are behind it)
@@ -106,7 +111,7 @@ function opening() {
         if (active(id)) return QuestModel.checkCompletion(gameState, id) ? `turnin_${id}` : `waiting_${id}`;
         return id === 'codey_cape' ? 'desert_meet_2' : `offer_${id}`;   // (desert_meet_2: also a save that handed Darius in before he moved to the desert)
     }
-    // act 4, in his camp's tent by the Panzerian outpost (story/heroes.js)
+    // act 3, in his camp's tent by the Panzerian outpost (story/heroes.js)
     if (movedNorth()) {
         const o = heroesOutcome();
         if (o === 'friends' || o === 'brothers') return 'friends_m';
@@ -273,15 +278,23 @@ export const hoodedStranger = {
         // behind (no note in his workshop: the player may well wonder whether he was tricked), and is next met in a desert fort's crafting
         // tent (interiorFactory.js workshopResident), where Darius is handed in to him (turnin_shackled8)
         stone_given: stage("\"Go, put an end to it. Meet me in the sands.\"", [leave("Leave.")]),
-        // handed in in the desert, the first time he is met there (he went on ahead after the altar): then on into the search for Codey
-        turnin_shackled8: turnIn("shackled8", "The workshop is cold. The hooded man sits against a dead forge. He does not look surprised to see you. \"So the Groveler is dead, then?\"", "desert_meet_2", { ambience: "none" }),
+        // met in the desert, the first time he is met there (he went on ahead after the altar): "Meet Me in the Sands" handed in (and Darius, for a
+        // save from before that step finished by itself), then on into the search for Codey
+        turnin_shackled8: stage("The workshop is cold. The hooded man sits against a dead forge. He does not look surprised to see you. \"So the Groveler is dead, then?\"", [{
+            text: "Continue.",
+            outcomes: [{ weight: 100, results: [
+                { type: "COMPLETE_QUEST", payload: { questId: "shackled8", force: true } },
+                { type: "COMPLETE_QUEST", payload: { questId: "shackled_sands", force: true } },
+                { type: "ADVANCE_STAGE", payload: { stageId: "desert_meet_2" } }
+            ] }]
+        }], { ambience: "none" }),
 
         // ---- every step handed in, still act 1 (a party's world where the Groveler still kneels) ----
         after_darius: stage("\"Whatever that stone held back, it is loose now. You feel it in the iron.\"", next("after_darius_2")),
         after_darius_2: stage("\"I do not know what comes next. ...I rarely do. I simply hide it better than most.\"", next("after_darius_3")),
         after_darius_3: stage("\"Go carefully.\"", [leave("Leave.")]),
 
-        // ==== act 3, the desert workshop: "The Hands That Speak" ====
+        // ==== act 2, the desert workshop: "The Hands That Speak" ====
         // ---- the first visit (after the hand-in, turnin_shackled8): the quiet voices, and Codey ----
         desert_meet_2: stage("\"He won't be missed. Nevertheless, his death will distract the realm.\"", next("desert_meet_3")),
         desert_meet_3: stage("\"I need someone found, a young Namuh.\"", next("desert_meet_4")),
@@ -326,16 +339,16 @@ export const hoodedStranger = {
         codey_back_3: stage("[talking to the player now] \"...You... came back!\" [pause] [annoyed] \"Unlike someone else.\"", next("codey_back_4")),
         // his name, at last: from here on the player knows him as Mentoras (NAMED)
         codey_back_4: named("\"Thank you... I mean it...\" [uncomfortably] \"My name is Mentoras, by the way.\" [pause] \"You can call me that.\"", next("codey_back_5")),
-        // act 4 begins: he and Codey leave the sands for his camp by a Panzerian outpost (WorldManager.noticeMentorasCamp)
+        // act 3 (the Kraken dead): he and Codey leave the sands for his camp by a Panzerian outpost (WorldManager.noticeMentorasCamp)
         codey_back_5: named("\"We are done with these sands. There is a Panzerian outpost in the snowy mountains. Meet me at the tent outside its walls. Look for the fire.\"",
             [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "mentoras_camp" } }, { type: "END_ENCOUNTER", payload: null }] }] }]),
 
         // ---- afterwards ----
         after_codey: named("\"...You again. Good.\"", next("after_codey_2")),
-        // act 4: with Nikoli there ("friends", "brothers"); back from the catacombs ("pursuer")
+        // act 3: with Nikoli there ("friends", "brothers"); back from the catacombs ("pursuer")
         friends_m: named("\"He cheats at cards. In three languages.\"", [leave("Leave.")]),
         rescued_m: named("\"Codey has forgiven me for being caught. I have not.\"", [leave("Leave.")]),
         after_codey_2: named("\"He keeps watch at the door. So do I. Between the two of us and the voices, it is getting crowded in here.\"", next("after_codey_3")),
-        after_codey_3: named("\"The voices are louder since the moon turned. One of them sounds like me. It is more optimistic. I do not trust it.\"", [leave("Leave.")])
+        after_codey_3: named("\"The voices are louder these days. One of them sounds like me. It is more optimistic. I do not trust it.\"", [leave("Leave.")])
     }
 };

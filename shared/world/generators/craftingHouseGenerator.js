@@ -80,7 +80,7 @@ export class CraftingHouseGenerator {
         // works it (the enchanter's table, in the corner, has no other side to be reached from)
         for (const [c, r] of this.stationPositions) F.reserve(c, r + 1);
         const sc = this.stationPos ? this.stationPos[0] : 0;
-        // the quest giver (config.questGiver: the one workshop he lives in, or a list of those who are there: Mentoras's camp of act 4, story/heroes.js),
+        // the quest giver (config.questGiver: the one workshop he lives in, or a list of those who are there: Mentoras's camp of act 3, story/heroes.js),
         // standing beside the work table, facing the door; each in the next free place
         // Two facing each other (ids ..._LEFT, then ..._RIGHT: the desert tent once Codey is back): on one row, a few steps apart, the first on the right
         const ids = [].concat(this.config.questGiver || []);

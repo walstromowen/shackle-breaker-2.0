@@ -248,7 +248,7 @@ export const ENTITY_DEFINITIONS = {
             ...HUMANOID_TEMPLATE.attributes,
             vigor: 11, strength: 11, dexterity: 8
         },
-        // No traits: a rotter's remains turn acidic only once the blood moon is up (act 4, story/actDefinitions.js `enemies.ROTTER`)
+        // No traits: a rotter's remains turn acidic only once the blood moon is up (a later act, story/actDefinitions.js `enemies.ROTTER`)
         // No weapon, but nails and teeth gone hard as horn: without them its claw and bite did 1 against any armour. They grow with it like a weapon
         // would, and it learns a move every 5 levels (characters/naturalPackages.js: the one humanoid with a package; the shackled dead are never recruited)
         naturalPackage: 'rotter',
@@ -978,7 +978,7 @@ export const ENTITY_DEFINITIONS = {
             intelligence: 2,
             attunement: 4
         },
-        actTraits: [{ id: 'acidic', minAct: 2 }],   // its acid pool on death comes with Act II (Dolos awake), not in the first act (EntityFactory)
+        actTraits: [{ id: 'acidic', minAct: 2 }],   // its acid pool on death comes with Act II (after Darius), not in the first act (EntityFactory)
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
             maxHp: 10,
@@ -1348,7 +1348,7 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN"]
     },
 
-    /* Jaeger as he fights (act 4, story/heroes.js: "The Pursuer" in the catacombs, "Brothers" in the snowy house, where Nikoli fights beside the player).
+    /* Jaeger as he fights (act 3, story/heroes.js: "The Pursuer" in the catacombs, "Brothers" in the snowy house, where Nikoli fights beside the player).
        A boss: Nikoli's own strength-and-ice build, crueller. He is never killed: beaten, he flees, and comes back later in the story. */
     "JAEGER_BOSS": {
         ...HUMANOID_TEMPLATE,
@@ -1378,7 +1378,7 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN", "BOSS", "ELITE"]
     },
 
-    // Codey (Elsali), the Namuh nightblade (docs/story.md): with Mentoras in the snowy house in act 4 (story/heroes.js). Only ever met, never fought.
+    // Codey (Elsali), the Namuh nightblade (docs/story.md): with Mentoras in the snowy house in act 3 (story/heroes.js). Only ever met, never fought.
     // Art: the male Namuh nightblade's sheets.
     "CODEY": {
         ...HUMANOID_TEMPLATE,

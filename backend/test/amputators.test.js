@@ -220,7 +220,7 @@ test('the Amputators call each other by the old surgical ranks, never "brother":
     assert.ok(!/brother/i.test(Q.amputators_trial.name + Q.amputators_trial.description));
 });
 
-test('Osric keeps a shop once Garrick is at rest: a plain club and mace until Darius falls, the Amputators\' own armor set from act 3 (the blood moon)', () => {
+test('Osric keeps a shop once Garrick is at rest: a plain club and mace until Darius falls, the Amputators\' own armor set from act 2 (after Darius)', () => {
     const shopIn = (sid) => (OSRIC.stages[sid].decisions || []).find(d => d.type === 'open_shop');
     for (const sid of ['meet_5', 'task_3', 'again', 'waiting', 'return']) assert.ok(!shopIn(sid), `${sid}: no shop before Garrick is at rest`);
     for (const sid of ['joined_2', 'member', 'rejoined']) assert.ok(shopIn(sid), `${sid}: his shop`);
@@ -230,9 +230,8 @@ test('Osric keeps a shop once Garrick is at rest: a plain club and mace until Da
     // (and, in every act, the Insight of Arcane: story/covenants.js INSIGHT_ALLOWANCE, covenants.test.js)
     assert.deepEqual(Covenants.waresFor('amputators', 1).map(w => w.id), ['wooden_club', 'mace', 'insight_of_arcane']);
     const set = ['amputators_hood', 'amputators_apron', 'amputators_gloves', 'amputators_trousers', 'amputators_boots', 'insight_of_arcane'];
-    assert.deepEqual(Covenants.waresFor('amputators', 2).map(w => w.id), ['wooden_club', 'mace', 'insight_of_arcane'], 'act 2 (after the first Arc Knight) still the plain stock');
-    assert.deepEqual(Covenants.waresFor('amputators', 3).map(w => w.id), set);
-    assert.deepEqual(Covenants.waresFor('amputators', 4).map(w => w.id), set, 'act 4 keeps the act 3 stock');
+    assert.deepEqual(Covenants.waresFor('amputators', 2).map(w => w.id), set, 'act 2 (Darius dead): the armor set');
+    assert.deepEqual(Covenants.waresFor('amputators', 3).map(w => w.id), set, 'act 3 keeps the act 2 stock');
     // the shop's stock follows the act it is opened in
     story({ milestones: ['darius_slain'] });
     assert.deepEqual(shopIn('member').wares.map(w => w.id), Covenants.waresFor('amputators', ActSystem.getAct()).map(w => w.id));

@@ -59,7 +59,7 @@ export const INTERIOR_DEFINITIONS = {
         lamp: 'TENT_LANTERN'
     },
     /* ... and its crafting tent: the desert's workshop, every crafting station in a row, canvas inside. The Hooded Stranger moves into the first one
-       entered in act 3 (InteriorFactory.workshopResident; its door's biome is the desert). */
+       entered in act 2 (InteriorFactory.workshopResident; its door's biome is the desert). */
     TENT_WORKSHOP: {
         generatorType: 'CRAFTING_HOUSE',
         biome: 'TENT_INTERIOR',

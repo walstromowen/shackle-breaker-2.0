@@ -16,11 +16,11 @@ const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerat
 /* The places in a world that a story character takes as theirs the first time the player comes upon one (saved with the world; in multiplayer
    the host's world decides, see multiplayerSession):
      strangerHome          the Hooded Stranger's workshop: the first workshop the player walks into (an interior id, the door's cell "col_row")
-     strangerDesertHome    where he goes in act 3: the first desert workshop the player walks into in act 3 (a desert fort's crafting tent)
+     strangerDesertHome    where he goes in act 2: the first desert workshop the player walks into in act 2 (a desert fort's crafting tent)
      nikoliCampfire        Nikoli's camp: the first campfire of the snowy mountains the world puts down near the player ("col,row", WorldManager)
      jaegerCatacomb        where Jaeger waits, posing as Nikoli: the first catacombs the player walks into (an interior id); he stands in its hoard until met
-     strangerSnowHome      (old saves only: the snowy house act 4 used before Mentoras's camp; nobody lives there now)
-     mentorasCamp          act 4: Mentoras's camp, a crafting tent with a campfire outside a Panzerian outpost's walls, "col,row" of its door
+     strangerSnowHome      (old saves only: the snowy house act 3 used before Mentoras's camp; nobody lives there now)
+     mentorasCamp          act 3: Mentoras's camp, a crafting tent with a campfire outside a Panzerian outpost's walls, "col,row" of its door
                            (WorldManager.noticeMentorasCamp); Mentoras, Codey and, unless he was killed, Nikoli (story/heroes.js)
      amputatorGraveyard    Senior Surgeon Osric's seat: the cell he sits on, in the first small graveyard the player comes near in act 1 ("col,row", WorldManager)
      amputatorQuarry       where Surgeon Garrick is, picked when Osric's quest starts ("col,row", WorldManager.pickAmputatorQuarry)
@@ -66,10 +66,10 @@ export class InteriorFactory {
 
     /** Who stands in the workshop `interiorId` (an NPC map object id, or null), from the world's claims and this player's story:
      *    act 1             the Hooded Stranger, in his workshop (the first one entered is claimed for him)
-     *    act 3             he has gone to the first crafting tent of a desert fort entered in act 3 (`type` TENT_WORKSHOP; `biomeId` is the
+     *    act 2             he has gone to the first crafting tent of a desert fort entered in act 2 (`type` TENT_WORKSHOP; `biomeId` is the
      *                      biome its door stands in); his old workshop holds Nikoli if the player told Nikoli where to look, and otherwise
-     *                      nothing at all (he left no word: did he trick you?), until he has gone north in act 4. Never both in one place.
-     *    act 4             once Codey is back: Mentoras's camp (world.mentorasCamp), its tent holding story/heroes.js snowHouseResidents */
+     *                      nothing at all (he left no word: did he trick you?), until he has gone north in act 3. Never both in one place.
+     *    act 3             once Codey is back: Mentoras's camp (world.mentorasCamp), its tent holding story/heroes.js snowHouseResidents */
     static workshopResident(interiorId, biomeId = null, type = null) {
         const w = gameState.world;
         if (!w || !interiorId) return null;
@@ -78,9 +78,9 @@ export class InteriorFactory {
             // gone ahead to the altar he marked on the map after the Arc Knight (strangerAtAltar): the workshop stands empty meanwhile
             return w.strangerHome === interiorId && !InteriorFactory.strangerAtAltar() ? 'HOODED_STRANGER_NPC' : null;
         }
-        // his old workshop: Nikoli waits there once told, until he goes north to find Mentoras (act 4)
+        // his old workshop: Nikoli waits there once told, until he goes north to find Mentoras (act 3)
         if (w.strangerHome === interiorId) return movedNorth() || !hasMilestone('nikoli_told') ? null : 'NIKOLI_NPC';
-        // act 4, Codey back: the tent of Mentoras's camp by the Panzerian outpost (its door "col,row"; the interior id is "col_row"), and whoever this
+        // act 3, Codey back: the tent of Mentoras's camp by the Panzerian outpost (its door "col,row"; the interior id is "col_row"), and whoever this
         // player's story has there (story/heroes.js); a list, placed side by side
         if (w.mentorasCamp && String(w.mentorasCamp).replace(',', '_') === interiorId) { const who = snowHouseResidents(); return who.length ? who : null; }
         if (biomeId === 'DESERT' && type === 'TENT_WORKSHOP') InteriorFactory.claimHome('strangerDesertHome', interiorId);   // a desert fort's crafting tent
@@ -133,7 +133,7 @@ export class InteriorFactory {
         // into is his (claimStrangerHome), wherever it is, saved with the world, and he is there on every visit; no other workshop ever has him.
         // In multiplayer the host's world decides, however many players there are: the claim goes to the host (onStrangerHome, set by
         // multiplayerSession), whose answer every player takes, and a guest who joins gets it with the world.
-        // In act 3 he moves on (workshopResident): to the first desert workshop entered, with Nikoli one step behind him.
+        // In act 2 he moves on (workshopResident): to the first desert workshop entered, with Nikoli one step behind him.
         if (WORKSHOPS.has(type) && interiorId) {
             const resident = InteriorFactory.workshopResident(interiorId, gameState.world && gameState.world.interiorBiome, type);
             if (resident) config = { ...config, questGiver: resident };

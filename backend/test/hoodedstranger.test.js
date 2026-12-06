@@ -30,14 +30,19 @@ test('he is one NPC with his own sheet and picture, met by the party together', 
     }
 });
 
-test('every step of the questline is handed in to him but the magic addicts, which start the search for his stone; a new game starts by finding him', () => {
+test('every step of the questline is handed in to him but the magic addicts and Darius, which finish by themselves and start the next; a new game starts by finding him', () => {
+    const SELF = { shackled3: ['shackled7'], shackled8: ['shackled_sands'] };   // finish by themselves (autoComplete), and give the next step at once
     for (const id of STRANGER_CHAIN) {
-        if (id === 'shackled3') continue;
+        if (SELF[id]) {
+            assert.ok(!Q[id].turnIn && Q[id].autoComplete, `${id}: finishes by itself, nothing to collect in the journal`);
+            assert.deepEqual(Q[id].rewards.quests, SELF[id], `${id} starts the next step`);
+            continue;
+        }
         assert.equal(Q[id].turnIn, 'HOODED_STRANGER', `${id} is handed in to him`);
         // (but finding him beside the altar: the hand-in there, or facing Darius without him, gives Darius)
         assert.deepEqual(Q[id].rewards.quests || [], id === 'shackled_altar' ? ['shackled8'] : [], `${id} does not start the next step itself`);
     }
-    assert.ok(!Q.shackled3.turnIn, 'the magic addicts: collected in the journal');
+    assert.ok(!Q.shackled3.turnIn, 'the magic addicts: not handed in to him');
     assert.deepEqual(Q.shackled3.rewards.quests, ['shackled7'], 'and they start the search for the stone');
     assert.ok(Q.shackled_stranger.objectives.some(o => o.type === 'talk' && o.targetId === 'HOODED_STRANGER'));
     const creator = fs.readFileSync(new URL('../../frontend/src/screens/characterCreator/characterCreatorLogic.js', import.meta.url), 'utf8');
@@ -55,14 +60,21 @@ test('what he opens with follows the quests: first meeting, a reminder, a hand-i
     gameState.quests.completed.push('shackled1');
     assert.equal(E.initialStage(), 'waiting_shackled3');
     for (const o of Q.shackled3.objectives) QuestModel.updateProgress(gameState, 'shackled3', o.id, o.amount || 1);
-    assert.equal(E.initialStage(), 'waiting_shackled3', 'done: collected in the journal, not handed in to him');
+    assert.equal(E.initialStage(), 'waiting_shackled3', 'done: it finishes by itself on the map, not handed in to him');
     gameState.quests.completed.push('shackled3'); delete gameState.quests.active.shackled3;
     assert.equal(E.initialStage(), 'waiting_shackled7', 'the stone: never his to give (the reminder starts it, for a save that missed it)');
     assert.ok(E.stages.waiting_shackled7.decisions[0].outcomes[0].results.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled7'));
     gameState.quests = { active: {}, completed: [...STRANGER_CHAIN], trackedIds: [] };
     assert.equal(E.initialStage(), 'after_darius');
+    // Darius dead: "Meet Me in the Sands" is handed in where he is met next, the desert tent
+    gameState.quests = { active: {}, completed: STRANGER_CHAIN.filter(x => x !== 'shackled_sands'), trackedIds: [] };
+    QuestModel.startQuest(gameState, 'shackled_sands');
+    assert.equal(E.initialStage(), 'turnin_shackled8');
+    // a save that handed Darius in before that step existed goes straight past it
+    gameState.quests = { active: {}, completed: STRANGER_CHAIN.filter(x => x !== 'shackled_sands'), trackedIds: [] };
+    assert.equal(E.initialStage(), 'after_darius');
     // every stage an opening can name exists
-    for (const id of STRANGER_CHAIN.slice(1).filter(x => !BRIDGES.includes(x))) {
+    for (const id of STRANGER_CHAIN.slice(1).filter(x => !BRIDGES.includes(x) && x !== 'shackled_sands')) {
         // (Darius is handed in in the desert and goes straight on into the search for Codey: no lore of its own)
         const kinds = ['waiting', ...(Q[id].turnIn ? ['turnin', ...(id === 'shackled8' ? [] : ['lore'])] : []), ...(id === 'shackled7' ? [] : ['give'])];   // he never gives the stone
         for (const k of kinds) assert.ok(E.stages[`${k}_${id}`], `${k}_${id}`);
@@ -194,9 +206,10 @@ test('in multiplayer there is still only one: the host\'s world decides, and a j
 });
 
 test('every hand-in tells a new piece of the story before the next step', () => {
-    const handedIn = STRANGER_CHAIN.slice(1).filter(id => Q[id].turnIn && id !== 'shackled8' && !BRIDGES.includes(id));   // (the knight and the altar: handed in by the scenes there)   // (Darius: handed in in the desert, straight on into Codey's search)
+    const handedIn = STRANGER_CHAIN.slice(1).filter(id => Q[id].turnIn && id !== 'shackled_sands' && !BRIDGES.includes(id));   // (the knight and the altar: handed in by the scenes there)   // (Darius: handed in in the desert, straight on into Codey's search)
     const darius = E.stages.turnin_shackled8.decisions[0].outcomes[0].results;
-    assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled8'));
+    assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled8' && x.payload.force), 'Darius, for a save from before it finished by itself');
+    assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled_sands' && x.payload.force), 'met in the sands: the step handed in');
     assert.equal(darius.find(x => x.type === 'ADVANCE_STAGE').payload.stageId, 'desert_meet_2', 'straight on into the search for Codey');
     const lore = handedIn.map(id => E.stages[`lore_${id}`].text);
     assert.equal(new Set(lore).size, lore.length, 'a different piece each visit');

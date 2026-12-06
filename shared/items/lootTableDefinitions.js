@@ -909,7 +909,7 @@ export const LootTableDefinitions = {
             { id: "panzerian_spring_inserts", dropRate: 0.15 },
         ]
     },
-    // Jaeger (act 4, JAEGER_BOSS): a Panzerian general's kit: his spring boots' inserts, his greatsword, the cold of the north. Beaten, he flees,
+    // Jaeger (act 3, JAEGER_BOSS): a Panzerian general's kit: his spring boots' inserts, his greatsword, the cold of the north. Beaten, he flees,
     // and leaves behind what came loose in the fight.
     "boss_jaeger_drops": {
         type: "independent",

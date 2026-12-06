@@ -96,10 +96,10 @@ export function resetWorldForNewGame() {
     w.waypoints = [];
     w.mapMarkers = [];   // the player's own pins on the map (world/mapMarkers.js)
     w.strangerHome = null;   // a new world: the Hooded Stranger has not chosen his workshop yet
-    w.strangerDesertHome = null;   // nor where he goes in act 3
+    w.strangerDesertHome = null;   // nor where he goes in act 2
     w.nikoliCampfire = null;       // and Nikoli has not made camp
     w.jaegerCatacomb = null;       // nor has Jaeger found his catacombs
-    w.strangerSnowHome = null;     // (old saves: the snowy house act 4 used before Mentoras's camp)
+    w.strangerSnowHome = null;     // (old saves: the snowy house act 3 used before Mentoras's camp)
     w.amputatorGraveyard = null;   // nor has Senior Surgeon Osric sat down among the graves (the Amputators)
     w.amputatorQuarry = null;      // nor has Surgeon Garrick been found
     w.strangerGrave = null;        // nor where the Stranger buried his stone
@@ -107,7 +107,7 @@ export function resetWorldForNewGame() {
     w.strangerAltarCave = null;    // nor the cave with the altar he sends you to after the Arc Knight
     w.kagerouBones = null;         // nor has Kagerou sat down by his great bones in the desert
     w.codeyCave = null;            // nor the sand cave Codey's tracks lead to
-    w.mentorasCamp = null;         // nor Mentoras's camp by a Panzerian outpost (act 4)
+    w.mentorasCamp = null;         // nor Mentoras's camp by a Panzerian outpost (act 3)
     w.structureChunks = {};
     w.castlesBuilt = {};
     w.castleGatesOpened = {};

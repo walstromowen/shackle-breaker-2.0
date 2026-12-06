@@ -36,15 +36,15 @@ test('each has a 32-frame battle portrait, a cry and its own loot', () => {
     }
 });
 
-test('they fight beside the trappers in the snowy mountains: the warrior from the start, the hermit by day only from act 3; both at night and under the blood moon', () => {
+test('they fight beside the trappers in the snowy mountains: the warrior from the start, the hermit by day only from act 2; both at night and under the blood moon', () => {
     const day = T.snowy_mountains_battles_day.pools.flatMap(p => p.members);
     assert.ok(day.find(m => m.id === 'FROSTBITTEN_WARRIOR'));
-    assert.equal(day.find(m => m.id === 'RIME_HERMIT').minAct, 3);
+    assert.equal(day.find(m => m.id === 'RIME_HERMIT').minAct, 2);
     for (const t of ['snowy_mountains_battles_night', 'snowy_mountains_battles_blood_moon']) {
         const ids = members(t);
         for (const id of ['FROZEN_TRAPPER', 'FROSTBITTEN_WARRIOR', 'RIME_HERMIT']) assert.ok(ids.includes(id), `${t}: ${id}`);
     }
-    const ups = ACT_DEFINITIONS[3].enemies;
+    const ups = ACT_DEFINITIONS[2].enemies;
     assert.ok(ups.FROSTBITTEN_WARRIOR && ups.RIME_HERMIT, 'the acts make them stronger too');
 });
 

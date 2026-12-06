@@ -1,4 +1,4 @@
-/* The Dry Kraken, and Codey (act 3, "Behind the Mirage", questDefinitions.js codey3; the Hooded Stranger's desert search: story/encounters/story/hoodedStranger.js).
+/* The Dry Kraken, and Codey (act 2, "Behind the Mirage", questDefinitions.js codey3; the Hooded Stranger's desert search: story/encounters/story/hoodedStranger.js).
 
    mirage_vortex       after the fight in which the miragewright dies (SceneManager, story/storyAmbush.js mirageVortexDue): its body twists and
                        bursts into a vortex of sand, and the sand gathers in the distance. The spot (open sand) is pinned on the map
@@ -114,7 +114,7 @@ export const codeyFreed = {
             image: KRAKEN_IMG,
             bgm: "none",
             text: "The Dry Kraken sinks back into the sand it came from, and the desert closes over it like water.",
-            // its death begins act 4 (story/actDefinitions.js, story/heroes.js)
+            // its death begins act 3 (story/actDefinitions.js, story/heroes.js)
             decisions: [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "kraken_slain" } }, { type: "ADVANCE_STAGE", payload: { stageId: "landed" } }] }] }]
         },
         landed: {

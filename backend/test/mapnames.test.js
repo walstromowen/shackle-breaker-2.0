@@ -99,7 +99,7 @@ test('a cave spider is not Acidic in the first act; from the second it is', () =
         gameState.world.milestones = [];
         assert.equal(ActSystem.getAct(), 1);
         assert.ok(!traitsOf(quiet(() => EntityFactory.create('CAVE_SPIDER', 3))).includes('acidic'), 'act 1: no acid');
-        ActSystem.grantMilestone('arc_knight_slain');
+        ActSystem.grantMilestone('darius_slain');
         assert.equal(ActSystem.getAct(), 2);
         assert.ok(traitsOf(quiet(() => EntityFactory.create('CAVE_SPIDER', 3))).includes('acidic'), 'act 2: acid');
     } finally { gameState.world.milestones = keep; }

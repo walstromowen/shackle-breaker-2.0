@@ -50,9 +50,9 @@ export const SpawnTableDefinitions = {
                     { id: 'MAGIC_ADDICT', weight: 30 },
                     // a watchman of the old colors, now and then even by day (5 in 155 of the shackled: about 2% of the day's foes)
                     { id: 'WATCHMAN', weight: 5 },
-                    // act 3: the old soldiers walk the plains in daylight (the dead walk only in the catacombs)
-                    { id: 'WATCHMAN', weight: 20, minAct: 3 },
-                    { id: 'HOLLOW_HARVESTER', weight: 20, minAct: 3, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                    // act 2: the old soldiers walk the plains in daylight (the dead walk only in the catacombs)
+                    { id: 'WATCHMAN', weight: 20, minAct: 2 },
+                    { id: 'HOLLOW_HARVESTER', weight: 20, minAct: 2, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
             }
         ]
@@ -132,8 +132,8 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'SAND_STALKER', weight: 70, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
                     { id: 'CALCIFIED_CRUSADER', weight: 30, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    // act 3
-                    { id: 'MIRAGEWRIGHT', weight: 25, minAct: 3, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                    // act 2
+                    { id: 'MIRAGEWRIGHT', weight: 25, minAct: 2, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
             },
             {
@@ -274,7 +274,7 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'FROZEN_TRAPPER', weight: 40, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
                     { id: 'FROSTBITTEN_WARRIOR', weight: 35, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'RIME_HERMIT', weight: 25, minAct: 3, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                    { id: 'RIME_HERMIT', weight: 25, minAct: 2, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
             }
         ]
@@ -312,7 +312,7 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'SAND_STALKER', weight: 50, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
                     { id: 'CALCIFIED_CRUSADER', weight: 30, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'MIRAGEWRIGHT', weight: 25, minAct: 3, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                    { id: 'MIRAGEWRIGHT', weight: 25, minAct: 2, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
             },
             {
@@ -457,7 +457,7 @@ export const SpawnTableDefinitions = {
             ]
         }, {
             // the shackled of the peaks hunt the roads: about half of the mountain's ambushes. The trappers most of all; with them the Frostbitten
-            // Warrior, and from act 3 the Rime Hermit (the snow's trio, as the desert's is the Sand Stalker, Calcified Crusader and Miragewright)
+            // Warrior, and from act 2 the Rime Hermit (the snow's trio, as the desert's is the Sand Stalker, Calcified Crusader and Miragewright)
             factionId: "shackled",
             weight: 50,
             difficultySettings: {
@@ -469,7 +469,7 @@ export const SpawnTableDefinitions = {
             members: [
                 { id: 'FROZEN_TRAPPER', weight: 70, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
                 { id: 'FROSTBITTEN_WARRIOR', weight: 30, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                { id: 'RIME_HERMIT', weight: 25, minAct: 3, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                { id: 'RIME_HERMIT', weight: 25, minAct: 2, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
             ]
         }]
     },
@@ -524,7 +524,7 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // BLOOD MOON NIGHTS (act 3: every night). BiomeModel.getBattle uses a biome's `battles.tables.bloodMoon` instead of its night table.
+    // BLOOD MOON NIGHTS (an act with a blood moon: every night; none has one yet, actDefinitions.js BLOOD_MOON). BiomeModel.getBattle uses a biome's `battles.tables.bloodMoon` instead of its night table.
     // The dead rise, the cursed come in greater numbers, and nothing is left alone to wander off.
     // ==========================================
     "plains_battles_blood_moon": {

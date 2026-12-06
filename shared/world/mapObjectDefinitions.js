@@ -296,7 +296,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     ARC_KNIGHT_NPC: { ...npcBody('ARC_KNIGHT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'arc_knight', triggerRadius: 1 } },
     ARC_KNIGHT_NPC_LEFT: { ...npcBody('ARC_KNIGHT', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'arc_knight', triggerRadius: 1 } },     // a gate in the east fence
     ARC_KNIGHT_NPC_RIGHT: { ...npcBody('ARC_KNIGHT', 'RIGHT'), interaction: { type: 'ENCOUNTER', id: 'arc_knight', triggerRadius: 1 } },   // a gate in the west fence
-    // act 3: Arc Knights on patrol, rare, out in the plains (biomeDefinitions.js, minAct 3): they walk with a purpose, and they see 5 tiles ahead,
+    // act 2: Arc Knights on patrol, rare, out in the plains (biomeDefinitions.js, minAct 2): they walk with a purpose, and they see 5 tiles ahead,
     // in a half circle the way they face (`sight`): seen, it is the fight (story/encounters/story/arcKnight.js arcKnightPatrol)
     ARC_KNIGHT_PATROL: { ...npcBody('ARC_KNIGHT', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'arc_knight_patrol', sight: 5 },
         wander: { radius: 6, stepMs: [800, 1000], pauseChance: 0.1, pauseMs: [900, 2200], straight: 0.75, waypoints: 4 } },
@@ -323,7 +323,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     GARRICK_NPC: { ...npcBody('AMPUTATOR_GARRICK', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'amputator_garrick', triggerRadius: 2 } },
     // Jaeger, posing as his brother Nikoli: in the hoard of the first catacombs the player walks into, until he has been met (InteriorFactory, CatacombGenerator)
     JAEGER_NPC: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'jaeger' } },
-    // ---- act 4 (story/heroes.js, story/encounters/story/heroesNorth.js): each player's own story puts these where they are ----
+    // ---- act 3 (story/heroes.js, story/encounters/story/heroesNorth.js): each player's own story puts these where they are ----
     // Codey, with Mentoras in his camp's tent; wounded, the tent wrecked, when Jaeger has taken Mentoras (coming near starts it)
     CODEY_NPC: { ...npcBody('CODEY'), interaction: { type: 'ENCOUNTER', id: 'codey' } },
     CODEY_NPC_RIGHT: { ...npcBody('CODEY', 'RIGHT'), interaction: { type: 'ENCOUNTER', id: 'codey' } },
@@ -424,7 +424,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
     },
-    /* The hidden staircase: what the mysterious altar gives way to once Darius the Groveler is beaten (the act_two encounter, or searching any altar in act 3:
+    /* The hidden staircase: what the mysterious altar gives way to once Darius the Groveler is beaten (the act_two encounter, or searching any altar in act 2:
        REPLACE_OBJECT). The altar's 3 x 3 cells; the stairwell runs down the middle column and its top step (the middle of the bottom row) leads into the
        catacombs under the cave. walkIn: stepping onto it goes down. */
     CATACOMBS_STAIRS: {

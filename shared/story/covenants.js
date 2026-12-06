@@ -42,7 +42,7 @@ export const COVENANTS = {
         // The armor set is the Amputators' own, sold nowhere else
         wares: {
             1: ['wooden_club', 'mace'],   // plain weapons, for now
-            3: ['amputators_hood', 'amputators_apron', 'amputators_gloves', 'amputators_trousers', 'amputators_boots']
+            2: ['amputators_hood', 'amputators_apron', 'amputators_gloves', 'amputators_trousers', 'amputators_boots']
         },
         // the insights it sells, from the first act, as many of each as the asker's rank allows (INSIGHT_ALLOWANCE)
         insights: ['insight_of_arcane']

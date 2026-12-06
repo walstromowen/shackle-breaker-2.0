@@ -17,44 +17,47 @@ import * as abilityData from '../../shared/abilities/abilityDefinitions.js';
 
 const ABILITIES = Object.values(abilityData).find(v => v && typeof v === 'object' && v.strike);
 const act1 = () => ({ milestones: [] });
-const act2 = () => ({ milestones: ['darius_slain'] });   // act III (since act II moved to the first Arc Knight)
+const act2 = () => ({ milestones: ['darius_slain'] });   // act II: Darius is dead
 /* The blood moon is held back for a later act (actDefinitions.js BLOOD_MOON): no act has it now. Its rules are still tested, on act III, lent it
    for the length of a test. */
 const bloodTest = (name, fn) => test(name, async () => {
-    Object.assign(ACT_DEFINITIONS[3], BLOOD_MOON);
-    try { await fn(); } finally { for (const key of Object.keys(BLOOD_MOON)) delete ACT_DEFINITIONS[3][key]; }
+    Object.assign(ACT_DEFINITIONS[2], BLOOD_MOON);
+    try { await fn(); } finally { for (const key of Object.keys(BLOOD_MOON)) delete ACT_DEFINITIONS[2][key]; }
 });
 
 test('the act comes from the milestones, and an old save (no list) is act 1', () => {
     assert.equal(ActSystem.getAct(act1()), 1);
     assert.equal(ActSystem.getAct({}), 1);
-    assert.equal(ActSystem.getAct(act2()), 3);
+    assert.equal(ActSystem.getAct(act2()), 2);
     assert.equal(ActSystem.getAct({ milestones: ['something_else'] }), 1);
 });
 
-test('the acts: II when the first Arc Knight dies (Dolos wakes, a little harder), III at Darius, IV at the Kraken; no blood moon in any of them yet', () => {
+test('the acts: I until Darius dies (the voices start inside it, at the Arc Knight), II at Darius, III at the Kraken; no blood moon in any of them yet', () => {
     const at = (...ms) => ActSystem.getAct({ milestones: ms });
-    assert.equal(at('arc_knight_slain'), 2);
-    assert.equal(at('arc_knight_slain', 'darius_slain'), 3);
-    assert.equal(at('arc_knight_slain', 'darius_slain', 'kraken_slain'), 4);
+    assert.equal(at('arc_knight_slain'), 1, 'the Arc Knight wakes the voices, but it is still act I');
+    assert.equal(at('arc_knight_slain', 'darius_slain'), 2);
+    assert.equal(at('arc_knight_slain', 'darius_slain', 'kraken_slain'), 3);
+    assert.deepEqual(Object.keys(ACT_DEFINITIONS).map(Number), [1, 2, 3], 'three acts');
     const two = ACT_DEFINITIONS[2];
-    assert.equal(two.milestone, 'arc_knight_slain');
-    assert.ok(!two.bloodMoon, 'no blood moon before Darius');
+    assert.equal(two.milestone, 'darius_slain');
+    assert.equal(ACT_DEFINITIONS[3].milestone, 'kraken_slain');
+    assert.ok(!two.bloodMoon, 'no blood moon after Darius');
     assert.equal(ActSystem.isBloodMoon(23, { milestones: ['arc_knight_slain'] }), false);
     assert.equal(ActSystem.isBloodMoon(23, { milestones: ['darius_slain'] }), false, 'not after Darius either: it waits for a later act');
     assert.equal(ActSystem.isBloodMoon(23, { milestones: ['darius_slain', 'kraken_slain'] }), false);
     for (const def of Object.values(ACT_DEFINITIONS)) assert.ok(!def.bloodMoon && !(def.lighting && def.lighting.moonlight), `${def.name}: no blood moon`);
     assert.equal(BLOOD_MOON.bloodMoon, true, 'kept for the act it will come in');
     for (const [id, st] of Object.entries(encounterDefinitions.act_two.stages)) assert.doesNotMatch(st.text, /moon/i, `A Dark Truth no longer turns the moon red (${id})`);
-    assert.equal(ActSystem.getEnemyLevelOffset({ milestones: ['arc_knight_slain'] }), 1, 'a little harder');
+    assert.equal(ActSystem.getEnemyLevelOffset({ milestones: ['arc_knight_slain'] }), 0, 'the knight dead: still act I');
+    assert.equal(ActSystem.getEnemyLevelOffset({ milestones: ['darius_slain'] }), 1, 'Darius dead: a little harder');
     assert.equal(ACT_DEFINITIONS[2].enemyInsightRanks, 1);
     // Darius and the Kraken grant them
     const grants = (enc) => JSON.stringify(encounterDefinitions[enc]).match(/"GRANT_MILESTONE","payload":\{"id":"([a-z_]+)"/g) || [];
     assert.ok(grants('act_two').some(g => g.includes('darius_slain')));
     assert.ok(grants('codey_freed').some(g => g.includes('kraken_slain')));
     // a save from before: Darius recorded as 'act2', the Kraken as 'act3'
-    assert.equal(at('act2'), 3, 'an old act 2 save (Darius beaten) is act III');
-    assert.equal(at('act2', 'act3'), 4);
+    assert.equal(at('act2'), 2, 'an old save that beat Darius is act II');
+    assert.equal(at('act2', 'act3'), 3);
     assert.equal(ActSystem.hasMilestone('darius_slain', { milestones: ['act2'], world: { changes: {} } }), true);
 });
 
@@ -63,7 +66,7 @@ test('a milestone is granted once', () => {
     assert.equal(ActSystem.grantMilestone('darius_slain', state), true);
     assert.equal(ActSystem.grantMilestone('darius_slain', state), false);
     assert.deepEqual(state.milestones, ['darius_slain']);
-    assert.equal(ActSystem.getAct(state), 3);
+    assert.equal(ActSystem.getAct(state), 2);
 });
 
 bloodTest('every night of act 2 is a blood moon, no night of act 1 is, and no day ever is', () => {
@@ -162,7 +165,7 @@ test('act 2 spawns: only in act 2, and no table is ever empty', () => {
     const saved = gameState.milestones;
     try {
         const plainsDayMembers = new Set(SpawnTableDefinitions.plains_battles_day.pools.flatMap(p => p.members.filter(m => !m.minAct).map(m => m.id)));
-        const act2Only = new Set(SpawnTableDefinitions.plains_battles_day.pools.flatMap(p => p.members.filter(m => m.minAct === 3).map(m => m.id)));
+        const act2Only = new Set(SpawnTableDefinitions.plains_battles_day.pools.flatMap(p => p.members.filter(m => m.minAct === 2).map(m => m.id)));
         assert.ok(act2Only.size > 0, 'the plains day table has act 2 members');
 
         gameState.milestones = [];
@@ -214,7 +217,7 @@ test('Darius leads to the encounter that starts act 2, and that encounter grants
     for (const stage of Object.values(actTwo.stages)) {
         for (const d of stage.decisions) for (const o of d.outcomes || []) for (const r of o.results) if (r.type === 'GRANT_MILESTONE') granted.push(r.payload.id);
     }
-    assert.deepEqual(granted, [ACT_DEFINITIONS[3].milestone]);
+    assert.deepEqual(granted, [ACT_DEFINITIONS[2].milestone]);
 });
 
 test('every encounter an act asks for exists, with all its stages wired up', () => {
@@ -228,7 +231,10 @@ test('every encounter an act asks for exists, with all its stages wired up', () 
         for (const m of json.matchAll(/"stageId":"([a-z_]+)"/g)) assert.ok(enc.stages[m[1]], `${id}: ADVANCE_STAGE to the missing stage ${m[1]}`);
         for (const m of json.matchAll(/"tableId":"([a-z_]+)"/g)) assert.ok(SpawnTableDefinitions[m[1]], `${id}: unknown spawn table ${m[1]}`);
     }
-    assert.ok(QuestDefinitions.act2_red_moon, 'the quest the act 2 encounter starts exists');
+    const started = JSON.stringify(encounterDefinitions.act_two).match(/"START_QUEST","payload":\{"questId":"([a-z_0-9]+)"/g) || [];
+    assert.ok(started.length > 0, 'the act 2 encounter gives the next step');
+    for (const s of started) assert.ok(QuestDefinitions[s.match(/questId":"([a-z_0-9]+)/)[1]], `${s}: the quest exists`);
+    assert.ok(!started.some(s => s.includes('act2_red_moon')), 'no "A Dark Truth" quest any more');
 });
 
 bloodTest('a biome ambush uses the table of the hour: night in act 1, the blood moon table in act 2', () => {
@@ -308,7 +314,7 @@ test('act 2 makes every enemy possibly stronger: one more trait, better gear (ne
     const { ItemFactory } = await import('../../shared/items/itemFactory.js');
     const { ItemDefinitions } = await import('../../shared/items/itemDefinitions.js');
     const makeItem = (id, level) => ItemFactory.createItem(id, { level: Math.min(ItemDefinitions[id].maxLevel || 1, level) });
-    const b = ACT_DEFINITIONS[3].enemyBoosts;
+    const b = ACT_DEFINITIONS[2].enemyBoosts;
     for (const t of b.traits) assert.ok(TRAIT_DEFINITIONS[t], `${t} is a trait`);
     const always = () => 0;   // every roll a success
     assert.deepEqual(ActSystem.boostEnemy(EntityFactory.create('LEGIONARY', 10), { rand: always, makeItem }, { milestones: [] }), { trait: null, gear: 0 }, 'act 1: as made');
@@ -328,7 +334,9 @@ bloodTest('act 2: by day the night\'s enemies are sometimes abroad (nightByDay),
     assert.equal(ActSystem.nightEnemiesByDay(0.99, act2()), false);
 });
 
-test('no quest asks for a level: the quest after Darius (A Dark Truth) is the risen to put down', () => {
+test('no quest asks for a level; the step after Darius is to meet the hooded man in the sands ("A Dark Truth" is gone)', () => {
     for (const q of Object.values(QuestDefinitions)) assert.ok(!(q.objectives || []).some(o => o.type === 'party_level'), `${q.id}: no level asked`);
-    assert.deepEqual(QuestDefinitions.act2_red_moon.objectives.map(o => o.targetId), ['SKELETAL_WARRIOR']);
+    assert.ok(!QuestDefinitions.act2_red_moon);
+    assert.deepEqual(QuestDefinitions.shackled_sands.objectives.map(o => o.targetId), ['HOODED_STRANGER']);
+    for (const q of Object.values(QuestDefinitions)) assert.doesNotMatch(q.description || '', /blood moon|moon (turned|is|has been|went) red|red moon/i, `${q.id}: no blood moon in the journal`);
 });
