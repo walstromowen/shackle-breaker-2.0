@@ -1,12 +1,10 @@
 import { ItemDefinitions } from './itemDefinitions.js';
 
 // Weapon attribute requirements, in the spirit of Souls games: any weapon can be equipped, but a wielder who does not meet ALL of its
-// requirements hits much softer with it. Requirements rise with every upgrade level, so a weapon you keep upgrading keeps asking you to
-// invest in both of its attributes instead of pouring every point into one.
+// requirements hits much softer with it. Requirements stay the same at every upgrade level: a weapon you can wield, you can keep upgrading.
 //
 // A weapon definition carries:
-//   requirements:      { strength: 8, dexterity: 8 }   what level 1 asks for
-//   requirementGrowth: { strength: 2, dexterity: 2 }   added for each level above 1
+//   requirements: { strength: 8, dexterity: 8 }   what it asks for, at any level
 // StatCalculator applies the penalty; the tooltip, the character summary and the workshop show the numbers.
 
 // BALANCE KNOB: share of the attack a wielder keeps, in the weapon's damage types, while any requirement is unmet. 0.6 = 40% less damage.
@@ -21,17 +19,14 @@ const defOf = (itemOrDef) => {
     return itemOrDef.definition || ItemDefinitions[itemOrDef.defId] || (itemOrDef.type ? itemOrDef : ItemDefinitions[itemOrDef.id]) || null;
 };
 
-/** The requirements of a weapon definition at an item level (1 = as crafted). {} when it has none. */
-export function requirementsAt(itemOrDef, level = 1) {
+/** The requirements of a weapon definition (the same at every item level: `level` is kept for callers that pass one). {} when it has none. */
+export function requirementsAt(itemOrDef, level = 1) {   // eslint-disable-line no-unused-vars
     const def = defOf(itemOrDef);
     if (!def || !def.requirements) return {};
-    const ups = Math.max(0, Math.min(level, def.maxLevel || level) - 1);
-    const growth = def.requirementGrowth || {};
     const out = {};
     for (const attr of REQUIREMENT_ORDER) {
-        const base = def.requirements[attr] || 0;
-        const total = base + (growth[attr] || 0) * ups;
-        if (total > 0) out[attr] = total;
+        const need = def.requirements[attr] || 0;
+        if (need > 0) out[attr] = need;
     }
     return out;
 }

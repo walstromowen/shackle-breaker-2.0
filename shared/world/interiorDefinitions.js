@@ -37,6 +37,14 @@ export const INTERIOR_DEFINITIONS = {
         doorObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
+    // the Crazed Shopkeeper's house (SHOPKEEPER_HOUSE_DOOR, one per village): a house, with him behind his counter in its front room, and no chest to rob
+    SHOPKEEPER_HOUSE: {
+        generatorType: 'HOUSE',
+        floorTile: 'LAYER_2',
+        wallTile: 'LAYER_3',
+        doorObject: 'HOUSE_EXIT_DOOR',
+        resident: 'CRAZED_SHOPKEEPER_NPC'
+    },
     // Inside a village's blacksmith house (SMITHY_DOOR, WORKSHOP_DOOR): every crafting station stands in a row against the north wall, in this order (left to right).
     // The Hooded Stranger lives in the first one the player walks into.
     ABANDONED_WORKSHOP: {

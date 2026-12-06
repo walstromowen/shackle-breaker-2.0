@@ -168,7 +168,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SNOWY_BOULDER_1: { sheet: 'objSnowyBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     SNOWY_BOULDER_2: { sheet: 'objSnowyBoulder2', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     /* ORE DEPOSITS: solid rock with a vein in it. Mined with a pickaxe (it must be equipped, like an axe for a tree): the deposit gives `amount` of `itemId` and is gone. `duration` = seconds of swinging. */
-    COAL_DEPOSIT: { sheet: 'objCoalDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'coal', amount: 2, duration: 2 } }, // caves
+    COAL_DEPOSIT: { sheet: 'objCoalDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'coal', amount: 4, duration: 2 } }, // caves
     IRON_ORE_DEPOSIT: { sheet: { default: 'objIronOreDeposit', SNOWY_MOUNTAINS: 'objIronOreDepositSnow', ICE_CAVE_INTERIOR: 'objIronOreDepositSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'iron_ore', amount: 1, duration: 3 } }, // deep caves, high in the snowy mountains
     COPPER_ORE_DEPOSIT: { sheet: 'objCopperOreDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'copper_ore', amount: 2, duration: 2.5 } }, // caves
     TIN_ORE_DEPOSIT: { sheet: 'objTinOreDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'tin_ore', amount: 2, duration: 2.5 } }, // plains
@@ -271,6 +271,11 @@ export const MAP_OBJECTS_DEFINITIONS = {
          interaction.triggerRadius: the encounter also starts by itself when you step within that many tiles of it, in every direction (a square, diagonals too), once each time
                                     you come into range (OverworldController.findEncounterZones, the same as the scarecrow's `triggerLine` but all around). */
     SHADY_MERCHANT_NPC: { ...npcBody('SHADY_MERCHANT'), interaction: { type: 'ENCOUNTER', id: 'suspicious_merchant' } },
+    // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act
+    CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper' } },
+    /* the wild deer (StructureSpawner: the plains' and the snowy woods' scatter): it grazes until you come within 5 tiles, all the way round, and starts the Wild Hunt
+       (story/encounters/wildHunt.js). Once hunted (or lost) it is gone from the map (DESTROY_OBJECT). Art: tools/art/deerSprite.py */
+    DEER: { sheet: 'objDeer', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'wild_hunt', triggerRadius: 5 } },
     DOG_NPC: { ...npcBody('DOG'), interaction: { type: 'ENCOUNTER', id: 'wounded_mutt' } },
     // the madmen wander about where they stand, and stop now and then, as if listening, looking about (WorldManager.tickWanderers).
     // He sees 5 tiles ahead of him, in a half circle the way he faces (`sight`): step into it and he has seen you, and it is the fight
@@ -380,6 +385,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
       sheet: 'objHouseDoorWooden',
       spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'HOUSE_INTERIOR', isRepeatable: true }
+    },
+    /* the same door on the one house of each village the Crazed Shopkeeper keeps (villagePlanner.js _planShopkeeper): it opens into his house */
+    SHOPKEEPER_HOUSE_DOOR: {
+      sheet: 'objHouseDoorWooden',
+      spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+      interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'SHOPKEEPER_HOUSE', isRepeatable: true }
     },
     /* the castle town house's door: plates of dark iron, strapped and studded (tools/art/castleDoor.py); it leads into an ordinary house */
     CASTLE_DOOR: {

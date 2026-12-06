@@ -3,6 +3,39 @@ import { ItemDefinitions } from '../../../../../shared/items/itemDefinitions.js'
 import { UITheme } from '../../../ui/UITheme.js';
 
 export class WorkshopRecipeRenderer extends WorkshopBaseRenderer {
+    _drawEnchantSteps(state, x, top, w) {
+        const info = state.enchantInfo || { step: 1 };
+        const steps = [
+            ['Choose a weapon', 'Click a weapon in your bag, on the right.', info.weaponName],
+            ['Choose an Insight to spend', 'Click one of your Insights in the middle (or in your bag). Its element decides what the weapon can become.', info.insightName],
+            ['Choose the enchantment', 'Click the one you want in the middle.', info.chosenName],
+            ['Enchant', 'Press Enchant. One Insight is used up, and the new enchantment replaces any the weapon had.', null],
+        ];
+        let y = top + 4;
+        const textW = w - 48 - 44;
+        steps.forEach(([title, hint, chosen], i) => {
+            const n = i + 1, done = n < info.step, now = n === info.step;
+            const color = now ? UITheme.colors.textHighlight : done ? UITheme.colors.success : UITheme.colors.textMuted;
+            // the number in a ring (a tick when done)
+            const cx = x + 24 + 16, cy = y + 16;
+            this.ui.ctx.save();
+            this.ui.ctx.strokeStyle = color; this.ui.ctx.lineWidth = 2;
+            this.ui.ctx.beginPath(); this.ui.ctx.arc(cx, cy, 15, 0, Math.PI * 2); this.ui.ctx.stroke();
+            this.ui.ctx.restore();
+            this.ui.drawText(done ? '\u2713' : String(n), cx, cy + 1, UITheme.fonts.cardTitle, color, 'center', 'middle');
+            this.ui.drawText(title, x + 24 + 44, cy + 1, UITheme.fonts.cardTitle, color, 'left', 'middle');
+            y += 40;
+            const sub = done && chosen ? chosen : hint;
+            if (now || (done && chosen)) {
+                for (const line of this.ui.getWrappedLines(sub, textW, done ? UITheme.fonts.cardSmall : UITheme.fonts.cardItalic)) {
+                    this.ui.drawText(line, x + 24 + 44, y + 12, done ? UITheme.fonts.cardSmall : UITheme.fonts.cardItalic, done ? UITheme.colors.textMain : UITheme.colors.textMuted, 'left', 'middle');
+                    y += 30;
+                }
+            }
+            y += 18;
+        });
+    }
+
     render(state, x, w, h, hitboxes) {
         const centerX = x + (w / 2);
         let listY = this.padding;
@@ -76,11 +109,8 @@ export class WorkshopRecipeRenderer extends WorkshopBaseRenderer {
 
         this.ui.endClip();
 
-        // the Enchanter's Table has no recipes: say how it works instead
-        if (state.isEnchanting) {
-            const lines = this.ui.getWrappedLines('Choose a weapon from your bag, then an Insight to spend on it. The table chooses the enchantment: a new one replaces the old.', w - 48, UITheme.fonts.cardItalic);
-            lines.forEach((line, i) => this.ui.drawStyled('cardNote', line, x + 24, listTop + 8 + i * 34, { baseline: 'top' }));
-        }
+        // the Enchanter's Table has no recipes: its steps instead, the one the player is on lit, the ones done ticked with what was chosen
+        if (state.isEnchanting) this._drawEnchantSteps(state, x, listTop, w);
 
         if (needsBar) {
             const barX = x + w - UITheme.scrollbar.width - 6;

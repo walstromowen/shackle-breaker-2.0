@@ -461,14 +461,6 @@ export class ItemDetailPanel {
       currentY += this.layout.lineHeight;
     }
 
-    // What the weapon will ask for once upgraded
-    const nextReqs = requirementRows(requirementsAt(def, nextLevel), this._actorAttributes());
-    if (nextReqs.length > 0) {
-      this.ui.drawStyled('cardLabel', `Requires at Lv. ${nextLevel}:`, x, currentY);
-      currentY += this.layout.lineHeight + 4;
-      currentY = this._drawRequirementGrid(nextReqs, x, currentY, w) + 4;
-    }
-
     if (cost.materials && Object.keys(cost.materials).length > 0) {
       this.ui.drawStyled('cardLabel', 'Materials Required:', x, currentY);
       currentY += this.layout.lineHeight;

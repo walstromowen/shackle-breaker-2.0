@@ -321,6 +321,7 @@ export const STRUCTURES = {
     ABANDONED_VILLAGE: {
         type: 'BLUEPRINT',
         centerPrefab: 'ABANDONED_CENTER',
+        shopkeeper: true,                         // one house is the Crazed Shopkeeper's (villagePlanner.js _planShopkeeper)
 
         /* ROADS */
         pathTile: 1,                              // 1 = dirt

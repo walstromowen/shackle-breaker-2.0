@@ -281,6 +281,7 @@ export class HouseGenerator {
         F.reserveDoor({ col: 0, row: hall.maxR, dir: 'h' });
         for (const d of L.internalDoors) F.reserveDoor(d);
 
+        if (this.config.resident) this._placeResident(F, hall, this.config.resident);
         this._furnishHall(F, hall, rand);
         for (const room of L.rooms) if (room !== hall) this._furnishRoom(F, room, rand);
 
@@ -298,6 +299,29 @@ export class HouseGenerator {
             }
         }
         this.furniture = F;
+    }
+
+    /* someone who lives here (config.resident: the Crazed Shopkeeper, SHOPKEEPER_HOUSE): against the hall's north wall, near its middle, with a long
+       table before him for his counter and one side left open to speak to him from. Sets residentPos. */
+    _placeResident(F, hall, id) {
+        const a = F.area(hall), mid = Math.round((a.c0 + a.c1) / 2);
+        const cols = [];
+        for (let c = a.c0; c <= a.c1; c++) cols.push(c);
+        cols.sort((x, y) => Math.abs(x - mid) - Math.abs(y - mid) || x - y);
+        const open = (c, r) => F.walk(c, r) && !F.solid.has(c + ',' + r);
+        for (const c of cols) {
+            if (!F.place(id, c, a.r0)) continue;
+            this.residentPos = [c, a.r0];
+            // the counter: a long table in front of him (covering his cell and the one to his left, or to his right), so long as one side stays open
+            for (const tc of [c - 1, c]) {
+                if (!F.place('TABLE_LONG', tc, a.r0 + 1)) continue;
+                if (open(c - 1, a.r0) || open(c + 1, a.r0)) break;
+                F.unplace('TABLE_LONG', tc, a.r0 + 1);
+            }
+            // nothing placed after him may stand beside him: the cells he can be spoken to from stay clear
+            for (const [x, y] of [[c - 1, a.r0], [c + 1, a.r0], [c, a.r0 + 1], [c - 1, a.r0 + 1], [c + 1, a.r0 + 1]]) if (open(x, y)) F.reserve(x, y);
+            return;
+        }
     }
 
     _furnishHall(F, hall, rand) {

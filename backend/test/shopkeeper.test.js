@@ -1,0 +1,107 @@
+// The traders whose stock grows with the acts (items/actStock.js), the Crazed Shopkeeper (story/encounters/crazedShopkeeper.js, his house in
+// each village), and the wild deer that starts the Wild Hunt.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ACT_STOCK, actPool, actPicks, rollActStock } from '../../shared/items/actStock.js';
+import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
+import { gameState } from '../../shared/core/gameState.js';
+import { ActSystem } from '../../shared/story/actSystem.js';
+import { ACT_DEFINITIONS } from '../../shared/story/actDefinitions.js';
+import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
+import { EncounterModel } from '../../shared/story/encounterModel.js';
+import { MAP_OBJECTS_DEFINITIONS } from '../../shared/world/mapObjectDefinitions.js';
+import { INTERIOR_DEFINITIONS } from '../../shared/world/interiorDefinitions.js';
+import { HouseGenerator } from '../../shared/world/generators/houseGenerator.js';
+import { LootTableDefinitions } from '../../shared/items/lootTableDefinitions.js';
+import { STRUCTURES } from '../../shared/world/structures.js';
+
+const value = (id) => ItemDefinitions[id].value || 0;
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+let seed = 7;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+test('every item a trader can stock exists', () => {
+    for (const [id, stock] of Object.entries(ACT_STOCK)) for (const [act, a] of Object.entries(stock.acts))
+        for (const p of a.pool) assert.ok(ItemDefinitions[p.id], `${id} act ${act}: ${p.id}`);
+});
+
+test('each act a trader carries more, and better: the stock\'s average worth rises act by act', () => {
+    for (const id of ['suspicious_merchant', 'crazed_shopkeeper']) {
+        let lastPicks = 0, lastWorth = 0;
+        for (const act of [1, 2, 3, 4]) {
+            assert.ok(actPicks(id, act) > lastPicks, `${id}: more things in act ${act}`);
+            lastPicks = actPicks(id, act);
+            const worth = mean(Array.from({ length: 300 }, () => mean(rollActStock(id, act, rand).map(w => value(w.id)))));
+            assert.ok(worth > lastWorth * 1.15, `${id} act ${act}: ${worth.toFixed(0)} worth more than act ${act - 1} (${lastWorth.toFixed(0)})`);
+            lastWorth = worth;
+        }
+    }
+});
+
+test('a rolled stock holds as many things as the act says, none twice, with stacks of the right size', () => {
+    for (const act of [1, 2, 3, 4]) {
+        const s = rollActStock('crazed_shopkeeper', act, rand);
+        assert.equal(s.length, actPicks('crazed_shopkeeper', act));
+        assert.equal(new Set(s.map(w => w.id)).size, s.length);
+        for (const w of s) {
+            const p = actPool('crazed_shopkeeper', act).find(q => q.id === w.id);
+            const [lo, hi] = p.qty || [1, 1];
+            assert.ok(w.qty >= lo && w.qty <= hi, `${w.id} x${w.qty}`);
+        }
+    }
+    assert.equal(actPicks('suspicious_merchant', 9), actPicks('suspicious_merchant', 4), 'past the last act: the last act\'s stock');
+});
+
+test('both traders open a shop with their act stock', () => {
+    const shopOf = (enc, stage) => enc.stages[stage].decisions.find(d => d.type === 'open_shop');
+    assert.equal(shopOf(encounterDefinitions.suspicious_merchant, 'discovery').actStock, 'suspicious_merchant');
+    for (const s of ['act1', 'act2', 'act3', 'act4', 'act1_spoken', 'act4_spoken'])
+        assert.equal(shopOf(encounterDefinitions.crazed_shopkeeper, s).actStock, 'crazed_shopkeeper', s);
+});
+
+test('the shopkeeper is met as the act he is in: frightened, fraying, unravelling, mad; and speaking to him frightens him', () => {
+    const keep = gameState.milestones;
+    const enc = encounterDefinitions.crazed_shopkeeper;
+    try {
+        const order = Object.keys(ACT_DEFINITIONS).map(Number).sort((a, b) => a - b);
+        for (const act of order.filter(n => n <= 4)) {
+            gameState.milestones = order.filter(n => n <= act).map(n => ACT_DEFINITIONS[n].milestone).filter(Boolean);
+            if (ActSystem.getAct() !== act) continue;   // an act reached some other way (a world flag): its opening is checked by name below
+            assert.equal(new EncounterModel(enc).currentStageId, `act${act}`);
+        }
+    } finally { gameState.milestones = keep; }
+    for (const n of [1, 2, 3, 4]) {
+        const speak = enc.stages[`act${n}`].decisions.find(d => d.text === 'Speak to him.');
+        assert.equal(speak.outcomes[0].results[0].payload.stageId, `act${n}_spoken`);
+        assert.equal(enc.stages[`act${n}_spoken`].effect, 'jolt', 'he jumps when spoken to');
+    }
+});
+
+test('his house: one door per village (SHOPKEEPER_HOUSE_DOOR), and inside him behind his counter, where he can be spoken to', () => {
+    assert.equal(STRUCTURES.ABANDONED_VILLAGE.shopkeeper, true);
+    assert.equal(STRUCTURES.ABANDONED_VILLAGE_SNOWY.shopkeeper, true, 'the snowy village too');
+    assert.equal(MAP_OBJECTS_DEFINITIONS.SHOPKEEPER_HOUSE_DOOR.interaction.roomType, 'SHOPKEEPER_HOUSE');
+    assert.equal(MAP_OBJECTS_DEFINITIONS.CRAZED_SHOPKEEPER_NPC.interaction.id, 'crazed_shopkeeper');
+    for (let i = 0; i < 60; i++) {
+        const g = new HouseGenerator(500 + i, 'SHOPKEEPER_HOUSE', INTERIOR_DEFINITIONS.SHOPKEEPER_HOUSE, `${i}_${i * 3}`);
+        assert.ok(g.residentPos, `house ${i}: he is there`);
+        const [c, r] = g.residentPos;
+        assert.equal(g.furniture.objectAt(c, r), 'CRAZED_SHOPKEEPER_NPC');
+        const F = g.furniture;
+        const open = [[c - 1, r], [c + 1, r], [c, r + 1]].some(([x, y]) => F.walk(x, y) && !F.solid.has(x + ',' + y));
+        assert.ok(open, `house ${i}: a side of him is open to speak to him from`);
+    }
+    const plain = new HouseGenerator(500, 'ABANDONED_HOUSE', INTERIOR_DEFINITIONS.ABANDONED_HOUSE, '0_0');
+    assert.equal(plain.residentPos, undefined, 'nobody in an ordinary house');
+});
+
+test('the wild deer: 2 x 2 on the plains, starts the Wild Hunt within 5 tiles all round, and a clean kill is a large haul of leather', () => {
+    const deer = MAP_OBJECTS_DEFINITIONS.DEER;
+    assert.equal(deer.interaction.id, 'wild_hunt');
+    assert.equal(deer.interaction.triggerRadius, 5);
+    const hunt = encounterDefinitions.wild_hunt.stages.successful_hunt.decisions[0].outcomes[0].results;
+    assert.ok(hunt.some(r => r.type === 'DESTROY_OBJECT'), 'the deer is gone once hunted');
+    const table = hunt.find(r => r.type === 'ROLL_LOOT_TABLE').payload.lootTableId;
+    const leather = LootTableDefinitions[table].items.find(i => i.id === 'leather');
+    assert.ok(leather.dropRate === 1 && leather.min >= 10, 'at least 10 leather, every time');
+});

@@ -180,16 +180,16 @@ test('XP: a reward written for the early game grows with the level, an old save 
 });
 
 // ---- weapon attribute requirements ----
-test('weapon requirements rise with the upgrade level, and every starting background meets its own weapon', async () => {
+test('weapon requirements stay the same at every upgrade level, and every starting background meets its own weapon', async () => {
     const { requirementsAt, unmetRequirements } = await import('../../shared/items/weaponRequirements.js');
     const { ItemDefinitions } = await import('../../shared/items/itemDefinitions.js');
     assert.deepEqual(requirementsAt('shortsword', 1), { strength: 8, dexterity: 8 });
-    assert.deepEqual(requirementsAt('shortsword', 3), { strength: 12, dexterity: 12 });
-    assert.deepEqual(requirementsAt('shortsword', 99), requirementsAt('shortsword', 5), 'never past the max level');
+    assert.deepEqual(requirementsAt('shortsword', 3), { strength: 8, dexterity: 8 }, 'upgrading does not raise them');
+    assert.deepEqual(requirementsAt('shortsword', 5), requirementsAt('shortsword', 1));
     for (const [id, def] of Object.entries(ItemDefinitions)) {
         if (def.type !== 'weapon') continue;
         assert.ok(def.requirements && Object.keys(def.requirements).length > 0, `${id} has requirements`);
-        if ((def.maxLevel || 1) > 1) assert.ok(Object.keys(def.requirementGrowth || {}).length >= 2, `${id} asks for two attributes as it grows`);
+        assert.equal(def.requirementGrowth, undefined, `${id}: requirements do not grow`);
     }
     // characterCreatorLogic.js: [vigor, strength, dexterity, intelligence, attunement] and the weapon each starts with
     const STARTS = { Traveler: [[11, 11, 10, 9, 9], 'shortsword'], Blacksmith: [[15, 13, 8, 7, 7], 'shortsword'], Ranger: [[10, 9, 15, 8, 8], 'shortbow'],
@@ -210,9 +210,9 @@ test('a weapon whose requirements are not met hits for less in its own damage ty
     const ok = wield({ strength: 12, dexterity: 12 }, sword(3));
     assert.equal(ok.unmetRequirements.length, 0);
     assert.equal(ok.attack.slash, 12 + 3 + 2 * 2, 'attribute + the sword at level 3');
-    const weak = wield({ strength: 12, dexterity: 11 }, sword(3));
+    const weak = wield({ strength: 12, dexterity: 7 }, sword(3));   // the sword asks 8 at every level
     assert.equal(weak.unmetRequirements.length, 1);
-    assert.deepEqual(weak.unmetRequirements[0].unmet, [{ attr: 'dexterity', need: 12, have: 11 }]);
+    assert.deepEqual(weak.unmetRequirements[0].unmet, [{ attr: 'dexterity', need: 8, have: 7 }]);
     assert.equal(weak.attack.slash, Math.round((12 + 7) * UNMET_REQUIREMENT_DAMAGE_SCALE));
     assert.equal(weak.attack.blunt, 12, 'blunt is not one of the sword\'s types, so it is untouched');
     assert.equal(weak.attack.fire, 0);

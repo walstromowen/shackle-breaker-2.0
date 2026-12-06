@@ -1,0 +1,97 @@
+// The Crazed Shopkeeper: a village shopkeeper who stayed when everyone else went shackled or ran, and kept his shop open behind a barred
+// counter in one house of each village (world/villagePlanner.js _planShopkeeper; his door is SHOPKEEPER_HOUSE_DOOR). He is terrified of
+// everyone who comes in, and above all of being spoken to. Act by act (story/actSystem.js) his fear wears through into madness: act 1
+// frightened, act 2 fraying, act 3 unravelling, act 4 gone over the edge and smiling. His stock grows with the acts too (items/actStock.js).
+// The bracketed cues are for his voice (tools/voice/voices.json SHOPKEEPER): never shown, never read as words.
+import { ActSystem } from '../actSystem.js';
+
+const trade = (text = 'Buy something.') => ({
+    text,
+    conditions: [{ type: 'has_tag', tag: 'HUMANOID' }],
+    type: 'open_shop',
+    shopId: 'crazed_shopkeeper_shop',
+    shopName: 'Crazed Shopkeeper',
+    actStock: 'crazed_shopkeeper',   // 6 things in act 1, then 8, 10 and 12, and better each act
+    wares: [],
+});
+const speak = (stageId) => ({
+    text: 'Speak to him.',
+    conditions: [{ type: 'has_tag', tag: 'HUMANOID' }],
+    outcomes: [{ weight: 100, results: [{ type: 'ADVANCE_STAGE', payload: { stageId } }] }],
+});
+const leave = (customActionText) => ({ text: 'Leave him be.', customActionText, outcomes: [{ weight: 100, results: [{ type: 'END_ENCOUNTER', payload: null }] }] });
+const switchMember = { text: 'Switch party member.', type: 'switch_character', conditions: [{ type: 'has_other_party_members' }] };
+
+export const crazedShopkeeper = {
+    id: 'crazed_shopkeeper',
+    title: 'The Crazed Shopkeeper',
+    imageSheet: 'encounter_crazed_shopkeeper',
+    // what he is like depends on how far the world has gone: one opening per act
+    initialStage: () => `act${Math.min(4, Math.max(1, ActSystem.getAct()))}`,
+    ambience: 'none',
+    stages: {
+        // ---- act 1: frightened ----
+        act1: {
+            displayText: 'A Barred Counter',
+            tone: 'cold',
+            image: { col: 0, row: 0 },
+            text: 'A thin man in an apron cowers behind a counter dragged across the room, a candle shaking in his hands. "[terrified] D-don\'t come closer! I\'ve got nothing... no, I\'ve got things. Things to sell. Buy something and go."',
+            decisions: [trade(), speak('act1_spoken'), switchMember, leave('You back out of the door. Through the wall you hear him start to cry with relief.')],
+        },
+        act1_spoken: {
+            displayText: 'Don\'t Talk To Me',
+            effect: 'jolt',
+            image: { col: 0, row: 0 },
+            text: 'You open your mouth to speak and he flinches as if struck. "[panicked] Don\'t say it! They talk first, the ones off the road, all friendly, and then... [whimpering] Just buy. Please, just buy."',
+            decisions: [trade(), switchMember, leave('You leave him with his candle. The bar scrapes back across the door behind you.')],
+        },
+
+        // ---- act 2: fraying ----
+        act2: {
+            displayText: 'He Has Not Slept',
+            tone: 'cold',
+            image: { col: 1, row: 0 },
+            text: 'He sits wedged behind his counter, eyes bruised from no sleep. "[hoarse, shaking] You\'re real? Nod if you\'re real. Don\'t speak. Everyone\'s shadow is wrong now. I counted mine. [nervous laugh] Still one."',
+            decisions: [trade(), speak('act2_spoken'), switchMember, leave('You go. Behind you he starts counting out loud.')],
+        },
+        act2_spoken: {
+            displayText: 'Questions Open Doors',
+            effect: 'jolt',
+            image: { col: 1, row: 0 },
+            text: 'You ask after the village and he claps his hands over his ears. "[frantic] No questions! Questions open doors. The fellow in the cellar asked questions. [shouting] I DON\'T HAVE A CELLAR!"',
+            decisions: [trade(), switchMember, leave('You leave him with his hands still pressed to his ears.')],
+        },
+
+        // ---- act 3: unravelling ----
+        act3: {
+            displayText: 'Tally Marks',
+            tone: 'cold',
+            image: { col: 3, row: 0 },
+            text: 'Tally marks score every wall, hundreds of them. "[too fast] Forty-one days, or four, the sun lies to me. Don\'t speak. I heard you through the floor. [giggles] I\'ve better things now, off the dead. They told me they don\'t need them."',
+            decisions: [trade(), speak('act3_spoken'), switchMember, leave('You leave. The scratching of the nail starts again before the door is shut.')],
+        },
+        act3_spoken: {
+            displayText: 'Minding the Shop',
+            effect: 'jolt',
+            image: { col: 3, row: 0 },
+            text: 'You say the name painted over his door. He shrieks and drops behind the counter, then speaks, very calm: "[eerily calm] He isn\'t here. He went into the walls. I\'m minding the shop. [sobbing] Don\'t say it again. It hurts."',
+            decisions: [trade(), switchMember, leave('You go quietly. He does not come up from behind the counter.')],
+        },
+
+        // ---- act 4: over the edge ----
+        act4: {
+            displayText: 'Everything Is For Sale',
+            tone: 'blood',
+            image: { col: 2, row: 0 },
+            text: 'Every candle burns. Charcoal eyes cover every wall. He beams at you, tears running into his grin. "[manic, delighted] A customer! I was so frightened, for so long, and then the fear went out like a candle! [giggling] Everything\'s for sale. Do you want my teeth?"',
+            decisions: [trade(), speak('act4_spoken'), switchMember, leave('You leave him smiling. He waves until the door is shut.')],
+        },
+        act4_spoken: {
+            displayText: 'They Look Through the Eyes',
+            effect: 'jolt',
+            image: { col: 2, row: 0 },
+            text: 'When you speak he goes rigid, staring at your mouth. "[terrified whisper] Shh. They listen through the eyes. I drew them so I\'d know where they are. [laughing and sobbing] Buy something, and they\'ll look at you instead."',
+            decisions: [trade(), switchMember, leave('You leave. Through the door you hear him thanking the walls.')],
+        },
+    },
+};

@@ -1,8 +1,9 @@
 // shared/items/enchantments.js: weapon enchantments. Browser-free, data and pure helpers (the battle reads them in AbilitySystem, the item in ItemModel).
 //
 // A weapon carries at most one enchantment, on the item itself (item.enchantment = { id, share? }), so it travels with the weapon when it is traded or
-// swapped. It is made at the Enchanter's Table (frontend workshop, station 'enchanters_table') from one Insight of an element: the table rolls which of that
-// element's enchantments the weapon gets (rollEnchantment), and a new one replaces the old.
+// swapped. It is made at the Enchanter's Table (frontend workshop, station 'enchanters_table') from one Insight of an element: the player picks which of that
+// element's enchantments the weapon gets (makeEnchantment; a conversion's share is still rolled), and a new one replaces the old. (rollEnchantment picks
+// one at random, for anything that hands out an enchanted weapon without asking.)
 //
 // Two kinds:
 //   status    the wielder's damaging hits on an enemy have a 10% chance (`chance`) to put a status on it: Searing (fire: burn), Frostbitten (ice: frozen),
@@ -69,6 +70,18 @@ export function rollEnchantment(element, rand = Math.random) {
     const steps = Math.round((CONVERT_SHARE_MAX - CONVERT_SHARE_MIN) / 0.05);
     const share = Math.round((CONVERT_SHARE_MIN + Math.floor(rand() * (steps + 1)) * 0.05) * 100) / 100;
     return { id: convert.id, share };
+}
+
+/**
+ * The enchantment the player chose at the table, made for the weapon: { id } for a status one, { id, share } for a conversion (its share is
+ * still rolled, CONVERT_SHARE_MIN to MAX in steps of 5%). Null for an id that is not an enchantment.
+ */
+export function makeEnchantment(id, rand = Math.random) {
+    const e = ENCHANTMENTS[id];
+    if (!e) return null;
+    if (e.kind !== 'convert') return { id };
+    const steps = Math.round((CONVERT_SHARE_MAX - CONVERT_SHARE_MIN) / 0.05);
+    return { id, share: Math.round((CONVERT_SHARE_MIN + Math.floor(rand() * (steps + 1)) * 0.05) * 100) / 100 };
 }
 
 /** An item's enchantment with its definition merged in ({ id, name, kind, element, share?, status?... }), or null. */

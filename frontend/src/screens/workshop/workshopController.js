@@ -10,7 +10,7 @@ import { ScrollManager } from '../../ui/scrollManager.js';
 import { QuestDefinitions } from '../../../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { canUpgradeAt, ENCHANTERS_TABLE } from '../../../../shared/items/workstations.js';
-import { canEnchant, rollEnchantment, enchantedName, describeEnchantment, enchantmentsOfElement } from '../../../../shared/items/enchantments.js';
+import { canEnchant, makeEnchantment, enchantedName, describeEnchantment, enchantmentsOfElement, ENCHANTMENTS, PHYSICAL_TYPES } from '../../../../shared/items/enchantments.js';
 import { elementOfInsight } from '../../../../shared/abilities/insights.js';
 
 export class WorkshopController extends BaseController {
@@ -32,6 +32,7 @@ export class WorkshopController extends BaseController {
 
         // Enchanting State (the Enchanter's Table: items/enchantments.js): the weapon is selectedUpgradeItem, the Insight to spend is chosen from the bag
         this.selectedEnchantInsight = null;   // an Insight's item id
+        this.selectedEnchantId = null;        // the enchantment the player picked of that Insight's (items/enchantments.js ENCHANTMENTS)
         this.canEnchantSelected = false;
         this.lastEnchantMessage = null;
         
@@ -69,7 +70,7 @@ export class WorkshopController extends BaseController {
     // FOCUS & KEYBOARD (shared standard, see BaseController)
     // ========================================================
     // The things the keyboard cursor may land on
-    static FOCUSABLE = /^(BTN_CLOSE|BTN_CRAFT|BTN_UPGRADE|BTN_ENCHANT|TAB_|RECIPE_|PARTY_ITEM_)/i;
+    static FOCUSABLE = /^(BTN_CLOSE|BTN_CRAFT|BTN_UPGRADE|BTN_ENCHANT|ENCH_INS_|ENCH_OPT_|TAB_|RECIPE_|PARTY_ITEM_)/i;
 
     _focusables() {
         return this.currentHitboxes.filter(h => WorkshopController.FOCUSABLE.test(h.id));
@@ -156,6 +157,7 @@ export class WorkshopController extends BaseController {
         this.stationTitle = data?.title || 'Workshop';
         this.selectedUpgradeItem = null;
         this.selectedEnchantInsight = null;
+        this.selectedEnchantId = null;
         this.canEnchantSelected = false;
         this.lastEnchantMessage = null;
 
@@ -259,8 +261,36 @@ export class WorkshopController extends BaseController {
 
     checkEnchantability() {
         const item = this.selectedUpgradeItem;
+        const element = elementOfInsight(this.selectedEnchantInsight);
+        // the enchantment picked must be one of the chosen Insight's; an Insight with only one (wind: its conversion) has it picked already
+        const options = element ? enchantmentsOfElement(element) : [];
+        if (!options.some(e => e.id === this.selectedEnchantId)) this.selectedEnchantId = options.length === 1 ? options[0].id : null;
         this.canEnchantSelected = !!(this.isEnchanting && item && canEnchant(item) && this.selectedEnchantInsight
-            && InventorySystem.hasItem(this.selectedEnchantInsight, 1));
+            && InventorySystem.hasItem(this.selectedEnchantInsight, 1) && this.selectedEnchantId);
+    }
+
+    /* Step 2 and 3 at the table: the Insight to spend, and which of its enchantments to make */
+    chooseEnchantInsight(insightId) {
+        if (this.selectedEnchantInsight !== insightId) this.selectedEnchantId = null;
+        this.selectedEnchantInsight = insightId;
+        this.lastEnchantMessage = null;
+        this.checkEnchantability();
+    }
+
+    chooseEnchantment(id) {
+        this.selectedEnchantId = id;
+        this.lastEnchantMessage = null;
+        this.checkEnchantability();
+    }
+
+    /* The Insights in the bag that the table can spend (items/insights.js), each once with how many there are */
+    _enchantInsights() {
+        const out = new Map();
+        for (const it of gameState.party.inventory || []) {
+            const id = it && (it.defId || it.id);
+            if (id && elementOfInsight(id)) out.set(id, (out.get(id) || 0) + (it.qty || 1));
+        }
+        return [...out].map(([id, qty]) => ({ id, qty, name: ItemDefinitions[id]?.name || id, element: elementOfInsight(id) }));
     }
 
     executeEnchant() {
@@ -268,12 +298,14 @@ export class WorkshopController extends BaseController {
         const element = elementOfInsight(this.selectedEnchantInsight);
         if (!this.canEnchantSelected || !element) { this.playErrorSound(); return; }
         const before = enchantedName(item);
-        const rolled = rollEnchantment(element);
+        const rolled = makeEnchantment(this.selectedEnchantId);   // the one the player picked (a conversion's share is still rolled)
         if (!rolled) { this.playErrorSound(); return; }
         InventorySystem.removeItem(this.selectedEnchantInsight, 1);
         item.enchantment = rolled;
         this._refreshHolderStats(item);
         this.lastEnchantMessage = `${before} becomes the ${enchantedName(item)}.`;
+        // pick again before another one is spent (a second click on Enchant does nothing by accident); out of that Insight, pick another
+        this.selectedEnchantId = null;
         if (!InventorySystem.hasItem(this.selectedEnchantInsight, 1)) this.selectedEnchantInsight = null;
         this.checkEnchantability();
         this.updateHitboxes(this.currentHitboxes);
@@ -281,18 +313,31 @@ export class WorkshopController extends BaseController {
         this.playSfx(UI_SFX.success, 0.8);
     }
 
-    /* What the table shows for the selected weapon: its enchantment now, and what the chosen Insight could make of it. */
+    /* What the table shows: which step the player is on, the chosen weapon's enchantment now, the Insights they can spend, and the
+       enchantments the chosen one offers (each to pick). */
     _enchantInfo() {
+        if (!this.isEnchanting) return null;
         const item = this.selectedUpgradeItem;
-        if (!this.isEnchanting || !item) return null;
         const element = elementOfInsight(this.selectedEnchantInsight);
+        const insights = this._enchantInsights();
+        const step = !item ? 1 : !this.selectedEnchantInsight ? 2 : !this.selectedEnchantId ? 3 : 4;
+        const def = item && (item.definition || ItemDefinitions[item.defId || item.id]);
+        const phys = def ? PHYSICAL_TYPES.filter(t => (def.attack || {})[t] > 0).map(t => t[0].toUpperCase() + t.slice(1)).join(' / ') : 'physical';
         return {
-            current: item.enchantment ? { name: enchantedName(item), text: describeEnchantment(item) } : null,
+            step,
+            weaponName: item ? enchantedName(item) : null,
+            current: item && item.enchantment ? { name: enchantedName(item), text: describeEnchantment(item) } : null,
+            insights,
             insightId: this.selectedEnchantInsight,
+            insightName: this.selectedEnchantInsight ? (ItemDefinitions[this.selectedEnchantInsight]?.name || this.selectedEnchantInsight) : null,
             element,
-            options: element ? enchantmentsOfElement(element).map(e => e.kind === 'status'
-                ? { name: e.name, text: e.description }
-                : { name: e.name, text: `25% to 50% of its physical attack becomes ${element}.` }) : [],
+            chosenId: this.selectedEnchantId,
+            chosenName: this.selectedEnchantId ? ENCHANTMENTS[this.selectedEnchantId]?.name : null,
+            options: element ? enchantmentsOfElement(element).map(e => ({
+                id: e.id, name: e.name, kind: e.kind,
+                text: e.kind === 'status' ? e.description
+                    : `A quarter to a half (rolled) of its ${phys} attack turns to ${element}: its ${element} spells hit harder, its weapon strikes a little softer.`
+            })) : [],
             message: this.lastEnchantMessage
         };
     }
@@ -440,6 +485,18 @@ export class WorkshopController extends BaseController {
             return;
         }
 
+        // the table's choices in the middle panel: which Insight to spend, which of its enchantments to make
+        if (normalizedId.startsWith('ENCH_INS_')) {
+            this.chooseEnchantInsight(hitboxId.substring(9));
+            this.playConfirmSound();
+            return;
+        }
+        if (normalizedId.startsWith('ENCH_OPT_')) {
+            this.chooseEnchantment(hitboxId.substring(9));
+            this.playConfirmSound();
+            return;
+        }
+
         if (normalizedId === 'BTN_ENCHANT') {
             if (this.canEnchantSelected) this.executeEnchant();
             else this.playErrorSound();
@@ -483,9 +540,7 @@ export class WorkshopController extends BaseController {
             
             // at the Enchanter's Table an Insight in the bag is the one to spend, and the chosen weapon stays chosen
             if (selected && this.isEnchanting && !selected._ref && elementOfInsight(selected.id || selected.defId)) {
-                this.selectedEnchantInsight = selected.id || selected.defId;
-                this.lastEnchantMessage = null;
-                this.checkEnchantability();
+                this.chooseEnchantInsight(selected.id || selected.defId);
                 this.playConfirmSound();
                 return;
             }
@@ -683,6 +738,7 @@ export class WorkshopController extends BaseController {
             // Enchanting (the Enchanter's Table)
             isEnchanting: this.isEnchanting,
             selectedEnchantInsight: this.selectedEnchantInsight,
+            selectedEnchantId: this.selectedEnchantId,
             canEnchantSelected: this.canEnchantSelected,
             enchantInfo: this._enchantInfo(),
             

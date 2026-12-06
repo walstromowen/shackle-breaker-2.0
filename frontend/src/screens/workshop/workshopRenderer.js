@@ -42,8 +42,8 @@ export class WorkshopRenderer {
         this.recipeRenderer.render(state, 0, leftW, h, hitboxes);
 
         // 2. Render Center Column (Crafting vs Upgrading)
-        if (state.selectedUpgradeItem && state.isEnchanting) {
-            this.detailsRenderer.renderEnchantDetails(state, leftW, centerW, h, hitboxes);
+        if (state.isEnchanting) {
+            this.detailsRenderer.renderEnchantDetails(state, leftW, centerW, h, hitboxes);   // with no weapon yet: what to do first
         } else if (state.selectedUpgradeItem) {
             this.detailsRenderer.renderUpgradeDetails(state, leftW, centerW, h, hitboxes);
         } else {

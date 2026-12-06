@@ -1242,6 +1242,15 @@ export const LootTableDefinitions = {
             { id: "bodkin_arrows", dropRate: 0.03, min: 3, max: 8 },
         ]
     },
+    // the Wild Hunt's clean kill (story/encounters/wildHunt.js successful_hunt): a whole deer skinned, a large haul of leather
+    "wild_hunt_deer": {
+        type: "independent",
+        items: [
+            { id: "leather", dropRate: 1.0, min: 10, max: 14 },
+            { id: "fur", dropRate: 0.6, min: 2, max: 4 },
+            { id: "bone", dropRate: 0.6, min: 2, max: 3 },
+        ]
+    },
     "deer_drops": {
         type: "independent",
         items: [

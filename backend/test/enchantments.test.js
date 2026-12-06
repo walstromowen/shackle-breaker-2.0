@@ -38,6 +38,14 @@ test('the table\'s roll: an element with a status enchantment gives it half the 
     }
 });
 
+test('the table makes the enchantment the player chose: a status one as it is, a conversion with its share rolled', () => {
+    assert.deepEqual(En.makeEnchantment('venomous'), { id: 'venomous' });
+    assert.deepEqual(En.makeEnchantment('fire_wrought', () => 0), { id: 'fire_wrought', share: 0.25 });
+    assert.deepEqual(En.makeEnchantment('fire_wrought', () => 0.999), { id: 'fire_wrought', share: 0.5 });
+    assert.equal(En.makeEnchantment('no_such_thing'), null);
+    for (const e of Object.values(En.ENCHANTMENTS)) assert.ok(En.enchantmentsOfElement(e.element).includes(e), `${e.id} is offered by its element`);
+});
+
 test('a conversion moves part of the weapon\'s physical attack into the element, travels with the weapon, and feeds the wielder\'s spells', () => {
     const plain = ItemFactory.createItem('shortsword', { level: 3 });
     const gale = ItemFactory.createItem('shortsword', { level: 3, enchantment: { id: 'wind_wrought', share: 0.4 } });
@@ -90,6 +98,8 @@ test('gear is upgraded only at the station of its trade', () => {
     for (const d of Object.values(I)) if (d.upgradeCosts) assert.ok(['anvil', 'carpenters_bench', 'tailors_bench'].includes(upgradeStationOf(d)), `${d.id} has a station`);
     assert.equal(upgradeStationOf('tattered_shirt'), null, 'not upgraded anywhere');
     assert.ok(canUpgradeAt('shortsword', 'anvil') && !canUpgradeAt('shortsword', 'tailors_bench') && !canUpgradeAt('shortsword', ENCHANTERS_TABLE));
+    for (const id of ['shortsword', 'shortbow', 'leather_armor', 'iron_helm']) if (I[id]) assert.ok(canUpgradeAt(id, 'any'), `the Crafting Bag lists ${id}`);
+    assert.equal(canUpgradeAt('tattered_shirt', 'any'), false, 'nothing that is not upgraded');
 });
 
 test('the Enchanter\'s Table stands in the workshop house with the other stations, with its own art', async () => {
@@ -101,7 +111,7 @@ test('the Enchanter\'s Table stands in the workshop house with the other station
     assert.ok(fs.existsSync(new URL('../../frontend/src/assets/mapObjects/objEnchantersTable.png', import.meta.url)));
 });
 
-test('at the table: only weapons and Insights are shown; enchanting spends one Insight and rolls the weapon an enchantment of its element', async () => {
+test('at the table: only weapons and Insights are shown; the player picks the Insight and which of its enchantments, and enchanting spends one Insight', async () => {
     const { WorkshopController } = await import('../../frontend/src/screens/workshop/workshopController.js');
     const keep = { inventory: gameState.party.inventory, members: gameState.party.members };
     const sword = ItemFactory.createItem('shortsword');
@@ -119,12 +129,28 @@ test('at the table: only weapons and Insights are shown; enchanting spends one I
         assert.equal(c.canEnchantSelected, false, 'no Insight chosen yet');
         c.onClick(`PARTY_ITEM_${idx('insight_of_fire')}`);
         assert.equal(c.selectedUpgradeItem, sword, 'the weapon stays chosen');
+        let info = c.getState().enchantInfo;
+        assert.equal(info.step, 3, 'fire has two enchantments: the player has to pick one');
+        assert.deepEqual(info.options.map(o => o.id).sort(), ['fire_wrought', 'searing']);
+        assert.equal(c.canEnchantSelected, false, 'nothing is enchanted before the choice');
+        c.onClick('ENCH_OPT_fire_wrought');
+        assert.equal(c.getState().enchantInfo.step, 4);
         assert.ok(c.canEnchantSelected);
         quiet(() => c.onClick('BTN_ENCHANT'));
-        assert.ok(['searing', 'fire_wrought'].includes(sword.enchantment.id), sword.enchantment.id);
+        assert.equal(sword.enchantment.id, 'fire_wrought', 'the one chosen, not a roll');
+        assert.ok(sword.enchantment.share >= 0.25 && sword.enchantment.share <= 0.5);
         assert.equal(gameState.party.inventory.find(i => i.defId === 'insight_of_fire').qty, 1, 'one Insight spent');
-        assert.match(c.getState().enchantInfo.message, /becomes the (Searing|Flame-Wrought) Shortsword/);
+        info = c.getState().enchantInfo;
+        assert.match(info.message, /becomes the Flame-Wrought Shortsword/);
+        assert.equal(c.canEnchantSelected, false, 'pick again before a second Insight is spent');
+        c.onClick('ENCH_OPT_searing');
+        quiet(() => c.onClick('BTN_ENCHANT'));
+        assert.equal(sword.enchantment.id, 'searing', 'a new enchantment replaces the old');
+        assert.equal(gameState.party.inventory.some(i => i.defId === 'insight_of_fire'), false, 'both Insights spent');
+        assert.equal(c.getState().enchantInfo.step, 2, 'out of that Insight: choose another');
 
+        quiet(() => c.init({ station: 'any', title: 'Crafting Bag' }));
+        assert.ok(['shortsword', 'shortbow', 'leather_armor'].every(id => shown().includes(id)), 'the Crafting Bag: all upgradeable gear');
         quiet(() => c.init({ station: 'anvil', title: 'Anvil' }));
         assert.ok(shown().includes('shortsword') && !shown().includes('shortbow') && !shown().includes('leather_armor'), 'the anvil: metal weapons');
         quiet(() => c.init({ station: 'tailors_bench', title: "Tailor's Bench" }));

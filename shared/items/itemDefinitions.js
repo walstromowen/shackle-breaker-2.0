@@ -25,7 +25,6 @@ export const ItemDefinitions = {
     icon: { col: 11, row: 0 },
     attack: { blunt: 4 },                // below the two-handed warhammer (5)
     requirements: { strength: 8, vigor: 6 },
-    requirementGrowth: { strength: 2, vigor: 2 },
     grantedAbilities: ["strike"],
     maxLevel: 5,
     statGrowth: {
@@ -53,7 +52,6 @@ export const ItemDefinitions = {
     icon: { col: 9, row: 0 },            // the flanged mace on the weapons sheet ((10, 0) beside it is a spiked morning star)
     attack: { blunt: 5, pierce: 1 },     // the club's weight, and the flanges bite
     requirements: { strength: 10, vigor: 6 },
-    requirementGrowth: { strength: 2, vigor: 1 },
     grantedAbilities: ["strike"],
     maxLevel: 5,
     statGrowth: {
@@ -81,7 +79,6 @@ export const ItemDefinitions = {
     icon: { col: 0, row: 0 },
     attack: { pierce: 3, slash: 2 },
     requirements: { dexterity: 10, intelligence: 6 },
-    requirementGrowth: { dexterity: 2, intelligence: 2 },
     grantedAbilities: ["slash", "quick_stab"],
     maxLevel: 5,
     statGrowth: {
@@ -108,7 +105,6 @@ export const ItemDefinitions = {
     icon: { col: 1, row: 0 },
     attack: { pierce: 3, slash: 3 },
     requirements: { strength: 8, dexterity: 8 },
-    requirementGrowth: { strength: 2, dexterity: 2 },
     grantedAbilities: ["slash", "thrust"],
     maxLevel: 5,
     statGrowth: {
@@ -135,7 +131,6 @@ export const ItemDefinitions = {
     icon: { col: 2, row: 0 },
     attack: { blunt: 2, slash: 2 },   // a tool first: clearly behind the shortsword (3 / 3, +2 / +2 per level)
     requirements: { strength: 10, dexterity: 6 },
-    requirementGrowth: { strength: 2, dexterity: 2 },
     grantedAbilities: ["slash", "strike"],
     harvestTool: ["axe"],
     maxLevel: 5,
@@ -163,7 +158,6 @@ export const ItemDefinitions = {
     icon: { col: 13, row: 0 },            // PLACEHOLDER: unused cell on the weapon sheet; draw a pickaxe here
     attack: { pierce: 2, blunt: 1 },     // deliberately weak: handaxe is 3/3, dagger 3/2
     requirements: { strength: 7, vigor: 6 },
-    requirementGrowth: { strength: 2, vigor: 1 },
     grantedAbilities: ["strike"],
     abilityUnlocks: {
       2: ["guard_break"]
@@ -188,7 +182,6 @@ export const ItemDefinitions = {
     icon: { col: 5, row: 0 },
     attack: { pierce: 7, slash: 4 },
     requirements: { dexterity: 10, attunement: 6 },
-    requirementGrowth: { dexterity: 2, attunement: 2 },
     grantedAbilities: ["loose_arrow", "quick_draw"],
     maxLevel: 5,
     statGrowth: {
@@ -215,7 +208,6 @@ export const ItemDefinitions = {
     icon: { col: 6, row: 0 },
     attack: { pierce: 8, slash: 3 },
     requirements: { dexterity: 8, intelligence: 8 },
-    requirementGrowth: { dexterity: 2, intelligence: 2 },
     grantedAbilities: ["loose_arrow", "quick_draw"],
     maxLevel: 5,
     statGrowth: {
@@ -242,7 +234,6 @@ export const ItemDefinitions = {
     icon: { col: 3, row: 0 },
     attack: { blunt: 9 },
     requirements: { strength: 12, vigor: 10 },
-    requirementGrowth: { strength: 3, vigor: 2 },
     grantedAbilities: ["strike", "cleave"],
     harvestTool: ["hammer"],
     maxLevel: 5,
@@ -272,7 +263,6 @@ export const ItemDefinitions = {
     icon: { col: 14, row: 0 },
     attack: { slash: 7, blunt: 2, ice: 3 },
     requirements: { strength: 13, vigor: 10 },
-    requirementGrowth: { strength: 3, vigor: 2 },
     grantedAbilities: ["slash", "cleave"],
     maxLevel: 5,
     statGrowth: {
@@ -299,7 +289,6 @@ export const ItemDefinitions = {
     icon: { col: 4, row: 0 },
     attack: { pierce: 5},
     requirements: { dexterity: 9, strength: 8 },
-    requirementGrowth: { dexterity: 2, strength: 2 },
     grantedAbilities: ["thrust"],
     maxLevel: 5,
     statGrowth: {
@@ -326,7 +315,6 @@ export const ItemDefinitions = {
     icon: { col: 8, row: 0 },
     attack: { slash: 8, pierce: 2 },
     requirements: { strength: 10, attunement: 6 },
-    requirementGrowth: { strength: 2, attunement: 2 },
     grantedAbilities: ["slash"],
     harvestTool: ["sickle"],
     maxLevel: 5,
@@ -355,7 +343,6 @@ export const ItemDefinitions = {
     icon: { col: 2, row: 0 },
     attack: { slash: 9, blunt: 3 },
     requirements: { strength: 13, vigor: 11 },
-    requirementGrowth: { strength: 3, vigor: 2 },
     grantedAbilities: ["slash", "cleave"],
     maxLevel: 5,
     statGrowth: {
@@ -384,7 +371,6 @@ export const ItemDefinitions = {
     icon: { col: 17, row: 0 },   // its own icon on the weapons sheet
     attack: { slash: 4, pierce: 1 },
     requirements: { strength: 9, dexterity: 10 },
-    requirementGrowth: { strength: 2, dexterity: 2 },
     grantedAbilities: ["slash", "low_sweep"],
     maxLevel: 5,
     statGrowth: {
@@ -411,7 +397,6 @@ export const ItemDefinitions = {
     icon: { col: 7, row: 0 },
     attack: { slash: 7, pierce: 4 },
     requirements: { strength: 10, dexterity: 10 },
-    requirementGrowth: { strength: 2, dexterity: 2 },
     grantedAbilities: ["slash", "thrust"],
     maxLevel: 5,
     statGrowth: {

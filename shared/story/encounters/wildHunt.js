@@ -185,7 +185,7 @@ export const wildHunt = {
             {
               weight: 100,
               results: [
-                { type: "START_BATTLE", payload: { enemies: ["POACHERS_NIGHTMARE"], bgm: "poachersNightmareBgm", background: "poachersNightmareBg" } }
+                { type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["POACHERS_NIGHTMARE"], bgm: "poachersNightmareBgm", background: "poachersNightmareBg" } }
               ]
             }
           ]
@@ -219,7 +219,7 @@ export const wildHunt = {
             {
               weight: 100,
               results: [
-                { type: "START_BATTLE", payload: { enemies: ["POACHERS_NIGHTMARE"], bgm: "poachersNightmareBgm", background: "poachersNightmareBg" } }
+                { type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["POACHERS_NIGHTMARE"], bgm: "poachersNightmareBgm", background: "poachersNightmareBg" } }
               ]
             }
           ]
@@ -232,7 +232,7 @@ export const wildHunt = {
       effect: "jolt",
       sfx: "arrowHit",
       image: { col: 2, row: 3 },
-      text: "A perfect shot. The deer falls instantly. You quickly get to work, harvesting the creature for valuable leather before making your way back to safety.",
+      text: "A perfect shot. The deer falls instantly. You quickly get to work, skinning it where it lies: a heavy bundle of good hides, more leather than you can comfortably carry, before you make your way back to safety.",
       decisions: [
         {
           text: "Collect the valuable materials.",
@@ -240,7 +240,8 @@ export const wildHunt = {
             {
               weight: 100,
               results: [
-                { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "deer_drops", rolls: 1 } },
+                { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "wild_hunt_deer", rolls: 1 } },   // a large haul of leather
+                { type: "DESTROY_OBJECT" },   // the deer on the map (DEER) is gone
                 { type: "END_ENCOUNTER", payload: null }
               ]
             }
@@ -258,7 +259,7 @@ export const wildHunt = {
         {
           text: "Curse your luck and move on.",
           outcomes: [
-            { weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }
+            { weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "END_ENCOUNTER", payload: null }] }
           ]
         }
       ]
@@ -278,7 +279,7 @@ export const wildHunt = {
             {
               weight: 100,
               results: [
-                { type: "START_BATTLE", payload: { enemies: ["GRIM_STAG"] } }
+                { type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["GRIM_STAG"] } }
               ]
             }
           ]
@@ -293,10 +294,10 @@ export const wildHunt = {
         {
           text: "Return to the path.",
           outcomes: [
-            { weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }
+            { weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "END_ENCOUNTER", payload: null }] }
           ]
         }
       ]
     }
   }
-};
+};

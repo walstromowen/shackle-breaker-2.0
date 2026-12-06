@@ -64,7 +64,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
     renderRecipeDetails(state, x, w, h, hitboxes) {
         if (!state.selectedRecipe) {
-            this.ui.drawStyled('empty', state.isEnchanting ? 'Select a weapon to enchant' : 'Select a recipe or item to upgrade', x + (w / 2), h / 2);
+            this.ui.drawStyled('empty', 'Select a recipe or item to upgrade', x + (w / 2), h / 2);
             return;
         }
 
@@ -218,23 +218,49 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         }
     }
 
-    /* The Enchanter's Table: the chosen weapon, its enchantment now, what the chosen Insight could make of it, and the Enchant button (one Insight). */
+    /* The Enchanter's Table, laid out as the steps the left column lists: with no weapon yet, what the table does and what to click first;
+       with one, its enchantment now, the Insights to spend (cards to click), the enchantments the chosen one offers (cards to click), and
+       the Enchant button. */
     renderEnchantDetails(state, x, w, h, hitboxes) {
+        const info = state.enchantInfo || { step: 1, insights: [], options: [] };
+        const contentX = x + this.padding;
+        const contentW = w - (this.padding * 2);
+        const wrapAt = (text, font, style, xx, ww, yy, lineH, color) => {
+            for (const line of this.ui.getWrappedLines(text, ww, font)) {
+                this.ui.drawStyled(style, line, xx, yy, { baseline: 'top', ...(color ? { color } : {}) });
+                yy += lineH;
+            }
+            return yy;
+        };
+        const wrap = (text, font, style, yy, lineH, color) => wrapAt(text, font, style, contentX, contentW, yy, lineH, color);
+
         const item = state.selectedUpgradeItem;
+        if (!item) {
+            let yy = this.padding + 20;
+            this.ui.drawStyled('heading', "The Enchanter's Table", contentX, yy, { baseline: 'top' });
+            yy += 60;
+            yy = wrap('Spend an Insight to give a weapon an enchantment of the Insight\'s element: a chance to burn, freeze, shock or poison what it hits, or part of its attack turned to that element.', UITheme.fonts.body, 'body', yy, 40);
+            yy += 28;
+            this.ui.drawStyled('heading', 'Start here', contentX, yy, { baseline: 'top' });
+            yy += 56;
+            yy = wrap('Click a weapon in your bag, on the right.', UITheme.fonts.body, 'body', yy, 40, UITheme.colors.textHighlight);
+            yy += 20;
+            const n = (info.insights || []).reduce((s, i) => s + i.qty, 0);
+            wrap(n ? `You carry ${n} Insight${n === 1 ? '' : 's'} to spend.` : 'You carry no Insights. They are found, or bought, on your travels.', UITheme.fonts.cardItalic, 'cardNote', yy, 34);
+            return;
+        }
+
         const def = item.definition || ItemDefinitions[item.defId || item.id];
         if (!def) return;
-        const info = state.enchantInfo || {};
         this._previewActor = this._resolvePreviewActor(state);
         this._previewStats = (state && state.derivedStats) || null;
 
         let cursorY = this.padding;
-        const contentX = x + this.padding;
-        const contentW = w - (this.padding * 2);
         const activeTab = state.activeTab || 'description';
         const tabH = 67;
         const tabW = contentW / 3;
         const drawTab = (label, tx, isActive, id) => this.drawTab(state, hitboxes, label, tx, cursorY, tabW, tabH, isActive, id);
-        drawTab("DESCRIPTION", contentX, activeTab === 'description', 'TAB_DESCRIPTION');
+        drawTab("ENCHANT", contentX, activeTab === 'description', 'TAB_DESCRIPTION');
         drawTab("STATS", contentX + tabW, activeTab === 'stats', 'TAB_STATS');
         drawTab("SKILLS", contentX + (tabW * 2), activeTab === 'skills', 'TAB_SKILLS');
         cursorY += tabH + 18;
@@ -244,48 +270,83 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         const materials = info.insightId ? { [info.insightId]: 1 } : {};
         const viewTop = cursorY;
         const viewBottom = this._footerTop(materials, 0, h) - 32;
-        const wrap = (text, font, style, yy, lineH, color) => {
-            for (const line of this.ui.getWrappedLines(text, contentW, font)) {
-                this.ui.drawStyled(style, line, contentX, yy, { baseline: 'top', ...(color ? { color } : {}) });
-                yy += lineH;
-            }
-            return yy;
+        // the cards scroll with the panel: their hitboxes are where they show on screen, and only the part inside the view is clickable
+        const scroll = Math.min(Math.max(0, state.detailsScrollOffset || 0), (state.layout && state.layout.detailsMaxScroll) || 0);
+        const addHit = (id, hx, hy, hw, hh) => {
+            const top = Math.max(viewTop, hy - scroll), bottom = Math.min(viewBottom, hy - scroll + hh);
+            if (bottom > top) hitboxes.push({ id, x: hx, y: top, w: hw, h: bottom - top, type: 'action' });
+        };
+        const stepHeading = (n, text, yy) => {
+            const lit = info.step === n;
+            this.ui.drawStyled('heading', `${n}. ${text}`, contentX, yy, { baseline: 'top', ...(lit ? {} : { color: UITheme.colors.textMuted }) });
+            return yy + 54;
         };
 
         this._withScrollRegion(state, x, w, viewTop, viewBottom, () => {
             let yy = viewTop;
             if (activeTab === 'description') {
                 yy = this._renderItemHeader({ ...def, name: enchantedName(item) }, contentX, yy, contentW, item.level ?? null);
-                yy += 28;
-                this.ui.drawStyled('heading', 'Enchantment', contentX, yy, { baseline: 'top' });
-                yy += 52;
+                yy += 20;
+                this.ui.drawStyled('cardNote', 'Enchanted now with', contentX, yy, { baseline: 'top' });
+                yy += 36;
                 if (info.current) {
-                    this.ui.drawStyled('body', info.current.name.replace(` ${def.name}`, ''), contentX, yy, { baseline: 'top', color: UITheme.colors.textHighlight });
-                    yy += 40;
                     yy = wrap(info.current.text, UITheme.fonts.body, 'body', yy, 40);
+                    yy = wrap('A new enchantment replaces this one.', UITheme.fonts.cardItalic, 'cardNote', yy + 4, 34);
                 } else {
-                    yy = wrap('None. A new one replaces any it has.', UITheme.fonts.body, 'body', yy, 40, UITheme.colors.textMuted);
+                    yy = wrap('Nothing yet.', UITheme.fonts.body, 'body', yy, 40, UITheme.colors.textMuted);
                 }
-                yy += 24;
+                yy += 20;
                 if (info.message) {
                     yy = wrap(info.message, UITheme.fonts.body, 'body', yy, 40, UITheme.colors.success);
-                    yy += 24;
+                    yy += 20;
                 }
-                if (info.insightId) {
-                    const book = ItemDefinitions[info.insightId]?.name || info.insightId;
-                    this.ui.drawStyled('heading', `With the ${book}`, contentX, yy, { baseline: 'top' });
-                    yy += 52;
-                    yy = wrap(info.options.length > 1 ? 'The table chooses one of these:' : 'It becomes:', UITheme.fonts.cardItalic, 'cardNote', yy, 34);
-                    yy += 8;
-                    for (const o of info.options) {
-                        this.ui.drawStyled('body', o.name, contentX, yy, { baseline: 'top', color: UITheme.colors.textHighlight });
-                        yy += 40;
-                        yy = wrap(o.text, UITheme.fonts.body, 'body', yy, 40);
-                        yy += 12;
-                    }
+
+                // --- 2: which Insight ---
+                yy = stepHeading(2, 'Spend which Insight?', yy);
+                if (!info.insights.length) {
+                    yy = wrap('You carry no Insights. Without one the table can do nothing.', UITheme.fonts.cardItalic, 'cardNote', yy, 34);
                 } else {
-                    yy = wrap('Choose an Insight from your bag (right) to enchant it with.', UITheme.fonts.cardItalic, 'cardNote', yy, 34);
+                    const cardH = 76, gap = 12;
+                    for (const ins of info.insights) {
+                        const id = `ENCH_INS_${ins.id}`;
+                        const chosen = ins.id === info.insightId;
+                        this.ui.drawPanel(contentX, yy, contentW, cardH, 'rgba(0,0,0,0.3)');
+                        this.ui.drawStateBox(contentX, yy, contentW, cardH, this.ui.flags(id, state.hoveredHitboxId, { selected: chosen }), { inset: true });
+                        this.drawIcon(ItemDefinitions[ins.id], contentX + 10, yy + 6, 64);
+                        this.ui.drawText(ins.name, contentX + 88, yy + cardH / 2, UITheme.fonts.cardTitle, chosen ? UITheme.colors.textHighlight : UITheme.colors.textMain, 'left', 'middle');
+                        this.ui.drawText(`x${ins.qty}${chosen ? '   ✓ chosen' : ''}`, contentX + contentW - 18, yy + cardH / 2, UITheme.fonts.cardSmall, chosen ? UITheme.colors.success : UITheme.colors.textMuted, 'right', 'middle');
+                        addHit(id, contentX, yy, contentW, cardH);
+                        yy += cardH + gap;
+                    }
                 }
+                yy += 16;
+
+                // --- 3: which enchantment ---
+                yy = stepHeading(3, 'Choose the enchantment', yy);
+                if (!info.insightId) {
+                    yy = wrap('Choose an Insight first: its element decides what the weapon can become.', UITheme.fonts.cardItalic, 'cardNote', yy, 34);
+                } else if (!info.options.length) {
+                    yy = wrap('This weapon cannot take that element.', UITheme.fonts.cardItalic, 'cardNote', yy, 34);
+                } else {
+                    const pad = 16, textW = contentW - pad * 2;
+                    for (const o of info.options) {
+                        const id = `ENCH_OPT_${o.id}`;
+                        const chosen = o.id === info.chosenId;
+                        const lines = this.ui.getWrappedLines(o.text, textW, UITheme.fonts.cardSmall);
+                        const cardH = pad + 38 + lines.length * 30 + pad;
+                        this.ui.drawPanel(contentX, yy, contentW, cardH, 'rgba(0,0,0,0.3)');
+                        this.ui.drawStateBox(contentX, yy, contentW, cardH, this.ui.flags(id, state.hoveredHitboxId, { selected: chosen }), { inset: true });
+                        this.ui.drawText(o.name, contentX + pad, yy + pad + 16, UITheme.fonts.cardTitle, chosen ? UITheme.colors.textHighlight : UITheme.colors.textMain, 'left', 'middle');
+                        if (chosen) this.ui.drawText('✓ chosen', contentX + contentW - pad, yy + pad + 16, UITheme.fonts.cardSmall, UITheme.colors.success, 'right', 'middle');
+                        let ly = yy + pad + 38;
+                        for (const line of lines) { this.ui.drawText(line, contentX + pad, ly + 15, UITheme.fonts.cardSmall, UITheme.colors.textMain, 'left', 'middle'); ly += 30; }
+                        addHit(id, contentX, yy, contentW, cardH);
+                        yy += cardH + 12;
+                    }
+                }
+                yy += 16;
+                yy = stepHeading(4, 'Enchant', yy);
+                yy = wrap(info.step === 4 ? `Press Enchant below: the ${info.weaponName} becomes ${info.chosenName}, and one ${info.insightName} is used up.` : 'Once both are chosen, press Enchant below.', UITheme.fonts.cardItalic, 'cardNote', yy, 34);
             } else if (activeTab === 'stats') {
                 yy = this._renderDetailedStats(item, contentX, yy, contentW);
                 yy = this._renderRequirements(def, item.level || 1, null, contentX, yy + SECTION_GAP, contentW);

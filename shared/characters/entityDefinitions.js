@@ -332,6 +332,15 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "SOLDIER", "PANZERIAN", "LANG_PANZERIAN"]
     },
 
+    // the Crazed Shopkeeper (story/encounters/crazedShopkeeper.js): stands behind his counter in one house of each village. Never fought.
+    "CRAZED_SHOPKEEPER": {
+        ...HUMANOID_TEMPLATE,
+        name: "Crazed Shopkeeper",
+        level: 1,
+        spriteOverworld: "crazedShopkeeperSprite",
+        abilities: [...REGULAR_HUMANOID_ABILITIES],
+    },
+
     "SHADY_MERCHANT": {
         ...HUMANOID_TEMPLATE,
         name: "Shady Merchant",

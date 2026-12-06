@@ -1,9 +1,10 @@
 // shared/items/workstations.js: which crafting station works which gear. Browser-free.
 //
-// Gear is upgraded only at the station of its trade (the workshop, frontend/src/screens/workshop, shows a station only the gear it can work):
+// A workshop station (frontend/src/screens/workshop) shows only the gear of its trade:
 //   anvil              metal weapons, and plate (iron, the Arc Knights')
 //   carpenters_bench   wooden weapons: bows, the crossbow, the club, the buckler
 //   tailors_bench      cloth, leather and the rest of the soft armour (the Amputators', the Artificers')
+// The Crafting Bag (station 'any', opened anywhere with B) shows all upgradeable gear, as the character screen upgrades it anywhere.
 // Weapons are enchanted only at the Enchanter's Table (items/enchantments.js). An item can name its own with `upgradeStation`.
 import { ItemDefinitions } from './itemDefinitions.js';
 
@@ -33,8 +34,8 @@ export function upgradeStationOf(item) {
     return null;
 }
 
-/** Can this station upgrade this item? ('all' is the debug workshop that does everything.) */
+/** Can this station upgrade this item? ('any' is the Crafting Bag, which upgrades all gear; 'all' is the debug workshop that does everything.) */
 export function canUpgradeAt(item, stationId) {
     const at = upgradeStationOf(item);
-    return !!at && (stationId === 'all' || stationId === at);
+    return !!at && (stationId === 'any' || stationId === 'all' || stationId === at);
 }

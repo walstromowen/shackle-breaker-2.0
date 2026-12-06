@@ -506,6 +506,14 @@
       "settings": {
         "stability": 0.5
       }
+    },
+    "SHOPKEEPER": {
+      "id": "iIfdHUkLcJmNlnOrklrL",
+      "name": "Crazed Shopkeeper (Shackle Breaker): designed for him, a thin village shopkeeper in his fifties, utterly terrified: a reedy, trembling tenor, breathless and quick, stammering and whimpering, cracking into panic, whispering when afraid of being overheard; madder each act, giggling and sobbing at once by the end (story/encounters/crazedShopkeeper.js)",
+      "model": "eleven_v3",
+      "settings": {
+        "stability": 0.0
+      }
     }
   }
 }

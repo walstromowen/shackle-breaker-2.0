@@ -90,6 +90,7 @@ export class VillagePlanner {
         this._planTrees(plan, blueprint);
         this._paveRoads(plan);
         this._planLegionaryPatrol(plan, blueprint);   // on the road itself: after the paving, which clears every road cell
+        this._planShopkeeper(plan, blueprint);
     }
     /* _planBlueprint in steps (the same work in the same order; see drain). Used by the structure jobs of StructureSpawner. */
     *_planBlueprintSteps(startCol, startRow, blueprint, cx, cy) {
@@ -124,6 +125,22 @@ export class VillagePlanner {
         yield* this._planTreesSteps(plan, blueprint);
         yield* this._paveRoadsSteps(plan);
         this._planLegionaryPatrol(plan, blueprint);
+        this._planShopkeeper(plan, blueprint);
+    }
+    /* THE CRAZED SHOPKEEPER (story/encounters/crazedShopkeeper.js): one house of the village (`shopkeeper: true` on the blueprint) is his. Its door
+       becomes SHOPKEEPER_HOUSE_DOOR (the same door, into his house, SHOPKEEPER_HOUSE). Which house is fixed by the village's own salt, so every
+       browser building the world from the seed picks the same one. */
+    _planShopkeeper(plan, bp) {
+        if (!bp.shopkeeper) return;
+        const doors = [];
+        for (const key of plan.buildingTiles) if (gameState.world.changes[key] === 'HOUSE_DOOR_WOODEN') doors.push(key);
+        if (!doors.length) return;
+        doors.sort();
+        const key = doors[Math.floor(this.pseudoRandom(plan.salt * 7 + doors.length, plan.salt * 13 + 5) * doors.length) % doors.length];
+        const [c, r] = key.split(',').map(Number);
+        if (this.objects.has(key)) this.modifyWorld(c, r, null);
+        gameState.world.changes[key] = 'SHOPKEEPER_HOUSE_DOOR';
+        this._placeObject(c, r, 'SHOPKEEPER_HOUSE_DOOR');
     }
     _villageConfig(bp) {
         const width = Math.max(1, Math.round(bp.roadWidth ?? 3));

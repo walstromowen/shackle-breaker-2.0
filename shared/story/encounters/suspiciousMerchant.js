@@ -19,11 +19,10 @@ export const suspiciousMerchant = {
                     conditions: [{ type: "has_tag", tag: "HUMANOID" }],
                     type: "open_shop",
                     shopId: "black_market_shop",
-                    lootTableId: "plains",
-                    rolls: 7,   // eight things in all on his cloak (the herb and seven picks from the table)
-                    wares: [
-                        { id: "healing_herb", price: 150 }
-                    ]
+                    shopName: "Suspicious Merchant",
+                    // what is on his cloak grows with the acts: 6 things in act 1, 8, 10, then 12 in act 4, and better each time (items/actStock.js)
+                    actStock: "suspicious_merchant",
+                    wares: []
                 },
                 {
                     text: "[INT] Inspect his goods for fakes.",

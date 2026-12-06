@@ -17,6 +17,7 @@ import { segmentsOf, lineKey, VOICED, shownText } from '../../../../shared/story
 import { encounterDefinitions } from '../../../../shared/story/encounterDefinitions.js';
 import { Covenants } from '../../../../shared/story/covenants.js';
 import { ActSystem } from '../../../../shared/story/actSystem.js';
+import { rollActStock } from '../../../../shared/items/actStock.js';
 
 /* A party of several players shares an encounter: every member's browser plays it from the same seed. A choice is a vote (the leader's
    too); when everyone has voted, or VOTE_SECONDS after the first vote, the most votes win and a tie goes the leader's way. The leader
@@ -974,6 +975,8 @@ export class EncounterController extends BaseController {
       this.inputCooldown = 0.5;
       // a covenant's face (decision.covenant): what it sells, and how much, hangs on the rank of the character who asks (story/covenants.js)
       let finalWares = selectedDecision.covenant ? Covenants.waresFor(selectedDecision.covenant, ActSystem.getAct(), EncounterLogic.rollerEntity()) : (selectedDecision.wares || []);
+      // a trader whose stock grows with the acts (decision.actStock: items/actStock.js): more things, and better, the further the story has gone
+      if (selectedDecision.actStock) finalWares = [...finalWares, ...withoutSeed(() => rollActStock(selectedDecision.actStock, ActSystem.getAct()))];
       if (selectedDecision.lootTableId) {
         const rolls = selectedDecision.rolls || 5;
         const lootModel = withoutSeed(() => LootTableFactory.generateLoot(selectedDecision.lootTableId, rolls));   // off the shared dice
