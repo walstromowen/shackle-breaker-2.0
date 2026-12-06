@@ -38,7 +38,7 @@ test('old battlefields (the Aftermath) are a little commoner on the plains, and 
 test('the strange obelisks: anywhere in every exterior biome, super rare, never bunched on the summits', () => {
     // (the ruined castle's biome is only ever a castle's own cells, its levels set by its plan)
     const exterior = Object.entries(BIOME_DEFINITIONS).filter(([id, b]) => !/INTERIOR/.test(id) && !b.castleOnly).map(([id]) => id);
-    assert.deepEqual(exterior.sort(), ['DESERT', 'PLAINS', 'SNOWY_MOUNTAINS']);
+    assert.deepEqual(exterior.sort(), ['CAPITAL_BLIGHT', 'DESERT', 'PLAINS', 'SNOWY_MOUNTAINS']);
     for (const id of exterior) {
         const mo = BIOME_DEFINITIONS[id].mapObjects || {};
         assert.ok(!(mo._ALTITUDE || []).some(r => r.id === 'STRANGE_OBELISK'), `${id}: no longer only on the top layer`);

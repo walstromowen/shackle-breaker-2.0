@@ -78,7 +78,7 @@ test('the plains have battlefields as landmarks (half of them, beside the gravey
     assert.ok(!rules.some(r => r.id === 'AFTERMATH_REMAINS'), 'no remains scattered on their own');
     const pools = BIOME_DEFINITIONS.PLAINS.landmarks.pools.map(p => p.id);
     assert.deepEqual(pools.sort(), ['BATTLEFIELD', 'GRAVEYARD']);
-    for (const [id, def] of Object.entries(BIOME_DEFINITIONS)) if (id !== 'PLAINS') assert.ok(!((def.landmarks && def.landmarks.pools) || []).some(p => p.id === 'BATTLEFIELD'), `${id} has none`);
+    for (const [id, def] of Object.entries(BIOME_DEFINITIONS)) if (id !== 'PLAINS' && id !== 'CAPITAL_BLIGHT') assert.ok(!((def.landmarks && def.landmarks.pools) || []).some(p => p.id === 'BATTLEFIELD'), `${id} has none`);
 });
 
 test('a waypoint can be found on the battlefield', async () => {

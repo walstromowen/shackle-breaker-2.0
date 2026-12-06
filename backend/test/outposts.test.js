@@ -70,12 +70,13 @@ test('the walls are raised in the terrain, and walked: flights up from the yard,
     for (const site of W.sites) {
         const { plan, ox, oy } = O._data(site);
         const cell = (x, y) => [ox + x, oy + y];
-        const g = plan.gate;
+        const g = plan.gate, wall = O.wallLevel(site);
         for (const key of plan.shape) {
             const [x, y] = key.split(',').map(Number);
             if (!plan.isWall(x, y)) continue;
             const way = y >= plan.h - 3 && x >= g.col + 2 && x < g.col + 4;
-            assert.equal(wm.terrain._getLevel(...cell(x, y)), way ? 1 : 3, `${site.id}: the wall at ${x},${y}`);
+            assert.equal(wm.terrain._getLevel(...cell(x, y)), way ? wall - 1 : wall, `${site.id}: the wall at ${x},${y}`);
+            if (way) assert.ok(wm.isLevelPath(...cell(x, y)), `${site.id}: the way through the gate is cobbled`);
             assert.equal(wm.getBiomeAt(...cell(x, y)).id, 'OUTPOST_GROUNDS');
         }
         assert.equal(plan.stairs.length, 2, `${site.id}: two flights up onto the north wall`);
@@ -90,7 +91,7 @@ test('the walls are raised in the terrain, and walked: flights up from the yard,
         const inner = [];
         for (const key of plan.shape) {
             const [x, y] = key.split(',').map(Number);
-            if (!plan.isWall(x, y) || plan.towerAt.has(key) || lvl(x, y) !== 3 || lvl(x, y + 1) < 3) continue;
+            if (!plan.isWall(x, y) || plan.towerAt.has(key) || lvl(x, y) !== wall || lvl(x, y + 1) < wall) continue;
             if (y >= plan.h - 4 && x >= g.col - 1 && x <= g.col + g.w) continue;
             inner.push([x, y]);
         }
@@ -102,9 +103,9 @@ test('the walls are raised in the terrain, and walked: flights up from the yard,
         }
         // each tower's footprint is raised to the wall, and its picture's foot is cut away exactly where the wall-walk runs on south from it
         for (const t of plan.towers) {
-            for (let y = t.row; y < t.row + 3; y++) for (let x = t.col; x < t.col + 3; x++) assert.equal(wm.terrain._getLevel(...cell(x, y)), 3, `${site.id}: tower cell ${x},${y} raised`);
+            for (let y = t.row; y < t.row + 3; y++) for (let x = t.col; x < t.col + 3; x++) assert.equal(wm.terrain._getLevel(...cell(x, y)), wall, `${site.id}: tower cell ${x},${y} raised`);
             let want = 0;
-            for (let k = 0; k < 3; k++) if (wm.terrain._getLevel(...cell(t.col + k, t.row + 3)) === 3) want |= 1 << k;
+            for (let k = 0; k < 3; k++) if (wm.terrain._getLevel(...cell(t.col + k, t.row + 3)) === wall) want |= 1 << k;
             assert.equal(t.frame, want, `${site.id}: the tower at ${t.col},${t.row} meets the walk below it`);
             assert.ok(D['OUTPOST_TOWER_' + t.frame], `OUTPOST_TOWER_${t.frame}`);
         }
@@ -160,7 +161,7 @@ test('its garrison is hostile: frozen warriors and trappers in the yard, sentrie
             .filter(([c, r]) => O.siteAt(c, r) === site);
         const warriors = at(/^FROSTBITTEN_WARRIOR_PATROL$/), trappers = at(/^FROZEN_TRAPPER_PATROL$/);
         assert.ok(warriors.length >= 2 && trappers.length >= 1, `${site.id}: its garrison (${warriors.length} warriors, ${trappers.length} trappers)`);
-        const onWall = warriors.filter(([c, r]) => wm.terrain._getLevel(c, r) === OUTPOST_SITES.WALL);
+        const onWall = warriors.filter(([c, r]) => wm.terrain._getLevel(c, r) === O.wallLevel(site));
         assert.ok(onWall.length >= 1, `${site.id}: a sentry on the wall-walk`);
     }
 });

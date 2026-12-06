@@ -3,6 +3,7 @@ import { gameState } from '../core/gameState.js';
 import { biomeFactory } from './biomeFactory.js';
 import { BIOME_DEFINITIONS, isPlateau } from './biomeDefinitions.js';
 import { SiteSet } from './outpostSites.js';
+import { RouteNetwork } from './routeNetwork.js';
 export class TerrainGenerator {
     constructor(seed) {
         this.seed = seed;
@@ -28,6 +29,7 @@ export class TerrainGenerator {
         this._smoothCache = new Map();
         this._biomeCache = new Map();
         this._rawElevCache = new Map();
+        this._blightCache = new Map();
         this._rawNum = new Map(); // the same raw levels under a numeric key (col * 2^22 + row): the slope limit reads thousands of them per cell
         this.elevationNoise = new PerlinNoise(this.seed);
         /* Hill field: a second, much lower-frequency noise that decides where the big hills / plateaus stand. A biome reads it as the second
@@ -42,6 +44,12 @@ export class TerrainGenerator {
         this.warpNoiseA = new PerlinNoise(this.seed + 31);
         this.warpNoiseB = new PerlinNoise(this.seed + 57);
         this.canyonNoise = new PerlinNoise(this.seed + 9001);
+        /* The routes (routeNetwork.js): valleys and basins cut through high ground, so the land leads the player along them. */
+        this.routeWidthNoise = new PerlinNoise(this.seed + 7373);
+        this.clearingNoise = new PerlinNoise(this.seed + 7474);   // the low clearings (see openAt)
+        this.HOME_CLEARING = 170;
+        this.BLIGHT = 170; this.BLIGHT_RAG = 30;   // the capital's blight: how far it reaches from the middle of a castle's box, and how ragged its edge (see _blightAt)   // cells round the start of the world that are all clearing (fading out over the next 100)
+        this.routes = new RouteNetwork(this);
         this.WARP_FREQ = 0.022; this.WARP_AMP = 11;
         this.CANYON_FREQ = 0.022;
         /* Mountain shapes added on top of the broad hill field (see getHillValue): winding ridge bands that bend back on themselves, and
@@ -115,10 +123,38 @@ export class TerrainGenerator {
         }
     }
     getBiomeAt(col, row) {
-        // a castle's plateau and the ring round its foot are plains whatever lies beside them (castleSites.js picks mostly-plains ground for them)
+        // a castle's plateau and the ring round its foot are the capital's blight whatever lies beside them (castleSites.js picks mostly-plains ground for them)
         const base = this.castles && this.castles.baseBiomeAt(col, row);   // (a Panzerian outpost's flat ground: the snowy mountains)
         if (base) return biomeFactory.getBiome(base);
-        return this._naturalBiomeAt(col, row);
+        const b = this._naturalBiomeAt(col, row);
+        if (b.id === 'PLAINS' && this._blightAt(col, row)) return biomeFactory.getBiome('CAPITAL_BLIGHT');
+        return b;
+    }
+    /* The blight round a capital (a ruined castle): its plains out to a ragged edge about BLIGHT cells from the castle box's middle (BLIGHT_RAG either way). */
+    _blightAt(col, row) {
+        const cs = this.castles && this.castles.castles;
+        if (!cs) return false;
+        const k = col * 4194304 + row;
+        let v = this._blightCache.get(k);
+        if (v === undefined) { v = this._blightOf(cs, col, row); this._blightCache.set(k, v); }
+        return v;
+    }
+    _blightOf(cs, col, row) {
+        const B = 270, R = this.BLIGHT + this.BLIGHT_RAG;   // (CASTLE_SITES.BOX)
+        for (const site of cs.sitesIn(col - R - B, row - R - B, col + R, row + R)) {
+            const d = Math.hypot(col - (site.bx + B / 2), row - (site.by + B / 2));
+            if (d > R) continue;
+            const ang = Math.atan2(row - site.by - B / 2, col - site.bx - B / 2);
+            const rag = this.hillDetailNoise.get(Math.cos(ang) * 2 + site.bx * 0.01 + 50, Math.sin(ang) * 2 + site.by * 0.01 + 50) + 0.5 * this.hillDetailNoise.get(col * 0.05 + 80, row * 0.05 + 80);
+            if (d < this.BLIGHT + this.BLIGHT_RAG * rag) return true;
+        }
+        return false;
+    }
+    /* the biome a cell's land is shaped as: a biome that is only a skin over another (`terrainAs`: the capital's blight over the plains) counts as that one,
+       so no border strip or river runs where they meet */
+    _landBiomeAt(col, row) {
+        const b = this.getBiomeAt(col, row), d = BIOME_DEFINITIONS[b.id];
+        return d && d.terrainAs ? biomeFactory.getBiome(d.terrainAs) : b;
     }
     _naturalBiomeAt(col, row) {
         const key = this._s(col, row);
@@ -259,27 +295,38 @@ export class TerrainGenerator {
         const mid = this.massifDetailNoise.get(x * (0.035 / sx) + this.offsetX, y * (0.035 / sy) + this.offsetY);
         return big * 3.0 + mid * 0.45;
     }
-    getBlendedElevationNoise(col, row, noCanyon = false) {
-        const centerBiome = this.getBiomeAt(col, row);
+    getBlendedElevationNoise(col, row, noCanyon = false, noUplift = false) {
+        const centerBiome = this._landBiomeAt(col, row);
         const cdef = BIOME_DEFINITIONS[centerBiome.id];
         const massif = !!(cdef && cdef.hillField === 'massif');
         const stretch = cdef && cdef.massifStretch;
-        const hill = massif ? this.getMassifValue(col, row, stretch) : this.getHillValue(col, row);
-        const canyon = noCanyon ? 1 : this.getCanyonValue(col, row, massif ? stretch : undefined, !massif);
+        let hill = massif ? this.getMassifValue(col, row, stretch) : this.getHillValue(col, row);
+        /* a biome with `routes` is high ground all over (the hill field is held up to routes.upHill), and the valleys are cut out of it cell by cell
+           (_getRawElevationLevel); `noUplift` asks for the land as it would be without that, which is what the floor of a valley is made of */
+        if (cdef && cdef.routes && !noUplift) {
+            const open = this.openAt(col, row, cdef.routes);
+            hill += (Math.max(hill, cdef.routes.upHill) - hill) * (1 - open);
+            /* and on the high ground broad knolls rise a few terraces more (routes.rise: how far the hill field is lifted at most), so it is not one flat level */
+            if (cdef.routes.rise) {
+                const [kx, ky] = this._warp(col, row);
+                hill += (1 - open) * cdef.routes.rise * Math.max(0, this.hillNoise.get(kx * 0.011 + this.offsetX + 300, ky * 0.011 + this.offsetY + 300));
+            }
+        }
+        const canyon = noCanyon || (cdef && cdef.routes && this.openAt(col, row, cdef.routes) <= 0.5) ? 1 : this.getCanyonValue(col, row, massif ? stretch : undefined, !massif);   // (the routes are a biome's canyons on its high ground; its clearings keep their own ravines)
         const [wx, wy] = this._warp(col, row);
         const rawNoise = this.elevationNoise.get(wx * 0.03 + this.offsetX, wy * 0.03 + this.offsetY);
         const CHECK_RADIUS = 6;
         const DIRT_RADIUS = 3;
         const TARGET_DIRT_NOISE = -0.2;
         if (
-            this.getBiomeAt(col, row - CHECK_RADIUS) === centerBiome &&
-            this.getBiomeAt(col, row + CHECK_RADIUS) === centerBiome &&
-            this.getBiomeAt(col - CHECK_RADIUS, row) === centerBiome &&
-            this.getBiomeAt(col + CHECK_RADIUS, row) === centerBiome &&
-            this.getBiomeAt(col - CHECK_RADIUS, row - CHECK_RADIUS) === centerBiome &&
-            this.getBiomeAt(col + CHECK_RADIUS, row - CHECK_RADIUS) === centerBiome &&
-            this.getBiomeAt(col - CHECK_RADIUS, row + CHECK_RADIUS) === centerBiome &&
-            this.getBiomeAt(col + CHECK_RADIUS, row + CHECK_RADIUS) === centerBiome
+            this._landBiomeAt(col, row - CHECK_RADIUS) === centerBiome &&
+            this._landBiomeAt(col, row + CHECK_RADIUS) === centerBiome &&
+            this._landBiomeAt(col - CHECK_RADIUS, row) === centerBiome &&
+            this._landBiomeAt(col + CHECK_RADIUS, row) === centerBiome &&
+            this._landBiomeAt(col - CHECK_RADIUS, row - CHECK_RADIUS) === centerBiome &&
+            this._landBiomeAt(col + CHECK_RADIUS, row - CHECK_RADIUS) === centerBiome &&
+            this._landBiomeAt(col - CHECK_RADIUS, row + CHECK_RADIUS) === centerBiome &&
+            this._landBiomeAt(col + CHECK_RADIUS, row + CHECK_RADIUS) === centerBiome
         ) {
             return centerBiome.shapeElevation(rawNoise, hill, canyon);
         }
@@ -288,10 +335,10 @@ export class TerrainGenerator {
             let foundBorder = false;
             for (let i = -d; i <= d; i++) {
                 if (
-                    this.getBiomeAt(col + i, row - d) !== centerBiome ||
-                    this.getBiomeAt(col + i, row + d) !== centerBiome ||
-                    this.getBiomeAt(col - d, row + i) !== centerBiome ||
-                    this.getBiomeAt(col + d, row + i) !== centerBiome
+                    this._landBiomeAt(col + i, row - d) !== centerBiome ||
+                    this._landBiomeAt(col + i, row + d) !== centerBiome ||
+                    this._landBiomeAt(col - d, row + i) !== centerBiome ||
+                    this._landBiomeAt(col + d, row + i) !== centerBiome
                 ) {
                     foundBorder = true;
                     break;
@@ -327,11 +374,11 @@ export class TerrainGenerator {
     isRiverCell(col, row) {
         const half = this.getRiverHalfWidth(col, row);
         if (!half) return false;
-        const centre = this.getBiomeAt(col, row);
+        const centre = this._landBiomeAt(col, row);
         for (let d = 1; d <= half; d++) {
             for (let i = -d; i <= d; i++) {
-                if (this.getBiomeAt(col + i, row - d) !== centre || this.getBiomeAt(col + i, row + d) !== centre
-                    || this.getBiomeAt(col - d, row + i) !== centre || this.getBiomeAt(col + d, row + i) !== centre) {
+                if (this._landBiomeAt(col + i, row - d) !== centre || this._landBiomeAt(col + i, row + d) !== centre
+                    || this._landBiomeAt(col - d, row + i) !== centre || this._landBiomeAt(col + d, row + i) !== centre) {
                     return this.getTileAt(col, row) === this.TILES.LAYER_0;
                 }
             }
@@ -418,7 +465,10 @@ export class TerrainGenerator {
             }
         }
         const natural = level;
-        if (this.straightCliffs) {
+        /* (a biome with routes keeps its own, curving outlines on its high ground: its cliffs follow the land, not a grid; the sliver clean-up still
+           tidies them. Its clearings keep the straight cliffs, which is where its villages cut their stairs) */
+        const rb = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
+        if (this.straightCliffs && !(rb && rb.routes && this.openAt(col, row, rb.routes) <= 0.5)) {
             const sn = this._getStraightNoise(col, row);
             let hi = this.GLOBAL_ELEVATION_MAP.length - 1;
             for (let i = 0; i < this.GLOBAL_ELEVATION_MAP.length; i++) {
@@ -429,12 +479,68 @@ export class TerrainGenerator {
                ground / dirt level the elevation noise itself gives there. Reading the canyon only at the strip centre (as the other biomes do) would
                leave gaps in it as soon as the strips are wider than the gorge. */
             const gb = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
-            if (gb && gb.gorge !== undefined && this.getCanyonValue(col, row, gb.massifStretch, gb.hillField !== 'massif') < gb.gorge
+            if (gb && gb.gorge !== undefined && !(gb.routes && this.openAt(col, row, gb.routes) <= 0.5) && this.getCanyonValue(col, row, gb.massifStretch, gb.hillField !== 'massif') < gb.gorge
                 && !(gb.features && gb.features.rings && this._ringField(col, row, gb.features.rings.chance)[0] > 0.8)) level = Math.min(natural, 2); /* (a donut's wall stays closed: no canyon through it) */
         }
         const fb = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
         if (fb && fb.features) level = this._applyFeatures(col, row, level, natural, fb.features);
+        if (fb && fb.routes) level = this._applyRoutes(col, row, level, fb.routes);
         this._rawElevCache.set(key, level);
+        return level;
+    }
+    /* Routes (a biome opts in with `routes: { upHill, rise, trail, clearing, water }`): inside a valley or basin of the route network the land is what it would be
+       without the high ground (its dirt patches, never above the ground level), but its water is the network's own lakes (a basin's lake, a
+       valley's long one, both ragged) ringed with a dirt shore, and the rivers some valleys carry (forded where fordNoise is high); the noise's own
+       ponds would only be slivers between the walls, so only a clearing (openAt) keeps them. A beaten path of dirt runs along the middle line of a
+       valley with no river (`trail`, its half width in cells), and stops at a lake's shore. A land with `water: false` (the desert) has
+       no water of its own: its lakes are dry beds and its rivers dry washes, of dirt. Outside, the high ground stands; the slope limit
+       (_computeLevel) then steps it down to the valley floor in terraces, each plateauWidth cells wide. */
+    _applyRoutes(col, row, level, rd) {
+        const [m, centre, lake, river] = this.routes.at(col, row);
+        if (m >= 0) return level;
+        /* a clearing is the land's own: the valleys run into it and stop (no cut, no lake, river or path of the network's: its hills, ponds and
+           ravines are its own) */
+        if (this.openAt(col, row, rd) > 0.5) return level;
+        const wet = rd.water !== false;   // (a dry land's lakes are dry beds of baked earth, its rivers dry washes)
+        if (lake < 0) return wet ? 0 : 1;
+        const ford = this.fordNoise.get(col * this.FORD_FREQ + this.offsetX + 50, row * this.FORD_FREQ + this.offsetY + 50) > this.FORD_THRESHOLD;
+        if (river < 1.4 && !ford) return wet ? 0 : 1;
+        const n = this.getBlendedElevationNoise(col, row, false, true);
+        let low = this.GLOBAL_ELEVATION_MAP.length - 1;
+        for (let i = 0; i < this.GLOBAL_ELEVATION_MAP.length; i++) if (n < this.GLOBAL_ELEVATION_MAP[i].threshold) { low = i; break; }
+        low = Math.max(1, Math.min(low, 2));
+        if (lake < 1.5 || river < 2.4 || (rd.trail && centre < rd.trail)) low = Math.min(low, 1);
+        return Math.min(level, low);
+    }
+    /* The low clearings: broad stretches (a hundred cells and more across) where the high ground is not raised at all, so the land is its own
+       there: open, low ground with its own ponds and hills, the valleys running on into it. 0 on the high ground, 1 in a clearing (routes.clearing:
+       how high the clearing field must be; higher means fewer clearings). */
+    openAt(col, row, rd) {
+        const [x, y] = this._warp(col, row);
+        const n = this.clearingNoise.get(x * 0.0065 + this.offsetX, y * 0.0065 + this.offsetY);
+        let t = Math.min(1, Math.max(0, (n - (rd.clearing !== undefined ? rd.clearing : 0.1)) / 0.12));
+        /* and the start of the world is a clearing: the party sets out from open, low ground, and the valleys lead off from it */
+        const home = 1 - Math.min(1, Math.max(0, (Math.hypot(col, row) - this.HOME_CLEARING) / 100));
+        t = Math.max(t, home);
+        /* and a capital (a ruined castle) stands in a broad clearing of its own: its great plateau rises from low ground, not out of a pit */
+        const cs = this.castles && this.castles.castles;
+        if (cs && t < 1) {
+            const B = 270;   // (CASTLE_SITES.BOX)
+            for (const site of cs.sitesIn(col - 200 - B, row - 200 - B, col + 200, row + 200)) {
+                const d = Math.hypot(col - (site.bx + B / 2), row - (site.by + B / 2));
+                t = Math.max(t, 1 - Math.min(1, Math.max(0, (d - 150) / 60)));
+            }
+        }
+        return t * t * (3 - 2 * t);
+    }
+    /* The level the land would have at a cell from its noise alone (the high ground, and the route network's valleys cut out of it), before the slope
+       limit and the straight cliffs: what a site (an outpost) asks of the land before it is built, without reading the terrain it changes. */
+    noiseLevelAt(col, row) {
+        const n = this.getBlendedElevationNoise(col, row);
+        let level = this.GLOBAL_ELEVATION_MAP.length - 1;
+        for (let i = 0; i < this.GLOBAL_ELEVATION_MAP.length; i++) if (n < this.GLOBAL_ELEVATION_MAP[i].threshold) { level = i; break; }
+        const b = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
+        if (b && b.routes && this.routes.at(col, row)[0] < 0) level = Math.min(level, 2);
         return level;
     }
     /* The tile of a cell: its plateau level, with one fix-up so no rock face is left without a grass top (see below). */
@@ -668,6 +774,7 @@ export class TerrainGenerator {
         }
         if (!good.length) return [];
         good.sort((a, b) => b.score - a.score);
+        if (bd && BIOME_DEFINITIONS[bd.id] && BIOME_DEFINITIONS[bd.id].routes) return this._routeStairs(bx, by, good, perBlock, BIOME_DEFINITIONS[bd.id]);
         // the best one, and (when the biome asks for `stairsPerBlock` > 1) more of them, none closer than 2 cells to another
         const out = [];
         for (const cd of good) {
@@ -678,6 +785,39 @@ export class TerrainGenerator {
             if (!cd.walk) cd.walk = [cd.ox, cd.oy, cd.w, cd.h];
             cd.id = cd.ox + ',' + cd.oy;
             out.push(cd);
+        }
+        return out;
+    }
+    /* The stairs of a block in a biome with routes. The terraces that step down into a valley (within routes.wallZone cells of it) are its walls,
+       and a wall is climbed only where the route network allows it: a block is a climb with chance routes.climb, and a climb is a switchback, one
+       stair up every terrace (the best-placed one per level, so each is somewhere else along its ledge and the way up zigzags). Every other block
+       keeps its stairs up on the high ground (from one level of the high ground to the next) and none on a wall. */
+    _routeStairs(bx, by, good, perBlock, def) {
+        const rd = def.routes, zone = rd.wallZone || 12;
+        const onWall = (cd) => this.routes.at(cd.ox + (cd.w >> 1), cd.oy + (cd.h >> 1))[0] < zone && this.openAt(cd.ox, cd.oy, rd) <= 0.5;   // (a clearing's hills keep all their stairs)
+        const isClimb = this._hash(bx, by, 51) < (rd.climb !== undefined ? rd.climb : 0.35);
+        const out = [];
+        const take = (cd) => {
+            if (out.some((o) => cd.ox < o.ox + o.w + 2 && o.ox < cd.ox + cd.w + 2 && cd.oy < o.oy + o.h + 2 && o.oy < cd.oy + cd.h + 2)) return false;
+            cd.style = Math.floor(this._hash(cd.ox, cd.oy, 47) * 2);
+            cd.mask = STAIR_MASK[cd.kind];
+            if (!cd.walk) cd.walk = [cd.ox, cd.oy, cd.w, cd.h];
+            cd.id = cd.ox + ',' + cd.oy;
+            out.push(cd);
+            return true;
+        };
+        if (isClimb) {
+            const levels = new Set();
+            for (const cd of good) {
+                if (!onWall(cd)) continue;
+                const lv = this.getTileAt(cd.kind === 'S' ? cd.ox + 1 : cd.ox + (cd.kind === 'W' ? 0 : 2), cd.kind === 'S' ? cd.oy + 1 : cd.oy);
+                if (levels.has(lv)) continue;
+                if (take(cd)) levels.add(lv);
+            }
+        }
+        for (const cd of good) {
+            if (out.length >= perBlock) break;
+            if (!onWall(cd)) take(cd);
         }
         return out;
     }

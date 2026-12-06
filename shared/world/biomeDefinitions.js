@@ -34,8 +34,10 @@ const _step = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 const _cut = (c) => 1 - _step(c, 0.06, 0.075);
 const _bed = (c, hill) => (1 - _step(c, 0.028, 0.04)) * _step(hill, 0.0, 0.3);
 /* Every biome below now reads the massif field (the snowy mountains' broad domes, about [-1.3, 1.3] with a few percent beyond: 36% of the land is above 0.3,
-   12% above 0.9, 6% above 1.2), each with its own tiers: plains 3 (LAYER_3 .. LAYER_5), desert 2 (LAYER_3 .. LAYER_4, so a mesa is never higher), snowy 5. */
-const HILL_TIERS = { plains: [0.3, 0.8, 1.25], desert: [0.3, 0.85], snowy: [-0.25, 0.0, 0.24, 0.46, 0.66] };
+   12% above 0.9, 6% above 1.2), each with its own tiers: plains 5 (LAYER_3 .. LAYER_7), desert 4 (LAYER_3 .. LAYER_6), snowy 5. With the route
+   network (`routes`) the field is held up to routes.upHill and lifted by up to routes.rise more in broad knolls, so the high ground climbs in
+   terraces above its first two levels. */
+const HILL_TIERS = { plains: [0.3, 0.8, 1.1, 1.35, 1.6], desert: [0.3, 0.85, 1.15, 1.45], snowy: [-0.25, 0.0, 0.24, 0.46, 0.66] };
 /* Snowy mountains: 5 tiers, one per plateau level (LAYER_3 .. LAYER_7), each lifting the land by a quarter of the elevation scale so the tiers land
    in the middle of the GLOBAL_ELEVATION_MAP bands. The tiers are read on the massif field (TerrainGenerator.getMassifValue, about [-1.3, 1.3]),
    not the ridge-and-ring hill field. Move a tier down to make that level more common, up to make it rarer. */
@@ -60,6 +62,7 @@ export const BIOME_DEFINITIONS = {
         straight: { colW: 8, colA: 1, rowW: 6, rowA: 1 } /* long straight cliffs, as in the snowy mountains */,
         massifStretch: [1.6, 1.0] /* hills (and the canyon line) a little longer east-west */,
         gorge: 0.04 /* ravines cut cell by cell through the hills (narrower than the desert's) */,
+        routes: { upHill: 0.9, rise: 1.2, trail: 1.2, clearing: 0.05 } /* high ground everywhere (two levels up, knolls to five) but the valleys and basins of the route network (TerrainGenerator._applyRoutes) */,
         features: {
             rings: { chance: 0.3, wall: 1.4 } /* a few donut hills */,
             ridge: { wall: 0.8 } /* winding ridges */,
@@ -86,13 +89,13 @@ export const BIOME_DEFINITIONS = {
         music: { day: 'plainsBgmDay', night: 'plainsBgmNight', battle: 'plainsBattleBgm' },
         battleBackgrounds: { day: 'plainsBattleDayBg', dusk: 'plainsBattleDuskBg', night: 'plainsBattleNightBg' },
         shapeElevation: (noise, hill = 0, c = 1) => {
-            /* Plains: like the snowy mountains the ground is nearly flat and the massif field carries it up in tiers, but there are only three of them
-               (LAYER_3 .. LAYER_5) and they start higher, so the hills are lower and rarer. Lakes keep their shape on the low ground and are filled in
+            /* Plains: like the snowy mountains the ground is nearly flat and the massif field carries it up in tiers, but there are five of them
+               (LAYER_3 .. LAYER_7) and they start higher; with the route network the high ground stands two levels up and its knolls climb the rest. Lakes keep their shape on the low ground and are filled in
                where a hill stands, so a cliff never drops straight into a pond. No gorges: every terrace stays whole. */
             const t0 = HILL_TIERS.plains[0];
             let ground = noise < 0 ? noise * (1 - _step(hill, t0 - 0.12, t0 + 0.02)) : Math.min(noise, 0.5) * 0.4;
             ground += (-0.22 - ground) * _bed(c, hill - (t0 - 0.35)) * 0.8; /* dry ravine floor */
-            return Math.min(0.99, ground + _lift(hill - 3 * _cut(c), HILL_TIERS.plains)); /* capped: plains hills stop at LAYER_5 */
+            return ground + _lift(hill - 3 * _cut(c), HILL_TIERS.plains);
         },
         structures: { rate: 0.1, pools: [{ chance: 1.0, id: 'ABANDONED_VILLAGE' }] },
         landmarks: { rate: 0.14, pools: [{ chance: 0.43, id: 'GRAVEYARD' }, { chance: 0.57, id: 'BATTLEFIELD' }] } /* 14% of the chunks that have no village: a graveyard in 6% of them (as before), an old battlefield (the Aftermath) in 8% (was 6%) with the Aftermath at its heart (GRAVEYARD / BATTLEFIELD in structures.js) */,
@@ -149,7 +152,7 @@ export const BIOME_DEFINITIONS = {
        will be a biome of their own). Its own foes (spawnTableDefinitions castle_grounds_battles_*): what is left of the garrison and the cursed townsfolk. */
     CASTLE_GROUNDS: {
         id: 'CASTLE_GROUNDS',
-        name: 'The Castle Grounds',
+        name: 'The Capital',
         castleOnly: true,         // never laid by the biome map: only a castle's own cells (castleSites.js) are this biome
         defaultLootTable: 'plains',
         blobTileset: {
@@ -227,6 +230,7 @@ export const BIOME_DEFINITIONS = {
         hillField: 'massif' /* broad domes (see TerrainGenerator.getMassifValue) instead of the ridge-and-ring hill field */,
         massifStretch: [2.2, 1.0] /* the domes (and the canyon line) are stretched along x: the mesas are long, east-west */,
         gorge: 0.065 /* the canyon is cut cell by cell through the plateaus, so it stays one piece (see TerrainGenerator._getRawElevationLevel) */,
+        routes: { upHill: 0.95, rise: 1.1, trail: 1.2, clearing: -0.2, water: false } /* mesa country (two levels up, buttes to four) between broad open flats, cut by the canyons and basins of the route network (TerrainGenerator._applyRoutes) */,
         features: {
             rings: { chance: 0.6, wall: 1.4 } /* donuts: a rock wall round a sunken basin, one gap */,
             ridge: { wall: 0.72 } /* winding ridges that bend back on themselves */,
@@ -255,12 +259,13 @@ export const BIOME_DEFINITIONS = {
         music: { day: 'desertBgmDay', night: 'desertBgmNight', battle: 'desertBattleBgm' },
         battleBackgrounds: { day: 'desertBattleDayBg', dusk: 'desertBattleDuskBg', night: 'desertBattleNightBg' },
         shapeElevation: (noise, hill = 0, c = 1) => {
-            /* Desert: flat sand with large, long, low mesas. The massif field (stretched along x, see massifStretch) carries the land up in two tiers only
-               (LAYER_3 and LAYER_4), so a mesa is never more than two levels high. Oases and dirt patches stay on the low ground and are filled in where
-               a mesa stands. A winding canyon cuts through the mesas (gorge walls, see `gorge`) and runs on across the flats as a dry bed of dirt. */
+            /* Desert: flat sand with large, long, low mesas. The massif field (stretched along x, see massifStretch) carries the land up in four tiers
+               (LAYER_3 .. LAYER_6). No water at all: where an oasis would lie the ground is a dry pan of baked earth (dirt), filled in where a mesa stands. With the route network the
+               mesa country stands two levels up all over, its buttes climb the rest, and the network's canyons are cut through it; without it a winding
+               canyon cuts through the mesas (gorge walls, see `gorge`) and runs on across the flats as a dry bed of dirt. */
             const t0 = HILL_TIERS.desert[0];
             const s = _step(hill, t0 - 0.12, t0 + 0.02);
-            let ground = noise < -0.2 ? noise * (1 - s) + 0.05 * s : 0.05 + noise * 0.1;
+            let ground = noise < -0.2 ? Math.max(-0.28, noise * (1 - s) + 0.05 * s) : 0.05 + noise * 0.1;   /* (no oases: where one would lie, a pan of dry baked earth) */
             ground += (-0.22 - ground) * _bed(c, hill - (t0 - 0.35));
             return ground + _lift(hill - 4 * _cut(c), HILL_TIERS.desert);
         },
@@ -301,6 +306,7 @@ export const BIOME_DEFINITIONS = {
         stairsPerBlock: 3 /* ... and how many at most (default 1): there are five levels to climb */,
         stairMargin: 4 /* cells kept free at the block edge (default 6): the pieces of two blocks stay 2 cells apart */,
         straight: { colW: 8, colA: 1, rowW: 6, rowA: 1 } /* longer straight cliffs than the default 5/2/4/1, so stairs fit on more edges */,
+        routes: { upHill: 0.3, rise: 0.5, trail: 1.2, clearing: 0.15 } /* mountains everywhere (three levels up and more) but the passes and basins of the route network (TerrainGenerator._applyRoutes) */,
         defaultLootTable: 'plains',
         blobTileset: {
             primaryFloor: 'snowyMountainsPrimaryFloor',
@@ -641,6 +647,40 @@ export const BIOME_DEFINITIONS = {
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },
         encounters: { rate: 0, pools: [] },
         battles: { rate: 0.015, tables: { day: 'catacombs_battles', dusk: 'catacombs_battles', night: 'catacombs_battles' } } /* a step in 67: more often than a cave (1 in 80), and than anywhere outside: the dead do not sleep */,
+    },
+};
+
+/* The blight round the capital (the ruined castle, world/castleSites.js): the plains land round a castle, out to a ragged edge (TerrainGenerator.getBiomeAt),
+   and its great plateau. The land itself is the plains' (the terrain reads it as plains: no border strip or river where it meets them); its grass is
+   withered (tools/art/blightTileset.py), dead trees stand thick, withered tufts cover the ground, and nothing green or living is met there. No village is
+   built in it; the plains' graveyards and old battlefields are. Its sounds, weather and fights are the plains'. */
+BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
+    ...BIOME_DEFINITIONS.PLAINS,
+    id: 'CAPITAL_BLIGHT',
+    name: 'The Blighted March',
+    terrainAs: 'PLAINS' /* (TerrainGenerator._landBiomeAt) */,
+    blobTileset: {
+        ...BIOME_DEFINITIONS.PLAINS.blobTileset,
+        primaryFloor: 'blightPrimaryFloor', secondaryFloor: 'blightSecondaryFloor', secondaryOnLevel: 'blightSecondaryOnLevel',
+        cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffExt: 'blightCliffExt', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
+        litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'blightLitter' },
+    },
+    minimap: { grass: '#7a7458', dirt: '#857462', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' },
+    structures: { rate: 0, pools: [] },
+    mapObjects: {
+        [CONFIG.TILE_TYPES.LAYER_2]: [
+            { chance: 0.05, id: 'DEAD_TREE' } /* dead trees, thick: 5% of the ground (the plains have 0.4%) */,
+            { chance: 0.012, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
+            { chance: 0.016, id: 'STICK' },
+            { chance: 0.206, rangeStart: 0.2, pool: ['BOULDER_1', 'BOULDER_2'] },
+            { chance: 0.244, rangeStart: 0.24, id: 'BONE_PILE' } /* the bones of the capital's dead: 0.4% of the ground */,
+            { chance: 0.85, rangeStart: 0.3, pool: ['BLIGHT_GRASS_1', 'BLIGHT_GRASS_2', 'BLIGHT_GRASS_3'] } /* withered tufts over 55% of the ground */,
+            { chance: 0.1, id: 'CAVE_ENTRANCE' } /* keep LAST (see the plains) */,
+        ],
+        [CONFIG.TILE_TYPES.LAYER_3]: [{ chance: 0.003, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] }],
+        _ALTITUDE: BIOME_DEFINITIONS.PLAINS.mapObjects._ALTITUDE,
+        _ANYWHERE: OBELISKS,
+        [CONFIG.TILE_TYPES.LAYER_1]: BIOME_DEFINITIONS.PLAINS.mapObjects[CONFIG.TILE_TYPES.LAYER_1],
     },
 };
 
