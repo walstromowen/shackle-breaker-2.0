@@ -5,6 +5,9 @@
 // The bracketed cues are for his voice (tools/voice/voices.json SHOPKEEPER): never shown, never read as words.
 import { ActSystem } from '../actSystem.js';
 
+// what his shop always has: the tools a village can't do without, and something for the wounded
+export const SHOPKEEPER_ALWAYS = [{ id: 'pickaxe', qty: 1 }, { id: 'handaxe', qty: 1 }, { id: 'healing_tonic', qty: 3 }];
+
 const trade = (text = 'Buy something.') => ({
     text,
     conditions: [{ type: 'has_tag', tag: 'HUMANOID' }],
@@ -12,7 +15,7 @@ const trade = (text = 'Buy something.') => ({
     shopId: 'crazed_shopkeeper_shop',
     shopName: 'Crazed Shopkeeper',
     actStock: 'crazed_shopkeeper',   // 6 things in act 1, then 8, 10 and 12, and better each act
-    wares: [],
+    wares: SHOPKEEPER_ALWAYS.map(w => ({ ...w })),   // and these whatever the act (the rolled stock never repeats them)
 });
 const speak = (stageId) => ({
     text: 'Speak to him.',

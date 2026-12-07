@@ -976,7 +976,11 @@ export class EncounterController extends BaseController {
       // a covenant's face (decision.covenant): what it sells, and how much, hangs on the rank of the character who asks (story/covenants.js)
       let finalWares = selectedDecision.covenant ? Covenants.waresFor(selectedDecision.covenant, ActSystem.getAct(), EncounterLogic.rollerEntity()) : (selectedDecision.wares || []);
       // a trader whose stock grows with the acts (decision.actStock: items/actStock.js): more things, and better, the further the story has gone
-      if (selectedDecision.actStock) finalWares = [...finalWares, ...withoutSeed(() => rollActStock(selectedDecision.actStock, ActSystem.getAct()))];
+      // (on top of its fixed wares, which the roll never repeats)
+      if (selectedDecision.actStock) {
+        const fixed = finalWares.map(w => w.id);
+        finalWares = [...finalWares, ...withoutSeed(() => rollActStock(selectedDecision.actStock, ActSystem.getAct(), Math.random, fixed))];
+      }
       if (selectedDecision.lootTableId) {
         const rolls = selectedDecision.rolls || 5;
         const lootModel = withoutSeed(() => LootTableFactory.generateLoot(selectedDecision.lootTableId, rolls));   // off the shared dice

@@ -106,9 +106,10 @@ export function actPicks(stockId, act) {
     return stock.acts[top].picks;
 }
 
-/** A stock rolled for `act`: [{ id, qty }], no item twice. `rand` gives numbers in [0, 1). */
-export function rollActStock(stockId, act, rand = Math.random) {
-    let pool = actPool(stockId, act);
+/** A stock rolled for `act`: [{ id, qty }], no item twice. `rand` gives numbers in [0, 1). `exclude`: ids never rolled (the trader's fixed wares). */
+export function rollActStock(stockId, act, rand = Math.random, exclude = []) {
+    const skip = new Set(exclude);
+    let pool = actPool(stockId, act).filter(p => !skip.has(p.id));
     const out = [];
     for (let n = actPicks(stockId, act); n > 0 && pool.length; n--) {
         const sum = pool.reduce((s, p) => s + p.w, 0);

@@ -124,3 +124,19 @@ test('the deer\'s ring is 5 tiles from its whole body, every side (the overworld
         }
     } finally { Object.assign(gameState.player, keep); }
 });
+
+test('the shopkeeper always sells a pickaxe, a handaxe and 3 healing tonics, in every act, and the roll never repeats them', async () => {
+    const { SHOPKEEPER_ALWAYS } = await import('../../shared/story/encounters/crazedShopkeeper.js');
+    const want = { pickaxe: 1, handaxe: 1, healing_tonic: 3 };
+    for (const s of ['act1', 'act1_spoken', 'act2', 'act2_spoken', 'act3', 'act3_spoken', 'act4', 'act4_spoken']) {
+        const shop = encounterDefinitions.crazed_shopkeeper.stages[s].decisions.find(d => d.type === 'open_shop');
+        assert.deepEqual(Object.fromEntries(shop.wares.map(w => [w.id, w.qty])), want, s);
+    }
+    for (const w of SHOPKEEPER_ALWAYS) assert.ok(ItemDefinitions[w.id], w.id);
+    const fixed = SHOPKEEPER_ALWAYS.map(w => w.id);
+    for (const act of [1, 2, 3, 4]) for (let i = 0; i < 200; i++) {
+        const s = rollActStock('crazed_shopkeeper', act, Math.random, fixed);
+        assert.ok(!s.some(w => fixed.includes(w.id)), `act ${act}: nothing rolled twice`);
+        assert.equal(s.length, actPicks('crazed_shopkeeper', act), 'still a full rolled stock besides');
+    }
+});
