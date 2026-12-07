@@ -622,7 +622,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     heartbeat: './assets/audio/sfx/encounters/story/prologue/heartbeat.mp3',
     // --- ENCOUNTER AMBIENCE (loops) AND STAGE SOUNDS (see the cues in data/encounters/*.js) ---
     fireCrackle: './assets/audio/sfx/encounters/fire_crackle.wav',
-    forestNight: './assets/audio/sfx/encounters/forest_night.wav',
+    forestNight: './assets/audio/sfx/encounters/forest_night.wav',   // crickets at night: the night encounters, and the plains' own nights (BiomeModel.getNightAmbience)
     snowWind: './assets/audio/sfx/encounters/snow_wind.wav',
     obeliskHum: './assets/audio/sfx/encounters/obelisk_hum.wav',
     altarDrone: './assets/audio/sfx/encounters/story/altar_drone.wav',
@@ -793,7 +793,6 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     caveBgm: './assets/audio/music/cave_bgm.mp3',
 
     weatherFog: './assets/audio/sfx/weather_fog.wav',
-    nightCrickets: './assets/audio/sfx/night_crickets.wav',   // the plains at night (BiomeModel.getNightAmbience; tools/voice/makeCricketLoop.sh)
     weatherRain: './assets/audio/sfx/weather_rain.wav',
     weatherRainShort: './assets/audio/sfx/weather_rain_short.mp3',
     // a thunderstorm's thunder, three of each by how far off it struck (engine/thunder.js; tools/voice/makeThunder.sh)

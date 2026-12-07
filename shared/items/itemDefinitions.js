@@ -442,7 +442,7 @@ export const ItemDefinitions = {
   // --- INSIGHTS ---
   // Consumables: reading one raises the reader's rank in its element by one (AbilitySystem's `learn_insight`, abilities/insights.js). `insight` holds what
   // the ranks give: `spells` by rank (1: what the first one teaches), `attack` at rank 1 and `attackGrowth` for each rank above it, and the attributes
-  // each rank asks for (`requirements` at rank 1, `requirementGrowth` for each rank above it). They were held weapons once (the icons are still on the
+  // every rank asks for (`requirements`: the same at every rank, as the power grows). They were held weapons once (the icons are still on the
   // weapons sheet).
   "insight_of_fire": {
     id: "insight_of_fire",
@@ -462,7 +462,6 @@ export const ItemDefinitions = {
       attack: { fire: 5 },
       attackGrowth: { fire: 3 },
       requirements: { attunement: 9, intelligence: 7 },
-      requirementGrowth: { attunement: 2, intelligence: 2 },
       spells: { 1: ["fireball"], 2: ["flamethrower"], 3: ["meteor_shower"], 4: ["immolate"], 5: ["inferno"] }
     }
   },
@@ -484,7 +483,6 @@ export const ItemDefinitions = {
       attack: { water: 5 },
       attackGrowth: { water: 3 },
       requirements: { attunement: 9, intelligence: 7 },
-      requirementGrowth: { attunement: 2, intelligence: 2 },
       spells: { 1: ["water_blast"], 2: ["waterfall"], 3: ["tidal_wave"], 4: ["mending_tide"], 5: ["maelstrom"] }
     }
   },
@@ -506,7 +504,6 @@ export const ItemDefinitions = {
       attack: { earth: 5 },
       attackGrowth: { earth: 3 },
       requirements: { attunement: 9, intelligence: 7 },
-      requirementGrowth: { attunement: 2, intelligence: 2 },
       spells: { 1: ["vine_lash"], 2: ["boulder_throw"], 3: ["earthquake"], 4: ["acid_pool"], 5: ["bear_form"] }
     }
   },
@@ -528,7 +525,6 @@ export const ItemDefinitions = {
       attack: { lightning: 5 },
       attackGrowth: { lightning: 3 },
       requirements: { attunement: 9, intelligence: 7 },
-      requirementGrowth: { attunement: 2, intelligence: 2 },
       spells: { 1: ["shock"], 2: ["overload"], 3: ["chain_lightning"], 4: ["lightning_strike"], 5: ["thunderstorm"] }
     }
   },
@@ -550,7 +546,6 @@ export const ItemDefinitions = {
       attack: { ice: 5 },
       attackGrowth: { ice: 3 },
       requirements: { attunement: 9, intelligence: 7 },
-      requirementGrowth: { attunement: 2, intelligence: 2 },
       spells: { 1: ["ice_shard"], 2: ["frigid_gale"], 3: ["glacial_spike"], 4: ["frost_ward"], 5: ["blizzard"] }
     }
   },
@@ -572,7 +567,6 @@ export const ItemDefinitions = {
       attack: { wind: 5 },
       attackGrowth: { wind: 3 },
       requirements: { attunement: 9, intelligence: 7 },
-      requirementGrowth: { attunement: 2, intelligence: 2 },
       spells: { 1: ["gust"], 2: ["downwind"], 3: ["tempest"], 4: ["storm_front"], 5: ["hurricane"] }
     }
   },
@@ -594,7 +588,6 @@ export const ItemDefinitions = {
       attack: { arcane: 5 },
       attackGrowth: { arcane: 3 },
       requirements: { intelligence: 10, attunement: 7 },
-      requirementGrowth: { intelligence: 2, attunement: 2 },
       spells: { 1: ["arcane_dart"], 2: ["magic_missile"], 3: ["arcane_blast"], 4: ["mind_siphon"], 5: ["arcane_nova"] }
     }
   },
@@ -616,7 +609,6 @@ export const ItemDefinitions = {
       attack: { light: 5 },
       attackGrowth: { light: 3 },
       requirements: { intelligence: 10, attunement: 7 },
-      requirementGrowth: { intelligence: 2, attunement: 2 },
       spells: { 1: ["spite"], 2: ["purify"], 3: ["healing_rain"], 4: ["bless"], 5: ["radiance"] }
     }
   },
@@ -638,7 +630,6 @@ export const ItemDefinitions = {
       attack: { dark: 5 },
       attackGrowth: { dark: 3 },
       requirements: { intelligence: 10, attunement: 7 },
-      requirementGrowth: { intelligence: 2, attunement: 2 },
       spells: { 1: ["spirit_reap"], 2: ["drain_life"], 3: ["raise_skeleton"], 4: ["gravity"], 5: ["soul_harvest"] }
     }
   },

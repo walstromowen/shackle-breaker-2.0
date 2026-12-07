@@ -5,7 +5,7 @@
 // up to its `insight.maxRank` (5). What the ranks give is in the item's `insight` block:
 //   - `spells` by rank: rank 1 teaches spells[1], each further rank the spells listed for it (Wind: Gust, then Downwind at 2...);
 //   - every rank adds the Insight's attack in its element (`attack`, plus `attackGrowth` for each rank above 1), as the old held Insight did at that level;
-//   - a rank asks `requirements` (+ `requirementGrowth` for each rank above 1) of the reader's attributes, and costs corruption (INSIGHT_CORRUPTION).
+//   - every rank asks the same `requirements` of the reader's attributes (they do not rise with the rank), and costs corruption (INSIGHT_CORRUPTION).
 // A character keeps them in state.insights ({ fire: 2, wind: 1 }) and, for the Shmindolyn's Draught (which takes the last rank back), the order they were learned
 // in: state.insightLog ([{ element, corruption }], newest last).
 //
@@ -99,13 +99,10 @@ export function insightAttack(entity) {
     return out;
 }
 
-/** What a rank asks of the reader's attributes: { attunement: 11, intelligence: 9 }. */
-export function requirementsForRank(element, rank) {
+/** What a rank asks of the reader's attributes: { attunement: 9, intelligence: 7 }. The same at every rank: the power grows, the need does not. */
+export function requirementsForRank(element, rank) {   // eslint-disable-line no-unused-vars
     const def = insightDef(element);
-    if (!def) return {};
-    const out = {};
-    for (const [attr, need] of Object.entries(def.requirements || {})) out[attr] = need + ((def.requirementGrowth || {})[attr] || 0) * Math.max(0, rank - 1);
-    return out;
+    return def ? { ...(def.requirements || {}) } : {};
 }
 
 /** The corruption a rank costs. */

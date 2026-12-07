@@ -191,6 +191,13 @@ test('weapon requirements stay the same at every upgrade level, and every starti
         assert.ok(def.requirements && Object.keys(def.requirements).length > 0, `${id} has requirements`);
         assert.equal(def.requirementGrowth, undefined, `${id}: requirements do not grow`);
     }
+    // nor do an Insight's as its rank rises
+    const { requirementsForRank, INSIGHT_ITEMS } = await import('../../shared/abilities/insights.js');
+    for (const [element, id] of Object.entries(INSIGHT_ITEMS)) {
+        const ins = ItemDefinitions[id].insight;
+        assert.equal(ins.requirementGrowth, undefined, `${id}: requirements do not grow`);
+        for (let rank = 1; rank <= ins.maxRank; rank++) assert.deepEqual(requirementsForRank(element, rank), ins.requirements, `${id} rank ${rank}`);
+    }
     // characterCreatorLogic.js: [vigor, strength, dexterity, intelligence, attunement] and the weapon each starts with
     const STARTS = { Traveler: [[11, 11, 10, 9, 9], 'shortsword'], Blacksmith: [[15, 13, 8, 7, 7], 'shortsword'], Ranger: [[10, 9, 15, 8, 8], 'shortbow'],
         Scholar: [[8, 7, 9, 14, 12], 'insight_of_arcane'], Warrior: [[13, 15, 9, 7, 6], 'handaxe'], Thief: [[9, 8, 16, 9, 8], 'dagger'],
