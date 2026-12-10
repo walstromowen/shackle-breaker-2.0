@@ -77,6 +77,7 @@ export const QuestSystem = {
         events.on('ITEM_CRAFTED', this.onItemCrafted.bind(this));
         events.on('ENEMY_KILLED', this.onEnemyKilled.bind(this));
         events.on('ITEM_ADDED', this.onItemAdded.bind(this));
+        events.on('PATROL_DEFEATED', this.onPatrolDefeated.bind(this));
 
         // Encounters hand out quests with the START_QUEST result, which only emits this event.
         events.on('START_QUEST', this.onStartQuest.bind(this));
@@ -131,6 +132,11 @@ export const QuestSystem = {
     onEnemyKilled(data) {
         // RECORD_KILL results (encounters) can carry an amount; a battle death is always one kill
         this._updateObjectives('kill_enemy', data.enemyId, data.amount || 1);
+    },
+
+    /** A patrol on the map beaten (shared/story/hunts.js): `defeat_patrol` objectives count map objects, not the enemies of their fights. */
+    onPatrolDefeated(data) {
+        if (data && data.objectId) this._updateObjectives('defeat_patrol', data.objectId, 1);
     },
 
     onItemAdded(data) {

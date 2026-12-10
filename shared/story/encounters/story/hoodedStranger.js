@@ -65,7 +65,7 @@ import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
 const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between his stone and Darius: the knight at his gate, and finding him at the altar
 const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
-const DESERT = ['codey_cape', 'codey1', 'codey3'];   // act 2: the search for Codey
+const DESERT = ['stranger_fort', 'codey_cape', 'codey1', 'codey3'];   // act 2: the fort he waits in cleared, then the search for Codey
 const IMG = { col: 0, row: 0 };
 const TITLE = "The Hooded Stranger";
 
@@ -107,10 +107,13 @@ function opening() {
     // act 2: the desert
     for (const id of DESERT) {
         if (done(id)) continue;
-        // (a save already on the sand stalkers when the tracks came in: the tracks are behind it)
-        if (id === 'codey_cape' && DESERT.slice(1).some(x => active(x) || done(x))) continue;
+        // (a save already on the sand stalkers when the tracks came in: the tracks are behind it; one already searching for Codey when the fort
+        // came in: the fort is behind it)
+        if ((id === 'codey_cape' || id === 'stranger_fort') && DESERT.slice(DESERT.indexOf(id) + 1).some(x => active(x) || done(x))) continue;
         if (active(id)) return QuestModel.checkCompletion(gameState, id) ? `turnin_${id}` : `waiting_${id}`;
-        return id === 'codey_cape' ? 'desert_meet_2' : `offer_${id}`;   // (desert_meet_2: also a save that handed Darius in before he moved to the desert)
+        // (desert_meet_2: also a save that handed Darius in before he moved to the desert; the fort cleared and handed in: on to Codey)
+        if (id === 'stranger_fort') return 'desert_meet_2';
+        return id === 'codey_cape' ? 'desert_meet_3' : `offer_${id}`;
     }
     // act 3, in his camp's tent by the Panzerian outpost (story/heroes.js)
     if (movedNorth()) {
@@ -303,7 +306,16 @@ export const hoodedStranger = {
 
         // ==== act 2, the desert workshop: "The Hands That Speak" ====
         // ---- the first visit (after the hand-in, turnin_shackled8): the quiet voices, and Codey ----
-        desert_meet_2: stage("\"He won't be missed. Nevertheless, his death will distract the realm.\"", next("desert_meet_3")),
+        desert_meet_2: stage("\"He won't be missed. Nevertheless, his death will distract the realm.\"", next("desert_fort")),
+        // "Unwelcome Company" (stranger_fort): the legionaries still walking the fort, every one inside its walls killed (shared/story/hunts.js), then Codey
+        desert_fort: stage("[glancing at the tent flap] \"Before anything else. The legionaries out there still walk this fort as though it were theirs. They have not found me yet.\"", next("desert_fort_2")),
+        desert_fort_2: stage("\"I would rather they never do. Clear them out, every one inside these walls. Then we talk.\"", [{
+            text: "\"Consider it done.\"",
+            outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "stranger_fort" } }, { type: "END_ENCOUNTER", payload: null }] }]
+        }]),
+        ...waiting('stranger_fort', "[quietly] \"They are still out there. I can hear their boots.\""),
+        turnin_stranger_fort: turnIn("stranger_fort", "The fort is quiet when you step back into the tent. He has heard it too.", "lore_stranger_fort"),
+        lore_stranger_fort: stage("\"Good.\" [pause] \"Now. The reason I came.\"", next("desert_meet_3")),
         desert_meet_3: stage("\"I need someone found, a young Namuh.\"", next("desert_meet_4")),
         // the tracks from the gate to the nearest sand cave (codey_cape: WorldManager.noticeCodeyTracks), a strip of his cape in it
         desert_meet_4: stage("\"I told him to meet me here, but he has not returned. Search for him, he should not be far.\"", [

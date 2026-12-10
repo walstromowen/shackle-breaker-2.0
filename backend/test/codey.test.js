@@ -32,7 +32,7 @@ const walk = (enc, start) => { const seen = []; let id = start; while (id && !se
 const results = (enc, id) => enc.stages[id].decisions.flatMap(d => (d.outcomes || []).flatMap(o => o.results));
 
 test('three steps, all handed in to him: the stalkers, the old road, the miragewrights and (hidden as "Find the young Namuh") the Dry Kraken', () => {
-    assert.deepEqual(STRANGER_DESERT, ['codey_cape', 'codey1', 'codey3'], 'first his tracks out of the fort ("Tracks in the Sand"); no old road (codey2 is cut)');
+    assert.deepEqual(STRANGER_DESERT, ['stranger_fort', 'codey_cape', 'codey1', 'codey3'], 'first the fort cleared ("Unwelcome Company"), then his tracks out of it ("Tracks in the Sand"); no old road (codey2 is cut)');
     assert.equal(Q.codey2, undefined, 'the calcified crusaders\' road is gone');
     for (const id of STRANGER_DESERT) assert.equal(Q[id].turnIn, 'HOODED_STRANGER');
     assert.equal(Q.codey1.objectives[0].targetId, 'SAND_STALKER');
@@ -73,7 +73,8 @@ test('what he opens with in the desert follows the search, from the first visit 
 });
 
 test('each conversation leads where it should: meeting to codey1, each hand-in to the next step, the reunion pays codey3', () => {
-    assert.deepEqual(walk(S, 'desert_meet_2'), ['desert_meet_2', 'desert_meet_3', 'desert_meet_4', 'desert_who']);
+    assert.deepEqual(walk(S, 'desert_meet_2'), ['desert_meet_2', 'desert_fort', 'desert_fort_2'], 'first the fort to clear');
+    assert.deepEqual(walk(S, 'turnin_stranger_fort'), ['turnin_stranger_fort', 'lore_stranger_fort', 'desert_meet_3', 'desert_meet_4', 'desert_who'], 'then Codey');
     assert.ok(nexts(S.stages.desert_meet_4).includes('desert_who'), 'he can be asked who Codey is to him');
     for (const id of ['desert_meet_4', 'desert_who'])
         assert.ok(results(S, id).some(r => r.type === 'START_QUEST' && r.payload.questId === 'codey_cape'), `${id}: off to look for him`);

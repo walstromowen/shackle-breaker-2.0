@@ -54,7 +54,9 @@ export const QuestDefinitions = {
         turnIn: "HOODED_STRANGER",
         description: "You went back to the hooded stranger, still determined. \"We are not the first, you and I.\" Others wear the same iron, and laugh in the grass. He wants you to meet them. \"And when you do, make it quick.\"",
         objectives: [
-            { id: "obj_kill_madmen_part_1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3, description: "Put three madmen down" }
+            // three madmen on the map, beaten: not the enemies of their fights (a madman's fight can bring more than one). While this is under way a
+            // madman's fight cannot be fled, and he is gone from the map only once he is beaten (shared/story/hunts.js)
+            { id: "obj_kill_madmen_part_1", type: "defeat_patrol", targetId: "MADMAN_NPC", amount: 3, description: "Put three madmen down" }
         ],
         rewards: { exp: 70, currency: 50 }
     },
@@ -660,6 +662,18 @@ export const QuestDefinitions = {
     // ========================================================
     // act 2, the first step in the desert: tracks from the fort's gate to the nearest sand cave (WorldManager.noticeCodeyTracks), and in it a
     // strip of his cape (story/encounters/codeyCape.js); handed in to the hooded man, it starts the hunt for the sand stalkers (codey1)
+    // act 2, before all of that: the fort he waits in is not empty. Every patrol whose home is inside its walls is to be killed (shared/story/hunts.js
+    // desert_fort: no running from those fights, and none sent off); WorldManager.noticeDesertFort grants desert_fort_cleared once none is left
+    "stranger_fort": {
+        id: "stranger_fort",
+        name: "Unwelcome Company",
+        turnIn: "HOODED_STRANGER",
+        description: "The hooded man waits in the crafting tent of a desert fort, and the fort is not empty. Legionaries in the old colors still walk its yard, and they have not found him yet. He wants them gone before anything else is said: every one of them inside the walls. There will be no running from those fights.",
+        objectives: [
+            { id: "obj_fort_hostiles", type: "milestone", targetId: "desert_fort_cleared", amount: 1, description: "Eliminate all hostiles in the fort" }
+        ],
+        rewards: { exp: 250, currency: 60, items: [{ id: "healing_tonic", amount: 1 }] }
+    },
     "codey_cape": {
         id: "codey_cape",
         name: "Tracks in the Sand",
@@ -744,10 +758,10 @@ export const QuestDefinitions = {
         id: "storm_outpost",
         name: "Storm the Outpost",
         autoComplete: true,
-        description: "The way below the capital is under the mountains, through the halls the Panzerians cut long ago, and the way into the halls is under the Panzerian outpost beside Mentoras's camp. Its garrison has gone shackled like everyone else. Meet Mentoras, Nikoli and Codey before its gate, break through it, and cut down every one of the garrison inside the walls. There will be no running from those fights.",
+        description: "The way below the capital is under the mountains, through the halls the Panzerians cut long ago, and the way into the halls is under the Panzerian outpost beside Mentoras's camp. Its garrison has gone shackled like everyone else. Meet Mentoras, Nikoli and Codey before its gate, break through it, and eliminate every hostile inside the walls. There will be no running from those fights.",
         objectives: [
             { id: "obj_gate", type: "milestone", targetId: "outpost_breached", amount: 1, description: "Break through the outpost's gate" },
-            { id: "obj_garrison", type: "milestone", targetId: "outpost_garrison_cut", amount: 1, description: "Cut down the garrison inside its walls" },
+            { id: "obj_garrison", type: "milestone", targetId: "outpost_garrison_cut", amount: 1, description: "Eliminate all hostiles in the outpost" },
             { id: "obj_storm", type: "milestone", targetId: "outpost_stormed", amount: 1, description: "Take the outpost" }
         ],
         rewards: { exp: 1500, currency: 400, items: [{ id: "healing_tonic", amount: 2 }], quests: ["halls_below"] }
@@ -834,6 +848,6 @@ export const QuestDefinitions = {
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
     'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'mentoras_camp',
-    'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
+    'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
 ]);

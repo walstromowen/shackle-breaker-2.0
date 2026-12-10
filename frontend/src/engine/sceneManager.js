@@ -345,6 +345,8 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeStrangerAltar) this.worldManager.noticeStrangerAltar();
         // the tracks from the desert fort's gate to the sand cave where a strip of Codey's cape lies (codey_cape)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeCodeyTracks) this.worldManager.noticeCodeyTracks();
+        // before that, the fort he waits in to clear (stranger_fort): its walls noted for the hunt, its hostiles counted (story/hunts.js)
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeDesertFort) this.worldManager.noticeDesertFort();
         // where the miragewright's sand gathered (codey3): picked near the player and pinned on the map, the pin gone once the Dry Kraken is dead
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeKrakenSand) this.worldManager.noticeKrakenSand();
         // act 3: Mentoras's camp outside a Panzerian outpost (claimed once, then pinned)

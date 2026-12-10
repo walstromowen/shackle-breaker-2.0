@@ -329,6 +329,10 @@ export class EncounterLogic {
                         amount: payload.amount || 1 
                     });
                     break;
+                case "PATROL_DEFEATED":
+                    // a patrol on the map beaten, which a hunt counts (shared/story/hunts.js: quest objectives `defeat_patrol`)
+                    events.emit('PATROL_DEFEATED', { objectId: payload.objectId || (model.context && model.context.objectId) || null });
+                    break;
                 case "GRANT_MILESTONE":
                     // A turning point of the game (story/actDefinitions.js): granting it moves the world into its next act
                     if (payload.id) ActSystem.grantMilestone(payload.id);

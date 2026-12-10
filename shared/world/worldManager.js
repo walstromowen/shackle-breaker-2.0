@@ -5,6 +5,7 @@ import { isPlateau, layerIndex } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
 import { miragewrightDead, krakenSpot, noteOutpostGate, noteOutpostRect, noteOutpostGarrison, siegeOn } from '../story/storyAmbush.js';
 import { isPatrol } from './patrols.js';
+import { noteDesertFortRect } from '../story/hunts.js';
 import { mapObjectFactory } from './mapObjectsFactory.js';
 import { WeatherFactory } from './weatherFactory.js';
 import { TerrainGenerator } from './terrainGenerator.js';
@@ -849,6 +850,57 @@ export class WorldManager {
         }
         const at = parse(w.codeyCave);
         return at ? [at[0] + 1, at[1]] : null;
+    }
+    /** "Unwelcome Company" (quest stranger_fort, story/hunts.js desert_fort): while it is under way, the walls of the desert fort the hooded man
+     *  waits in (world.strangerDesertHome, its crafting tent's door "col_row") are noted for the hunt, and the hostiles whose home is inside them
+     *  counted: none left grants desert_fort_cleared (the quest's objective). Asked on every return to the overworld, after the patrols of an
+     *  earlier act are back (world/patrols.js). The fort's walls [c0, r0, c1, r1], or null. */
+    noticeDesertFort() {
+        const w = gameState.world;
+        if (w.isInterior) return null;
+        const q = gameState.quests || {};
+        if (!(q.active && q.active.stranger_fort)) { noteDesertFortRect(null); return null; }
+        const [c, r] = String(w.strangerDesertHome || '').split(/[_,]/).map(Number);
+        const rect = Number.isFinite(c) && Number.isFinite(r) ? this.fortWalls(c, r) : null;
+        noteDesertFortRect(rect);
+        if (rect && this.fortHostiles(rect).length === 0 && ActSystem.grantMilestone('desert_fort_cleared')) QuestModel.noteMilestone(gameState, 'desert_fort_cleared');
+        return rect;
+    }
+    /** The walls of the desert fort round (col, row) (a cell inside it: its crafting tent's door), [c0, r0, c1, r1]: every piece of its ring (the
+     *  palisade, the towers, the gate), followed round from the first one straight above or below that cell. Null when there is none. */
+    fortWalls(col, row) {
+        const key = `${col},${row}`;
+        if (this._fortWallsAt && this._fortWallsAt.key === key) return this._fortWallsAt.rect;
+        const changes = gameState.world.changes || {};
+        const isWall = (c, r) => { const id = changes[this._s(c, r)]; return typeof id === 'string' && /^FORT_(PALISADE_|TOWER|GATE)/.test(id); };
+        let start = null;
+        for (let d = 1; d <= 30 && !start; d++) for (const rr of [row - d, row + d]) if (!start && isWall(col, rr)) start = [col, rr];
+        let rect = null;
+        if (start) {
+            // the ring: a step of up to 6 cells from piece to piece (a tower or the gate is one object over several cells); forts stand 10 apart
+            const seen = new Set([`${start[0]},${start[1]}`]), todo = [start];
+            rect = [start[0], start[1], start[0], start[1]];
+            while (todo.length) {
+                const [x, y] = todo.pop();
+                for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) {
+                    const nx = x + dx, ny = y + dy, k = `${nx},${ny}`;
+                    if (seen.has(k) || Math.abs(nx - col) > 40 || Math.abs(ny - row) > 40 || !isWall(nx, ny)) continue;
+                    seen.add(k); todo.push([nx, ny]);
+                    rect = [Math.min(rect[0], nx), Math.min(rect[1], ny), Math.max(rect[2], nx), Math.max(rect[3], ny)];
+                }
+            }
+        }
+        this._fortWallsAt = { key, rect };
+        return rect;
+    }
+    /** The patrols whose home is inside these walls ([c0, r0, c1, r1]), still on the map: ["col,row", id] of each. */
+    fortHostiles(rect) {
+        const out = [];
+        for (const [key, id] of Object.entries(gameState.world.changes || {})) {
+            const m = /^(-?\d+),(-?\d+)$/.exec(key);
+            if (m && isPatrol(id) && +m[1] >= rect[0] && +m[1] <= rect[2] && +m[2] >= rect[1] && +m[2] <= rect[3]) out.push([key, id]);
+        }
+        return out;
     }
     /* The way from the fort's gate to a cave: { cave: "col_row" (the mouth's anchor), prints: [[col, row, dir]] }, or null. `cave` [col, row]
        when the world has one already; else the desert cave mouths nearest the gate are tried in turn. */

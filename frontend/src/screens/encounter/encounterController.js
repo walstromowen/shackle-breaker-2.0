@@ -17,6 +17,7 @@ import { segmentsOf, lineKey, VOICED, shownText } from '../../../../shared/story
 import { encounterDefinitions } from '../../../../shared/story/encounterDefinitions.js';
 import { Covenants } from '../../../../shared/story/covenants.js';
 import { ActSystem } from '../../../../shared/story/actSystem.js';
+import { huntResults } from '../../../../shared/story/hunts.js';
 import { rollActStock } from '../../../../shared/items/actStock.js';
 
 /* A party of several players shares an encounter: every member's browser plays it from the same seed. A choice is a vote (the leader's
@@ -1109,6 +1110,9 @@ export class EncounterController extends BaseController {
       if (choiceBgm && choiceBgm !== 'none' && resultsArray) {
         resultsArray = resultsArray.map(r => (r.type === 'START_BATTLE' && !(r.payload && r.payload.bgm)) ? { ...r, payload: { ...(r.payload || {}), bgm: choiceBgm } } : r);
       }
+      // a patrol a quest is hunting (the madmen, the desert fort, the outpost's garrison: shared/story/hunts.js) is fought to the end: no running,
+      // and it leaves the map only beaten
+      resultsArray = huntResults(resultsArray, this.model.context);
       let isStartingBattle = false;
       let isGameOverTriggered = false;
       

@@ -111,7 +111,7 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.equal(nextOf0(nextOf0(nextOf0('offer_shackled1'))), 'give_shackled1');
     quiet(() => EncounterLogic.resolveResults(results('give_shackled1'), model, null));
     assert.ok(gameState.quests.active.shackled1, 'he gave the first step');
-    assert.ok(Q.shackled1.objectives.some(o => o.type === 'kill_enemy' && o.targetId === 'MAD_MAN' && o.amount === 3), 'three madmen');
+    assert.ok(Q.shackled1.objectives.some(o => o.type === 'defeat_patrol' && o.targetId === 'MADMAN_NPC' && o.amount === 3), 'three madmen (on the map: story/hunts.js)');
 
     for (const o of Q.shackled1.objectives) QuestModel.updateProgress(gameState, 'shackled1', o.id, o.amount || 1);
     const coins = gameState.party.currency || 0;

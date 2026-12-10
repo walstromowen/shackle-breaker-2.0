@@ -28,6 +28,7 @@ import { kagerou } from './encounters/story/kagerou.js';
 import { arcKnight, arcKnightFallen, arcKnightPatrol } from './encounters/story/arcKnight.js';
 import { codey, strangerMark, pursuer, pursuerWon, outpostStorm, outpostBreach, outpostYard, outpostTaken, hallsHatch, maulwurf } from './encounters/story/heroesNorth.js';
 import { outpostGarrisonDown } from './encounters/outpostGarrison.js';
+import { patrolDown } from './hunts.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
 import { skirmish, skirmishAllWon, skirmishAlterianWon, skirmishPanzerianWon } from './encounters/skirmish.js';
 import { quicksand, cyclone, cycloneHeart } from './encounters/desertHazards.js';
@@ -91,6 +92,7 @@ export const encounterDefinitions = {
     [outpostStorm.id]: outpostStorm,
     [outpostBreach.id]: outpostBreach,                   // through the gate: the siege of the garrison (encounters/outpostGarrison.js)
     [outpostGarrisonDown.id]: outpostGarrisonDown,       // one of the garrison beaten: off the map for good
+    [patrolDown.id]: patrolDown,                         // a hunted patrol beaten (a madman for "Our Neighbors", the desert fort's legionaries): counted, off the map
     [outpostYard.id]: outpostYard,
     [outpostTaken.id]: outpostTaken,
     [hallsHatch.id]: hallsHatch,
