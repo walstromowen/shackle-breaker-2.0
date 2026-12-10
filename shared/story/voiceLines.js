@@ -28,7 +28,7 @@ export const VOICED = {
     pursuer: [[/^captive_3$|^freed/, 'STRANGER'], [/./, 'JAEGER']],
     pursuer_won: [[/./, 'STRANGER']],
     // act 4 (story/encounters/story/heroesNorth.js): _m1 stages are Mentoras, _n1 Nikoli; Codey signs, and the narrator tells it
-    outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
+    outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_breach: [[/_m\d$/, 'STRANGER']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     outpost_taken: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], halls_hatch: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], maulwurf: [],
     mirage_vortex: [],       // the narrator only
     dry_kraken_ambush: [],   // the narrator only: Codey speaks with his hands
@@ -47,6 +47,7 @@ export const VOICED = {
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only
+    outpost_garrison_down: [],   // one of the besieged outpost's garrison beaten (encounters/outpostGarrison.js): the narrator
     sand_king: [], sand_king_fallen: [],  // the Sand Castle's king: the narrator only
     suspicious_merchant: [[/./, 'MADMAN']],         // the mad peddler, in the madmen's voice (and the giggling of his friends)
     crazed_shopkeeper: [[/./, 'SHOPKEEPER']],       // the village shopkeeper, terrified, and madder each act
@@ -68,7 +69,7 @@ export const SPEAKERS = {
     brothers_won: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
     pursuer: [[/^captive_3$|^freed/, 'STRANGER'], [/./, 'JAEGER']],
     pursuer_won: [[/./, 'STRANGER']],
-    outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
+    outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_breach: [[/_m\d$/, 'STRANGER']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     outpost_taken: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], halls_hatch: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     jaeger: [[/./, 'JAEGER']],
     a_disturbing_sight: [[/./, 'MADMAN']],

@@ -3,7 +3,7 @@ import { movedNorth, heroesOutcome, has as storyHas } from '../story/heroes.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { isPlateau, layerIndex } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
-import { miragewrightDead, krakenSpot, noteOutpostGate } from '../story/storyAmbush.js';
+import { miragewrightDead, krakenSpot, noteOutpostGate, noteOutpostRect, noteOutpostGarrison, siegeOn } from '../story/storyAmbush.js';
 import { isPatrol } from './patrols.js';
 import { mapObjectFactory } from './mapObjectsFactory.js';
 import { WeatherFactory } from './weatherFactory.js';
@@ -1026,12 +1026,15 @@ export class WorldManager {
      *  Returns { gate, hatch } ([col, row] each, hatch null until claimed), or null. */
     noticeCampOutpost() {
         const w = gameState.world;
-        if (w.isInterior || !w.mentorasCamp || !storyHas('council_held')) { if (!w.isInterior) noteOutpostGate(null); return null; }
+        if (w.isInterior || !w.mentorasCamp || !storyHas('council_held')) { if (!w.isInterior) { noteOutpostGate(null); noteOutpostRect(null); noteOutpostGarrison(null); } return null; }
         const at = this._campOutpost();
-        if (!at) { noteOutpostGate(null); return null; }
+        if (!at) { noteOutpostGate(null); noteOutpostRect(null); noteOutpostGarrison(null); return null; }
         const { site, plan, ox, oy } = at, mid = plan.w >> 1;
         const gate = [ox + mid - 1, oy + plan.h];
         noteOutpostGate(gate);
+        // the siege (story/storyAmbush.js): its walls, and how many of its garrison still stand (the war beast comes when none do)
+        noteOutpostRect([ox, oy, ox + plan.w - 1, oy + plan.h - 1]);
+        noteOutpostGarrison(siegeOn() ? this.outpostGarrison(at).length : null);
         if (!w.outpostHatch) {
             const spot = this._hatchSpot(at);
             if (spot && InteriorFactory.claimHome('outpostHatch', `${spot[0]},${spot[1]}`)) this.refreshStoryObjects();
@@ -1045,6 +1048,25 @@ export class WorldManager {
         else if (hatch && !storyHas('halls_entered')) pin(hatch[0], hatch[1], CAMP.HATCH_LABEL);
         if (stormed && !this._garrisonCleared) { this._garrisonCleared = true; this._clearGarrison(site); }
         return { gate, hatch: hatch && hatch.every(Number.isFinite) ? hatch : null };
+    }
+    /** The patrols of the camp's outpost still on the map (its garrison, those whose home is inside its walls): the map objects, every chunk of
+     *  the outpost made first so none is missed (a patrol beaten in the siege is gone from the world's changes for good). */
+    outpostGarrison(at = this._campOutpost()) {
+        if (!at) return [];
+        const { plan, ox, oy } = at, x1 = ox + plan.w - 1, y1 = oy + plan.h - 1;
+        for (let y = oy; y <= y1 + this.CHUNK_SIZE; y += this.CHUNK_SIZE) for (let x = ox; x <= x1 + this.CHUNK_SIZE; x += this.CHUNK_SIZE) this.ensureChunkLoaded(Math.min(x, x1), Math.min(y, y1));
+        const inside = (c, r) => c >= ox && c <= x1 && r >= oy && r <= y1;
+        for (const [key, id] of Object.entries(gameState.world.changes || {})) {
+            const m = /^(-?\d+),(-?\d+)$/.exec(key);
+            if (m && isPatrol(id) && inside(+m[1], +m[2])) this.getObject(+m[1], +m[2]);   // (made, if it has not been yet)
+        }
+        const out = new Set();
+        for (const o of this.objects.values()) {
+            if (!o || !isPatrol(o.id)) continue;
+            const home = o._home || [o.col, o.row];
+            if (inside(home[0], home[1])) out.add(o);
+        }
+        return [...out];
     }
     /* the outpost whose box holds Mentoras's camp: { site, plan, ox, oy }, or null */
     _campOutpost() {

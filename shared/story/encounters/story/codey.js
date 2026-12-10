@@ -89,7 +89,7 @@ export const dryKrakenAmbush = {
             decisions: next("bound")
         },
         bound: {
-            displayText: "Codey",
+            displayText: "The Man in Black",   // not named until the hooded man names him (hoodedStranger.js codey_intro)
             image: CODEY_IMG,
             text: "He strains against the coil, and it only tightens. He cannot free himself.",
             decisions: [{
@@ -104,7 +104,7 @@ export const dryKrakenAmbush = {
 
 export const codeyFreed = {
     id: "codey_freed",
-    title: "Codey",
+    title: "The Man in Black",
     personal: false,   // the world's story: shared with the party near you
     tone: "cold",
     initialStage: "sinks",
@@ -118,13 +118,13 @@ export const codeyFreed = {
             decisions: [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "kraken_slain" } }, { type: "ADVANCE_STAGE", payload: { stageId: "landed" } }] }] }]
         },
         landed: {
-            displayText: "Codey",
+            displayText: "The Man in Black",
             image: CODEY_IMG,
             text: "The tentacle goes slack and drops the man into a heap of sand. He does not land on his feet. He lies there a long moment, too spent from the fight to rise.",
             decisions: next("rises")
         },
         rises: {
-            displayText: "Codey",
+            displayText: "The Man in Black",
             image: CODEY_IMG,
             text: "At last he gets up, slowly, and shakes the sand from his cloak. He looks at you, gives you a single nod, and walks off into the dunes.",
             decisions: [{ text: "Leave.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]

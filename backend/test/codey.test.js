@@ -31,14 +31,14 @@ const nexts = (st) => st.decisions.flatMap(d => (d.outcomes || []).flatMap(o => 
 const walk = (enc, start) => { const seen = []; let id = start; while (id && !seen.includes(id)) { seen.push(id); id = nexts(enc.stages[id])[0]; } return seen; };
 const results = (enc, id) => enc.stages[id].decisions.flatMap(d => (d.outcomes || []).flatMap(o => o.results));
 
-test('three steps, all handed in to him: the stalkers, the old road, the miragewrights and (hidden as "Find Codey") the Dry Kraken', () => {
+test('three steps, all handed in to him: the stalkers, the old road, the miragewrights and (hidden as "Find the young Namuh") the Dry Kraken', () => {
     assert.deepEqual(STRANGER_DESERT, ['codey_cape', 'codey1', 'codey3'], 'first his tracks out of the fort ("Tracks in the Sand"); no old road (codey2 is cut)');
     assert.equal(Q.codey2, undefined, 'the calcified crusaders\' road is gone');
     for (const id of STRANGER_DESERT) assert.equal(Q[id].turnIn, 'HOODED_STRANGER');
     assert.equal(Q.codey1.objectives[0].targetId, 'SAND_STALKER');
     assert.deepEqual(Q.codey3.objectives.filter(o => o.type === 'kill_enemy').map(o => o.targetId), ['MIRAGEWRIGHT', 'DRY_KRAKEN']);
     assert.equal(Q.codey3.objectives[0].amount, 1, 'one miragewright');
-    assert.equal(Q.codey3.objectives.find(o => o.targetId === 'DRY_KRAKEN').description, 'Find Codey', 'the kraken is not named before it rises');
+    assert.equal(Q.codey3.objectives.find(o => o.targetId === 'DRY_KRAKEN').description, 'Find the young Namuh', 'the kraken is not named before it rises');
     // no story quest asks for a level (story/questDefinitions.js)
     for (const id of ['panzerian_war_beast', 'codey1', 'codey3', 'the_pursuer']) assert.ok(!Q[id].objectives.some(o => o.type === 'party_level'), id);
     for (const o of [Q.codey1, Q.codey3].flatMap(q => q.objectives).filter(o => o.type === 'kill_enemy')) assert.ok(ENT[o.targetId], o.targetId);
@@ -204,4 +204,18 @@ test('a save on the old road (codey2, cut) goes straight on to the miragewrights
     story({ completed: ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled8', 'codey1', 'codey2'] });
     retireQuests(gameState);
     assert.equal(S.initialStage(), 'offer_codey3', 'one that handed it in is offered the miragewrights');
+});
+
+test('nobody calls him Codey until the hooded man names him at the reunion (codey_intro): not the desert scenes, not the journal', () => {
+    const shown = [AMBUSH, FREED].flatMap(e => [e.title, ...Object.values(e.stages).flatMap(s => [s.displayText, s.text])]).join(' ');
+    assert.doesNotMatch(shown, /Codey/, 'the kraken scenes: only "the man in black"');
+    for (const id of ['codey_cape', 'codey1', 'codey3']) {
+        const q = Q[id];
+        assert.doesNotMatch([q.name, q.description, ...q.objectives.map(o => o.description)].join(' '), /Codey/, `${id} in the journal`);
+    }
+    const turnIn = S.stages.turnin_codey3;
+    assert.doesNotMatch(turnIn.text, /Codey/, 'the door opens on a man the player does not know by name');
+    assert.ok(nexts(turnIn).includes('codey_intro'));
+    assert.match(S.stages.codey_intro.text, /"Codey\."/, 'the hooded man says it first');
+    assert.ok(nexts(S.stages.codey_intro).includes('codey_back'));
 });

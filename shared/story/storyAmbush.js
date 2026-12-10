@@ -9,6 +9,10 @@
 //   outpost_storm       "Storm the Outpost" (act 4): walking up to the gate of the Panzerian outpost by Mentoras's camp (WorldManager.noticeCampOutpost
 //                       notes where it is: noteOutpostGate) while the quest is under way and the outpost not yet taken. It springs as the player
 //                       comes within OUTPOST_REACH of the gate, once each time they come: turned away ("Not yet."), it waits until they come again.
+//                       Won at the gate (outpost_breach: outpost_breached), the siege is on: the outpost's garrison, its patrols, must be cut down
+//                       to the last (siegeGarrisonAt: their fights cannot be fled, and a patrol leaves the map only once it is beaten).
+//   outpost_yard        the last of the garrison down (WorldManager.noticeCampOutpost counts them: noteOutpostGarrison), the next step inside the
+//                       outpost's walls looses its war beast.
 import { gameState } from '../core/gameState.js';
 import { QuestDefinitions } from './questDefinitions.js';
 import { hasWorldFlag } from './worldStory.js';
@@ -74,9 +78,31 @@ export function outpostStormDue(col = gameState.player && gameState.player.col, 
     return came && !!activeQuest('storm_outpost') && !hasWorldFlag('outpost_stormed');
 }
 
+/* ---- the siege of the outpost ("Storm the Outpost"): its walls and what is left of its garrison, noted by WorldManager.noticeCampOutpost ---- */
+let outpostRect = null, garrisonLeft = null;
+/** The outpost by Mentoras's camp, inside its walls: [x0, y0, x1, y1] (cells), or null. */
+export function noteOutpostRect(rect) { outpostRect = Array.isArray(rect) ? [...rect] : null; }
+/** How many of its garrison (its patrols) still stand, counted while the siege is on; null when not counted. */
+export function noteOutpostGarrison(n) { garrisonLeft = Number.isFinite(n) ? n : null; }
+export const outpostGarrisonLeft = () => garrisonLeft;
+const inOutpost = (col, row) => !!outpostRect && col >= outpostRect[0] && col <= outpostRect[2] && row >= outpostRect[1] && row <= outpostRect[3];
+/** The siege is on: "Storm the Outpost" under way, and the outpost not yet taken. */
+export const siegeOn = () => !!activeQuest('storm_outpost') && !hasWorldFlag('outpost_stormed');
+/** Is the patrol met at `ctx` ({ col, row }: an encounter's context) one of the garrison of the outpost under siege? Then there is no slipping past
+ *  it any more: it is fought, the fight cannot be fled, and it leaves the map only beaten (encounters/outpostGarrison.js). */
+export function siegeGarrisonAt(ctx) {
+    if (!ctx || !siegeOn() || (gameState.world && gameState.world.isInterior)) return false;
+    return inOutpost(ctx.col, ctx.row);
+}
+/** True on a step inside the outpost's walls once the gate is broken and the last of its garrison is down: the war beast is loosed (outpost_yard). */
+export function outpostYardDue(col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
+    return siegeOn() && hasWorldFlag('outpost_breached') && garrisonLeft === 0 && !(gameState.world && gameState.world.isInterior) && inOutpost(col, row);
+}
+
 /** The story scene that springs on this step, if any: { id } (BiomeModel.getEncounter). */
 export function storyAmbush(biomeId) {
     if (krakenAmbushDue(biomeId)) return { id: 'dry_kraken_ambush' };
     if (outpostStormDue()) return { id: 'outpost_storm' };
+    if (outpostYardDue()) return { id: 'outpost_yard' };
     return null;
 }

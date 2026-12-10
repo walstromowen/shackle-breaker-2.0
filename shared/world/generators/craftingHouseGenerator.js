@@ -104,6 +104,11 @@ export class CraftingHouseGenerator {
                 }
             }
         }
+        // each of them keeps the floor round him clear: the barrels, crates and lamps set down after must not box anyone in where he cannot be
+        // spoken to (Mentoras's camp, act 3: he was walled in now and then, and the main quest stopped there)
+        this.residentPositions = [];
+        for (const [key, id] of F.items) if (ids.includes(id)) this.residentPositions.push(key.split(',').map(Number));
+        for (const [c, r] of this.residentPositions) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (F.walk(c + dc, r + dr)) F.reserve(c + dc, r + dr);
         // what the trade has around it
         const wallProps = this.config.wallProps || {
             smith: ['FIREPLACE', 'BARREL'], carpenter: ['BOOKSHELF', 'WARDROBE'], mason: ['BOOKSHELF'], tailor: ['WARDROBE', 'BOOKSHELF'], generic: ['BOOKSHELF'],

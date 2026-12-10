@@ -13,7 +13,7 @@ import { QuestSystem } from '../../shared/story/questSystem.js';
 import { encounterDefinitions as E } from '../../shared/story/encounterDefinitions.js';
 import { speakerOf } from '../../shared/story/voiceLines.js';
 import { campSettled } from '../../shared/story/heroes.js';
-import { storyAmbush, noteOutpostGate, OUTPOST_REACH } from '../../shared/story/storyAmbush.js';
+import { storyAmbush, noteOutpostGate, OUTPOST_REACH, noteOutpostRect, noteOutpostGarrison, siegeGarrisonAt, outpostYardDue, outpostGarrisonLeft } from '../../shared/story/storyAmbush.js';
 import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefinitions.js';
 import { STORY_HOMES } from '../../shared/world/interiorFactory.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
@@ -94,11 +94,11 @@ test('the pursuer: Nikoli arrives at the camp first (met or not), then the same 
     assert.equal(S.initialStage(), 'council_arrived');
 });
 
-test('storming the outpost: the gate, then the war beast with no escape, then the hatch; the player fights alone', () => {
+test('storming the outpost: the gate, the siege, then the war beast with no escape, then the hatch; the player fights alone', () => {
     const gate = E.outpost_storm, yard = E.outpost_yard, taken = E.outpost_taken;
     const battle = (st) => results(st).find(r => r.type === 'START_BATTLE');
     const g = battle(gate.stages.gate_horn);
-    assert.equal(g.payload.afterVictory.encounterId, 'outpost_yard');
+    assert.equal(g.payload.afterVictory.encounterId, 'outpost_breach', 'won at the gate: the siege of the garrison inside'); 
     assert.ok(g.payload.enemies.every(e => !/MENTORAS|NIKOLI|CODEY/.test(e)), 'no heroes on either side');
     assert.ok(results(gate.stages.gate_horn, 1).some(r => r.type === 'END_ENCOUNTER'), '"Not yet." walks away');
     const y = battle(yard.stages.yard_beast);
@@ -186,6 +186,18 @@ test('the outpost by the camp: walking up to its gate starts the storming once e
         const B = OUTPOST_SITES.BOX, inBox = (c, r) => c >= site.bx && c < site.bx + B && r >= site.by && r < site.by + B;
         const garrison = () => Object.entries(w.changes).filter(([k, id]) => isPatrol(id) && inBox(...k.split(',').map(Number)));
         assert.ok(garrison().length > 0, 'a garrison to begin with');
+        // the siege counts the garrison still on the map: one beaten leaves one fewer, and the count reaches the ambush checks
+        const men = wm.outpostGarrison();
+        assert.ok(men.length > 0, 'the garrison, as map objects');
+        assert.ok(men.length >= garrison().length, 'every patrol written in the walls is among them');
+        wm.noticeCampOutpost();
+        assert.equal(outpostGarrisonLeft(), men.length, 'counted while the siege is on');
+        const one = men[0];
+        wm.modifyWorld(one.col, one.row, null);   // as DESTROY_OBJECT does
+        if (one._home) wm.modifyWorld(one._home[0], one._home[1], null);
+        assert.equal(wm.outpostGarrison().length, men.length - 1, 'one beaten, one fewer');
+        wm.noticeCampOutpost();
+        assert.equal(outpostGarrisonLeft(), men.length - 1);
         ActSystem.grantMilestone('outpost_stormed');
         step(gc, gr + 9);
         assert.equal(step(gc, gr), null, 'taken: no more storming');
@@ -222,4 +234,56 @@ test('an old save whose camp story was over before the council existed is given 
     story([], { completed: DESERT_DONE, active: ['mentoras_camp'] });
     quiet(() => retireQuests(gameState));
     assert.ok(on('mentoras_camp') && !on('heroes_council'), 'nor before the camp');
+});
+
+test('the siege: through the gate, every one of the garrison inside the walls is fought to the death, no running, and only then the war beast', () => {
+    const O = [100, 200, 130, 225];   // the outpost's walls
+    noteOutpostRect(O);
+    const inside = { col: 110, row: 210 }, outside = { col: 90, row: 210 };
+    story(['friends_met', 'council_held'], { active: ['storm_outpost'] });
+    QuestSystem.init();
+    // the quest says so, in order: the gate, the garrison, the outpost
+    assert.deepEqual(Q.storm_outpost.objectives.map(o => o.targetId), ['outpost_breached', 'outpost_garrison_cut', 'outpost_stormed']);
+    // through the gate: the siege is on
+    walk(E.outpost_breach, E.outpost_breach.initialStage);
+    assert.ok(ActSystem.hasMilestone('outpost_breached'));
+    assert.equal(speakerOf('outpost_breach', 'breach_m1'), 'STRANGER');
+    // the garrison: inside the walls, every patrol of theirs is in the siege; outside, a trapper on his line is only a trapper
+    assert.equal(siegeGarrisonAt(inside), true);
+    assert.equal(siegeGarrisonAt(outside), false);
+    for (const [id, seenId] of [['frostbitten_warrior_patrol', 'frostbitten_warrior_spots_you'], ['frozen_trapper_patrol', 'frozen_trapper_spots_you']]) {
+        const enc = E[id], seen = E[seenId];
+        assert.equal(enc.initialStage(inside), 'siege_unseen', id);
+        assert.equal(enc.initialStage(outside), 'unseen', `${id}: out on the snow, as ever`);
+        assert.equal(seen.initialStage(inside), 'siege_spotted', seenId);
+        const all = [...Object.entries(enc.stages), ...Object.entries(seen.stages)].filter(([s]) => s.startsWith('siege_'));
+        for (const [s, st] of all) for (const d of st.decisions) for (const o of [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])]) {
+            const rs = o.results || [];
+            const b = rs.find(r => r.type === 'START_BATTLE');
+            if (b) {
+                assert.equal(b.payload.noEscape, true, `${id}.${s}: no running from the garrison`);
+                assert.equal(b.payload.afterVictory.encounterId, 'outpost_garrison_down', `${id}.${s}: off the map only once beaten`);
+                assert.ok(!rs.some(r => r.type === 'DESTROY_OBJECT'), `${id}.${s}: not taken off the map before the fight`);
+            }
+            // nothing sends one of them off alive: off the map only with a kill
+            if (rs.some(r => r.type === 'DESTROY_OBJECT')) assert.ok(rs.some(r => r.type === 'RECORD_KILL'), `${id}.${s}: gone only dead`);
+        }
+        assert.ok(!all.some(([s]) => /distract|robbed/.test(s)), `${id}: no distracting or robbing them now`);
+    }
+    assert.ok(results(E.outpost_garrison_down.stages.down).some(r => r.type === 'DESTROY_OBJECT'), 'beaten: gone for good');
+    // the war beast: only when none of them stand, on a step inside the walls
+    noteOutpostGarrison(2);
+    assert.equal(outpostYardDue(inside.col, inside.row), false, 'two of them left');
+    noteOutpostGarrison(0);
+    assert.equal(outpostYardDue(outside.col, outside.row), false, 'outside the walls');
+    assert.equal(outpostYardDue(inside.col, inside.row), true, 'the last one down');
+    gameState.player.col = inside.col; gameState.player.row = inside.row;
+    assert.deepEqual(storyAmbush('SNOWY_MOUNTAINS'), { id: 'outpost_yard' });
+    quiet(() => EncounterLogic.resolveResults(results(E.outpost_yard.stages.yard), model, null));   // (the yard's first stage: the beast's fight comes after)
+    assert.ok(ActSystem.hasMilestone('outpost_garrison_cut'));
+    // taken: the siege is over
+    story(['friends_met', 'council_held', 'outpost_breached', 'outpost_stormed'], { active: [] });
+    assert.equal(siegeGarrisonAt(inside), false, 'the outpost taken: no siege');
+    assert.equal(outpostYardDue(inside.col, inside.row), false);
+    noteOutpostRect(null); noteOutpostGarrison(null);
 });

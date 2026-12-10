@@ -9,7 +9,7 @@ import { ItemDefinitions as I } from '../../shared/items/itemDefinitions.js';
 test('Arcane Blast hits harder than Arcane Dart and Magic Missile, costs more insight, and is slower', () => {
     const a = A.arcane_blast, dart = A.arcane_dart;
     assert.equal(a.effects[0].damageType, 'arcane');
-    assert.ok(a.effects[0].power >= 1.95, `power ${a.effects[0].power}`);
+    assert.ok(a.effects[0].power >= 1.75 && a.effects[0].power > dart.effects[0].power * 1.35, `power ${a.effects[0].power}`);   // heavy, but no longer far above everything else
     assert.ok(a.cost.insight > dart.cost.insight);
     assert.ok(a.speedModifier < 1);
     assert.equal(a.targeting.scope, 'enemy');

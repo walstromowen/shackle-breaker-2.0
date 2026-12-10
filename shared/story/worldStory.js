@@ -19,6 +19,7 @@ export const WORLD_FLAGS = new Set([
     'mentoras_taken', 'pursuer_done',    // "pursuer": Jaeger takes Mentoras; he is freed
     'friends_met', 'brothers_done',      // "friends" / "brothers": the reunion; Jaeger beaten in Mentoras's camp
     'nikoli_arrived',                    // "pursuer": Nikoli has tracked his brother to Mentoras's camp (story/heroes.js)
+    'outpost_breached',                  // act IV: through the outpost's gate; its garrison to cut down (heroesNorth.js outpost_breach)
     'outpost_stormed', 'hatch_found',    // act IV: the outpost by the camp taken; the iron hatch to the halls under it found (heroesNorth.js)
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
     'stranger_to_altar',                       // after the knight, the Stranger goes ahead to the altar he marked on the map (interiorFactory.js strangerAtAltar)

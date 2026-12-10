@@ -1424,7 +1424,7 @@ export const ENTITY_DEFINITIONS = {
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
             maxHp: 80, maxStamina: 40, maxInsight: 20, speed: 5, critical: 0.08,
-            maxHpMultiplier: 1.5,   // tuned with tools/krakenSim.mjs: about as tough as Darius alone, a little more forgiving to a party of players
+            maxHpMultiplier: 1.9,   // tuned with tools/krakenSim.mjs: a world boss well above Darius (wins by sim parties fell from 40-90% to 15-40%)
             baseDefense: {
                 ...BEAST_TEMPLATE.baseStats.baseDefense,
                 blunt: 6, slash: 1, pierce: 2, earth: 8, water: 8, fire: -2, lightning: 0
@@ -1463,9 +1463,9 @@ export const ENTITY_DEFINITIONS = {
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
             maxHp: 18, maxStamina: 24, maxInsight: 0, speed: 8, critical: 0.05,
-            // small next to the head (tuned with tools/krakenSim.mjs, so cutting all eight is a real way to win), and scaled with the players as the
-            // head is (a boss's limbs: sceneManager START_BATTLE)
-            maxHpMultiplier: 0.12,
+            // a limb worth the cutting: about 40 health at the fight's level (it was 17, gone in a blow), so the eight of them are a second wall
+            // of health behind the head's resistances (tuned with tools/krakenSim.mjs); scaled with the players as the head is (sceneManager START_BATTLE)
+            maxHpMultiplier: 0.3,
             baseDefense: { ...BEAST_TEMPLATE.baseStats.baseDefense, blunt: 5, slash: 0, pierce: 2, earth: 6, water: 6 },
             // heavily resistant to everything: cutting them down is the slow, safe way to open the head up
             baseResistance: {
@@ -1473,7 +1473,7 @@ export const ENTITY_DEFINITIONS = {
                 blunt: 0.375, slash: 0.3, pierce: 0.375, fire: 0.225, ice: 0.375, lightning: 0.375, earth: 0.45, water: 0.45,
                 wind: 0.375, arcane: 0.375, dark: 0.375, light: 0.375
             },
-            baseAttack: { blunt: 3.85, earth: 1.1 }
+            baseAttack: { blunt: 3.1, earth: 0.9 }   // a little lighter than they were, now that they last: they are many, and they keep coming
         },
         currencyReward: { min: 0, max: 0 },
         lootTableId: null,

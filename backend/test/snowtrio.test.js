@@ -69,8 +69,8 @@ test('frozen trappers walk their traplines in the snowy mountains: a patrol with
     assert.ok(Object.values(snow.mapObjects).flat().some(r => r.id === 'FROZEN_TRAPPER_PATROL'), 'found in the snowy mountains');
     const enc = ED.frozen_trapper_patrol, seen = ED.frozen_trapper_spots_you;
     assert.ok(enc && seen);
-    const pics = Object.values(enc.stages).map(s => `${s.image.col},${s.image.row}`);
-    assert.equal(new Set(pics).size, pics.length, 'every stage its own picture');
+    const pics = Object.entries(enc.stages).filter(([id]) => !id.startsWith('siege_')).map(([, s]) => `${s.image.col},${s.image.row}`);
+    assert.equal(new Set(pics).size, pics.length, 'every stage its own picture (the siege of an outpost reuses them: encounters/outpostGarrison.js)');
     assert.ok(fs.existsSync(asset('encounter_frozen_trapper_patrol')), 'the pictures exist');
     assert.deepEqual(pngSize(asset('frozenTrapperSprite')), { w: 512, h: 768 }, 'a walking map sheet: idle, walk, run in four directions');
 });

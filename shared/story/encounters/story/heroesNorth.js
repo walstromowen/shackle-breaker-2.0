@@ -15,8 +15,11 @@
                       shut, so they go under it: through the Panzerian halls under the mountains, where the Maulwurf, the Panzerians' digging
                       construct, was left. The way down is under the outpost by the camp. Ends with council_held: act IV.
      outpost_storm    before the outpost's gate (story/storyAmbush.js, WorldManager.noticeCampOutpost): the gate's sentries; the three heroes
-                      fight the rest of the garrison and never join the player's fights. Won: outpost_yard.
-     outpost_yard     the yard in chaos; the outpost's war beast, a Panzerkamfer, is loosed on the player (no escape). Won: outpost_taken.
+                      hold the walls and never join the player's fights. Won: outpost_breach.
+     outpost_breach   through the gate (outpost_breached): the siege is on. The garrison inside the walls, its patrols, must be cut down to the
+                      last; their fights cannot be fled, and a patrol leaves the map only beaten (encounters/outpostGarrison.js).
+     outpost_yard     the last of the garrison down (story/storyAmbush.js outpostYardDue, on the next step inside the walls): the outpost's war
+                      beast, a Panzerkamfer, is loosed on the player (no escape). Won: outpost_taken.
      outpost_taken    the outpost is theirs (outpost_stormed); Codey finds the iron hatch before the command tent (HALLS_HATCH).
      halls_hatch      the hatch: Nikoli at its lock (hatch_found); come back and it is open (hatch_open): the three hold the outpost above,
                       and send the player down alone. From then on the hatch is the way down (HALLS_HATCH_OPEN, into PANZERIAN_HALLS).
@@ -220,13 +223,31 @@ export const outpostStorm = {
         gate_m1: mentoras("\"You take the gate. We keep the rest of them off you. If it goes badly, keep going.\"", next("gate_horn")),
         gate_horn: stormTold("A horn sounds on the wall. The gate's sentries come down to meet you, frost in their beards and nothing in their eyes, and the three of them are already gone into the smoke.", [
             { text: "Charge.", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
-                enemies: ["FROSTBITTEN_WARRIOR", "FROSTBITTEN_WARRIOR", "FROZEN_TRAPPER"], afterVictory: { encounterId: "outpost_yard" }, bgm: "snowyMountainsBattleBgm" } }] }] },
+                enemies: ["FROSTBITTEN_WARRIOR", "FROSTBITTEN_WARRIOR", "FROZEN_TRAPPER"], afterVictory: { encounterId: "outpost_breach" }, bgm: "snowyMountainsBattleBgm" } }] }] },
             { text: "Not yet.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }
         ], { effect: "shake" })
     }
 };
 
-/* Through the gate: the war beast. No escape: it is between the player and the way back out. */
+/* Through the gate: the siege is on. Every one of the garrison inside the walls is to be cut down (encounters/outpostGarrison.js), and only then does
+   the war beast come (outpost_yard). */
+export const outpostBreach = {
+    id: "outpost_breach",
+    title: "The Outpost",
+    imageSheet: "nightbladeHeroPortrait",
+    personal: false,
+    tone: "cold",
+    initialStage: "breach",
+    stages: {
+        breach: stormTold("The last of the gate's sentries goes down in the gateway, and the gate is yours. Beyond it the yard is all smoke and horns. The garrison is waking.", next("breach_m1"), { bgm: "none" }),
+        breach_m1: mentoras("\"Every one of them inside these walls, or they will be at our backs when we go below. Clear the yard. We hold the walls.\"", [{
+            text: "Into the yard.",
+            outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "outpost_breached" } }, { type: "END_ENCOUNTER", payload: null }] }]
+        }])
+    }
+};
+
+/* The garrison cut down: the war beast. No escape: it is between the player and the way back out. */
 export const outpostYard = {
     id: "outpost_yard",
     title: "The Outpost",
@@ -235,7 +256,10 @@ export const outpostYard = {
     tone: "cold",
     initialStage: "yard",
     stages: {
-        yard: stormTold("Through the gate the yard is chaos. Mentoras holds the foot of the north stair against three of them at once. Somewhere in the smoke Nikoli is laughing. On the wall-walk, the sentries are falling.", next("yard_beast"), { bgm: "none" }),
+        yard: stormTold("The last of the garrison lies in the snow, and for a moment the yard is quiet. Mentoras leans on the foot of the north stair, breathing hard. Somewhere in the smoke Nikoli is laughing.", [{
+            text: "Continue.",
+            outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "outpost_garrison_cut" } }, { type: "ADVANCE_STAGE", payload: { stageId: "yard_beast" } }] }]
+        }], { bgm: "none" }),
         yard_beast: stormTold("Then a chain snaps. Out from behind the tents comes something huge and striped, in plate rimed with frost: the outpost's war beast, a Panzerkamfer. It has seen you.", [{
             text: "Stand your ground.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { enemies: ["PANZERKAMFER"], bgm: "apexPredatorBgm", noEscape: true, afterVictory: { encounterId: "outpost_taken" } } }] }]

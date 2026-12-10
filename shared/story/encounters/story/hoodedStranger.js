@@ -339,10 +339,12 @@ export const hoodedStranger = {
         ...waiting('codey3', "\"Do not trust what you see out there. I stopped trusting my eyes years ago. They have yet to notice.\""),
         // the reunion: Codey is back (the Dry Kraken is dead). The one time his grief slips out.
         // (handing it in also tells the world Codey is back: codey_back, below in codey_back's button)
-        turnin_codey3: turnIn("codey3", "He is on his feet before you are through the door. He does not go to Codey. Codey does not go to him. They stand across the room like two soldiers deciding whether to salute.", "codey_back", { image: CODEY_IMG, ambience: "none" }),
+        // the player has only seen the man in black, in the kraken's grip: the hooded man names him (codey_intro) before anyone calls him Codey
+        turnin_codey3: turnIn("codey3", "He is on his feet before you are through the door. The man in black from the desert is already here. Neither goes to the other. They stand across the room like two soldiers deciding whether to salute.", "codey_intro", { image: CODEY_IMG, ambience: "none" }),
+        codey_intro: stage("[flatly] \"Codey.\" [pause] He says it to the man in black, not to you. Then, without looking away: \"The one I sent you for. Codey.\"", next("codey_back"), { image: CODEY_IMG }),
         codey_back: stage("Codey strikes his fist twice against his chest. The old man returns it, stiffly, as if his arm has forgotten how. \"You took your time.\"",
             [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "codey_back" } }, { type: "ADVANCE_STAGE", payload: { stageId: "codey_back_2" } }] }] }], { image: CODEY_IMG }),
-        codey_back_2: stage("The shadowy figure looks annoyed, motions quickly with his hands and takes a seat angrily.", next("codey_back_3")),
+        codey_back_2: stage("Codey looks annoyed, motions quickly with his hands and takes a seat angrily.", next("codey_back_3")),
         codey_back_3: stage("[talking to the player now] \"...You... came back!\" [pause] [annoyed] \"Unlike someone else.\"", next("codey_back_4")),
         // his name, at last: from here on the player knows him as Mentoras (NAMED)
         codey_back_4: named("\"Thank you... I mean it...\" [uncomfortably] \"My name is Mentoras, by the way.\" [pause] \"You can call me that.\"", next("codey_back_5")),

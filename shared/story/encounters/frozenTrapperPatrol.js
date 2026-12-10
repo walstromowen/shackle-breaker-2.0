@@ -11,6 +11,7 @@
    frozen_trapper_spots_you: seen first, there is only the fight.
 
    Like every patrol, one that is killed or sent off comes back when a new act begins (world/patrols.js). The narrator only (voiceLines.js). */
+import { siegeStages, siegeSpotted, siegeOpening } from './outpostGarrison.js';
 const TITLE = "A Trapper on the Prowl";
 /* encounter_frozen_trapper_patrol.png, 4 x 2 cells of 128 (the trapper, posed, like the legionary's sheet):
      (0,0) his back, walking his line   (1,0) turned on you, the spear levelled   (2,0) dead in the snow   (3,0) stalking off after a noise
@@ -30,13 +31,23 @@ const fight = () => [{ weight: 100, results: [
     { type: "START_BATTLE", payload: { enemies: [{ id: "FROZEN_TRAPPER" }], bgm: "snowyMountainsBattleBgm" } }
 ] }];
 const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: BACK, text, decisions, ...extra });
+// one of the garrison of the outpost under siege ("Storm the Outpost": encounters/outpostGarrison.js): fought to the death, no sending him off
+const SIEGE = {
+    title: TITLE, enemyId: "FROZEN_TRAPPER", bgm: "snowyMountainsBattleBgm", images: { back: BACK, front: FRONT, slain: SLAIN },
+    unseen: "Horns are sounding all over the outpost. This trapper has not turned yet: he crouches with his back to you behind a stack of crates, spear ready, counting under his breath.",
+    assassinate: "[DEX] Assassinate him: a blade under the hood, before he turns.", threshold: 13,
+    slain: "He folds into the snow without a sound. The counting stops.",
+    turned: "He hears you. He spins, quicker than the cold should let him, and the spear comes down level with your chest.",
+    currency: 10, lootTableId: "frozen_trapper_drops"
+};
 
 export const frozenTrapperPatrol = {
     id: "frozen_trapper_patrol",
     title: TITLE,
     imageSheet: "encounter_frozen_trapper_patrol",
-    initialStage: "unseen",
+    initialStage: siegeOpening("siege_unseen", "unseen"),
     stages: {
+        ...siegeStages(SIEGE),
         unseen: stage("A trapper picks his way through the snow ahead of you, his back turned, his spear over his shoulder. Frost has grown on his rags like moss. He is counting under his breath: snares, or days, or nothing at all. He has not heard you.",
             [
                 {
@@ -103,8 +114,9 @@ export const frozenTrapperSpotsYou = {
     id: "frozen_trapper_spots_you",
     title: TITLE,
     imageSheet: "encounter_frozen_trapper_patrol",
-    initialStage: "spotted",
+    initialStage: siegeOpening("siege_spotted", "spotted"),
     stages: {
+        siege_spotted: { ...siegeSpotted(SIEGE, "The trapper sees you across the yard and comes low and fast, spear first, without a sound. There is nowhere to go but through him."), image: SPOTTED },
         spotted: {
             displayText: "Seen",
             image: SPOTTED,

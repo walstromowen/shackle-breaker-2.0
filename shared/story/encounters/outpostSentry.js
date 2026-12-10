@@ -12,6 +12,7 @@
 
    Like every patrol, one that is killed or sent off comes back when a new act begins (world/patrols.js). The narrator only (voiceLines.js).
    Its pictures for now are the Skirmish's (encounter_skirmish: the clash, the Panzerians holding the field, the fallen). */
+import { siegeStages, siegeSpotted, siegeOpening } from './outpostGarrison.js';
 const TITLE = "A Frozen Warrior on Watch";
 const BACK = { col: 0, row: 0 };
 const FRONT = { col: 2, row: 0 };
@@ -25,13 +26,23 @@ const fight = () => [{ weight: 100, results: [
     { type: "START_BATTLE", payload: { enemies: [{ id: "FROSTBITTEN_WARRIOR" }], bgm: BGM } }
 ] }];
 const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: BACK, text, decisions, ...extra });
+// one of the garrison of the outpost under siege ("Storm the Outpost": encounters/outpostGarrison.js): fought to the death, no sending him off
+const SIEGE = {
+    title: TITLE, enemyId: "FROSTBITTEN_WARRIOR", bgm: BGM, images: { back: BACK, front: FRONT, slain: SLAIN },
+    unseen: "Horns are sounding all over the outpost. This warrior has not turned yet: he stands with his back to you, hammer in both fists, watching the smoke over the gate.",
+    assassinate: "[DEX] Assassinate him: a blade through the gap at the back of his helm.", threshold: 15,
+    slain: "The blade finds the gap. He stands a moment longer, then goes down like a felled tree, and the snow takes the sound.",
+    turned: "He hears you. He turns, far quicker than a man in that much iron should, and the hammer comes up.",
+    currency: 15, lootTableId: "frostbitten_warrior_drops"
+};
 
 export const outpostSentry = {
     id: "frostbitten_warrior_patrol",
     title: TITLE,
     imageSheet: "encounter_skirmish",
-    initialStage: "unseen",
+    initialStage: siegeOpening("siege_unseen", "unseen"),
     stages: {
+        ...siegeStages(SIEGE),
         unseen: stage("A Panzerian warrior walks his round ahead of you, his back turned. Frost has crusted his horned plate white, and his hammer hangs from one fist as if it weighed nothing. His breath does not steam. He has not heard you.",
             [
                 {
@@ -98,8 +109,9 @@ export const outpostSentrySpotsYou = {
     id: "frostbitten_warrior_spots_you",
     title: TITLE,
     imageSheet: "encounter_skirmish",
-    initialStage: "spotted",
+    initialStage: siegeOpening("siege_spotted", "spotted"),
     stages: {
+        siege_spotted: siegeSpotted(SIEGE, "The warrior sees you across the yard. He does not shout, or wait for the others: he comes straight for you, hammer high. There is nowhere to go but through him."),
         spotted: {
             displayText: "Seen",
             image: FRONT,

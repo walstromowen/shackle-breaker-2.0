@@ -168,11 +168,13 @@ test('every tentacle cut down tears the head open: 8% off each of its resistance
     assert.ok(!head.isDead(), 'the tentacles gone, the head fights on: only its death ends it');
 });
 
-test('tuned (tools/krakenSim.mjs): small, sturdy tentacles next to the head; a boss\'s limbs scale with the players as the boss does', async () => {
-    assert.equal(E.DRY_KRAKEN.baseStats.maxHpMultiplier, 1.5);
-    assert.ok(E.DRY_KRAKEN_TENTACLE.baseStats.maxHpMultiplier < 0.2, 'each tentacle small next to the head');
+test('tuned (tools/krakenSim.mjs): a world boss above Darius, with tentacles worth the cutting; a boss\'s limbs scale with the players as the boss does', async () => {
+    assert.equal(E.DRY_KRAKEN.baseStats.maxHpMultiplier, 1.9);
     const head = EntityFactory.create('DRY_KRAKEN', 25), tentacle = EntityFactory.create('DRY_KRAKEN_TENTACLE', 25);
-    assert.ok(tentacle.maxHp * 5 < head.maxHp, `a tentacle (${tentacle.maxHp}) is a small part of the head (${head.maxHp})`);
+    const darius = EntityFactory.create('DARIUS_THE_GROVELER', 25);
+    assert.ok(head.maxHp > darius.maxHp * 1.15, `the head (${head.maxHp}) well above Darius (${darius.maxHp})`);
+    assert.ok(tentacle.maxHp >= 35, `a tentacle has real health (${tentacle.maxHp}), not one blow's worth`);
+    assert.ok(tentacle.maxHp * 8 < head.maxHp, `but each is still a part of the head (${head.maxHp})`);
     const scene = fs.readFileSync(new URL('../../frontend/src/engine/sceneManager.js', import.meta.url), 'utf8');
     assert.match(scene, /enemyDef\.fallsWith && \(ENTITY_DEFINITIONS\[enemyDef\.fallsWith\]\?\.tags \|\| \[\]\)\.includes\('BOSS'\)/);
     assert.ok(fs.existsSync(new URL('../../tools/krakenSim.mjs', import.meta.url)), 'the tuning tool is kept');

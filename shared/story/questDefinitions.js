@@ -674,7 +674,7 @@ export const QuestDefinitions = {
         id: "codey1",
         name: "The Hands That Speak",
         turnIn: "HOODED_STRANGER",
-        description: "The hooded stranger has come to the desert after someone: a Namuh named Codey, who walked into the sand and did not walk out. The sand stalkers drag what they kill into the dunes. If Codey fell, they will know where.",
+        description: "The hooded stranger has come to the desert after someone: a young Namuh, who walked into the sand and did not walk out. The sand stalkers drag what they kill into the dunes. If he fell, they will know where.",
         objectives: [
             { id: "obj_codey_stalkers", type: "kill_enemy", targetId: "SAND_STALKER", amount: 4, description: "Kill sand stalkers" }
         ],
@@ -684,10 +684,10 @@ export const QuestDefinitions = {
         id: "codey3",
         name: "Behind the Mirage",
         turnIn: "HOODED_STRANGER",
-        description: "The blood on Codey's cape was not his, and the sand stalkers did not have him: he got away from them. The miragewrights hide what they find. Break one of their illusions, and see what it was hiding.",
+        description: "The blood on the young Namuh's cape was not his, and the sand stalkers did not have him: he got away from them. The miragewrights hide what they find. Break one of their illusions, and see what it was hiding.",
         objectives: [
             { id: "obj_codey_miragewrights", type: "kill_enemy", targetId: "MIRAGEWRIGHT", amount: 1, description: "Break a miragewright's illusion" },
-            { id: "obj_codey_found", type: "kill_enemy", targetId: "DRY_KRAKEN", amount: 1, description: "Find Codey" }
+            { id: "obj_codey_found", type: "kill_enemy", targetId: "DRY_KRAKEN", amount: 1, description: "Find the young Namuh" }
         ],
         rewards: { exp: 2000, currency: 800, items: [{ id: "shmindolyns_draught", amount: 1 }, { id: "healing_tonic", amount: 3 }] }
     },
@@ -737,15 +737,18 @@ export const QuestDefinitions = {
         rewards: { exp: 500, currency: 150 }
     },
     // Given at the council. The outpost the camp stands outside (WorldManager.noticeCampOutpost pins its gate): the three heroes meet the player
-    // before its gate, and the storming plays there (story/storyAmbush.js outpost_storm): its gate's sentries, then the war beast loosed in the
-    // yard; the heroes fight the rest of the garrison. Won, the outpost is theirs (outpost_stormed).
+    // before its gate, and the storming plays there (story/storyAmbush.js outpost_storm): its gate's sentries (outpost_breached), then every one of
+    // the garrison inside its walls, its patrols, cut down (no running from those fights: encounters/outpostGarrison.js), then the war beast loosed
+    // in the yard (outpost_garrison_cut). Won, the outpost is theirs (outpost_stormed).
     "storm_outpost": {
         id: "storm_outpost",
         name: "Storm the Outpost",
         autoComplete: true,
-        description: "The way below the capital is under the mountains, through the halls the Panzerians cut long ago, and the way into the halls is under the Panzerian outpost beside Mentoras's camp. Its garrison has gone shackled like everyone else. Meet Mentoras, Nikoli and Codey before its gate, and take it.",
+        description: "The way below the capital is under the mountains, through the halls the Panzerians cut long ago, and the way into the halls is under the Panzerian outpost beside Mentoras's camp. Its garrison has gone shackled like everyone else. Meet Mentoras, Nikoli and Codey before its gate, break through it, and cut down every one of the garrison inside the walls. There will be no running from those fights.",
         objectives: [
-            { id: "obj_storm", type: "milestone", targetId: "outpost_stormed", amount: 1, description: "Storm the outpost's gate" }
+            { id: "obj_gate", type: "milestone", targetId: "outpost_breached", amount: 1, description: "Break through the outpost's gate" },
+            { id: "obj_garrison", type: "milestone", targetId: "outpost_garrison_cut", amount: 1, description: "Cut down the garrison inside its walls" },
+            { id: "obj_storm", type: "milestone", targetId: "outpost_stormed", amount: 1, description: "Take the outpost" }
         ],
         rewards: { exp: 1500, currency: 400, items: [{ id: "healing_tonic", amount: 2 }], quests: ["halls_below"] }
     },

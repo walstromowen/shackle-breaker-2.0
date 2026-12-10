@@ -197,3 +197,27 @@ test('act 2: his old workshop holds Nikoli if he was told, else nothing (he left
     assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), null, 'gone north: nothing left there');
     assert.match(E.nikoli.stages.workshop_2.text, /desert/i);
 });
+
+test('in the camp tent, everyone can be walked up to and spoken to: no barrel or crate ever boxes Mentoras, Codey or Nikoli in', async () => {
+    const { CraftingHouseGenerator } = await import('../../shared/world/generators/craftingHouseGenerator.js');
+    const { INTERIOR_DEFINITIONS } = await import('../../shared/world/interiorDefinitions.js');
+    for (const ids of [['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']]) {
+        for (let i = 0; i < 200; i++) {
+            const id = `${i * 7 - 500}_${i * 3 + 11}`;
+            const g = new CraftingHouseGenerator(1000 + i, 'TENT_WORKSHOP_SNOW', { ...INTERIOR_DEFINITIONS.TENT_WORKSHOP_SNOW, questGiver: ids }, id);
+            const F = g.furniture, s = g.getEntrySpawnPoint();
+            const open = (c, r) => F.walk(c, r) && !F.solid.has(c + ',' + r);
+            const seen = new Set([s.col + ',' + s.row]), q = [[s.col, s.row]];
+            while (q.length) {
+                const [c, r] = q.pop();
+                for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = (c + dc) + ',' + (r + dr); if (!seen.has(key) && open(c + dc, r + dr)) { seen.add(key); q.push([c + dc, r + dr]); } }
+            }
+            for (const who of ids) {
+                const at = [...F.items].find(([, v]) => v === who);
+                assert.ok(at, `${id}: ${who} is there`);
+                const [c, r] = at[0].split(',').map(Number);
+                assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => seen.has((c + dc) + ',' + (r + dr))), `${id}: ${who} can be reached from the door`);
+            }
+        }
+    }
+});

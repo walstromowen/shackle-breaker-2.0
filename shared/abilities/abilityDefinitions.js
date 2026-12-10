@@ -21,7 +21,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 5 },
         accuracy: 1.0,
         animationId: "punch",
-        effects: [{ type: "damage", damageType: "blunt", power: 0.75 }]
+        effects: [{ type: "damage", damageType: "blunt", power: 0.95 }]
     },
     "strike": {
         id: "strike",
@@ -185,7 +185,7 @@ export const AbilityDefinitions = {
         accuracy: 0.95,
         animationId: "hit_and_run",
         effects: [
-            { type: "damage", damageType: "slash", power: 0.8 },
+            { type: "damage", damageType: "slash", power: 1.0 },
             { type: "switch_self", method: "menu" }
         ]
     },
@@ -252,7 +252,7 @@ export const AbilityDefinitions = {
         targeting: { scope: "enemy", select: "single" },
         cost: { stamina: 30 },
         accuracy: 0.85,
-        effects: [{ type: "damage", damageType: "slash", power: 2.2 }],
+        effects: [{ type: "damage", damageType: "slash", power: 2.0 }],
         selfStatusEffects: [{ id: "vulnerable", chance: 1.0, duration: 2 }]
     },
     "cleave": {
@@ -280,10 +280,10 @@ export const AbilityDefinitions = {
         animationId: "flurry",
         targeting: { scope: "enemy", select: "single" },
         cost: { stamina: 25 },
-        accuracy: 0.75,
+        accuracy: 0.85,
         multihit: { min: 3, max: 3, distinctChecks: true },
-        effects: [{ type: "damage", damageType: "slash", power: 0.75 }],
-        statusEffects: [{ id: "bleed", chance: 0.10 }]
+        effects: [{ type: "damage", damageType: "slash", power: 0.9 }],
+        statusEffects: [{ id: "bleed", chance: 0.2 }]
     },
     "claw": {
         id: "claw",
@@ -298,7 +298,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 6 },
         accuracy: 1.0,
         animationId: "claw",
-        effects: [{ type: "damage", damageType: "slash", power: 0.8 }],
+        effects: [{ type: "damage", damageType: "slash", power: 0.95 }],
         statusEffects: [{ id: "bleed", chance: 0.35, duration: 3 }]
     },
     "eviscerate": {
@@ -474,7 +474,7 @@ export const AbilityDefinitions = {
         speedModifier: 1.5,
         targeting: { scope: "enemy", select: "single" },
         cost: { stamina: 5 },
-        accuracy: 0.8,
+        accuracy: 0.9,
         animationId: "quick_stab",
         effects: [{ type: "damage", damageType: "pierce", power: 1.0 }]
     },
@@ -505,7 +505,7 @@ export const AbilityDefinitions = {
         targeting: { scope: "enemy", select: "single" },
         speedModifier: 1.25,
         accuracy: 0.95,
-        effects: [{ type: "damage", damageType: "pierce", power: 0.5 }],
+        effects: [{ type: "damage", damageType: "pierce", power: 0.8 }],
         statusEffects: [{ id: "poison", chance: 1.0, duration: 3 }]
     },
     // The Poison Knife item's throw as a dagger skill (taught by the dagger at level 3): same hit, same poison, but it costs stamina instead of using up an item.
@@ -522,7 +522,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 10 },
         speedModifier: 1.25,
         accuracy: 0.95,
-        effects: [{ type: "damage", damageType: "pierce", power: 0.5 }],
+        effects: [{ type: "damage", damageType: "pierce", power: 0.8 }],
         statusEffects: [{ id: "poison", chance: 1.0, duration: 3 }]
     },
 
@@ -558,7 +558,7 @@ export const AbilityDefinitions = {
         speedModifier: 1.1,
         accuracy: 0.85,
         animationId: "item_throw_net",
-        effects: [{ type: "damage", damageType: "blunt", power: 0.7 }],
+        effects: [{ type: "damage", damageType: "blunt", power: 0.9 }],
         statusEffects: [{ id: "bound", chance: 0.6, duration: 1 }, { id: "weakened", chance: 0.4, duration: 2 }]
     },
     "loose_arrow": {
@@ -728,7 +728,7 @@ export const AbilityDefinitions = {
         cost: { insight: 28 },
         accuracy: 0.95,
         speedModifier: 0.85,
-        effects: [{ type: "damage", damageType: "water", power: 1.85, condition: { target_has_status: "wet", multiplier: 1.5 } }],
+        effects: [{ type: "damage", damageType: "water", power: 1.75, condition: { target_has_status: "wet", multiplier: 1.5 } }],
         statusEffects: [{ id: "slowed", chance: 1.0, duration: 2 }]
     },
     // ICE
@@ -792,7 +792,7 @@ export const AbilityDefinitions = {
         targeting: { scope: "enemy", select: "multiple", count: 3 },
         cost: { insight: 22 },
         accuracy: 0.95,
-        effects: [{ type: "damage", damageType: "lightning", power: 0.9 }],
+        effects: [{ type: "damage", damageType: "lightning", power: 1.0 }],
         statusEffects: [{ id: "paralyzed", chance: 0.15, duration: 2 }]
     },
     "lightning_strike": {
@@ -808,7 +808,7 @@ export const AbilityDefinitions = {
         cost: { insight: 24 },
         accuracy: 0.9,
         speedModifier: 0.85,
-        effects: [{ type: "damage", damageType: "lightning", power: 1.95 }],
+        effects: [{ type: "damage", damageType: "lightning", power: 1.8 }],
         statusEffects: [{ id: "paralyzed", chance: 0.35, duration: 2 }]
     },
     "thunderstorm": {
@@ -855,7 +855,7 @@ export const AbilityDefinitions = {
         targeting: { scope: "enemy", select: "multiple", count: 3, allowRepeats: true },
         cost: { insight: 12 },
         accuracy: 1.0,
-        effects: [{ type: "damage", damageType: "arcane", power: 0.75 }]
+        effects: [{ type: "damage", damageType: "arcane", power: 0.9 }]
     },
     // The heaviest arcane attack: a slow, roaring beam that hits enormously hard, but the user must recharge on their next turn (the 'recharging' status skips it).
     "arcane_blast": {
@@ -871,7 +871,7 @@ export const AbilityDefinitions = {
         cost: { insight: 16 },
         speedModifier: 0.85,
         accuracy: 0.95,
-        effects: [{ type: "damage", damageType: "arcane", power: 2.0 }],
+        effects: [{ type: "damage", damageType: "arcane", power: 1.8 }],
         selfStatusEffects: [{ id: "recharging", chance: 1.0, duration: 1 }]
     },
     "mind_siphon": {
@@ -934,11 +934,11 @@ export const AbilityDefinitions = {
         icon: { col: 3, row: 3 },
         speedModifier: 0.85,
         targeting: { scope: "random_enemy", select: "random", allowRepeats: true },
-        cost: { insight: 5 },
+        cost: { insight: 30 },
         accuracy: 0.85,
         animationId: "meteor_shower",
         multihit: { min: 3, max: 5, distinctChecks: true },
-        effects: [{ type: "damage", damageType: "fire", power: 1.2 }],
+        effects: [{ type: "damage", damageType: "fire", power: 1.0 }],
         statusEffects: [{ id: "burn", chance: 0.25, duration: 3 }]
     },
     "inferno": {
@@ -954,7 +954,7 @@ export const AbilityDefinitions = {
         cost: { insight: 30 },
         speedModifier: 0.8,
         accuracy: 0.90,
-        effects: [{ type: "damage", damageType: "fire", power: 1.95, recoil: 0.30 }]   // was 2.5
+        effects: [{ type: "damage", damageType: "fire", power: 1.6, recoil: 0.30 }]   // was 2.5
     },
     "flamethrower": {
         id: "flamethrower",
@@ -1125,7 +1125,7 @@ export const AbilityDefinitions = {
         targeting: { scope: "all_enemies", select: "auto" },
         cost: { stamina: 20, insight: 20 },
         accuracy: 0.90,
-        effects: [{ type: "damage", damageType: "earth", power: 0.5 }],
+        effects: [{ type: "damage", damageType: "earth", power: 0.9 }],
         statusEffects: [{ id: "poison", chance: 0.5 }]
     },
     "vine_lash": {
@@ -1221,7 +1221,7 @@ export const AbilityDefinitions = {
         chargeMessage: "{user} gathers a Storm Front!",
         chargeAnimationId: "downwind",
         animationId: "storm_front",
-        effects: [{ type: "damage", damageType: "wind", power: 2.0 }]
+        effects: [{ type: "damage", damageType: "wind", power: 1.8 }]
     },
     "hurricane": {
         id: "hurricane",

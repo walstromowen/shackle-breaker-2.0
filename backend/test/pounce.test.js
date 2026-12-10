@@ -25,7 +25,7 @@ test('dogs Pounce: a heavy blunt leap with a chance to knock the target down, it
 });
 
 test('Inferno: the burn\'s own flames, and a little weaker than it was', () => {
-    assert.equal(A.inferno.effects[0].power, 1.95);
+    assert.equal(A.inferno.effects[0].power, 1.6);   // a firestorm on every enemy: strong, not twice a Slash on each
     const sheets = JSON.stringify(ANIMS.inferno);
     assert.ok(sheets.includes('burnAnimation'), 'the burn sheet');
     assert.ok(!sheets.includes('firePunchAnimation'));
