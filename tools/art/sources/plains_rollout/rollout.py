@@ -42,10 +42,11 @@ ACCENT = {   # muted, so they sit in the look; only the ones an object names are
     'moss': ['#5c6a38', '#76844a'], 'leaf': ['#4a5a2e', '#5e6e38', '#3a4626', '#72804a'], 'pine': ['#2e3e30', '#3e5040', '#50644e', '#24302a'],
     'canvas': ['#b0a688', '#8e8670', '#cec4a4'],
 }
+HOUSE = "seen straight from the front, face-on, flat front wall parallel to the viewer, no perspective: "
 # OID: file (current art, also the reference), gen canvas (w, h), frame cells (w, h), hitbox centre (cells from the object's left), ground?, accents,
 # style, text, seeds, dw (the definition's width in cells, when the frame is wider)
-S = lambda file, gen, frame=(1, 1), hx=0.5, ground=False, acc=(), style=WILD, text='', seeds=(17,), dw=None, outline=True: dict(
-    file=file, gen=gen, frame=frame, hx=hx, dw=dw or frame[0], outline=outline, ground=ground, acc=acc, style=style, text=text, seeds=seeds)
+S = lambda file, gen, frame=(1, 1), hx=0.5, ground=False, acc=(), style=WILD, text='', seeds=(17,), dw=None, outline=True, pad=3, strip=True: dict(
+    file=file, gen=gen, frame=frame, hx=hx, dw=dw or frame[0], outline=outline, pad=pad, strip=strip, ground=ground, acc=acc, style=style, text=text, seeds=seeds)
 SPECS = {
     # trees and big things (frames may be taller than the definition: the renderer draws the whole image, rising above its cells)
     'OAK_TREE_1': S('objOakTree1', (112, 136), (4, 5), 1.5, acc=('leaf',), seeds=(21, 22, 23), dw=3,
@@ -87,17 +88,78 @@ SPECS = {
     'GRASS_COVERAGE_1': S('objGrassCoverage1', (16, 16), ground=True, outline=False, acc=('glow',), text="a small tuft of thin pale dry yellow-olive grass blades, light colours only"),
     'GRASS_COVERAGE_2': S('objGrassCoverage2', (16, 16), ground=True, outline=False, acc=('glow',), text="a small sparse tuft of thin pale straw-coloured dry grass, light colours only"),
     'GRASS_COVERAGE_3': S('objGrassCoverage3', (16, 16), ground=True, outline=False, acc=('glow',), text="two tiny pale dry grass sprigs, light olive and straw colours only"),
+    # the village: buildings fill their frames (their hitboxes and door gaps are the definitions'); a front's door is in the middle
+    # (column 2, where the door object stands: its frames are cut from the house's own door, see doors())
+    'ABANDONED_HOUSE_1': S('objAbandonedHouse1', (160, 160), (5, 5), 2.5, style=TOWN, pad=0, strip=False, acc=('canvas',), seeds=(17, 18, 19),
+        text=f"{HOUSE}an abandoned timber-framed cottage, its gable end facing us: a steep sagging thatched roof with holes and a crooked stone chimney, "
+             "dark timber and grimy plaster walls, boarded-up windows left and right, one dark wooden door at the bottom centre of the wall"),
+    'ABANDONED_HOUSE_1_LEFT': S('objAbandonedHouse1Left', (160, 160), (5, 5), 2.5, style=TOWN, pad=0, strip=False, acc=('canvas',), seeds=(17, 18),
+        text=f"{HOUSE}an abandoned timber cottage with its long side facing us: a long sagging thatched roof, its ridge running left to right, "
+             "a stone chimney at the left end, a wall of dark vertical planks with two small boarded-up windows, no door"),
+    'ABANDONED_STONE_HOUSE': S('objAbandonedStoneHouse', (160, 160), (5, 5), 2.5, style=TOWN, pad=0, strip=False, acc=('canvas', 'moss'), seeds=(17, 18, 19),
+        text=f"{HOUSE}an abandoned cottage, its gable end facing us: a steep sagging mossy thatched roof with holes and a stone chimney, "
+             "rough grey fieldstone lower walls with dark timber and plaster above, broken windows left and right, one dark wooden door at the bottom centre"),
+    'ABANDONED_STONE_HOUSE_LEFT': S('objAbandonedStoneHouseLeft', (160, 160), (5, 5), 2.5, style=TOWN, pad=0, strip=False, acc=('canvas', 'moss'), seeds=(17, 18),
+        text=f"{HOUSE}an abandoned cottage with its long side facing us: a long mossy thatched roof, ridge running left to right, a stone chimney at the "
+             "left end, rough grey fieldstone walls with two small broken windows, no door"),
+    'ABANDONED_SMITHY': S('objAbandonedSmithy', (160, 160), (5, 5), 2.5, style=TOWN, pad=0, strip=False, acc=('rust', 'tin'), seeds=(17, 18, 19),
+        text=f"{HOUSE}an abandoned village smithy, its gable end facing us: a steep dark slate roof, a tall stone chimney, heavy grey stone walls, "
+             "a window with a faint orange forge glow on the left, a wooden shutter on the right, one dark wooden door at the bottom centre"),
+    'ABANDONED_SMITHY_LEFT': S('objAbandonedSmithyLeft', (160, 160), (5, 5), 2.5, style=TOWN, pad=0, strip=False, acc=('rust', 'tin'), seeds=(17, 18),
+        text=f"{HOUSE}an abandoned smithy with its long side facing us: a long dark slate roof, ridge running left to right, a tall stone chimney at "
+             "the left end, heavy grey stone walls with two small shuttered windows, no door"),
+    'CRAFTING_HOUSE': S('objCraftingHouse', (224, 192), (7, 6), 2.5, style=TOWN, pad=0, strip=False, acc=('canvas',), seeds=(17, 18, 19),
+        text=f"{HOUSE}a large old two-gabled timber workshop house: a big thatched gable on the left with a stone chimney and a smaller gable on "
+             "the right, dark timber and grimy plaster walls, shuttered windows, one dark wooden door at the bottom of the left part, near its middle"),
+    'CRAFTING_HOUSE_LEFT': S('objCraftingHouseLeft', (192, 192), (6, 6), 3.0, style=TOWN, pad=0, strip=False, acc=('canvas',), seeds=(17, 18, 19),
+        text=f"{HOUSE}a large old timber workshop house with its long side facing us: a long thatched roof, ridge running left to right, a stone "
+             "chimney at the left end, dark timber and grimy plaster walls with shuttered windows, no door"),
+    'STABLE': S('objStable', (256, 160), (8, 5), 4.0, style=TOWN, pad=0, strip=False, acc=('canvas',), seeds=(17, 18, 19),
+        text=f"{HOUSE}a long old wooden stable, its long side facing us: a long sagging thatched roof, ridge left to right, a small stone chimney, "
+             "a row of four stall half-doors of dark planks along the front, straw on the ground"),
+    'BARREL': S('objBarrel', (24, 24), style=TOWN, text="an old wooden barrel with rusted iron hoops, standing upright"),
+    'CRATE': S('objCrate', (24, 24), style=TOWN, text="a battered wooden crate, planks split, seen from the front"),
+    'SACKS': S('objSacks', (24, 24), style=TOWN, acc=('canvas',), text="a tied burlap grain sack slumped on the ground, patched and dirty"),
+    'STANDING_TORCH': S('objStandingTorch', (32, 64), (1, 2), style=TOWN, acc=('rust', 'glow'), seeds=(17, 18),
+        text="a tall iron torch brazier on a tripod of thin legs, a small fire burning orange in its basket at the top"),
+    'PECULIAR_SCARECROW': S('objScarecrow', (48, 48), (2, 2), 1.0, acc=('canvas',), seeds=(17, 18),
+        text="a creepy scarecrow on a wooden post: a sackcloth head with a stitched face, a tattered black hat and coat, arms out on a crossbar"),
+    'TOMBSTONE': S('objTombstone', (24, 24), acc=('moss',), text="an old weathered grey tombstone, rounded top, cracked, a little moss"),
+    # the graveyard and battlefield
+    'BONE_PILE': S('objBonePile', (16, 16), ground=True, acc=('bone',), text="a small heap of old bones and a skull on the ground"),
+    'AFTERMATH_REMAINS': S('objAftermath', (24, 24), acc=('bone', 'tin'), text="a dented iron helmet and a broken sword lying on a few bones"),
+    'FALLEN_A': S('fallen_soldiers/objFallenSoldier1', (32, 32), (2, 2), 1.0, acc=('tin', 'blood'),
+        text="a dead armoured soldier slumped sitting on the ground, head bowed, a broken sword beside him"),
+    'FALLEN_B': S('fallen_soldiers/objFallenSoldier7', (32, 32), (2, 2), 1.0, acc=('tin', 'blood'),
+        text="a dead soldier in dented iron armour lying on his side on the ground, a cracked shield by him"),
+    'FALLEN_C': S('fallen_soldiers/objFallenSoldier12', (32, 32), (2, 2), 1.0, acc=('tin', 'blood', 'canvas'),
+        text="a dead soldier in a torn tabard and mail lying face down on the ground, a spear across him"),
 }
+# installed from another object's drawing: mirrored (a house's other side), or a fallen soldier from one of the three pools
+MIRROR = {'CRAFTING_HOUSE_RIGHT': 'CRAFTING_HOUSE_LEFT', 'ABANDONED_HOUSE_1_RIGHT': 'ABANDONED_HOUSE_1_LEFT', 'ABANDONED_STONE_HOUSE_RIGHT': 'ABANDONED_STONE_HOUSE_LEFT',
+          'ABANDONED_SMITHY_RIGHT': 'ABANDONED_SMITHY_LEFT'}
+FILE_OF = {'CRAFTING_HOUSE_RIGHT': 'objCraftingHouseRight', 'ABANDONED_HOUSE_1_RIGHT': 'objAbandonedHouse1Right', 'ABANDONED_STONE_HOUSE_RIGHT': 'objAbandonedStoneHouseRight',
+           'ABANDONED_SMITHY_RIGHT': 'objAbandonedSmithyRight', **{f'FALLEN_SOLDIER_{i}': f'fallen_soldiers/objFallenSoldier{i}' for i in range(1, 16)}}
 GROUPS = {'trees': ['OAK_TREE_1', 'PINE_TREE', 'DEAD_TREE'], 'big': ['STRANGE_OBELISK', 'CAVE_ENTRANCE', 'RUINED_CARRIAGE', 'DEER'],
           'rocks': ['BOULDER_1', 'BOULDER_2', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TREE_STUMP', 'COTTON_PLANT'],
           'plants': ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB', 'TULIPS_RED', 'TULIPS_WHITE', 'TULIPS_ORANGE'],
-          'ground': ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'FLINT_ROCK', 'STICK', 'GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3']}
+          'ground': ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'FLINT_ROCK', 'STICK', 'GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3'],
+          'houses': ['ABANDONED_HOUSE_1', 'ABANDONED_HOUSE_1_LEFT', 'ABANDONED_STONE_HOUSE', 'ABANDONED_STONE_HOUSE_LEFT', 'ABANDONED_SMITHY', 'ABANDONED_SMITHY_LEFT'],
+          'halls': ['CRAFTING_HOUSE', 'CRAFTING_HOUSE_LEFT', 'STABLE'],
+          'props': ['BARREL', 'CRATE', 'SACKS', 'STANDING_TORCH', 'PECULIAR_SCARECROW', 'TOMBSTONE', 'BONE_PILE', 'AFTERMATH_REMAINS'],
+          'fallen': ['FALLEN_A', 'FALLEN_B', 'FALLEN_C']}
 # the chosen option of each object (out/<OID>/<n>.png); provisional until the user picks
 PICKS = {'OAK_TREE_1': 3, 'PINE_TREE': 9, 'DEAD_TREE': 9, 'STRANGE_OBELISK': 6, 'CAVE_ENTRANCE': 7, 'RUINED_CARRIAGE': 2, 'DEER': 34,
          'BOULDER_1': 37, 'BOULDER_2': 27, 'COAL_DEPOSIT': 22, 'COPPER_ORE_DEPOSIT': 44, 'TIN_ORE_DEPOSIT': 36, 'TREE_STUMP': 14, 'COTTON_PLANT': 7,
          'HEALING_HERB': 14, 'INVIGORATING_HERB': 29, 'ILLUMINATING_HERB': 34, 'TULIPS_RED': 17, 'TULIPS_WHITE': 57, 'TULIPS_ORANGE': 43,
          'SMALL_ROCKS_1': 3, 'SMALL_ROCKS_2': 13, 'SMALL_ROCKS_3': 16, 'FLINT_ROCK': 9, 'STICK': 44,
-         'GRASS_COVERAGE_1': 34, 'GRASS_COVERAGE_2': 23, 'GRASS_COVERAGE_3': 16}
+         'GRASS_COVERAGE_1': 34, 'GRASS_COVERAGE_2': 23, 'GRASS_COVERAGE_3': 16,
+         'ABANDONED_HOUSE_1': 4, 'ABANDONED_HOUSE_1_LEFT': 6, 'ABANDONED_STONE_HOUSE': 3, 'ABANDONED_STONE_HOUSE_LEFT': 4,
+         'ABANDONED_SMITHY': 6, 'ABANDONED_SMITHY_LEFT': 4, 'CRAFTING_HOUSE': 1, 'CRAFTING_HOUSE_LEFT': 3, 'STABLE': 2,
+         'BARREL': 20, 'CRATE': 43, 'SACKS': 23, 'STANDING_TORCH': 28, 'PECULIAR_SCARECROW': 17, 'TOMBSTONE': 29,
+         'BONE_PILE': 10, 'AFTERMATH_REMAINS': 28,
+         **{f'FALLEN_SOLDIER_{i + 1}': ('FALLEN_A', n) for i, n in enumerate([27, 24, 32, 2, 1, 26, 5, 58])},
+         **{f'FALLEN_SOLDIER_{i + 9}': ('FALLEN_B', n) for i, n in enumerate([28, 39, 25, 54, 45, 9, 22])}}
 
 def gen(oid):
     s = SPECS[oid]; os.makedirs(f'{OUT}/{oid}', exist_ok=True)
@@ -135,28 +197,31 @@ def onto_grass(im):
     a[m, :3] = ramp[np.minimum(len(ramp) - 1, (r * len(ramp)).astype(int))].astype(np.uint8)
     return Image.fromarray(a)
 
+def chart(oid): return target_px('FALLEN_SOLDIER' if oid.startswith('FALLEN') else oid)
+
 def prep(oid, raw):
     """raw option -> (frame image, info): cleaned, lifted, sized and placed in the object's frame"""
     s = SPECS[oid]
     im = raw.convert('RGBA')
     a = np.asarray(im).copy(); a[a[..., 3] < 128, 3] = 0; a[a[..., 3] >= 128, 3] = 255; im = Image.fromarray(a)   # hard alpha
-    if not s['ground']: im, _ = strip_ground(im)
-    im, _ = strip_painted_shadow(im)
+    if s['strip']:
+        if not s['ground']: im, _ = strip_ground(im)
+        im, _ = strip_painted_shadow(im)
     bb = im.getbbox()
     if not bb: return None, {}
     im = lighten(im.crop(bb))
     if not s['outline']: im = onto_grass(im)
-    tgt = target_px(oid) if oid not in ('RUINED_CARRIAGE', 'CAVE_ENTRANCE') else None
+    tgt = chart(oid)
     fw, fh = s['frame'][0] * 32, s['frame'][1] * 32
     k = 1.0
     if tgt and oid not in FLAT and im.height / tgt > 1.12: k = tgt / im.height   # only ever made smaller: a fractional enlargement would
     # double some pixels (generate on a bigger canvas instead); flat things keep their 16 px canvas drawing
-    k = min(k, fw / im.width, (fh - 3) / im.height)
+    k = min(k, fw / im.width, (fh - s['pad']) / im.height)
     if k != 1.0: im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.NEAREST)
     out = Image.new('RGBA', (fw, fh))
     cx = s['hx'] * 32 + (fw - s['dw'] * 32) / 2     # the renderer centres a frame wider than the object's cells on them
     x = int(round(cx - im.width / 2)); x = max(0, min(fw - im.width, x))
-    y = (fh - im.height) // 2 if s['ground'] else fh - 3 - im.height
+    y = (fh - im.height) // 2 if s['ground'] else fh - s['pad'] - im.height
     out.alpha_composite(im, (x, y))
     return out, {'h': im.height, 'k': round(k, 2), 'tgt': tgt}
 
@@ -200,7 +265,7 @@ def sheet(group, oids, per=16, z=2):
     out = Image.new('RGBA', (W, sum(hs) + 4), (24, 24, 26, 255)); dr = ImageDraw.Draw(out)
     y = 4
     for (oid, r), h in zip(rows, hs):
-        dr.text((4, y), f'{oid}  (chart {target_px(oid)} px)' + ('  pick %d' % PICKS[oid] if oid in PICKS else ''), fill=(230, 220, 190))
+        dr.text((4, y), f'{oid}  (chart {chart(oid)} px)' + ('  pick %d' % PICKS[oid] if oid in PICKS else ''), fill=(230, 220, 190))
         bh = h - 14
         bg = grass(W, bh); out.alpha_composite(bg, (0, y + 12))
         out.alpha_composite(HERO, (4, y + 12 + bh - 4 - 64 + 8))
@@ -213,23 +278,103 @@ def sheet(group, oids, per=16, z=2):
     out = out.resize((out.width * z, out.height * z), Image.NEAREST)
     out.save(f'{OUT}/sheet_{group}.png'); print('sheet', group, out.size)
 
-def key_of(file): return 'p17' + file[3:]
+def key_of(file): return 'p17' + file.split('/')[-1][3:]
+EXTRA_ART = {}
+# the door sheets: each door stands on the door cell of houses whose own drawing has its door painted there
+DOORS = {'objHouseDoorWooden': ['ABANDONED_HOUSE_1', 'ABANDONED_STONE_HOUSE'], 'objBlacksmithDoor': ['ABANDONED_SMITHY', 'CRAFTING_HOUSE']}
+WOOD = [(26, 25, 26), (41, 35, 33), (52, 45, 39), (64, 57, 47), (81, 73, 58), (94, 86, 74)]   # concept 17's fence, darkest to lightest
+
+def door_rect(im):
+    """the painted door on a house's door cell (x 64-96, its bottom 64 rows): the patch of the door's wood grown from its foot"""
+    a = np.asarray(im).astype(int); h = a.shape[0]
+    seed = a[h - 6, 78:83, :3].mean(0)
+    from collections import deque
+    seen = np.zeros(a.shape[:2], bool); q = deque([(78, h - 6)]); seen[h - 6, 78] = True; box = [78, h - 6, 78, h - 6]
+    while q:
+        x, y = q.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 64 <= nx < 96 and h - 64 <= ny < h and not seen[ny, nx] and a[ny, nx, 3] > 0 and np.abs(a[ny, nx, :3] - seed).sum() < 70:
+                seen[ny, nx] = True; q.append((nx, ny))
+                box = [min(box[0], nx), min(box[1], ny), max(box[2], nx), max(box[3], ny)]
+    return max(64, box[0] - 1), h - box[1] + 1, min(96, box[2] + 2)    # (left, height above the frame's foot, right)
+
+def extras(dst, made):
+    for sheet, houses in DOORS.items():
+        rects = [door_rect(made[o]) for o in houses if o in made]
+        if not rects: continue
+        # (the wall's planks are the door's wood too, so the grown patch can run past the door: the doorway is its middle 24 px, at most 46 high)
+        x0, dh, x1 = max(68, min(r[0] for r in rects)), min(46, max(r[1] for r in rects)), min(92, max(r[2] for r in rects))
+        src = made[houses[0]]; H = src.height
+        y0, y1 = H - dh, H
+        leaf = src.crop((x0, y0, x1, y1))
+        out = Image.new('RGBA', (128, 64))
+        # frame 0 is empty: the house's own painted door is the closed door. Then it swings in: the dark room behind, the leaf narrowing
+        for f, k in ((1, 0.62), (2, 0.34), (3, 0.12)):
+            fr = Image.new('RGBA', (32, 64)); dd = ImageDraw.Draw(fr)
+            ox, oy = x0 - 64, 64 - (y1 - y0)
+            dd.rectangle((ox, oy, ox + (x1 - x0) - 1, 63), fill=tuple(int(v * 1.3 + 8) for v in (12, 13, 16)) + (255,))
+            lw = max(2, round((x1 - x0) * k))
+            fr.alpha_composite(leaf.resize((lw, y1 - y0), Image.NEAREST), (ox, oy))
+            out.alpha_composite(fr, (f * 32, 0))
+        out.save(f'{dst}/{sheet}.png'); EXTRA_ART[sheet] = key_of(sheet)
+        print('door', sheet, (x0, y0, x1, y1))
+    # the torch: its flame flickers over 4 frames (the flame's pixels lifted and swayed, its colours rolled)
+    if 'STANDING_TORCH' in made:
+        t = np.asarray(made['STANDING_TORCH']).copy()
+        hot = (t[..., 3] > 0) & (t[..., 0] > 120) & (t[..., 0] > t[..., 2] + 50)
+        ys, xs = np.nonzero(hot)
+        out = np.zeros((64, 128, 4), np.uint8)
+        cols = sorted({tuple(int(v) for v in t[y, x, :3]) for y, x in zip(ys, xs)}, key=sum)
+        for f in range(4):
+            fr = t.copy(); fr[hot] = 0
+            top = ys.min() if len(ys) else 0
+            for y, x in zip(ys, xs):
+                up = 1 if (f % 2 and y < top + (ys.max() - top) * 0.6) else 0
+                sway = (0, 1, 0, -1)[f] if y < top + (ys.max() - top) * 0.4 else 0
+                c = cols[min(len(cols) - 1, cols.index(tuple(int(v) for v in t[y, x, :3])) + (1 if f in (1, 3) else 0))]
+                yy, xx = y - up, min(31, max(0, x + sway))
+                fr[yy, xx, :3] = c; fr[yy, xx, 3] = 255
+            out[:, f * 32:(f + 1) * 32] = fr
+        Image.fromarray(out).save(f'{dst}/objStandingTorch.png')
+    # the fence: its 32 connection frames as drawn, their wood put onto concept 17's weathered wood (the darkest stays its outline)
+    f = np.asarray(Image.open(f'{OBJ}/objWoodenFence.png').convert('RGBA')).copy()
+    m = f[..., 3] > 0
+    lum = f[..., :3].astype(float) @ [0.3, 0.59, 0.11]
+    r = np.argsort(np.argsort(lum[m])) / max(1, m.sum() - 1)
+    ramp = np.array([[min(255, v * 1.3 + 8) for v in c] for c in WOOD])
+    f[m, :3] = ramp[np.minimum(len(ramp) - 1, (r * len(ramp)).astype(int))].astype(np.uint8)
+    Image.fromarray(f).save(f'{dst}/objWoodenFence.png'); EXTRA_ART['objWoodenFence'] = key_of('objWoodenFence')
+
 def install():
-    dst = f'{OBJ}/plains17'; os.makedirs(dst, exist_ok=True)
+    dst = f'{OBJ}/plains17'; os.makedirs(dst, exist_ok=True); os.makedirs(f'{D}/picks', exist_ok=True)
     main = open(f'{ROOT}/frontend/src/main.js').read()
     art = {}
-    for oid, n in PICKS.items():
-        s = SPECS[oid]
-        im, info = prep(oid, Image.open(f'{OUT}/{oid}/{n}.png'))
-        im.save(f"{dst}/{s['file']}.png")
-        k = key_of(s['file']); art[s['file']] = k
-        line = f"    {k}: './assets/mapObjects/plains17/{s['file']}.png',"
+    made = {}
+    for oid, n in list(PICKS.items()) + [(o, None) for o in MIRROR]:
+        if n is None: im, info, n = made[MIRROR[oid]].transpose(Image.FLIP_LEFT_RIGHT), 'mirrored', MIRROR[oid]
+        else:
+            pool, n = n if isinstance(n, tuple) else (oid, n)
+            raw = Image.open(f'{OUT}/{pool}/{n}.png'); raw.save(f'{D}/picks/{oid}.png')   # (the picked drawings are kept; out/ is not)
+            im, info = prep(pool, raw)
+        made[oid] = im
+        file = FILE_OF.get(oid) or SPECS[oid]['file']; base = file.split('/')[-1]
+        im.save(f"{dst}/{base}.png")
+        k = key_of(file); art[base] = k
+        line = f"    {k}: './assets/mapObjects/plains17/{base}.png',"
         if f'    {k}:' not in main:
-            main = re.sub(rf"(\n\s*{s['file']}: [^\n]*\n)", lambda m: m.group(1) + line + '\n', main, count=1)
+            main, c = re.subn(rf"(\n\s*{base}: [^\n]*\n)", lambda m: m.group(1) + line + '\n', main, count=1)
+            assert c, base
         print(oid, n, info)
+    extras(dst, made)
     open(f'{ROOT}/frontend/src/main.js', 'w').write(main)
-    body = ',\n'.join(f"        {f}: '{k}'" for f, k in sorted(art.items()))
     flat = ', '.join(f"'{key_of(SPECS[o]['file'])}'" for o in sorted(PICKS) if o in FLAT)
+    art.update(EXTRA_ART)
+    body = ',\n'.join(f"        {f}: '{k}'" for f, k in sorted(art.items()))
+    for base, k in EXTRA_ART.items():
+        if f'    {k}:' not in main:
+            main, c = re.subn(rf"(\n\s*{base}: [^\n]*\n)", lambda m: m.group(1) + f"    {k}: './assets/mapObjects/plains17/{base}.png',\n", main, count=1)
+            assert c, base
+    open(f'{ROOT}/frontend/src/main.js', 'w').write(main)
     open(f'{ROOT}/shared/world/biomeArt.js', 'w').write(
         "/* Art redrawn for one biome (tools/art/sources/plains_rollout/rollout.py): a map object's sheet key, as its definition resolves it,\n"
         "   swapped for the biome's own drawing. Everywhere else the object keeps its old sheet. */\n"

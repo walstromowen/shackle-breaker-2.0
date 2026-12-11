@@ -16,9 +16,16 @@ METRES = {
     'HEALING_HERB': 0.7, 'INVIGORATING_HERB': 0.7, 'ILLUMINATING_HERB': 0.7, 'COTTON_PLANT': 0.9,   # pickups: a full bush, so they read
     'TULIPS_RED': 0.6, 'TULIPS_WHITE': 0.6, 'TULIPS_ORANGE': 0.6,
     'STRANGE_OBELISK': 3.5, 'CAVE_ENTRANCE': 3.8, 'RUINED_CARRIAGE': 2.4, 'DEER': 1.6,
+    'BARREL': 1.0, 'CRATE': 0.8, 'SACKS': 0.7, 'PECULIAR_SCARECROW': 1.9, 'TOMBSTONE': 1.0, 'STANDING_TORCH': 1.6,
+    'AFTERMATH_REMAINS': 0.6, 'FALLEN_SOLDIER': 1.0,
 }
+# drawn to their footprint (a building fills its cells; its door and walls are where its hitboxes say)
+FOOTPRINT = {'RUINED_CARRIAGE', 'CAVE_ENTRANCE', 'ABANDONED_HOUSE_1', 'ABANDONED_HOUSE_1_LEFT', 'ABANDONED_STONE_HOUSE', 'ABANDONED_STONE_HOUSE_LEFT',
+             'ABANDONED_SMITHY', 'ABANDONED_SMITHY_LEFT', 'CRAFTING_HOUSE', 'CRAFTING_HOUSE_LEFT', 'STABLE'}
 # flat ground things: their drawn height in px
 FLAT = {'SMALL_ROCKS_1': 9, 'SMALL_ROCKS_2': 10, 'SMALL_ROCKS_3': 8, 'FLINT_ROCK': 9, 'STICK': 8,
-        'GRASS_COVERAGE_1': 10, 'GRASS_COVERAGE_2': 11, 'GRASS_COVERAGE_3': 9}
+        'GRASS_COVERAGE_1': 10, 'GRASS_COVERAGE_2': 11, 'GRASS_COVERAGE_3': 9, 'BONE_PILE': 10}
 def target_px(oid):
+    if oid in FOOTPRINT: return None
+    if oid.startswith('FALLEN_SOLDIER'): oid = 'FALLEN_SOLDIER'
     return FLAT[oid] if oid in FLAT else chart_px(METRES[oid])
