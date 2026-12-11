@@ -27,7 +27,9 @@ class MapObjectFactory {
         const instanceId = `proc_${col}_${row}`;
         // typeId is passed in, so the shared definition object is never written to.
         const sheet = this.resolveSheet(definition, biome);
-        const own = biome && sheet && BIOME_ART[biome.id]?.[sheet];
+        let own = biome && sheet && BIOME_ART[biome.id]?.[sheet];
+        // several drawings of it (a tree's three): each cell always gets the same one
+        if (Array.isArray(own)) own = own[(((Math.imul(col, 73856093) ^ Math.imul(row, 19349663)) >>> 0) % own.length)];
         const model = new MapObjectModel(instanceId, col, row, definition, typeId, own || sheet);
         if (own) model.art = FLAT_ART.has(own) ? 'flat' : true;   // a flat thing (grass, pebbles) throws no shadow
         return model;

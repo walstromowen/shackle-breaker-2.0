@@ -45,14 +45,22 @@ ACCENT = {   # muted, so they sit in the look; only the ones an object names are
 HOUSE = "seen straight from the front, face-on, flat front wall parallel to the viewer, no perspective: "
 # OID: file (current art, also the reference), gen canvas (w, h), frame cells (w, h), hitbox centre (cells from the object's left), ground?, accents,
 # style, text, seeds, dw (the definition's width in cells, when the frame is wider)
-S = lambda file, gen, frame=(1, 1), hx=0.5, ground=False, acc=(), style=WILD, text='', seeds=(17,), dw=None, outline=True, pad=3, strip=True: dict(
-    file=file, gen=gen, frame=frame, hx=hx, dw=dw or frame[0], outline=outline, pad=pad, strip=strip, ground=ground, acc=acc, style=style, text=text, seeds=seeds)
+S = lambda file, gen, frame=(1, 1), hx=0.5, ground=False, acc=(), style=WILD, text='', seeds=(17,), dw=None, outline=True, pad=3, strip=True, like=None: dict(
+    file=file, gen=gen, frame=frame, hx=hx, dw=dw or frame[0], outline=outline, pad=pad, strip=strip, like=like, ground=ground, acc=acc, style=style, text=text, seeds=seeds)
 SPECS = {
     # trees and big things (frames may be taller than the definition: the renderer draws the whole image, rising above its cells)
-    'OAK_TREE_1': S('objOakTree1', (112, 136), (4, 5), 1.5, acc=('leaf',), seeds=(21, 22, 23), dw=3,
-                    text="a large old oak tree: a thick gnarled trunk with roots, a broad rounded crown of dark dull olive leaves, a few bare dead branches"),
+    'OAK_TREE_1': S('objOakTree1', (112, 136), (4, 5), 1.5, acc=('leaf',), seeds=(31, 32, 33, 34), dw=3,
+                    text="a large old oak tree in full leaf: a thick gnarled brown trunk with roots, a broad dense rounded crown of dark dull olive-green "
+                         "leaf clumps that covers every branch, no bare or dead branches, nothing sticking out of the leaves"),
     'PINE_TREE': S('objPineTree', (64, 144), (2, 5), 1.0, acc=('pine',), seeds=(17, 18, 19),
                    text="a tall dark pine tree: a narrow conical crown of drooping dark blue-green needle layers, a short brown trunk at the bottom"),
+    # three of each tree, all much alike: the pick and two drawn after it (VARIANTS)
+    'OAK_V': S('objOakTree1', (112, 136), (4, 5), 1.5, acc=('leaf',), seeds=(41, 42, 43), dw=3, like='OAK_TREE_1',
+               text="the same large oak tree in full leaf again, a slight variation: dense rounded crown of dark olive-green leaf clumps, no bare branches"),
+    'PINE_V': S('objPineTree', (64, 144), (2, 5), 1.0, acc=('pine',), seeds=(41, 42, 43), like='PINE_TREE',
+                text="the same tall dark pine tree again, a slight variation: narrow conical crown of drooping dark blue-green needle layers, short brown trunk"),
+    'DEAD_V': S('objDeadTree', (96, 112), (3, 4), 1.5, seeds=(41, 42, 43), like='DEAD_TREE',
+                text="the same gnarled dead leafless tree again, a slight variation: twisted trunk, exposed roots, dark bare branches"),
     'DEAD_TREE': S('objDeadTree', (96, 112), (3, 4), 1.5, seeds=(17, 18, 19),
                    text="a gnarled dead leafless tree: a thick twisted trunk with exposed roots and dark bare branches reaching out"),
     'STRANGE_OBELISK': S('objStrangeObelisk', (64, 96), (2, 3), 1.0, acc=('moss', 'ghost'), seeds=(17, 18),
@@ -64,20 +72,20 @@ SPECS = {
     'DEER': S('objDeer', (48, 48), (2, 2), 1.0, acc=('fur',), seeds=(17, 18),
               text="a lean wild deer standing, seen from the side facing right, slender legs, brown coat with a pale belly, small antlers"),
     # rocks and deposits (32 px canvas, ~22 px)
-    'BOULDER_1': S('objBoulder1', (24, 24), text="a weathered grey boulder with dark cracks and a little dry moss", acc=('moss',)),
-    'BOULDER_2': S('objBoulder2', (24, 24), text="a rounded rust-brown weathered boulder, cracked, a little lichen", acc=('moss',)),
-    'COAL_DEPOSIT': S('objCoalDeposit', (24, 24), acc=('coal',), text="a grey rock with black shiny lumps of coal in it"),
-    'COPPER_ORE_DEPOSIT': S('objCopperOreDeposit', (24, 24), acc=('copper',), text="a grey rock with veins of copper ore: orange-brown metal flecks and green verdigris"),
-    'TIN_ORE_DEPOSIT': S('objTinOreDeposit', (24, 24), acc=('tin',), text="a grey rock with veins of tin ore: pale silvery-grey metal flecks"),
-    'TREE_STUMP': S('objTreeStump', (20, 20), text="a small old cut tree stump with roots, its pale cut top showing rings"),
-    'COTTON_PLANT': S('objCottonPlant', (22, 22), acc=('cotton',), text="a small wild cotton plant: a bushy stem with dry leaves and fluffy off-white cotton bolls"),
+    'BOULDER_1': S('objBoulder1', (32, 32), text="a weathered grey boulder with dark cracks and a little dry moss", acc=('moss',)),
+    'BOULDER_2': S('objBoulder2', (32, 32), text="a rounded rust-brown weathered boulder, cracked, a little lichen", acc=('moss',)),
+    'COAL_DEPOSIT': S('objCoalDeposit', (32, 32), acc=('coal',), text="a grey rock with black shiny lumps of coal in it"),
+    'COPPER_ORE_DEPOSIT': S('objCopperOreDeposit', (32, 32), acc=('copper',), text="a grey rock with veins of copper ore: orange-brown metal flecks and green verdigris"),
+    'TIN_ORE_DEPOSIT': S('objTinOreDeposit', (32, 32), acc=('tin',), text="a grey rock with veins of tin ore: pale silvery-grey metal flecks"),
+    'TREE_STUMP': S('objTreeStump', (32, 32), text="a small old cut tree stump with roots, its pale cut top showing rings"),
+    'COTTON_PLANT': S('objCottonPlant', (32, 32), acc=('cotton',), text="a small wild cotton plant: a bushy stem with dry leaves and fluffy off-white cotton bolls"),
     # small plants (16 px canvas, ~11 px)
-    'HEALING_HERB': S('objHealingHerb', (18, 18), ground=True, acc=('blood', 'sick'), text="a small leafy herb bush with sage-green leaves and clusters of bright red berries"),
-    'INVIGORATING_HERB': S('objInvigoratingHerb', (18, 18), ground=True, acc=('sick',), text="a small leafy herb with broad jagged bright sage-green leaves and pale veins"),
-    'ILLUMINATING_HERB': S('objIlluminatingHerb', (18, 18), ground=True, acc=('glow', 'sick'), text="a small herb with pale glowing yellow bulb flowers on thin stems"),
-    'TULIPS_RED': S('objTulipsRed', (16, 16), ground=True, acc=('blood', 'sick'), text="a small clump of three wilted dark red tulips with green leaves"),
-    'TULIPS_WHITE': S('objTulipsWhite', (16, 16), ground=True, acc=('bone', 'sick'), text="a small clump of three wilted off-white tulips with green leaves"),
-    'TULIPS_ORANGE': S('objTulipsOrange', (16, 16), ground=True, acc=('rust', 'sick'), text="a small clump of three wilted rust-orange tulips with green leaves"),
+    'HEALING_HERB': S('objHealingHerb', (32, 32), ground=True, acc=('blood', 'sick'), text="a small leafy herb bush with sage-green leaves and clusters of bright red berries"),
+    'INVIGORATING_HERB': S('objInvigoratingHerb', (32, 32), ground=True, acc=('sick',), text="a small leafy herb with broad jagged bright sage-green leaves and pale veins"),
+    'ILLUMINATING_HERB': S('objIlluminatingHerb', (32, 32), ground=True, acc=('glow', 'sick'), text="a small herb with pale glowing yellow bulb flowers on thin stems"),
+    'TULIPS_RED': S('objTulipsRed', (32, 32), ground=True, acc=('blood', 'sick'), text="a small clump of three wilted dark red tulips with green leaves"),
+    'TULIPS_WHITE': S('objTulipsWhite', (32, 32), ground=True, acc=('bone', 'sick'), text="a small clump of three wilted off-white tulips with green leaves"),
+    'TULIPS_ORANGE': S('objTulipsOrange', (32, 32), ground=True, acc=('rust', 'sick'), text="a small clump of three wilted rust-orange tulips with green leaves"),
     # flat ground things (16 px canvas)
     'SMALL_ROCKS_1': S('objSmallRocks1', (16, 16), ground=True, text="three small grey pebbles lying on the ground"),
     'SMALL_ROCKS_2': S('objSmallRocks2', (16, 16), ground=True, text="a few small flat grey stones lying together"),
@@ -117,17 +125,17 @@ SPECS = {
     'STABLE': S('objStable', (256, 160), (8, 5), 4.0, style=TOWN, pad=0, strip=False, acc=('canvas',), seeds=(17, 18, 19),
         text=f"{HOUSE}a long old wooden stable, its long side facing us: a long sagging thatched roof, ridge left to right, a small stone chimney, "
              "a row of four stall half-doors of dark planks along the front, straw on the ground"),
-    'BARREL': S('objBarrel', (24, 24), style=TOWN, text="an old wooden barrel with rusted iron hoops, standing upright"),
-    'CRATE': S('objCrate', (24, 24), style=TOWN, text="a battered wooden crate, planks split, seen from the front"),
-    'SACKS': S('objSacks', (24, 24), style=TOWN, acc=('canvas',), text="a tied burlap grain sack slumped on the ground, patched and dirty"),
+    'BARREL': S('objBarrel', (32, 32), style=TOWN, text="an old wooden barrel with rusted iron hoops, standing upright"),
+    'CRATE': S('objCrate', (32, 32), style=TOWN, text="a battered wooden crate, planks split, seen from the front"),
+    'SACKS': S('objSacks', (32, 32), style=TOWN, acc=('canvas',), text="a tied burlap grain sack slumped on the ground, patched and dirty"),
     'STANDING_TORCH': S('objStandingTorch', (32, 64), (1, 2), style=TOWN, acc=('rust', 'glow'), seeds=(17, 18),
         text="a tall iron torch brazier on a tripod of thin legs, a small fire burning orange in its basket at the top"),
     'PECULIAR_SCARECROW': S('objScarecrow', (48, 48), (2, 2), 1.0, acc=('canvas',), seeds=(17, 18),
         text="a creepy scarecrow on a wooden post: a sackcloth head with a stitched face, a tattered black hat and coat, arms out on a crossbar"),
-    'TOMBSTONE': S('objTombstone', (24, 24), acc=('moss',), text="an old weathered grey tombstone, rounded top, cracked, a little moss"),
+    'TOMBSTONE': S('objTombstone', (32, 32), acc=('moss',), text="an old weathered grey tombstone, rounded top, cracked, a little moss"),
     # the graveyard and battlefield
     'BONE_PILE': S('objBonePile', (16, 16), ground=True, acc=('bone',), text="a small heap of old bones and a skull on the ground"),
-    'AFTERMATH_REMAINS': S('objAftermath', (24, 24), acc=('bone', 'tin'), text="a dented iron helmet and a broken sword lying on a few bones"),
+    'AFTERMATH_REMAINS': S('objAftermath', (32, 32), acc=('bone', 'tin'), text="a dented iron helmet and a broken sword lying on a few bones"),
     'FALLEN_A': S('fallen_soldiers/objFallenSoldier1', (32, 32), (2, 2), 1.0, acc=('tin', 'blood'),
         text="a dead armoured soldier slumped sitting on the ground, head bowed, a broken sword beside him"),
     'FALLEN_B': S('fallen_soldiers/objFallenSoldier7', (32, 32), (2, 2), 1.0, acc=('tin', 'blood'),
@@ -135,6 +143,9 @@ SPECS = {
     'FALLEN_C': S('fallen_soldiers/objFallenSoldier12', (32, 32), (2, 2), 1.0, acc=('tin', 'blood', 'canvas'),
         text="a dead soldier in a torn tabard and mail lying face down on the ground, a spear across him"),
 }
+# small things are drawn on the full 32 px canvas and never resampled: below about a metre, true scale leaves too few pixels for any
+# detail, so they keep the old art's resolution (about 24-30 px) instead of the chart's height
+NATIVE = set(['BOULDER_1', 'BOULDER_2', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TREE_STUMP', 'COTTON_PLANT', 'HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB', 'TULIPS_RED', 'TULIPS_WHITE', 'TULIPS_ORANGE', 'BARREL', 'CRATE', 'SACKS', 'TOMBSTONE', 'AFTERMATH_REMAINS'])
 # installed from another object's drawing: mirrored (a house's other side), or a fallen soldier from one of the three pools
 MIRROR = {'CRAFTING_HOUSE_RIGHT': 'CRAFTING_HOUSE_LEFT', 'ABANDONED_HOUSE_1_RIGHT': 'ABANDONED_HOUSE_1_LEFT', 'ABANDONED_STONE_HOUSE_RIGHT': 'ABANDONED_STONE_HOUSE_LEFT',
           'ABANDONED_SMITHY_RIGHT': 'ABANDONED_SMITHY_LEFT'}
@@ -149,22 +160,25 @@ GROUPS = {'trees': ['OAK_TREE_1', 'PINE_TREE', 'DEAD_TREE'], 'big': ['STRANGE_OB
           'props': ['BARREL', 'CRATE', 'SACKS', 'STANDING_TORCH', 'PECULIAR_SCARECROW', 'TOMBSTONE', 'BONE_PILE', 'AFTERMATH_REMAINS'],
           'fallen': ['FALLEN_A', 'FALLEN_B', 'FALLEN_C']}
 # the chosen option of each object (out/<OID>/<n>.png); provisional until the user picks
-PICKS = {'OAK_TREE_1': 3, 'PINE_TREE': 9, 'DEAD_TREE': 9, 'STRANGE_OBELISK': 6, 'CAVE_ENTRANCE': 7, 'RUINED_CARRIAGE': 2, 'DEER': 34,
-         'BOULDER_1': 37, 'BOULDER_2': 27, 'COAL_DEPOSIT': 22, 'COPPER_ORE_DEPOSIT': 44, 'TIN_ORE_DEPOSIT': 36, 'TREE_STUMP': 14, 'COTTON_PLANT': 7,
+# a list: several drawings of the object, one chosen per cell (biomeArt.js); a tuple: from another object's options (a pool, a variant run)
+PICKS = {'OAK_TREE_1': [7, 14, 12], 'PINE_TREE': [9, ('PINE_V', 1), ('PINE_V', 2)], 'DEAD_TREE': [9, ('DEAD_V', 1), ('DEAD_V', 2)], 'STRANGE_OBELISK': 6, 'CAVE_ENTRANCE': 7, 'RUINED_CARRIAGE': 2, 'DEER': 34,
+         'BOULDER_1': 38, 'BOULDER_2': 7, 'COAL_DEPOSIT': 7, 'COPPER_ORE_DEPOSIT': 35, 'TIN_ORE_DEPOSIT': 11, 'TREE_STUMP': 14, 'COTTON_PLANT': 5,
          'HEALING_HERB': 14, 'INVIGORATING_HERB': 29, 'ILLUMINATING_HERB': 34, 'TULIPS_RED': 17, 'TULIPS_WHITE': 57, 'TULIPS_ORANGE': 43,
          'SMALL_ROCKS_1': 3, 'SMALL_ROCKS_2': 13, 'SMALL_ROCKS_3': 16, 'FLINT_ROCK': 9, 'STICK': 44,
          'GRASS_COVERAGE_1': 34, 'GRASS_COVERAGE_2': 23, 'GRASS_COVERAGE_3': 16,
          'ABANDONED_HOUSE_1': 4, 'ABANDONED_HOUSE_1_LEFT': 6, 'ABANDONED_STONE_HOUSE': 3, 'ABANDONED_STONE_HOUSE_LEFT': 4,
          'ABANDONED_SMITHY': 6, 'ABANDONED_SMITHY_LEFT': 4, 'CRAFTING_HOUSE': 1, 'CRAFTING_HOUSE_LEFT': 3, 'STABLE': 2,
-         'BARREL': 20, 'CRATE': 43, 'SACKS': 23, 'STANDING_TORCH': 28, 'PECULIAR_SCARECROW': 17, 'TOMBSTONE': 29,
-         'BONE_PILE': 10, 'AFTERMATH_REMAINS': 28,
-         **{f'FALLEN_SOLDIER_{i + 1}': ('FALLEN_A', n) for i, n in enumerate([27, 24, 32, 2, 1, 26, 5, 58])},
-         **{f'FALLEN_SOLDIER_{i + 9}': ('FALLEN_B', n) for i, n in enumerate([28, 39, 25, 54, 45, 9, 22])}}
+         'BARREL': 20, 'CRATE': 43, 'SACKS': 23, 'STANDING_TORCH': 28, 'TOMBSTONE': 29,
+         'BONE_PILE': 10, 'AFTERMATH_REMAINS': 28}
+# (the fallen legionaries and the scarecrow keep their old art, by choice; their redrawn options: FALLEN_A/B/C, PECULIAR_SCARECROW)
 
 def gen(oid):
     s = SPECS[oid]; os.makedirs(f'{OUT}/{oid}', exist_ok=True)
     pal = PAL + [c for a in s['acc'] for c in ACCENT[a]]
-    ref = Image.open(f"{OBJ}/{s['file']}.png").convert('RGBA')
+    # a variant is drawn after the picked drawing (picks/<like>.png): the same tree again, a little different
+    ref = Image.open(f"{D}/picks/{s['like']}.png" if s['like'] else f"{OBJ}/{s['file']}.png").convert('RGBA')
+    use = ('the tree to draw again: the same kind, shape, size, colours and style, with small differences in its branches and leaves'
+           if s['like'] else 'what the object is only; not its colours, size or drawing style')
     n = len([f for f in os.listdir(f'{OUT}/{oid}') if f.endswith('.png')])
     for seed in s['seeds']:
         look = LOOK if s['outline'] else LOOK.replace(', a dark outline', ', no outline')
@@ -173,7 +187,7 @@ def gen(oid):
                 'style_options': {'color_palette': False, 'outline': s['outline'], 'detail': True, 'shading': True},
                 'target_palette': {'colors': pal, 'name': 'look17'},
                 'reference_images': [{'image': img(ref), 'size': {'width': ref.width, 'height': ref.height},
-                                      'usage_description': 'what the object is only; not its colours, size or drawing style'}]}
+                                      'usage_description': use}]}
         r = api('POST', '/generate-image-v2', body)
         if 'background_job_id' not in r: return oid, n, r
         for im in images_of(wait(r['background_job_id'])):
@@ -207,11 +221,12 @@ def prep(oid, raw):
     if s['strip']:
         if not s['ground']: im, _ = strip_ground(im)
         im, _ = strip_painted_shadow(im)
+    if im.height >= 96: im = despeckle(im)
     bb = im.getbbox()
     if not bb: return None, {}
     im = lighten(im.crop(bb))
     if not s['outline']: im = onto_grass(im)
-    tgt = chart(oid)
+    tgt = None if oid in NATIVE else chart(oid)
     fw, fh = s['frame'][0] * 32, s['frame'][1] * 32
     k = 1.0
     if tgt and oid not in FLAT and im.height / tgt > 1.12: k = tgt / im.height   # only ever made smaller: a fractional enlargement would
@@ -224,6 +239,16 @@ def prep(oid, raw):
     y = (fh - im.height) // 2 if s['ground'] else fh - s['pad'] - im.height
     out.alpha_composite(im, (x, y))
     return out, {'h': im.height, 'k': round(k, 2), 'tgt': tgt}
+
+def despeckle(im, under=3):
+    """drop loose specks of a pixel or two that float clear of a big drawing (trees)"""
+    from scipy import ndimage
+    a = np.asarray(im).copy()
+    lab, n = ndimage.label(a[..., 3] > 0, structure=np.ones((3, 3)))
+    sizes = np.bincount(lab.ravel())
+    small = sizes < under; small[0] = False
+    a[small[lab], 3] = 0
+    return Image.fromarray(a)
 
 def score(oid, raw):
     a = np.asarray(raw.convert('RGBA'))[..., 3] > 128
@@ -336,12 +361,18 @@ def extras(dst, made):
                 fr[yy, xx, :3] = c; fr[yy, xx, 3] = 255
             out[:, f * 32:(f + 1) * 32] = fr
         Image.fromarray(out).save(f'{dst}/objStandingTorch.png')
-    # the fence: its 32 connection frames as drawn, their wood put onto concept 17's weathered wood (the darkest stays its outline)
+    # the fence: its 32 connection frames as drawn, their wood put onto the wood of the barrel and crate as installed (brown, the same light),
+    # dark to light in the same order (the darkest stays its outline)
     f = np.asarray(Image.open(f'{OBJ}/objWoodenFence.png').convert('RGBA')).copy()
     m = f[..., 3] > 0
     lum = f[..., :3].astype(float) @ [0.3, 0.59, 0.11]
     r = np.argsort(np.argsort(lum[m])) / max(1, m.sum() - 1)
-    ramp = np.array([[min(255, v * 1.3 + 8) for v in c] for c in WOOD])
+    wood = np.concatenate([np.asarray(made[o]).reshape(-1, 4) for o in ('BARREL', 'CRATE') if o in made])
+    wood = wood[wood[:, 3] > 0][:, :3].astype(float)
+    wood = wood[(wood[:, 0] > wood[:, 2] + 12) & (wood[:, 0] >= wood[:, 1])]          # the brown of the planks, not the iron hoops
+    wl = wood @ [0.3, 0.59, 0.11]; o = np.argsort(wl)
+    ramp = np.array([wood[o[int(q * (len(o) - 1))]] for q in (0.04, 0.2, 0.4, 0.6, 0.8, 0.96)]) if len(wood) > 30 else \
+        np.array([[min(255, v * 1.3 + 8) for v in c] for c in WOOD])
     f[m, :3] = ramp[np.minimum(len(ramp) - 1, (r * len(ramp)).astype(int))].astype(np.uint8)
     Image.fromarray(f).save(f'{dst}/objWoodenFence.png'); EXTRA_ART['objWoodenFence'] = key_of('objWoodenFence')
 
@@ -350,26 +381,38 @@ def install():
     main = open(f'{ROOT}/frontend/src/main.js').read()
     art = {}
     made = {}
-    for oid, n in list(PICKS.items()) + [(o, None) for o in MIRROR]:
+    todo = [(o, v, i) for o, n in PICKS.items() for i, v in enumerate(n if isinstance(n, list) else [n])] + [(o, None, 0) for o in MIRROR]
+    for oid, n, vi in todo:
+        sfx = f'_{vi + 1}' if vi else ''
         if n is None: im, info, n = made[MIRROR[oid]].transpose(Image.FLIP_LEFT_RIGHT), 'mirrored', MIRROR[oid]
         else:
             pool, n = n if isinstance(n, tuple) else (oid, n)
-            raw = Image.open(f'{OUT}/{pool}/{n}.png'); raw.save(f'{D}/picks/{oid}.png')   # (the picked drawings are kept; out/ is not)
-            im, info = prep(pool, raw)
-        made[oid] = im
-        file = FILE_OF.get(oid) or SPECS[oid]['file']; base = file.split('/')[-1]
+            raw = Image.open(f'{OUT}/{pool}/{n}.png'); raw.save(f'{D}/picks/{oid}{sfx}.png')   # (the picked drawings are kept; out/ is not)
+            im, info = prep(oid if pool.endswith('_V') else pool, raw)
+        if not vi: made[oid] = im
+        file = FILE_OF.get(oid) or SPECS[oid]['file']; base0 = file.split('/')[-1]; base = base0 + sfx
         im.save(f"{dst}/{base}.png")
-        k = key_of(file); art[base] = k
+        k = key_of(file) + sfx
+        if not vi: art[base0] = k
         line = f"    {k}: './assets/mapObjects/plains17/{base}.png',"
         if f'    {k}:' not in main:
-            main, c = re.subn(rf"(\n\s*{base}: [^\n]*\n)", lambda m: m.group(1) + line + '\n', main, count=1)
+            main, c = re.subn(rf"(\n\s*{key_of(file) + (f'_{vi}' if vi > 1 else '') if vi else base0}: [^\n]*\n)", lambda m: m.group(1) + line + '\n', main, count=1)
             assert c, base
         print(oid, n, info)
+    for o, n in PICKS.items():
+        if isinstance(n, list):
+            b = (FILE_OF.get(o) or SPECS[o]['file']).split('/')[-1]
+            art[b] = [key_of(b) + (f'_{i + 1}' if i else '') for i in range(len(n))]
     extras(dst, made)
     open(f'{ROOT}/frontend/src/main.js', 'w').write(main)
     flat = ', '.join(f"'{key_of(SPECS[o]['file'])}'" for o in sorted(PICKS) if o in FLAT)
     art.update(EXTRA_ART)
-    body = ',\n'.join(f"        {f}: '{k}'" for f, k in sorted(art.items()))
+    body = ',\n'.join(f"        {f}: " + (json.dumps(k).replace('"', "'") if isinstance(k, list) else f"'{k}'") for f, k in sorted(art.items()))
+    # what is no longer picked goes: its file and its loader key (it falls back to the old art)
+    keep = {x for k in art.values() for x in (k if isinstance(k, list) else [k])}
+    main = '\n'.join(l for l in main.split('\n') if not (re.match(r"\s+p17\w+: '\./assets/mapObjects/plains17/", l) and l.split(':')[0].strip() not in keep))
+    for f in os.listdir(dst):
+        if key_of(f[:-4]) not in keep: os.remove(f'{dst}/{f}'); print('removed', f)
     for base, k in EXTRA_ART.items():
         if f'    {k}:' not in main:
             main, c = re.subn(rf"(\n\s*{base}: [^\n]*\n)", lambda m: m.group(1) + f"    {k}: './assets/mapObjects/plains17/{base}.png',\n", main, count=1)
