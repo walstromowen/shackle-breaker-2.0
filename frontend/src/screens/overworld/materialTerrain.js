@@ -13,6 +13,8 @@
 // It is all a function of the world position and the terrain, so it is baked once per chunk of CHUNK x CHUNK cells into two canvases: the
 // ground (drawn before the water) and the cliffs (after it). Water is still drawn by BlobTerrainRenderer.
 
+import { STAIR_RECTS } from './blobTerrainTables.js';
+
 export const FACE_H = 60;          // height of a cliff face (the player is 40)
 export const FACE_TOP = 4;         // the face starts this far into the level's last row ...
 const ERODE = 32 - FACE_TOP;       // ... so a level's floor ends ERODE px short of its last cell's bottom
@@ -188,7 +190,9 @@ export class MaterialTerrain {
                     for (let rr = st.oy; rr < st.oy + st.h; rr++) for (let cc = st.ox; cc < st.ox + st.w; cc++) top = Math.max(top, blob.info(cc, rr).lv);
                     stairs.push({ st, li: top });
                     const k = st.carve;
-                    if (k && st.kind !== 'S') {   // a south stair's steps take the place of the face: the outline runs straight on behind them
+                    // a south stair's steps take the place of the face, and the other kinds are painted whole from the stair sheet
+                    // (_stairFromTemplate): the outline runs straight on behind them. Only a pack without a sheet cuts the rest out
+                    if (k && st.kind !== 'S' && !sp.cliffStairs) {
                         for (let rr = k[1]; rr < k[1] + k[3]; rr++) {
                             for (let cc = k[0]; cc < k[0] + k[2]; cc++) {
                                 const ii = cc - c0, jj = rr - r0;
@@ -483,7 +487,22 @@ export class MaterialTerrain {
                 }
             }
             // the stairs that climb onto this level
-            for (const s of stairs) if (s.li === li) this._stair(s.st, li, C, RX, RY, RW, RH, tr, td, seed);
+            // the floor under a stair's template pixel: the grass of whichever level the cell is on (a stair's carved cells are the level below)
+            const floorPx = (x, y, o, f) => {
+                const k = cellAt(x, y);
+                const l = carve[k] === li ? li - 1 : Math.min(lv[k], li);
+                grassAt(x, y, [LEVEL_SHIFT[0] * l, LEVEL_SHIFT[1] * l], C, o);
+                const m = f * (1 + LEVEL_LIFT * l);
+                C[o] *= m;
+                C[o + 1] *= m;
+                C[o + 2] *= m;
+                C[o + 3] = 255;
+            };
+            for (const s of stairs) {
+                if (s.li !== li) continue;
+                if (s.st.kind !== 'S' && this._stairFromTemplate(s.st, pack, li, C, RX, RY, RW, RH, tr, floorPx)) continue;
+                this._stair(s.st, li, C, RX, RY, RW, RH, tr, td, seed);
+            }
         }
 
         const toCanvas = (data, w, h, sx, sy) => {
@@ -515,6 +534,136 @@ export class MaterialTerrain {
     /* A stair cut into the rock, drawn into the cliff layer C (region RX, RY, RW x RH). Dressed stone: each tread lit along its front edge
        (chipped here and there), worn to dirt down the middle; the risers are the rock's face, smoothed; the cut's side walls are rock too, the
        one away from the light dark (and shading the steps beside it), the one facing it lit. */
+    /* The old stair sheet (the pack's cliffStairs) as the template for the north and side stairs: every pixel of the piece is repainted from
+       the terrain, keeping the sheet's light and shade. Its grass becomes the grass of the level under it, its rock the cliff's rock and its
+       outlines stay dark; a pixel's brightness against the sheet's plain grass (or rock) scales ours. Returns false when there is no sheet. */
+    _stairTemplate(pack) {
+        const key = pack.cliffStairs;
+        if (!key) return null;
+        let t = this._tpl && this._tpl.get(key);
+        if (t) return t;
+        const px = this._pixels(key);
+        if (!px) return null;
+        const n = px.w * px.h, cls = new Uint8Array(n), f = new Float32Array(n);
+        const gl = [], rl = [];
+        for (let i = 0; i < n; i++) {
+            const r = px.d[i * 4], g = px.d[i * 4 + 1], b = px.d[i * 4 + 2], a = px.d[i * 4 + 3];
+            if (a < 128) continue;
+            const lum = (r + g + b) / 3;
+            if (lum < 28) cls[i] = 3;              // outline
+            else if (g >= r) { cls[i] = 1; gl.push(lum); }   // grass
+            else { cls[i] = 2; rl.push(lum); }     // rock
+            f[i] = lum;
+        }
+        const median = (a) => (a.sort((x, y) => x - y), a[a.length >> 1] || 1);
+        const gb = median(gl), rb = median(rl);
+        for (let i = 0; i < n; i++) {
+            if (cls[i] === 1) f[i] = Math.max(0.35, Math.min(1.35, f[i] / gb));
+            else if (cls[i] === 2) f[i] = Math.max(0.3, Math.min(1.7, f[i] / rb));
+        }
+        // solid rock (a pixel whose neighbourhood is nearly all rock or outline: the face of a block, not a thin lip) and the sheet's broad
+        // light over it (its shade averaged, so its cobbles do not show through the cliff's own grain)
+        const mass = new Uint8Array(n), fs = new Float32Array(n), R = 3;
+        for (let y = 0; y < px.h; y++) {
+            for (let x = 0; x < px.w; x++) {
+                const i = y * px.w + x;
+                if (cls[i] < 2) continue;
+                let rock = 0, all = 0, sf = 0, sn = 0;
+                for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+                    const xx = x + dx, yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= px.w || yy >= px.h) continue;
+                    const j = yy * px.w + xx;
+                    all++;
+                    if (cls[j] >= 2) rock++;
+                    if (cls[j] === 2) { sf += f[j]; sn++; }
+                }
+                if (rock / all > 0.86 && sn) { mass[i] = 1; fs[i] = sf / sn; }
+            }
+        }
+        t = { w: px.w, h: px.h, cls, f, mass, fs };
+        (this._tpl || (this._tpl = new Map())).set(key, t);
+        return t;
+    }
+    // a texture's colours by brightness: at(lum) -> the colour of that brightness (the average of the texture's colours near it)
+    _ramp(tex) {
+        if (tex._ramp) return tex._ramp;
+        const N = 32, sum = new Float64Array(N * 4);
+        let total = 0;
+        for (let i = 0; i < tex.d.length; i += 4) total += (tex.d[i] + tex.d[i + 1] + tex.d[i + 2]) / 3;
+        const mean = total / (tex.d.length / 4);
+        for (let i = 0; i < tex.d.length; i += 4) {
+            const l = (tex.d[i] + tex.d[i + 1] + tex.d[i + 2]) / 3, b = Math.min(N - 1, Math.floor((l / 256) * N)) * 4;
+            sum[b] += tex.d[i];
+            sum[b + 1] += tex.d[i + 1];
+            sum[b + 2] += tex.d[i + 2];
+            sum[b + 3]++;
+        }
+        // each bin's average hue, scaled to the bin's brightness; empty bins borrow the nearest filled one's hue
+        const cols = [];
+        let last = null;
+        for (let b = 0; b < N; b++) if (sum[b * 4 + 3]) { last = [sum[b * 4] / sum[b * 4 + 3], sum[b * 4 + 1] / sum[b * 4 + 3], sum[b * 4 + 2] / sum[b * 4 + 3]]; break; }
+        for (let b = 0; b < N; b++) {
+            if (sum[b * 4 + 3]) last = [sum[b * 4] / sum[b * 4 + 3], sum[b * 4 + 1] / sum[b * 4 + 3], sum[b * 4 + 2] / sum[b * 4 + 3]];
+            const l = (last[0] + last[1] + last[2]) / 3 || 1, want = ((b + 0.5) / N) * 256;
+            cols.push([last[0] * want / l, last[1] * want / l, last[2] * want / l]);
+        }
+        // one hue (the texture's mid-tones'), at any brightness: highlights and shadows stay rock-coloured
+        let hr = 0, hg = 0, hb = 0, hn = 0;
+        for (let b = Math.floor((mean / 256) * N) - 2; b <= Math.floor((mean / 256) * N) + 2; b++) {
+            if (b < 0 || b >= N || !sum[b * 4 + 3]) continue;
+            hr += sum[b * 4]; hg += sum[b * 4 + 1]; hb += sum[b * 4 + 2]; hn += sum[b * 4 + 3];
+        }
+        const hl = (hr + hg + hb) / 3 / (hn || 1) || 1, hue = [hr / (hn || 1) / hl, hg / (hn || 1) / hl, hb / (hn || 1) / hl];
+        void cols;
+        tex._ramp = { mean, at: (lum) => [hue[0] * lum, hue[1] * lum, hue[2] * lum] };
+        return tex._ramp;
+    }
+    _stairFromTemplate(st, pack, li, C, RX, RY, RW, RH, tr, floorPx) {
+        const t = this._stairTemplate(pack);
+        const rects = (pack.stairRects || STAIR_RECTS)[st.kind];
+        const rect = rects && rects[st.style % rects.length];
+        if (!t || !rect) return false;
+        const ramp = this._ramp(tr);
+        const X0 = st.ox * T, Y0 = st.oy * T;
+        for (let v = 0; v < rect[3]; v++) {
+            const yy = Y0 + v - RY;
+            if (yy < 0 || yy >= RH) continue;
+            for (let u = 0; u < rect[2]; u++) {
+                const xx = X0 + u - RX;
+                if (xx < 0 || xx >= RW) continue;
+                const s = (rect[1] + v) * t.w + rect[0] + u, c = t.cls[s];
+                if (!c) continue;
+                const x = X0 + u, y = Y0 + v, o = (yy * RW + xx) * 4;
+                if (c === 1) floorPx(x, y, o, t.f[s]);
+                else if (t.mass[s]) {
+                    // solid rock: the cliff's own layered rock, lit as the sheet lights it broadly
+                    const tx = ((x % tr.w) + tr.w) % tr.w, ty = (((y + li * 53) % tr.h) + tr.h) % tr.h, q = (ty * tr.w + tx) * 4;
+                    const k = 0.7 + 0.35 * t.fs[s];
+                    C[o] = tr.d[q] * k;
+                    C[o + 1] = tr.d[q + 1] * k;
+                    C[o + 2] = tr.d[q + 2] * k;
+                    C[o + 3] = 255;
+                } else if (c === 2) {
+                    // the sheet's rock shade picked from the cliff rock's own colours (its ramp), a little of the rock's grain over it
+                    const tx = ((x % tr.w) + tr.w) % tr.w, ty = (((y + li * 53) % tr.h) + tr.h) % tr.h, q = (ty * tr.w + tx) * 4;
+                    const k = 1 + (t.f[s] - 1) * 1.35;
+                    const rc = ramp.at(k * ramp.mean);
+                    const grain = ((tr.d[q] + tr.d[q + 1] + tr.d[q + 2]) / 3 / ramp.mean - 1) * 0.25 + 1;
+                    C[o] = rc[0] * grain;
+                    C[o + 1] = rc[1] * grain;
+                    C[o + 2] = rc[2] * grain;
+                    C[o + 3] = 255;
+                } else {
+                    C[o] = 22;
+                    C[o + 1] = 20;
+                    C[o + 2] = 19;
+                    C[o + 3] = 255;
+                }
+            }
+        }
+        return true;
+    }
+
     _stair(st, li, C, RX, RY, RW, RH, tr, td, seed) {
         const w = st.walk;
         const x0 = w[0] * T, x1 = (w[0] + w[2]) * T;
