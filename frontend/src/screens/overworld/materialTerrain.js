@@ -10,8 +10,12 @@
 //           following the edge, lit under the lip and darker toward the foot; the level's grass hangs over the lip in places; rubble and dry
 //           tufts lie along the foot and the face throws a flat shadow of uneven length on the ground. Stairs (TerrainGenerator.getStairAt) are
 //           cut into the faces from the same stone: S (down the face), N (into the north edge), E and W (side notches).
-// It is all a function of the world position and the terrain, so it is baked once per chunk of CHUNK x CHUNK cells into two canvases: the
-// ground (drawn before the water) and the cliffs (after it). Water is still drawn by BlobTerrainRenderer.
+//   water   (a material with `water: true`) the water cells' outline smoothed and wavering like the dirt's, still dark olive water as in
+//           concept 17's pond: a pale mud lip and wet mud round it, a dark band under a north bank, a thin dark line along the others, reeds
+//           in the shallows. Its slow ripples (light flecks drifting in two layers) are the only thing drawn fresh each frame: a ripple
+//           pattern in world space, cut to the chunk's water by its mask (drawWater).
+// It is all a function of the world position and the terrain, so it is baked once per chunk of CHUNK x CHUNK cells into canvases: the
+// ground (drawn before the water), the water, its mask and reeds (drawWater), and the cliffs (after them).
 
 import { STAIR_RECTS } from './blobTerrainTables.js';
 
@@ -27,6 +31,11 @@ const MAX_CHUNKS = 48;
 const LIGHTEN = 1.3, LIGHTEN_ADD = 8;   // the whole terrain lifted by this (x * LIGHTEN + LIGHTEN_ADD)
 const LEVEL_LIFT = 0.045;     // each level's floor this much lighter than the one below
 const SHADOW_BLUR = 10, SHADOW_OFF = [8, 6], SHADOW_MAX = 0.55;   // a level's soft cast shadow round it
+// the water (concept 17's pond, before LIGHTEN like the rest): still water, the band under a north bank, the line along a shore, the mud lip
+const WATER = [41, 44, 38], WATER_DEEP = [36, 40, 35], BANK_SHADE = [26, 25, 26], SHORE_LINE = [32, 30, 30], MUD_LIP = [73, 56, 45];
+const REED = [[73, 56, 45], [93, 72, 54], [41, 35, 33]];       // a reed's lit side, its tip, its dark side
+const FLECK = [[52, 45, 39], [62, 56, 39], [69, 62, 43]];      // the ripples' flecks, darkest to lightest
+const RIPPLE_TILE = 96;
 
 // ---- noise ---------------------------------------------------------------------------------------------------------------------------
 function lattice(i, j, seed) {
@@ -110,6 +119,74 @@ export class MaterialTerrain {
             }
         }
     }
+    /** The water of every chunk in view: its still water, the ripples drifting over it (cut to its mask), then its reeds. */
+    drawWater(ctx, bounds, camX, camY, scale, totalTime) {
+        const k0 = Math.floor(bounds.startCol / CHUNK), k1 = Math.floor((bounds.endCol - 1) / CHUNK);
+        const j0 = Math.floor(bounds.startRow / CHUNK), j1 = Math.floor((bounds.endRow - 1) / CHUNK);
+        for (let cy = j0; cy <= j1; cy++) {
+            for (let cx = k0; cx <= k1; cx++) {
+                const ch = this.chunks.get(cx * 65536 + cy);
+                if (!ch || !ch.water) continue;
+                const X0 = cx * CPX, Y0 = cy * CPX;
+                const x0 = Math.floor((X0 - camX) * scale), x1 = Math.floor((X0 + CPX - camX) * scale);
+                const y0 = Math.floor((Y0 - camY) * scale), y1 = Math.floor((Y0 + CPX - camY) * scale);
+                ctx.drawImage(ch.water, 0, 0, CPX, CPX, x0, y0, x1 - x0, y1 - y0);
+                const rip = this._ripples(X0, Y0, ch.waterMask, totalTime);
+                if (rip) ctx.drawImage(rip, 0, 0, CPX, CPX, x0, y0, x1 - x0, y1 - y0);
+                if (ch.reeds) ctx.drawImage(ch.reeds, 0, 0, CPX, CPX, x0, y0, x1 - x0, y1 - y0);
+            }
+        }
+    }
+    // two layers of flecks in world space, one drifting east and one west, each breathing in and out; cut to the chunk's water
+    _ripples(X0, Y0, mask, t) {
+        if (typeof document === 'undefined') return null;
+        if (!this._rip) {
+            const tile = (seed, dense) => {
+                const cv = document.createElement('canvas');
+                cv.width = cv.height = RIPPLE_TILE;
+                const g = cv.getContext('2d');
+                for (let y = 0; y < RIPPLE_TILE; y += 3) {
+                    for (let x = 0; x < RIPPLE_TILE; x++) {
+                        if (lattice(x, y, seed) > dense) continue;
+                        const len = 2 + Math.floor(lattice(x, y, seed + 1) * 5), c = FLECK[Math.floor(lattice(x, y, seed + 2) * 3)];
+                        g.fillStyle = `rgb(${c.map((v) => Math.round(v * LIGHTEN + LIGHTEN_ADD)).join(',')})`;
+                        // (wrapped, so the tile repeats without a seam)
+                        g.fillRect(x, y, Math.min(len, RIPPLE_TILE - x), 1);
+                        if (x + len > RIPPLE_TILE) g.fillRect(0, y, x + len - RIPPLE_TILE, 1);
+                        x += len + 3;
+                    }
+                }
+                return cv;
+            };
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = CPX;
+            this._rip = { a: tile(71, 0.035), b: tile(73, 0.03), cv, g: cv.getContext('2d') };
+            this._rip.pa = this._rip.g.createPattern(this._rip.a, 'repeat');
+            this._rip.pb = this._rip.g.createPattern(this._rip.b, 'repeat');
+        }
+        const R = this._rip, g = R.g, mod = (v) => ((v % RIPPLE_TILE) + RIPPLE_TILE) % RIPPLE_TILE;
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'source-over';
+        g.clearRect(0, 0, CPX, CPX);
+        const layer = (pat, sx, sy, alpha) => {
+            g.globalAlpha = alpha;
+            g.setTransform(1, 0, 0, 1, mod(Math.floor(sx) - X0), mod(Math.floor(sy) - Y0));
+            g.fillStyle = pat;
+            g.fillRect(-RIPPLE_TILE, -RIPPLE_TILE, CPX + RIPPLE_TILE, CPX + RIPPLE_TILE);
+        };
+        layer(R.pa, t * 3, 0, 0.55 + 0.35 * Math.sin(t * 0.9));
+        layer(R.pb, -t * 2, 40, 0.55 + 0.35 * Math.sin(t * 0.9 + Math.PI));
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = 'destination-in';
+        g.drawImage(mask, 0, 0);
+        g.globalCompositeOperation = 'source-over';
+        return R.cv;
+    }
+    /** Does this material draw its own water (BlobTerrainRenderer then leaves the pack's water cells to drawWater)? */
+    static ownsWater(pack) {
+        return !!(pack && pack.material && pack.material.water);
+    }
     // any material cell in the chunk (cheap: a sample of its cells)
     _wants(cx, cy) {
         const blob = this.blob;
@@ -152,7 +229,7 @@ export class MaterialTerrain {
         const c0 = Math.floor(RX / T) - 1, r0 = Math.floor(RY / T) - 1;
         const CW = Math.ceil(RW / T) + 3, CHh = Math.ceil(RH / T) + 3;
         const N = CW * CHh;
-        const lv = new Int8Array(N), dirt = new Float32Array(N), mat = new Uint8Array(N), path = new Uint8Array(N), carve = new Int8Array(N);
+        const lv = new Int8Array(N), dirt = new Float32Array(N), wat = new Float32Array(N), mat = new Uint8Array(N), path = new Uint8Array(N), carve = new Int8Array(N);
         let pack = null;
         for (let j = 0; j < CHh; j++) {
             for (let i = 0; i < CW; i++) {
@@ -161,6 +238,7 @@ export class MaterialTerrain {
                 const inf = blob.info(c, r);
                 lv[k] = inf.lv;
                 dirt[k] = inf.dirt ? 1 : 0;
+                if (inf.water) wat[k] = 1;
                 if (p && p.material) {
                     if (!pack) pack = p;
                     mat[k] = p === pack ? 1 : 0;
@@ -168,7 +246,7 @@ export class MaterialTerrain {
                 if (wm && wm.isLevelPath && inf.lv > 0 && wm.isLevelPath(c, r)) path[k] = 1;
             }
         }
-        if (!pack) return { ground: null, cliffs: null };
+        if (!pack) return { ground: null, cliffs: null, water: null };
         const M = pack.material;
         if (!this._ready(M)) return null;
         const tg = this._pixels(M.grass), tb = this._pixels(M.grassB), td = this._pixels(M.dirt), tr = this._pixels(M.rock);
@@ -505,6 +583,97 @@ export class MaterialTerrain {
             }
         }
 
+        // ---------- water ----------
+        let Wd = null, Wm = null, Rd = null, anyReed = false;
+        if (M.water) {
+            for (let k = 0; k < N; k++) if (mat[k] !== 1) wat[k] = 0;
+            let anyW = false;
+            for (let k = 0; k < N && !anyW; k++) if (wat[k]) anyW = true;
+            if (anyW) {
+                // the water mask with a margin round the chunk (for the bands that look a few px across the shore)
+                const P = 8, WW = CPX + 2 * P;
+                const wv = (x, y) => bil(wat, x, y) + (noise(x, y, 14, seed + 50) - 0.5) * 0.36 + (noise(x, y, 4, seed + 51) - 0.5) * 0.08;
+                const val = new Float32Array(WW * WW), inW = new Uint8Array(WW * WW);
+                for (let yy = 0; yy < WW; yy++) for (let xx = 0; xx < WW; xx++) {
+                    const v = wv(X0 - P + xx, Y0 - P + yy);
+                    val[yy * WW + xx] = v;
+                    inW[yy * WW + xx] = v > 0.5 ? 1 : 0;
+                }
+                // how far each water pixel is from the land, up to 8 (chamfer), and how far below a bank (land straight up)
+                const dist = new Uint8Array(WW * WW);
+                for (let i = 0; i < WW * WW; i++) dist[i] = inW[i] ? 8 : 0;
+                for (let pass = 0; pass < 2; pass++) {
+                    const fw = pass === 0;
+                    for (let n = 0; n < WW * WW; n++) {
+                        const i = fw ? n : WW * WW - 1 - n, xx = i % WW;
+                        if (!dist[i]) continue;
+                        let d = dist[i];
+                        const nb = fw ? [[-1, 0], [0, -1], [-1, -1], [1, -1]] : [[1, 0], [0, 1], [1, 1], [-1, 1]];
+                        for (const [dx, dy] of nb) {
+                            const x2 = xx + dx, j = i + dy * WW + dx;
+                            if (x2 < 0 || x2 >= WW || j < 0 || j >= WW * WW) continue;
+                            d = Math.min(d, dist[j] + 1);
+                        }
+                        dist[i] = d;
+                    }
+                }
+                Wd = new Uint8ClampedArray(CPX * CPX * 4);
+                Wm = new Uint8ClampedArray(CPX * CPX * 4);
+                Rd = new Uint8ClampedArray(CPX * CPX * 4);
+                const put = (A, o, c, a = 255) => { A[o] = c[0]; A[o + 1] = c[1]; A[o + 2] = c[2]; A[o + 3] = a; };
+                for (let yy = 0; yy < CPX; yy++) {
+                    const y = Y0 + yy;
+                    for (let xx = 0; xx < CPX; xx++) {
+                        const x = X0 + xx, i = (yy + P) * WW + xx + P, o = (yy * CPX + xx) * 4;
+                        if (mat[cellAt(x, y)] !== 1) continue;
+                        if (!inW[i]) {
+                            // the bank: a pale mud lip on the water's edge, wet dark mud a little way up from it
+                            const v = val[i];
+                            if (v > 0.5 - 0.2 && G[o + 3]) {
+                                let edge = false;
+                                for (const j of [i - 1, i + 1, i - WW, i + WW]) if (inW[j]) edge = true;
+                                if (edge && inW[i + WW]) put(G, o, MUD_LIP);
+                                else {
+                                    texAt(td, x, y, G, o);
+                                    const f = 0.62 + (0.5 - v) * 1.2;
+                                    G[o] *= f; G[o + 1] *= f; G[o + 2] *= f;
+                                }
+                            }
+                            continue;
+                        }
+                        // the bank above throws its band of shade down onto the water; the other shores a thin dark line
+                        let under = 0;
+                        for (let d = 1; d <= 6; d++) if (!inW[i - d * WW]) { under = d; break; }
+                        const d = dist[i];
+                        let c = WATER;
+                        if (under && under <= 3 + Math.round(noise(x, y, 6, seed + 52) * 3)) c = BANK_SHADE;
+                        else if (d <= 1) c = SHORE_LINE;
+                        else if (d >= 8 && noise(x, y, 40, seed + 53) > 0.55) c = WATER_DEEP;
+                        put(Wd, o, c);
+                        Wm[o + 3] = 255;
+                        // reeds: clumps in the shallows, each a few stalks standing up from the water
+                        if (d >= 2 && d <= 7 && lattice(x, y, seed + 60) < 0.012 && noise(x, y, 26, seed + 61) > 0.5) {
+                            const n = 3 + Math.floor(lattice(x, y, seed + 62) * 4);
+                            for (let s = 0; s < n; s++) {
+                                const sx = xx + s * 2 - n + Math.round((lattice(x + s, y, seed + 63) - 0.5) * 2);
+                                const hgt = 8 + Math.floor(lattice(x, y + s, seed + 64) * 10);
+                                const lean = lattice(x - s, y, seed + 65) < 0.5 ? -1 : 1;
+                                for (let t = 0; t < hgt; t++) {
+                                    const px = sx + (t > hgt * 0.6 ? lean : 0), py = yy - t;
+                                    if (px < 1 || px >= CPX - 1 || py < 0) continue;
+                                    const q = (py * CPX + px) * 4;
+                                    put(Rd, q, t >= hgt - 2 ? REED[1] : REED[0]);
+                                    put(Rd, q + 4, REED[2]);
+                                    if (!Rd[q - 1]) put(Rd, q - 4, REED[2]);   // (a dark edge each side, like the concept's outline)
+                                    anyReed = true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         const toCanvas = (data, w, h, sx, sy) => {
             if (typeof document === 'undefined') return null;
             const cv = document.createElement('canvas');
@@ -529,7 +698,15 @@ export class MaterialTerrain {
         };
         lighten(G);
         if (anyLevel) lighten(C);
-        return { ground: toCanvas(G, CPX, CPX, 0, 0), cliffs: anyLevel ? toCanvas(C, RW, RH, PADX, PADT) : null };
+        if (Wd) lighten(Wd);
+        if (anyReed) lighten(Rd);
+        return {
+            ground: toCanvas(G, CPX, CPX, 0, 0),
+            cliffs: anyLevel ? toCanvas(C, RW, RH, PADX, PADT) : null,
+            water: Wd ? toCanvas(Wd, CPX, CPX, 0, 0) : null,
+            waterMask: Wm ? toCanvas(Wm, CPX, CPX, 0, 0) : null,
+            reeds: anyReed ? toCanvas(Rd, CPX, CPX, 0, 0) : null,
+        };
     }
 
     /* A stair cut into the rock, drawn into the cliff layer C (region RX, RY, RW x RH). Dressed stone: each tread lit along its front edge

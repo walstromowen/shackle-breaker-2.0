@@ -632,7 +632,7 @@ export class BlobTerrainRenderer {
                 draw(bimgs, b.underOp, c, r, b.under);
                 ctx.drawImage(cut, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
             } else for (const op of p.ground) draw(gimgs, op, c, r, gp || p.pack);
-            const w = p.water;
+            const w = isMat && MaterialTerrain.ownsWater(p.pack) ? null : p.water;   // (a material's own water: drawWater, below)
             if (w && w.field !== undefined) {
                 // the flowing field: the shore's own shape, filled with the field, its rim over it
                 const wf = p.pack.waterField, sheet = this.loader.get(wf.sheet);
@@ -672,6 +672,7 @@ export class BlobTerrainRenderer {
             }
         }
         }
+        if (anyMaterial) this._material.drawWater(ctx, bounds, camX, camY, scale, totalTime);
         // cliff levels, lowest first (a material pack's are in its cliff layer, drawn after them)
         for (let li = 0; li < this._levels; li++) {
             for (let pass = 0; pass < 3; pass++) {
