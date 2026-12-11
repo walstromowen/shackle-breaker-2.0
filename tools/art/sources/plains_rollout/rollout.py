@@ -83,9 +83,10 @@ SPECS = {
     'HEALING_HERB': S('objHealingHerb', (32, 32), ground=True, acc=('blood', 'sick'), text="a small leafy herb bush with sage-green leaves and clusters of bright red berries"),
     'INVIGORATING_HERB': S('objInvigoratingHerb', (32, 32), ground=True, acc=('sick',), text="a small leafy herb with broad jagged bright sage-green leaves and pale veins"),
     'ILLUMINATING_HERB': S('objIlluminatingHerb', (32, 32), ground=True, acc=('glow', 'sick'), text="a small herb with pale glowing yellow bulb flowers on thin stems"),
-    'TULIPS_RED': S('objTulipsRed', (32, 32), ground=True, acc=('blood', 'sick'), text="a small clump of three wilted dark red tulips with green leaves"),
-    'TULIPS_WHITE': S('objTulipsWhite', (32, 32), ground=True, acc=('bone', 'sick'), text="a small clump of three wilted off-white tulips with green leaves"),
-    'TULIPS_ORANGE': S('objTulipsOrange', (32, 32), ground=True, acc=('rust', 'sick'), text="a small clump of three wilted rust-orange tulips with green leaves"),
+    # (the tulips on a smaller canvas than the other plants: a little clump, not a bush)
+    'TULIPS_RED': S('objTulipsRed', (24, 24), ground=True, seeds=(17, 18), acc=('blood', 'sick'), text="a small clump of three wilted dark red tulips with green leaves"),
+    'TULIPS_WHITE': S('objTulipsWhite', (24, 24), ground=True, seeds=(17, 18), acc=('bone', 'sick'), text="a small clump of three wilted off-white tulips with green leaves"),
+    'TULIPS_ORANGE': S('objTulipsOrange', (24, 24), ground=True, seeds=(17, 18), acc=('rust', 'sick'), text="a small clump of three wilted rust-orange tulips with green leaves"),
     # flat ground things (16 px canvas)
     'SMALL_ROCKS_1': S('objSmallRocks1', (16, 16), ground=True, text="three small grey pebbles lying on the ground"),
     'SMALL_ROCKS_2': S('objSmallRocks2', (16, 16), ground=True, text="a few small flat grey stones lying together"),
@@ -126,7 +127,9 @@ SPECS = {
         text=f"{HOUSE}a long old wooden stable, its long side facing us: a long sagging thatched roof, ridge left to right, a small stone chimney, "
              "a row of four stall half-doors of dark planks along the front, straw on the ground"),
     'BARREL': S('objBarrel', (32, 32), style=TOWN, text="an old wooden barrel with rusted iron hoops, standing upright"),
-    'CRATE': S('objCrate', (32, 32), style=TOWN, text="a battered wooden crate, planks split, seen from the front"),
+    'CRATE': S('objCrate', (32, 32), style=TOWN, seeds=(31, 32),
+               text="a battered wooden crate, planks split, seen from above at a three-quarter top-down angle: its plank lid on top clearly "
+                    "visible as well as its front side, like a crate in a top-down game"),
     'SACKS': S('objSacks', (32, 32), style=TOWN, acc=('canvas',), text="a tied burlap grain sack slumped on the ground, patched and dirty"),
     'STANDING_TORCH': S('objStandingTorch', (32, 64), (1, 2), style=TOWN, acc=('rust', 'glow'), seeds=(17, 18),
         text="a tall iron torch brazier on a tripod of thin legs, a small fire burning orange in its basket at the top"),
@@ -163,12 +166,12 @@ GROUPS = {'trees': ['OAK_TREE_1', 'PINE_TREE', 'DEAD_TREE'], 'big': ['STRANGE_OB
 # a list: several drawings of the object, one chosen per cell (biomeArt.js); a tuple: from another object's options (a pool, a variant run)
 PICKS = {'OAK_TREE_1': [7, 14, 12], 'PINE_TREE': [9, ('PINE_V', 1), ('PINE_V', 10)], 'DEAD_TREE': [9, ('DEAD_V', 10), ('DEAD_V', 12)], 'STRANGE_OBELISK': 6, 'CAVE_ENTRANCE': 7, 'RUINED_CARRIAGE': 2, 'DEER': 34,
          'BOULDER_1': 38, 'BOULDER_2': 7, 'COAL_DEPOSIT': 7, 'COPPER_ORE_DEPOSIT': 35, 'TIN_ORE_DEPOSIT': 11, 'TREE_STUMP': 5, 'COTTON_PLANT': 5,
-         'HEALING_HERB': 2, 'INVIGORATING_HERB': 7, 'ILLUMINATING_HERB': 51, 'TULIPS_RED': 1, 'TULIPS_WHITE': 1, 'TULIPS_ORANGE': 1,
+         'HEALING_HERB': 2, 'INVIGORATING_HERB': 7, 'ILLUMINATING_HERB': 51, 'TULIPS_RED': 33, 'TULIPS_WHITE': 42, 'TULIPS_ORANGE': 101,
          'SMALL_ROCKS_1': 3, 'SMALL_ROCKS_2': 13, 'SMALL_ROCKS_3': 16, 'FLINT_ROCK': 9, 'STICK': 44,
          'GRASS_COVERAGE_1': 34, 'GRASS_COVERAGE_2': 23, 'GRASS_COVERAGE_3': 16,
          'ABANDONED_HOUSE_1': 4, 'ABANDONED_HOUSE_1_LEFT': 6, 'ABANDONED_STONE_HOUSE': 3, 'ABANDONED_STONE_HOUSE_LEFT': 4,
          'ABANDONED_SMITHY': 6, 'ABANDONED_SMITHY_LEFT': 4, 'CRAFTING_HOUSE': 1, 'CRAFTING_HOUSE_LEFT': 3, 'STABLE': 2,
-         'BARREL': 20, 'CRATE': 3, 'SACKS': 6, 'STANDING_TORCH': 28, 'TOMBSTONE': 10,
+         'BARREL': 20, 'CRATE': 65, 'SACKS': 6, 'STANDING_TORCH': 28, 'TOMBSTONE': 10,
          'BONE_PILE': 10, 'AFTERMATH_REMAINS': 20}
 # (the fallen legionaries and the scarecrow keep their old art, by choice; their redrawn options: FALLEN_A/B/C, PECULIAR_SCARECROW)
 
