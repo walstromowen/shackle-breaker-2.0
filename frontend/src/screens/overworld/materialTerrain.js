@@ -1,0 +1,644 @@
+// MaterialTerrain - the ground and cliffs of a biome drawn from world-space materials (the plains, look 17).
+//
+// A biome opts in with `material` in its blobTileset: { grass, grassB, dirt, rock } (image keys of seamless textures). Instead of one tile per
+// cell, every pixel takes its colour from a texture at its WORLD position (x mod size, y mod size), so there is no tile grid to see anywhere:
+//   ground  two grasses mixed in slow clumps (macro variation), dirt where the terrain has dirt with a ragged, dark-rimmed edge (the cells'
+//           dirt smoothed and broken up by noise), spreading a little over the border into a neighbouring biome's ground
+//   cliffs  every level's outline is the cells' own, rounded and wavering a few px; a south edge's face hangs FACE_H px from FACE_TOP px into
+//           the level's last row down to the bottom of the row below it (both rows are not walkable: WorldManager.isCliffFace / isBlockedByFace),
+//           so a corner where the edge steps back leaves an angled face joining the two runs. The face is the rock texture, its strata
+//           following the edge, lit under the lip and darker toward the foot; the level's grass hangs over the lip in places; rubble and dry
+//           tufts lie along the foot and the face throws a flat shadow of uneven length on the ground. Stairs (TerrainGenerator.getStairAt) are
+//           cut into the faces from the same stone: S (down the face), N (into the north edge), E and W (side notches).
+// It is all a function of the world position and the terrain, so it is baked once per chunk of CHUNK x CHUNK cells into two canvases: the
+// ground (drawn before the water) and the cliffs (after it). Water is still drawn by BlobTerrainRenderer.
+
+export const FACE_H = 60;          // height of a cliff face (the player is 40)
+export const FACE_TOP = 4;         // the face starts this far into the level's last row ...
+const ERODE = 32 - FACE_TOP;       // ... so a level's floor ends ERODE px short of its last cell's bottom
+const T = 32;
+const CHUNK = 16, CPX = CHUNK * T;
+const PADX = 24, PADT = FACE_H + 48, PADB = 24;     // margins baked round a chunk so faces and blurs that reach into it from outside are right
+const BLUR = 5;                    // corner rounding of a level's outline (px)
+const LEVEL_SHIFT = [211, 97];     // each level samples the grass this much further on, so the level above does not line up with the one below
+const MAX_CHUNKS = 48;
+const LEVEL_LIFT = 0.045;     // each level's floor this much lighter than the one below
+const SHADOW_BLUR = 10, SHADOW_OFF = [8, 6], SHADOW_MAX = 0.55;   // a level's soft cast shadow round it
+
+// ---- noise ---------------------------------------------------------------------------------------------------------------------------
+function lattice(i, j, seed) {
+    let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(seed, 1274126177)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise(x, y, scale, seed) {
+    x /= scale;
+    y /= scale;
+    const i = Math.floor(x), j = Math.floor(y);
+    let u = x - i, v = y - j;
+    u = u * u * (3 - 2 * u);
+    v = v * v * (3 - 2 * v);
+    const a = lattice(i, j, seed) * (1 - u) + lattice(i + 1, j, seed) * u;
+    const b = lattice(i, j + 1, seed) * (1 - u) + lattice(i + 1, j + 1, seed) * u;
+    return a * (1 - v) + b * v;
+}
+
+export class MaterialTerrain {
+    /** @param blob  the BlobTerrainRenderer (its info(), _pack(), loader and world) */
+    constructor(blob) {
+        this.blob = blob;
+        this.chunks = new Map();
+        this._tex = new Map();
+    }
+    clear() {
+        this.chunks.clear();
+    }
+    /** The tiles changed (a structure was stamped): keep showing what is baked, re-bake the chunks in view one a frame (see draw). */
+    stale() {
+        for (const ch of this.chunks.values()) ch.stale = true;
+    }
+    static is(pack) {
+        return !!(pack && pack.material);
+    }
+
+    // a texture's pixels, read once: { w, h, d } (d = RGBA bytes), or null while it loads
+    _pixels(key) {
+        let t = this._tex.get(key);
+        if (t) return t;
+        const img = this.blob.loader.get(key);
+        if (!img || !(img.naturalWidth || img.width) || typeof document === 'undefined') return null;
+        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        const cv = document.createElement('canvas');
+        cv.width = w;
+        cv.height = h;
+        const g = cv.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, 0, 0);
+        t = { w, h, d: g.getImageData(0, 0, w, h).data };
+        this._tex.set(key, t);
+        return t;
+    }
+    _ready(mat) {
+        return ['grass', 'grassB', 'dirt', 'rock'].every((k) => this._pixels(mat[k]));
+    }
+
+    /** Draw one layer ('ground' or 'cliffs') of every chunk the view touches. */
+    draw(ctx, layer, bounds, camX, camY, scale) {
+        const k0 = Math.floor(bounds.startCol / CHUNK), k1 = Math.floor((bounds.endCol - 1) / CHUNK);
+        const j0 = Math.floor(bounds.startRow / CHUNK), j1 = Math.floor((bounds.endRow - 1) / CHUNK);
+        if (layer === 'ground') this._budget = 1;   // one re-bake (or bake ahead) a frame; a chunk in view that has none is baked at once
+        for (let cy = j0; cy <= j1; cy++) {
+            for (let cx = k0; cx <= k1; cx++) {
+                const ch = this._chunk(cx, cy);
+                const cv = ch && ch[layer];
+                if (!cv) continue;
+                const X0 = cx * CPX, Y0 = cy * CPX;
+                const x0 = Math.floor((X0 - camX) * scale), x1 = Math.floor((X0 + CPX - camX) * scale);
+                const y0 = Math.floor((Y0 - camY) * scale), y1 = Math.floor((Y0 + CPX - camY) * scale);
+                ctx.drawImage(cv, 0, 0, CPX, CPX, x0, y0, x1 - x0, y1 - y0);
+            }
+        }
+        // bake ahead: the ring of chunks just outside the view, so walking into them does not stall a frame
+        if (layer !== 'cliffs' || this._budget <= 0) return;
+        for (let cy = j0 - 1; cy <= j1 + 1 && this._budget > 0; cy++) {
+            for (let cx = k0 - 1; cx <= k1 + 1 && this._budget > 0; cx++) {
+                if (this.chunks.has(cx * 65536 + cy) || !this._wants(cx, cy)) continue;
+                this._budget--;
+                this._chunk(cx, cy);
+            }
+        }
+    }
+    // any material cell in the chunk (cheap: a sample of its cells)
+    _wants(cx, cy) {
+        const blob = this.blob;
+        for (let r = 0; r < CHUNK; r += 3) for (let c = 0; c < CHUNK; c += 3) {
+            if (MaterialTerrain.is(blob._pack(cx * CHUNK + c, cy * CHUNK + r))) return true;
+        }
+        return false;
+    }
+    _chunk(cx, cy) {
+        const key = cx * 65536 + cy;
+        let ch = this.chunks.get(key);
+        if (ch && ch.stale && this._budget > 0) {
+            this._budget--;
+            const fresh = this._bake(cx, cy);
+            if (fresh) {
+                this.chunks.delete(key);
+                this.chunks.set(key, fresh);
+                return fresh;
+            }
+        }
+        if (ch) {
+            // most recently used last
+            this.chunks.delete(key);
+            this.chunks.set(key, ch);
+            return ch;
+        }
+        ch = this._bake(cx, cy);
+        if (!ch) return null;   // textures not loaded yet: try again next frame
+        this.chunks.set(key, ch);
+        if (this.chunks.size > MAX_CHUNKS) this.chunks.delete(this.chunks.keys().next().value);
+        return ch;
+    }
+
+    // ---- baking -------------------------------------------------------------------------------------------------------------------------
+    _bake(cx, cy) {
+        const blob = this.blob, wm = blob._wm;
+        const X0 = cx * CPX, Y0 = cy * CPX;
+        const RX = X0 - PADX, RY = Y0 - PADT, RW = CPX + 2 * PADX, RH = CPX + PADT + PADB;
+        // the cells under the region (and one more all round, for the bilinear fields)
+        const c0 = Math.floor(RX / T) - 1, r0 = Math.floor(RY / T) - 1;
+        const CW = Math.ceil(RW / T) + 3, CHh = Math.ceil(RH / T) + 3;
+        const N = CW * CHh;
+        const lv = new Int8Array(N), dirt = new Float32Array(N), mat = new Uint8Array(N), path = new Uint8Array(N), carve = new Int8Array(N);
+        let pack = null;
+        for (let j = 0; j < CHh; j++) {
+            for (let i = 0; i < CW; i++) {
+                const c = c0 + i, r = r0 + j, k = j * CW + i;
+                const p = blob._pack(c, r);
+                const inf = blob.info(c, r);
+                lv[k] = inf.lv;
+                dirt[k] = inf.dirt ? 1 : 0;
+                if (p && p.material) {
+                    if (!pack) pack = p;
+                    mat[k] = p === pack ? 1 : 0;
+                } else if (p && p.water !== false && inf.lv === 0 && !inf.water) mat[k] = 2;   // a neighbour's open ground: ours may spread over its edge
+                if (wm && wm.isLevelPath && inf.lv > 0 && wm.isLevelPath(c, r)) path[k] = 1;
+            }
+        }
+        if (!pack) return { ground: null, cliffs: null };
+        const M = pack.material;
+        if (!this._ready(M)) return null;
+        const tg = this._pixels(M.grass), tb = this._pixels(M.grassB), td = this._pixels(M.dirt), tr = this._pixels(M.rock);
+        const seed = (wm && wm.seed) | 0;
+
+        // the stairs round the chunk: their cells carved out of their level's outline
+        const stairs = [];
+        const terrain = wm && wm.terrain;
+        if (terrain && terrain.getStairAt) {
+            const seen = new Set();
+            for (let j = 0; j < CHh; j++) {
+                for (let i = 0; i < CW; i++) {
+                    const st = terrain.getStairAt(c0 + i, r0 + j);
+                    if (!st || seen.has(st.id)) continue;
+                    seen.add(st.id);
+                    const sp = blob._pack(st.ox, st.oy);
+                    if (!sp || !sp.material) continue;
+                    let top = 0;
+                    for (let rr = st.oy; rr < st.oy + st.h; rr++) for (let cc = st.ox; cc < st.ox + st.w; cc++) top = Math.max(top, blob.info(cc, rr).lv);
+                    stairs.push({ st, li: top });
+                    const k = st.carve;
+                    if (k && st.kind !== 'S') {   // a south stair's steps take the place of the face: the outline runs straight on behind them
+                        for (let rr = k[1]; rr < k[1] + k[3]; rr++) {
+                            for (let cc = k[0]; cc < k[0] + k[2]; cc++) {
+                                const ii = cc - c0, jj = rr - r0;
+                                if (ii >= 0 && jj >= 0 && ii < CW && jj < CHh) carve[jj * CW + ii] = top;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        const cellAt = (x, y) => (Math.floor(y / T) - r0) * CW + (Math.floor(x / T) - c0);
+        // a field over the cells sampled between their centres (bilinear), at world pixel (x, y)
+        const bil = (arr, x, y) => {
+            const u = (x - T / 2) / T - c0, v = (y - T / 2) / T - r0;
+            const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
+            const a = arr[j * CW + i] * (1 - fu) + arr[j * CW + i + 1] * fu;
+            const b = arr[(j + 1) * CW + i] * (1 - fu) + arr[(j + 1) * CW + i + 1] * fu;
+            return a * (1 - fv) + b * fv;
+        };
+        const texAt = (t, x, y, out, o) => {
+            const tx = ((x % t.w) + t.w) % t.w, ty = ((y % t.h) + t.h) % t.h, s = (ty * t.w + tx) * 4;
+            out[o] = t.d[s];
+            out[o + 1] = t.d[s + 1];
+            out[o + 2] = t.d[s + 2];
+        };
+        // the grass at a world pixel: two grasses in slow clumps; `sh` shifts the sample (a cliff level's own)
+        const grassAt = (x, y, sh, out, o) => {
+            const pick = noise(x, y, 160, seed + 3) + (noise(x, y, 7, seed + 11) - 0.5) * 0.3 > 0.55;
+            texAt(pick ? tb : tg, x + sh[0], y + sh[1], out, o);
+        };
+        const matF = new Float32Array(N);
+        for (let k = 0; k < N; k++) matF[k] = mat[k] === 1 ? 1 : 0;
+
+        // ---------- ground ----------
+        const G = new Uint8ClampedArray(CPX * CPX * 4);
+        {
+            // the dirt mask a pixel wider than the chunk, for its rim
+            const DW = CPX + 2;
+            const dm = new Uint8Array(DW * DW);
+            for (let yy = 0; yy < DW; yy++) {
+                const y = Y0 - 1 + yy;
+                for (let xx = 0; xx < DW; xx++) {
+                    const x = X0 - 1 + xx;
+                    const v = bil(dirt, x, y) + (noise(x, y, 12, seed + 5) - 0.5) * 0.55 + (lattice(x, y, seed + 6) - 0.5) * 0.12;
+                    dm[yy * DW + xx] = v > 0.5 ? 1 : 0;
+                }
+            }
+            for (let yy = 0; yy < CPX; yy++) {
+                const y = Y0 + yy;
+                for (let xx = 0; xx < CPX; xx++) {
+                    const x = X0 + xx, o = (yy * CPX + xx) * 4;
+                    const m = mat[cellAt(x, y)];
+                    if (m === 0) continue;
+                    if (m === 2 && bil(matF, x, y) + (noise(x, y, 12, seed + 7) - 0.5) * 0.5 <= 0.5) continue;   // a neighbour's ground, past our edge
+                    const di = (yy + 1) * DW + xx + 1;
+                    if (dm[di]) {
+                        texAt(td, x, y, G, o);
+                        if (!(dm[di - 1] && dm[di + 1] && dm[di - DW] && dm[di + DW])) {
+                            G[o] *= 0.6;
+                            G[o + 1] *= 0.6;
+                            G[o + 2] *= 0.6;
+                        }
+                    } else grassAt(x, y, [0, 0], G, o);
+                    G[o + 3] = 255;
+                }
+            }
+        }
+
+        // ---------- cliff levels ----------
+        const C = new Uint8ClampedArray(RW * RH * 4);
+        const L = blob._levels;
+        const V = new Uint8Array(RW * RH), F = new Uint8Array(RW * RH);   // the level's floor (2: its overhang) and its face
+        const raw = new Float32Array(RW * RH), tmp = new Float32Array(RW * RH);
+        const lastV = new Int32Array(RW);
+        const dark = (o, f) => {
+            C[o] *= f;
+            C[o + 1] *= f;
+            C[o + 2] *= f;
+        };
+        const shade = (o, f) => {
+            // a shadow over whatever is under it: the ground (not in this canvas: a see-through shade) or a lower level (darkened)
+            if (C[o + 3] === 0) {
+                C[o] = 10;
+                C[o + 1] = 12;
+                C[o + 2] = 18;
+                C[o + 3] = Math.round((1 - f) * 255);
+            } else dark(o, f);
+        };
+        let anyLevel = false;
+        for (let li = 1; li <= L; li++) {
+            // the level's cells (ours, not carved out for a stair), its floor ending ERODE px short of a south edge
+            let any = false;
+            const inL = (k) => lv[k] >= li && mat[k] === 1 && carve[k] !== li;
+            for (let k = 0; k < N && !any; k++) if (inL(k)) any = true;
+            if (!any) continue;
+            anyLevel = true;
+            F.fill(0);
+            for (let yy = 0; yy < RH; yy++) {
+                const y = RY + yy;
+                for (let xx = 0; xx < RW; xx++) {
+                    const x = RX + xx;
+                    raw[yy * RW + xx] = inL(cellAt(x, y)) && inL(cellAt(x, y + ERODE)) ? 1 : 0;
+                }
+            }
+            // rounded corners (a box blur both ways), a wavering outline (noise on the threshold)
+            for (let yy = 0; yy < RH; yy++) {
+                let s = 0;
+                const row = yy * RW;
+                for (let xx = -BLUR; xx <= BLUR; xx++) s += raw[row + Math.min(RW - 1, Math.max(0, xx))];
+                for (let xx = 0; xx < RW; xx++) {
+                    tmp[row + xx] = s / (2 * BLUR + 1);
+                    s += raw[row + Math.min(RW - 1, xx + BLUR + 1)] - raw[row + Math.max(0, xx - BLUR)];
+                }
+            }
+            for (let xx = 0; xx < RW; xx++) {
+                let s = 0;
+                for (let yy = -BLUR; yy <= BLUR; yy++) s += tmp[Math.min(RH - 1, Math.max(0, yy)) * RW + xx];
+                for (let yy = 0; yy < RH; yy++) {
+                    const x = RX + xx, y = RY + yy;
+                    const f = s / (2 * BLUR + 1) + (noise(x, y, 10, seed + 20 + li) - 0.5) * 0.44 + (noise(x, y, 3, seed + 40 + li) - 0.5) * 0.1;
+                    V[yy * RW + xx] = f > 0.5 ? 1 : 0;
+                    s += tmp[Math.min(RH - 1, yy + BLUR + 1) * RW + xx] - tmp[Math.max(0, yy - BLUR) * RW + xx];
+                }
+            }
+            // down each column: the floor, the face hanging under each south edge, its shadow, and where its foot is (for the rubble)
+            const feet = [];
+            const lip = [];
+            for (let xx = 0; xx < RW; xx++) {
+                const x = RX + xx;
+                const H = FACE_H + Math.round((noise(x, li * 31, 16, seed + 3) - 0.5) * 7);
+                const Ls = 8 + Math.round(noise(x, li * 7, 30, seed + 4) * 6);
+                const oh = Math.max(0, Math.min(4, Math.round(noise(x, li * 91, 9, seed + 5) * 7 - 2.5)));
+                let last = V[xx] ? 0 : -100000;
+                for (let yy = 0; yy < RH; yy++) {
+                    const i = yy * RW + xx, o = i * 4, y = RY + yy;
+                    if (V[i]) {
+                        last = yy;
+                        continue;
+                    }
+                    const d = yy - last;
+                    if (d <= H) {
+                        if (d === 1) lip.push(xx, yy + oh);
+                        if (d <= oh) {
+                            V[i] = 2;   // the level's grass hanging over the lip
+                            continue;
+                        }
+                        // the face: strata follow the edge (sampled down from it), stepped light: lit under the lip, darker to the foot
+                        texAt(tr, x, d - 1 + li * 53, C, o);
+                        const t = (d - 1) / H + (noise(x, y, 3, seed + 9) - 0.5) * 0.12;
+                        let f = t < 0.12 ? 1.12 : t < 0.5 ? 1.0 : t < 0.8 ? 0.86 : 0.72;
+                        if (d === oh + 1 && oh > 0) f = 0.35;   // the crisp shadow under the overhang
+                        else if (d === H) f = 0.55;               // the crease at the foot
+                        C[o] *= f;
+                        C[o + 1] *= f;
+                        C[o + 2] *= f;
+                        if (d - oh <= 2 && f > 0.5) {
+                            C[o] = C[o] * 0.55 + 160 * 0.45;
+                            C[o + 1] = C[o + 1] * 0.55 + 156 * 0.45;
+                            C[o + 2] = C[o + 2] * 0.55 + 128 * 0.45;
+                        }
+                        C[o + 3] = 255;
+                        F[i] = 1;
+                        if (d === H) feet.push(xx, yy);
+                    } else if (d <= H + Ls) shade(o, d <= H + 2 ? 0.5 : 0.62);
+                }
+            }
+            // the level's floor (and its overhang): grass sampled one level further on; a village's street on the level is dirt
+            const sh = [LEVEL_SHIFT[0] * li, LEVEL_SHIFT[1] * li], lift = 1 + LEVEL_LIFT * li;
+            for (let yy = 0; yy < RH; yy++) {
+                const y = RY + yy;
+                for (let xx = 0; xx < RW; xx++) {
+                    const i = yy * RW + xx;
+                    if (!V[i]) continue;
+                    const x = RX + xx, o = i * 4;
+                    const onPath = path[cellAt(x, y)] && bil(path, x, y) + (noise(x, y, 12, seed + 50) - 0.5) * 0.5 > 0.5;
+                    if (onPath) texAt(td, x + sh[0], y + sh[1], C, o);
+                    else grassAt(x, y, sh, C, o);
+                    C[o] *= lift;
+                    C[o + 1] *= lift;
+                    C[o + 2] *= lift;
+                    C[o + 3] = 255;
+                }
+            }
+            // the other edges of the level (north, east, west: no face shows from the front): a dark line round the floor, its rim lit on
+            // the north and west (toward the light), and a short shadow cast east onto what is beside it
+            for (let yy = 1; yy < RH - 1; yy++) {
+                for (let xx = 1; xx < RW - 1; xx++) {
+                    const i = yy * RW + xx;
+                    if (V[i] || F[i]) continue;
+                    const n = V[i + RW], w = V[i + 1], e = V[i - 1];
+                    if (n || w || e) {
+                        shade(i * 4, 0.42);
+                        if (n && yy + 1 < RH) {
+                            const o = (i + RW) * 4;
+                            C[o] = C[o] * 0.6 + 150 * 0.4;
+                            C[o + 1] = C[o + 1] * 0.6 + 146 * 0.4;
+                            C[o + 2] = C[o + 2] * 0.6 + 116 * 0.4;
+                        }
+                        if (w) {
+                            const o = (i + 1) * 4;
+                            C[o] = C[o] * 0.75 + 150 * 0.25;
+                            C[o + 1] = C[o + 1] * 0.75 + 146 * 0.25;
+                            C[o + 2] = C[o + 2] * 0.75 + 116 * 0.25;
+                        }
+                    }
+                }
+            }
+            // the level's soft cast shadow on what is round it, down and to the east (the light is from the upper left): the floor's mask
+            // blurred and moved SHADOW_OFF, darkening up to SHADOW_MAX
+            {
+                const R = SHADOW_BLUR, [sx, sy] = SHADOW_OFF;
+                for (let yy = 0; yy < RH; yy++) {
+                    let s = 0;
+                    const row = yy * RW;
+                    for (let xx = -R; xx <= R; xx++) s += V[row + Math.min(RW - 1, Math.max(0, xx - sx))] ? 1 : 0;
+                    for (let xx = 0; xx < RW; xx++) {
+                        tmp[row + xx] = s;
+                        const a = xx + R + 1 - sx, b = xx - R - sx;
+                        s += (V[row + Math.min(RW - 1, Math.max(0, a))] ? 1 : 0) - (V[row + Math.min(RW - 1, Math.max(0, b))] ? 1 : 0);
+                    }
+                }
+                const k = 1 / ((2 * R + 1) * (2 * R + 1));
+                for (let xx = 0; xx < RW; xx++) {
+                    let s = 0;
+                    for (let yy = -R; yy <= R; yy++) s += tmp[Math.min(RH - 1, Math.max(0, yy - sy)) * RW + xx];
+                    for (let yy = 0; yy < RH; yy++) {
+                        const i = yy * RW + xx;
+                        if (!V[i] && !F[i] && s > 0) {
+                            const f = 1 - SHADOW_MAX * Math.min(1, s * k * 1.6);
+                            if (f < 0.985) shade(i * 4, f);
+                        }
+                        s += tmp[Math.min(RH - 1, Math.max(0, yy + R + 1 - sy)) * RW + xx] - tmp[Math.min(RH - 1, Math.max(0, yy - R - sy)) * RW + xx];
+                    }
+                }
+            }
+            // rubble in heaps along the foot, and dry tufts against the foot and over the lip
+            const STONE = [[58, 55, 48], [72, 68, 58], [88, 83, 70], [104, 98, 82]];
+            const TUFT = [[46, 44, 26], [62, 58, 32], [80, 74, 40]];
+            const put = (xx, yy, c) => {
+                if (xx < 0 || yy < 0 || xx >= RW || yy >= RH || V[yy * RW + xx]) return;
+                const o = (yy * RW + xx) * 4;
+                C[o] = c[0];
+                C[o + 1] = c[1];
+                C[o + 2] = c[2];
+                C[o + 3] = 255;
+            };
+            for (let n = 0; n < feet.length; n += 2) {
+                const xx = feet[n], yy = feet[n + 1], x = RX + xx;
+                const heap = noise(x, li * 13, 40, seed + 12);
+                if (lattice(x, li, seed + 13) < Math.pow(heap, 2.2) * 0.28) {
+                    const big = lattice(x, li, seed + 14) < 0.15;
+                    const w = big ? 6 + Math.floor(lattice(x, li, seed + 15) * 4) : 2 + Math.floor(lattice(x, li, seed + 15) * 4);
+                    const h = Math.max(2, Math.round(w * (0.5 + lattice(x, li, seed + 16) * 0.25)));
+                    const sy = yy + Math.floor(lattice(x, li, seed + 17) * (h + (big ? 3 : 5))) - h;
+                    const col = STONE[Math.floor(lattice(x, li, seed + 18) * STONE.length)];
+                    const ell = (ox, oy, c, ow, ohh) => {
+                        for (let b = 0; b <= ohh; b++) for (let a = 0; a <= ow; a++) {
+                            const u = (a - ow / 2) / (ow / 2 + 0.5), v = (b - ohh / 2) / (ohh / 2 + 0.5);
+                            if (u * u + v * v <= 1) put(ox + a, oy + b, c);
+                        }
+                    };
+                    ell(xx + 1, sy + 1, [14, 15, 18], w, h);                 // its shadow, down and to the right
+                    ell(xx, sy, [22, 22, 24], w, h);                         // outline
+                    ell(xx + 1, sy + 1, col, w - 2, h - 2);
+                    if (w > 3) for (let a = 1; a <= w / 2; a++) put(xx + a, sy + 1, [Math.min(255, col[0] + 34), Math.min(255, col[1] + 34), Math.min(255, col[2] + 34)]);
+                }
+                if (lattice(x, li, seed + 19) < 0.07) {
+                    const hgt = 3 + Math.floor(lattice(x, li, seed + 20) * 4), c = TUFT[Math.floor(lattice(x, li, seed + 21) * 3)];
+                    for (let b = 0; b < 3; b++) {
+                        const dx = Math.floor(lattice(x + b, li, seed + 22) * 5) - 2;
+                        for (let s = 0; s < hgt; s++) put(xx + Math.round((dx * s) / hgt), yy + 2 - s, c);
+                    }
+                }
+            }
+            for (let n = 0; n < lip.length; n += 2) {
+                const xx = lip[n], yy = lip[n + 1], x = RX + xx;
+                if (lattice(x, li, seed + 23) >= 0.04) continue;
+                const hgt = 3 + Math.floor(lattice(x, li, seed + 24) * 3), c = TUFT[Math.floor(lattice(x, li, seed + 25) * 3)];
+                for (let b = 0; b < 2; b++) {
+                    const dx = Math.floor(lattice(x + b, li, seed + 26) * 5) - 2;
+                    for (let s = 0; s < hgt; s++) {
+                        const ax = xx + Math.round((dx * s) / hgt), ay = yy + 1 - s;
+                        if (ax >= 0 && ay >= 0 && ax < RW && ay < RH) {
+                            const o = (ay * RW + ax) * 4;
+                            C[o] = c[0];
+                            C[o + 1] = c[1];
+                            C[o + 2] = c[2];
+                            C[o + 3] = 255;
+                        }
+                    }
+                }
+            }
+            // the stairs that climb onto this level
+            for (const s of stairs) if (s.li === li) this._stair(s.st, li, C, RX, RY, RW, RH, tr, td, seed);
+        }
+
+        const toCanvas = (data, w, h, sx, sy) => {
+            if (typeof document === 'undefined') return null;
+            const cv = document.createElement('canvas');
+            cv.width = CPX;
+            cv.height = CPX;
+            const g = cv.getContext('2d');
+            const id = g.createImageData(CPX, CPX);
+            if (w === CPX && sx === 0 && sy === 0) id.data.set(data);
+            else for (let yy = 0; yy < CPX; yy++) id.data.set(data.subarray(((yy + sy) * w + sx) * 4, ((yy + sy) * w + sx + CPX) * 4), yy * CPX * 4);
+            g.putImageData(id, 0, 0);
+            return cv;
+        };
+        return { ground: toCanvas(G, CPX, CPX, 0, 0), cliffs: anyLevel ? toCanvas(C, RW, RH, PADX, PADT) : null };
+    }
+
+    /* A stair cut into the rock, drawn into the cliff layer C (region RX, RY, RW x RH). Dressed stone: each tread lit along its front edge
+       (chipped here and there), worn to dirt down the middle; the risers are the rock's face, smoothed; the cut's side walls are rock too, the
+       one away from the light dark (and shading the steps beside it), the one facing it lit. */
+    _stair(st, li, C, RX, RY, RW, RH, tr, td, seed) {
+        const w = st.walk;
+        const x0 = w[0] * T, x1 = (w[0] + w[2]) * T;
+        const put = (x, y, r, g, b) => {
+            const xx = x - RX, yy = y - RY;
+            if (xx < 0 || yy < 0 || xx >= RW || yy >= RH) return;
+            const o = (yy * RW + xx) * 4;
+            C[o] = r;
+            C[o + 1] = g;
+            C[o + 2] = b;
+            C[o + 3] = 255;
+        };
+        const get = (x, y) => {
+            const xx = x - RX, yy = y - RY;
+            if (xx < 0 || yy < 0 || xx >= RW || yy >= RH) return -1;
+            return (yy * RW + xx) * 4;
+        };
+        const rock = (x, y) => {
+            const tx = ((x % tr.w) + tr.w) % tr.w, ty = ((y % tr.h) + tr.h) % tr.h, s = (ty * tr.w + tx) * 4;
+            return [tr.d[s], tr.d[s + 1], tr.d[s + 2]];
+        };
+        const dirtPx = (x, y) => {
+            const tx = ((x % td.w) + td.w) % td.w, ty = ((y % td.h) + td.h) % td.h, s = (ty * td.w + tx) * 4;
+            return [td.d[s], td.d[s + 1], td.d[s + 2]];
+        };
+        // dressed stone from the rock itself (its grain, greyed and lifted), worn to dirt down the middle; `f` its light
+        // (warm grey blocks, mottled and speckled, a joint here and there; `step` staggers the joints)
+        const STONE = [86, 80, 66];
+        const stone = (x, y, across, f, step = 0) => {
+            const worn = Math.exp(-(((across - 0.5) / 0.28) ** 2)) * 0.45;
+            const d = dirtPx(x, y);
+            const mot = (noise(x, y, 5, seed + 65) - 0.5) * 22 + (lattice(x, y, seed + 66) - 0.5) * 8;
+            const joint = (x + step * 13 + Math.floor(lattice(step, 0, seed + 67) * 9)) % 23 === 0;
+            const j = joint ? 0.55 : 1;
+            const c = (k) => ((STONE[k] + mot) * (1 - worn) + d[k] * worn) * f * j;
+            put(x, y, c(0), c(1), c(2));
+        };
+        const shadeAt = (x, y, f) => {
+            const o = get(x, y);
+            if (o < 0) return;
+            C[o] *= f;
+            C[o + 1] *= f;
+            C[o + 2] *= f;
+        };
+        if (st.kind === 'S') {
+            // down the face toward the viewer. The steps fill only the face (from its lip to its foot, as beside the stair); above the lip the
+            // path runs on into the level, worn to dirt; the cut's cheeks are rock, the west one in shadow (shading the steps), the east one lit
+            const blob = this.blob;
+            let edge = w[1] - 1;
+            for (let rr = w[1] + w[3]; rr >= w[1] - 1; rr--) {
+                if (blob.info(w[0] - 1, rr).lv >= li || blob.info(w[0] + w[2], rr).lv >= li) { edge = rr; break; }
+            }
+            const lipY = edge * T + FACE_TOP, footY = lipY + FACE_H;
+            const n = Math.round(FACE_H / 10), pitch = FACE_H / n;
+            const CH = 5;   // cheek width
+            // the path above: dirt with a ragged edge, fading into the grass
+            const top = lipY - 40;
+            for (let y = top; y < lipY; y++) {
+                const t = (y - top) / (lipY - top);   // 0 at the far end of the path, 1 at the lip
+                for (let x = x0 + 2; x < x1 - 2; x++) {
+                    const half = 0.5 - Math.abs((x - x0) / (x1 - x0) - 0.5);   // 0 at the cheeks, 0.5 down the middle
+                    const v = half * 2.2 * (0.45 + 0.55 * t) + t * 0.5 + (noise(x, y, 6, seed + 62) - 0.5) * 0.6;
+                    if (v < 0.75) continue;
+                    const d = dirtPx(x, y);
+                    const rim = v < 0.82 ? 0.7 : 1;
+                    put(x, y, d[0] * rim, d[1] * rim, d[2] * rim);
+                }
+            }
+            for (let y = lipY; y < footY + 2; y++) {
+                const k = Math.min(n - 1, Math.floor((y - lipY) / pitch)), r = y - lipY - k * pitch;
+                for (let x = x0 + CH; x < x1 - CH; x++) {
+                    const across = (x - x0) / (x1 - x0);
+                    if (y >= footY) stone(x, y, across, 0.8 - (y - footY) * 0.15, n);
+                    else if (r < 1) stone(x, y, across, 1.45, k);           // the lit nose
+                    else if (r < 4.5) stone(x, y, across, 1.12, k);         // the tread
+                    else if (r >= pitch - 1) stone(x, y, across, 0.38, k);  // the crease
+                    else stone(x, y, across, 0.72, k);                      // the riser
+                    if (lattice(x, y, seed + 63) < 0.025) shadeAt(x, y, 0.7);
+                }
+                // the cheeks: rock, the west in shadow, the east lit, each with a dark seam toward the steps
+                for (let x = x0; x < x0 + CH; x++) { const rr = rock(x, y + li * 53); put(x, y, rr[0] * 0.55, rr[1] * 0.55, rr[2] * 0.55); }
+                for (let x = x1 - CH; x < x1; x++) { const rr = rock(x, y + li * 53); put(x, y, rr[0] * 1.05 + 10, rr[1] * 1.05 + 10, rr[2] * 1.05 + 8); }
+                put(x0 + CH, y, 26, 25, 24);
+                put(x1 - CH - 1, y, 30, 29, 27);
+                for (let x = x0 + CH + 1; x < x0 + CH + 6; x++) shadeAt(x, y, 0.6 + (x - x0 - CH) * 0.07);
+            }
+            // the cheeks' caps at the lip, and a dirt apron spilling from the foot onto the ground
+            for (let x = x0; x < x1; x++) {
+                if (x < x0 + CH || x >= x1 - CH) { put(x, lipY - 1, 150, 146, 118); put(x, lipY - 2, 34, 32, 30); }
+            }
+            for (let y = footY + 2; y < footY + 12; y++) {
+                const t = (y - footY - 2) / 10;
+                for (let x = x0 + 2; x < x1 - 2; x++) {
+                    const across = (x - x0) / (x1 - x0);
+                    const half = 0.5 - Math.abs(across - 0.5);
+                    if (half * 2 + (lattice(x, y, seed + 64) - 0.5) * 0.5 < t * 1.4 + 0.1) continue;
+                    const d = dirtPx(x, y);
+                    put(x, y, d[0] * 0.92, d[1] * 0.92, d[2] * 0.92);
+                }
+            }
+            return;
+        }
+        if (st.kind === 'N') {
+            // down into the north edge, away from the viewer: the risers face away, so each step is its tread and lit nose, then the drop
+            // (dark) to the next, getting darker as it goes down; dark walls either side
+            const y0 = w[1] * T, y1 = (w[1] + w[3]) * T, STEP = 10;
+            for (let y = y0; y < y1; y++) {
+                const k = Math.floor((y - y0) / STEP), r = (y - y0) % STEP, deep = 1 - k * 0.06;
+                for (let x = x0 + 4; x < x1 - 4; x++) {
+                    const across = (x - x0) / (x1 - x0);
+                    if (r < 2) stone(x, y, across, 0.4 * deep);
+                    else if (r === 2) stone(x, y, across, 1.3 * deep);
+                    else stone(x, y, across, 1.0 * deep);
+                }
+                for (let x = x0; x < x0 + 4; x++) { const rr = rock(x, y); put(x, y, rr[0] * 0.5, rr[1] * 0.5, rr[2] * 0.5); }
+                for (let x = x1 - 4; x < x1; x++) { const rr = rock(x, y); put(x, y, rr[0] * 0.8, rr[1] * 0.8, rr[2] * 0.8); }
+            }
+            return;
+        }
+        // E / W: a side notch, the walk row going down to the east (E) or the west (W). Seen from the front the risers face sideways, so each
+        // step is its tread, lit along its downhill nose, then a dark drop to the next; the face of the level north of the notch hangs over
+        // the top of the row and shades it, and the row is darker the lower it goes
+        const y0 = w[1] * T, y1 = y0 + T;
+        const down = st.kind === 'E' ? 1 : -1, PITCH = 16;
+        for (let x = x0; x < x1; x++) {
+            const along = down > 0 ? x - x0 : x1 - 1 - x;
+            const k = Math.floor(along / PITCH), r = along % PITCH, deep = 1 - k * 0.05;
+            for (let y = y0 + 1; y < y1 - 1; y++) {
+                const across = (y - y0) / T;
+                if (r >= PITCH - 1) stone(x, y, across, 0.4 * deep, k);
+                else if (r >= PITCH - 3) stone(x, y, across, 1.4 * deep, k);
+                else stone(x, y, across, 1.05 * deep, k);
+            }
+            put(x, y0, 30, 28, 26);
+            put(x, y1 - 1, 30, 28, 26);
+        }
+        for (let x = x0; x < x1; x++) for (let y = y0 + 1; y < y0 + 9; y++) shadeAt(x, y, 0.55 + (y - y0) * 0.05);
+    }
+}

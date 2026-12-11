@@ -78,6 +78,9 @@ export const BIOME_DEFINITIONS = {
             cliffExt: 'plainsCliffExt',
             cliffShadow: 'plainsCliffShadow',
             cliffStairs: 'plainsCliffStairs',
+            /* ground and cliffs from world-space materials, not tiles (MaterialTerrain, frontend/src/screens/overworld/materialTerrain.js): 60 px faces,
+               ragged lips and feet, stone stairs; the sheets above still give the water and the minimap */
+            material: { grass: 'plainsMatGrass', grassB: 'plainsMatGrassB', dirt: 'plainsMatDirt', rock: 'plainsMatRock' },
             waterAnim: 'plainsWaterAnim',
             waterInterior: 'plainsWaterInterior',
             levelDirt: null /* dirt only generates on the lower (ground) level, never on the tops of cliffs */,
@@ -699,6 +702,7 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
         primaryFloor: 'blightPrimaryFloor', secondaryFloor: 'blightSecondaryFloor', secondaryOnLevel: 'blightSecondaryOnLevel',
         cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffExt: 'blightCliffExt', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
         litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'blightLitter' },
+        material: null /* the blight keeps its withered tiles until it has world-space materials of its own */,
     },
     minimap: { grass: '#7a7458', dirt: '#857462', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' },
     structures: { rate: 0, pools: [] },

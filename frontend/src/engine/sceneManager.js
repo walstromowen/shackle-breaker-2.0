@@ -1170,7 +1170,10 @@ export class SceneManager {
 
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-        switch (this.currentScene) {
+        // a loading screen covers everything (the transition held at full cover while it works): nothing under it is drawn, so its work
+        // gets the frame (building the world behind it would otherwise also bake the terrain it keeps changing, every frame)
+        const covered = this.transitionRenderer.state === 'HOLD' && this.transitionRenderer.loading;
+        switch (covered ? null : this.currentScene) {
             case 'boot':
                 const bootState = this.bootController.getState();
                 this.bootRenderer.render(this.ctx, bootState);

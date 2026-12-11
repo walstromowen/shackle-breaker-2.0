@@ -55,6 +55,7 @@ import {
     WATER_FRAME_SECONDS,
     STAIR_RECTS,
 } from './blobTerrainTables.js';
+import { MaterialTerrain } from './materialTerrain.js';
 
 const N = 1,
     NE = 2,
@@ -196,6 +197,7 @@ export class BlobTerrainRenderer {
         this._infos = new Map();
         this._imgCache = new Map(); // pack -> [9 images] once all are loaded
         this._dirtFns = new Map(); // pack -> (col,row,level) -> bool, built from the pack's levelDirt settings and the world seed
+        this._material = new MaterialTerrain(this); // packs with `material` (the plains): ground and cliffs from world-space textures, see materialTerrain.js
     }
 
     // ---- what a cell is ----------------------------------------------------------------------------------------------------------
@@ -254,6 +256,7 @@ export class BlobTerrainRenderer {
         return ra[0] !== rb[0] ? ra[0] > rb[0] : ra[1] > rb[1];
     }
     _planBlend(x, y, pack) {
+        if (pack.material) return null;   // a material pack's ground spreads over the border itself (MaterialTerrain)
         const counts = new Map();
         const same = (a, b) => {
             if (this.info(a, b).water) return true;   // water keeps its own shore; it is not a biome edge
@@ -267,7 +270,7 @@ export class BlobTerrainRenderer {
         // the neighbouring biome with most cells around this one (a tie goes to the higher rank)
         let under = null, best = -1;
         for (const [q, n] of counts) if (n > best || (n === best && this._outranks(q, under))) { under = q; best = n; }
-        if (!under || !this._outranks(under, pack)) return null;
+        if (!under || under.material || !this._outranks(under, pack)) return null;
         // its ground as it lies beside this cell: dirt if most of its cells next to this one are dirt
         let dirt = 0, all = 0;
         for (const [, dx, dy] of OFFS8) {
@@ -602,17 +605,29 @@ export class BlobTerrainRenderer {
         };
         const frame = Math.floor(totalTime / WATER_FRAME_SECONDS) % WATER_FRAMES;
 
-        // ground (+ its water)
+        // ground (+ its water). A material pack's ground is drawn by MaterialTerrain, after every other ground (it spreads over their edge) and
+        // before its own water; then the water of its cells.
+        let anyMaterial = false;
+        for (let pass = 0; pass < 2; pass++) {
+        if (pass === 1) {
+            if (!anyMaterial) break;
+            this._material.draw(ctx, 'ground', bounds, camX, camY, scale);
+        }
         for (let i = 0; i < cells.length; i += 3) {
             const c = cells[i],
                 r = cells[i + 1],
                 p = cells[i + 2],
                 imgs = this._images(p.pack);
             if (!imgs) continue;
+            const isMat = !!p.pack.material;
+            if (isMat) anyMaterial = true;
+            if (isMat !== (pass === 1)) continue;
             const gp = p.groundPack, gimgs = (gp && this._images(gp)) || imgs;
             const b = p.blend, bimgs = b && this._images(b.under);
-            const cut = b && bimgs && blendCanvas(b, gimgs, p.ground, c, r, gp || p.pack);
-            if (cut) {
+            const cut = !isMat && b && bimgs && blendCanvas(b, gimgs, p.ground, c, r, gp || p.pack);
+            if (isMat) {
+                // (its ground is in the material layer)
+            } else if (cut) {
                 // the neighbouring biome's ground underneath, this cell's own ground over it with a wavy edge
                 draw(bimgs, b.underOp, c, r, b.under);
                 ctx.drawImage(cut, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
@@ -656,14 +671,15 @@ export class BlobTerrainRenderer {
                 }
             }
         }
-        // cliff levels, lowest first
+        }
+        // cliff levels, lowest first (a material pack's are in its cliff layer, drawn after them)
         for (let li = 0; li < this._levels; li++) {
             for (let pass = 0; pass < 3; pass++) {
                 // 0 shadows, 1 wall/ext/floor/overlay, 2 strip fix
                 for (let i = 0; i < cells.length; i += 3) {
                     const p = cells[i + 2],
                         lp = p.levels && p.levels[li];
-                    if (!lp) continue;
+                    if (!lp || p.pack.material) continue;
                     const imgs = this._images(p.pack);
                     if (!imgs) continue;
                     const c = cells[i],
@@ -677,7 +693,10 @@ export class BlobTerrainRenderer {
             }
         }
 
+        if (anyMaterial) this._material.draw(ctx, 'cliffs', bounds, camX, camY, scale);
+
         // stairs / ramps: whole pieces (2-3 cells wide, 2 tall) drawn over the cliff tiles they are cut into. TerrainGenerator.getStairAt says where.
+        // (a material pack cuts its own, in its cliff layer)
         const terrain = worldManager.terrain;
         if (terrain && terrain.getStairAt) {
             const seen = new Set();
@@ -687,6 +706,7 @@ export class BlobTerrainRenderer {
                     if (!st || seen.has(st.id)) continue;
                     seen.add(st.id);
                     const pack = this._pack(st.ox, st.oy);
+                    if (pack && pack.material) continue;
                     const imgs = pack && this._images(pack);
                     const sheet = imgs && imgs[SLOT.cliffStairs];
                     const rects = (pack.stairRects || STAIR_RECTS)[st.kind];
@@ -779,7 +799,7 @@ export class BlobTerrainRenderer {
         for (let pass = 0; pass < 2; pass++) {
             for (let i = 0; i < cells.length; i += 3) {
                 const p = cells[i + 2], L = p.pack.litter;
-                if (!L) continue;
+                if (!L || p.pack.material) continue;   // (a material pack's textures carry their own detail)
                 const img = this.loader.get(L.sheet);
                 if (!img) continue;
                 const c = cells[i], r = cells[i + 1];
@@ -831,6 +851,8 @@ export class BlobTerrainRenderer {
         const terrain = worldManager.terrain;
         const version = (terrain && terrain.overrideVersion) || 0;
         if (worldManager !== this._wm || version !== this._version || this._plans.size > 80000) {
+            if (worldManager !== this._wm) this._material.clear();
+            else if (version !== this._version) this._material.stale();
             this._wm = worldManager;
             this._version = version;
             this._plans.clear();
