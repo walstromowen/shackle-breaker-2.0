@@ -168,8 +168,8 @@ PICKS = {'OAK_TREE_1': [7, 14, 12], 'PINE_TREE': [9, ('PINE_V', 1), ('PINE_V', 1
          'GRASS_COVERAGE_1': 34, 'GRASS_COVERAGE_2': 23, 'GRASS_COVERAGE_3': 16,
          'ABANDONED_HOUSE_1': 4, 'ABANDONED_HOUSE_1_LEFT': 6, 'ABANDONED_STONE_HOUSE': 3, 'ABANDONED_STONE_HOUSE_LEFT': 4,
          'ABANDONED_SMITHY': 6, 'ABANDONED_SMITHY_LEFT': 4, 'CRAFTING_HOUSE': 1, 'CRAFTING_HOUSE_LEFT': 3, 'STABLE': 2,
-         'BARREL': 20, 'CRATE': 43, 'SACKS': 23, 'STANDING_TORCH': 28, 'TOMBSTONE': 29,
-         'BONE_PILE': 10, 'AFTERMATH_REMAINS': 28}
+         'BARREL': 20, 'CRATE': 3, 'SACKS': 6, 'STANDING_TORCH': 28, 'TOMBSTONE': 10,
+         'BONE_PILE': 10, 'AFTERMATH_REMAINS': 20}
 # (the fallen legionaries and the scarecrow keep their old art, by choice; their redrawn options: FALLEN_A/B/C, PECULIAR_SCARECROW)
 
 def gen(oid):
@@ -309,6 +309,7 @@ def key_of(file): return 'p17' + file.split('/')[-1][3:]
 EXTRA_ART = {}
 # the door sheets: each door stands on the door cell of houses whose own drawing has its door painted there
 DOORS = {'objHouseDoorWooden': ['ABANDONED_HOUSE_1', 'ABANDONED_STONE_HOUSE'], 'objBlacksmithDoor': ['ABANDONED_SMITHY', 'CRAFTING_HOUSE']}
+FENCE_WOOD = [(38, 30, 27), (62, 48, 41), (84, 66, 55), (102, 80, 64), (120, 94, 72), (136, 108, 83)]   # the oak trunk's browns
 WOOD = [(26, 25, 26), (41, 35, 33), (52, 45, 39), (64, 57, 47), (81, 73, 58), (94, 86, 74)]   # concept 17's fence, darkest to lightest
 
 def door_rect(im):
@@ -363,18 +364,13 @@ def extras(dst, made):
                 fr[yy, xx, :3] = c; fr[yy, xx, 3] = 255
             out[:, f * 32:(f + 1) * 32] = fr
         Image.fromarray(out).save(f'{dst}/objStandingTorch.png')
-    # the fence: its 32 connection frames as drawn, their wood put onto the wood of the barrel and crate as installed (brown, the same light),
-    # dark to light in the same order (the darkest stays its outline)
+    # the fence: its 32 connection frames as drawn, their wood put onto the warm brown of the oak trunk and the crate's frame
+    # (the barrel and crate boards alone read grey-beige), dark to light in the same order (the darkest stays its outline)
     f = np.asarray(Image.open(f'{OBJ}/objWoodenFence.png').convert('RGBA')).copy()
     m = f[..., 3] > 0
     lum = f[..., :3].astype(float) @ [0.3, 0.59, 0.11]
     r = np.argsort(np.argsort(lum[m])) / max(1, m.sum() - 1)
-    wood = np.concatenate([np.asarray(made[o]).reshape(-1, 4) for o in ('BARREL', 'CRATE') if o in made])
-    wood = wood[wood[:, 3] > 0][:, :3].astype(float)
-    wood = wood[(wood[:, 0] > wood[:, 2] + 12) & (wood[:, 0] >= wood[:, 1])]          # the brown of the planks, not the iron hoops
-    wl = wood @ [0.3, 0.59, 0.11]; o = np.argsort(wl)
-    ramp = np.array([wood[o[int(q * (len(o) - 1))]] for q in (0.04, 0.2, 0.4, 0.6, 0.8, 0.96)]) if len(wood) > 30 else \
-        np.array([[min(255, v * 1.3 + 8) for v in c] for c in WOOD])
+    ramp = np.array(FENCE_WOOD, float)
     f[m, :3] = ramp[np.minimum(len(ramp) - 1, (r * len(ramp)).astype(int))].astype(np.uint8)
     Image.fromarray(f).save(f'{dst}/objWoodenFence.png'); EXTRA_ART['objWoodenFence'] = key_of('objWoodenFence')
 
