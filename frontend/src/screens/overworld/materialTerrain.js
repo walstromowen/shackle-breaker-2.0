@@ -25,17 +25,21 @@ const ERODE = 32 - FACE_TOP;       // ... so a level's floor ends ERODE px short
 const T = 32;
 const CHUNK = 16, CPX = CHUNK * T;
 const PADX = 24, PADT = FACE_H + 48, PADB = 24;     // margins baked round a chunk so faces and blurs that reach into it from outside are right
-const BLUR = 5;                    // corner rounding of a level's outline (px)
+const BLUR = 8;                    // corner rounding of a level's outline (px): round corners on straight, grid-following edges
 const LEVEL_SHIFT = [211, 97];     // each level samples the grass this much further on, so the level above does not line up with the one below
 const MAX_CHUNKS = 48;
 const LIGHTEN = 1.3, LIGHTEN_ADD = 8;   // the whole terrain lifted by this (x * LIGHTEN + LIGHTEN_ADD)
-const LEVEL_LIFT = 0.045;     // each level's floor this much lighter than the one below
+const LEVEL_LIFT = 0.1;       // each level's floor this much lighter than the one below (the high ground reads at a glance)
 const SHADOW_BLUR = 10, SHADOW_OFF = [8, 6], SHADOW_MAX = 0.55;   // a level's soft cast shadow round it
 // the water (concept 17's pond, before LIGHTEN like the rest): still water, the band under a north bank, the line along a shore, the mud lip
-const WATER = [41, 44, 38], WATER_DEEP = [36, 40, 35], BANK_SHADE = [26, 25, 26], SHORE_LINE = [32, 30, 30], MUD_LIP = [73, 56, 45];
+const WATER = [34, 45, 52], WATER_DEEP = [28, 38, 46], BANK_SHADE = [21, 24, 29], SHORE_LINE = [26, 31, 37], MUD_LIP = [73, 56, 45];   // a cold slate, set off from the olive grass
 const REED = [[73, 56, 45], [93, 72, 54], [41, 35, 33]];       // a reed's lit side, its tip, its dark side
-const FLECK = [[52, 45, 39], [62, 56, 39], [69, 62, 43]];      // the ripples' flecks, darkest to lightest
+const FLECK = [[44, 57, 64], [56, 70, 77], [70, 85, 90]];      // the ripples' flecks, darkest to lightest
 const RIPPLE_TILE = 96;
+// the cliff's rock (before LIGHTEN): warm brown stones against the olive grass. 0 the crevices and outline, then dark to light
+const ROCK = [[28, 22, 20], [46, 36, 30], [60, 47, 38], [76, 60, 47], [94, 76, 58], [112, 92, 70]];
+const STONE_W = 22, STONE_H = 15;    // the size of the stones the face is built of
+const SIDE_W = 7, BACK_W = 4;        // the width of the wall shown on a level's west and east sides, and of the band along its back (north) edge
 
 // ---- noise ---------------------------------------------------------------------------------------------------------------------------
 function lattice(i, j, seed) {
@@ -297,10 +301,21 @@ export class MaterialTerrain {
             out[o + 1] = t.d[s + 1];
             out[o + 2] = t.d[s + 2];
         };
-        // the grass at a world pixel: two grasses in slow clumps; `sh` shifts the sample (a cliff level's own)
+        // the grass at a world pixel: two grasses in slow clumps that melt into each other over a wide band (mixed, not switched, so
+        // neither one's blades are cut off where they meet); `sh` shifts the sample (a cliff level's own)
+        const gA = [0, 0, 0], gB = [0, 0, 0];
         const grassAt = (x, y, sh, out, o) => {
-            const pick = noise(x, y, 160, seed + 3) + (noise(x, y, 7, seed + 11) - 0.5) * 0.3 > 0.55;
-            texAt(pick ? tb : tg, x + sh[0], y + sh[1], out, o);
+            // (a second layer on turned axes, so no straight crease of the noise's grid shows through the soft blend)
+            const v = 0.6 * noise(x, y, 160, seed + 3) + 0.4 * noise(x * 0.8 + y * 0.6, y * 0.8 - x * 0.6, 117, seed + 13)
+                + (noise(x * 0.6 - y * 0.8, x * 0.8 + y * 0.6, 29, seed + 11) - 0.5) * 0.1;
+            const t = Math.max(0, Math.min(1, (v - 0.47) / 0.16));
+            if (t <= 0 || t >= 1) return texAt(t >= 1 ? tb : tg, x + sh[0], y + sh[1], out, o);
+            const w = t * t * (3 - 2 * t);
+            texAt(tg, x + sh[0], y + sh[1], gA, 0);
+            texAt(tb, x + sh[0], y + sh[1], gB, 0);
+            out[o] = gA[0] + (gB[0] - gA[0]) * w;
+            out[o + 1] = gA[1] + (gB[1] - gA[1]) * w;
+            out[o + 2] = gA[2] + (gB[2] - gA[2]) * w;
         };
         const matF = new Float32Array(N);
         for (let k = 0; k < N; k++) matF[k] = mat[k] === 1 ? 1 : 0;
@@ -391,7 +406,7 @@ export class MaterialTerrain {
                 for (let yy = -BLUR; yy <= BLUR; yy++) s += tmp[Math.min(RH - 1, Math.max(0, yy)) * RW + xx];
                 for (let yy = 0; yy < RH; yy++) {
                     const x = RX + xx, y = RY + yy;
-                    const f = s / (2 * BLUR + 1) + (noise(x, y, 10, seed + 20 + li) - 0.5) * 0.44 + (noise(x, y, 3, seed + 40 + li) - 0.5) * 0.1;
+                    const f = s / (2 * BLUR + 1) + (noise(x, y, 14, seed + 20 + li) - 0.5) * 0.12 + (noise(x, y, 3, seed + 40 + li) - 0.5) * 0.03;
                     V[yy * RW + xx] = f > 0.5 ? 1 : 0;
                     s += tmp[Math.min(RH - 1, yy + BLUR + 1) * RW + xx] - tmp[Math.max(0, yy - BLUR) * RW + xx];
                 }
@@ -401,9 +416,9 @@ export class MaterialTerrain {
             const lip = [];
             for (let xx = 0; xx < RW; xx++) {
                 const x = RX + xx;
-                const H = FACE_H + Math.round((noise(x, li * 31, 16, seed + 3) - 0.5) * 7);
+                const H = FACE_H + Math.round((noise(x, li * 31, 16, seed + 3) - 0.5) * 3);
                 const Ls = 8 + Math.round(noise(x, li * 7, 30, seed + 4) * 6);
-                const oh = Math.max(0, Math.min(4, Math.round(noise(x, li * 91, 9, seed + 5) * 7 - 2.5)));
+                const oh = 2 + Math.round(noise(x, li * 91, 12, seed + 5) * 2);   // the grass hangs a little over the lip, all along it
                 let last = V[xx] ? 0 : -100000;
                 for (let yy = 0; yy < RH; yy++) {
                     const i = yy * RW + xx, o = i * 4, y = RY + yy;
@@ -413,25 +428,30 @@ export class MaterialTerrain {
                     }
                     const d = yy - last;
                     if (d <= H) {
-                        if (d === 1) lip.push(xx, yy + oh);
+                        if (d === 1) {
+                            lip.push(xx, yy + oh);
+                            for (let b = 1; b <= 2; b++) if (yy - b >= 0 && V[i - b * RW] === 1) V[i - b * RW] = 3;   // the floor's last rows before the lip: the rim's softer light
+                        }
                         if (d <= oh) {
                             V[i] = 2;   // the level's grass hanging over the lip
                             continue;
                         }
-                        // the face: strata follow the edge (sampled down from it), stepped light: lit under the lip, darker to the foot
-                        texAt(tr, x, d - 1 + li * 53, C, o);
-                        const t = (d - 1) / H + (noise(x, y, 3, seed + 9) - 0.5) * 0.12;
-                        let f = t < 0.12 ? 1.12 : t < 0.5 ? 1.0 : t < 0.8 ? 0.86 : 0.72;
-                        if (d === oh + 1 && oh > 0) f = 0.35;   // the crisp shadow under the overhang
-                        else if (d === H) f = 0.55;               // the crease at the foot
-                        C[o] *= f;
-                        C[o + 1] *= f;
-                        C[o + 2] *= f;
-                        if (d - oh <= 2 && f > 0.5) {
-                            C[o] = C[o] * 0.55 + 160 * 0.45;
-                            C[o + 1] = C[o + 1] * 0.55 + 156 * 0.45;
-                            C[o + 2] = C[o + 2] * 0.55 + 128 * 0.45;
+                        // the face: big rounded stones (laid along the edge: sampled down from it), each lit on its upper left, in a few
+                        // flat browns; darker toward the foot; a dark line under the overhanging grass and a crease at the foot
+                        let k = this._stone(x, d - 1 + li * 53, seed + li * 7);
+                        const t = (d - oh - 1) / (H - oh);
+                        if (k > 0) k = Math.max(1, Math.min(5, k + (t < 0.15 ? 1 : 0) - (t > 0.62 ? 1 : 0) - (t > 0.85 ? 1 : 0)));
+                        if (k > 1 && k < 5) {                                     // pits and flecks in the stone
+                            const sp = lattice(x, y, seed + 71);
+                            if (sp < 0.035) k -= 1;
+                            else if (sp > 0.97) k += 1;
                         }
+                        if (d <= oh + 1 || d >= H) k = 0;
+                        else if (d === oh + 2) k = Math.min(k, 1);
+                        const rc = ROCK[k];
+                        C[o] = rc[0];
+                        C[o + 1] = rc[1];
+                        C[o + 2] = rc[2];
                         C[o + 3] = 255;
                         F[i] = 1;
                         if (d === H) feet.push(xx, yy);
@@ -449,14 +469,44 @@ export class MaterialTerrain {
                     const onPath = path[cellAt(x, y)] && bil(path, x, y) + (noise(x, y, 12, seed + 50) - 0.5) * 0.5 > 0.5;
                     if (onPath) texAt(td, x + sh[0], y + sh[1], C, o);
                     else grassAt(x, y, sh, C, o);
-                    C[o] *= lift;
-                    C[o + 1] *= lift;
-                    C[o + 2] *= lift;
+                    const m = V[i] === 2 ? lift * 1.5 : V[i] === 3 ? lift * 1.22 : lift;     // the grass hanging over the lip catches the light: a bright rim
+                    C[o] *= m;
+                    C[o + 1] *= m;
+                    C[o + 2] *= m;
                     C[o + 3] = 255;
                 }
             }
             // the other edges of the level (north, east, west: no face shows from the front): a dark line round the floor, its rim lit on
             // the north and west (toward the light), and a short shadow cast east onto what is beside it
+            // the west and east sides show a wall of the same stone (SIDE_W wide, its stones set upright; the west one toward the light, the
+            // east one in shade), outlined; so a level never seems to run on flat into the one below
+            for (let yy = 1; yy < RH - 1; yy++) {
+                for (let xx = SIDE_W; xx < RW - SIDE_W; xx++) {
+                    const i = yy * RW + xx;
+                    if (V[i] || F[i]) continue;
+                    let fromW = 0, fromE = 0, fromN = 0;   // the floor is this far to the east (the level's west side), to the west, below (its back edge)
+                    for (let s = 1; s <= SIDE_W && !fromW; s++) if (V[i + s]) fromW = s;
+                    for (let s = 1; s <= SIDE_W && !fromE; s++) if (V[i - s]) fromE = s;
+                    for (let s = 1; s <= BACK_W && !fromN && yy + s < RH; s++) if (V[i + s * RW]) fromN = s;
+                    if (!fromW && !fromE && !fromN) continue;
+                    const sideD = Math.min(fromW || 99, fromE || 99);
+                    const back = fromN && fromN <= sideD;                                      // the back edge (a diagonal one too): a thinner, darker band
+                    const west = !back && fromW && (!fromE || fromW <= fromE), dist = back ? fromN : west ? fromW : fromE, x = RX + xx, y = RY + yy;
+                    let k = back ? this._stone(x + li * 41, dist * 3 + 90, seed + li * 13 + 6) : this._stone(y + li * 37, dist * 2.4 + (west ? 0 : 50), seed + li * 11 + 5);
+                    if (k > 0) k = Math.max(1, Math.min(5, k + (back ? -1 : west ? 1 : -1)));
+                    if (dist === (back ? BACK_W : SIDE_W) || dist === 1) k = 0;              // its outline, and the dark line under the grass
+                    const rc = ROCK[k], o = i * 4;
+                    C[o] = rc[0];
+                    C[o + 1] = rc[1];
+                    C[o + 2] = rc[2];
+                    C[o + 3] = 255;
+                    F[i] = 2;
+                    if (dist === 1) {                                                        // the floor's edge beside it: the lit rim
+                        const g = (back ? i + RW : west ? i + 1 : i - 1) * 4;
+                        for (let c = 0; c < 3; c++) C[g + c] = Math.min(255, C[g + c] * (back ? 1.15 : 1.22));
+                    }
+                }
+            }
             for (let yy = 1; yy < RH - 1; yy++) {
                 for (let xx = 1; xx < RW - 1; xx++) {
                     const i = yy * RW + xx;
@@ -521,7 +571,7 @@ export class MaterialTerrain {
             for (let n = 0; n < feet.length; n += 2) {
                 const xx = feet[n], yy = feet[n + 1], x = RX + xx;
                 const heap = noise(x, li * 13, 40, seed + 12);
-                if (lattice(x, li, seed + 13) < Math.pow(heap, 2.2) * 0.28) {
+                if (lattice(x, li, seed + 13) < Math.pow(heap, 2.2) * 0.12) {
                     const big = lattice(x, li, seed + 14) < 0.15;
                     const w = big ? 6 + Math.floor(lattice(x, li, seed + 15) * 4) : 2 + Math.floor(lattice(x, li, seed + 15) * 4);
                     const h = Math.max(2, Math.round(w * (0.5 + lattice(x, li, seed + 16) * 0.25)));
@@ -548,6 +598,18 @@ export class MaterialTerrain {
             }
             for (let n = 0; n < lip.length; n += 2) {
                 const xx = lip[n], yy = lip[n + 1], x = RX + xx;
+                if (lattice(x, li, seed + 27) < 0.035) {               // a root or a strand of grass hanging down the face from the lip
+                    const len = 3 + Math.floor(lattice(x, li, seed + 28) * 6), c = lattice(x, li, seed + 29) < 0.5 ? [34, 32, 22] : [52, 47, 30];
+                    for (let s = 0; s < len; s++) {
+                        const ax = xx + (s > 2 && lattice(x + s, li, seed + 30) < 0.3 ? 1 : 0), ay = yy + s;
+                        if (ax < RW && ay < RH && F[ay * RW + ax] === 1) {
+                            const o = (ay * RW + ax) * 4;
+                            C[o] = c[0];
+                            C[o + 1] = c[1];
+                            C[o + 2] = c[2];
+                        }
+                    }
+                }
                 if (lattice(x, li, seed + 23) >= 0.04) continue;
                 const hgt = 3 + Math.floor(lattice(x, li, seed + 24) * 3), c = TUFT[Math.floor(lattice(x, li, seed + 25) * 3)];
                 for (let b = 0; b < 2; b++) {
@@ -779,6 +841,25 @@ export class MaterialTerrain {
         return t;
     }
     // a texture's colours by brightness: at(lum) -> the colour of that brightness (the average of the texture's colours near it)
+    /* the face's stones: a jittered brick of cells (STONE_W x STONE_H, every other row half a stone along), each pixel the nearest cell's;
+       0 (a crevice) where two stones meet, else a brown 1..5: the stone's own tone, lighter on its upper left, darker on its lower right */
+    _stone(u, v, seed) {
+        const j0 = Math.floor(v / STONE_H);
+        let d1 = 1e9, d2 = 1e9, best = 0, bx = 0, by = 0;
+        for (let j = j0 - 1; j <= j0 + 1; j++) {
+            const off = j & 1 ? STONE_W / 2 : 0, i0 = Math.floor((u - off) / STONE_W);
+            for (let i = i0 - 1; i <= i0 + 1; i++) {
+                const sx = i * STONE_W + off + (lattice(i, j, seed + 61) - 0.5) * STONE_W * 0.7;
+                const sy = j * STONE_H + (lattice(i, j, seed + 62) - 0.5) * STONE_H * 0.6;
+                const dx = (u - sx) / STONE_W, dy = (v - sy) / STONE_H, dd = dx * dx + dy * dy;
+                if (dd < d1) { d2 = d1; d1 = dd; best = lattice(i, j, seed + 63); bx = dx; by = dy; }
+                else if (dd < d2) d2 = dd;
+            }
+        }
+        if (Math.sqrt(d2) - Math.sqrt(d1) < 0.07) return 0;
+        const lit = -(bx + by);                      // toward the upper left of its own stone
+        return Math.max(1, Math.min(5, 2 + Math.floor(best * 2.2) + (lit > 0.32 ? 1 : 0) - (lit < -0.3 ? 1 : 0)));
+    }
     _ramp(tex) {
         if (tex._ramp) return tex._ramp;
         const N = 32, sum = new Float64Array(N * 4);

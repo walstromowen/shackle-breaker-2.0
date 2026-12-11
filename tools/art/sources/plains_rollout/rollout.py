@@ -283,7 +283,9 @@ def sheet(group, oids, per=16, z=2):
         opts = sorted((int(f[:-4]) for f in os.listdir(d) if f.endswith('.png')))
         raws = {n: Image.open(f'{d}/{n}.png') for n in opts}
         best = sorted(opts, key=lambda n: -score(oid, raws[n]))[:per]
-        if oid in PICKS and PICKS[oid] not in best: best = [PICKS[oid]] + best[:-1]
+        pk = PICKS.get(oid); pk = pk if isinstance(pk, list) else [pk] if pk is not None else []
+        pk = [p for p in pk if p in raws]
+        best = pk + [n for n in best if n not in pk][:per - len(pk)]
         rows.append((oid, [(n, prep(oid, raws[n])[0]) for n in best]))
     if not rows: return
     cw = max(max(im.width for _, im in r) for _, r in rows) + 8
@@ -292,7 +294,7 @@ def sheet(group, oids, per=16, z=2):
     out = Image.new('RGBA', (W, sum(hs) + 4), (24, 24, 26, 255)); dr = ImageDraw.Draw(out)
     y = 4
     for (oid, r), h in zip(rows, hs):
-        dr.text((4, y), f'{oid}  (chart {chart(oid)} px)' + ('  pick %d' % PICKS[oid] if oid in PICKS else ''), fill=(230, 220, 190))
+        dr.text((4, y), f'{oid}  (chart {chart(oid)} px)' + ('  pick %s' % (PICKS[oid],) if oid in PICKS else ''), fill=(230, 220, 190))
         bh = h - 14
         bg = grass(W, bh); out.alpha_composite(bg, (0, y + 12))
         out.alpha_composite(HERO, (4, y + 12 + bh - 4 - 64 + 8))
@@ -377,6 +379,7 @@ def stump(tree, hc, fw, mx, pal):
     return out
 
 def extras(dst, made):
+    import tufts; tufts.make(dst)                            # the grass blades are drawn in code (tufts.py), not generated
     for sheet, (tree, hc, fw, mx, pal) in STUMPS.items():
         if tree in made: stump(made[tree], hc, fw, mx, pal).save(f'{dst}/{sheet}.png'); EXTRA_ART[sheet] = key_of(sheet)
     for sheet, houses in DOORS.items():

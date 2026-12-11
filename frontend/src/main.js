@@ -28,8 +28,8 @@ ui_icons: './assets/icons/ui_icons.png',
     plainsWaterInterior:    './assets/tilesets/plains/water_interior_anim.png',
     plainsCliffStairs: './assets/tilesets/plains/cliff_stairs.png',   // after plainsCliffShadow
     // the plains' world-space materials (look 17; MaterialTerrain): seamless textures sampled at the world position, so no tile grid shows
-    plainsMatGrass:  './assets/tilesets/plains/material/grass.png',
-    plainsMatGrassB: './assets/tilesets/plains/material/grass_b.png',
+    plainsMatGrass:  './assets/tilesets/plains/material/grass_flat.png',     // (tools/art/sources/plains_rollout/ground.py: no blades painted in; the blades are map objects)
+    plainsMatGrassB: './assets/tilesets/plains/material/grass_b_flat.png',
     plainsMatDirt:   './assets/tilesets/plains/material/dirt.png',
     plainsMatRock:   './assets/tilesets/plains/material/rockfine.png',
     // the blight round the capital (biome CAPITAL_BLIGHT): the plains' set with its green withered (tools/art/blightTileset.py)
