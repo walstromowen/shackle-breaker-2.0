@@ -22,6 +22,7 @@ const PADX = 24, PADT = FACE_H + 48, PADB = 24;     // margins baked round a chu
 const BLUR = 5;                    // corner rounding of a level's outline (px)
 const LEVEL_SHIFT = [211, 97];     // each level samples the grass this much further on, so the level above does not line up with the one below
 const MAX_CHUNKS = 48;
+const LIGHTEN = 1.3, LIGHTEN_ADD = 8;   // the whole terrain lifted by this (x * LIGHTEN + LIGHTEN_ADD)
 const LEVEL_LIFT = 0.045;     // each level's floor this much lighter than the one below
 const SHADOW_BLUR = 10, SHADOW_OFF = [8, 6], SHADOW_MAX = 0.55;   // a level's soft cast shadow round it
 
@@ -497,6 +498,17 @@ export class MaterialTerrain {
             g.putImageData(id, 0, 0);
             return cv;
         };
+        // lighter than the textures as painted: the game's daylight darkens the screen, and the terrain should stay readable under it
+        const lighten = (data) => {
+            for (let o = 0; o < data.length; o += 4) {
+                if (data[o + 3] !== 255) continue;   // (a see-through shadow keeps its colour)
+                data[o] = data[o] * LIGHTEN + LIGHTEN_ADD;
+                data[o + 1] = data[o + 1] * LIGHTEN + LIGHTEN_ADD;
+                data[o + 2] = data[o + 2] * LIGHTEN + LIGHTEN_ADD;
+            }
+        };
+        lighten(G);
+        if (anyLevel) lighten(C);
         return { ground: toCanvas(G, CPX, CPX, 0, 0), cliffs: anyLevel ? toCanvas(C, RW, RH, PADX, PADT) : null };
     }
 
@@ -622,23 +634,35 @@ export class MaterialTerrain {
             }
             return;
         }
-        // E / W: a side notch, the walk row going down to the east (E) or the west (W). Seen from the front the risers face sideways, so each
-        // step is its tread, lit along its downhill nose, then a dark drop to the next; the face of the level north of the notch hangs over
-        // the top of the row and shades it, and the row is darker the lower it goes
+        // E / W: a side notch, the walk row going down to the east (E) or the west (W): the stair seen from its side, a run of stone blocks
+        // stepping down against the back of the notch (the face of the level north of it). Each block shows its lit tread on top and its front
+        // (facing the viewer) below; above the blocks the notch is in shadow
         const y0 = w[1] * T, y1 = y0 + T;
-        const down = st.kind === 'E' ? 1 : -1, PITCH = 16;
-        for (let x = x0; x < x1; x++) {
-            const along = down > 0 ? x - x0 : x1 - 1 - x;
-            const k = Math.floor(along / PITCH), r = along % PITCH, deep = 1 - k * 0.05;
-            for (let y = y0 + 1; y < y1 - 1; y++) {
-                const across = (y - y0) / T;
-                if (r >= PITCH - 1) stone(x, y, across, 0.4 * deep, k);
-                else if (r >= PITCH - 3) stone(x, y, across, 1.4 * deep, k);
-                else stone(x, y, across, 1.05 * deep, k);
+        const down = st.kind === 'E' ? 1 : -1;
+        const n = Math.max(3, Math.round((x1 - x0) / 16)), wStep = (x1 - x0) / n;
+        const hiTop = y1 - FACE_H + 4, loTop = y1 - 10;   // the top step's top (west for E) and the bottom step's
+        // the notch behind the steps: dark under the face's foot
+        for (let x = x0; x < x1; x++) for (let y = y0 - 6; y < y1; y++) shadeAt(x, y, 0.5 + Math.max(0, y - y0) * 0.008);
+        for (let k = 0; k < n; k++) {
+            const top = Math.round(hiTop + ((loTop - hiTop) * k) / (n - 1));
+            const xa = down > 0 ? Math.round(x0 + k * wStep) : Math.round(x1 - (k + 1) * wStep);
+            const xb = down > 0 ? Math.round(x0 + (k + 1) * wStep) : Math.round(x1 - k * wStep);
+            for (let x = xa; x < xb; x++) {
+                const across = (x - xa) / (xb - xa);
+                for (let y = top; y < y1; y++) {
+                    const d = y - top;
+                    if (d === 0) stone(x, y, 0, 1.5, k);                       // the nose
+                    else if (d < 5) stone(x, y, across, 1.15, k);              // the tread
+                    else if (d === 5) stone(x, y, 0, 0.45, k);                 // its front edge's shadow
+                    else stone(x, y, 0, 0.78 - (d / (y1 - top)) * 0.18, k + 7); // the block's front, darker to its foot
+                }
             }
-            put(x, y0, 30, 28, 26);
-            put(x, y1 - 1, 30, 28, 26);
+            // the block's downhill side: a dark seam, and its shadow on the next (lower) block
+            const xs = down > 0 ? xb : xa - 1;
+            for (let y = top; y < y1; y++) put(xs, y, 26, 25, 24);
+            for (let s = 1; s <= 3; s++) for (let y = top + 1; y < y1; y++) shadeAt(xs + down * s, y, 0.7 + s * 0.08);
         }
-        for (let x = x0; x < x1; x++) for (let y = y0 + 1; y < y0 + 9; y++) shadeAt(x, y, 0.55 + (y - y0) * 0.05);
+        // the foot of the run: a dark line where it meets the ground
+        for (let x = x0; x < x1; x++) put(x, y1 - 1, 24, 23, 22);
     }
 }
