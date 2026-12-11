@@ -18,8 +18,7 @@ const grid = (w, h, v = null) => Array.from({ length: h }, () => Array(w).fill(v
 
 /* ground decoration that never blocks a step; sprinkled over yards and the plaza (the WorldManager picks per cell,
    so no two yards look the same). Repeated names make a kind more likely. */
-const GROUND_DECOR = [
-    'GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3', 'GRASS_COVERAGE_1', 'GRASS_COVERAGE_2',
+const GROUND_DECOR = [   // (no grass tufts: they made the grass busy)
     'TULIPS_WHITE', 'TULIPS_ORANGE', 'TULIPS_RED',
     'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'STICK',
 ];
@@ -188,13 +187,13 @@ function buildCenter(theme = {}) {
         theme.corners(put);
     } else {
         // north-west: a stump among the stones
-        put(1, 1, 'SMALL_ROCKS_2'); put(2, 1, 'TREE_STUMP'); put(1, 2, 'SMALL_ROCKS_1'); put(2, 2, 'GRASS_COVERAGE_1');
+        put(1, 1, 'SMALL_ROCKS_2'); put(2, 1, 'TREE_STUMP'); put(1, 2, 'SMALL_ROCKS_1');
         // north-east: a market table
         put(8, 1, 'TABLE_LONG'); put(10, 1, 'BARREL'); put(9, 2, 'CRATE_SACK'); put(8, 3, 'TULIPS_WHITE');
         // south-east: a garden gone wild
-        put(9, 9, 'TREE_STUMP'); put(8, 9, 'TULIPS_RED'); put(9, 8, 'TULIPS_WHITE'); put(8, 8, 'GRASS_COVERAGE_2'); put(10, 9, 'SMALL_ROCKS_2');
+        put(9, 9, 'TREE_STUMP'); put(8, 9, 'TULIPS_RED'); put(9, 8, 'TULIPS_WHITE'); put(10, 9, 'SMALL_ROCKS_2');
         // south-west: a fallen fence in the grass
-        put(1, 9, 'WOODEN_FENCE_FALLEN'); put(2, 9, 'TREE_STUMP'); put(1, 8, 'GRASS_COVERAGE_3'); put(2, 8, 'GRASS_COVERAGE_2');
+        put(1, 9, 'WOODEN_FENCE_FALLEN'); put(2, 9, 'TREE_STUMP');
     }
 
     return {
@@ -251,7 +250,7 @@ const STABLE_SPEC = houseSpec('STABLE', null, [[2, 5, 'SACKS'], [5, 5, 'BARREL']
 const WORKSHOP = (door, props) => houseSpec('ABANDONED_SMITHY', door, props);
 
 const CROP_FIELD = (herb) => ({
-    w: 8, h: 8, anchor: [3, 2], gateRow: 5, scatterRect: { x: 2, y: 5, w: 4, h: 1 }, scatterPool: ['GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3'],
+    w: 8, h: 8, anchor: [3, 2], gateRow: 5, scatterRect: { x: 2, y: 5, w: 4, h: 1 }, scatterChance: 0,
     house: null, door: null,
     props: [],
     crop: { id: herb, plots: [2, 3, 4].flatMap(y => [[2, y], [4, y], [5, y]]) },
@@ -393,7 +392,8 @@ export const STRUCTURES = {
                 { id: 'OAK_TREE_1', weight: 3 },
                 { id: 'PINE_TREE', weight: 4 },
                 { id: 'DEAD_TREE', weight: 0.6 },     // now and then a dead one among them
-                { id: 'TREE_STUMP', weight: 1 },
+                { id: 'OAK_STUMP', weight: 0.5 },   // the stumps of trees like these, cut
+                { id: 'PINE_STUMP', weight: 0.5 },
             ],
             biomes: {
                 SNOWY_MOUNTAINS: [
@@ -452,7 +452,6 @@ export const STRUCTURES = {
         streetProps: {
             chance: 0.10,                         // per step, per side
             pool: [
-                'GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3',
                 'TULIPS_WHITE', 'TULIPS_RED',
                 'SMALL_ROCKS_1', 'SMALL_ROCKS_2',
                 'TREE_STUMP', 'BARREL', 'CRATE',

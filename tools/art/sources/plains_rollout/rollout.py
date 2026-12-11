@@ -326,7 +326,59 @@ def door_rect(im):
                 box = [min(box[0], nx), min(box[1], ny), max(box[2], nx), max(box[3], ny)]
     return max(64, box[0] - 1), h - box[1] + 1, min(96, box[2] + 2)    # (left, height above the frame's foot, right)
 
+# a stump for each kind of tree, cut from that tree's own drawing: its trunk and roots up to the cut, so it has the trunk's very width and bark,
+# and an axe-cut face on top (light heartwood in rings, the pith, a crack), lit from the upper left like everything else.
+# The cut is just above the root flare, where the trunk is narrowest (oak 23 px, pine 13, dead 15).
+# (tree drawn, cut height above its foot, frame width, where the trunk's middle goes in that frame, face colours: outline, rim, ring, wood, light)
+STUMPS = {
+    'objOakStump': ('OAK_TREE_1_2', 22, 64, 32, [(38, 30, 27), (92, 70, 56), (124, 96, 70), (152, 120, 86), (172, 140, 100)]),
+    # the pine's stump stands on the left of its two cells (where the cut pine's hitbox began): the trunk's middle is that cell's right edge
+    'objPineStump': ('PINE_TREE', 13, 64, 48, [(38, 30, 27), (96, 74, 58), (138, 110, 76), (166, 138, 96), (184, 158, 112)]),
+    'objDeadStump': ('DEAD_TREE', 15, 32, 18, [(34, 30, 28), (84, 76, 66), (112, 102, 88), (136, 126, 110), (154, 144, 126)]),
+}
+
+def stump(tree, hc, fw, mx, pal):
+    a = np.asarray(tree).copy(); op = a[..., 3] > 0
+    H, W = op.shape; bot = np.nonzero(op.any(1))[0].max(); yc = bot - hc
+    xs = np.nonzero(op[yc])[0]; c = xs[np.argmin(abs(xs - W // 2))]
+    l = r = c
+    while l > 0 and op[yc, l - 1]: l -= 1
+    while r < W - 1 and op[yc, r + 1]: r += 1
+    from scipy import ndimage
+    keep = op.copy(); keep[:yc] = False                      # the trunk and roots below the cut, joined to the trunk
+    lab, _ = ndimage.label(keep, structure=np.ones((3, 3))); keep = lab == lab[yc, c]
+    a[~keep, 3] = 0
+    cx, rx = (l + r) / 2, (r - l + 1) / 2; ry = max(2.0, round(rx * 0.32))
+    Y, X = np.mgrid[0:H, 0:W]
+    d = ((X - cx) / rx) ** 2 + ((Y - yc) / ry) ** 2
+    face = d <= 1.0
+    edge = face & ~(np.roll(face, 1, 0) & np.roll(face, -1, 0) & np.roll(face, 1, 1) & np.roll(face, -1, 1))
+    rr = np.sqrt(d)
+    lit = ((X - cx) / rx - (Y - yc) / ry) * -0.5            # upper left lighter
+    col = np.zeros((H, W, 3))
+    out_, rim, ring, wood, light = [np.array(p, float) for p in pal]
+    col[:] = wood
+    col[(rr > 0.42) & (rr <= 0.56)] = ring                   # growth rings
+    col[(rr > 0.18) & (rr <= 0.26)] = ring
+    col[rr > 0.8] = rim                                      # the sapwood and bark at the cut
+    col[(lit > 0.18) & (rr <= 0.8) & (abs(rr - 0.49) > 0.07) & (abs(rr - 0.22) > 0.04)] = light
+    col[(abs(Y - yc) < 0.6) & (abs(X - cx) < 0.6)] = ring    # the pith
+    # a crack from the pith out to the lower right
+    for t in np.linspace(0.15, 0.85, 12):
+        x, y = int(round(cx + t * rx * 0.75)), int(round(yc + t * ry * 0.7))
+        if 0 <= y < H and 0 <= x < W and face[y, x]: col[y, x] = out_ * 0.6 + ring * 0.4
+    col[edge] = out_
+    a[face, :3] = col[face].astype(np.uint8); a[face, 3] = 255
+    im = Image.fromarray(a); bb = im.getbbox(); im = im.crop(bb)
+    fh = 32 if im.height + (H - 1 - bot) <= 32 else 64
+    out = Image.new('RGBA', (fw, fh))
+    x = int(round(mx - (cx - bb[0]))); foot = H - 1 - bot
+    out.alpha_composite(im.crop((max(0, -x), 0, im.width - max(0, x + im.width - fw), im.height)), (max(0, x), fh - foot - im.height))
+    return out
+
 def extras(dst, made):
+    for sheet, (tree, hc, fw, mx, pal) in STUMPS.items():
+        if tree in made: stump(made[tree], hc, fw, mx, pal).save(f'{dst}/{sheet}.png'); EXTRA_ART[sheet] = key_of(sheet)
     for sheet, houses in DOORS.items():
         rects = [door_rect(made[o]) for o in houses if o in made]
         if not rects: continue
@@ -387,7 +439,7 @@ def install():
             pool, n = n if isinstance(n, tuple) else (oid, n)
             raw = Image.open(f'{OUT}/{pool}/{n}.png'); raw.save(f'{D}/picks/{oid}{sfx}.png')   # (the picked drawings are kept; out/ is not)
             im, info = prep(oid if pool.endswith('_V') else pool, raw)
-        if not vi: made[oid] = im
+        made[oid + sfx] = im
         file = FILE_OF.get(oid) or SPECS[oid]['file']; base0 = file.split('/')[-1]; base = base0 + sfx
         im.save(f"{dst}/{base}.png")
         k = key_of(file) + sfx
