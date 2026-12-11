@@ -500,7 +500,7 @@ export class MaterialTerrain {
             };
             for (const s of stairs) {
                 if (s.li !== li) continue;
-                if (s.st.kind !== 'S' && this._stairFromTemplate(s.st, pack, li, C, RX, RY, RW, RH, tr, floorPx)) continue;
+                if (this._stairFromTemplate(s.st, pack, li, C, RX, RY, RW, RH, tr, floorPx, seed)) continue;
                 this._stair(s.st, li, C, RX, RY, RW, RH, tr, td, seed);
             }
         }
@@ -520,7 +520,8 @@ export class MaterialTerrain {
         // lighter than the textures as painted: the game's daylight darkens the screen, and the terrain should stay readable under it
         const lighten = (data) => {
             for (let o = 0; o < data.length; o += 4) {
-                if (data[o + 3] !== 255) continue;   // (a see-through shadow keeps its colour)
+                if (data[o + 3] === 0) continue;
+                if (data[o + 3] < 255 && data[o] < 40 && data[o + 1] < 40 && data[o + 2] < 40) continue;   // (a see-through shadow keeps its colour)
                 data[o] = data[o] * LIGHTEN + LIGHTEN_ADD;
                 data[o + 1] = data[o + 1] * LIGHTEN + LIGHTEN_ADD;
                 data[o + 2] = data[o + 2] * LIGHTEN + LIGHTEN_ADD;
@@ -580,7 +581,23 @@ export class MaterialTerrain {
                 if (rock / all > 0.86 && sn) { mass[i] = 1; fs[i] = sf / sn; }
             }
         }
-        t = { w: px.w, h: px.h, cls, f, mass, fs };
+        // the grass's shade softened (averaged over the grass round it), so the sheet's hard-edged shadows fade into the terrain's grass
+        const fg = new Float32Array(n), G = 6;
+        for (let y = 0; y < px.h; y++) {
+            for (let x = 0; x < px.w; x++) {
+                const i = y * px.w + x;
+                if (cls[i] !== 1) continue;
+                let s = 0, c = 0;
+                for (let dy = -G; dy <= G; dy++) for (let dx = -G; dx <= G; dx++) {
+                    const xx = x + dx, yy = y + dy;
+                    if (xx < 0 || yy < 0 || xx >= px.w || yy >= px.h) continue;
+                    const j = yy * px.w + xx;
+                    if (cls[j] === 1) { s += f[j]; c++; }
+                }
+                fg[i] = 1 + ((c ? s / c : f[i]) - 1) * 0.75;
+            }
+        }
+        t = { w: px.w, h: px.h, cls, f, mass, fs, fg };
         (this._tpl || (this._tpl = new Map())).set(key, t);
         return t;
     }
@@ -618,24 +635,70 @@ export class MaterialTerrain {
         tex._ramp = { mean, at: (lum) => [hue[0] * lum, hue[1] * lum, hue[2] * lum] };
         return tex._ramp;
     }
-    _stairFromTemplate(st, pack, li, C, RX, RY, RW, RH, tr, floorPx) {
+    _stairFromTemplate(st, pack, li, C, RX, RY, RW, RH, tr, floorPx, seed) {
         const t = this._stairTemplate(pack);
         const rects = (pack.stairRects || STAIR_RECTS)[st.kind];
         const rect = rects && rects[st.style % rects.length];
         if (!t || !rect) return false;
         const ramp = this._ramp(tr);
         const X0 = st.ox * T, Y0 = st.oy * T;
+        // a south stair keeps to its flight and the posts beside it: past them the level's own face and floor run on (the sheet's
+        // blocks there are a lower face than ours)
+        const u0 = st.kind === 'S' ? T - 14 : 0, u1 = st.kind === 'S' ? rect[2] - T + 14 : rect[2];
+        const FE = 9;   // the grass fades into what is round the piece over this many px
+        // how far each pixel of the piece is from the nearest pixel not painted (outside the piece, or see-through in the sheet), up to FE
+        const ek = rect.join(',') + ':' + u0 + ':' + u1;
+        let edge = t.edges && t.edges.get(ek);
+        if (!edge) {
+            const W = rect[2], H = rect[3];
+            edge = new Float32Array(W * H);
+            for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
+                const s = (rect[1] + v) * t.w + rect[0] + u;
+                edge[v * W + u] = u < u0 || u >= u1 || !t.cls[s] ? 0 : Math.min(FE, u - u0 + 1, u1 - u, v + 1, H - v);
+            }
+            // two chamfer passes: the distance to the nearest unpainted pixel
+            for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
+                const i = v * W + u;
+                if (u > 0) edge[i] = Math.min(edge[i], edge[i - 1] + 1);
+                if (v > 0) edge[i] = Math.min(edge[i], edge[i - W] + 1);
+                if (u > 0 && v > 0) edge[i] = Math.min(edge[i], edge[i - W - 1] + 1.41);
+                if (u < W - 1 && v > 0) edge[i] = Math.min(edge[i], edge[i - W + 1] + 1.41);
+            }
+            for (let v = H - 1; v >= 0; v--) for (let u = W - 1; u >= 0; u--) {
+                const i = v * W + u;
+                if (u < W - 1) edge[i] = Math.min(edge[i], edge[i + 1] + 1);
+                if (v < H - 1) edge[i] = Math.min(edge[i], edge[i + W] + 1);
+                if (u < W - 1 && v < H - 1) edge[i] = Math.min(edge[i], edge[i + W + 1] + 1.41);
+                if (u > 0 && v < H - 1) edge[i] = Math.min(edge[i], edge[i + W - 1] + 1.41);
+            }
+            (t.edges || (t.edges = new Map())).set(ek, edge);
+        }
         for (let v = 0; v < rect[3]; v++) {
             const yy = Y0 + v - RY;
             if (yy < 0 || yy >= RH) continue;
-            for (let u = 0; u < rect[2]; u++) {
+            for (let u = u0; u < u1; u++) {
                 const xx = X0 + u - RX;
                 if (xx < 0 || xx >= RW) continue;
                 const s = (rect[1] + v) * t.w + rect[0] + u, c = t.cls[s];
                 if (!c) continue;
                 const x = X0 + u, y = Y0 + v, o = (yy * RW + xx) * 4;
-                if (c === 1) floorPx(x, y, o, t.f[s]);
-                else if (t.mass[s]) {
+                if (c === 1) {
+                    // grass: the softened shade, faded at the piece's edge into what is already there (the level's rim, its shadow, the ground)
+                    const db = edge[v * rect[2] + u] - 1;
+                    const fe = Math.max(0, Math.min(1, (db + (noise(x, y, 5, seed + 70) - 0.5) * 8) / FE));
+                    if (fe <= 0) continue;
+                    const r0 = C[o], g0 = C[o + 1], b0 = C[o + 2], a0 = C[o + 3];
+                    floorPx(x, y, o, 1 + (t.fg[s] - 1) * fe);
+                    if (fe < 1) {
+                        if (a0 === 0) C[o + 3] = Math.round(255 * fe);
+                        else {
+                            C[o] = r0 * (1 - fe) + C[o] * fe;
+                            C[o + 1] = g0 * (1 - fe) + C[o + 1] * fe;
+                            C[o + 2] = b0 * (1 - fe) + C[o + 2] * fe;
+                            C[o + 3] = a0 * (1 - fe) + 255 * fe;
+                        }
+                    }
+                } else if (t.mass[s]) {
                     // solid rock: the cliff's own layered rock, lit as the sheet lights it broadly
                     const tx = ((x % tr.w) + tr.w) % tr.w, ty = (((y + li * 53) % tr.h) + tr.h) % tr.h, q = (ty * tr.w + tx) * 4;
                     const k = 0.7 + 0.35 * t.fs[s];
