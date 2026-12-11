@@ -161,9 +161,9 @@ GROUPS = {'trees': ['OAK_TREE_1', 'PINE_TREE', 'DEAD_TREE'], 'big': ['STRANGE_OB
           'fallen': ['FALLEN_A', 'FALLEN_B', 'FALLEN_C']}
 # the chosen option of each object (out/<OID>/<n>.png); provisional until the user picks
 # a list: several drawings of the object, one chosen per cell (biomeArt.js); a tuple: from another object's options (a pool, a variant run)
-PICKS = {'OAK_TREE_1': [7, 14, 12], 'PINE_TREE': [9, ('PINE_V', 1), ('PINE_V', 2)], 'DEAD_TREE': [9, ('DEAD_V', 1), ('DEAD_V', 2)], 'STRANGE_OBELISK': 6, 'CAVE_ENTRANCE': 7, 'RUINED_CARRIAGE': 2, 'DEER': 34,
-         'BOULDER_1': 38, 'BOULDER_2': 7, 'COAL_DEPOSIT': 7, 'COPPER_ORE_DEPOSIT': 35, 'TIN_ORE_DEPOSIT': 11, 'TREE_STUMP': 14, 'COTTON_PLANT': 5,
-         'HEALING_HERB': 14, 'INVIGORATING_HERB': 29, 'ILLUMINATING_HERB': 34, 'TULIPS_RED': 17, 'TULIPS_WHITE': 57, 'TULIPS_ORANGE': 43,
+PICKS = {'OAK_TREE_1': [7, 14, 12], 'PINE_TREE': [9, ('PINE_V', 1), ('PINE_V', 10)], 'DEAD_TREE': [9, ('DEAD_V', 10), ('DEAD_V', 12)], 'STRANGE_OBELISK': 6, 'CAVE_ENTRANCE': 7, 'RUINED_CARRIAGE': 2, 'DEER': 34,
+         'BOULDER_1': 38, 'BOULDER_2': 7, 'COAL_DEPOSIT': 7, 'COPPER_ORE_DEPOSIT': 35, 'TIN_ORE_DEPOSIT': 11, 'TREE_STUMP': 5, 'COTTON_PLANT': 5,
+         'HEALING_HERB': 2, 'INVIGORATING_HERB': 7, 'ILLUMINATING_HERB': 51, 'TULIPS_RED': 1, 'TULIPS_WHITE': 1, 'TULIPS_ORANGE': 1,
          'SMALL_ROCKS_1': 3, 'SMALL_ROCKS_2': 13, 'SMALL_ROCKS_3': 16, 'FLINT_ROCK': 9, 'STICK': 44,
          'GRASS_COVERAGE_1': 34, 'GRASS_COVERAGE_2': 23, 'GRASS_COVERAGE_3': 16,
          'ABANDONED_HOUSE_1': 4, 'ABANDONED_HOUSE_1_LEFT': 6, 'ABANDONED_STONE_HOUSE': 3, 'ABANDONED_STONE_HOUSE_LEFT': 4,
@@ -211,7 +211,9 @@ def onto_grass(im):
     a[m, :3] = ramp[np.minimum(len(ramp) - 1, (r * len(ramp)).astype(int))].astype(np.uint8)
     return Image.fromarray(a)
 
-def chart(oid): return target_px('FALLEN_SOLDIER' if oid.startswith('FALLEN') else oid)
+def chart(oid):
+    oid = SPECS.get(oid, {}).get('like') or oid     # a variant pool is sized like the tree it copies
+    return target_px('FALLEN_SOLDIER' if oid.startswith('FALLEN') else oid)
 
 def prep(oid, raw):
     """raw option -> (frame image, info): cleaned, lifted, sized and placed in the object's frame"""
