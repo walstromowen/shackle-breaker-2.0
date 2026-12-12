@@ -1,0 +1,260 @@
+{
+ "OAK_TREE_1": [
+  [
+   "OAK_TREE_1_HF",
+   12
+  ],
+  [
+   "OAK_TREE_1_HF",
+   3
+  ],
+  [
+   "OAK_TREE_1_HF",
+   6
+  ]
+ ],
+ "PINE_TREE": [
+  [
+   "PINE_TREE_HF",
+   7
+  ],
+  [
+   "PINE_TREE_HF",
+   24
+  ],
+  [
+   "PINE_TREE_HF",
+   20
+  ]
+ ],
+ "DEAD_TREE": [
+  [
+   "DEAD_TREE_HF",
+   13
+  ],
+  [
+   "DEAD_TREE_HF",
+   11
+  ],
+  [
+   "DEAD_TREE_HF",
+   22
+  ]
+ ],
+ "STRANGE_OBELISK": [
+  [
+   "STRANGE_OBELISK_HF",
+   3
+  ]
+ ],
+ "CAVE_ENTRANCE": [
+  [
+   "CAVE_ENTRANCE_HF",
+   6
+  ]
+ ],
+ "RUINED_CARRIAGE": [
+  [
+   "RUINED_CARRIAGE_HF",
+   7
+  ]
+ ],
+ "DEER": [
+  [
+   "DEER_HF",
+   3
+  ]
+ ],
+ "BOULDER_1": [
+  [
+   "BOULDER_1_HF",
+   43
+  ]
+ ],
+ "BOULDER_2": [
+  [
+   "BOULDER_2_HF",
+   35
+  ]
+ ],
+ "COAL_DEPOSIT": [
+  [
+   "COAL_DEPOSIT_HF",
+   2
+  ]
+ ],
+ "COPPER_ORE_DEPOSIT": [
+  [
+   "COPPER_ORE_DEPOSIT_HF",
+   30
+  ]
+ ],
+ "TIN_ORE_DEPOSIT": [
+  [
+   "TIN_ORE_DEPOSIT_HF",
+   61
+  ]
+ ],
+ "TREE_STUMP": [
+  [
+   "TREE_STUMP_HF",
+   37
+  ]
+ ],
+ "COTTON_PLANT": [
+  [
+   "COTTON_PLANT_HF",
+   30
+  ]
+ ],
+ "HEALING_HERB": [
+  [
+   "HEALING_HERB_HF",
+   7
+  ]
+ ],
+ "INVIGORATING_HERB": [
+  [
+   "INVIGORATING_HERB_HF",
+   13
+  ]
+ ],
+ "ILLUMINATING_HERB": [
+  [
+   "ILLUMINATING_HERB_HF",
+   35
+  ]
+ ],
+ "TULIPS_RED": [
+  [
+   "TULIPS_RED_HF",
+   2
+  ]
+ ],
+ "TULIPS_WHITE": [
+  [
+   "TULIPS_WHITE_HF",
+   21
+  ]
+ ],
+ "TULIPS_ORANGE": [
+  [
+   "TULIPS_ORANGE_HF",
+   25
+  ]
+ ],
+ "SMALL_ROCKS_1": [
+  [
+   "SMALL_ROCKS_1_HF",
+   53
+  ]
+ ],
+ "SMALL_ROCKS_2": [
+  [
+   "SMALL_ROCKS_2_HF",
+   52
+  ]
+ ],
+ "SMALL_ROCKS_3": [
+  [
+   "SMALL_ROCKS_3_HF",
+   9
+  ]
+ ],
+ "FLINT_ROCK": [
+  [
+   "FLINT_ROCK_HF",
+   36
+  ]
+ ],
+ "STICK": [
+  [
+   "STICK_HF",
+   61
+  ]
+ ],
+ "ABANDONED_HOUSE_1": [
+  [
+   "ABANDONED_HOUSE_1_HF",
+   2
+  ]
+ ],
+ "ABANDONED_HOUSE_1_LEFT": [
+  [
+   "ABANDONED_HOUSE_1_LEFT_HF",
+   3
+  ]
+ ],
+ "ABANDONED_STONE_HOUSE": [
+  [
+   "ABANDONED_STONE_HOUSE_HF",
+   4
+  ]
+ ],
+ "ABANDONED_STONE_HOUSE_LEFT": [
+  [
+   "ABANDONED_STONE_HOUSE_LEFT_HF",
+   7
+  ]
+ ],
+ "ABANDONED_SMITHY": [
+  [
+   "ABANDONED_SMITHY_HF",
+   8
+  ]
+ ],
+ "ABANDONED_SMITHY_LEFT": [
+  [
+   "ABANDONED_SMITHY_LEFT_HF",
+   4
+  ]
+ ],
+ "CRAFTING_HOUSE_LEFT": [
+  [
+   "CRAFTING_HOUSE_LEFT_HF",
+   2
+  ]
+ ],
+ "BARREL": [
+  [
+   "BARREL_HF",
+   7
+  ]
+ ],
+ "CRATE": [
+  [
+   "CRATE_HF",
+   41
+  ]
+ ],
+ "SACKS": [
+  [
+   "SACKS_HF",
+   27
+  ]
+ ],
+ "STANDING_TORCH": [
+  [
+   "STANDING_TORCH_HF",
+   24
+  ]
+ ],
+ "TOMBSTONE": [
+  [
+   "TOMBSTONE_HF",
+   21
+  ]
+ ],
+ "BONE_PILE": [
+  [
+   "BONE_PILE_HF",
+   54
+  ]
+ ],
+ "AFTERMATH_REMAINS": [
+  [
+   "AFTERMATH_REMAINS_HF",
+   13
+  ]
+ ]
+}

@@ -174,6 +174,10 @@ PICKS = {'OAK_TREE_1': [7, 14, 12], 'PINE_TREE': [9, ('PINE_V', 1), ('PINE_V', 1
          'BARREL': 20, 'CRATE': 65, 'SACKS': 6, 'STANDING_TORCH': 28, 'TOMBSTONE': 10,
          'BONE_PILE': 10, 'AFTERMATH_REMAINS': 20}
 # (the fallen legionaries and the scarecrow keep their old art, by choice; their redrawn options: FALLEN_A/B/C, PECULIAR_SCARECROW)
+# the redraw at the characters' density (unified/rebuild.py) picks from its own pools, <OID>_HF, when its picks are there
+if os.path.exists(f'{D}/picks_house.json'):
+    for _o, _v in json.load(open(f'{D}/picks_house.json')).items():
+        _v = [tuple(x) for x in _v]; PICKS[_o] = _v if len(_v) > 1 else _v[0]
 
 def gen(oid):
     s = SPECS[oid]; os.makedirs(f'{OUT}/{oid}', exist_ok=True)
@@ -339,7 +343,7 @@ STUMPS = {
     'objOakStump': ('OAK_TREE_1_2', 22, 64, 32, [(38, 30, 27), (92, 70, 56), (124, 96, 70), (152, 120, 86), (172, 140, 100)]),
     # the pine's stump stands on the left of its two cells (where the cut pine's hitbox began): the trunk's middle is that cell's right edge
     'objPineStump': ('PINE_TREE', 13, 64, 48, [(38, 30, 27), (96, 74, 58), (138, 110, 76), (166, 138, 96), (184, 158, 112)]),
-    'objDeadStump': ('DEAD_TREE', 15, 32, 18, [(34, 30, 28), (84, 76, 66), (112, 102, 88), (136, 126, 110), (154, 144, 126)]),
+    'objDeadStump': ('DEAD_TREE', 24, 32, 18, [(34, 30, 28), (84, 76, 66), (112, 102, 88), (136, 126, 110), (154, 144, 126)]),
 }
 
 def stump(tree, hc, fw, mx, pal):
@@ -352,9 +356,12 @@ def stump(tree, hc, fw, mx, pal):
     from scipy import ndimage
     keep = op.copy(); keep[:yc] = False                      # the trunk and roots below the cut, joined to the trunk
     lab, _ = ndimage.label(keep, structure=np.ones((3, 3))); keep = lab == lab[yc, c]
-    a[~keep, 3] = 0
     cx, rx = (l + r) / 2, (r - l + 1) / 2; ry = max(2.0, round(rx * 0.32))
     Y, X = np.mgrid[0:H, 0:W]
+    # roots that spread wider than the stump's frame end inside an oval round the trunk's foot, not cut off at the frame's edge
+    half = fw / 2 - 1
+    keep &= ((X - cx) / half) ** 2 + ((Y - bot) / (hc + 3)) ** 2 <= 1.0
+    a[~keep, 3] = 0
     d = ((X - cx) / rx) ** 2 + ((Y - yc) / ry) ** 2
     face = d <= 1.0
     edge = face & ~(np.roll(face, 1, 0) & np.roll(face, -1, 0) & np.roll(face, 1, 1) & np.roll(face, -1, 1))
@@ -444,7 +451,7 @@ def install():
         else:
             pool, n = n if isinstance(n, tuple) else (oid, n)
             raw = Image.open(f'{OUT}/{pool}/{n}.png'); raw.save(f'{D}/picks/{oid}{sfx}.png')   # (the picked drawings are kept; out/ is not)
-            im, info = prep(oid if pool.endswith('_V') else pool, raw)
+            im, info = prep(oid if pool.endswith('_V') or pool not in SPECS else pool, raw)
         made[oid + sfx] = im
         file = FILE_OF.get(oid) or SPECS[oid]['file']; base0 = file.split('/')[-1]; base = base0 + sfx
         im.save(f"{dst}/{base}.png")
