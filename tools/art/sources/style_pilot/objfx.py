@@ -63,11 +63,14 @@ def cast_shadow(im):
     h, w = A.shape; foot = _foot(A)
     if foot is None: return Image.new('RGBA', (1, 1)), (0, 0)
     tall = foot - np.nonzero(A.any(1))[0][0] + 1
-    L = int(np.ceil(tall * SQUASH)) + 2; R = int(np.ceil(L * SHEAR)) + 2
+    # low to the ground (under 24 px drawn): a shorter, fainter shadow on a thinner band (as mapRenderer.js _castOf)
+    f = min(1.0, max(0.0, (tall - 10) / 14)); sq = SQUASH * f
+    cast_a, cont_a = round(CAST_ALPHA * (0.25 + 0.75 * f)), round(CONTACT_ALPHA * (0.4 + 0.6 * f))
+    L = int(np.ceil(tall * sq)) + (1 if f < 1 else 2); R = int(np.ceil(L * SHEAR)) + 2
     out = np.zeros((foot + 1 + L, w + R, 4), np.uint8)
     # inverse map: a ground pixel (x, y) below the foot line is in shadow when the silhouette pixel it comes from is solid
     sy, sx = np.mgrid[foot:foot + L + 1, 0:w + R]
-    hgt = (sy - foot) / SQUASH                       # height above the foot of the point that casts onto this pixel
+    hgt = (sy - foot) / sq if f > 0 else np.full(sy.shape, 1e9)   # height above the foot of the point that casts onto this pixel
     oy = np.round(foot - hgt).astype(int); ox = np.round(sx - (sy - foot) * SHEAR).astype(int)
     ok = (oy >= 0) & (ox >= 0) & (ox < w)
     hit = np.zeros(sy.shape, bool); hit[ok] = A[oy[ok], ox[ok]]
@@ -76,9 +79,9 @@ def cast_shadow(im):
     # contact: the columns standing on the ground, darkened 2 px under the foot and 1 px into it
     stand = A[max(0, foot - 3):foot + 1].any(0)
     cont = np.zeros(out.shape[:2], bool)
-    for dy in (-1, 0, 1, 2): cont[foot + dy, :w] |= stand
+    for dy in ((-1, 0, 1, 2) if f >= 0.75 else (0, 1) if f >= 0.35 else (1,)): cont[foot + dy, :w] |= stand
     cont[foot + 1, :w] |= np.convolve(stand, [1, 1, 1], 'same') > 0     # a pixel wider on the ground
-    out[cast] = (*SHADE, CAST_ALPHA); out[cont] = (*SHADE, CONTACT_ALPHA)
+    out[cast] = (*SHADE, cast_a); out[cont] = (*SHADE, cont_a)
     return Image.fromarray(out), (0, 0)
 
 def place(dst, im, x, y, shadow=True):

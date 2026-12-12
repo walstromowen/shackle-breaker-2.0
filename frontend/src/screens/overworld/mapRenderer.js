@@ -337,20 +337,25 @@ export class MapRenderer {
             for (let y = 0; y < Math.min(fh, px.h); y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (top < 0) top = y; foot = y; break; }
             if (ground !== undefined && foot > ground) foot = ground;
             if (foot >= 0) {
-                const L = Math.ceil((foot - top + 1) * SQUASH) + 2, R = Math.ceil(L * SHEAR) + 2;
+                // a thing low to the ground (a bone, a pebble, a stick: drawn under 24 px tall, most of it its top lying on the ground) throws
+                // a shorter, fainter shadow and stands on a thinner band, down to a faint line under the lowest; from 24 px up, the full one
+                const h = foot - top + 1, f = Math.max(0, Math.min(1, (h - 10) / 14));
+                const cast = Math.round(CAST * (0.25 + 0.75 * f)), contact = Math.round(CONTACT * (0.4 + 0.6 * f));
+                const L = Math.ceil(h * SQUASH * f) + (f < 1 ? 1 : 2), R = Math.ceil(L * SHEAR) + 2;
                 const W = fw + R, H = foot + 1 + L;
                 const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
                 const cx = cv.getContext('2d'), img = cx.createImageData(W, H), d = img.data;
                 const put = (x, y, a) => { const o = (y * W + x) * 4; d[o] = SHADE[0]; d[o + 1] = SHADE[1]; d[o + 2] = SHADE[2]; d[o + 3] = a; };
                 for (let sy = foot; sy <= foot + L && sy < H; sy++)
                     for (let sx = 0; sx < W; sx++)
-                        if (A(Math.round(sx - (sy - foot) * SHEAR), Math.round(foot - (sy - foot) / SQUASH))) put(sx, sy, CAST);
+                        if (f > 0 && A(Math.round(sx - (sy - foot) * SHEAR), Math.round(foot - (sy - foot) / (SQUASH * f)))) put(sx, sy, cast);
                 // where it stands: 2 px under its foot and 1 into it, a pixel wider on the ground
                 const stand = [];
                 for (let x = 0; x < fw; x++) stand[x] = A(x, foot) || A(x, foot - 1) || A(x, foot - 2) || A(x, foot - 3);
+                const rows = f >= 0.75 ? [-1, 0, 1, 2] : f >= 0.35 ? [0, 1] : [1];
                 for (let x = 0; x < fw; x++) {
-                    for (const dy of [-1, 0, 1, 2]) if (stand[x] && foot + dy < H) put(x, foot + dy, CONTACT);
-                    if ((stand[x] || stand[x - 1] || stand[x + 1]) && foot + 1 < H) put(x, foot + 1, CONTACT);
+                    for (const dy of rows) if (stand[x] && foot + dy < H) put(x, foot + dy, contact);
+                    if ((stand[x] || stand[x - 1] || stand[x + 1]) && foot + 1 < H) put(x, foot + 1, contact);
                 }
                 cx.putImageData(img, 0, 0);
                 out = cv;
