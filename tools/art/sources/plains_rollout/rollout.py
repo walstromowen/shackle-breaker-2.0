@@ -148,7 +148,8 @@ SPECS = {
 }
 # small things are drawn on the full 32 px canvas and never resampled: below about a metre, true scale leaves too few pixels for any
 # detail, so they keep the old art's resolution (about 24-30 px) instead of the chart's height
-NATIVE = set(['BOULDER_1', 'BOULDER_2', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TREE_STUMP', 'COTTON_PLANT', 'HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB', 'TULIPS_RED', 'TULIPS_WHITE', 'TULIPS_ORANGE', 'BARREL', 'CRATE', 'SACKS', 'TOMBSTONE', 'AFTERMATH_REMAINS'])
+# (none left: the lineup's 'size' sheet draws the small things at the chart's height, so none is left to fill its box)
+NATIVE = set()
 # installed from another object's drawing: mirrored (a house's other side), or a fallen soldier from one of the three pools
 MIRROR = {'CRAFTING_HOUSE_RIGHT': 'CRAFTING_HOUSE_LEFT', 'ABANDONED_HOUSE_1_RIGHT': 'ABANDONED_HOUSE_1_LEFT', 'ABANDONED_STONE_HOUSE_RIGHT': 'ABANDONED_STONE_HOUSE_LEFT',
           'ABANDONED_SMITHY_RIGHT': 'ABANDONED_SMITHY_LEFT'}
@@ -222,18 +223,40 @@ def chart(oid):
     oid = SPECS.get(oid, {}).get('like') or oid     # a variant pool is sized like the tree it copies
     return target_px('FALLEN_SOLDIER' if oid.startswith('FALLEN') else oid)
 
-def prep(oid, raw):
-    """raw option -> (frame image, info): cleaned, lifted, sized and placed in the object's frame"""
+# the foliage brought to the plains' tone (the grass on screen is hue 0.17, saturation 0.30): a hue shift, saturation and value
+# factors on the leaves only (green or teal pixels), the bark untouched. Measured on screen beside the grass.
+LEAF_TONE = {'OAK_TREE_1': (-0.02, 0.88, 0.95), 'PINE_TREE': (-0.26, 1.08, 0.86)}
+
+def is_leaf(a):
+    """green or teal pixels of an RGBA array (bark, wood and stone are browns and greys)"""
+    rgb = a[..., :3].astype(float) / 255; mx = rgb.max(2); mn = rgb.min(2); d = np.maximum(mx - mn, 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) / 6
+    s = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    return (a[..., 3] > 0) & (h > 0.13) & (h < 0.6) & (s > 0.18)
+
+def leaf_tone(im, dh, ks, kv):
+    import colorsys
+    a = np.asarray(im).copy(); m = is_leaf(a)
+    for y, x in zip(*np.nonzero(m)):
+        h, s, v = colorsys.rgb_to_hsv(*(a[y, x, :3] / 255))
+        a[y, x, :3] = np.round(np.array(colorsys.hsv_to_rgb((h + dh) % 1, min(1, s * ks), min(1, v * kv))) * 255)
+    return Image.fromarray(a)
+
+def prep(oid, raw, clean=True):
+    """raw option -> (frame image, info): cleaned, lifted, sized and placed in the object's frame.
+    clean=False skips stripping painted ground and shadow (a lineup drawing has none, and the strip took a pine's brown trunk for ground)"""
     s = SPECS[oid]
     im = raw.convert('RGBA')
     a = np.asarray(im).copy(); a[a[..., 3] < 128, 3] = 0; a[a[..., 3] >= 128, 3] = 255; im = Image.fromarray(a)   # hard alpha
-    if s['strip']:
+    if s['strip'] and clean:
         if not s['ground']: im, _ = strip_ground(im)
         im, _ = strip_painted_shadow(im)
     if im.height >= 96: im = despeckle(im)
     bb = im.getbbox()
     if not bb: return None, {}
     im = lighten(im.crop(bb))
+    if oid in LEAF_TONE: im = leaf_tone(im, *LEAF_TONE[oid])
     if not s['outline']: im = onto_grass(im)
     tgt = None if oid in NATIVE else chart(oid)
     fw, fh = s['frame'][0] * 32, s['frame'][1] * 32
@@ -350,17 +373,17 @@ def door_rect_grown(a, h):
 
 # a stump for each kind of tree, cut from that tree's own drawing: its trunk and roots up to the cut, so it has the trunk's very width and bark,
 # and an axe-cut face on top (light heartwood in rings, the pith, a crack), lit from the upper left like everything else.
-# The cut is just above the root flare, where the trunk is narrowest (oak 23 px, pine 13, dead 15).
+# The cut is just above the root flare, where the trunk is narrowest (oak 23 px, pine 12, dead 18), measured on the bark only.
 # (tree drawn, cut height above its foot, frame width, where the trunk's middle goes in that frame, face colours: outline, rim, ring, wood, light)
 STUMPS = {
     'objOakStump': ('OAK_TREE_1_2', 22, 64, 32, [(38, 30, 27), (92, 70, 56), (124, 96, 70), (152, 120, 86), (172, 140, 100)]),
     # the pine's stump stands on the left of its two cells (where the cut pine's hitbox began): the trunk's middle is that cell's right edge
-    'objPineStump': ('PINE_TREE', 13, 64, 48, [(38, 30, 27), (96, 74, 58), (138, 110, 76), (166, 138, 96), (184, 158, 112)]),
-    'objDeadStump': ('DEAD_TREE', 24, 32, 18, [(34, 30, 28), (84, 76, 66), (112, 102, 88), (136, 126, 110), (154, 144, 126)]),
+    'objPineStump': ('PINE_TREE', 16, 64, 48, [(38, 30, 27), (96, 74, 58), (138, 110, 76), (166, 138, 96), (184, 158, 112)]),
+    'objDeadStump': ('DEAD_TREE', 18, 32, 18, [(34, 30, 28), (84, 76, 66), (112, 102, 88), (136, 126, 110), (154, 144, 126)]),
 }
 
 def stump(tree, hc, fw, mx, pal):
-    a = np.asarray(tree).copy(); op = a[..., 3] > 0
+    a = np.asarray(tree).copy(); op = (a[..., 3] > 0) & ~is_leaf(a)       # the bark only: low branches and leaves never widen a stump
     H, W = op.shape; bot = np.nonzero(op.any(1))[0].max(); yc = bot - hc
     xs = np.nonzero(op[yc])[0]; c = xs[np.argmin(abs(xs - W // 2))]
     l = r = c
@@ -464,7 +487,7 @@ def install():
         else:
             pool, n = n if isinstance(n, tuple) else (oid, n)
             raw = Image.open(f'{OUT}/{pool}/{n}.png'); raw.save(f'{D}/picks/{oid}{sfx}.png')   # (the picked drawings are kept; out/ is not)
-            im, info = prep(oid if pool.endswith('_V') or pool not in SPECS else pool, raw)
+            im, info = prep(oid if pool.endswith('_V') or pool not in SPECS else pool, raw, clean=not pool.endswith('_L'))
         made[oid + sfx] = im
         file = FILE_OF.get(oid) or SPECS[oid]['file']; base0 = file.split('/')[-1]; base = base0 + sfx
         im.save(f"{dst}/{base}.png")
