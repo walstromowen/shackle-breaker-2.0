@@ -1,17 +1,17 @@
-"""The fires, redrawn for every biome and interior: the standing torch and the campfire. Each base (the torch's stand, the campfire's ring of
-stones and logs) is drawn on a lineup sheet (unified/lineup.py) beside the heroes and approved village drawings, unlit; the fire is drawn here
-in code over eight frames, so it moves and loops cleanly.
+"""The fires, redrawn for every biome and interior: the standing torch (an iron brazier on tall legs, as the old one was) and the campfire.
 
-The plains' first redraw of the torch had lost its fire (a bare tripod), and every other place still had the old brazier and the old
-campfire. The torch's stand is as tall as the heroes and its fire rises above it, so its picture is taller than the object's two cells (art
-drawn to the one scale stands on its cells whatever its height). The unlit brazier of the catacomb puzzle (BRAZIER_UNLIT, which becomes a
-STANDING_TORCH when lit) is the same stand with its embers dead.
+Each is drawn BURNING on a lineup sheet (unified/lineup.py) beside the heroes, the village and the old drawing, three drawings of each
+(sheets brazier and campfire_lit), so its flame is part of it: in the basket, on the logs, its light on the iron and the stones. A flame
+drawn in code and laid on a drawn base had looked stuck on. Here the drawn flame is made to move over eight frames (lit_frames): its free
+tongues sway and stretch, more the higher they reach, their tips breaking up on rising noise, and the coals' glow breathes, every colour
+one the artist drew. Each fire's three drawings are spread over the map (and the renderer starts each fire's loop at a frame of its own).
+The unlit brazier of the catacomb puzzle (BRAZIER_UNLIT, which becomes a STANDING_TORCH when lit) is the first drawing, its fire put out.
 
-    python3 fire.py layout <torch|campfire>    -> ../unified/out/lineup/layout_<sheet>.png
-    python3 fire.py gen <torch|campfire> [seed]
-    python3 fire.py redo <torch|campfire> <seed> <slot>...
-    python3 fire.py pick <sheet/file>          -> picks/<OID>.png (the drawing to install)
-    python3 fire.py preview                    -> out/preview.png (the frames, large) and out/<oid>.gif
+    python3 fire.py layout <sheet>             -> ../unified/out/lineup/layout_<sheet>.png
+    python3 fire.py gen <sheet> [seed]
+    python3 fire.py redo <sheet> <seed> <slot>...
+    python3 fire.py pick <sheet/file> [n]      -> picks/<OID>[_n].png (the drawings to install: n = 2, 3 for the second and third)
+    python3 fire.py preview                    -> out/preview.png (the frames, large) and out/<oid>_<n>.gif
     python3 fire.py install                    -> frontend/src/assets/mapObjects/all17/, main.js a17* keys, the ALL block of biomeArt.js
 """
 import os, re, sys, shutil
@@ -40,6 +40,15 @@ L.TEXT['TORCH_3D'] = ("a tall standing torch, half again as tall as the heroes: 
                       "on a long round dark wooden post, lit on its left and shaded on its right, bound with three iron bands that wrap round "
                       "it, standing on a sturdy cross foot of two crossed beams whose arms reach back and forward in perspective. It is NOT "
                       "burning: no flames, no fire, no smoke, nothing above the basket")
+L.TEXT['BRAZIER_LIT'] = ("a tall all-iron standing brazier, the same kind of thing as the old one on this sheet but drawn as finely as the "
+                         "smithy: an open cage-like fire basket of dark wrought-iron bars, seen a little from above so its round open top shows, "
+                         "raised high on three long thin splayed iron legs braced by an iron ring, no wood anywhere, the whole of it half again "
+                         "as tall as the heroes. It is burning: a lively fire of orange and yellow flames rises out of the basket, the coals "
+                         "glow red and orange through its bars, the firelight catches the iron, a spark or two above the flames")
+L.TEXT['CAMPFIRE_LIT'] = ("a burning campfire, the same kind of thing as the old one on this sheet but drawn as finely as the stone house: a ring "
+                          "of rough grey field stones round a few crossed charred logs, seen from above so the whole ring shows, burning with a "
+                          "lively fire, orange and yellow flames rising from the logs, red and orange embers glowing under them, the firelight "
+                          "warm on the inner faces of the stones")
 L.TEXT['CAMPFIRE_BASE'] = ("a campfire's hearth, seen from the front and a little above: a ring of eight rough grey field stones round a few "
                            "crossed charred logs on a bed of glowing red and orange embers and grey ash. It is NOT burning: no flames, no fire, "
                            "no smoke above it")
@@ -60,6 +69,18 @@ L.SHEETS['torch3d'] = [                      # the tall stand read as flat, seen
      ('TORCH_3D#3', 34, 80)],
     [('=size/BARREL', 21, 22), ('=size/CRATE', 20, 18), ('=d_fort1/FORT_RACK', 56, 44), ('=size/TOMBSTONE', 24, 22)],
 ]
+# the fires drawn burning, their flames part of the drawing (a flame laid on in code looked stuck on, not in the basket or on the logs);
+# the torch an iron brazier on tall legs again, as the old one was
+L.SHEETS['brazier'] = [
+    [('HERO', 40, 48), ('HERO2', 40, 48), ('=v_smithy/ABANDONED_SMITHY', 160, 160), ('=ref/OLD_TORCH', 32, 64), ('BRAZIER_LIT', 36, 84),
+     ('BRAZIER_LIT#2', 36, 84), ('BRAZIER_LIT#3', 36, 84)],
+    [('=size/BARREL', 21, 22), ('=d_fort1/FORT_RACK', 56, 44), ('=size/TOMBSTONE', 24, 22)],
+]
+L.SHEETS['campfire_lit'] = [
+    [('HERO', 40, 48), ('HERO2', 40, 48), ('=v_house/ABANDONED_STONE_HOUSE', 160, 160), ('=OAK_TREE_1', 112, 136)],
+    [('=ref/OLD_CAMPFIRE', 32, 32), ('CAMPFIRE_LIT', 38, 36), ('CAMPFIRE_LIT#2', 38, 36), ('CAMPFIRE_LIT#3', 38, 36),
+     ('=size/BOULDER_1', 26, 22), ('=size/TREE_STUMP', 24, 17), ('=size/BARREL', 21, 22)],
+]
 L.SHEETS['campfire'] = [
     [('HERO', 40, 48), ('HERO2', 40, 48), ('=v_house/ABANDONED_STONE_HOUSE', 160, 160), ('=OAK_TREE_1', 112, 136)],
     [('CAMPFIRE_BASE', 30, 18), ('CAMPFIRE_BASE#2', 30, 18), ('CAMPFIRE_BASE#3', 30, 18), ('=torch/TORCH_STAND', 26, 54),
@@ -68,19 +89,10 @@ L.SHEETS['campfire'] = [
 for s, by in (('torch', 'smithy'), ('torch_tall', 'smithy'), ('torch3d', 'smithy'), ('campfire', 'stone house and the oak')):
     L.SHEET_GAP[s] = 8; L.LEAD[s] = VILLAGE.format(by); L.BARE[s] = 'no grass, no fire, no flames'
 L.VIEW['torch3d'] = L.TOPVIEW
+for s, by in (('brazier', 'smithy'), ('campfire_lit', 'stone house and the oak')):
+    L.SHEET_GAP[s] = 8; L.LEAD[s] = VILLAGE.format(by); L.BARE[s] = 'no grass, no ground, no smoke'; L.VIEW[s] = L.TOPVIEW
 
-# ---- the fire ----
-# Each fire has a flame of its own kind (FLAMES: a torch's is tall, narrow and quick, licking up from its basket; a campfire's broad, lower and
-# redder, rolling slowly over its logs with more sparks), and each object comes in three drawings, the same fire with its own noise and beat,
-# so no two fires in sight burn alike (the renderer also starts each fire's loop at a frame of its own).
-PAL = [(150, 42, 24), (214, 78, 26), (247, 148, 40), (255, 214, 90), (255, 246, 190)]   # dark red edge .. pale core (as shown)
-CUTS = [0.10, 0.30, 0.55, 0.80]
-FLAMES = {
-    'torch': dict(pal=PAL, cuts=CUTS, cells=(4, 2), sway=1.4, stretch=0.14, beat=2, rise=4, sparks=((-3, 0), (2, 4)), grain=0.5),
-    'camp': dict(pal=[(124, 30, 20), (190, 58, 24), (236, 118, 32), (252, 190, 74), (255, 236, 170)], cuts=[0.08, 0.27, 0.52, 0.80],
-                 cells=(8, 4), sway=0.9, stretch=0.22, beat=1, rise=4, sparks=((-5, 0), (1, 3), (5, 6)), grain=0.65),
-}
-
+# ---- the fire's movement ----
 def _noise(h, w, cell, seed):
     """smooth value noise, wrapping in both directions"""
     g = np.random.default_rng(seed).random((h // cell, w // cell))
@@ -92,113 +104,91 @@ def _noise(h, w, cell, seed):
     b = g[gy1][:, gx0] * (1 - fx) + g[gy1][:, gx1] * fx
     return a * (1 - fy)[:, None] + b * fy[:, None]
 
-def flame(f, tongues, H, W=32, kind='torch', var=0):
-    """frame f's fire: an (H + 2) x W RGBA picture whose bottom row is the fire's root, centred: a few tongues ((offset from the centre,
-    height, half width at the root, sway phase)), each leaning and stretching on its own beat, broken up by noise that rises through them
-    (32 rows, rising 4 a frame: it comes round in the eight frames), and its sparks. `kind` the flame's look (FLAMES), `var` which of its drawings"""
-    K = FLAMES[kind]; PAL, CUTS = K['pal'], K['cuts']
-    c0, c1 = K['cells']
-    NOISE = 0.65 * _noise(32, 32, c0, 7 + 10 * var + (0 if kind == 'torch' else 100)) + 0.35 * _noise(32, 32, c1, 8 + 10 * var + (0 if kind == 'torch' else 100))
-    rng = np.random.default_rng(var + (0 if kind == 'torch' else 50))
-    tongues = [(dx, th * (0.92 + 0.16 * rng.random()), w0, (ph + 0.37 * var) % 1) for dx, th, w0, ph in tongues]
-    t = f / FRAMES
-    out = np.zeros((H + 2, W, 4), np.uint8)
-    for yy in range(H + 2):
-        h = H + 1 - yy                                          # height above the root
-        for x in range(W):
-            v = -1.0
-            for dx, th, w0, ph in tongues:
-                th = th * (1 + K['stretch'] * np.sin(2 * np.pi * (t + ph) * K['beat']))   # it stretches and shrinks
-                k = h / th
-                if k >= 1: continue
-                w = w0 * (1 - k) ** 0.75
-                c = W / 2 - 0.5 + dx + K['sway'] * np.sin(2 * np.pi * (t + ph) + h * 0.25) * k
-                v = max(v, (1 - abs(x - c) / w) * (1 - 0.55 * k))
-            n = NOISE[(h + f * K['rise']) % 32, (x + 13 + 5 * var) % 32]
-            I = v + K['grain'] * (n - 0.5) * (0.4 + h / H)
-            lvl = sum(I > c_ for c_ in CUTS)
-            if lvl and v > -0.2:
-                out[yy, x, :3] = PAL[lvl]; out[yy, x, 3] = 255
-    for k, (dx, ph) in enumerate(K['sparks']):                  # sparks rising from it, each on its own beat
-        s = (f + ph + 3 * var) % FRAMES
-        y = H + 1 - (int(H * 0.55) + s * 2); x = W // 2 + dx + (1 if s % 4 in (1, 2) else 0) * (1 if k else -1)
-        if 0 <= y < H + 2 and s < 6 and out[y, x, 3] == 0:
-            out[y, x, :3] = PAL[3] if s < 3 else PAL[2]; out[y, x, 3] = 255
-    return out
+NOISE = 0.65 * _noise(32, 32, 4, 7) + 0.35 * _noise(32, 32, 2, 8)     # 32 rows: rising 4 a frame it comes round in the 8 frames
+# ---- the fires drawn burning ----
+# The flame laid on in code looked stuck on, not in the basket or on the logs: now the artist draws each fire burning (sheets brazier and
+# campfire_lit, three drawings each), and the drawn flame itself is moved: the tongues in the open above the basket or the logs sway and
+# stretch, more the higher they reach, their tips breaking up on noise that rises through them, and the coals' glow breathes. Every colour
+# stays one the artist drew.
+# lift: how much all but the fire is lifted (the terrain's is x 1.3 + 8; the campfire's grey stones came out near white with it)
+LIT = {'STANDING_TORCH': dict(pick='BRAZIER_LIT', lift=(1.15, 6), fw=40, fh=96, pad=2, amp=1.6, file='objStandingTorch', key='a17StandingTorch',
+                              unlit=('objBrazierUnlit', 'a17BrazierUnlit')),
+       'CAMPFIRE': dict(pick='CAMPFIRE_LIT', lift=(1.0, 0), fw=40, fh=40, pad=3, amp=1.3, file='objCampfire', key='a17Campfire')}
 
-# ---- the bases ----
-def base(oid, dim=1.0):
-    """a drawn base, hard-edged, its painted ground's pale specks off, cropped and lifted like the terrain (x 1.3 + 8), then dimmed by `dim`
-    (the campfire's grey stones came out near white)"""
-    a = np.asarray(Image.open(f'{PICKS_DIR}/{oid}.png').convert('RGBA')).copy()
-    a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
+def flame_mask(a):
+    """the drawing's fire: red to yellow, strong, bright (and the near-white core beside it)"""
+    rgb = a[..., :3].astype(float) / 255; mx, mn = rgb.max(2), rgb.min(2); sat = (mx - mn) / np.maximum(mx, 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    hot = (a[..., 3] > 0) & (r >= g) & (g >= b - 0.02) & (sat > 0.45) & (mx > 0.55) & (r > 0.6)
+    core = (a[..., 3] > 0) & (r > 0.9) & (g > 0.78) & (b < g) & (r >= g)
+    from scipy import ndimage
+    return hot | (core & ndimage.binary_dilation(hot, iterations=2))
+
+def lit_drawing(oid, var):
+    """a fire's burning drawing: hard-edged, its painted ground off, cropped; everything but the fire lifted (LIT's lift)"""
+    p = f"{PICKS_DIR}/{LIT[oid]['pick']}" + (f'_{var + 1}' if var else '') + '.png'
+    a = np.asarray(Image.open(p).convert('RGBA')).copy(); a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
     rgb = a[..., :3].astype(float); mx, mn = rgb.max(2), rgb.min(2); bot = np.nonzero(a[..., 3].any(1))[0].max()
     sp = (a[..., 3] > 0) & (rgb.mean(2) > 150) & ((mx - mn) / np.maximum(mx, 1) < 0.15); sp[:bot - 5] = False; a[sp, 3] = 0
-    im = Image.fromarray(a); im = R.lighten(im.crop(im.getbbox()))
-    b = np.asarray(im).copy(); b[..., :3] = (b[..., :3] * dim).astype(np.uint8)
-    return b
+    ys, xs = np.nonzero(a[..., 3]); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
+    fire = flame_mask(a); rest = (a[..., 3] > 0) & ~fire
+    k, c = LIT[oid]['lift']; a[rest, :3] = np.clip(a[rest, :3].astype(float) * k + c, 0, 255).astype(np.uint8)
+    return a, fire
 
-def embers(s, y0, y1):
-    """a base's hot pixels between rows y0 and y1 (embers, glowing coals): strong red, not the reddish wood of a post"""
-    rgb = s[..., :3].astype(int)
-    m = (s[..., 3] > 0) & (rgb[..., 0] > 90) & (rgb[..., 0] > 1.6 * rgb[..., 1]) & (rgb[..., 0] > 1.6 * rgb[..., 2])
-    m[:y0] = False; m[y1:] = False
-    return m
-
-# per object: its base, frame w x h, foot above the frame's bottom, the fire's root (rows below the base's top: an int, or a share of
-# its height), how the fire is drawn, the rows of the base its embers glow in, and its files / keys
-FIRES = {
-    'STANDING_TORCH': dict(base='TORCH_3D', kind='torch', fw=40, fh=112, pad=3, root=6, front=8, H=24, ember_rows=18,   # (sheet torch3d)
-                           tongues=[(0, 24, 6.5, 0.0), (-5, 16, 4.6, 0.35), (5, 17, 4.6, 0.7), (-1, 11, 8.5, 0.15), (3, 12, 7.0, 0.55)],
-                           file='objStandingTorch', key='a17StandingTorch', unlit=('objBrazierUnlit', 'a17BrazierUnlit')),
-    'CAMPFIRE': dict(base='CAMPFIRE_BASE', kind='camp', dim=0.78, fw=32, fh=44, pad=5, root=0.55, H=16, ember_rows=99,
-                     tongues=[(0, 16, 6.0, 0.0), (-5, 10, 4.0, 0.35), (5, 11, 4.0, 0.7), (-2, 7, 7.0, 0.15), (3, 8, 6.5, 0.55)],
-                     file='objCampfire', key='a17Campfire'),
-}
-
-VARIANTS = 3                                                    # drawings of each fire (the same base, its own flame)
-
-def frames(oid, var=0):
-    F = FIRES[oid]; FW, FH = F['fw'], F['fh']
-    s = base(F['base'], F.get('dim', 1.0)); sh, sw = s.shape[:2]
-    rows = np.nonzero(s[..., 3].any(1))[0]; top = rows.min()
-    cols = np.nonzero(s[top:top + 3, :, 3].any(0))[0]; cx = int(round((cols.min() + cols.max()) / 2))
-    if oid == 'CAMPFIRE': cx = sw // 2
-    hot = embers(s, top, top + F['ember_rows'])
-    root_dy = F['root'] if isinstance(F['root'], int) else int(round(sh * F['root']))
-    x0, y0 = (FW - sw) // 2, FH - F['pad'] - sh                 # the base's place in the frame
+def lit_frames(oid, var):
+    F = LIT[oid]; FW, FH = F['fw'], F['fh']
+    a, fire = lit_drawing(oid, var); h, w = a.shape[:2]
+    # the free flame: fire with nothing but fire (or air) above it in its column; the rest of the fire is glow behind bars, on logs
+    solid = (a[..., 3] > 0) & ~fire
+    above = np.maximum.accumulate(solid, axis=0)
+    free = fire & ~above
+    ys = np.nonzero(free.any(1))[0]
     out = []
+    pal = np.unique(a[fire][:, :3], axis=0).astype(float)
+    snap = lambda c: pal[((pal - c) ** 2).sum(1).argmin()]
+    if not len(ys): return [a] * FRAMES, a
+    top, root = ys.min(), ys.max(); Hm = max(1, root - top)
+    base = a.copy(); base[free, 3] = 0
+    glow = fire & ~free
+    x0, y0 = (FW - w) // 2, FH - F['pad'] - h
     for f in range(FRAMES):
-        fr = np.zeros((FH, FW, 4), np.uint8); st = s.copy()
-        glow = 0.88 + 0.24 * (0.5 + 0.5 * np.sin(2 * np.pi * (f + 3 * var) / FRAMES * 2))     # the embers breathe
-        st[hot, :3] = np.clip(st[hot, :3] * glow, 0, 255).astype(np.uint8)
-        fr[y0:y0 + sh, x0:x0 + sw] = st
-        fl = flame(f, F['tongues'], F['H'], kind=F['kind'], var=var); fh = fl.shape[0]
-        root = y0 + top + root_dy                               # the fire's root
-        oy, ox = root - fh + 1, x0 + cx - fl.shape[1] // 2
-        for y in range(fh):
-            for x in range(fl.shape[1]):
-                if fl[y, x, 3] == 0: continue
-                Y, X = oy + y, ox + x
-                if not (0 <= Y < FH and 0 <= X < FW): continue
-                if 'front' in F and Y > y0 + top + F['front'] and fr[Y, X, 3] > 0: continue   # the basket's front rim is before it
-                fr[Y, X] = fl[y, x]
+        t = f / FRAMES; ph = 0.37 * var
+        fr = np.zeros((FH, FW, 4), np.uint8); b = base.copy()
+        k = 0.9 + 0.2 * (0.5 + 0.5 * np.sin(2 * np.pi * (t * 2 + ph)))                 # the coals breathe
+        for y, x in zip(*np.nonzero(glow)): b[y, x, :3] = snap(np.clip(b[y, x, :3] * k, 0, 255))
+        fr[y0:y0 + h, x0:x0 + w] = b
+        s = 1 + 0.10 * np.sin(2 * np.pi * (t + ph))                                     # the whole flame stretches and settles
+        for Y in range(max(0, y0 + top - 6), y0 + root + 1):
+            hh = (y0 + root) - Y
+            if hh < 0: continue
+            hs = hh / s; ys_ = int(round(root - hs))
+            if ys_ < 0 or ys_ > root: continue
+            q = hs / Hm
+            dx = F['amp'] * q ** 1.2 * np.sin(2 * np.pi * t + hh * 0.45 + ph * 6) + 0.6 * q * np.sin(4 * np.pi * t + hh * 0.9)
+            for X in range(FW):
+                xs_ = int(round(X - x0 - dx))
+                if not (0 <= xs_ < w) or not free[ys_, xs_]: continue
+                n = NOISE[(int(hh) + f * 4) % 32, (xs_ + 13 + 5 * var) % 32]
+                if q > 0.45 and n < (q - 0.45) * 1.1: continue                          # the tips break up as the noise rises through
+                c = a[ys_, xs_, :3].astype(float) * (0.94 + 0.12 * n)
+                fr[Y, X, :3] = snap(np.clip(c, 0, 255)); fr[Y, X, 3] = 255
         out.append(fr)
-    unlit = None
-    if F.get('unlit'):
-        unlit = np.zeros((FH, FW, 4), np.uint8); st = s.copy()
-        g = st[hot, :3].astype(float) @ [0.3, 0.59, 0.11]
-        st[hot, :3] = np.stack([g * 0.42 + 10, g * 0.38 + 8, g * 0.36 + 8], 1).astype(np.uint8)   # dead coals
-        unlit[y0:y0 + sh, x0:x0 + sw] = st
+    # unlit: the free flame gone, the glow gone to dead coals
+    unlit = np.zeros((FH, FW, 4), np.uint8); u = base.copy()
+    g = u[glow, :3].astype(float) @ [0.3, 0.59, 0.11]
+    u[glow, :3] = np.stack([g * 0.34 + 10, g * 0.30 + 8, g * 0.28 + 8], 1).astype(np.uint8)
+    unlit[y0:y0 + h, x0:x0 + w] = u
     return out, unlit
 
+VARIANTS = 3                                                    # drawings of each fire
+
 def ready():
-    return [o for o, F in FIRES.items() if os.path.exists(f"{PICKS_DIR}/{F['base']}.png")]
+    return [o for o, F in LIT.items() if all(os.path.exists(f"{PICKS_DIR}/{F['pick']}" + (f'_{v + 1}' if v else '') + '.png') for v in range(VARIANTS))]
 
 def preview():
     os.makedirs(f'{D}/out', exist_ok=True); strips = []
     for oid, var in ((o, v) for o in ready() for v in range(VARIANTS)):
-        fr, unlit = frames(oid, var); FH, FW = fr[0].shape[:2]
+        fr, unlit = lit_frames(oid, var); FH, FW = fr[0].shape[:2]
         if var: unlit = None
         strip = np.concatenate(fr + ([unlit] if unlit is not None else []), 1)
         bg = np.zeros(strip.shape, np.uint8); bg[..., :3] = (58, 72, 52); bg[..., 3] = 255
@@ -215,12 +205,12 @@ def install():
     js = re.sub(r"    a17\w+: '[^']*',\n", '', js)
     files, art = {}, {}                                         # file -> its key; the old sheet -> its key (or its variants' keys)
     for oid in ready():
-        F = FIRES[oid]
+        F = LIT[oid]
         for var in range(VARIANTS):
-            fr, unlit = frames(oid, var); sfx = f'_{var + 1}' if var else ''
+            fr, unlit = lit_frames(oid, var); sfx = f'_{var + 1}' if var else ''
             Image.fromarray(np.concatenate(fr, 1)).save(f"{DST}/{F['file']}{sfx}.png"); files[F['file'] + sfx] = F['key'] + sfx
             art.setdefault(F['file'], []).append(F['key'] + sfx)
-            if unlit is not None and not var:
+            if F.get('unlit') and not var:
                 Image.fromarray(unlit).save(f"{DST}/{F['unlit'][0]}.png"); files[F['unlit'][0]] = F['unlit'][1]; art[F['unlit'][0]] = F['unlit'][1]
         print('installed', oid, VARIANTS, 'x', len(fr), 'frames')
     for f, key in sorted(files.items(), reverse=True):          # each after its old sheet's line (the variants in order)
@@ -241,9 +231,10 @@ if __name__ == '__main__':
                 if oid.startswith('='): im.alpha_composite(L.reference(oid[1:], w, h), boxes[oid][:2])
                 elif not oid.startswith('HERO'): ImageDraw.Draw(im).rectangle(tuple(boxes[oid][:2]) + (boxes[oid][2] - 1, boxes[oid][3] - 1), outline=(200, 200, 60))
         im.save(f'{L.OUT}/layout_{ARGS[1]}.png'); print(f'{L.OUT}/layout_{ARGS[1]}.png')
-    elif cmd == 'pick':                                       # pick sheet/file: that drawing becomes its object's base
+    elif cmd == 'pick':                                       # pick sheet/file [n]: that drawing becomes its object's n-th
         f = ARGS[1]; oid = f.split('/')[-1].rsplit('_', 1)[0] if f.split('/')[-1][-2:-1] == '_' else f.split('/')[-1]
-        os.makedirs(PICKS_DIR, exist_ok=True); shutil.copy(f'{L.OUT}/{f}.png', f'{PICKS_DIR}/{oid}.png'); print('picked', f, '->', oid)
+        n = int(ARGS[2]) if len(ARGS) > 2 else 1; dst = f'{PICKS_DIR}/{oid}' + (f'_{n}' if n > 1 else '') + '.png'
+        os.makedirs(PICKS_DIR, exist_ok=True); shutil.copy(f'{L.OUT}/{f}.png', dst); print('picked', f, '->', dst.split('/')[-1])
     elif cmd == 'preview': preview()
     elif cmd == 'install': install()
     else: print(__doc__)

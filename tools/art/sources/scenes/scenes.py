@@ -35,19 +35,27 @@ L.TEXT['SCENE_WHEAT'] = ("the corner of a ripe wheat field with, standing well a
                          "each a bunch of a dozen stalks rising from one root and spreading as they rise, their heavy bearded ears nodding outward "
                          "in different directions, a few stalks bent or broken, a few long thin leaves; each clump waist-high to the heroes, its "
                          "near stalks lit and its far ones in shade so the clump is round, not flat")
+L.TEXT['SCENE_BONES_S'] = ("a strip of an old battlefield's bare ground with, lying on it in a row well apart from each other, six separate SMALL "
+                           "heaps of old weathered ivory bones, each one no bigger than the barrel beside this box, low and flat on the ground: "
+                           "two crossed thigh bones with a skull; a skull and a jawbone with a few ribs; a small broken ribcage; a few long bones "
+                           "and a hip bone; a skull on a scatter of short bones; three crossed leg bones. Few bones in each, each bone clear and "
+                           "solid, with light on its top and a dark gap round it")
 SCENE_LEAD = ("drawn by the same artist who drew the stone house and the oak tree on this sheet, with the same care and the same detail per "
               "pixel, the same outline and the same muted colours: ")
 ROW1 = [('HERO', 40, 48), ('HERO2', 40, 48), ('=v_house/ABANDONED_STONE_HOUSE', 160, 160), ('=OAK_TREE_1', 112, 136)]
 L.SHEETS['scene_bones'] = [ROW1, [('SCENE_BONES', 300, 110), ('=size/BARREL', 21, 22), ('=size/TOMBSTONE', 24, 22)]]
+# the bones again, small from the start (the first scene's heaps were bigger than a barrel, and brought down they lost their bones): a
+# shallow box, each heap barrel-wide
+L.SHEETS['scene_bones_s'] = [ROW1, [('SCENE_BONES_S', 300, 40), ('=size/BARREL', 21, 22), ('=size/TOMBSTONE', 24, 22)]]
 L.SHEETS['scene_wheat'] = [ROW1, [('SCENE_WHEAT', 300, 100), ('=size/BARREL', 21, 22), ('=size/SACKS', 20, 16)]]
-for s in ('scene_bones', 'scene_wheat'):
+for s in ('scene_bones', 'scene_bones_s', 'scene_wheat'):
     L.SHEET_GAP[s] = 8; L.LEAD[s] = SCENE_LEAD; L.VIEW[s] = L.TOPVIEW; L.BARE[s] = 'no grass, no ground, no soil'
-L.SCENES.update({'SCENE_BONES', 'SCENE_WHEAT'})
+L.SCENES.update({'SCENE_BONES', 'SCENE_BONES_S', 'SCENE_WHEAT'})
 
 # what each object is installed as: its old sheet key, its frame (at least), whether it lies flat (throws no cast shadow), how much it is
 # lifted (the terrain's lift is x 1.3 + 8; these scenes came out light already) and its scale (the wheat came out nearly the heroes' height,
-# and stands a cell apart in a field: brought down to two thirds)
-OBJECTS = {'BONE_PILE': ('objBonePile', (32, 32), False, 0.95, 1.0), 'WHEAT_PLANT': ('objWheatPlant', (32, 32), False, 1.05, 0.66)}
+# and stands a cell apart in a field: brought down to two thirds; the bone heaps came out bigger than a barrel: to 0.6)
+OBJECTS = {'BONE_PILE': ('objBonePile', (32, 32), False, 0.95, 0.6), 'WHEAT_PLANT': ('objWheatPlant', (32, 32), False, 1.05, 0.66)}
 
 def cut(path, min_px=40):
     """a scene's parts: its pixels grouped by touching (bridged over a 2 px gap, so a bone lying a pixel off its heap stays with it), each cut

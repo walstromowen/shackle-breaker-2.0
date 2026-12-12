@@ -103,7 +103,7 @@ const DESERT_FLAT = ['d17DesertSkull', 'd17SandDune1', 'd17SandDune2', 'd17SandD
 // </DESERT>
 // <ALL>
 const ALL = {
-    objBonePile: ['s17BonePile', 's17BonePile_2', 's17BonePile_3', 's17BonePile_4', 's17BonePile_5'],
+    objBonePile: ['s17BonePile', 's17BonePile_2', 's17BonePile_3', 's17BonePile_4', 's17BonePile_5', 's17BonePile_6'],
     objBrazierUnlit: 'a17BrazierUnlit',
     objCampfire: ['a17Campfire', 'a17Campfire_2', 'a17Campfire_3'],
     objStandingTorch: ['a17StandingTorch', 'a17StandingTorch_2', 'a17StandingTorch_3'],
