@@ -31,6 +31,10 @@ FRAMES = 8
 L.TEXT['TORCH_STAND'] = ("a tall standing torch, as tall as the heroes: a stout dark wooden post on a small wooden cross foot, bound with two "
                          "dark iron bands, carrying at its top a round open iron fire basket of a few curved bars, holding charred black logs "
                          "with a few dull red embers. It is NOT burning: no flames, no fire, no smoke, nothing above the basket")
+L.TEXT['TORCH_TALL'] = ("a tall standing torch, half again as tall as the heroes, so its basket is well above their heads: a long stout dark "
+                        "wooden post on a sturdy wooden cross foot, bound with three dark iron bands, carrying at its top a round open iron "
+                        "fire basket of curved bars, holding charred black logs with a few dull red embers. It is NOT burning: no flames, "
+                        "no fire, no smoke, nothing above the basket")
 L.TEXT['CAMPFIRE_BASE'] = ("a campfire's hearth, seen from the front and a little above: a ring of eight rough grey field stones round a few "
                            "crossed charred logs on a bed of glowing red and orange embers and grey ash. It is NOT burning: no flames, no fire, "
                            "no smoke above it")
@@ -41,12 +45,17 @@ L.SHEETS['torch'] = [
      ('TORCH_STAND#3', 26, 54)],
     [('=size/BARREL', 21, 22), ('=size/CRATE', 20, 18), ('=size/SACKS', 20, 16), ('=d_fort1/FORT_RACK', 56, 44), ('=size/TOMBSTONE', 24, 22)],
 ]
+L.SHEETS['torch_tall'] = [                   # the first stand read as too small beside the forts and houses: taller, the heroes' 1.6 times
+    [('HERO', 40, 48), ('HERO2', 40, 48), ('=v_smithy/ABANDONED_SMITHY', 160, 160), ('TORCH_TALL', 32, 78), ('TORCH_TALL#2', 32, 78),
+     ('TORCH_TALL#3', 32, 78)],
+    [('=size/BARREL', 21, 22), ('=size/CRATE', 20, 18), ('=d_fort1/FORT_RACK', 56, 44), ('=torch/TORCH_STAND', 26, 54), ('=size/TOMBSTONE', 24, 22)],
+]
 L.SHEETS['campfire'] = [
     [('HERO', 40, 48), ('HERO2', 40, 48), ('=v_house/ABANDONED_STONE_HOUSE', 160, 160), ('=OAK_TREE_1', 112, 136)],
     [('CAMPFIRE_BASE', 30, 18), ('CAMPFIRE_BASE#2', 30, 18), ('CAMPFIRE_BASE#3', 30, 18), ('=torch/TORCH_STAND', 26, 54),
      ('=size/BOULDER_1', 26, 22), ('=size/TREE_STUMP', 24, 17), ('=size/BARREL', 21, 22)],
 ]
-for s, by in (('torch', 'smithy'), ('campfire', 'stone house and the oak')):
+for s, by in (('torch', 'smithy'), ('torch_tall', 'smithy'), ('campfire', 'stone house and the oak')):
     L.SHEET_GAP[s] = 8; L.LEAD[s] = VILLAGE.format(by); L.BARE[s] = 'no grass, no fire, no flames'
 
 # ---- the fire ----
@@ -96,14 +105,16 @@ def flame(f, tongues, H, W=32):
     return out
 
 # ---- the bases ----
-def base(oid):
-    """a drawn base, hard-edged, its painted ground's pale specks off, cropped and lifted like the terrain (x 1.3 + 8)"""
+def base(oid, dim=1.0):
+    """a drawn base, hard-edged, its painted ground's pale specks off, cropped and lifted like the terrain (x 1.3 + 8), then dimmed by `dim`
+    (the campfire's grey stones came out near white)"""
     a = np.asarray(Image.open(f'{PICKS_DIR}/{oid}.png').convert('RGBA')).copy()
     a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
     rgb = a[..., :3].astype(float); mx, mn = rgb.max(2), rgb.min(2); bot = np.nonzero(a[..., 3].any(1))[0].max()
     sp = (a[..., 3] > 0) & (rgb.mean(2) > 150) & ((mx - mn) / np.maximum(mx, 1) < 0.15); sp[:bot - 5] = False; a[sp, 3] = 0
     im = Image.fromarray(a); im = R.lighten(im.crop(im.getbbox()))
-    return np.asarray(im).copy()
+    b = np.asarray(im).copy(); b[..., :3] = (b[..., :3] * dim).astype(np.uint8)
+    return b
 
 def embers(s, y0, y1):
     """a base's hot pixels between rows y0 and y1 (embers, glowing coals): strong red, not the reddish wood of a post"""
@@ -115,17 +126,17 @@ def embers(s, y0, y1):
 # per object: its base, frame w x h, foot above the frame's bottom, the fire's root (rows below the base's top: an int, or a share of
 # its height), how the fire is drawn, the rows of the base its embers glow in, and its files / keys
 FIRES = {
-    'STANDING_TORCH': dict(base='TORCH_STAND', fw=32, fh=80, pad=3, root=2, H=18, ember_rows=14,
-                           tongues=[(0, 18, 5.0, 0.0), (-4, 12, 3.6, 0.35), (4, 13, 3.6, 0.7), (-1, 8, 6.5, 0.15), (2, 9, 5.5, 0.55)],
+    'STANDING_TORCH': dict(base='TORCH_TALL', fw=40, fh=112, pad=3, root=2, H=24, ember_rows=18,   # (the stand of sheet torch_tall)
+                           tongues=[(0, 24, 6.5, 0.0), (-5, 16, 4.6, 0.35), (5, 17, 4.6, 0.7), (-1, 11, 8.5, 0.15), (3, 12, 7.0, 0.55)],
                            file='objStandingTorch', key='a17StandingTorch', unlit=('objBrazierUnlit', 'a17BrazierUnlit')),
-    'CAMPFIRE': dict(base='CAMPFIRE_BASE', fw=32, fh=44, pad=5, root=0.55, H=16, ember_rows=99,
+    'CAMPFIRE': dict(base='CAMPFIRE_BASE', dim=0.78, fw=32, fh=44, pad=5, root=0.55, H=16, ember_rows=99,
                      tongues=[(0, 16, 6.0, 0.0), (-5, 10, 4.0, 0.35), (5, 11, 4.0, 0.7), (-2, 7, 7.0, 0.15), (3, 8, 6.5, 0.55)],
                      file='objCampfire', key='a17Campfire'),
 }
 
 def frames(oid):
     F = FIRES[oid]; FW, FH = F['fw'], F['fh']
-    s = base(F['base']); sh, sw = s.shape[:2]
+    s = base(F['base'], F.get('dim', 1.0)); sh, sw = s.shape[:2]
     rows = np.nonzero(s[..., 3].any(1))[0]; top = rows.min()
     cols = np.nonzero(s[top:top + 3, :, 3].any(0))[0]; cx = int(round((cols.min() + cols.max()) / 2))
     if oid == 'CAMPFIRE': cx = sw // 2

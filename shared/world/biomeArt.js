@@ -106,6 +106,7 @@ const DESERT_FLAT = ['d17DesertSkull', 'd17SandDune1', 'd17SandDune2', 'd17SandD
 // <ALL>
 const ALL = {
     objBrazierUnlit: 'a17BrazierUnlit',
+    objCampfire: 'a17Campfire',
     objStandingTorch: 'a17StandingTorch'
 };
 const ALL_FLAT = [];

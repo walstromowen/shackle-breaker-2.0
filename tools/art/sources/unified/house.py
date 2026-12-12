@@ -157,6 +157,21 @@ def quilt(t, size=512, B=64, O=16, seed=5):
             out[y0:y0 + B, x0:x0 + B] = np.where(keep[..., None], blk, old)
     return out[:size, :size]
 
+def calm(a, r=10, keep=0.4, cut=7):
+    """a busy ground texture quietened (the plains dirt read as too busy under the objects): each pixel's difference from its neighbourhood's
+    mean (wrapping, so it still tiles; the mean taken with the dark holes and pebbles clipped first, so they do not darken their
+    surroundings) is kept only in part, and strong ones (holes, pebbles, crack lines) are cut down to `cut`, so the fine grain stays
+    and the features go"""
+    def blur(m):
+        for ax in (0, 1):                                   # a wrapping box blur, 2r+1 wide, twice (near gaussian)
+            for _ in range(2): m = sum(np.roll(m, k, ax) for k in range(-r, r + 1)) / (2 * r + 1)
+        return m
+    m = blur(a)
+    for _ in range(2): m = blur(m + np.clip(a - m, -8, 8))
+    d = a - m; L = d.mean(2, keepdims=True)
+    s = np.where(np.abs(L) > 1e-6, np.clip(L * keep, -cut, cut) / np.where(np.abs(L) > 1e-6, L, 1), keep)
+    return np.clip(m + d * s, 0, 255)
+
 def install(picks):
     import cliff as C
     sys.path.insert(0, f'{D}/../scale_mock'); from compose import seam_x
@@ -168,6 +183,7 @@ def install(picks):
             a = np.asarray(Image.open(src).convert('RGB')).astype(float)
             a = seam_x(seam_x(a, 24).transpose(1, 0, 2), 24).transpose(1, 0, 2)
             a = seam_x(seam_x(quilt(a, 536), 24).transpose(1, 0, 2), 24).transpose(1, 0, 2)   # 512, not repeating, tiling again
+            if k == 'dirt': a = calm(a)
             Image.fromarray(a.astype(np.uint8)).save(f'{MAT}/dirt.png')
         else:                                               # into the rollout's pool for that object, as option 200 + n
             oid = {'boulder': 'BOULDER_1', 'boulder2': 'BOULDER_2'}[k]

@@ -88,9 +88,9 @@ SPECS = {
     'TULIPS_WHITE': S('objTulipsWhite', (24, 24), ground=True, seeds=(17, 18), acc=('bone', 'sick'), text="a small clump of three wilted off-white tulips with green leaves"),
     'TULIPS_ORANGE': S('objTulipsOrange', (24, 24), ground=True, seeds=(17, 18), acc=('rust', 'sick'), text="a small clump of three wilted rust-orange tulips with green leaves"),
     # flat ground things (16 px canvas)
-    'SMALL_ROCKS_1': S('objSmallRocks1', (16, 16), ground=True, text="three small grey pebbles lying on the ground"),
-    'SMALL_ROCKS_2': S('objSmallRocks2', (16, 16), ground=True, text="a few small flat grey stones lying together"),
-    'SMALL_ROCKS_3': S('objSmallRocks3', (16, 16), ground=True, text="a small pile of grey pebbles"),
+    'SMALL_ROCKS_1': S('objSmallRocks1', (32, 32), ground=True, text="three small grey pebbles lying on the ground"),
+    'SMALL_ROCKS_2': S('objSmallRocks2', (32, 32), ground=True, text="a few small flat grey stones lying together"),
+    'SMALL_ROCKS_3': S('objSmallRocks3', (32, 32), ground=True, text="a small pile of grey pebbles"),
     'FLINT_ROCK': S('objFlintRock', (16, 16), ground=True, acc=('flint',), text="a small dark blue-grey flint stone with a sharp chipped edge"),
     'STICK': S('objStick', (16, 16), ground=True, text="a single short dry brown stick lying on the ground"),
     # grass tufts sit on nearly every cell: no outline, in the grass's own light dry colours, so they texture the ground and do not speckle it

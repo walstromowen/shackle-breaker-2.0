@@ -97,8 +97,8 @@ SHEET_GAP = {k: 8 for k in SHEETS}
 # referenced slots are redrawn at a smaller size (FIT), words put before every slot's own (LEAD), and what the box must not hold (BARE)
 TEXT, LEAD, BARE = {}, {}, {}
 LEAD['pebbles'] = ('drawn by the same artist who drew the stone house and the oak tree on this sheet, with the same care and the same detail per pixel: every stone with its own dark outline, a lit top face, a darker shaded side, small cracks and specks, the same muted colours. ')
-TEXT.update({'SMALL_ROCKS_1': "a little scatter of four grey field stones of different sizes lying flat on the ground, a speck of moss on one",
-             'SMALL_ROCKS_2': "two rounded grey stones lying side by side on the ground with three small chips beside them",
+TEXT.update({'SMALL_ROCKS_1': "a little scatter of four grey field stones of different sizes lying flat on the ground, a speck of moss on one; all of it small, well inside its space with bare ground all round (the first ran off its edges)",
+             'SMALL_ROCKS_2': "two rounded grey stones lying side by side on the ground with three small chips beside them; all of it small, well inside its space with bare ground all round",
              'SMALL_ROCKS_3': "a small cluster of five angular grey-brown pebbles lying on the ground, one larger than the rest"})
 FIT = {'fit', 'size'}
 

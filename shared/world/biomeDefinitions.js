@@ -85,7 +85,7 @@ export const BIOME_DEFINITIONS = {
             waterInterior: 'plainsWaterInterior',
             levelDirt: null /* dirt only generates on the lower (ground) level, never on the tops of cliffs */,
             /* floor litter over the grass and the dirt (BlobTerrainRenderer._drawLitter; tools: scratch litter generator, the sheet's layout there) */
-            litter: { sheet: 'plainsLitter', grass: 24, dirt: 20, chance: { grass: 0.08, dirt: 0.6 } } /* small decals only (few on the grass: its blades are map objects), no big soft patches of darker or lighter ground (too busy over the material grass) */,
+            litter: { sheet: 'plainsLitter', grass: 24, dirt: 20, chance: { grass: 0.08, dirt: 0.12 } } /* small decals only, few of them (on the grass its blades are map objects; the dirt read as too busy), no big soft patches of darker or lighter ground (too busy over the material grass) */,
         },
         minimap: { grass: '#5b9448', dirt: '#8c6c47', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' } /* colours of the minimap (see MinimapRenderer): ground, dirt, water, the rock that the cliff levels turn into, and the walkable part of a stair */,
         allowedWeather: ['rain', 'thunderstorm', 'fog'],

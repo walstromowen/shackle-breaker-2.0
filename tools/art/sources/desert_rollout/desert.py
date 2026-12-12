@@ -184,11 +184,10 @@ def sand_pad(a, depth=12, lum_min=120):
             if 0 <= Y < a.shape[0] and 0 <= X < a.shape[1] and ok[Y, X] and not m[Y, X]: m[Y, X] = True; q.append((Y, X))
     return m
 
-# the sand castle's drifts and the pale pebbles were far brighter than the ground's sand, though the same hue: their brights are pressed
-# down (a tone curve on luminance) so the drifts come out as light as the sand drifts' (DUNES) crests, and the walls keep a little lift
-TONE = {'SAND_CASTLE': ((0, 0), (100, 94), (150, 122), (195, 140), (255, 175)),
-        'SMALL_ROCKS_1': ((0, 0), (100, 92), (150, 118), (195, 136), (255, 170)),
-        'SMALL_ROCKS_2': ((0, 0), (100, 92), (150, 118), (195, 136), (255, 170))}
+# the sand castle's drifts were far brighter than the ground's sand, though the same hue: their brights are pressed down (a tone curve on
+# luminance) so the drifts come out as light as the sand drifts' (DUNES) crests, and the walls keep a little lift (the pebbles had it too,
+# until they were redrawn on d_small without their pale sand)
+TONE = {'SAND_CASTLE': ((0, 0), (100, 94), (150, 122), (195, 140), (255, 175))}
 
 def tone(a, pts):
     rgb = a[..., :3].astype(float); L = rgb @ [0.3, 0.59, 0.11]
@@ -299,6 +298,13 @@ def palisade(logs):
             sheet.alpha_composite(c, ((v * 16 + conn) * W, 0))
     return sheet
 
+def wall_into(gate, pal):
+    """the gate with the palisade running on into it: a straight run of the wall (frame E + W) behind its outer cells, so the wall's last
+    stake meets the gate tower (the drawing stops a few pixels short of its cells' edges, which left a gap of sand on each side)"""
+    run = pal.crop((10 * 32, 0, 11 * 32, 96)); out = Image.new('RGBA', gate.size)
+    for x in (0, gate.width - 32): out.alpha_composite(run, (x, gate.height - 96))
+    out.alpha_composite(gate); return out
+
 def install():
     os.makedirs(DST, exist_ok=True); os.makedirs(PICKS_DIR, exist_ok=True)
     art, made, files = dict(SHARED), {}, {}
@@ -310,6 +316,9 @@ def install():
             else: raw = Image.open(f'{L.OUT}/{p}.png'); raw.save(kept)
             ims.append(prep(oid, raw))
         made[oid] = ims
+    logs = [im.crop(im.getbbox()) for im in made['FORT_STAKE']]
+    pal = palisade(logs)
+    made['FORT_GATE'] = [wall_into(im, pal) for im in made['FORT_GATE']]
     for oid, ims in made.items():
         if oid == 'FORT_STAKE': continue
         base = SPECS[oid][0]
@@ -319,8 +328,7 @@ def install():
     for oid, (src, base) in MIRROR.items():
         made[src][0].transpose(Image.FLIP_LEFT_RIGHT).save(f'{DST}/{base}.png'); files[key_of(base)] = base; art[base] = key_of(base)
     # the palisade from the four stakes (cut to the stake itself, standing on the frame's bottom row)
-    logs = [im.crop(im.getbbox()) for im in made['FORT_STAKE']]
-    palisade(logs).save(f'{DST}/objFortPalisade.png'); files['d17FortPalisade'] = 'objFortPalisade'; art['objFortPalisade'] = 'd17FortPalisade'
+    pal.save(f'{DST}/objFortPalisade.png'); files['d17FortPalisade'] = 'objFortPalisade'; art['objFortPalisade'] = 'd17FortPalisade'
     for base, args in DUNES.items():
         dune(*args).save(f'{DST}/{base}.png'); files[key_of(base)] = base; art[base] = key_of(base)
     # main.js: each key loaded beside the old sheet's; what is no longer made goes
