@@ -49,12 +49,18 @@ batch up for review. The owner merges what they like.
    - Install through the rollout: `LINEUP_PICKS` (object → its drawings), then `lineup.py install`, then the rollout's `install`.
    - **Look at every drawing.** Nothing scores them for you, and earlier misses include cotton drawn as a dead bush, a carriage without
      wheels, smeared tulips and a smithy without its forge glow. Check density with `house.stats`.
-4. **The look.** Dark fantasy: worn, weathered, gloomy, with desaturated olive and rust browns. Objects use the shared palette (`R.PAL` plus
+4. **Sizes and colours (owner's corrections on the plains).**
+   - Every object is drawn at the scale chart's height, the small ones included: nothing may simply fill its box (sacks at 29 px
+     where the chart says 16 looked too big).
+   - Stumps are as wide as the trunks of the trees they come from.
+   - Foliage is brought to the biome's ground tone (`LEAF_TONE` in `rollout.py`, measured on screen beside the ground).
+   - Lineup drawings skip the ground strip (`prep(..., clean=False)`): it once took a pine's brown trunk for ground.
+5. **The look.** Dark fantasy: worn, weathered, gloomy, with desaturated olive and rust browns. Objects use the shared palette (`R.PAL` plus
    `R.ACCENT`) and are drawn dark: the game lifts every map object ×1.3+8. Every object is face-on from a straight top-down RPG view,
    with light from the top-left, a one-pixel dark outline, and no ground or shadow baked in (the renderer adds the standard cast shadow).
-5. **Scale** is fixed by the player: `plains_rollout/scale.py` (22 px a metre up to 3 m, half that above). Buildings fill their
+6. **Scale** is fixed by the player: `plains_rollout/scale.py` (22 px a metre up to 3 m, half that above). Buildings fill their
    footprint cells. Doors must stay on their door cells, because hitboxes depend on it.
-6. **Terrain textures** follow `unified/house.py`:
+7. **Terrain textures** follow `unified/house.py`:
    - drawn on the art grid against the house style sheet;
    - made to tile (seam cuts);
    - large ones quilted so they do not repeat (`quilt`).
