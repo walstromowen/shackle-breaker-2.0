@@ -5,7 +5,7 @@ list of its flat keys. An install rewrites only its own block, so the plains ins
 (desert_rollout/desert.py) never overwrite each other.
 
 The ALL block is art redrawn for every biome and interior (fire/fire.py: the torch and the campfire; scenes/scenes.py: the bone piles and
-wheat cut from scenes), each tool writing only its own objects into it (merge=True). Its objects are left out of the biome blocks
+wheat cut from scenes; scenes.py also puts the plains' small rocks, stick and flint in the PLAINS block, which the plains install keeps), each tool writing only its own objects into it (merge=True). Its objects are left out of the biome blocks
 (writing ALL takes them out of every other block; writing a biome leaves them out of its own), so they are drawn the one way everywhere.
 """
 import json, os, re
@@ -26,6 +26,17 @@ def _read(block):
     art = {m[0]: json.loads(m[1].replace("'", '"')) if m[1].startswith('[') else m[1].strip("'")
            for m in re.findall(r"^    (\w+): (\[[^\]]*\]|'[^']*')", head, re.M)}
     return art, re.findall(r"'(\w+)'", tail)
+
+def owned(biome, prefix):
+    """the objects of a biome's block whose drawings another tool put there (their keys start with prefix: scenes.py's s17), and their flat keys,
+    so the biome's own install (writing the whole block) keeps them"""
+    text = open(FILE).read() if os.path.exists(FILE) else ''
+    block = _blocks(text).get(biome)
+    if not block: return {}, []
+    art, flat = _read(block)
+    art = {f: k for f, k in art.items() if all(x.startswith(prefix) for x in (k if isinstance(k, list) else [k]))}
+    keys = {x for k in art.values() for x in (k if isinstance(k, list) else [k])}
+    return art, [k for k in flat if k in keys]
 
 def write(biome, art, flat, merge=False):
     """art: {old sheet key: key or [keys]}, flat: [keys]; merge: keep the block's other objects (what the other tools writing it put there)"""

@@ -40,6 +40,28 @@ L.TEXT['SCENE_BONES_S'] = ("a strip of an old battlefield's bare ground with, ly
                            "two crossed thigh bones with a skull; a skull and a jawbone with a few ribs; a small broken ribcage; a few long bones "
                            "and a hip bone; a skull on a scatter of short bones; three crossed leg bones. Few bones in each, each bone clear and "
                            "solid, with light on its top and a dark gap round it")
+# the small things of the ground, drawn at the game's own size (no shrinking after: brought down, a drawing goes soft and loses its outline).
+# Three shallow strips, one under the other, so the model cannot draw them big, beside the barrel, the tulips and the wheat as they are in game
+L.TEXT['SCENE_STONES'] = ("a strip of bare ground with, lying on it in a row well apart from each other, seven separate SMALL scatters of grey "
+                          "field stones, each smaller than the barrel beside this box: two round stones side by side with a chip; three stones "
+                          "of different sizes; one flat stone with two pebbles; four little angular pebbles; a stone with moss on its top; two "
+                          "stones and a pebble; a cluster of five pebbles. Each stone a solid lump with a one-pixel dark outline, a lit top face, a "
+                          "darker front and right side, a crack or a speck; crisp and clear, not blurry")
+L.TEXT['SCENE_STICKS'] = ("a strip of bare ground with, lying on it in a row well apart from each other, five separate fallen sticks and two flint "
+                          "stones, all SMALL, each no longer than the tombstone beside this box is wide: a forked brown stick; a straight stick with "
+                          "a knot; a bent twig with a stub; a short broken branch with bark peeling; a stick lying across a smaller one; then two "
+                          "dark blue-grey flint stones with sharp chipped faces and a pale glint on one edge. Each with a one-pixel dark outline, "
+                          "a lit top and a shaded underside, so it is round and lies on the ground; crisp and clear, not blurry")
+L.TEXT['SCENE_BONES_T'] = ("a strip of an old battlefield's bare ground with, lying on it in a row well apart from each other, six separate SMALL "
+                           "heaps of old weathered ivory bones, each about as wide as the crate beside this box and lower than it: two crossed "
+                           "thigh bones with a skull; a skull and a jawbone with two ribs; a small broken ribcage; two long bones and a hip bone; "
+                           "a skull on three short bones; three crossed leg bones. Few bones in each, each bone a solid shape with a one-pixel dark "
+                           "outline, light on its top and a dark gap round it; crisp and clear, not blurry")
+L.TEXT['SCENE_BONES_XS'] = ("a strip of an old battlefield's bare ground with, lying on it in a row well apart from each other, six separate TINY "
+                            "heaps of old weathered ivory bones, each smaller than the crate above this box, flat on the ground: a skull lying on "
+                            "its side with its jawbone; two long bones crossed; a small ribcage; a skull and one long bone; a hip bone and two short "
+                            "bones; a jawbone and three ribs. Two or three bones in each, each bone a solid shape with a one-pixel dark outline and "
+                            "light on its top; crisp and clear, not blurry")
 SCENE_LEAD = ("drawn by the same artist who drew the stone house and the oak tree on this sheet, with the same care and the same detail per "
               "pixel, the same outline and the same muted colours: ")
 ROW1 = [('HERO', 40, 48), ('HERO2', 40, 48), ('=v_house/ABANDONED_STONE_HOUSE', 160, 160), ('=OAK_TREE_1', 112, 136)]
@@ -48,14 +70,25 @@ L.SHEETS['scene_bones'] = [ROW1, [('SCENE_BONES', 300, 110), ('=size/BARREL', 21
 # shallow box, each heap barrel-wide
 L.SHEETS['scene_bones_s'] = [ROW1, [('SCENE_BONES_S', 300, 40), ('=size/BARREL', 21, 22), ('=size/TOMBSTONE', 24, 22)]]
 L.SHEETS['scene_wheat'] = [ROW1, [('SCENE_WHEAT', 300, 100), ('=size/BARREL', 21, 22), ('=size/SACKS', 20, 16)]]
-for s in ('scene_bones', 'scene_bones_s', 'scene_wheat'):
+L.SHEETS['scene_small'] = [ROW1, [('SCENE_STONES', 320, 22), ('=size/BARREL', 21, 22), ('=size/TULIPS_RED', 24, 24), ('=ref/WHEAT', 28, 30)],
+                           [('SCENE_STICKS', 320, 20), ('=size/TOMBSTONE', 24, 22), ('=size/TREE_STUMP', 26, 22)],
+                           [('SCENE_BONES_T', 320, 24), ('=size/SACKS', 20, 16), ('=size/CRATE', 22, 22)],
+                           [('SCENE_BONES_XS', 320, 16)]]                    # (the heaps again, smaller: drawn after the rest)
+for s in ('scene_bones', 'scene_bones_s', 'scene_wheat', 'scene_small'):
     L.SHEET_GAP[s] = 8; L.LEAD[s] = SCENE_LEAD; L.VIEW[s] = L.TOPVIEW; L.BARE[s] = 'no grass, no ground, no soil'
-L.SCENES.update({'SCENE_BONES', 'SCENE_BONES_S', 'SCENE_WHEAT'})
+L.SCENES.update({'SCENE_BONES', 'SCENE_BONES_S', 'SCENE_WHEAT', 'SCENE_STONES', 'SCENE_STICKS', 'SCENE_BONES_T', 'SCENE_BONES_XS'})
 
-# what each object is installed as: its old sheet key, its frame (at least), whether it lies flat (throws no cast shadow), how much it is
-# lifted (the terrain's lift is x 1.3 + 8; these scenes came out light already) and its scale (the wheat came out nearly the heroes' height,
-# and stands a cell apart in a field: brought down to two thirds; the bone heaps came out bigger than a barrel: to 0.6)
-OBJECTS = {'BONE_PILE': ('objBonePile', (32, 32), False, 0.95, 0.6), 'WHEAT_PLANT': ('objWheatPlant', (32, 32), False, 1.05, 0.66)}
+# what each object is installed as: its old sheet key; the block of biomeArt.js it goes in (ALL: everywhere; PLAINS: the plains' own small
+# rocks, stick and flint); its frame (at least); whether it lies flat (throws no cast shadow); its lift (x a + b: the lineup's objects are
+# drawn dark and lifted x 1.3 + 8, and so are the stones and sticks drawn beside them; the bones came out pale, the wheat light already); its
+# scale (1: as drawn; the wheat was drawn nearly the heroes' height and brought down to two thirds); and whether the pale grey the bones were
+# drawn lying on is taken off (never on grey stones)
+def _o(base, biome='ALL', lift=(1.3, 8), scale=1, unground=False, frame=(32, 32), flat=False):
+    return dict(base=base, biome=biome, lift=lift, scale=scale, unground=unground, frame=frame, flat=flat)
+OBJECTS = {'BONE_PILE': _o('objBonePile', lift=(1.15, 6), unground=True), 'WHEAT_PLANT': _o('objWheatPlant', lift=(1.05, 8), scale=0.66),
+           # (the stones drawn a little paler than the tombstone: lifted less, to the boulders' grey)
+           **{f'SMALL_ROCKS_{i}': _o(f'objSmallRocks{i}', 'PLAINS', lift=(1.15, 6)) for i in (1, 2, 3)},
+           'STICK': _o('objStick', 'PLAINS'), 'FLINT_ROCK': _o('objFlintRock', 'PLAINS')}
 
 def cut(path, min_px=40):
     """a scene's parts: its pixels grouped by touching (bridged over a 2 px gap, so a bone lying a pixel off its heap stays with it), each cut
@@ -113,10 +146,12 @@ def shrink(im, k):
 
 def prep(oid, im):
     """a part with its ground off, brought to its scale, lifted (x lift + 8) and centred in its frame (at least the object's, even sized)"""
-    _, (fw, fh), _, lift, k = OBJECTS[oid]
-    a = unground(np.asarray(im.convert('RGBA')).copy()); im = Image.fromarray(a); im = im.crop(im.getbbox())
+    o = OBJECTS[oid]; (fw, fh), (la, lb), k = o['frame'], o['lift'], o['scale']
+    a = np.asarray(im.convert('RGBA')).copy()
+    if o['unground']: a = unground(a)
+    im = Image.fromarray(a); im = im.crop(im.getbbox())
     if k != 1: im = shrink(im, k)
-    b = np.asarray(im).copy(); b[..., :3] = np.clip(b[..., :3].astype(float) * lift + 8, 0, 255).astype(np.uint8); im = Image.fromarray(b)
+    b = np.asarray(im).copy(); b[..., :3] = np.clip(b[..., :3].astype(float) * la + lb, 0, 255).astype(np.uint8); im = Image.fromarray(b)
     fw, fh = max(fw, im.width + (im.width & 1)), max(fh, im.height + (im.height & 1))
     out = Image.new('RGBA', (fw, fh)); out.alpha_composite(im, ((fw - im.width) // 2, (fh - im.height) // 2)); return out
 
@@ -126,8 +161,9 @@ def install():
     os.makedirs(DST, exist_ok=True)
     main = f'{ROOT}/frontend/src/main.js'; js = open(main).read()
     js = re.sub(r"    s17\w+: '[^']*',\n", '', js)
-    files, art, flat = {}, {}, []
-    for oid, (base, _, is_flat, *_) in OBJECTS.items():
+    files, art, flat = {}, {}, {}
+    for oid, o in OBJECTS.items():
+        base = o['base']
         picks = sorted(glob.glob(f'{PICKS_DIR}/{oid}.png') + glob.glob(f'{PICKS_DIR}/{oid}_*.png'),
                        key=lambda p: int(re.search(r'_(\d+)\.png$', p).group(1)) if re.search(r'_(\d+)\.png$', p) else 1)
         if not picks: continue
@@ -135,14 +171,14 @@ def install():
         for n, p in enumerate(picks):
             name = base + (f'_{n + 1}' if n else ''); prep(oid, Image.open(p).convert('RGBA')).save(f'{DST}/{name}.png')
             files[name] = key_of(name); keys.append(key_of(name))
-        art[base] = keys if len(keys) > 1 else keys[0]
-        if is_flat: flat += keys
+        art.setdefault(o['biome'], {})[base] = keys if len(keys) > 1 else keys[0]
+        if o['flat']: flat.setdefault(o['biome'], []).extend(keys)
         print('installed', oid, len(keys))
     for f, key in sorted(files.items(), reverse=True):          # each after its old sheet's line (the drawings in order)
-        m = re.search(rf"^    {re.sub(r'_[0-9]+$', '', f)}: [^\n]*\n", js, re.M)
+        m = re.search(rf"^ +{re.sub(r'_[0-9]+$', '', f)}: [^\n]*\n", js, re.M)
         js = js[:m.end()] + f"    {key}: './assets/mapObjects/all17/{f}.png',\n" + js[m.end():]
     open(main, 'w').write(js)
-    biome_art.write('ALL', art, flat, merge=True)
+    for b in art: biome_art.write(b, art[b], flat.get(b, []), merge=True)
 
 if __name__ == '__main__':
     cmd = ARGS[0] if ARGS else ''

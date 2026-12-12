@@ -30,7 +30,7 @@ const PLAINS = {
     objDeadStump: 'p17DeadStump',
     objDeadTree: ['p17DeadTree', 'p17DeadTree_2', 'p17DeadTree_3'],
     objDeer: 'p17Deer',
-    objFlintRock: 'p17FlintRock',
+    objFlintRock: ['s17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4'],
     objGrassCoverage1: 'p17GrassCoverage1',
     objGrassCoverage2: 'p17GrassCoverage2',
     objGrassCoverage3: 'p17GrassCoverage3',
@@ -44,11 +44,11 @@ const PLAINS = {
     objPineTree: ['p17PineTree', 'p17PineTree_2', 'p17PineTree_3'],
     objRuinedCarriage: 'p17RuinedCarriage',
     objSacks: 'p17Sacks',
-    objSmallRocks1: 'p17SmallRocks1',
-    objSmallRocks2: 'p17SmallRocks2',
-    objSmallRocks3: 'p17SmallRocks3',
+    objSmallRocks1: ['s17SmallRocks1', 's17SmallRocks1_2', 's17SmallRocks1_3', 's17SmallRocks1_4'],
+    objSmallRocks2: ['s17SmallRocks2', 's17SmallRocks2_2', 's17SmallRocks2_3', 's17SmallRocks2_4', 's17SmallRocks2_5'],
+    objSmallRocks3: ['s17SmallRocks3', 's17SmallRocks3_2', 's17SmallRocks3_3', 's17SmallRocks3_4', 's17SmallRocks3_5'],
     objStable: 'p17Stable',
-    objStick: 'p17Stick',
+    objStick: ['s17Stick', 's17Stick_2', 's17Stick_3', 's17Stick_4', 's17Stick_5', 's17Stick_6', 's17Stick_7'],
     objStrangeObelisk: 'p17StrangeObelisk',
     objTinOreDeposit: 'p17TinOreDeposit',
     objTombstone: 'p17Tombstone',
@@ -58,7 +58,7 @@ const PLAINS = {
     objTulipsWhite: 'p17TulipsWhite',
     objWoodenFence: 'p17WoodenFence'
 };
-const PLAINS_FLAT = ['p17BonePile', 'p17FlintRock', 'p17GrassCoverage1', 'p17GrassCoverage2', 'p17GrassCoverage3', 'p17SmallRocks1', 'p17SmallRocks2', 'p17SmallRocks3', 'p17Stick'];
+const PLAINS_FLAT = ['p17GrassCoverage1', 'p17GrassCoverage2', 'p17GrassCoverage3'];
 // </PLAINS>
 // <DESERT>
 const DESERT = {
@@ -103,7 +103,7 @@ const DESERT_FLAT = ['d17DesertSkull', 'd17SandDune1', 'd17SandDune2', 'd17SandD
 // </DESERT>
 // <ALL>
 const ALL = {
-    objBonePile: ['s17BonePile', 's17BonePile_2', 's17BonePile_3', 's17BonePile_4', 's17BonePile_5', 's17BonePile_6'],
+    objBonePile: ['s17BonePile', 's17BonePile_2', 's17BonePile_3', 's17BonePile_4', 's17BonePile_5', 's17BonePile_6', 's17BonePile_7', 's17BonePile_8'],
     objBrazierUnlit: 'a17BrazierUnlit',
     objCampfire: ['a17Campfire', 'a17Campfire_2', 'a17Campfire_3'],
     objStandingTorch: ['a17StandingTorch', 'a17StandingTorch_2', 'a17StandingTorch_3'],

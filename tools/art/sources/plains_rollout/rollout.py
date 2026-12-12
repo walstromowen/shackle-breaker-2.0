@@ -523,7 +523,8 @@ def install():
             assert c, base
     open(f'{ROOT}/frontend/src/main.js', 'w').write(main)
     sys.path.insert(0, f'{D}/..'); import biome_art
-    biome_art.write('PLAINS', art, flat)                     # (only the plains' block of biomeArt.js: the other biomes' stay)
+    theirs, their_flat = biome_art.owned('PLAINS', 's17')     # the small things scenes/scenes.py drew in a scene stay its own
+    biome_art.write('PLAINS', {**art, **theirs}, flat + their_flat)   # (only the plains' block of biomeArt.js: the other biomes' stay)
 
 if __name__ == '__main__':
     cmd, ids = (sys.argv[1:2] or ['sheet'])[0], sys.argv[2:]
