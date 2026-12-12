@@ -42,7 +42,10 @@ batch up for review. The owner merges what they like.
        expects them.
    - Build a biome's sheets the same way: heroes, a few approved plains drawings as the style anchor, the biome's current drawings as
      references for redraws, then the slots. Group objects of a kind on one sheet.
-   - If a slot comes out wrong, delete its file and run the sheet again with another seed (`gen <sheet> <seed>`).
+   - **One artist per set.** Buildings of one place (a village, a castle, a camp) must look drawn by the same hand. Draw one or two
+     of them fresh first, then draw every other one fresh on sheets that carry those and each one finished before it, with the
+     `v_` lead text (see sheets `v_house`, `v_smithy`, `v_craft`). Keep a building's side view on the same sheet as its front.
+   - If a slot comes out wrong or runs into the edge of its box, draw it again with another seed (`redo <sheet> <seed> <slot>`).
    - Install through the rollout: `LINEUP_PICKS` (object → its drawings), then `lineup.py install`, then the rollout's `install`.
    - **Look at every drawing.** Nothing scores them for you, and earlier misses include cotton drawn as a dead bush, a carriage without
      wheels, smeared tulips and a smithy without its forge glow. Check density with `house.stats`.

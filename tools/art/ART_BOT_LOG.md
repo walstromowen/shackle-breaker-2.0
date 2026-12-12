@@ -14,6 +14,7 @@ dated line under "Runs". The owner can reorder, add or strike out batches at any
     - a building drawn beside its old drawing is copied, flaws and all, so draw coarse old buildings fresh among approved ones;
     - make each slot the scale chart's size, because a taller drawing is shrunk on install;
     - small 1×1 props need 29 px-tall slots (frame padding 3).
+  - The village buildings were then redrawn by one hand (commit e27e7c9), at the owner's request.
   - The fallen soldiers and the peculiar scarecrow keep their old art by the owner's choice.
   - `tools/art/shot.js` can find an object by type for a screenshot: `'[["stable","find:STABLE"]]'`. The plains crafting house
     front is not placed in the plains (workshops use the smithy front), so it cannot be shot there.
