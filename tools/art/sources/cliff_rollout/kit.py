@@ -5,17 +5,19 @@ Why: the cliff face in the game today (plains_rollout/cliff.py) was asked for as
 so it came out brown and busy, unoutlined, a different hand from the houses; the stairs were a separate sheet again. Here every piece is
 inpainted into the same scene, one after the other, each drawn looking at the references and at the pieces finished before it:
 
-    1 FACE      the south face of a plateau: 60 px tall (materialTerrain FACE_H), its two ends rounded off where it turns the corner
-    2 RIMS      the turf rim along the plateau's west, north and east edges (in this front-on view those sides show only an edge)
+    1 FACE      the south face of the plateau: 60 px tall (materialTerrain FACE_H), its lower left and right corners cut at 45 degrees, the
+                cut slanting down and inward from the side walls, so each side wall bends round the corner into the face
+    2 SIDES     an even band of cliff wall, SIDE_T px wide, along the west, north and east edges, joining the face's slanted corners
     3 STAIR_S   steps down the south face, cut between face stones already drawn, so they share its stones
-    4 STAIR_N   steps down the north edge, going away from the viewer
-    5 STAIR_E   steps down the east edge, climbing from right to left
-    6 STAIR_W   steps down the west edge, climbing from left to right
+    4 STAIR_N   steps down the north wall, going away from the viewer
+    5 STAIR_E   steps down the east wall, climbing from right to left
+    6 STAIR_W   steps down the west wall, climbing from left to right
 
-The geometry is the game's (one cell 32 px; terrainGenerator._stairShapesAt): the plateau is cells 2..13 x 1..7 of the 16 x 16-cell
-scene, the stairs stand on their real walk and carve cells (S 5 x 3 cells with the face under it, N 5 x 2, E and W 3 x 4), so every piece is
-cut out at the size the renderer lays it down. The ground is the game's own plains grass, before the lift (the objects are drawn dark and
-the terrain lifted x1.3+8, materialTerrain LIGHTEN), so the sheet is in the same light as the drawings beside it.
+The geometry is the game's (one cell 32 px; terrainGenerator._stairShapesAt): the plateau is cells 2..13 x 2..7 of the 16 x 16-cell
+scene, its walls outside those cells (as the south face already hangs outside them), the stairs on their real walk and carve cells
+(S 5 x 3 cells with the face under it, N 5 x 2, E and W 3 x 4), their treads carried on across the wall, so every piece is cut out at the
+size the renderer lays it down. The ground is the game's own plains grass, before the lift (the objects are drawn dark and the terrain
+lifted x1.3+8, materialTerrain LIGHTEN), so the sheet is in the same light as the drawings beside it.
 
     python3 kit.py layout          -> out/kit_layout.png   (the scene, the masks numbered, each with its blocking)
     python3 kit.py gen [seed]      -> out/kit_<seed>.png, out/kit_<seed>/<STEP>.png (the scene after each step)
@@ -34,12 +36,24 @@ W, C = 512, 32                                      # the sheet, one cell
 FACE_H = 60
 MAT = f'{R.ROOT}/frontend/src/assets/tilesets/plains/material'
 
-# the plateau, in px: cells 2..13 x 1..7 (its south edge on y 256, the face below it to 316)
-PX0, PX1, PY0, PY1 = 2 * C, 14 * C, 1 * C, 8 * C
+SIDE_T = 20                                         # the west, north and east walls' width
+# the plateau, in px: cells 2..13 x 2..7 (its south edge on y 256, the face below it to 316)
+PX0, PX1, PY0, PY1 = 2 * C, 14 * C, 2 * C, 8 * C
 FACE_Y1 = PY1 + FACE_H
+H, T = FACE_H, SIDE_T
+# the cliff's parts as polygons: the walls of even width outside the plateau's west, north and east edges; the south face under its south
+# edge, a trapezoid, its lower corners cut at 45 degrees; between them the two corner facets, each side wall carried on at 45 degrees
+# down and inward to the foot of the face
+POLY = {'N': [(PX0 - T, PY0 - T), (PX1 + T, PY0 - T), (PX1 + T, PY0), (PX0 - T, PY0)],
+        'W': [(PX0 - T, PY0), (PX0, PY0), (PX0, PY1), (PX0 - T, PY1)],
+        'E': [(PX1, PY0), (PX1 + T, PY0), (PX1 + T, PY1), (PX1, PY1)],
+        'WC': [(PX0 - T, PY1), (PX0, PY1), (PX0 + H, FACE_Y1), (PX0 - T + H, FACE_Y1)],
+        'EC': [(PX1, PY1), (PX1 + T, PY1), (PX1 + T - H, FACE_Y1), (PX1 - H, FACE_Y1)],
+        'S': [(PX0, PY1), (PX1, PY1), (PX1 - H, FACE_Y1), (PX0 + H, FACE_Y1)]}
+OUTLINE = [(PX0 - T, PY0 - T), (PX1 + T, PY0 - T), (PX1 + T, PY1), (PX1 + T - H, FACE_Y1), (PX0 - T + H, FACE_Y1), (PX0 - T, PY1)]
 # the stairs, in cells as the generator finds them (anchor cell c, r -> piece ox, oy, w, h; walk [c, r, w, h])
-STAIRS = {'S': dict(c=5, r=7, ox=4, oy=6, w=5, h=3, walk=(5, 6, 3, 3)),
-          'N': dict(c=7, r=1, ox=6, oy=1, w=5, h=2, walk=(7, 1, 3, 2)),
+STAIRS = {'S': dict(c=6, r=7, ox=5, oy=6, w=5, h=3, walk=(6, 6, 3, 3)),
+          'N': dict(c=7, r=2, ox=6, oy=2, w=5, h=2, walk=(7, 2, 3, 2)),
           'E': dict(c=13, r=5, ox=11, oy=3, w=3, h=4, walk=(11, 5, 3, 1)),
           'W': dict(c=2, r=5, ox=2, oy=3, w=3, h=4, walk=(2, 5, 3, 1))}
 # references standing on the lower ground: (drawing, foot x centre, foot y)
@@ -53,35 +67,37 @@ STYLE = ("Drawn exactly like the characters, the stone house, the cave entrance 
          "little above, so a wall facing the viewer shows its whole front and a side facing away shows only its top edge. ")
 STONE = ("rounded grey field stones like the stone house's footing and the cave entrance, stacked and set in dark earth, each with its own "
          "dark outline, a lit top-left and a shaded underside, a little moss and a few roots in the joints")
-# (step, its mask as rectangles (x0, y0, x1, y1) in px, its words)
+# (step, its mask: polygons and rectangles (x0, y0, x1, y1) in px, grown by GROW px, its words)
+GROW = 6
 def _st(k, pad=(0, 0, 0, 0)):
     s = STAIRS[k]; l, t, r, b = pad
     return (s['ox'] * C - l, s['oy'] * C - t, (s['ox'] + s['w']) * C + r, (s['oy'] + s['h']) * C + b)
 STEPS = [
-    ('FACE', [(PX0 - 8, PY1 - 8, PX1 + 8, FACE_Y1 + 8)],
+    ('FACE', [POLY['S'], POLY['WC'], POLY['EC']],
      f"the front face of a grassy rise in the ground, a low cliff 60 pixels tall seen straight on: a wall of {STONE}; along its top a lip "
-     "of turf with grass overhanging the edge a few pixels; at its foot a few fallen stones and grass. Its left and right ends turn the corner, "
-     "the stones rounding off back into the rise, like the corners of the stone house"),
-    ('RIMS', [(PX0 - 6, PY0 - 6, PX0 + 6, PY1 - 8), (PX0 - 6, PY0 - 6, PX1 + 6, PY0 + 6), (PX1 - 6, PY0 - 6, PX1 + 6, PY1 - 8)],
-     "the edge of the grassy rise along its left, back and right sides, seen from above: a rim of turf with a dark outline, the grass on top "
-     "ending in a clean line, a sliver of the same grey stones as the front face showing just under it, the low ground beyond it. "
-     "It joins the front face's corners"),
+     "of turf with grass overhanging the edge a few pixels; at its foot a few fallen stones and grass. Its lower left and right corners are cut "
+     "off at 45 degrees: at each end the wall turns the corner in a slanted facet running down and inward, the stones following the slant, "
+     "the facet a little lit on the left and in shade on the right, joining the side walls above it"),
+    ('SIDES', [POLY['W'], POLY['N'], POLY['E']],
+     f"the cliff wall along the left, back and right sides of the grassy rise, an even band 20 pixels wide all the way round: {STONE}, "
+     "seen from above, a lip of turf along its inner edge where the grass on top ends in a clean line, the low ground beyond it; the left "
+     "wall a little lit, the right wall in shade; it runs on into the slanted corners of the front face, the same stones, no seam"),
     ('STAIR_S', [_st('S', (0, 0, 0, FACE_H - C + 8))],
      f"a flight of six broad stone steps going straight down the front face of the rise toward the viewer, from the grass on top to the "
      f"ground at the foot, cut into the face: each step a slab of the same {STONE}, its tread lit, its front in shade; on both sides a "
      "short wall of the face's stones, so the steps sit in a notch in the face; the turf lip stops at the walls, nothing crosses the steps"),
-    ('STAIR_N', [_st('N', (0, C - 8, 0, 0))],
-     "a flight of stone steps going down the back edge of the grassy rise, away from the viewer, from the grass on top to the low ground "
+    ('STAIR_N', [_st('N', (0, T + 8, 0, 0))],
+     "a flight of stone steps going down through the back wall of the grassy rise, away from the viewer, from the grass on top to the low ground "
      f"behind it: the steps seen from above, each tread a slab of {STONE}, getting lower as they go back; on both sides a short wall of "
-     "the same stones; the turf rim stops at the walls, nothing crosses the steps"),
-    ('STAIR_E', [_st('E', (0, 0, C - 8, 8))],
-     "a flight of stone steps going down the right edge of the grassy rise to the low ground on the right, seen from the front: the steps "
+     "the same stones; the turf lip stops at the walls, nothing crosses the steps"),
+    ('STAIR_E', [_st('E', (0, 0, T + 8, 0))],
+     "a flight of stone steps going down through the right wall of the grassy rise to the low ground on the right, seen from the front: the steps "
      f"climb from right to left, each step a slab of {STONE}, its tread lit, its front in shade; behind them a wall of the face's stones "
-     "stepping down with them, in front of them a low wall; the turf rim stops at the walls, nothing crosses the steps"),
-    ('STAIR_W', [_st('W', (C - 8, 0, 0, 8))],
-     "a flight of stone steps going down the left edge of the grassy rise to the low ground on the left, seen from the front: the steps "
+     "stepping down with them, in front of them a low wall; the turf lip stops at the walls, nothing crosses the steps"),
+    ('STAIR_W', [_st('W', (T + 8, 0, 0, 0))],
+     "a flight of stone steps going down through the left wall of the grassy rise to the low ground on the left, seen from the front: the steps "
      f"climb from left to right, each step a slab of {STONE}, its tread lit, its front in shade; behind them a wall of the face's stones "
-     "stepping down with them, in front of them a low wall; the turf rim stops at the walls, nothing crosses the steps"),
+     "stepping down with them, in front of them a low wall; the turf lip stops at the walls, nothing crosses the steps"),
 ]
 
 def scene():
@@ -98,25 +114,42 @@ def scene():
         f = B.unlift(B.HEROES[k].crop(B.HEROES[k].getbbox())); im.alpha_composite(f, (x - f.width // 2, y - f.height))
     return im
 
-def mask_of(rects):
-    m = Image.new('RGB', (W, W), (0, 0, 0)); d = ImageDraw.Draw(m)
-    for x0, y0, x1, y1 in rects: d.rectangle((x0, y0, x1 - 1, y1 - 1), fill=(255, 255, 255))
-    return m
+def mask_of(shapes, grow=GROW):
+    from PIL import ImageFilter
+    m = Image.new('L', (W, W), 0); d = ImageDraw.Draw(m)
+    for s in shapes:
+        if isinstance(s, tuple): d.rectangle((s[0], s[1], s[2] - 1, s[3] - 1), fill=255)
+        else: d.polygon(s, fill=255)
+    if grow: m = m.filter(ImageFilter.MaxFilter(2 * grow + 1))
+    return m.convert('RGB')
+
+# the blocking's tone for each part: light from the top-left, so the west wall and corner lit, the east ones in shade
+TONE = {'S': 1.0, 'W': 1.15, 'WC': 1.08, 'E': 0.7, 'EC': 0.78, 'N': 0.85}
 
 def blocking(im):
     """the geometry in flat shapes, for the layout only: what each step is to draw, where"""
-    d = ImageDraw.Draw(im); rng = np.random.default_rng(3)
-    stone, dark, lit, turf = (92, 90, 84), (28, 26, 24), (128, 124, 112), (70, 78, 40)
-    d.rectangle((PX0, PY1, PX1 - 1, FACE_Y1 - 1), fill=(58, 52, 44))
-    for _ in range(170):                                             # face stones
-        x = rng.integers(PX0 + 2, PX1 - 8); y = rng.integers(PY1 + 6, FACE_Y1 - 4); w = rng.integers(8, 18); h = rng.integers(6, 11)
-        d.ellipse((x, y, x + w, y + h), fill=stone, outline=dark); d.arc((x + 1, y + 1, x + w - 2, y + h - 2), 180, 270, fill=lit)
-    d.rectangle((PX0, PY1 - 3, PX1 - 1, PY1 + 3), fill=turf, outline=dark)
-    for x0, x1, y0, y1 in ((PX0 - 2, PX0 + 3, PY0, PY1), (PX1 - 3, PX1 + 2, PY0, PY1), (PX0, PX1, PY0 - 2, PY0 + 3)):
-        d.rectangle((x0, y0, x1 - 1, y1 - 1), fill=stone, outline=dark)
-    for k, s in STAIRS.items():                                      # the walk cells as treads
+    rng = np.random.default_rng(3); dark, turf = (28, 26, 24), (70, 78, 40)
+    stones = Image.new('RGBA', (W, W)); ds = ImageDraw.Draw(stones)
+    for _ in range(900):
+        x = rng.integers(0, W); y = rng.integers(0, W); w = rng.integers(8, 16); h = rng.integers(6, 10)
+        ds.ellipse((x, y, x + w, y + h), fill=(92, 90, 84, 255), outline=dark + (255,)); ds.arc((x + 1, y + 1, x + w - 2, y + h - 2), 180, 270, fill=(128, 124, 112, 255))
+    for k, poly in POLY.items():
+        m = Image.new('L', (W, W), 0); ImageDraw.Draw(m).polygon(poly, fill=255)
+        part = Image.new('RGBA', (W, W), (58, 52, 44, 255)); part.alpha_composite(stones)
+        a = np.asarray(part).astype(float); a[..., :3] *= TONE[k]; part = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+        im.paste(part, (0, 0), m)
+    d = ImageDraw.Draw(im)
+    for k in ('WC', 'EC'): d.line(POLY[k][1:3], fill=dark)                    # the folds where the corner facets meet the face
+    d.line([(PX0 - T, PY1), (PX0, PY1)], fill=dark); d.line([(PX1, PY1), (PX1 + T, PY1)], fill=dark)
+    d.polygon(OUTLINE, outline=dark)
+    d.rectangle((PX0 - 1, PY0 - 1, PX1, PY1), outline=turf, width=3); d.rectangle((PX0 - 2, PY0 - 2, PX1 + 1, PY1 + 1), outline=dark)
+    lit, stone = (128, 124, 112), (92, 90, 84)
+    for k, s in STAIRS.items():                                      # the walk cells as treads, carried on across the wall
         c, r, w, h = s['walk']; x0, y0, x1, y1 = c * C, r * C, (c + w) * C, (r + h) * C
         if k == 'S': y1 = FACE_Y1
+        if k == 'N': y0 = PY0 - T
+        if k == 'E': x1 = PX1 + T
+        if k == 'W': x0 = PX0 - T
         n = 6 if k in 'SN' else 4
         for i in range(n):
             if k in 'SN':
@@ -129,12 +162,16 @@ def blocking(im):
     return im
 
 def layout():
-    im = blocking(scene()); d = ImageDraw.Draw(im)
-    for n, (name, rects, _) in enumerate(STEPS, 1):
-        for x0, y0, x1, y1 in rects: d.rectangle((x0, y0, x1 - 1, y1 - 1), outline=(255, 220, 0))
-        x0, y0 = rects[0][:2]; d.rectangle((x0, y0, x0 + 7, y0 + 9), fill=(0, 0, 0)); d.text((x0 + 1, y0 - 1), str(n), fill=(255, 220, 0))
-    os.makedirs(OUT, exist_ok=True); im.save(f'{OUT}/kit_layout.png')
-    im.resize((W * 2, W * 2), Image.NEAREST).save(f'{OUT}/kit_layout_x2.png'); print(f'{OUT}/kit_layout.png')
+    im = blocking(scene()); geo = im.copy()
+    for n, (name, shapes, _) in enumerate(STEPS, 1):              # each mask's outline, numbered
+        e = np.asarray(mask_of(shapes))[..., 0] > 0
+        edge = e & ~(np.roll(e, 1, 0) & np.roll(e, -1, 0) & np.roll(e, 1, 1) & np.roll(e, -1, 1))
+        a = np.asarray(im).copy(); a[edge] = (255, 220, 0, 255); im = Image.fromarray(a)
+        ys, xs = np.nonzero(e); x0, y0 = xs.min(), ys.min(); d = ImageDraw.Draw(im)
+        d.rectangle((x0, y0, x0 + 7, y0 + 9), fill=(0, 0, 0)); d.text((x0 + 1, y0 - 1), str(n), fill=(255, 220, 0))
+    os.makedirs(OUT, exist_ok=True); im.save(f'{OUT}/kit_layout.png'); geo.save(f'{OUT}/kit_geometry.png')
+    im.resize((W * 2, W * 2), Image.NEAREST).save(f'{OUT}/kit_layout_x2.png')
+    geo.resize((W * 2, W * 2), Image.NEAREST).save(f'{OUT}/kit_geometry_x2.png'); print(f'{OUT}/kit_layout.png')
 
 def gen(seed=1, redo=()):
     os.makedirs(f'{OUT}/kit_{seed}', exist_ok=True)
