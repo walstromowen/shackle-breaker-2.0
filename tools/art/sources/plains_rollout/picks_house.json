@@ -1,212 +1,212 @@
 {
  "OAK_TREE_1": [
   [
-   "OAK_TREE_1_HF",
-   12
+   "OAK_TREE_1_L",
+   1
   ],
   [
-   "OAK_TREE_1_HF",
+   "OAK_TREE_1_L",
+   2
+  ],
+  [
+   "OAK_TREE_1_L",
    3
-  ],
-  [
-   "OAK_TREE_1_HF",
-   6
   ]
  ],
  "PINE_TREE": [
   [
-   "PINE_TREE_HF",
-   7
+   "PINE_TREE_L",
+   1
   ],
   [
-   "PINE_TREE_HF",
-   24
+   "PINE_TREE_L",
+   2
   ],
   [
-   "PINE_TREE_HF",
-   20
+   "PINE_TREE_L",
+   3
   ]
  ],
  "DEAD_TREE": [
   [
-   "DEAD_TREE_HF",
-   13
+   "DEAD_TREE_L",
+   1
   ],
   [
-   "DEAD_TREE_HF",
-   11
+   "DEAD_TREE_L",
+   2
   ],
   [
-   "DEAD_TREE_HF",
-   22
+   "DEAD_TREE_L",
+   3
   ]
  ],
  "STRANGE_OBELISK": [
   [
-   "STRANGE_OBELISK_HF",
-   3
+   "STRANGE_OBELISK_L",
+   1
   ]
  ],
  "CAVE_ENTRANCE": [
   [
-   "CAVE_ENTRANCE_HF",
-   6
+   "CAVE_ENTRANCE_L",
+   1
   ]
  ],
  "RUINED_CARRIAGE": [
   [
-   "RUINED_CARRIAGE_HF",
-   7
+   "RUINED_CARRIAGE_L",
+   1
   ]
  ],
  "DEER": [
   [
-   "DEER_HF",
-   3
+   "DEER_L",
+   1
   ]
  ],
  "BOULDER_1": [
   [
-   "BOULDER_1_HF",
-   43
+   "BOULDER_1_L",
+   1
   ]
  ],
  "BOULDER_2": [
   [
-   "BOULDER_2_HF",
-   35
+   "BOULDER_2_L",
+   1
   ]
  ],
  "COAL_DEPOSIT": [
   [
-   "COAL_DEPOSIT_HF",
-   2
+   "COAL_DEPOSIT_L",
+   1
   ]
  ],
  "COPPER_ORE_DEPOSIT": [
   [
-   "COPPER_ORE_DEPOSIT_HF",
-   30
+   "COPPER_ORE_DEPOSIT_L",
+   1
   ]
  ],
  "TIN_ORE_DEPOSIT": [
   [
-   "TIN_ORE_DEPOSIT_HF",
-   61
+   "TIN_ORE_DEPOSIT_L",
+   1
   ]
  ],
  "TREE_STUMP": [
   [
-   "TREE_STUMP_HF",
-   37
+   "TREE_STUMP_L",
+   1
   ]
  ],
  "COTTON_PLANT": [
   [
-   "COTTON_PLANT_HF",
-   30
+   "COTTON_PLANT_L",
+   1
   ]
  ],
  "HEALING_HERB": [
   [
-   "HEALING_HERB_HF",
-   7
+   "HEALING_HERB_L",
+   1
   ]
  ],
  "INVIGORATING_HERB": [
   [
-   "INVIGORATING_HERB_HF",
-   13
+   "INVIGORATING_HERB_L",
+   1
   ]
  ],
  "ILLUMINATING_HERB": [
   [
-   "ILLUMINATING_HERB_HF",
-   35
+   "ILLUMINATING_HERB_L",
+   1
   ]
  ],
  "TULIPS_RED": [
   [
-   "TULIPS_RED_HF",
-   2
+   "TULIPS_RED_L",
+   1
   ]
  ],
  "TULIPS_WHITE": [
   [
-   "TULIPS_WHITE_HF",
-   21
+   "TULIPS_WHITE_L",
+   1
   ]
  ],
  "TULIPS_ORANGE": [
   [
-   "TULIPS_ORANGE_HF",
-   25
+   "TULIPS_ORANGE_L",
+   1
   ]
  ],
  "SMALL_ROCKS_1": [
   [
-   "SMALL_ROCKS_1_HF",
-   53
+   "SMALL_ROCKS_1_L",
+   1
   ]
  ],
  "SMALL_ROCKS_2": [
   [
-   "SMALL_ROCKS_2_HF",
-   52
+   "SMALL_ROCKS_2_L",
+   1
   ]
  ],
  "SMALL_ROCKS_3": [
   [
-   "SMALL_ROCKS_3_HF",
-   9
+   "SMALL_ROCKS_3_L",
+   1
   ]
  ],
  "FLINT_ROCK": [
   [
-   "FLINT_ROCK_HF",
-   36
+   "FLINT_ROCK_L",
+   1
   ]
  ],
  "STICK": [
   [
-   "STICK_HF",
-   61
+   "STICK_L",
+   1
   ]
  ],
  "ABANDONED_HOUSE_1": [
   [
-   "ABANDONED_HOUSE_1_HF",
-   2
+   "ABANDONED_HOUSE_1_L",
+   1
   ]
  ],
  "ABANDONED_HOUSE_1_LEFT": [
   [
-   "ABANDONED_HOUSE_1_LEFT_HF",
-   3
+   "ABANDONED_HOUSE_1_LEFT_L",
+   1
   ]
  ],
  "ABANDONED_STONE_HOUSE": [
   [
-   "ABANDONED_STONE_HOUSE_HF",
-   4
+   "ABANDONED_STONE_HOUSE_L",
+   1
   ]
  ],
  "ABANDONED_STONE_HOUSE_LEFT": [
   [
-   "ABANDONED_STONE_HOUSE_LEFT_HF",
-   7
+   "ABANDONED_STONE_HOUSE_LEFT_L",
+   1
   ]
  ],
  "ABANDONED_SMITHY": [
   [
-   "ABANDONED_SMITHY_HF",
-   8
+   "ABANDONED_SMITHY_L",
+   1
   ]
  ],
  "ABANDONED_SMITHY_LEFT": [
   [
-   "ABANDONED_SMITHY_LEFT_HF",
-   4
+   "ABANDONED_SMITHY_LEFT_L",
+   1
   ]
  ],
  "CRAFTING_HOUSE_LEFT": [
@@ -217,44 +217,56 @@
  ],
  "BARREL": [
   [
-   "BARREL_HF",
-   7
+   "BARREL_L",
+   1
   ]
  ],
  "CRATE": [
   [
-   "CRATE_HF",
-   41
+   "CRATE_L",
+   1
   ]
  ],
  "SACKS": [
   [
-   "SACKS_HF",
-   27
+   "SACKS_L",
+   1
   ]
  ],
  "STANDING_TORCH": [
   [
-   "STANDING_TORCH_HF",
-   24
+   "STANDING_TORCH_L",
+   1
   ]
  ],
  "TOMBSTONE": [
   [
-   "TOMBSTONE_HF",
-   21
+   "TOMBSTONE_L",
+   1
   ]
  ],
  "BONE_PILE": [
   [
-   "BONE_PILE_HF",
-   54
+   "BONE_PILE_L",
+   1
   ]
  ],
  "AFTERMATH_REMAINS": [
   [
-   "AFTERMATH_REMAINS_HF",
-   13
+   "AFTERMATH_REMAINS_L",
+   1
+  ]
+ ],
+ "CRAFTING_HOUSE": [
+  [
+   "CRAFTING_HOUSE_L",
+   1
+  ]
+ ],
+ "STABLE": [
+  [
+   "STABLE_L",
+   1
   ]
  ]
 }
