@@ -63,6 +63,15 @@ SHEETS = {
     'fit': [[('=DEAD_TREE', 96, 112), ('DEAD_TREE', 96, 100, 'left'), ('DEAD_TREE#2', 96, 100), ('DEAD_TREE#3', 96, 100), ('HERO', 40, 48)],
             [('=STRANGE_OBELISK', 64, 96), ('STRANGE_OBELISK', 64, 74, 'left'), ('=DEER', 48, 48), ('DEER', 48, 37, 'left'), ('HERO2', 40, 48)],
             [x for o in ('BARREL', 'CRATE', 'SACKS', 'TOMBSTONE') for x in (('=' + o, 32, 32), (o, 32, 29, 'left'))]],
+    # the village by one artist: the fresh crafting house and stable set the hand, every other building is drawn fresh after them
+    # (never beside its own old drawing), each sheet carrying the houses finished before it; a house's side view shares its sheet
+    'v_house': [[('=crafting2/CRAFTING_HOUSE', 224, 192), ('ABANDONED_HOUSE_1', 160, 160), ('HERO', 40, 48), ('HERO2', 40, 48)],
+                [('ABANDONED_HOUSE_1_LEFT', 160, 160), ('ABANDONED_STONE_HOUSE', 160, 160), ('ABANDONED_STONE_HOUSE_LEFT', 160, 160)],
+                SMALL[:5]],
+    'v_smithy': [[('=crafting2/CRAFTING_HOUSE', 224, 192), ('=v_house/ABANDONED_STONE_HOUSE', 160, 160), ('HERO', 40, 48), ('HERO2', 40, 48)],
+                 [('ABANDONED_SMITHY', 160, 160), ('ABANDONED_SMITHY_LEFT', 160, 160), ('=v_house/ABANDONED_HOUSE_1_LEFT', 160, 160)]],
+    'v_craft': [[('CRAFTING_HOUSE_LEFT', 192, 192), ('=crafting2/CRAFTING_HOUSE', 224, 192), ('HERO', 40, 48)],
+                [('=stable2/STABLE', 256, 160), ('=v_smithy/ABANDONED_SMITHY', 160, 160), ('HERO2', 40, 48)]],
     'stable2': [[('STABLE', 256, 160), ('HERO', 40, 48), ('HERO2', 40, 48), ('=BARREL', 32, 32), ('=CRATE', 32, 32)],
                 [('=ABANDONED_HOUSE_1_LEFT', 160, 160), ('=ABANDONED_SMITHY_LEFT', 160, 160), ('=OAK_TREE_1', 112, 136)]],
 }
@@ -116,7 +125,7 @@ def gen(seed):
 
 def reference(oid, w, h):
     """a drawing the sheet is matched to: the sheet-1 lineup drawing, else the current pick; bottom-centred in its slot"""
-    p = f'{OUT}/1/{oid}.png'
+    p = f'{OUT}/{oid}.png' if '/' in oid else f'{OUT}/1/{oid}.png'          # 'sheet/OID': a drawing from another lineup sheet
     im = Image.open(p if os.path.exists(p) else f'{R.D}/picks/{oid}.png').convert('RGBA')
     a = np.asarray(im).copy(); a[..., 3] = np.where(a[..., 3] >= 128, 255, 0); im = Image.fromarray(a)
     im = im.crop(im.getbbox()); c = Image.new('RGBA', (w, h))
@@ -149,6 +158,10 @@ def gen_sheet(name, seed=1, redo=(), redo_seed=2):
             if where and name == 'fit':
                 lead = (f"the same object as the one in the box {where} this box, redrawn to fit this smaller box: the same design, its parts "
                         f"in the same places, filling this box, drawn exactly like the characters on this sheet. It is: ")
+            elif name.startswith('v_'):
+                lead = ("a building of the same village as the buildings on this sheet, drawn by the same artist in exactly the same way: "
+                        "the same thatch, timber, plaster, stone and plank textures, the same outline, the same colours and level of detail, "
+                        "clean and readable, no noisy streaks. It is: ")
             elif where: lead = (f"the same building as the one in the box {where} this box, redrawn: the same building, the same shape, its door "
                                 f"and windows in the same places, the same size in its box, but drawn exactly like the characters on this sheet. It is: ")
             elif k != '1': lead = ("another one of the same kind as the one beside it on this sheet, but a different individual: a different shape and "
@@ -177,13 +190,13 @@ def gen_sheet(name, seed=1, redo=(), redo_seed=2):
 _ONE = [o for row in ROWS for o, *_ in row if not o.startswith('HERO')]
 LINEUP_PICKS = {**{o: [f'1/{o}'] for o in _ONE},
                 **{t: [f'1/{t}', f'trees/{t}_2', f'trees/{t}_3'] for t in ('OAK_TREE_1', 'PINE_TREE', 'DEAD_TREE')},
-                **{o + s: [f'{sh}/{o}{s}'] for sh, o in (('house', 'ABANDONED_HOUSE_1'), ('stone', 'ABANDONED_STONE_HOUSE'),
-                                                         ('smithy', 'ABANDONED_SMITHY')) for s in ('', '_LEFT')},
-                'CRAFTING_HOUSE': ['crafting2/CRAFTING_HOUSE'], 'STABLE': ['stable2/STABLE'],
+                # the village, one artist (sheets v_house, v_smithy, v_craft after crafting2 and stable2)
+                **{o + s: [f'{sh}/{o}{s}'] for sh, o in (('v_house', 'ABANDONED_HOUSE_1'), ('v_house', 'ABANDONED_STONE_HOUSE'),
+                                                         ('v_smithy', 'ABANDONED_SMITHY')) for s in ('', '_LEFT')},
+                'CRAFTING_HOUSE': ['crafting2/CRAFTING_HOUSE'], 'CRAFTING_HOUSE_LEFT': ['v_craft/CRAFTING_HOUSE_LEFT'], 'STABLE': ['stable2/STABLE'],
                 # redrawn at the scale chart's size (sheet 'fit')
                 'DEAD_TREE': ['fit/DEAD_TREE', 'fit/DEAD_TREE_2', 'fit/DEAD_TREE_3'],
                 **{o: [f'fit/{o}'] for o in ('STRANGE_OBELISK', 'DEER', 'BARREL', 'CRATE', 'SACKS', 'TOMBSTONE')}}
-# (CRAFTING_HOUSE_LEFT keeps its rebuild drawing: the lineup copy of it came out busier, and it is the crafting house sheet's reference)
 
 def install():
     picks = {}

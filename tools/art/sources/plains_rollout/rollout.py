@@ -322,8 +322,21 @@ FENCE_WOOD = [(38, 30, 27), (62, 48, 41), (84, 66, 55), (102, 80, 64), (120, 94,
 WOOD = [(26, 25, 26), (41, 35, 33), (52, 45, 39), (64, 57, 47), (81, 73, 58), (94, 86, 74)]   # concept 17's fence, darkest to lightest
 
 def door_rect(im):
-    """the painted door on a house's door cell (x 64-96, its bottom 64 rows): the patch of the door's wood grown from its foot"""
+    """the painted door on a house's door cell (x 64-96, its bottom 64 rows): from its foot up to the pale wall above it, and out to the
+    pale wall either side (a door's dark ledges and planks stop a grown patch early). Falls back to the grown patch on a wall that is not pale."""
     a = np.asarray(im).astype(int); h = a.shape[0]
+    L = np.where(a[..., 3] > 0, a[..., :3].mean(2), -1)
+    PALE = 130
+    rowmean = lambda y: L[y, 70:88][L[y, 70:88] >= 0].mean() if (L[y, 70:88] >= 0).any() else 0
+    top = next((y + 1 for y in range(h - 2, h - 65, -1) if rowmean(y) > PALE), None)
+    if top is not None and h - top >= 20:
+        band = L[top + 3: top + (h - top) // 2]                  # the door's upper half: wall beside it, not the footing
+        col = lambda x: band[:, x][band[:, x] >= 0].mean() if (band[:, x] >= 0).any() else 0
+        left = next((x + 1 for x in range(78, 59, -1) if col(x) > PALE), 64); right = next((x for x in range(80, 101) if col(x) > PALE), 96)
+        return max(64, left), h - top, min(96, right)
+    return door_rect_grown(a, h)
+
+def door_rect_grown(a, h):
     seed = a[h - 6, 78:83, :3].mean(0)
     from collections import deque
     seen = np.zeros(a.shape[:2], bool); q = deque([(78, h - 6)]); seen[h - 6, 78] = True; box = [78, h - 6, 78, h - 6]
