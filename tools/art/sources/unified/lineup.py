@@ -96,6 +96,12 @@ SHEET_GAP = {k: 8 for k in SHEETS}
 # other sets register their sheets here (desert_rollout/desert.py): the words for their objects (TEXT, else the plains' SPECS), the sheets whose
 # referenced slots are redrawn at a smaller size (FIT), words put before every slot's own (LEAD), and what the box must not hold (BARE)
 TEXT, LEAD, BARE = {}, {}, {}
+# VIEW: the angle a sheet's things are drawn from (else straight on from the front and a little above); SCENES: slots that hold a scene
+# of several small things, cut apart afterwards (python3 lineup.py cut <sheet>/<SCENE>)
+VIEW, SCENES = {}, set()
+TOPVIEW = ("seen from above at a three-quarter angle, as the houses and the oak on this sheet are: its top and its front both showing, "
+           "round things drawn round and solid, with light on their tops and shade on their right and under them, so it has depth and volume "
+           "like the bigger objects, not a flat cut-out seen from the side")
 LEAD['pebbles'] = ('drawn by the same artist who drew the stone house and the oak tree on this sheet, with the same care and the same detail per pixel: every stone with its own dark outline, a lit top face, a darker shaded side, small cracks and specks, the same muted colours. ')
 TEXT.update({'SMALL_ROCKS_1': "a little scatter of four grey field stones of different sizes lying flat on the ground, a speck of moss on one; all of it small, well inside its space with bare ground all round (the first ran off its edges)",
              'SMALL_ROCKS_2': "two rounded grey stones lying side by side on the ground with three small chips beside them; all of it small, well inside its space with bare ground all round",
@@ -193,10 +199,16 @@ def gen_sheet(name, seed=1, redo=(), redo_seed=2):
                                    "different details, not a copy, the same size in its box. It is: ")
             else: lead = ''
             lead = LEAD.get(name, '') + lead
-            desc = (f"{lead}{text}, one single map object standing in its box for a top-down RPG, filling the box, its foot on the box's "
-                    "bottom edge. Drawn exactly like the characters and objects already on this sheet: the same pixel size, one-pixel dark "
-                    "outline, flat shading in a few tones, features a couple of pixels across, the same dark muted colours, light from the "
-                    f"top-left, seen straight on from the front and a little above. Nothing else in the box: no ground, no shadow, {BARE.get(name, 'no grass')}")
+            view = VIEW.get(name, 'seen straight on from the front and a little above')
+            style = ("Drawn exactly like the characters and objects already on this sheet: the same pixel size, one-pixel dark outline, flat "
+                     f"shading in a few tones, features a couple of pixels across, the same dark muted colours, light from the top-left, {view}. ")
+            if base in SCENES:                                  # a scene: several small things in one box, each cut out of it afterwards (cut)
+                desc = (f"{lead}{text}. A scene for a top-down RPG, each thing in it a map object at its real size beside the heroes, standing "
+                        f"well apart from the others with bare space between them, none touching the box's edges. {style}Nothing else in the "
+                        f"box: no ground, no shadows, {BARE.get(name, 'no grass')}")
+            else:
+                desc = (f"{lead}{text}, one single map object standing in its box for a top-down RPG, filling the box, its foot on the box's "
+                        f"bottom edge. {style}Nothing else in the box: no ground, no shadow, {BARE.get(name, 'no grass')}")
             body = {'description': desc[:2000], 'seed': sd, 'no_background': True, 'crop_to_mask': True,
                     'inpainting_image': {'image': R.img(sheet), 'size': {'width': W, 'height': W}},
                     'mask_image': {'image': R.img(mask), 'size': {'width': W, 'height': W}}}

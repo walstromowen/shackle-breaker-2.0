@@ -4,7 +4,8 @@ Each biome's redrawn art is its own block in the file (between `// <BIOME>` and 
 list of its flat keys. An install rewrites only its own block, so the plains install (plains_rollout/rollout.py) and the desert install
 (desert_rollout/desert.py) never overwrite each other.
 
-The ALL block is art redrawn for every biome and interior (torch/torch.py: the standing torch). Its objects are left out of the biome blocks
+The ALL block is art redrawn for every biome and interior (fire/fire.py: the torch and the campfire; scenes/scenes.py: the bone piles and
+wheat cut from scenes), each tool writing only its own objects into it (merge=True). Its objects are left out of the biome blocks
 (writing ALL takes them out of every other block; writing a biome leaves them out of its own), so they are drawn the one way everywhere.
 """
 import json, os, re
@@ -19,10 +20,22 @@ HEAD = ("/* Art redrawn for one biome (tools/art/sources/biome_art.py; the plain
 def _blocks(text):
     return dict(re.findall(r'// <(\w+)>\n(.*?)// </\1>\n', text, re.S))
 
-def write(biome, art, flat):
-    """art: {old sheet key: key or [keys]}, flat: [keys]"""
+def _read(block):
+    """a block's art and flat keys, as written"""
+    head, _, tail = block.partition('};')
+    art = {m[0]: json.loads(m[1].replace("'", '"')) if m[1].startswith('[') else m[1].strip("'")
+           for m in re.findall(r"^    (\w+): (\[[^\]]*\]|'[^']*')", head, re.M)}
+    return art, re.findall(r"'(\w+)'", tail)
+
+def write(biome, art, flat, merge=False):
+    """art: {old sheet key: key or [keys]}, flat: [keys]; merge: keep the block's other objects (what the other tools writing it put there)"""
     text = open(FILE).read() if os.path.exists(FILE) else ''
     blocks = _blocks(text)
+    if merge and biome in blocks:
+        old, old_flat = _read(blocks[biome]); old_keys = {k for v in old.values() for k in (v if isinstance(v, list) else [v])}
+        new_keys = {k for v in art.values() for k in (v if isinstance(v, list) else [v])}
+        art = {**{f: k for f, k in old.items() if f not in art}, **art}
+        flat = [k for k in old_flat if k not in new_keys and any(k in (v if isinstance(v, list) else [v]) for v in art.values())] + list(flat)
     if biome == 'ALL':
         for b in blocks: blocks[b] = '\n'.join(l for l in blocks[b].split('\n') if not any(l.startswith(f'    {f}:') for f in art)) if b != 'ALL' else blocks[b]
     else:

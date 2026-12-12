@@ -17,7 +17,6 @@ const PLAINS = {
     objAftermath: 'p17Aftermath',
     objBarrel: 'p17Barrel',
     objBlacksmithDoor: 'p17BlacksmithDoor',
-    objBonePile: 'p17BonePile',
     objBoulder1: 'p17Boulder1',
     objBoulder2: 'p17Boulder2',
     objCaveEntrance: 'p17CaveEntrance',
@@ -65,7 +64,6 @@ const PLAINS_FLAT = ['p17BonePile', 'p17FlintRock', 'p17GrassCoverage1', 'p17Gra
 const DESERT = {
     objAloe: 'd17Aloe',
     objBarrel: 'p17Barrel',
-    objBonePile: 'p17BonePile',
     objBoulder1: 'p17Boulder1',
     objBoulder2: 'p17Boulder2',
     objCrate: 'p17Crate',
@@ -105,9 +103,11 @@ const DESERT_FLAT = ['d17DesertSkull', 'd17SandDune1', 'd17SandDune2', 'd17SandD
 // </DESERT>
 // <ALL>
 const ALL = {
+    objBonePile: ['s17BonePile', 's17BonePile_2', 's17BonePile_3', 's17BonePile_4', 's17BonePile_5'],
     objBrazierUnlit: 'a17BrazierUnlit',
-    objCampfire: 'a17Campfire',
-    objStandingTorch: 'a17StandingTorch'
+    objCampfire: ['a17Campfire', 'a17Campfire_2', 'a17Campfire_3'],
+    objStandingTorch: ['a17StandingTorch', 'a17StandingTorch_2', 'a17StandingTorch_3'],
+    objWheatPlant: ['s17WheatPlant', 's17WheatPlant_2', 's17WheatPlant_3', 's17WheatPlant_4', 's17WheatPlant_5']
 };
 const ALL_FLAT = [];
 // </ALL>

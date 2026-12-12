@@ -250,7 +250,10 @@ export class MapRenderer {
                 frameOffset = 0;
             } else {
                 const speed = obj.speed || 0.2;
-                frameOffset = ((totalTime / speed) | 0) % obj.frames;
+                // a fire (a lit object: torches, campfires, braziers) starts its loop at a frame of its own, so fires side by side do not
+                // flicker in step
+                const phase = obj.light?.hasLight ? ((Math.imul(obj.col | 0, 73856093) ^ Math.imul(obj.row | 0, 19349663)) >>> 0) % obj.frames : 0;
+                frameOffset = (((totalTime / speed) | 0) + phase) % obj.frames;
             }
         }
         // frames sit side by side in the object's own image, one object width apart
@@ -289,19 +292,41 @@ export class MapRenderer {
         const frame = obj.currentFrame !== undefined ? obj.currentFrame : 0;
         const prev = this.ctx.globalAlpha;
         if (obj.alpha !== undefined) this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
-        this._drawCast(image, frame, fw, fh, Math.floor(dx + ox * scale), Math.floor(dy - (fh - S) * scale + (obj.spriteDy || 0) * scale), scale);
+        // a piece that joins its neighbours (a fence) stands on one ground line in every frame: its lowest post's foot. (A piece joined to the
+        // one south of it draws its rail on down to the cell's bottom; taken as its foot, that made its post's shadow start lower and run longer
+        // than its neighbours', so a run's shadow did not line up with each other's or with the other objects'.)
+        const ground = obj.connects ? this._groundOf(image, fw, fh, obj.frames || 1) : undefined;
+        this._drawCast(image, frame, fw, fh, Math.floor(dx + ox * scale), Math.floor(dy - (fh - S) * scale + (obj.spriteDy || 0) * scale), scale, ground);
         this.ctx.globalAlpha = prev;
     }
-    _drawCast(image, frame, fw, fh, x, y, scale) {
-        const sh = this._castOf(image, frame, fw, fh);
+    /* the highest of the frames' feet (their lowest opaque rows): the ground line of a sheet of joining pieces (cached) */
+    _groundOf(image, fw, fh, frames) {
+        if (!this._grounds) this._grounds = new WeakMap();
+        const key = `${fw}x${fh}:${frames}`;
+        let per = this._grounds.get(image);
+        if (!per) { per = new Map(); this._grounds.set(image, per); }
+        if (per.has(key)) return per.get(key);
+        let g;
+        const px = this._pixelsOf(image);
+        if (px) for (let f = 0; f < frames; f++) {
+            let foot = -1;
+            for (let y = Math.min(fh, px.h) - 1; y >= 0 && foot < 0; y--) for (let x = 0; x < fw && f * fw + x < px.w; x++) if (px.data[(y * px.w + f * fw + x) * 4 + 3] > 24) { foot = y; break; }
+            if (foot >= 0 && (g === undefined || foot < g)) g = foot;
+        }
+        per.set(key, g);
+        return g;
+    }
+    _drawCast(image, frame, fw, fh, x, y, scale, ground) {
+        const sh = this._castOf(image, frame, fw, fh, ground);
         if (sh) this.ctx.drawImage(sh, x, y, Math.ceil(sh.width * scale), Math.ceil(sh.height * scale));
     }
-    /* the cast shadow of frame `frame` of an image, a canvas whose top-left is the frame's (cached) */
-    _castOf(image, frame, fw, fh) {
+    /* the cast shadow of frame `frame` of an image, a canvas whose top-left is the frame's (cached); `ground`: the row it stands on, when it
+       is not the frame's own lowest row (what is drawn below it throws no shadow) */
+    _castOf(image, frame, fw, fh, ground) {
         if (!this._casts) this._casts = new WeakMap();
         let per = this._casts.get(image);
         if (!per) { per = new Map(); this._casts.set(image, per); }
-        const key = `${frame}:${fw}x${fh}`;
+        const key = `${frame}:${fw}x${fh}:${ground ?? ''}`;
         if (per.has(key)) return per.get(key);
         let out = null;
         const px = this._pixelsOf(image);
@@ -310,6 +335,7 @@ export class MapRenderer {
             const x0 = frame * fw, A = (x, y) => x >= 0 && x < fw && y >= 0 && y < fh && x0 + x < px.w && px.data[(y * px.w + x0 + x) * 4 + 3] > 24;
             let top = -1, foot = -1;
             for (let y = 0; y < Math.min(fh, px.h); y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (top < 0) top = y; foot = y; break; }
+            if (ground !== undefined && foot > ground) foot = ground;
             if (foot >= 0) {
                 const L = Math.ceil((foot - top + 1) * SQUASH) + 2, R = Math.ceil(L * SHEAR) + 2;
                 const W = fw + R, H = foot + 1 + L;
