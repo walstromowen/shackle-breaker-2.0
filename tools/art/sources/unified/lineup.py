@@ -72,9 +72,21 @@ SHEETS = {
                  [('ABANDONED_SMITHY', 160, 160), ('ABANDONED_SMITHY_LEFT', 160, 160), ('=v_house/ABANDONED_HOUSE_1_LEFT', 160, 160)]],
     'v_craft': [[('CRAFTING_HOUSE_LEFT', 192, 192), ('=crafting2/CRAFTING_HOUSE', 224, 192), ('HERO', 40, 48)],
                 [('=stable2/STABLE', 256, 160), ('=v_smithy/ABANDONED_SMITHY', 160, 160), ('HERO2', 40, 48)]],
+    'size': None,                                            # (built below)
     'stable2': [[('STABLE', 256, 160), ('HERO', 40, 48), ('HERO2', 40, 48), ('=BARREL', 32, 32), ('=CRATE', 32, 32)],
                 [('=ABANDONED_HOUSE_1_LEFT', 160, 160), ('=ABANDONED_SMITHY_LEFT', 160, 160), ('=OAK_TREE_1', 112, 136)]],
 }
+# the small things at the scale chart's height (they had been left to fill their 32 px box: sacks 29 px tall where the chart says 16):
+# (object, its approved drawing, slot w, chart height), each redrawn beside its approved drawing
+_SIZE = [('SACKS', 'fit/SACKS', 20, 16), ('CRATE', 'fit/CRATE', 20, 18), ('BARREL', 'fit/BARREL', 21, 22), ('TOMBSTONE', 'fit/TOMBSTONE', 24, 22),
+         ('BOULDER_1', '1/BOULDER_1', 26, 22), ('BOULDER_2', '1/BOULDER_2', 24, 20),
+         ('COAL_DEPOSIT', '1/COAL_DEPOSIT', 24, 22), ('COPPER_ORE_DEPOSIT', '1/COPPER_ORE_DEPOSIT', 26, 22), ('TIN_ORE_DEPOSIT', '1/TIN_ORE_DEPOSIT', 26, 22),
+         ('TREE_STUMP', '1/TREE_STUMP', 24, 17), ('COTTON_PLANT', '1/COTTON_PLANT', 23, 20), ('HEALING_HERB', '1/HEALING_HERB', 20, 16),
+         ('INVIGORATING_HERB', '1/INVIGORATING_HERB', 20, 16), ('ILLUMINATING_HERB', '1/ILLUMINATING_HERB', 17, 16),
+         ('TULIPS_RED', '1/TULIPS_RED', 15, 13), ('TULIPS_WHITE', '1/TULIPS_WHITE', 15, 13), ('TULIPS_ORANGE', '1/TULIPS_ORANGE', 16, 13),
+         ('AFTERMATH_REMAINS', '1/AFTERMATH_REMAINS', 17, 13)]
+SHEETS['size'] = [[('HERO', 40, 48), ('HERO2', 40, 48), ('=OAK_TREE_1', 112, 136), ('=fit/DEER', 48, 37)]] + \
+    [[x for o, f, w, h in _SIZE[i:i + 6] for x in (('=' + f, 32, 32), (o, w, h, 'left'))] for i in range(0, len(_SIZE), 6)]
 SHEET_GAP = {k: 8 for k in SHEETS}
 
 def layout(rows=None, gap=GAP):
@@ -155,7 +167,7 @@ def gen_sheet(name, seed=1, redo=(), redo_seed=2):
             if os.path.exists(fn): continue
             s = R.SPECS[base]
             mask = Image.new('RGB', (W, W), (0, 0, 0)); ImageDraw.Draw(mask).rectangle((x0, y0, x1 - 1, y1 - 1), fill=(255, 255, 255))
-            if where and name == 'fit':
+            if where and name in ('fit', 'size'):
                 lead = (f"the same object as the one in the box {where} this box, redrawn to fit this smaller box: the same design, its parts "
                         f"in the same places, filling this box, drawn exactly like the characters on this sheet. It is: ")
             elif name.startswith('v_'):
@@ -196,7 +208,8 @@ LINEUP_PICKS = {**{o: [f'1/{o}'] for o in _ONE},
                 'CRAFTING_HOUSE': ['crafting2/CRAFTING_HOUSE'], 'CRAFTING_HOUSE_LEFT': ['v_craft/CRAFTING_HOUSE_LEFT'], 'STABLE': ['stable2/STABLE'],
                 # redrawn at the scale chart's size (sheet 'fit')
                 'DEAD_TREE': ['fit/DEAD_TREE', 'fit/DEAD_TREE_2', 'fit/DEAD_TREE_3'],
-                **{o: [f'fit/{o}'] for o in ('STRANGE_OBELISK', 'DEER', 'BARREL', 'CRATE', 'SACKS', 'TOMBSTONE')}}
+                **{o: [f'fit/{o}'] for o in ('STRANGE_OBELISK', 'DEER')},
+                **{o: [f'size/{o}'] for o, *_ in _SIZE}}                 # the small things at the chart's height (sheet 'size')
 
 def install():
     picks = {}
