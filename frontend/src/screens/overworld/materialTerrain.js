@@ -1,6 +1,8 @@
 // MaterialTerrain - the ground and cliffs of a biome drawn from world-space materials (the plains, look 17).
 //
-// A biome opts in with `material` in its blobTileset: { grass, grassB, dirt, rock } (image keys of seamless textures). Instead of one tile per
+// A biome opts in with `material` in its blobTileset: { grass, grassB, dirt, rock } (image keys of seamless textures; the desert's 'grass' is
+// its sand), and may give its own colours for the rubble and dry tufts at a cliff's foot ({ stone, tuft }) and its own light on the floor
+// hanging over a cliff's lip and the rows before it ({ lip, rim }: the plains' grass 1.5 and 1.22). Instead of one tile per
 // cell, every pixel takes its colour from a texture at its WORLD position (x mod size, y mod size), so there is no tile grid to see anywhere:
 //   ground  two grasses mixed in slow clumps (macro variation), dirt where the terrain has dirt with a ragged, dark-rimmed edge (the cells'
 //           dirt smoothed and broken up by noise), spreading a little over the border into a neighbouring biome's ground
@@ -225,7 +227,25 @@ export class MaterialTerrain {
     }
 
     // ---- baking -------------------------------------------------------------------------------------------------------------------------
+    /* A chunk can hold two material biomes (the plains and the desert where they meet): the first one met is baked, then each other one over
+       it, its ground spreading a little over the first one's edge as it does over a tiled biome's, so the border is ragged, not the cells' grid. */
     _bake(cx, cy) {
+        const base = this._bakeOne(cx, cy, null);
+        if (!base || !base.others || !base.others.size) return base;
+        for (const p of base.others) {
+            const top = this._bakeOne(cx, cy, p);
+            if (!top) return null;   // its textures are still loading: try again next frame
+            for (const k of ['ground', 'cliffs', 'water', 'waterMask', 'reeds']) {
+                if (!top[k]) continue;
+                if (!base[k]) base[k] = top[k];
+                else base[k].getContext('2d').drawImage(top[k], 0, 0);
+            }
+        }
+        return base;
+    }
+    /* one material pack's layers of a chunk: `want`'s (laid over another material's ground, so it spreads over that one's edge), or else the
+       first material pack met in the chunk's cells (`others`: the other material packs there) */
+    _bakeOne(cx, cy, want) {
         const blob = this.blob, wm = blob._wm;
         const X0 = cx * CPX, Y0 = cy * CPX;
         const RX = X0 - PADX, RY = Y0 - PADT, RW = CPX + 2 * PADX, RH = CPX + PADT + PADB;
@@ -234,7 +254,8 @@ export class MaterialTerrain {
         const CW = Math.ceil(RW / T) + 3, CHh = Math.ceil(RH / T) + 3;
         const N = CW * CHh;
         const lv = new Int8Array(N), dirt = new Float32Array(N), wat = new Float32Array(N), mat = new Uint8Array(N), path = new Uint8Array(N), carve = new Int8Array(N);
-        let pack = null;
+        let pack = want;
+        const others = new Set();
         for (let j = 0; j < CHh; j++) {
             for (let i = 0; i < CW; i++) {
                 const c = c0 + i, r = r0 + j, k = j * CW + i;
@@ -245,7 +266,11 @@ export class MaterialTerrain {
                 if (inf.water) wat[k] = 1;
                 if (p && p.material) {
                     if (!pack) pack = p;
-                    mat[k] = p === pack ? 1 : 0;
+                    if (p === pack) mat[k] = 1;
+                    else {
+                        others.add(p);
+                        if (want && inf.lv === 0 && !inf.water) mat[k] = 2;   // laid over another material's ground: spread over its edge
+                    }
                 } else if (p && p.water !== false && inf.lv === 0 && !inf.water) mat[k] = 2;   // a neighbour's open ground: ours may spread over its edge
                 if (wm && wm.isLevelPath && inf.lv > 0 && wm.isLevelPath(c, r)) path[k] = 1;
             }
@@ -482,7 +507,7 @@ export class MaterialTerrain {
                     const onPath = path[cellAt(x, y)] && bil(path, x, y) + (noise(x, y, 12, seed + 50) - 0.5) * 0.5 > 0.5;
                     if (onPath) texAt(td, x + sh[0], y + sh[1], C, o);
                     else grassAt(x, y, sh, C, o);
-                    const m = V[i] === 2 ? lift * 1.5 : V[i] === 3 ? lift * 1.22 : lift;     // the grass hanging over the lip catches the light: a bright rim
+                    const m = V[i] === 2 ? lift * (M.lip || 1.5) : V[i] === 3 ? lift * (M.rim || 1.22) : lift;     // the grass hanging over the lip catches the light: a bright rim (a material's own: lip, rim)
                     C[o] *= m;
                     C[o + 1] *= m;
                     C[o + 2] *= m;
@@ -579,8 +604,8 @@ export class MaterialTerrain {
                 }
             }
             // rubble in heaps along the foot, and dry tufts against the foot and over the lip
-            const STONE = [[58, 55, 48], [72, 68, 58], [88, 83, 70], [104, 98, 82]];
-            const TUFT = [[46, 44, 26], [62, 58, 32], [80, 74, 40]];
+            const STONE = M.stone || [[58, 55, 48], [72, 68, 58], [88, 83, 70], [104, 98, 82]];   // (a material may bring its own: the desert's sandstone)
+            const TUFT = M.tuft || [[46, 44, 26], [62, 58, 32], [80, 74, 40]];
             const put = (xx, yy, c) => {
                 if (xx < 0 || yy < 0 || xx >= RW || yy >= RH || V[yy * RW + xx]) return;
                 const o = (yy * RW + xx) * 4;
@@ -789,6 +814,7 @@ export class MaterialTerrain {
             water: Wd ? toCanvas(Wd, CPX, CPX, 0, 0) : null,
             waterMask: Wm ? toCanvas(Wm, CPX, CPX, 0, 0) : null,
             reeds: anyReed ? toCanvas(Rd, CPX, CPX, 0, 0) : null,
+            others,
         };
     }
 

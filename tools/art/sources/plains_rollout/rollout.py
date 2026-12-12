@@ -450,6 +450,8 @@ def extras(dst, made):
     # the torch: its flame flickers over 4 frames (the flame's pixels lifted and swayed, its colours rolled)
     if 'STANDING_TORCH' in made:
         t = np.asarray(made['STANDING_TORCH']).copy()
+        # (the drawing stands on a blob of near-white painted ground: it comes off)
+        wb = (t[..., 3] > 0) & (t[..., :3].min(2) > 225); wb[:t.shape[0] * 3 // 4] = False; t[wb, 3] = 0
         hot = (t[..., 3] > 0) & (t[..., 0] > 120) & (t[..., 0] > t[..., 2] + 50)
         ys, xs = np.nonzero(hot)
         out = np.zeros((64, 128, 4), np.uint8)
@@ -504,9 +506,8 @@ def install():
             art[b] = [key_of(b) + (f'_{i + 1}' if i else '') for i in range(len(n))]
     extras(dst, made)
     open(f'{ROOT}/frontend/src/main.js', 'w').write(main)
-    flat = ', '.join(f"'{key_of(SPECS[o]['file'])}'" for o in sorted(PICKS) if o in FLAT)
+    flat = [key_of(SPECS[o]['file']) for o in sorted(PICKS) if o in FLAT]
     art.update(EXTRA_ART)
-    body = ',\n'.join(f"        {f}: " + (json.dumps(k).replace('"', "'") if isinstance(k, list) else f"'{k}'") for f, k in sorted(art.items()))
     # what is no longer picked goes: its file and its loader key (it falls back to the old art)
     keep = {x for k in art.values() for x in (k if isinstance(k, list) else [k])}
     main = '\n'.join(l for l in main.split('\n') if not (re.match(r"\s+p17\w+: '\./assets/mapObjects/plains17/", l) and l.split(':')[0].strip() not in keep))
@@ -517,12 +518,8 @@ def install():
             main, c = re.subn(rf"(\n\s*{base}: [^\n]*\n)", lambda m: m.group(1) + f"    {k}: './assets/mapObjects/plains17/{base}.png',\n", main, count=1)
             assert c, base
     open(f'{ROOT}/frontend/src/main.js', 'w').write(main)
-    open(f'{ROOT}/shared/world/biomeArt.js', 'w').write(
-        "/* Art redrawn for one biome (tools/art/sources/plains_rollout/rollout.py): a map object's sheet key, as its definition resolves it,\n"
-        "   swapped for the biome's own drawing. Everywhere else the object keeps its old sheet. */\n"
-        "export const BIOME_ART = {\n    PLAINS: {\n" + body + "\n    }\n};\n"
-        "/* the flat ones (grass, pebbles, a stick): they lie on the ground, so they throw no cast shadow */\n"
-        "export const FLAT_ART = new Set([" + flat + "]);\n")
+    sys.path.insert(0, f'{D}/..'); import biome_art
+    biome_art.write('PLAINS', art, flat)                     # (only the plains' block of biomeArt.js: the other biomes' stay)
 
 if __name__ == '__main__':
     cmd, ids = (sys.argv[1:2] or ['sheet'])[0], sys.argv[2:]
