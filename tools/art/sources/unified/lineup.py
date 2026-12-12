@@ -6,7 +6,14 @@ rest of the sheet is kept), so it is drawn looking at the heroes and at every ob
 nothing overlapping, each cut out by its slot.
 
     python3 lineup.py gen [seed]     -> out/lineup/sheet_<seed>.png, out/lineup/<seed>/<OID>.png
+    python3 lineup.py gen <sheet>    -> one of the follow-up SHEETS: out/lineup/sheet_<sheet>.png, out/lineup/<sheet>/<OID>[_<k>].png
     python3 lineup.py compare [seed] -> out/lineup_compare_<seed>.png   (now | rebuild pick | lineup, each beside the hero)
+    python3 lineup.py redo <sheet> <seed> <slot>...  -> draw those slots again with another seed (the old drawing is kept as _was<seed>)
+    python3 lineup.py install        -> picks_house.json from the lineup drawings (LINEUP_PICKS), then run rollout.py install
+
+The follow-up sheets carry the heroes and REFERENCE drawings ('=OID': the sheet-1 lineup drawing, else the current pick) so what is
+drawn on them matches sheet 1: a second and third tree of each kind ('OID#k'), and the buildings, each drawn beside its current
+drawing so its layout, door and windows stay where the game expects them.
 """
 import json, os, sys
 import numpy as np
@@ -31,17 +38,46 @@ ROWS = [
      ('TOMBSTONE', 32, 32), ('STANDING_TORCH', 32, 40), ('AFTERMATH_REMAINS', 32, 32)],
 ]
 GAP = 10
+SMALL = [('=BOULDER_1', 32, 32), ('=BARREL', 32, 32), ('=CRATE', 32, 32), ('=TREE_STUMP', 32, 32), ('=COTTON_PLANT', 32, 32),
+         ('=TOMBSTONE', 32, 32), ('=STANDING_TORCH', 32, 40)]
+# follow-up sheets: (oid, w, h[, where its reference stands]); '=OID' pastes a reference, 'OID#k' is the k-th drawing of OID
+def _house(o):
+    return [[('=' + o, 160, 160), (o, 160, 160, 'left'), ('HERO', 40, 48), ('HERO2', 40, 48), ('=BARREL', 32, 32)],
+            [('=' + o + '_LEFT', 160, 160), (o + '_LEFT', 160, 160, 'left')] + SMALL[3:]]
+SHEETS = {
+    'trees': [[('HERO', 40, 48), ('=OAK_TREE_1', 112, 136), ('OAK_TREE_1#2', 112, 136), ('OAK_TREE_1#3', 112, 136), ('=PINE_TREE', 64, 144)],
+              [('PINE_TREE#2', 64, 144), ('PINE_TREE#3', 64, 144), ('=DEAD_TREE', 96, 112), ('DEAD_TREE#2', 96, 112), ('DEAD_TREE#3', 96, 112),
+               ('HERO2', 40, 48)],
+              SMALL],
+    'house': _house('ABANDONED_HOUSE_1'), 'stone': _house('ABANDONED_STONE_HOUSE'), 'smithy': _house('ABANDONED_SMITHY'),
+    'crafting': [[('=CRAFTING_HOUSE', 224, 192), ('CRAFTING_HOUSE', 224, 192, 'left')],
+                 [('=CRAFTING_HOUSE_LEFT', 192, 192), ('CRAFTING_HOUSE_LEFT', 192, 192, 'left'), ('HERO', 40, 48), ('HERO2', 40, 48)],
+                 SMALL],
+    'stable': [[('=STABLE', 256, 160), ('HERO', 40, 48), ('HERO2', 40, 48), ('=OAK_TREE_1', 112, 136)],
+               [('STABLE', 256, 160, 'above')] + SMALL[:5]],
+    # beside its old drawing a building is copied, streaks and all: these draw the coarse old ones fresh, among approved houses
+    'crafting2': [[('CRAFTING_HOUSE', 224, 192), ('=ABANDONED_HOUSE_1', 160, 160), ('HERO', 40, 48), ('HERO2', 40, 48)],
+                  [('=CRAFTING_HOUSE_LEFT', 192, 192), ('=ABANDONED_STONE_HOUSE_LEFT', 160, 160)] + SMALL[1:4]],
+    # drawn at the scale chart's size (a drawing taller than the chart is shrunk on install, which changes its pixel size): beside
+    # its approved drawing, an object is redrawn the same, smaller
+    'fit': [[('=DEAD_TREE', 96, 112), ('DEAD_TREE', 96, 100, 'left'), ('DEAD_TREE#2', 96, 100), ('DEAD_TREE#3', 96, 100), ('HERO', 40, 48)],
+            [('=STRANGE_OBELISK', 64, 96), ('STRANGE_OBELISK', 64, 74, 'left'), ('=DEER', 48, 48), ('DEER', 48, 37, 'left'), ('HERO2', 40, 48)],
+            [x for o in ('BARREL', 'CRATE', 'SACKS', 'TOMBSTONE') for x in (('=' + o, 32, 32), (o, 32, 29, 'left'))]],
+    'stable2': [[('STABLE', 256, 160), ('HERO', 40, 48), ('HERO2', 40, 48), ('=BARREL', 32, 32), ('=CRATE', 32, 32)],
+                [('=ABANDONED_HOUSE_1_LEFT', 160, 160), ('=ABANDONED_SMITHY_LEFT', 160, 160), ('=OAK_TREE_1', 112, 136)]],
+}
+SHEET_GAP = {k: 8 for k in SHEETS}
 
-def layout():
+def layout(rows=None, gap=GAP):
     """slot boxes (x0, y0, x1, y1), each row left to right on its baseline"""
     boxes, y = {}, 8
-    for row in ROWS:
+    for row in rows or ROWS:
         h = max(s[2] for s in row); x = 8
-        for oid, w, sh in row:
-            boxes[oid] = (x, y + h - sh, x + w, y + h); x += w + GAP
-        assert x <= W, (row, x)
-        y += h + GAP
-    assert y <= W, y
+        for oid, w, sh, *_ in row:
+            boxes[oid] = (x, y + h - sh, x + w, y + h); x += w + gap
+        assert x - gap <= W - 4, (row, x)
+        y += h + gap
+    assert y - gap <= W - 4, y
     return boxes
 
 def heroes(sheet, boxes):
@@ -78,6 +114,86 @@ def gen(seed):
             sheet.save(path); print(oid, 'ok', flush=True)
     print('sheet', path)
 
+def reference(oid, w, h):
+    """a drawing the sheet is matched to: the sheet-1 lineup drawing, else the current pick; bottom-centred in its slot"""
+    p = f'{OUT}/1/{oid}.png'
+    im = Image.open(p if os.path.exists(p) else f'{R.D}/picks/{oid}.png').convert('RGBA')
+    a = np.asarray(im).copy(); a[..., 3] = np.where(a[..., 3] >= 128, 255, 0); im = Image.fromarray(a)
+    im = im.crop(im.getbbox()); c = Image.new('RGBA', (w, h))
+    c.alpha_composite(im.crop((max(0, (im.width - w) // 2), max(0, im.height - h), max(0, (im.width - w) // 2) + min(w, im.width), im.height)),
+                      (max(0, (w - im.width) // 2), max(0, h - im.height)))
+    return c
+
+def gen_sheet(name, seed=1, redo=(), redo_seed=2):
+    """redo: slots to draw again (their drawing is dropped from the sheet first), with redo_seed"""
+    rows = SHEETS[name]; boxes = layout(rows, SHEET_GAP.get(name, GAP)); tag = name if seed == 1 else f'{name}_{seed}'
+    os.makedirs(f'{OUT}/{tag}', exist_ok=True); path = f'{OUT}/sheet_{tag}.png'
+    if os.path.exists(path): sheet = Image.open(path).convert('RGBA')
+    else:
+        sheet = Image.new('RGBA', (W, W)); heroes(sheet, boxes)
+        for row in rows:
+            for oid, w, h, *_ in row:
+                if oid.startswith('='): sheet.alpha_composite(reference(oid[1:], w, h), boxes[oid][:2])
+        sheet.save(path)
+    for row in rows:
+        for oid, w, h, *where in row:
+            if oid.startswith('HERO') or oid.startswith('='): continue
+            base, k = (oid.split('#') + ['1'])[:2]; fn = f'{OUT}/{tag}/{base}' + ('' if k == '1' else f'_{k}') + '.png'
+            x0, y0, x1, y1 = boxes[oid]; sd = seed
+            if oid in redo:
+                sheet.paste(Image.new('RGBA', (x1 - x0, y1 - y0)), (x0, y0)); sd = redo_seed
+                if os.path.exists(fn): os.rename(fn, fn[:-4] + f'_was{redo_seed}.png')
+            if os.path.exists(fn): continue
+            s = R.SPECS[base]
+            mask = Image.new('RGB', (W, W), (0, 0, 0)); ImageDraw.Draw(mask).rectangle((x0, y0, x1 - 1, y1 - 1), fill=(255, 255, 255))
+            if where and name == 'fit':
+                lead = (f"the same object as the one in the box {where} this box, redrawn to fit this smaller box: the same design, its parts "
+                        f"in the same places, filling this box, drawn exactly like the characters on this sheet. It is: ")
+            elif where: lead = (f"the same building as the one in the box {where} this box, redrawn: the same building, the same shape, its door "
+                                f"and windows in the same places, the same size in its box, but drawn exactly like the characters on this sheet. It is: ")
+            elif k != '1': lead = ("another one of the same kind as the one beside it on this sheet, but a different individual: a different shape and "
+                                   "different details, not a copy, the same size in its box. It is: ")
+            else: lead = ''
+            desc = (f"{lead}{s['text']}, one single map object standing in its box for a top-down RPG, filling the box, its foot on the box's "
+                    "bottom edge. Drawn exactly like the characters and objects already on this sheet: the same pixel size, one-pixel dark "
+                    "outline, flat shading in a few tones, features a couple of pixels across, the same dark muted colours, light from the "
+                    "top-left, seen straight on from the front and a little above. Nothing else in the box: no ground, no shadow, no grass")
+            body = {'description': desc[:2000], 'seed': sd, 'no_background': True, 'crop_to_mask': True,
+                    'inpainting_image': {'image': R.img(sheet), 'size': {'width': W, 'height': W}},
+                    'mask_image': {'image': R.img(mask), 'size': {'width': W, 'height': W}}}
+            r = api('POST', '/inpaint-v3', body)
+            if 'background_job_id' not in r: print(oid, str(r)[:300], flush=True); continue
+            ims = images_of(wait(r['background_job_id']))
+            if not ims: print(oid, 'no image', flush=True); continue
+            got = ims[0].convert('RGBA')
+            if got.size != (W, W): got = got.resize((W, W), Image.NEAREST)
+            cut = got.crop((x0, y0, x1, y1)); a = np.asarray(cut).copy(); a[..., 3] = np.where(a[..., 3] >= 128, 255, 0); cut = Image.fromarray(a)
+            cut.save(fn)
+            sheet.paste(Image.new('RGBA', (x1 - x0, y1 - y0)), (x0, y0)); sheet.alpha_composite(cut, (x0, y0))
+            sheet.save(path); print(oid, 'ok', flush=True)
+    print('sheet', path)
+
+# what is installed: object -> its drawings in order (variant 1 first), each 'sheet/file' under out/lineup
+_ONE = [o for row in ROWS for o, *_ in row if not o.startswith('HERO')]
+LINEUP_PICKS = {**{o: [f'1/{o}'] for o in _ONE},
+                **{t: [f'1/{t}', f'trees/{t}_2', f'trees/{t}_3'] for t in ('OAK_TREE_1', 'PINE_TREE', 'DEAD_TREE')},
+                **{o + s: [f'{sh}/{o}{s}'] for sh, o in (('house', 'ABANDONED_HOUSE_1'), ('stone', 'ABANDONED_STONE_HOUSE'),
+                                                         ('smithy', 'ABANDONED_SMITHY')) for s in ('', '_LEFT')},
+                'CRAFTING_HOUSE': ['crafting2/CRAFTING_HOUSE'], 'STABLE': ['stable2/STABLE'],
+                # redrawn at the scale chart's size (sheet 'fit')
+                'DEAD_TREE': ['fit/DEAD_TREE', 'fit/DEAD_TREE_2', 'fit/DEAD_TREE_3'],
+                **{o: [f'fit/{o}'] for o in ('STRANGE_OBELISK', 'DEER', 'BARREL', 'CRATE', 'SACKS', 'TOMBSTONE')}}
+# (CRAFTING_HOUSE_LEFT keeps its rebuild drawing: the lineup copy of it came out busier, and it is the crafting house sheet's reference)
+
+def install():
+    picks = {}
+    for oid, files in LINEUP_PICKS.items():
+        os.makedirs(f'{R.OUT}/{oid}_L', exist_ok=True)
+        for k, f in enumerate(files, 1): Image.open(f'{OUT}/{f}.png').save(f'{R.OUT}/{oid}_L/{k}.png')
+        picks[oid] = [[f'{oid}_L', k] for k in range(1, len(files) + 1)]
+    old = json.load(open(B.PICKS_FILE)) if os.path.exists(B.PICKS_FILE) else {}
+    old.update(picks); json.dump(old, open(B.PICKS_FILE, 'w'), indent=1); print(len(picks), 'lineup picks ->', B.PICKS_FILE)
+
 def compare(seed):
     chosen = json.load(open(B.PICKS_FILE)) if os.path.exists(B.PICKS_FILE) else {}
     hero = R.HERO; cells = []
@@ -106,10 +222,22 @@ def compare(seed):
     out = out.resize((out.width * 2, out.height * 2), Image.NEAREST); out.save(f'{H.OUT}/lineup_compare_{seed}.png'); print('compare', out.size)
 
 if __name__ == '__main__':
-    cmd = ARGS[0] if ARGS else 'gen'; seed = int(ARGS[1]) if len(ARGS) > 1 else 1
+    cmd = ARGS[0] if ARGS else 'gen'
     os.makedirs(OUT, exist_ok=True)
-    if cmd == 'gen': gen(seed)
-    elif cmd == 'compare': compare(seed)
+    if cmd == 'gen' and len(ARGS) > 1 and ARGS[1] in SHEETS: gen_sheet(ARGS[1], int(ARGS[2]) if len(ARGS) > 2 else 1)
+    elif cmd == 'redo':                      # redo <sheet> <redo seed> <slot> [<slot> ...]
+        gen_sheet(ARGS[1], 1, set(ARGS[3:]), int(ARGS[2]))
+    elif cmd == 'install': install()
+    elif cmd == 'layout' and len(ARGS) > 1 and ARGS[1] in SHEETS:
+        rows = SHEETS[ARGS[1]]; boxes = layout(rows, SHEET_GAP.get(ARGS[1], GAP)); im = Image.new('RGBA', (W, W), (30, 30, 30, 255)); heroes(im, boxes)
+        for row in rows:
+            for oid, w, h, *_ in row:
+                if oid.startswith('='): im.alpha_composite(reference(oid[1:], w, h), boxes[oid][:2])
+        d = ImageDraw.Draw(im)
+        for k, b in boxes.items(): d.rectangle((b[0], b[1], b[2] - 1, b[3] - 1), outline=(200, 200, 80))
+        im.save(f'{OUT}/layout_{ARGS[1]}.png'); print(len(boxes))
+    elif cmd == 'gen': gen(int(ARGS[1]) if len(ARGS) > 1 else 1)
+    elif cmd == 'compare': compare(int(ARGS[1]) if len(ARGS) > 1 else 1)
     elif cmd == 'layout':
         boxes = layout(); im = Image.new('RGBA', (W, W), (30, 30, 30, 255)); heroes(im, boxes); d = ImageDraw.Draw(im)
         for k, b in boxes.items(): d.rectangle((b[0], b[1], b[2] - 1, b[3] - 1), outline=(200, 200, 80))
