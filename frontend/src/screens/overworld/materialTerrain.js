@@ -94,7 +94,7 @@ export class MaterialTerrain {
         return t;
     }
     _ready(mat) {
-        return ['grass', 'grassB', 'dirt', 'rock'].every((k) => this._pixels(mat[k]));
+        return ['grass', 'grassB', 'dirt', 'rock'].every((k) => this._pixels(mat[k])) && (!mat.cliff || !!this._pixels(mat.cliff));
     }
 
     /** Draw one layer ('ground' or 'cliffs') of every chunk the view touches. */
@@ -254,6 +254,7 @@ export class MaterialTerrain {
         const M = pack.material;
         if (!this._ready(M)) return null;
         const tg = this._pixels(M.grass), tb = this._pixels(M.grassB), td = this._pixels(M.dirt), tr = this._pixels(M.rock);
+        const tc = M.cliff ? this._pixels(M.cliff) : null;   // a drawn cliff face (cliff.py), when the biome has one; else stones of our own
         const seed = (wm && wm.seed) | 0;
 
         // the stairs round the chunk: their cells carved out of their level's outline
@@ -438,8 +439,20 @@ export class MaterialTerrain {
                         }
                         // the face: big rounded stones (laid along the edge: sampled down from it), each lit on its upper left, in a few
                         // flat browns; darker toward the foot; a dark line under the overhanging grass and a crease at the foot
-                        let k = this._stone(x, d - 1 + li * 53, seed + li * 7);
                         const t = (d - oh - 1) / (H - oh);
+                        if (tc && d > oh + 1 && d < H) {
+                            // the drawn face: its strip across the edge (each level along it from its own place), down from the lip to the
+                            // foot; a dark line under the overhanging grass and a crease at the foot, as for the stones
+                            const s = (((x + li * 97) % tc.w + tc.w) % tc.w + Math.min(tc.h - 1, Math.floor(t * tc.h)) * tc.w) * 4;
+                            const m = d === oh + 2 ? 0.55 : t > 0.9 ? 0.82 : 1;
+                            C[o] = tc.d[s] * m;
+                            C[o + 1] = tc.d[s + 1] * m;
+                            C[o + 2] = tc.d[s + 2] * m;
+                            C[o + 3] = 255;
+                            F[i] = 1;
+                            continue;
+                        }
+                        let k = this._stone(x, d - 1 + li * 53, seed + li * 7);
                         if (k > 0) k = Math.max(1, Math.min(5, k + (t < 0.15 ? 1 : 0) - (t > 0.62 ? 1 : 0) - (t > 0.85 ? 1 : 0)));
                         if (k > 1 && k < 5) {                                     // pits and flecks in the stone
                             const sp = lattice(x, y, seed + 71);
@@ -496,9 +509,17 @@ export class MaterialTerrain {
                     if (k > 0) k = Math.max(1, Math.min(5, k + (back ? -1 : west ? 1 : -1)));
                     if (dist === (back ? BACK_W : SIDE_W) || dist === 1) k = 0;              // its outline, and the dark line under the grass
                     const rc = ROCK[k], o = i * 4;
-                    C[o] = rc[0];
-                    C[o + 1] = rc[1];
-                    C[o + 2] = rc[2];
+                    if (tc && k) {                                                           // the drawn face's earth, turned to run along the side
+                        const s = ((((back ? x : y) + li * 37) % tc.w + tc.w) % tc.w + Math.min(tc.h - 1, Math.floor((dist / (back ? BACK_W : SIDE_W)) * tc.h * 0.6)) * tc.w) * 4;
+                        const m = back ? 0.7 : west ? 1.05 : 0.72;
+                        C[o] = tc.d[s] * m;
+                        C[o + 1] = tc.d[s + 1] * m;
+                        C[o + 2] = tc.d[s + 2] * m;
+                    } else {
+                        C[o] = rc[0];
+                        C[o + 1] = rc[1];
+                        C[o + 2] = rc[2];
+                    }
                     C[o + 3] = 255;
                     F[i] = 2;
                     if (dist === 1) {                                                        // the floor's edge beside it: the lit rim

@@ -32,6 +32,7 @@ ui_icons: './assets/icons/ui_icons.png',
     plainsMatGrassB: './assets/tilesets/plains/material/grass_b_flat.png',
     plainsMatDirt:   './assets/tilesets/plains/material/dirt.png',
     plainsMatRock:   './assets/tilesets/plains/material/rockfine.png',
+    plainsMatCliff:  './assets/tilesets/plains/material/cliff.png',       // (tools/art/sources/plains_rollout/cliff.py: the cliff face, drawn)
     // the blight round the capital (biome CAPITAL_BLIGHT): the plains' set with its green withered (tools/art/blightTileset.py)
     blightPrimaryFloor:     './assets/tilesets/capital_blight/primary_floor_blob47.png',
     blightSecondaryFloor:   './assets/tilesets/capital_blight/secondary_floor_blob47.png',

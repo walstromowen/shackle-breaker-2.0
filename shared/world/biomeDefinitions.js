@@ -80,7 +80,7 @@ export const BIOME_DEFINITIONS = {
             cliffStairs: 'plainsCliffStairs',
             /* ground and cliffs from world-space materials, not tiles (MaterialTerrain, frontend/src/screens/overworld/materialTerrain.js): 60 px faces,
                ragged lips and feet, stone stairs; the sheets above still give the water and the minimap */
-            material: { grass: 'plainsMatGrass', grassB: 'plainsMatGrassB', dirt: 'plainsMatDirt', rock: 'plainsMatRock', water: true },
+            material: { grass: 'plainsMatGrass', grassB: 'plainsMatGrassB', dirt: 'plainsMatDirt', rock: 'plainsMatRock', cliff: 'plainsMatCliff', water: true },
             waterAnim: 'plainsWaterAnim',
             waterInterior: 'plainsWaterInterior',
             levelDirt: null /* dirt only generates on the lower (ground) level, never on the tops of cliffs */,
