@@ -5,9 +5,13 @@ Why: the cliff face in the game today (plains_rollout/cliff.py) was asked for as
 so it came out brown and busy, unoutlined, a different hand from the houses; the stairs were a separate sheet again. Here every piece is
 inpainted into the same scene, one after the other, each drawn looking at the references and at the pieces finished before it:
 
-    1 FACE      the south face of the plateau: 60 px tall (materialTerrain FACE_H), its lower left and right corners cut at 45 degrees, the
-                cut slanting down and inward from the side walls, so each side wall bends round the corner into the face
-    2 SIDES     an even band of cliff wall, SIDE_T px wide, along the west, north and east edges, joining the face's slanted corners
+    1 FACE      the south face of the plateau: 60 px tall (materialTerrain FACE_H), upright, as the houses' front walls are; at each end the
+                side edge carries on down beside it as an end column, its foot cut at 45 degrees so the side edge bends into the face
+    2 SIDES     an even edge of stone, SIDE_T px wide, along the west, north and east sides (walls seen edge-on, or facing away, in this
+                three-quarter view show only their edge), running on into the face's end columns
+
+The usual three-quarter-view cliff (the projection the houses are drawn in): the full height shows only on the south face; the other sides
+show an even edge; the corners end upright with a short bevel.
     3 STAIR_S   steps down the south face, cut between face stones already drawn, so they share its stones
     4 STAIR_N   steps down the north wall, going away from the viewer
     5 STAIR_E   steps down the east wall, climbing from right to left
@@ -36,21 +40,20 @@ W, C = 512, 32                                      # the sheet, one cell
 FACE_H = 60
 MAT = f'{R.ROOT}/frontend/src/assets/tilesets/plains/material'
 
-SIDE_T = 20                                         # the west, north and east walls' width
+SIDE_T = 16                                         # the width of the edge along the west, north and east sides, and of the bevel
 # the plateau, in px: cells 2..13 x 2..7 (its south edge on y 256, the face below it to 316)
 PX0, PX1, PY0, PY1 = 2 * C, 14 * C, 2 * C, 8 * C
 FACE_Y1 = PY1 + FACE_H
 H, T = FACE_H, SIDE_T
-# the cliff's parts as polygons: the walls of even width outside the plateau's west, north and east edges; the south face under its south
-# edge, a trapezoid, its lower corners cut at 45 degrees; between them the two corner facets, each side wall carried on at 45 degrees
-# down and inward to the foot of the face
+# the cliff's parts as polygons: the even edges outside the plateau's west, north and east sides; the south face under its south edge;
+# at each end of the face the side edge carried on down as its end column, the column's foot cut at 45 degrees into the face's foot
 POLY = {'N': [(PX0 - T, PY0 - T), (PX1 + T, PY0 - T), (PX1 + T, PY0), (PX0 - T, PY0)],
         'W': [(PX0 - T, PY0), (PX0, PY0), (PX0, PY1), (PX0 - T, PY1)],
         'E': [(PX1, PY0), (PX1 + T, PY0), (PX1 + T, PY1), (PX1, PY1)],
-        'WC': [(PX0 - T, PY1), (PX0, PY1), (PX0 + H, FACE_Y1), (PX0 - T + H, FACE_Y1)],
-        'EC': [(PX1, PY1), (PX1 + T, PY1), (PX1 + T - H, FACE_Y1), (PX1 - H, FACE_Y1)],
-        'S': [(PX0, PY1), (PX1, PY1), (PX1 - H, FACE_Y1), (PX0 + H, FACE_Y1)]}
-OUTLINE = [(PX0 - T, PY0 - T), (PX1 + T, PY0 - T), (PX1 + T, PY1), (PX1 + T - H, FACE_Y1), (PX0 - T + H, FACE_Y1), (PX0 - T, PY1)]
+        'WC': [(PX0 - T, PY1), (PX0, PY1), (PX0, FACE_Y1), (PX0 - T, FACE_Y1 - T)],
+        'EC': [(PX1, PY1), (PX1 + T, PY1), (PX1 + T, FACE_Y1 - T), (PX1, FACE_Y1)],
+        'S': [(PX0, PY1), (PX1, PY1), (PX1, FACE_Y1), (PX0, FACE_Y1)]}
+OUTLINE = [(PX0 - T, PY0 - T), (PX1 + T, PY0 - T), (PX1 + T, FACE_Y1 - T), (PX1, FACE_Y1), (PX0, FACE_Y1), (PX0 - T, FACE_Y1 - T)]
 # the stairs, in cells as the generator finds them (anchor cell c, r -> piece ox, oy, w, h; walk [c, r, w, h])
 STAIRS = {'S': dict(c=6, r=7, ox=5, oy=6, w=5, h=3, walk=(6, 6, 3, 3)),
           'N': dict(c=7, r=2, ox=6, oy=2, w=5, h=2, walk=(7, 2, 3, 2)),
@@ -75,27 +78,27 @@ def _st(k, pad=(0, 0, 0, 0)):
 STEPS = [
     ('FACE', [POLY['S'], POLY['WC'], POLY['EC']],
      f"the front face of a grassy rise in the ground, a low cliff 60 pixels tall seen straight on: a wall of {STONE}; along its top a lip "
-     "of turf with grass overhanging the edge a few pixels; at its foot a few fallen stones and grass. Its lower left and right corners are cut "
-     "off at 45 degrees: at each end the wall turns the corner in a slanted facet running down and inward, the stones following the slant, "
-     "the facet a little lit on the left and in shade on the right, joining the side walls above it"),
+     "of turf with grass overhanging the edge a few pixels; at its foot a few fallen stones and grass. It stands upright like the houses' front "
+     "walls. At each end a narrow column of the same stones where the wall turns the corner, the left one a little lit, the right one in "
+     "shade, carrying on the stone edge of the side above it, its foot cut off at 45 degrees into the foot of the wall"),
     ('SIDES', [POLY['W'], POLY['N'], POLY['E']],
-     f"the cliff wall along the left, back and right sides of the grassy rise, an even band 20 pixels wide all the way round: {STONE}, "
+     f"the stone edge along the left, back and right sides of the grassy rise, an even band 16 pixels wide all the way round: {STONE}, "
      "seen from above, a lip of turf along its inner edge where the grass on top ends in a clean line, the low ground beyond it; the left "
-     "wall a little lit, the right wall in shade; it runs on into the slanted corners of the front face, the same stones, no seam"),
+     "edge a little lit, the right edge in shade; it runs on down into the end columns of the front face, the same stones, no seam"),
     ('STAIR_S', [_st('S', (0, 0, 0, FACE_H - C + 8))],
      f"a flight of six broad stone steps going straight down the front face of the rise toward the viewer, from the grass on top to the "
      f"ground at the foot, cut into the face: each step a slab of the same {STONE}, its tread lit, its front in shade; on both sides a "
      "short wall of the face's stones, so the steps sit in a notch in the face; the turf lip stops at the walls, nothing crosses the steps"),
     ('STAIR_N', [_st('N', (0, T + 8, 0, 0))],
-     "a flight of stone steps going down through the back wall of the grassy rise, away from the viewer, from the grass on top to the low ground "
+     "a flight of stone steps going down through the back edge of the grassy rise, away from the viewer, from the grass on top to the low ground "
      f"behind it: the steps seen from above, each tread a slab of {STONE}, getting lower as they go back; on both sides a short wall of "
      "the same stones; the turf lip stops at the walls, nothing crosses the steps"),
     ('STAIR_E', [_st('E', (0, 0, T + 8, 0))],
-     "a flight of stone steps going down through the right wall of the grassy rise to the low ground on the right, seen from the front: the steps "
+     "a flight of stone steps going down through the right edge of the grassy rise to the low ground on the right, seen from the front: the steps "
      f"climb from right to left, each step a slab of {STONE}, its tread lit, its front in shade; behind them a wall of the face's stones "
      "stepping down with them, in front of them a low wall; the turf lip stops at the walls, nothing crosses the steps"),
     ('STAIR_W', [_st('W', (T + 8, 0, 0, 0))],
-     "a flight of stone steps going down through the left wall of the grassy rise to the low ground on the left, seen from the front: the steps "
+     "a flight of stone steps going down through the left edge of the grassy rise to the low ground on the left, seen from the front: the steps "
      f"climb from left to right, each step a slab of {STONE}, its tread lit, its front in shade; behind them a wall of the face's stones "
      "stepping down with them, in front of them a low wall; the turf lip stops at the walls, nothing crosses the steps"),
 ]
@@ -139,7 +142,7 @@ def blocking(im):
         a = np.asarray(part).astype(float); a[..., :3] *= TONE[k]; part = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
         im.paste(part, (0, 0), m)
     d = ImageDraw.Draw(im)
-    for k in ('WC', 'EC'): d.line(POLY[k][1:3], fill=dark)                    # the folds where the corner facets meet the face
+    for k in ('WC', 'EC'): d.line(POLY[k][1:3] if k == 'WC' else [POLY[k][0], POLY[k][3]], fill=dark)   # the folds: end columns | face
     d.line([(PX0 - T, PY1), (PX0, PY1)], fill=dark); d.line([(PX1, PY1), (PX1 + T, PY1)], fill=dark)
     d.polygon(OUTLINE, outline=dark)
     d.rectangle((PX0 - 1, PY0 - 1, PX1, PY1), outline=turf, width=3); d.rectangle((PX0 - 2, PY0 - 2, PX1 + 1, PY1 + 1), outline=dark)
