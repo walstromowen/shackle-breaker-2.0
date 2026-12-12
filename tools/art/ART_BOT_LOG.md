@@ -19,6 +19,22 @@ dated line under "Runs". The owner can reorder, add or strike out batches at any
   - The fallen soldiers and the peculiar scarecrow keep their old art by the owner's choice.
   - `tools/art/shot.js` can find an object by type for a screenshot: `'[["stable","find:STABLE"]]'`. The plains crafting house
     front is not placed in the plains (workshops use the smithy front), so it cannot be shot there.
+- **Desert: done the plains' way** (commit f5f2ef8), at the owner's request.
+  - `desert_rollout/desert.py` registers four lineup sheets with `unified/lineup.py`: d_nature (cacti, aloe, salt, skull, rocks,
+    great skeleton), d_fort1 and d_fort2 (the frontier fort, drawn beside the village house so it is the same artist's), d_castle
+    (the sand castle). Sand drifts are drawn in code from the desert sand. `desert.py install` writes `desert17/`, main.js keys and
+    the DESERT block of `shared/world/biomeArt.js` (now per-biome blocks, written by `tools/art/sources/biome_art.py`).
+  - Terrain: `desert_rollout/ground.py` (sand, salt pan, sandstone) and `cliff.py`, through the plains material renderer; a biome
+    opts in with `blobTileset.material`, which can also set rubble and tuft colours and the cliff lip's light.
+  - Lessons from the desert sheets:
+    - a drawing larger than its slot comes out clipped; redo it with another seed (`desert.py redo <sheet> <seed> <OIDs>`);
+    - the model paints pale ground under pieces: install strips near-grey pale pixels from the lowest third (`unspeck`) and
+      grey ground patches (`unpatch`);
+    - a scrap of the next slot can come along under a big drawing and drop its cast shadow far below it; install now drops a
+      small piece below a gap of empty rows (`unstray`);
+    - fort pieces in another biome take that biome's art only if biomeArt.js has a block for it.
+  - `shot.js` also takes `["name","biome:DESERT"]`, `["name","site:SAND_CASTLE"]` (region-picked sites), `SHOT_WAIT` and
+    `SHOT_WEATHER=SANDSTORM` (weather-only objects such as the sand castle).
 - **Every other biome is still on the old art**: 222 old map-object pictures in `frontend/src/assets/mapObjects/`, plus their
   tilesets.
 - Art from another sheet whose pixels are bigger or smaller than the characters' is the main thing that makes the game look
@@ -31,7 +47,7 @@ A biome usually takes these batches: (a) inventory and specs: list its objects a
 
 - [ ] Castle grounds (CASTLE_GROUNDS): a, b, c, d, e
 - [ ] Outpost grounds (OUTPOST_GROUNDS): a, b, c, d, e
-- [ ] Desert (DESERT): a, b, c, d, e
+- [x] Desert (DESERT): a, b, c, d, e (done by hand, 2026-12-12, commit f5f2ef8)
 - [ ] Snowy mountains (SNOWY_MOUNTAINS): a, b, c, d, e
 - [ ] Interiors, each with objects first and then floors and walls: house, tent, snowy tent, castle, cave, ice cave, desert cave,
       sand castle, catacombs, Panzerian halls
