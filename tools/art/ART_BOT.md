@@ -29,16 +29,23 @@ batch up for review. The owner merges what they like.
    - **busy** is the share of neighbouring pixels that differ.
    Every hero's front frame measures cluster 1.5–3.4 and busy 0.55–0.81. The target is about **2.2 / 0.68**. Reject options outside
    roughly cluster 1.6–3.4 or busy 0.5–0.8.
-3. **The method that matched best** is `unified/rebuild.py`: generate-with-style-v2 with style pictures of
-   - the heroes (`HEROES`, darkened by the map lift through `unlift`), and
-   - the asset's current approved drawing, so its design is kept;
-   on a canvas the size of the asset (the output is square at the largest style picture's size: pad a style picture to set it).
-   - Score the options with `rate()`.
-   - Then **look at them**: the score cannot see a wrong object. Earlier misses: cotton drawn as a dead bush, a carriage without
-     wheels, smeared tulips, a smithy without its forge glow.
-   - Record overrides in `MANUAL`.
-   - Buildings that must fill a footprint: if style-v2 draws them too small, try the draw-at-2×-and-halve path (`gen_halved`). If
-     that comes out coarser than today's drawing, keep today's drawing.
+3. **The method: lineup sheets** (`unified/lineup.py`). The owner judged these best: better than drawing each object on its own
+   (`unified/rebuild.py`, kept only as a fallback).
+   - A lineup sheet is one 512 px picture. It starts with the two heroes (darkened by the map lift through `unlift`) and
+     **reference drawings**: approved plains lineup drawings and, for redraws, the object's current drawing.
+   - Each object gets an empty slot the size of its canvas. It is drawn into that slot with inpaint-v3, one slot at a time, so every object is
+     drawn looking at the heroes and at everything already on the sheet. The result is one style, one density, one pixel size.
+   - Follow `SHEETS` in `lineup.py`:
+     - `'=OID'` pastes a reference;
+     - `'OID#k'` draws another variant of the same kind;
+     - a slot with `'left'` or `'above'` redraws the building whose reference stands there, so its door and windows stay where the game
+       expects them.
+   - Build a biome's sheets the same way: heroes, a few approved plains drawings as the style anchor, the biome's current drawings as
+     references for redraws, then the slots. Group objects of a kind on one sheet.
+   - If a slot comes out wrong, delete its file and run the sheet again with another seed (`gen <sheet> <seed>`).
+   - Install through the rollout: `LINEUP_PICKS` (object → its drawings), then `lineup.py install`, then the rollout's `install`.
+   - **Look at every drawing.** Nothing scores them for you, and earlier misses include cotton drawn as a dead bush, a carriage without
+     wheels, smeared tulips and a smithy without its forge glow. Check density with `house.stats`.
 4. **The look.** Dark fantasy: worn, weathered, gloomy, with desaturated olive and rust browns. Objects use the shared palette (`R.PAL` plus
    `R.ACCENT`) and are drawn dark: the game lifts every map object ×1.3+8. Every object is face-on from a straight top-down RPG view,
    with light from the top-left, a one-pixel dark outline, and no ground or shadow baked in (the renderer adds the standard cast shadow).
@@ -52,7 +59,7 @@ batch up for review. The owner merges what they like.
 
 ## How a biome gets its new art
 
-The plains are the worked example: `tools/art/sources/plains_rollout/` together with `unified/rebuild.py`.
+The plains are the worked example: `tools/art/sources/plains_rollout/` together with `unified/lineup.py`.
 
 - `rollout.py` holds `SPECS`: each object's old art file, generation canvas, frame cells, hitbox centre and text.
 - `PICKS` and `picks_house.json` hold the chosen options.
