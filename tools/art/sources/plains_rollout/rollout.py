@@ -23,6 +23,8 @@ sys.path.insert(0, SP); sys.path.insert(0, D)
 from pl import api, wait, images_of, b64
 from objfx import strip_ground, strip_painted_shadow
 from scale import target_px, FLAT
+# small things low on the ground that are sized by the chart, not by FLAT: no shadow either (the renderer darkens their bottoms)
+LOW = {"TULIPS_RED", "TULIPS_WHITE", "TULIPS_ORANGE", "HEALING_HERB", "INVIGORATING_HERB", "ILLUMINATING_HERB", "AFTERMATH_REMAINS"}
 ROOT = os.path.abspath(f'{D}/../../../..')
 OBJ = f'{ROOT}/frontend/src/assets/mapObjects'
 OUT = f'{D}/out'
@@ -510,7 +512,7 @@ def install():
             art[b] = [key_of(b) + (f'_{i + 1}' if i else '') for i in range(len(n))]
     extras(dst, made)
     open(f'{ROOT}/frontend/src/main.js', 'w').write(main)
-    flat = [key_of(SPECS[o]['file']) for o in sorted(PICKS) if o in FLAT]
+    flat = [key_of(SPECS[o]['file']) for o in sorted(PICKS) if o in FLAT or o in LOW]
     art.update(EXTRA_ART)
     # what is no longer picked goes: its file and its loader key (it falls back to the old art)
     keep = {x for k in art.values() for x in (k if isinstance(k, list) else [k])}

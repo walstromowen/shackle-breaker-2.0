@@ -58,7 +58,7 @@ const PLAINS = {
     objTulipsWhite: 'p17TulipsWhite',
     objWoodenFence: 'p17WoodenFence'
 };
-const PLAINS_FLAT = ['p17GrassCoverage1', 'p17GrassCoverage2', 'p17GrassCoverage3'];
+const PLAINS_FLAT = ['p17Aftermath', 'p17GrassCoverage1', 'p17GrassCoverage2', 'p17GrassCoverage3', 'p17HealingHerb', 'p17IlluminatingHerb', 'p17InvigoratingHerb', 'p17TulipsOrange', 'p17TulipsRed', 'p17TulipsWhite', 's17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4', 's17SmallRocks1', 's17SmallRocks1_2', 's17SmallRocks1_3', 's17SmallRocks1_4', 's17SmallRocks2', 's17SmallRocks2_2', 's17SmallRocks2_3', 's17SmallRocks2_4', 's17SmallRocks2_5', 's17SmallRocks3', 's17SmallRocks3_2', 's17SmallRocks3_3', 's17SmallRocks3_4', 's17SmallRocks3_5', 's17Stick', 's17Stick_2', 's17Stick_3', 's17Stick_4', 's17Stick_5', 's17Stick_6', 's17Stick_7'];
 // </PLAINS>
 // <DESERT>
 const DESERT = {
@@ -109,7 +109,7 @@ const ALL = {
     objStandingTorch: ['a17StandingTorch', 'a17StandingTorch_2', 'a17StandingTorch_3'],
     objWheatPlant: ['s17WheatPlant', 's17WheatPlant_2', 's17WheatPlant_3', 's17WheatPlant_4', 's17WheatPlant_5']
 };
-const ALL_FLAT = [];
+const ALL_FLAT = ['s17BonePile', 's17BonePile_2', 's17BonePile_3', 's17BonePile_4', 's17BonePile_5', 's17BonePile_6', 's17BonePile_7', 's17BonePile_8'];
 // </ALL>
 export const BIOME_ART = { PLAINS, DESERT };
 export const ALL_ART = ALL;

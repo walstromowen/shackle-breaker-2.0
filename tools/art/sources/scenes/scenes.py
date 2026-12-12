@@ -85,10 +85,11 @@ L.SCENES.update({'SCENE_BONES', 'SCENE_BONES_S', 'SCENE_WHEAT', 'SCENE_STONES', 
 # drawn lying on is taken off (never on grey stones)
 def _o(base, biome='ALL', lift=(1.3, 8), scale=1, unground=False, frame=(32, 32), flat=False):
     return dict(base=base, biome=biome, lift=lift, scale=scale, unground=unground, frame=frame, flat=flat)
-OBJECTS = {'BONE_PILE': _o('objBonePile', lift=(1.15, 6), unground=True), 'WHEAT_PLANT': _o('objWheatPlant', lift=(1.05, 8), scale=0.66),
+# (the bones, stones, sticks and flint lie flat: no shadow, the renderer darkens their bottoms instead)
+OBJECTS = {'BONE_PILE': _o('objBonePile', lift=(1.15, 6), unground=True, flat=True), 'WHEAT_PLANT': _o('objWheatPlant', lift=(1.05, 8), scale=0.66),
            # (the stones drawn a little paler than the tombstone: lifted less, to the boulders' grey)
-           **{f'SMALL_ROCKS_{i}': _o(f'objSmallRocks{i}', 'PLAINS', lift=(1.15, 6)) for i in (1, 2, 3)},
-           'STICK': _o('objStick', 'PLAINS'), 'FLINT_ROCK': _o('objFlintRock', 'PLAINS')}
+           **{f'SMALL_ROCKS_{i}': _o(f'objSmallRocks{i}', 'PLAINS', lift=(1.15, 6), flat=True) for i in (1, 2, 3)},
+           'STICK': _o('objStick', 'PLAINS', flat=True), 'FLINT_ROCK': _o('objFlintRock', 'PLAINS', flat=True)}
 
 def cut(path, min_px=40):
     """a scene's parts: its pixels grouped by touching (bridged over a 2 px gap, so a bone lying a pixel off its heap stays with it), each cut

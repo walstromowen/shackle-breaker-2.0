@@ -265,7 +265,7 @@ export class MapRenderer {
         }
         if (obj.shadow && !obj.art) this.drawContactShadow(obj, imageSource, frameOffset, fw, fh, dx, drawY, dW / fw);
         if (obj.art === true && obj.isGround) this._drawCast(imageSource, frameOffset, fw, fh, dx, drawY, scale);   // (a standing thing's is drawn before the sorted pass: drawCastShadow)
-        this.ctx.drawImage(imageSource, sx, 0, fw, fh, dx, drawY, dW, dH);
+        this.ctx.drawImage(obj.grounded ? this._groundedOf(imageSource, fw, fh, obj.frames || 1) : imageSource, sx, 0, fw, fh, dx, drawY, dW, dH);
         // where the art actually is on screen (every frame of it), for the interaction outline (OverworldUIRenderer.drawInteractionBrackets)
         obj._screenRect = this.screenRectOf(this.opaqueBounds(imageSource, fw, fh, Math.max(1, obj.frames || 1), 1), dx, drawY, dW / fw, dH / fh, dW, dH);
         if (obj.alpha !== undefined) {
@@ -298,6 +298,36 @@ export class MapRenderer {
         const ground = obj.connects ? this._groundOf(image, fw, fh, obj.frames || 1) : undefined;
         this._drawCast(image, frame, fw, fh, Math.floor(dx + ox * scale), Math.floor(dy - (fh - S) * scale + (obj.spriteDy || 0) * scale), scale, ground);
         this.ctx.globalAlpha = prev;
+    }
+    /* A small thing lying on the ground (obj.grounded: a bone, a pebble, a stick, a flower) throws no shadow; instead the bottom of it is drawn
+       darker, as if the ground shaded it: in each column of each frame, the lowest 4 of its pixels, the lowest darkest. A copy of the image (cached). */
+    _groundedOf(image, fw, fh, frames) {
+        if (!this._groundeds) this._groundeds = new WeakMap();
+        let per = this._groundeds.get(image);
+        if (!per) { per = new Map(); this._groundeds.set(image, per); }
+        const key = `${fw}x${fh}:${frames}`;
+        if (per.has(key)) return per.get(key);
+        let out = image;
+        const px = this._pixelsOf(image);
+        if (px) {
+            const SHADE = [0.6, 0.7, 0.8, 0.9];
+            const cv = document.createElement('canvas'); cv.width = px.w; cv.height = px.h;
+            const cx = cv.getContext('2d'), img = cx.createImageData(px.w, px.h), d = img.data;
+            d.set(px.data);
+            for (let f = 0; f < frames; f++) for (let x = f * fw; x < Math.min((f + 1) * fw, px.w); x++) {
+                let y = Math.min(fh, px.h) - 1;
+                while (y >= 0 && px.data[(y * px.w + x) * 4 + 3] <= 24) y--;
+                for (let k = 0; k < SHADE.length && y - k >= 0; k++) {
+                    const o = ((y - k) * px.w + x) * 4;
+                    if (px.data[o + 3] <= 24) break;
+                    d[o] = d[o] * SHADE[k]; d[o + 1] = d[o + 1] * SHADE[k]; d[o + 2] = d[o + 2] * SHADE[k];
+                }
+            }
+            cx.putImageData(img, 0, 0);
+            out = cv;
+        }
+        per.set(key, out);
+        return out;
     }
     /* the highest of the frames' feet (their lowest opaque rows): the ground line of a sheet of joining pieces (cached) */
     _groundOf(image, fw, fh, frames) {
@@ -337,25 +367,20 @@ export class MapRenderer {
             for (let y = 0; y < Math.min(fh, px.h); y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (top < 0) top = y; foot = y; break; }
             if (ground !== undefined && foot > ground) foot = ground;
             if (foot >= 0) {
-                // a thing low to the ground (a bone, a pebble, a stick: drawn under 24 px tall, most of it its top lying on the ground) throws
-                // a shorter, fainter shadow and stands on a thinner band, down to a faint line under the lowest; from 24 px up, the full one
-                const h = foot - top + 1, f = Math.max(0, Math.min(1, (h - 10) / 14));
-                const cast = Math.round(CAST * (0.25 + 0.75 * f)), contact = Math.round(CONTACT * (0.4 + 0.6 * f));
-                const L = Math.ceil(h * SQUASH * f) + (f < 1 ? 1 : 2), R = Math.ceil(L * SHEAR) + 2;
+                const L = Math.ceil((foot - top + 1) * SQUASH) + 2, R = Math.ceil(L * SHEAR) + 2;
                 const W = fw + R, H = foot + 1 + L;
                 const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
                 const cx = cv.getContext('2d'), img = cx.createImageData(W, H), d = img.data;
                 const put = (x, y, a) => { const o = (y * W + x) * 4; d[o] = SHADE[0]; d[o + 1] = SHADE[1]; d[o + 2] = SHADE[2]; d[o + 3] = a; };
                 for (let sy = foot; sy <= foot + L && sy < H; sy++)
                     for (let sx = 0; sx < W; sx++)
-                        if (f > 0 && A(Math.round(sx - (sy - foot) * SHEAR), Math.round(foot - (sy - foot) / (SQUASH * f)))) put(sx, sy, cast);
+                        if (A(Math.round(sx - (sy - foot) * SHEAR), Math.round(foot - (sy - foot) / SQUASH))) put(sx, sy, CAST);
                 // where it stands: 2 px under its foot and 1 into it, a pixel wider on the ground
                 const stand = [];
                 for (let x = 0; x < fw; x++) stand[x] = A(x, foot) || A(x, foot - 1) || A(x, foot - 2) || A(x, foot - 3);
-                const rows = f >= 0.75 ? [-1, 0, 1, 2] : f >= 0.35 ? [0, 1] : [1];
                 for (let x = 0; x < fw; x++) {
-                    for (const dy of rows) if (stand[x] && foot + dy < H) put(x, foot + dy, contact);
-                    if ((stand[x] || stand[x - 1] || stand[x + 1]) && foot + 1 < H) put(x, foot + 1, contact);
+                    for (const dy of [-1, 0, 1, 2]) if (stand[x] && foot + dy < H) put(x, foot + dy, CONTACT);
+                    if ((stand[x] || stand[x - 1] || stand[x + 1]) && foot + 1 < H) put(x, foot + 1, CONTACT);
                 }
                 cx.putImageData(img, 0, 0);
                 out = cv;

@@ -37,6 +37,9 @@ class MapObjectFactory {
         // a flat thing (grass, pebbles) throws no shadow; nor does art drawn for everywhere in a biome or interior still on its old art,
         // where nothing else throws one
         if (own) model.art = FLAT_ART.has(own) || (shared && !mine) ? 'flat' : true;
+        // a small thing lying on the ground (a bone, a pebble, a stick, a flower): no shadow at all; its own bottom is drawn darker instead
+        // (mapRenderer.js _groundedOf)
+        if (own && FLAT_ART.has(own)) model.grounded = true;
         return model;
     }
 }
