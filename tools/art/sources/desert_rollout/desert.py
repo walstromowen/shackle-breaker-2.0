@@ -139,7 +139,38 @@ def key_of(file): return 'd17' + file[3:]
 # toned down toward grey (1 keeps the drawing's own colour): the workshop tent's red stripes were louder than anything on the plains
 SAT = {'FORT_CRAFT_TENT': 0.72}
 # a little darker: the bleached bones were the brightest thing on the screen
-DIM = {'GREAT_SKELETON': 0.9, 'DESERT_SKULL': 0.9}
+DIM = {'GREAT_SKELETON': 0.9, 'DESERT_SKULL': 0.9,
+       'MEDIUM_CACTUS_1': 0.75, 'SMALL_CACTUS_1': 0.75, 'ALOE_PLANT': 0.85}   # the cacti and aloe were pale sage, lighter than the sand round them
+
+# drawn standing on a pad of pale painted sand (with a dark rim), which comes off: the tan pixels flooded from the drawing's foot (sand_pad)
+PADS = {'MEDIUM_CACTUS_1', 'SMALL_CACTUS_1', 'ALOE_PLANT'}
+
+def sand_pad(a, depth=12, lum_min=120):
+    """the painted sand at a drawing's foot: bright tan pixels (not green, not grey) flooded from its lowest three rows, within `depth` rows"""
+    from collections import deque
+    al = a[..., 3] > 0; rgb = a[..., :3].astype(float); L = rgb @ [0.3, 0.59, 0.11]; mx, mn = rgb.max(2), rgb.min(2)
+    ok = al & (L > lum_min) & (rgb[..., 0] >= rgb[..., 1]) & (rgb[..., 1] >= rgb[..., 2]) & ((mx - mn) / np.maximum(mx, 1) > 0.12)
+    bot = np.nonzero(al.any(1))[0].max(); ok[:bot - depth] = False
+    m = np.zeros_like(al); q = deque()
+    for y in range(bot - 2, bot + 1):
+        for x in np.nonzero(ok[y])[0]: m[y, x] = True; q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        for Y, X in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= Y < a.shape[0] and 0 <= X < a.shape[1] and ok[Y, X] and not m[Y, X]: m[Y, X] = True; q.append((Y, X))
+    return m
+
+# the sand castle's drifts and the pale pebbles were far brighter than the ground's sand, though the same hue: their brights are pressed
+# down (a tone curve on luminance) so the drifts come out as light as the sand drifts' (DUNES) crests, and the walls keep a little lift
+TONE = {'SAND_CASTLE': ((0, 0), (100, 94), (150, 122), (195, 140), (255, 175)),
+        'SMALL_ROCKS_1': ((0, 0), (100, 92), (150, 118), (195, 136), (255, 170)),
+        'SMALL_ROCKS_2': ((0, 0), (100, 92), (150, 118), (195, 136), (255, 170))}
+
+def tone(a, pts):
+    rgb = a[..., :3].astype(float); L = rgb @ [0.3, 0.59, 0.11]
+    xs, ys = zip(*pts); rgb *= (np.interp(L, xs, ys) / np.maximum(L, 1))[..., None]
+    a[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    return a
 
 # drawn lying on a painted patch of pale grey ground (a shadow), which comes off: grey (saturation under 0.1), neither dark nor white
 UNPATCH = {'GREAT_SKELETON'}
@@ -184,6 +215,8 @@ def prep(oid, raw):
     if oid in UNPATCH: a = unpatch(a)
     if oid in SPECKS: a = unspeck(a)
     if stand != 'ground': a = unstray(a)
+    if oid in PADS: a[sand_pad(a), 3] = 0
+    if oid in TONE: a = tone(a, TONE[oid])
     im = Image.fromarray(a)
     if im.height >= 96 or oid in UNPATCH: im = R.despeckle(im)
     im = R.lighten(im.crop(im.getbbox()))
