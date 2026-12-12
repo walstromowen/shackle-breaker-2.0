@@ -255,6 +255,10 @@ export const BIOME_DEFINITIONS = {
             cliffExt: 'desertCliffExt',
             cliffShadow: 'desertCliffShadow',
             cliffStairs: 'desertCliffStairs',
+            /* ground and cliffs from world-space materials, as on the plains (MaterialTerrain): two sands, the dry pan of baked earth for the dirt,
+               a sandstone face (tools/art/sources/desert_rollout: ground.py, cliff.py), sandstone rubble and dry yellow tufts at the foot */
+            material: { grass: 'desertMatSand', grassB: 'desertMatSandB', dirt: 'desertMatPan', rock: 'desertMatRock', cliff: 'desertMatCliff',
+                stone: [[74, 60, 44], [92, 75, 54], [110, 90, 64], [126, 104, 74]], tuft: [[70, 60, 34], [88, 76, 42], [106, 92, 52]], lip: 1.16, rim: 1.08 },
             waterAnim: 'desertWaterAnim',
             waterInterior: 'desertWaterInterior',
             levelDirt: null /* dirt only generates on the lower (ground) level, never on the tops of cliffs */,

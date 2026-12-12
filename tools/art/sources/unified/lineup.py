@@ -88,6 +88,10 @@ _SIZE = [('SACKS', 'fit/SACKS', 20, 16), ('CRATE', 'fit/CRATE', 20, 18), ('BARRE
 SHEETS['size'] = [[('HERO', 40, 48), ('HERO2', 40, 48), ('=OAK_TREE_1', 112, 136), ('=fit/DEER', 48, 37)]] + \
     [[x for o, f, w, h in _SIZE[i:i + 6] for x in (('=' + f, 32, 32), (o, w, h, 'left'))] for i in range(0, len(_SIZE), 6)]
 SHEET_GAP = {k: 8 for k in SHEETS}
+# other sets register their sheets here (desert_rollout/desert.py): the words for their objects (TEXT, else the plains' SPECS), the sheets whose
+# referenced slots are redrawn at a smaller size (FIT), words put before every slot's own (LEAD), and what the box must not hold (BARE)
+TEXT, LEAD, BARE = {}, {}, {}
+FIT = {'fit', 'size'}
 
 def layout(rows=None, gap=GAP):
     """slot boxes (x0, y0, x1, y1), each row left to right on its baseline"""
@@ -165,9 +169,9 @@ def gen_sheet(name, seed=1, redo=(), redo_seed=2):
                 sheet.paste(Image.new('RGBA', (x1 - x0, y1 - y0)), (x0, y0)); sd = redo_seed
                 if os.path.exists(fn): os.rename(fn, fn[:-4] + f'_was{redo_seed}.png')
             if os.path.exists(fn): continue
-            s = R.SPECS[base]
+            text = TEXT.get(base) or R.SPECS[base]['text']
             mask = Image.new('RGB', (W, W), (0, 0, 0)); ImageDraw.Draw(mask).rectangle((x0, y0, x1 - 1, y1 - 1), fill=(255, 255, 255))
-            if where and name in ('fit', 'size'):
+            if where and name in FIT:
                 lead = (f"the same object as the one in the box {where} this box, redrawn to fit this smaller box: the same design, its parts "
                         f"in the same places, filling this box, drawn exactly like the characters on this sheet. It is: ")
             elif name.startswith('v_'):
@@ -179,10 +183,11 @@ def gen_sheet(name, seed=1, redo=(), redo_seed=2):
             elif k != '1': lead = ("another one of the same kind as the one beside it on this sheet, but a different individual: a different shape and "
                                    "different details, not a copy, the same size in its box. It is: ")
             else: lead = ''
-            desc = (f"{lead}{s['text']}, one single map object standing in its box for a top-down RPG, filling the box, its foot on the box's "
+            lead = LEAD.get(name, '') + lead
+            desc = (f"{lead}{text}, one single map object standing in its box for a top-down RPG, filling the box, its foot on the box's "
                     "bottom edge. Drawn exactly like the characters and objects already on this sheet: the same pixel size, one-pixel dark "
                     "outline, flat shading in a few tones, features a couple of pixels across, the same dark muted colours, light from the "
-                    "top-left, seen straight on from the front and a little above. Nothing else in the box: no ground, no shadow, no grass")
+                    f"top-left, seen straight on from the front and a little above. Nothing else in the box: no ground, no shadow, {BARE.get(name, 'no grass')}")
             body = {'description': desc[:2000], 'seed': sd, 'no_background': True, 'crop_to_mask': True,
                     'inpainting_image': {'image': R.img(sheet), 'size': {'width': W, 'height': W}},
                     'mask_image': {'image': R.img(mask), 'size': {'width': W, 'height': W}}}
