@@ -84,12 +84,11 @@ def compare(seed):
     for row in ROWS:
         for oid, w, h in row:
             if oid.startswith('HERO') or not os.path.exists(f'{OUT}/{seed}/{oid}.png'): continue
-            cur = Image.open(f'{R.OBJ}/plains17/{(R.FILE_OF.get(oid) or R.SPECS[oid]["file"]).split("/")[-1]}.png').convert('RGBA')
-            reb = None
-            if oid in chosen:
-                p, n = chosen[oid][0]; reb, _ = R.prep(oid, Image.open(f'{R.OUT}/{p}/{n}.png'))
+            old = os.environ.get('OLD_PICKS')                    # the picks from before the rebuild, when kept
+            cur = R.prep(oid, Image.open(f'{old}/{oid}.png'))[0] if old and os.path.exists(f'{old}/{oid}.png') else None
+            reb = Image.open(f'{R.OBJ}/plains17/{(R.FILE_OF.get(oid) or R.SPECS[oid]["file"]).split("/")[-1]}.png').convert('RGBA')
             lin, _ = R.prep(oid, Image.open(f'{OUT}/{seed}/{oid}.png'))
-            cells.append((oid, [('now', cur), ('rebuild', reb), ('lineup', lin)]))
+            cells.append((oid, [('before', cur), ('rebuild', reb), ('lineup', lin)]))
     cw = max(im.width for _, cs in cells for _, im in cs if im is not None) + 6
     per = 3; Wd = 4 * (40 + per * cw + 12); colw = 40 + per * cw + 12
     rows = [cells[i:i + 4] for i in range(0, len(cells), 4)]
