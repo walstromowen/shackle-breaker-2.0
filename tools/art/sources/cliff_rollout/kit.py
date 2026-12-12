@@ -88,19 +88,19 @@ STEPS = [
     ('STAIR_S', [_st('S', (0, 0, 0, FACE_H - C + 8))],
      f"a flight of six broad stone steps going straight down the front face of the rise toward the viewer, from the grass on top to the "
      f"ground at the foot, cut into the face: each step a slab of the same {STONE}, its tread lit, its front in shade; on both sides a "
-     "short wall of the face's stones, so the steps sit in a notch in the face; the turf lip stops at the walls, nothing crosses the steps"),
+     "narrow column of the face's stones, the ends of the face, their feet cut at 45 degrees, so the steps sit in a notch in the face; the turf lip stops at the walls, nothing crosses the steps"),
     ('STAIR_N', [_st('N', (0, T + 8, 0, 0))],
      "a flight of stone steps going down through the back edge of the grassy rise, away from the viewer, from the grass on top to the low ground "
      f"behind it: the steps seen from above, each tread a slab of {STONE}, getting lower as they go back; on both sides a short wall of "
      "the same stones; the turf lip stops at the walls, nothing crosses the steps"),
     ('STAIR_E', [_st('E', (0, 0, T + 8, 0))],
      "a flight of stone steps going down through the right edge of the grassy rise to the low ground on the right, seen from the front: the steps "
-     f"climb from right to left, each step a slab of {STONE}, its tread lit, its front in shade; behind them a wall of the face's stones "
-     "stepping down with them, in front of them a low wall; the turf lip stops at the walls, nothing crosses the steps"),
+     f"climb from right to left, each step a slab of {STONE}, its tread lit, its front in shade; behind them the wall they are cut into, of the face's stones, "
+     "getting taller step by step as they go down, its top edged with turf, in front of them only the 16 pixel stone edge of the grass beside them; the turf lip stops at the walls, nothing crosses the steps"),
     ('STAIR_W', [_st('W', (T + 8, 0, 0, 0))],
      "a flight of stone steps going down through the left edge of the grassy rise to the low ground on the left, seen from the front: the steps "
-     f"climb from left to right, each step a slab of {STONE}, its tread lit, its front in shade; behind them a wall of the face's stones "
-     "stepping down with them, in front of them a low wall; the turf lip stops at the walls, nothing crosses the steps"),
+     f"climb from left to right, each step a slab of {STONE}, its tread lit, its front in shade; behind them the wall they are cut into, of the face's stones, "
+     "getting taller step by step as they go down, its top edged with turf, in front of them only the 16 pixel stone edge of the grass beside them; the turf lip stops at the walls, nothing crosses the steps"),
 ]
 
 def scene():
@@ -129,6 +129,67 @@ def mask_of(shapes, grow=GROW):
 # the blocking's tone for each part: light from the top-left, so the west wall and corner lit, the east ones in shade
 TONE = {'S': 1.0, 'W': 1.15, 'WC': 1.08, 'E': 0.7, 'EC': 0.78, 'N': 0.85}
 
+# The stairs follow the cliff's rules: a wall facing the viewer (south) shows its full height, every other wall only a SIDE_T edge, and the
+# foot of an end column is cut at 45 degrees. A flight is RISERS steps of FACE_H / RISERS each.
+RISERS = 6
+def stair_parts(k):
+    """the parts of stair k as (role, polygon): 'grass' plateau top put back, 'tread' (lit) and 'riser' (shaded) the steps, 'face' a
+    south-facing wall, 'edgeL' / 'edgeR' / 'edgeN' an edge (lit west, shaded east, the back), 'lip' the turf line where grass meets stone"""
+    s = STAIRS[k]; c, r, w, h = s['walk']; out = []
+    X0, X1, Y0, Y1 = c * C, (c + w) * C, r * C, (r + h) * C
+    rect = lambda x0, y0, x1, y1: [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    if k == 'S':
+        # cut one cell into the plateau (the edge row r+1 of the walk) and down through the face: RISERS steps from the top of that row to
+        # the foot of the face, each a lit tread and a shaded riser; a cheek either side, an end column of the face beside it
+        top, foot = PY1 - C, FACE_Y1; step = (foot - top) / RISERS
+        for i in range(RISERS):
+            y = top + i * step; t = round(step * 0.35)
+            out += [('tread', rect(X0, round(y), X1, round(y) + t)), ('riser', rect(X0, round(y) + t, X1, round(y + step)))]
+        out += [('edgeR', [(X0 - T, top), (X0, top), (X0, foot - T), (X0 - T, foot)]),        # the west cheek: the face's end, in shade
+                ('edgeL', [(X1, top), (X1 + T, top), (X1 + T, foot), (X1, foot - T)]),        # the east cheek, lit
+                ('face', rect(X0 - T, top, X0, top)), ('lip', rect(X0 - T - 1, top - 1, X0, top + 1)), ('lip', rect(X1, top - 1, X1 + T + 1, top + 1)),
+                ('lip', rect(X0 - T - 1, top, X0 - T + 1, PY1)), ('lip', rect(X1 + T - 1, top, X1 + T + 1, PY1))]
+    elif k == 'N':
+        # down through the back edge, away from the viewer: treads only (each drop faces away), darker the further back, a dark line where
+        # each drops; an edge either side
+        top, foot = Y1, PY0 - T; step = (top - foot) / (RISERS - 1)
+        for i in range(RISERS - 1):
+            y1 = top - i * step; y0 = top - (i + 1) * step
+            out += [(f'tread{i}', rect(X0, round(y0), X1, round(y1))), ('drop', rect(X0, round(y0), X1, round(y0) + 2))]
+        out += [('edgeL', rect(X0 - T, foot, X0, top)), ('edgeR', rect(X1, foot, X1 + T, top)),
+                ('lip', rect(X0 - T - 1, foot, X0 - T + 1, top)), ('lip', rect(X1 + T - 1, foot, X1 + T + 1, top)),
+                ('lip', rect(X0 - T - 1, top - 1, X0, top + 1)), ('lip', rect(X1, top - 1, X1 + T + 1, top + 1))]
+    else:
+        # down through a side edge, one cell wide: the steps run along the walk row, each a riser lower than the one before; behind them
+        # (north) the wall they are cut into faces the viewer, so it shows how deep each step is, a stepped wall growing to the full face at
+        # the bottom, its top the grass lip; in front of them (south) the plateau shows only its edge
+        east = k == 'E'
+        xa, xb = (X0, PX1 + T) if east else (PX0 - T, X1)       # the flight, top to bottom: west to east for E, east to west for W
+        n = RISERS // 2 + 1; span = (xb - xa) / n
+        for i in range(n):
+            j = i if east else n - 1 - i                          # i counts down from the top
+            x0, x1 = round(xa + j * span), round(xa + (j + 1) * span)
+            dep = round(FACE_H * (i + 1) / n)
+            out += [('tread', rect(x0, Y0, x1, Y1)), ('face', rect(x0, Y0 - dep, x1, Y0)), ('lip', rect(x0, Y0 - dep - 1, x1, Y0 - dep + 1)),
+                    ('drop', rect(x1 - 2, Y0, x1, Y1) if east else rect(x0, Y0, x0 + 2, Y1))]
+            if i: out.append(('lip', rect(x0 - 1, Y0 - dep, x0 + 1, Y0 - prev) if east else rect(x1 - 1, Y0 - dep, x1 + 1, Y0 - prev)))
+            prev = dep
+        out += [('edgeN', rect(min(xa, xb), Y1, max(xa, xb), Y1 + T)), ('lip', rect(min(xa, xb), Y1 + T - 1, max(xa, xb), Y1 + T + 1))]
+    return out
+
+PAINT = {'tread': 1.4, 'riser': 0.75, 'face': 1.0, 'edgeL': 1.15, 'edgeR': 0.7, 'edgeN': 0.85}
+def paint(im, role, poly, stones):
+    d = ImageDraw.Draw(im); dark, turf = (28, 26, 24), (70, 78, 40)
+    if role == 'lip': d.polygon(poly, fill=turf); return
+    if role == 'drop': d.polygon(poly, fill=dark); return
+    if role.startswith('tread') and role != 'tread':                  # the north stair's treads, darker the further back
+        g = 1.4 - 0.12 * int(role[5:]); d.polygon(poly, fill=tuple(int(v * g) for v in (92, 90, 84)), outline=dark); return
+    if role in ('tread', 'riser'): d.polygon(poly, fill=tuple(int(v * PAINT[role]) for v in (92, 90, 84)), outline=dark); return
+    m = Image.new('L', (W, W), 0); ImageDraw.Draw(m).polygon(poly, fill=255)
+    part = Image.new('RGBA', (W, W), (58, 52, 44, 255)); part.alpha_composite(stones)
+    a = np.asarray(part).astype(float); a[..., :3] *= PAINT[role]; im.paste(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (0, 0), m)
+    d.polygon(poly, outline=dark)
+
 def blocking(im):
     """the geometry in flat shapes, for the layout only: what each step is to draw, where"""
     rng = np.random.default_rng(3); dark, turf = (28, 26, 24), (70, 78, 40)
@@ -146,22 +207,9 @@ def blocking(im):
     d.line([(PX0 - T, PY1), (PX0, PY1)], fill=dark); d.line([(PX1, PY1), (PX1 + T, PY1)], fill=dark)
     d.polygon(OUTLINE, outline=dark)
     d.rectangle((PX0 - 1, PY0 - 1, PX1, PY1), outline=turf, width=3); d.rectangle((PX0 - 2, PY0 - 2, PX1 + 1, PY1 + 1), outline=dark)
-    lit, stone = (128, 124, 112), (92, 90, 84)
-    for k, s in STAIRS.items():                                      # the walk cells as treads, carried on across the wall
-        c, r, w, h = s['walk']; x0, y0, x1, y1 = c * C, r * C, (c + w) * C, (r + h) * C
-        if k == 'S': y1 = FACE_Y1
-        if k == 'N': y0 = PY0 - T
-        if k == 'E': x1 = PX1 + T
-        if k == 'W': x0 = PX0 - T
-        n = 6 if k in 'SN' else 4
-        for i in range(n):
-            if k in 'SN':
-                a, b = y0 + (y1 - y0) * i // n, y0 + (y1 - y0) * (i + 1) // n
-                d.rectangle((x0, a, x1 - 1, b - 1), fill=lit if i % 2 == 0 else stone, outline=dark)
-            else:
-                a, b = x0 + (x1 - x0) * i // n, x0 + (x1 - x0) * (i + 1) // n
-                d.rectangle((a, y0, b - 1, y1 - 1), fill=lit if i % 2 == 0 else stone, outline=dark)
-        d.rectangle((s['ox'] * C, s['oy'] * C, (s['ox'] + s['w']) * C - 1, (s['oy'] + s['h']) * C - 1), outline=(200, 60, 60))
+    for k in STAIRS:
+        for role, poly in stair_parts(k): paint(im, role, poly, stones)
+        s = STAIRS[k]; d.rectangle((s['ox'] * C, s['oy'] * C, (s['ox'] + s['w']) * C - 1, (s['oy'] + s['h']) * C - 1), outline=(200, 60, 60))
     return im
 
 def layout():
