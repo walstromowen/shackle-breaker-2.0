@@ -87,10 +87,19 @@ _SIZE = [('SACKS', 'fit/SACKS', 20, 16), ('CRATE', 'fit/CRATE', 20, 18), ('BARRE
          ('AFTERMATH_REMAINS', '1/AFTERMATH_REMAINS', 17, 13)]
 SHEETS['size'] = [[('HERO', 40, 48), ('HERO2', 40, 48), ('=OAK_TREE_1', 112, 136), ('=fit/DEER', 48, 37)]] + \
     [[x for o, f, w, h in _SIZE[i:i + 6] for x in (('=' + f, 32, 32), (o, w, h, 'left'))] for i in range(0, len(_SIZE), 6)]
+# the pebbles again, beside the stone house and the oak, with their detail: the first ones came out pale smooth blobs at 16 px (a scatter
+# of a few stones, each drawn, 24 x 14)
+SHEETS['pebbles'] = [[('HERO', 40, 48), ('HERO2', 40, 48), ('=v_house/ABANDONED_STONE_HOUSE', 160, 160), ('=OAK_TREE_1', 112, 136)],
+                     [('SMALL_ROCKS_1', 24, 14), ('SMALL_ROCKS_2', 24, 14), ('SMALL_ROCKS_3', 24, 14), ('=size/BOULDER_1', 26, 22),
+                      ('=size/TREE_STUMP', 24, 17), ('=size/BARREL', 21, 22)]]
 SHEET_GAP = {k: 8 for k in SHEETS}
 # other sets register their sheets here (desert_rollout/desert.py): the words for their objects (TEXT, else the plains' SPECS), the sheets whose
 # referenced slots are redrawn at a smaller size (FIT), words put before every slot's own (LEAD), and what the box must not hold (BARE)
 TEXT, LEAD, BARE = {}, {}, {}
+LEAD['pebbles'] = ('drawn by the same artist who drew the stone house and the oak tree on this sheet, with the same care and the same detail per pixel: every stone with its own dark outline, a lit top face, a darker shaded side, small cracks and specks, the same muted colours. ')
+TEXT.update({'SMALL_ROCKS_1': "a little scatter of four grey field stones of different sizes lying flat on the ground, a speck of moss on one",
+             'SMALL_ROCKS_2': "two rounded grey stones lying side by side on the ground with three small chips beside them",
+             'SMALL_ROCKS_3': "a small cluster of five angular grey-brown pebbles lying on the ground, one larger than the rest"})
 FIT = {'fit', 'size'}
 
 def layout(rows=None, gap=GAP):
@@ -214,7 +223,8 @@ LINEUP_PICKS = {**{o: [f'1/{o}'] for o in _ONE},
                 # redrawn at the scale chart's size (sheet 'fit')
                 'DEAD_TREE': ['fit/DEAD_TREE', 'fit/DEAD_TREE_2', 'fit/DEAD_TREE_3'],
                 **{o: [f'fit/{o}'] for o in ('STRANGE_OBELISK', 'DEER')},
-                **{o: [f'size/{o}'] for o, *_ in _SIZE}}                 # the small things at the chart's height (sheet 'size')
+                **{o: [f'size/{o}'] for o, *_ in _SIZE},
+                **{o: [f'pebbles/{o}'] for o in ('SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3')}}                 # the small things at the chart's height (sheet 'size')
 
 def install():
     picks = {}

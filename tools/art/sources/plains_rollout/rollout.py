@@ -447,7 +447,11 @@ def extras(dst, made):
             out.alpha_composite(fr, (f * 32, 0))
         out.save(f'{dst}/{sheet}.png'); EXTRA_ART[sheet] = key_of(sheet)
         print('door', sheet, (x0, y0, x1, y1))
-    # the torch: its flame flickers over 4 frames (the flame's pixels lifted and swayed, its colours rolled)
+    # the carriage: streaks of near-white painted ground between its wheels come off (its lower half)
+    if 'RUINED_CARRIAGE' in made:
+        c = np.asarray(made['RUINED_CARRIAGE']).copy(); wb = (c[..., 3] > 0) & (c[..., :3].min(2) > 225); wb[:c.shape[0] // 2] = False
+        c[wb, 3] = 0; Image.fromarray(c).save(f'{dst}/objRuinedCarriage.png')
+    # the torch (drawn for every biome now: fire/fire.py): its flame flickers over 4 frames (the flame's pixels lifted and swayed, its colours rolled)
     if 'STANDING_TORCH' in made:
         t = np.asarray(made['STANDING_TORCH']).copy()
         # (the drawing stands on a blob of near-white painted ground: it comes off)

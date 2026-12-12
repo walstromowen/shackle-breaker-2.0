@@ -1,6 +1,8 @@
 /* Art redrawn for one biome (tools/art/sources/biome_art.py; the plains: plains_rollout/rollout.py, the desert: desert_rollout/desert.py):
    a map object's sheet key, as its definition resolves it, swapped for the biome's own drawing. Everywhere else the object keeps its
-   old sheet. A list: several drawings, one chosen per cell. The flat ones (grass, pebbles, a stick) lie on the ground and throw no cast shadow. */
+   old sheet. A list: several drawings, one chosen per cell. The flat ones (grass, pebbles, a stick) lie on the ground and throw no cast shadow.
+   ALL: art redrawn for every biome and interior (left out of the biome blocks); it throws the sun's cast shadow only in a biome with a
+   block of its own, where everything else does too. */
 // <PLAINS>
 const PLAINS = {
     objAbandonedHouse1: 'p17AbandonedHouse1',
@@ -47,7 +49,6 @@ const PLAINS = {
     objSmallRocks2: 'p17SmallRocks2',
     objSmallRocks3: 'p17SmallRocks3',
     objStable: 'p17Stable',
-    objStandingTorch: 'p17StandingTorch',
     objStick: 'p17Stick',
     objStrangeObelisk: 'p17StrangeObelisk',
     objTinOreDeposit: 'p17TinOreDeposit',
@@ -96,12 +97,19 @@ const DESERT = {
     objSmallRocks1Desert: 'd17SmallRocks1Desert',
     objSmallRocks2Desert: 'd17SmallRocks2Desert',
     objSmallRocks3Desert: 'd17SmallRocks3Desert',
-    objStandingTorch: 'p17StandingTorch',
     objStrangeObelisk: 'p17StrangeObelisk',
     objTombstone: 'p17Tombstone',
     objWoodenChest: 'd17WoodenChest'
 };
 const DESERT_FLAT = ['d17DesertSkull', 'd17SandDune1', 'd17SandDune2', 'd17SandDune3', 'd17SmallRocks1Desert', 'd17SmallRocks2Desert', 'd17SmallRocks3Desert'];
 // </DESERT>
+// <ALL>
+const ALL = {
+    objBrazierUnlit: 'a17BrazierUnlit',
+    objStandingTorch: 'a17StandingTorch'
+};
+const ALL_FLAT = [];
+// </ALL>
 export const BIOME_ART = { PLAINS, DESERT };
-export const FLAT_ART = new Set([...PLAINS_FLAT, ...DESERT_FLAT]);
+export const ALL_ART = ALL;
+export const FLAT_ART = new Set([...PLAINS_FLAT, ...DESERT_FLAT, ...ALL_FLAT]);

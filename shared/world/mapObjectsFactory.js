@@ -1,6 +1,6 @@
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { MapObjectModel } from './mapObjectModel.js';
-import { BIOME_ART, FLAT_ART } from './biomeArt.js';
+import { BIOME_ART, ALL_ART, FLAT_ART } from './biomeArt.js';
 
 /*
  * A definition names its own sheet (a key of ASSET_MANIFEST):
@@ -27,11 +27,16 @@ class MapObjectFactory {
         const instanceId = `proc_${col}_${row}`;
         // typeId is passed in, so the shared definition object is never written to.
         const sheet = this.resolveSheet(definition, biome);
-        let own = biome && sheet && BIOME_ART[biome.id]?.[sheet];
+        // the biome's own drawing, else one drawn for every biome and interior (the standing torch)
+        const mine = biome && BIOME_ART[biome.id];
+        let own = sheet && mine?.[sheet], shared = false;
+        if (!own && sheet && ALL_ART[sheet]) { own = ALL_ART[sheet]; shared = true; }
         // several drawings of it (a tree's three): each cell always gets the same one
         if (Array.isArray(own)) own = own[(((Math.imul(col, 73856093) ^ Math.imul(row, 19349663)) >>> 0) % own.length)];
         const model = new MapObjectModel(instanceId, col, row, definition, typeId, own || sheet);
-        if (own) model.art = FLAT_ART.has(own) ? 'flat' : true;   // a flat thing (grass, pebbles) throws no shadow
+        // a flat thing (grass, pebbles) throws no shadow; nor does art drawn for everywhere in a biome or interior still on its old art,
+        // where nothing else throws one
+        if (own) model.art = FLAT_ART.has(own) || (shared && !mine) ? 'flat' : true;
         return model;
     }
 }

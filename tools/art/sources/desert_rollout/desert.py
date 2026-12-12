@@ -11,7 +11,7 @@ a plains house as the style anchor, the second carries the first's gate and towe
     python3 desert.py install                  -> frontend/src/assets/mapObjects/desert17/, main.js d17* keys, the DESERT block of biomeArt.js
 
 Kept from the plains as they are (the same objects stand in both): the grey boulders, the bone pile, the obelisk, the tombstone, and the
-fort's barrels, crates, sacks and torches.
+fort's barrels, crates and sacks. The standing torch is drawn for every biome (torch/torch.py).
 """
 import os, re, sys
 import numpy as np
@@ -29,16 +29,21 @@ PICKS_DIR = f'{D}/picks'                    # the installed drawings, as drawn (
 # OID: (its old sheet key in the desert, frame w, h in px, how it stands: 'foot' (its foot pad px above the frame's bottom) or 'ground'
 #       (centred in its cell), words for it)
 SPECS = {
-    'MEDIUM_CACTUS_1': ('objMediumCactus1', 64, 64, 3, "a tall old desert cactus: a thick ribbed green-grey column with two upturned arms, "
-                        "short pale spines along its ribs, a little dry and scarred"),
-    'SMALL_CACTUS_1': ('objSmallCactus1', 32, 64, 3, "a small columnar desert cactus: one or two short ribbed green-grey stems with pale spines, "
-                       "a dusty withered base"),
+    'MEDIUM_CACTUS_1': ('objMediumCactus1', 64, 64, 3, "a tall old saguaro cactus: a thick column with two arms bent upwards, "
+                        "dusty dark green with an olive-brown shade side, its ribs drawn as broken darker lines and its lit side in "
+                        "clustered light patches like the pine tree's needles (not smooth stripes), a few tiny pale spines, a little dry and scarred"),
+    'SMALL_CACTUS_1': ('objSmallCactus1', 32, 64, 3, "a small barrel-shaped desert cactus: one or two short stout stems, "
+                       "dusty dark green with an olive-brown shade side, its ribs drawn as broken darker lines and its lit side in clustered "
+                       "light patches like the pine tree's needles (not smooth stripes), a few tiny pale spines, withered brown at its foot"),
     'ALOE_PLANT': ('objAloe', 32, 32, 3, "a small aloe plant: a rosette of thick pointed grey-green fleshy leaves with pale toothed edges"),
-    'SALT_DEPOSIT': ('objSaltDeposit', 32, 32, 3, "a crusted mound of rock salt: rough off-white and grey salt crystals and slabs heaped on a low rock"),
+    'SALT_DEPOSIT': ('objSaltDeposit', 32, 32, 3, "a crusted mound of rock salt: rough off-white and grey salt crystals and slabs heaped "
+                     "together, each crystal with its own outline, grey-blue shade on its right side"),
     'DESERT_SKULL': ('objDesertSkull', 32, 32, 'ground', "a sun-bleached horned animal skull lying on the ground, long curved horns, empty eye holes"),
-    'SMALL_ROCKS_1': ('objSmallRocks1Desert', 32, 32, 'ground', "a few small flat sandstone pebbles lying on the ground"),
-    'SMALL_ROCKS_2': ('objSmallRocks2Desert', 32, 32, 'ground', "two small rounded tan sandstone stones lying on the ground"),
-    'SMALL_ROCKS_3': ('objSmallRocks3Desert', 32, 32, 'ground', "a small cluster of reddish-tan sandstone chips lying on the ground"),
+    'SMALL_ROCKS_1': ('objSmallRocks1Desert', 32, 32, 'ground', "a little scatter of four flat weathered tan sandstone pebbles of different "
+                      "sizes lying on the ground, worn smooth by the wind"),
+    'SMALL_ROCKS_2': ('objSmallRocks2Desert', 32, 32, 'ground', "two rounded dusty tan sandstone stones lying side by side on the ground with "
+                      "three small chips beside them"),
+    'SMALL_ROCKS_3': ('objSmallRocks3Desert', 32, 32, 'ground', "a small cluster of five angular rust-brown sandstone chips lying on the ground"),
     'GREAT_SKELETON': ('objGreatSkeleton', 128, 128, 2, "the bleached skeleton of a huge long-dead beast lying on its side: a great horned skull, "
                        "a long arched spine, a cage of big curved ribs, splayed leg bones, half sunk in the ground"),
     # the fort
@@ -82,6 +87,9 @@ SPECS = {
 L.TEXT.update({o: s[4] for o, s in SPECS.items()})
 LEAD = ("an object of the same harsh dry desert, drawn by the same artist who drew everything else on this sheet, in exactly the same way: "
         "the same outline, the same dark muted colours, the same level of detail, clean and readable. ")
+CACTI = ("a plant of the same harsh dry desert, drawn by the same artist who drew the pine tree, the oak tree and the heroes on this sheet, "
+         "in exactly the same way: the same outline, the same chunky clustered shading, the same deep muted colours and level of detail. ")
+SMALL = ('an object of the same harsh dry desert, drawn by the same artist who drew the stone house and the oak tree on this sheet, with the same care and the same detail per pixel: every stone with its own dark outline, a lit top face, a darker shaded side, small cracks and specks, the same muted colours. ')
 FORT = ("part of the same desert frontier fort, all of it drawn by the same artist who drew the village house and the heroes on this sheet, in "
         "exactly the same way: the same weathered timber, plank and rope textures, the same outline, the same muted colours and level of detail, "
         "clean and readable, no noisy streaks. ")
@@ -95,6 +103,21 @@ SHEETS = {
         [('GREAT_SKELETON', 128, 88), ('ALOE_PLANT', 20, 16), ('SALT_DEPOSIT', 26, 22), ('DESERT_SKULL', 18, 11), ('SMALL_ROCKS_1', 16, 11),
          ('SMALL_ROCKS_2', 16, 11), ('SMALL_ROCKS_3', 16, 11), ('=size/TOMBSTONE', 24, 22), ('=1/BONE_PILE', 16, 16), ('=fit/DEER', 48, 37)],
         [('=OAK_TREE_1', 112, 136), ('=fit/STRANGE_OBELISK', 64, 74), ('=fit/DEAD_TREE', 96, 100), ('=v_house/ABANDONED_HOUSE_1', 160, 160)],
+    ],
+    # the cacti again, beside the plains' pine and oak (the first ones, drawn beside small things only, came out smooth, pale and striped,
+    # not in the trees' hand)
+    'd_cacti': [
+        BIG + [('=PINE_TREE', 64, 144), ('MEDIUM_CACTUS_1', 44, 54), ('MEDIUM_CACTUS_1#2', 44, 54), ('MEDIUM_CACTUS_1#3', 44, 54),
+               ('=OAK_TREE_1', 112, 136)],
+        [('SMALL_CACTUS_1', 20, 33), ('SMALL_CACTUS_1#2', 20, 33), ('SMALL_CACTUS_1#3', 20, 33), ('=size/HEALING_HERB', 20, 16),
+         ('=size/TREE_STUMP', 24, 17), ('=size/BOULDER_1', 26, 22), ('=fit/DEAD_TREE', 96, 100)],
+    ],
+    # the pebbles, the aloe and the salt again, beside the stone house and the oak, with their detail (the first pebbles were pale blobs,
+    # the aloe and the salt stood on pale painted ground)
+    'd_small': [
+        BIG + [('=v_house/ABANDONED_STONE_HOUSE', 160, 160), ('=OAK_TREE_1', 112, 136)],
+        [('SMALL_ROCKS_1', 24, 14), ('SMALL_ROCKS_2', 24, 14), ('SMALL_ROCKS_3', 24, 14), ('ALOE_PLANT', 22, 17), ('SALT_DEPOSIT', 26, 20),
+         ('=d_cacti/SMALL_CACTUS_1', 20, 33), ('=size/BOULDER_1', 26, 22)],
     ],
     'd_fort1': [
         [('=v_house/ABANDONED_HOUSE_1', 160, 160), ('FORT_GATE', 192, 192)] + BIG,
@@ -116,13 +139,14 @@ SHEETS = {
 }
 L.SHEETS.update(SHEETS)
 L.SHEET_GAP.update({k: 8 for k in SHEETS})
-L.LEAD.update({'d_nature': LEAD, 'd_fort1': FORT, 'd_fort2': FORT, 'd_castle': LEAD})
+L.LEAD.update({'d_nature': LEAD, 'd_cacti': CACTI, 'd_small': SMALL, 'd_fort1': FORT, 'd_fort2': FORT, 'd_castle': LEAD})
 L.BARE.update({k: 'no sand' for k in SHEETS})
 
 # what is installed: object -> its drawings ('sheet/file' under the lineup's out/), variant 1 first
 PICKS = {
-    **{o: [f'd_nature/{o}', f'd_nature/{o}_2', f'd_nature/{o}_3'] for o in ('MEDIUM_CACTUS_1', 'SMALL_CACTUS_1')},
-    **{o: [f'd_nature/{o}'] for o in ('ALOE_PLANT', 'SALT_DEPOSIT', 'DESERT_SKULL', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'GREAT_SKELETON')},
+    **{o: [f'd_cacti/{o}', f'd_cacti/{o}_2', f'd_cacti/{o}_3'] for o in ('MEDIUM_CACTUS_1', 'SMALL_CACTUS_1')},
+    **{o: [f'd_nature/{o}'] for o in ('DESERT_SKULL', 'GREAT_SKELETON')},
+    **{o: [f'd_small/{o}'] for o in ('ALOE_PLANT', 'SALT_DEPOSIT', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3')},
     **{o: [f'd_fort1/{o}'] for o in ('FORT_GATE', 'FORT_TOWER', 'FORT_CRAFT_TENT', 'FORT_RACK', 'FORT_BARRICADE_1', 'FORT_BARRICADE_2',
                                      'WOODEN_CHEST', 'CRATE_SACK')},
     **{o: [f'd_fort2/{o}'] for o in ('FORT_TENT', 'FORT_TREBUCHET', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E')},
@@ -133,14 +157,14 @@ MIRROR = {'FORT_BALLISTA_W': ('FORT_BALLISTA_E', 'objFortBallistaW')}     # the 
 FLAT = {'DESERT_SKULL', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'}
 # the plains' drawings of the objects both biomes have
 SHARED = {f: 'p17' + f[3:] for f in ('objBoulder1', 'objBoulder2', 'objBonePile', 'objStrangeObelisk', 'objTombstone', 'objBarrel', 'objCrate',
-                                     'objSacks', 'objStandingTorch')}
+                                     'objSacks')}
 
 def key_of(file): return 'd17' + file[3:]
 # toned down toward grey (1 keeps the drawing's own colour): the workshop tent's red stripes were louder than anything on the plains
 SAT = {'FORT_CRAFT_TENT': 0.72}
 # a little darker: the bleached bones were the brightest thing on the screen
 DIM = {'GREAT_SKELETON': 0.9, 'DESERT_SKULL': 0.9,
-       'MEDIUM_CACTUS_1': 0.75, 'SMALL_CACTUS_1': 0.75, 'ALOE_PLANT': 0.85}   # the cacti and aloe were pale sage, lighter than the sand round them
+       'MEDIUM_CACTUS_1': 0.9, 'SMALL_CACTUS_1': 0.9}       # (the cacti, a touch darker than drawn: the sand round them is dark)
 
 # drawn standing on a pad of pale painted sand (with a dark rim), which comes off: the tan pixels flooded from the drawing's foot (sand_pad)
 PADS = {'MEDIUM_CACTUS_1', 'SMALL_CACTUS_1', 'ALOE_PLANT'}
@@ -281,7 +305,9 @@ def install():
     for oid, picks in PICKS.items():
         ims = []
         for i, p in enumerate(picks):
-            raw = Image.open(f'{L.OUT}/{p}.png'); raw.save(f'{PICKS_DIR}/{oid}' + (f'_{i + 1}' if i else '') + '.png')
+            kept = f'{PICKS_DIR}/{oid}' + (f'_{i + 1}' if i else '') + '.png'
+            if not os.path.exists(f'{L.OUT}/{p}.png'): raw = Image.open(kept); print('  (not drawn yet, the kept one:', p, ')')   # a sheet still drawing
+            else: raw = Image.open(f'{L.OUT}/{p}.png'); raw.save(kept)
             ims.append(prep(oid, raw))
         made[oid] = ims
     for oid, ims in made.items():
