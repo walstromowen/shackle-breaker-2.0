@@ -16,7 +16,7 @@ OUT = f'{D}/out'
 W, H = 1600, 900
 FH = 112                                   # the face (60 px now, doubled less a little)
 PICK = {'grass': 1, 'dirt': 1, 'cliff': 1, 'oak': 1, 'pine': 1, 'dead': 1, 'tulips_red': 1, 'tulips_white': 2, 'rocks': 1, 'stick': 3,
-        'tuft': 4, 'crate': 11, 'barrel': 2, 'player': 21}
+        'tuft': 4, 'crate': 11, 'barrel': 2, 'player': 7}
 for a in sys.argv[1:]:
     k, v = a.split(':'); PICK[k] = [int(x) for x in v.split(',')] if ',' in v else int(v)
 

@@ -38,12 +38,15 @@ A = {
     'rocks':  ((48, 48), (1,), R.WILD, True, True, (), "a few grey stones lying on the ground"),
     'stick':  ((64, 64), (1,), R.WILD, True, True, (), "a single dry brown stick, a small fallen branch with a twig or two, lying flat on the ground"),
     'tuft':   ((48, 48), (1,), R.WILD, False, True, (), "a tuft of long thin pale dry yellow-olive grass blades standing up, light colours only"),
-    'crate':  ((48, 48), (2,), R.TOWN, True, True, (), "a battered wooden crate seen face-on from the front and a little above as in a classic "
+    'crate':  ((64, 64), (1,), R.TOWN, True, True, (), "a battered wooden crate seen face-on from the front and a little above as in a classic "
                "top-down RPG: its flat front face square to the viewer, its plank lid showing as a strip along the top; no corner or side showing"),
-    'barrel': ((48, 48), (2,), R.TOWN, True, True, (), "an old wooden barrel with iron hoops, standing upright, seen face-on from the front and a "
+    'barrel': ((64, 64), (1,), R.TOWN, True, True, (), "an old wooden barrel with iron hoops, standing upright, seen face-on from the front and a "
                "little above, its round lid showing at the top"),
-    'player': ((64, 64), (1, 2), R.WILD, True, True, (), "the same hooded wanderer character standing facing the viewer, drawn bigger and in more "
-               "detail so the figure fills the picture from head to foot: dark hooded cloak, shadowed face, leather boots"),
+    # (the player's sprite twice today's: a 128 px frame with the figure in it twice today's 44 px, so drawn on a 96 px canvas, which
+    # it fills, and stood in the frame)
+    'player': ((96, 96), (1, 2), R.WILD, True, True, (), "the same hooded wanderer character standing facing the viewer, drawn bigger and in "
+               "much more detail, the figure filling the picture from head to foot: dark hooded cloak with folds and worn edges, shadowed "
+               "face, a belt with pouches, leather boots"),
 }
 
 def gen(name):
