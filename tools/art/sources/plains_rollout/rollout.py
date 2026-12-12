@@ -165,7 +165,7 @@ GROUPS = {'trees': ['OAK_TREE_1', 'PINE_TREE', 'DEAD_TREE'], 'big': ['STRANGE_OB
 # the chosen option of each object (out/<OID>/<n>.png); provisional until the user picks
 # a list: several drawings of the object, one chosen per cell (biomeArt.js); a tuple: from another object's options (a pool, a variant run)
 PICKS = {'OAK_TREE_1': [7, 14, 12], 'PINE_TREE': [9, ('PINE_V', 1), ('PINE_V', 10)], 'DEAD_TREE': [9, ('DEAD_V', 10), ('DEAD_V', 12)], 'STRANGE_OBELISK': 6, 'CAVE_ENTRANCE': 7, 'RUINED_CARRIAGE': 2, 'DEER': 34,
-         'BOULDER_1': 38, 'BOULDER_2': 7, 'COAL_DEPOSIT': 7, 'COPPER_ORE_DEPOSIT': 35, 'TIN_ORE_DEPOSIT': 11, 'TREE_STUMP': 5, 'COTTON_PLANT': 5,
+         'BOULDER_1': 209, 'BOULDER_2': 210, 'COAL_DEPOSIT': 7, 'COPPER_ORE_DEPOSIT': 35, 'TIN_ORE_DEPOSIT': 11, 'TREE_STUMP': 5, 'COTTON_PLANT': 5,
          'HEALING_HERB': 2, 'INVIGORATING_HERB': 7, 'ILLUMINATING_HERB': 51, 'TULIPS_RED': 33, 'TULIPS_WHITE': 42, 'TULIPS_ORANGE': 101,
          'SMALL_ROCKS_1': 3, 'SMALL_ROCKS_2': 13, 'SMALL_ROCKS_3': 16, 'FLINT_ROCK': 9, 'STICK': 44,
          'GRASS_COVERAGE_1': 34, 'GRASS_COVERAGE_2': 23, 'GRASS_COVERAGE_3': 16,
