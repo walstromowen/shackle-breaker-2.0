@@ -326,6 +326,11 @@ export const BIOME_DEFINITIONS = {
             cliffExt: 'snowyMountainsCliffExt',
             cliffShadow: 'snowyMountainsCliffShadow',
             cliffStairs: 'snowyMountainsCliffStairs',
+            /* ground and cliffs from world-space materials, as on the plains (MaterialTerrain): two snows, frozen gravelly earth for the dirt, a
+               granite face with snow on its ledges (tools/art/sources/snow_rollout: ground.py, cliff.py), grey rubble and dead straw at the foot.
+               The frozen lakes keep the sheets' water */
+            material: { grass: 'snowMatSnow', grassB: 'snowMatSnowB', dirt: 'snowMatFrozen', rock: 'snowMatRock', cliff: 'snowMatCliff',
+                stone: [[58, 60, 66], [76, 78, 86], [96, 99, 108], [118, 121, 130]], tuft: [[84, 78, 58], [104, 97, 72], [124, 116, 88]], lip: 1.06, rim: 1.03 },
             waterAnim: 'snowyMountainsWaterAnim',
             riverShoreAnim: 'snowyMountainsRiverShore' /* the shore wash a river wears where it runs along this biome's bank: the river's own water colours with this biome's bank colours (see BlobTerrainRenderer._bankPack) */,
             waterInterior: 'snowyMountainsWaterInterior',
