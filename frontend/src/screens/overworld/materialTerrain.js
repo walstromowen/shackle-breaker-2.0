@@ -1,7 +1,7 @@
 // MaterialTerrain - the ground and cliffs of a biome drawn from world-space materials (the plains, look 17).
 //
 // A biome opts in with `material` in its blobTileset: { grass, grassB, dirt, rock } (image keys of seamless textures; the desert's 'grass' is
-// its sand), and may give its own colours for the rubble and dry tufts at a cliff's foot ({ stone, tuft }) and its own light on the floor
+// its sand), and may give its own colours for the rubble and dry tufts at a cliff's foot ({ stone, tuft }; tuft: false for none, underground) and its own light on the floor
 // hanging over a cliff's lip and the rows before it ({ lip, rim }: the plains' grass 1.5 and 1.22). Instead of one tile per
 // cell, every pixel takes its colour from a texture at its WORLD position (x mod size, y mod size), so there is no tile grid to see anywhere:
 //   ground  two grasses mixed in slow clumps (macro variation), dirt where the terrain has dirt with a ragged, dark-rimmed edge (the cells'
@@ -277,6 +277,21 @@ export class MaterialTerrain {
         }
         if (!pack) return { ground: null, cliffs: null, water: null };
         const M = pack.material;
+        // an interior's packs (caves): `voidColor` where there is no ground (LAYER_0) and on the top of every level from `voidFromLayer` up
+        // (the rock over a cave's walls), and `depthShade` darkening each level further down (see BlobTerrainRenderer)
+        const noWater = pack.water === false;
+        const voidLv = (l) => pack.levelTop === 'void' || (pack.voidFromLayer !== undefined && l + 2 >= pack.voidFromLayer);
+        const VC = (() => {
+            const h = (pack.voidColor || '#000').replace('#', '');
+            return [0, 2, 4].map((i) => Math.max(0, (parseInt(h.slice(i, i + 2), 16) - LIGHTEN_ADD) / LIGHTEN));   // (before the lift, like every colour here)
+        })();
+        const DS = pack.depthShade, DSC = DS ? (DS.color || '0,0,8').split(',').map(Number) : null;
+        const deep = (l, out, o) => {
+            if (!DS) return;
+            const a = Math.min(DS.max !== undefined ? DS.max : 0.6, (DS.from - (l > 0 ? l + 2 : 2)) * DS.step);
+            if (a <= 0) return;
+            for (let c = 0; c < 3; c++) out[o + c] = out[o + c] * (1 - a) + DSC[c] * a;
+        };
         if (!this._ready(M)) return null;
         const tg = this._pixels(M.grass), tb = this._pixels(M.grassB), td = this._pixels(M.dirt), tr = this._pixels(M.rock);
         const tc = M.cliff ? this._pixels(M.cliff) : null;   // a drawn cliff face (cliff.py), when the biome has one; else stones of our own
@@ -366,6 +381,13 @@ export class MaterialTerrain {
                     const x = X0 + xx, o = (yy * CPX + xx) * 4;
                     const m = mat[cellAt(x, y)];
                     if (m === 0) continue;
+                    if (noWater && m === 1 && wat[cellAt(x, y)]) {         // an interior's void (LAYER_0)
+                        G[o] = VC[0];
+                        G[o + 1] = VC[1];
+                        G[o + 2] = VC[2];
+                        G[o + 3] = 255;
+                        continue;
+                    }
                     if (m === 2 && bil(matF, x, y) + (noise(x, y, 12, seed + 7) - 0.5) * 0.5 <= 0.5) continue;   // a neighbour's ground, past our edge
                     const di = (yy + 1) * DW + xx + 1;
                     if (dm[di]) {
@@ -376,6 +398,7 @@ export class MaterialTerrain {
                             G[o + 2] *= 0.6;
                         }
                     } else grassAt(x, y, [0, 0], G, o);
+                    if (m === 1) deep(0, G, o);
                     G[o + 3] = 255;
                 }
             }
@@ -497,13 +520,20 @@ export class MaterialTerrain {
                 }
             }
             // the level's floor (and its overhang): grass sampled one level further on; a village's street on the level is dirt
-            const sh = [LEVEL_SHIFT[0] * li, LEVEL_SHIFT[1] * li], lift = 1 + LEVEL_LIFT * li;
+            const sh = [LEVEL_SHIFT[0] * li, LEVEL_SHIFT[1] * li], lift = 1 + LEVEL_LIFT * li, isVoid = voidLv(li);
             for (let yy = 0; yy < RH; yy++) {
                 const y = RY + yy;
                 for (let xx = 0; xx < RW; xx++) {
                     const i = yy * RW + xx;
                     if (!V[i]) continue;
                     const x = RX + xx, o = i * 4;
+                    if (isVoid) {
+                        C[o] = VC[0];
+                        C[o + 1] = VC[1];
+                        C[o + 2] = VC[2];
+                        C[o + 3] = 255;
+                        continue;
+                    }
                     const onPath = path[cellAt(x, y)] && bil(path, x, y) + (noise(x, y, 12, seed + 50) - 0.5) * 0.5 > 0.5;
                     if (onPath) texAt(td, x + sh[0], y + sh[1], C, o);
                     else grassAt(x, y, sh, C, o);
@@ -511,6 +541,7 @@ export class MaterialTerrain {
                     C[o] *= m;
                     C[o + 1] *= m;
                     C[o + 2] *= m;
+                    deep(li, C, o);
                     C[o + 3] = 255;
                 }
             }
@@ -547,7 +578,7 @@ export class MaterialTerrain {
                     }
                     C[o + 3] = 255;
                     F[i] = 2;
-                    if (dist === 1) {                                                        // the floor's edge beside it: the lit rim
+                    if (dist === 1 && !isVoid) {                                             // the floor's edge beside it: the lit rim
                         const g = (back ? i + RW : west ? i + 1 : i - 1) * 4;
                         for (let c = 0; c < 3; c++) C[g + c] = Math.min(255, C[g + c] * (back ? 1.15 : 1.22));
                     }
@@ -560,6 +591,7 @@ export class MaterialTerrain {
                     const n = V[i + RW], w = V[i + 1], e = V[i - 1];
                     if (n || w || e) {
                         shade(i * 4, 0.42);
+                        if (isVoid) continue;
                         if (n && yy + 1 < RH) {
                             const o = (i + RW) * 4;
                             C[o] = C[o] * 0.6 + 150 * 0.4;
@@ -634,7 +666,7 @@ export class MaterialTerrain {
                     ell(xx + 1, sy + 1, col, w - 2, h - 2);
                     if (w > 3) for (let a = 1; a <= w / 2; a++) put(xx + a, sy + 1, [Math.min(255, col[0] + 34), Math.min(255, col[1] + 34), Math.min(255, col[2] + 34)]);
                 }
-                if (lattice(x, li, seed + 19) < 0.07) {
+                if (M.tuft !== false && lattice(x, li, seed + 19) < 0.07) {
                     const hgt = 3 + Math.floor(lattice(x, li, seed + 20) * 4), c = TUFT[Math.floor(lattice(x, li, seed + 21) * 3)];
                     for (let b = 0; b < 3; b++) {
                         const dx = Math.floor(lattice(x + b, li, seed + 22) * 5) - 2;
@@ -642,9 +674,9 @@ export class MaterialTerrain {
                     }
                 }
             }
-            for (let n = 0; n < lip.length; n += 2) {
+            for (let n = 0; n < lip.length && !isVoid; n += 2) {
                 const xx = lip[n], yy = lip[n + 1], x = RX + xx;
-                if (lattice(x, li, seed + 27) < 0.035) {               // a root or a strand of grass hanging down the face from the lip
+                if (M.tuft !== false && lattice(x, li, seed + 27) < 0.035) {   // a root or a strand of grass hanging down the face from the lip
                     const len = 3 + Math.floor(lattice(x, li, seed + 28) * 6), c = lattice(x, li, seed + 29) < 0.5 ? [34, 32, 22] : [52, 47, 30];
                     for (let s = 0; s < len; s++) {
                         const ax = xx + (s > 2 && lattice(x + s, li, seed + 30) < 0.3 ? 1 : 0), ay = yy + s;
@@ -656,7 +688,7 @@ export class MaterialTerrain {
                         }
                     }
                 }
-                if (lattice(x, li, seed + 23) >= 0.04) continue;
+                if (M.tuft === false || lattice(x, li, seed + 23) >= 0.04) continue;
                 const hgt = 3 + Math.floor(lattice(x, li, seed + 24) * 3), c = TUFT[Math.floor(lattice(x, li, seed + 25) * 3)];
                 for (let b = 0; b < 2; b++) {
                     const dx = Math.floor(lattice(x + b, li, seed + 26) * 5) - 2;
@@ -825,7 +857,9 @@ export class MaterialTerrain {
        the terrain, keeping the sheet's light and shade. Its grass becomes the grass of the level under it, its rock the cliff's rock and its
        outlines stay dark; a pixel's brightness against the sheet's plain grass (or rock) scales ours. Returns false when there is no sheet. */
     _stairTemplate(pack) {
-        const key = pack.cliffStairs;
+        // (a material's `stairs`: another pack's stair sheet as the template, when its own is not green grass over red-brown rock, which is
+        // how the template tells floor from rock: the caves' and the snow's take the plains')
+        const key = (pack.material && pack.material.stairs) || pack.cliffStairs;
         if (!key) return null;
         let t = this._tpl && this._tpl.get(key);
         if (t) return t;

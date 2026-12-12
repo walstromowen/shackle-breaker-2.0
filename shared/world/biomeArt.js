@@ -101,6 +101,64 @@ const DESERT = {
 };
 const DESERT_FLAT = ['d17DesertSkull', 'd17SandDune1', 'd17SandDune2', 'd17SandDune3', 'd17SmallRocks1Desert', 'd17SmallRocks2Desert', 'd17SmallRocks3Desert'];
 // </DESERT>
+// <CAVE_INTERIOR>
+const CAVE_INTERIOR = {
+    objBoulder1: 'p17Boulder1',
+    objBoulder2: 'p17Boulder2',
+    objCoalDeposit: 'p17CoalDeposit',
+    objCopperOreDeposit: 'p17CopperOreDeposit',
+    objDesertSkull: 'd17DesertSkull',
+    objFlintRock: ['s17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4'],
+    objIronChest: 'c17IronChest',
+    objIronOreDeposit: 'c17IronOreDeposit',
+    objSaltDeposit: 'd17SaltDeposit',
+    objSmallRocks1: ['s17SmallRocks1', 's17SmallRocks1_2', 's17SmallRocks1_3', 's17SmallRocks1_4'],
+    objSmallRocks2: ['s17SmallRocks2', 's17SmallRocks2_2', 's17SmallRocks2_3', 's17SmallRocks2_4', 's17SmallRocks2_5'],
+    objSmallRocks3: ['s17SmallRocks3', 's17SmallRocks3_2', 's17SmallRocks3_3', 's17SmallRocks3_4', 's17SmallRocks3_5'],
+    objTinOreDeposit: 'p17TinOreDeposit',
+    objWoodenChest: 'd17WoodenChest'
+};
+const CAVE_INTERIOR_FLAT = ['d17DesertSkull', 's17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4', 's17SmallRocks1', 's17SmallRocks1_2', 's17SmallRocks1_3', 's17SmallRocks1_4', 's17SmallRocks2', 's17SmallRocks2_2', 's17SmallRocks2_3', 's17SmallRocks2_4', 's17SmallRocks2_5', 's17SmallRocks3', 's17SmallRocks3_2', 's17SmallRocks3_3', 's17SmallRocks3_4', 's17SmallRocks3_5'];
+// </CAVE_INTERIOR>
+// <DESERT_CAVE_INTERIOR>
+const DESERT_CAVE_INTERIOR = {
+    objBoulder1: 'p17Boulder1',
+    objBoulder2: 'p17Boulder2',
+    objCoalDeposit: 'p17CoalDeposit',
+    objCopperOreDeposit: 'p17CopperOreDeposit',
+    objDesertSkull: 'd17DesertSkull',
+    objFlintRock: ['s17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4'],
+    objIronChest: 'c17IronChest',
+    objIronOreDeposit: 'c17IronOreDeposit',
+    objSaltDeposit: 'd17SaltDeposit',
+    objSmallRocks1Desert: 'd17SmallRocks1Desert',
+    objSmallRocks2Desert: 'd17SmallRocks2Desert',
+    objSmallRocks3Desert: 'd17SmallRocks3Desert',
+    objTinOreDeposit: 'p17TinOreDeposit',
+    objWoodenChest: 'd17WoodenChest'
+};
+const DESERT_CAVE_INTERIOR_FLAT = ['d17DesertSkull', 'd17SmallRocks1Desert', 'd17SmallRocks2Desert', 'd17SmallRocks3Desert', 's17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4'];
+// </DESERT_CAVE_INTERIOR>
+// <ICE_CAVE_INTERIOR>
+const ICE_CAVE_INTERIOR = {
+    objBoulder1: 'p17Boulder1',
+    objBoulder2: 'p17Boulder2',
+    objCoalDeposit: 'p17CoalDeposit',
+    objCopperOreDeposit: 'p17CopperOreDeposit',
+    objFlintRockSnow: ['n17FlintRockSnow', 'n17FlintRockSnow_2', 'n17FlintRockSnow_3', 'n17FlintRockSnow_4'],
+    objIronChest: 'c17IronChest',
+    objIronOreDeposit: 'c17IronOreDeposit',
+    objIronOreDepositSnow: 'n17IronOreDepositSnow',
+    objSmallRocks1Snow: ['n17SmallRocks1Snow', 'n17SmallRocks1Snow_2', 'n17SmallRocks1Snow_3', 'n17SmallRocks1Snow_4'],
+    objSmallRocks2Snow: ['n17SmallRocks2Snow', 'n17SmallRocks2Snow_2', 'n17SmallRocks2Snow_3', 'n17SmallRocks2Snow_4', 'n17SmallRocks2Snow_5'],
+    objSmallRocks3Snow: ['n17SmallRocks3Snow', 'n17SmallRocks3Snow_2', 'n17SmallRocks3Snow_3', 'n17SmallRocks3Snow_4', 'n17SmallRocks3Snow_5'],
+    objSnowyBoulder1: 'n17SnowyBoulder1',
+    objSnowyBoulder2: 'n17SnowyBoulder2',
+    objTinOreDeposit: 'p17TinOreDeposit',
+    objWoodenChest: 'd17WoodenChest'
+};
+const ICE_CAVE_INTERIOR_FLAT = ['n17FlintRockSnow', 'n17FlintRockSnow_2', 'n17FlintRockSnow_3', 'n17FlintRockSnow_4', 'n17SmallRocks1Snow', 'n17SmallRocks1Snow_2', 'n17SmallRocks1Snow_3', 'n17SmallRocks1Snow_4', 'n17SmallRocks2Snow', 'n17SmallRocks2Snow_2', 'n17SmallRocks2Snow_3', 'n17SmallRocks2Snow_4', 'n17SmallRocks2Snow_5', 'n17SmallRocks3Snow', 'n17SmallRocks3Snow_2', 'n17SmallRocks3Snow_3', 'n17SmallRocks3Snow_4', 'n17SmallRocks3Snow_5'];
+// </ICE_CAVE_INTERIOR>
 // <SNOWY_MOUNTAINS>
 const SNOWY_MOUNTAINS = {
     objAbandonedHouse1: 'p17AbandonedHouse1',
@@ -150,6 +208,6 @@ const ALL = {
 };
 const ALL_FLAT = ['s17BonePile', 's17BonePile_2', 's17BonePile_3', 's17BonePile_4', 's17BonePile_5', 's17BonePile_6', 's17BonePile_7', 's17BonePile_8'];
 // </ALL>
-export const BIOME_ART = { PLAINS, DESERT, SNOWY_MOUNTAINS };
+export const BIOME_ART = { PLAINS, DESERT, CAVE_INTERIOR, DESERT_CAVE_INTERIOR, ICE_CAVE_INTERIOR, SNOWY_MOUNTAINS };
 export const ALL_ART = ALL;
-export const FLAT_ART = new Set([...PLAINS_FLAT, ...DESERT_FLAT, ...SNOWY_MOUNTAINS_FLAT, ...ALL_FLAT]);
+export const FLAT_ART = new Set([...PLAINS_FLAT, ...DESERT_FLAT, ...CAVE_INTERIOR_FLAT, ...DESERT_CAVE_INTERIOR_FLAT, ...ICE_CAVE_INTERIOR_FLAT, ...SNOWY_MOUNTAINS_FLAT, ...ALL_FLAT]);
