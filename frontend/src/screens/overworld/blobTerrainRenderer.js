@@ -545,16 +545,12 @@ export class BlobTerrainRenderer {
         const rp = this._pixelsOf(refImg), rx = block + full[0] * T, ry = full[1] * T;
         const tex = grass ? gt.p : gt.s;
         const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
-        let refL = rp.refL && rp.refL[block];   // (the full dirt tile's mean light, for its rims)
-        if (!grass && refL === undefined) {
-            let s = 0;
-            for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) s += lum(rp.d, ((ry + y) * rp.w + rx + x) * 4);
-            refL = s / (T * T);
-            (rp.refL || (rp.refL = {}))[block] = refL;
-        }
+        // the full grass and dirt tiles' mean colour (as shares of r, g, b) and light: an edge pixel is grass or dirt by which its hue is nearer
+        const kinds = this._groundKinds(imgs);   // (both sheets are loaded: _images)
         cv = document.createElement('canvas');
         cv.width = cv.height = T;
         const g = cv.getContext('2d'), out = g.createImageData(T, T), d = out.data;
+        let edgeTex = null;
         for (let y = 0; y < T; y++) {
             for (let x = 0; x < T; x++) {
                 const s = ((sy + y) * tp.w + sx + x) * 4, o = (y * T + x) * 4;
@@ -568,21 +564,55 @@ export class BlobTerrainRenderer {
                 if (op[0] !== SLOT.primary) {
                     const q = ((ry + y) * rp.w + rx + x) * 4;
                     if (Math.abs(rp.d[q] - tp.d[s]) + Math.abs(rp.d[q + 1] - tp.d[s + 1]) + Math.abs(rp.d[q + 2] - tp.d[s + 2]) > 6) {
-                        if (grass) continue;
-                        f = Math.max(0.45, Math.min(1.5, lum(tp.d, s) / refL));   // a dirt patch's rim
+                        // an edge pixel (a dirt patch's rim: the grass ring, its light edge, the dark line, the brown shade; a cliff top's lit
+                        // edge): drawn from the texture of the ground its hue is, as much lighter or darker than that ground as it was
+                        const sum = tp.d[s] + tp.d[s + 1] + tp.d[s + 2] || 1;
+                        const near = (k) => Math.abs(tp.d[s] / sum - k.r) + Math.abs(tp.d[s + 1] / sum - k.g) + Math.abs(tp.d[s + 2] / sum - k.b);
+                        const dp = near(kinds.p), isGrass = dp < near(kinds.s);
+                        if (grass && (!isGrass || dp > 0.06)) continue;   // (a cliff top's rock stays as drawn)
+                        const k = isGrass ? kinds.p : kinds.s;
+                        edgeTex = isGrass ? gt.p : gt.s;
+                        f = Math.max(0.45, Math.min(1.5, lum(tp.d, s) / k.l));
                         f = Math.round(f * 4) / 4;   // (in a few flat steps, as a sprite is shaded)
                     }
                 }
-                const t = ((oy + y) * tex.w + ox + x) * 4;
-                d[o] = tex.d[t] * f;
-                d[o + 1] = tex.d[t + 1] * f;
-                d[o + 2] = tex.d[t + 2] * f;
+                const tx = edgeTex || tex;
+                edgeTex = null;
+                const t = ((oy + y) * tx.w + ox + x) * 4;
+                d[o] = tx.d[t] * f;
+                d[o + 1] = tx.d[t + 1] * f;
+                d[o + 2] = tx.d[t + 2] * f;
                 d[o + 3] = a;
             }
         }
         g.putImageData(out, 0, 0);
         this._texTiles.set(key, cv);
         return cv;
+    }
+    /* The pack's two grounds as an edge pixel is told apart: the full grass tile's and the full dirt tile's mean colour as shares of r, g, b,
+       and mean light. null until both sheets are loaded. Cached by sheet. */
+    _groundKinds(imgs) {
+        const a = imgs[SLOT.primary], b = imgs[SLOT.secondary];
+        if (!a || !b) return null;
+        const key = a.src + '|' + b.src;
+        if (!this._kinds) this._kinds = new Map();
+        let k = this._kinds.get(key);
+        if (k) return k;
+        const T = BLOB_TILE_PX, full = SHEET_POS[255];
+        const of = (img) => {
+            const p = this._pixelsOf(img);
+            let r = 0, g = 0, bl = 0, l = 0, n = 0;
+            for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+                const i = ((full[1] * T + y) * p.w + full[0] * T + x) * 4;
+                if (p.d[i + 3] < 200) continue;
+                r += p.d[i]; g += p.d[i + 1]; bl += p.d[i + 2]; l += p.d[i] * 0.3 + p.d[i + 1] * 0.59 + p.d[i + 2] * 0.11; n++;
+            }
+            const s = r + g + bl || 1;
+            return { r: r / s, g: g / s, b: bl / s, l: l / Math.max(1, n) };
+        };
+        k = { p: of(a), s: of(b) };
+        this._kinds.set(key, k);
+        return k;
     }
     /* A shore tile's bank (its warm pixels in the first frame: the earth and the dark line along the water) drawn from the dirt texture at the
        place it covers, each pixel as much lighter or darker than the dirt as it was than the bank's own colour; see-through elsewhere, so
