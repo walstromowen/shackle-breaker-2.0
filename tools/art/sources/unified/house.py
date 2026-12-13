@@ -192,7 +192,7 @@ def install(picks):
     MAT = f'{R.ROOT}/frontend/src/assets/tilesets/plains/material'
     for k, n in (p.split(':') for p in picks):
         src = f'{OUT}/{k}/{n}.png'
-        if k == 'cliff': C.tile(Image.open(src)).save(f'{MAT}/cliff.png')
+        if k == 'cliff': C.simplify(C.tile(Image.open(src))).save(f'{MAT}/cliff.png')
         elif k in ('dirt', 'road'):                                 # made to tile both ways
             a = np.asarray(Image.open(src).convert('RGB')).astype(float)
             a = seam_x(seam_x(a, 24).transpose(1, 0, 2), 24).transpose(1, 0, 2)
