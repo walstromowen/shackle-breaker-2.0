@@ -153,6 +153,8 @@ function makeLevelDirt(cfg, seed) {
 }
 
 // Image slots of a pack, in the order the plan's ops refer to them.
+// the stair sheet (and its ground) that _stairGround reads where a stair piece shows the ground; every biome's stair sheet has its layout
+const STAIR_GROUND_REF = { stairs: 'plainsCliffStairs', floor: 'plainsPrimaryFloor' };
 const SLOT = {
     void: -1,
     primary: 0,
@@ -534,18 +536,21 @@ export class BlobTerrainRenderer {
         if (this._texTiles.size > 8000) this._texTiles.clear();
         const tp = this._pixelsOf(img), full = SHEET_POS[255];
         const grass = op[0] === SLOT.primary || op[0] === SLOT.cliffFloor;
-        // the full tile its ground is compared with (the same block of a sheet of several; a cliff floor's and the on-level dirt's: the first)
+        // the full tile its ground is compared with: the same block of a sheet of several (a cliff floor's variant k is drawn on the ground's
+        // variant k), the first for the on-level dirt (its own layout)
         const refImg = grass ? imgs[SLOT.primary] : imgs[SLOT.secondary];
-        const block = op[0] === SLOT.secondary ? sx - op[1] * T : 0;
+        const rw = refImg.naturalWidth || refImg.width;
+        let block = op[0] === SLOT.onLevel ? 0 : sx - op[1] * T;
+        if (block + BLOB_SHEET_COLS * T > rw) block = 0;
         const rp = this._pixelsOf(refImg), rx = block + full[0] * T, ry = full[1] * T;
         const tex = grass ? gt.p : gt.s;
         const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
-        let refL = rp.refL && rp.refL[op[0] === SLOT.secondary ? block : 0];   // (the full dirt tile's mean light, for its rims)
+        let refL = rp.refL && rp.refL[block];   // (the full dirt tile's mean light, for its rims)
         if (!grass && refL === undefined) {
             let s = 0;
             for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) s += lum(rp.d, ((ry + y) * rp.w + rx + x) * 4);
             refL = s / (T * T);
-            (rp.refL || (rp.refL = {}))[op[0] === SLOT.secondary ? block : 0] = refL;
+            (rp.refL || (rp.refL = {}))[block] = refL;
         }
         cv = document.createElement('canvas');
         cv.width = cv.height = T;
@@ -577,6 +582,117 @@ export class BlobTerrainRenderer {
         }
         g.putImageData(out, 0, 0);
         this._texTiles.set(key, cv);
+        return cv;
+    }
+    /* A shore tile's bank (its warm pixels in the first frame: the earth and the dark line along the water) drawn from the dirt texture at the
+       place it covers, each pixel as much lighter or darker than the dirt as it was than the bank's own colour; see-through elsewhere, so
+       the wash shows. Cached by shape and place. */
+    _bankTile(sheet, pos, gt, c, r) {
+        const T = BLOB_TILE_PX, tex = gt.s;
+        const ox = ((c * T) % tex.w + tex.w) % tex.w, oy = ((r * T) % tex.h + tex.h) % tex.h;
+        const key = `${sheet.src || ''}|${pos[0]},${pos[1]}|${ox},${oy}`;
+        if (!this._bankTiles) this._bankTiles = new Map();
+        let cv = this._bankTiles.get(key);
+        if (cv !== undefined) return cv;
+        if (this._bankTiles.size > 6000) this._bankTiles.clear();
+        const sp = this._pixelsOf(sheet), warm = (i) => sp.d[i + 3] > 200 && sp.d[i] > sp.d[i + 2] + 10;
+        const lum = (i) => sp.d[i] * 0.3 + sp.d[i + 1] * 0.59 + sp.d[i + 2] * 0.11;
+        if (sp.bankL === undefined) {   // the bank's own colour: the commonest warm one in the sheet's first frame
+            const n = new Map();
+            for (let y = 0; y < sp.h; y++) for (let x = 0; x < Math.min(sp.w, BLOB_SHEET_COLS * T); x++) {
+                const i = (y * sp.w + x) * 4;
+                if (warm(i)) { const k = (sp.d[i] << 16) | (sp.d[i + 1] << 8) | sp.d[i + 2]; n.set(k, (n.get(k) || 0) + 1); }
+            }
+            let best = 0, bk = 0;
+            for (const [k, v] of n) if (v > best) { best = v; bk = k; }
+            sp.bankL = best ? ((bk >> 16) & 255) * 0.3 + ((bk >> 8) & 255) * 0.59 + (bk & 255) * 0.11 : 0;
+        }
+        cv = null;
+        if (sp.bankL > 0) {
+            cv = document.createElement('canvas');
+            cv.width = cv.height = T;
+            const g = cv.getContext('2d'), out = g.createImageData(T, T), d = out.data;
+            for (let y = 0; y < T; y++) {
+                for (let x = 0; x < T; x++) {
+                    const i = ((pos[1] * T + y) * sp.w + pos[0] * T + x) * 4;
+                    if (!warm(i)) continue;
+                    const f = Math.round(Math.max(0.35, Math.min(1.4, lum(i) / sp.bankL)) * 4) / 4;   // (in a few flat steps)
+                    const t = ((oy + y) * tex.w + ox + x) * 4, o = (y * T + x) * 4;
+                    d[o] = tex.d[t] * f;
+                    d[o + 1] = tex.d[t + 1] * f;
+                    d[o + 2] = tex.d[t + 2] * f;
+                    d[o + 3] = 255;
+                }
+            }
+            g.putImageData(out, 0, 0);
+        }
+        this._bankTiles.set(key, cv);
+        return cv;
+    }
+    /* Where a stair piece shows the ground (its landings, the earth between its steps, the shade under them), and how light: one map for
+       every biome's stair sheet, as they share one layout (pixel for pixel); read from the plains sheet, whose grass is a colour nothing
+       else there has. Per pixel 0 (the stair itself) or the ground's light, 1 where it is the flat ground, less in the shade. */
+    _stairGround() {
+        if (this._stairMap !== undefined) return this._stairMap;
+        const sheet = this.loader.get(STAIR_GROUND_REF.stairs), floor = this.loader.get(STAIR_GROUND_REF.floor);
+        if (!sheet || !floor || !sheet.width || !floor.width) return null;
+        const sp = this._pixelsOf(sheet), fp = this._pixelsOf(floor), T = BLOB_TILE_PX, full = SHEET_POS[255];
+        const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
+        const flat = new Set();
+        let mr = 0, mg = 0, mb = 0, ml = 0;
+        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+            const i = ((full[1] * T + y) * fp.w + full[0] * T + x) * 4;
+            flat.add((fp.d[i] << 16) | (fp.d[i + 1] << 8) | fp.d[i + 2]);
+            mr += fp.d[i]; mg += fp.d[i + 1]; mb += fp.d[i + 2]; ml += lum(fp.d, i);
+        }
+        const ms = mr + mg + mb;
+        ml /= T * T;
+        const f = new Float32Array(sp.w * sp.h);
+        for (let k = 0; k < f.length; k++) {
+            const i = k * 4, r = sp.d[i], g = sp.d[i + 1], b = sp.d[i + 2];
+            if (sp.d[i + 3] < 200) continue;
+            if (flat.has((r << 16) | (g << 8) | b)) { f[k] = 1; continue; }
+            const s = r + g + b || 1;
+            if (Math.abs(r / s - mr / ms) + Math.abs(g / s - mg / ms) + Math.abs(b / s - mb / ms) < 0.03)   // the grass in shade
+                f[k] = Math.round(Math.max(0.45, Math.min(1.5, lum(sp.d, i) / ml)) * 4) / 4;
+        }
+        this._stairMap = { w: sp.w, h: sp.h, f };
+        return this._stairMap;
+    }
+    /* A stair piece (rect of the pack's stair sheet) with the ground in it drawn from the ground texture at the place it covers (its top
+       left at world px wx, wy), in the shade the piece gives it; the steps, rails and rock as drawn. Cached by piece and place. */
+    _stairTile(sheet, rect, gt, wx, wy) {
+        const map = this._stairGround(), tex = gt.p;
+        const sp = this._pixelsOf(sheet);
+        if (!map || map.w !== sp.w || map.h !== sp.h) return null;
+        const ox = (wx % tex.w + tex.w) % tex.w, oy = (wy % tex.h + tex.h) % tex.h;
+        const key = `${sheet.src || ''}|${rect.join(',')}|${ox},${oy}`;
+        if (!this._stairTiles) this._stairTiles = new Map();
+        let cv = this._stairTiles.get(key);
+        if (cv) return cv;
+        if (this._stairTiles.size > 400) this._stairTiles.clear();
+        cv = document.createElement('canvas');
+        cv.width = rect[2];
+        cv.height = rect[3];
+        const g = cv.getContext('2d'), out = g.createImageData(rect[2], rect[3]), d = out.data;
+        for (let y = 0; y < rect[3]; y++) {
+            for (let x = 0; x < rect[2]; x++) {
+                const k = (rect[1] + y) * sp.w + rect[0] + x, s = k * 4, o = (y * rect[2] + x) * 4, f = map.f[k];
+                if (f > 0) {
+                    const t = (((oy + y) % tex.h) * tex.w + (ox + x) % tex.w) * 4;
+                    d[o] = tex.d[t] * f;
+                    d[o + 1] = tex.d[t + 1] * f;
+                    d[o + 2] = tex.d[t + 2] * f;
+                } else {
+                    d[o] = sp.d[s];
+                    d[o + 1] = sp.d[s + 1];
+                    d[o + 2] = sp.d[s + 2];
+                }
+                d[o + 3] = sp.d[s + 3];
+            }
+        }
+        g.putImageData(out, 0, 0);
+        this._stairTiles.set(key, cv);
         return cv;
     }
     _images(pack) {
@@ -748,8 +864,9 @@ export class BlobTerrainRenderer {
                     );
                 } else {
                     // shore: every cell on the same frame so the wash lines up along the bank. A river's shore wears the bank's colours (riverShoreAnim)
+                    const shore = (gp && gp.riverShoreAnim && this.loader.get(gp.riverShoreAnim)) || imgs[SLOT.waterAnim];
                     ctx.drawImage(
-                        (gp && gp.riverShoreAnim && this.loader.get(gp.riverShoreAnim)) || imgs[SLOT.waterAnim],
+                        shore,
                         (w.pos[0] + frame * BLOB_SHEET_COLS) * BLOB_TILE_PX,
                         w.pos[1] * BLOB_TILE_PX,
                         BLOB_TILE_PX,
@@ -759,6 +876,10 @@ export class BlobTerrainRenderer {
                         pw(c),
                         ph(r),
                     );
+                    // the bank in the ground's own dirt (groundTex), laid over every frame of the wash
+                    const gt = p.pack.groundTex ? this._groundTex(p.pack) : null;
+                    const bank = gt && this._bankTile(shore, w.pos, gt, c, r);
+                    if (bank) ctx.drawImage(bank, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
                 }
             }
         }
@@ -798,7 +919,10 @@ export class BlobTerrainRenderer {
                     const rects = (pack.stairRects || STAIR_RECTS)[st.kind];
                     const rect = rects && rects[st.style % rects.length];
                     if (!sheet || !rect) continue;
-                    ctx.drawImage(sheet, rect[0], rect[1], rect[2], rect[3], px(st.ox), py(st.oy), px(st.ox + rect[2] / BLOB_TILE_PX) - px(st.ox), py(st.oy + rect[3] / BLOB_TILE_PX) - py(st.oy));
+                    const gt = pack.groundTex && this._groundTex(pack);
+                    const tile = gt && this._stairTile(sheet, rect, gt, st.ox * BLOB_TILE_PX, st.oy * BLOB_TILE_PX);
+                    if (tile) ctx.drawImage(tile, 0, 0, rect[2], rect[3], px(st.ox), py(st.oy), px(st.ox + rect[2] / BLOB_TILE_PX) - px(st.ox), py(st.oy + rect[3] / BLOB_TILE_PX) - py(st.oy));
+                    else ctx.drawImage(sheet, rect[0], rect[1], rect[2], rect[3], px(st.ox), py(st.oy), px(st.ox + rect[2] / BLOB_TILE_PX) - px(st.ox), py(st.oy + rect[3] / BLOB_TILE_PX) - py(st.oy));
                 }
         }
 

@@ -13,6 +13,7 @@ export class MapObjectModel {
         this.spriteY = definition.spriteY || 0;
         this.frames = definition.frames || 1;
         if (definition.frame !== undefined) this.currentFrame = definition.frame;   // a fixed frame of a sheet of several (a castle tower's way of meeting its walls)
+        if (definition.rootBand) this.rootBand = definition.rootBand;   // a tree's lowest art px, its roots: drawn under whoever walks beside it (MapRenderer.renderSortedPass)
         this.spriteDy = definition.spriteDy || 0;   // drawn this many pixels lower than its cell's bottom edge (a castle tower's foot hangs into the row below)
         this.speed = definition.speed || 0.2;
         this.sheet = sheet; // resolved loader key (string), never the per-biome map

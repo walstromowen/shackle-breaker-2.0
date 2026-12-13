@@ -163,6 +163,8 @@ export class MapRenderer {
         const camX = camera.x;
         const camY = camera.y;
         const objects = worldManager.getActiveObjects ? worldManager.getActiveObjects() : [];
+        const roots = this._roots || (this._roots = []);
+        roots.length = 0;
         for (let i = 0; i < objects.length; i++) {
             const obj = objects[i];
             if (obj.isGround || !obj.isAnchor) continue;
@@ -180,8 +182,14 @@ export class MapRenderer {
                 item.x = Math.floor((obj.col * TILE_SIZE - camX) * scale);
                 item.dy = Math.floor((obj.row * TILE_SIZE - camY) * scale);
                 item.objectSheetId = tileData.objectSheetId;
+                item.part = obj.art && obj.rootBand ? 'top' : undefined;   // (its roots drawn before the sorted pass: below)
+                if (item.part) roots.push(item);
+                if (obj.art) this.drawCastShadow(obj, item.x, item.dy);   // (under everything the sorted pass draws)
             }
         }
+        // a tree's spreading roots (obj.rootBand: its lowest art px, lying flat on the ground) go under whoever walks beside it: drawn now,
+        // over the shadows and before anything sorted; the rest of the tree is sorted as usual
+        for (let i = 0; i < roots.length; i++) this.drawObject(roots[i].data, roots[i].x, roots[i].dy, totalTime, roots[i].objectSheetId, 'roots');
         for (let i = 0; i < entities.length; i++) {
             const entity = entities[i];
             const renderY = entity.prevY !== undefined ? entity.prevY + (entity.y - entity.prevY) * interpolationFactor : entity.y;
@@ -213,7 +221,7 @@ export class MapRenderer {
         for (let i = 0; i < renderIdx; i++) {
             const item = this.renderList[i];
             if (item.type === 'OBJECT') {
-                this.drawObject(item.data, item.x, item.dy, totalTime, item.objectSheetId);
+                this.drawObject(item.data, item.x, item.dy, totalTime, item.objectSheetId, item.part);
             } else if (item.type === 'ENTITY') {
                 this.drawEntity(item.data, camera, interpolationFactor);
             } else if (item.type === 'FRONT') {
@@ -229,17 +237,19 @@ export class MapRenderer {
         return fenceFrame(obj.col, obj.row, this._joinsWith);
     }
     /* ==========================================  4. DRAWING PRIMITIVES  ========================================== */
-    drawObject(obj, dx, dy, totalTime = 0) {
+    /* `part`: 'roots' only the object's lowest obj.rootBand art px, 'top' all but them (a tree whose roots lie under the walkers: renderSortedPass);
+       otherwise the whole of it */
+    drawObject(obj, dx, dy, totalTime = 0, sheetId = undefined, part = undefined) {
         const imageSource = obj.sheet ? this.loader.get(obj.sheet) : null;
         if (!imageSource) return;
         if (obj.character) return this.drawCharacterObject(obj, imageSource, dx, dy, totalTime);
         const { OBJECT_SIZE, GAME_SCALE } = this.config;
         const scale = GAME_SCALE * this.resScale;
-        const wTiles = obj.w || 1;
-        const hTiles = obj.h || 1;
-        const dW = Math.ceil(wTiles * OBJECT_SIZE * scale);
-        const dH = Math.ceil(hTiles * OBJECT_SIZE * scale);
-        const drawY = Math.floor(dy - (hTiles - 1) * OBJECT_SIZE * scale + (obj.spriteDy || 0) * scale);
+        const { fw, fh, ox } = this._frameOf(obj, imageSource);
+        const dW = Math.ceil(fw * scale);
+        const dH = Math.ceil(fh * scale);
+        dx = Math.floor(dx + ox * scale);
+        const drawY = Math.floor(dy - (fh - OBJECT_SIZE) * scale + (obj.spriteDy || 0) * scale);
 
         let frameOffset = 0;
         if (obj.frames > 1) {
@@ -253,20 +263,90 @@ export class MapRenderer {
             }
         }
         // frames sit side by side in the object's own image, one object width apart
-        const sx = frameOffset * wTiles * OBJECT_SIZE;
+        const sx = frameOffset * fw;
 
         const prevAlpha = this.ctx.globalAlpha;
         if (obj.alpha !== undefined) {
             this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
         }
-        if (obj.shadow) this.drawContactShadow(obj, imageSource, frameOffset, wTiles * OBJECT_SIZE, hTiles * OBJECT_SIZE, dx, drawY, dW / (wTiles * OBJECT_SIZE));
-        this.ctx.drawImage(imageSource, sx, 0, wTiles * OBJECT_SIZE, hTiles * OBJECT_SIZE, dx, drawY, dW, dH);
+        if (part === 'roots' || part === 'top') {
+            const band = Math.min(fh, obj.rootBand), split = drawY + Math.round((fh - band) * scale);
+            if (part === 'roots') {
+                this.ctx.drawImage(imageSource, sx, fh - band, fw, band, dx, split, dW, drawY + dH - split);
+                this.ctx.globalAlpha = prevAlpha;
+                return;
+            }
+            this.ctx.drawImage(imageSource, sx, 0, fw, fh - band, dx, drawY, dW, split - drawY);
+        } else {
+            if (obj.shadow && !obj.art) this.drawContactShadow(obj, imageSource, frameOffset, fw, fh, dx, drawY, dW / fw);
+            this.ctx.drawImage(imageSource, sx, 0, fw, fh, dx, drawY, dW, dH);
+        }
         // where the art actually is on screen (every frame of it), for the interaction outline (OverworldUIRenderer.drawInteractionBrackets)
-        const fw = wTiles * OBJECT_SIZE, fh = hTiles * OBJECT_SIZE;
         obj._screenRect = this.screenRectOf(this.opaqueBounds(imageSource, fw, fh, Math.max(1, obj.frames || 1), 1), dx, drawY, dW / fw, dH / fh, dW, dH);
         if (obj.alpha !== undefined) {
             this.ctx.globalAlpha = prevAlpha;
         }
+    }
+    /* The frame of an object's image: the definition's w x h cells, or, for a drawing to the heroes' scale (obj.art, treeArt.js), the image's
+       own size (its width / frames by its height), standing on the bottom of the object's cells and centred across them (ox: how far its left
+       edge is from theirs, in art pixels). */
+    _frameOf(obj, image) {
+        const S = this.config.OBJECT_SIZE, w = (obj.w || 1) * S;
+        if (!obj.art) return { fw: w, fh: (obj.h || 1) * S, ox: 0 };
+        const fw = Math.floor((image.naturalWidth || image.width) / Math.max(1, obj.frames || 1));
+        return { fw, fh: image.naturalHeight || image.height, ox: Math.round((w - fw) / 2) };
+    }
+    /* The cast shadow of a drawing to scale: light from the upper left, so it throws its own silhouette down and to the right onto the
+       ground, squashed flat, in one see-through shade, with a darker band where it stands. Drawn before the sorted pass, so it lies under
+       whoever walks past. */
+    drawCastShadow(obj, dx, dy) {
+        const image = obj.sheet ? this.loader.get(obj.sheet) : null;
+        if (!image || obj.character) return;
+        const scale = this.config.GAME_SCALE * this.resScale, S = this.config.OBJECT_SIZE;
+        const { fw, fh, ox } = this._frameOf(obj, image);
+        const sh = this._castOf(image, obj.currentFrame !== undefined ? obj.currentFrame : 0, fw, fh);
+        if (!sh) return;
+        const prev = this.ctx.globalAlpha;
+        if (obj.alpha !== undefined) this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
+        this.ctx.drawImage(sh, Math.floor(dx + ox * scale), Math.floor(dy - (fh - S) * scale + (obj.spriteDy || 0) * scale), Math.ceil(sh.width * scale), Math.ceil(sh.height * scale));
+        this.ctx.globalAlpha = prev;
+    }
+    /* the cast shadow of frame `frame` of an image, a canvas whose top-left is the frame's (cached) */
+    _castOf(image, frame, fw, fh) {
+        if (!this._casts) this._casts = new WeakMap();
+        let per = this._casts.get(image);
+        if (!per) { per = new Map(); this._casts.set(image, per); }
+        const key = `${frame}:${fw}x${fh}`;
+        if (per.has(key)) return per.get(key);
+        let out = null;
+        const px = this._pixelsOf(image);
+        if (px) {
+            const SQUASH = 0.32, SHEAR = 0.55, SHADE = [10, 12, 18], CAST = 110, CONTACT = 150;
+            const x0 = frame * fw, A = (x, y) => x >= 0 && x < fw && y >= 0 && y < fh && x0 + x < px.w && px.data[(y * px.w + x0 + x) * 4 + 3] > 24;
+            let top = -1, foot = -1;
+            for (let y = 0; y < Math.min(fh, px.h); y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (top < 0) top = y; foot = y; break; }
+            if (foot >= 0) {
+                const L = Math.ceil((foot - top + 1) * SQUASH) + 2, R = Math.ceil(L * SHEAR) + 2;
+                const W = fw + R, H = foot + 1 + L;
+                const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+                const cx = cv.getContext('2d'), img = cx.createImageData(W, H), d = img.data;
+                const put = (x, y, a) => { const o = (y * W + x) * 4; d[o] = SHADE[0]; d[o + 1] = SHADE[1]; d[o + 2] = SHADE[2]; d[o + 3] = a; };
+                for (let sy = foot; sy <= foot + L && sy < H; sy++)
+                    for (let sx = 0; sx < W; sx++)
+                        if (A(Math.round(sx - (sy - foot) * SHEAR), Math.round(foot - (sy - foot) / SQUASH))) put(sx, sy, CAST);
+                // where it stands: 2 px under its foot and 1 into it, a pixel wider on the ground
+                const stand = [];
+                for (let x = 0; x < fw; x++) stand[x] = A(x, foot) || A(x, foot - 1) || A(x, foot - 2) || A(x, foot - 3);
+                for (let x = 0; x < fw; x++) {
+                    for (const dy of [-1, 0, 1, 2]) if (stand[x] && foot + dy < H) put(x, foot + dy, CONTACT);
+                    if ((stand[x] || stand[x - 1] || stand[x + 1]) && foot + 1 < H) put(x, foot + 1, CONTACT);
+                }
+                cx.putImageData(img, 0, 0);
+                out = cv;
+            }
+        }
+        per.set(key, out);
+        return out;
     }
     /* A map object that is a person or an animal (an NPC standing in the world): it is drawn straight from a character sheet, with one of that sheet's
        idle rows, the same way drawEntity draws the party leader. definition.character = { entity, sheet, facing, row } (see npcBody in mapObjectDefinitions.js), facing being South / East / North / West

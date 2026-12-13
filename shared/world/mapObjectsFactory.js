@@ -1,5 +1,6 @@
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { MapObjectModel } from './mapObjectModel.js';
+import { TREE_ART } from './treeArt.js';
 
 /*
  * A definition names its own sheet (a key of ASSET_MANIFEST):
@@ -22,7 +23,13 @@ class MapObjectFactory {
         if (!definition) return null;
         const instanceId = `proc_${col}_${row}`;
         // typeId is passed in, so the shared definition object is never written to.
-        return new MapObjectModel(instanceId, col, row, definition, typeId, this.resolveSheet(definition, biome));
+        const sheet = this.resolveSheet(definition, biome);
+        // a tree drawn to the heroes' scale in this biome (treeArt.js): several drawings of it, each cell always the same one
+        let art = sheet && biome && TREE_ART[biome.id] && TREE_ART[biome.id][sheet];
+        if (Array.isArray(art)) art = art[(((Math.imul(col, 73856093) ^ Math.imul(row, 19349663)) >>> 0) % art.length)];
+        const model = new MapObjectModel(instanceId, col, row, definition, typeId, art || sheet);
+        if (art) model.art = true;
+        return model;
     }
 }
 

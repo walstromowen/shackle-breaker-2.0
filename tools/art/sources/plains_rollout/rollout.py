@@ -275,9 +275,9 @@ def prep(oid, raw, clean=True):
     if oid in TUCK: out = tuck_foot(out, int(cx - TUCK[oid] * 16), int(cx + TUCK[oid] * 16), fh - 32)
     return out, {'h': im.height, 'k': round(k, 2), 'tgt': tgt}
 
-# a tree whose foot spreads wider than the cells that block (its hitbox, cells wide): its roots are pulled in to them (tuck_foot), so none
-# lies on a cell the player walks on
-TUCK = {'OAK_TREE_1': 1, 'OAK_V': 1, 'DEAD_TREE': 1, 'DEAD_V': 1}
+# a tree whose foot spreads wider than the cells that block (its hitbox, cells wide): its roots pulled in to them (tuck_foot). None now: the
+# oak's and dead tree's roots spread as drawn, and the game draws them under whoever walks beside the tree (mapObjectDefinitions.js rootBand)
+TUCK = {}
 
 def tuck_foot(im, x0, x1, top):
     """the rows from `top` down (the blocking row of cells) kept within x0..x1 (frame px), a pixel in from each side: the foot drawn again
