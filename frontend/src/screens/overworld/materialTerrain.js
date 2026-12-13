@@ -46,7 +46,15 @@ const STONE_W = 22, STONE_H = 15;    // the size of the stones the face is built
 // px of the ground beyond it, the drawn face's stone turned to run along the edge. At each end of a face the side edge carries on down as
 // its end column, the column's foot cut at 45 degrees
 const SIDE_IN = 4, SIDE_OUT = 12, SIDE_W = SIDE_IN + SIDE_OUT, BACK_W = SIDE_W;
-const TONE_W = 1.04, TONE_E = 0.7, TONE_N = 0.85;    // the edges' light: the west toward the light, the east in shade, the back between
+const TONE_W = 1.04, TONE_E = 0.7, TONE_N = 0.85;    // the edges' light at their outer side (the west toward the light, the east in shade,
+                                                     // the back between), rounding off from the face's own light at their inner side
+const CORNER_R = SIDE_W + 6;          // a level's back corners rounded off: the edge's outer side on this radius, its inner side on CORNER_R - SIDE_W
+// an edge's light `a` px out from its inner side: the face's own (1) there, `tone` at its outer side, so every edge, its corner and the face's
+// end column meet in the same light where they join
+const edgeTone = (a, tone) => {
+    const s = Math.max(0, Math.min(1, a / (SIDE_W - 1)));
+    return 1 + (tone - 1) * s * s * (3 - 2 * s);
+};
 
 // ---- noise ---------------------------------------------------------------------------------------------------------------------------
 function lattice(i, j, seed) {
@@ -439,15 +447,18 @@ export class MaterialTerrain {
         const raw = new Float32Array(RW * RH), tmp = new Float32Array(RW * RH);
         const Wl = new Int8Array(RW * RH);   // a side edge's pixels: 1 + how far from its inner edge (on the floor), + on a west side, - on an east
         const Nw = new Int8Array(RW * RH);   // the back (north) edge's pixels, the same
+        const Cr = new Int8Array(RW * RH), Cw = new Float32Array(RW * RH);   // a rounded back corner's edge (the same) and how far round it (1: the back)
+        const up = new Int16Array(RW * RH), lf = new Int16Array(RW * RH), rt = new Int16Array(RW * RH);
+        const pA = [0, 0, 0, 0], pB = [0, 0, 0, 0];
         const ts = tc ? this._sideTex(M.cliff, tc) : null;
-        // a side wall's stone at world (x, y): `a` px from its top; west walls face the light, east walls are in shade
-        const wallPx = (y, a, tone, o) => {
-            const s = (((((y + (tone === TONE_W ? 0 : 89)) % ts.w) + ts.w) % ts.w) + Math.max(0, Math.min(ts.h - 1, a)) * ts.w) * 4;
-            const m = tone * (a >= SIDE_W - 1 ? 0.55 : 1);
-            C[o] = ts.d[s] * m;
-            C[o + 1] = ts.d[s + 1] * m;
-            C[o + 2] = ts.d[s + 2] * m;
-            C[o + 3] = 255;
+        // an edge's stone at `u` along it, `a` px out from its inner side (its texture row `ta`), in its light (into `out` at `o`)
+        const wallPx = (u, a, tone, o, out = C, ta = a) => {
+            const s = (((((u + (tone === TONE_W ? 0 : 89)) % ts.w) + ts.w) % ts.w) + Math.max(0, Math.min(ts.h - 1, ta)) * ts.w) * 4;
+            const m = edgeTone(a, tone) * (a >= SIDE_W - 1 ? 0.55 : 1);
+            out[o] = ts.d[s] * m;
+            out[o + 1] = ts.d[s + 1] * m;
+            out[o + 2] = ts.d[s + 2] * m;
+            out[o + 3] = 255;
         };
         const lastV = new Int32Array(RW);
         const dark = (o, f) => {
@@ -517,20 +528,47 @@ export class MaterialTerrain {
                     }
                     for (let x = 0; x < RW; x++) if (Wl[row + x]) V[row + x] = 1;
                 }
-                // the back edge: over the top of every run of the floor down a column (the side edges' tops too, so a corner is square)
+                // the back edge: over the top of every run of the level's block (its cells and side edges) down a column
                 Nw.fill(0);
+                const inB = (i) => raw[i] || Wl[i];
                 const starts = [];
                 for (let xx = 0; xx < RW; xx++) {
-                    for (let yy = 1; yy < RH; yy++) if (raw[yy * RW + xx] && !raw[(yy - 1) * RW + xx]) starts.push(xx, yy);
+                    for (let yy = 1; yy < RH; yy++) if (inB(yy * RW + xx) && !inB((yy - 1) * RW + xx)) starts.push(xx, yy);
                 }
                 for (let n = 0; n < starts.length; n += 2) {
                     const xx = starts[n], a = starts[n + 1];
                     for (let yy = Math.max(0, a - SIDE_OUT); yy < Math.min(RH, a + SIDE_IN); yy++) {
                         const i = yy * RW + xx;
-                        if (yy >= a && !raw[i]) break;
+                        if (yy >= a && !inB(i)) break;
                         if (!Nw[i]) Nw[i] = a + SIDE_IN - yy;
                         V[i] = 1;
                     }
+                }
+                // the back corners rounded off: in the block (cells and edges), how far each pixel is below its top and in from its west and
+                // east sides; where a pixel is near the top and near a side, it is in a corner's square, and the corner is laid on arcs there
+                // (outside the outer one cut away, the edge between the two, the floor inside)
+                Cr.fill(0);
+                const inE = (i) => raw[i] || Wl[i] || Nw[i];
+                for (let i = 0; i < RW * RH; i++) up[i] = inE(i) ? (i >= RW ? up[i - RW] : 0) + 1 : 0;
+                for (let yy = 0; yy < RH; yy++) {
+                    const row = yy * RW;
+                    for (let xx = 0; xx < RW; xx++) lf[row + xx] = inE(row + xx) ? (xx ? lf[row + xx - 1] : 0) + 1 : 0;
+                    for (let xx = RW - 1; xx >= 0; xx--) rt[row + xx] = inE(row + xx) ? (xx < RW - 1 ? rt[row + xx + 1] : 0) + 1 : 0;
+                }
+                const R = CORNER_R, Rin = CORNER_R - SIDE_W;
+                for (let i = 0; i < RW * RH; i++) {
+                    if (!up[i] || up[i] > R) continue;
+                    const l = lf[i], r = rt[i];
+                    if (l > R && r > R) continue;
+                    const west = l <= r, dx = R - ((west ? l : r) - 0.5), dy = R - (up[i] - 0.5), dist = Math.sqrt(dx * dx + dy * dy);
+                    Nw[i] = 0;
+                    Wl[i] = 0;
+                    if (dist > R) V[i] = 0;
+                    else if (dist > Rin) {
+                        V[i] = 1;
+                        Cr[i] = (west ? 1 : -1) * Math.max(1, Math.min(SIDE_W, 1 + Math.floor(dist - Rin)));
+                        Cw[i] = Math.atan2(dy, dx) / (Math.PI / 2);
+                    } else V[i] = 1;
                 }
             }
             // down each column: the floor, the face hanging under each south edge, its shadow, and where its foot is (for the rubble)
@@ -567,15 +605,20 @@ export class MaterialTerrain {
                         // the face: big rounded stones (laid along the edge: sampled down from it), each lit on its upper left, in a few
                         // flat browns; darker toward the foot; a dark line under the overhanging grass and a crease at the foot
                         const t = (d - oh - 1) / (H - oh);
-                        if (tc && d > oh + 1 && d < H) {
+                        if (tc && d > (end ? 0 : oh + 1) && d < H) {   // (an end column has no grass over it: no crease under its top)
                             // the drawn face: its strip across the edge (each level along it from its own place), down from the lip to the
                             // foot; a dark line under the overhanging grass and a crease at the foot, as for the stones
                             const s = (((x + li * 97) % tc.w + tc.w) % tc.w + Math.min(tc.h - 1, Math.floor(t * tc.h)) * tc.w) * 4;
-                            const m = (d === oh + 2 ? 0.55 : t > 0.9 ? 0.82 : 1) * (end ? (Math.abs(end) === 1 ? 0.5 : end > 0 ? TONE_W : TONE_E) : 1);
+                            const m = (d === oh + 2 && !end ? 0.55 : t > 0.9 ? 0.82 : 1) * (end ? edgeTone(Math.abs(end) - 1, end > 0 ? TONE_W : TONE_E) : 1);
                             C[o] = tc.d[s] * m;
                             C[o + 1] = tc.d[s + 1] * m;
                             C[o + 2] = tc.d[s + 2] * m;
                             C[o + 3] = 255;
+                            if (end && d < 10) {   // the side edge's stone running on into its end column, fading out over its first rows
+                                wallPx(y + li * 61, Math.abs(end) - 1, end > 0 ? TONE_W : TONE_E, 0, pA);
+                                const f = 1 - d / 10;
+                                for (let c = 0; c < 3; c++) C[o + c] = C[o + c] * (1 - f) + pA[c] * f;
+                            }
                             F[i] = 1;
                             continue;
                         }
@@ -593,7 +636,7 @@ export class MaterialTerrain {
                         C[o + 1] = rc[1];
                         C[o + 2] = rc[2];
                         C[o + 3] = 255;
-                        if (end) dark(o, Math.abs(end) === 1 ? 0.5 : end > 0 ? TONE_W : TONE_E);
+                        if (end) dark(o, edgeTone(Math.abs(end) - 1, end > 0 ? TONE_W : TONE_E));
                         F[i] = 1;
                         if (d === H) feet.push(xx, yy);
                     } else if (d <= H + Ls) shade(o, d <= H + 2 ? 0.5 : 0.62);
@@ -607,11 +650,22 @@ export class MaterialTerrain {
                     const i = yy * RW + xx;
                     if (!V[i]) continue;
                     const x = RX + xx, o = i * 4;
-                    if (Nw[i] || Wl[i]) {
+                    if (Nw[i] || Wl[i] || Cr[i]) {
                         // an edge: the floor's grass hangs over its inner side a little, unevenly
-                        const back = !!Nw[i], a = Math.abs(back ? Nw[i] : Wl[i]) - 1, ov = 1 + Math.round(noise(x, y, 9, seed + 8 + li) * 3);
+                        const back = !!Nw[i], a = Math.abs(Cr[i] || (back ? Nw[i] : Wl[i])) - 1, ov = 1 + Math.round(noise(x, y, 9, seed + 8 + li) * 3);
+                        const ta = a - (isVoid ? 0 : ov) + 2;
+                        if ((a >= ov || isVoid) && Cr[i]) {
+                            // a rounded corner: the back edge's stone and the side edge's, blended round it, in the light of where it faces
+                            const w = Cw[i], side = Cr[i] > 0 ? TONE_W : TONE_E;
+                            wallPx(x + li * 37, a, TONE_N, 0, pA, ta);
+                            wallPx(y + li * 61, a, side, 0, pB, ta);
+                            for (let c = 0; c < 3; c++) C[o + c] = pA[c] * w + pB[c] * (1 - w);
+                            C[o + 3] = 255;
+                            deep(li, C, o);
+                            continue;
+                        }
                         if (a >= ov || isVoid) {
-                            wallPx(back ? x + li * 37 : y + li * 61, a - (isVoid ? 0 : ov) + 2, back ? TONE_N : Wl[i] > 0 ? TONE_W : TONE_E, o);
+                            wallPx(back ? x + li * 37 : y + li * 61, a, back ? TONE_N : Wl[i] > 0 ? TONE_W : TONE_E, o, C, ta);
                             deep(li, C, o);
                             continue;
                         }
