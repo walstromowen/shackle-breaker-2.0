@@ -423,10 +423,8 @@ ui_icons: './assets/icons/ui_icons.png',
     p17Tombstone: './assets/mapObjects/plains17/objTombstone.png',
     objCursedGrave: './assets/mapObjects/objCursedGrave.png',   // a beaten multiplayer party's grave (PLAYER_GRAVE): the tombstone, cursed
     objCaveEntrance: './assets/mapObjects/objCaveEntrance.png',
-    p17CaveEntrance: './assets/mapObjects/plains17/objCaveEntrance.png',
     objCaveEntranceDesert: './assets/mapObjects/objCaveEntranceDesert.png',
     objCaveEntranceSnow: './assets/mapObjects/objCaveEntranceSnow.png',
-    n17CaveEntranceSnow: './assets/mapObjects/snow17/objCaveEntranceSnow.png',
     objAncientSkeleton: './assets/mapObjects/objAncientSkeleton.png',
     objCaveExit: './assets/mapObjects/objCaveExit.png',
     objSandCastle: './assets/mapObjects/objSandCastle.png',             // the Sand Castle: the ruin (PixelLab), its gateway, the way out of its halls

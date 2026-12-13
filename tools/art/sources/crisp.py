@@ -8,6 +8,10 @@ crispness.
                                                    small prop without a dark outline given one
     python3 crisp.py flat                       -> the small props that have no dark outline yet (so don't stand off the ground)
 
+A small prop is also seated: its lowest pixel FOOT px above its frame's bottom, like the boulders (they had been centred in their frames,
+so they floated above the others' ground line). One drawn cut off flat along its bottom (its drawing ran past the box it was drawn in) has
+that bottom's corners rounded off before it is outlined, so it does not end in a ruled line.
+
 merge() and despeckle() are also how cliff.py simplifies the plains cliff face.
 """
 import glob, os, re, sys
@@ -18,9 +22,10 @@ OBJ = os.path.normpath(f'{D}/../../../frontend/src/assets/mapObjects')
 SOFT = 0.2        # below this share of neighbouring (opaque) pixels exactly alike, an image is soft
 # small props that are picked up or walked past: each wants the dark 1-px outline the flint, boulders and sticks have, or it sinks into
 # the ground beside them (grass cover, dunes, tracks, doors and big objects are left out: they are meant to lie flat or are big enough)
-PROPS = re.compile(r'/obj(SmallRocks|BonePile|HealingHerb|IlluminatingHerb|CottonPlant|TulipsWhite|WheatPlant|DesertSkull|Aloe'
-                   r'|SmallCactus|Stick)[^/]*\.png$')
-FLAT = 0.72       # above this ratio of its edge pixels' brightness to its inside pixels', an image has no dark outline
+PROPS = re.compile(r'/obj(SmallRocks|BonePile|HealingHerb|IlluminatingHerb|InvigoratingHerb|CottonPlant|Tulips|WheatPlant|DesertSkull'
+                   r'|Aloe|SmallCactus|Stick|FlintRock)[^/]*\.png$')
+FOOT = 3          # a prop's lowest pixel this far above its frame's bottom, as the boulders and stumps stand (so all of them sit on one line)
+FLAT = 0.635      # above this ratio of its edge pixels' brightness to its inside pixels', an image has no dark outline (an outlined one is about 0.4 - 0.55)
 DARK = 0.45       # an outline pixel: the colour beside it this much as bright
 
 def merge(a, k, mask=None):
@@ -97,8 +102,40 @@ def outline(im):
         out[y, x, :3] = np.round(np.mean(cs, 0) * DARK); out[y, x, 3] = 255
     return Image.fromarray(out)
 
+def uncut(im):
+    """a drawing cut off flat along its bottom (its lowest row about as wide as the one above it, and wide): that row's and the next one's
+    runs trimmed at both ends (2 px, then 1), so the bottom is rounded, not ruled"""
+    a = np.asarray(im.convert('RGBA')).copy(); op = a[..., 3] > 0
+    ys = np.nonzero(op.any(1))[0]
+    if len(ys) < 4: return im
+    yb = ys.max()
+    if op[yb].sum() < 5 or op[yb].sum() < 0.7 * op[yb - 1].sum(): return im
+    for y, k in ((yb, 2), (yb - 1, 1)):
+        row = op[y]; x = 0
+        while x < len(row):
+            if not row[x]: x += 1; continue
+            e = x
+            while e < len(row) and row[e]: e += 1
+            if e - x > 2 * k + 1: a[y, x:x + k, 3] = 0; a[y, e - k:e, 3] = 0
+            x = e
+    return Image.fromarray(a)
+
+def seat(im):
+    """the drawing moved up or down so its lowest pixel is FOOT px above the frame's bottom (the frame grown at the top if it must be)"""
+    a = np.asarray(im.convert('RGBA')); ys = np.nonzero((a[..., 3] > 0).any(1))[0]
+    if not len(ys): return im
+    h = a.shape[0]; dy = (h - 1 - FOOT) - ys.max()
+    if dy == 0: return im
+    top = max(0, -(ys.min() + dy)); H = h + top + (top & 1)
+    out = np.zeros((H, a.shape[1], 4), np.uint8)
+    out[ys.min() + dy + (H - h):ys.max() + dy + 1 + (H - h)] = a[ys.min():ys.max() + 1]
+    return Image.fromarray(out)
+
+def props(): return [p for p in sorted(glob.glob(f'{OBJ}/*/*.png')) if PROPS.search(p)]
+
 def flat():
-    return [p for p in sorted(glob.glob(f'{OBJ}/*/*.png')) if PROPS.search(p) and edge_ratio(Image.open(p)) > FLAT]
+    # (not the flint: it is drawn with its outline inside, and one round the outside would make it bigger than the rest of its kind)
+    return [p for p in sorted(glob.glob(f'{OBJ}/*/*.png')) if PROPS.search(p) and 'FlintRock' not in p and edge_ratio(Image.open(p)) > FLAT]
 
 def apply(quiet=False):
     """every soft map object made crisp and every flat small prop outlined, in place (each art pipeline's install ends with this, so
@@ -107,8 +144,13 @@ def apply(quiet=False):
         crisp(Image.open(p)).save(p)
         if not quiet: print('crisp', os.path.relpath(p, OBJ))
     for p in flat():
-        outline(Image.open(p)).save(p)
+        outline(uncut(Image.open(p))).save(p)
         if not quiet: print('outline', os.path.relpath(p, OBJ))
+    for p in props():
+        im = Image.open(p); s = seat(im)
+        if s is not im:
+            s.save(p)
+            if not quiet: print('seat', os.path.relpath(p, OBJ))
 
 def soft():
     return [p for p in sorted(glob.glob(f'{OBJ}/*/*.png')) if (np.asarray(Image.open(p).convert('RGBA'))[..., 3] == 255).sum() >= 40

@@ -86,7 +86,7 @@ L.SCENES.update({'SCENE_BONES', 'SCENE_BONES_S', 'SCENE_WHEAT', 'SCENE_STONES', 
 def _o(base, biome='ALL', lift=(1.3, 8), scale=1, unground=False, frame=(32, 32), flat=False):
     return dict(base=base, biome=biome, lift=lift, scale=scale, unground=unground, frame=frame, flat=flat)
 # (the bones, stones, sticks and flint lie flat: no shadow, the renderer darkens their bottoms instead)
-OBJECTS = {'BONE_PILE': _o('objBonePile', lift=(1.15, 6), unground=True, flat=True), 'WHEAT_PLANT': _o('objWheatPlant', lift=(1.05, 8), scale=0.66, unground=True),
+OBJECTS = {'BONE_PILE': _o('objBonePile', lift=(1.15, 6), unground=True, flat=True, scale=0.75), 'WHEAT_PLANT': _o('objWheatPlant', lift=(1.05, 8), scale=0.66, unground=True),
            # (the stones drawn a little paler than the tombstone: lifted less, to the boulders' grey; the stones one picks up all the one
            # smallest drawing, the same for the three kinds, so a pickup never reads as a boulder)
            **{f'SMALL_ROCKS_{i}': _o(f'objSmallRocks{i}', 'PLAINS', lift=(1.15, 6), flat=True) for i in (1, 2, 3)},

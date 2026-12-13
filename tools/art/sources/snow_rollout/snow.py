@@ -88,8 +88,7 @@ LIFT_SMALL = (1.15, 6)                       # (as the plains' stones)
 # what is installed: object -> its drawings ('sheet/file' under the lineup's out/), variant 1 first; the small things -> their scene parts
 PICKS = {
     'SNOWY_PINE_TREE': ['sn_nature/SNOWY_PINE_TREE', 'sn_nature/SNOWY_PINE_TREE_2', 'sn_nature/SNOWY_PINE_TREE_3'],
-    **{o: [f'sn_nature/{o}'] for o in ('SNOWY_BOULDER_1', 'SNOWY_BOULDER_2', 'SNOWY_TREE_STUMP', 'IRON_ORE_DEPOSIT', 'ANIMAL_TRACKS',
-                                       'CAVE_ENTRANCE')},
+    **{o: [f'sn_nature/{o}'] for o in ('SNOWY_BOULDER_1', 'SNOWY_BOULDER_2', 'SNOWY_TREE_STUMP', 'IRON_ORE_DEPOSIT', 'ANIMAL_TRACKS')},
 }
 SMALL_PICKS = {}                             # filled in once the scene is cut: {'SMALL_ROCKS_1': ['sn_small/SCENE_SNOW_STONES/4', ...], ...}
 FLAT = {'ANIMAL_TRACKS'} | set(SMALL)
@@ -114,7 +113,6 @@ DERIVED = {
     'SNOWY_TREE_STUMP': lambda: [SN.cap(_open(P17, 'objTreeStump.png'), 0.4)],
     'IRON_ORE_DEPOSIT': lambda: [SN.cap(SN.grey(SN.rust(_open(P17, 'objCopperOreDeposit.png')), 0.6), 0.22)],
     'ANIMAL_TRACKS': lambda: [SN.tracks()],
-    'CAVE_ENTRANCE': lambda: [SN.cap(_open(P17, 'objCaveEntrance.png'), 0.18, maxd=8)],
     **{o: (lambda b=b, k=k: [SN.cap(_open(A17, f), k, seed=i) for i, f in enumerate(_variants(A17, b))])
        for o, b, k in (('SMALL_ROCKS_1', 'objSmallRocks1', 0.35), ('SMALL_ROCKS_2', 'objSmallRocks2', 0.35),
                        ('SMALL_ROCKS_3', 'objSmallRocks3', 0.35), ('FLINT_ROCK', 'objFlintRock', 0.3))},
