@@ -821,6 +821,15 @@ export class MaterialTerrain {
                     if (Bw[i] < 0.5) Wl[i] = Bs[i] * (a + 1);
                     V[i] = 1;
                 }
+                // in an east or west stair's notch only the edge's own stone stands: the floor's wavering outline would leave a sliver of
+                // floor along the notch's far side, outside its edge (lit as a rim of its own, outlined, where the slope does not cover it)
+                for (const s of stairs) {
+                    if (s.li !== li || (s.st.kind !== 'E' && s.st.kind !== 'W')) continue;
+                    const [x0, y0, x1, y1] = stairCut(s.st);
+                    for (let yy = Math.max(0, y0 - RY); yy < Math.min(RH, y1 - RY); yy++) {
+                        for (let xx = Math.max(0, x0 - RX); xx < Math.min(RW, x1 - RX); xx++) { const i = yy * RW + xx; if (!Ba[i]) V[i] = 0; }
+                    }
+                }
             }
             yield;
             CP.set(C);   // (what is there before the level's face: shown again where its sides are cut back)
@@ -853,10 +862,10 @@ export class MaterialTerrain {
                     if (V[i]) {
                         last = yy;
                         // under a side edge: the face's end column, running straight on down from the edge (no grass over its lip), in
-                        // the edge's light, its foot cut at 45 degrees (shorter the further out)
+                        // the edge's light, the foot of its outer corner cut at 45 degrees
                         end = Wl[i];
                         oh = end ? 0 : oh0;
-                        H = end ? H0 - Math.abs(end) : H0;
+                        H = H0 - Math.max(0, Math.abs(end) - 12);   // (only its outer few px: cut further in, its foot stood up off the face's)
                         continue;
                     }
                     const d = yy - last;
@@ -1813,13 +1822,17 @@ export class MaterialTerrain {
             const yb = lip + Math.round(FACE_H * Math.pow(fall, 1.7) + (noise(x, 0, 9, seed + 83) - 0.5) * 5 * fall);
             const sLen = 1 + ((yb - lip) / FACE_H) * FOOT_LEN;
             const pathY = (yb + y1) / 2 + (noise(x, yW, 18, seed + 251) - 0.5) * 10;
+            // where the face has not begun yet (or is a px or two tall) the level's floor runs straight on into the slope: no rim, no
+            // overhang, no line along its lip, and no shadow at the slope's top (it comes in as the face grows)
+            const hgt = yb - lip, fk = Math.min(1, hgt / 8);
+            if (hgt < 3) for (let y = lip - 4; y < lip; y++) { const o = at(x, y); if (o >= 0 && F[o >> 2] !== 1) levelPx(x, y, o); }
             for (let y = Math.max(yb, lip); y < y1; y++) {   // (the face's grass lip runs on over the slope's top; its dark line under it does not)
                 const o = at(x, y);
-                if (o < 0 || (y < lip + 3 && F[o >> 2] !== 1)) continue;
+                if (o < 0 || (hgt >= 3 && y < lip + 3 && F[o >> 2] !== 1)) continue;
                 const d = y - yb;
                 const ws = d < sLen ? FOOT_SH : d < sLen + 4 ? FOOT_SH + (1 - FOOT_SH) * (d - sLen) / 4 : 1;
-                const side = Math.max(0, 1 - Math.min(d, y1 - 1 - y) / 7);   // (along the face's foot and the south edge)
-                slope(x, y, o, t, e, y, pathY, down > 0 ? 0.25 : 0.05, Math.min(ws, d < 1 ? 0.55 : d < 2 ? 0.75 : 1), 1.3, side * 0.7);
+                const side = Math.max(0, (1 - d / 7) * fk, 1 - (y1 - 1 - y) / 7);   // (along the face's foot and the south edge)
+                slope(x, y, o, t, e, y, pathY, down > 0 ? 0.25 : 0.05, 1 - (1 - Math.min(ws, d < 1 ? 0.55 : d < 2 ? 0.75 : 1)) * fk, 1.3, side * 0.7);
             }
         }
         // (the notch's south side faces away, north: the level's own edge, run along it by the cut, see stairCut)
