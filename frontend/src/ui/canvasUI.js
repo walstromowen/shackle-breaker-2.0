@@ -195,7 +195,7 @@ export class CanvasUI {
       }
     }
     _panelCache.set(key, layer);
-    ctx.drawImage(layer, 0, 0, layer.width, layer.height, x - PANEL_MARGIN, y - PANEL_MARGIN, layer.width / scale, layer.height / scale);
+    ctx.drawImage(layer, 0, 0, layer.width, layer.height, Math.round(x) - PANEL_MARGIN, Math.round(y) - PANEL_MARGIN, layer.width / scale, layer.height / scale);   // (on whole pixels: crisp)
   }
 
   /**

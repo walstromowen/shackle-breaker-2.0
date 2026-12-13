@@ -21,6 +21,9 @@ export const CONFIG = {
     TILE_SIZE: 32,
     OBJECT_SIZE: 32,
     GAME_SCALE: 1,
+    // screen pixels per art pixel in the overworld, on the 1920 x 1080 canvas. A whole number, so every art pixel is drawn as the same square
+    // (at 2.4, as it was from width / 800, nearest-neighbour scaling made some pixels 2 wide and some 3, and the art looked soft and shimmered)
+    WORLD_ZOOM: 3,
     WALL_HEIGHT: 2,
     START_TIME_MINUTES: 10 * 60, // a new game begins at 10:00 in the morning
     WALK_DURATION: 0.4, // seconds per tile on foot

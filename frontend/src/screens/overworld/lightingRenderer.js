@@ -437,7 +437,7 @@ export class LightingRenderer {
 
         const { width, height } = ctx.canvas;
         const { TILE_SIZE, GAME_SCALE } = this.config;
-        const scale = GAME_SCALE * (width / 800); // same scale as MapRenderer; renderCamera is already the top-left corner of the view
+        const scale = GAME_SCALE * this.config.WORLD_ZOOM; // same scale as MapRenderer; renderCamera is already the top-left corner of the view
 
         // the tiles the overlay covers: the view plus one tile each side
         const c0 = Math.floor(renderCamera.x / TILE_SIZE) - 1;

@@ -28,8 +28,7 @@ export class MapRenderer {
         this.loader = loader;
         this.config = config || CONFIG;
         this.ctx.imageSmoothingEnabled = false;
-        this.baseWidth = 800;
-        this.resScale = this.canvas.width / this.baseWidth;
+        this.resScale = this.config.WORLD_ZOOM;   // (whole: every art pixel the same square, see CONFIG.WORLD_ZOOM)
         this.renderList = [];
         this._cachedBounds = {};
         this.blobTerrain = new BlobTerrainRenderer(this.loader, this.config);

@@ -372,7 +372,7 @@ export class MinimapRenderer {
 
         // the area the main view shows
         if (cfg.showView) {
-            const scale = GAME_SCALE * (ctx.canvas.width / 800);
+            const scale = GAME_SCALE * this.config.WORLD_ZOOM;
             const vw = ctx.canvas.width / scale / T, vh = ctx.canvas.height / scale / T;
             const cx = tx + 0.5, cy = ty + 0.5;
             const bx0 = sx(cx - vw / 2), bx1 = sx(cx + vw / 2), by0 = sy(cy - vh / 2), by1 = sy(cy + vh / 2);
