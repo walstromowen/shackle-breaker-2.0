@@ -677,8 +677,18 @@ export class MaterialTerrain {
             C[o + 1] *= f;
             C[o + 2] *= f;
         };
+        const SHD = M.shadow || null;   // a material's own shadow { col, k }: toward a colour of its own (a cool blue on snow), k as strong
         const shade = (o, f) => {
             // a shadow over whatever is under it: the ground (not in this canvas: a see-through shade) or a lower level (darkened)
+            if (SHD) {
+                const a = (1 - f) * SHD.k;
+                if (C[o + 3] === 0) {
+                    for (let c = 0; c < 3; c++) C[o + c] = SHD.col[c];
+                    C[o + 3] = Math.round(a * 255);
+                } else if (C[o + 3] < 255) C[o + 3] = Math.max(C[o + 3], Math.round(a * 255));   // (shadows do not stack)
+                else for (let c = 0; c < 3; c++) C[o + c] = C[o + c] * (1 - a) + SHD.col[c] * a;
+                return;
+            }
             if (C[o + 3] === 0) {
                 C[o] = 10;
                 C[o + 1] = 12;
@@ -1101,6 +1111,7 @@ export class MaterialTerrain {
             };
             for (let n = 0; n < feet.length; n += 2) {
                 const xx = feet[n], yy = feet[n + 1], x = RX + xx;
+                if (bare.length && isBare(x, RY + yy)) continue;   // (none across a south stair's foot: the slope comes down there)
                 const heap = noise(x, li * 13, 40, seed + 12);
                 if (lattice(x, li, seed + 13) < Math.pow(heap, 2.2) * 0.12) {
                     const big = lattice(x, li, seed + 14) < 0.15;
@@ -1182,7 +1193,7 @@ export class MaterialTerrain {
             for (const s of stairs) {
                 if (s.li !== li) continue;
                 yield;
-                if (ts && this._stairRock(s.st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx, F)) continue;
+                if (ts && this._stairRock(s.st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx, F, { floorPx, SHD, SL: M.slope || {}, LS })) continue;
                 if (this._stairFromTemplate(s.st, pack, li, C, RX, RY, RW, RH, tr, floorPx, seed)) continue;
                 this._stair(s.st, li, C, RX, RY, RW, RH, tr, td, seed);
             }
@@ -1554,8 +1565,19 @@ export class MaterialTerrain {
          N  down into a north edge, away from the viewer: each tread, its lit nose, the drop to the next, darker as it goes down
          E/W a side flight in the notch cut out of the level (see _bakeOne's carve): blocks stepping down against the face of the level
              behind them, each block its tread and its front, which is the face's stone at the same height as the face beside it */
-    _stairRock(st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx, F) {
+    _stairRock(st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx, F, ex = {}) {
         if (!'SNEW'.includes(st.kind)) return false;
+        // ex: floorPx (the ground the slope comes down to), SHD (the material's own shadow colour: see shade), SL (how much of a slope's
+        // detail it shows: { relief: its rises, path: the worn way's bare earth, stones: the stones sticking out of it }, each 0 to 1)
+        const { floorPx, SHD } = ex, SL = ex.SL || {};
+        const slRelief = SL.relief !== undefined ? SL.relief : 1, slPath = SL.path !== undefined ? SL.path : 1, slStones = SL.stones !== undefined ? SL.stones : 1;
+        // darken a pixel by f as a shadow: toward the material's own shadow colour when it has one
+        const shadowPx = (o, f) => {
+            if (SHD && f < 1) {
+                const a = (1 - f) * SHD.k;
+                for (let c = 0; c < 3; c++) C[o + c] = C[o + c] * (1 - a) + SHD.col[c] * a;
+            } else for (let c = 0; c < 3; c++) C[o + c] *= f;
+        };
         const w = st.walk;
         const x0 = w[0] * T, x1 = (w[0] + w[2]) * T;
         const at = (x, y) => {
@@ -1601,9 +1623,7 @@ export class MaterialTerrain {
         const shadeAt = (x, y, f) => {
             const o = at(x, y);
             if (o < 0 || !C[o + 3]) return;
-            C[o] *= f;
-            C[o + 1] *= f;
-            C[o + 2] *= f;
+            shadowPx(o, f);
         };
         // the level's grass hanging over a flight's end (no ruled line where the steps meet the floor): `dir` +1 when the floor is above
         // (north of) yEdge and hangs down over the steps, -1 when it is below and hangs up; a soft shadow under it
@@ -1643,8 +1663,8 @@ export class MaterialTerrain {
         const groundShade = (x, y, f) => {
             const o = at(x, y);
             if (o < 0 || f >= 1) return;
-            const a = Math.round((1 - f) * 255);
-            if (C[o + 3] === 0) { C[o] = 10; C[o + 1] = 12; C[o + 2] = 18; C[o + 3] = a; }
+            const a = Math.round((1 - f) * 255 * (SHD ? SHD.k : 1)), sc = SHD ? SHD.col : [10, 12, 18];
+            if (C[o + 3] === 0) { C[o] = sc[0]; C[o + 1] = sc[1]; C[o + 2] = sc[2]; C[o + 3] = a; }
             else if (C[o + 3] < 255) C[o + 3] = Math.max(C[o + 3], a);
         };
         const FOOT_SH = 0.62, FOOT_LEN = 11;   // the face's foot shadow on the ground (see the face loop: 0.62, 8 to 14 px long)
@@ -1656,12 +1676,13 @@ export class MaterialTerrain {
         // (`relief` how strongly its rises show, `side` 0 to 1 how near one of its rock sides: more stones there, the slope breaking up
         // into the cliff's rock)
         const slope = (x, y, o, t, c, ac, pathAc, dark, sh, relief = 1, side = 0) => {
+            relief *= slRelief;
             let m = (1 - dark * t) * sh;
             const cc = c + (noise(x, y, 14, seed + 253) - 0.5) * 12 + (noise(x, y, 5, seed + 254) - 0.5) * 3;
             const band = ((cc % 11) + 11) % 11;
             if (t > 0.06 && t < 0.97) m *= band < 1.5 ? 1 + 0.1 * relief : band < 4 ? 1 - (0.18 - 0.05 * (band - 1.5)) * relief : 1;
             const [fx, fy, , id] = cellAt2(x, y, 10, seed + 321);
-            const big = lattice(id, 3, seed + 322), rad = 2.4 + big * 4, rock = big < 0.42 + 0.4 * side && t > 0.05 && t < 0.97;
+            const big = lattice(id, 3, seed + 322), rad = 2.4 + big * 4, rock = big < (0.42 + 0.4 * side) * slStones && t > 0.05 && t < 0.97;
             if (rock && Math.hypot(x - fx, (y - fy) * 1.3) < rad) {
                 const s = ((((x + li * 61) % ts.w + ts.w) % ts.w) + Math.min(ts.h - 1, 3 + ((y % 9) + 9) % 9) * ts.w) * 4;
                 const lit = 1.3 - 0.08 * Math.max(-3, Math.min(5, (x - fx) + (y - fy)));
@@ -1672,12 +1693,20 @@ export class MaterialTerrain {
             }
             if (rock && Math.hypot(x - fx - 1.5, (y - fy - 1.5) * 1.3) < rad + 0.5) m *= 0.7;   // the stone's shadow
             levelPx(x, y, o);
+            // toward its foot the level's floor gives way to the ground it comes down to (its own grain and light, so no seam shows there)
+            const wf = floorPx ? Math.max(0, Math.min(1, (t - 0.5) / 0.5)) : 0;
+            if (wf > 0) {
+                const up = [C[o], C[o + 1], C[o + 2]], s = wf * wf * (3 - 2 * wf);
+                floorPx(x, y, o, 1);
+                for (let ch = 0; ch < 3; ch++) C[o + ch] = up[ch] * (1 - s) + C[o + ch] * s;
+            }
             const pd = Math.abs(ac - pathAc) - (5 + noise(x, y, 7, seed + 252) * 4) * (0.7 + 0.6 * noise(x, y, 4, seed + 255));
-            if (pd < 0 && t > 0.03) {   // the worn way up: bare earth showing through, patchy at its sides
-                const k = Math.min(1, -pd / 2) * 0.55 * Math.min(1, t * 8);
+            if (pd < 0 && t > 0.03 && slPath > 0) {   // the worn way up: bare earth showing through, patchy at its sides
+                const k = Math.min(1, -pd / 2) * 0.55 * Math.min(1, t * 8) * slPath;
                 for (let ch = 0; ch < 3; ch++) C[o + ch] = C[o + ch] * (1 - k) + tc.mean[ch] * 0.85 * k;
             }
-            for (let ch = 0; ch < 3; ch++) C[o + ch] *= m;
+            if (m >= 1) for (let ch = 0; ch < 3; ch++) C[o + ch] *= m;
+            else shadowPx(o, m);
         };
         // a wall's soft shadow `wsh` px wide on what is beside it (`ex` px from the wall): FOOT_SH inside, fading over 3 px
         const wallShadow = (ex, wsh) => (ex < wsh ? FOOT_SH + 0.08 : ex < wsh + 3 ? FOOT_SH + 0.08 + (0.92 - FOOT_SH) * (ex - wsh) / 3 : 1);
@@ -1695,6 +1724,15 @@ export class MaterialTerrain {
             const xm = (x0 + x1) / 2;
             // how much of the faces' foot shadow reaches `dist` px in from the slope's side at its foot (1 under the posts, 0 from SW on)
             const reachAt = (dist) => (dist <= 0 ? 1 : dist >= SW + 3 ? 0 : Math.pow(1 - dist / (SW + 3), 1.6));
+            if (ex.LS === 'snow') {
+                // under snow the posts do not stand up out of the level: its snow lies over them down to the lip, and the slope is cut
+                // into it (laid first: the slope's ragged sides leave snow, not the posts' rock, where they fall short)
+                for (let y = top - 2; y < lipY + 1; y++) {
+                    for (const [xa, xb] of [[x0 - POST - 2, x0 + 3], [x1 - 3, x1 + POST + 2]]) {
+                        for (let x = xa; x < xb; x++) { const o = at(x, y); if (o >= 0) levelPx(x, y, o, y >= lipY - 1 ? 2 : 1); }
+                    }
+                }
+            }
             for (let y = top; y < footY; y++) {
                 const t = (y - top) / (footY - top);
                 const b = Math.max(0, y - (footY - CH));
@@ -1730,8 +1768,10 @@ export class MaterialTerrain {
                     else groundShade(x, y, f);
                 }
             }
-            roundCorner(x0 - POST, top, 1, 1, 5);   // the posts' tops rounded
-            roundCorner(x1 + POST - 1, top, -1, 1, 5);
+            if (ex.LS !== 'snow') {
+                roundCorner(x0 - POST, top, 1, 1, 5);   // the posts' tops rounded
+                roundCorner(x1 + POST - 1, top, -1, 1, 5);
+            }
             return true;
         }
         if (st.kind === 'N') {
@@ -1773,9 +1813,9 @@ export class MaterialTerrain {
             const yb = lip + Math.round(FACE_H * Math.pow(fall, 1.7) + (noise(x, 0, 9, seed + 83) - 0.5) * 5 * fall);
             const sLen = 1 + ((yb - lip) / FACE_H) * FOOT_LEN;
             const pathY = (yb + y1) / 2 + (noise(x, yW, 18, seed + 251) - 0.5) * 10;
-            for (let y = Math.max(yb, lip + 3); y < y1; y++) {   // (the face's grass lip runs on over the slope's top)
+            for (let y = Math.max(yb, lip); y < y1; y++) {   // (the face's grass lip runs on over the slope's top; its dark line under it does not)
                 const o = at(x, y);
-                if (o < 0) continue;
+                if (o < 0 || (y < lip + 3 && F[o >> 2] !== 1)) continue;
                 const d = y - yb;
                 const ws = d < sLen ? FOOT_SH : d < sLen + 4 ? FOOT_SH + (1 - FOOT_SH) * (d - sLen) / 4 : 1;
                 const side = Math.max(0, 1 - Math.min(d, y1 - 1 - y) / 7);   // (along the face's foot and the south edge)

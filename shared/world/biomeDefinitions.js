@@ -332,9 +332,10 @@ export const BIOME_DEFINITIONS = {
                Its lakes are the plains' world-space water (so one running over the border is one lake), without reeds, banked in grey frozen
                mud (bankLip) */
             material: { grass: 'snowMatSnow', grassB: 'snowMatSnowB', dirt: 'snowMatFrozen', rock: 'snowMatRock', cliff: 'snowMatCliff', stairs: 'plainsCliffStairs', lipStyle: 'snow',
+                shadow: { col: [104, 118, 150], k: 0.85 } /* shadows on the snow a cool blue, not grey */, slope: { relief: 0.6, path: 0, stones: 0 } /* on the snow a slope's rises are soft blue shade, no stones or bare earth on it (they read as specks of dirt) */,
                 water: true, reeds: false, bankLip: [62, 66, 72],
                 dirtEdge: { jitter: 0.04 } /* the frozen earth's edge without the scatter of stray pixels (it read as grain, as the plains' did) */,
-                stone: [[58, 60, 66], [76, 78, 86], [96, 99, 108], [118, 121, 130]], tuft: [[84, 78, 58], [104, 97, 72], [124, 116, 88]], lip: 1.06, rim: 1.03 },
+                stone: [[58, 60, 66], [76, 78, 86], [96, 99, 108], [118, 121, 130]], tuft: false /* (straw on the snow read as stray lines) */, lip: 1.06, rim: 1.03 },
             waterAnim: 'snowyMountainsWaterAnim',
             riverShoreAnim: 'snowyMountainsRiverShore' /* the shore wash a river wears where it runs along this biome's bank: the river's own water colours with this biome's bank colours (see BlobTerrainRenderer._bankPack) */,
             waterInterior: 'snowyMountainsWaterInterior',
@@ -567,6 +568,7 @@ export const BIOME_DEFINITIONS = {
             depthShade: { from: 6, step: 0.08, max: 0.36, color: '2,8,22' },
             /* the floor (LAYER_1) clear ice, the ledges frosted rock, the walls glacier ice */
             material: { grass: 'iceCaveMatRock', grassB: 'iceCaveMatRockB', dirt: 'iceCaveMatIce', rock: 'iceCaveMatFine', cliff: 'iceCaveMatCliff', stairs: 'plainsCliffStairs', lipStyle: 'rock',
+                slope: { relief: 0.45, path: 0, stones: 0.3 } /* a slope's rises, worn way and ice-blue stones quieter (they read as stray lines and confetti) */,
                 dirtEdge: { jitter: 0.04 } /* (few stray pixels on the earth's edge, as the plains') */,
                 stone: [[58, 64, 76], [74, 82, 96], [96, 106, 120], [124, 136, 150]], tuft: false, lip: 1.08, rim: 1.04 },
         },

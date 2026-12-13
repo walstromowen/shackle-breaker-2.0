@@ -179,7 +179,14 @@ export class MapRenderer {
                 item.x = Math.floor((obj.col * TILE_SIZE - camX) * scale);
                 item.dy = Math.floor((obj.row * TILE_SIZE - camY) * scale);
                 item.objectSheetId = tileData.objectSheetId;
-                if (obj.art === true) this.drawCastShadow(obj, item.x, item.dy);   // under everything the sorted pass draws
+                if (obj.art === true) {   // under everything the sorted pass draws, in the shade of the ground it stands on (cached on the object)
+                    if (obj._shadeOf === undefined) {
+                        const b = worldManager.getBiomeAt ? worldManager.getBiomeAt(obj.col, obj.row) : null;
+                        const m = b && b.blobTileset && b.blobTileset.material;
+                        obj._shadeOf = (m && m.shadow) || null;
+                    }
+                    this.drawCastShadow(obj, item.x, item.dy, obj._shadeOf);
+                }
             }
         }
         for (let i = 0; i < entities.length; i++) {
@@ -283,7 +290,7 @@ export class MapRenderer {
     /* The standard shadow (the same for every object drawn to the one scale; tools/art/sources/style_pilot/objfx.py cast_shadow): light from the
        upper left, so the object throws its own silhouette down and to the right onto the ground, squashed flat, in one see-through shade, with a
        darker band where it stands. Drawn for every standing object before the sorted pass, so it lies under whoever walks past. */
-    drawCastShadow(obj, dx, dy) {
+    drawCastShadow(obj, dx, dy, tint = null) {
         const image = obj.sheet ? this.loader.get(obj.sheet) : null;
         if (!image || obj.character) return;
         const scale = this.config.GAME_SCALE * this.resScale, S = this.config.OBJECT_SIZE;
@@ -295,7 +302,7 @@ export class MapRenderer {
         // one south of it draws its rail on down to the cell's bottom; taken as its foot, that made its post's shadow start lower and run longer
         // than its neighbours', so a run's shadow did not line up with each other's or with the other objects'.)
         const ground = obj.connects ? this._groundOf(image, fw, fh, obj.frames || 1) : undefined;
-        this._drawCast(image, frame, fw, fh, Math.floor(dx + ox * scale), Math.floor(dy - (fh - S) * scale + (obj.spriteDy || 0) * scale), scale, ground);
+        this._drawCast(image, frame, fw, fh, Math.floor(dx + ox * scale), Math.floor(dy - (fh - S) * scale + (obj.spriteDy || 0) * scale), scale, ground, tint);
         this.ctx.globalAlpha = prev;
     }
     /* A small thing lying on the ground (obj.grounded: a bone, a pebble, a stick, a flower) throws no shadow; instead the bottom of it is drawn
@@ -345,22 +352,25 @@ export class MapRenderer {
         per.set(key, g);
         return g;
     }
-    _drawCast(image, frame, fw, fh, x, y, scale, ground) {
-        const sh = this._castOf(image, frame, fw, fh, ground);
+    _drawCast(image, frame, fw, fh, x, y, scale, ground, tint) {
+        const sh = this._castOf(image, frame, fw, fh, ground, tint);
         if (sh) this.ctx.drawImage(sh, x, y, Math.ceil(sh.width * scale), Math.ceil(sh.height * scale));
     }
     /* the cast shadow of frame `frame` of an image, a canvas whose top-left is the frame's (cached); `ground`: the row it stands on, when it
        is not the frame's own lowest row (what is drawn below it throws no shadow) */
-    _castOf(image, frame, fw, fh, ground) {
+    /* (tint: the ground's own shadow, a material's { col, k } (MaterialTerrain): its colour, lifted as the terrain's are, k as strong; so a
+       tree's shadow on the snow is the same cool blue as the cliffs') */
+    _castOf(image, frame, fw, fh, ground, tint) {
         if (!this._casts) this._casts = new WeakMap();
         let per = this._casts.get(image);
         if (!per) { per = new Map(); this._casts.set(image, per); }
-        const key = `${frame}:${fw}x${fh}:${ground ?? ''}`;
+        const key = `${frame}:${fw}x${fh}:${ground ?? ''}${tint ? ':' + tint.col.join(',') + '/' + tint.k : ''}`;
         if (per.has(key)) return per.get(key);
         let out = null;
         const px = this._pixelsOf(image);
         if (px) {
-            const SQUASH = 0.32, SHEAR = 0.55, SHADE = [10, 12, 18], CAST = 110, CONTACT = 150;
+            const SQUASH = 0.32, SHEAR = 0.55, SHADE = tint ? tint.col.map((v) => Math.round(v * 1.3 + 8)) : [10, 12, 18];
+            const CAST = Math.round(110 * (tint ? tint.k : 1)), CONTACT = Math.round(150 * (tint ? tint.k : 1));
             const x0 = frame * fw, A = (x, y) => x >= 0 && x < fw && y >= 0 && y < fh && x0 + x < px.w && px.data[(y * px.w + x0 + x) * 4 + 3] > 24;
             let top = -1, foot = -1;
             for (let y = 0; y < Math.min(fh, px.h); y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (top < 0) top = y; foot = y; break; }
