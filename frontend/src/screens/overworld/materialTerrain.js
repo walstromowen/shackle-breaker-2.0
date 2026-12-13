@@ -46,6 +46,11 @@ const STONE_W = 22, STONE_H = 15;    // the size of the stones the face is built
 // px of the ground beyond it, the drawn face's stone turned to run along the edge. At each end of a face the side edge carries on down as
 // its end column, the column's foot cut at 45 degrees
 const SIDE_IN = 4, SIDE_OUT = 12, SIDE_W = SIDE_IN + SIDE_OUT, BACK_W = SIDE_W;
+// the stairs in the old stair sheet's shape: a south or north stair's posts (the level's edge down its sides) POST px wide; an east or west
+// stair STAIR_SIDE_N narrow steps STAIR_SIDE_W px wide from the notch's uphill end, the ground below past them
+const POST = 10, STAIR_SIDE_N = 6, STAIR_SIDE_W = 10;
+// a south stair's flight starts STAIR_S_TOP px back from the lip; a north one's runs STAIR_N_LEN px in from the level's edge
+const STAIR_S_TOP = 20, STAIR_N_LEN = 50;
 const TONE_W = 1.04, TONE_E = 0.7, TONE_N = 0.85;    // the edges' light at their outer side (the west toward the light, the east in shade,
                                                      // the back between), rounding off from the face's own light at their inner side
 // an edge's light `a` px out from its inner side: the face's own (1) there, `tone` at its outer side, so every edge, its corner and the face's
@@ -511,8 +516,9 @@ export class MaterialTerrain {
         // side and SIDE_OUT px down for an east or west one (the level's edge on the far side of the steps)
         const stairCut = (st) => {
             const w = st.walk, x0 = w[0] * T, x1 = (w[0] + w[2]) * T;
-            if (st.kind === 'S') { const lipY = (w[1] + 1) * T + FACE_TOP; return [x0 - SIDE_OUT, lipY - T, x1 + SIDE_OUT, (w[1] + 2) * T]; }
-            if (st.kind === 'N') return [x0 - SIDE_OUT, w[1] * T - SIDE_W - 4, x1 + SIDE_OUT, (w[1] + w[3]) * T];
+            // (the edge's outer side runs under the steps: POST px of it show)
+            if (st.kind === 'S') { const lipY = (w[1] + 1) * T + FACE_TOP; return [x0 - POST + SIDE_IN, lipY - STAIR_S_TOP, x1 + POST - SIDE_IN, (w[1] + 2) * T]; }
+            if (st.kind === 'N') return [x0 - POST + SIDE_IN, w[1] * T - SIDE_W - 4, x1 + POST - SIDE_IN, w[1] * T + STAIR_N_LEN - SIDE_IN];
             if (st.kind === 'E') return [x0, (w[1] - 1) * T, x1 + SIDE_W + 4, (w[1] + 1) * T + SIDE_OUT];
             if (st.kind === 'W') return [x0 - SIDE_W - 4, (w[1] - 1) * T, x1, (w[1] + 1) * T + SIDE_OUT];
             return [0, 0, 0, 0];
@@ -1356,7 +1362,7 @@ export class MaterialTerrain {
             C[o + 2] *= f;
         };
         const TREAD = 3;   // the face's rows the treads are taken from: the tops of its blocks, just under its lip
-        const CH = SIDE_W; // a cheek's width: the cliff's edge
+        const CH = POST - SIDE_IN; // how far the steps spread under a post's cut foot
         if (st.kind === 'S') {
             const blob = this.blob;
             let edge = w[1] - 1;
@@ -1365,7 +1371,7 @@ export class MaterialTerrain {
             }
             // cut one cell back into the level and down through the face; each cheek an end of the face, its foot cut at 45 degrees with
             // the steps spreading out under the cut
-            const lipY = edge * T + FACE_TOP, footY = lipY + FACE_H, top = lipY - T;
+            const lipY = edge * T + FACE_TOP, footY = lipY + FACE_H, top = lipY - STAIR_S_TOP;
             const n = 6, pitch = (footY - top) / n, tread = Math.round(pitch * 0.4);
             for (let y = top; y < footY; y++) {
                 const k = Math.min(n - 1, Math.floor((y - top) / pitch)), r = Math.floor(y - top - k * pitch);
@@ -1377,13 +1383,14 @@ export class MaterialTerrain {
                     else face(x, y, x + k * 41, 18 + r * 2, 0.74);                               // the riser
                 }
                 for (let s = 0; s < 4; s++) shadeAt(x0 - b + s, y, 0.7 + s * 0.08);              // the west cheek's soft shadow on the steps
+                if (!b) { shadeAt(x0 - 1, y, 0.55); shadeAt(x1, y, 0.55); }                     // the posts' inner outlines
             }
             for (let x = x0 - CH; x < x1 + CH; x++) for (let y = footY; y < footY + 2; y++) shadeAt(x, y, 0.6);   // their foot
             return true;
         }
         if (st.kind === 'N') {
             // down through the back edge, away from the viewer: treads only (each drop faces away), darker the further back
-            const yS = (w[1] + w[3]) * T + SIDE_IN, yN = w[1] * T - SIDE_OUT;
+            const yS = w[1] * T + STAIR_N_LEN, yN = w[1] * T - SIDE_OUT;
             const n = 5, pitch = (yS - yN) / n;
             for (let y = yN; y < yS; y++) {
                 const k = Math.min(n - 1, Math.floor((yS - 1 - y) / pitch)), r = Math.floor(yS - 1 - y - k * pitch);   // r: up from the step's south end
@@ -1394,55 +1401,48 @@ export class MaterialTerrain {
                     else slab(x, y, x + k * 41, 8 + (r % 7) * 2, deep);                          // the tread
                 }
                 for (let s = 0; s < 4; s++) shadeAt(x0 + s, y, 0.72 + s * 0.07);                 // the west cheek's soft shadow
+                shadeAt(x0 - 1, y, 0.55);                                                       // the posts' inner outlines
+                shadeAt(x1, y, 0.55);
             }
             return true;
         }
-        // E / W: the walk row's treads stepping down along it, each a little darker; behind them the face of the level north of the notch,
-        // only as tall as the drop from the level to that step (none at the top step, where the level runs on flat onto it), the level's
-        // floor above it: the wall's top steps down with the stair
-        const yW = w[1] * T, y1 = yW + T;   // (the face of the level north of the notch hangs down to yW)
-        const down = st.kind === 'E' ? 1 : -1, n = 4, wStep = (x1 - x0) / n;
-        for (let k = 0; k < n; k++) {
-            let xa = down > 0 ? Math.round(x0 + k * wStep) : Math.round(x1 - (k + 1) * wStep);
-            let xb = down > 0 ? Math.round(x0 + (k + 1) * wStep) : Math.round(x1 - k * wStep);
-            if (k === 0) { if (down > 0) xa -= SIDE_IN; else xb += SIDE_IN; }   // the top step runs on into the level's side
-            if (k === n - 1) { if (down > 0) xb += SIDE_OUT; else xa -= SIDE_OUT; }
-            const h = Math.round((FACE_H * (k + 1)) / n), deep = 1 - k * 0.07;   // the wall behind this step: its height (the bottom one's the whole face)
-            for (let x = xa; x < xb; x++) {
-                // (under the level's side, at the bottom, its own edge and end column stand: the wall stops short of them)
-                const sideCol = k === n - 1 && (down > 0 ? x >= x1 - SIDE_IN : x < x0 + SIDE_IN);
-                // beside the next piece down's uphill end (it stands taller): the floor's rim, as along the level's sides
-                const hNext = k < n - 1 ? Math.round((FACE_H * (k + 2)) / n) : h;
-                const nearNext = k < n - 1 && (down > 0 ? xb - 1 - x : x - xa) < 2;
-                for (let y = yW - FACE_H - 3; y < yW - h && !sideCol; y++) {        // the level's floor, run on over the wall that is not there (and its lip)
-                    const o = at(x, y);
-                    if (o >= 0) levelPx(x, y, o, y >= yW - h - 2 || nearNext && y >= yW - hNext ? 3 : 1);
-                }
-                // the piece's uphill end stands above the step before's wall (its top lower): a lit end, its top corner rounded off
-                const e = k === 0 ? 99 : down > 0 ? x - xa : xb - 1 - x;      // px in from that end
-                const hPrev = k === 0 ? h : Math.round((FACE_H * k) / n);
-                for (let y = yW - h; y < yW && !sideCol; y++) {        // the wall behind the step, its top lit
-                    const d = y - (yW - h);
-                    const ex = y < yW - hPrev + 2 ? e : 99;               // (only where it stands clear of the lower wall)
-                    if (ex < 3 && d < 3 && (3 - ex) * (3 - ex) + (3 - d) * (3 - d) > 9) { const o = at(x, y); if (o >= 0) levelPx(x, y, o); continue; }
-                    const lit = Math.max(d < 3 ? 1.15 - d * 0.06 : 1, ex < 3 ? 1.12 - ex * 0.05 : 1);
-                    if (d < 2) { const o = at(x, y); if (o >= 0) levelPx(x, y, o, 2); }   // the grass over its lip
-                    else if (d < 3) slab(x, y, x, 8, lit);   // (a texture's own top rows can be dark: the desert's)
-                    else face(x, y, x, 4 + (d / FACE_H) * tc.h * 0.8, (0.8 + 0.15 * (1 - d / Math.max(1, h))) * (ex < 3 ? lit : d < 3 ? lit : 1));   // (the face's upper rows: its dark foot only under a full one)
-                }
-                for (let y = yW; y < y1; y++) {                         // the tread
-                    const d = y - yW;
-                    if (d === 0) face(x, y, x, TREAD, 0.55 * deep);
-                    else slab(x, y, x + k * 29 + 13, 6 + d, deep);   // (a strip of the face laid flat: stone, not planks)
+        // E / W (the old stair sheet's shape): the face of the level north of the notch stands whole, its top level with the level; its
+        // foot steps down with the stair, each step a narrow tread running the depth of the notch from the wall's foot to the level's edge
+        // on its south side. Past the last step the notch's floor is the ground below, under the whole face.
+        const yW = w[1] * T, y1 = yW + T, lip = yW - FACE_H;
+        const down = st.kind === 'E' ? 1 : -1, n = STAIR_SIDE_N, sw = STAIR_SIDE_W;
+        // the level's floor runs on to the top step (over the inner side of its edge down the notch's uphill end)
+        for (let i = 1; i <= SIDE_IN; i++) {
+            const x = down > 0 ? x0 - i : x1 - 1 + i;
+            for (let y = lip - 2; y < y1; y++) { const o = at(x, y); if (o >= 0) levelPx(x, y, o); }
+        }
+        for (let e = 0; e < n * sw; e++) {
+            const x = down > 0 ? x0 + e : x1 - 1 - e;
+            const k = Math.floor(e / sw), r = e - k * sw, deep = 1 - k * 0.05;
+            const yb = lip + Math.round((FACE_H * (k + 0.15)) / n);   // the wall's foot behind this step
+            for (let y = yb; y < y1; y++) {
+                const d = y - yb;
+                if (d < 2) face(x, y, x, TREAD, 0.42 + d * 0.15);                          // the crease at the wall's foot
+                else slab(x, y, x + k * 29 + 13, 6 + (d % 9) * 2, deep);                   // the tread
+            }
+        }
+        for (let e = 0; e < n * sw; e++) {
+            const x = down > 0 ? x0 + e : x1 - 1 - e;
+            const k = Math.floor(e / sw), r = e - k * sw, deep = 1 - k * 0.05;
+            const yb = lip + Math.round((FACE_H * (k + 0.15)) / n);
+            if (r === sw - 1) {
+                // the step's downhill end: its lit nose, the drop (dark), and its shadow on the next one down
+                for (let y = yb + 2; y < y1; y++) {
+                    face(x, y, x + k * 29, TREAD, 1.3 * deep);
+                    for (let s = 1; s <= 2; s++) shadeAt(x + down * s, y, 0.4);
+                    for (let s = 3; s <= 5; s++) shadeAt(x + down * s, y, 0.62 + (s - 3) * 0.12);
                 }
             }
-            // the step's downhill edge: its lit nose, the drop (dark), and its shadow on the next one down
-            const xn = down > 0 ? xb - 1 : xa;
-            for (let y = yW; y < y1; y++) {
-                face(xn, y, xn + k * 29, TREAD, 1.3 * deep);
-                for (let s = 1; s <= 2; s++) shadeAt(xn + down * s, y, 0.4);
-                for (let s = 3; s <= 6; s++) shadeAt(xn + down * s, y, 0.62 + (s - 3) * 0.1);
-            }
+        }
+        // the ground past the last step: the face's foot falls on it, as along the rest of the face
+        for (let e = n * sw; e < n * sw + 6; e++) {
+            const x = down > 0 ? x0 + e : x1 - 1 - e;
+            for (let s = 0; s < 3; s++) shadeAt(x, yW + s, 0.6 + s * 0.12);
         }
         // (the notch's south side faces away, north: the level's own edge, run along it by the cut, see stairCut)
         return true;
