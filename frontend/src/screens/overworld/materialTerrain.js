@@ -50,7 +50,7 @@ const SIDE_IN = 4, SIDE_OUT = 12, SIDE_W = SIDE_IN + SIDE_OUT, BACK_W = SIDE_W;
 // stair STAIR_SIDE_N natural steps about STAIR_SIDE_W px wide from the notch's uphill end, the ground below past them
 const POST = 10, STAIR_SIDE_N = 5, STAIR_SIDE_W = 12;
 // a south stair's flight starts STAIR_S_TOP px back from the lip; a north one's runs STAIR_N_LEN px in from the level's edge
-const STAIR_S_TOP = 20, STAIR_N_LEN = 50, STAIR_N_PITCH = 6;
+const STAIR_S_TOP = 20, STAIR_N_LEN = 50;
 const TONE_W = 1.04, TONE_E = 0.7, TONE_N = 0.85;    // the edges' light at their outer side (the west toward the light, the east in shade,
                                                      // the back between), rounding off from the face's own light at their inner side
 // an edge's light `a` px out from its inner side: the face's own (1) there, `tone` at its outer side, so every edge, its corner and the face's
@@ -509,6 +509,14 @@ export class MaterialTerrain {
         const Wl = new Int8Array(RW * RH);   // a side edge's pixels: 1 + how far from its inner edge (on the floor), + on a west side, - on an east
         // the edges: Ba 1 + how far out from its inner side, Bw how far round from a side (0) to the back (1), Bs which side (+1 west, -1 east)
         const Ba = new Int8Array(RW * RH), Bw = new Float32Array(RW * RH), Bs = new Int8Array(RW * RH);
+        const hang = new Float32Array(RW * RH);   // the grass hanging over an edge: how far out toward its tip (0 to 1)
+        // the light on the floor's grass at an edge (v: 2 hanging over it, 3 the rows just before): the same grass, only a little lighter at
+        // a tuft's root and falling into shade toward its tip, blade by blade (no pale band along the edge)
+        const lipLight = (v, t, x, y) => {
+            if (v === 3) return 1.05;
+            if (v !== 2) return 1;
+            return (1.14 - 0.36 * t) * (0.93 + 0.17 * lattice(x, y >> 1, seed + 19));
+        };
         const fb = new Uint8Array(RW * RH), ext = new Uint8Array(RW * RH), fm = new Uint8Array(RW * RH);
         const dO = new Float32Array(RW * RH), dI = new Float32Array(RW * RH), nO = new Int32Array(RW * RH), nI = new Int32Array(RW * RH);
         // a stair's cut out of its level's outline (world px), so the edge runs down its sides as its cheeks: the walk and SIDE_OUT px either
@@ -666,7 +674,8 @@ export class MaterialTerrain {
                 const x = RX + xx;
                 const H0 = FACE_H + Math.round((noise(x, li * 31, 16, seed + 3) - 0.5) * 3);
                 const Ls = 8 + Math.round(noise(x, li * 7, 30, seed + 4) * 6);
-                const oh0 = 2 + Math.round(noise(x, li * 91, 12, seed + 5) * 2);   // the grass hangs a little over the lip, all along it
+                // the grass hangs a little over the lip, all along it, in ragged tufts (a blade or two here and there hanging further)
+                const oh0 = 1 + Math.round(noise(x, li * 91, 12, seed + 5) * 2) + (lattice(x, li, seed + 17) < 0.4 ? 1 + Math.floor(lattice(x, li, seed + 18) * 3) : 0);
                 let oh = oh0, H = H0, end = 0;
                 let last = V[xx] ? 0 : -100000;
                 for (let yy = 0; yy < RH; yy++) {
@@ -688,6 +697,7 @@ export class MaterialTerrain {
                         }
                         if (d <= oh) {
                             V[i] = 2;   // the level's grass hanging over the lip
+                            hang[i] = d / (oh + 0.5);
                             continue;
                         }
                         // the face: big rounded stones (laid along the edge: sampled down from it), each lit on its upper left, in a few
@@ -741,7 +751,8 @@ export class MaterialTerrain {
                     if (Ba[i]) {
                         // an edge: the floor's grass hangs over its inner side a little, unevenly; the back's stone (run along x) and a side's
                         // (run along y) blended by how far round it faces, each in its own light
-                        const a = Ba[i] - 1, ov = 1 + Math.round(noise(x, y, 9, seed + 8 + li) * 3);
+                        const along = Bw[i] > 0.5 ? x : y;   // (its tufts, ragged along the edge)
+                        const a = Ba[i] - 1, ov = 1 + Math.round(noise(x, y, 9, seed + 8 + li) * 2) + (lattice(along, li, seed + 21) < 0.35 ? 1 + Math.floor(lattice(along, li, seed + 22) * 2.5) : 0);
                         const ta = a - (isVoid ? 0 : ov) + 2;
                         if (a >= ov || isVoid) {
                             const w = Bw[i];
@@ -753,6 +764,7 @@ export class MaterialTerrain {
                             continue;
                         }
                         V[i] = 2;
+                        hang[i] = (a + 1) / (ov + 0.5);
                     }
                     if (isVoid) {
                         C[o] = VC[0];
@@ -764,7 +776,7 @@ export class MaterialTerrain {
                     const onPath = path[cellAt(x, y)] && bil(path, x, y) + (noise(x, y, 12, seed + 50) - 0.5) * 0.5 > 0.5;
                     if (onPath) texAt(td, x + sh[0], y + sh[1], C, o);
                     else grassAt(x, y, sh, C, o);
-                    const m = V[i] === 2 ? lift * (M.lip || 1.5) : V[i] === 3 ? lift * (M.rim || 1.22) : lift;     // the grass hanging over the lip catches the light: a bright rim (a material's own: lip, rim)
+                    const m = lift * lipLight(V[i], hang[i], x, y);
                     C[o] *= m;
                     C[o + 1] *= m;
                     C[o + 2] *= m;
@@ -948,7 +960,7 @@ export class MaterialTerrain {
             // (v: 2 the grass hanging over a lip, 3 the rim before it, as on the face)
             const levelPx = (x, y, o, v = 1) => {
                 grassAt(x, y, sh, C, o);
-                const m = v === 2 ? lift * (M.lip || 1.5) : v === 3 ? lift * (M.rim || 1.22) : lift;
+                const m = lift * lipLight(v, 0.5, x, y);
                 for (let c = 0; c < 3; c++) C[o + c] *= m;
                 deep(li, C, o);
                 C[o + 3] = 255;
@@ -1394,13 +1406,14 @@ export class MaterialTerrain {
             }
             return [fx, fy, Math.sqrt(d2) - Math.sqrt(d1), id];
         };
-        // a shadow on the ground (see-through in this canvas, as the face's own foot shadow is) or darkening what is painted
+        // a shadow on the ground, see-through in this canvas as the face's own foot shadow is: where one is already there the darker of the
+        // two (shadows do not stack); what is painted over the ground (rubble, tufts) is left as it is
         const groundShade = (x, y, f) => {
             const o = at(x, y);
             if (o < 0 || f >= 1) return;
-            if (C[o + 3] === 0) { C[o] = 10; C[o + 1] = 12; C[o + 2] = 18; C[o + 3] = Math.round((1 - f) * 255); }
-            else if (C[o + 3] < 255) C[o + 3] = Math.round(255 - (255 - C[o + 3]) * f);
-            else { C[o] *= f; C[o + 1] *= f; C[o + 2] *= f; }
+            const a = Math.round((1 - f) * 255);
+            if (C[o + 3] === 0) { C[o] = 10; C[o + 1] = 12; C[o + 2] = 18; C[o + 3] = a; }
+            else if (C[o + 3] < 255) C[o + 3] = Math.max(C[o + 3], a);
         };
         const FOOT_SH = 0.62, FOOT_LEN = 11;   // the face's foot shadow on the ground (see the face loop: 0.62, 8 to 14 px long)
         const TREAD = 3;   // the face's rows the treads are taken from: the tops of its blocks, just under its lip
@@ -1431,18 +1444,12 @@ export class MaterialTerrain {
                 for (let s = 0; s < wsh + 4; s++) shadeAt(x0 - b + jl + s, y, s < wsh ? FOOT_SH + 0.1 * (1 - tt) : FOOT_SH + (1 - FOOT_SH) * (s - wsh) / 4);
                 if (!b) { shadeAt(x0 + jl - 1, y, 0.75); shadeAt(x1 - jr, y, 0.75); }           // the posts' inner sides
             }
-            for (let x = x0 - CH; x < x1 + CH; x++) for (let y = footY; y < footY + 2; y++) shadeAt(x, y, 0.6);   // their foot
-            // the cliff's foot shadow on the ground runs on under the flight: from the west, as wide as the post's shadow on the last step,
-            // fading out; from the east face, fading in over a few px
-            for (let x = x0 - CH; x < x1 + CH; x++) {
-                const fw = Math.max(0, Math.min(1, (x0 + 16 + 6 - x) / 6)), fe = Math.max(0, Math.min(1, (x - (x1 - 8)) / 8));
-                const st = Math.max(fw, fe);
-                if (st <= 0) continue;
-                const len = FOOT_LEN + Math.round((noise(x, footY, 9, seed + 241) - 0.5) * 6);
-                for (let d = 0; d < len + 3; d++) {
-                    const v = d < 2 ? 0.5 : d < len ? FOOT_SH : FOOT_SH + (1 - FOOT_SH) * (d - len + 1) / 4;
-                    groundShade(x, footY + 2 + d, 1 - (1 - v) * st);
-                }
+            for (let x = x0 - CH; x < x1 + CH; x++) for (let y = footY; y < footY + 2; y++) { const o = at(x, y); if (o >= 0 && C[o + 3] === 255) shadeAt(x, y, 0.6); }   // their foot
+            // the cliff's foot shadow on the ground runs on unbroken under the flight and its posts: as dark and as long as the face's own
+            // (the same length along x as the face loop gives it), joined to it, never over it twice
+            for (let x = x0 - POST - 2; x < x1 + POST + 2; x++) {
+                const len = 8 + Math.round(noise(x, li * 7, 30, seed + 4) * 6);
+                for (let d = 0; d <= len + 2; d++) groundShade(x, footY + d, d <= 2 ? 0.5 : FOOT_SH);
             }
             grassLip(x0 - 1, x1 + 1, top, 1);                                                   // the level's grass over the top step
             roundCorner(x0 - POST, top, 1, 1, 5);                                               // the posts' tops rounded
@@ -1452,41 +1459,50 @@ export class MaterialTerrain {
             return true;
         }
         if (st.kind === 'N') {
-            // down through the back edge, away from the viewer: small natural steps of the edge's own stone (as the north cliff's edge has
-            // it, in its light), each drop facing away (treads only), their edges wandering, darker the further down; grass in the corners
+            // down through the back edge, away from the viewer: a rough slope of the level's grass, darker the further down (it faces away
+            // from the light), going down in uneven soft rises (a lit brow over a shaded foot, wandering across), stones of the edge's rock
+            // sticking out of it (lit on their upper left, a shadow down and to the right), a worn bare way up its middle, wandering
             const yS = w[1] * T + STAIR_N_LEN, yN = w[1] * T - SIDE_OUT;
-            const pitch = STAIR_N_PITCH, n = Math.max(1, Math.round((yS - yN) / pitch));
+            const xm = (x0 + x1) / 2;
             for (let y = yN; y < yS; y++) {
                 const jl = Math.floor(noise(x0, y, 4, seed + 233) * 2.6), jr = Math.floor(noise(x1, y, 4, seed + 234) * 2.6);
-                // the west post's shadow across the steps: none at the top, widest at the foot (north), soft-edged
-                const tt = (yS - y) / (yS - yN), wsh = 1.5 + tt * 7;
+                const tt = (yS - y) / (yS - yN);                       // 0 at its top (south), 1 at its foot (north)
+                const wsh = 1.5 + tt * 7;                              // the west post's shadow across it, widening down the slope
+                const pathX = xm + (noise(xm, y, 18, seed + 251) - 0.5) * 22, pathW = 5 + noise(xm, y, 7, seed + 252) * 4;
                 for (let x = x0 + jl; x < x1 - jr; x++) {
-                    if (y < yN + 3 && noise(x, y, 3, seed + 235) * 4 > y - yN + 1) continue;     // its far end ragged against the ground below
+                    if (y < yN + 3 && noise(x, y, 3, seed + 235) * 4 > y - yN + 1) continue;     // its foot ragged against the ground below
                     const o = at(x, y);
                     if (o < 0) continue;
-                    const rr = Math.max(0, yS - 1 - y + (noise(x, y, 6, seed + 236) - 0.5) * 2.4);   // up from the flight's south end, wandering
-                    const k = Math.min(n - 1, Math.floor(rr / pitch)), r = rr - k * pitch;
-                    const deep = 1 - k * (0.3 / n);
                     const ex = x - x0 - jl;
-                    let m = deep * (ex < wsh ? 0.66 : ex < wsh + 3 ? 0.66 + 0.34 * (ex - wsh) / 3 : 1);
-                    if (r >= pitch - 1.2) m *= 1.32;                                             // its north edge: the lit nose
-                    else if (r < 1.2 && k > 0) m *= 0.5;                                        // in the shadow of the drop from the step above
-                    else if (r < 2.4 && k > 0) m *= 0.75;
-                    if (noise(x, y, 4, seed + 237) + (ex < 4 || x >= x1 - jr - 4 ? 0.1 : 0) > 0.8 && r < pitch - 1.2) {   // grass
-                        levelPx(x, y, o);
-                        for (let c = 0; c < 3; c++) C[o + c] *= m * 0.92;
+                    let m = 1 - 0.3 * tt;
+                    m *= ex < wsh ? FOOT_SH + 0.1 : ex < wsh + 3 ? FOOT_SH + 0.1 + (0.9 - FOOT_SH) * (ex - wsh) / 3 : 1;
+                    // the rises: a contour every ~11 px, wandering; lit just above it, shaded just below
+                    const c = (yS - y) + (noise(x, y, 14, seed + 253) - 0.5) * 12 + (noise(x, y, 5, seed + 254) - 0.5) * 3;
+                    const band = ((c % 11) + 11) % 11;
+                    if (y < yS - 4) m *= band < 1.5 ? 1.12 : band < 4 ? 0.8 + 0.05 * (band - 1.5) : 1;
+                    // a stone sticking out
+                    const [fx, fy, , id] = cellAt2(x, y, 10, seed + 321);
+                    const big = lattice(id, 3, seed + 322), rad = 2.4 + big * 4;
+                    const inStone = big < 0.42 && Math.hypot(x - fx, (y - fy) * 1.3) < rad && y < yS - 3;
+                    if (inStone) {
+                        const s = ((((x + li * 61) % ts.w + ts.w) % ts.w) + Math.min(ts.h - 1, 3 + ((y % 9) + 9) % 9) * ts.w) * 4;
+                        const lit = 1.3 - 0.08 * Math.max(-3, Math.min(5, (x - fx) + (y - fy)));
+                        const f = m * lit * edgeTone(6, TONE_N) * (0.9 + 0.2 * lattice(id, 4, seed + 323));
+                        for (let ch = 0; ch < 3; ch++) C[o + ch] = ts.d[s + ch] * f;
+                        C[o + 3] = 255;
                         continue;
                     }
-                    const [fx, fy, gap, id] = cellAt2(x, y, 12, seed + 311);
-                    let f = m * edgeTone(6 + ((id % 5) + 5) % 5, TONE_N) * (0.92 + 0.16 * lattice(id, 1, seed + 312));
-                    f *= 1.05 - 0.02 * Math.max(-4, Math.min(5, (x - fx) + (y - fy)));       // each stone lit on its upper left
-                    if (gap < 0.9 && noise(x, y, 5, seed + 313) > 0.4) f *= 0.62;               // cracks between some of them
-                    const s = ((((x + li * 61) % ts.w + ts.w) % ts.w) + Math.min(ts.h - 1, 3 + ((y % 9) + 9) % 9) * ts.w) * 4;
-                    for (let c = 0; c < 3; c++) C[o + c] = ts.d[s + c] * f;
-                    C[o + 3] = 255;
+                    if (big < 0.42 && Math.hypot(x - fx - 1.5, (y - fy - 1.5) * 1.3) < rad + 0.5 && y < yS - 3) m *= 0.68;   // its shadow
+                    levelPx(x, y, o);
+                    // the worn way up: bare earth showing through, patchy at its sides
+                    const pd = Math.abs(x - pathX) - pathW * (0.7 + 0.6 * noise(x, y, 4, seed + 255));
+                    if (pd < 0 && y < yS - 2) {
+                        const k = Math.min(1, -pd / 2) * 0.55;
+                        for (let ch = 0; ch < 3; ch++) C[o + ch] = C[o + ch] * (1 - k) + tc.mean[ch] * 0.85 * k;
+                    }
+                    for (let ch = 0; ch < 3; ch++) C[o + ch] *= m;
                 }
             }
-            grassLip(x0 - 1, x1 + 1, yS, -1);                                                    // the level's grass over the top step
             roundCorner(x0 - POST, yS - 1, 1, -1, 5);                                           // the posts' feet rounded
             roundCorner(x1 + POST - 1, yS - 1, -1, -1, 5);
             return true;
@@ -1543,9 +1559,9 @@ export class MaterialTerrain {
                 }
                 if (d < 2) { face(x, y, x, TREAD, 0.42 + d * 0.15); continue; }   // the crease at the wall's foot
                 // the drop from the ledge above and its shadow, the lit lip of this one before its own drop
-                let m = deep * ws;
-                if (k > 0 && r < 2) m *= 0.42;
-                else if (k > 0 && r < 5) m *= 0.62 + (r - 2) * 0.12;
+                // (the wall's shadow and the drop's: the darker of the two, not both)
+                const dropSh = k > 0 && r < 2 ? 0.42 : k > 0 && r < 5 ? 0.62 + (r - 2) * 0.12 : 1;
+                let m = deep * Math.min(ws, dropSh);
                 const lipLit = r >= wk - 2 && k < n - 1;
                 const g = noise(x, y, 5, seed + 201) + (d < 6 ? 0.12 : 0) + (r < 3 && k > 0 ? 0.08 : 0);
                 if (g > 0.6 && !lipLit) {   // grass growing through
