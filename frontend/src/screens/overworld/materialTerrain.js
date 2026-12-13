@@ -48,7 +48,6 @@ const STONE_W = 22, STONE_H = 15;    // the size of the stones the face is built
 const SIDE_IN = 4, SIDE_OUT = 12, SIDE_W = SIDE_IN + SIDE_OUT, BACK_W = SIDE_W;
 const TONE_W = 1.04, TONE_E = 0.7, TONE_N = 0.85;    // the edges' light at their outer side (the west toward the light, the east in shade,
                                                      // the back between), rounding off from the face's own light at their inner side
-const CORNER_R = SIDE_W + 6;          // a level's back corners rounded off: the edge's outer side on this radius, its inner side on CORNER_R - SIDE_W
 // an edge's light `a` px out from its inner side: the face's own (1) there, `tone` at its outer side, so every edge, its corner and the face's
 // end column meet in the same light where they join
 const edgeTone = (a, tone) => {
@@ -72,6 +71,63 @@ function noise(x, y, scale, seed) {
     const a = lattice(i, j, seed) * (1 - u) + lattice(i + 1, j, seed) * u;
     const b = lattice(i, j + 1, seed) * (1 - u) + lattice(i + 1, j + 1, seed) * u;
     return a * (1 - v) + b * v;
+}
+
+/* squared distance to the nearest pixel where m[i] === v, and that pixel's index (Felzenszwalb and Huttenlocher's exact transform: down each
+   column, then the lower envelope of parabolas along each row) */
+const _g = { n: 0 };
+function edt(m, v, W, H, D, NI) {
+    if (_g.n < W * H) {
+        _g.n = W * H;
+        _g.col = new Float32Array(W * H);
+        _g.cy = new Int32Array(W * H);
+    }
+    const g = _g.col, gy = _g.cy, BIG = 1e5;
+    for (let x = 0; x < W; x++) {
+        let last = -1;
+        for (let y = 0; y < H; y++) {
+            const i = y * W + x;
+            if (m[i] === v) last = y;
+            g[i] = last < 0 ? BIG : y - last;
+            gy[i] = last;
+        }
+        let next = -1;
+        for (let y = H - 1; y >= 0; y--) {
+            const i = y * W + x;
+            if (m[i] === v) next = y;
+            if (next >= 0 && next - y < g[i]) { g[i] = next - y; gy[i] = next; }
+        }
+    }
+    const vv = new Int32Array(W), z = new Float32Array(W + 1);
+    for (let y = 0; y < H; y++) {
+        const row = y * W;
+        const f = (q) => g[row + q] * g[row + q];
+        let k = 0;
+        vv[0] = 0;
+        z[0] = -Infinity;
+        z[1] = Infinity;
+        for (let q = 1; q < W; q++) {
+            let s;
+            for (;;) {
+                const p = vv[k];
+                s = (f(q) + q * q - (f(p) + p * p)) / (2 * q - 2 * p);
+                if (s <= z[k] && k > 0) k--;
+                else break;
+            }
+            if (s <= z[k]) { vv[0] = q; z[0] = -Infinity; z[1] = Infinity; k = 0; continue; }
+            k++;
+            vv[k] = q;
+            z[k] = s;
+            z[k + 1] = Infinity;
+        }
+        k = 0;
+        for (let q = 0; q < W; q++) {
+            while (z[k + 1] < q) k++;
+            const p = vv[k], i = row + q;
+            D[i] = (q - p) * (q - p) + f(p);
+            NI[i] = gy[row + p] * W + p;
+        }
+    }
 }
 
 export class MaterialTerrain {
@@ -446,9 +502,21 @@ export class MaterialTerrain {
         const V = new Uint8Array(RW * RH), F = new Uint8Array(RW * RH);   // the level's floor (2: its overhang) and its face
         const raw = new Float32Array(RW * RH), tmp = new Float32Array(RW * RH);
         const Wl = new Int8Array(RW * RH);   // a side edge's pixels: 1 + how far from its inner edge (on the floor), + on a west side, - on an east
-        const Nw = new Int8Array(RW * RH);   // the back (north) edge's pixels, the same
-        const Cr = new Int8Array(RW * RH), Cw = new Float32Array(RW * RH);   // a rounded back corner's edge (the same) and how far round it (1: the back)
-        const up = new Int16Array(RW * RH), lf = new Int16Array(RW * RH), rt = new Int16Array(RW * RH);
+        // the edges: Ba 1 + how far out from its inner side, Bw how far round from a side (0) to the back (1), Bs which side (+1 west, -1 east)
+        const Ba = new Int8Array(RW * RH), Bw = new Float32Array(RW * RH), Bs = new Int8Array(RW * RH);
+        const fb = new Uint8Array(RW * RH), ext = new Uint8Array(RW * RH), fm = new Uint8Array(RW * RH);
+        const dO = new Float32Array(RW * RH), dI = new Float32Array(RW * RH), nO = new Int32Array(RW * RH), nI = new Int32Array(RW * RH);
+        // a stair's cut out of its level's outline (world px), so the edge runs down its sides as its cheeks: the walk and SIDE_OUT px either
+        // side for a south or north stair (the cheeks SIDE_W px outside the walk, as kit.py has them), the notch run out past the level's
+        // side and SIDE_OUT px down for an east or west one (the level's edge on the far side of the steps)
+        const stairCut = (st) => {
+            const w = st.walk, x0 = w[0] * T, x1 = (w[0] + w[2]) * T;
+            if (st.kind === 'S') { const lipY = (w[1] + 1) * T + FACE_TOP; return [x0 - SIDE_OUT, lipY - T, x1 + SIDE_OUT, (w[1] + 2) * T]; }
+            if (st.kind === 'N') return [x0 - SIDE_OUT, w[1] * T - SIDE_W - 4, x1 + SIDE_OUT, (w[1] + w[3]) * T];
+            if (st.kind === 'E') return [x0, (w[1] - 1) * T, x1 + SIDE_W + 4, (w[1] + 1) * T + SIDE_OUT];
+            if (st.kind === 'W') return [x0 - SIDE_W - 4, (w[1] - 1) * T, x1, (w[1] + 1) * T + SIDE_OUT];
+            return [0, 0, 0, 0];
+        };
         const pA = [0, 0, 0, 0], pB = [0, 0, 0, 0];
         const ts = tc ? this._sideTex(M.cliff, tc) : null;
         // an edge's stone at `u` along it, `a` px out from its inner side (its texture row `ta`), in its light (into `out` at `o`)
@@ -511,64 +579,78 @@ export class MaterialTerrain {
                     s += tmp[Math.min(RH - 1, yy + BLUR + 1) * RW + xx] - tmp[Math.max(0, yy - BLUR) * RW + xx];
                 }
             }
-            // the side edges: along every run of the level's cells (raw: the cell grid's own straight sides, not the wavering outline, whose
-            // nicks would each start an edge), SIDE_IN px of it at each end and SIDE_OUT px of the ground past it. V becomes the level's whole
-            // block (floor and edges), so the face hangs under the edges too and turns the corner with them
+            // the edges: every pixel within SIDE_OUT px outside the level's outline (or SIDE_IN inside it) whose nearest point on the
+            // outline is not above it (the south side is the face's), measured on the outline of the cells (raw: the grid's own straight
+            // sides, not the wavering one, whose nicks would each start an edge) with the stairs' cuts taken out and its corners rounded.
+            // So the edge runs on round every corner, outside and inside, the same width; how far round it is from the back (north) to a
+            // side (west or east) blends the back's stone and light into the side's. V becomes the level's whole block, so the face hangs
+            // under the side edges too and turns the corner with them (Wl: the side edges, for the face's end columns)
             Wl.fill(0);
+            Ba.fill(0);
             if (ts) {
-                for (let yy = 0; yy < RH; yy++) {
-                    const row = yy * RW;
-                    for (let xx = 0; xx < RW; ) {
-                        if (!raw[row + xx]) { xx++; continue; }
-                        const a = xx;
-                        while (xx < RW && raw[row + xx]) xx++;
-                        const b = xx;
-                        if (a > 0) for (let x = Math.max(0, a - SIDE_OUT); x < Math.min(b, a + SIDE_IN); x++) Wl[row + x] = a + SIDE_IN - x;
-                        if (b < RW) for (let x = Math.max(a, b - SIDE_IN); x < Math.min(RW, b + SIDE_OUT); x++) if (!(Wl[row + x] > 0)) Wl[row + x] = -(x - (b - SIDE_IN) + 1);
+                // the outline: the cells, less the stairs' cuts, run on EXT px down each column past its foot (so the rounding leaves the
+                // bottom corners square: the face's end columns hang there), box-blurred and cut at a half (rounded corners), less that run-on
+                const EXT = 12, RB = 6;
+                fb.set(raw);
+                const cutOut = (A) => {
+                    for (const s of stairs) {
+                        if (s.li !== li) continue;
+                        const [x0, y0, x1, y1] = stairCut(s.st);
+                        for (let yy = Math.max(0, y0 - RY); yy < Math.min(RH, y1 - RY); yy++) {
+                            for (let xx = Math.max(0, x0 - RX); xx < Math.min(RW, x1 - RX); xx++) A[yy * RW + xx] = 0;
+                        }
                     }
-                    for (let x = 0; x < RW; x++) if (Wl[row + x]) V[row + x] = 1;
-                }
-                // the back edge: over the top of every run of the level's block (its cells and side edges) down a column
-                Nw.fill(0);
-                const inB = (i) => raw[i] || Wl[i];
-                const starts = [];
+                };
+                cutOut(fb);
+                ext.fill(0);
                 for (let xx = 0; xx < RW; xx++) {
-                    for (let yy = 1; yy < RH; yy++) if (inB(yy * RW + xx) && !inB((yy - 1) * RW + xx)) starts.push(xx, yy);
-                }
-                for (let n = 0; n < starts.length; n += 2) {
-                    const xx = starts[n], a = starts[n + 1];
-                    for (let yy = Math.max(0, a - SIDE_OUT); yy < Math.min(RH, a + SIDE_IN); yy++) {
+                    let run = 0;
+                    for (let yy = 0; yy < RH; yy++) {
                         const i = yy * RW + xx;
-                        if (yy >= a && !inB(i)) break;
-                        if (!Nw[i]) Nw[i] = a + SIDE_IN - yy;
-                        V[i] = 1;
+                        if (fb[i]) run = EXT;
+                        else if (run > 0) { ext[i] = 1; run--; }
                     }
                 }
-                // the back corners rounded off: in the block (cells and edges), how far each pixel is below its top and in from its west and
-                // east sides; where a pixel is near the top and near a side, it is in a corner's square, and the corner is laid on arcs there
-                // (outside the outer one cut away, the edge between the two, the floor inside)
-                Cr.fill(0);
-                const inE = (i) => raw[i] || Wl[i] || Nw[i];
-                for (let i = 0; i < RW * RH; i++) up[i] = inE(i) ? (i >= RW ? up[i - RW] : 0) + 1 : 0;
                 for (let yy = 0; yy < RH; yy++) {
                     const row = yy * RW;
-                    for (let xx = 0; xx < RW; xx++) lf[row + xx] = inE(row + xx) ? (xx ? lf[row + xx - 1] : 0) + 1 : 0;
-                    for (let xx = RW - 1; xx >= 0; xx--) rt[row + xx] = inE(row + xx) ? (xx < RW - 1 ? rt[row + xx + 1] : 0) + 1 : 0;
+                    let s = 0;
+                    const at = (x) => (fb[row + Math.min(RW - 1, Math.max(0, x))] || ext[row + Math.min(RW - 1, Math.max(0, x))] ? 1 : 0);
+                    for (let x = -RB; x <= RB; x++) s += at(x);
+                    for (let xx = 0; xx < RW; xx++) {
+                        tmp[row + xx] = s;
+                        s += at(xx + RB + 1) - at(xx - RB);
+                    }
                 }
-                const R = CORNER_R, Rin = CORNER_R - SIDE_W;
+                const k2 = 1 / ((2 * RB + 1) * (2 * RB + 1));
+                for (let xx = 0; xx < RW; xx++) {
+                    let s = 0;
+                    const at = (y) => tmp[Math.min(RH - 1, Math.max(0, y)) * RW + xx];
+                    for (let y = -RB; y <= RB; y++) s += at(y);
+                    for (let yy = 0; yy < RH; yy++) {
+                        const i = yy * RW + xx;
+                        fm[i] = s * k2 > 0.5 && !(ext[i] && !fb[i]) ? 1 : 0;
+                        s += at(yy + RB + 1) - at(yy - RB);
+                    }
+                }
+                cutOut(fm);   // (a cut keeps its square corners: rounded, its back would show an edge in them)
+                // the nearest point of the outline from every pixel outside it, and the nearest point outside it from every pixel inside
+                edt(fm, 1, RW, RH, dO, nO);
+                edt(fm, 0, RW, RH, dI, nI);
                 for (let i = 0; i < RW * RH; i++) {
-                    if (!up[i] || up[i] > R) continue;
-                    const l = lf[i], r = rt[i];
-                    if (l > R && r > R) continue;
-                    const west = l <= r, dx = R - ((west ? l : r) - 0.5), dy = R - (up[i] - 0.5), dist = Math.sqrt(dx * dx + dy * dy);
-                    Nw[i] = 0;
-                    Wl[i] = 0;
-                    if (dist > R) V[i] = 0;
-                    else if (dist > Rin) {
-                        V[i] = 1;
-                        Cr[i] = (west ? 1 : -1) * Math.max(1, Math.min(SIDE_W, 1 + Math.floor(dist - Rin)));
-                        Cw[i] = Math.atan2(dy, dx) / (Math.PI / 2);
-                    } else V[i] = 1;
+                    const inside = fm[i] === 1, d2 = inside ? dI[i] : dO[i];
+                    if (d2 > (inside ? SIDE_IN * SIDE_IN : (SIDE_OUT + 0.5) * (SIDE_OUT + 0.5))) continue;
+                    const xx = i % RW, yy = (i - xx) / RW, q = inside ? nI[i] : nO[i], qx = q % RW, qy = (q - qx) / RW;
+                    // v: outward, from the outline to the pixel (outside) or from the pixel to the ground beyond (inside)
+                    const vx = inside ? qx - xx : xx - qx, vy = inside ? qy - yy : yy - qy;
+                    if (vy > 0) continue;                                                   // the south side: the face's
+                    const sd = inside ? -(Math.sqrt(d2) - 1) : Math.sqrt(d2);
+                    const a = Math.max(0, Math.min(SIDE_W - 1, Math.round(SIDE_IN - 1 + sd)));
+                    const t = -vy / (Math.abs(vx) - vy + 1e-6), u = Math.max(0, Math.min(1, (t - 0.25) / 0.5));
+                    Ba[i] = a + 1;
+                    Bw[i] = u * u * (3 - 2 * u);
+                    Bs[i] = vx < 0 ? 1 : -1;
+                    if (Bw[i] < 0.5) Wl[i] = Bs[i] * (a + 1);
+                    V[i] = 1;
                 }
             }
             // down each column: the floor, the face hanging under each south edge, its shadow, and where its foot is (for the rubble)
@@ -650,22 +732,17 @@ export class MaterialTerrain {
                     const i = yy * RW + xx;
                     if (!V[i]) continue;
                     const x = RX + xx, o = i * 4;
-                    if (Nw[i] || Wl[i] || Cr[i]) {
-                        // an edge: the floor's grass hangs over its inner side a little, unevenly
-                        const back = !!Nw[i], a = Math.abs(Cr[i] || (back ? Nw[i] : Wl[i])) - 1, ov = 1 + Math.round(noise(x, y, 9, seed + 8 + li) * 3);
+                    if (Ba[i]) {
+                        // an edge: the floor's grass hangs over its inner side a little, unevenly; the back's stone (run along x) and a side's
+                        // (run along y) blended by how far round it faces, each in its own light
+                        const a = Ba[i] - 1, ov = 1 + Math.round(noise(x, y, 9, seed + 8 + li) * 3);
                         const ta = a - (isVoid ? 0 : ov) + 2;
-                        if ((a >= ov || isVoid) && Cr[i]) {
-                            // a rounded corner: the back edge's stone and the side edge's, blended round it, in the light of where it faces
-                            const w = Cw[i], side = Cr[i] > 0 ? TONE_W : TONE_E;
-                            wallPx(x + li * 37, a, TONE_N, 0, pA, ta);
-                            wallPx(y + li * 61, a, side, 0, pB, ta);
-                            for (let c = 0; c < 3; c++) C[o + c] = pA[c] * w + pB[c] * (1 - w);
-                            C[o + 3] = 255;
-                            deep(li, C, o);
-                            continue;
-                        }
                         if (a >= ov || isVoid) {
-                            wallPx(back ? x + li * 37 : y + li * 61, a, back ? TONE_N : Wl[i] > 0 ? TONE_W : TONE_E, o, C, ta);
+                            const w = Bw[i];
+                            if (w > 0.01) wallPx(x + li * 37, a, TONE_N, 0, pA, ta);
+                            if (w < 0.99) wallPx(y + li * 61, a, Bs[i] > 0 ? TONE_W : TONE_E, 0, pB, ta);
+                            for (let c = 0; c < 3; c++) C[o + c] = w >= 0.99 ? pA[c] : w <= 0.01 ? pB[c] : pA[c] * w + pB[c] * (1 - w);
+                            C[o + 3] = 255;
                             deep(li, C, o);
                             continue;
                         }
@@ -697,7 +774,7 @@ export class MaterialTerrain {
                 for (let xx = SIDE_W; xx < RW - SIDE_W; xx++) {
                     const i = yy * RW + xx;
                     if (V[i] || F[i]) continue;
-                    if (ts) break;   // (with a drawn face the edges are part of the level's block already: see Wl, Nw)
+                    if (ts) break;   // (with a drawn face the edges are part of the level's block already: see Ba)
                     let fromW = 0, fromE = 0, fromN = 0;   // the floor is this far to the east (the level's west side), to the west, below (its back edge)
                     for (let s = 1; s <= SIDE_W && !fromW; s++) if (V[i + s]) fromW = s;
                     for (let s = 1; s <= SIDE_W && !fromE; s++) if (V[i - s]) fromE = s;
@@ -737,13 +814,13 @@ export class MaterialTerrain {
                     if (n || w || e) {
                         shade(i * 4, 0.42);
                         if (isVoid) continue;
-                        if (n && yy + 1 < RH && !Wl[i + RW] && !Nw[i + RW]) {
+                        if (n && yy + 1 < RH && !Ba[i + RW]) {
                             const o = (i + RW) * 4;
                             C[o] = C[o] * 0.6 + 150 * 0.4;
                             C[o + 1] = C[o + 1] * 0.6 + 146 * 0.4;
                             C[o + 2] = C[o + 2] * 0.6 + 116 * 0.4;
                         }
-                        if (w && !Wl[i + 1] && !Nw[i + 1]) {
+                        if (w && !Ba[i + 1]) {
                             const o = (i + 1) * 4;
                             C[o] = C[o] * 0.75 + 150 * 0.25;
                             C[o + 1] = C[o + 1] * 0.75 + 146 * 0.25;
@@ -862,9 +939,11 @@ export class MaterialTerrain {
                 C[o + 3] = 255;
             };
             // the level's own floor at a pixel (a side stair's top step runs on from it)
-            const levelPx = (x, y, o) => {
+            // (v: 2 the grass hanging over a lip, 3 the rim before it, as on the face)
+            const levelPx = (x, y, o, v = 1) => {
                 grassAt(x, y, sh, C, o);
-                for (let c = 0; c < 3; c++) C[o + c] *= lift;
+                const m = v === 2 ? lift * (M.lip || 1.5) : v === 3 ? lift * (M.rim || 1.22) : lift;
+                for (let c = 0; c < 3; c++) C[o + c] *= m;
                 deep(li, C, o);
                 C[o + 3] = 255;
             };
@@ -1297,23 +1376,14 @@ export class MaterialTerrain {
                     else if (r >= Math.floor(pitch) - 1) face(x, y, x + k * 41, 30, 0.42);       // the crease under the next
                     else face(x, y, x + k * 41, 18 + r * 2, 0.74);                               // the riser
                 }
-                for (let x = x0 - CH; x < x0 - b; x++) side(x, y, x - (x0 - CH), TONE_E);       // the west cheek (faces east: shade)
-                for (let x = x1 + b; x < x1 + CH; x++) side(x, y, x1 + CH - 1 - x, TONE_W);     // the east cheek (faces west: lit)
-                if (b) { shadeAt(x0 - b, y, 0.45); shadeAt(x1 + b - 1, y, 0.45); }               // the cut feet's edges
-                else { shadeAt(x0 - 1, y, 0.5); shadeAt(x1, y, 0.5); }                            // the cheeks' inner corners
-                for (let s = 0; s < 5; s++) shadeAt(x0 - b + s, y, 0.62 + s * 0.08);             // the west cheek's shadow on the steps
-                if (y < lipY) { shadeAt(x0 - CH - 1, y, 0.5); shadeAt(x1 + CH, y, 0.5); }       // the cut's sides in the level's floor
+                for (let s = 0; s < 4; s++) shadeAt(x0 - b + s, y, 0.7 + s * 0.08);              // the west cheek's soft shadow on the steps
             }
-            for (let x = x0 - CH; x < x1 + CH; x++) {
-                const o = at(x, top - 1);
-                if (o >= 0) { C[o] *= 0.5; C[o + 1] *= 0.5; C[o + 2] *= 0.5; }                // the cut's back edge
-                for (let y = footY; y < footY + 2; y++) shadeAt(x, y, 0.5);                    // and its foot
-            }
+            for (let x = x0 - CH; x < x1 + CH; x++) for (let y = footY; y < footY + 2; y++) shadeAt(x, y, 0.6);   // their foot
             return true;
         }
         if (st.kind === 'N') {
             // down through the back edge, away from the viewer: treads only (each drop faces away), darker the further back
-            const yS = (w[1] + w[3]) * T, yN = w[1] * T - SIDE_OUT;
+            const yS = (w[1] + w[3]) * T + SIDE_IN, yN = w[1] * T - SIDE_OUT;
             const n = 5, pitch = (yS - yN) / n;
             for (let y = yN; y < yS; y++) {
                 const k = Math.min(n - 1, Math.floor((yS - 1 - y) / pitch)), r = Math.floor(yS - 1 - y - k * pitch);   // r: up from the step's south end
@@ -1323,12 +1393,8 @@ export class MaterialTerrain {
                     else if (r < 2 && k > 0) face(x, y, x + k * 41, TREAD + 4, 0.45 * deep);     // in the shadow of the drop from the step above
                     else slab(x, y, x + k * 41, 8 + (r % 7) * 2, deep);                          // the tread
                 }
-                for (let x = x0 - CH; x < x0; x++) side(x, y, x - (x0 - CH), TONE_E);
-                for (let x = x1; x < x1 + CH; x++) side(x, y, x1 + CH - 1 - x, TONE_W);
-                for (let s = 0; s < 4; s++) shadeAt(x0 + s, y, 0.66 + s * 0.08);
-                shadeAt(x0 - 1, y, 0.5); shadeAt(x1, y, 0.5); shadeAt(x0 - CH - 1, y, 0.5); shadeAt(x1 + CH, y, 0.5);
+                for (let s = 0; s < 4; s++) shadeAt(x0 + s, y, 0.72 + s * 0.07);                 // the west cheek's soft shadow
             }
-            for (let x = x0 - CH; x < x1 + CH; x++) shadeAt(x, yS, 0.6);                         // the top step's nose
             return true;
         }
         // E / W: the walk row's treads stepping down along it, each a little darker; behind them the face of the level north of the notch,
@@ -1343,14 +1409,26 @@ export class MaterialTerrain {
             if (k === n - 1) { if (down > 0) xb += SIDE_OUT; else xa -= SIDE_OUT; }
             const h = Math.round((FACE_H * (k + 1)) / n), deep = 1 - k * 0.07;   // the wall behind this step: its height (the bottom one's the whole face)
             for (let x = xa; x < xb; x++) {
-                for (let y = yW - FACE_H - 3; y < yW - h; y++) {        // the level's floor, run on over the wall that is not there (and its lip)
+                // (under the level's side, at the bottom, its own edge and end column stand: the wall stops short of them)
+                const sideCol = k === n - 1 && (down > 0 ? x >= x1 - SIDE_IN : x < x0 + SIDE_IN);
+                // beside the next piece down's uphill end (it stands taller): the floor's rim, as along the level's sides
+                const hNext = k < n - 1 ? Math.round((FACE_H * (k + 2)) / n) : h;
+                const nearNext = k < n - 1 && (down > 0 ? xb - 1 - x : x - xa) < 2;
+                for (let y = yW - FACE_H - 3; y < yW - h && !sideCol; y++) {        // the level's floor, run on over the wall that is not there (and its lip)
                     const o = at(x, y);
-                    if (o >= 0) levelPx(x, y, o);
+                    if (o >= 0) levelPx(x, y, o, y >= yW - h - 2 || nearNext && y >= yW - hNext ? 3 : 1);
                 }
-                for (let y = yW - h; y < yW; y++) {                     // the wall behind the step, its top lit
+                // the piece's uphill end stands above the step before's wall (its top lower): a lit end, its top corner rounded off
+                const e = k === 0 ? 99 : down > 0 ? x - xa : xb - 1 - x;      // px in from that end
+                const hPrev = k === 0 ? h : Math.round((FACE_H * k) / n);
+                for (let y = yW - h; y < yW && !sideCol; y++) {        // the wall behind the step, its top lit
                     const d = y - (yW - h);
-                    if (d === 0) slab(x, y, x, 8, 1.15);   // (a texture's own top rows can be dark: the desert's)
-                    else face(x, y, x, 4 + (d / FACE_H) * tc.h * 0.8, 0.8 + 0.15 * (1 - d / Math.max(1, h)));   // (the face's upper rows: its dark foot only under a full one)
+                    const ex = y < yW - hPrev + 2 ? e : 99;               // (only where it stands clear of the lower wall)
+                    if (ex < 3 && d < 3 && (3 - ex) * (3 - ex) + (3 - d) * (3 - d) > 9) { const o = at(x, y); if (o >= 0) levelPx(x, y, o); continue; }
+                    const lit = Math.max(d < 3 ? 1.15 - d * 0.06 : 1, ex < 3 ? 1.12 - ex * 0.05 : 1);
+                    if (d < 2) { const o = at(x, y); if (o >= 0) levelPx(x, y, o, 2); }   // the grass over its lip
+                    else if (d < 3) slab(x, y, x, 8, lit);   // (a texture's own top rows can be dark: the desert's)
+                    else face(x, y, x, 4 + (d / FACE_H) * tc.h * 0.8, (0.8 + 0.15 * (1 - d / Math.max(1, h))) * (ex < 3 ? lit : d < 3 ? lit : 1));   // (the face's upper rows: its dark foot only under a full one)
                 }
                 for (let y = yW; y < y1; y++) {                         // the tread
                     const d = y - yW;
@@ -1366,13 +1444,7 @@ export class MaterialTerrain {
                 for (let s = 3; s <= 6; s++) shadeAt(xn + down * s, y, 0.62 + (s - 3) * 0.1);
             }
         }
-        // the notch's south side faces away (north): only the level's edge shows, SIDE_W px of stone on the floor south of the steps
-        const ra = down > 0 ? x0 - SIDE_IN : x0 - SIDE_OUT, rb = down > 0 ? x1 + SIDE_OUT : x1 + SIDE_IN;
-        for (let x = ra; x < rb; x++) {
-            for (let y = y1; y < y1 + SIDE_W; y++) side(x, y, y1 + SIDE_W - 1 - y, TONE_N, x);
-            shadeAt(x, y1, 0.5);
-            shadeAt(x, y1 + SIDE_W, 0.55);
-        }
+        // (the notch's south side faces away, north: the level's own edge, run along it by the cut, see stairCut)
         return true;
     }
 
