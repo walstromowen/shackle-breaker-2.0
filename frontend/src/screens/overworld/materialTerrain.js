@@ -1361,6 +1361,28 @@ export class MaterialTerrain {
             C[o + 1] *= f;
             C[o + 2] *= f;
         };
+        // the level's grass hanging over a flight's end (no ruled line where the steps meet the floor): `dir` +1 when the floor is above
+        // (north of) yEdge and hangs down over the steps, -1 when it is below and hangs up; a soft shadow under it
+        const grassLip = (xa, xb, yEdge, dir) => {
+            for (let x = xa; x < xb; x++) {
+                const dep = 1 + Math.floor(noise(x, yEdge, 3, seed + 211) * 3.5);
+                for (let i = 0; i < dep; i++) {
+                    const y = dir > 0 ? yEdge + i : yEdge - 1 - i, o = at(x, y);
+                    if (o >= 0) levelPx(x, y, o, dir > 0 ? 2 : 1);
+                }
+                shadeAt(x, dir > 0 ? yEdge + dep : yEdge - 1 - dep, 0.62);
+                shadeAt(x, dir > 0 ? yEdge + dep + 1 : yEdge - 2 - dep, 0.85);
+            }
+        };
+        // a post's square corner rounded off into the floor: (cx, cy) the corner pixel, (sx, sy) the way into the post
+        const roundCorner = (cx, cy, sx, sy, R) => {
+            for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) {
+                const dx = R - 0.5 - i, dy = R - 0.5 - j;
+                if (dx * dx + dy * dy <= R * R) continue;
+                const x = cx + sx * i, y = cy + sy * j, o = at(x, y);
+                if (o >= 0) levelPx(x, y, o);
+            }
+        };
         const TREAD = 3;   // the face's rows the treads are taken from: the tops of its blocks, just under its lip
         const CH = POST - SIDE_IN; // how far the steps spread under a post's cut foot
         if (st.kind === 'S') {
@@ -1376,16 +1398,23 @@ export class MaterialTerrain {
             for (let y = top; y < footY; y++) {
                 const k = Math.min(n - 1, Math.floor((y - top) / pitch)), r = Math.floor(y - top - k * pitch);
                 const b = Math.max(0, y - (footY - CH));                                        // how far the steps spread under the cheeks
-                for (let x = x0 - b; x < x1 + b; x++) {
+                // (the posts' stone wanders a px or two over the ends of the steps: no ruled line down either side)
+                const jl = b ? 0 : Math.floor(noise(x0, y, 4, seed + 231) * 2.6), jr = b ? 0 : Math.floor(noise(x1, y, 4, seed + 232) * 2.6);
+                for (let x = x0 - b + jl; x < x1 + b - jr; x++) {
                     if (r === 0) face(x, y, x + k * 41, TREAD, 1.32);                            // the nose
                     else if (r < tread) slab(x, y, x + k * 41, 8 + r * 2, 1);                    // the tread
                     else if (r >= Math.floor(pitch) - 1) face(x, y, x + k * 41, 30, 0.42);       // the crease under the next
                     else face(x, y, x + k * 41, 18 + r * 2, 0.74);                               // the riser
                 }
-                for (let s = 0; s < 4; s++) shadeAt(x0 - b + s, y, 0.7 + s * 0.08);              // the west cheek's soft shadow on the steps
-                if (!b) { shadeAt(x0 - 1, y, 0.55); shadeAt(x1, y, 0.55); }                     // the posts' inner outlines
+                for (let s = 0; s < 4; s++) shadeAt(x0 - b + jl + s, y, 0.7 + s * 0.08);         // the west cheek's soft shadow on the steps
+                if (!b) { shadeAt(x0 + jl - 1, y, 0.75); shadeAt(x1 - jr, y, 0.75); }           // the posts' inner sides
             }
             for (let x = x0 - CH; x < x1 + CH; x++) for (let y = footY; y < footY + 2; y++) shadeAt(x, y, 0.6);   // their foot
+            grassLip(x0 - 1, x1 + 1, top, 1);                                                   // the level's grass over the top step
+            roundCorner(x0 - POST, top, 1, 1, 5);                                               // the posts' tops rounded
+            roundCorner(x0 - 1, top, -1, 1, 3);
+            roundCorner(x1 + POST - 1, top, -1, 1, 5);
+            roundCorner(x1, top, 1, 1, 3);
             return true;
         }
         if (st.kind === 'N') {
@@ -1395,15 +1424,20 @@ export class MaterialTerrain {
             for (let y = yN; y < yS; y++) {
                 const k = Math.min(n - 1, Math.floor((yS - 1 - y) / pitch)), r = Math.floor(yS - 1 - y - k * pitch);   // r: up from the step's south end
                 const deep = 1 - k * 0.07, last = r >= Math.floor(pitch) - 1;
-                for (let x = x0; x < x1; x++) {
+                const jl = Math.floor(noise(x0, y, 4, seed + 233) * 2.6), jr = Math.floor(noise(x1, y, 4, seed + 234) * 2.6);
+                for (let x = x0 + jl; x < x1 - jr; x++) {
+                    if (y < yN + 3 && noise(x, y, 3, seed + 235) * 4 > y - yN + 1) continue;     // its far end ragged against the ground below
                     if (last) face(x, y, x + k * 41, TREAD, 1.3 * deep);                         // its north edge: the lit nose
                     else if (r < 2 && k > 0) face(x, y, x + k * 41, TREAD + 4, 0.45 * deep);     // in the shadow of the drop from the step above
                     else slab(x, y, x + k * 41, 8 + (r % 7) * 2, deep);                          // the tread
                 }
-                for (let s = 0; s < 4; s++) shadeAt(x0 + s, y, 0.72 + s * 0.07);                 // the west cheek's soft shadow
-                shadeAt(x0 - 1, y, 0.55);                                                       // the posts' inner outlines
-                shadeAt(x1, y, 0.55);
+                for (let s = 0; s < 4; s++) shadeAt(x0 + jl + s, y, 0.72 + s * 0.07);            // the west cheek's soft shadow
+                shadeAt(x0 + jl - 1, y, 0.75);                                                  // the posts' inner sides
+                shadeAt(x1 - jr, y, 0.75);
             }
+            grassLip(x0 - 1, x1 + 1, yS, -1);                                                    // the level's grass over the top step
+            roundCorner(x0 - POST, yS - 1, 1, -1, 5);                                           // the posts' feet rounded
+            roundCorner(x1 + POST - 1, yS - 1, -1, -1, 5);
             return true;
         }
         // E / W (the old stair sheet's shape): the face of the level north of the notch stands whole, its top level with the level; its
@@ -1412,7 +1446,8 @@ export class MaterialTerrain {
         const yW = w[1] * T, y1 = yW + T, lip = yW - FACE_H;
         const down = st.kind === 'E' ? 1 : -1, n = STAIR_SIDE_N, sw = STAIR_SIDE_W;
         // the level's floor runs on to the top step (over the inner side of its edge down the notch's uphill end)
-        for (let i = 1; i <= SIDE_IN; i++) {
+        // (and over the lit rim the floor has along that edge)
+        for (let i = 1; i <= SIDE_IN + 3; i++) {
             const x = down > 0 ? x0 - i : x1 - 1 + i;
             for (let y = lip - 2; y < y1; y++) { const o = at(x, y); if (o >= 0) levelPx(x, y, o); }
         }
@@ -1442,10 +1477,14 @@ export class MaterialTerrain {
                 if (e < 0 && ee <= 0) continue;
                 const k = stepOf(ee), r = ee - bx[k], wk = bx[k + 1] - bx[k], deep = 1 - k * 0.05;
                 const yb = lip + Math.round((FACE_H * (k + 0.15)) / n + (noise(x, 0, 9, seed + 83) - 0.5) * 6);   // the wall's foot behind it
-                if (y < yb) continue;
+                if (y < yb || y < lip + 3) continue;   // (the face's grass lip runs on over the top step)
                 const o = at(x, y);
                 if (o < 0) continue;
                 const d = y - yb;
+                if (e < 6 && noise(x, y, 4, seed + 221) * 9 > e + 2) {   // the level's floor runs ragged onto the top step
+                    levelPx(x, y, o);
+                    continue;
+                }
                 if (d < 2) { face(x, y, x, TREAD, 0.42 + d * 0.15); continue; }   // the crease at the wall's foot
                 // the drop from the ledge above and its shadow, the lit lip of this one before its own drop
                 let m = deep;
