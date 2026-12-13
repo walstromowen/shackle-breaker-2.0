@@ -80,12 +80,13 @@ export const BIOME_DEFINITIONS = {
             cliffStairs: 'plainsCliffStairs',
             /* ground and cliffs from world-space materials, not tiles (MaterialTerrain, frontend/src/screens/overworld/materialTerrain.js): 60 px faces,
                ragged lips and feet, stone stairs; the sheets above still give the water and the minimap */
-            material: { grass: 'plainsMatGrass', grassB: 'plainsMatGrassB', dirt: 'plainsMatDirt', rock: 'plainsMatRock', cliff: 'plainsMatCliff', water: true },
+            material: { grass: 'plainsMatGrass', grassB: 'plainsMatGrassB', dirt: 'plainsMatDirt', rock: 'plainsMatRock', cliff: 'plainsMatCliff', water: true,
+                dirtEdge: { jitter: 0.04, rim: 0.76 } /* the dirt's edge: few stray pixels, a soft dark rim (it read as busy) */ },
             waterAnim: 'plainsWaterAnim',
             waterInterior: 'plainsWaterInterior',
             levelDirt: null /* dirt only generates on the lower (ground) level, never on the tops of cliffs */,
             /* floor litter over the grass and the dirt (BlobTerrainRenderer._drawLitter; tools: scratch litter generator, the sheet's layout there) */
-            litter: { sheet: 'plainsLitter', grass: 24, dirt: 20, chance: { grass: 0.08, dirt: 0.12 } } /* small decals only, few of them (on the grass its blades are map objects; the dirt read as too busy), no big soft patches of darker or lighter ground (too busy over the material grass) */,
+            litter: { sheet: 'plainsLitter', grass: 24, dirt: 20, chance: { grass: 0.08, dirt: 0.06 } } /* small decals only, few of them (on the grass its blades are map objects; the dirt read as too busy), no big soft patches of darker or lighter ground (too busy over the material grass) */,
         },
         minimap: { grass: '#5b9448', dirt: '#8c6c47', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' } /* colours of the minimap (see MinimapRenderer): ground, dirt, water, the rock that the cliff levels turn into, and the walkable part of a stair */,
         allowedWeather: ['rain', 'thunderstorm', 'fog'],

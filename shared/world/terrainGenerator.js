@@ -699,7 +699,7 @@ export class TerrainGenerator {
         st.id = 'v' + cd.ox + ',' + cd.oy;
         this._villageStairList().push(st);
         this._dropStairBlocksNear(st.ox, st.oy, st.ox + st.w - 1, st.oy + st.h - 1);
-        this.overrideVersion = (this.overrideVersion || 0) + 1;
+        this.markDirty(st.ox, st.oy, st.ox + st.w - 1, st.oy + st.h - 1);
         return st;
     }
     /* every stair piece whose anchor cell (c, r) is this one: the shape tests of the four kinds, shared by the natural stairs (_computeStairBlock) and
@@ -839,8 +839,29 @@ export class TerrainGenerator {
         { const [kc, kr] = key.split(',').map(Number); this._dropStairBlocksNear(kc, kr, kc, kr); }
         this._dropTile(key);
         this._rawElevCache.delete(key);
-        { const [kc, kr] = key.split(',').map(Number); this._rawNum.delete(kc * 4194304 + kr); }
-        this.overrideVersion = (this.overrideVersion || 0) + 1;
+        { const [kc, kr] = key.split(',').map(Number); this._rawNum.delete(kc * 4194304 + kr); this.markDirty(kc, kr, kc, kr); }
+    }
+    /* The tiles changed in the cells c0..c1, r0..r1 (with no box: anywhere): overrideVersion moves on, and the box is logged so a renderer that
+       caches by place re-draws only what is near it (dirtySince), not the whole view, each time a structure is stamped as the player walks. */
+    markDirty(c0, r0, c1, r1) {
+        const v = (this.overrideVersion || 0) + 1;
+        this.overrideVersion = v;
+        const log = this._dirtyLog || (this._dirtyLog = []);
+        log.push(c0 === undefined ? [v] : [v, c0, r0, c1, r1]);
+        if (log.length > DIRTY_LOG) log.splice(0, log.length - DIRTY_LOG);
+    }
+    /* the boxes ([c0, r0, c1, r1]) changed after version `v`, or null when that is not known (too long ago, or a change with no box, or a bump of
+       overrideVersion made without markDirty): then everything is to be dropped */
+    dirtySince(v) {
+        const cur = this.overrideVersion || 0, log = this._dirtyLog || [];
+        if (cur < v || cur - v > log.length) return null;
+        const out = [];
+        for (let i = log.length - (cur - v); i < log.length; i++) {
+            const e = log[i];
+            if (e[0] !== v + out.length + 1 || e.length < 5) return null;
+            out.push([e[1], e[2], e[3], e[4]]);
+        }
+        return out;
     }
 }
 /* What each cell of a stair piece is, by row (piece rows top to bottom, columns left to right):
@@ -851,6 +872,7 @@ export class TerrainGenerator {
    R  rock: solid. */
 // how far (cells) a change of terrain can move a natural stair: the slope reach of the tallest levels plus the size of a piece (_dropStairBlocksNear)
 const STAIR_REACH = 24;
+const DIRTY_LOG = 8192;   // how many changes markDirty remembers (a structure stamps one per cell)
 
 const STAIR_MASK = {
     S: ['FWWWF', 'RWWWR', 'RWWWR'],

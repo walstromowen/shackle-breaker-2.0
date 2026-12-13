@@ -8,6 +8,7 @@ import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { STRUCTURES } from './structures.js';
 import { gameState } from '../core/gameState.js';
 import { BIOME_DEFINITIONS, isPlateau } from './biomeDefinitions.js';
+import { growBox, markBox } from './dirtyBox.js';
 
 /* N, E, S, W: the ways a road can head (the index is the `d` of a road cell) */
 const VILLAGE_DIRS = [
@@ -1215,7 +1216,7 @@ export class VillagePlanner {
             if (paved) {
                 if (isPlateau(this.getTileAt(c, r))) {
                     gameState.world.levelPaths[key] = 1;
-                    levelPaths = true;
+                    levelPaths = growBox(levelPaths, c, r);
                 } else if (!this._wouldClip(c, r)) {
                     overrides[key] = cfg.pathTile;
                     this.terrain.invalidateTile(key);
@@ -1223,7 +1224,7 @@ export class VillagePlanner {
             }
             this.modifyWorld(c, r, null);
         }
-        if (levelPaths) this.terrain.overrideVersion = (this.terrain.overrideVersion || 0) + 1;
+        if (levelPaths) markBox(this.terrain, levelPaths);
         /* a verge round the roads: no random tree or rock grows right up to the dirt (structures and anything already decided are left alone) */
         if (cfg.verge > 0) {
             const v = cfg.verge;

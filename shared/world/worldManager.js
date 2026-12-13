@@ -232,9 +232,14 @@ export class WorldManager {
     ensureChunkLoaded(col, row) {
         const cx = Math.floor(col / this.CHUNK_SIZE);
         const cy = Math.floor(row / this.CHUNK_SIZE);
+        // (asked tens of thousands of times a frame, mostly for the chunk asked last: no key string for that one; _unloadChunk forgets it)
+        if (cx === this._lastChunkX && cy === this._lastChunkY) return;
         const chunkKey = `${cx},${cy}`;
-        if (this.chunks.has(chunkKey)) return;
-        this.generateChunk(cx, cy, chunkKey);
+        if (!this.chunks.has(chunkKey)) this.generateChunk(cx, cy, chunkKey);
+        if (this.chunks.has(chunkKey)) {
+            this._lastChunkX = cx;
+            this._lastChunkY = cy;
+        }
     }
     generateChunk(cx, cy, chunkKey) {
         const startCol = cx * this.CHUNK_SIZE;
@@ -311,6 +316,7 @@ export class WorldManager {
     _unloadChunk(chunkKey) {
         const chunk = this.chunks.get(chunkKey);
         if (!chunk) return;
+        this._lastChunkX = this._lastChunkY = undefined;
         this.terrain.clearCacheForKeys(chunk.keys);
         for (const key of chunk.keys) {
             if (this._wanderedFrom) this._wanderedFrom.delete(key);

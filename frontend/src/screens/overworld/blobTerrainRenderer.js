@@ -81,6 +81,24 @@ const OFFS8 = [
 const SHADOW_WIN = Object.keys(SHADOW_WIN_TABLE).length > 0;   // this tile set has the window shadow table (flat shadows)
 const DRAW_CLIFF_SHADOWS = true;
 // a pack's battlements (cliffFront): each piece is 32 x FRONT_H in its sheet (8 x 6 per variant, like the other cliff sheets), drawn FRONT_RISE px above its cell
+const PLAN_MARGIN = 4;   // cells round a changed box whose plans are dropped (a cell's plan reads its neighbours)
+/* boxes ([c0, r0, c1, r1]) joined wherever they come within 2 * m of each other: a structure stamped cell by cell is one box */
+export function mergeBoxes(boxes, m) {
+    const out = [];
+    for (const b of boxes) {
+        let cur = b.slice();
+        for (let i = 0; i < out.length; i++) {
+            const o = out[i];
+            if (o[0] - m > cur[2] + m || cur[0] - m > o[2] + m || o[1] - m > cur[3] + m || cur[1] - m > o[3] + m) continue;
+            cur = [Math.min(o[0], cur[0]), Math.min(o[1], cur[1]), Math.max(o[2], cur[2]), Math.max(o[3], cur[3])];
+            out.splice(i, 1);
+            i = -1;   // the bigger box may now reach ones already passed
+        }
+        out.push(cur);
+    }
+    return out;
+}
+
 export const FRONT_H = 40;
 export const FRONT_RISE = 24;
 
@@ -847,13 +865,36 @@ export class BlobTerrainRenderer {
         return f;
     }
 
-    // Drop cached plans when the world changes (new WorldManager / interior swap, or a structure rewrote tiles).
+    // Drop cached plans when the world changes (new WorldManager / interior swap, or a structure rewrote tiles: then, when the terrain says
+    // where (TerrainGenerator.dirtySince), only the plans and the baked chunks near what changed, so a village stamped beside the player as
+    // they walk does not re-draw the whole view).
     _sync(worldManager) {
         const terrain = worldManager.terrain;
         const version = (terrain && terrain.overrideVersion) || 0;
-        if (worldManager !== this._wm || version !== this._version || this._plans.size > 80000) {
+        if (worldManager === this._wm && version !== this._version) {
+            const boxes = terrain && terrain.dirtySince ? terrain.dirtySince(this._version) : null;
+            this._version = version;
+            this._dirtFns.clear();
+            if (boxes) {
+                const merged = mergeBoxes(boxes, PLAN_MARGIN);
+                this._material.stale(merged);
+                for (const [c0, r0, c1, r1] of merged) {
+                    for (let c = c0 - PLAN_MARGIN; c <= c1 + PLAN_MARGIN; c++) {
+                        for (let r = r0 - PLAN_MARGIN; r <= r1 + PLAN_MARGIN; r++) {
+                            this._plans.delete(c * 4194304 + r);
+                            this._infos.delete(c * 4194304 + r);
+                        }
+                    }
+                }
+                return;
+            }
+            this._material.stale();
+            this._plans.clear();
+            this._infos.clear();
+            return;
+        }
+        if (worldManager !== this._wm || this._plans.size > 80000) {
             if (worldManager !== this._wm) this._material.clear();
-            else if (version !== this._version) this._material.stale();
             this._wm = worldManager;
             this._version = version;
             this._plans.clear();

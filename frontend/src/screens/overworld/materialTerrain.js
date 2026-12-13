@@ -1,8 +1,8 @@
 // MaterialTerrain - the ground and cliffs of a biome drawn from world-space materials (the plains, look 17).
 //
 // A biome opts in with `material` in its blobTileset: { grass, grassB, dirt, rock } (image keys of seamless textures; the desert's 'grass' is
-// its sand), and may give its own colours for the rubble and dry tufts at a cliff's foot ({ stone, tuft }; tuft: false for none, underground) and its own light on the floor
-// hanging over a cliff's lip and the rows before it ({ lip, rim }: the plains' grass 1.5 and 1.22). Instead of one tile per
+// its sand), and may give its own colours for the rubble and dry tufts at a cliff's foot ({ stone, tuft }; tuft: false for none, underground) and its dirt's
+// edge ({ dirtEdge: { jitter, rim } }: how many stray pixels it has, 0.12, and how dark its rim is, 0.6; the plains' quieter). Instead of one tile per
 // cell, every pixel takes its colour from a texture at its WORLD position (x mod size, y mod size), so there is no tile grid to see anywhere:
 //   ground  two grasses mixed in slow clumps (macro variation), dirt where the terrain has dirt with a ragged, dark-rimmed edge (the cells'
 //           dirt smoothed and broken up by noise), spreading a little over the border into a neighbouring biome's ground
@@ -30,6 +30,8 @@ const PADX = 24, PADT = FACE_H + 48, PADB = 24;     // margins baked round a chu
 const BLUR = 8;                    // corner rounding of a level's outline (px): round corners on straight, grid-following edges
 const LEVEL_SHIFT = [211, 97];     // each level samples the grass this much further on, so the level above does not line up with the one below
 const MAX_CHUNKS = 48;
+const SLICE_MS = 4;                // how long a frame spends baking ahead (a bake is cut in steps of a few ms: _bakeSteps)
+const DIRTY_MARGIN = 8;            // cells round a changed box whose chunks are re-baked (faces, blurs and stairs reach this far)
 const LIGHTEN = 1.3, LIGHTEN_ADD = 8;   // the whole terrain lifted by this (x * LIGHTEN + LIGHTEN_ADD)
 const LEVEL_LIFT = 0.1;       // each level's floor this much lighter than the one below (the high ground reads at a glance)
 const SHADOW_BLUR = 10, SHADOW_OFF = [8, 6], SHADOW_MAX = 0.55;   // a level's soft cast shadow round it
@@ -61,6 +63,16 @@ const edgeTone = (a, tone) => {
 };
 
 // ---- noise ---------------------------------------------------------------------------------------------------------------------------
+// a generator run to its end: what it returns
+function drain(g) {
+    let r;
+    do r = g.next();
+    while (!r.done);
+    return r.value;
+}
+const CHAMFER_FW = [-1, 0, 0, -1, -1, -1, 1, -1], CHAMFER_BW = [1, 0, 0, 1, 1, 1, -1, 1];   // the water's distance: a pass's neighbours (dx, dy)
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
 function lattice(i, j, seed) {
     let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(seed, 1274126177)) | 0;
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -144,10 +156,20 @@ export class MaterialTerrain {
     }
     clear() {
         this.chunks.clear();
+        this._job = null;
     }
-    /** The tiles changed (a structure was stamped): keep showing what is baked, re-bake the chunks in view one a frame (see draw). */
-    stale() {
-        for (const ch of this.chunks.values()) ch.stale = true;
+    /** The tiles changed (a structure was stamped): keep showing what is baked, re-bake the chunks a slice a frame (see draw). With `boxes`
+        ([c0, r0, c1, r1] cells, TerrainGenerator.dirtySince), only the chunks near them. */
+    stale(boxes) {
+        const hit = (key) => {
+            if (!boxes) return true;
+            const cx = Math.floor(key / 65536 + 0.5), cy = key - cx * 65536;
+            const a0 = cx * CHUNK - DIRTY_MARGIN, a1 = cx * CHUNK + CHUNK - 1 + DIRTY_MARGIN;
+            const b0 = cy * CHUNK - DIRTY_MARGIN, b1 = cy * CHUNK + CHUNK - 1 + DIRTY_MARGIN;
+            return boxes.some((b) => b[0] <= a1 && b[2] >= a0 && b[1] <= b1 && b[3] >= b0);
+        };
+        for (const [key, ch] of this.chunks) if (hit(key)) ch.stale = true;
+        if (this._job && hit(this._job.key)) this._job.redo = true;
     }
     static is(pack) {
         return !!(pack && pack.material);
@@ -198,7 +220,6 @@ export class MaterialTerrain {
     draw(ctx, layer, bounds, camX, camY, scale) {
         const k0 = Math.floor(bounds.startCol / CHUNK), k1 = Math.floor((bounds.endCol - 1) / CHUNK);
         const j0 = Math.floor(bounds.startRow / CHUNK), j1 = Math.floor((bounds.endRow - 1) / CHUNK);
-        if (layer === 'ground') this._budget = 1;   // one re-bake (or bake ahead) a frame; a chunk in view that has none is baked at once
         for (let cy = j0; cy <= j1; cy++) {
             for (let cx = k0; cx <= k1; cx++) {
                 const ch = this._chunk(cx, cy);
@@ -210,15 +231,48 @@ export class MaterialTerrain {
                 ctx.drawImage(cv, 0, 0, CPX, CPX, x0, y0, x1 - x0, y1 - y0);
             }
         }
-        // bake ahead: the ring of chunks just outside the view, so walking into them does not stall a frame
-        if (layer !== 'cliffs' || this._budget <= 0) return;
-        for (let cy = j0 - 1; cy <= j1 + 1 && this._budget > 0; cy++) {
-            for (let cx = k0 - 1; cx <= k1 + 1 && this._budget > 0; cx++) {
-                if (this.chunks.has(cx * 65536 + cy) || !this._wants(cx, cy)) continue;
-                this._budget--;
-                this._chunk(cx, cy);
+        if (layer === 'cliffs') this._work(k0, k1, j0, j1);
+    }
+    /* A few ms a frame of baking (SLICE_MS), one chunk at a time a step at a time: the stale chunks in view first (they show their old bake till
+       then), then the ring just outside the view (so walking into it finds it baked), then the stale ones in that ring. */
+    _work(k0, k1, j0, j1) {
+        const end = now() + SLICE_MS;
+        while (now() < end) {
+            if (!this._job) {
+                const key = this._nextJob(k0, k1, j0, j1);
+                if (key === null) return;
+                const cx = Math.floor(key / 65536 + 0.5), cy = key - cx * 65536;
+                this._job = { key, gen: this._bakeAll(cx, cy), redo: false };
+            }
+            const job = this._job, r = job.gen.next();
+            if (r.done) this._finish(job, r.value);
+        }
+    }
+    _nextJob(k0, k1, j0, j1) {
+        let ring = null, ringStale = null;
+        for (let cy = j0 - 1; cy <= j1 + 1; cy++) {
+            for (let cx = k0 - 1; cx <= k1 + 1; cx++) {
+                const key = cx * 65536 + cy, ch = this.chunks.get(key), inView = cx >= k0 && cx <= k1 && cy >= j0 && cy <= j1;
+                if (ch && ch.stale && inView) return key;
+                if (inView) continue;
+                if (!ch && ring === null && this._wants(cx, cy)) ring = key;
+                else if (ch && ch.stale && ringStale === null) ringStale = key;
             }
         }
+        return ring !== null ? ring : ringStale;
+    }
+    // a bake done: it takes the chunk's place (still stale if the tiles changed again while it was baking); null: textures still loading
+    _finish(job, fresh) {
+        if (this._job === job) this._job = null;
+        if (!fresh) return null;
+        if (job.redo) fresh.stale = true;
+        this._put(job.key, fresh);
+        return fresh;
+    }
+    _put(key, ch) {
+        this.chunks.delete(key);
+        this.chunks.set(key, ch);   // most recently used last
+        if (this.chunks.size > MAX_CHUNKS) this.chunks.delete(this.chunks.keys().next().value);
     }
     /** The water of every chunk in view: its still water, the ripples drifting over it (cut to its mask), then its reeds. */
     drawWater(ctx, bounds, camX, camY, scale, totalTime) {
@@ -298,37 +352,27 @@ export class MaterialTerrain {
     }
     _chunk(cx, cy) {
         const key = cx * 65536 + cy;
-        let ch = this.chunks.get(key);
-        if (ch && ch.stale && this._budget > 0) {
-            this._budget--;
-            const fresh = this._bake(cx, cy);
-            if (fresh) {
-                this.chunks.delete(key);
-                this.chunks.set(key, fresh);
-                return fresh;
-            }
-        }
+        const ch = this.chunks.get(key);
         if (ch) {
-            // most recently used last
-            this.chunks.delete(key);
-            this.chunks.set(key, ch);
+            this._put(key, ch);
             return ch;
         }
-        ch = this._bake(cx, cy);
-        if (!ch) return null;   // textures not loaded yet: try again next frame
-        this.chunks.set(key, ch);
-        if (this.chunks.size > MAX_CHUNKS) this.chunks.delete(this.chunks.keys().next().value);
-        return ch;
+        // a chunk in view with no bake at all (the first frame, a warp): baked at once, finishing the one under way if it is this one
+        const job = this._job && this._job.key === key ? this._job : { key, gen: this._bakeAll(cx, cy), redo: false };
+        return this._finish(job, drain(job.gen));   // null: textures not loaded yet, try again next frame
     }
 
     // ---- baking -------------------------------------------------------------------------------------------------------------------------
     /* A chunk can hold two material biomes (the plains and the desert where they meet): the first one met is baked, then each other one over
        it, its ground spreading a little over the first one's edge as it does over a tiled biome's, so the border is ragged, not the cells' grid. */
     _bake(cx, cy) {
-        const base = this._bakeOne(cx, cy, null);
+        return drain(this._bakeAll(cx, cy));
+    }
+    *_bakeAll(cx, cy) {
+        const base = yield* this._bakeSteps(cx, cy, null);
         if (!base || !base.others || !base.others.size) return base;
         for (const p of base.others) {
-            const top = this._bakeOne(cx, cy, p);
+            const top = yield* this._bakeSteps(cx, cy, p);
             if (!top) return null;   // its textures are still loading: try again next frame
             for (const k of ['ground', 'cliffs', 'water', 'waterMask', 'reeds']) {
                 if (!top[k]) continue;
@@ -340,7 +384,12 @@ export class MaterialTerrain {
     }
     /* one material pack's layers of a chunk: `want`'s (laid over another material's ground, so it spreads over that one's edge), or else the
        first material pack met in the chunk's cells (`others`: the other material packs there) */
+    /* A chunk's bake run to its end at once (see _bakeSteps). */
     _bakeOne(cx, cy, want) {
+        return drain(this._bakeSteps(cx, cy, want));
+    }
+    /* The bake, in steps: it yields between its passes (each a few ms), so a chunk is baked a slice a frame (draw) and walking never stalls. */
+    *_bakeSteps(cx, cy, want) {
         const blob = this.blob, wm = blob._wm;
         const X0 = cx * CPX, Y0 = cy * CPX;
         const RX = X0 - PADX, RY = Y0 - PADT, RW = CPX + 2 * PADX, RH = CPX + PADT + PADB;
@@ -371,6 +420,7 @@ export class MaterialTerrain {
             }
         }
         if (!pack) return { ground: null, cliffs: null, water: null };
+        yield;
         const M = pack.material;
         // an interior's packs (caves): `voidColor` where there is no ground (LAYER_0) and on the top of every level from `voidFromLayer` up
         // (the rock over a cave's walls), and `depthShade` darkening each level further down (see BlobTerrainRenderer)
@@ -424,6 +474,7 @@ export class MaterialTerrain {
             }
         }
 
+        yield;
         const cellAt = (x, y) => (Math.floor(y / T) - r0) * CW + (Math.floor(x / T) - c0);
         // a field over the cells sampled between their centres (bilinear), at world pixel (x, y)
         const bil = (arr, x, y) => {
@@ -461,19 +512,25 @@ export class MaterialTerrain {
         // ---------- ground ----------
         const G = new Uint8ClampedArray(CPX * CPX * 4);
         {
+            yield;
             // the dirt mask a pixel wider than the chunk, for its rim
             const DW = CPX + 2;
             const dm = new Uint8Array(DW * DW);
+            // the edge's ragged pixels and dark rim (a material's `dirtEdge`: { jitter, rim }; the plains' is quieter)
+            const DE = M.dirtEdge || {}, jit = DE.jitter !== undefined ? DE.jitter : 0.12, rim = DE.rim !== undefined ? DE.rim : 0.6;
             for (let yy = 0; yy < DW; yy++) {
                 const y = Y0 - 1 + yy;
+                if ((yy & 127) === 127) yield;
                 for (let xx = 0; xx < DW; xx++) {
                     const x = X0 - 1 + xx;
-                    const v = bil(dirt, x, y) + (noise(x, y, 12, seed + 5) - 0.5) * 0.55 + (lattice(x, y, seed + 6) - 0.5) * 0.12;
+                    const v = bil(dirt, x, y) + (noise(x, y, 12, seed + 5) - 0.5) * 0.55 + (lattice(x, y, seed + 6) - 0.5) * jit;
                     dm[yy * DW + xx] = v > 0.5 ? 1 : 0;
                 }
             }
+            yield;
             for (let yy = 0; yy < CPX; yy++) {
                 const y = Y0 + yy;
+                if ((yy & 63) === 63) yield;
                 for (let xx = 0; xx < CPX; xx++) {
                     const x = X0 + xx, o = (yy * CPX + xx) * 4;
                     const m = mat[cellAt(x, y)];
@@ -490,9 +547,9 @@ export class MaterialTerrain {
                     if (dm[di]) {
                         texAt(td, x, y, G, o);
                         if (!(dm[di - 1] && dm[di + 1] && dm[di - DW] && dm[di + DW])) {
-                            G[o] *= 0.6;
-                            G[o + 1] *= 0.6;
-                            G[o + 2] *= 0.6;
+                            G[o] *= rim;
+                            G[o + 1] *= rim;
+                            G[o + 2] *= rim;
                         }
                     } else grassAt(x, y, [0, 0], G, o);
                     if (m === 1) deep(0, G, o);
@@ -501,6 +558,7 @@ export class MaterialTerrain {
             }
         }
 
+        yield;
         // ---------- cliff levels ----------
         const C = new Uint8ClampedArray(RW * RH * 4);
         const L = blob._levels;
@@ -573,6 +631,7 @@ export class MaterialTerrain {
                     raw[yy * RW + xx] = inL(cellAt(x, y)) && inL(cellAt(x, y + ERODE)) ? 1 : 0;
                 }
             }
+            yield;
             // rounded corners (a box blur both ways), a wavering outline (noise on the threshold)
             for (let yy = 0; yy < RH; yy++) {
                 let s = 0;
@@ -583,7 +642,9 @@ export class MaterialTerrain {
                     s += raw[row + Math.min(RW - 1, xx + BLUR + 1)] - raw[row + Math.max(0, xx - BLUR)];
                 }
             }
+            yield;
             for (let xx = 0; xx < RW; xx++) {
+                if ((xx & 127) === 127) yield;
                 let s = 0;
                 for (let yy = -BLUR; yy <= BLUR; yy++) s += tmp[Math.min(RH - 1, Math.max(0, yy)) * RW + xx];
                 for (let yy = 0; yy < RH; yy++) {
@@ -593,6 +654,7 @@ export class MaterialTerrain {
                     s += tmp[Math.min(RH - 1, yy + BLUR + 1) * RW + xx] - tmp[Math.max(0, yy - BLUR) * RW + xx];
                 }
             }
+            yield;
             // the edges: every pixel within SIDE_OUT px outside the level's outline (or SIDE_IN inside it) whose nearest point on the
             // outline is not above it (the south side is the face's), measured on the outline of the cells (raw: the grid's own straight
             // sides, not the wavering one, whose nicks would each start an edge) with the stairs' cuts taken out and its corners rounded.
@@ -635,6 +697,7 @@ export class MaterialTerrain {
                         s += at(xx + RB + 1) - at(xx - RB);
                     }
                 }
+                yield;
                 const k2 = 1 / ((2 * RB + 1) * (2 * RB + 1));
                 for (let xx = 0; xx < RW; xx++) {
                     let s = 0;
@@ -647,9 +710,12 @@ export class MaterialTerrain {
                     }
                 }
                 cutOut(fm);   // (a cut keeps its square corners: rounded, its back would show an edge in them)
+                yield;
                 // the nearest point of the outline from every pixel outside it, and the nearest point outside it from every pixel inside
                 edt(fm, 1, RW, RH, dO, nO);
+                yield;
                 edt(fm, 0, RW, RH, dI, nI);
+                yield;
                 for (let i = 0; i < RW * RH; i++) {
                     const inside = fm[i] === 1, d2 = inside ? dI[i] : dO[i];
                     if (d2 > (inside ? SIDE_IN * SIDE_IN : (SIDE_OUT + 0.5) * (SIDE_OUT + 0.5))) continue;
@@ -667,6 +733,7 @@ export class MaterialTerrain {
                     V[i] = 1;
                 }
             }
+            yield;
             // down each column: the floor, the face hanging under each south edge, its shadow, and where its foot is (for the rubble)
             const feet = [];
             const lip = [];
@@ -740,10 +807,12 @@ export class MaterialTerrain {
                     } else if (d <= H + Ls) shade(o, d <= H + 2 ? 0.5 : 0.62);
                 }
             }
+            yield;
             // the level's floor (and its overhang): grass sampled one level further on; a village's street on the level is dirt
             const sh = [LEVEL_SHIFT[0] * li, LEVEL_SHIFT[1] * li], lift = 1 + LEVEL_LIFT * li, isVoid = voidLv(li);
             for (let yy = 0; yy < RH; yy++) {
                 const y = RY + yy;
+                if ((yy & 127) === 127) yield;
                 for (let xx = 0; xx < RW; xx++) {
                     const i = yy * RW + xx;
                     if (!V[i]) continue;
@@ -784,6 +853,7 @@ export class MaterialTerrain {
                     C[o + 3] = 255;
                 }
             }
+            yield;
             // the other edges of the level (north, east, west: no face shows from the front): a dark line round the floor, its rim lit on
             // the north and west (toward the light), and a short shadow cast east onto what is beside it
             // the west and east sides show a wall of the same stone (SIDE_W wide, its stones set upright; the west one toward the light, the
@@ -847,6 +917,7 @@ export class MaterialTerrain {
                     }
                 }
             }
+            yield;
             // the level's soft cast shadow on what is round it, down and to the east (the light is from the upper left): the floor's mask
             // blurred and moved SHADOW_OFF, darkening up to SHADOW_MAX
             {
@@ -875,6 +946,7 @@ export class MaterialTerrain {
                     }
                 }
             }
+            yield;
             // rubble in heaps along the foot, and dry tufts against the foot and over the lip
             const STONE = M.stone || [[58, 55, 48], [72, 68, 58], [88, 83, 70], [104, 98, 82]];   // (a material may bring its own: the desert's sandstone)
             const TUFT = M.tuft || [[46, 44, 26], [62, 58, 32], [80, 74, 40]];
@@ -944,6 +1016,7 @@ export class MaterialTerrain {
                     }
                 }
             }
+            yield;
             // the stairs that climb onto this level
             // the floor under a stair's template pixel: the grass of whichever level the cell is on (a stair's carved cells are the level below)
             const floorPx = (x, y, o, f) => {
@@ -967,12 +1040,14 @@ export class MaterialTerrain {
             };
             for (const s of stairs) {
                 if (s.li !== li) continue;
+                yield;
                 if (ts && this._stairRock(s.st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx)) continue;
                 if (this._stairFromTemplate(s.st, pack, li, C, RX, RY, RW, RH, tr, floorPx, seed)) continue;
                 this._stair(s.st, li, C, RX, RY, RW, RH, tr, td, seed);
             }
         }
 
+        yield;
         // ---------- water ----------
         let Wd = null, Wm = null, Rd = null, anyReed = false;
         if (M.water) {
@@ -985,34 +1060,39 @@ export class MaterialTerrain {
                 const wv = (x, y) => bil(wat, x, y) + (noise(x, y, 14, seed + 50) - 0.5) * 0.36 + (noise(x, y, 4, seed + 51) - 0.5) * 0.08;
                 const val = new Float32Array(WW * WW), inW = new Uint8Array(WW * WW);
                 for (let yy = 0; yy < WW; yy++) for (let xx = 0; xx < WW; xx++) {
+                    if (xx === 0 && (yy & 127) === 127) yield;
                     const v = wv(X0 - P + xx, Y0 - P + yy);
                     val[yy * WW + xx] = v;
                     inW[yy * WW + xx] = v > 0.5 ? 1 : 0;
                 }
+                yield;
                 // how far each water pixel is from the land, up to 8 (chamfer), and how far below a bank (land straight up)
                 const dist = new Uint8Array(WW * WW);
                 for (let i = 0; i < WW * WW; i++) dist[i] = inW[i] ? 8 : 0;
                 for (let pass = 0; pass < 2; pass++) {
-                    const fw = pass === 0;
+                    const fw = pass === 0, nb = fw ? CHAMFER_FW : CHAMFER_BW;
+                    if (pass) yield;
                     for (let n = 0; n < WW * WW; n++) {
-                        const i = fw ? n : WW * WW - 1 - n, xx = i % WW;
+                        const i = fw ? n : WW * WW - 1 - n;
                         if (!dist[i]) continue;
+                        const xx = i % WW;
                         let d = dist[i];
-                        const nb = fw ? [[-1, 0], [0, -1], [-1, -1], [1, -1]] : [[1, 0], [0, 1], [1, 1], [-1, 1]];
-                        for (const [dx, dy] of nb) {
-                            const x2 = xx + dx, j = i + dy * WW + dx;
+                        for (let q = 0; q < 8; q += 2) {
+                            const dx = nb[q], x2 = xx + dx, j = i + nb[q + 1] * WW + dx;
                             if (x2 < 0 || x2 >= WW || j < 0 || j >= WW * WW) continue;
-                            d = Math.min(d, dist[j] + 1);
+                            if (dist[j] + 1 < d) d = dist[j] + 1;
                         }
                         dist[i] = d;
                     }
                 }
+                yield;
                 Wd = new Uint8ClampedArray(CPX * CPX * 4);
                 Wm = new Uint8ClampedArray(CPX * CPX * 4);
                 Rd = new Uint8ClampedArray(CPX * CPX * 4);
                 const put = (A, o, c, a = 255) => { A[o] = c[0]; A[o + 1] = c[1]; A[o + 2] = c[2]; A[o + 3] = a; };
                 for (let yy = 0; yy < CPX; yy++) {
                     const y = Y0 + yy;
+                    if ((yy & 127) === 127) yield;
                     for (let xx = 0; xx < CPX; xx++) {
                         const x = X0 + xx, i = (yy + P) * WW + xx + P, o = (yy * CPX + xx) * 4;
                         if (mat[cellAt(x, y)] !== 1) continue;
@@ -1086,18 +1166,26 @@ export class MaterialTerrain {
                 data[o + 2] = data[o + 2] * LIGHTEN + LIGHTEN_ADD;
             }
         };
+        yield;
         lighten(G);
-        if (anyLevel) lighten(C);
-        if (Wd) lighten(Wd);
-        if (anyReed) lighten(Rd);
-        return {
-            ground: toCanvas(G, CPX, CPX, 0, 0),
-            cliffs: anyLevel ? toCanvas(C, RW, RH, PADX, PADT) : null,
-            water: Wd ? toCanvas(Wd, CPX, CPX, 0, 0) : null,
-            waterMask: Wm ? toCanvas(Wm, CPX, CPX, 0, 0) : null,
-            reeds: anyReed ? toCanvas(Rd, CPX, CPX, 0, 0) : null,
-            others,
-        };
+        const out = { ground: toCanvas(G, CPX, CPX, 0, 0), cliffs: null, water: null, waterMask: null, reeds: null, others };
+        if (anyLevel) {
+            yield;
+            lighten(C);
+            out.cliffs = toCanvas(C, RW, RH, PADX, PADT);
+        }
+        if (Wd) {
+            yield;
+            lighten(Wd);
+            out.water = toCanvas(Wd, CPX, CPX, 0, 0);
+            out.waterMask = toCanvas(Wm, CPX, CPX, 0, 0);
+        }
+        if (anyReed) {
+            yield;
+            lighten(Rd);
+            out.reeds = toCanvas(Rd, CPX, CPX, 0, 0);
+        }
+        return out;
     }
 
     /* A stair cut into the rock, drawn into the cliff layer C (region RX, RY, RW x RH). Dressed stone: each tread lit along its front edge

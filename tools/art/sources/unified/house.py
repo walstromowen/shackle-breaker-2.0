@@ -172,6 +172,20 @@ def calm(a, r=10, keep=0.4, cut=7):
     s = np.where(np.abs(L) > 1e-6, np.clip(L * keep, -cut, cut) / np.where(np.abs(L) > 1e-6, L, 1), keep)
     return np.clip(m + d * s, 0, 255)
 
+def settle(a, low_keep=0.5, fine_keep=0.9, lo=-4, hi=5, r=10):
+    """the installed dirt quietened again (it still read as busy): its slow blotches pulled half way to the texture's mean colour, and each
+    pixel's difference from its neighbourhood (the mean taken with the dark holes clipped, wrapping so it still tiles) cut to lo..hi, darks
+    harder than lights, so the dark holes, pebbles and crack lines fade to a trace and the fine grain stays"""
+    def blur(m):
+        for ax in (0, 1):
+            for _ in range(2): m = sum(np.roll(m, k, ax) for k in range(-r, r + 1)) / (2 * r + 1)
+        return m
+    G = a.mean((0, 1)); m = blur(a)
+    for _ in range(2): m = blur(m + np.clip(a - m, -4, 4))
+    d = a - m; L = d.mean(2, keepdims=True)
+    s = np.where(np.abs(L) > 1e-6, np.clip(L * fine_keep, lo, hi) / np.where(np.abs(L) > 1e-6, L, 1), fine_keep)
+    return np.clip(G + (m - G) * low_keep + d * s, 0, 255)
+
 def install(picks):
     import cliff as C
     sys.path.insert(0, f'{D}/../scale_mock'); from compose import seam_x
@@ -193,6 +207,9 @@ def install(picks):
 if __name__ == '__main__':
     cmd = ARGS[0] if ARGS else 'sheet'
     if cmd == 'install': install(ARGS[1:])
+    if cmd == 'settle':                                     # python3 house.py settle: the installed plains dirt quietened (once)
+        f = f'{R.ROOT}/frontend/src/assets/tilesets/plains/material/dirt.png'
+        Image.fromarray(settle(np.asarray(Image.open(f).convert('RGB')).astype(float)).astype(np.uint8)).save(f); print('settled', f)
     if cmd == 'style': style()
     elif cmd == 'down': down()
     elif cmd == 'sheet': sheet()
