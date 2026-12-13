@@ -738,6 +738,17 @@ export class MaterialTerrain {
             // down each column: the floor, the face hanging under each south edge, its shadow, and where its foot is (for the rubble)
             const feet = [];
             const lip = [];
+            // (no foot shadow in front of a south stair's slope: the stair lays its own there, from its posts, none in its middle)
+            const bare = [];
+            for (const s of stairs) {
+                if (s.li !== li || s.st.kind !== 'S') continue;
+                const w = s.st.walk;
+                bare.push(w[0] * T - POST - 2, (w[0] + w[2]) * T + POST + 2, (w[1] - 1) * T, (w[1] + w[3] + 1) * T + FACE_TOP + FACE_H + 24);
+            }
+            const isBare = (x, y) => {
+                for (let n = 0; n < bare.length; n += 4) if (x >= bare[n] && x < bare[n + 1] && y >= bare[n + 2] && y < bare[n + 3]) return true;
+                return false;
+            };
             for (let xx = 0; xx < RW; xx++) {
                 const x = RX + xx;
                 const H0 = FACE_H + Math.round((noise(x, li * 31, 16, seed + 3) - 0.5) * 3);
@@ -805,7 +816,7 @@ export class MaterialTerrain {
                         if (end) dark(o, edgeTone(Math.abs(end) - 1, end > 0 ? TONE_W : TONE_E));
                         F[i] = 1;
                         if (d === H) feet.push(xx, yy);
-                    } else if (d <= H + Ls) shade(o, d <= H + 2 ? 0.5 : 0.62);
+                    } else if (d <= H + Ls && !(bare.length && isBare(x, y))) shade(o, d <= H + 2 ? 0.5 : 0.62);
                 }
             }
             yield;
@@ -1042,7 +1053,7 @@ export class MaterialTerrain {
             for (const s of stairs) {
                 if (s.li !== li) continue;
                 yield;
-                if (ts && this._stairRock(s.st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx)) continue;
+                if (ts && this._stairRock(s.st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx, F)) continue;
                 if (this._stairFromTemplate(s.st, pack, li, C, RX, RY, RW, RH, tr, floorPx, seed)) continue;
                 this._stair(s.st, li, C, RX, RY, RW, RH, tr, td, seed);
             }
@@ -1411,7 +1422,7 @@ export class MaterialTerrain {
          N  down into a north edge, away from the viewer: each tread, its lit nose, the drop to the next, darker as it goes down
          E/W a side flight in the notch cut out of the level (see _bakeOne's carve): blocks stepping down against the face of the level
              behind them, each block its tread and its front, which is the face's stone at the same height as the face beside it */
-    _stairRock(st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx) {
+    _stairRock(st, li, C, RX, RY, RW, RH, tc, ts, seed, levelPx, F) {
         if (!'SNEW'.includes(st.kind)) return false;
         const w = st.walk;
         const x0 = w[0] * T, x1 = (w[0] + w[2]) * T;
@@ -1545,10 +1556,13 @@ export class MaterialTerrain {
                 if (blob.info(w[0] - 1, rr).lv >= li || blob.info(w[0] + w[2], rr).lv >= li) { edge = rr; break; }
             }
             // a slope cut back into the level and down through the face, between its posts (each an end of the face, its foot cut at 45
-            // degrees, the slope spreading out under the cut); the west post's shadow on it thin at the top, widening down it
+            // degrees, the slope spreading out under the cut). The faces' foot shadow either side comes in over it from each post: SW px
+            // across at its foot, narrowing up it to nothing at its top, and none at all in the middle of its foot
             const lipY = edge * T + FACE_TOP, footY = lipY + FACE_H, top = lipY - STAIR_S_TOP;
-            const CH = 6;   // how far it spreads under a post's cut foot
+            const CH = 6, SW = 16;   // how far it spreads under a post's cut foot; how far the shadow comes in over its foot
             const xm = (x0 + x1) / 2;
+            // how much of the faces' foot shadow reaches `dist` px in from the slope's side at its foot (1 under the posts, 0 from SW on)
+            const reachAt = (dist) => (dist <= 0 ? 1 : dist >= SW + 3 ? 0 : Math.pow(1 - dist / (SW + 3), 1.6));
             for (let y = top; y < footY; y++) {
                 const t = (y - top) / (footY - top);
                 const b = Math.max(0, y - (footY - CH));
@@ -1558,15 +1572,31 @@ export class MaterialTerrain {
                     const o = at(x, y);
                     if (o < 0) continue;
                     const side = Math.max(0, 1 - Math.min(x - (x0 - b), x1 + b - 1 - x) / 9);
-                    slope(x, y, o, t, y - top, x, pathX, 0.32, wallShadow(x - (x0 - b + jl), 1.5 + t * 14), 1.7, side);
+                    const dist = Math.min(x - (x0 - b + jl), x1 + b - jr - 1 - x);
+                    slope(x, y, o, t, y - top, x, pathX, 0.1, wallShadow(dist, 0.5 + (SW - 0.5) * Math.pow(t, 1.5)), 1.7, side);
                 }
             }
-            for (let x = x0 - CH; x < x1 + CH; x++) for (let y = footY - 1; y < footY + 1; y++) { const o = at(x, y); if (o >= 0 && C[o + 3] === 255) shadeAt(x, y, 0.75); }   // its foot
-            // the cliff's foot shadow on the ground runs on unbroken under it and its posts: as dark and as long as the face's own
-            // (the same length along x as the face loop gives it), joined to it, never over it twice
+            // the face's foot (its crease) where it shows under the slope's own: the slope carries on over it
+            for (let y = footY; y < footY + 4; y++) {
+                for (let x = x0 - CH; x < x1 + CH; x++) {
+                    const o = at(x, y);
+                    if (o >= 0 && F[o >> 2] === 1) slope(x, y, o, 1, y - top, x, xm, 0.1, 1, 1.7, 1);
+                }
+            }
+            // the cliff's foot shadow on the ground runs on under its posts as dark and as long as the face's own (the same length along x
+            // as the face loop gives it), joined to it; in front of the slope it shortens toward the middle, gone there. (The face loop
+            // leaves this stretch to it, so it is laid once: over the ground below, see-through; over a lower level, darkening it)
             for (let x = x0 - POST - 2; x < x1 + POST + 2; x++) {
-                const len = 8 + Math.round(noise(x, li * 7, 30, seed + 4) * 6);
-                for (let d = 0; d <= len + 2; d++) groundShade(x, footY + d, d <= 2 ? 0.5 : FOOT_SH);
+                const g = reachAt(Math.min(x - (x0 - CH), x1 + CH - 1 - x));
+                if (g <= 0) continue;
+                for (let y = footY - 1; y < footY + 1; y++) { const o = at(x, y); if (o >= 0 && F[o >> 2] !== 1 && C[o + 3] === 255) shadeAt(x, y, 1 - 0.25 * g); }   // its foot
+                const len = Math.round((10 + Math.round(noise(x, li * 7, 30, seed + 4) * 6)) * g);
+                for (let d = 0; d <= len; d++) {
+                    const y = footY + d, o = at(x, y), f = d <= 2 && g > 0.6 ? 0.5 : FOOT_SH;
+                    if (o < 0 || F[o >> 2] === 1) continue;
+                    if (C[o + 3] === 255) shadeAt(x, y, f);
+                    else groundShade(x, y, f);
+                }
             }
             roundCorner(x0 - POST, top, 1, 1, 5);   // the posts' tops rounded
             roundCorner(x1 + POST - 1, top, -1, 1, 5);
