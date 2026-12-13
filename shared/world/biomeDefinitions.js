@@ -70,6 +70,7 @@ export const BIOME_DEFINITIONS = {
         } /* see TerrainGenerator._applyFeatures */,
         defaultLootTable: 'plains',
         blobTileset: {
+            groundTex: { primary: 'plainsMatGrass', secondary: 'plainsMatDirt' } /* the ground's grass and dirt from seamless world-space textures (BlobTerrainRenderer) */,
             primaryFloor: 'plainsPrimaryFloor',
             secondaryFloor: 'plainsSecondaryFloor',
             secondaryOnLevel: 'plainsSecondaryOnLevel',
@@ -78,15 +79,11 @@ export const BIOME_DEFINITIONS = {
             cliffExt: 'plainsCliffExt',
             cliffShadow: 'plainsCliffShadow',
             cliffStairs: 'plainsCliffStairs',
-            /* ground and cliffs from world-space materials, not tiles (MaterialTerrain, frontend/src/screens/overworld/materialTerrain.js): 60 px faces,
-               ragged lips and feet, stone stairs; the sheets above still give the water and the minimap */
-            material: { grass: 'plainsMatGrass', grassB: 'plainsMatGrassB', dirt: 'plainsMatDirt', rock: 'plainsMatRock', cliff: 'plainsMatCliff', water: true,
-                dirtEdge: { jitter: 0.04, rim: 0.76 } /* the dirt's edge: few stray pixels, a soft dark rim (it read as busy) */ },
             waterAnim: 'plainsWaterAnim',
             waterInterior: 'plainsWaterInterior',
             levelDirt: null /* dirt only generates on the lower (ground) level, never on the tops of cliffs */,
             /* floor litter over the grass and the dirt (BlobTerrainRenderer._drawLitter; tools: scratch litter generator, the sheet's layout there) */
-            litter: { sheet: 'plainsLitter', grass: 24, dirt: 20, chance: { grass: 0.08, dirt: 0.06 } } /* small decals only, few of them (on the grass its blades are map objects; the dirt read as too busy), no big soft patches of darker or lighter ground (too busy over the material grass) */,
+            litter: { sheet: 'plainsLitter', grass: 24, dirt: 20, patches: { grass: [0, 1, 2], dirt: [3, 4, 5] }, chance: { grass: 0.3, dirt: 0.6 }, patchChance: 0.06 },
         },
         minimap: { grass: '#5b9448', dirt: '#8c6c47', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' } /* colours of the minimap (see MinimapRenderer): ground, dirt, water, the rock that the cliff levels turn into, and the walkable part of a stair */,
         allowedWeather: ['rain', 'thunderstorm', 'fog'],
@@ -126,7 +123,7 @@ export const BIOME_DEFINITIONS = {
                 { chance: 0.28008, rangeStart: 0.28, id: 'BEAR_PATROL' } /* a grizzly keeping to its patch, rare: 0.008% of the ground (two thirds as common as the Arc Knights), its own band [0.28, 0.28008) (story/encounters/bearPatrol.js) */,
                 { chance: 0.27012, rangeStart: 0.27, id: 'ARC_KNIGHT_PATROL', minAct: 2 } /* act 2 (after Darius): an Arc Knight on patrol, rare (0.012% of the ground, a third as common as a madman): its own band [0.27, 0.27012), from act 2 on (story/encounters/story/arcKnight.js) */,
                 { chance: 0.244, rangeStart: 0.24, id: 'COTTON_PLANT' } /* wild cotton, 0.4% of the ground (as common as a herb): its own band [0.24, 0.244), in the free gap between the madman and the shady merchant. Walk over it to pick it up, like the cotton of the village fields */,
-                { chance: 0.45, rangeStart: 0.3, pool: ['GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3'] } /* the blades of grass: map objects over 15% of the ground (the floors have none painted in, so none is cut off where they meet; was 50%, too busy) */,
+                { chance: 0.8, rangeStart: 0.3, pool: ['GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3'] } /* tufts over half the ground (was 40%), as thick as the blight's withered ones */,
                 { chance: 0.1, id: 'CAVE_ENTRANCE' } /* a cave mouth painted into a straight south-facing cliff: the share of fitting cliff faces that get one (WorldManager._isCaveMouth). Keep this rule LAST in the LAYER_2 list */,
             ],
             /* `_ALTITUDE` (see the snowy mountains below): ore lies bare on the higher terraces of the plains (LAYER_4 and LAYER_5), the hills being low.
@@ -248,6 +245,7 @@ export const BIOME_DEFINITIONS = {
         straight: { colW: 10, colA: 2, rowW: 6, rowA: 1 } /* long straight cliffs: the mesas have long, level edges */,
         defaultLootTable: 'desert',
         blobTileset: {
+            groundTex: { primary: 'desertMatSand', secondary: 'desertMatPan' } /* the ground's grass and dirt from seamless world-space textures (BlobTerrainRenderer) */,
             primaryFloor: 'desertPrimaryFloor',
             secondaryFloor: 'desertSecondaryFloor',
             secondaryOnLevel: 'desertSecondaryOnLevel',
@@ -256,10 +254,6 @@ export const BIOME_DEFINITIONS = {
             cliffExt: 'desertCliffExt',
             cliffShadow: 'desertCliffShadow',
             cliffStairs: 'desertCliffStairs',
-            /* ground and cliffs from world-space materials, as on the plains (MaterialTerrain): two sands, the dry pan of baked earth for the dirt,
-               a sandstone face (tools/art/sources/desert_rollout: ground.py, cliff.py), sandstone rubble and dry yellow tufts at the foot */
-            material: { grass: 'desertMatSand', grassB: 'desertMatSandB', dirt: 'desertMatPan', rock: 'desertMatRock', cliff: 'desertMatCliff', stairs: 'plainsCliffStairs',
-                stone: [[74, 60, 44], [92, 75, 54], [110, 90, 64], [126, 104, 74]], tuft: [[70, 60, 34], [88, 76, 42], [106, 92, 52]], lip: 1.16, rim: 1.08 },
             waterAnim: 'desertWaterAnim',
             waterInterior: 'desertWaterInterior',
             levelDirt: null /* dirt only generates on the lower (ground) level, never on the tops of cliffs */,
@@ -319,6 +313,7 @@ export const BIOME_DEFINITIONS = {
         routes: { upHill: 0.3, rise: 0.5, trail: 1.2, clearing: 0.15 } /* mountains everywhere (three levels up and more) but the passes and basins of the route network (TerrainGenerator._applyRoutes) */,
         defaultLootTable: 'plains',
         blobTileset: {
+            groundTex: { primary: 'snowMatSnow', secondary: 'snowMatFrozen' } /* the ground's grass and dirt from seamless world-space textures (BlobTerrainRenderer) */,
             primaryFloor: 'snowyMountainsPrimaryFloor',
             secondaryFloor: 'snowyMountainsSecondaryFloor',
             secondaryOnLevel: 'snowyMountainsSecondaryOnLevel',
@@ -327,15 +322,6 @@ export const BIOME_DEFINITIONS = {
             cliffExt: 'snowyMountainsCliffExt',
             cliffShadow: 'snowyMountainsCliffShadow',
             cliffStairs: 'snowyMountainsCliffStairs',
-            /* ground and cliffs from world-space materials, as on the plains (MaterialTerrain): two snows, frozen gravelly earth for the dirt, a
-               granite face with snow on its ledges (tools/art/sources/snow_rollout: ground.py, cliff.py), grey rubble and dead straw at the foot.
-               Its lakes are the plains' world-space water (so one running over the border is one lake), without reeds, banked in grey frozen
-               mud (bankLip) */
-            material: { grass: 'snowMatSnow', grassB: 'snowMatSnowB', dirt: 'snowMatFrozen', rock: 'snowMatRock', cliff: 'snowMatCliff', stairs: 'plainsCliffStairs', lipStyle: 'snow',
-                shadow: { col: [104, 118, 150], k: 0.85 } /* shadows on the snow a cool blue, not grey */, slope: { relief: 0.6, path: 0, stones: 0 } /* on the snow a slope's rises are soft blue shade, no stones or bare earth on it (they read as specks of dirt) */,
-                water: true, reeds: false, bankLip: [62, 66, 72],
-                dirtEdge: { jitter: 0.04 } /* the frozen earth's edge without the scatter of stray pixels (it read as grain, as the plains' did) */,
-                stone: [[58, 60, 66], [76, 78, 86], [96, 99, 108], [118, 121, 130]], tuft: false /* (straw on the snow read as stray lines) */, lip: 1.06, rim: 1.03 },
             waterAnim: 'snowyMountainsWaterAnim',
             riverShoreAnim: 'snowyMountainsRiverShore' /* the shore wash a river wears where it runs along this biome's bank: the river's own water colours with this biome's bank colours (see BlobTerrainRenderer._bankPack) */,
             waterInterior: 'snowyMountainsWaterInterior',
@@ -511,6 +497,7 @@ export const BIOME_DEFINITIONS = {
         name: 'The Caves' /* shown on the overworld's status plaque */,
         defaultLootTable: 'cave' /* a loot table named 'cave', or change to 'house' / 'plains' if you have none yet */,
         blobTileset: {
+            groundTex: { primary: 'caveMatStone', secondary: 'caveMatEarth' } /* the ground's grass and dirt from seamless world-space textures (BlobTerrainRenderer) */,
             primaryFloor: 'caveInteriorPrimaryFloor',
             secondaryFloor: 'caveInteriorSecondaryFloor',
             secondaryOnLevel: 'caveInteriorSecondaryOnLevel',
@@ -526,11 +513,6 @@ export const BIOME_DEFINITIONS = {
             voidFromLayer: 7,
             levelDirt: { scale: 7, threshold: 0.68 } /* patches of brown earth on the ledges */,
             depthShade: { from: 6, step: 0.1, max: 0.42, color: '2,1,10' },
-            /* the ground and walls from world-space textures (the overworld's look: frontend/.../materialTerrain.js): the floor (LAYER_1, the
-               terrain's dirt) packed earth, the ledges worn stone, the walls dark granite; no grass tufts underground */
-            material: { grass: 'caveMatStone', grassB: 'caveMatStoneB', dirt: 'caveMatEarth', rock: 'caveMatRock', cliff: 'caveMatCliff', stairs: 'plainsCliffStairs', lipStyle: 'rock',
-                dirtEdge: { jitter: 0.04 } /* (few stray pixels on the earth's edge, as the plains') */,
-                stone: [[44, 42, 42], [56, 54, 53], [70, 67, 64], [84, 80, 76]], tuft: false, lip: 1.06, rim: 1.03 },
         },
         /* Natural darkness: the biome is always at least this dark, whatever the time of day (see MapRenderer.naturalAmbient). r, g, b = the colour the dark
            takes (0..255; 0, 0, 0 is black, a cold blue is "night"), a = how dark (0 = none, 1 = pitch black, nothing is seen without a light; the day / night cycle is used instead whenever IT is darker).
@@ -553,6 +535,7 @@ export const BIOME_DEFINITIONS = {
         name: 'The Ice Caves',
         defaultLootTable: 'cave',
         blobTileset: {
+            groundTex: { primary: 'iceCaveMatRock', secondary: 'iceCaveMatIce' } /* the ground's grass and dirt from seamless world-space textures (BlobTerrainRenderer) */,
             primaryFloor: 'iceCavePrimaryFloor',
             secondaryFloor: 'iceCaveSecondaryFloor',
             secondaryOnLevel: 'iceCaveSecondaryOnLevel',
@@ -566,11 +549,6 @@ export const BIOME_DEFINITIONS = {
             voidFromLayer: 7,
             levelDirt: { scale: 6, threshold: 0.6 } /* snow drifts on the ledges */,
             depthShade: { from: 6, step: 0.08, max: 0.36, color: '2,8,22' },
-            /* the floor (LAYER_1) clear ice, the ledges frosted rock, the walls glacier ice */
-            material: { grass: 'iceCaveMatRock', grassB: 'iceCaveMatRockB', dirt: 'iceCaveMatIce', rock: 'iceCaveMatFine', cliff: 'iceCaveMatCliff', stairs: 'plainsCliffStairs', lipStyle: 'rock',
-                slope: { relief: 0.45, path: 0, stones: 0.3 } /* a slope's rises, worn way and ice-blue stones quieter (they read as stray lines and confetti) */,
-                dirtEdge: { jitter: 0.04 } /* (few stray pixels on the earth's edge, as the plains') */,
-                stone: [[58, 64, 76], [74, 82, 96], [96, 106, 120], [124, 136, 150]], tuft: false, lip: 1.08, rim: 1.04 },
         },
         ambientLight: { r: 6, g: 14, b: 30, a: 0.92 } /* the ice glows faintly: shapes can just be made out without a light */,
         allowedWeather: [],
@@ -590,6 +568,7 @@ export const BIOME_DEFINITIONS = {
         name: 'The Sandstone Caves',
         defaultLootTable: 'cave',
         blobTileset: {
+            groundTex: { primary: 'desertCaveMatGrit', secondary: 'desertCaveMatSand' } /* the ground's grass and dirt from seamless world-space textures (BlobTerrainRenderer) */,
             primaryFloor: 'desertCavePrimaryFloor',
             secondaryFloor: 'desertCaveSecondaryFloor',
             secondaryOnLevel: 'desertCaveSecondaryOnLevel',
@@ -603,10 +582,6 @@ export const BIOME_DEFINITIONS = {
             voidFromLayer: 7,
             levelDirt: { scale: 9, threshold: 0.45 } /* sand blown up onto the ledges: more of it, in broader drifts, than a cave's earth */,
             depthShade: { from: 6, step: 0.1, max: 0.42, color: '14,6,2' },
-            /* the floor (LAYER_1) blown sand, the ledges packed grit, the walls the desert's sandstone */
-            material: { grass: 'desertCaveMatGrit', grassB: 'desertCaveMatGritB', dirt: 'desertCaveMatSand', rock: 'desertCaveMatRock', cliff: 'desertCaveMatCliff', stairs: 'plainsCliffStairs', lipStyle: 'rock',
-                dirtEdge: { jitter: 0.04 } /* (few stray pixels on the earth's edge, as the plains') */,
-                stone: [[70, 52, 38], [88, 66, 48], [106, 82, 60], [124, 98, 72]], tuft: false, lip: 1.06, rim: 1.03 },
         },
         ambientLight: { r: 0, g: 0, b: 0, a: 1 },
         allowedWeather: [],
@@ -730,7 +705,6 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
         primaryFloor: 'blightPrimaryFloor', secondaryFloor: 'blightSecondaryFloor', secondaryOnLevel: 'blightSecondaryOnLevel',
         cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffExt: 'blightCliffExt', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
         litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'blightLitter' },
-        material: null /* the blight keeps its withered tiles until it has world-space materials of its own */,
     },
     minimap: { grass: '#7a7458', dirt: '#857462', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' },
     structures: { rate: 0, pools: [] },

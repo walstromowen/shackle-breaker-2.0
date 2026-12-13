@@ -8,7 +8,6 @@ import { STRUCTURES } from './structures.js';
 import { isPlateau } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
 import { drain } from './villagePlanner.js';
-import { markBox } from './dirtyBox.js';
 
 // How far ahead the world plans structures: every chunk within AHEAD_RADIUS chunks of the player (a chunk is generated when it comes near the view,
 // and asks for the structures of the chunks up to 2 away, so this keeps the planning a couple of chunks ahead of that).
@@ -436,7 +435,7 @@ export class StructureSpawner {
                     this.terrain.invalidateTile(key);
                 }
             }
-            if (paths) markBox(this.terrain, [originCol, originRow, originCol + prefab.width - 1, originRow + prefab.height - 1]);
+            if (paths) this.terrain.overrideVersion = (this.terrain.overrideVersion || 0) + 1;
         }
     }
     /* Can a structure of w x h cells stand with its top-left corner at (col, row)? Every cell is free (nothing written there yet), on one level, and

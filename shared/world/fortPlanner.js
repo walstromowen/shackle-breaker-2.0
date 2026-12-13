@@ -21,7 +21,6 @@
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { gameState } from '../core/gameState.js';
 import { isPlateau } from './biomeDefinitions.js';
-import { growBox, markBox } from './dirtyBox.js';
 import { STRUCTURES } from './structures.js';
 
 const N = 1, E = 2, S = 4, W_ = 8;
@@ -397,10 +396,10 @@ export class FortPlanner {
             const [x, y] = key.split(',').map(Number);
             const c = c0 + x, r = r0 + y, cell = this._s(c, r);
             if (!inBox(x, y) && changes[cell] !== null) continue;   // outside the box: only where it was claimed just now
-            if (isPlateau(this.getTileAt(c, r))) { gameState.world.levelPaths[cell] = 1; paths = growBox(paths, c, r); continue; }
+            if (isPlateau(this.getTileAt(c, r))) { gameState.world.levelPaths[cell] = 1; paths = true; continue; }
             gameState.world.terrainOverrides[cell] = 1;
             this.terrain.invalidateTile(cell);
         }
-        if (paths) markBox(this.terrain, paths);
+        if (paths) this.terrain.overrideVersion = (this.terrain.overrideVersion || 0) + 1;
     }
 }

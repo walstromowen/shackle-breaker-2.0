@@ -188,16 +188,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
     
     WOODEN_CHEST: { sheet: 'objWoodenChest', spriteX: 0, spriteY: 5, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'treasure_chest', isRepeatable: false } },
     IRON_CHEST: { sheet: 'objIronChest', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'iron_chest', isRepeatable: false } },
-    PINE_TREE: { sheet: 'objPineTree', spriteX: 3, spriteY: 1, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'HARVEST', tool: 'axe', itemId: 'soft_wood', amount: 2, duration: 1.5, replaceWith: 'PINE_STUMP' } },
+    PINE_TREE: { sheet: 'objPineTree', spriteX: 3, spriteY: 1, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'HARVEST', tool: 'axe', itemId: 'soft_wood', amount: 2, duration: 1.5, replaceWith: 'TREE_STUMP' } },
     SNOWY_PINE_TREE: { sheet: 'objPineTreeSnow', spriteX: 3, spriteY: 1, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'HARVEST', tool: 'axe', itemId: 'soft_wood', amount: 2, duration: 1.5, replaceWith: 'SNOWY_TREE_STUMP' } },
     /* a dead tree: leafless, grey and gnarled, the oak's size and style (PixelLab, the game's own trees as the style). Cut down for wood like the others */
-    DEAD_TREE: { sheet: 'objDeadTree', spriteX: 0, spriteY: 1, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'axe', itemId: 'soft_wood', amount: 2, duration: 1.5, replaceWith: 'DEAD_STUMP' } },
-    OAK_TREE_1: { sheet: 'objOakTree1', spriteX: 0, spriteY: 1, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'axe', itemId: 'hard_wood', amount: 2, duration: 2.0, replaceWith: 'OAK_STUMP' } },
+    DEAD_TREE: { sheet: 'objDeadTree', spriteX: 0, spriteY: 1, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'axe', itemId: 'soft_wood', amount: 2, duration: 1.5, replaceWith: 'TREE_STUMP' } },
+    OAK_TREE_1: { sheet: 'objOakTree1', spriteX: 0, spriteY: 1, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'axe', itemId: 'hard_wood', amount: 2, duration: 2.0, replaceWith: 'TREE_STUMP' } },
     TREE_STUMP: { sheet: 'objTreeStump', spriteX: 0, spriteY: 4, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
-    // what each tree leaves when it is cut: a stump as wide as its own trunk (in the plains, cut from the tree's drawing; elsewhere the old stump)
-    OAK_STUMP: { sheet: 'objOakStump', spriteX: 0, spriteY: 4, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
-    PINE_STUMP: { sheet: 'objPineStump', spriteX: 0, spriteY: 4, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
-    DEAD_STUMP: { sheet: 'objDeadStump', spriteX: 0, spriteY: 4, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     SNOWY_TREE_STUMP: { sheet: 'objTreeStumpSnow', spriteX: 0, spriteY: 4, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     MEDIUM_CACTUS_1: { sheet: 'objMediumCactus1', spriteX: 1, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     SMALL_CACTUS_1: { sheet: 'objSmallCactus1', spriteX: 2, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
@@ -347,15 +343,13 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SNOW_LEOPARD_STALKING: { ...npcBody('SNOW_LEOPARD', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'nikoli', triggerRadius: 3 } },
 
     // --- ANIMATED ---
-    // (its fire burns over 8 frames: tools/art/sources/fire/fire.py)
-    CAMPFIRE: { sheet: 'objCampfire', spriteX: 0, spriteY: 6, frames: 8, speed: 0.1, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'bonfire' }, light: { hasLight: true, radius: 5.5, color: '255, 100, 0', maxAlpha: 0.8, flickerSpeed: 0.1, flickerAmp: 0.5 } },
+    CAMPFIRE: { sheet: 'objCampfire', spriteX: 0, spriteY: 6, frames: 32, speed: 0.1, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'bonfire' }, light: { hasLight: true, radius: 5.5, color: '255, 100, 0', maxAlpha: 0.8, flickerSpeed: 0.1, flickerAmp: 0.5 } },
     /* The waypoint banners, planted by the Waypoint item (shared/world/waypoints.js): 32 x 64, tattered, swaying (4 frames), one per origin in that origin's colours (Alterian: legionary crimson, Panzerian: warlord steel, Namuh: nightblade black). The cairn at the foot is solid; the world map lists them and fast travel goes to them. */
     WAYPOINT_BANNER_ALTERIAN: { sheet: 'objWaypointAlterian', spriteX: 0, spriteY: 0, frames: 4, speed: 0.22, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     WAYPOINT_BANNER_PANZERIAN: { sheet: 'objWaypointPanzerian', spriteX: 0, spriteY: 0, frames: 4, speed: 0.22, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     WAYPOINT_BANNER_NAMUH: { sheet: 'objWaypointNamuh', spriteX: 0, spriteY: 0, frames: 4, speed: 0.22, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     WAYPOINT_BANNER: { sheet: 'objWaypointAlterian', spriteX: 0, spriteY: 0, frames: 4, speed: 0.22, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },   // older saves: the plain banner is the Alterian one
-    // (its fire burns over 8 frames: tools/art/sources/fire/fire.py)
-    STANDING_TORCH: { sheet: 'objStandingTorch', spriteX: 0, spriteY: 0, frames: 8, speed: 0.1, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 5.5, color: '255, 140, 50', maxAlpha: 0.75, flickerSpeed: 0.1, flickerAmp: 0.4 } },
+    STANDING_TORCH: { sheet: 'objStandingTorch', spriteX: 0, spriteY: 0, frames: 4, speed: 0.14, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 5.5, color: '255, 140, 50', maxAlpha: 0.75, flickerSpeed: 0.1, flickerAmp: 0.4 } },
     
     // --- HOUSE FURNITURE ---
     BARREL: { sheet: 'objBarrel', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } , interaction: { type: 'SEARCH', lootTableId: 'container_barrel', name: 'barrel' } },
@@ -673,7 +667,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
 const CONTACT_SHADOWS = {
     band: ['WOODEN_FENCE_H', 'WOODEN_FENCE_V', 'WOODEN_FENCE_TL_CORNER', 'WOODEN_FENCE_TR_CORNER', 'WOODEN_FENCE_BL_CORNER', 'WOODEN_FENCE_BR_CORNER',
         ...Array.from({ length: 32 }, (_, n) => `FORT_PALISADE_${n}`), 'FORT_GATE', 'FORT_BARRICADE_1', 'FORT_BARRICADE_2'],
-    ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'OUTPOST_TENT', 'OUTPOST_COMMAND_TENT', 'OUTPOST_BANNER', 'OUTPOST_BRAZIER', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E', 'FORT_BALLISTA_W', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'OAK_STUMP', 'PINE_STUMP', 'DEAD_STUMP', 'SNOWY_TREE_STUMP',
+    ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'OUTPOST_TENT', 'OUTPOST_COMMAND_TENT', 'OUTPOST_BANNER', 'OUTPOST_BRAZIER', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E', 'FORT_BALLISTA_W', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'SNOWY_TREE_STUMP',
         'STRANGE_OBELISK', 'RUINED_CARRIAGE', 'RUINED_CARRIAGE_LOOTED', ...Array.from({ length: 15 }, (_, n) => `FALLEN_SOLDIER_${n + 1}`), 'MYSTERIOUS_ALTAR',
         'CAMPFIRE', 'STANDING_TORCH', 'COUNTER', 'LEVER', 'LEVER_ON', 'BRAZIER_UNLIT', 'ANCIENT_BARREL', 'RUINED_BARREL', 'ANCIENT_SKELETON', 'GREAT_SKELETON',
         'SAND_CASTLE', 'SAND_BLOCK', 'SAND_PLATE_BLOCK', 'SAND_PILLAR', 'SAND_STATUE', 'SAND_KING', 'SAND_THRONE',

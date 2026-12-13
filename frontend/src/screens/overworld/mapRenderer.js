@@ -28,7 +28,8 @@ export class MapRenderer {
         this.loader = loader;
         this.config = config || CONFIG;
         this.ctx.imageSmoothingEnabled = false;
-        this.resScale = this.config.WORLD_ZOOM;   // (whole: every art pixel the same square, see CONFIG.WORLD_ZOOM)
+        this.baseWidth = 800;
+        this.resScale = this.canvas.width / this.baseWidth;
         this.renderList = [];
         this._cachedBounds = {};
         this.blobTerrain = new BlobTerrainRenderer(this.loader, this.config);
@@ -179,14 +180,6 @@ export class MapRenderer {
                 item.x = Math.floor((obj.col * TILE_SIZE - camX) * scale);
                 item.dy = Math.floor((obj.row * TILE_SIZE - camY) * scale);
                 item.objectSheetId = tileData.objectSheetId;
-                if (obj.art === true) {   // under everything the sorted pass draws, in the shade of the ground it stands on (cached on the object)
-                    if (obj._shadeOf === undefined) {
-                        const b = worldManager.getBiomeAt ? worldManager.getBiomeAt(obj.col, obj.row) : null;
-                        const m = b && b.blobTileset && b.blobTileset.material;
-                        obj._shadeOf = (m && m.shadow) || null;
-                    }
-                    this.drawCastShadow(obj, item.x, item.dy, obj._shadeOf);
-                }
             }
         }
         for (let i = 0; i < entities.length; i++) {
@@ -242,11 +235,11 @@ export class MapRenderer {
         if (obj.character) return this.drawCharacterObject(obj, imageSource, dx, dy, totalTime);
         const { OBJECT_SIZE, GAME_SCALE } = this.config;
         const scale = GAME_SCALE * this.resScale;
-        const { fw, fh, ox } = this._frameOf(obj, imageSource);
-        const dW = Math.ceil(fw * scale);
-        const dH = Math.ceil(fh * scale);
-        dx = Math.floor(dx + ox * scale);
-        const drawY = Math.floor(dy - (fh - OBJECT_SIZE) * scale + (obj.spriteDy || 0) * scale);
+        const wTiles = obj.w || 1;
+        const hTiles = obj.h || 1;
+        const dW = Math.ceil(wTiles * OBJECT_SIZE * scale);
+        const dH = Math.ceil(hTiles * OBJECT_SIZE * scale);
+        const drawY = Math.floor(dy - (hTiles - 1) * OBJECT_SIZE * scale + (obj.spriteDy || 0) * scale);
 
         let frameOffset = 0;
         if (obj.frames > 1) {
@@ -256,147 +249,24 @@ export class MapRenderer {
                 frameOffset = 0;
             } else {
                 const speed = obj.speed || 0.2;
-                // a fire (a lit object: torches, campfires, braziers) starts its loop at a frame of its own, so fires side by side do not
-                // flicker in step
-                const phase = obj.light?.hasLight ? ((Math.imul(obj.col | 0, 73856093) ^ Math.imul(obj.row | 0, 19349663)) >>> 0) % obj.frames : 0;
-                frameOffset = (((totalTime / speed) | 0) + phase) % obj.frames;
+                frameOffset = ((totalTime / speed) | 0) % obj.frames;
             }
         }
         // frames sit side by side in the object's own image, one object width apart
-        const sx = frameOffset * fw;
+        const sx = frameOffset * wTiles * OBJECT_SIZE;
 
         const prevAlpha = this.ctx.globalAlpha;
         if (obj.alpha !== undefined) {
             this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
         }
-        if (obj.shadow && !obj.art) this.drawContactShadow(obj, imageSource, frameOffset, fw, fh, dx, drawY, dW / fw);
-        if (obj.art === true && obj.isGround) this._drawCast(imageSource, frameOffset, fw, fh, dx, drawY, scale);   // (a standing thing's is drawn before the sorted pass: drawCastShadow)
-        this.ctx.drawImage(obj.grounded ? this._groundedOf(imageSource, fw, fh, obj.frames || 1) : imageSource, sx, 0, fw, fh, dx, drawY, dW, dH);
+        if (obj.shadow) this.drawContactShadow(obj, imageSource, frameOffset, wTiles * OBJECT_SIZE, hTiles * OBJECT_SIZE, dx, drawY, dW / (wTiles * OBJECT_SIZE));
+        this.ctx.drawImage(imageSource, sx, 0, wTiles * OBJECT_SIZE, hTiles * OBJECT_SIZE, dx, drawY, dW, dH);
         // where the art actually is on screen (every frame of it), for the interaction outline (OverworldUIRenderer.drawInteractionBrackets)
+        const fw = wTiles * OBJECT_SIZE, fh = hTiles * OBJECT_SIZE;
         obj._screenRect = this.screenRectOf(this.opaqueBounds(imageSource, fw, fh, Math.max(1, obj.frames || 1), 1), dx, drawY, dW / fw, dH / fh, dW, dH);
         if (obj.alpha !== undefined) {
             this.ctx.globalAlpha = prevAlpha;
         }
-    }
-    /* The frame of an object's image: the definition's w x h cells, or, for art drawn to the one scale (obj.art, biomeArt.js), the image's own
-       size (its width / frames by its height), standing on the bottom of the object's cells and centred across them (ox: how far its left edge
-       is from theirs, in art pixels). */
-    _frameOf(obj, image) {
-        const S = this.config.OBJECT_SIZE, w = (obj.w || 1) * S;
-        if (!obj.art) return { fw: w, fh: (obj.h || 1) * S, ox: 0 };
-        const fw = Math.floor((image.naturalWidth || image.width) / Math.max(1, obj.frames || 1));
-        return { fw, fh: image.naturalHeight || image.height, ox: Math.round((w - fw) / 2) };
-    }
-    /* The standard shadow (the same for every object drawn to the one scale; tools/art/sources/style_pilot/objfx.py cast_shadow): light from the
-       upper left, so the object throws its own silhouette down and to the right onto the ground, squashed flat, in one see-through shade, with a
-       darker band where it stands. Drawn for every standing object before the sorted pass, so it lies under whoever walks past. */
-    drawCastShadow(obj, dx, dy, tint = null) {
-        const image = obj.sheet ? this.loader.get(obj.sheet) : null;
-        if (!image || obj.character) return;
-        const scale = this.config.GAME_SCALE * this.resScale, S = this.config.OBJECT_SIZE;
-        const { fw, fh, ox } = this._frameOf(obj, image);
-        const frame = obj.currentFrame !== undefined ? obj.currentFrame : 0;
-        const prev = this.ctx.globalAlpha;
-        if (obj.alpha !== undefined) this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
-        // a piece that joins its neighbours (a fence) stands on one ground line in every frame: its lowest post's foot. (A piece joined to the
-        // one south of it draws its rail on down to the cell's bottom; taken as its foot, that made its post's shadow start lower and run longer
-        // than its neighbours', so a run's shadow did not line up with each other's or with the other objects'.)
-        const ground = obj.connects ? this._groundOf(image, fw, fh, obj.frames || 1) : undefined;
-        this._drawCast(image, frame, fw, fh, Math.floor(dx + ox * scale), Math.floor(dy - (fh - S) * scale + (obj.spriteDy || 0) * scale), scale, ground, tint);
-        this.ctx.globalAlpha = prev;
-    }
-    /* A small thing lying on the ground (obj.grounded: a bone, a pebble, a stick, a flower) throws no shadow; instead the bottom of it is drawn
-       darker, as if the ground shaded it: in each column of each frame, the lowest 4 of its pixels, the lowest darkest. A copy of the image (cached). */
-    _groundedOf(image, fw, fh, frames) {
-        if (!this._groundeds) this._groundeds = new WeakMap();
-        let per = this._groundeds.get(image);
-        if (!per) { per = new Map(); this._groundeds.set(image, per); }
-        const key = `${fw}x${fh}:${frames}`;
-        if (per.has(key)) return per.get(key);
-        let out = image;
-        const px = this._pixelsOf(image);
-        if (px) {
-            const SHADE = [0.6, 0.7, 0.8, 0.9];
-            const cv = document.createElement('canvas'); cv.width = px.w; cv.height = px.h;
-            const cx = cv.getContext('2d'), img = cx.createImageData(px.w, px.h), d = img.data;
-            d.set(px.data);
-            for (let f = 0; f < frames; f++) for (let x = f * fw; x < Math.min((f + 1) * fw, px.w); x++) {
-                let y = Math.min(fh, px.h) - 1;
-                while (y >= 0 && px.data[(y * px.w + x) * 4 + 3] <= 24) y--;
-                for (let k = 0; k < SHADE.length && y - k >= 0; k++) {
-                    const o = ((y - k) * px.w + x) * 4;
-                    if (px.data[o + 3] <= 24) break;
-                    d[o] = d[o] * SHADE[k]; d[o + 1] = d[o + 1] * SHADE[k]; d[o + 2] = d[o + 2] * SHADE[k];
-                }
-            }
-            cx.putImageData(img, 0, 0);
-            out = cv;
-        }
-        per.set(key, out);
-        return out;
-    }
-    /* the highest of the frames' feet (their lowest opaque rows): the ground line of a sheet of joining pieces (cached) */
-    _groundOf(image, fw, fh, frames) {
-        if (!this._grounds) this._grounds = new WeakMap();
-        const key = `${fw}x${fh}:${frames}`;
-        let per = this._grounds.get(image);
-        if (!per) { per = new Map(); this._grounds.set(image, per); }
-        if (per.has(key)) return per.get(key);
-        let g;
-        const px = this._pixelsOf(image);
-        if (px) for (let f = 0; f < frames; f++) {
-            let foot = -1;
-            for (let y = Math.min(fh, px.h) - 1; y >= 0 && foot < 0; y--) for (let x = 0; x < fw && f * fw + x < px.w; x++) if (px.data[(y * px.w + f * fw + x) * 4 + 3] > 24) { foot = y; break; }
-            if (foot >= 0 && (g === undefined || foot < g)) g = foot;
-        }
-        per.set(key, g);
-        return g;
-    }
-    _drawCast(image, frame, fw, fh, x, y, scale, ground, tint) {
-        const sh = this._castOf(image, frame, fw, fh, ground, tint);
-        if (sh) this.ctx.drawImage(sh, x, y, Math.ceil(sh.width * scale), Math.ceil(sh.height * scale));
-    }
-    /* the cast shadow of frame `frame` of an image, a canvas whose top-left is the frame's (cached); `ground`: the row it stands on, when it
-       is not the frame's own lowest row (what is drawn below it throws no shadow) */
-    /* (tint: the ground's own shadow, a material's { col, k } (MaterialTerrain): its colour, lifted as the terrain's are, k as strong; so a
-       tree's shadow on the snow is the same cool blue as the cliffs') */
-    _castOf(image, frame, fw, fh, ground, tint) {
-        if (!this._casts) this._casts = new WeakMap();
-        let per = this._casts.get(image);
-        if (!per) { per = new Map(); this._casts.set(image, per); }
-        const key = `${frame}:${fw}x${fh}:${ground ?? ''}${tint ? ':' + tint.col.join(',') + '/' + tint.k : ''}`;
-        if (per.has(key)) return per.get(key);
-        let out = null;
-        const px = this._pixelsOf(image);
-        if (px) {
-            const SQUASH = 0.32, SHEAR = 0.55, SHADE = tint ? tint.col.map((v) => Math.round(v * 1.3 + 8)) : [10, 12, 18];
-            const CAST = Math.round(110 * (tint ? tint.k : 1)), CONTACT = Math.round(150 * (tint ? tint.k : 1));
-            const x0 = frame * fw, A = (x, y) => x >= 0 && x < fw && y >= 0 && y < fh && x0 + x < px.w && px.data[(y * px.w + x0 + x) * 4 + 3] > 24;
-            let top = -1, foot = -1;
-            for (let y = 0; y < Math.min(fh, px.h); y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (top < 0) top = y; foot = y; break; }
-            if (ground !== undefined && foot > ground) foot = ground;
-            if (foot >= 0) {
-                const L = Math.ceil((foot - top + 1) * SQUASH) + 2, R = Math.ceil(L * SHEAR) + 2;
-                const W = fw + R, H = foot + 1 + L;
-                const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-                const cx = cv.getContext('2d'), img = cx.createImageData(W, H), d = img.data;
-                const put = (x, y, a) => { const o = (y * W + x) * 4; d[o] = SHADE[0]; d[o + 1] = SHADE[1]; d[o + 2] = SHADE[2]; d[o + 3] = a; };
-                for (let sy = foot; sy <= foot + L && sy < H; sy++)
-                    for (let sx = 0; sx < W; sx++)
-                        if (A(Math.round(sx - (sy - foot) * SHEAR), Math.round(foot - (sy - foot) / SQUASH))) put(sx, sy, CAST);
-                // where it stands: 2 px under its foot and 1 into it, a pixel wider on the ground
-                const stand = [];
-                for (let x = 0; x < fw; x++) stand[x] = A(x, foot) || A(x, foot - 1) || A(x, foot - 2) || A(x, foot - 3);
-                for (let x = 0; x < fw; x++) {
-                    for (const dy of [-1, 0, 1, 2]) if (stand[x] && foot + dy < H) put(x, foot + dy, CONTACT);
-                    if ((stand[x] || stand[x - 1] || stand[x + 1]) && foot + 1 < H) put(x, foot + 1, CONTACT);
-                }
-                cx.putImageData(img, 0, 0);
-                out = cv;
-            }
-        }
-        per.set(key, out);
-        return out;
     }
     /* A map object that is a person or an animal (an NPC standing in the world): it is drawn straight from a character sheet, with one of that sheet's
        idle rows, the same way drawEntity draws the party leader. definition.character = { entity, sheet, facing, row } (see npcBody in mapObjectDefinitions.js), facing being South / East / North / West

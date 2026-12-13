@@ -26,6 +26,9 @@
 //   plainVariants n: with hashVariants, where terrain.plainWallAt(col, row) only the first n variants (the plain ones) are drawn
 //   (terrain.coversFront(col, row), if the terrain has it: true where something stands over a wall's battlements, a castle's tower)
 //   stairRects { kind: [[x, y, w, h], ...] }: the pack's own stair pieces (a castle's stone flights, kind 'C'), in place of STAIR_RECTS
+//   groundTex  { primary, secondary }: image keys of seamless world-space ground textures (512 x 512, stored before a lift of x 1.3 + 8:
+//              tools/art/sources/*_rollout/ground.py). The floor tiles' own grass and dirt are drawn from them, each pixel from the place in the
+//              world it covers, so the ground never repeats on the grid; the tiles' rims, edges and the cliffs stay as drawn (_texTile)
 //
 // How the game's terrain maps onto the tilesets
 //   LAYER_0  water   ground water patch (animated; always sits on a ground of dirt, so the shore fringe tints dirt)
@@ -55,7 +58,6 @@ import {
     WATER_FRAME_SECONDS,
     STAIR_RECTS,
 } from './blobTerrainTables.js';
-import { MaterialTerrain } from './materialTerrain.js';
 
 const N = 1,
     NE = 2,
@@ -81,24 +83,6 @@ const OFFS8 = [
 const SHADOW_WIN = Object.keys(SHADOW_WIN_TABLE).length > 0;   // this tile set has the window shadow table (flat shadows)
 const DRAW_CLIFF_SHADOWS = true;
 // a pack's battlements (cliffFront): each piece is 32 x FRONT_H in its sheet (8 x 6 per variant, like the other cliff sheets), drawn FRONT_RISE px above its cell
-const PLAN_MARGIN = 4;   // cells round a changed box whose plans are dropped (a cell's plan reads its neighbours)
-/* boxes ([c0, r0, c1, r1]) joined wherever they come within 2 * m of each other: a structure stamped cell by cell is one box */
-export function mergeBoxes(boxes, m) {
-    const out = [];
-    for (const b of boxes) {
-        let cur = b.slice();
-        for (let i = 0; i < out.length; i++) {
-            const o = out[i];
-            if (o[0] - m > cur[2] + m || cur[0] - m > o[2] + m || o[1] - m > cur[3] + m || cur[1] - m > o[3] + m) continue;
-            cur = [Math.min(o[0], cur[0]), Math.min(o[1], cur[1]), Math.max(o[2], cur[2]), Math.max(o[3], cur[3])];
-            out.splice(i, 1);
-            i = -1;   // the bigger box may now reach ones already passed
-        }
-        out.push(cur);
-    }
-    return out;
-}
-
 export const FRONT_H = 40;
 export const FRONT_RISE = 24;
 
@@ -214,8 +198,10 @@ export class BlobTerrainRenderer {
         this._plans = new Map();
         this._infos = new Map();
         this._imgCache = new Map(); // pack -> [9 images] once all are loaded
+        this._gtCache = new Map();  // pack -> its ground textures, lifted (groundTex)
+        this._sheetPx = new WeakMap(); // image -> its pixels
+        this._texTiles = new Map();  // a floor tile with its ground drawn from a texture, by tile and place (_texTile)
         this._dirtFns = new Map(); // pack -> (col,row,level) -> bool, built from the pack's levelDirt settings and the world seed
-        this._material = new MaterialTerrain(this); // packs with `material` (the plains): ground and cliffs from world-space textures, see materialTerrain.js
     }
 
     // ---- what a cell is ----------------------------------------------------------------------------------------------------------
@@ -274,7 +260,6 @@ export class BlobTerrainRenderer {
         return ra[0] !== rb[0] ? ra[0] > rb[0] : ra[1] > rb[1];
     }
     _planBlend(x, y, pack) {
-        if (pack.material) return null;   // a material pack's ground spreads over the border itself (MaterialTerrain)
         const counts = new Map();
         const same = (a, b) => {
             if (this.info(a, b).water) return true;   // water keeps its own shore; it is not a biome edge
@@ -288,7 +273,7 @@ export class BlobTerrainRenderer {
         // the neighbouring biome with most cells around this one (a tie goes to the higher rank)
         let under = null, best = -1;
         for (const [q, n] of counts) if (n > best || (n === best && this._outranks(q, under))) { under = q; best = n; }
-        if (!under || under.material || !this._outranks(under, pack)) return null;
+        if (!under || !this._outranks(under, pack)) return null;
         // its ground as it lies beside this cell: dirt if most of its cells next to this one are dirt
         let dirt = 0, all = 0;
         for (const [, dx, dy] of OFFS8) {
@@ -501,6 +486,99 @@ export class BlobTerrainRenderer {
         return cv;
     }
 
+    /* an image's pixels (cached) */
+    _pixelsOf(img) {
+        let p = this._sheetPx.get(img);
+        if (p) return p;
+        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+        const cv = document.createElement('canvas');
+        cv.width = w;
+        cv.height = h;
+        const g = cv.getContext('2d');
+        g.drawImage(img, 0, 0);
+        p = { w, h, d: g.getImageData(0, 0, w, h).data };
+        this._sheetPx.set(img, p);
+        return p;
+    }
+    /* the pack's ground textures (groundTex), lifted as the terrain was (x 1.3 + 8); null until they are loaded */
+    _groundTex(pack) {
+        const have = this._gtCache.get(pack);
+        if (have) return have;
+        if (typeof document === 'undefined') return null;
+        const a = this.loader.get(pack.groundTex.primary), b = this.loader.get(pack.groundTex.secondary);
+        if (!a || !b || !(a.naturalWidth || a.width) || !(b.naturalWidth || b.width)) return null;
+        const lift = (img) => {
+            const p = this._pixelsOf(img), d = new Uint8ClampedArray(p.d.length);
+            for (let i = 0; i < d.length; i += 4) {
+                d[i] = p.d[i] * 1.3 + 8;
+                d[i + 1] = p.d[i + 1] * 1.3 + 8;
+                d[i + 2] = p.d[i + 2] * 1.3 + 8;
+                d[i + 3] = 255;
+            }
+            return { w: p.w, h: p.h, d };
+        };
+        const t = { p: lift(a), s: lift(b) };
+        this._gtCache.set(pack, t);
+        return t;
+    }
+    /* A floor tile (primary, secondary, on-level dirt, cliff floor) with its ground drawn from the pack's textures at the place it covers (cell
+       c, r): a pixel of grass (one the tile has in common with the full grass tile, or every pixel of a grass tile) from the primary texture, one of
+       dirt (in common with the full dirt tile) from the secondary; a dirt patch's rim the dirt texture in the rim's own light (lighter or darker
+       than the dirt by as much as it was), so it keeps its shape in the new colours; every other pixel (a cliff top's lit edge) as drawn. Cached. */
+    _texTile(imgs, op, sx, gt, c, r) {
+        const T = BLOB_TILE_PX, img = imgs[op[0]], sy = op[2] * T;
+        const ox = ((c * T) % gt.p.w + gt.p.w) % gt.p.w, oy = ((r * T) % gt.p.h + gt.p.h) % gt.p.h;
+        const key = `${img.src || ''}|${op[0]}|${sx},${sy}|${ox},${oy}`;
+        let cv = this._texTiles.get(key);
+        if (cv) return cv;
+        if (this._texTiles.size > 8000) this._texTiles.clear();
+        const tp = this._pixelsOf(img), full = SHEET_POS[255];
+        const grass = op[0] === SLOT.primary || op[0] === SLOT.cliffFloor;
+        // the full tile its ground is compared with (the same block of a sheet of several; a cliff floor's and the on-level dirt's: the first)
+        const refImg = grass ? imgs[SLOT.primary] : imgs[SLOT.secondary];
+        const block = op[0] === SLOT.secondary ? sx - op[1] * T : 0;
+        const rp = this._pixelsOf(refImg), rx = block + full[0] * T, ry = full[1] * T;
+        const tex = grass ? gt.p : gt.s;
+        const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
+        let refL = rp.refL && rp.refL[op[0] === SLOT.secondary ? block : 0];   // (the full dirt tile's mean light, for its rims)
+        if (!grass && refL === undefined) {
+            let s = 0;
+            for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) s += lum(rp.d, ((ry + y) * rp.w + rx + x) * 4);
+            refL = s / (T * T);
+            (rp.refL || (rp.refL = {}))[op[0] === SLOT.secondary ? block : 0] = refL;
+        }
+        cv = document.createElement('canvas');
+        cv.width = cv.height = T;
+        const g = cv.getContext('2d'), out = g.createImageData(T, T), d = out.data;
+        for (let y = 0; y < T; y++) {
+            for (let x = 0; x < T; x++) {
+                const s = ((sy + y) * tp.w + sx + x) * 4, o = (y * T + x) * 4;
+                const a = tp.d[s + 3];
+                d[o] = tp.d[s];
+                d[o + 1] = tp.d[s + 1];
+                d[o + 2] = tp.d[s + 2];
+                d[o + 3] = a;
+                if (a < 200) continue;
+                let f = 1;
+                if (op[0] !== SLOT.primary) {
+                    const q = ((ry + y) * rp.w + rx + x) * 4;
+                    if (Math.abs(rp.d[q] - tp.d[s]) + Math.abs(rp.d[q + 1] - tp.d[s + 1]) + Math.abs(rp.d[q + 2] - tp.d[s + 2]) > 6) {
+                        if (grass) continue;
+                        f = Math.max(0.45, Math.min(1.5, lum(tp.d, s) / refL));   // a dirt patch's rim
+                        f = Math.round(f * 4) / 4;   // (in a few flat steps, as a sprite is shaded)
+                    }
+                }
+                const t = ((oy + y) * tex.w + ox + x) * 4;
+                d[o] = tex.d[t] * f;
+                d[o + 1] = tex.d[t + 1] * f;
+                d[o + 2] = tex.d[t + 2] * f;
+                d[o + 3] = a;
+            }
+        }
+        g.putImageData(out, 0, 0);
+        this._texTiles.set(key, cv);
+        return cv;
+    }
     _images(pack) {
         let imgs = this._imgCache.get(pack);
         if (imgs) return imgs;
@@ -593,6 +671,13 @@ export class BlobTerrainRenderer {
                 const v = per > 1 ? (((Math.imul(c, 73856093) ^ Math.imul(r, 19349663)) >>> 0) % per) : 0;
                 sx += ((twoLooks && floorStyle(c, r) === 'natural' ? per : 0) + v) * block;
             }
+            const gt = op[0] <= SLOT.cliffFloor && pack && pack.groundTex ? this._groundTex(pack) : null;
+            const tt = gt && this._texTile(imgs, op, sx, gt, c, r + op[3]);
+            if (tt) {
+                if (to) to[0].drawImage(tt, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, to[1], to[2], to[3], to[4]);
+                else ctx.drawImage(tt, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r + op[3]), pw(c), ph(r + op[3]));
+                return;
+            }
             if (to) to[0].drawImage(img, sx, op[2] * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, to[1], to[2], to[3], to[4]);
             else ctx.drawImage(img, sx, op[2] * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r + op[3]), pw(c), ph(r + op[3]));
         };
@@ -623,34 +708,22 @@ export class BlobTerrainRenderer {
         };
         const frame = Math.floor(totalTime / WATER_FRAME_SECONDS) % WATER_FRAMES;
 
-        // ground (+ its water). A material pack's ground is drawn by MaterialTerrain, after every other ground (it spreads over their edge) and
-        // before its own water; then the water of its cells.
-        let anyMaterial = false;
-        for (let pass = 0; pass < 2; pass++) {
-        if (pass === 1) {
-            if (!anyMaterial) break;
-            this._material.draw(ctx, 'ground', bounds, camX, camY, scale);
-        }
+        // ground (+ its water)
         for (let i = 0; i < cells.length; i += 3) {
             const c = cells[i],
                 r = cells[i + 1],
                 p = cells[i + 2],
                 imgs = this._images(p.pack);
             if (!imgs) continue;
-            const isMat = !!p.pack.material;
-            if (isMat) anyMaterial = true;
-            if (isMat !== (pass === 1)) continue;
             const gp = p.groundPack, gimgs = (gp && this._images(gp)) || imgs;
             const b = p.blend, bimgs = b && this._images(b.under);
-            const cut = !isMat && b && bimgs && blendCanvas(b, gimgs, p.ground, c, r, gp || p.pack);
-            if (isMat) {
-                // (its ground is in the material layer)
-            } else if (cut) {
+            const cut = b && bimgs && blendCanvas(b, gimgs, p.ground, c, r, gp || p.pack);
+            if (cut) {
                 // the neighbouring biome's ground underneath, this cell's own ground over it with a wavy edge
                 draw(bimgs, b.underOp, c, r, b.under);
                 ctx.drawImage(cut, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
             } else for (const op of p.ground) draw(gimgs, op, c, r, gp || p.pack);
-            const w = isMat && MaterialTerrain.ownsWater(p.pack) ? null : p.water;   // (a material's own water: drawWater, below)
+            const w = p.water;
             if (w && w.field !== undefined) {
                 // the flowing field: the shore's own shape, filled with the field, its rim over it
                 const wf = p.pack.waterField, sheet = this.loader.get(wf.sheet);
@@ -689,16 +762,14 @@ export class BlobTerrainRenderer {
                 }
             }
         }
-        }
-        if (anyMaterial) this._material.drawWater(ctx, bounds, camX, camY, scale, totalTime);
-        // cliff levels, lowest first (a material pack's are in its cliff layer, drawn after them)
+        // cliff levels, lowest first
         for (let li = 0; li < this._levels; li++) {
             for (let pass = 0; pass < 3; pass++) {
                 // 0 shadows, 1 wall/ext/floor/overlay, 2 strip fix
                 for (let i = 0; i < cells.length; i += 3) {
                     const p = cells[i + 2],
                         lp = p.levels && p.levels[li];
-                    if (!lp || p.pack.material) continue;
+                    if (!lp) continue;
                     const imgs = this._images(p.pack);
                     if (!imgs) continue;
                     const c = cells[i],
@@ -712,10 +783,7 @@ export class BlobTerrainRenderer {
             }
         }
 
-        if (anyMaterial) this._material.draw(ctx, 'cliffs', bounds, camX, camY, scale);
-
         // stairs / ramps: whole pieces (2-3 cells wide, 2 tall) drawn over the cliff tiles they are cut into. TerrainGenerator.getStairAt says where.
-        // (a material pack cuts its own, in its cliff layer)
         const terrain = worldManager.terrain;
         if (terrain && terrain.getStairAt) {
             const seen = new Set();
@@ -725,7 +793,6 @@ export class BlobTerrainRenderer {
                     if (!st || seen.has(st.id)) continue;
                     seen.add(st.id);
                     const pack = this._pack(st.ox, st.oy);
-                    if (pack && pack.material) continue;
                     const imgs = pack && this._images(pack);
                     const sheet = imgs && imgs[SLOT.cliffStairs];
                     const rects = (pack.stairRects || STAIR_RECTS)[st.kind];
@@ -818,7 +885,7 @@ export class BlobTerrainRenderer {
         for (let pass = 0; pass < 2; pass++) {
             for (let i = 0; i < cells.length; i += 3) {
                 const p = cells[i + 2], L = p.pack.litter;
-                if (!L || p.pack.material) continue;   // (a material pack's textures carry their own detail)
+                if (!L) continue;
                 const img = this.loader.get(L.sheet);
                 if (!img) continue;
                 const c = cells[i], r = cells[i + 1];
@@ -865,36 +932,11 @@ export class BlobTerrainRenderer {
         return f;
     }
 
-    // Drop cached plans when the world changes (new WorldManager / interior swap, or a structure rewrote tiles: then, when the terrain says
-    // where (TerrainGenerator.dirtySince), only the plans and the baked chunks near what changed, so a village stamped beside the player as
-    // they walk does not re-draw the whole view).
+    // Drop cached plans when the world changes (new WorldManager / interior swap, or a structure rewrote tiles).
     _sync(worldManager) {
         const terrain = worldManager.terrain;
         const version = (terrain && terrain.overrideVersion) || 0;
-        if (worldManager === this._wm && version !== this._version) {
-            const boxes = terrain && terrain.dirtySince ? terrain.dirtySince(this._version) : null;
-            this._version = version;
-            this._dirtFns.clear();
-            if (boxes) {
-                const merged = mergeBoxes(boxes, PLAN_MARGIN);
-                this._material.stale(merged);
-                for (const [c0, r0, c1, r1] of merged) {
-                    for (let c = c0 - PLAN_MARGIN; c <= c1 + PLAN_MARGIN; c++) {
-                        for (let r = r0 - PLAN_MARGIN; r <= r1 + PLAN_MARGIN; r++) {
-                            this._plans.delete(c * 4194304 + r);
-                            this._infos.delete(c * 4194304 + r);
-                        }
-                    }
-                }
-                return;
-            }
-            this._material.stale();
-            this._plans.clear();
-            this._infos.clear();
-            return;
-        }
-        if (worldManager !== this._wm || this._plans.size > 80000) {
-            if (worldManager !== this._wm) this._material.clear();
+        if (worldManager !== this._wm || version !== this._version || this._plans.size > 80000) {
             this._wm = worldManager;
             this._version = version;
             this._plans.clear();

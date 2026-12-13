@@ -216,7 +216,8 @@ export class OverworldUIRenderer {
         const objSize = OBJECT_SIZE || TILE_SIZE;
 
         // 1. Replicate MapRenderer's exact scaling logic
-        const resScale = this.config.WORLD_ZOOM;
+        const baseWidth = 800;
+        const resScale = ctx.canvas.width / baseWidth;
         const scale = GAME_SCALE * resScale;
 
         // 2. Camera offset logic
@@ -272,7 +273,8 @@ export class OverworldUIRenderer {
         const { TILE_SIZE, GAME_SCALE, OBJECT_SIZE } = this.config;
         const objSize = OBJECT_SIZE || TILE_SIZE;
 
-        const resScale = this.config.WORLD_ZOOM;
+        const baseWidth = 800;
+        const resScale = ctx.canvas.width / baseWidth;
         const scale = GAME_SCALE * resScale;
 
         const centerOffsetX = (ctx.canvas.width / 2) / scale - (TILE_SIZE / 2);
@@ -332,7 +334,7 @@ export class OverworldUIRenderer {
        the party is inside it now. */
     drawPullRadius(ctx, ui, camera) {
         const { GAME_SCALE, TILE_SIZE: T } = this.config;
-        const scale = GAME_SCALE * this.config.WORLD_ZOOM;
+        const scale = GAME_SCALE * (ctx.canvas.width / 800);
         const W = ctx.canvas.width, H = ctx.canvas.height;
         const col = gameState.player.col, row = gameState.player.row, R = PARTY_PULL_RADIUS;
         const sx = (c) => (c * T - camera.x) * scale + W / 2 - T * scale / 2;
