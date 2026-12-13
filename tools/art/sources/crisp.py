@@ -4,16 +4,24 @@ crispness.
 
     python3 crisp.py check                      -> the map objects that are soft (too few neighbouring pixels alike)
     python3 crisp.py preview <out.png>          -> each soft map object before and after, side by side
-    python3 crisp.py apply                      -> every soft map object made crisp, in place (a crisp one is left as it is)
+    python3 crisp.py apply                      -> every soft map object made crisp, in place (a crisp one is left as it is), and every
+                                                   small prop without a dark outline given one
+    python3 crisp.py flat                       -> the small props that have no dark outline yet (so don't stand off the ground)
 
 merge() and despeckle() are also how cliff.py simplifies the plains cliff face.
 """
-import glob, os, sys
+import glob, os, re, sys
 import numpy as np
 from PIL import Image, ImageDraw
 D = os.path.dirname(os.path.abspath(__file__))
 OBJ = os.path.normpath(f'{D}/../../../frontend/src/assets/mapObjects')
 SOFT = 0.2        # below this share of neighbouring (opaque) pixels exactly alike, an image is soft
+# small props that are picked up or walked past: each wants the dark 1-px outline the flint, boulders and sticks have, or it sinks into
+# the ground beside them (grass cover, dunes, tracks, doors and big objects are left out: they are meant to lie flat or are big enough)
+PROPS = re.compile(r'/obj(SmallRocks|BonePile|HealingHerb|IlluminatingHerb|CottonPlant|TulipsWhite|WheatPlant|DesertSkull|Aloe'
+                   r'|SmallCactus|Stick)[^/]*\.png$')
+FLAT = 0.72       # above this ratio of its edge pixels' brightness to its inside pixels', an image has no dark outline
+DARK = 0.45       # an outline pixel: the colour beside it this much as bright
 
 def merge(a, k, mask=None):
     """the palette cut to k colours (k-means on the colours present, weighted by use), each pixel to its nearest; only where `mask`"""
@@ -68,11 +76,39 @@ def crisp(im):
     a[..., :3] = np.where(op[..., None], rgb, a[..., :3])
     return Image.fromarray(a)
 
+def _ring(op):
+    p = np.pad(op, 1); return [p[:-2, 1:-1], p[2:, 1:-1], p[1:-1, :-2], p[1:-1, 2:]]
+
+def edge_ratio(im):
+    """the brightness of an image's edge pixels (opaque, beside a see-through one) over that of its inside pixels"""
+    a = np.asarray(im.convert('RGBA')).astype(float); op = a[..., 3] > 0; n = _ring(op)
+    edge = op & ~(n[0] & n[1] & n[2] & n[3]); inner = op & ~edge
+    lum = a[..., :3] @ [0.299, 0.587, 0.114]
+    return lum[edge].mean() / lum[inner].mean() if inner.any() and edge.any() else 0.0
+
+def outline(im):
+    """a dark 1-px outline round the outside of the silhouette (each see-through pixel beside it takes the colour of the pixels it
+    touches, DARK as bright), so the thing stands off the ground the way the outlined objects do"""
+    a = np.asarray(im.convert('RGBA')); op = a[..., 3] > 0; n = _ring(op)
+    ring = ~op & (n[0] | n[1] | n[2] | n[3])
+    p = np.pad(a.astype(float), ((1, 1), (1, 1), (0, 0))); out = a.copy()
+    for y, x in zip(*np.nonzero(ring)):
+        cs = [p[y + 1 + dy, x + 1 + dx, :3] for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)) if p[y + 1 + dy, x + 1 + dx, 3] > 0]
+        out[y, x, :3] = np.round(np.mean(cs, 0) * DARK); out[y, x, 3] = 255
+    return Image.fromarray(out)
+
+def flat():
+    return [p for p in sorted(glob.glob(f'{OBJ}/*/*.png')) if PROPS.search(p) and edge_ratio(Image.open(p)) > FLAT]
+
 def apply(quiet=False):
-    """every soft map object made crisp, in place (each art pipeline's install ends with this, so nothing it writes comes out soft)"""
+    """every soft map object made crisp and every flat small prop outlined, in place (each art pipeline's install ends with this, so
+    nothing it writes comes out soft or sunk into the ground)"""
     for p in soft():
         crisp(Image.open(p)).save(p)
         if not quiet: print('crisp', os.path.relpath(p, OBJ))
+    for p in flat():
+        outline(Image.open(p)).save(p)
+        if not quiet: print('outline', os.path.relpath(p, OBJ))
 
 def soft():
     return [p for p in sorted(glob.glob(f'{OBJ}/*/*.png')) if (np.asarray(Image.open(p).convert('RGBA'))[..., 3] == 255).sum() >= 40
@@ -96,4 +132,6 @@ if __name__ == '__main__':
         out = Image.new('RGBA', (W, y + rh), (30, 30, 30, 255))
         for t, x, y in place: out.alpha_composite(t, (x, y))
         out.save(sys.argv[2]); print(out.size, len(rows))
+    elif cmd == 'flat':
+        for p in flat(): print(f'{edge_ratio(Image.open(p)):.2f}', os.path.relpath(p, OBJ))
     elif cmd == 'apply': apply()
