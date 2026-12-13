@@ -111,7 +111,8 @@ NOISE = 0.65 * _noise(32, 32, 4, 7) + 0.35 * _noise(32, 32, 2, 8)     # 32 rows:
 # stretch, more the higher they reach, their tips breaking up on noise that rises through them, and the coals' glow breathes. Every colour
 # stays one the artist drew.
 # lift: how much all but the fire is lifted (the terrain's is x 1.3 + 8; the campfire's grey stones came out near white with it)
-LIT = {'STANDING_TORCH': dict(pick='BRAZIER_LIT', lift=(1.15, 6), fw=40, fh=96, pad=2, amp=1.6, file='objStandingTorch', key='a17StandingTorch',
+# height: the drawing brought down to this many px (its legs shortened: see shorten), so the torch stands just over two tiles tall
+LIT = {'STANDING_TORCH': dict(pick='BRAZIER_LIT', lift=(1.15, 6), fw=40, fh=96, pad=2, amp=1.6, height=70, file='objStandingTorch', key='a17StandingTorch',
                               unlit=('objBrazierUnlit', 'a17BrazierUnlit')),
        'CAMPFIRE': dict(pick='CAMPFIRE_LIT', lift=(1.0, 0), fw=40, fh=40, pad=3, amp=1.3, file='objCampfire', key='a17Campfire')}
 
@@ -124,6 +125,27 @@ def flame_mask(a):
     from scipy import ndimage
     return hot | (core & ndimage.binary_dilation(hot, iterations=2))
 
+def shorten(a, fire, height):
+    """the drawing `height` px tall, every pixel as drawn: rows taken out of its legs (under the basket, above the feet) one at a time, each
+    time the row whose neighbours join best (the legs' straight runs), and not beside one already taken where another will do"""
+    op = a[..., 3] > 0; cnt = op.sum(1); h = a.shape[0]
+    if h <= height: return a, fire
+    wide = np.nonzero(cnt >= 0.6 * cnt.max())[0].max()           # the basket's last wide row
+    lo, hi = wide + 3, h - 4                                       # the legs, the feet kept whole
+    keep = list(range(h)); gone = set()
+    for _ in range(h - height):
+        best, bc = None, 1e18
+        for k in range(1, len(keep) - 1):
+            r = keep[k]
+            if not (lo <= r < hi): continue
+            p, n = keep[k - 1], keep[k + 1]
+            c = (op[p] != op[n]).sum() * 1000 + np.abs(a[p, :, :3].astype(int) - a[n, :, :3].astype(int))[op[p] & op[n]].sum()
+            if r - 1 in gone or r + 1 in gone: c += 1500
+            if c < bc: best, bc = k, c
+        if best is None: break
+        gone.add(keep[best]); del keep[best]
+    return a[keep], fire[keep]
+
 def lit_drawing(oid, var):
     """a fire's burning drawing: hard-edged, its painted ground off, cropped; everything but the fire lifted (LIT's lift)"""
     p = f"{PICKS_DIR}/{LIT[oid]['pick']}" + (f'_{var + 1}' if var else '') + '.png'
@@ -131,7 +153,9 @@ def lit_drawing(oid, var):
     rgb = a[..., :3].astype(float); mx, mn = rgb.max(2), rgb.min(2); bot = np.nonzero(a[..., 3].any(1))[0].max()
     sp = (a[..., 3] > 0) & (rgb.mean(2) > 150) & ((mx - mn) / np.maximum(mx, 1) < 0.15); sp[:bot - 5] = False; a[sp, 3] = 0
     ys, xs = np.nonzero(a[..., 3]); a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1].copy()
-    fire = flame_mask(a); rest = (a[..., 3] > 0) & ~fire
+    fire = flame_mask(a)
+    if LIT[oid].get('height'): a, fire = shorten(a, fire, LIT[oid]['height'])
+    rest = (a[..., 3] > 0) & ~fire
     k, c = LIT[oid]['lift']; a[rest, :3] = np.clip(a[rest, :3].astype(float) * k + c, 0, 255).astype(np.uint8)
     return a, fire
 
@@ -218,6 +242,7 @@ def install():
         js = js[:m.end()] + f"    {key}: './assets/mapObjects/all17/{f}.png',\n" + js[m.end():]
     open(main, 'w').write(js)
     biome_art.write('ALL', art, [], merge=True)
+    import crisp; crisp.apply(quiet=True)                       # (its soft shading brought to flat clusters, as all the map art is)
 
 if __name__ == '__main__':
     cmd = ARGS[0] if ARGS else ''
