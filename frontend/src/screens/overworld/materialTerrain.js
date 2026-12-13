@@ -1416,31 +1416,49 @@ export class MaterialTerrain {
             const x = down > 0 ? x0 - i : x1 - 1 + i;
             for (let y = lip - 2; y < y1; y++) { const o = at(x, y); if (o >= 0) levelPx(x, y, o); }
         }
-        for (let e = 0; e < n * sw; e++) {
+        // rough-cut steps: each a little wider or narrower than the next, their edges wandering a pixel or so, the stone's grain running
+        // along them (the face's own stone, dressed lighter), laid in blocks of uneven length; grass in their corners
+        const bx = [0];
+        for (let k = 0; k < n; k++) bx.push(bx[k] + sw + Math.round((lattice(k, w[0] * 7 + w[1], seed + 131) - 0.5) * 5));
+        const span = bx[n];
+        const stepOf = (ee) => { let k = 0; while (k < n - 1 && ee >= bx[k + 1]) k++; return k; };
+        for (let e = 0; e < span; e++) {
             const x = down > 0 ? x0 + e : x1 - 1 - e;
-            const k = Math.floor(e / sw), r = e - k * sw, deep = 1 - k * 0.05;
-            const yb = lip + Math.round((FACE_H * (k + 0.15)) / n);   // the wall's foot behind this step
-            for (let y = yb; y < y1; y++) {
+            for (let y = lip; y < y1; y++) {
+                const ee = Math.max(0, Math.min(span - 1, e + Math.round((noise(x, y, 7, seed + 77) - 0.5) * 2.2)));   // its edge wanders
+                const k = stepOf(ee), r = ee - bx[k], wk = bx[k + 1] - bx[k], deep = 1 - k * 0.05;
+                const yb = lip + Math.round((FACE_H * (k + 0.15)) / n + (noise(x, 0, 9, seed + 83) - 0.5) * 3);   // the wall's foot behind it
+                if (y < yb) continue;
+                const o = at(x, y);
+                if (o < 0) continue;
                 const d = y - yb;
-                if (d < 2) face(x, y, x, TREAD, 0.42 + d * 0.15);                          // the crease at the wall's foot
-                else slab(x, y, x + k * 29 + 13, 6 + (d % 9) * 2, deep);                   // the tread
-            }
-        }
-        for (let e = 0; e < n * sw; e++) {
-            const x = down > 0 ? x0 + e : x1 - 1 - e;
-            const k = Math.floor(e / sw), r = e - k * sw, deep = 1 - k * 0.05;
-            const yb = lip + Math.round((FACE_H * (k + 0.15)) / n);
-            if (r === sw - 1) {
-                // the step's downhill end: its lit nose, the drop (dark), and its shadow on the next one down
-                for (let y = yb + 2; y < y1; y++) {
-                    face(x, y, x + k * 29, TREAD, 1.3 * deep);
-                    for (let s = 1; s <= 2; s++) shadeAt(x + down * s, y, 0.4);
-                    for (let s = 3; s <= 5; s++) shadeAt(x + down * s, y, 0.62 + (s - 3) * 0.12);
+                const g = noise(x, y, 3, seed + 201);
+                if (d >= 2 && (d < 6 && g > 0.62 || r < 3 && k > 0 && g > 0.7 || g > 0.86)) {   // grass in the corners and a tuft here and there
+                    levelPx(x, y, o);
+                    for (let c = 0; c < 3; c++) C[o + c] *= 0.9 * deep;
+                    continue;
                 }
+                if (d < 2) { face(x, y, x, TREAD, 0.42 + d * 0.15); continue; }   // the crease at the wall's foot
+                if (r >= wk - 2 && k < n - 1) {   // the nose before the drop: worn smooth, catching the light
+                    const f = (r === wk - 1 ? 1.5 : 1.32) * deep * (0.95 + 0.1 * noise(x, y, 4, seed + 97));
+                    for (let c = 0; c < 3; c++) C[o + c] = tc.mean[c] * f;
+                    C[o + 3] = 255;
+                    continue;
+                }
+                // the tread: stone along the step, a joint across it every 12 to 30 px (staggered from step to step)
+                const u = y + k * 37;
+                const blk = Math.floor((u + lattice(k, 3, seed + 7) * 20) / 21);
+                const jy = lattice(k, blk, seed + 141) < 0.6 && ((u + Math.floor(lattice(k, 3, seed + 7) * 20)) % 21 === 0);
+                const s = ((((u + li * 61) % ts.w + ts.w) % ts.w) + Math.min(ts.h - 1, 2 + r * 2) * ts.w) * 4;
+                let m = 1.28 * deep * (0.93 + 0.14 * lattice(k, blk, seed + 151)) * (jy ? 0.62 : 1);
+                if (k > 0 && r < 2) m *= 0.45;                                    // in the drop from the step above
+                else if (k > 0 && r < 5) m *= 0.65 + (r - 2) * 0.11;              // and its shadow
+                for (let c = 0; c < 3; c++) C[o + c] = (ts.d[s + c] * 0.55 + tc.mean[c] * 0.45) * m;
+                C[o + 3] = 255;
             }
         }
         // the ground past the last step: the face's foot falls on it, as along the rest of the face
-        for (let e = n * sw; e < n * sw + 6; e++) {
+        for (let e = span; e < span + 6; e++) {
             const x = down > 0 ? x0 + e : x1 - 1 - e;
             for (let s = 0; s < 3; s++) shadeAt(x, yW + s, 0.6 + s * 0.12);
         }
