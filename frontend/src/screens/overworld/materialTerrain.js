@@ -47,8 +47,8 @@ const STONE_W = 22, STONE_H = 15;    // the size of the stones the face is built
 // its end column, the column's foot cut at 45 degrees
 const SIDE_IN = 4, SIDE_OUT = 12, SIDE_W = SIDE_IN + SIDE_OUT, BACK_W = SIDE_W;
 // the stairs in the old stair sheet's shape: a south or north stair's posts (the level's edge down its sides) POST px wide; an east or west
-// stair STAIR_SIDE_N narrow steps STAIR_SIDE_W px wide from the notch's uphill end, the ground below past them
-const POST = 10, STAIR_SIDE_N = 6, STAIR_SIDE_W = 10;
+// stair STAIR_SIDE_N natural steps about STAIR_SIDE_W px wide from the notch's uphill end, the ground below past them
+const POST = 10, STAIR_SIDE_N = 5, STAIR_SIDE_W = 12;
 // a south stair's flight starts STAIR_S_TOP px back from the lip; a north one's runs STAIR_N_LEN px in from the level's edge
 const STAIR_S_TOP = 20, STAIR_N_LEN = 50;
 const TONE_W = 1.04, TONE_E = 0.7, TONE_N = 0.85;    // the edges' light at their outer side (the west toward the light, the east in shade,
@@ -1416,44 +1416,57 @@ export class MaterialTerrain {
             const x = down > 0 ? x0 - i : x1 - 1 + i;
             for (let y = lip - 2; y < y1; y++) { const o = at(x, y); if (o >= 0) levelPx(x, y, o); }
         }
-        // rough-cut steps: each a little wider or narrower than the next, their edges wandering a pixel or so, the stone's grain running
-        // along them (the face's own stone, dressed lighter), laid in blocks of uneven length; grass in their corners
+        // natural steps: ledges of the rock going down, their edges curving, each a little wider or narrower than the next; their tops
+        // broken stones (the face's own, lighter, each lit on its upper left, cracks between them) with grass growing through
         const bx = [0];
-        for (let k = 0; k < n; k++) bx.push(bx[k] + sw + Math.round((lattice(k, w[0] * 7 + w[1], seed + 131) - 0.5) * 5));
+        for (let k = 0; k < n; k++) bx.push(bx[k] + sw + Math.round((lattice(k, w[0] * 7 + w[1], seed + 131) - 0.5) * 6));
         const span = bx[n];
         const stepOf = (ee) => { let k = 0; while (k < n - 1 && ee >= bx[k + 1]) k++; return k; };
-        for (let e = 0; e < span; e++) {
+        const SZ = 14;   // the slabs' size
+        const stone = (x, y) => {   // the nearest stone's centre, the gap to the next nearest (cracks where it is small), its id
+            const cx = Math.floor(x / SZ), cy = Math.floor(y / SZ);
+            let d1 = 1e9, d2 = 1e9, fx = 0, fy = 0, id = 0;
+            for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) {
+                const px = (i + 0.1 + 0.8 * lattice(i, j, seed + 301)) * SZ, py = (j + 0.1 + 0.8 * lattice(i, j, seed + 302)) * SZ;
+                const dd = (x - px) * (x - px) + (y - py) * (y - py) * 1.4;
+                if (dd < d1) { d2 = d1; d1 = dd; fx = px; fy = py; id = i * 131 + j; } else if (dd < d2) d2 = dd;
+            }
+            return [fx, fy, Math.sqrt(d2) - Math.sqrt(d1), id];
+        };
+        for (let e = -2; e < span; e++) {
             const x = down > 0 ? x0 + e : x1 - 1 - e;
             for (let y = lip; y < y1; y++) {
-                const ee = Math.max(0, Math.min(span - 1, e + Math.round((noise(x, y, 7, seed + 77) - 0.5) * 2.2)));   // its edge wanders
+                // a ledge's edge curves (slowly) and wanders (a little)
+                const wob = (noise(x * 0.3, y, 18, seed + 77) - 0.5) * 12 + (noise(x, y, 4, seed + 78) - 0.5) * 2.5;
+                const ee = Math.max(0, Math.min(span - 1, Math.round(e + wob)));
+                if (e < 0 && ee <= 0) continue;
                 const k = stepOf(ee), r = ee - bx[k], wk = bx[k + 1] - bx[k], deep = 1 - k * 0.05;
-                const yb = lip + Math.round((FACE_H * (k + 0.15)) / n + (noise(x, 0, 9, seed + 83) - 0.5) * 3);   // the wall's foot behind it
+                const yb = lip + Math.round((FACE_H * (k + 0.15)) / n + (noise(x, 0, 9, seed + 83) - 0.5) * 6);   // the wall's foot behind it
                 if (y < yb) continue;
                 const o = at(x, y);
                 if (o < 0) continue;
                 const d = y - yb;
-                const g = noise(x, y, 3, seed + 201);
-                if (d >= 2 && (d < 6 && g > 0.62 || r < 3 && k > 0 && g > 0.7 || g > 0.86)) {   // grass in the corners and a tuft here and there
-                    levelPx(x, y, o);
-                    for (let c = 0; c < 3; c++) C[o + c] *= 0.9 * deep;
-                    continue;
-                }
                 if (d < 2) { face(x, y, x, TREAD, 0.42 + d * 0.15); continue; }   // the crease at the wall's foot
-                if (r >= wk - 2 && k < n - 1) {   // the nose before the drop: worn smooth, catching the light
-                    const f = (r === wk - 1 ? 1.5 : 1.32) * deep * (0.95 + 0.1 * noise(x, y, 4, seed + 97));
-                    for (let c = 0; c < 3; c++) C[o + c] = tc.mean[c] * f;
-                    C[o + 3] = 255;
+                // the drop from the ledge above and its shadow, the lit lip of this one before its own drop
+                let m = deep;
+                if (k > 0 && r < 2) m *= 0.42;
+                else if (k > 0 && r < 5) m *= 0.62 + (r - 2) * 0.12;
+                const lipLit = r >= wk - 2 && k < n - 1;
+                const g = noise(x, y, 5, seed + 201) + (d < 6 ? 0.12 : 0) + (r < 3 && k > 0 ? 0.08 : 0);
+                if (g > 0.6 && !lipLit) {   // grass growing through
+                    levelPx(x, y, o);
+                    for (let c = 0; c < 3; c++) C[o + c] *= 0.92 * m;
                     continue;
                 }
-                // the tread: stone along the step, a joint across it every 12 to 30 px (staggered from step to step)
+                const [fx, fy, gap, id] = stone(x, y);
+                const tone = 0.82 + 0.3 * lattice(id, k, seed + 151);
+                const dome = 1.06 - 0.025 * Math.max(-4, Math.min(6, ((x - fx) + (y - fy)) * 0.5));   // lit on its upper left
+                let f = 1.08 * tone * dome * m;
+                if (gap < 0.9 && noise(x, y, 6, seed + 161) > 0.35) f *= 0.58;   // the crack between two slabs (not everywhere)
+                if (lipLit) f *= r === wk - 1 ? 1.28 : 1.15;   // the ledge's lip catching the light
                 const u = y + k * 37;
-                const blk = Math.floor((u + lattice(k, 3, seed + 7) * 20) / 21);
-                const jy = lattice(k, blk, seed + 141) < 0.6 && ((u + Math.floor(lattice(k, 3, seed + 7) * 20)) % 21 === 0);
-                const s = ((((u + li * 61) % ts.w + ts.w) % ts.w) + Math.min(ts.h - 1, 2 + r * 2) * ts.w) * 4;
-                let m = 1.28 * deep * (0.93 + 0.14 * lattice(k, blk, seed + 151)) * (jy ? 0.62 : 1);
-                if (k > 0 && r < 2) m *= 0.45;                                    // in the drop from the step above
-                else if (k > 0 && r < 5) m *= 0.65 + (r - 2) * 0.11;              // and its shadow
-                for (let c = 0; c < 3; c++) C[o + c] = (ts.d[s + c] * 0.55 + tc.mean[c] * 0.45) * m;
+                const s = ((((u + li * 61) % ts.w + ts.w) % ts.w) + Math.min(ts.h - 1, 2 + ((x % 7) + 7) % 7) * ts.w) * 4;
+                for (let c = 0; c < 3; c++) C[o + c] = (ts.d[s + c] * 0.65 + tc.mean[c] * 0.35) * f;
                 C[o + 3] = 255;
             }
         }
