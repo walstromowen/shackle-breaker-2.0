@@ -272,7 +272,28 @@ def prep(oid, raw, clean=True):
     x = int(round(cx - im.width / 2)); x = max(0, min(fw - im.width, x))
     y = (fh - im.height) // 2 if s['ground'] else fh - s['pad'] - im.height
     out.alpha_composite(im, (x, y))
+    if oid in TUCK: out = tuck_foot(out, int(cx - TUCK[oid] * 16), int(cx + TUCK[oid] * 16), fh - 32)
     return out, {'h': im.height, 'k': round(k, 2), 'tgt': tgt}
+
+# a tree whose foot spreads wider than the cells that block (its hitbox, cells wide): its roots are pulled in to them (tuck_foot), so none
+# lies on a cell the player walks on
+TUCK = {'OAK_TREE_1': 1, 'OAK_V': 1, 'DEAD_TREE': 1, 'DEAD_V': 1}
+
+def tuck_foot(im, x0, x1, top):
+    """the rows from `top` down (the blocking row of cells) kept within x0..x1 (frame px), a pixel in from each side: the foot drawn again
+    narrower, squeezed toward the middle of x0..x1, each row by as much as the widest row above it (so the squeeze only grows downward and
+    the roots keep their shape, tapering into the trunk's own cell); a foot already inside is left alone"""
+    a = np.asarray(im.convert('RGBA')).copy(); w = a.shape[1]; c = (x0 + x1 - 1) / 2; half = (x1 - x0) / 2 - 1.5
+    reach = half
+    for y in range(top, a.shape[0]):
+        xs = np.nonzero(a[y, :, 3])[0]
+        if len(xs): reach = max(reach, c - xs.min(), xs.max() - c)
+        if reach <= half: continue
+        s = half / reach; row = a[y].copy(); a[y] = 0
+        for x in range(x0, x1):
+            sx = int(round(c + (x - c) / s))
+            if 0 <= sx < w: a[y, x] = row[sx]
+    return Image.fromarray(a)
 
 def despeckle(im, under=3):
     """drop loose specks of a pixel or two that float clear of a big drawing (trees)"""

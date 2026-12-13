@@ -44,9 +44,9 @@ const PLAINS = {
     objPineTree: ['p17PineTree', 'p17PineTree_2', 'p17PineTree_3'],
     objRuinedCarriage: 'p17RuinedCarriage',
     objSacks: 'p17Sacks',
-    objSmallRocks1: ['s17SmallRocks1', 's17SmallRocks1_2', 's17SmallRocks1_3', 's17SmallRocks1_4'],
-    objSmallRocks2: ['s17SmallRocks2', 's17SmallRocks2_2', 's17SmallRocks2_3', 's17SmallRocks2_4', 's17SmallRocks2_5'],
-    objSmallRocks3: ['s17SmallRocks3', 's17SmallRocks3_2', 's17SmallRocks3_3', 's17SmallRocks3_4', 's17SmallRocks3_5'],
+    objSmallRocks1: 's17SmallRocks1',
+    objSmallRocks2: 's17SmallRocks2',
+    objSmallRocks3: 's17SmallRocks3',
     objStable: 'p17Stable',
     objStick: ['s17Stick', 's17Stick_2', 's17Stick_3', 's17Stick_4', 's17Stick_5', 's17Stick_6', 's17Stick_7'],
     objStrangeObelisk: 'p17StrangeObelisk',
@@ -58,7 +58,7 @@ const PLAINS = {
     objTulipsWhite: 'p17TulipsWhite',
     objWoodenFence: 'p17WoodenFence'
 };
-const PLAINS_FLAT = ['p17Aftermath', 'p17GrassCoverage1', 'p17GrassCoverage2', 'p17GrassCoverage3', 'p17HealingHerb', 'p17IlluminatingHerb', 'p17InvigoratingHerb', 'p17TulipsOrange', 'p17TulipsRed', 'p17TulipsWhite', 's17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4', 's17SmallRocks1', 's17SmallRocks1_2', 's17SmallRocks1_3', 's17SmallRocks1_4', 's17SmallRocks2', 's17SmallRocks2_2', 's17SmallRocks2_3', 's17SmallRocks2_4', 's17SmallRocks2_5', 's17SmallRocks3', 's17SmallRocks3_2', 's17SmallRocks3_3', 's17SmallRocks3_4', 's17SmallRocks3_5', 's17Stick', 's17Stick_2', 's17Stick_3', 's17Stick_4', 's17Stick_5', 's17Stick_6', 's17Stick_7'];
+const PLAINS_FLAT = ['p17Aftermath', 'p17GrassCoverage1', 'p17GrassCoverage2', 'p17GrassCoverage3', 'p17HealingHerb', 'p17IlluminatingHerb', 'p17InvigoratingHerb', 'p17TulipsOrange', 'p17TulipsRed', 'p17TulipsWhite', 's17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4', 's17SmallRocks1', 's17SmallRocks2', 's17SmallRocks3', 's17Stick', 's17Stick_2', 's17Stick_3', 's17Stick_4', 's17Stick_5', 's17Stick_6', 's17Stick_7'];
 // </PLAINS>
 // <DESERT>
 const DESERT = {
@@ -112,13 +112,13 @@ const CAVE_INTERIOR = {
     objIronChest: 'c17IronChest',
     objIronOreDeposit: 'c17IronOreDeposit',
     objSaltDeposit: 'd17SaltDeposit',
-    objSmallRocks1: ['s17SmallRocks1', 's17SmallRocks1_2', 's17SmallRocks1_3', 's17SmallRocks1_4'],
-    objSmallRocks2: ['s17SmallRocks2', 's17SmallRocks2_2', 's17SmallRocks2_3', 's17SmallRocks2_4', 's17SmallRocks2_5'],
-    objSmallRocks3: ['s17SmallRocks3', 's17SmallRocks3_2', 's17SmallRocks3_3', 's17SmallRocks3_4', 's17SmallRocks3_5'],
+    objSmallRocks1: 's17SmallRocks1',
+    objSmallRocks2: 's17SmallRocks2',
+    objSmallRocks3: 's17SmallRocks3',
     objTinOreDeposit: 'p17TinOreDeposit',
     objWoodenChest: 'd17WoodenChest'
 };
-const CAVE_INTERIOR_FLAT = ['d17DesertSkull', 's17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4', 's17SmallRocks1', 's17SmallRocks1_2', 's17SmallRocks1_3', 's17SmallRocks1_4', 's17SmallRocks2', 's17SmallRocks2_2', 's17SmallRocks2_3', 's17SmallRocks2_4', 's17SmallRocks2_5', 's17SmallRocks3', 's17SmallRocks3_2', 's17SmallRocks3_3', 's17SmallRocks3_4', 's17SmallRocks3_5'];
+const CAVE_INTERIOR_FLAT = ['d17DesertSkull', 's17FlintRock', 's17FlintRock_2', 's17FlintRock_3', 's17FlintRock_4', 's17SmallRocks1', 's17SmallRocks2', 's17SmallRocks3'];
 // </CAVE_INTERIOR>
 // <DESERT_CAVE_INTERIOR>
 const DESERT_CAVE_INTERIOR = {
@@ -149,15 +149,15 @@ const ICE_CAVE_INTERIOR = {
     objIronChest: 'c17IronChest',
     objIronOreDeposit: 'c17IronOreDeposit',
     objIronOreDepositSnow: 'n17IronOreDepositSnow',
-    objSmallRocks1Snow: ['n17SmallRocks1Snow', 'n17SmallRocks1Snow_2', 'n17SmallRocks1Snow_3', 'n17SmallRocks1Snow_4'],
-    objSmallRocks2Snow: ['n17SmallRocks2Snow', 'n17SmallRocks2Snow_2', 'n17SmallRocks2Snow_3', 'n17SmallRocks2Snow_4', 'n17SmallRocks2Snow_5'],
-    objSmallRocks3Snow: ['n17SmallRocks3Snow', 'n17SmallRocks3Snow_2', 'n17SmallRocks3Snow_3', 'n17SmallRocks3Snow_4', 'n17SmallRocks3Snow_5'],
+    objSmallRocks1Snow: 'n17SmallRocks1Snow',
+    objSmallRocks2Snow: 'n17SmallRocks2Snow',
+    objSmallRocks3Snow: 'n17SmallRocks3Snow',
     objSnowyBoulder1: 'n17SnowyBoulder1',
     objSnowyBoulder2: 'n17SnowyBoulder2',
     objTinOreDeposit: 'p17TinOreDeposit',
     objWoodenChest: 'd17WoodenChest'
 };
-const ICE_CAVE_INTERIOR_FLAT = ['n17FlintRockSnow', 'n17FlintRockSnow_2', 'n17FlintRockSnow_3', 'n17FlintRockSnow_4', 'n17SmallRocks1Snow', 'n17SmallRocks1Snow_2', 'n17SmallRocks1Snow_3', 'n17SmallRocks1Snow_4', 'n17SmallRocks2Snow', 'n17SmallRocks2Snow_2', 'n17SmallRocks2Snow_3', 'n17SmallRocks2Snow_4', 'n17SmallRocks2Snow_5', 'n17SmallRocks3Snow', 'n17SmallRocks3Snow_2', 'n17SmallRocks3Snow_3', 'n17SmallRocks3Snow_4', 'n17SmallRocks3Snow_5'];
+const ICE_CAVE_INTERIOR_FLAT = ['n17FlintRockSnow', 'n17FlintRockSnow_2', 'n17FlintRockSnow_3', 'n17FlintRockSnow_4', 'n17SmallRocks1Snow', 'n17SmallRocks2Snow', 'n17SmallRocks3Snow'];
 // </ICE_CAVE_INTERIOR>
 // <SNOWY_MOUNTAINS>
 const SNOWY_MOUNTAINS = {
@@ -184,9 +184,9 @@ const SNOWY_MOUNTAINS = {
     objIronOreDepositSnow: 'n17IronOreDepositSnow',
     objPineTreeSnow: ['n17PineTreeSnow', 'n17PineTreeSnow_2', 'n17PineTreeSnow_3'],
     objSacks: 'p17Sacks',
-    objSmallRocks1Snow: ['n17SmallRocks1Snow', 'n17SmallRocks1Snow_2', 'n17SmallRocks1Snow_3', 'n17SmallRocks1Snow_4'],
-    objSmallRocks2Snow: ['n17SmallRocks2Snow', 'n17SmallRocks2Snow_2', 'n17SmallRocks2Snow_3', 'n17SmallRocks2Snow_4', 'n17SmallRocks2Snow_5'],
-    objSmallRocks3Snow: ['n17SmallRocks3Snow', 'n17SmallRocks3Snow_2', 'n17SmallRocks3Snow_3', 'n17SmallRocks3Snow_4', 'n17SmallRocks3Snow_5'],
+    objSmallRocks1Snow: 'n17SmallRocks1Snow',
+    objSmallRocks2Snow: 'n17SmallRocks2Snow',
+    objSmallRocks3Snow: 'n17SmallRocks3Snow',
     objSnowyBoulder1: 'n17SnowyBoulder1',
     objSnowyBoulder2: 'n17SnowyBoulder2',
     objStable: 'p17Stable',
@@ -196,7 +196,7 @@ const SNOWY_MOUNTAINS = {
     objTreeStumpSnow: 'n17TreeStumpSnow',
     objWoodenFence: 'p17WoodenFence'
 };
-const SNOWY_MOUNTAINS_FLAT = ['n17AnimalTracks', 'n17FlintRockSnow', 'n17FlintRockSnow_2', 'n17FlintRockSnow_3', 'n17FlintRockSnow_4', 'n17SmallRocks1Snow', 'n17SmallRocks1Snow_2', 'n17SmallRocks1Snow_3', 'n17SmallRocks1Snow_4', 'n17SmallRocks2Snow', 'n17SmallRocks2Snow_2', 'n17SmallRocks2Snow_3', 'n17SmallRocks2Snow_4', 'n17SmallRocks2Snow_5', 'n17SmallRocks3Snow', 'n17SmallRocks3Snow_2', 'n17SmallRocks3Snow_3', 'n17SmallRocks3Snow_4', 'n17SmallRocks3Snow_5', 's17Stick', 's17Stick_2', 's17Stick_3', 's17Stick_4', 's17Stick_5', 's17Stick_6', 's17Stick_7'];
+const SNOWY_MOUNTAINS_FLAT = ['n17AnimalTracks', 'n17FlintRockSnow', 'n17FlintRockSnow_2', 'n17FlintRockSnow_3', 'n17FlintRockSnow_4', 'n17SmallRocks1Snow', 'n17SmallRocks2Snow', 'n17SmallRocks3Snow', 's17Stick', 's17Stick_2', 's17Stick_3', 's17Stick_4', 's17Stick_5', 's17Stick_6', 's17Stick_7'];
 // </SNOWY_MOUNTAINS>
 // <ALL>
 const ALL = {

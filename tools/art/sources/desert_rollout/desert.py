@@ -146,7 +146,9 @@ L.BARE.update({k: 'no sand' for k in SHEETS})
 PICKS = {
     **{o: [f'd_cacti/{o}', f'd_cacti/{o}_2', f'd_cacti/{o}_3'] for o in ('MEDIUM_CACTUS_1', 'SMALL_CACTUS_1')},
     **{o: [f'd_nature/{o}'] for o in ('DESERT_SKULL', 'GREAT_SKELETON')},
-    **{o: [f'd_small/{o}'] for o in ('ALOE_PLANT', 'SALT_DEPOSIT', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3')},
+    **{o: [f'd_small/{o}'] for o in ('ALOE_PLANT', 'SALT_DEPOSIT', 'SMALL_ROCKS_1')},
+    # (the stones one picks up: all three kinds the one smallest drawing, the first, so a pickup never reads as a boulder)
+    **{o: ['d_small/SMALL_ROCKS_1'] for o in ('SMALL_ROCKS_2', 'SMALL_ROCKS_3')},
     **{o: [f'd_fort1/{o}'] for o in ('FORT_GATE', 'FORT_TOWER', 'FORT_CRAFT_TENT', 'FORT_RACK', 'FORT_BARRICADE_1', 'FORT_BARRICADE_2',
                                      'WOODEN_CHEST', 'CRATE_SACK')},
     **{o: [f'd_fort2/{o}'] for o in ('FORT_TENT', 'FORT_TREBUCHET', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E')},

@@ -45,9 +45,10 @@ const ROCK = [[28, 22, 20], [46, 36, 30], [60, 47, 38], [76, 60, 47], [94, 76, 5
 const STONE_W = 22, STONE_H = 15;    // the size of the stones the face is built of
 // the three-quarter view's cliff (tools/art/sources/cliff_rollout/kit.py): the full height shows only on the south face; the west, east and
 // north sides show an even stone edge SIDE_W px wide (walls seen edge-on, or facing away): SIDE_IN px of the level's own floor and SIDE_OUT
-// px of the ground beyond it, the drawn face's stone turned to run along the edge. At each end of a face the side edge carries on down as
+// px of the ground beyond it, the drawn face's stone turned to run along the edge. Nearly all of it is the level's own: the ground beside a
+// level is walked right up to its side, so a wall standing out over it would have the hero walking into the rock. At each end of a face the side edge carries on down as
 // its end column, the column's foot cut at 45 degrees
-const SIDE_IN = 4, SIDE_OUT = 12, SIDE_W = SIDE_IN + SIDE_OUT, BACK_W = SIDE_W;
+const SIDE_IN = 14, SIDE_OUT = 2, SIDE_W = SIDE_IN + SIDE_OUT, BACK_W = SIDE_W;
 // the stairs in the old stair sheet's shape: a south or north stair's posts (the level's edge down its sides) POST px wide; an east or west
 // stair a slope STAIR_SIDE_LEN px long from the notch's uphill end, the ground below past them
 const POST = 10, STAIR_SIDE_LEN = 64;
@@ -1546,7 +1547,7 @@ export class MaterialTerrain {
             // a slope cut back into the level and down through the face, between its posts (each an end of the face, its foot cut at 45
             // degrees, the slope spreading out under the cut); the west post's shadow on it thin at the top, widening down it
             const lipY = edge * T + FACE_TOP, footY = lipY + FACE_H, top = lipY - STAIR_S_TOP;
-            const CH = POST - SIDE_IN;   // how far it spreads under a post's cut foot
+            const CH = 6;   // how far it spreads under a post's cut foot
             const xm = (x0 + x1) / 2;
             for (let y = top; y < footY; y++) {
                 const t = (y - top) / (footY - top);
@@ -1573,7 +1574,7 @@ export class MaterialTerrain {
         }
         if (st.kind === 'N') {
             // down through the back edge, away from the viewer (and the light: darker the further down), between its posts
-            const yS = w[1] * T + STAIR_N_LEN, yN = w[1] * T - SIDE_OUT;
+            const yS = w[1] * T + STAIR_N_LEN, yN = w[1] * T - SIDE_OUT - 4;   // (its ragged foot out on the ground, past the floor's lit edge)
             const xm = (x0 + x1) / 2;
             for (let y = yN; y < yS; y++) {
                 const jl = Math.floor(noise(x0, y, 4, seed + 233) * 2.6), jr = Math.floor(noise(x1, y, 4, seed + 234) * 2.6);

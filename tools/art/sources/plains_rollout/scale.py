@@ -17,7 +17,7 @@ METRES = {
     'TULIPS_RED': 0.6, 'TULIPS_WHITE': 0.6, 'TULIPS_ORANGE': 0.6,
     'STRANGE_OBELISK': 3.5, 'CAVE_ENTRANCE': 3.8, 'RUINED_CARRIAGE': 2.4, 'DEER': 1.6,
     'BARREL': 1.0, 'CRATE': 0.8, 'SACKS': 0.7, 'PECULIAR_SCARECROW': 1.9, 'TOMBSTONE': 1.0, 'STANDING_TORCH': 1.6,
-    'AFTERMATH_REMAINS': 0.6, 'FALLEN_SOLDIER': 1.0,
+    'AFTERMATH_REMAINS': 1.0, 'FALLEN_SOLDIER': 1.0,   # (the helmet: drawn larger than true, 0.6 m read as a speck)
 }
 # drawn to their footprint (a building fills its cells; its door and walls are where its hitboxes say)
 FOOTPRINT = {'RUINED_CARRIAGE', 'CAVE_ENTRANCE', 'ABANDONED_HOUSE_1', 'ABANDONED_HOUSE_1_LEFT', 'ABANDONED_STONE_HOUSE', 'ABANDONED_STONE_HOUSE_LEFT',
