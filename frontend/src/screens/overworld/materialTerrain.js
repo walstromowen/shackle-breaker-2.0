@@ -399,6 +399,7 @@ export class MaterialTerrain {
         const CW = Math.ceil(RW / T) + 3, CHh = Math.ceil(RH / T) + 3;
         const N = CW * CHh;
         const lv = new Int8Array(N), dirt = new Float32Array(N), wat = new Float32Array(N), mat = new Uint8Array(N), path = new Uint8Array(N), carve = new Int8Array(N);
+        const cp = new Array(N).fill(null);   // the material pack of each cell (null: none)
         let pack = want;
         const others = new Set();
         for (let j = 0; j < CHh; j++) {
@@ -410,11 +411,14 @@ export class MaterialTerrain {
                 dirt[k] = inf.dirt ? 1 : 0;
                 if (inf.water) wat[k] = 1;
                 if (p && p.material) {
+                    cp[k] = p;
                     if (!pack) pack = p;
                     if (p === pack) mat[k] = 1;
                     else {
                         others.add(p);
-                        if (want && inf.lv === 0 && !inf.water) mat[k] = 2;   // laid over another material's ground: spread over its edge
+                        // another material's open ground: ours may take some of it (where two materials' grounds meet, each pixel is the
+                        // one's whose share there is the greater: groundOwner, below)
+                        if (inf.lv === 0 && !inf.water) mat[k] = 2;
                     }
                 } else if (p && p.water !== false && inf.lv === 0 && !inf.water) mat[k] = 2;   // a neighbour's open ground: ours may spread over its edge
                 if (wm && wm.isLevelPath && inf.lv > 0 && wm.isLevelPath(c, r)) path[k] = 1;
@@ -509,6 +513,57 @@ export class MaterialTerrain {
         };
         const matF = new Float32Array(N);
         for (let k = 0; k < N; k++) matF[k] = mat[k] === 1 ? 1 : 0;
+        /* Where two materials' open grounds meet (two biomes side by side on the same level), each pixel goes to the one whose share is the
+           greater there: its cells (1 its own, 0 not) blurred a cell's width (so a staircase of cells becomes a smooth line), sampled between
+           the cells' centres, plus its own slow and fine noise (so the line meanders). Every material's pass works the same answer out, so
+           what one leaves the other draws: no gap, no overlap, and the line is the same whichever chunk it falls in (it was each chunk's
+           first material whole with the others spread a little over it, the cells' steps showing). */
+        const packs = [pack, ...others];
+        const share = new Map(), pseed = new Map(), mixed = new Uint8Array(N);
+        for (const p of packs) {
+            const f = new Float32Array(N), g = new Float32Array(N);
+            for (let k = 0; k < N; k++) f[k] = cp[k] === p ? 1 : 0;
+            for (let j = 0; j < CHh; j++) {
+                for (let i = 0; i < CW; i++) {
+                    let s = 0;
+                    for (let dj = -1; dj <= 1; dj++) {
+                        for (let di = -1; di <= 1; di++) {
+                            const ii = Math.min(CW - 1, Math.max(0, i + di)), jj = Math.min(CHh - 1, Math.max(0, j + dj));
+                            s += f[jj * CW + ii] * (di ? 1 : 2) * (dj ? 1 : 2);
+                        }
+                    }
+                    g[j * CW + i] = s / 16;
+                }
+            }
+            share.set(p, g);
+            let h = 0;
+            for (const ch of String(p.material.grass)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+            pseed.set(p, h);
+        }
+        if (packs.length > 1) {
+            for (let j = 0; j < CHh; j++) {
+                for (let i = 0; i < CW; i++) {
+                    const p = cp[j * CW + i];
+                    for (let dj = -2; dj <= 2 && !mixed[j * CW + i]; dj++) {
+                        for (let di = -2; di <= 2; di++) {
+                            const ii = i + di, jj = j + dj;
+                            if (ii >= 0 && jj >= 0 && ii < CW && jj < CHh && cp[jj * CW + ii] && cp[jj * CW + ii] !== p) { mixed[j * CW + i] = 1; break; }
+                        }
+                    }
+                }
+            }
+        }
+        const groundOwner = (x, y) => {
+            const k = cellAt(x, y);
+            if (!mixed[k]) return cp[k];
+            let best = null, bv = -Infinity;
+            for (const p of packs) {
+                const s = pseed.get(p);
+                const v = bil(share.get(p), x, y) + (noise(x, y, 44, s + seed) - 0.5) * 0.55 + (noise(x, y, 13, s + seed + 1) - 0.5) * 0.22;
+                if (v > bv || (v === bv && s < pseed.get(best))) { bv = v; best = p; }
+            }
+            return best;
+        };
 
         // ---------- ground ----------
         const G = new Uint8ClampedArray(CPX * CPX * 4);
@@ -543,7 +598,10 @@ export class MaterialTerrain {
                         G[o + 3] = 255;
                         continue;
                     }
-                    if (m === 2 && bil(matF, x, y) + (noise(x, y, 12, seed + 7) - 0.5) * 0.5 <= 0.5) continue;   // a neighbour's ground, past our edge
+                    const owner = cp[cellAt(x, y)];
+                    if (owner && lv[cellAt(x, y)] === 0 && !wat[cellAt(x, y)]) {           // two materials' grounds: the one whose it is
+                        if (groundOwner(x, y) !== pack) continue;
+                    } else if (m === 2 && bil(matF, x, y) + (noise(x, y, 12, seed + 7) - 0.5) * 0.5 <= 0.5) continue;   // a neighbour's ground, past our edge
                     const di = (yy + 1) * DW + xx + 1;
                     if (dm[di]) {
                         texAt(td, x, y, G, o);
@@ -1065,7 +1123,10 @@ export class MaterialTerrain {
         // ---------- water ----------
         let Wd = null, Wm = null, Rd = null, anyReed = false;
         if (M.water) {
-            for (let k = 0; k < N; k++) if (mat[k] !== 1) wat[k] = 0;
+            // the water of every material that draws its own (not only ours), so a lake running over into the next biome keeps one outline
+            // and one shore; each material then draws the part of it in its own cells
+            for (let k = 0; k < N; k++) if (!(cp[k] && cp[k].material.water)) wat[k] = 0;
+            const lipC = M.bankLip || MUD_LIP, reeds = M.reeds !== false;
             let anyW = false;
             for (let k = 0; k < N && !anyW; k++) if (wat[k]) anyW = true;
             if (anyW) {
@@ -1109,14 +1170,13 @@ export class MaterialTerrain {
                     if ((yy & 127) === 127) yield;
                     for (let xx = 0; xx < CPX; xx++) {
                         const x = X0 + xx, i = (yy + P) * WW + xx + P, o = (yy * CPX + xx) * 4;
-                        if (mat[cellAt(x, y)] !== 1) continue;
                         if (!inW[i]) {
                             // the bank: a pale mud lip on the water's edge, wet dark mud a little way up from it
                             const v = val[i];
                             if (v > 0.5 - 0.2 && G[o + 3]) {
                                 let edge = false;
                                 for (const j of [i - 1, i + 1, i - WW, i + WW]) if (inW[j]) edge = true;
-                                if (edge && inW[i + WW]) put(G, o, MUD_LIP);
+                                if (edge && inW[i + WW]) put(G, o, lipC);
                                 else {
                                     texAt(td, x, y, G, o);
                                     const f = 0.62 + (0.5 - v) * 1.2;
@@ -1125,6 +1185,7 @@ export class MaterialTerrain {
                             }
                             continue;
                         }
+                        if (cp[cellAt(x, y)] !== pack) continue;   // (the next biome's water: drawn by it)
                         // the bank above throws its band of shade down onto the water; the other shores a thin dark line
                         let under = 0;
                         for (let d = 1; d <= 6; d++) if (!inW[i - d * WW]) { under = d; break; }
@@ -1136,7 +1197,7 @@ export class MaterialTerrain {
                         put(Wd, o, c);
                         Wm[o + 3] = 255;
                         // reeds: clumps in the shallows, each a few stalks standing up from the water
-                        if (d >= 2 && d <= 7 && lattice(x, y, seed + 60) < 0.012 && noise(x, y, 26, seed + 61) > 0.5) {
+                        if (reeds && d >= 2 && d <= 7 && lattice(x, y, seed + 60) < 0.012 && noise(x, y, 26, seed + 61) > 0.5) {
                             const n = 3 + Math.floor(lattice(x, y, seed + 62) * 4);
                             for (let s = 0; s < n; s++) {
                                 const sx = xx + s * 2 - n + Math.round((lattice(x + s, y, seed + 63) - 0.5) * 2);

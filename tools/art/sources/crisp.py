@@ -65,6 +65,13 @@ def despeckle(a, need=2, passes=1, mask=None, most=4, wrap=True):
         a[s] = np.stack([(out[s] >> 16) & 255, (out[s] >> 8) & 255, out[s] & 255], -1)
     return a
 
+def ground(im, k=16):
+    """a ground texture (procedural noise: grain in every pixel) brought to flat clusters: 16 colours, then each lone pixel into the colour
+    round it, twice, wrapping across the edges so it still tiles (the plains' grass and dirt read this way; the snow's, caves' and ice
+    caves' were grain)"""
+    a = np.asarray(im.convert('RGB')).copy()
+    return Image.fromarray(despeckle(merge(a, k), need=2, passes=2, wrap=True))
+
 def alike(im):
     """the share of horizontally neighbouring opaque pixels exactly alike"""
     a = np.asarray(im.convert('RGBA')).astype(int); op = a[..., 3] == 255; rgb = a[..., :3]

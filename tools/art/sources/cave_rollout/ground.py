@@ -10,7 +10,7 @@ Colours are before the terrain's lift (x 1.3 + 8). Each tiles (its noise wraps r
 
     python3 ground.py   -> frontend/src/assets/tilesets/<cave>/material/*.png
 """
-import os
+import os, sys
 import numpy as np
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
@@ -94,7 +94,11 @@ def glacier(im):
 
 def save(cave, name, im):
     os.makedirs(f'{TS}/{cave}/material', exist_ok=True)
-    (im if isinstance(im, Image.Image) else Image.fromarray(im)).save(f'{TS}/{cave}/material/{name}.png')
+    im = im if isinstance(im, Image.Image) else Image.fromarray(im)
+    if name not in ('rockfine', 'cliff'):                     # a ground in flat clusters, not grain (crisp.py)
+        sys.path.insert(0, f'{os.path.dirname(os.path.abspath(__file__))}/..'); import crisp
+        im = crisp.ground(im)
+    im.save(f'{TS}/{cave}/material/{name}.png')
 
 if __name__ == '__main__':
     snow_cliff = Image.open(f'{TS}/snowy_mountains/material/cliff.png')

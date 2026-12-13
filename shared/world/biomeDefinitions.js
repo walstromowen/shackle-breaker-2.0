@@ -329,8 +329,11 @@ export const BIOME_DEFINITIONS = {
             cliffStairs: 'snowyMountainsCliffStairs',
             /* ground and cliffs from world-space materials, as on the plains (MaterialTerrain): two snows, frozen gravelly earth for the dirt, a
                granite face with snow on its ledges (tools/art/sources/snow_rollout: ground.py, cliff.py), grey rubble and dead straw at the foot.
-               The frozen lakes keep the sheets' water */
+               Its lakes are the plains' world-space water (so one running over the border is one lake), without reeds, banked in grey frozen
+               mud (bankLip) */
             material: { grass: 'snowMatSnow', grassB: 'snowMatSnowB', dirt: 'snowMatFrozen', rock: 'snowMatRock', cliff: 'snowMatCliff', stairs: 'plainsCliffStairs',
+                water: true, reeds: false, bankLip: [62, 66, 72],
+                dirtEdge: { jitter: 0.04 } /* the frozen earth's edge without the scatter of stray pixels (it read as grain, as the plains' did) */,
                 stone: [[58, 60, 66], [76, 78, 86], [96, 99, 108], [118, 121, 130]], tuft: [[84, 78, 58], [104, 97, 72], [124, 116, 88]], lip: 1.06, rim: 1.03 },
             waterAnim: 'snowyMountainsWaterAnim',
             riverShoreAnim: 'snowyMountainsRiverShore' /* the shore wash a river wears where it runs along this biome's bank: the river's own water colours with this biome's bank colours (see BlobTerrainRenderer._bankPack) */,
@@ -525,6 +528,7 @@ export const BIOME_DEFINITIONS = {
             /* the ground and walls from world-space textures (the overworld's look: frontend/.../materialTerrain.js): the floor (LAYER_1, the
                terrain's dirt) packed earth, the ledges worn stone, the walls dark granite; no grass tufts underground */
             material: { grass: 'caveMatStone', grassB: 'caveMatStoneB', dirt: 'caveMatEarth', rock: 'caveMatRock', cliff: 'caveMatCliff', stairs: 'plainsCliffStairs',
+                dirtEdge: { jitter: 0.04 } /* (few stray pixels on the earth's edge, as the plains') */,
                 stone: [[44, 42, 42], [56, 54, 53], [70, 67, 64], [84, 80, 76]], tuft: false, lip: 1.06, rim: 1.03 },
         },
         /* Natural darkness: the biome is always at least this dark, whatever the time of day (see MapRenderer.naturalAmbient). r, g, b = the colour the dark
@@ -563,6 +567,7 @@ export const BIOME_DEFINITIONS = {
             depthShade: { from: 6, step: 0.08, max: 0.36, color: '2,8,22' },
             /* the floor (LAYER_1) clear ice, the ledges frosted rock, the walls glacier ice */
             material: { grass: 'iceCaveMatRock', grassB: 'iceCaveMatRockB', dirt: 'iceCaveMatIce', rock: 'iceCaveMatFine', cliff: 'iceCaveMatCliff', stairs: 'plainsCliffStairs',
+                dirtEdge: { jitter: 0.04 } /* (few stray pixels on the earth's edge, as the plains') */,
                 stone: [[58, 64, 76], [74, 82, 96], [96, 106, 120], [124, 136, 150]], tuft: false, lip: 1.08, rim: 1.04 },
         },
         ambientLight: { r: 6, g: 14, b: 30, a: 0.92 } /* the ice glows faintly: shapes can just be made out without a light */,
@@ -598,6 +603,7 @@ export const BIOME_DEFINITIONS = {
             depthShade: { from: 6, step: 0.1, max: 0.42, color: '14,6,2' },
             /* the floor (LAYER_1) blown sand, the ledges packed grit, the walls the desert's sandstone */
             material: { grass: 'desertCaveMatGrit', grassB: 'desertCaveMatGritB', dirt: 'desertCaveMatSand', rock: 'desertCaveMatRock', cliff: 'desertCaveMatCliff', stairs: 'plainsCliffStairs',
+                dirtEdge: { jitter: 0.04 } /* (few stray pixels on the earth's edge, as the plains') */,
                 stone: [[70, 52, 38], [88, 66, 48], [106, 82, 60], [124, 98, 72]], tuft: false, lip: 1.06, rim: 1.03 },
         },
         ambientLight: { r: 0, g: 0, b: 0, a: 1 },

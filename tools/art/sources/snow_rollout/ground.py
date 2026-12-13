@@ -5,7 +5,7 @@ granite. Each tiles (its noise wraps round).
 
     python3 ground.py      -> frontend/src/assets/tilesets/snowy_mountains/material/snow.png, snow_b.png, frozen.png, rockfine.png
 """
-import os
+import os, sys
 import numpy as np
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
@@ -67,8 +67,9 @@ def granite(im):
 
 if __name__ == '__main__':
     os.makedirs(MAT, exist_ok=True)
-    Image.fromarray(snow(SNOW, 1)).save(f'{MAT}/snow.png')
-    Image.fromarray(snow(SNOW_B, 2, ripple=0.02, glint=0.003)).save(f'{MAT}/snow_b.png')
-    Image.fromarray(frozen(FROZEN, 3)).save(f'{MAT}/frozen.png')
+    sys.path.insert(0, f'{os.path.dirname(os.path.abspath(__file__))}/..'); import crisp   # (each ground in flat clusters, not grain)
+    crisp.ground(Image.fromarray(snow(SNOW, 1))).save(f'{MAT}/snow.png')
+    crisp.ground(Image.fromarray(snow(SNOW_B, 2, ripple=0.02, glint=0.003))).save(f'{MAT}/snow_b.png')
+    crisp.ground(Image.fromarray(frozen(FROZEN, 3))).save(f'{MAT}/frozen.png')
     granite(Image.open(f'{PLAINS}/rockfine.png')).save(f'{MAT}/rockfine.png')
     print('ok')
