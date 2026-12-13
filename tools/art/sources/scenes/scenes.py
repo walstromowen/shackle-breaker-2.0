@@ -196,5 +196,5 @@ if __name__ == '__main__':
         im.save(f'{L.OUT}/layout_{ARGS[1]}.png'); print(f'{L.OUT}/layout_{ARGS[1]}.png')
     elif cmd == 'cut': cut(ARGS[1])
     elif cmd == 'pick': pick(ARGS[1], ARGS[2:])
-    elif cmd == 'install': install()
+    elif cmd == 'install': install(); sys.path.insert(0, f'{D}/..'); import crisp; crisp.apply()   # (then whatever it wrote soft made crisp: crisp.py)
     else: print(__doc__)

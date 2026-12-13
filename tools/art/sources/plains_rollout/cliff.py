@@ -15,6 +15,8 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.argv, ARGS = sys.argv[:1], sys.argv[1:]
 sys.path.insert(0, D)
 import rollout as R
+sys.path.insert(0, f'{D}/..')
+from crisp import merge, despeckle
 from pl import api, wait, images_of
 
 OUT = f'{R.OUT}/CLIFF'
@@ -55,34 +57,6 @@ def tile(im):
     for y in range(h):                                     # left of the seam the end's pixels, right of it the start's own
         out[y, :seam[y]] = Rr[y, :seam[y]]
     return Image.fromarray(out.astype(np.uint8))
-
-def merge(a, k):
-    """the palette cut to k colours (k-means on the colours present, weighted by use), each pixel to its nearest"""
-    px = a.reshape(-1, 3).astype(float); cols, inv, cnt = np.unique(px, axis=0, return_inverse=True, return_counts=True)
-    order = np.argsort(-cnt); C = cols[order[:k]].copy()
-    for _ in range(30):
-        lab = np.argmin(((cols[:, None] - C[None]) ** 2).sum(2), 1)
-        for j in range(k):
-            m = lab == j
-            if m.any(): C[j] = (cols[m] * cnt[m, None]).sum(0) / cnt[m].sum()
-    lab = np.argmin(((cols[:, None] - C[None]) ** 2).sum(2), 1)
-    return np.round(C[lab][inv.ravel()]).reshape(a.shape).astype(np.uint8)
-def despeckle(a, need=2, passes=1):
-    """each pixel whose colour is shared by fewer than `need` of its 8 neighbours (wrapping across, so it still tiles) takes the colour most
-    of them share, if at least 4 do"""
-    h, w = a.shape[:2]
-    for _ in range(passes):
-        key = (a[..., 0].astype(np.int64) << 16) | (a[..., 1].astype(np.int64) << 8) | a[..., 2]
-        pad = np.pad(key, ((1, 1), (0, 0)), mode='edge')
-        nb = [np.roll(pad, dx, 1)[1 + dy:h + 1 + dy] for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx]
-        nb = np.stack(nb, -1)
-        same = (nb == key[..., None]).sum(-1)
-        out = key.copy()
-        for y, x in zip(*np.nonzero(same < need)):
-            v, c = np.unique(nb[y, x], return_counts=True)
-            if c.max() >= 4: out[y, x] = v[np.argmax(c)]
-        a = np.stack([(out >> 16) & 255, (out >> 8) & 255, out & 255], -1).astype(np.uint8)
-    return a
 
 def simplify(im, colours=16, need=2, passes=2):
     """the face a touch flatter, nearer the characters' clean shading: its palette cut to `colours` and its lone speckles taken into the

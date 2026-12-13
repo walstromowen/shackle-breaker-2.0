@@ -204,5 +204,5 @@ if __name__ == '__main__':
         for b in boxes.values(): d.rectangle((b[0], b[1], b[2] - 1, b[3] - 1), outline=(200, 200, 80))
         im.save(f'{L.OUT}/layout_{ARGS[1]}.png'); print(f'{L.OUT}/layout_{ARGS[1]}.png')
     elif cmd == 'cut': SC.cut(ARGS[1])
-    elif cmd == 'install': install()
+    elif cmd == 'install': install(); sys.path.insert(0, f'{D}/..'); import crisp; crisp.apply()   # (then whatever it wrote soft made crisp: crisp.py)
     else: print(__doc__)

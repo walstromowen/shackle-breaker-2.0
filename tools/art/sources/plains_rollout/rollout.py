@@ -557,4 +557,4 @@ if __name__ == '__main__':
     elif cmd == 'sheet':
         for g, o in GROUPS.items():
             if not ids or set(ids) & set(o) or g in ids: sheet(g, o)
-    elif cmd == 'install': install()
+    elif cmd == 'install': install(); sys.path.insert(0, f'{D}/..'); import crisp; crisp.apply()   # (then whatever it wrote soft made crisp: crisp.py)

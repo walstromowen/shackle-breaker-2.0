@@ -200,7 +200,7 @@ export class MaterialTerrain {
         if (t) return t;
         const w = tc.w, h = SIDE_W, d = new Uint8ClampedArray(w * h * 4), y0 = Math.min(10, Math.max(0, tc.h - h));
         for (let a = 0; a < h; a++) {
-            const f = 1.06 - (0.34 * a) / (h - 1);
+            const f = 1.06 - (0.34 * Math.min(3, Math.floor((a * 4) / h))) / 3;   // (in four flat bands, not a smooth ramp: crisp, as a sprite is shaded)
             for (let x = 0; x < w; x++) {
                 const s = ((y0 + a) * w + x) * 4, o = (a * w + x) * 4;
                 d[o] = tc.d[s] * f;
@@ -595,7 +595,7 @@ export class MaterialTerrain {
         // an edge's stone at `u` along it, `a` px out from its inner side (its texture row `ta`), in its light (into `out` at `o`)
         const wallPx = (u, a, tone, o, out = C, ta = a) => {
             const s = (((((u + (tone === TONE_W ? 0 : 89)) % ts.w) + ts.w) % ts.w) + Math.max(0, Math.min(ts.h - 1, ta)) * ts.w) * 4;
-            const m = edgeTone(a, tone) * (a >= SIDE_W - 1 ? 0.55 : 1);
+            const m = edgeTone(Math.min(SIDE_W - 1, (a & ~3) + 2), tone) * (a >= SIDE_W - 1 ? 0.55 : 1);   // (its light in 4 px bands)
             out[o] = ts.d[s] * m;
             out[o + 1] = ts.d[s + 1] * m;
             out[o + 2] = ts.d[s + 2] * m;
@@ -784,8 +784,10 @@ export class MaterialTerrain {
                         const t = (d - oh - 1) / (H - oh);
                         if (tc && d > (end ? 0 : oh + 1) && d < H) {   // (an end column has no grass over it: no crease under its top)
                             // the drawn face: its strip across the edge (each level along it from its own place), down from the lip to the
-                            // foot; a dark line under the overhanging grass and a crease at the foot, as for the stones
-                            const s = (((x + li * 97) % tc.w + tc.w) % tc.w + Math.min(tc.h - 1, Math.floor(t * tc.h)) * tc.w) * 4;
+                            // foot, one of its pixels to one of ours (stretched to each column's own height, the columns' rows would slip a
+                            // pixel against each other and break its flat patches into grain); a dark line under the overhanging grass and a
+                            // crease at the foot, as for the stones
+                            const s = (((x + li * 97) % tc.w + tc.w) % tc.w + Math.min(tc.h - 1, d - 1) * tc.w) * 4;
                             const m = (d === oh + 2 && !end ? 0.55 : t > 0.9 ? 0.82 : 1) * (end ? edgeTone(Math.abs(end) - 1, end > 0 ? TONE_W : TONE_E) : 1);
                             C[o] = tc.d[s] * m;
                             C[o + 1] = tc.d[s + 1] * m;
