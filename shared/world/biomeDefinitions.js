@@ -245,7 +245,7 @@ export const BIOME_DEFINITIONS = {
         straight: { colW: 10, colA: 2, rowW: 6, rowA: 1 } /* long straight cliffs: the mesas have long, level edges */,
         defaultLootTable: 'desert',
         blobTileset: {
-            groundTex: { primary: 'desertMatSand', secondary: 'desertMatPan' } /* the ground's grass and dirt from seamless world-space textures (BlobTerrainRenderer) */,
+            groundTex: { primary: 'desertMatSand', secondary: 'desertMatPan', softEdge: 2 } /* the ground's grass and dirt from seamless world-space textures (BlobTerrainRenderer); the pan fades into the sand, no rim */,
             primaryFloor: 'desertPrimaryFloor',
             secondaryFloor: 'desertSecondaryFloor',
             secondaryOnLevel: 'desertSecondaryOnLevel',

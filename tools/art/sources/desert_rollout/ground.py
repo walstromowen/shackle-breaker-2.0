@@ -3,6 +3,7 @@ two sands mixed in slow clumps (the second darker and coarser), faint wind rippl
 terrain's dirt) cracked into plates; and the stairs' stone, the plains' fine rock turned to sandstone. Each tiles (its noise wraps round).
 
     python3 ground.py      -> frontend/src/assets/tilesets/desert/material/sand.png, sand_b.png, pan.png, rockfine.png
+    python3 ground.py pan  -> pan.png only
 """
 import os, sys
 import numpy as np
@@ -16,7 +17,8 @@ MAT = f'{ROOT}/frontend/src/assets/tilesets/desert/material'
 PLAINS = f'{ROOT}/frontend/src/assets/tilesets/plains/material'
 
 # (before the terrain's lift, x 1.3 + 8, like every colour the renderer draws)
-SAND, SAND_B, PAN = (116, 94, 64), (104, 83, 57), (90, 70, 51)
+# the pan a shade darker than the sand, in its colour, so the low ground reads as the same desert
+SAND, SAND_B, PAN = (116, 94, 64), (104, 83, 57), (109, 88, 60)
 
 def sand(base, seed, ripple=0.04, grit=0.012):
     rng = np.random.default_rng(seed)
@@ -35,13 +37,13 @@ def sand(base, seed, ripple=0.04, grit=0.012):
     out[r > 1 - grit * 0.6] *= 1.14                                 # bright grains
     return np.clip(out, 0, 255).astype(np.uint8)
 
-def pan(base, seed):
-    """baked earth cracked into plates: a Voronoi of plate centres (wrapped), a dark crack where two plates meet, each plate's edge curled up
-    a little and lit on its upper left"""
+def pan(base, seed, plates=120, crack_dark=0.82, gaps=0.42, plate_var=0.04):
+    """baked earth cracked into plates: a Voronoi of plate centres (wrapped), a faint crack where two plates meet, each plate's edge curled up
+    a little and lit on its upper left. Few, broad plates and soft cracks, many of them gone, so the ground stays quiet under what stands on it."""
     rng = np.random.default_rng(seed)
     n = 0.7 * wrap_noise(96, rng) + 0.3 * wrap_noise(24, rng)
-    k = 1 + (n - n.mean()) * 0.16 + (rng.random((N, N)) - 0.5) * 0.04
-    m = 420; pts = rng.random((m, 2)) * N
+    k = 1 + (n - n.mean()) * 0.12 + (rng.random((N, N)) - 0.5) * 0.03
+    m = plates; pts = rng.random((m, 2)) * N
     y, x = np.mgrid[0:N, 0:N].astype(float)
     warp = (wrap_noise(16, rng) - 0.5) * 4
     d1 = np.full((N, N), 1e9); d2 = np.full((N, N), 1e9); who = np.zeros((N, N), int)
@@ -52,15 +54,15 @@ def pan(base, seed):
         closer = d < d1
         d2 = np.where(closer, d1, np.minimum(d2, d)); who = np.where(closer, i, who); d1 = np.where(closer, d, d1)
     edge = d2 - d1
-    k *= 1 + (rng.random(m)[who] - 0.5) * 0.08                       # each plate a little lighter or darker
+    k *= 1 + (rng.random(m)[who] - 0.5) * plate_var                  # each plate a little lighter or darker
     # the cracks: one pixel where two plates meet (wavering with the warp), fading out here and there so the plates join, not paving stones
     fade = wrap_noise(40, rng)
-    crack = ((who != np.roll(who, 1, 1)) | (who != np.roll(who, 1, 0))) & (fade > 0.28)
-    k = np.where(crack, k * (0.68 + 0.14 * (fade < 0.38)), k)
+    crack = ((who != np.roll(who, 1, 1)) | (who != np.roll(who, 1, 0))) & (fade > gaps)
+    k = np.where(crack, k * (crack_dark + 0.08 * (fade < gaps + 0.1)), k)
     out = np.array(base, float)[None, None] * k[..., None]
     # the upper-left rim of each plate catches the light: a pixel below or right of a crack
     lit = (np.roll(crack, 1, 0) | np.roll(crack, 1, 1)) & ~crack
-    out[lit] *= 1.07
+    out[lit] *= 1.04
     return np.clip(out, 0, 255).astype(np.uint8)
 
 def sandstone(im):
@@ -72,6 +74,9 @@ def sandstone(im):
 
 if __name__ == '__main__':
     os.makedirs(MAT, exist_ok=True)
+    if sys.argv[1:] == ['pan']:
+        Image.fromarray(pan(PAN, 3)).save(f'{MAT}/pan.png')
+        sys.exit(print('ok') or 0)
     Image.fromarray(sand(SAND, 1)).save(f'{MAT}/sand.png')
     Image.fromarray(sand(SAND_B, 2, ripple=0.035, grit=0.02)).save(f'{MAT}/sand_b.png')
     Image.fromarray(pan(PAN, 3)).save(f'{MAT}/pan.png')

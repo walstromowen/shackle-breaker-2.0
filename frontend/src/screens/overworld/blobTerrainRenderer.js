@@ -519,7 +519,7 @@ export class BlobTerrainRenderer {
             }
             return { w: p.w, h: p.h, d };
         };
-        const t = { p: lift(a), s: lift(b) };
+        const t = { p: lift(a), s: lift(b), soft: pack.groundTex.softEdge || 0 };
         this._gtCache.set(pack, t);
         return t;
     }
@@ -547,6 +547,7 @@ export class BlobTerrainRenderer {
         const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
         // the full grass and dirt tiles' mean colour (as shares of r, g, b) and light: an edge pixel is grass or dirt by which its hue is nearer
         const kinds = this._groundKinds(imgs);   // (both sheets are loaded: _images)
+        if (gt.soft && op[0] === SLOT.secondary) return this._softTile(tp, sx, sy, rp, rx, ry, kinds, gt, ox, oy, c, r);
         cv = document.createElement('canvas');
         cv.width = cv.height = T;
         const g = cv.getContext('2d'), out = g.createImageData(T, T), d = out.data;
@@ -586,6 +587,88 @@ export class BlobTerrainRenderer {
             }
         }
         g.putImageData(out, 0, 0);
+        this._texTiles.set(key, cv);
+        return cv;
+    }
+    /* A dirt patch's tile with a soft edge (groundTex.softEdge: a blur radius, px): no rim, the dirt fading into the ground about it over a
+       few pixels. The patch's shape is the tile's dirt and its rim's dark inner bands (the rim's ground-coloured outer ring and the clear
+       outside are the ground), read over this cell and the eight about it (their own dirt tiles, so the fade runs on across the tiles' edges
+       without a seam; a cell of water or void carries this one's edge on), blurred twice; each pixel the two textures mixed by it, opaque
+       wherever any dirt reaches (the ground texture there is the one under it, so it joins). Cached by the nine tiles and the place. */
+    _softTile(tp, sx, sy, rp, rx, ry, kinds, gt, ox, oy, c, r) {
+        const T = BLOB_TILE_PX, R = gt.soft, P = gt.p, S = gt.s, E = 2 * R, M = E + 2 * R, W = T + 2 * M;   // (E: the shrink, as far as the blur reaches)
+        // the dirt tile of each of the nine cells: [sx, sy] on the sheet, 'g' for plain ground (no dirt), null for neither (water, void)
+        const nine = [];
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) { nine.push([sx, sy]); continue; }
+            const g = this.plan(c + dx, r + dy).ground || [];
+            const sec = g.find((o) => o[0] === SLOT.secondary);
+            nine.push(sec ? [sec[1] * T, sec[2] * T] : g.some((o) => o[0] === SLOT.primary) ? 'g' : null);
+        }
+        const key = `soft|${tp.d.length}|${nine.map((n) => (n ? n.join ? n.join(',') : n : '-')).join(';')}|${ox},${oy}`;
+        const have = this._texTiles.get(key);
+        if (have) return have;
+        const masks = tp.softMasks || (tp.softMasks = new Map());   // (kept with the sheet's pixels)
+        const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
+        const maskOf = (tx, ty) => {   // a dirt tile's shape, 1 dirt, 0 ground (cached by place on the sheet)
+            const k = tx + ',' + ty;
+            let m = masks.get(k);
+            if (m) return m;
+            m = new Float32Array(T * T);
+            for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+                const s = ((ty + y) * tp.w + tx + x) * 4, q = ((ry + y) * rp.w + rx + x) * 4;
+                if (tp.d[s + 3] < 200) continue;
+                if (Math.abs(rp.d[q] - tp.d[s]) + Math.abs(rp.d[q + 1] - tp.d[s + 1]) + Math.abs(rp.d[q + 2] - tp.d[s + 2]) <= 6) { m[y * T + x] = 1; continue; }
+                const sum = tp.d[s] + tp.d[s + 1] + tp.d[s + 2] || 1;
+                const near = (kk) => Math.abs(tp.d[s] / sum - kk.r) + Math.abs(tp.d[s + 1] / sum - kk.g) + Math.abs(tp.d[s + 2] / sum - kk.b);
+                m[y * T + x] = near(kinds.p) < near(kinds.s) && lum(tp.d, s) >= kinds.p.l * 0.8 ? 0 : 1;
+            }
+            masks.set(k, m);
+            return m;
+        };
+        const own = maskOf(sx, sy), cl = (v) => (v < 0 ? 0 : v >= T ? T - 1 : v);
+        let m = new Float32Array(W * W);
+        for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+            const gx = x - M, gy = y - M, dx = gx < 0 ? -1 : gx >= T ? 1 : 0, dy = gy < 0 ? -1 : gy >= T ? 1 : 0;
+            const n = nine[(dy + 1) * 3 + dx + 1];
+            m[y * W + x] = n === 'g' ? 0 : n === null ? own[cl(gy) * T + cl(gx)] : maskOf(n[0], n[1])[(gy - dy * T) * T + gx - dx * T];
+        }
+        const pass = (src, dx, dy) => {
+            const out = new Float32Array(W * W), cw = (v) => (v < 0 ? 0 : v >= W ? W - 1 : v);
+            for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+                let s = 0;
+                for (let k = -R; k <= R; k++) s += src[cw(y + k * dy) * W + cw(x + k * dx)];
+                out[y * W + x] = s / (2 * R + 1);
+            }
+            return out;
+        };
+        // shrunk first by as far as the blur reaches, so the fade ends at the patch's outline and never spills into a cell of plain ground
+        // (which draws no fade, so it would end there in a step)
+        const shrink = (src, dx, dy) => {
+            const out = new Float32Array(W * W), cw = (v) => (v < 0 ? 0 : v >= W ? W - 1 : v);
+            for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+                let s = 1;
+                for (let k = -E; k <= E && s > 0; k++) s = Math.min(s, src[cw(y + k * dy) * W + cw(x + k * dx)]);
+                out[y * W + x] = s;
+            }
+            return out;
+        };
+        m = shrink(shrink(m, 1, 0), 0, 1);
+        m = pass(pass(pass(pass(m, 1, 0), 0, 1), 1, 0), 0, 1);
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = T;
+        const g = cv.getContext('2d'), out = g.createImageData(T, T), d = out.data;
+        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+            const w = m[(y + M) * W + x + M], o = (y * T + x) * 4;
+            if (w < 0.02 && tp.d[((sy + y) * tp.w + sx + x) * 4 + 3] < 200) continue;
+            const t = ((oy + y) * P.w + ox + x) * 4, u = ((oy + y) * S.w + ox + x) * 4;
+            d[o] = P.d[t] + (S.d[u] - P.d[t]) * w;
+            d[o + 1] = P.d[t + 1] + (S.d[u + 1] - P.d[t + 1]) * w;
+            d[o + 2] = P.d[t + 2] + (S.d[u + 2] - P.d[t + 2]) * w;
+            d[o + 3] = 255;
+        }
+        g.putImageData(out, 0, 0);
+        if (this._texTiles.size > 8000) this._texTiles.clear();
         this._texTiles.set(key, cv);
         return cv;
     }
