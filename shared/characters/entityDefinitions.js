@@ -112,7 +112,7 @@ export const ENTITY_DEFINITIONS = {
         attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 6, strength: 12, dexterity: 12 },   // the player's 50 points, little of it in vigor
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 12, speed: 6
+            maxHp: 20, maxStamina: 12, speed: 5   // as quick as the player (HUMANOID): the acts may make them quicker later (actDefinitions.js)
         },
         armedWith: ["wooden_club", "dagger", "handaxe", "scythe"],
         currencyReward: { min: 2, max: 8 },

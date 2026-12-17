@@ -38,13 +38,17 @@
  *                     traitChance  the chance of one more trait, picked from `traits`
  *                     gearChance   the chance that its gear is better: each piece it carries 1 to gearLevels levels higher (up to the item's most)
  */
+// The traits the acts' enemyBoosts may give from act II on: none of them makes an enemy quicker (Quick and Nimble wait for acts III and IV).
+const ACT_II_TRAITS = ['tough', 'deadeye', 'brawler', 'ironhide', 'berserker', 'enduring', 'iron_willed', 'intimidating', 'athletic'];
+
 export const ACT_DEFINITIONS = {
     1: {
         name: 'Act I'
     },
 
     // Act II begins when Darius the Groveler dies ("A Dark Truth"): enemies a level higher and an Insight rank stronger, more of them, and
-    // tougher. No blood moon: it waits for a later act (BLOOD_MOON below).
+    // tougher. No blood moon: it waits for a later act (BLOOD_MOON below). Their speed is left alone until act III (SPEED_TRAITS): a madman
+    // stays as quick as the player.
     2: {
         name: 'Act II',
         milestone: 'darius_slain',
@@ -53,39 +57,39 @@ export const ACT_DEFINITIONS = {
 
         battleRate: 1.25,
         enemyBoosts: {
-            traitChance: 0.35,
-            traits: ['tough', 'quick', 'nimble', 'deadeye', 'brawler', 'ironhide', 'berserker', 'enduring', 'iron_willed', 'intimidating', 'athletic'],
-            gearChance: 0.4,
+            traitChance: 0.2,
+            traits: [...ACT_II_TRAITS],
+            gearChance: 0.3,
             gearLevels: 2
         },
 
         enemies: {
             // --- the shackled ---
-            MAD_MAN:          { abilities: ['reckless_charge'], traits: ['quick'] },
+            MAD_MAN:          { abilities: ['reckless_charge'] },
             ROTTER:           { abilities: ['pounce'], traits: ['tough', 'acidic'] },   // it lunges (no blade moves for the dead either)   // under the blood moon the remains turn acidic: the acid pool they leave behind
             MAGIC_ADDICT:     { abilities: ['drain_life'] },
             HOLLOW_HARVESTER: { abilities: ['drain_life'], traits: ['tough'] },
             LEGIONARY:        { abilities: ['shield_bash', 'cleave'], traits: ['iron_willed'] },
             WATCHMAN:         { abilities: ['shield_bash', 'intimidate'] },
-            SHACKLED_STEED:   { abilities: ['pounce'], traits: ['quick'] },   // rears and comes down (no blade moves for an animal)
+            SHACKLED_STEED:   { abilities: ['pounce'] },   // rears and comes down (no blade moves for an animal)
             SHACKLED_SPIRIT:  { abilities: ['drain_life'] },
             // --- the dead ---
             SKELETAL_WARRIOR: { abilities: ['cleave'], traits: ['tough'] },
             FLOATING_SKULL:   { abilities: ['magic_missile'] },
             ANCIENT_CULTIST:  { abilities: ['drain_life', 'gravity'] },
             // --- wildlife ---
-            WOLF:             { abilities: ['pounce'], traits: ['quick'] },
+            WOLF:             { abilities: ['pounce'] },
             GRIM_STAG:        { abilities: ['howl'], traits: ['tough'] },
-            DOG:              { abilities: ['bite'], traits: ['quick'] },
+            DOG:              { abilities: ['bite'] },
             // --- desert ---
             SAND_STALKER:     { abilities: ['quick_stab', 'hit_and_run'] },
             SCORCHED_VAGRANT: { abilities: ['inferno'] },
             DUNE_MAW:         { abilities: ['wrap'], traits: ['tough'] },
-            THUNDER_LOCUST:   { traits: ['quick'] },
+            THUNDER_LOCUST:   {},
             CALCIFIED_CRUSADER: { abilities: ['shield_bash', 'cleave'], traits: ['tough'] },
             // --- snowy mountains ---
-            SNOW_LEOPARD:     { abilities: ['hit_and_run'], traits: ['quick'] },
-            FROZEN_TRAPPER:   { traits: ['quick'] },
+            SNOW_LEOPARD:     { abilities: ['hit_and_run'] },
+            FROZEN_TRAPPER:   {},
             FROSTBITTEN_WARRIOR: { abilities: ['shield_bash', 'cleave'], traits: ['tough'] },
             RIME_HERMIT:      { abilities: ['frost_ward'] }
         }
@@ -96,14 +100,39 @@ export const ACT_DEFINITIONS = {
     3: {
         name: 'Act III',
         milestone: 'kraken_slain',
-        enemyInsightRanks: 2
+        enemyInsightRanks: 2,
+        // now the acts may make them quicker: Nimble among the boosts, and the beasts that hunt by speed are Quick
+        enemyBoosts: {
+            traitChance: 0.3,
+            traits: [...ACT_II_TRAITS, 'nimble'],
+            gearChance: 0.4,
+            gearLevels: 2
+        },
+        enemies: {
+            SHACKLED_STEED:   { abilities: ['pounce'], traits: ['quick'] },
+            WOLF:             { abilities: ['pounce'], traits: ['quick'] },
+            DOG:              { abilities: ['bite'], traits: ['quick'] },
+            THUNDER_LOCUST:   { traits: ['quick'] },
+            SNOW_LEOPARD:     { abilities: ['hit_and_run'], traits: ['quick'] },
+            FROZEN_TRAPPER:   { traits: ['quick'] }
+        }
     },
 
     // Act IV begins when Mentoras, Nikoli and Codey have made their plan (heroesNorth.js heroes_council): the way below the capital. A level more again.
     4: {
         name: 'Act IV',
         milestone: 'council_held',
-        enemyLevelOffset: 2
+        enemyLevelOffset: 2,
+        // the last act: the madmen are as quick as their frenzy, and any enemy may be
+        enemyBoosts: {
+            traitChance: 0.35,
+            traits: [...ACT_II_TRAITS, 'nimble', 'quick'],
+            gearChance: 0.4,
+            gearLevels: 2
+        },
+        enemies: {
+            MAD_MAN:          { abilities: ['reckless_charge'], traits: ['quick'] }
+        }
     }
 };
 

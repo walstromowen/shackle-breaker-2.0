@@ -178,8 +178,13 @@ export class EntityModel {
                 activeList.push(move);
             });
         }
+        // An enemy learns its moves with the acts, not with its level (state.actAbilityCap, set by SceneManager START_BATTLE to the act): its gear
+        // grants only what that gear grants at a level no higher than the act, and its natural package one move fewer than the act. Its stats
+        // still grow with its level. A recruit loses the cap (EntityFactory.removeLevelEdge).
+        const actCap = Number.isInteger(this.state.actAbilityCap) ? this.state.actAbilityCap : null;
         // a natural package's moves, one every 5 levels (characters/naturalPackages.js)
-        const learned = packageAbilitiesAt(packageOf(this), this.level ?? this.state.level);
+        let learned = packageAbilitiesAt(packageOf(this), this.level ?? this.state.level);
+        if (actCap !== null) learned = learned.slice(0, Math.max(0, actCap - 1));
         if (learned.length) {
             AbilityFactory.createAbilities(learned).forEach(move => {
                 if (!move || activeList.find(a => a.id === move.id)) return;
@@ -190,7 +195,8 @@ export class EntityModel {
         if (this.state.equipment) {
             Object.values(this.state.equipment).forEach(item => {
                 if (item && item.grantedAbilities) {
-                    const gearMoves = AbilityFactory.createAbilities(item.grantedAbilities);
+                    const granted = actCap !== null && typeof item.abilitiesUpTo === 'function' ? item.abilitiesUpTo(actCap) : item.grantedAbilities;
+                    const gearMoves = AbilityFactory.createAbilities(granted);
                     gearMoves.forEach(move => {
                         move.source = 'equipment';
                         if (!activeList.find(a => a.id === move.id)) {

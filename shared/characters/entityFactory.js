@@ -219,6 +219,7 @@ export class EntityFactory {
     // to undo for them. Safe to call on any entity (does nothing if it has no bonus) and safe to call twice.
     static removeLevelEdge(entity) {
         if (entity && entity.state) entity.state.recruited = true;   // in the party now: a natural package adds its armour's worth (characters/naturalPackages.js)
+        if (entity && entity.state && 'actAbilityCap' in entity.state) delete entity.state.actAbilityCap;   // and it learns as a party member does (EntityModel.abilities)
         unforgeWeapons(entity, (id, level) => ItemDefinitions[id] ? ItemFactory.createItem(id, { level }) : null);
         const edge = entity?.state?.levelEdgeHp || 0;
         const edgeAttr = entity?.state?.levelEdgeAttr;

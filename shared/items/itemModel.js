@@ -115,18 +115,24 @@ export class ItemModel {
 
     // --- ABILITIES (Updated for level unlocks) ---
     get grantedAbilities() { 
+        return this.abilitiesUpTo(this.level);
+    }
+
+    /** The abilities it grants at `maxLevel` or below (an enemy's weapon is forged up with its level, but its moves come with the act: EntityModel.abilities). */
+    abilitiesUpTo(maxLevel = this.level) {
         const baseAbilities = this.definition.grantedAbilities || [];
-        
+        const top = Math.min(this.level || 1, maxLevel || 1);
+
         // If level 1 or no unlocks exist, just return base abilities
-        if (this.level === 1 || !this.definition.abilityUnlocks) {
+        if (top <= 1 || !this.definition.abilityUnlocks) {
             return baseAbilities;
         }
 
-        // Otherwise, gather all abilities up to the current level
+        // Otherwise, gather all abilities up to that level
         let allAbilities = [...baseAbilities];
         const unlocks = this.definition.abilityUnlocks;
 
-        for (let lvl = 2; lvl <= this.level; lvl++) {
+        for (let lvl = 2; lvl <= top; lvl++) {
             if (unlocks[lvl]) {
                 allAbilities.push(...unlocks[lvl]); 
             }

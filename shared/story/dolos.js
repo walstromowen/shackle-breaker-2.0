@@ -27,6 +27,7 @@ import { events } from '../core/eventBus.js';
 import { StatCalculator } from '../characters/statCalculator.js';
 import { WEAPON_DUE } from '../battle/enemyArms.js';
 import { hasWorldFlag } from './worldStory.js';
+import { ActSystem } from './actSystem.js';
 
 export const PHASES = ['respite', 'calm', 'stirring', 'gaze'];
 
@@ -44,7 +45,7 @@ export const PHASE_EFFECTS = {
    fights). Easy: long rests and short gazes. Nightmare: rests are brief and the gaze lingers. */
 export const TEMPERAMENTS = {
     easy:      { tensionPerHour: 1.5, gazeHours: 4,  gazeFights: 2, respiteHours: 18 },
-    normal:    { tensionPerHour: 2.5, gazeHours: 6,  gazeFights: 3, respiteHours: 12 },
+    normal:    { tensionPerHour: 2,   gazeHours: 5,  gazeFights: 3, respiteHours: 14 },
     hard:      { tensionPerHour: 3.5, gazeHours: 8,  gazeFights: 4, respiteHours: 8 },
     nightmare: { tensionPerHour: 5,   gazeHours: 10, gazeFights: 5, respiteHours: 5 }
 };
@@ -53,8 +54,11 @@ export const THRESHOLDS = { stirring: 50, gaze: 100 };
 /* His counters: the enemies he sends are readied against the party he has been watching (counter()). The chance an enemy is readied, by phase,
    is COUNTER_CHANCE[phase] x (edge + 0.25): never in his respite, now and then while calm, often in his gaze, and most against a party that is
    far ahead. A readied enemy gets the trait that blunts the party's main kind of damage, armour against it (a humanoid that can wear it), and its
-   weapon forged up to the party's own weapon level (up to one below outside his gaze). A party far ahead (edge > 0.5) also meets Tough foes. */
-export const COUNTER_CHANCE = { respite: 0, calm: 0.15, stirring: 0.35, gaze: 0.6 };
+   weapon forged up to the party's own weapon level (up to one below outside his gaze). A party far ahead (edge > 0.5) also meets Tough foes.
+   The traits come with the acts, not with the party's power (COUNTER_TRAITS): before COUNTER_TRAITS.fromAct he readies only their arms, and
+   Tough waits for COUNTER_TRAITS.toughFromAct (a lone ambusher against a full party is Tough from toughOutnumberedFromAct). */
+export const COUNTER_CHANCE = { respite: 0, calm: 0.1, stirring: 0.25, gaze: 0.45 };
+export const COUNTER_TRAITS = { fromAct: 3, toughFromAct: 4, toughOutnumberedFromAct: 3 };
 const PHYSICAL = ['blunt', 'slash', 'pierce'];
 /* the trait that blunts each kind of damage, and the armour against it */
 export const COUNTERS = {
@@ -152,7 +156,7 @@ export const Dolos = {
         const done = { countered: false, trait: null, weapon: 0, armor: [] };
         const st = entity && (entity.state || entity);
         if (!st || bossOrLimb || (st.tags || []).includes('BOSS')) return done;
-        if (!this.noticed(state) && !(outnumbered > 0)) return done;   // asleep: only the outnumbered ambusher's readying (party-size balance) stays
+        if (!this.noticed(state)) return done;   // asleep (the opening hours, act I): nothing at all, not even for an outnumbered ambusher
         const phase = this.effects(state, bloodMoon).phase;
         const edge = this.edge(state);
         // an outnumbered ambusher (SpawnTableFactory OUTNUMBERED) is always readied; any other now and then
@@ -162,8 +166,11 @@ export const Dolos = {
         const p = this.profile(state);
         const c = COUNTERS[p.kind] || COUNTERS.physical;
         const traits = st.traits || (st.traits = []);
-        const tough = (edge > 0.5 || outnumbered >= 2) && c.trait !== 'tough';   // far ahead, or alone against a full party: Tough as well
-        for (const t of [c.trait, ...(tough ? ['tough'] : [])]) {
+        const act = ActSystem.getAct(state);
+        const toughNow = (edge > 0.5 && act >= COUNTER_TRAITS.toughFromAct) || (outnumbered >= 2 && act >= COUNTER_TRAITS.toughOutnumberedFromAct);
+        const tough = toughNow && c.trait !== 'tough';   // far ahead, or alone against a full party: Tough as well (in the later acts)
+        const given = act >= COUNTER_TRAITS.fromAct ? [c.trait, ...(tough ? ['tough'] : [])] : [];
+        for (const t of given) {
             if (!traits.includes(t)) { traits.push(t); done.trait = done.trait || t; }
         }
         if (!makeItem) return done;

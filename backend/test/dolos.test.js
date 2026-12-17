@@ -181,10 +181,22 @@ test('he reads the party: the damage it relies on, and its weapons\' level', () 
 
 test('a readied enemy: the trait that blunts the party\'s damage, armour against it, a weapon forged to the party\'s level', async () => {
     const { COUNTERS } = await import('../../shared/story/dolos.js');
+    const { ActSystem } = await import('../../shared/story/actSystem.js');
+    const milestones = gameState.milestones;
     reset();
     partyWith('shortsword');
     for (let i = 0; i < 6; i++) Dolos.recordFight({ victory: true, hpLeft: 0.95 });   // far ahead
     Dolos._enter(gameState, 'gaze');
+    // act II: he readies its arms, but gives no traits yet (COUNTER_TRAITS: they come with the acts, not the party's power)
+    const early = quiet(() => EntityFactory.create('LEGIONARY', 10));
+    const before = [...((early.state || early).traits || [])];
+    const e = Dolos.counter(early, { rand: () => 0, makeItem });
+    assert.ok(e.countered && e.weapon === 5, 'its weapon forged all the same');
+    assert.deepEqual((early.state || early).traits, before, 'no trait in act II');
+    // act IV: the trait against the party's damage, and Tough against a party far ahead
+    gameState.milestones = [];
+    quiet(() => { for (const m of ['darius_slain', 'kraken_slain', 'council_held']) ActSystem.grantMilestone(m); });
+    assert.equal(ActSystem.getAct(), 4);
     const foe = quiet(() => EntityFactory.create('LEGIONARY', 10));
     const st = foe.state || foe;
     const done = Dolos.counter(foe, { rand: () => 0, makeItem });
@@ -198,6 +210,8 @@ test('a readied enemy: the trait that blunts the party\'s damage, armour against
     const d2 = Dolos.counter(cat, { rand: () => 0, makeItem });
     assert.ok((cat.state || cat).traits.includes('pyromaniac'));
     assert.deepEqual(d2.armor, [], 'a beast wears nothing');
+    gameState.milestones = milestones;
+    for (const k of Object.keys(gameState.world.changes)) if (k.startsWith('story:') && k !== 'story:arc_knight_slain') delete gameState.world.changes[k];
 });
 
 test('never a boss or its limbs, never in his respite, and rarely while he is calm with a party on the curve', async () => {

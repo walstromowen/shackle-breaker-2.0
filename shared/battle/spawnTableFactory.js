@@ -20,7 +20,8 @@ export const AMBUSH_SIZE = { easy: [1, 3], normal: [1, 3], hard: [1, 4], nightma
 export const AMBUSH_WEIGHTS = { 1: [62, 30, 8, 2], 2: [36, 40, 20, 4], 3: [20, 38, 36, 6] };
 export const AMBUSH_TILT = { respite: 0.7, calm: 1, stirring: 1.2, gaze: 1.45 };
 /* An outnumbered ambush is a better-prepared one, not a stronger one: it comes readied by Dolos (story/dolos.js counter, forced: the trait
-   that blunts the party's damage, armour against it, a weapon forged to the party's level; a lone one against a full party is Tough too), but
+   that blunts the party's damage, armour against it, a weapon forged to the party's level; a lone one against a full party is Tough too;
+   only once he has woken, and the traits only in the later acts: dolos.js COUNTER_TRAITS), but
    at the party's own level: OUTNUMBERED.levels for each fighter it is short (0: none), and none of its table's chance to roll a level or two
    higher. `outnumbered` on the config is how many fighters it is short (SceneManager readies it). */
 export const OUTNUMBERED = { levels: 0 };

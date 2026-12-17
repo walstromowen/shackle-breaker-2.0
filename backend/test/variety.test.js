@@ -166,7 +166,16 @@ test('ambushes are 1 to 3 (normal): a bigger party meets bigger groups, Dolos ti
         assert.equal(m.enemies[0].outnumbered, 2, 'and is marked to be readied');
         assert.ok(!(m.enemies[0].baseStats && m.enemies[0].baseStats.maxHpMultiplier), 'no inflated health');
     } finally { Math.random = r; }
-    // readied (as SceneManager does): always, whatever Dolos's phase: the trait against the party's damage, Tough alone against three, armour
+    // readied (as SceneManager does) once he is awake, whatever his phase: in act III the trait against the party's damage, Tough alone against
+    // three, armour (asleep, in act I, he leaves it as it is)
+    const { ActSystem } = await import('../../shared/story/actSystem.js');
+    const asleep = quiet(() => EntityFactory.create('LEGIONARY', 12));
+    gameState.world.changes = {};
+    assert.equal(Dolos.counter(asleep, { outnumbered: 2, rand: () => 0.99, makeItem: null }).countered, false, 'asleep: nothing, even outnumbered');
+    const milestones = gameState.milestones;
+    gameState.milestones = [];
+    gameState.world.changes = { 'story:arc_knight_slain': true };
+    quiet(() => { for (const m of ['darius_slain', 'kraken_slain']) ActSystem.grantMilestone(m); });
     Dolos._enter(gameState, 'respite');
     const sword = (await import('../../shared/items/itemFactory.js')).ItemFactory.createItem('shortsword'); sword.level = 3;
     gameState.party.members = [quiet(() => EntityFactory.create('HUMANOID', { level: 10, levelEdge: false, equipment: { mainHand: sword } }))];
@@ -174,6 +183,8 @@ test('ambushes are 1 to 3 (normal): a bigger party meets bigger groups, Dolos ti
     const done = Dolos.counter(foe, { outnumbered: 2, rand: () => 0.99, makeItem: null });
     assert.ok(done.countered, 'even in his respite, even on a high roll');
     assert.ok((foe.state || foe).traits.includes('ironhide') && (foe.state || foe).traits.includes('tough'));
+    gameState.milestones = milestones;
+    gameState.world.changes = {};
 });
 
 test('every village keeps about three madmen in its streets, a disturbing sight each', async () => {

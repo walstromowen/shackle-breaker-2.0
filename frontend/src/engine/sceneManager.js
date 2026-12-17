@@ -771,6 +771,8 @@ export class SceneManager {
                 }
 
                 const enemyEntity = EntityFactory.create(enemyId, factoryOverrides);
+                // its moves come with the act, not its level (EntityModel.abilities): a level 12 madman in act I swings his weapon's first moves only
+                if (!bossOrLimb) enemyEntity.state.actAbilityCap = ActSystem.getAct();
                 // statuses it starts the fight with (an encounter's `enemyStatuses`: battle/combatantModel.js _applyStartingStatuses)
                 if (typeof enemyData === 'object' && Array.isArray(enemyData.startingStatuses)) enemyEntity.startingStatuses = enemyData.startingStatuses;
                 const makeItem = (defId, level) => {
