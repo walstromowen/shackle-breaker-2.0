@@ -4,6 +4,7 @@
 import { StatCalculator } from '../characters/statCalculator.js';
 import { AbilityFactory } from '../abilities/abilityFactory.js';
 import { ItemFactory } from '../items/itemFactory.js';
+import { enchantedSkill, withEnchantedSkill } from '../items/enchantments.js';
 import { StatusEffectFactory } from '../abilities/statusEffectFactory.js';
 import { TraitFactory } from '../abilities/traitFactory.js';
 import { events } from '../core/eventBus.js';
@@ -194,7 +195,10 @@ export class CombatantModel {
             }
         };
         
-        itemInstance.grantedAbilities?.forEach(addEquip);
+        // (an enemy's gear grants only what it would at the act's level: EntityModel.abilities, state.actAbilityCap)
+        const cap = this.originalEntity.state && Number.isInteger(this.originalEntity.state.actAbilityCap) ? this.originalEntity.state.actAbilityCap : null;
+        const granted = cap !== null && typeof itemInstance.abilitiesUpTo === 'function' ? itemInstance.abilitiesUpTo(cap) : itemInstance.grantedAbilities;
+        granted?.forEach(addEquip);
         addEquip(itemInstance.grantedAbility);
         addEquip(itemInstance.useAbility);
     });
@@ -226,6 +230,9 @@ export class CombatantModel {
         // Whose ability this is. AbilityModel scales its stamina / insight cost to the owner's max pool, so the
         // battle HUD (which reads ability.cost) shows the same number canPayCost / payCost charge.
         inst.owner = this;
+        // a skill of a Wrought weapon shows (and hits, AbilitySystem.execute) as the weapon's element (items/enchantments.js)
+        const wrought = withEnchantedSkill(ability.config, enchantedSkill(ability.id, this.originalEntity));
+        if (wrought !== ability.config) inst.config = wrought;
 
         // If this ID exists in our equipMap, we know it came from an item!
         if (equipMap.has(ability.id)) {

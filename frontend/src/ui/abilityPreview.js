@@ -282,7 +282,9 @@ export class AbilityPreview {
     static _damagePreview(effect, actor, stats) {
         const type = (effect.damageType || 'blunt').toLowerCase();
         const power = effect.power || 10; // same default as AbilitySystem._handleDamage
-        const attackVal = actor ? this._getAttack(actor, stats, type) : 0;
+        // reckoned from another attack where the blow says so (a fire arrow's flames; a Wrought weapon's skill, plus what its conversion moved: CombatCalculator)
+        const atkType = effect.attackType ? String(effect.attackType).toLowerCase() : type;
+        const attackVal = actor ? this._getAttack(actor, stats, atkType) + (effect.attackBonus || 0) : 0;
 
         // No character, or no attack stat for this damage type: a computed "0" would be
         // misleading, so show the raw power multiplier instead.

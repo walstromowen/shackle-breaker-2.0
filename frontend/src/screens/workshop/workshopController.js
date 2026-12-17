@@ -336,7 +336,7 @@ export class WorkshopController extends BaseController {
             options: element ? enchantmentsOfElement(element).map(e => ({
                 id: e.id, name: e.name, kind: e.kind,
                 text: e.kind === 'status' ? e.description
-                    : `A quarter to a half (rolled) of its ${phys} attack turns to ${element}: its ${element} spells hit harder, its weapon strikes a little softer.`
+                    : `Its skills deal ${element} damage, and a quarter to a half (rolled) of its ${phys} attack turns to ${element}, so its ${element} spells hit harder.`
             })) : [],
             message: this.lastEnchantMessage
         };

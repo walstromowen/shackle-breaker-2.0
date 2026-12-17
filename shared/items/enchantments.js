@@ -106,6 +106,49 @@ export function convertAttack(attack, enchantment) {
     return out;
 }
 
+/* A conversion turns the weapon's own skills (the abilities it grants) to its element: a Flame-Wrought sword's Slash burns. They hit as the element,
+   against the target's defense and resistance to it, and are reckoned from the wielder's attack of the skill's own physical type plus what the
+   conversion took out of it (attackBonus), so the skill strikes as hard as before: only the kind of harm changes. */
+const grantedOf = (item) => {
+    if (Array.isArray(item.grantedAbilities)) return item.grantedAbilities;
+    const def = defOfItem(item);
+    if (!def) return [];
+    const out = [...(def.grantedAbilities || [])];
+    for (let l = 2; l <= (item.level || 1); l++) out.push(...((def.abilityUnlocks || {})[l] || []));
+    return out;
+};
+
+/** The conversion a skill of `entity`'s carries: { element, bonus, name } when the ability is granted by a weapon with a convert enchantment, or null. */
+export function enchantedSkill(abilityId, entity) {
+    const owner = entity && (entity.originalEntity || entity);
+    const equipment = (owner && (owner.state?.equipment || owner.equipment)) || {};
+    for (const item of Object.values(equipment)) {
+        if (!item || typeof item !== 'object') continue;
+        const e = enchantmentOf(item);
+        if (!e || e.kind !== 'convert' || !grantedOf(item).includes(abilityId)) continue;
+        let bonus = 0;
+        if (typeof item._levelAttack === 'function') {
+            const before = item._levelAttack() || {}, after = item.attack || {};
+            for (const t of PHYSICAL_TYPES) bonus += Math.max(0, (before[t] || 0) - (after[t] || 0));
+        }
+        return { element: e.element, bonus, name: e.name };
+    }
+    return null;
+}
+
+/** The ability as an enchanted weapon's conversion makes it: its physical damage parts hit as the element (see enchantedSkill), or `def` itself. */
+export function withEnchantedSkill(def, skill) {
+    if (!def || !skill) return def;
+    let changed = false;
+    const effects = (def.effects || []).map(e => {
+        const type = String(e.damageType || 'blunt').toLowerCase();
+        if (e.type !== 'damage' || e.attackType || !PHYSICAL_TYPES.includes(type)) return e;
+        changed = true;
+        return { ...e, damageType: skill.element, attackType: type, attackBonus: (e.attackBonus || 0) + (skill.bonus || 0) };
+    });
+    return changed ? { ...def, effects, enchantedBy: skill.name } : def;
+}
+
 /** The enchanted name: "Searing Shortsword", "Flame-Wrought Shortsword". */
 export function enchantedName(item) {
     const def = defOfItem(item);
@@ -118,7 +161,7 @@ export function enchantedName(item) {
 export function describeEnchantment(item) {
     const e = enchantmentOf(item);
     if (!e) return '';
-    if (e.kind === 'convert') return `${Math.round((e.share || 0) * 100)}% of its physical attack is ${e.element} instead.`;
+    if (e.kind === 'convert') return `${Math.round((e.share || 0) * 100)}% of its physical attack is ${e.element} instead, and its skills deal ${e.element} damage.`;
     return e.description;
 }
 

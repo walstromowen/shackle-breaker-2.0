@@ -11,7 +11,7 @@ import { rng } from '../core/random.js';
 import { INSIGHT_ITEMS, rankOf, maxRank, requirementsForRank, corruptionForRank, spellsOfRank } from './insights.js';
 import { unmetRequirements } from '../items/weaponRequirements.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
-import { enchantmentStatuses, STATUS_CHANCE_CAP } from '../items/enchantments.js';
+import { enchantmentStatuses, STATUS_CHANCE_CAP, enchantedSkill, withEnchantedSkill } from '../items/enchantments.js';
 import { withAmmo, spendAmmo } from '../items/ammo.js';
 
 /* Effect types that are real but resolved by the battle code itself, not here: they must not trigger the "unknown effect type" warning. */
@@ -32,8 +32,9 @@ export class AbilitySystem {
     /* ctx.context = 'overworld' when the ability is used outside a fight (the character summary screen, a hotbar...). Battle callers pass nothing.
        Overworld effects (the static _world_* methods at the bottom of this class) only run with it; in a battle they are skipped. */
     static execute(abilityId, source, target, ctx = {}) {
-        // a shot that takes ammo is as the arrows in the shooter's ammo slot make it (items/ammo.js)
-        const def = withAmmo(AbilityDefinitions[abilityId], source);
+        // a shot that takes ammo is as the arrows in the shooter's ammo slot make it (items/ammo.js), and a skill of a Wrought weapon hits as its
+        // element (items/enchantments.js enchantedSkill)
+        const def = withEnchantedSkill(withAmmo(AbilityDefinitions[abilityId], source), enchantedSkill(abilityId, source));
         if (!def) return { success: false, message: "Invalid Ability" };
 
         // --- Intercept Flee Behavior (Evasion-Based) ---
@@ -292,7 +293,7 @@ export class AbilitySystem {
             console.log(`[BATTLE DEBUG] Condition met! Multiplier applied: x${conditionMultiplier} (Final Power: ${finalPower})`);
         }
 
-        const calc = CombatCalculator.calculateDamage(source, target, finalPower, effect.damageType || 'blunt', abilityAccuracy, effect.attackType || null);
+        const calc = CombatCalculator.calculateDamage(source, target, finalPower, effect.damageType || 'blunt', abilityAccuracy, effect.attackType || null, effect.attackBonus || 0);
 
         if (calc.hit) {
             const targetResource = effect.resource || 'hp';

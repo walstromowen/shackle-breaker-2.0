@@ -2,6 +2,7 @@ import { packageOf, packageAbilitiesAt } from './naturalPackages.js';
 import { StatCalculator } from './statCalculator.js';
 import { isImmuneToStatus } from '../abilities/statusImmunity.js';
 import { AbilityFactory } from '../abilities/abilityFactory.js';
+import { enchantedSkill, withEnchantedSkill } from '../items/enchantments.js';
 import { insightSpells } from '../abilities/insights.js';
 
 const EXTRA_SLOTS = ['accessory', 'accessory2', 'ammo'];
@@ -199,6 +200,8 @@ export class EntityModel {
                     const gearMoves = AbilityFactory.createAbilities(granted);
                     gearMoves.forEach(move => {
                         move.source = 'equipment';
+                        const conv = withEnchantedSkill(move.config, enchantedSkill(move.id, this));
+                        if (conv !== move.config) move.config = conv;
                         if (!activeList.find(a => a.id === move.id)) {
                             activeList.push(move);
                         }
