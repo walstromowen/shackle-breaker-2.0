@@ -73,3 +73,11 @@ test('armour costs the same in every slot whatever its kind: the main material a
     assert.deepEqual(R.recipe_iron_armor.materials, { iron_ingot: 7, fur: 3 });
     assert.deepEqual(R.recipe_leather_armor.materials, { leather: 7, fur: 3 });
 });
+
+test('a house of any kind is a house inside, never the plains (the Crazed Shopkeeper\'s house)', async () => {
+    const { InteriorFactory } = await import('../../shared/world/interiorFactory.js');
+    for (const t of ['SHOPKEEPER_HOUSE', 'HOUSE_INTERIOR', 'ABANDONED_HOUSE']) {
+        const g = quiet(() => InteriorFactory.create(1234, t, `test_${t}`));
+        assert.equal(g.getBiomeAt(3, 3).id, 'HOUSE_INTERIOR', t);
+    }
+});

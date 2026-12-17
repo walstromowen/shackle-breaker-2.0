@@ -1,6 +1,7 @@
 // src/world/generators/HouseGenerator.js
 import { CONFIG } from '../../core/constants.js';
 import { biomeFactory } from '../biomeFactory.js';
+import { BIOME_DEFINITIONS } from '../biomeDefinitions.js';
 
 /* the share of houses that hold a second loot chest, besides the one every house has */
 export const SECOND_CHEST_CHANCE = 0.25;
@@ -400,7 +401,10 @@ export class HouseGenerator {
 
     /* -------------------------------------------------------------- terrain / API -------------------------------------------------------------- */
     getBiomeAt(col, row) {
-        return biomeFactory.getBiome(this.type) || biomeFactory.getBiome('HOUSE_INTERIOR') || biomeFactory.getBiome('PLAINS');
+        // its own biome (config.biome, or one named after the room type), else a house's inside: never the plains (biomeFactory falls back to
+        // PLAINS for a name it does not know, which put the Crazed Shopkeeper's house, SHOPKEEPER_HOUSE, out on the grass)
+        const own = (this.config && this.config.biome) || (BIOME_DEFINITIONS[this.type] ? this.type : null);
+        return biomeFactory.getBiome(own || 'HOUSE_INTERIOR');
     }
 
     getTileAt(col, row) {
