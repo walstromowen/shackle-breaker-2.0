@@ -7,6 +7,7 @@ import { requirementsOf, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../../../shared/
 import { StatCalculator } from '../../../shared/characters/statCalculator.js';
 import { rankOf, maxRank, requirementsForRank } from '../../../shared/abilities/insights.js';
 import { enchantmentOf, enchantedName, describeEnchantment } from '../../../shared/items/enchantments.js';
+import { rarityAt, rarityLabel } from '../../../shared/items/rarity.js';
 
 export class TooltipSystem {
   constructor(ui, loader = null) {
@@ -324,7 +325,9 @@ export class TooltipSystem {
     }
 
     // 1. Title Meta Parsing
-    let typeText = (def.type || "Item").toUpperCase();
+    // its rarity rises a tier with each upgrade (items/rarity.js), shown in the header's colour and on the type line
+    const rarity = rarityAt(def, item.level || 1);
+    let typeText = `${rarityLabel(rarity).toUpperCase()} ${(def.type || "Item").toUpperCase()}`;
     if (def.slot) typeText += ` - ${def.slot.toUpperCase()}`;
 
     const itemLevel = item.level || def.level || def.itemLevel;
@@ -540,7 +543,7 @@ export class TooltipSystem {
     return {
       title: (ench ? enchantedName(item) : null) || def.name || item.name,
       type: typeText,
-      color: this._getRarityColor(def.rarity),
+      color: this._getRarityColor(rarity),
       weight: def.weight,
       value: item.value !== undefined ? item.value : def.value,
       level: itemLevel,

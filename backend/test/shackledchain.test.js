@@ -17,7 +17,7 @@ test('the chain: madmen, magic addicts, the Stranger\'s stone, the knight at his
     for (const id of chain()) assert.ok(!Q[id].objectives.some(o => o.type === 'party_level'), `${id}: no level asked`);
     const hunts = (o) => o.type === 'kill_enemy' || o.type === 'defeat_patrol';
     assert.deepEqual(chain().flatMap(id => Q[id].objectives.filter(hunts).map(o => [o.targetId, o.amount])),
-        [['MADMAN_NPC', 3], ['MAGIC_ADDICT', 2], ['LEGIONARY', 1], ['DARIUS_THE_GROVELER', 1]], 'one hunt of each: no second madmen');
+        [['MAD_MAN', 3], ['MAGIC_ADDICT', 2], ['LEGIONARY', 1], ['DARIUS_THE_GROVELER', 1]], 'one hunt of each: no second madmen');
     assert.ok(Q.shackled8.objectives.some(o => o.targetId === 'DARIUS_THE_GROVELER'));
     assert.ok(!Q.shackled7.rewards.items.some(i => i.id === 'meteorite'), 'the stone is not a reward: it is dug up');
     assert.ok(Q.shackled7.objectives.some(o => o.type === 'milestone' && o.targetId === 'stranger_stone_dug'), 'digging it up is the step');

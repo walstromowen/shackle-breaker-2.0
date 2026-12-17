@@ -7,6 +7,7 @@ import { AbilityPreview } from '../../../ui/abilityPreview.js';
 import { drawAbilityCard } from '../../../ui/abilityCard.js';
 import { StatCalculator } from '../../../../../shared/characters/statCalculator.js';
 import { requirementsAt, requirementRows, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../../../../../shared/items/weaponRequirements.js';
+import { rarityAt, rarityLabel } from '../../../../../shared/items/rarity.js';
 
 export class ItemDetailPanel {
   constructor(ui, loader) {
@@ -191,14 +192,15 @@ export class ItemDetailPanel {
 
   _drawHeader(item, def, x, y, w, isAbility) {
     let currentY = y;
-    const color = this._getRarityColor(def.rarity);
+    const rarity = isAbility ? def.rarity : rarityAt(def, item.level || 1);   // a tier higher for each upgrade (items/rarity.js)
+    const color = this._getRarityColor(rarity);
     const title = item.name || def.name || "Unknown";
 
     const itemLevel = item.level || def.level || def.itemLevel;
     const weight = item.weight !== undefined ? item.weight : def.weight;
     const value = item.value !== undefined ? item.value : def.value;
 
-    let typeText = isAbility ? "SKILL / ABILITY" : `${(def.type || "Item").toUpperCase()}`;
+    let typeText = isAbility ? "SKILL / ABILITY" : `${rarityLabel(rarity).toUpperCase()} ${(def.type || "Item").toUpperCase()}`;
     if (def.slot && !isAbility) {
       typeText += ` - ${def.slot.toUpperCase()}`;
     }

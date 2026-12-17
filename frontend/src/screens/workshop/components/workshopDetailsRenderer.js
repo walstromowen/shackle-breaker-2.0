@@ -11,6 +11,7 @@ import { ItemUpgradeSystem } from '../../../../../shared/items/itemUpgradeSystem
 import { StatCalculator } from '../../../../../shared/characters/statCalculator.js';
 import { requirementsAt, requirementRows, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../../../../../shared/items/weaponRequirements.js';
 import { enchantedName } from '../../../../../shared/items/enchantments.js';
+import { rarityAt } from '../../../../../shared/items/rarity.js';
 
 // Stat table typography/spacing. Rows are laid out on their vertical middle, and the row height
 // is sized to the font so text never touches the row above or below.
@@ -739,7 +740,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
     _renderItemHeader(def, x, y, w, currentLevel = null, nextLevel = null) {
         let currentY = y;
-        const color = this.getRarityColor(def.rarity);
+        const color = this.getRarityColor(rarityAt(def, currentLevel || 1));   // a tier higher for each upgrade (items/rarity.js)
         const title = def.name || "Unknown";
         const itemLevel = currentLevel !== null ? currentLevel : (def.level || def.itemLevel);
         let typeText = `${(def.type || "Item").toUpperCase()}`;

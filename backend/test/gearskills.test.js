@@ -81,3 +81,12 @@ test('a house of any kind is a house inside, never the plains (the Crazed Shopke
         assert.equal(g.getBiomeAt(3, 3).id, 'HOUSE_INTERIOR', t);
     }
 });
+
+test('each upgrade raises an item\'s rarity a tier, from its own up to legendary', async () => {
+    const { rarityAt, RARITIES } = await import('../../shared/items/rarity.js');
+    assert.deepEqual([1, 2, 3, 4, 5].map(l => sword(l).rarity), RARITIES, 'a common sword: legendary at level 5');
+    assert.equal(rarityAt({ rarity: 'rare' }, 1), 'rare');
+    assert.equal(rarityAt({ rarity: 'rare' }, 3), 'legendary');
+    assert.equal(rarityAt({ rarity: 'rare' }, 9), 'legendary', 'never past legendary');
+    assert.equal(rarityAt({}, 2), 'uncommon', 'no rarity of its own: common');
+});

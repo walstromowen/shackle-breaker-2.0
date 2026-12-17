@@ -1,5 +1,6 @@
 import { ItemDefinitions } from './itemDefinitions.js';
 import { ENCHANTMENTS, convertAttack, enchantmentOf } from './enchantments.js';
+import { rarityAt } from './rarity.js';
 
 export class ItemModel {
     constructor(defId, instanceState = {}) {
@@ -31,6 +32,8 @@ export class ItemModel {
     // --- UPGRADE PROPERTIES (New) ---
     get maxLevel() { return this.definition.maxLevel || 1; }
     get isUpgradeable() { return this.maxLevel > 1; }
+    // each upgrade raises it a tier (items/rarity.js)
+    get rarity() { return rarityAt(this.definition, this.level); }
     get isMaxLevel() { return this.level >= this.maxLevel; }
 
     get nextUpgradeCost() {
