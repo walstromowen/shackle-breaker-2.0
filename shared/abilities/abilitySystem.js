@@ -2,6 +2,7 @@ import { StatCalculator } from '../characters/statCalculator.js';
 import { isImmuneToStatus } from './statusImmunity.js';
 import { CombatCalculator } from '../battle/combatCalculator.js';
 import { StatusEffectFactory } from './statusEffectFactory.js';
+import { StatusEffectDefinitions } from './statusEffectDefinitions.js';
 import { AbilityDefinitions } from './abilityDefinitions.js';
 import { AbilityModel } from './abilityModel.js';
 import { gameState } from '../core/gameState.js';
@@ -94,7 +95,7 @@ export class AbilitySystem {
                 if (effect.type === 'damage') {
                     // `sureHit`: it never misses. A blow of two parts (Spirit Reap: the spirit, then a little to health) is rolled for once: its
                     // second part cannot miss once the first has hit (it did, and then the whole use was told as a miss)
-                    const calc = this._handleDamage(effect, source, target, (def.sureHit || landed) ? Infinity : def.accuracy, def);
+                    const calc = this._handleDamage(effect, source, target, (def.sureHit || landed) ? Infinity : this.weatherAccuracy(def, source), def);
                     if (calc.hit) landed = true;
                     result.success = calc.hit;
                     result.outcome = calc.crit ? 'CRIT' : (calc.hit ? 'HIT' : 'MISS');
@@ -276,6 +277,25 @@ export class AbilitySystem {
         return multiplier;
     }
 
+    /** The source's weather statuses (statusEffectDefinitions.js `weather: true`) as their definitions. */
+    static _weatherOf(source) {
+        return ((source && source.statusEffects) || []).map(s => StatusEffectDefinitions[s.id]).filter(d => d && d.weather);
+    }
+
+    /** The ability's accuracy as the weather leaves it: a ranged physical attack (a bow, a thrown knife or net) loses the fog's and sandstorm's share. */
+    static weatherAccuracy(def, source) {
+        const acc = def.accuracy !== undefined ? def.accuracy : 1.0;
+        if (def.range !== 'ranged' || !(def.tags || []).includes('physical')) return acc;
+        const add = this._weatherOf(source).reduce((s, d) => s + (d.rangedAccuracy || 0), 0);
+        return add ? Math.max(0.05, acc + add) : acc;
+    }
+
+    /** The multiplier the source's weather puts on its damage of this type (1 when none). */
+    static weatherDamage(damageType, source) {
+        const t = String(damageType || '').toLowerCase();
+        return this._weatherOf(source).reduce((m, d) => m * (1 + ((d.damageBoost || {})[t] || 0)), 1);
+    }
+
     static _handleDamage(effect, source, target, abilityAccuracy = 1.0, def) {
         // `shatter: { status, multiplier, message }`: a target carrying that status loses it before the blow is worked out, and the blow lands
         // harder (Guard Break against Fortified: the guard's resistance would otherwise turn the hit into almost nothing)
@@ -287,7 +307,8 @@ export class AbilitySystem {
         }
         const conditionMultiplier = this._calculateConditionalMultiplier(effect, source, target) * (shattered ? (shattered.multiplier || 1.5) : 1);
         const basePower = effect.power || 10;
-        const finalPower = basePower * conditionMultiplier;
+        // the weather's damage boost (a sandstorm's wind and earth, the snow's ice: statusEffectDefinitions.js damageBoost)
+        const finalPower = basePower * conditionMultiplier * this.weatherDamage(effect.damageType || 'blunt', source);
 
         if (conditionMultiplier > 1.0) {
             console.log(`[BATTLE DEBUG] Condition met! Multiplier applied: x${conditionMultiplier} (Final Power: ${finalPower})`);

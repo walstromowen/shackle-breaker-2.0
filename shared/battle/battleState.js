@@ -5,6 +5,7 @@
 import { gameState } from '../core/gameState.js';
 import { CombatantModel } from './combatantModel.js';
 import { PHASE } from './battleConstants.js';
+import { StatusEffectFactory } from '../abilities/statusEffectFactory.js';
 
 /* A fresh battle: the party and the enemies as combatants, the first `maxActive` of each on the field, the rest in reserve. */
 export function createBattleState(enemies, context = {}) {
@@ -76,6 +77,20 @@ export function stripNonBattleAbilities(combatant) {
 
 export function getActivePool(state, team) {
     return team === 'party' ? state.activeParty : state.activeEnemies;
+}
+
+/* A new round: the weather's status (weatherDefinitions.js appliedStatusId) is put back on anyone on the field who has lost it (cleansed, or its
+   charges spent), so the weather holds for the whole fight. Returns how many got it back. */
+export function reapplyWeather(state) {
+    const w = state && state.weather;
+    if (!w || !w.appliedStatusId || w.id === 'clear') return 0;
+    let n = 0;
+    for (const c of [...(state.activeParty || []), ...(state.activeEnemies || [])]) {
+        if (!c || c.isDead() || (c.statusEffects || []).some(s => s.id === w.appliedStatusId)) continue;
+        const status = StatusEffectFactory.createEffect(w.appliedStatusId, w.appliedStatusCharges, c);
+        if (status) { c.applyStatusEffect(status); n++; }
+    }
+    return n;
 }
 
 /* A round has been fought: everyone on the field recovers a little stamina, insight and health. */

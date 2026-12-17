@@ -1,4 +1,5 @@
-/* Weather. In a fight it announces itself (battleMessage) and puts its status on everyone (appliedStatusId), then stays for the whole fight: its look
+/* Weather. In a fight it announces itself (battleMessage) and puts its status on everyone (appliedStatusId), put back each round on anyone who lost it
+   (battleState.js reapplyWeather), then stays for the whole fight: its look
    (frontend/src/screens/battle/battleWeather.js, by id: the backdrop tinted, the weather falling or blowing across the field) and `battleAmbience`, the
    sound looped under the fight (audioEffect if none). Clear skies have none of it. */
 export const WeatherDefinitions = {
@@ -36,8 +37,8 @@ export const WeatherDefinitions = {
         visualEffect: 'overlay_fog',
         audioEffect: 'weatherFog', 
         durationRange: [8, 12],
-        appliedStatusId: 'evasive',   // everyone in the fight is harder to hit while the fog lasts ...
-        appliedStatusCharges: 99,     // ... for the whole fight (evasive normally wears off after 3 turns)
+        appliedStatusId: 'fogbound',   // ranged attacks lose accuracy (statusEffectDefinitions.js) ...
+        appliedStatusCharges: 99,      // ... for the whole fight
         battleMessage: "A thick fog rolls onto the battlefield!" // ✅ NEW
     },
     SANDSTORM: {
@@ -47,10 +48,11 @@ export const WeatherDefinitions = {
         audioEffect: 'weatherFog',
         durationRange: [10,20],
         battleAmbience: 'battlefieldWind',   // the wind howling over the field
-        appliedStatusId: 'slowed',   // like the blizzard: everyone in the fight is slowed while it blows
+        appliedStatusId: 'sandblasted',   // ranged attacks lose accuracy; wind and earth hit harder
+        appliedStatusCharges: 99,
         battleMessage: "A blinding sandstorm whips up around you!" // ✅ NEW
     },
-    /* Wind-driven snow that whites out the screen and slows everyone in a fight (status 'slowed', see statusEffectDefinitions.js).
+    /* Wind-driven snow that whites out the screen: everyone in a fight is slowed and ice hits harder (status 'snowbound', see statusEffectDefinitions.js).
        Only a biome that lists 'blizzard' in its allowedWeather can roll it (the snowy mountains); its odds are in WEATHER_WEIGHTS (timeSystem.js).
        audioEffect is the fog loop until there is a wind loop: register e.g. weatherBlizzard in main.js and put its key here. */
     BLIZZARD: {
@@ -60,7 +62,8 @@ export const WeatherDefinitions = {
         audioEffect: 'weatherFog',
         battleAmbience: 'snowWind',
         durationRange: [6, 14],
-        appliedStatusId: 'slowed',
+        appliedStatusId: 'snowbound',
+        appliedStatusCharges: 99,
         battleMessage: "A howling blizzard sweeps across the battlefield!"
     }
 };

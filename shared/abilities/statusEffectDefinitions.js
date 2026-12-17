@@ -120,8 +120,42 @@ export const StatusEffectDefinitions = {
             { type: 'flat', target: 'resistance.fire', value: 1 }
         ]
     },
-    /* The blizzard's and sandstorm's status (weatherDefinitions.js appliedStatusId): put on everyone, at level 1, when a fight starts in one. It does one thing:
-       less speed (a percent modifier adds value * share * the stat). No effect on the turn, no message. */
+    /* The weather's own statuses (weatherDefinitions.js appliedStatusId): put on everyone when a fight starts in it, for the whole fight, and put back
+       at the start of every round on anyone who lost it (battleState.js reapplyWeather). `rangedAccuracy`: added to the accuracy of the holder's ranged
+       physical attacks (bows, thrown knives and nets: AbilitySystem.weatherAccuracy); `damageBoost`: the holder's damage of those types this much
+       stronger (AbilitySystem._handleDamage). */
+    fogbound: {
+        id: 'fogbound',
+        name: 'Fog',
+        description: "Lost in the fog: ranged attacks are 30% less accurate.",
+        icon: { col: 1, row: 2 },
+        defaultCharges: 99,
+        weather: true,
+        rangedAccuracy: -0.3
+    },
+    sandblasted: {
+        id: 'sandblasted',
+        name: 'Sandstorm',
+        description: "In the teeth of the sandstorm: ranged attacks are 30% less accurate, wind and earth damage 25% stronger.",
+        icon: { col: 3, row: 2 },
+        defaultCharges: 99,
+        weather: true,
+        rangedAccuracy: -0.3,
+        damageBoost: { wind: 0.25, earth: 0.25 }
+    },
+    snowbound: {
+        id: 'snowbound',
+        name: 'Snow',
+        description: "Wading through the snow: 20% less speed, and ice damage 25% stronger.",
+        icon: { col: 2, row: 0 },
+        defaultCharges: 99,
+        weather: true,
+        damageBoost: { ice: 0.25 },
+        modifiers: [
+            { type: 'percent', target: 'speed', value: -0.2 }
+        ]
+    },
+    /* Slowed: less speed (a percent modifier adds value * share * the stat). No effect on the turn, no message. */
     slowed: {
         id: 'slowed',
         name: 'Slowed',

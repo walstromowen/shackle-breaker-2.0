@@ -22,9 +22,9 @@ test('slowed only lowers speed', () => {
     assert.equal(s.leveled, true);
 });
 
-test('the blizzard puts slowed on everyone', () => {
+test('the blizzard puts its snow on everyone (it slows: weather.test.js)', () => {
     assert.ok(WEATHER && WEATHER.BLIZZARD, 'the weather definitions have the blizzard');
-    assert.equal(WEATHER.BLIZZARD.appliedStatusId, 'slowed');
+    assert.equal(WEATHER.BLIZZARD.appliedStatusId, 'snowbound');
     for (const w of Object.values(WEATHER)) if (w.appliedStatusId) assert.ok(StatusEffectDefinitions[w.appliedStatusId], `${w.id} applies a status that exists`);
 });
 
@@ -48,11 +48,10 @@ test('the world map draws the buildings the world has placed, (the explored-land
     assert.deepEqual([h.w, h.h, h.y], [def.width, def.height, 10 - (def.height - 1)], 'a house rises above the row it stands on');
 });
 
-test('the blizzard, the sandstorm and Frigid Gale all slow; Blessed has its own icon', async () => {
+test('the blizzard\'s snow and Frigid Gale slow; Blessed has its own icon', async () => {
     const { WeatherDefinitions } = await import('../../shared/world/weatherDefinitions.js');
     const { AbilityDefinitions } = await import('../../shared/abilities/abilityDefinitions.js');
-    assert.equal(WeatherDefinitions.BLIZZARD.appliedStatusId, 'slowed');
-    assert.equal(WeatherDefinitions.SANDSTORM.appliedStatusId, 'slowed');
+    assert.ok(StatusEffectDefinitions[WeatherDefinitions.BLIZZARD.appliedStatusId].modifiers.some(m => m.target === 'speed' && m.value < 0));
     assert.ok(AbilityDefinitions.frigid_gale.statusEffects.some(e => e.id === 'slowed' && e.chance === 1), 'Frigid Gale always slows');
     assert.deepEqual(StatusEffectDefinitions.blessed.icon, { col: 10, row: 0 });
     const taken = Object.values(StatusEffectDefinitions).filter(d => d.icon && d.icon.col === 10 && d.icon.row === 0);

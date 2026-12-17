@@ -43,15 +43,12 @@ test('the stats follow the level: 20%, 35%, 50%', () => {
     }
 });
 
-test('the weather puts on level 1 of its status', () => {
+test('the weather puts on level 1 of its status (the rain\'s Wet; fog, sandstorm and snow have their own, unleveled: weather.test.js)', () => {
     for (const w of Object.values(W).filter(w => w.appliedStatusId)) {
         const st = StatusEffectFactory.createEffect(w.appliedStatusId, w.appliedStatusCharges ?? null, null);
-        assert.ok(SD[w.appliedStatusId].leveled, `${w.id}: ${w.appliedStatusId} is a buff or debuff`);
+        assert.ok(SD[w.appliedStatusId].leveled || SD[w.appliedStatusId].weather, `${w.id}: ${w.appliedStatusId} is a buff or debuff, or the weather's own`);
         assert.equal(st.level, 1, `${w.id}: level 1`);
     }
-    const c = fighter();
-    c.applyStatusEffect(StatusEffectFactory.createEffect('evasive', 99, null));
-    assert.match(statusInfo(c.statusEffects[0]).text, /^20% more evasion/, 'the fog makes everyone 20% harder to hit');
 });
 
 test('an ability puts on level 1, and again raises it a level, up to 3; the card says which', () => {

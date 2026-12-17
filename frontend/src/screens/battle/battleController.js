@@ -4,7 +4,7 @@ import { events } from '../../../../shared/core/eventBus.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { TurnManager } from '../../../../shared/battle/turnManager.js';
 import { PHASE, TURN_TYPES } from '../../../../shared/battle/battleConstants.js';
-import { createBattleState, applyRoundEndRecovery, commitBattleResults, registerStatusApplication, noEscapeMessage, stripNonBattleAbilities } from '../../../../shared/battle/battleState.js';
+import { createBattleState, applyRoundEndRecovery, reapplyWeather, commitBattleResults, registerStatusApplication, noEscapeMessage, stripNonBattleAbilities } from '../../../../shared/battle/battleState.js';
 import { CombatantModel } from '../../../../shared/battle/combatantModel.js';
 import { serializeEntity, hydrateEntity } from '../../engine/saveManager.js';
 import { queueOpeningSequence, queueSwap, queueVictory, queueDefeat, sortTurnQueue } from '../../../../shared/battle/battleQueue.js';
@@ -550,6 +550,7 @@ export class BattleController extends BaseController {
         else {
             if (this._preBattleResolving) this._preBattleResolving = false;   // the opening sequence just finished: no recovery yet
             else applyRoundEndRecovery(this.state);
+            reapplyWeather(this.state);   // the weather holds: anyone who lost its status gets it back as the round starts
             this._startActionPhase();
         }
     }
