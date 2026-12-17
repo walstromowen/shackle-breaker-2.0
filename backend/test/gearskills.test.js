@@ -55,3 +55,21 @@ test('a Wrought weapon\'s skills hit as its element, as hard as before; status e
         assert.equal(a.damage, b.damage, 'as hard as a slash with the whole attack');
     } finally { Math.random = r; }
 });
+
+test('armour costs the same in every slot whatever its kind: the main material and what binds it (iron or leather with fur, linen with cotton)', async () => {
+    const { craftingRecipeDefinitions: R, ARMOR_COST } = await import('../../shared/items/craftingRecipeDefinitions.js');
+    const { ItemDefinitions: I } = await import('../../shared/items/itemDefinitions.js');
+    const bySlot = {};
+    for (const r of Object.values(R)) {
+        const d = I[r.outputItemId];
+        if (!d || d.type !== 'armor' || !/^(iron|leather|cloth)_/.test(d.id)) continue;
+        (bySlot[d.slot] = bySlot[d.slot] || []).push(Object.values(r.materials).sort((a, b) => b - a).join('+'));
+    }
+    assert.deepEqual(Object.keys(bySlot).sort(), Object.keys(ARMOR_COST).sort());
+    for (const [slot, costs] of Object.entries(bySlot)) {
+        assert.equal(costs.length, 3, `${slot}: iron, leather and cloth`);
+        assert.ok(costs.every(c => c === ARMOR_COST[slot].join('+')), `${slot}: ${costs}`);
+    }
+    assert.deepEqual(R.recipe_iron_armor.materials, { iron_ingot: 7, fur: 3 });
+    assert.deepEqual(R.recipe_leather_armor.materials, { leather: 7, fur: 3 });
+});

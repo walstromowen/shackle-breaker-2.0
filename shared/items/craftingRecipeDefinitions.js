@@ -1,3 +1,10 @@
+/* Armour costs the same for every kind in the same slot (ARMOR_COST: the main material, and what binds it): an iron cuirass is 7 iron ingots
+   and 3 fur, a leather chest piece 7 leather and 3 fur, a cloth robe 7 linen and 3 cotton. ARMOR_MATERIALS[kind][slot] is a recipe's materials. */
+export const ARMOR_COST = { torso: [7, 3], legs: [5, 2], head: [4, 2], feet: [4, 2], arms: [3, 2] };
+export const ARMOR_KINDS = { iron: ['iron_ingot', 'fur'], leather: ['leather', 'fur'], cloth: ['linen', 'cotton'] };
+export const ARMOR_MATERIALS = Object.fromEntries(Object.entries(ARMOR_KINDS).map(([kind, [main, bind]]) =>
+    [kind, Object.fromEntries(Object.entries(ARMOR_COST).map(([slot, [a, b]]) => [slot, { [main]: a, [bind]: b }]))]));
+
 export const craftingRecipeDefinitions = {
   // --- GEAR RECIPES ---
   "recipe_shortsword": {
@@ -118,46 +125,31 @@ export const craftingRecipeDefinitions = {
     id: "recipe_cloth_hood",
     outputItemId: "cloth_hood",
     station: "tailors_bench",
-    materials: {
-      "linen": 2,
-      "cotton": 2
-    }
+    materials: ARMOR_MATERIALS.cloth.head
   },
   "recipe_cloth_robe": {
     id: "recipe_cloth_robe",
     outputItemId: "cloth_robe",
     station: "tailors_bench",
-    materials: {
-      "linen": 4,
-      "cotton": 4
-    }
+    materials: ARMOR_MATERIALS.cloth.torso
   },
   "recipe_cloth_gloves": {
     id: "recipe_cloth_gloves",
     outputItemId: "cloth_gloves",
     station: "tailors_bench",
-    materials: {
-      "linen": 1,
-      "cotton": 2
-    }
+    materials: ARMOR_MATERIALS.cloth.arms
   },
   "recipe_cloth_pants": {
     id: "recipe_cloth_pants",
     outputItemId: "cloth_pants",
     station: "tailors_bench",
-    materials: {
-      "linen": 3,
-      "cotton": 3
-    }
+    materials: ARMOR_MATERIALS.cloth.legs
   },
   "recipe_cloth_shoes": {
     id: "recipe_cloth_shoes",
     outputItemId: "cloth_shoes",
     station: "tailors_bench",
-    materials: {
-      "linen": 2,
-      "cotton": 2
-    }
+    materials: ARMOR_MATERIALS.cloth.feet
   },
 
   // --- LEATHER ARMOR (tailor's bench) ---
@@ -165,58 +157,38 @@ export const craftingRecipeDefinitions = {
     id: "recipe_leather_helmet",
     outputItemId: "leather_helmet",
     station: "tailors_bench",
-    materials: {
-      "leather": 3,
-      "plant_fibers": 2
-    }
+    materials: ARMOR_MATERIALS.leather.head
   },
   "recipe_leather_armor": {
     id: "recipe_leather_armor",
     outputItemId: "leather_armor",
     station: "tailors_bench",
-    materials: {
-      "leather": 6,
-      "linen": 2,
-      "plant_fibers": 4
-    }
+    materials: ARMOR_MATERIALS.leather.torso
   },
   "recipe_leather_bracers": {
     id: "recipe_leather_bracers",
     outputItemId: "leather_bracers",
     station: "tailors_bench",
-    materials: {
-      "leather": 2,
-      "plant_fibers": 2
-    }
+    materials: ARMOR_MATERIALS.leather.arms
   },
   "recipe_leather_leggings": {
     id: "recipe_leather_leggings",
     outputItemId: "leather_leggings",
     station: "tailors_bench",
-    materials: {
-      "leather": 4,
-      "linen": 1,
-      "plant_fibers": 3
-    }
+    materials: ARMOR_MATERIALS.leather.legs
   },
   "recipe_leather_boots": {
     id: "recipe_leather_boots",
     outputItemId: "leather_boots",
     station: "tailors_bench",
-    materials: {
-      "leather": 3,
-      "plant_fibers": 3
-    }
+    materials: ARMOR_MATERIALS.leather.feet
   },
 
   "recipe_iron_helmet": {
     id: "recipe_iron_helmet",
     outputItemId: "iron_helmet",
     station: "anvil",
-    materials: {
-      "iron_ingot": 5,
-      "leather": 2
-    }
+    materials: ARMOR_MATERIALS.iron.head
   },
 
   // --- IRON ARMOR (anvil; the helmet is above) ---
@@ -224,37 +196,25 @@ export const craftingRecipeDefinitions = {
     id: "recipe_iron_armor",
     outputItemId: "iron_armor",
     station: "anvil",
-    materials: {
-      "iron_ingot": 10,
-      "leather": 4
-    }
+    materials: ARMOR_MATERIALS.iron.torso
   },
   "recipe_iron_gauntlets": {
     id: "recipe_iron_gauntlets",
     outputItemId: "iron_gauntlets",
     station: "anvil",
-    materials: {
-      "iron_ingot": 4,
-      "leather": 2
-    }
+    materials: ARMOR_MATERIALS.iron.arms
   },
   "recipe_iron_greaves": {
     id: "recipe_iron_greaves",
     outputItemId: "iron_greaves",
     station: "anvil",
-    materials: {
-      "iron_ingot": 8,
-      "leather": 3
-    }
+    materials: ARMOR_MATERIALS.iron.legs
   },
   "recipe_iron_boots": {
     id: "recipe_iron_boots",
     outputItemId: "iron_boots",
     station: "anvil",
-    materials: {
-      "iron_ingot": 5,
-      "leather": 2
-    }
+    materials: ARMOR_MATERIALS.iron.feet
   },
 
   // --- REFINING RECIPES (Materials to Materials) ---
@@ -524,4 +484,4 @@ export const craftingRecipeDefinitions = {
       "plant_fibers": 1       // fuse
     }
   }
-};
+};

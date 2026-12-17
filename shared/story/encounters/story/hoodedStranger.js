@@ -61,6 +61,7 @@ import { movedNorth, heroesOutcome, campSettled, has as hasMilestone } from '../
 import { toStage, next } from '../stageKit.js';
 import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
 import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
+import { ARMOR_MATERIALS } from '../../../items/craftingRecipeDefinitions.js';
 
 const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
 const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between his stone and Darius: the knight at his gate, and finding him at the altar
@@ -165,10 +166,11 @@ const offer = (id, to = `give_${id}`) => ({
     [`offer_${id}_2`]: stage("\"Listen.\"", next(to))
 });
 
-/* the first meeting's last choice (meet_5): the materials for one chest piece, and the quest to make it ("garb"), then the meeting ends as it always
-   has: "find him" handed in. shackled1 waits for the next visit (offer_shackled1: "Still determined, are we?") */
-const garb = (kind, piece, questId, items) => ({
-    text: `${kind}: the materials for ${piece}.`,
+/* the first meeting's last choice (meet_5): iron, cloth or leather (a chest piece's worth: ARMOR_MATERIALS, the same for every kind), to use as the
+   player sees fit, and the quest to make something of it ("garb"), then the meeting ends as it always has: "find him" handed in. shackled1 waits for
+   the next visit (offer_shackled1: "Still determined, are we?") */
+const garb = (kind, what, questId, items) => ({
+    text: `${kind}: ${what}.`,
     outcomes: [{ weight: 100, results: [
         { type: "GIVE_ITEM", payload: { items } },
         { type: "START_QUEST", payload: { questId } },
@@ -177,6 +179,9 @@ const garb = (kind, piece, questId, items) => ({
         { type: "END_ENCOUNTER", payload: null }
     ] }]
 });
+
+// a chest piece's worth of one kind of armour's materials (items/craftingRecipeDefinitions.js ARMOR_MATERIALS.<kind>.torso)
+const gift = (kind) => Object.entries(ARMOR_MATERIALS[kind].torso).map(([id, qty]) => ({ id, qty }));
 
 export const STRANGER_CHAIN = CHAIN;
 export const STRANGER_DESERT = DESERT;
@@ -204,9 +209,9 @@ export const hoodedStranger = {
             next("meet_5")),
         // he gives the materials for one chest piece of the player's choosing, and the quest to make it at his stations (the anvil, the tailor's bench)
         meet_5: stage("\"Take what you like and fashion yourself something useful in the back. My shop is your shop.\" [weary chuckle] \"It wasn't mine to begin with.\"",
-            [garb("Iron", "Iron Armor (the anvil)", "stranger_garb_iron", [{ id: "iron_ingot", qty: 10 }, { id: "leather", qty: 4 }]),
-             garb("Cloth", "a Cloth Robe (the tailor's bench)", "stranger_garb_cloth", [{ id: "linen", qty: 4 }, { id: "cotton", qty: 4 }]),
-             garb("Leather", "Leather Armor (the tailor's bench)", "stranger_garb_leather", [{ id: "leather", qty: 6 }, { id: "linen", qty: 2 }, { id: "plant_fibers", qty: 4 }])]),
+            [garb("Iron", "iron ingots and fur, for the anvil", "stranger_garb_iron", gift('iron')),
+             garb("Cloth", "linen and cotton, for the tailor's bench", "stranger_garb_cloth", gift('cloth')),
+             garb("Leather", "leather and fur, for the tailor's bench", "stranger_garb_leather", gift('leather'))]),
 
         // ---- shackled1 (Our Neighbors): the player comes back, still determined; he sends them to meet the madmen ----
         waiting_garb: stage("\"The bench is in the back. Go on. I will still be here, sadly.\"", [leave()]),

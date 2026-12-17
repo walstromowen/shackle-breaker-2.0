@@ -16,35 +16,35 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 20 }
     },
-    // The first meeting's gift (hoodedStranger.js meet_5): the materials for one chest piece, of the player's choosing; make it at his stations, and
-    // show him (handed in as he greets you, offer_shackled1).
+    // The first meeting's gift (hoodedStranger.js meet_5): iron, leather or cloth, of the player's choosing, to use as they see fit; make anything
+    // at his stations (craft '*': questSystem.js), and show him (handed in as he greets you, offer_shackled1).
     "stranger_garb_iron": {
         id: "stranger_garb_iron",
         name: "Something Useful",
-        description: "The hooded stranger gave you iron and leather. \"You won't survive long with garb like that.\" Forge yourself a suit of Iron Armor at the anvil in the back of his shop. Then show him.",
+        description: "The hooded stranger gave you iron and fur. \"You won't survive long with garb like that.\" Make whatever you need of it at the stations in the back of his shop (the anvil works iron). Then show him.",
         turnIn: "HOODED_STRANGER",
         objectives: [
-            { id: "obj_craft_iron_armor", type: "craft", targetId: "iron_armor", amount: 1, description: "Forge Iron Armor at the anvil" }
+            { id: "obj_craft_iron_armor", type: "craft", targetId: "*", amount: 1, description: "Craft something in the back of his shop" }
         ],
         rewards: { exp: 20 }
     },
     "stranger_garb_cloth": {
         id: "stranger_garb_cloth",
         name: "Something Useful",
-        description: "The hooded stranger gave you linen and cotton. \"You won't survive long with garb like that.\" Sew yourself a Cloth Robe at the tailor's bench in the back of his shop. Then show him.",
+        description: "The hooded stranger gave you linen and cotton. \"You won't survive long with garb like that.\" Make whatever you need of it at the stations in the back of his shop (the tailor's bench sews cloth). Then show him.",
         turnIn: "HOODED_STRANGER",
         objectives: [
-            { id: "obj_craft_cloth_robe", type: "craft", targetId: "cloth_robe", amount: 1, description: "Sew a Cloth Robe at the tailor's bench" }
+            { id: "obj_craft_cloth_robe", type: "craft", targetId: "*", amount: 1, description: "Craft something in the back of his shop" }
         ],
         rewards: { exp: 20 }
     },
     "stranger_garb_leather": {
         id: "stranger_garb_leather",
         name: "Something Useful",
-        description: "The hooded stranger gave you leather, linen and plant fibers. \"You won't survive long with garb like that.\" Make yourself Leather Armor at the tailor's bench in the back of his shop. Then show him.",
+        description: "The hooded stranger gave you leather and fur. \"You won't survive long with garb like that.\" Make whatever you need of it at the stations in the back of his shop (the tailor's bench works leather). Then show him.",
         turnIn: "HOODED_STRANGER",
         objectives: [
-            { id: "obj_craft_leather_armor", type: "craft", targetId: "leather_armor", amount: 1, description: "Make Leather Armor at the tailor's bench" }
+            { id: "obj_craft_leather_armor", type: "craft", targetId: "*", amount: 1, description: "Craft something in the back of his shop" }
         ],
         rewards: { exp: 20 }
     },
@@ -54,9 +54,8 @@ export const QuestDefinitions = {
         turnIn: "HOODED_STRANGER",
         description: "You went back to the hooded stranger, still determined. \"We are not the first, you and I.\" Others wear the same iron, and laugh in the grass. He wants you to meet them. \"And when you do, make it quick.\"",
         objectives: [
-            // three madmen on the map, beaten: not the enemies of their fights (a madman's fight can bring more than one). While this is under way a
-            // madman's fight cannot be fled, and he is gone from the map only once he is beaten (shared/story/hunts.js)
-            { id: "obj_kill_madmen_part_1", type: "defeat_patrol", targetId: "MADMAN_NPC", amount: 3, description: "Put three madmen down" }
+            // any three madmen killed: the ones on the map or any that ambush the party
+            { id: "obj_kill_madmen_part_1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3, description: "Kill three madmen" }
         ],
         rewards: { exp: 70, currency: 50 }
     },

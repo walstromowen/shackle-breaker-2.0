@@ -105,8 +105,8 @@ export const QuestSystem = {
             if (!definition) continue;
 
             definition.objectives.forEach(objective => {
-                // If the event matches the quest objective...
-                if (objective.type === type && objective.targetId === targetId) {
+                // If the event matches the quest objective... (targetId '*': any, "craft anything")
+                if (objective.type === type && (objective.targetId === targetId || objective.targetId === '*')) {
 
                     const progressed = QuestModel.updateProgress(gameState, questId, objective.id, amount);
                     if (progressed) {

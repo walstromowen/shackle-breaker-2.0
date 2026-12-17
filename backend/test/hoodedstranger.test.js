@@ -13,6 +13,7 @@ import { STRANGER_CHAIN } from '../../shared/story/encounters/story/hoodedStrang
 import { InteriorFactory } from '../../shared/world/interiorFactory.js';
 import { MAP_OBJECTS_DEFINITIONS as M } from '../../shared/world/mapObjectDefinitions.js';
 import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
+import { events } from '../../shared/core/eventBus.js';
 
 const E = encounterDefinitions.hooded_stranger;
 const BRIDGES = ['shackled_knight', 'shackled_altar'];
@@ -86,7 +87,7 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     freshQuests();
     QuestModel.startQuest(gameState, 'shackled_stranger');
     const model = { context: {}, instanceId: 't' };
-    // the first meeting ends on a choice of chest piece: each gives that piece's materials and the quest to make it, then hands in "find him"
+    // the first meeting ends on a choice of iron, cloth or leather: a chest piece's worth (the same for each kind), to make anything of, then hands in "find him"
     const recipes = { stranger_garb_iron: 'recipe_iron_armor', stranger_garb_cloth: 'recipe_cloth_robe', stranger_garb_leather: 'recipe_leather_armor' };
     const choices = E.stages.meet_5.decisions;
     assert.equal(choices.length, 3, 'iron, cloth or leather');
@@ -94,7 +95,7 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
         const rs = d.outcomes[0].results;
         const questId = rs.find(x => x.type === 'START_QUEST' && x.payload.questId.startsWith('stranger_garb_')).payload.questId;
         const recipe = R[recipes[questId]];
-        assert.equal(Q[questId].objectives[0].targetId, recipe.outputItemId, `${questId}: make the piece`);
+        assert.equal(Q[questId].objectives[0].targetId, '*', `${questId}: make anything`);
         const given = Object.fromEntries(rs.find(x => x.type === 'GIVE_ITEM').payload.items.map(i => [i.id, i.qty]));
         assert.deepEqual(given, recipe.materials, `${questId}: exactly enough to make it`);
     }
@@ -103,15 +104,15 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.ok(gameState.quests.active.stranger_garb_iron, 'and the quest to make the piece');
     assert.ok(!gameState.quests.active.shackled1, 'the first step waits for the next visit');
     assert.equal(E.initialStage(), 'waiting_garb', 'the chest piece first');
-    QuestModel.updateProgress(gameState, 'stranger_garb_iron', 'obj_craft_iron_armor', 1);
-    assert.equal(E.initialStage(), 'offer_shackled1', 'made: "Still determined, are we?"');
+    quiet(() => events.emit('ITEM_CRAFTED', { itemId: 'iron_gauntlets', quantity: 1 }));
+    assert.equal(E.initialStage(), 'offer_shackled1', 'anything made (gauntlets, not the cuirass): "Still determined, are we?"');
     quiet(() => EncounterLogic.resolveResults(results('offer_shackled1'), model, null));
     assert.ok(gameState.quests.completed.includes('stranger_garb_iron'), 'its quest handed in as he greets you');
     const nextOf0 = (id) => E.stages[id].decisions[0].outcomes[0].results.find(x => x.type === 'ADVANCE_STAGE')?.payload.stageId;
     assert.equal(nextOf0(nextOf0(nextOf0('offer_shackled1'))), 'give_shackled1');
     quiet(() => EncounterLogic.resolveResults(results('give_shackled1'), model, null));
     assert.ok(gameState.quests.active.shackled1, 'he gave the first step');
-    assert.ok(Q.shackled1.objectives.some(o => o.type === 'defeat_patrol' && o.targetId === 'MADMAN_NPC' && o.amount === 3), 'three madmen (on the map: story/hunts.js)');
+    assert.ok(Q.shackled1.objectives.some(o => o.type === 'kill_enemy' && o.targetId === 'MAD_MAN' && o.amount === 3), 'any three madmen killed');
 
     for (const o of Q.shackled1.objectives) QuestModel.updateProgress(gameState, 'shackled1', o.id, o.amount || 1);
     const coins = gameState.party.currency || 0;
