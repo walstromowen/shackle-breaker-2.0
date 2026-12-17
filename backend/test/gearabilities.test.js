@@ -24,17 +24,30 @@ test('body armor abilities by level: cloth Draw Insight, leather Recuperate and 
     for (const id of ['draw_insight', 'recuperate', 'bolster', 'hide']) assert.ok(A[id], id);
 });
 
-test('Recuperate and Draw Insight give a 5 turn status that restores stamina / insight each turn', () => {
+test('Recuperate and Draw Insight give a 10 turn status that restores stamina / insight each turn', () => {
     for (const [ability, status, resource] of [['recuperate', 'second_wind', 'stamina'], ['draw_insight', 'drawing_insight', 'insight']]) {
         const ab = A[ability];
         assert.equal(ab.targeting.scope, 'self');
         assert.deepEqual(ab.statusEffects.map(s => s.id), [status]);
-        assert.equal(ab.statusEffects[0].duration, 5);
+        assert.equal(ab.statusEffects[0].duration, 10);
         assert.ok(B[ab.animationId], `${ability} has its own animation`);
         const def = S[status];
-        assert.equal(def.defaultCharges, 5);
+        assert.equal(def.defaultCharges, 10);
         const tick = def.effects.find(e => e.trigger === 'ON_TURN_END' && e.modify === resource);
         assert.ok(tick && tick.recovery === true, `${status} restores ${resource} equal to the holder's own ${resource} recovery`);
+    }
+});
+
+test('a buff on yourself lasts 10 turns, a buff on the whole party 3', () => {
+    // (Counter Stance waits for one blow, and a flying creature's Take Flight is its dodge, not a buff: both left as they are)
+    for (const id of ['hide', 'bolster', 'recuperate', 'draw_insight', 'brew_of_madness']) {
+        assert.equal(A[id].targeting.scope, 'self', id);
+        for (const s of A[id].statusEffects) assert.equal(s.duration, 10, `${id}: ${s.id}`);
+    }
+    assert.equal(A.bear_form.effects[0].duration, 10, 'Bear Form');
+    for (const [id, a] of Object.entries(A)) {
+        if (!['all_allies', 'full_ally_party'].includes(a.targeting?.scope)) continue;
+        for (const s of a.statusEffects || []) assert.equal(s.duration, 3, `${id}: ${s.id}`);
     }
 });
 

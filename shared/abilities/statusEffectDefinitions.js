@@ -317,7 +317,7 @@ export const StatusEffectDefinitions = {
         name: 'Second Wind',
         description: "At the end of each turn, regains stamina equal to its stamina recovery, on top of the usual recovery every round.",
         icon: { col: 7, row: 1 },     // PLACEHOLDER: shares the runner icon with Flying; draw its own
-        defaultCharges: 5,
+        defaultCharges: 10,
         maxStacks: 1,
         effects: [
             { trigger: 'ON_TURN_END', modify: 'stamina', recovery: true, battleMessage: "{target} draws a second wind and regains {amount} stamina!" }
@@ -329,7 +329,7 @@ export const StatusEffectDefinitions = {
         name: 'Drawing Insight',
         description: "At the end of each turn, regains insight equal to its insight recovery, on top of the usual recovery every round.",
         icon: { col: 6, row: 1 },     // PLACEHOLDER: an unused arrow-up icon; draw its own
-        defaultCharges: 5,
+        defaultCharges: 10,
         maxStacks: 1,
         effects: [
             { trigger: 'ON_TURN_END', modify: 'insight', recovery: true, battleMessage: "{target} draws insight and regains {amount} insight!" }

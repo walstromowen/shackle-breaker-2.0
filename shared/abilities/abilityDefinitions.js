@@ -380,7 +380,7 @@ export const AbilityDefinitions = {
     "hide": {
         id: "hide",
         name: "Hide",
-        description: "The user melts into the shadows, raising their evasion by 20% for 3 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
+        description: "The user melts into the shadows, raising their evasion by 20% for 10 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
         range: "self",
         tags: ["utility", "stealth", "buff"],
         battleMessage: "{user} uses a smoke trick to {ability} in the shadows!",
@@ -390,7 +390,7 @@ export const AbilityDefinitions = {
         accuracy: 1.0,
         animationId: "hide",
         effects: [],
-        statusEffects: [{ id: "evasive", chance: 1.0, duration: 3 }]
+        statusEffects: [{ id: "evasive", chance: 1.0, duration: 10 }]   // a self buff lasts 10 turns
     },
 
     // =========================================================================
@@ -638,7 +638,7 @@ export const AbilityDefinitions = {
     "downwind": {
         id: "downwind",
         name: "Downwind",
-        description: "Call up a wind at the party's backs: everyone on the field becomes harder to hit for 2 turns.",
+        description: "Call up a wind at the party's backs: everyone on the field becomes harder to hit for 3 turns.",
         range: "self",
         tags: ["magical", "support", "buff", "wind"],
         battleMessage: "{user} calls up a {ability} behind the party!",
@@ -648,7 +648,7 @@ export const AbilityDefinitions = {
         cost: { insight: 18 },
         accuracy: 1.0,
         effects: [],
-        statusEffects: [{ id: "evasive", chance: 1.0, duration: 2 }]
+        statusEffects: [{ id: "evasive", chance: 1.0, duration: 3 }]   // a group buff lasts 3 turns
     },
     "tempest": {
         id: "tempest",
@@ -1460,7 +1460,7 @@ export const AbilityDefinitions = {
                 nothingToForget: "{target} sleeps it off, and forgets nothing worth forgetting."
             }
         ],
-        statusEffects: [{ id: "enraged", chance: 1.0, duration: 3, battleOnly: true }]
+        statusEffects: [{ id: "enraged", chance: 1.0, duration: 10, battleOnly: true }]
     },
     "minor_heal": {
         id: "minor_heal",
@@ -1582,7 +1582,7 @@ export const AbilityDefinitions = {
     "bear_form": {
         id: "bear_form",
         name: "Bear Form",
-        description: "Shift into a great bear for 4 turns: slash, blunt and pierce attacks 60% stronger, physical hits hurt a third less, a quarter of your health back, and you fight with claw, bite, pounce and rampage until you turn back.",
+        description: "Shift into a great bear for 10 turns: slash, blunt and pierce attacks 60% stronger, physical hits hurt a third less, a quarter of your health back, and you fight with claw, bite, pounce and rampage until you turn back.",
         range: "self",
         tags: ["magical", "summon", "shapeshift"],
         battleMessage: "{user} shifts into a fierce {ability}!",
@@ -1591,7 +1591,7 @@ export const AbilityDefinitions = {
         cost: { insight: 20 },
         accuracy: 1.0,
         animationId: "bear_form",
-        effects: [{ type: "transform", form: "bear", duration: 4 }]   // in its own slot (battle/summons.js FORMS)
+        effects: [{ type: "transform", form: "bear", duration: 10 }]   // in its own slot (battle/summons.js FORMS)
     },
 
     // =========================================================================
@@ -1600,7 +1600,7 @@ export const AbilityDefinitions = {
     "recuperate": {
         id: "recuperate",
         name: "Recuperate",
-        description: "Steady your breathing and let the body recover, regaining stamina equal to your stamina recovery at the end of each of your turns for 5 turns.",
+        description: "Steady your breathing and let the body recover, regaining stamina equal to your stamina recovery at the end of each of your turns for 10 turns.",
         range: "self",
         tags: ["utility", "support", "buff"],
         battleMessage: "{user} recuperates.",
@@ -1611,12 +1611,12 @@ export const AbilityDefinitions = {
         accuracy: 1.0,
         animationId: "recuperate",
         effects: [],
-        statusEffects: [{ id: "second_wind", chance: 1.0, duration: 5 }]
+        statusEffects: [{ id: "second_wind", chance: 1.0, duration: 10 }]
     },
     "draw_insight": {
         id: "draw_insight",
         name: "Draw Insight",
-        description: "Quiet your thoughts and gather your focus, regaining insight equal to your insight recovery at the end of each of your turns for 5 turns.",
+        description: "Quiet your thoughts and gather your focus, regaining insight equal to your insight recovery at the end of each of your turns for 10 turns.",
         range: "self",
         tags: ["utility", "support", "buff", "magical"],
         battleMessage: "{user} draws insight.",
@@ -1627,12 +1627,12 @@ export const AbilityDefinitions = {
         accuracy: 1.0,
         animationId: "draw_insight",
         effects: [],
-        statusEffects: [{ id: "drawing_insight", chance: 1.0, duration: 5 }]
+        statusEffects: [{ id: "drawing_insight", chance: 1.0, duration: 10 }]
     },
     "bolster": {
         id: "bolster",
         name: "Bolster",
-        description: "Hardens your defenses, raising resistance to physical attacks by 20%. Using it again raises it a level (35%, then 50%) and resets the turns.",
+        description: "Hardens your defenses, raising resistance to physical attacks by 20% for 10 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
         range: "self",
         tags: ["physical", "support", "buff", "tactical"],
         battleMessage: "{user} bolsters their physical defenses!",
@@ -1643,7 +1643,7 @@ export const AbilityDefinitions = {
         accuracy: 1.0,
         animationId: "bolster",
         effects: [],
-        statusEffects: [{ id: "fortified", chance: 1.0 }]
+        statusEffects: [{ id: "fortified", chance: 1.0, duration: 10 }]
     },
     "baton_pass": {
         id: "baton_pass",
