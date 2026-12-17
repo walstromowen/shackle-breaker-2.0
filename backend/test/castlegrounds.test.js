@@ -44,7 +44,7 @@ test('the executioner and the abductor are whole: stats, weapon, abilities, loot
     assert.ok(ItemDefinitions.executioners_axe && ItemDefinitions.executioners_axe.slot === 'twoHand');
     const snatch = AbilityDefinitions.sack_snatch;
     assert.ok(snatch.statusEffects.some(s => s.id === 'bound'), 'Snatch can bind');
-    assert.ok(ex.baseStats.speed < ENTITY_DEFINITIONS.LEGIONARY.baseStats.speed || ex.baseStats.speed <= 3, 'the executioner is slow');
+    assert.equal(ex.baseStats.speed, ENTITY_DEFINITIONS.HUMANOID.baseStats.speed, 'as quick as any person (every humanoid but the sand stalker)');
     for (const d of [ex, ab]) {
         assert.ok(LootTableDefinitions[d.lootTableId], `${d.name}: its loot table`);
         for (const it of LootTableDefinitions[d.lootTableId].items) assert.ok(ItemDefinitions[it.id], `${d.name} drops a real item (${it.id})`);

@@ -138,7 +138,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 14, maxInsight: 28, speed: 6, critical: 0.08,
+            maxHp: 20, maxStamina: 14, maxInsight: 28, speed: 5, critical: 0.08,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 1, pierce: 1, ice: 3, water: 1, fire: -2 },
             baseResistance: { ice: 0.3, fire: -0.2 },
             baseAttack: { blunt: 1, slash: 0, pierce: 2 }
@@ -171,7 +171,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 10, maxStamina: 16, maxInsight: 16, speed: 3, critical: 0.05,
+            maxHp: 10, maxStamina: 16, maxInsight: 16, speed: 5, critical: 0.05,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 4, pierce: 4, blunt: -3, ice: 5, water: 2, fire: -4 },
             baseResistance: { slash: 0.2, pierce: 0.3, ice: 0.5, blunt: -0.3, fire: -0.5 },
             baseAttack: { blunt: 6, ice: 3 }
@@ -198,7 +198,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 14, maxStamina: 15, maxInsight: 35, speed: 8,
+            maxHp: 14, maxStamina: 15, maxInsight: 35, speed: 5,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, ice: 4, water: 2, wind: 3, dark: 2, fire: -3 },
             baseResistance: { ice: 0.4, wind: 0.2, fire: -0.3 },
             baseAttack: { blunt: 1, ice: 4, wind: 2 }
@@ -357,7 +357,7 @@ export const ENTITY_DEFINITIONS = {
             ...HUMANOID_TEMPLATE.baseStats,
             maxHp: 20,
             maxStamina: 15,
-            speed: 7,
+            speed: 5,
             critical: 0.10,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 2, pierce: 2 }
         },
@@ -439,7 +439,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 16, speed: 7, critical: 0.12, corruption: 10,
+            maxHp: 20, maxStamina: 16, speed: 5, critical: 0.12, corruption: 10,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 1, pierce: 1, dark: 2, light: -2 },
             baseResistance: { dark: 0.15, light: -0.15 },
             baseAttack: { blunt: 1, pierce: 8, dark: 1 }
@@ -466,7 +466,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 14, speed: 3, critical: 0.1, corruption: 15,
+            maxHp: 20, maxStamina: 14, speed: 5, critical: 0.1, corruption: 15,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, blunt: 2, slash: 2, pierce: 1, dark: 3, light: -3 },
             baseResistance: { dark: 0.2, light: -0.2 },
             baseAttack: { blunt: 3, slash: 5, pierce: 1, dark: 1 }
@@ -493,7 +493,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 16, speed: 6, critical: 0.06, corruption: 12,
+            maxHp: 20, maxStamina: 16, speed: 5, critical: 0.06, corruption: 12,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, blunt: 2, slash: 1, pierce: 1, dark: 2, light: -2 },
             baseResistance: { dark: 0.15, light: -0.15 },
             baseAttack: { blunt: 4, slash: 1, pierce: 1 }
@@ -548,7 +548,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 18, speed: 6, critical: 0.12, corruption: 40,
+            maxHp: 20, maxStamina: 18, speed: 5, critical: 0.12, corruption: 40,
             maxHpMultiplier: 2.2,   // one man against the party, and the quest's whole fight: he has to last
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, blunt: 2, slash: 1, pierce: 1, dark: 2, light: -2 },
             baseResistance: { dark: 0.15, light: -0.15 },
@@ -579,7 +579,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 50, maxStamina: 30, maxInsight: 30, speed: 6, critical: 0.1, corruption: 60,
+            maxHp: 50, maxStamina: 30, maxInsight: 30, speed: 5, critical: 0.1, corruption: 60,
             maxHpMultiplier: 4,   // tuned with tools/krakenSim.mjs (BOSS=ARC_KNIGHT, level 11): won about 70% alone, 80-95% in a party, the party left with a third of its health or so
             baseDefense: {
                 ...HUMANOID_TEMPLATE.baseStats.baseDefense,
@@ -612,7 +612,7 @@ export const ENTITY_DEFINITIONS = {
         attributes: { vigor: 10, strength: 7, dexterity: 12, intelligence: 12, attunement: 9 },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 15, maxInsight: 15, speed: 6,
+            maxHp: 20, maxStamina: 15, maxInsight: 15, speed: 5,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 3, dark: 4, arcane: 3, light: -2 },
             baseAttack: { blunt: 0, slash: 9, arcane: 6 }
         },
@@ -637,7 +637,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 12, maxInsight: 25, speed: 7,
+            maxHp: 20, maxStamina: 12, maxInsight: 25, speed: 5,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, fire: 4, light: 3, arcane: 3, water: -3, ice: -2 },
             baseResistance: { fire: 0.4, light: 0.2, earth: 0.5, lightning: 0.5 },
             baseAttack: { blunt: 1, fire: 4, arcane: 2, light: 1 }
@@ -690,7 +690,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 14, maxStamina: 15, maxInsight: 35, speed: 9,
+            maxHp: 14, maxStamina: 15, maxInsight: 35, speed: 5,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, ice: 3, water: 2, earth: 2, dark: 4, wind: 3 },
             baseResistance: { ice: 0.2, water: 0.2, dark: 0.3, wind: 0.2, earth: 0.5, lightning: 0.5 },
             baseAttack: { blunt: 1, ice: 3, dark: 4, wind: 2 }
@@ -718,7 +718,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 10, maxStamina: 16, speed: 3, critical: 0.05,
+            maxHp: 10, maxStamina: 16, speed: 5, critical: 0.05,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: -2, pierce: 5, blunt: 2, earth: 5, wind: -3, water: -4 },
             baseResistance: { pierce: 0.4, earth: 0.5, lightning: 0.5, water: -0.6 },
             baseAttack: { slash: 7, earth: 3 }
@@ -750,7 +750,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 12, maxInsight: 4, speed: 4, critical: 0.05,
+            maxHp: 20, maxStamina: 12, maxInsight: 4, speed: 5, critical: 0.05,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, blunt: -3, slash: 2, pierce: 4, ice: 2, dark: 3, light: -3, fire: -1 },
             baseResistance: { pierce: 0.3, ice: 0.2, dark: 0.4, light: -0.4, fire: -0.15 },
             baseAttack: { blunt: 1, slash: 8, dark: 2 }
@@ -830,7 +830,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 10, maxInsight: 30, insightRecovery: 2, speed: 6, critical: 0.06,
+            maxHp: 20, maxStamina: 10, maxInsight: 30, insightRecovery: 2, speed: 5, critical: 0.06,
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, blunt: -2, slash: 1, pierce: 3, ice: 2, dark: 5, arcane: 3, light: -3, fire: -1 },
             baseResistance: { pierce: 0.2, ice: 0.15, dark: 0.5, arcane: 0.15, light: -0.3, fire: -0.15 },
             baseAttack: { blunt: 1, dark: 4, light: 3 }
@@ -1266,7 +1266,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 84, maxStamina: 40, maxInsight: 60, speed: 8,   // stamina enough for an Earthquake (30), which Spirit Reap refills from the party
+            maxHp: 84, maxStamina: 40, maxInsight: 60, speed: 5,   // stamina enough for an Earthquake (30), which Spirit Reap refills from the party
             critical: 0.1,
             maxHpMultiplier: 2,   // twice the health his level and vigor give: tuned for three players (fewer get less: PARTY_SCALING.BOSS_HP_BY_PLAYERS)
             // A boss: blows glance off him. Every kind of attack loses a good share against him (resistance comes off before armour), so no single
@@ -1375,7 +1375,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 80, maxStamina: 40, maxInsight: 30, speed: 7, critical: 0.1,
+            maxHp: 80, maxStamina: 40, maxInsight: 30, speed: 5, critical: 0.1,
             maxHpMultiplier: 5.5,   // tuned with tools/krakenSim.mjs (BOSS=JAEGER_BOSS ACT2=1, level 27): a real chance of a wipe alone or in a party
             baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 4, pierce: 4, blunt: 3, ice: 8, fire: -1 },
             baseResistance: { ice: 0.6, slash: 0.15, pierce: 0.15, fire: -0.2 },
