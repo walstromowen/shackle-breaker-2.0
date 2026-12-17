@@ -102,5 +102,5 @@ test('the newer attacks come at the middle upgrade levels (2 and 3) of the weapo
     for (const [w, id] of [['shortsword', 'leaping_slash'], ['handaxe', 'leaping_slash'], ['glaive', 'leaping_slash'], ['spear', 'leaping_slash'], ['dagger', 'low_sweep'], ['wooden_club', 'guard_break'], ['scythe', 'low_sweep'], ['scythe', 'whirlwind_slash'], ['warhammer', 'guard_break']]) {
         assert.ok(at(w, 3).includes(id) && !at(w, 2).includes(id), `${w} teaches ${id} at level 3`);
     }
-    assert.ok(at('shortbow', 2).includes('poisoned_arrow') && at('shortbow', 3).includes('triple_shot'), 'the bows are as they were');
+    assert.ok(!at('shortbow', 5).includes('poisoned_arrow') && at('shortbow', 3).includes('triple_shot'), 'the bows: no Poisoned Arrow (Venom Arrows do that now), Triple Shot at 3');
 });

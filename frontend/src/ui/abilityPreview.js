@@ -15,6 +15,7 @@
  */
 import { AbilityModel } from '../../../shared/abilities/abilityModel.js';
 import { DAMAGE_SCALE } from '../../../shared/battle/combatCalculator.js';
+import { withAmmo, ammoNote } from '../../../shared/items/ammo.js';
 
 export class AbilityPreview {
     /** Width every ability card is drawn at, wherever it appears (shrinks only if its container is narrower). */
@@ -210,6 +211,14 @@ export class AbilityPreview {
         const chips = [];
         if (!ability) return chips;
 
+        // a bow shot as the actor's arrows make it (items/ammo.js): the damage and accuracy shown are the shot's, and the arrows get a line
+        const def = ability.config || ability;
+        const arrows = actor && def.usesAmmo ? ammoNote(def, actor) : null;
+        if (arrows) {
+            const shot = withAmmo(def, actor);
+            if (shot !== def) ability = { ...def, ...shot, name: ability.name, accuracy: shot.accuracy ?? def.accuracy };
+        }
+
         const preview = this.getPrimary(ability, actor, stats);
         if (preview) {
             chips.push({
@@ -218,6 +227,7 @@ export class AbilityPreview {
                 tone: 'accent'
             });
         }
+        if (arrows) chips.push({ label: `${arrows.label}:`, value: arrows.value, tone: 'accent' });
 
         // An ability that recovers more than one resource (Rest: stamina and insight) lists each, not just the first
         if (preview && preview.kind === 'heal') {

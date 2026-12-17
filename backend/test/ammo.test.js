@@ -36,9 +36,26 @@ test('the arrows: ammo items with icons, found in loot; Loose Arrow takes them, 
         for (const s of d.ammo.statusEffects || []) assert.ok(s.id && s.chance > 0 && s.duration > 0, d.id);
         assert.ok(Object.values(T).some((t) => t.items.some((x) => x.id === d.id)), `${d.id} can be found`);
     }
-    assert.equal(A.loose_arrow.usesAmmo, true);
-    assert.equal(withAmmo(A.quick_draw, { equipment: { ammo: ItemFactory.createItem('bodkin_arrows') } }), A.quick_draw);
-    assert.equal(withAmmo(A.loose_arrow, { equipment: { ammo: null } }), A.loose_arrow, 'no ammo: the plain shot');
+    // every bow shot takes arrows; Poisoned Arrow is gone (Venom Arrows poison)
+    for (const id of ['loose_arrow', 'quick_draw', 'triple_shot']) assert.equal(A[id].usesAmmo, true, id);
+    assert.equal(A.poisoned_arrow, undefined);
+    assert.notEqual(withAmmo(A.quick_draw, { equipment: { ammo: ItemFactory.createItem('bodkin_arrows') } }), A.quick_draw);
+    assert.equal(withAmmo(A.throw_dagger, { equipment: { ammo: ItemFactory.createItem('bodkin_arrows') } }), A.throw_dagger, 'nothing else changed by them');
+});
+
+test('no arrows: a party member\'s shot is weaker (NO_AMMO_POWER); an enemy\'s is not; the card lists what the arrows add', async () => {
+    const { NO_AMMO_POWER, ammoNote } = await import('../../shared/items/ammo.js');
+    const bare = withAmmo(A.loose_arrow, { team: 'party', equipment: { ammo: null } });
+    assert.ok(bare.noAmmo);
+    assert.equal(bare.effects[0].power, Math.round(A.loose_arrow.effects[0].power * NO_AMMO_POWER * 1000) / 1000);
+    assert.ok(NO_AMMO_POWER < 1);
+    assert.equal(withAmmo(A.loose_arrow, { team: 'enemy', equipment: { ammo: null } }), A.loose_arrow, 'an enemy\'s quiver is never empty');
+    assert.match(ammoNote(A.loose_arrow, { team: 'party', equipment: { ammo: null } }).value, /None: -40% dmg/);
+    const bodkins = ItemFactory.createItem('bodkin_arrows'); bodkins.qty = 12;
+    assert.equal(ammoNote(A.quick_draw, { team: 'party', equipment: { ammo: bodkins } }).value, 'Bodkin x12: +0.25 pwr');
+    const fire = ammoNote(A.loose_arrow, { equipment: { ammo: ItemFactory.createItem('fire_arrows') } }).value;
+    assert.ok(fire.includes('+0.6 fire') && fire.includes('30% burn'), fire);
+    assert.equal(ammoNote(A.throw_dagger, { equipment: {} }), null);
 });
 
 test('the ammo changes the shot: bodkins hit harder, fire and frost add their own blow, the rest their status', () => {

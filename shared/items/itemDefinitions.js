@@ -188,7 +188,6 @@ export const ItemDefinitions = {
       attack: { pierce: 4, slash: 2 }
     },
     abilityUnlocks: {
-      2: ["poisoned_arrow"],
       3: ["triple_shot"]
     },
     upgradeCosts: {
@@ -214,7 +213,6 @@ export const ItemDefinitions = {
       attack: { pierce: 4, slash: 1 }
     },
     abilityUnlocks: {
-      2: ["poisoned_arrow"],
       3: ["triple_shot"]
     },
     upgradeCosts: {

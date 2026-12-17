@@ -564,7 +564,7 @@ export const AbilityDefinitions = {
     "loose_arrow": {
         id: "loose_arrow",
         name: "Loose Arrow",
-        description: "Fire an arrow at the target. A reliable ranged attack. The arrows in the ammo slot change the shot: harder, burning, poisoned, freezing...",
+        description: "Fire an arrow at the target. A reliable ranged attack. The arrows in the ammo slot change the shot: harder, burning, poisoned, freezing... With none it is a weak shot.",
         range: "ranged",
         tags: ["physical", "projectile", "weapon", "pierce", "bow"],
         battleMessage: "{user} looses an arrow at {target}!",
@@ -585,6 +585,7 @@ export const AbilityDefinitions = {
         range: "ranged",
         tags: ["physical", "projectile", "weapon", "pierce", "bow", "fast"],
         battleMessage: "{user} quickly shoots {target}!",
+        usesAmmo: true,   // an arrow from the ammo slot (items/ammo.js)
         icon: { col: 9, row: 2 },
         speedModifier: 1.5,
         targeting: { scope: "enemy", select: "single" },
@@ -594,23 +595,6 @@ export const AbilityDefinitions = {
         effects: [{ type: "damage", damageType: "pierce", power: 1.0 }]
     },
 
-    "poisoned_arrow": {
-        id: "poisoned_arrow",
-        name: "Poisoned Arrow",
-        description: "Fire an arrow tipped in toxic venom. High chance to poison the target.",
-        range: "ranged",
-        tags: ["physical", "projectile", "weapon", "pierce", "bow", "poison"],
-        battleMessage: "{user} hits {target} with a poisoned arrow!",
-        icon: { col: 7, row: 2 },
-        speedModifier: 1.0,
-        targeting: { scope: "enemy", select: "single" },
-        cost: { stamina: 12 },
-        accuracy: 0.95,
-        animationId: "poisoned_arrow",
-        effects: [{ type: "damage", damageType: "pierce", power: 1.0 }],
-        statusEffects: [{ id: "poison", chance: 0.50, duration: 3 }]
-    },
-
     "triple_shot": {
         id: "triple_shot",
         name: "Triple Shot",
@@ -618,6 +602,7 @@ export const AbilityDefinitions = {
         range: "ranged",
         tags: ["physical", "projectile", "weapon", "pierce", "bow", "multihit"],
         battleMessage: "{user} unleashes {ability} on {target}!",
+        usesAmmo: true,   // an arrow from the ammo slot for each target (items/ammo.js)
         icon: { col: 8, row: 2 },
         speedModifier: 0.9, 
         targeting: { scope: "enemy", select: "multiple", count: 3 },
