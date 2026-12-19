@@ -202,13 +202,20 @@ export class BattleController extends BaseController {
 
     undoLastPick() {
         const s = this.state;
-        const pick = (this._myPicks || []).pop();
+        let pick = (this._myPicks || []).pop();
         if (!pick) return false;
-        s.turnQueue = s.turnQueue.filter(t => !pick.entries.includes(t));
-        if (pick.swap) this._mySwaps = (this._mySwaps || []).filter(x => x !== pick.swap);
-        if (s.mp && pick.d) {
-            (this._retracted ||= new Map()).set(`${pick.round}:${pick.d.actor}`, pick);
-            multiplayerSocial.sendBattleDecision(s.mp, { round: pick.round, actor: pick.d.actor, kind: 'undo' });
+        for (;;) {
+            s.turnQueue = s.turnQueue.filter(t => !pick.entries.includes(t));
+            if (pick.swap) this._mySwaps = (this._mySwaps || []).filter(x => x !== pick.swap);
+            if (s.mp && pick.d) {
+                (this._retracted ||= new Map()).set(`${pick.round}:${pick.d.actor}`, pick);
+                multiplayerSocial.sendBattleDecision(s.mp, { round: pick.round, actor: pick.d.actor, kind: 'undo' });
+            }
+            // a group retreat is taken back as one: back to the fighter who called it
+            if (!pick.follower) break;
+            const prev = this._myPicks[this._myPicks.length - 1];
+            if (!prev || prev.group !== pick.group) break;
+            pick = this._myPicks.pop();
         }
         s.activePartyIndex = pick.index;
         s.phase = PHASE.SELECT_ACTION;
@@ -419,15 +426,39 @@ export class BattleController extends BaseController {
             multiplayerSocial.sendBattleDecision(this.state.mp, d);
         }
         this._recordPick(this.state.activePartyIndex, activeChar, [entry], d);
+        if (typeof entry.action.isFlee === 'function' && entry.action.isFlee()) this._retreatTogether(activeChar);
         this._advancePartyTurn();
     }
 
+    /** One of my fighters called the retreat: every other fighter of mine still without a pick this round retreats with them. Picks already
+     *  made stand, and so do other players' fighters (they choose for themselves). Taking the retreat back takes back the whole group. */
+    _retreatTogether(leader) {
+        const s = this.state;
+        const lead = this._myPicks[this._myPicks.length - 1];
+        const group = lead.group = `${lead.round}:${s.activePartyIndex}`;
+        const picked = new Set(this._myPicks.map(p => p.actor));
+        s.activeParty.forEach((c, index) => {
+            if (!c || c === leader || c.isDead() || !this._isMine(c) || picked.has(c) || this._noPick(c)) return;
+            const flee = (c.abilities || []).find(a => a && typeof a.isFlee === 'function' && a.isFlee() && a.canPayCost(c, InventorySystem));
+            if (!flee) return;
+            const entry = { actor: c, action: flee, target: 'ALL' };
+            s.turnQueue.push(entry);
+            let d = null;
+            if (s.mp) {
+                d = { round: s.mp.round, actor: c.netId, kind: 'act', ability: flee.id, item: null, target: 'ALL' };
+                multiplayerSocial.sendBattleDecision(s.mp, d);
+            }
+            this._myPicks.push({ index, actor: c, entries: [entry], d, swap: null, ability: flee.id, round: lead.round, group, follower: true });
+        });
+    }
+
     _advancePartyTurn() {
+        const picked = new Set((this._myPicks || []).map(p => p.actor));   // a fighter swept into a group retreat has its pick already
         do {
             this.state.activePartyIndex++;
         } while (
             this.state.activePartyIndex < this.state.activeParty.length &&
-            (!this.state.activeParty[this.state.activePartyIndex] || this.state.activeParty[this.state.activePartyIndex].isDead() || !this._isMine(this.state.activeParty[this.state.activePartyIndex]) || this._noPick(this.state.activeParty[this.state.activePartyIndex]))
+            (!this.state.activeParty[this.state.activePartyIndex] || this.state.activeParty[this.state.activePartyIndex].isDead() || !this._isMine(this.state.activeParty[this.state.activePartyIndex]) || this._noPick(this.state.activeParty[this.state.activePartyIndex]) || picked.has(this.state.activeParty[this.state.activePartyIndex]))
         );
 
         if (this.state.activePartyIndex < this.state.activeParty.length) {
