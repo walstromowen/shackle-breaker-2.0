@@ -11,6 +11,7 @@ import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { AbilitySystem } from '../../../../shared/abilities/abilitySystem.js';
 import { ItemUpgradeSystem } from '../../../../shared/items/itemUpgradeSystem.js';
 import { CharacterSummaryLogic } from './characterSummaryLogic.js';
+import { BAG_TABS, filterBag, bagTabs } from '../../ui/bagPanel.js';
 
 // This screen's own keys, on top of the shared ones (arrows / WASD, Enter / Space, Esc / Backspace / Tab)
 const SUMMARY_KEYS = {
@@ -42,7 +43,8 @@ export class CharacterSummaryController extends BaseController {
         this.inventoryIndex = -1;
 
         // --- GRID CONFIGURATION ---
-        this.COLS = 4;
+        this.COLS = 4;          // the bag grid's columns (the renderer's, see updateHitboxes)
+        this.bagTab = 'all';    // the bag's open tab (ui/bagPanel.js BAG_TABS)
         this.detailsScrollOffset = 0;
         this.inventoryScrollOffset = 0;
         this.wasMouseDown = false;
@@ -240,6 +242,18 @@ export class CharacterSummaryController extends BaseController {
 
         if (this.handlers && this.handlers[hitboxId]) {
             this.handlers[hitboxId]();
+            return;
+        }
+
+        if (hitboxId.startsWith('BAG_')) {   // a bag tab: show only that kind of thing
+            const tab = hitboxId.slice(4).toLowerCase();
+            if (BAG_TABS.some(t => t[0] === tab) && tab !== this.bagTab) {
+                this.bagTab = tab;
+                this.inventoryScrollOffset = 0;
+                this.scrollManager.setOffset('inventory', 0, true);
+                this.updateFilteredInventory();
+                this.playConfirmSound();
+            }
             return;
         }
 
@@ -809,6 +823,7 @@ export class CharacterSummaryController extends BaseController {
 
     updateHitboxes(hitboxes) {
         super.updateHitboxes(hitboxes);
+        if (this.layout.cols) this.COLS = this.layout.cols;   // as many columns as the bag panel fits
         this._syncScrollZones();
     }
 
@@ -917,7 +932,7 @@ export class CharacterSummaryController extends BaseController {
     updateFilteredInventory() {
         const draggingItem = this.dragAndDropManager.dragState.active ? this.dragAndDropManager.dragState.payload : null;
         const draggingSource = this.dragAndDropManager.dragState.active ? this.dragAndDropManager.dragState.sourceId : null;
-        this.filteredInventory = this.logic.getFilteredInventory(draggingItem, draggingSource);
+        this.filteredInventory = filterBag(this.logic.getFilteredInventory(draggingItem, draggingSource), this.bagTab);
         
         if (this.inventoryIndex >= this.filteredInventory.length) {
             this.inventoryIndex = Math.max(0, this.filteredInventory.length - 1);
@@ -1037,6 +1052,8 @@ export class CharacterSummaryController extends BaseController {
             selectedSlotIndex: viewSelectedSlot,
             isChoosingItem: (this.state === 'INVENTORY'),
             filteredInventory: this.filteredInventory,
+            bagTabs: bagTabs(this.logic.getFilteredInventory()),
+            bagTab: this.bagTab,
             inventoryIndex: viewInventoryIndex,
             viewMode: this.viewMode,
             focusedItem: this.getFocusedItem(),

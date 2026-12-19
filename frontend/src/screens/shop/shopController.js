@@ -10,6 +10,7 @@ import { ContextMenuManager } from '../../ui/contextMenuManager.js';
 import { ShopLogic } from './shopLogic.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { QuantityPrompt } from '../../ui/quantityPrompt.js';
+import { BAG_TABS, filterBag, bagTabs, stepTab } from '../../ui/bagPanel.js';
 
 export class ShopController extends BaseController {
     constructor(input, data) {
@@ -22,7 +23,10 @@ export class ShopController extends BaseController {
         this.activePanel = 'vendor';
         this.vendorIndex = 0; // Professional UX: Always give keyboard users a default starting focus
         this.partyIndex = -1;
-        this.COLS = 4;
+        this.COLS = 4;            // the grids' columns (the renderer's, see updateHitboxes)
+        this.vendorTab = 'all';   // each side's open tab (ui/bagPanel.js BAG_TABS): the merchant's wares and the party's bag
+        this.partyTab = 'all';
+        this.extraBindings = { KeyQ: 'PREV_TAB', KeyE: 'NEXT_TAB' };   // Q / E: the open side's tab to the left / right
         
         this.layout = {
             vendorBounds: null, partyBounds: null,
@@ -62,6 +66,8 @@ export class ShopController extends BaseController {
             
             this.vendorScrollOffset = 0;
             this.partyScrollOffset = 0;
+            this.vendorTab = 'all';
+            this.partyTab = 'all';
             
             this.dragAndDropManager.cancelDrag();
             if (this.contextMenuManager) this.contextMenuManager.close();
@@ -116,16 +122,38 @@ export class ShopController extends BaseController {
         }
         
         if (intent === 'CANCEL') return this._handleBack();
+        if (intent === 'PREV_TAB' || intent === 'NEXT_TAB') {
+            const side = this.activePanel === 'party' ? 'party' : 'vendor';
+            const cur = side === 'party' ? this.partyTab : this.vendorTab;
+            this.setTab(side, stepTab(BAG_TABS, cur, intent === 'PREV_TAB' ? -1 : 1));
+            return;
+        }
         
         this.handleGridNavigation(intent);
     }
 
+    /** The merchant's wares / the party's bag as their open tabs show them (VENDOR_ITEM_n / PARTY_ITEM_n is the n-th of these). */
+    _vendorList() { return filterBag(this.logic.vendorWares, this.vendorTab); }
+    _partyList() { return filterBag(this.logic.partyInventory, this.partyTab); }
+
+    /** Opens a side's tab (side 'vendor' | 'party'). */
+    setTab(side, tab) {
+        if (!BAG_TABS.some(t => t[0] === tab)) return;
+        if (side === 'vendor') { this.vendorTab = tab; this.vendorScrollOffset = 0; this.scrollManager.setOffset('vendor', 0, true); }
+        else { this.partyTab = tab; this.partyScrollOffset = 0; this.scrollManager.setOffset('party', 0, true); }
+        this.activePanel = side;
+        const list = side === 'vendor' ? this._vendorList() : this._partyList();
+        if (side === 'vendor') { this.vendorIndex = list.length ? 0 : -1; this.partyIndex = -1; }
+        else { this.partyIndex = list.length ? 0 : -1; this.vendorIndex = -1; }
+        this.playNavSound();
+    }
+
     handleGridNavigation(intent) {
         const isVendor = this.activePanel === 'vendor';
-        const list = isVendor ? this.logic.vendorWares : this.logic.partyInventory;
+        const list = isVendor ? this._vendorList() : this._partyList();
         let currentIndex = isVendor ? this.vendorIndex : this.partyIndex;
         
-        if (this.logic.vendorWares.length === 0 && this.logic.partyInventory.length === 0) return;
+        if (this._vendorList().length === 0 && this._partyList().length === 0) return;
         
         if (list.length === 0) {
             if (intent === 'LEFT' || intent === 'RIGHT') {
@@ -176,10 +204,10 @@ export class ShopController extends BaseController {
 
     _jumpToOppositePanel(targetRow, targetCol) {
         const targetPanel = this.activePanel === 'vendor' ? 'party' : 'vendor';
-        const targetList = targetPanel === 'vendor' ? this.logic.vendorWares : this.logic.partyInventory;
+        const targetList = targetPanel === 'vendor' ? this._vendorList() : this._partyList();
         
         if (targetList.length === 0) {
-            const currentList = this.activePanel === 'vendor' ? this.logic.vendorWares : this.logic.partyInventory;
+            const currentList = this.activePanel === 'vendor' ? this._vendorList() : this._partyList();
             const newCol = targetCol === 0 ? 0 : this.COLS - 1;
             let newIndex = (targetRow * this.COLS) + newCol;
             newIndex = Math.min(newIndex, currentList.length - 1);
@@ -221,22 +249,22 @@ export class ShopController extends BaseController {
 
     _validateIndices() {
         // Clamp Vendor Index
-        if (this.vendorIndex >= this.logic.vendorWares.length) {
-            this.vendorIndex = Math.max(0, this.logic.vendorWares.length - 1);
-            if (this.logic.vendorWares.length === 0) this.vendorIndex = -1;
+        if (this.vendorIndex >= this._vendorList().length) {
+            this.vendorIndex = Math.max(0, this._vendorList().length - 1);
+            if (this._vendorList().length === 0) this.vendorIndex = -1;
         }
         
         // Clamp Party Index
-        if (this.partyIndex >= this.logic.partyInventory.length) {
-            this.partyIndex = Math.max(0, this.logic.partyInventory.length - 1);
-            if (this.logic.partyInventory.length === 0) this.partyIndex = -1;
+        if (this.partyIndex >= this._partyList().length) {
+            this.partyIndex = Math.max(0, this._partyList().length - 1);
+            if (this._partyList().length === 0) this.partyIndex = -1;
         }
 
         // AUTO-SWITCH FOCUS: If the active panel is empty but the other is not, jump over.
-        if (this.activePanel === 'vendor' && this.vendorIndex === -1 && this.logic.partyInventory.length > 0) {
+        if (this.activePanel === 'vendor' && this.vendorIndex === -1 && this._partyList().length > 0) {
             this.activePanel = 'party';
             this.partyIndex = 0;
-        } else if (this.activePanel === 'party' && this.partyIndex === -1 && this.logic.vendorWares.length > 0) {
+        } else if (this.activePanel === 'party' && this.partyIndex === -1 && this._vendorList().length > 0) {
             this.activePanel = 'vendor';
             this.vendorIndex = 0;
         }
@@ -245,7 +273,7 @@ export class ShopController extends BaseController {
     }
 
     scrollToItem(panel, index, center = false) {
-        const list = panel === 'vendor' ? this.logic.vendorWares : this.logic.partyInventory;
+        const list = panel === 'vendor' ? this._vendorList() : this._partyList();
         this.scrollManager.scrollToIndex(panel, index, {
             totalItems: list.length,
             columns: this.COLS,
@@ -423,10 +451,14 @@ export class ShopController extends BaseController {
             this.handlers[hitboxId]();
             return;
         }
+
+        // a tab: WARES_x over the merchant's side, BAG_x over the party's
+        if (hitboxId.startsWith('WARES_')) return this.setTab('vendor', hitboxId.slice(6).toLowerCase());
+        if (hitboxId.startsWith('BAG_')) return this.setTab('party', hitboxId.slice(4).toLowerCase());
         
         if (hitboxId.startsWith('VENDOR_ITEM_')) {
             const idx = parseInt(hitboxId.split('_')[2], 10);
-            const item = this.logic.vendorWares[idx];
+            const item = this._vendorList()[idx];
             if (item) {
                 this.activePanel = 'vendor';
                 this.vendorIndex = idx;
@@ -434,7 +466,7 @@ export class ShopController extends BaseController {
             }
         } else if (hitboxId.startsWith('PARTY_ITEM_')) {
             const idx = parseInt(hitboxId.split('_')[2], 10);
-            const item = this.logic.partyInventory[idx];
+            const item = this._partyList()[idx];
             if (item) {
                 this.activePanel = 'party';
                 this.partyIndex = idx;
@@ -486,7 +518,7 @@ export class ShopController extends BaseController {
         
         if (hitboxId.startsWith('VENDOR_ITEM_')) {
             const idx = parseInt(hitboxId.split('_')[2], 10);
-            const item = this.logic.vendorWares[idx];
+            const item = this._vendorList()[idx];
             if (item) {
                 this.activePanel = 'vendor';
                 this.vendorIndex = idx;
@@ -498,7 +530,7 @@ export class ShopController extends BaseController {
             }
         } else if (hitboxId.startsWith('PARTY_ITEM_')) {
             const idx = parseInt(hitboxId.split('_')[2], 10);
-            const item = this.logic.partyInventory[idx];
+            const item = this._partyList()[idx];
             if (item) {
                 this.activePanel = 'party';
                 this.partyIndex = idx;
@@ -560,6 +592,7 @@ export class ShopController extends BaseController {
 
     updateHitboxes(hitboxes) {
         super.updateHitboxes(hitboxes);
+        if (this.layout.cols) this.COLS = this.layout.cols;   // as many columns as the bag panels fit
         this.currentHitboxes = hitboxes; 
         this._updateScrollMaxes();
         this._syncScrollZones();
@@ -569,8 +602,8 @@ export class ShopController extends BaseController {
         const ROW_H = this.layout.itemHeight || 48;
         const VIEW_H = this.layout.viewportH || 300;
         
-        const vendorRows = Math.ceil(this.logic.vendorWares.length / this.COLS);
-        const partyRows = Math.ceil(this.logic.partyInventory.length / this.COLS);
+        const vendorRows = Math.ceil(this._vendorList().length / this.COLS);
+        const partyRows = Math.ceil(this._partyList().length / this.COLS);
         
         this.layout.vendorMaxScroll = Math.max(0, (vendorRows * ROW_H) - VIEW_H);
         this.layout.partyMaxScroll = Math.max(0, (partyRows * ROW_H) - VIEW_H);
@@ -581,10 +614,10 @@ export class ShopController extends BaseController {
             return this.dragAndDropManager.dragState.payload;
         }
         if (this.activePanel === 'vendor' && this.vendorIndex !== -1) {
-            return this.logic.vendorWares[this.vendorIndex] || null;
+            return this._vendorList()[this.vendorIndex] || null;
         }
         if (this.activePanel === 'party' && this.partyIndex !== -1) {
-            return this.logic.partyInventory[this.partyIndex] || null;
+            return this._partyList()[this.partyIndex] || null;
         }
         return null;
     }
@@ -598,9 +631,14 @@ export class ShopController extends BaseController {
         }
         
         return {
-            vendorWares: this.logic.vendorWares,
-            partyInventory: this.logic.partyInventory,
+            vendorWares: this._vendorList(),
+            partyInventory: this._partyList(),
+            vendorTabs: bagTabs(this.logic.vendorWares),
+            partyTabs: bagTabs(this.logic.partyInventory),
+            vendorTab: this.vendorTab,
+            partyTab: this.partyTab,
             partyCurrency: this.logic.getPartyCurrency(),
+            sellPrice: (item) => this.logic.sellValue(item),
             shopName: this.logic.getShopName(),
             activePanel: this.activePanel,
             vendorIndex: this.activePanel === 'vendor' ? this.vendorIndex : -1,

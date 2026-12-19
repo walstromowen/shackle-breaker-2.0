@@ -1,20 +1,13 @@
 import { UITheme } from '../../../ui/UITheme.js';
 import { ItemDefinitions } from '../../../../../shared/items/itemDefinitions.js';
 import { gameState } from '../../../../../shared/core/gameState.js';
+import { drawBagPanel } from '../../../ui/bagPanel.js';
 
 export class InventoryPanel {
   constructor(ui, loader) {
     this.ui = ui;
     this.loader = loader;
 
-    // --- Grid Constants ---
-    this.COLS = 4;
-    this.SLOT_SIZE = 96;
-    this.SLOT_PADDING = 19;
-
-    // Layout Constants
-    this.HEADER_HEIGHT = 180;
-    this.SCROLLBAR_WIDTH = UITheme.scrollbar.width;
     this.statRects = {};   // stat id -> rect of the currency text, from the last render (hover explains it)
 
     // Hotbar block under the grid (two rows of five; the slot order is the key order 1 2 3 4 5 / 6 7 8 9 0)
@@ -38,132 +31,44 @@ export class InventoryPanel {
   }
 
   render(inventory, inventoryIndex, isChoosingItem, x, y, w, h, state, hitboxes) {
-    const centerX = Math.floor(x + (w / 2));
-
-    // --- 1. Draw Fixed Header ---
-    this.ui.drawStyled('title', 'Inventory', centerX, y + 68);
-
-    // --- Currency Label ---
-    const currencyAmount = gameState.party.currency || 0;
-    const currencyText = `Currency: ${currencyAmount}`;
-    this.ui.drawStyled('subtitle', currencyText, centerX, y + 122);
-    this.ui.ctx.font = UITheme.text.subtitle.font;
-    const currencyW = this.ui.ctx.measureText(currencyText).width + 24;
-    this.statRects = { currency: { x: centerX - currencyW / 2, y: y + 100, w: currencyW, h: 28 } };
-
-    const dividerY = y + this.HEADER_HEIGHT - 24;
-    const flourishW = w * 0.8;
-    this.ui.drawLineWithGothicFlourish(x + (w - flourishW) / 2, dividerY, flourishW, UITheme.colors.borderHighlight);
-
-    // --- 2. Calculate Viewport Metrics ---
-    const listY = y + this.HEADER_HEIGHT;
-    const hotbar = state.hotbar || null;   // null in a battle / read-only: no hotbar block, the grid keeps the whole column
+    // The hotbar block under the bag (none in a battle / read-only: the bag keeps the whole column)
+    const hotbar = state.hotbar || null;
     const bar = hotbar && hotbar.length ? this._hotbarMetrics(w, hotbar.length) : null;
-    const listH = h - this.HEADER_HEIGHT - (bar ? bar.height : 0);
+    const bagH = h - (bar ? bar.height + 12 : 0);
 
-    // --- CENTER THE GRID ---
-    const totalGridW = (this.COLS * this.SLOT_SIZE) + ((this.COLS - 1) * this.SLOT_PADDING);
-    let startX = x + Math.floor((w - totalGridW) / 2);
-    if (startX < x + 5) startX = x + 5;
+    // --- The bag: the shared look (ui/bagPanel.js), as in the shop, the crafting screens and trading ---
+    const menuOpen = !!state.contextMenu;
+    const L = drawBagPanel(this.ui, this.loader, {
+      x, y, w, h: bagH, hitboxes, focusId: state.hoveredHitboxId,
+      tabs: state.bagTabs || null, activeTab: state.bagTab || 'all', tabPrefix: 'BAG_',
+      items: inventory || [],
+      slotPrefix: 'INV_ITEM_',
+      // highlighted = the focused slot (mouse hover or keyboard cursor). While a menu is open the menu owns the focus and the slot it
+      // was opened on stays "selected".
+      noFocus: menuOpen,
+      selected: (item, i) => menuOpen && state.hoveredHitboxId === `INV_ITEM_${i}`,
+      hidden: (item) => !!(state.heldItem && state.heldItem.item === item),
+      scroll: state.inventoryScrollOffset || 0, scrollId: 'INV_SCROLLBAR_THUMB',
+      currency: gameState.party.currency || 0,
+    });
 
-    // --- 3. Scroll Calculation ---
-    const itemCount = inventory ? inventory.length : 0;
-    const rowCount = Math.ceil(itemCount / this.COLS);
-    const currentContentHeight = rowCount * (this.SLOT_SIZE + this.SLOT_PADDING);
-
-    const scrollOffset = state.inventoryScrollOffset || 0;
-    const maxScroll = Math.max(0, currentContentHeight - listH);
+    // the purse in the foot explains itself on hover (statRects: stat id -> rect)
+    this.statRects = { currency: { x: x + 16, y: y + bagH - L.footH, w: 220, h: L.footH } };
 
     // Update layout state for the Controller
     if (state.layout) {
-      state.layout.inventoryBounds = { x: x, y: y, w: w, h: h };
-      state.layout.inventoryMaxScroll = maxScroll;
-      state.layout.inventoryViewportH = listH;
+      state.layout.inventoryBounds = { x, y: L.listY, w, h: L.listH };
+      state.layout.inventoryMaxScroll = L.maxScroll;
+      state.layout.inventoryViewportH = L.listH;
       state.layout.isGrid = true;
-      state.layout.cols = this.COLS;
-      state.layout.itemHeight = this.SLOT_SIZE + this.SLOT_PADDING;
+      state.layout.cols = L.cols;
+      state.layout.itemHeight = L.itemH;
     }
+    this.totalContentHeight = L.contentH;
 
-    // Clamp Scroll
-    let renderScroll = scrollOffset;
-    if (renderScroll > maxScroll) renderScroll = maxScroll;
-    if (renderScroll < 0) renderScroll = 0;
-
-    // --- 4. Draw Grid Content ---
-    this.ui.ctx.save();
-    this.ui.startClip(x, listY - 24, w + 36, listH + 24);   // (the bottom is the list's own edge: the hotbar starts there)
-
-    if (!inventory || inventory.length === 0) {
-      this.ui.drawStyled('empty', 'Empty', centerX, listY + 72);
-    } else {
-      inventory.forEach((item, index) => {
-        const def = ItemDefinitions[item.defId];
-
-        const col = index % this.COLS;
-        const row = Math.floor(index / this.COLS);
-
-        const itemX = startX + (col * (this.SLOT_SIZE + this.SLOT_PADDING));
-        const itemY = listY + (row * (this.SLOT_SIZE + this.SLOT_PADDING)) - renderScroll;
-
-        // Optimization: Skip off-screen
-        if (itemY > listY + listH) return;
-        if (itemY + this.SLOT_SIZE < listY) return;
-
-        // --- STATE CHECK ---
-        const isHeld = state.heldItem && state.heldItem.item === item;
-
-        // highlighted = the focused slot (mouse hover or keyboard cursor). While a menu is open the menu owns the focus and
-        // the slot it was opened on stays "selected".
-        const id = `INV_ITEM_${index}`;
-        const menuOpen = !!state.contextMenu;
-        const isCursor = state.hoveredHitboxId === id;
-        const flags = this.ui.flags(id, menuOpen ? null : state.hoveredHitboxId, { selected: menuOpen && isCursor });
-
-        // Hitbox Registration
-        if (itemY + this.SLOT_SIZE >= listY && itemY <= listY + listH) {
-          hitboxes.push({
-            id: `INV_ITEM_${index}`,
-            x: itemX,
-            y: itemY,
-            w: this.SLOT_SIZE,
-            h: this.SLOT_SIZE,
-            type: 'inventory',
-            index: index
-
-
-          });
-        }
-
-        // --- DRAW SLOT ---
-        this.ui.drawSlot(itemX, itemY, this.SLOT_SIZE, this.SLOT_SIZE, UITheme.colors.bgScale[1]);
-        this.ui.drawStateBox(itemX, itemY, this.SLOT_SIZE, this.SLOT_SIZE, flags);
-
-        if (!isHeld) {
-          const iconOffset = (this.SLOT_SIZE - 64) / 2;
-          this._drawIcon(def, itemX + iconOffset, itemY + iconOffset);
-
-          // Count
-          if (item.qty > 1) {
-            this.ui.drawText(`${item.qty}`, itemX + this.SLOT_SIZE - 5, itemY + this.SLOT_SIZE - 5, UITheme.fonts.small, UITheme.colors.textHighlight, "right");
-          }
-        }
-      });
-    }
-
-    this.totalContentHeight = currentContentHeight;
-
-    this.ui.endClip();
-    this.ui.ctx.restore();
-
-    // --- 5. Draw Scrollbar ---
-    if (this.totalContentHeight > listH) {
-      const scrollX = x + w + 5;
-      this.drawScrollBar(scrollX, listY, listH, this.totalContentHeight, renderScroll, hitboxes, state.hoveredHitboxId);
-    }
-
-    // --- 6. Hotbar (drag a consumable here; drag a slot to move it or off the bar to clear it) ---
+    // --- Hotbar (drag a consumable here; drag a slot to move it or off the bar to clear it) ---
     if (bar) {
-      this._drawHotbar(hotbar, bar, state, x, listY + listH, w, hitboxes);
+      this._drawHotbar(hotbar, bar, state, x, y + bagH + 12, w, hitboxes);
     }
   }
 
@@ -225,28 +130,4 @@ export class InventoryPanel {
       }
     });
   }
-
-  drawScrollBar(x, y, viewportH, contentH, scrollOffset, hitboxes, focusId = null) {
-    const thumb = this.ui.drawScrollbar(x, y, this.SCROLLBAR_WIDTH, viewportH, scrollOffset, contentH - viewportH, viewportH,
-      this.ui.flags('INV_SCROLLBAR_THUMB', focusId));
-
-    if (hitboxes && thumb) {
-      hitboxes.push({
-        id: 'INV_SCROLLBAR_THUMB',
-        type: 'ui',
-        x: x - 10,
-        y: thumb.y,
-        w: this.SCROLLBAR_WIDTH + 19,
-        h: thumb.h
-      });
-    }
-  }
-
-  _drawIcon(def, x, y) {
-    if (!def) return;
-
-    // Picks the right sprite sheet for the item's category - see CanvasUI.drawItemIcon
-    const ICON_SIZE = 64; // Sprite sheet cell size (upgraded from 32)
-    this.ui.drawItemIcon(this.loader, def, x, y, 64, ICON_SIZE);
-  }
-}
+}

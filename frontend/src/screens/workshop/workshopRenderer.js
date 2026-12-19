@@ -1,17 +1,18 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
+import { SCREEN_LAYOUT } from '../../ui/screenLayout.js';
 import { WorkshopRecipeRenderer } from './components/workshopRecipeRenderer.js';
 import { WorkshopDetailsRenderer } from './components/workshopDetailsRenderer.js';
 import { WorkshopInventoryRenderer } from './components/workshopInventoryRenderer.js';
 
 /* Every crafting screen, one layout (the Crafting Bag, the Anvil, the Forge, the benches, the Enchanter's Table):
-     a header      the station's name, what it is for, the party's currency, and the Back button (SceneManager draws it at WORKSHOP_BACK)
-     three panels  recipes (tabs by kind) | the chosen item (description, stats, skills; what it costs and the button) | the bag (tabs)
-     a hint line   the keys, under the panels */
-export const WORKSHOP_LAYOUT = { margin: 32, headerH: 120, gap: 24, hintH: 56, leftShare: 0.29, rightShare: 0.29 };
-/** Where the shared Back button goes on these screens: the header's right end (SceneManager SHARED_BACK_BUTTON). */
-export const WORKSHOP_BACK = { x: 1920 - WORKSHOP_LAYOUT.margin - UITheme.backButton.w, y: Math.round((WORKSHOP_LAYOUT.headerH - UITheme.backButton.h) / 2) };
+     a header      the station's name and what it is for
+     three panels  recipes (tabs by kind) | the chosen item (description, stats, skills; what it costs and the button) | the bag (the shared
+                   bag look, ui/bagPanel.js, with the party's currency at its foot)
+     a hint line   the keys, under the panels
+   The Back button is the standard one in the bottom-left corner (SceneManager draws it), so the recipes panel stops above it. */
+export const WORKSHOP_LAYOUT = { ...SCREEN_LAYOUT, leftShare: 0.29, rightShare: 0.29 };
 
 export class WorkshopRenderer {
     constructor(ctx, loader) {
@@ -33,7 +34,7 @@ export class WorkshopRenderer {
         const inner = w - L.margin * 2 - L.gap * 2;
         const leftW = Math.round(inner * L.leftShare), rightW = Math.round(inner * L.rightShare), centerW = inner - leftW - rightW;
         const ph = bottom - top;
-        const left = { x: L.margin, y: top, w: leftW, h: ph };
+        const left = { x: L.margin, y: top, w: leftW, h: UITheme.backButtonBox().y - 16 - top };   // the Back button sits under it
         const center = { x: left.x + leftW + L.gap, y: top, w: centerW, h: ph };
         const right = { x: center.x + centerW + L.gap, y: top, w: rightW, h: ph };
         return { left, center, right };
@@ -45,15 +46,9 @@ export class WorkshopRenderer {
         const baseY = 84;
         this.ui.drawText(title, L.margin + 8, baseY, UITheme.fonts.header, UITheme.colors.textHighlight, 'left', 'alphabetic');
         ctx.save(); ctx.font = UITheme.fonts.header; const tw = ctx.measureText(title).width; ctx.restore();
-        // the party's currency, left of the Back button
-        const coins = String(state.partyCurrency ?? 0);
-        const rx = WORKSHOP_BACK.x - 36;
-        this.ui.drawText(coins, rx, baseY - 10, UITheme.fonts.mono, UITheme.colors.textHighlight, 'right', 'alphabetic');
-        ctx.save(); ctx.font = UITheme.fonts.mono; const cw = ctx.measureText(coins).width; ctx.font = UITheme.fonts.cardSmall; const lw = ctx.measureText('Currency').width; ctx.restore();
-        this.ui.drawText('Currency', rx - cw - 14, baseY - 10, UITheme.fonts.cardSmall, UITheme.colors.textMuted, 'right', 'alphabetic');
-        // what the station is for, beside its name: in the room left before the currency (a smaller hand, then cut short, when it is long)
+        // what the station is for, beside its name (a smaller hand, then cut short, when it is long)
         if (state.stationBlurb) {
-            const bx = L.margin + 8 + tw + 28, room = rx - cw - 14 - lw - 40 - bx;
+            const bx = L.margin + 8 + tw + 28, room = w - L.margin - 8 - bx;
             let font = UITheme.fonts.italic, text = state.stationBlurb;
             ctx.save();
             ctx.font = font;

@@ -39,7 +39,7 @@ import { LevelUpRenderer } from '../screens/levelUp/levelUpRenderer.js';
 import { JournalRenderer } from '../screens/journal/journalRenderer.js';
 import { WorldMapRenderer } from '../screens/worldMap/worldMapRenderer.js';
 import { ShopRenderer } from '../screens/shop/shopRenderer.js';
-import { WorkshopRenderer, WORKSHOP_BACK } from '../screens/workshop/workshopRenderer.js';
+import { WorkshopRenderer } from '../screens/workshop/workshopRenderer.js';
 import { SavesRenderer } from '../screens/saves/savesRenderer.js';
 import { SettingsRenderer } from '../screens/settings/settingsRenderer.js';
 import { MultiplayerRenderer } from '../screens/multiplayer/multiplayerRenderer.js';
@@ -50,13 +50,14 @@ import { TutorialOverlay } from '../ui/tutorialOverlay.js';
 
 // Screens that used to be left only by right-click / Esc get the standard Back button (UITheme.backButton). It is drawn and hit-tested here,
 // after the screen has drawn, so every screen shows the same button; clicking it does exactly what right-click does on that screen.
-// The value is where the button goes ({ x, y } in canvas pixels); null = the standard bottom-left corner.
+// Every screen's Back button is in the same place: the standard bottom-left corner (UITheme.backButtonBox()). A screen that draws its own
+// (Saves, Settings, Multiplayer, Trade, Level Up) puts it there too.
 const SHARED_BACK_BUTTON = {
     party: null,
     journal: null,
     world_map: null,
     shop: null,
-    workshop: WORKSHOP_BACK,   // (in the header of every crafting screen)
+    workshop: null,
     character_summary: null,
     'character-creator': null
 };
@@ -1345,12 +1346,11 @@ export class SceneManager {
 
     /** The Back button of the screens in SHARED_BACK_BUTTON: draws it and adds its hitbox to the screen's (see UIInteractionManager for the click). */
     _drawSharedBackButton() {
-        const spot = SHARED_BACK_BUTTON[this.currentScene];
-        if (spot === undefined) return;
+        if (SHARED_BACK_BUTTON[this.currentScene] === undefined) return;
         const controller = this._getActiveController();
         if (!controller) return;
 
-        const box = spot ? UITheme.backButtonBox(spot.x, spot.y) : UITheme.backButtonBox();
+        const box = UITheme.backButtonBox();
         const list = controller.getHitboxes ? controller.getHitboxes() : null;
         if (Array.isArray(list)) {
             for (let i = list.length - 1; i >= 0; i--) if (list[i].id === 'btn_back') list.splice(i, 1);

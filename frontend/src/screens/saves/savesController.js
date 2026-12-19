@@ -12,6 +12,7 @@ import { events } from '../../../../shared/core/eventBus.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { ScrollManager } from '../../ui/scrollManager.js';
 import { TextEntry } from '../../../../shared/core/textEntry.js';
+import { UITheme } from '../../ui/UITheme.js';
 import {
     SaveManager, AUTOSAVE_SLOT, BACKUP_SLOT, MAX_MANUAL_SAVES, MAX_SAVE_NAME, SAVE_NAME_KEY_PATTERN, isManualSlot
 } from '../../engine/saveManager.js';
@@ -419,7 +420,7 @@ export class SavesController extends BaseController {
         zone.bounds = { x: leftX, y: listY, w: L.leftW, h: listH };
 
         // footer buttons (left panel)
-        hitboxes.push({ id: 'btn_back', x: 48, y: footerY, w: 300, h: L.btnH, zIndex: 10 });
+        hitboxes.push({ id: 'btn_back', ...UITheme.backButtonBox(), zIndex: 10 });   // the standard Back corner, as on every screen
         if (this.mode === 'game') {
             hitboxes.push({ id: 'btn_settings', x: 48 + 300 + 24, y: footerY, w: 240, h: L.btnH, zIndex: 10 });
             hitboxes.push({ id: 'btn_quit_title', x: 48 + 300 + 24 + 240 + 24, y: footerY, w: 360, h: L.btnH, zIndex: 10 });

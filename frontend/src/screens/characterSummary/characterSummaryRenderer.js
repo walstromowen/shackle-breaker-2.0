@@ -97,16 +97,16 @@ export class CharacterSummaryRenderer {
       this.ui.drawStyled('title', nameInputValue + cursor, centerX, nameY, { color: UITheme.colors.textHighlight });
     }
 
-    // C. Right Column (Inventory Grid)
-    const invX = leftW + centerW + this.padding;
-    const invY = 0;
-    const invW = rightW - (this.padding * 2);
+    // C. Right Column (the bag, in the shared bag look, and the hotbar under it)
+    const invX = leftW + centerW + 16;
+    const invY = 24;
+    const invW = rightW - 32;
 
     this.invPanel.render(
       state.filteredInventory,
       state.inventoryIndex,
       state.isChoosingItem,
-      invX, invY, invW, h,
+      invX, invY, invW, h - invY - 16,
       state,
       this.hitboxes
     );

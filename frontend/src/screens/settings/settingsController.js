@@ -21,6 +21,7 @@ import { audioManager, AUDIO_CHANNELS } from '../../engine/audioManager.js';
 import { tipStore } from '../../ui/tutorialOverlay.js';
 import { TIP_SCENES } from '../../ui/tutorialData.js';
 import { graphics, GRAPHICS_MODES } from '../../engine/graphics.js';
+import { UITheme } from '../../ui/UITheme.js';
 
 const CHANNEL_ORDER = ['master', 'music', 'sfx', 'ambient', 'voice'];
 const TABS = ['sound', 'display', 'controls'];
@@ -347,7 +348,7 @@ export class SettingsController extends BaseController {
             : [
                 { id: 'btn_tips',  label: this.tipsReset ? 'Tips Reset' : 'Replay Tips', x: L.panelX + L.pagesX, y: L.pagesY + pageRows * (L.pageH + L.pageGap) + 24, w: L.pageW * L.pageCols + L.pageGap, h: 64 }
             ];
-        buttons.push({ id: 'btn_done', label: 'Back', x: 48, y: 956, w: 300, h: L.btnH });
+        buttons.push({ id: 'btn_done', label: 'Back', ...UITheme.backButtonBox() });   // the standard Back corner, as on every screen
         buttons.forEach(b => hitboxes.push({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, zIndex: 10 }));
 
         this.updateHitboxes(hitboxes);

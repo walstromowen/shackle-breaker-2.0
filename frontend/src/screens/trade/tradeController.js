@@ -1,37 +1,46 @@
 /**
  * frontend/src/screens/trade/tradeController.js
  *
- * Trading with another player (engine/multiplayerSocial.js holds the trade and talks to the other player). Three columns:
- *   Your bag       click an item to put it on the table (one at a time from a stack, a whole weapon or piece of armour)
- *   You offer      click an item to take one back; coin is added and taken back with the buttons under it
- *   They offer     what the other player has put on the table
+ * Trading with another player (engine/multiplayerSocial.js holds the trade and talks to the other player). Three panels, each in the
+ * shared bag look (ui/bagPanel.js), like the shop's and the crafting screens':
+ *   Your Bag       click an item to put it on the table (one at a time from a stack, a whole weapon or piece of armour); tabs; scrolls
+ *   You Offer      click an item to take one back; coin is added and taken back with the buttons under it
+ *   They Offer     what the other player has put on the table
  * Accept says yes to the table as it stands. Any change by either player takes both yeses back, so nobody can be surprised. When both
  * have accepted the same table, the items and coin change hands on both sides and the trade closes. Cancel (or Esc) calls it off.
  */
 import { BaseController } from '../../engine/baseController.js';
 import { events } from '../../../../shared/core/eventBus.js';
 import { gameState } from '../../../../shared/core/gameState.js';
-import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { BAG_TABS, filterBag, bagTabs, bagLayout, stepTab } from '../../ui/bagPanel.js';
 
+/** The three panels (the header above them is the shop's and the crafting screens'). The bag stops above the standard Back corner, where
+ *  Cancel is; the offers leave room under them for the coin buttons and who has said yes. */
+const BACK = UITheme.backButtonBox();
 export const TRADE_LAYOUT = {
-    panelX: 110, panelY: 50, panelW: 1700, panelH: 900,
-    colY: 230, rowH: 58, rowGap: 6, rows: 8,
-    bag: { x: 160, w: 520 }, mine: { x: 720, w: 480 }, theirs: { x: 1240, w: 520 },
+    bag: { x: 32, y: 132, w: 600, h: BACK.y - 16 - 132 },
+    mine: { x: 656, y: 132, w: 604, h: 640 },
+    theirs: { x: 1284, y: 132, w: 604, h: 640 },
+    belowY: 132 + 640 + 16,   // the coin buttons, then who has said yes
 };
 const GOLD_STEPS = [-10, -1, 1, 10];
 
 export class TradeController extends BaseController {
     constructor(input) {
         super(input);
-        this.page = 0;
+        this.bagTab = 'all';     // the bag's open tab (ui/bagPanel.js BAG_TABS)
+        this.bagScroll = 0;
+        this.bagMaxScroll = 0;   // from the last frame (the renderer's)
         this.kbFocus = null;
+        this.extraBindings = { KeyQ: 'PREV_TAB', KeyE: 'NEXT_TAB' };   // Q / E: the bag's tab to the left / right
         this.updateHitboxes([]);
     }
 
     init() {
-        this.page = 0;
+        this.bagTab = 'all';
+        this.bagScroll = 0;
         this.kbFocus = 'btn_accept';
         this.startInKeyboardMode();
         if (!multiplayerSocial.trade) events.emit('CHANGE_SCENE', { scene: 'overworld' });
@@ -47,9 +56,12 @@ export class TradeController extends BaseController {
         if (!intent) return;
         if (intent === 'CANCEL') { this.onRightClick(); return; }
         if (intent === 'CONFIRM') { if (this.kbFocus) this.onClick(this.kbFocus); return; }
+        if (intent === 'PREV_TAB' || intent === 'NEXT_TAB') { this.setBagTab(stepTab(BAG_TABS, this.bagTab, intent === 'PREV_TAB' ? -1 : 1)); return; }
         const next = this.findSpatialNeighbor(intent, this.kbFocus);
         if (next) { this.kbFocus = next; this.playNavSound(); }
-        else {
+        else if ((intent === 'DOWN' || intent === 'UP') && String(this.kbFocus).startsWith('bag_') && this._scrollBag(intent === 'DOWN' ? 1 : -1)) {
+            this.playNavSound();   // the rows past the bag's edge: scroll them in
+        } else {
             const order = this._order();
             if (order.length) { this.kbFocus = order[(order.indexOf(this.kbFocus) + 1 + order.length) % order.length]; this.playNavSound(); }
         }
@@ -61,10 +73,31 @@ export class TradeController extends BaseController {
         if (id.startsWith('bag_')) { if (multiplayerSocial.offerItem(id.slice(4))) this.playConfirmSound(); else this.playErrorSound(); return; }
         if (id.startsWith('mine_')) { if (multiplayerSocial.withdrawItem(id.slice(5))) this.playCancelSound(); return; }
         if (id.startsWith('gold_')) { if (multiplayerSocial.offerGold(Number(id.slice(5)))) this.playNavSound(); else this.playErrorSound(); return; }
-        if (id === 'btn_prev') { this.page = Math.max(0, this.page - 1); this.playNavSound(); return; }
-        if (id === 'btn_next') { this.page++; this.playNavSound(); return; }
+        if (id.startsWith('BAG_')) { this.setBagTab(id.slice(4).toLowerCase()); return; }
         if (id === 'btn_accept') { multiplayerSocial.toggleAccept(); this.playConfirmSound(); return; }
         if (id === 'btn_cancel') this.onRightClick();
+    }
+
+    setBagTab(tab) {
+        if (!BAG_TABS.some(t => t[0] === tab)) return;
+        this.bagTab = tab;
+        this.bagScroll = 0;
+        this.playNavSound();
+    }
+
+    /** Scrolls the bag a row (dir 1 down, -1 up); false when it is already at that end. */
+    _scrollBag(dir) {
+        const row = bagLayout(0, 0, TRADE_LAYOUT.bag.w, TRADE_LAYOUT.bag.h).itemH;
+        const to = Math.max(0, Math.min(this.bagMaxScroll, this.bagScroll + dir * row));
+        if (to === this.bagScroll) return false;
+        this.bagScroll = to;
+        return true;
+    }
+
+    handleScroll(delta) {
+        const mx = this.mouse ? this.mouse.x : 0;
+        const B = TRADE_LAYOUT.bag;
+        if (mx >= B.x && mx <= B.x + B.w && delta) this._scrollBag(Math.sign(delta));
     }
 
     onRightClick() {
@@ -76,48 +109,34 @@ export class TradeController extends BaseController {
     getState() {
         const t = multiplayerSocial.trade;
         const L = TRADE_LAYOUT;
-        const hitboxes = [];
-        const rowBox = (col, i) => ({ x: col.x, y: L.colY + i * (L.rowH + L.rowGap), w: col.w, h: L.rowH });
-        const describe = (o) => {
-            const def = ItemDefinitions[o.defId] || {};
-            const level = o.data && o.data.level > 1 ? ` +${o.data.level - 1}` : '';
-            return { def, name: `${def.name || o.defId}${level}`, qty: o.qty, stackable: !!o.stackable };
-        };
+        const level = (lv) => (lv !== undefined && lv !== null ? lv : null);
+        const bagAll = (t ? multiplayerSocial.tradeBag() : []).map(r => ({ iid: r.iid, defId: r.defId, qty: r.qty, level: r.stackable ? null : level(r.item.level) }));
+        const offer = (o) => ({ iid: o.iid, defId: o.defId, qty: o.qty, level: o.data ? level(o.data.level) : null });
 
-        const bagAll = t ? multiplayerSocial.tradeBag() : [];
-        const pages = Math.max(1, Math.ceil(bagAll.length / L.rows));
-        this.page = Math.min(this.page, pages - 1);
-        const bag = bagAll.slice(this.page * L.rows, (this.page + 1) * L.rows).map((r, i) => {
-            const box = { id: `bag_${r.iid}`, ...rowBox(L.bag, i), ...describe({ defId: r.defId, qty: r.qty, stackable: r.stackable, data: r.stackable ? null : r.item.toJSON() }) };
-            hitboxes.push({ id: box.id, x: box.x, y: box.y, w: box.w, h: box.h, zIndex: 10 });
-            return box;
-        });
-        const mine = (t ? t.mine : []).slice(0, L.rows).map((o, i) => {
-            const box = { id: `mine_${o.iid}`, ...rowBox(L.mine, i), ...describe(o) };
-            hitboxes.push({ id: box.id, x: box.x, y: box.y, w: box.w, h: box.h, zIndex: 10 });
-            return box;
-        });
-        const theirs = (t ? t.theirs : []).slice(0, L.rows).map((o, i) => ({ ...rowBox(L.theirs, i), ...describe(o) }));
-
-        const listBottom = L.colY + L.rows * (L.rowH + L.rowGap);
+        // the buttons: coin under your offer, Accept in the middle of the bottom row, Cancel in the standard Back corner
         const buttons = [];
-        const add = (id, label, x, y, w, h, extra = {}) => { buttons.push({ id, label, x, y, w, h, ...extra }); hitboxes.push({ id, x, y, w, h, zIndex: 10 }); };
-        if (this.page > 0) add('btn_prev', 'Prev', L.bag.x, listBottom + 10, 160, 52);
-        if (this.page < pages - 1) add('btn_next', 'Next', L.bag.x + L.bag.w - 160, listBottom + 10, 160, 52);
+        const add = (id, label, x, y, w, h, extra = {}) => buttons.push({ id, label, x, y, w, h, zIndex: 10, ...extra });
         const gw = (L.mine.w - 3 * 10) / 4;
-        GOLD_STEPS.forEach((step, i) => add(`gold_${step}`, step > 0 ? `+${step}` : `${step}`, L.mine.x + i * (gw + 10), listBottom + 62, gw, 52));
+        GOLD_STEPS.forEach((step, i) => add(`gold_${step}`, step > 0 ? `+${step}` : `${step}`, L.mine.x + i * (gw + 10), L.belowY, gw, 56));
         const accepted = !!(t && t.iAccept);
         const back = UITheme.backButtonBox();
         add('btn_accept', accepted ? 'Take Back Yes' : 'Accept', 960 - 210, back.y, 420, back.h, { lit: accepted });
         add('btn_cancel', 'Cancel', back.x, back.y, back.w, back.h);
 
-        this.updateHitboxes(hitboxes);
         return {
             layout: L, focusId: this.getFocusId(), open: !!t,
-            partnerName: t ? t.partnerName : '', bag, mine, theirs, buttons, listBottom,
-            page: this.page, pages,
+            partnerName: t ? t.partnerName : '',
+            bag: filterBag(bagAll, this.bagTab), bagTabs: bagTabs(bagAll), bagTab: this.bagTab, bagScroll: this.bagScroll,
+            mine: (t ? t.mine : []).map(offer), theirs: (t ? t.theirs : []).map(offer),
+            buttons,
             myGold: t ? t.myGold : 0, theirGold: t ? t.theirGold : 0, purse: gameState.party.currency || 0,
             iAccept: accepted, theyAccept: !!(t && t.theyAccept),
+            // the renderer lays the grids out (the shared bag look) and hands every hitbox back
+            onLayoutUpdate: (hitboxes, bagMaxScroll) => {
+                this.bagMaxScroll = bagMaxScroll || 0;
+                this.bagScroll = Math.min(this.bagScroll, this.bagMaxScroll);
+                this.updateHitboxes(hitboxes);
+            },
         };
     }
 }

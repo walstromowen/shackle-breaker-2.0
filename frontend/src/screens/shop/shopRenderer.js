@@ -2,6 +2,8 @@ import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
+import { drawBagPanel } from '../../ui/bagPanel.js';
+import { SCREEN_LAYOUT } from '../../ui/screenLayout.js';
 
 export class ShopRenderer {
     constructor(ctx, loader) {
@@ -22,34 +24,27 @@ export class ShopRenderer {
 
         const w = this.ctx.canvas.width;
         const h = this.ctx.canvas.height;
-        const halfW = Math.floor(w / 2);
 
+        // The crafting screens' layout (ui/screenLayout.js): a header, framed panels (the shared bag look, ui/bagPanel.js), the keys under
+        // them, and the standard Back button in the bottom-left corner (SceneManager draws it), under the merchant's panel.
         this.ui.clearScreen(w, h);
+        this.ui.drawColumn(0, 0, w, h, UITheme.colors.bgScale[0]);
+        const L = SCREEN_LAYOUT;
+        this.ui.drawText(state.shopName || 'Merchant', L.margin + 8, 84, UITheme.fonts.header, UITheme.colors.textHighlight, 'left', 'alphabetic');
+        this.ctx.save(); this.ctx.font = UITheme.fonts.header; const tw = this.ctx.measureText(state.shopName || 'Merchant').width; this.ctx.restore();
+        this.ui.drawText('Drag an item across to buy or sell it, or click it for more.', L.margin + 8 + tw + 28, 76, UITheme.fonts.italic, UITheme.colors.textMuted, 'left', 'alphabetic', w - L.margin * 2 - tw - 60);
+        this.ui.drawLineWithGothicFlourish(L.margin, L.headerH - 6, w - L.margin * 2, UITheme.colors.borderHighlight);
 
-        this.hitboxes.push({ id: 'PANEL_VENDOR', x: 0, y: 0, w: halfW, h: h, type: 'panel' });
-        this.hitboxes.push({ id: 'PANEL_PARTY', x: halfW, y: 0, w: halfW, h: h, type: 'panel' });
+        const top = L.headerH + 12;
+        const panelW = Math.floor((w - L.margin * 2 - L.gap) / 2);
+        const vendor = { x: L.margin, y: top, w: panelW, h: UITheme.backButtonBox().y - 16 - top };
+        const party = { x: L.margin + panelW + L.gap, y: top, w: panelW, h: h - L.hintH - top };
 
-        this.ui.drawColumn(0, 0, halfW, h, UITheme.colors.bgScale[0]);
-        this.ui.drawColumn(halfW, 0, halfW, h, UITheme.colors.bgScale[1]);
-        this.ui.drawLine(halfW, 0, halfW, h, UITheme.colors.border, 1);
+        this.hitboxes.push({ id: 'PANEL_VENDOR', x: 0, y: 0, w: party.x - L.gap / 2, h: h, type: 'panel' });
+        this.hitboxes.push({ id: 'PANEL_PARTY', x: party.x - L.gap / 2, y: 0, w: w - party.x + L.gap / 2, h: h, type: 'panel' });
 
-        this._drawShopPanel(
-            state.vendorWares || [],
-            "Merchant's Wares",
-            null,
-            'VENDOR',
-            state,
-            0, 0, halfW, h
-        );
-
-        this._drawShopPanel(
-            state.partyInventory || [],
-            "Party Inventory",
-            state.partyCurrency,
-            'PARTY',
-            state,
-            halfW, 0, halfW, h
-        );
+        this._drawShopPanel(state.vendorWares || [], "Merchant's Wares", 'VENDOR', state, vendor);
+        this._drawShopPanel(state.partyInventory || [], 'Your Bag', 'PARTY', state, party);
 
         this._drawInputPrompts(state, w, h);
 
@@ -113,140 +108,37 @@ export class ShopRenderer {
         }
     }
 
-    _drawShopPanel(inventory, title, currency, prefix, state, x, y, w, h) {
-        const centerX = Math.floor(x + (w / 2));
-        const HEADER_HEIGHT = 180;
-        const COLS = 4;
-        const SLOT_SIZE = 96;
-        const SLOT_PADDING = 19;
-
-        this.ui.drawStyled('title', title, centerX, y + 68);
-
-        if (currency !== null && currency !== undefined) {
-            this.ui.drawStyled('subtitle', `Currency: ${currency}`, centerX, y + 122);
-        } else {
-            this.ui.drawStyled('subtitle', 'Prices Fixed', centerX, y + 122, { color: UITheme.colors.textMuted });
-        }
-
-        const dividerY = y + HEADER_HEIGHT - 24;
-        const flourishW = w * 0.8;
-        this.ui.drawLineWithGothicFlourish(x + (w - flourishW) / 2, dividerY, flourishW, UITheme.colors.borderHighlight);
-
-        const listY = y + HEADER_HEIGHT;
-        const listH = h - HEADER_HEIGHT - 120;
-
-        const totalGridW = (COLS * SLOT_SIZE) + ((COLS - 1) * SLOT_PADDING);
-        const padding = 36;
-        let startX = x + padding;
-
-        if (w < totalGridW + (padding * 2)) {
-            startX = x + Math.floor((w - totalGridW) / 2);
-            if (startX < x + 5) startX = x + 5;
-        }
-
-        const itemCount = inventory ? inventory.length : 0;
-        const rowCount = Math.ceil(itemCount / COLS);
-        const currentContentHeight = rowCount * (SLOT_SIZE + SLOT_PADDING);
-
-        const scrollOffset = prefix === 'VENDOR' ? (state.vendorScrollOffset || 0) : (state.partyScrollOffset || 0);
-        const maxScroll = Math.max(0, currentContentHeight - listH);
+    _drawShopPanel(inventory, title, prefix, state, panel) {
+        const isVendor = prefix === 'VENDOR';
+        const def = (item) => ItemDefinitions[item.defId || item.id] || {};
+        const isCursorSlot = (i) => state.activePanel === prefix.toLowerCase() && i === (isVendor ? state.vendorIndex : state.partyIndex);
+        const B = drawBagPanel(this.ui, this.loader, {
+            ...panel, hitboxes: this.hitboxes, focusId: state.hoveredHitboxId,
+            title,
+            tabs: isVendor ? state.vendorTabs : state.partyTabs, activeTab: isVendor ? state.vendorTab : state.partyTab,
+            tabPrefix: isVendor ? 'WARES_' : 'BAG_',
+            items: inventory,
+            slotPrefix: `${prefix}_ITEM_`,
+            // highlighted = the focused slot. While a menu is open or an item is being carried the focus belongs to the menu / the drop target,
+            // so no slot is highlighted; the slot the menu was opened on stays "selected".
+            noFocus: !!(state.contextMenu || state.heldItem),
+            selected: (item, i) => !!state.contextMenu && isCursorSlot(i),
+            hidden: (item) => !!(state.heldItem && state.heldItem.item === item),
+            price: (item) => (isVendor ? (item.cost || def(item).cost || def(item).value || 10) : (state.sellPrice ? state.sellPrice(item) : Math.floor((def(item).cost || def(item).value || 10) / 2))),
+            scroll: isVendor ? state.vendorScrollOffset : state.partyScrollOffset, scrollId: `SCROLLBAR_THUMB_${prefix}`,
+            emptyText: isVendor ? 'Sold out' : undefined,
+            ...(isVendor ? { hint: 'Prices are fixed' } : { currency: state.partyCurrency || 0, hint: 'Sells for the price shown' }),
+            // A carried item is bought / sold by dropping it on the OTHER side: mark that whole side as the landing spot
+            dropTarget: !!(state.heldItem && state.dropTarget && state.heldItem.source !== prefix.toLowerCase() && String(state.dropTarget).includes(prefix)),
+        });
 
         if (state.layout) {
-            if (prefix === 'VENDOR') {
-                state.layout.vendorBounds = { x, y, w, h };
-                state.layout.vendorMaxScroll = maxScroll;
-            } else {
-                state.layout.partyBounds = { x, y, w, h };
-                state.layout.partyMaxScroll = maxScroll;
-            }
-            state.layout.cols = COLS;
-            state.layout.itemHeight = SLOT_SIZE + SLOT_PADDING;
-        }
-
-        let renderScroll = scrollOffset;
-        if (renderScroll > maxScroll) renderScroll = maxScroll;
-        if (renderScroll < 0) renderScroll = 0;
-
-        this.ui.ctx.save();
-        this.ui.startClip(x, listY - 24, w, listH + 48);
-
-        if (!inventory || inventory.length === 0) {
-            this.ui.drawStyled('empty', 'Empty', centerX, listY + 72);
-        } else {
-            inventory.forEach((item, index) => {
-                if (!item) return;
-
-                const itemId = item.defId || item.id;
-                const def = ItemDefinitions[itemId];
-
-                const col = index % COLS;
-                const row = Math.floor(index / COLS);
-
-                const itemX = startX + (col * (SLOT_SIZE + SLOT_PADDING));
-                const itemY = listY + (row * (SLOT_SIZE + SLOT_PADDING)) - renderScroll;
-
-                if (itemY > listY + listH) return;
-                if (itemY + SLOT_SIZE < listY) return;
-
-                const isHeld = state.heldItem && state.heldItem.item === item;
-                const isActivePane = state.activePanel === prefix.toLowerCase();
-                const isCursorSlot = isActivePane && (index === state.vendorIndex || index === state.partyIndex);
-
-                // highlighted = the focused slot (mouse hover or keyboard cursor). While a menu is open or an item is being
-                // carried the focus belongs to the menu / the drop target, so no slot is highlighted; the slot the menu was
-                // opened on stays "selected".
-                const slotFocus = (state.contextMenu || state.heldItem) ? null : state.hoveredHitboxId;
-                const flags = this.ui.flags(`${prefix}_ITEM_${index}`, slotFocus, {
-                    selected: !!state.contextMenu && isCursorSlot
-                });
-
-                this.hitboxes.push({
-                    id: `${prefix}_ITEM_${index}`,
-                    x: itemX,
-                    y: itemY,
-                    w: SLOT_SIZE,
-                    h: SLOT_SIZE,
-                    type: 'inventory',
-                    index: index
-
-
-                });
-
-                this.ui.drawSlot(itemX, itemY, SLOT_SIZE, SLOT_SIZE, UITheme.colors.bgScale[1]);
-                this.ui.drawStateBox(itemX, itemY, SLOT_SIZE, SLOT_SIZE, flags);
-
-                if (!def) {
-                    this.ui.drawText("?", itemX + (SLOT_SIZE / 2), itemY + (SLOT_SIZE / 2) + 10, UITheme.fonts.header, UITheme.colors.textMuted, "center");
-                    return;
-                }
-
-                if (!isHeld) {
-                    const iconOffset = (SLOT_SIZE - 64) / 2;
-                    this._drawIcon(def, itemX + iconOffset, itemY + iconOffset);
-
-                    if (item.qty > 1) {
-                        this.ui.drawText(`${item.qty}`, itemX + SLOT_SIZE - 5, itemY + SLOT_SIZE - 5, UITheme.fonts.small, UITheme.colors.textHighlight, "right");
-                    }
-
-                    const basePrice = def.cost || def.value || 10;
-                    const priceStr = prefix === 'VENDOR' ? `${basePrice}` : `${Math.floor(basePrice / 2)}`;
-                    this.ui.drawStyled('label', priceStr, itemX + 5, itemY + SLOT_SIZE - 5);
-                }
-            });
-        }
-
-        this.ui.endClip();
-        this.ui.ctx.restore();
-
-        // A carried item is bought / sold by dropping it on the OTHER side: mark that whole side as the landing spot
-        if (state.heldItem && state.dropTarget && state.heldItem.source !== prefix.toLowerCase()
-            && String(state.dropTarget).includes(prefix)) {
-            this.ui.drawDropTarget(x + 8, listY - 12, w - 16, listH + 24, true);
-        }
-
-        if (currentContentHeight > listH) {
-            const scrollX = x + w - UITheme.scrollbar.width - 5;
-            this._drawScrollBar(scrollX, listY, listH, currentContentHeight, renderScroll, prefix, state.hoveredHitboxId);
+            const bounds = { x: panel.x, y: B.listY, w: panel.w, h: B.listH };
+            if (isVendor) { state.layout.vendorBounds = bounds; state.layout.vendorMaxScroll = B.maxScroll; }
+            else { state.layout.partyBounds = bounds; state.layout.partyMaxScroll = B.maxScroll; }
+            state.layout.viewportH = B.listH;
+            state.layout.cols = B.cols;
+            state.layout.itemHeight = B.itemH;
         }
     }
 
@@ -346,27 +238,12 @@ export class ShopRenderer {
     }
 
     _drawInputPrompts(state, w, h) {
-        let lines = [];
-
-        if (state.quantity) {
-            lines.push("");
-        } else if (state.contextMenu) {
-            lines.push("[L-Click/SPC] Select      [R-Click/ESC] Close");
-        } else if (state.heldItem) {
-            lines.push("[L-Click] Place      [R-Click/ESC] Cancel");
-        } else {
-            // Note: Changed "Action" to "Options"
-            lines.push("[L-Click/WASD] Select      [SPC] Options      [R-Click/ESC] Exit Shop");
-        }
-
-        const centerX = Math.floor(w / 2);
-        const flourishW = Math.min(720, w - 64);
-        this.ui.drawLineWithGothicFlourish(centerX - (flourishW / 2), h - 104, flourishW, UITheme.colors.borderHighlight);
-
-        const startY = h - 64;
-
-        lines.forEach((lineText, index) => {
-            this.ui.drawStyled('hint', lineText, centerX, startY + (index * 32));
-        });
+        // one line of keys under the panels, as on the crafting screens
+        let line = '';
+        if (state.quantity) line = '';
+        else if (state.contextMenu) line = '[L-Click / Space] Select      [R-Click / Esc] Close';
+        else if (state.heldItem) line = '[L-Click] Place      [R-Click / Esc] Cancel';
+        else line = '[L-Click / Space] Options      [Drag] Buy / Sell      [WASD] Move      [Q / E] Tabs      [R-Click / Esc] Leave';
+        if (line) this.ui.drawStyled('hint', line, w / 2, h - 22);
     }
 }

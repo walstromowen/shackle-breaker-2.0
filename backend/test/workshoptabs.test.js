@@ -81,11 +81,12 @@ test('the bag\'s tabs: gear, materials, the rest; a click picks from the tab tha
     assert.deepEqual(ids(), ['insight_of_fire']);
 }));
 
-test('every crafting screen shares the one layout: a header with the Back button in it, and three framed panels', () => {
+test('every crafting screen shares the one layout: a header, three framed panels, the Back button in the standard corner', () => {
     const src = (p) => fs.readFileSync(new URL('../../frontend/src/' + p, import.meta.url), 'utf8');
     const scene = src('engine/sceneManager.js');
-    assert.ok(/workshop: WORKSHOP_BACK/.test(scene), 'the Back button sits in the header');
-    for (const f of ['screens/workshop/components/workshopRecipeRenderer.js', 'screens/workshop/components/workshopInventoryRenderer.js', 'screens/workshop/components/workshopDetailsRenderer.js']) {
+    assert.ok(/workshop: null/.test(scene), 'the Back button sits in the standard bottom-left corner');
+    for (const f of ['screens/workshop/components/workshopRecipeRenderer.js', 'screens/workshop/components/workshopDetailsRenderer.js']) {
         assert.ok(src(f).includes('drawFramedPanel('), `${f} draws its frame the shared way`);
     }
+    assert.ok(src('screens/workshop/components/workshopInventoryRenderer.js').includes('drawBagPanel('), 'the bag is the shared bag panel')
 });

@@ -12,6 +12,7 @@ import { QuestModel } from '../../../../shared/story/questModel.js';
 import { canUpgradeAt, ENCHANTERS_TABLE } from '../../../../shared/items/workstations.js';
 import { canEnchant, makeEnchantment, enchantedName, describeEnchantment, enchantmentsOfElement, ENCHANTMENTS, PHYSICAL_TYPES } from '../../../../shared/items/enchantments.js';
 import { elementOfInsight } from '../../../../shared/abilities/insights.js';
+import { BAG_TABS } from '../../ui/bagPanel.js';
 
 /* The tabs over the recipe list and over the bag: [id, label, icon item]. A recipe tab is shown only when the station has recipes of that kind. */
 export const RECIPE_TABS = [
@@ -22,7 +23,7 @@ export const RECIPE_TABS = [
     ['supplies', 'Supplies', 'healing_tonic'],
     ['materials', 'Materials', 'iron_ingot'],
 ];
-export const BAG_TABS = [['all', 'All', null], ['gear', 'Gear', 'shortsword'], ['materials', 'Materials', 'leather'], ['other', 'Other', 'healing_tonic']];
+export { BAG_TABS };   // the bag's tabs, as on every screen (ui/bagPanel.js)
 export const ENCHANT_BAG_TABS = [['all', 'All', null], ['gear', 'Weapons', 'shortsword'], ['insights', 'Insights', 'insight_of_fire']];
 
 /** Which recipe tab an item made by a recipe goes under. */
