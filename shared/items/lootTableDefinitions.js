@@ -600,26 +600,39 @@ export const LootTableDefinitions = {
     // ==========================================
     // INDEPENDENT TABLES (Roll every item individually)
     // ==========================================
-    "mad_man_drops": {
+    // ------------------------------------------
+    // THE COMMON FOES (the plains' ambushes from act 1): each leaves something of its own about two kills in three, and now and then
+    // something worth the fight (the last lines of each table)
+    // ------------------------------------------
+    // The Shady Merchant: the pockets of a man who sells to madmen (keys, bombs, a tonic, a map)
+    "merchant_drops": {
         type: "independent",
         items: [
-            { id: "healing_herb", dropRate: 0.172, min: 1, max: 2 },
-            { id: "dagger", dropRate: 0.10 },
-            { id: "plant_fibers", dropRate: 0.08, min: 1, max: 2 },
-            { id: "throwing_knife", dropRate: 0.05 },
-            { id: "small_iron_key", dropRate: 0.02 },
+            { id: "small_iron_key", dropRate: 0.20 },
+            { id: "throwing_knife", dropRate: 0.15, min: 1, max: 3 },
+            { id: "smoke_bomb", dropRate: 0.10 },
+            { id: "healing_tonic", dropRate: 0.10 },
+            { id: "escape_rope", dropRate: 0.06 },
+            { id: "poison_throwing_knife", dropRate: 0.05, min: 1, max: 2 },
+            { id: "interior_map", dropRate: 0.05 },
+            { id: "kurtus_brew", dropRate: 0.05 },
         ]
     },
-    // The legionary's own (entityDefinitions.js LEGIONARY, and the patrol searched after a quiet kill): what was mad_man_drops, plus now and
-    // then a piece of the Artificers' armour from the old garrison's stores
+    // The legionary's own (entityDefinitions.js LEGIONARY, and the patrol searched after a quiet kill): a soldier of the old garrison, his
+    // kit, rations and arms, and now and then a piece of the Artificers' armour from the garrison's stores
     "legionary_drops": {
         type: "independent",
         items: [
-            { id: "healing_herb", dropRate: 0.172, min: 1, max: 2 },
-            { id: "dagger", dropRate: 0.10 },
-            { id: "plant_fibers", dropRate: 0.08, min: 1, max: 2 },
-            { id: "throwing_knife", dropRate: 0.05 },
-            { id: "small_iron_key", dropRate: 0.02 },
+            { id: "leather", dropRate: 0.28, min: 1, max: 2 },
+            { id: "iron_ingot", dropRate: 0.18 },
+            { id: "healing_herb", dropRate: 0.15, min: 1, max: 2 },
+            { id: "bandage", dropRate: 0.10 },
+            { id: "hunting_arrows", dropRate: 0.06, min: 3, max: 6 },
+            { id: "spear", dropRate: 0.05 },
+            { id: "wooden_buckler", dropRate: 0.04 },
+            { id: "shortsword", dropRate: 0.04 },
+            { id: "small_iron_key", dropRate: 0.03 },
+            { id: "warhammer", dropRate: 0.02 },
             { id: "artificers_hood", dropRate: 0.015 },   // rare: the Artificers' armour
             { id: "artificers_robe", dropRate: 0.015 },   // rare: the Artificers' armour
             { id: "artificers_wraps", dropRate: 0.015 },   // rare: the Artificers' armour
@@ -627,53 +640,83 @@ export const LootTableDefinitions = {
             { id: "artificers_boots", dropRate: 0.015 },   // rare: the Artificers' armour
         ]
     },
-    // The madman's own table (mad_man_drops is shared with the merchant, the legionary and others): the same drops plus a very rare piece of leather armor (1% each)
+    // The madman's own: rags, scavenged herbs and blades, a flint for his fires; a very rare piece of leather armor, and his tooth necklace
     "madman_drops": {
         type: "independent",
         items: [
-            { id: "healing_herb", dropRate: 0.172, min: 1, max: 2 },
-            { id: "dagger", dropRate: 0.10 },
-            { id: "plant_fibers", dropRate: 0.08, min: 1, max: 2 },
-            { id: "throwing_knife", dropRate: 0.05 },
-            { id: "small_iron_key", dropRate: 0.02 },
+            { id: "healing_herb", dropRate: 0.28, min: 1, max: 2 },
+            { id: "plant_fibers", dropRate: 0.18, min: 1, max: 2 },
+            { id: "cotton", dropRate: 0.12, min: 1, max: 2 },
+            { id: "dagger", dropRate: 0.08 },
+            { id: "throwing_knife", dropRate: 0.08, min: 1, max: 2 },
+            { id: "flint", dropRate: 0.08 },
+            { id: "torch", dropRate: 0.05 },
+            { id: "small_iron_key", dropRate: 0.03 },
             { id: "leather_helmet", dropRate: 0.01 },
             { id: "leather_armor", dropRate: 0.01 },
             { id: "leather_bracers", dropRate: 0.01 },
             { id: "leather_leggings", dropRate: 0.01 },
             { id: "leather_boots", dropRate: 0.01 },
-            { id: "madmans_tooth_necklace", dropRate: 0.02 },   // rare
+            { id: "madmans_tooth_necklace", dropRate: 0.03 },   // rare
         ]
     },
-    // The rotter's own table: the same drops plus a very rare piece of iron armor (0.5% each)
+    // The rotter's own: the walking dead, bones and grave wrappings, the herbs that grew on him; a very rare piece of the iron armor
+    // he was buried in (1% each)
     "rotter_drops": {
         type: "independent",
         items: [
-            { id: "healing_herb", dropRate: 0.172, min: 1, max: 2 },
-            { id: "dagger", dropRate: 0.10 },
-            { id: "plant_fibers", dropRate: 0.08, min: 1, max: 2 },
-            { id: "throwing_knife", dropRate: 0.05 },
-            { id: "small_iron_key", dropRate: 0.02 },
-            { id: "iron_helmet", dropRate: 0.005 },
-            { id: "iron_armor", dropRate: 0.005 },
-            { id: "iron_gauntlets", dropRate: 0.005 },
-            { id: "iron_greaves", dropRate: 0.005 },
-            { id: "iron_boots", dropRate: 0.005 },
+            { id: "bone", dropRate: 0.40, min: 1, max: 2 },
+            { id: "plant_fibers", dropRate: 0.12, min: 1, max: 2 },
+            { id: "linen", dropRate: 0.10 },
+            { id: "healing_herb", dropRate: 0.10 },
+            { id: "illuminating_herb", dropRate: 0.06 },
+            { id: "antidote", dropRate: 0.06 },
+            { id: "small_iron_key", dropRate: 0.03 },
+            { id: "iron_helmet", dropRate: 0.01 },
+            { id: "iron_armor", dropRate: 0.01 },
+            { id: "iron_gauntlets", dropRate: 0.01 },
+            { id: "iron_greaves", dropRate: 0.01 },
+            { id: "iron_boots", dropRate: 0.01 },
+        ]
+    },
+    // The Shackled Steed: hide and bone
+    "steed_drops": {
+        type: "independent",
+        items: [
+            { id: "leather", dropRate: 0.45, min: 1, max: 2 },
+            { id: "bone", dropRate: 0.30, min: 1, max: 2 },
+            { id: "fur", dropRate: 0.15 },
+            { id: "healing_herb", dropRate: 0.05 },
+        ]
+    },
+    // A hawk: light bones and what was in its nest; rarely the wind it rode
+    "hawk_drops": {
+        type: "independent",
+        items: [
+            { id: "bone", dropRate: 0.40 },
+            { id: "plant_fibers", dropRate: 0.15, min: 1, max: 2 },
+            { id: "insight_of_wind", dropRate: 0.04 },
+            { id: "gusting_ring", dropRate: 0.02 },   // rare: an elemental ring
         ]
     },
     "magic_addict_drops": {
         type: "independent",
         items: [
-            { id: "healing_herb", dropRate: 0.145 },
-            { id: "dagger", dropRate: 0.05 },
+            // the addict's fix: the herb and tonic that feed insight, and the insights he hoards
+            { id: "illuminating_herb", dropRate: 0.32, min: 1, max: 2 },
             { id: "insight_of_arcane", dropRate: 0.15 },
-            { id: "illuminating_tonic", dropRate: 0.04 },
-            { id: "small_iron_key", dropRate: 0.02 },
-            // a very rare piece of cloth armor (1% each)
-            { id: "cloth_hood", dropRate: 0.01 },
-            { id: "cloth_robe", dropRate: 0.01 },
-            { id: "cloth_gloves", dropRate: 0.01 },
-            { id: "cloth_pants", dropRate: 0.01 },
-            { id: "cloth_shoes", dropRate: 0.01 },
+            { id: "healing_herb", dropRate: 0.10 },
+            { id: "illuminating_tonic", dropRate: 0.08 },
+            { id: "cotton", dropRate: 0.08 },
+            { id: "insight_of_fire", dropRate: 0.03 },
+            { id: "insight_of_lightning", dropRate: 0.03 },
+            { id: "small_iron_key", dropRate: 0.03 },
+            // a rare piece of cloth armor (1.5% each)
+            { id: "cloth_hood", dropRate: 0.015 },
+            { id: "cloth_robe", dropRate: 0.015 },
+            { id: "cloth_gloves", dropRate: 0.015 },
+            { id: "cloth_pants", dropRate: 0.015 },
+            { id: "cloth_shoes", dropRate: 0.015 },
             // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
             { id: "burning_ring", dropRate: 0.02 },
             { id: "shocking_ring", dropRate: 0.02 },
@@ -683,13 +726,13 @@ export const LootTableDefinitions = {
     "executioner_drops": {
         type: "independent",
         items: [
-            { id: "executioners_axe", dropRate: 0.03 },
-            { id: "iron_ingot", dropRate: 0.12, min: 1, max: 2 },
-            { id: "leather", dropRate: 0.24, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.36, min: 1, max: 2 },
+            { id: "iron_ingot", dropRate: 0.18, min: 1, max: 2 },
             { id: "healing_herb", dropRate: 0.15 },
+            { id: "small_iron_key", dropRate: 0.06 },
+            { id: "executioners_axe", dropRate: 0.04 },
+            { id: "iron_helmet", dropRate: 0.02 },
             { id: "tattered_hood", dropRate: 0.016 },
-            { id: "small_iron_key", dropRate: 0.04 },
-            { id: "iron_helmet", dropRate: 0.01 },
         ]
     },
     "abductor_drops": {
@@ -747,13 +790,14 @@ export const LootTableDefinitions = {
             { id: "cotton", dropRate: 0.08 },
         ]
     },
+    // wolves and wild dogs: hide, fur and bone, about four kills in five
     "canine_drops": {
         type: "independent",
         items: [
-            { id: "leather", dropRate: 0.32, min: 1, max: 2 },
+            { id: "leather", dropRate: 0.45, min: 1, max: 2 },
+            { id: "fur", dropRate: 0.35, min: 1, max: 2 },
+            { id: "bone", dropRate: 0.25, min: 1, max: 2 },
             { id: "healing_herb", dropRate: 0.05 },
-            { id: "fur", dropRate: 0.25, min: 1, max: 2 },
-            { id: "bone", dropRate: 0.2, min: 1, max: 2 },
         ]
     },
     // ------------------------------------------
@@ -877,11 +921,11 @@ export const LootTableDefinitions = {
     "thunder_locust_drops": {
         type: "independent",
         items: [
-            { id: "invigorating_herb", dropRate: 0.20 },
-            { id: "illuminating_herb", dropRate: 0.10 },
-            { id: "insight_of_lightning", dropRate: 0.08 },
-            { id: "insight_of_wind", dropRate: 0.04 },
-            { id: "plant_fibers", dropRate: 0.1 },
+            { id: "invigorating_herb", dropRate: 0.32 },
+            { id: "illuminating_herb", dropRate: 0.15 },
+            { id: "plant_fibers", dropRate: 0.15, min: 1, max: 2 },
+            { id: "insight_of_lightning", dropRate: 0.10 },
+            { id: "insight_of_wind", dropRate: 0.05 },
             // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
             { id: "shocking_ring", dropRate: 0.03 },
         ]
@@ -1063,11 +1107,11 @@ export const LootTableDefinitions = {
     "arachnid_drops": {
         type: "independent",
         items: [
-            { id: "plant_fibers", dropRate: 0.25, min: 1, max: 2 },
-            { id: "bone", dropRate: 0.15 },
+            { id: "plant_fibers", dropRate: 0.30, min: 1, max: 2 },
+            { id: "bone", dropRate: 0.20 },
             { id: "stone", dropRate: 0.15, min: 1, max: 2 },
-            { id: "flint", dropRate: 0.08 },
-            { id: "invigorating_herb", dropRate: 0.05 },
+            { id: "flint", dropRate: 0.10 },
+            { id: "invigorating_herb", dropRate: 0.08 },
             { id: "insight_of_earth", dropRate: 0.02 },
             { id: "poison_throwing_knife", dropRate: 0.02 },
             // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)

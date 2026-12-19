@@ -111,7 +111,7 @@ test('each side\'s own fighters drop pieces of its armour set, now and then', as
         assert.equal(ps.length, 5, `${who}: every piece of the set`);
         for (const it of ps) assert.ok(it.dropRate > 0 && it.dropRate <= 0.03, `${who}: ${it.id} rare`);
     }
-    assert.notEqual(E.LEGIONARY.lootTableId, 'mad_man_drops', 'the legionary has a table of its own');
+    assert.notEqual(E.LEGIONARY.lootTableId, 'merchant_drops', 'the legionary has a table of its own');
 });
 
 test('the skirmish stands before every outpost\'s gate, and starts when the party comes near', () => {

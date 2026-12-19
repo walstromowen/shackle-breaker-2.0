@@ -367,7 +367,7 @@ export const ENTITY_DEFINITIONS = {
             offHand: "dagger"
         },
         currencyReward: { min: 15, max: 40 },
-        lootTableId: "mad_man_drops",
+        lootTableId: "merchant_drops",
         abilities: [...REGULAR_HUMANOID_ABILITIES, "eviscerate"],
         tags: [...HUMANOID_TEMPLATE.tags, "MERCHANT", "ROGUE"]
     },
@@ -1039,7 +1039,7 @@ export const ENTITY_DEFINITIONS = {
             baseResistance: { ...BEAST_TEMPLATE.baseStats.baseResistance, fire: -0.25, ice: 0.25 },
             baseAttack: { blunt: 6, slash: 2, pierce: 2 }
         },
-        lootTableId: "mad_man_drops",
+        lootTableId: "steed_drops",
         abilities: [...BEAST_TEMPLATE.abilities, "strike", "reckless_charge"],
         tags: [...BEAST_TEMPLATE.tags]
     },
@@ -1068,7 +1068,7 @@ export const ENTITY_DEFINITIONS = {
             baseResistance: { wind: 0.4, earth: 0.2, lightning: -0.25, ice: -0.15 },
             baseAttack: { blunt: 0, slash: 6, pierce: 7 }   // talons and beak: it hit for 1 against any armour before (slash only, little attack)
         },
-        lootTableId: "mad_man_drops",
+        lootTableId: "hawk_drops",
         // a talon slash, Take Flight (it starts every fight in the air for 2 turns: the Airborne trait), and Talon Strike (pierce, can make bleed)
         abilities: [...BASE_ENTITY.abilities, "claw", "take_flight", "talon_strike"],   // talons, not a blade's Slash
         traits: ["airborne"],
