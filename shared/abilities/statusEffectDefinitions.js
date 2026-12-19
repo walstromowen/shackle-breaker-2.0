@@ -15,6 +15,10 @@ export function statusDescription(def, level = 1) {
     return text.replace(/\{pct\}/g, `${Math.round(statusLevelShare(def, level) * 100)}%`);
 }
 
+/** The harmful statuses (what Cleanse throws off, and the weather's): a level up shakes them all off (ExperienceSystem.addXp). */
+export const HARMFUL_STATUS_IDS = new Set(['poison', 'bleed', 'burn', 'frozen', 'wet', 'slowed', 'knocked_down', 'bound', 'paralyzed', 'dimmed',
+    'weakened', 'suppressed', 'vulnerable', 'exposed', 'living_bomb', 'fogbound', 'sandblasted', 'snowbound']);
+
 export const StatusEffectDefinitions = {
     poison: {
         id: 'poison',

@@ -529,7 +529,7 @@ export class WorldManager {
         let moved = 0, turned = 0;
         for (const obj of [...this._wanderers]) {
             if (this.objects.get(this._s(obj.col, obj.row)) !== obj) { this._wanderers.delete(obj); continue; }   // gone (its chunk unmade, or taken away)
-            if (!obj.wander || obj.isFading || Math.abs(obj.col - (p.col || 0)) > 24 || Math.abs(obj.row - (p.row || 0)) > 24) continue;
+            if (!obj.wander || obj.isFading || obj._held || Math.abs(obj.col - (p.col || 0)) > 24 || Math.abs(obj.row - (p.row || 0)) > 24) continue;
             const round = this._wanderRound(obj);
             if (!round) continue;
             const i = ((Math.floor(now / round.stepMs) + round.phase) % round.cells.length + round.cells.length) % round.cells.length;
@@ -622,6 +622,36 @@ export class WorldManager {
         const round = { cells, facing, stepMs, phase: Math.floor(rng() * cells.length) };
         this._wanderRounds.set(key, round);
         return round;
+    }
+    /** The wanderer whose home is (col, row) (and whose id is `id`, when given), wherever it stands now on this map, or null. */
+    wandererFrom(col, row, id = null) {
+        for (const o of this._wanderers || []) {
+            if (!o || !o._home || o._home[0] !== col || o._home[1] !== row || (id && o.id !== id)) continue;
+            if (this.objects.get(this._s(o.col, o.row)) === o) return o;
+        }
+        return null;
+    }
+    /** A wanderer in an encounter (a patrol that saw the player, or was walked up to): it stops where it is until the player is back on the map
+     *  (releaseWanderers), so the cell the encounter was started with is still where it stands when the encounter takes it away. */
+    holdWanderer(obj) { if (obj && obj.wander) obj._held = true; }
+    releaseWanderers() { for (const o of this._wanderers || []) if (o) o._held = false; }
+    /* a wanderer off the map where it stands now, what it stood on (grass) put back; nothing is written into the world */
+    _liftWanderer(o) {
+        const key = this._s(o.col, o.row);
+        if (this.objects.get(key) === o) {
+            this._unplaceObject(o.col, o.row);
+            if (o._under) this.objects.set(key, o._under);
+        }
+        if (this._wanderers) this._wanderers.delete(o);
+    }
+    /** A wanderer gone for good (a patrol killed or sent off): off the map wherever it walks now, and its home emptied in the world's changes
+     *  (sent to the other players: the home's chunk, which a wanderer never leaves, is made again without it on their screens). */
+    takeWanderer(o, mapId = null) {
+        if (!o || !o._home) return;
+        const [hc, hr] = o._home;
+        this._liftWanderer(o);
+        if (this._wanderedFrom) this._wanderedFrom.delete(this._s(hc, hr));
+        this.modifyWorld(hc, hr, null, mapId);
     }
     /* a wanderer to (nc, nr): the object moves (its collision with it, nothing written into the world), facing `dir`, gliding from where it was
        when the step is to a cell beside it (a round met part way, after its chunk was made, is a jump) */

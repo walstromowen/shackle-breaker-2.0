@@ -339,6 +339,8 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.refreshStoryObjects) this.worldManager.refreshStoryObjects();
         // patrols killed or sent off in an earlier act are back on their rounds (world/patrols.js): the act was reached here, by another player, or before a load
         if (sceneName === 'overworld' && this.worldManager) respawnPatrols(this.worldManager);
+        // a patrol held still for its encounter walks its round again (WorldManager.holdWanderer)
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.releaseWanderers) this.worldManager.releaseWanderers();
         // the Stranger's grave (his quest shackled7): picked and pinned on the map the first time the player is back outside with it
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeStrangerGrave) this.worldManager.noticeStrangerGrave();
         // the cave with the altar he sent you to after the Arc Knight (Darius, shackled8): picked and pinned on the map, the pin gone once Darius is handed in
@@ -619,6 +621,11 @@ export class SceneManager {
                     return;
                 }
                 if (ctx.objectId) multiplayerSocial.claimObject(hc, hr);
+                // a wanderer stops where it stands while its encounter (and any fight) is on, and the encounter knows it by its home (DESTROY_OBJECT)
+                if (there && there._home && there.wander) {
+                    data = { ...data, context: { ...ctx, home: [hc, hr] } };
+                    if (this.worldManager.holdWanderer) this.worldManager.holdWanderer(there);
+                }
                 const mp = multiplayerSocial.sharesEncounter(data.id) && !personal && !data.noShare
                     ? multiplayerSocial.startPartyEncounter({ encounterId: data.id, context: data.context || {}, bgm: data.context?.bgm || null, quiet: true })
                     : null;

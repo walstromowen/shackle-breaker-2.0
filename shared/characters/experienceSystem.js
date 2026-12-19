@@ -1,6 +1,7 @@
 import { gameState } from '../core/gameState.js';
 import { QuestModel } from '../story/questModel.js';
 import { QuestDefinitions } from '../story/questDefinitions.js';
+import { HARMFUL_STATUS_IDS } from '../abilities/statusEffectDefinitions.js';
 
 export const MAX_LEVEL = 150;
 
@@ -95,10 +96,20 @@ export const ExperienceSystem = {
 
     // --- NEW: Run the quest check once after all level-ups are processed ---
     if (leveledUp) {
+      this.clearHarmfulStatuses(entity);
       this.checkPartyLevelQuests();
     }
 
     return leveledUp;
+  },
+
+  /** A level up shakes off every harmful status (poison, bleeding, burns, chills, bonds...: HARMFUL_STATUS_IDS). The ids taken off. */
+  clearHarmfulStatuses(entity) {
+    const list = entity && (Array.isArray(entity.statusEffects) ? entity.statusEffects : (entity.state && entity.state.statusEffects));
+    if (!Array.isArray(list)) return [];
+    const gone = [];
+    for (let i = list.length - 1; i >= 0; i--) if (list[i] && HARMFUL_STATUS_IDS.has(list[i].id)) gone.push(list.splice(i, 1)[0].id);
+    return gone;
   },
 
   applyLevelUpStats(entity) {

@@ -420,7 +420,16 @@ export class EncounterLogic {
                 }
                 case "DESTROY_OBJECT":
                     const ctx = model.context;
-                    if (ctx && ctx.col !== undefined && ctx.row !== undefined) {
+                    // a wanderer (a madman, a legionary, an Arc Knight on patrol) is known by its home (the encounter's context has it: SceneManager),
+                    // not by the cell it stood on when the encounter began: it is taken off wherever it walks now, and its home emptied
+                    const home = ctx && Array.isArray(ctx.home) ? ctx.home : null;
+                    if (home && worldManager.takeWanderer) {
+                        const walker = worldManager.wandererFrom(home[0], home[1], ctx.objectId || null);
+                        if (walker) worldManager.takeWanderer(walker, ctx.mapId);
+                        else worldManager.modifyWorld(home[0], home[1], null, ctx.mapId);
+                        const id = (walker && walker.id) || ctx.objectId;
+                        if (id) notePatrolFallen(id, home[0], home[1], gameState.world.isInterior ? (gameState.world.interiorId || null) : null);
+                    } else if (ctx && ctx.col !== undefined && ctx.row !== undefined) {
                         const o = worldManager.getObjectAt ? worldManager.getObjectAt(ctx.col, ctx.row) : null;
                         worldManager.modifyWorld(ctx.col, ctx.row, null, ctx.mapId);
                         // a patrol (a madman, a legionary, an Arc Knight, a bear) comes back when a new act begins (world/patrols.js)

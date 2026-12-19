@@ -1062,7 +1062,7 @@ export class OverworldController extends BaseController {
         for (let dy = -MAX_RADIUS; dy <= MAX_RADIUS; dy++) {
             for (let dx = -MAX_RADIUS; dx <= MAX_RADIUS; dx++) {
                 const obj = wm.getObject(col + dx, row + dy);
-                const radius = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.triggerRadius;
+                const radius = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && !this.busyObject(obj) && obj.interaction.triggerRadius;
                 if (!radius) continue;
                 const hb = obj.hitbox || { xOffset: 0, yOffset: 0, w: 1, h: 1 };
                 const x0 = dx + hb.xOffset, y0 = dy + hb.yOffset;   // the footprint, relative to the player
@@ -1078,7 +1078,7 @@ export class OverworldController extends BaseController {
             for (let dx = -MAX_SIGHT; dx <= MAX_SIGHT; dx++) {
                 const obj = wm.getObject(col + dx, row + dy);
                 const sight = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.sight
-                    && !multiplayerSocial.claimedBy(...(obj._home || [obj.col, obj.row])) ? obj.interaction.sight : 0;   // (its eyes are on another player, in their encounter: a wanderer by its home)
+                    && !this.busyObject(obj) ? obj.interaction.sight : 0;   // (its eyes are on another player, in their encounter)
                 if (sight && Math.hypot(dx, dy) <= sight && this.sameLevel(obj, col, row) && this.seesPlayer(obj, 'ahead') && this.sightClear(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
@@ -1090,7 +1090,7 @@ export class OverworldController extends BaseController {
                     const ox = dx === 0 ? col - j : (dx > 0 ? col - k - j : col + k);
                     const obj = wm.getObject(ox, row - dy * k);   // where an object that looks along (dx, dy) would stand
                     const line = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.triggerLine;
-                    if (!line || line.direction !== direction || k > line.length) continue;
+                    if (!line || line.direction !== direction || k > line.length || this.busyObject(obj)) continue;
                     const w = obj.w || 1;
                     if (dx === 0 ? j >= w : (dx > 0 ? j !== w - 1 : j > 0)) continue;
                     if (!this.sameLevel(obj, col, row)) continue;
@@ -1127,6 +1127,12 @@ export class OverworldController extends BaseController {
             return true;
         }
         return false;
+    }
+
+    /** Is the map object already in an encounter: this player's own (a patrol held still while its encounter starts: WorldManager.holdWanderer)
+     *  or another player's (multiplayerSocial claims; a wanderer is known by its home)? Then no zone of it starts another. */
+    busyObject(obj) {
+        return !!(obj && (obj._held || multiplayerSocial.claimedBy(...(obj._home || [obj.col, obj.row]))));
     }
 
     /** Is the player at (col, row) on the same level of ground as the map object `obj` (the cell it stands on)? A zone (a circle, sight, a line)
