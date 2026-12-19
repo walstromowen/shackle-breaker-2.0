@@ -47,18 +47,22 @@ export class TimeSystem {
         this._keyframeAct = 1;
     }
 
-    /** The clock's colours over the day for a palette (NIGHT, DAWN, DAY, GOLDEN, DUSK). */
+    /** The clock's colours over the day for a palette (NIGHT, DAWN, DAY, GOLDEN, DUSK). The evening is long and has a twilight between the dusk
+     *  and the night (half one, half the other), so the sunset comes on gradually and the dark does not drop all at once; the morning likewise. */
     buildKeyframes(palette) {
+        const mix = (a, b, t) => ({ r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t, a: a.a + (b.a - a.a) * t });
         return [
-            { time: 0,   color: palette.NIGHT },
-            { time: 5,   color: palette.NIGHT },
-            { time: 6,   color: palette.DAWN  },
-            { time: 9,   color: palette.DAY   },
-            { time: 16,  color: palette.DAY   },
-            { time: 17.5, color: palette.GOLDEN },
-            { time: 18.5, color: palette.DUSK   },
-            { time: 20,  color: palette.NIGHT  },
-            { time: 24,  color: palette.NIGHT }
+            { time: 0,     color: palette.NIGHT },
+            { time: 4.5,   color: palette.NIGHT },
+            { time: 5.5,   color: mix(palette.NIGHT, palette.DAWN, 0.5) },
+            { time: 6.5,   color: palette.DAWN  },
+            { time: 9,     color: palette.DAY   },
+            { time: 15.5,  color: palette.DAY   },
+            { time: 17,    color: palette.GOLDEN },
+            { time: 18.5,  color: palette.DUSK   },
+            { time: 19.75, color: mix(palette.DUSK, palette.NIGHT, 0.5) },
+            { time: 21,    color: palette.NIGHT  },
+            { time: 24,    color: palette.NIGHT }
         ];
     }
 
@@ -119,30 +123,33 @@ export class TimeSystem {
         }
     }
 
+    /** The light of the hour: { r, g, b, a } (the colour of the dark and how strongly it shows). The keyframes joined by straight lines would
+     *  change pace at every keyframe (the dusk "kicking in"), so the curve is averaged over SMOOTH_HOURS either side of the hour: every change
+     *  starts and ends gently. Each colour is weighted by how strongly it shows, so a tint that is only just appearing is already its own colour,
+     *  faint, not a washed-out mix that changes hue as it deepens. */
     getCurrentColorData() {
         const hour = gameState.world.time / 60;
         const keyframes = this.getKeyframes();
-
-        let startFrame = keyframes[0];
-        let endFrame = keyframes[keyframes.length - 1];
-
-        for (let i = 0; i < keyframes.length - 1; i++) {
-            if (hour >= keyframes[i].time && hour < keyframes[i + 1].time) {
-                startFrame = keyframes[i];
-                endFrame = keyframes[i + 1];
-                break;
-            }
+        const SMOOTH_HOURS = 0.75, N = 7;
+        let r = 0, g = 0, b = 0, a = 0;
+        for (let i = 0; i < N; i++) {
+            const c = this._colorAt(keyframes, hour + SMOOTH_HOURS * ((2 * i) / (N - 1) - 1));
+            r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; a += c.a;
         }
+        if (a <= 1e-9) { const c = this._colorAt(keyframes, hour); return { r: Math.floor(c.r), g: Math.floor(c.g), b: Math.floor(c.b), a: 0 }; }
+        return { r: Math.floor(r / a + 1e-9), g: Math.floor(g / a + 1e-9), b: Math.floor(b / a + 1e-9), a: a / N };
+    }
 
-        const duration = endFrame.time - startFrame.time;
-        const progress = (hour - startFrame.time) / duration;
-
-        return {
-            r: Math.floor(this.lerp(startFrame.color.r, endFrame.color.r, progress)),
-            g: Math.floor(this.lerp(startFrame.color.g, endFrame.color.g, progress)),
-            b: Math.floor(this.lerp(startFrame.color.b, endFrame.color.b, progress)),
-            a: this.lerp(startFrame.color.a, endFrame.color.a, progress)
-        };
+    /** The keyframes joined by straight lines (premultiplied by alpha) at an hour (any hour: it wraps round the day). */
+    _colorAt(keyframes, hour) {
+        hour = ((hour % 24) + 24) % 24;
+        let i = 0;
+        while (i < keyframes.length - 2 && hour >= keyframes[i + 1].time) i++;
+        const s = keyframes[i].color, e = keyframes[i + 1].color;
+        const t = Math.max(0, Math.min(1, (hour - keyframes[i].time) / (keyframes[i + 1].time - keyframes[i].time)));
+        const ws = s.a * (1 - t), we = e.a * t, wt = ws + we;
+        const ch = (k) => (wt > 1e-9 ? (s[k] * ws + e[k] * we) / wt : this.lerp(s[k], e[k], t));
+        return { r: ch('r'), g: ch('g'), b: ch('b'), a: this.lerp(s.a, e.a, t) };
     }
 
     getFormattedTime() {
