@@ -575,7 +575,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 8 },
         accuracy: 0.95,
         animationId: "loose_arrow",
-        effects: [{ type: "damage", damageType: "pierce", power: 1.25 }]
+        effects: [{ type: "damage", damageType: "pierce", power: 1.1 }]   // + the arrow's (items/ammo.js): 1.25 with hunting arrows, a sword's Slash
     },
 
     "quick_draw": {
@@ -592,7 +592,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 5 },
         accuracy: 0.90,
         animationId: "quick_draw",
-        effects: [{ type: "damage", damageType: "pierce", power: 1.0 }]
+        effects: [{ type: "damage", damageType: "pierce", power: 0.85 }]   // + the arrow's: 1.0 with hunting arrows (it is fast and cheap)
     },
 
     "triple_shot": {
@@ -609,7 +609,7 @@ export const AbilityDefinitions = {
         cost: { stamina: 20 },
         accuracy: 0.85,
         animationId: "loose_arrow",
-        effects: [{ type: "damage", damageType: "pierce", power: 1.0 }]
+        effects: [{ type: "damage", damageType: "pierce", power: 0.8 }]   // + the arrow's, at each of three: 0.95 apiece with hunting arrows
     },
 
     // =========================================================================

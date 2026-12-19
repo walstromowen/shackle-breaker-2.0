@@ -26,6 +26,10 @@ import { QuestModel } from '../../../../shared/story/questModel.js';
 import { Covenants, COVENANTS } from '../../../../shared/story/covenants.js';
 import { addMarker, getMarkers, removeMarker } from '../../../../shared/world/mapMarkers.js';
 import { notePatrolFallen } from '../../../../shared/world/patrols.js';
+import { equippedAmmo, spendAmmo } from '../../../../shared/items/ammo.js';
+
+/* the arrows in the bag (the items with `ammo`: hunting, broadhead, bodkin, fire, venom, frost), cheapest first */
+const ARROW_IDS = Object.keys(ItemDefinitions).filter(id => ItemDefinitions[id].ammo);
 
 /* A party of several players in one encounter (EncounterController, engine/multiplayerSocial.js): every member's browser plays it with the
    same roll (the leader's, sent with each choice: the one who started it) and the same seed, so every screen reaches the same outcome. Who a
@@ -86,6 +90,9 @@ export class EncounterLogic {
                     return gameState.party?.members?.length > 1;
                 case "has_item":
                     return InventorySystem.hasItem(cond.itemId, cond.qty || 1);
+                // a shot takes an arrow: one in the ammo slot of the character the encounter is about, or any in the bag (SPEND_ARROW)
+                case "has_arrow":
+                    return !!equippedAmmo(EncounterLogic.rollerEntity()) || ARROW_IDS.some(id => InventorySystem.hasItem(id, 1));
                 case "lacks_item":
                     return !InventorySystem.hasItem(cond.itemId, cond.qty || 1);
                 case "has_currency":
@@ -525,14 +532,23 @@ export class EncounterLogic {
                 case "REMOVE_ITEM":
                     InventorySystem.removeItem(payload.itemId, payload.qty || 1);
                     break;
+                // an arrow shot (has_arrow): from the ammo slot of whoever shot, else the first arrows found in the bag
+                case "SPEND_ARROW": {
+                    if (spendAmmo(EncounterLogic.activeMember())) break;
+                    const id = ARROW_IDS.find(a => InventorySystem.hasItem(a, 1));
+                    if (id) InventorySystem.removeItem(id, 1);
+                    break;
+                }
                 case "AWARD_XP":
                     const xpBase = payload.amount || 0;
                     if (xpBase <= 0) break;
                     // the amounts are written for the early game: they grow with the level like an enemy's XP does (ExperienceSystem.scaleReward)
                     if (payload.target === "entire_party") {
                         const xpAmount = EncounterLogic._xpOf(payload.exact ? Math.round(xpBase) : ExperienceSystem.scaleReward(xpBase, PartyManager.getHighestLevel()));   // a shared encounter: split
+                        const top = PartyManager.getHighestLevel();
                         gameState.party?.members?.forEach(m => {
-                            if (ExperienceSystem.addXp(m, xpAmount)) {
+                            // whoever is behind the party's highest level gets more (ExperienceSystem.CATCH_UP_XP)
+                            if (ExperienceSystem.addXp(m, ExperienceSystem.withCatchUp(xpAmount, m.level, top))) {
                                 levelsGained.push(`${m.name} hit Lvl ${m.level}!`);
                             }
                         });

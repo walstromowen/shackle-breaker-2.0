@@ -20,7 +20,8 @@ export const ABILITY_CARD = {
     pad: 20,          // between the card's edge and its content
     icon: 64,         // the ability's picture (the sheet's cells are 64 px: drawn 1:1, on whole pixels)
     iconGap: 16,
-    effectRowH: 30,   // a line of "what it does"
+    effectRowH: 30,
+    chipIcon: 24,     // the arrows' picture on their line   // a line of "what it does"
     statRowH: 30,     // a row of the number grid
     descLineH: 28,
     sectionGap: 14,   // above and below a hairline
@@ -66,15 +67,25 @@ export function layoutAbilityCard(ui, ab, w, opts = {}) {
     const cols = innerW >= 520 ? 4 : innerW >= 330 ? 3 : 2;
     const statRows = Math.ceil(stats.length / cols);
     const descLines = ab.description ? ui.getWrappedLines(ab.description, innerW, UITheme.fonts.cardItalic) : [];
+    // each "what it does" line, wrapped to the card: the label column, then the value (after the arrows' picture, for theirs)
+    ui.ctx.save();
+    ui.ctx.font = UITheme.fonts.cardSmall;
+    const labelW = effects.length ? Math.max(...effects.map(c => ui.ctx.measureText(c.label.replace(/:$/, '')).width)) + 14 : 0;
+    ui.ctx.restore();
+    const effectLines = effects.map(c => {
+        const room = Math.max(40, innerW - labelW - (c.icon ? P.chipIcon + 6 : 0));
+        return ui.getWrappedLines(String(c.value), room, UITheme.fonts.cardSmall);
+    });
+    const effectRows = effectLines.reduce((n, l) => n + Math.max(1, l.length), 0);
 
     let h = P.pad + P.icon;
     if (effects.length || statRows) h += P.sectionGap * 2;
-    h += effects.length * P.effectRowH;
+    h += effectRows * P.effectRowH;
     if (effects.length && statRows) h += 6;
     h += statRows * P.statRowH;
     if (descLines.length) h += P.sectionGap * 2 + descLines.length * P.descLineH - 6;
     h += P.pad;
-    return { cardW, innerW, effects, stats, cols, statRows, descLines, h };
+    return { cardW, innerW, effects, effectLines, labelW, stats, cols, statRows, descLines, h };
 }
 
 /**
@@ -90,7 +101,7 @@ export function drawAbilityCard(ui, loader, ab, opts) {
     const P = ABILITY_CARD;
     const ctx = ui.ctx;
     const lay = layoutAbilityCard(ui, ab, opts.w, opts);
-    const { cardW, innerW, effects, stats, cols, descLines, h } = lay;
+    const { cardW, innerW, effects, effectLines, labelW, stats, cols, descLines, h } = lay;
     const x = opts.center ? opts.x + Math.floor((opts.w - cardW) / 2) : opts.x;
     const y = opts.y;
     const theme = abilityTheme(ab);
@@ -160,13 +171,21 @@ export function drawAbilityCard(ui, loader, ab, opts) {
         cy += P.sectionGap;
         hairline(cy);
         cy += P.sectionGap;
-        const labelW = effects.length ? Math.max(...effects.map(c => (ctx.font = UITheme.fonts.cardSmall, ctx.measureText(c.label.replace(/:$/, '')).width))) + 14 : 0;
-        for (const c of effects) {
+        effects.forEach((c, k) => {
             const mid = cy + P.effectRowH / 2;
             ui.drawText(c.label.replace(/:$/, ''), left, mid, UITheme.fonts.cardSmall, UITheme.colors.textMuted, 'left', 'middle');
-            ui.drawText(c.value, left + labelW, mid, UITheme.fonts.cardSmall, color, 'left', 'middle', innerW - labelW);
-            cy += P.effectRowH;
-        }
+            let vx = left + labelW;
+            if (c.icon && loader) {   // the arrows' picture (an item def)
+                ctx.imageSmoothingEnabled = false;
+                ui.drawItemIcon(loader, c.icon, Math.round(vx), Math.round(mid - P.chipIcon / 2), P.chipIcon);
+                vx += P.chipIcon + 6;
+            }
+            const lines = effectLines[k].length ? effectLines[k] : [c.value];
+            lines.forEach((line, i) => {
+                ui.drawText(line, vx, mid + i * P.effectRowH, UITheme.fonts.cardSmall, color, 'left', 'middle', right - vx);
+            });
+            cy += Math.max(1, lines.length) * P.effectRowH;
+        });
         if (effects.length && stats.length) cy += 6;
         const cellW = innerW / cols;
         stats.forEach((c, i) => {

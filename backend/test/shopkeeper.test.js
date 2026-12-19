@@ -114,7 +114,7 @@ test('the deer\'s ring is 5 tiles from its whole body, every side (the overworld
     const wm = { getObject: (c, r) => (c === 10 && r === 10 ? deer : null), ensureChunkLoaded() {} };
     const P = OverworldController.prototype;
     const keep = { ...gameState.player };
-    const near = (c, r) => { gameState.player.col = c; gameState.player.row = r; return P.findEncounterZones.call({ worldManager: wm, seesPlayer: P.seesPlayer, sightClear: P.sightClear }, c, r).size > 0; };
+    const near = (c, r) => { gameState.player.col = c; gameState.player.row = r; return P.findEncounterZones.call({ worldManager: wm, seesPlayer: P.seesPlayer, sightClear: P.sightClear, sameLevel: P.sameLevel }, c, r).size > 0; };
     try {
         // its body is (10,10) and (11,10): within 5 of either, diagonals included
         for (let r = 2; r <= 18; r++) for (let c = 2; c <= 19; c++) {

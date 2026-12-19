@@ -26,10 +26,26 @@ export const XP_CURVE = {
    doubled with them, so encounters level you twice as fast too. */
 export const ROLL_XP = { SHARE: 0.30, BASE_DC: 12, MAX_HARDNESS: 1.5 };
 
+/* Catching up: a party member below the party's highest level gets more of the XP handed out (a fight's share, a shared encounter's, a
+   quest's): +PER_LEVEL for each level behind, up to MAX times as much. Whoever fell (and got nothing for that fight) or joined late climbs
+   back to the others instead of staying behind for good; the leader's share is unchanged. */
+export const CATCH_UP_XP = { PER_LEVEL: 0.25, MAX: 3 };
+
 export const ExperienceSystem = {
   /** About what an enemy of this level is worth in XP (see the note above). */
   enemyXp(level) {
     return XP_CURVE.ENEMY_XP_BASE + XP_CURVE.ENEMY_XP_PER_LEVEL * level;
+  },
+
+  /** How much more XP a member of `level` gets in a party whose highest level is `topLevel` (1 when level with it; see CATCH_UP_XP). */
+  catchUpMultiplier(level, topLevel) {
+    const behind = Math.max(0, (topLevel || 1) - (level || 1));
+    return Math.min(CATCH_UP_XP.MAX, 1 + CATCH_UP_XP.PER_LEVEL * behind);
+  },
+
+  /** `amount` of XP for a member of `level`, raised to catch them up with `topLevel` (whole XP). */
+  withCatchUp(amount, level, topLevel) {
+    return Math.floor((amount || 0) * this.catchUpMultiplier(level, topLevel));
   },
 
   fightsPerLevel(level) {

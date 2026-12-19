@@ -2236,7 +2236,7 @@ export const ItemDefinitions = {
     id: "fire_arrows", name: "Fire Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
     description: "Heads wrapped in pitch-soaked cloth, lit as they are nocked. Loose Arrow: the flames burn as well, and may set the target alight. One is spent each shot.",
     value: 90, icon: { col: 12, row: 1 },
-    ammo: { power: -0.1, extra: [{ damageType: "fire", attackType: "pierce", power: 0.6 }], statusEffects: [{ id: "burn", chance: 0.3, duration: 3 }], battleMessage: "{user} looses a burning arrow at {target}!" }
+    ammo: { power: -0.1, extra: [{ damageType: "fire", attackType: "pierce", power: 0.35 }], statusEffects: [{ id: "burn", chance: 0.3, duration: 3 }], battleMessage: "{user} looses a burning arrow at {target}!" }
   },
   "venom_arrows": {
     id: "venom_arrows", name: "Venom Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
@@ -2248,7 +2248,7 @@ export const ItemDefinitions = {
     id: "frost_arrows", name: "Frost Arrows", slot: "ammo", type: "ammo", rarity: "rare", stackable: true, maxStack: 50,
     description: "Points of pale blue ice that do not melt, rimed with frost. Loose Arrow: the cold bites as well, and may slow the target. One is spent each shot.",
     value: 110, icon: { col: 14, row: 1 },
-    ammo: { power: -0.1, extra: [{ damageType: "ice", attackType: "pierce", power: 0.55 }], statusEffects: [{ id: "slowed", chance: 0.35, duration: 2 }], battleMessage: "{user} looses a frost arrow at {target}!" }
+    ammo: { power: -0.1, extra: [{ damageType: "ice", attackType: "pierce", power: 0.3 }], statusEffects: [{ id: "slowed", chance: 0.35, duration: 2 }], battleMessage: "{user} looses a frost arrow at {target}!" }
   },
 
   // --- ACCESSORIES ---

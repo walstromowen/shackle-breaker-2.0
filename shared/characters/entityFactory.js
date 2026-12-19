@@ -118,7 +118,9 @@ export class EntityFactory {
         config.skillPoints = finalOverrides.skillPoints ?? config.skillPoints ?? 0;
 
         // Pass levelEdge: false in the overrides to create a leveled entity without the enemy HP edge (e.g. a pre-made ally).
-        this._applyLevelScaling(config, config.level, finalOverrides.levelEdge !== false);
+        // `presetAttributes`: the attributes given are already this level's (a starting background, characterCreatorLogic.js), so no points
+        // are spread on top of them
+        this._applyLevelScaling(config, config.level, finalOverrides.levelEdge !== false, finalOverrides.presetAttributes === true);
 
         config.id = (typeof crypto !== 'undefined' && crypto.randomUUID) 
             ? crypto.randomUUID() 
@@ -151,9 +153,9 @@ export class EntityFactory {
         return entity;
     }
 
-    static _applyLevelScaling(config, level, applyEdge = true) {
+    static _applyLevelScaling(config, level, applyEdge = true, presetAttributes = false) {
         const levelDiff = level - 1;
-        const totalPointsToDistribute = levelDiff * 1;
+        const totalPointsToDistribute = presetAttributes ? 0 : levelDiff * 1;
 
         if (config.attributes && totalPointsToDistribute > 0) {
             const sortedAttributes = Object.keys(config.attributes).sort(

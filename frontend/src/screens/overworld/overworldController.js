@@ -1067,7 +1067,7 @@ export class OverworldController extends BaseController {
                 const hb = obj.hitbox || { xOffset: 0, yOffset: 0, w: 1, h: 1 };
                 const x0 = dx + hb.xOffset, y0 = dy + hb.yOffset;   // the footprint, relative to the player
                 const gapX = Math.max(0, x0, -(x0 + hb.w - 1)), gapY = Math.max(0, y0, -(y0 + hb.h - 1));
-                if (Math.max(gapX, gapY) <= radius) zones.set(zoneKey(obj), obj);
+                if (Math.max(gapX, gapY) <= radius && this.sameLevel(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
         /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears): it sees that many tiles ahead, in a half circle the way it
@@ -1079,7 +1079,7 @@ export class OverworldController extends BaseController {
                 const obj = wm.getObject(col + dx, row + dy);
                 const sight = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.sight
                     && !multiplayerSocial.claimedBy(...(obj._home || [obj.col, obj.row])) ? obj.interaction.sight : 0;   // (its eyes are on another player, in their encounter: a wanderer by its home)
-                if (sight && Math.hypot(dx, dy) <= sight && this.seesPlayer(obj, 'ahead') && this.sightClear(obj, col, row)) zones.set(zoneKey(obj), obj);
+                if (sight && Math.hypot(dx, dy) <= sight && this.sameLevel(obj, col, row) && this.seesPlayer(obj, 'ahead') && this.sightClear(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
         for (const [direction, [dx, dy]] of Object.entries(LOOKING)) {
@@ -1093,6 +1093,7 @@ export class OverworldController extends BaseController {
                     if (!line || line.direction !== direction || k > line.length) continue;
                     const w = obj.w || 1;
                     if (dx === 0 ? j >= w : (dx > 0 ? j !== w - 1 : j > 0)) continue;
+                    if (!this.sameLevel(obj, col, row)) continue;
                     zones.set(zoneKey(obj), obj);
                 }
             }
@@ -1126,6 +1127,18 @@ export class OverworldController extends BaseController {
             return true;
         }
         return false;
+    }
+
+    /** Is the player at (col, row) on the same level of ground as the map object `obj` (the cell it stands on)? A zone (a circle, sight, a line)
+     *  only reaches the player on its own level: a deer on the plateau above, or a madman below the cliff, does not start an encounter. On a
+     *  stair (its walkway) the player is between two levels and counts as on either. */
+    sameLevel(obj, col, row) {
+        const wm = this.worldManager;
+        if (!wm || !wm.getElevation || !obj) return true;
+        const hb = obj.hitbox || { xOffset: 0, yOffset: 0 };
+        const mine = wm.getElevation(col, row), its = wm.getElevation(obj.col + (hb.xOffset || 0), obj.row + (hb.yOffset || 0));
+        if (mine === its) return true;
+        return !!(wm._stairAt && wm._stairAt(col, row)) && Math.abs(mine - its) <= 1;
     }
 
     /** Can the eyes at `obj` see the cell (col, row) past what stands between? Along the line between them (Bresenham, the two ends left out) a solid

@@ -57,9 +57,11 @@ export class BattleRewardSystem {
         // 2. Distribute XP to Surviving Party Members
         const aliveParty = partyRoster.filter(m => !m.isDead());
         const xpPerMember = Math.floor(totalXp / Math.max(1, aliveParty.length));
+        const topLevel = this._topLevel(partyRoster);
 
         aliveParty.forEach(member => {
-            if (ExperienceSystem.addXp(member.originalEntity, xpPerMember)) {
+            // whoever is behind the party's highest level gets more of it (ExperienceSystem.CATCH_UP_XP)
+            if (ExperienceSystem.addXp(member.originalEntity, ExperienceSystem.withCatchUp(xpPerMember, member.originalEntity.level, topLevel))) {
                 messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
             }
         });
@@ -132,6 +134,13 @@ export class BattleRewardSystem {
      * the covenant reputation they are worth, and the traits earned in the fight (a kill, an ability used or suffered, a status), but not those
      * for surviving it, and no loot or coin: nothing was searched. Returns the lines to show (none when nobody had been killed).
      */
+    /** The highest level in the party: the roster's (the fallen too) and the whole party's, so one left out of the fight still counts. */
+    static _topLevel(partyRoster) {
+        const levels = (partyRoster || []).map(m => (m.originalEntity && m.originalEntity.level) || 1);
+        for (const m of (gameState.party && gameState.party.members) || []) levels.push(m.level || 1);
+        return Math.max(1, ...levels);
+    }
+
     static processRetreat(partyRoster, enemyRoster, battleLedger = []) {
         const killed = (enemyRoster || []).filter(e => e.isDead && e.isDead());
         if (!killed.length) return [];
@@ -140,8 +149,9 @@ export class BattleRewardSystem {
         messages.push(`The party gained ${totalXp} XP for the ${killed.length === 1 ? 'enemy' : `${killed.length} enemies`} it killed.`);
         const aliveParty = partyRoster.filter(m => !m.isDead());
         const xpPerMember = Math.floor(totalXp / Math.max(1, aliveParty.length));
+        const topLevel = this._topLevel(partyRoster);
         aliveParty.forEach(member => {
-            if (ExperienceSystem.addXp(member.originalEntity, xpPerMember)) messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
+            if (ExperienceSystem.addXp(member.originalEntity, ExperienceSystem.withCatchUp(xpPerMember, member.originalEntity.level, topLevel))) messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
         });
         const reputation = this.reputationFor(killed);
         aliveParty.forEach(member => {

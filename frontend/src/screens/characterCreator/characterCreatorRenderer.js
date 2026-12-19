@@ -496,7 +496,12 @@ export class CharacterCreatorRenderer {
         if (currentStep === 'seed') return isEditingSeed ? "Type a custom world seed.\nPress Enter to confirm." : "Leave blank to spawn in a completely random world, or set a seed to share layouts with friends.";
         if (currentStep === 'start') return "Finalize your choices and venture forth into the unknown.";
 
-        if (currentStep === 'background') return data.BACKGROUNDS?.[selections.backgroundIdx]?.desc;
+        if (currentStep === 'background') {
+            const bg = data.BACKGROUNDS?.[selections.backgroundIdx];
+            if (!bg) return '';
+            const sum = Object.values(bg.attributes || {}).reduce((a, b) => a + b, 0);
+            return `Starts at level ${bg.level || 1} (${sum} attribute points: every point a background gives costs a level).\n${bg.desc}`;
+        }
         if (currentStep === 'origin') return data.ORIGINS?.[selections.originIdx]?.label ? data.ORIGINS[selections.originIdx].desc : "";
         if (currentStep === 'appearance') return "Choose the physical form you shall take in this realm.";
         if (currentStep === 'sex') return "Male or female: every look has both.";

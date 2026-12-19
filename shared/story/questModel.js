@@ -122,8 +122,10 @@ export const QuestModel = {
             }
             
             if (rewards.exp) {
+                // whoever is behind the party's highest level gets more (ExperienceSystem.CATCH_UP_XP)
+                const top = Math.max(1, ...state.party.members.map(m => m.level || 1));
                 state.party.members.forEach(member => {
-                    ExperienceSystem.addXp(member, rewards.exp);
+                    ExperienceSystem.addXp(member, ExperienceSystem.withCatchUp(rewards.exp, member.level, top));
                 });
             }
 

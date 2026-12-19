@@ -54,7 +54,7 @@ test('no arrows: a party member\'s shot is weaker (NO_AMMO_POWER); an enemy\'s i
     const bodkins = ItemFactory.createItem('bodkin_arrows'); bodkins.qty = 12;
     assert.equal(ammoNote(A.quick_draw, { team: 'party', equipment: { ammo: bodkins } }).value, 'Bodkin x12: +0.25 pwr');
     const fire = ammoNote(A.loose_arrow, { equipment: { ammo: ItemFactory.createItem('fire_arrows') } }).value;
-    assert.ok(fire.includes('+0.6 fire') && fire.includes('30% burn'), fire);
+    assert.ok(fire.includes('+0.35 fire') && fire.includes('30% burn'), fire);
     assert.equal(ammoNote(A.throw_dagger, { equipment: {} }), null);
 });
 

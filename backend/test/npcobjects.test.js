@@ -117,7 +117,7 @@ test('the madman sees 5 tiles ahead, in a half circle the way he faces, and noth
     const wm = { getObject: (c, r) => objects.get(`${c},${r}`) || null, ensureChunkLoaded() {} };
     const player = { col: 0, row: 0 };
     const keep = { ...gameState.player };
-    const zones = (c, r) => { gameState.player.col = c; gameState.player.row = r; return OverworldController.prototype.findEncounterZones.call({ worldManager: wm, seesPlayer: OverworldController.prototype.seesPlayer, sightClear: OverworldController.prototype.sightClear }, c, r); };
+    const zones = (c, r) => { gameState.player.col = c; gameState.player.row = r; return OverworldController.prototype.findEncounterZones.call({ worldManager: wm, seesPlayer: OverworldController.prototype.seesPlayer, sightClear: OverworldController.prototype.sightClear, sameLevel: OverworldController.prototype.sameLevel }, c, r); };
     try {
         assert.equal(madman.interaction.sight, 5);
         assert.equal(madman.interaction.triggerRadius, undefined, 'no circle all round him any more');
@@ -153,7 +153,7 @@ test('a patrol that walks up until the player, standing still, is in its sight h
     const wm = { getObject: (c, r) => (at && c === at.col && r === at.row ? at : null), ensureChunkLoaded() {}, wanderersStirred: false };
     const P = OverworldController.prototype;
     const keep = { ...gameState.player };
-    const ctrl = { worldManager: wm, player: { isMoving: false }, isLocked: false, setAnimIdle() {}, seesPlayer: P.seesPlayer, sightClear: P.sightClear, findEncounterZones: P.findEncounterZones, checkEncounterZones: P.checkEncounterZones };
+    const ctrl = { worldManager: wm, player: { isMoving: false }, isLocked: false, setAnimIdle() {}, seesPlayer: P.seesPlayer, sightClear: P.sightClear, sameLevel: P.sameLevel, findEncounterZones: P.findEncounterZones, checkEncounterZones: P.checkEncounterZones };
     const met = [];
     const on = (d) => met.push(d.id);
     events.on('INTERACT', on);
@@ -196,7 +196,7 @@ test('walls and solid things block their sight: a tree, a boulder or a cliff bet
         isCliffFace: (c, r) => faces.has(`${c},${r}`), isBlockedByFace: () => false
     };
     const keep = { ...gameState.player };
-    const sees = (c, r) => { gameState.player.col = c; gameState.player.row = r; return OverworldController.prototype.findEncounterZones.call({ worldManager: wm, seesPlayer: OverworldController.prototype.seesPlayer, sightClear: OverworldController.prototype.sightClear }, c, r).has('10,10'); };
+    const sees = (c, r) => { gameState.player.col = c; gameState.player.row = r; return OverworldController.prototype.findEncounterZones.call({ worldManager: wm, seesPlayer: OverworldController.prototype.seesPlayer, sightClear: OverworldController.prototype.sightClear, sameLevel: OverworldController.prototype.sameLevel }, c, r).has('10,10'); };
     try {
         assert.ok(sees(10, 6), 'open ground: seen 4 tiles ahead');
         assert.ok(!sees(10, 4), 'beyond his 5 tiles: unseen');

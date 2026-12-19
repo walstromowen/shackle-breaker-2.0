@@ -562,7 +562,7 @@ export class CanvasUI {
    * Lays chips out as a column: one stat per line, values lined up under each other.
    * Returns the same row shape as layoutChips, so drawChipRows draws it unchanged.
    */
-  layoutChipColumn(chips, font = UITheme.fonts.small, labelGap = 8) {
+  layoutChipColumn(chips, font = UITheme.fonts.small, labelGap = 8, maxWidth = null, iconSize = 24) {
     if (!chips || chips.length === 0) return [];
 
     this.ctx.save();
@@ -574,9 +574,17 @@ export class CanvasUI {
     });
 
     const valueX = labelColW + labelGap;
-    const rows = chips.map(chip => {
-      const w = valueX + this.ctx.measureText(chip.value).width;
-      return [{ chip, x: 0, valueX, w }];
+    const rows = [];
+    chips.forEach(chip => {
+      // a chip with an `icon` (an item def: the arrows loaded) has its picture before the value
+      const iconW = chip.icon ? iconSize + 6 : 0;
+      // given a width, a value too long for it wraps onto lines of its own under it (no label), so nothing runs out of the box
+      const room = maxWidth ? Math.max(40, maxWidth - valueX - iconW) : null;
+      const lines = room && this.ctx.measureText(chip.value).width > room ? this.getWrappedLines(String(chip.value), room, font) : [chip.value];
+      lines.forEach((line, i) => {
+        const c = i === 0 ? { ...chip, value: line } : { ...chip, label: '', value: line, icon: null };
+        rows.push([{ chip: c, x: 0, valueX: valueX + iconW, iconX: valueX, w: valueX + iconW + this.ctx.measureText(line).width }]);
+      });
     });
 
     this.ctx.restore();
@@ -596,7 +604,13 @@ export class CanvasUI {
 
     rows.forEach((row, rowIndex) => {
       const rowY = y + (rowIndex * rowH);
-      row.forEach(({ chip, x: chipX, valueX }) => {
+      row.forEach(({ chip, x: chipX, valueX, iconX }) => {
+        // the chip's picture (colors.loader: the asset loader), before its value
+        if (chip.icon && colors.loader && iconX !== undefined) {
+          const s = Math.min(24, rowH - 4);
+          this.ctx.imageSmoothingEnabled = false;
+          this.drawItemIcon(colors.loader, chip.icon, Math.round(x + iconX), Math.round(rowY - s / 2), s);
+        }
         this.ctx.fillStyle = colors.muted;
         this.ctx.fillText(chip.label, x + chipX, rowY);
         this.ctx.fillStyle = chip.tone === 'accent' ? colors.accent : colors.normal;

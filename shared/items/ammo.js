@@ -86,5 +86,7 @@ export function ammoNote(def, source) {
     for (const s of m.statusEffects || []) bits.push(`${Math.round((s.chance || 1) * 100)}% ${s.id}`);
     // (short enough for the battle's ability card: "Fire x12: -0.1 pwr, +0.6 fire, 30% burn")
     const eq = equipmentOf(source), qty = eq && eq.ammo && typeof eq.ammo === 'object' ? eq.ammo.qty : null;
-    return { label: 'Arrows', value: `${a.name.replace(/ Arrows$/, '')}${qty ? ` x${qty}` : ''}${bits.length ? `: ${bits.join(', ')}` : ''}` };
+    const name = `${a.name.replace(/ Arrows$/, '')}${qty ? ` x${qty}` : ''}`;
+    // value: the whole line; name, bits and icon (the arrow's item def) for a card that draws the arrows' picture and wraps what they add
+    return { label: 'Arrows', value: `${name}${bits.length ? `: ${bits.join(', ')}` : ''}`, name, bits, icon: a };
 }

@@ -491,7 +491,7 @@ export class BattleHUDRenderer {
     // Stat chips (raw damage, effective hit chance, speed, range), wrapped to fit the card
     const statFont = UITheme.fonts.cardMono;
     const statChips = AbilityPreview.getStatChips(ability, actor);
-    const statRows = this.ui.layoutChipColumn(statChips, statFont, 12);
+    const statRows = this.ui.layoutChipColumn(statChips, statFont, 12, descW);   // wrapped to the card (the arrows' line can be long)
     const STAT_ROW_H = 30;
     const STAT_GAP = 8;
     const extraStatRows = Math.max(0, statRows.length - 1);
@@ -632,6 +632,7 @@ export class BattleHUDRenderer {
     if (hasStats) {
       currentTextY += STAT_GAP;
       this.ui.drawChipRows(statRows, fullRowX, currentTextY, STAT_ROW_H, statFont, {
+        loader: this.loader,   // the arrows' picture (a chip's icon)
         muted: UITheme.colors.textMuted,
         accent: themeColor,
         normal: UITheme.colors.textMain

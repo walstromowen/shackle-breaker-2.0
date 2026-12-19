@@ -227,7 +227,11 @@ export class AbilityPreview {
                 tone: 'accent'
             });
         }
-        if (arrows) chips.push({ label: `${arrows.label}:`, value: arrows.value, tone: 'accent' });
+        // the arrows: their picture and name (chip.icon: an item def, drawn before the value), then what they add on a line of its own, wrapped to the card
+        if (arrows && arrows.icon) {
+            chips.push({ label: `${arrows.label}:`, value: arrows.name, icon: arrows.icon, tone: 'accent' });
+            if (arrows.bits && arrows.bits.length) chips.push({ label: 'Adds:', value: arrows.bits.join(', '), tone: 'accent' });
+        } else if (arrows) chips.push({ label: `${arrows.label}:`, value: arrows.value, tone: 'accent' });
 
         // An ability that recovers more than one resource (Rest: stamina and insight) lists each, not just the first
         if (preview && preview.kind === 'heal') {

@@ -1,3 +1,4 @@
+/* Every shot at the deer takes an arrow (has_arrow: in the shooter's ammo slot or the bag), spent hit or miss (SPEND_ARROW). */
 export const wildHunt = {
   id: "wild_hunt",
   title: "Wild Hunt",
@@ -24,17 +25,17 @@ export const wildHunt = {
           ]
         },
         {
-          text: "[DEX] Shoot the deer immediately.",
+          text: "[DEX] Shoot the deer immediately. (1 arrow)",
           type: "skill_check",
           attribute: "dexterity",
           threshold: 10,
           conditions: [
-            { type: "context_flag_not_set", flagId: "failed_wildhunt_shoot1" },
+            { type: "context_flag_not_set", flagId: "failed_wildhunt_shoot1" }, { type: "has_arrow" },
             { type: "has_tag", tag: "HUMANOID" }
           ],
-          successOutcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "successful_hunt" } }] }],
+          successOutcomes: [{ weight: 100, results: [{ type: "SPEND_ARROW" }, { type: "ADVANCE_STAGE", payload: { stageId: "successful_hunt" } }] }],
           failureOutcomes: [
-            { weight: 100, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_shoot1" } }, { type: "ADVANCE_STAGE", payload: { stageId: "missed_shot" } }] }
+            { weight: 100, results: [{ type: "SPEND_ARROW" }, { type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_shoot1" } }, { type: "ADVANCE_STAGE", payload: { stageId: "missed_shot" } }] }
           ]
         },
         {
@@ -67,17 +68,17 @@ export const wildHunt = {
           ]
         },
         {
-          text: "[DEX] Take aim and shoot here.",
+          text: "[DEX] Take aim and shoot here. (1 arrow)",
           type: "skill_check",
           attribute: "dexterity",
           threshold: 13,
           conditions: [
-            { type: "context_flag_not_set", flagId: "failed_wildhunt_shoot2" },
+            { type: "context_flag_not_set", flagId: "failed_wildhunt_shoot2" }, { type: "has_arrow" },
             { type: "has_tag", tag: "HUMANOID" }
           ],
-          successOutcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "successful_hunt" } }] }],
+          successOutcomes: [{ weight: 100, results: [{ type: "SPEND_ARROW" }, { type: "ADVANCE_STAGE", payload: { stageId: "successful_hunt" } }] }],
           failureOutcomes: [
-            { weight: 100, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_shoot2" } }, { type: "ADVANCE_STAGE", payload: { stageId: "missed_shot" } }] }
+            { weight: 100, results: [{ type: "SPEND_ARROW" }, { type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_shoot2" } }, { type: "ADVANCE_STAGE", payload: { stageId: "missed_shot" } }] }
           ]
         }
       ]
@@ -105,16 +106,16 @@ export const wildHunt = {
           ]
         },
         {
-          text: "[DEX] Ignore the dread and take the shot.",
+          text: "[DEX] Ignore the dread and take the shot. (1 arrow)",
           type: "skill_check",
           attribute: "dexterity",
           threshold: 14,
-          conditions: [{ type: "context_flag_not_set", flagId: "failed_wildhunt_shoot3" },{ type: "has_tag", tag: "HUMANOID" }],
+          conditions: [{ type: "context_flag_not_set", flagId: "failed_wildhunt_shoot3" }, { type: "has_arrow" },{ type: "has_tag", tag: "HUMANOID" }],
           successOutcomes: [
-            { weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "successful_hunt" } }] }
+            { weight: 100, results: [{ type: "SPEND_ARROW" }, { type: "ADVANCE_STAGE", payload: { stageId: "successful_hunt" } }] }
           ],
           failureOutcomes: [
-            { weight: 100, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_shoot3" } }, { type: "ADVANCE_STAGE", payload: { stageId: "missed_shot" } }] }
+            { weight: 100, results: [{ type: "SPEND_ARROW" }, { type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_shoot3" } }, { type: "ADVANCE_STAGE", payload: { stageId: "missed_shot" } }] }
           ]
         }
       ]
@@ -141,16 +142,16 @@ export const wildHunt = {
           ]
         },
         {
-          text: "[DEX] Shoot the deer and run.",
+          text: "[DEX] Shoot the deer and run. (1 arrow)",
           type: "skill_check",
           attribute: "dexterity",
           threshold: 12,
-          conditions: [{ type: "context_flag_not_set", flagId: "failed_wildhunt_shootrun" }, { type: "has_tag", tag: "HUMANOID" }],
+          conditions: [{ type: "context_flag_not_set", flagId: "failed_wildhunt_shootrun" }, { type: "has_arrow" }, { type: "has_tag", tag: "HUMANOID" }],
           successOutcomes: [
-            { weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "successful_hunt" } }] }
+            { weight: 100, results: [{ type: "SPEND_ARROW" }, { type: "ADVANCE_STAGE", payload: { stageId: "successful_hunt" } }] }
           ],
           failureOutcomes: [
-            { weight: 100, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_shootrun" } }, { type: "ADVANCE_STAGE", payload: { stageId: "missed_shot" } }] }
+            { weight: 100, results: [{ type: "SPEND_ARROW" }, { type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_shootrun" } }, { type: "ADVANCE_STAGE", payload: { stageId: "missed_shot" } }] }
           ]
         }
       ]

@@ -18,68 +18,75 @@ const UI_TRAITS = ALLOWED_TRAITS.map(key => ({
     ...TRAIT_DEFINITIONS[key]
 }));
 
+/* The starting backgrounds, as Elden Ring's starting classes: a background's attributes add up to its level + 49 (BACKGROUND_LEVEL_BASE), so
+   every point it gives costs a level, and a point in an attribute a build never uses is a level wasted. Each puts its points where its trade
+   would, and leaves the rest low (6 or 7), so a build is best begun from the background that wastes the fewest points on it; the Diseased
+   is the Wretch, level 1 with 10 in everything. A higher start meets higher-level enemies (they are built at the party's level). */
+export const BACKGROUND_LEVEL_BASE = 49;
+export const backgroundLevel = (bg) => Math.max(1, Object.values((bg && bg.attributes) || {}).reduce((a, b) => a + b, 0) - BACKGROUND_LEVEL_BASE);
+
 export const CREATION_DATA = {
     BACKGROUNDS: [
         {
             id: "TRAVELER", label: "Traveler",
             desc: "Travelers from far and wide came to see the incredible discovery of magic in the Altus Kingdom. Those first to arrive were amazed by what they saw. Those last to arrive were horrified.",
-            attributes: { vigor: 11, strength: 11, dexterity: 10, intelligence: 9, attunement: 9 }, // Sum: 50
+            level: 4, attributes: { vigor: 13, strength: 13, dexterity: 13, intelligence: 7, attunement: 7 }, // 53 = level 4 + 49: a hybrid of Strength and Dexterity
             equipment: { mainHand: "shortsword", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "BLACKSMITH", label: "Blacksmith",
             desc: "Blacksmithing was an honest trade, held in high esteem by Alterians and Panzerians alike. After the discovery of magic, most blacksmiths found themselves out of work, but with their sanity intact.",
-            attributes: { vigor: 15, strength: 13, dexterity: 8, intelligence: 7, attunement: 7 }, // Sum: 50
+            level: 6, attributes: { vigor: 17, strength: 15, dexterity: 9, intelligence: 7, attunement: 7 }, // 55 = level 6 + 49: the toughest start: Vigor and Strength
             equipment: { mainHand: "shortsword", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "RANGER", label: "Ranger",
             desc: "Not all were enamored with the discovery of magic. A select few of the populace sought an escape from the people's obsession with it. Many of those who left became rangers, hunting wild animals and, later, more unnatural things.",
-            attributes: { vigor: 10, strength: 9, dexterity: 15, intelligence: 8, attunement: 8 }, // Sum: 50
+            level: 6, attributes: { vigor: 13, strength: 7, dexterity: 18, intelligence: 7, attunement: 10 }, // 55 = level 6 + 49: Dexterity, with a little Attunement for the bow
             equipment: { mainHand: "shortbow", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "SCHOLAR", label: "Scholar",
             desc: "Almost overnight, the scholars and philosophers of the Altus Kingdom abandoned their studies to research magic. Some saw magic as a science, others as life itself.",
-            attributes: { vigor: 8, strength: 7, dexterity: 9, intelligence: 14, attunement: 12 }, // Sum: 50
+            level: 5, attributes: { vigor: 8, strength: 6, dexterity: 9, intelligence: 18, attunement: 13 }, // 54 = level 5 + 49: Intelligence first, Attunement second
             insights: { arcane: 1 },   // starts knowing the Insight of Arcane (abilities/insights.js), at no cost
             equipment: { head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "WARRIOR", label: "Warrior",
             desc: "For generations, warriors have been respected for their power. Only recently have some become feared for it.",
-            attributes: { vigor: 13, strength: 15, dexterity: 9, intelligence: 7, attunement: 6 }, // Sum: 50
+            level: 6, attributes: { vigor: 13, strength: 18, dexterity: 10, intelligence: 7, attunement: 7 }, // 55 = level 6 + 49: pure Strength
             equipment: { mainHand: "handaxe", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "THIEF", label: "Thief",
             desc: "Many thought the discovery of magic would mark the end of thievery and poverty. Alas, it only made thieving easier.",
-            attributes: { vigor: 9, strength: 8, dexterity: 16, intelligence: 9, attunement: 8 }, // Sum: 50
+            level: 4, attributes: { vigor: 10, strength: 7, dexterity: 18, intelligence: 10, attunement: 8 }, // 53 = level 4 + 49: pure Dexterity, the cheapest start for it
             equipment: { mainHand: "dagger", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "HERMIT", label: "Hermit",
             desc: "Most of those who studied magic wished to stay as close to the artifact as possible. However, for better or for worse, a handful chose to study it in solitude.",
-            attributes: { vigor: 10, strength: 7, dexterity: 9, intelligence: 9, attunement: 15 }, // Sum: 50. Attuned to the elements (its Insight of Earth hits with attunement), where the Scholar reasons
+            level: 5, attributes: { vigor: 10, strength: 6, dexterity: 8, intelligence: 12, attunement: 18 }, // 54 = level 5 + 49: Attunement first, Intelligence second
             insights: { earth: 1 },
             equipment: { head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "FARMER", label: "Farmer",
             desc: "While the discovery of magic dramatically changed the populations of the big cities, those tending their fields experienced little change. As a result, these men and women were the most prepared when the Altus Kingdom fell.",
-            attributes: { vigor: 15, strength: 12, dexterity: 9, intelligence: 7, attunement: 7 }, // Sum: 50
+            level: 3, attributes: { vigor: 14, strength: 13, dexterity: 11, intelligence: 7, attunement: 7 }, // 52 = level 3 + 49: Vigor and Strength, the cheapest start for them
             equipment: { mainHand: "scythe", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "BOUNTY_HUNTER", label: "Bounty Hunter",
             desc: "In the years leading up to the fall of the Altus Kingdom, the demand for bounty hunters rose dramatically, as someone had to deal with those who went mad. Particularly skilled hunters often wielded rare weapons, such as Panzerian firearms or special Alterian swords. Ironically, this also made them particularly difficult to hunt when they, too, went mad.",
-            attributes: { vigor: 12, strength: 11, dexterity: 14, intelligence: 7, attunement: 6 }, // Sum: 50
+            level: 6, attributes: { vigor: 12, strength: 12, dexterity: 17, intelligence: 7, attunement: 7 }, // 55 = level 6 + 49: Dexterity with Strength behind it
             equipment: { mainHand: "shortsword", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
             id: "DISEASED", label: "Diseased",
             desc: "During the Alterian-Panzerian War, and before the fall of the Altus Kingdom, those showing signs of madness were often taken from their homes for treatment. It was believed that magic held the key to curing the buildup of madness, and so patients were exposed to even more of the artifact's influence. Still, perhaps being afflicted has its advantages?",
-            attributes: { vigor: 10, strength: 10, dexterity: 10, intelligence: 10, attunement: 10 }, // Sum: 50
+            level: 1, attributes: { vigor: 10, strength: 10, dexterity: 10, intelligence: 10, attunement: 10 }, // 50 = level 1 + 49: level 1, every attribute 10: nothing wasted, nothing given
             equipment: {}
         }
     ],
@@ -303,7 +310,7 @@ export class CharacterCreatorLogic {
             spriteOverworld: app.spriteOverworld,
             tags: [origin.tag],
             traits: [trait.id],
-            level: 1
+            level: backgroundLevel(bg), presetAttributes: true, levelEdge: false   // the background's level, its attributes as they are
         };
     }
 
@@ -386,7 +393,7 @@ export class CharacterCreatorLogic {
                         spriteOverworld: app.spriteOverworld,
                         tags: [origin.tag],
                         traits: [trait.id],
-                        level: 1,
+                        level: backgroundLevel(bg), presetAttributes: true, levelEdge: false,
                         xp: 0
                     };
                 } else {
@@ -394,6 +401,8 @@ export class CharacterCreatorLogic {
                         name: count > 1 ? `${comp.label} ${i + 1}` : comp.label,
                         attributes: { ...comp.attributes },
                         equipment: comp.equipment,
+                        // a beast starts at its master's level (the background's), its points spread as a recruit's are
+                        level: (gameState.party.members[0] && gameState.party.members[0].level) || 1, levelEdge: false,
                         xp: 0
                     };
                 }
