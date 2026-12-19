@@ -425,6 +425,7 @@ export class OverworldController extends BaseController {
         this.revealSurroundings();   // the world map grows as the party walks
         this.validateBiomeWeather(); // every frame: the weather must fit the biome the player stands in even when no step ends (a warp, standing still)
         this.checkEnvironmentMusic();
+        this.markClaimedObjects();   // (before the wanderers move: one in another player's fight stands still)
         if (this.worldManager.tickWanderers) this.worldManager.tickWanderers();   // an Arc Knight walking his beat (story/encounters/story/arcKnight.js)
         this.checkPatrolSight();
         if (!this.encounterZones) {
@@ -1127,6 +1128,27 @@ export class OverworldController extends BaseController {
             return true;
         }
         return false;
+    }
+
+    /** The map characters in another player's encounter or fight (multiplayerSocial claims): held still on this screen too, on the cell they
+     *  stood on on that player's screen when it began (the claim's `at`), with a note over them (MapRenderer) for whoever is watching. */
+    markClaimedObjects() {
+        const wm = this.worldManager;
+        for (const o of this._claimedMarks || []) { o._claimed = false; o._busyNote = null; }
+        this._claimedMarks = [];
+        if (!wm || !multiplayerSocial.claims || !multiplayerSocial.claims.size) return;
+        for (const c of multiplayerSocial.claimsHere()) {
+            let o = (wm.wandererFrom && wm.wandererFrom(c.col, c.row)) || (wm.objects && wm.objects.get(wm._s(c.col, c.row))) || null;
+            if (!o || !o.character) continue;   // (a chest, a grave: nothing walks, nothing to note)
+            if (o.wander && c.at && (o.col !== c.at[0] || o.row !== c.at[1]) && wm._moveWanderer) {
+                const there = wm.objects.get(wm._s(c.at[0], c.at[1]));
+                const p = gameState.player || {};
+                if ((!there || (there.isGround && !there.isSolid)) && !(p.col === c.at[0] && p.row === c.at[1])) o = wm._moveWanderer(o, c.at[0], c.at[1], o._facing || 'DOWN', 600) || o;
+            }
+            o._claimed = true;
+            o._busyNote = c.scene === 'battle' ? `In battle with ${c.name}` : `Facing ${c.name}`;
+            this._claimedMarks.push(o);
+        }
     }
 
     /** Is the map object already in an encounter: this player's own (a patrol held still while its encounter starts: WorldManager.holdWanderer)

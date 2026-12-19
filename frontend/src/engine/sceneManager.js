@@ -620,7 +620,7 @@ export class SceneManager {
                     if (this.overworldController) this.overworldController.isLocked = false;
                     return;
                 }
-                if (ctx.objectId) multiplayerSocial.claimObject(hc, hr);
+                if (ctx.objectId) multiplayerSocial.claimObject(hc, hr, there && there.wander ? [there.col, there.row] : null);
                 // a wanderer stops where it stands while its encounter (and any fight) is on, and the encounter knows it by its home (DESTROY_OBJECT)
                 if (there && there._home && there.wander) {
                     data = { ...data, context: { ...ctx, home: [hc, hr] } };

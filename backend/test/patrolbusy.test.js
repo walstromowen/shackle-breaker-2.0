@@ -10,6 +10,7 @@ import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLo
 import { OverworldController } from '../../frontend/src/screens/overworld/overworldController.js';
 import { ExperienceSystem } from '../../shared/characters/experienceSystem.js';
 import { HARMFUL_STATUS_IDS } from '../../shared/abilities/statusEffectDefinitions.js';
+import { multiplayerSocial } from '../../frontend/src/engine/multiplayerSocial.js';
 
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 
@@ -87,4 +88,34 @@ test('a level up shakes off every harmful status and keeps the good ones', () =>
     ExperienceSystem.addXp(model, ExperienceSystem.getMaxXP(1));
     assert.deepEqual(model.state.statusEffects.map(s => s.id), ['enraged']);
     for (const id of ['poison', 'bleed', 'burn', 'frozen', 'slowed', 'bound', 'paralyzed', 'vulnerable']) assert.ok(HARMFUL_STATUS_IDS.has(id), id);
+}));
+
+test('a patrol in another player\'s fight, seen on this screen: moved to where they have it, held still there, a note over it; let go after', () => quiet(() => {
+    const { wm, mine } = madmanWorld();
+    const m = mine(), home = [...m._home];
+    // where it stands on the other player's screen: a free cell on its round other than where it is on this one
+    const round = wm._wanderRound(m);
+    const at = round.cells.find(([c, r]) => (c !== m.col || r !== m.row) && !wm.objects.get(wm._s(c, r)) && !(c === gameState.player.col && r === gameState.player.row));
+    assert.ok(at, 'a cell to be held on');
+    const saved = { claims: multiplayerSocial.claims, claimsHere: multiplayerSocial.claimsHere };
+    try {
+        multiplayerSocial.claims = new Map([['world|' + home.join(','), { by: 'p2' }]]);
+        multiplayerSocial.claimsHere = () => [{ col: home[0], row: home[1], name: 'Ana', scene: 'battle', at }];
+        const ctrl = { worldManager: wm };
+        OverworldController.prototype.markClaimedObjects.call(ctrl);
+        const held = mine();
+        assert.deepEqual([held.col, held.row], at, 'on the cell the other player has it on');
+        assert.equal(held._busyNote, 'In battle with Ana');
+        for (let t = 0; t < 200; t++) { OverworldController.prototype.markClaimedObjects.call(ctrl); wm.tickWanderers(t * 2500); }
+        assert.equal(mine(), held, 'it does not move while the fight is on');
+        multiplayerSocial.claimsHere = () => [{ col: home[0], row: home[1], name: 'Ana', scene: 'encounter', at }];
+        OverworldController.prototype.markClaimedObjects.call(ctrl);
+        assert.equal(mine()._busyNote, 'Facing Ana', 'before the fight, in the talk');
+        multiplayerSocial.claims = new Map();
+        OverworldController.prototype.markClaimedObjects.call(ctrl);
+        assert.ok(!held._claimed && !held._busyNote, 'the claim over: no note, free to walk');
+        let moved = false;
+        for (let t = 200; t < 400 && !moved; t++) { wm.tickWanderers(t * 2500); moved = mine() !== held; }
+        assert.ok(moved, 'and it walks its round again');
+    } finally { Object.assign(multiplayerSocial, saved); }
 }));

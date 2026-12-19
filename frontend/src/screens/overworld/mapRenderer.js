@@ -388,6 +388,39 @@ export class MapRenderer {
         this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
         if (obj.alpha !== undefined) this.ctx.globalAlpha = prevAlpha;
         obj._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
+        // in another player's encounter or fight (OverworldController.markClaimedObjects): a note over its head for whoever is watching
+        if (obj._busyNote) this.drawBusyNote(obj._busyNote, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));
+    }
+    /* how far below the frame's top the art begins (the head), in drawn pixels */
+    _topPad(sprite, FW, FH, dH) {
+        const b = this.characterBounds(sprite, FW, FH);
+        return b ? Math.floor(b.y0 * dH / FH) : 0;
+    }
+    /* "In battle with Ana" over a patrol another player is fighting: a dark plate, red-gold text, crossed blades drawn beside it */
+    drawBusyNote(text, cx, topY) {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.font = 'italic 600 20px "Barlow", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        const tw = ctx.measureText(text).width, icon = 22, w = tw + icon + 24, h = 28, y = topY - 6;
+        const x0 = Math.round(cx - w / 2);
+        ctx.fillStyle = 'rgba(8, 9, 12, 0.78)';
+        ctx.fillRect(x0, y - h, Math.round(w), h);
+        ctx.strokeStyle = 'rgba(176, 58, 46, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x0 + 1, y - h + 1, Math.round(w) - 2, h - 2);
+        // two crossed blades
+        const ix = x0 + 10, iy = y - h + 4, s = icon - 2;
+        ctx.strokeStyle = '#e2dac8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(ix, iy); ctx.lineTo(ix + s, iy + s - 2);
+        ctx.moveTo(ix + s, iy); ctx.lineTo(ix, iy + s - 2);
+        ctx.stroke();
+        ctx.fillStyle = '#e8b04a';
+        ctx.fillText(text, x0 + 10 + icon + 4 + tw / 2, y - 4);
+        ctx.restore();
     }
 
     /* The box around what is drawn of a sheet, in a frame's own pixels: { x0, y0, x1, y1 } over every frame (so the outline does not jump as

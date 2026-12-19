@@ -529,7 +529,7 @@ export class WorldManager {
         let moved = 0, turned = 0;
         for (const obj of [...this._wanderers]) {
             if (this.objects.get(this._s(obj.col, obj.row)) !== obj) { this._wanderers.delete(obj); continue; }   // gone (its chunk unmade, or taken away)
-            if (!obj.wander || obj.isFading || obj._held || Math.abs(obj.col - (p.col || 0)) > 24 || Math.abs(obj.row - (p.row || 0)) > 24) continue;
+            if (!obj.wander || obj.isFading || obj._held || obj._claimed || Math.abs(obj.col - (p.col || 0)) > 24 || Math.abs(obj.row - (p.row || 0)) > 24) continue;
             const round = this._wanderRound(obj);
             if (!round) continue;
             const i = ((Math.floor(now / round.stepMs) + round.phase) % round.cells.length + round.cells.length) % round.cells.length;

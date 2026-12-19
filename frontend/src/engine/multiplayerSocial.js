@@ -138,12 +138,27 @@ class MultiplayerSocial {
     // ================================================================ CLAIMS (a map object in someone's encounter)
     _claimKey(col, row) { return `${gameState.world.isInterior ? `INT_${gameState.world.interiorId}` : 'world'}|${col},${row}`; }
     /** I start an encounter with the map object at (col, row): everyone else leaves it alone until I am back on the map. */
-    claimObject(col, row) {
+    claimObject(col, row, at = null) {
         if (!multiplayerSession.active || !Number.isFinite(col) || !Number.isFinite(row)) return;
         if (this.myClaim) this._send({ k: 'obj_claim', key: this.myClaim, on: false });
         this.myClaim = this._claimKey(col, row);
         this._claimLeft = false; this._claimAt = performance.now();
-        this._send({ k: 'obj_claim', key: this.myClaim, on: true });
+        // `at`: where a patrol stands on my screen as its encounter starts (it is held there on everyone's: OverworldController.markClaimedObjects)
+        this._send({ k: 'obj_claim', key: this.myClaim, on: true, ...(Array.isArray(at) ? { at: [at[0] | 0, at[1] | 0] } : {}) });
+    }
+    /** The claims on the map this player is on: [{ col, row, name, scene ('encounter' / 'battle' / ...), at: [col, row] | null }]. */
+    claimsHere() {
+        const prefix = (gameState.world.isInterior ? `INT_${gameState.world.interiorId}` : 'world') + '|';
+        const out = [];
+        for (const [key, c] of [...this.claims]) {
+            if (!key.startsWith(prefix)) continue;
+            const [col, row] = key.slice(prefix.length).split(',').map(Number);
+            const name = Number.isFinite(col) && Number.isFinite(row) ? this.claimedBy(col, row) : null;   // (a stale claim is dropped here)
+            if (!name) continue;
+            const r = multiplayerSession.remotes && multiplayerSession.remotes.get(c.by);
+            out.push({ col, row, name, scene: r ? r.scene : null, at: c.at || null });
+        }
+        return out;
     }
     releaseClaim() {
         if (!this.myClaim) return;
@@ -842,7 +857,10 @@ class MultiplayerSocial {
         switch (d.k) {
             case 'obj_claim':
                 if (typeof d.key !== 'string' || d.key.length > 80) break;
-                if (d.on) this.claims.set(d.key, { by: from, until: Date.now() + CLAIM_MS });
+                if (d.on) {
+                    const at = Array.isArray(d.at) && d.at.length === 2 && d.at.every(Number.isFinite) ? [d.at[0] | 0, d.at[1] | 0] : null;
+                    this.claims.set(d.key, { by: from, until: Date.now() + CLAIM_MS, at });
+                }
                 else if (this.claims.get(d.key) && this.claims.get(d.key).by === from) this.claims.delete(d.key);
                 break;
             case 'rq': if (multiplayerSession.active) this._onRequest(from, d); break;
