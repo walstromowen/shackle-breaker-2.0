@@ -570,13 +570,10 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     spiritReapAnimation: './assets/abilityAnimations/spirit_reap.png',
     iceBoltAnimation: './assets/abilityAnimations/ice_bolt.png',
     impactAnimation: './assets/abilityAnimations/impact.png',
-    // Bow abilities: the projectile is a straight copy of the ability's own icon; the *Impact sheets are 4 frames of 64px.
+    // Bow abilities: the projectile is a straight copy of the ability's own icon (the only arrow drawn: it sticks in the target).
     looseArrowAnimation: './assets/abilityAnimations/loose_arrow.png',
-    looseArrowImpactAnimation: './assets/abilityAnimations/loose_arrow_impact.png',
     quickDrawAnimation: './assets/abilityAnimations/quick_draw.png',
-    quickDrawImpactAnimation: './assets/abilityAnimations/quick_draw_impact.png',
     poisonedArrowAnimation: './assets/abilityAnimations/poisoned_arrow.png',
-    poisonedArrowImpactAnimation: './assets/abilityAnimations/poisoned_arrow_impact.png',
     waterBlastAnimation: './assets/abilityAnimations/water_blast.png',
     bolsterAnimation: './assets/abilityAnimations/bolster.png',
     cleaveAnimation: './assets/abilityAnimations/cleave.png',

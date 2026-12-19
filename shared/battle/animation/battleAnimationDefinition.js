@@ -956,19 +956,20 @@ export const BattleAnimationDefinitions = {
         target: { shake: shake('hit', 'hit+0.13', 14), flash: flash('hit', 'hit+0.08', 'brightness(200%)') }
     }),
     // The arrow sprites are drawn pointing right, and turn to fly along their path.
-    // Arrows (loose_arrow, which Triple Shot also uses, quick_draw, poisoned_arrow) fly for a visible moment and then STAY in the target for about a second (travel `hold`),
-    // quivering, before they fade, so the hit can actually be seen. The turn waits for the whole animation.
-    "loose_arrow": anim(2.1, {
+    // Arrows (loose_arrow, which Triple Shot also uses, quick_draw, poisoned_arrow) are loosed fast - a fifth of a second in the air - and then STAY in
+    // the target for about a second (travel `hold`), quivering, before they fade, so the hit can actually be seen. The arrow in flight is the only arrow
+    // drawn: no second arrow picture is laid over the target on impact. The turn waits for the whole animation.
+    "loose_arrow": anim(1.5, {
         seconds: true,
-        hit: 0.55,
+        hit: 0.28,
         audio: [
             sfx(0.09, 'bowReleaseSfx', { volume: 1 }),   // the twang peaks at once: as the arrow leaves (travel at 0.1)
             sfx('hit', 'arrowImpactSfx', { volume: 1 })
         ],
         actor: lunge(0, 0.2, -12),
         vfx: [
-            travel(0.1, 'looseArrowAnimation', { frames: 8, life: 0.45, hold: 1.4, scale: 0.85, blend: 'source-over', aim: true, fadeOut: false }),
-            spawn('hit', 'looseArrowImpactAnimation', { life: 0.5, frames: 8, scale: 0.75, blend: 'source-over' })
+            travel(0.1, 'looseArrowAnimation', { frames: 8, life: 0.18, hold: 1.1, scale: 0.85, blend: 'source-over', aim: true, fadeOut: false }),
+            burst('hit', { count: 6, color: '#c9b48a', scale: 0.4, minSpeed: 80, maxSpeed: 200, gravity: 300 })   // splinters and grit, no second arrow
         ],
         target: { shake: shake('hit', 'hit+0.3', 15), flash: flash('hit', 'hit+0.2', 'brightness(180%) sepia(30%)') }
     }),
@@ -1069,9 +1070,9 @@ export const BattleAnimationDefinitions = {
     }),
     // Cue times are a fraction of the duration (the renderer compares them with timer / duration); `seconds: true` lets an animation that is not
     // 1s long write them in real seconds instead (the arrow's flight is in real seconds).
-    "poisoned_arrow": anim(3.0, {
+    "poisoned_arrow": anim(2.5, {
         seconds: true,
-        hit: 0.6,
+        hit: 0.3,
         audio: [
             sfx(0.09, 'bowReleaseSfx', { volume: 1, pitch: 0.9 }),
             sfx('hit', 'arrowImpactSfx', { volume: 0.9 }),
@@ -1079,8 +1080,7 @@ export const BattleAnimationDefinitions = {
         ],
         actor: lunge(0, 0.2, -14),
         vfx: [
-            travel(0.1, 'poisonedArrowAnimation', { frames: 8, life: 0.5, hold: 1.8, scale: 0.85, blend: 'source-over', aim: true, fadeOut: false }),
-            spawn('hit', 'poisonedArrowImpactAnimation', { life: 0.5, frames: 8, scale: 0.75, blend: 'source-over' }),
+            travel(0.1, 'poisonedArrowAnimation', { frames: 8, life: 0.2, hold: 1.8, scale: 0.85, blend: 'source-over', aim: true, fadeOut: false }),
             spawn('hit+0.1', 'poisonAnimation', { frames: 8, life: 1.2, move: 'expand_and_fade', scale: 1.0, blend: 'multiply' }),
             burst('hit', { count: 7, color: '#7ddc3a', scale: 0.7, minSpeed: 100, maxSpeed: 240, gravity: 300 })
         ],
@@ -1119,9 +1119,9 @@ export const BattleAnimationDefinitions = {
         target: { flash: flash(0.4, 2.0, 'brightness(200%) sepia(30%) hue-rotate(180deg) saturate(150%) drop-shadow(0 0 10px white)') }
     }),
     // Rapid shot: a fast arrow (the ability's icon already carries its speed lines) trailed by two faint copies.
-    "quick_draw": anim(1.8, (() => { const arrow = { frames: 8, life: 0.3, hold: 1.2, scale: 0.9, blend: 'source-over', aim: true, fadeOut: false }; return {
+    "quick_draw": anim(1.4, (() => { const arrow = { frames: 8, life: 0.13, hold: 1.0, scale: 0.9, blend: 'source-over', aim: true, fadeOut: false }; return {
         seconds: true,
-        hit: 0.4,
+        hit: 0.23,
         audio: [
             sfx(0.09, 'bowReleaseSfx', { volume: 1, pitch: 1.2 }),
             sfx('hit', 'arrowImpactSfx', { volume: 0.9, pitch: 1.1 })
@@ -1129,9 +1129,9 @@ export const BattleAnimationDefinitions = {
         actor: lunge(0, 0.1, -8),
         vfx: [
             travel(0.1, 'quickDrawAnimation', arrow),
-            travel(0.13, 'quickDrawAnimation', { frames: 8, ...arrow, hold: undefined, alpha: 0.35 }),
-            travel(0.16, 'quickDrawAnimation', { frames: 8, ...arrow, hold: undefined, alpha: 0.18 }),
-            spawn('hit', 'quickDrawImpactAnimation', { life: 0.4, frames: 8, scale: 0.7, blend: 'source-over' })
+            travel(0.12, 'quickDrawAnimation', { frames: 8, ...arrow, hold: undefined, alpha: 0.35 }),
+            travel(0.14, 'quickDrawAnimation', { frames: 8, ...arrow, hold: undefined, alpha: 0.18 }),
+            burst('hit', { count: 5, color: '#c9b48a', scale: 0.35, minSpeed: 80, maxSpeed: 200, gravity: 300 })
         ],
         target: { shake: shake('hit', 'hit+0.25', 12), flash: flash('hit', 'hit+0.2', 'brightness(150%)') }
     }; })()),
