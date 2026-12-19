@@ -13,6 +13,41 @@ import { canUpgradeAt, ENCHANTERS_TABLE } from '../../../../shared/items/worksta
 import { canEnchant, makeEnchantment, enchantedName, describeEnchantment, enchantmentsOfElement, ENCHANTMENTS, PHYSICAL_TYPES } from '../../../../shared/items/enchantments.js';
 import { elementOfInsight } from '../../../../shared/abilities/insights.js';
 
+/* The tabs over the recipe list and over the bag: [id, label, icon item]. A recipe tab is shown only when the station has recipes of that kind. */
+export const RECIPE_TABS = [
+    ['all', 'All', null],
+    ['weapons', 'Weapons', 'shortsword'],
+    ['armor', 'Armor', 'iron_helmet'],
+    ['ammo', 'Ammo', 'hunting_arrows'],
+    ['supplies', 'Supplies', 'healing_tonic'],
+    ['materials', 'Materials', 'iron_ingot'],
+];
+export const BAG_TABS = [['all', 'All', null], ['gear', 'Gear', 'shortsword'], ['materials', 'Materials', 'leather'], ['other', 'Other', 'healing_tonic']];
+export const ENCHANT_BAG_TABS = [['all', 'All', null], ['gear', 'Weapons', 'shortsword'], ['insights', 'Insights', 'insight_of_fire']];
+
+/** Which recipe tab an item made by a recipe goes under. */
+export function recipeCategory(recipe) {
+    const def = recipe && ItemDefinitions[recipe.outputItemId];
+    const type = (def && def.type) || '';
+    if (type === 'weapon' || type === 'shield') return 'weapons';
+    if (type === 'armor') return 'armor';
+    if (type === 'ammo') return 'ammo';
+    if (type === 'material') return 'materials';
+    return 'supplies';
+}
+
+/** What a station is for: a line under its name. */
+export const STATION_BLURBS = {
+    any: 'Make supplies anywhere, and upgrade any gear you carry.',
+    all: 'Every recipe and every upgrade.',
+    anvil: 'Forge metal weapons, plate and arrowheads. Upgrade metal gear.',
+    forge: 'Smelt ore into ingots.',
+    carpenters_bench: 'Shape bows, crossbows and wooden shields. Upgrade wooden gear.',
+    tailors_bench: 'Sew cloth and leather armor. Upgrade soft armor.',
+    stone_banker: 'Cut waypoint stones.',
+    enchanters_table: 'Spend an Insight to enchant a weapon.',
+};
+
 export class WorkshopController extends BaseController {
     constructor(input) {
         super(input);
@@ -38,6 +73,9 @@ export class WorkshopController extends BaseController {
         
         // Default to the description tab when opening the workshop
         this.activeTab = 'description';
+        this.recipeTab = 'all';   // the recipe list's tab (RECIPE_TABS)
+        this.bagTab = 'all';      // the bag's tab (BAG_TABS / ENCHANT_BAG_TABS)
+        this.extraBindings = { KeyQ: 'PREV_TAB', KeyE: 'NEXT_TAB' };   // Q / E: the recipe tab to the left / right
         
         // --- Scroll & Layout Support ---
         this.scrollManager = new ScrollManager();
@@ -70,7 +108,7 @@ export class WorkshopController extends BaseController {
     // FOCUS & KEYBOARD (shared standard, see BaseController)
     // ========================================================
     // The things the keyboard cursor may land on
-    static FOCUSABLE = /^(BTN_CLOSE|BTN_CRAFT|BTN_UPGRADE|BTN_ENCHANT|ENCH_INS_|ENCH_OPT_|TAB_|RECIPE_|PARTY_ITEM_)/i;
+    static FOCUSABLE = /^(BTN_CLOSE|BTN_CRAFT|BTN_UPGRADE|BTN_ENCHANT|ENCH_INS_|ENCH_OPT_|TAB_|CAT_|BAG_|RECIPE_|PARTY_ITEM_)/i;
 
     _focusables() {
         return this.currentHitboxes.filter(h => WorkshopController.FOCUSABLE.test(h.id));
@@ -91,6 +129,12 @@ export class WorkshopController extends BaseController {
 
         if (intent === 'CANCEL') {
             this._close();
+        } else if (intent === 'PREV_TAB' || intent === 'NEXT_TAB') {
+            const tabs = this.recipeTabs();
+            if (tabs.length < 2) return;
+            const at = Math.max(0, tabs.findIndex(t => t[0] === this.recipeTab));
+            this.setRecipeTab(tabs[(at + (intent === 'NEXT_TAB' ? 1 : tabs.length - 1)) % tabs.length][0]);
+            this.playNavSound();
         } else if (intent === 'CONFIRM') {
             const id = this.getKeyboardFocusId();
             if (id) this.onClick(id);
@@ -129,14 +173,14 @@ export class WorkshopController extends BaseController {
     _revealRecipe(hitboxId) {
         if (!/^RECIPE_/i.test(hitboxId || '')) return;
         const recipeId = hitboxId.substring(7).toLowerCase();
-        const rows = this.availableRecipes.filter(r => ItemDefinitions[r.outputItemId]); // same list the renderer draws
+        const rows = this.visibleRecipes(); // same list the renderer draws
         const index = rows.findIndex(r => String(r.id).toLowerCase() === recipeId);
         if (index < 0) return;
 
         const step = this.layout.recipeItemH || 96;
         const viewH = this.layout.recipeViewportH || 300;
         const top = index * step;
-        const bottom = top + step - 8; // the rows are 8 px shorter than their step (the gap)
+        const bottom = top + step - 6; // the rows are 6 px shorter than their step (the gap)
         const cur = this.recipeScrollOffset;
         let target = cur;
         if (top < cur) target = top;
@@ -160,6 +204,8 @@ export class WorkshopController extends BaseController {
         this.selectedEnchantId = null;
         this.canEnchantSelected = false;
         this.lastEnchantMessage = null;
+        this.recipeTab = 'all';
+        this.bagTab = 'all';
 
         // Fetch all unlocked visible recipes, then filter based on station
         const allRecipes = CraftingManager.getVisibleRecipes(gameState);
@@ -184,6 +230,60 @@ export class WorkshopController extends BaseController {
         this.scrollManager.setOffset('party', 0, true);
         this.recipeScrollOffset = 0;
         this.partyScrollOffset = 0;
+    }
+
+    // --- TABS (the recipe list's, the bag's) ---
+    /** The recipe tabs this station shows: All, and each kind it has recipes of. */
+    recipeTabs() {
+        const have = new Set(this.availableRecipes.filter(r => ItemDefinitions[r.outputItemId]).map(recipeCategory));
+        return RECIPE_TABS.filter(([id]) => id === 'all' || have.has(id));
+    }
+    /** The recipes under the open tab, in the order they are listed. */
+    visibleRecipes() {
+        return this.availableRecipes.filter(r => ItemDefinitions[r.outputItemId] && (this.recipeTab === 'all' || recipeCategory(r) === this.recipeTab));
+    }
+    setRecipeTab(id) {
+        if (!this.recipeTabs().some(t => t[0] === id)) return;
+        this.recipeTab = id;
+        this.scrollManager.setOffset('recipes', 0, true);
+        this.recipeScrollOffset = 0;
+        // the recipe shown follows the tab, unless a piece of gear from the bag is being worked
+        const rows = this.visibleRecipes();
+        if (!this.selectedUpgradeItem && rows.length && !rows.includes(this.selectedRecipe)) this.selectRecipe(rows[0]);
+    }
+    bagTabs() { return this.isEnchanting ? ENCHANT_BAG_TABS : BAG_TABS; }
+    setBagTab(id) {
+        if (!this.bagTabs().some(t => t[0] === id)) return;
+        this.bagTab = id;
+        this.scrollManager.setOffset('party', 0, true);
+        this.partyScrollOffset = 0;
+    }
+    /** Which bag tab an entry of the formatted bag goes under. */
+    _bagCategory(entry) {
+        if (entry._ref) return 'gear';
+        const id = entry.defId || entry.id;
+        if (this.isEnchanting) return elementOfInsight(id) ? 'insights' : 'other';
+        const type = ((ItemDefinitions[id] || {}).type || '').toLowerCase();
+        return type === 'material' ? 'materials' : 'other';
+    }
+    /** The bag as the open bag tab shows it (PARTY_ITEM_n is the n-th of these). */
+    _bagItems(all = this._getFormattedInventory()) {
+        return this.bagTab === 'all' ? all : all.filter(e => this._bagCategory(e) === this.bagTab);
+    }
+    /** For each recipe: { ready, need } (need: the first thing short, "2 Hard Wood", or the currency). */
+    _recipeStatus() {
+        const out = {};
+        const coins = gameState.party.currency || 0;
+        for (const r of this.availableRecipes) {
+            let need = null;
+            for (const [matId, n] of Object.entries(r.materials || {})) {
+                const have = InventorySystem.countItem(matId);
+                if (have < n) { need = `${n - have} ${(ItemDefinitions[matId] || {}).name || matId}`; break; }
+            }
+            if (!need && coins < (r.currencyCost || 0)) need = `${(r.currencyCost || 0) - coins} currency`;
+            out[r.id] = { ready: !need, need };
+        }
+        return out;
     }
 
     update(dt) {
@@ -509,6 +609,18 @@ export class WorkshopController extends BaseController {
             return;
         }
 
+        // --- The recipe list's tabs and the bag's ---
+        if (normalizedId.startsWith('CAT_')) {
+            this.setRecipeTab(normalizedId.slice(4).toLowerCase());
+            this.playConfirmSound();
+            return;
+        }
+        if (normalizedId.startsWith('BAG_')) {
+            this.setBagTab(normalizedId.slice(4).toLowerCase());
+            this.playConfirmSound();
+            return;
+        }
+
         // --- Handle Tab Selection ---
         if (normalizedId.startsWith('TAB_')) {
             const tabName = normalizedId.replace('TAB_', '').toLowerCase();
@@ -535,7 +647,7 @@ export class WorkshopController extends BaseController {
         // --- Handle Inventory Item Selection ---
         if (normalizedId.startsWith('PARTY_ITEM_')) {
             const index = parseInt(normalizedId.replace('PARTY_ITEM_', ''), 10);
-            const inventoryList = this._getFormattedInventory();
+            const inventoryList = this._bagItems();
             const selected = inventoryList[index];
             
             // at the Enchanter's Table an Insight in the bag is the one to spend, and the chosen weapon stays chosen
@@ -719,6 +831,7 @@ export class WorkshopController extends BaseController {
     }
 
     getState() {
+        const inventory = this._getFormattedInventory();
         return {
             // Metadata exposed for the Renderer to use
             stationId: this.stationId,
@@ -749,11 +862,23 @@ export class WorkshopController extends BaseController {
             detailsScrollOffset: this.detailsScrollOffset,
             onLayoutUpdate: (hitboxes) => this.updateHitboxes(hitboxes),
             
+            // Tabs: the recipe list's (only the kinds this station makes) and the bag's
+            recipeTabs: this.recipeTabs().map(([id, label, icon]) => ({ id, label, icon, count: id === 'all'
+                ? this.availableRecipes.filter(r => ItemDefinitions[r.outputItemId]).length
+                : this.availableRecipes.filter(r => ItemDefinitions[r.outputItemId] && recipeCategory(r) === id).length })),
+            recipeTab: this.recipeTab,
+            visibleRecipes: this.visibleRecipes(),
+            recipeStatus: this._recipeStatus(),
+            bagTabs: this.bagTabs().map(([id, label, icon]) => ({ id, label, icon, count: id === 'all' ? inventory.length : inventory.filter(e => this._bagCategory(e) === id).length })),
+            bagTab: this.bagTab,
+            bagItems: this._bagItems(inventory),
+            stationBlurb: STATION_BLURBS[this.stationId] || '',
+
             // Interaction & Data
             hoveredHitboxId: this.getFocusId(), // the hovered element in mouse mode, the keyboard cursor in keyboard mode
             mouse: this.mouse,
             partyCurrency: gameState.party.currency,
-            partyInventory: this._getFormattedInventory()
+            partyInventory: inventory
         };
     }
 }

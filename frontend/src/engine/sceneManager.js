@@ -39,7 +39,7 @@ import { LevelUpRenderer } from '../screens/levelUp/levelUpRenderer.js';
 import { JournalRenderer } from '../screens/journal/journalRenderer.js';
 import { WorldMapRenderer } from '../screens/worldMap/worldMapRenderer.js';
 import { ShopRenderer } from '../screens/shop/shopRenderer.js';
-import { WorkshopRenderer } from '../screens/workshop/workshopRenderer.js'; // <-- NEW
+import { WorkshopRenderer, WORKSHOP_BACK } from '../screens/workshop/workshopRenderer.js';
 import { SavesRenderer } from '../screens/saves/savesRenderer.js';
 import { SettingsRenderer } from '../screens/settings/settingsRenderer.js';
 import { MultiplayerRenderer } from '../screens/multiplayer/multiplayerRenderer.js';
@@ -56,7 +56,7 @@ const SHARED_BACK_BUTTON = {
     journal: null,
     world_map: null,
     shop: null,
-    workshop: null,
+    workshop: WORKSHOP_BACK,   // (in the header of every crafting screen)
     character_summary: null,
     'character-creator': null
 };

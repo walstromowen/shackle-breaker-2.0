@@ -1,59 +1,54 @@
-import { WorkshopBaseRenderer } from './workshopBaseRenderer.js';
+import { WorkshopBaseRenderer, PANEL_TABS_H } from './workshopBaseRenderer.js';
 import { UITheme } from '../../../ui/UITheme.js';
 import { ItemDefinitions } from '../../../../../shared/items/itemDefinitions.js';
-import { gameState } from '../../../../../shared/core/gameState.js';
 
+/* The right panel: the bag, with tabs (All, Gear, Materials, Other; at the Enchanter's Table: All, Weapons, Insights). The gear shown is what
+   this station can work, carried or worn (a badge says who wears it); clicking it opens its upgrade (or its enchanting) in the middle. */
 export class WorkshopInventoryRenderer extends WorkshopBaseRenderer {
 
-    render(state, x, w, h, hitboxes) {
-        const centerX = Math.floor(x + (w / 2));
-        const HEADER_HEIGHT = 180;
+    render(state, panel, hitboxes) {
+        const { x, y, w, h } = panel;
+        const inv = state.bagItems || state.partyInventory || [];
+        const tabs = state.bagTabs || [];
+        const openTab = tabs.find(t => t.id === state.bagTab) || tabs[0];
+        const note = `${inv.length} ${openTab && openTab.id !== 'all' ? openTab.label.toLowerCase() : (inv.length === 1 ? 'item' : 'items')}`;
+        let top = this.drawFramedPanel(x, y, w, h, 'Your Bag', note);
+        top = this.drawIconTabs(state, hitboxes, tabs, state.bagTab, 'BAG_', x + 16, top + 10, w - 32, PANEL_TABS_H) + 14;
 
-        // --- 1. Draw Fixed Header ---
-        this.ui.drawStyled('title', 'Inventory', centerX, 72);
+        // what clicking does here, at the panel's foot
+        const footH = 46;
+        const hint = state.isEnchanting ? 'Click a weapon, then an Insight.' : 'Click a piece of gear to upgrade it.';
+        this.ui.drawLine(x + 16, y + h - footH, x + w - 16, y + h - footH, UITheme.colors.border, 1);
+        this.ui.drawText(hint, x + w / 2, y + h - footH / 2, UITheme.fonts.cardItalic, UITheme.colors.textMuted, 'center', 'middle');
 
-        // --- Currency Label ---
-        const currencyAmount = gameState.party ? (gameState.party.currency || 0) : (state.partyCurrency || 0);
-        this.ui.drawStyled('subtitle', `Currency: ${currencyAmount}`, centerX, 124);
-
-        const dividerY = HEADER_HEIGHT - 24;
-        const flourishW = w * 0.8;
-        this.ui.drawLineWithGothicFlourish(x + (w - flourishW) / 2, dividerY, flourishW, UITheme.colors.borderHighlight);
-
-        // --- 2. Calculate Viewport Metrics ---
-        const listY = HEADER_HEIGHT;
-        const listH = h - HEADER_HEIGHT;
-        const inv = state.partyInventory || [];
-
-        const COLS = 4;
+        // --- The grid ---
+        const listY = top;
+        const listH = y + h - footH - 10 - listY;
         const SLOT_SIZE = 96;
-        const SLOT_PADDING = 19;
-        const totalGridW = (COLS * SLOT_SIZE) + ((COLS - 1) * SLOT_PADDING);
-
-        let startX = x + Math.floor((w - totalGridW) / 2);
-        if (startX < x + 5) startX = x + 5;
+        const SLOT_GAP = 14;
+        const COLS = Math.max(1, Math.floor((w - 40 - UITheme.scrollbar.width + SLOT_GAP) / (SLOT_SIZE + SLOT_GAP)));
+        const totalGridW = (COLS * SLOT_SIZE) + ((COLS - 1) * SLOT_GAP);
+        const startX = x + Math.floor((w - totalGridW) / 2);
 
         const rowCount = Math.ceil(inv.length / COLS);
-        const currentContentHeight = rowCount * (SLOT_SIZE + SLOT_PADDING);
-        const scrollOffset = state.partyScrollOffset || 0;
-        const maxScroll = Math.max(0, currentContentHeight - listH);
+        const contentH = Math.max(0, rowCount * (SLOT_SIZE + SLOT_GAP) - SLOT_GAP);
+        const maxScroll = Math.max(0, contentH - listH);
+        const scroll = Math.max(0, Math.min(maxScroll, state.partyScrollOffset || 0));
 
         if (state.layout) {
             state.layout.partyBounds = { x, y: listY, w, h: listH };
             state.layout.partyMaxScroll = maxScroll;
+            state.layout.partyViewportH = listH;
+            state.layout.partyItemH = SLOT_SIZE + SLOT_GAP;
             state.layout.cols = COLS;
-            state.layout.itemHeight = SLOT_SIZE + SLOT_PADDING;
+            state.layout.itemHeight = SLOT_SIZE + SLOT_GAP;
         }
 
-        let renderScroll = scrollOffset;
-        if (renderScroll > maxScroll) renderScroll = maxScroll;
-        if (renderScroll < 0) renderScroll = 0;
-
         this.ui.ctx.save();
-        this.ui.startClip(x, listY - 24, w, listH + 48);
+        this.ui.startClip(x, listY, w, listH);
 
         if (inv.length === 0) {
-            this.ui.drawStyled('empty', 'Empty', centerX, listY + 72);
+            this.ui.drawStyled('empty', state.bagTab === 'all' ? 'Empty' : 'None here', x + w / 2, listY + 72);
         } else {
             inv.forEach((item, index) => {
                 const def = ItemDefinitions[item.defId || item.id];
@@ -61,8 +56,8 @@ export class WorkshopInventoryRenderer extends WorkshopBaseRenderer {
 
                 const col = index % COLS;
                 const row = Math.floor(index / COLS);
-                const itemX = startX + (col * (SLOT_SIZE + SLOT_PADDING));
-                const itemY = listY + (row * (SLOT_SIZE + SLOT_PADDING)) - renderScroll;
+                const itemX = startX + (col * (SLOT_SIZE + SLOT_GAP));
+                const itemY = listY + (row * (SLOT_SIZE + SLOT_GAP)) - scroll;
 
                 if (itemY > listY + listH) return;
                 if (itemY + SLOT_SIZE < listY) return;
@@ -79,22 +74,25 @@ export class WorkshopInventoryRenderer extends WorkshopBaseRenderer {
                 // The item chosen for upgrading is "selected" (bar); the slot under the mouse / keyboard cursor is "highlighted"
                 const flags = this.ui.flags(`PARTY_ITEM_${index}`, state.hoveredHitboxId, { selected: isSelected });
 
-                hitboxes.push({ id: `PARTY_ITEM_${index}`, x: itemX, y: itemY, w: SLOT_SIZE, h: SLOT_SIZE, type: 'inventory', index: index, clickSfx: 'uiClick' });
+                const hitTop = Math.max(itemY, listY), hitBottom = Math.min(itemY + SLOT_SIZE, listY + listH);
+                hitboxes.push({ id: `PARTY_ITEM_${index}`, x: itemX, y: hitTop, w: SLOT_SIZE, h: hitBottom - hitTop, type: 'inventory', index: index, clickSfx: 'uiClick' });
 
                 this.ui.drawSlot(itemX, itemY, SLOT_SIZE, SLOT_SIZE, UITheme.colors.bgScale[1]);
                 this.ui.drawStateBox(itemX, itemY, SLOT_SIZE, SLOT_SIZE, flags);
 
                 const iconOffset = (SLOT_SIZE - 64) / 2;
-                // Uses inherited drawIcon
                 this.drawIcon(def, itemX + iconOffset, itemY + iconOffset, 64);
 
-                // Equipped gear: badge in the corner shows which party member is holding it
+                // gear that can be worked here: its level in the corner; worn gear: who wears it
+                if (item._ref && item.level !== undefined) {
+                    this.ui.drawText(`Lv${item.level || 0}`, itemX + 6, itemY + SLOT_SIZE - 5, UITheme.fonts.cardMono, UITheme.colors.textMuted, 'left', 'bottom');
+                }
                 if (item.equippedBy) {
                     this.drawHolderBadge(itemX + 3, itemY + 3, 28, item.equippedBy, item.equippedByIndex);
                 }
 
                 if (item.qty > 1) {
-                    this.ui.drawText(`${item.qty}`, itemX + SLOT_SIZE - 5, itemY + SLOT_SIZE - 5, UITheme.fonts.small, UITheme.colors.textHighlight, "right");
+                    this.ui.drawText(`${item.qty}`, itemX + SLOT_SIZE - 6, itemY + SLOT_SIZE - 5, UITheme.fonts.small, UITheme.colors.textHighlight, "right");
                 }
             });
         }
@@ -102,27 +100,17 @@ export class WorkshopInventoryRenderer extends WorkshopBaseRenderer {
         this.ui.endClip();
         this.ui.ctx.restore();
 
-        if (currentContentHeight > listH) {
-            const scrollX = x + w - UITheme.scrollbar.width - 5;
-            this.drawListScrollbar(scrollX, listY, listH, currentContentHeight, renderScroll, 'PARTY', hitboxes, state.hoveredHitboxId);
+        if (maxScroll > 0) {
+            const scrollX = x + w - UITheme.scrollbar.width - 12;
+            this.drawListScrollbar(scrollX, listY, listH, contentH, scroll, 'PARTY', hitboxes, state.hoveredHitboxId);
         }
     }
 
-    drawInputPrompts(state, leftW, centerW, h, hitboxes) {
-        let lines = [];
-        if (state.hoveredHitboxId === 'BTN_CRAFT') {
-            lines.push("[L-Click/SPC] Craft Item      [R-Click/ESC] Close");
-        } else if (state.hoveredHitboxId === 'BTN_UPGRADE') {
-            lines.push("[L-Click/SPC] Upgrade Item      [R-Click/ESC] Close");
-        } else {
-            lines.push("[L-Click/WASD] Select Recipe/Item      [R-Click/ESC] Close");
-        }
-        const centerX = leftW + Math.floor(centerW / 2);
-        const flourishW = Math.min(720, centerW - 64);
-        this.ui.drawLineWithGothicFlourish(centerX - (flourishW / 2), h - 104, flourishW, UITheme.colors.borderHighlight);
-        const startY = h - 64;
-        lines.forEach((lineText, index) => {
-            this.ui.drawStyled('hint', lineText, centerX, startY + (index * 32));
-        });
+    /** The keys, centred under the panels. */
+    drawInputPrompts(state, w, h, hitboxes) {
+        const id = state.hoveredHitboxId;
+        const act = id === 'BTN_CRAFT' ? 'Craft' : id === 'BTN_UPGRADE' ? 'Upgrade' : id === 'BTN_ENCHANT' ? 'Enchant' : 'Select';
+        const tabs = !state.isEnchanting && (state.recipeTabs || []).length > 2 ? '      [Q / E] Recipe Tabs' : '';
+        this.ui.drawStyled('hint', `[L-Click / Space] ${act}      [WASD] Move${tabs}      [R-Click / Esc] Close`, w / 2, h - 22);
     }
 }

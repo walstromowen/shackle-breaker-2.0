@@ -1,4 +1,10 @@
 import { UITheme } from '../../../ui/UITheme.js';
+import { ItemDefinitions } from '../../../../../shared/items/itemDefinitions.js';
+
+/* The one look of every crafting screen (the Crafting Bag, the Anvil, the benches, the Enchanter's Table): a header across the top, then three
+   framed panels (recipes, the item, the bag). WorkshopRenderer lays them out; each panel draws its frame and its tabs with these. */
+export const PANEL_TITLE_H = 72;   // the panel's name and the line under it
+export const PANEL_TABS_H = 60;    // a row of icon tabs under it
 
 export class WorkshopBaseRenderer {
     constructor(ui, loader) {
@@ -52,6 +58,51 @@ export class WorkshopBaseRenderer {
         this.ui.drawTab(x, y, w, h, label, this.ui.flags(id, state.hoveredHitboxId, { selected: isActive }));
 
         hitboxes.push({ id, x, y, w, h, type: 'tab' });
+    }
+
+    /**
+     * A framed panel with its name in the top left and a note (a count, the open tab) on the right, a line under them.
+     * Returns the y the panel's content starts at.
+     */
+    drawFramedPanel(x, y, w, h, title, note = '') {
+        this.ui.drawPanel(x, y, w, h, UITheme.colors.panelBg);
+        this.ui.drawText(title, x + 24, y + 50, UITheme.fonts.sectionHeading, UITheme.colors.textHighlight, 'left', 'alphabetic');
+        if (note) this.ui.drawText(note, x + w - 24, y + 46, UITheme.fonts.cardItalic, UITheme.colors.textMuted, 'right', 'alphabetic');
+        this.ui.drawLine(x + 16, y + PANEL_TITLE_H - 6, x + w - 16, y + PANEL_TITLE_H - 6, UITheme.colors.border, 1);
+        return y + PANEL_TITLE_H;
+    }
+
+    /**
+     * A row of tabs drawn as item pictures (a sword for weapons, a tonic for supplies...), "ALL" in words, each with how many it holds in its
+     * corner. tabs: [{ id, label, icon, count }]; the hitbox of each is prefix + id ("CAT_WEAPONS"). Empty tabs are dimmed.
+     */
+    drawIconTabs(state, hitboxes, tabs, activeId, prefix, x, y, w, h = PANEL_TABS_H) {
+        if (!tabs || !tabs.length) return y;
+        const gap = 6;
+        const tw = Math.floor((w - gap * (tabs.length - 1)) / tabs.length);
+        tabs.forEach((t, i) => {
+            const tx = x + i * (tw + gap);
+            const id = `${prefix}${t.id.toUpperCase()}`;
+            const active = t.id === activeId;
+            this.ui.drawTab(tx, y, tw, h, '', this.ui.flags(id, state.hoveredHitboxId, { selected: active }));
+            const prevAlpha = this.ctx.globalAlpha;
+            if (!t.count && !active) this.ctx.globalAlpha = 0.4;
+            // the picture (or ALL) and the count side by side, centred in the tab
+            const def = t.icon && ItemDefinitions[t.icon];
+            const count = String(t.count || 0), ICON = 42;
+            this.ctx.save();
+            this.ctx.font = UITheme.fonts.cardTitle; const labelW = def ? ICON : this.ctx.measureText(t.label.toUpperCase()).width;
+            this.ctx.font = UITheme.fonts.cardMono; const countW = this.ctx.measureText(count).width;
+            this.ctx.restore();
+            const gx = tx + Math.floor((tw - (labelW + 8 + countW)) / 2), my = y + h / 2;
+            if (def) this.drawIcon(def, gx, Math.floor(my - ICON / 2), ICON);
+            else this.ui.drawText(t.label.toUpperCase(), gx, my + 1, UITheme.fonts.cardTitle, active ? UITheme.colors.textHighlight : UITheme.colors.textMain, 'left', 'middle');
+            this.ui.drawText(count, gx + labelW + 8, my + 2, UITheme.fonts.cardMono, active ? UITheme.colors.textHighlight : UITheme.colors.textMuted, 'left', 'middle');
+            this.ctx.globalAlpha = prevAlpha;
+            if (active) this.ui.drawRect(tx + 4, y + h - 3, tw - 8, 3, UITheme.colors.textHighlight);
+            hitboxes.push({ id, x: tx, y, w: tw, h, type: 'tab' });
+        });
+        return y + h;
     }
 
     /** The list scrollbar (shared look). Registers the thumb as a drag hitbox. */

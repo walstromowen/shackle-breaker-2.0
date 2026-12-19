@@ -23,6 +23,17 @@ const SECTION_GAP = 28;   // empty space between two stat sections
 
 export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
+    /** The middle panel's frame: its name says what is being done (Craft / Upgrade / Enchant); the content goes between this.top and this.bottom. */
+    framePanel(panel, state = {}) {
+        const mode = state.isEnchanting ? 'Enchant' : state.selectedUpgradeItem ? 'Upgrade' : 'Craft';
+        const item = state.selectedUpgradeItem;
+        const note = state.isEnchanting ? '' : item ? (item.isMaxLevel ? 'At its highest level' : `Level ${item.level || 0} \u2192 ${(item.level || 0) + 1}`)
+            : (state.selectedRecipe && state.selectedRecipe.outputQuantity > 1 ? `Makes ${state.selectedRecipe.outputQuantity}` : '');
+        this.padding = 28;
+        this.top = this.drawFramedPanel(panel.x, panel.y, panel.w, panel.h, mode, note) + 16;
+        this.bottom = panel.y + panel.h - 20;
+    }
+
     /**
      * Picks the combatant whose stats are used to preview ability damage.
      * Prefers whoever is wearing the selected item, then an explicit member on state,
@@ -65,7 +76,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
     renderRecipeDetails(state, x, w, h, hitboxes) {
         if (!state.selectedRecipe) {
-            this.ui.drawStyled('empty', 'Select a recipe or item to upgrade', x + (w / 2), h / 2);
+            this.ui.drawStyled('empty', 'Select a recipe or item to upgrade', x + (w / 2), (this.top + this.bottom) / 2);
             return;
         }
 
@@ -76,13 +87,13 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         this._previewActor = this._resolvePreviewActor(state);
         this._previewStats = (state && state.derivedStats) || null;
 
-        let cursorY = this.padding;
+        let cursorY = this.top;
         const contentX = x + this.padding;
         const contentW = w - (this.padding * 2);
         const activeTab = state.activeTab || 'description';
 
         // --- Tabs ---
-        const tabH = 67;
+        const tabH = 52;
         const tabW = contentW / 3;
 
         const drawTab = (label, tx, isActive, id) =>
@@ -91,14 +102,14 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         drawTab("DESCRIPTION", contentX, activeTab === 'description', 'TAB_DESCRIPTION');
         drawTab("STATS", contentX + tabW, activeTab === 'stats', 'TAB_STATS');
         drawTab("SKILLS", contentX + (tabW * 2), activeTab === 'skills', 'TAB_SKILLS');
-        cursorY += tabH + 36;
+        cursorY += tabH + 24;
 
         // --- Tab Contents (scrolls inside the space above the pinned footer) ---
         const recipeMaterials = recipe.materials || {};
         const recipeCost = recipe.currencyCost || 0;
         const viewTop = cursorY;
         // The footer heading is drawn on its baseline, so it rises ~25px above the footer's top edge
-        const viewBottom = this._footerTop(recipeMaterials, recipeCost, h) - 32;
+        const viewBottom = this._footerTop(recipeMaterials, recipeCost, h) - 14;
 
         this._withScrollRegion(state, x, w, viewTop, viewBottom, () => {
             let yy = viewTop;
@@ -127,13 +138,13 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         this._previewActor = this._resolvePreviewActor(state);
         this._previewStats = (state && state.derivedStats) || null;
 
-        let cursorY = this.padding;
+        let cursorY = this.top;
         const contentX = x + this.padding;
         const contentW = w - (this.padding * 2);
         const isUpgradeable = item.isUpgradeable || def.isUpgradeable;
         // --- Tabs ---
         const activeTab = state.activeTab || 'description';
-        const tabH = 67;
+        const tabH = 52;
         const tabW = contentW / 3;
 
         const drawTab = (label, tx, isActive, id) =>
@@ -157,8 +168,8 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         const costs = showFooter ? (item.nextUpgradeCost || {}) : null;
         const viewTop = cursorY;
         const viewBottom = (showFooter
-            ? this._footerTop(costs.materials || {}, costs.currency || 0, h) - 32
-            : h - 110 - 12);
+            ? this._footerTop(costs.materials || {}, costs.currency || 0, h) - 14
+            : this.bottom - 12);
 
         this._withScrollRegion(state, x, w, viewTop, viewBottom, () => {
             let yy = viewTop;
@@ -237,7 +248,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
         const item = state.selectedUpgradeItem;
         if (!item) {
-            let yy = this.padding + 20;
+            let yy = this.top + 20;
             this.ui.drawStyled('heading', "The Enchanter's Table", contentX, yy, { baseline: 'top' });
             yy += 60;
             yy = wrap('Spend an Insight to give a weapon an enchantment of the Insight\'s element: a chance to burn, freeze, shock or poison what it hits, or part of its attack turned to that element.', UITheme.fonts.body, 'body', yy, 40);
@@ -256,9 +267,9 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         this._previewActor = this._resolvePreviewActor(state);
         this._previewStats = (state && state.derivedStats) || null;
 
-        let cursorY = this.padding;
+        let cursorY = this.top;
         const activeTab = state.activeTab || 'description';
-        const tabH = 67;
+        const tabH = 52;
         const tabW = contentW / 3;
         const drawTab = (label, tx, isActive, id) => this.drawTab(state, hitboxes, label, tx, cursorY, tabW, tabH, isActive, id);
         drawTab("ENCHANT", contentX, activeTab === 'description', 'TAB_DESCRIPTION');
@@ -270,7 +281,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
         const materials = info.insightId ? { [info.insightId]: 1 } : {};
         const viewTop = cursorY;
-        const viewBottom = this._footerTop(materials, 0, h) - 32;
+        const viewBottom = this._footerTop(materials, 0, h) - 14;
         // the cards scroll with the panel: their hitboxes are where they show on screen, and only the part inside the view is clickable
         const scroll = Math.min(Math.max(0, state.detailsScrollOffset || 0), (state.layout && state.layout.detailsMaxScroll) || 0);
         const addHit = (id, hx, hy, hw, hh) => {
@@ -394,8 +405,8 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
     _footerHeight(materials, currencyCost) {
         const btnH = 64;
-        let footerH = 40;
-        footerH += Object.keys(materials).length * 76;
+        let footerH = 40 + 36;   // the heading (drawn on its baseline, 36 below the footer's top) and the line under it
+        footerH += Object.keys(materials).length * 60;
         if (currencyCost > 0) footerH += 44;
         footerH += btnH + 24;
         return footerH;
@@ -403,7 +414,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
     /** Top edge of the pinned footer (materials list + button). */
     _footerTop(materials, currencyCost, h) {
-        return h - 90 - this._footerHeight(materials, currencyCost);
+        return this.bottom - this._footerHeight(materials, currencyCost);
     }
 
     _renderMaterialsFooter(state, x, currentY, w, h, materials, currencyCost, isEnabled, btnText, btnHitboxId, hitboxes, ownedOf = null) {
@@ -411,8 +422,8 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         const btnH = 64;
 
         // Always pinned to the bottom of the column (currentY is no longer used to push it down)
-        let materialsY = this._footerTop(materials, currencyCost, h);
-        this.ui.drawStyled('heading', 'Required Materials', x, materialsY);
+        let materialsY = this._footerTop(materials, currencyCost, h) + 36;
+        this.ui.drawText('Required Materials', x, materialsY, UITheme.fonts.sectionHeading, UITheme.colors.textHighlight, 'left', 'alphabetic');
         materialsY += 16;
         this.ui.drawLine(x, materialsY, x + w, materialsY, UITheme.colors.border, 1);
         materialsY += 24;
@@ -424,14 +435,14 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
             const owned = ownedOf ? ownedOf(matId) : null; /* null = use the bag count */
             const playerHas = (owned !== null && owned !== undefined) ? owned : (inventoryItem ? inventoryItem.qty : 0);
             const hasEnough = playerHas >= amountNeeded;
-            const matSlotSize = 64;
+            const matSlotSize = 52;
             this.ui.drawPanel(x, materialsY, matSlotSize, matSlotSize, UITheme.colors.bgScale[1]);
             this.ui.drawRect(x, materialsY, matSlotSize, matSlotSize, UITheme.colors.border, false);
             this.drawIcon(matDef, x, materialsY, matSlotSize);
             const color = hasEnough ? UITheme.colors.success : UITheme.colors.failure;
             this.ui.drawStyled('body', `${matDef.name}`, x + matSlotSize + 16, materialsY + (matSlotSize / 2), { color, baseline: 'middle' });
             this.ui.drawStyled('value', `${playerHas} / ${amountNeeded}`, x + w, materialsY + (matSlotSize / 2), { color, align: 'right', baseline: 'middle' });
-            materialsY += matSlotSize + 12;
+            materialsY += matSlotSize + 8;
         }
 
         if (currencyCost > 0) {
