@@ -37,23 +37,26 @@ export const StatusEffectDefinitions = {
     bleed: {
         id: 'bleed',
         name: 'Bleed',
-        description: "Loses stamina at the end of each turn, more every turn; with no stamina left it bleeds HP instead. Recovers a third less HP and stamina, and takes 20% more slash damage. A new cut makes it worse (up to 2). It stays after the fight until it stops or is bandaged.",
+        description: "Three stages: Bleeding, Heavy Bleeding, Hemorrhaging. Each new cut makes it one stage worse. Loses stamina at the end of each turn, more every turn and more at each stage; with no stamina left it bleeds HP instead, and Hemorrhaging bleeds HP every turn as well. Recovers 20% less HP and stamina and takes 15% more slash damage per stage. It stays after the fight until it stops or is bandaged.",
         animationId: "bleed",
         icon: { col: 1, row: 0 },
         defaultCharges: 4,
-        maxStacks: 2,            // every new cut makes it worse (value, drain and the penalties below all scale with the stacks)
+        maxStacks: 3,            // every new cut makes it a stage worse (the drain and the penalties below all scale with the stage)
+        stageNames: ['Bleeding', 'Heavy Bleeding', 'Hemorrhaging'],   // what it is called at each stage (StatusEffectModel.name)
         persistAfterCombat: true,
         /* Bleeding gets worse the longer it is left: it drains stamina, 6% of max stamina per stack on the first turn and half as much again every turn after
            (6%, 9%, 12%, 15%), and once there is no stamina left to drain it bleeds HP instead (the same share of max HP as the stamina it could not take).
            It also keeps the body from recovering between rounds, and a body that is already cut is easier to cut again. A bandage stops it. */
         effects: [
             { trigger: 'ON_TURN_END', modify: 'stamina', percentMax: 0.06, growth: 0.5, damageType: 'slash', battleMessage: "{target} loses {amount} stamina from bleeding!",
-              overflow: { modify: 'hp', battleMessage: "{target} has no strength left and bleeds for {amount} damage!" } }
+              overflow: { modify: 'hp', battleMessage: "{target} has no strength left and bleeds for {amount} damage!" } },
+            // Hemorrhaging (the third stage): the blood itself runs out too, 2% of max HP per stage (6%) every turn whatever stamina is left
+            { trigger: 'ON_TURN_END', modify: 'hp', percentMax: 0.02, minStacks: 3, damageType: 'slash', battleMessage: "{target} is hemorrhaging and loses {amount} HP!" }
         ],
         modifiers: [
-            { type: 'percent', target: 'hpRecovery', value: -0.33 },
-            { type: 'percent', target: 'staminaRecovery', value: -0.33 },
-            { type: 'flat', target: 'resistance.slash', value: -0.2 }
+            { type: 'percent', target: 'hpRecovery', value: -0.2 },
+            { type: 'percent', target: 'staminaRecovery', value: -0.2 },
+            { type: 'flat', target: 'resistance.slash', value: -0.15 }
         ],
     },
     frozen: {

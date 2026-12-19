@@ -1119,7 +1119,7 @@ export const BattleAnimationDefinitions = {
         target: { flash: flash(0.4, 2.0, 'brightness(200%) sepia(30%) hue-rotate(180deg) saturate(150%) drop-shadow(0 0 10px white)') }
     }),
     // Rapid shot: a fast arrow (the ability's icon already carries its speed lines) trailed by two faint copies.
-    "quick_draw": anim(1.4, (() => { const arrow = { frames: 8, life: 0.13, hold: 1.0, scale: 0.9, blend: 'source-over', aim: true, fadeOut: false }; return {
+    "quick_draw": anim(1.4, (() => { const arrow = { frames: 8, life: 0.13, hold: 1.05, scale: 0.9, blend: 'source-over', aim: true, fadeOut: false }; return {
         seconds: true,
         hit: 0.23,
         audio: [

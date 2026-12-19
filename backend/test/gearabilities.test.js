@@ -93,12 +93,12 @@ test('a two-handed weapon is worth about two one-handed ones: at least a pair of
     assert.ok(best(I.warhammer, 1) > pair('wooden_club', 1), 'the warhammer beats two clubs');
 });
 
-test('every bow animation lets the arrow land and stay in the target for a while', () => {
+test('every bow animation shoots fast, then lets the arrow stay in the target for a while', () => {
     for (const id of ['loose_arrow', 'quick_draw', 'poisoned_arrow']) {
         const a = B[id];
         const arrow = a.vfx.find(v => v.type === 'travel');
         const c = arrow.config;
-        assert.ok(c.flight >= 0.3, `${id}: the arrow is seen flying (${c.flight}s)`);
+        assert.ok(c.flight >= 0.1 && c.flight <= 0.2, `${id}: a fast shot, still seen flying (${c.flight}s)`);
         assert.ok(c.life - c.flight >= 1.0, `${id}: it stays in the target for ${(c.life - c.flight).toFixed(2)}s`);
         assert.ok(arrow.start + c.life <= a.duration + 1e-6, `${id}: the cast lasts as long as the arrow`);
     }

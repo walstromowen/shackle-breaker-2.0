@@ -195,7 +195,11 @@ export class AbilitySystem {
                         const stackText = leveled
                             ? (existingStatus.stacks === existingStatus.maxStacks ? `(Level ${existingStatus.stacks}, the highest)` : `(Level ${existingStatus.stacks})`)
                             : (existingStatus.stacks === existingStatus.maxStacks ? '(Max Stacks)' : `(x${existingStatus.stacks})`);
-                        const template = statusDef.stackMessage || "{target}'s {status} grew stronger {stackText}";
+                        // a status with stages (bleeding) says the stage it has reached
+                        const staged = !!(existingStatus.def && existingStatus.def.stageNames);
+                        const template = statusDef.stackMessage || (staged
+                            ? (existingStatus.stacks === existingStatus.maxStacks ? "{target}'s wound worsens: {status}!" : "{target}'s wound worsens: {status}.")
+                            : "{target}'s {status} grew stronger {stackText}");
                         result.message += " " + this._parseMessage(template, source, target, def, { status: existingStatus.name, stackText: stackText });
                     } else {
                         const activeEffect = StatusEffectFactory.createEffect(statusDef.id, statusDef.duration, source, statusDef.level);

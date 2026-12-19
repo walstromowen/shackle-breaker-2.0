@@ -27,7 +27,7 @@ export class StatusEffectModel {
     constructor(definition, initialCharges = null, inflictor = null) {
         this.def = definition;
         this.id = definition.id;
-        this.name = definition.name;
+        this._name = definition.name;
         this.icon = definition.icon;
         this.animationId = definition.animationId;
         this.persistAfterCombat = definition.persistAfterCombat || false;
@@ -68,6 +68,13 @@ export class StatusEffectModel {
         this.charges = this.def.defaultCharges;
     }
 
+    /* Its name; a status with `stageNames` (bleeding: Bleeding, Heavy Bleeding, Hemorrhaging) is called by the stage its stacks have reached. */
+    get name() {
+        const stages = this.def && this.def.stageNames;
+        return stages && stages.length ? stages[Math.max(0, Math.min(stages.length, this.stacks || 1) - 1)] : this._name;
+    }
+    set name(v) { this._name = v; }
+
     /* A buff or debuff's level (1-3: 20%, 35%, 50%; statusEffectDefinitions.js STATUS_LEVELS) is its stack count. */
     get level() { return this.stacks; }
 
@@ -106,6 +113,9 @@ export class StatusEffectModel {
         
         this.effects.forEach(effect => {
             if (effect.trigger !== eventName) return;
+
+            // `minStacks: 3` -- only from that many stacks up (bleeding's third stage, Hemorrhaging)
+            if (effect.minStacks && this.stacks < effect.minStacks) return;
 
             // NEW: `range: 'melee'` -- react only to attacks of that range. ON_DAMAGE_RECEIVED carries the range of the ability that hit (AbilitySystem._handleDamage).
             if (effect.range && !(eventData && eventData.range === effect.range)) return;

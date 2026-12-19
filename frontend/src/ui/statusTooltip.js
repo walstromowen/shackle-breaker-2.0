@@ -23,6 +23,7 @@ export function statusInfo(effect) {
     else if (Number.isFinite(charges) && charges >= 99) lines.push('Lasts the whole fight');
     else if (Number.isFinite(charges) && charges > 0) lines.push(`${charges} turn${charges === 1 ? '' : 's'} left`);
     if (def.leveled) lines.push(`Level ${effect?.stacks || 1} of ${def.maxStacks}`);
+    else if (def.stageNames) lines.push(`Stage ${effect?.stacks || 1} of ${def.maxStacks}`);
     else if ((def.maxStacks || 1) > 1) lines.push(`Stacks: ${effect?.stacks || 1} of ${def.maxStacks}`);
     return { name, text, lines };
 }
