@@ -95,11 +95,11 @@ export const mysteriousAltar = {
                     ]
                 },
                 {
-                    text: "[Fallen Meteorite] Approach with the meteorite.",
+                    text: "[Glowing Meteorite] Approach with the meteorite.",
                     // Offered whenever the party carries one: the bones and the smoke leave whoever carries it alone, and walking up with it is what wakes
                     // Darius the Groveler (he feels the light at his back). The meteorite is his to take: it is spent here, and his scene begins.
                     conditions: [
-                        { type: "has_item", itemId: "meteorite", qty: 1 },
+                        { type: "has_item", itemId: "grave_meteorite", qty: 1 },
                         HUMANOID
                     ],
                     customActionText: "You hold the fallen meteorite out in front of you. The bones lie still, the air stays clear, and you walk up to the altar unchallenged.",
@@ -108,7 +108,7 @@ export const mysteriousAltar = {
                             weight: 100,
                             results: [
                                 { type: "SET_CONTEXT_FLAG", payload: { flagId: "altar_approached" } },
-                                { type: "REMOVE_ITEM", payload: { itemId: "meteorite", qty: 1 } },
+                                { type: "REMOVE_ITEM", payload: { itemId: "grave_meteorite", qty: 1 } },
                                 { type: "REPLACE_OBJECT", payload: { objectId: AWAKENED_ALTAR } },   // the stone is spent here, once: the altar remembers it
                                 { type: "ADVANCE_STAGE", payload: { stageId: "darius_rises" } }
                             ]

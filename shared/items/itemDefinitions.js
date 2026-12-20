@@ -1787,9 +1787,27 @@ export const ItemDefinitions = {
     value: 1250,
     icon: { col: 3, row: 1 },            // the cratered stone on the CONSUMABLES sheet (assets/icons/consumables.png), though it is a material
     iconSheet: "consumables",            // (iconSheet: which sheet its icon is on, whatever its type says)
-                                         // QUEST ITEM: encounters check for it with { type: "has_item", itemId: "meteorite" } and take it with REMOVE_ITEM
-                                         // (the hooded man's stone for Darius, mysteriousAltar.js / hoodedStranger.js). No "Use": spending it would break that quest.
+                                         // (also a Kurtus Brew ingredient). The stone the Darius quest needs is its own item: grave_meteorite, below.
+    usable: true,                        // "Use" in the item menu, on the character viewed: frees a shackled one (see CorruptionSystem). Spent when it works.
+    useAbility: "meteorite_unshackle",
+    usability: ['overworld'],
+    noHotbar: true,                      // the menu only: not something to fire off by key
+    stackable: false,
+    maxStack: 1
+  },
+  // UNIQUE QUEST ITEM: the stone dug up at the marked grave (story/encounters/oldGravestone.js his_stone), one in the world. Encounters check
+  // for it with { type: "has_item", itemId: "grave_meteorite" } and take it with REMOVE_ITEM: offered at the altar (mysteriousAltar.js) or
+  // given to the hooded man (hoodedStranger.js waiting_shackled8_3). It has no Use, and cannot be dropped or sold, so the quest cannot lose it.
+  "grave_meteorite": {
+    id: "grave_meteorite",
+    name: "Glowing Meteorite",
+    type: "material",
+    description: "A fist-sized stone from the marked grave, wrapped in an old soldier's cloak. It glows faintly, warm as a living hand, and hums softly when held. The hooded man will want to see it.",
+    value: 0,
+    icon: { col: 3, row: 1 },            // the cratered stone, like the Fallen Meteorite (consumables sheet)
+    iconSheet: "consumables",
     questItem: true,
+    unique: true,
     noHotbar: true,
     stackable: false,
     maxStack: 1

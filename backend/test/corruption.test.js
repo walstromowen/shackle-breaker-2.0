@@ -108,10 +108,10 @@ test('at 100% the character is shackled: health 0, kept there, and nothing heals
     assert.deepEqual(CorruptionSystem.shackledMembers(), [e]);
 });
 
-test('the fallen meteorite is a quest item with no Use (the Darius quest needs it); the unshackle effect still frees a shackled character', () => {
-    assert.equal(ItemDefinitions.meteorite.questItem, true);
-    assert.ok(!ItemDefinitions.meteorite.useAbility, 'no ability to spend it on');
-    assert.equal(ItemFactory.createItem('meteorite').usable, false, 'the item menu offers no Use');
+test('the fallen meteorite frees a shackled character (and is kept for anyone else)', () => {
+    assert.equal(ItemDefinitions.meteorite.useAbility, 'meteorite_unshackle');
+    assert.equal(ItemDefinitions.meteorite.usable, true);
+    assert.equal(ItemFactory.createItem('meteorite').usable, true, 'the item menu offers Use');
     assert.ok(AbilitySystem.usableIn('meteorite_unshackle', 'overworld'));
     assert.ok(!AbilitySystem.usableIn('meteorite_unshackle', 'battle'));
     assert.equal(AbilityDefinitions.meteorite_unshackle.effects[0].type, 'unshackle');
@@ -305,7 +305,7 @@ test('the corruption stat card lists what an Insight costs and what the tiers do
     assert.ok(!d.rows.some(r => /magical ability/i.test(r.label)), 'casting is not on it');
     assert.ok(d.rows.some(r => r.label === 'At 50%' && /max health halved/.test(r.value) && /magic damage \+25%/.test(r.value)));
     assert.ok(d.rows.some(r => r.label === 'At 100%' && r.value === 'Shackled'));
-    assert.match(d.note, /cannot be raised/i);
+    assert.match(d.note, /meteorite/i);
 });
 
 test('the crit damage multiplier reaches battle: the stats a fight reads carry it', () => {
@@ -487,4 +487,28 @@ test('a shared encounter: what happens to the active character happens on its ow
         assert.ok((second.xp || second.state?.xp || 0) > xp0 || second.level > 1, 'a party member\'s party gets the XP');
         assert.ok(r);
     } finally { EncounterLogic.shared = null; }
+});
+
+test('the Darius quest has its own unique stone: the Glowing Meteorite, no Use, never dropped or sold, and older saves get it back', async () => {
+    const g = ItemDefinitions.grave_meteorite;
+    assert.ok(g.questItem && g.unique && !g.usable && !g.useAbility);
+    assert.equal(ItemFactory.createItem('grave_meteorite').usable, false);
+    assert.ok(!ItemDefinitions.meteorite.questItem, 'the Fallen Meteorite stays an ordinary find that frees the shackled');
+    const fs = await import('node:fs');
+    const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+    assert.match(read('shared/story/encounters/oldGravestone.js'), /itemId: "grave_meteorite"/, 'the marked grave gives it');
+    assert.ok(!/itemId: "meteorite"/.test(read('shared/story/encounters/story/hoodedStranger.js')));
+    assert.ok(!/itemId: "meteorite"/.test(read('shared/story/encounters/story/mysteriousAltar.js')));
+    assert.match(read('frontend/src/screens/shop/shopLogic.js'), /if \(def && def\.questItem\) return false;/);
+    assert.match(read('frontend/src/screens/characterSummary/characterSummaryController.js'), /ItemDefinitions\[item\.defId\]\.questItem\) \{/);
+    // a save from before: its dug-up Fallen Meteorite becomes the quest stone while the quest still wants it
+    const { migrateGraveStone } = await import('../../frontend/src/engine/saveManager.js').catch(() => ({}));
+    if (migrateGraveStone) {
+        const state = { milestones: ['stranger_stone_dug'], quests: { completed: [] }, party: { inventory: [ItemFactory.createItem('meteorite')] } };
+        assert.equal(migrateGraveStone(state), true);
+        assert.deepEqual(state.party.inventory.map(i => i.defId), ['grave_meteorite']);
+        assert.equal(migrateGraveStone(state), false, 'once');
+        const done = { milestones: ['stranger_stone_dug', 'stone_to_stranger'], quests: { completed: [] }, party: { inventory: [ItemFactory.createItem('meteorite')] } };
+        assert.equal(migrateGraveStone(done), false, 'not after the stone was handed over');
+    }
 });

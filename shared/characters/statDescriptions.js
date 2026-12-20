@@ -224,7 +224,7 @@ function describeStat(key, type, opts) {
         rows.push({ label: 'Each Insight read', value: `+${INSIGHT_CORRUPTION[0]}% to +${INSIGHT_CORRUPTION[INSIGHT_CORRUPTION.length - 1]}%`, kind: 'attack' });
         for (const tier of CORRUPTION.TIERS) rows.push({ label: `At ${tier.at}%`, value: tierEffects(tier), kind: 'defense' });
         rows.push({ label: `At ${CORRUPTION.SHACKLE_AT}%`, value: 'Shackled', kind: 'defense' });
-        note = 'Cruel choices raise it and kind ones lower it. A shackled member is down and cannot be raised, and may turn on the party.';
+        note = 'Cruel choices raise it and kind ones lower it. A shackled member is down until a fallen meteorite breaks the chains, and may turn on the party first.';
     } else if (key === 'attack') {
         rows.push(...(beast ? Object.entries(ENEMY_DAMAGE_SCALING[type] || {}).map(([a, w]) => ({ label: NAMES[a], value: perPoint(w), kind: 'attack' })) : feederRows(type)));
         note = (beast ? '' : bestOfNote(type)) + "A weapon adds to it, and each ability multiplies it by its power.";

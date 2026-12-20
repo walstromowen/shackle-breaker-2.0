@@ -69,10 +69,10 @@ test('approaching with the meteorite needs no roll and wakes Darius at once (the
     const shortcut = stages.approach.decisions.find(d => /meteorite/i.test(d.text));
     assert.ok(roll && shortcut);
     assert.notEqual(shortcut.type, 'skill_check', 'no roll');
-    assert.ok(shortcut.conditions.some(c => c.type === 'has_item' && c.itemId === 'meteorite'), 'only while the party carries one');
+    assert.ok(shortcut.conditions.some(c => c.type === 'has_item' && c.itemId === 'grave_meteorite'), 'only while the party carries one');
     const r = results(shortcut);
     assert.ok(r.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === 'darius_rises'), 'straight into his scene');
-    assert.ok(r.some(x => x.type === 'REMOVE_ITEM' && x.payload.itemId === 'meteorite'));
+    assert.ok(r.some(x => x.type === 'REMOVE_ITEM' && x.payload.itemId === 'grave_meteorite'));
     assert.ok(!r.some(x => x.type === 'START_BATTLE'), 'he talks first');
     assert.ok(!stages.at_the_altar.decisions.some(d => /meteorite/i.test(d.text)), 'nobody is asked to set it down');
 });

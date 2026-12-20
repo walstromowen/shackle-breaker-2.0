@@ -97,6 +97,7 @@ export class ShopLogic {
 
     sellItem(item, amount = 1) {
         const def = ItemDefinitions[item.defId];
+        if (def && def.questItem) return false;   // a quest item is not for sale: the quest needs it
         const sellValue = this.sellValue(item);
         const bagIdx = gameState.party.inventory.indexOf(item);
 

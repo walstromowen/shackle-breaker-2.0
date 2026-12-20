@@ -44,6 +44,21 @@ const INSIGHT_ELEMENT = {
     insight_of_wind: 'wind', insight_of_arcane: 'arcane', insight_of_light: 'light', insight_of_darkness: 'dark'
 };
 
+/* Before the Glowing Meteorite (grave_meteorite) existed, the marked grave gave a plain Fallen Meteorite and the Darius quest asked for that.
+   A save that dug it up and has not yet given it to the hooded man or finished Darius gets one of its Fallen Meteorites turned into the
+   quest stone, so the quest still has its stone. */
+export function migrateGraveStone(state) {
+    const inv = state.party && state.party.inventory;
+    if (!Array.isArray(inv) || inv.some(it => it && it.defId === 'grave_meteorite')) return false;
+    if (!ActSystem.hasMilestone('stranger_stone_dug', state) || ActSystem.hasMilestone('stone_to_stranger', state)) return false;
+    if (((state.quests && state.quests.completed) || []).includes('shackled8')) return false;
+    const i = inv.findIndex(it => it && it.defId === 'meteorite');
+    if (i < 0) return false;
+    if ((inv[i].qty || 1) > 1) inv[i].qty -= 1; else inv.splice(i, 1);
+    inv.push(ItemFactory.createItem('grave_meteorite'));
+    return true;
+}
+
 function migrateInsights(data) {
     const idOf = (item) => (typeof item === 'string' ? item : item && item.defId);
     const asCopies = (list) => {
@@ -448,6 +463,7 @@ export const SaveManager = {
         retireQuests(gameState);       // a save on a quest that was cut picks up from the one that replaced it
         ActSystem.catchUp(gameState);   // a save that beat Darius but never saw A Dark Truth: it plays on the map (SceneManager), and grants act 2 there
         Covenants.migrate(gameState);   // an oath kept as the player's milestone (older saves) goes to the party's lead
+        migrateGraveStone(gameState);   // the stone from the marked grave, once a plain Fallen Meteorite, is its own quest item now
 
         replaceContents(gameState.player, {
             col: data.player.col,

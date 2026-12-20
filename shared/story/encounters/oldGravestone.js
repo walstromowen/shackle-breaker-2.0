@@ -124,7 +124,7 @@ export const oldGravestone = {
                     text: "Take the stone.",
                     customActionText: "You wrap it again and put it away. The hooded man will want to see this.",
                     outcomes: [{ weight: 100, results: [
-                        { type: "GIVE_ITEM", payload: { itemId: "meteorite", qty: 1 } },
+                        { type: "GIVE_ITEM", payload: { itemId: "grave_meteorite", qty: 1 } },   // the quest's own stone (not a Fallen Meteorite)
                         { type: "GRANT_MILESTONE", payload: { id: "stranger_stone_dug" } },
                         { type: "CLEAR_STORY_PLACE", payload: { key: "strangerGrave" } },
                         { type: "CLEAR_STORY_PLACE", payload: { key: "strangerGraveDecoys" } },   // the other two come off the map with it

@@ -18,7 +18,7 @@ test('touching the skull uncovers the catacombs, whichever light it gives, and s
 test('the meteorite is spent once, at the approach: the altar remembers it and opens on Darius again after a lost fight', () => {
     const approach = altar.stages.approach.decisions.find(d => JSON.stringify(d.conditions || []).includes('meteorite'));
     const results = approach.outcomes[0].results;
-    assert.ok(results.some(r => r.type === 'REMOVE_ITEM' && r.payload.itemId === 'meteorite'), 'the stone is spent');
+    assert.ok(results.some(r => r.type === 'REMOVE_ITEM' && r.payload.itemId === 'grave_meteorite'), 'the stone is spent');
     assert.ok(results.some(r => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'MYSTERIOUS_ALTAR_AWAKENED'), 'the altar is awakened');
     const awake = MAP_OBJECTS_DEFINITIONS.MYSTERIOUS_ALTAR_AWAKENED;
     assert.ok(awake && awake.interaction.id === 'mysterious_altar' && awake.sheet === MAP_OBJECTS_DEFINITIONS.MYSTERIOUS_ALTAR.sheet, 'the same altar to look at');

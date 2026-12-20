@@ -137,7 +137,7 @@ test('at the altar he asks for the stone: given, Darius never feels its light an
     assert.match(H.stages.waiting_shackled8_2.text, /distraction/);
     assert.match(H.stages.waiting_shackled8_3.text, /Darius's groveling/);
     const [give, keep] = H.stages.waiting_shackled8_3.decisions;
-    assert.ok(results(give).some(r => r.type === 'REMOVE_ITEM' && r.payload.itemId === 'meteorite'));
+    assert.ok(results(give).some(r => r.type === 'REMOVE_ITEM' && r.payload.itemId === 'grave_meteorite'));
     assert.ok(results(give).some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'stone_to_stranger'));
     assert.ok(!results(keep).some(r => r.type === 'REMOVE_ITEM'), 'kept');
     assert.equal(results(keep).at(-1).payload.stageId, 'stone_given', 'either way: "Meet me in the sands"');

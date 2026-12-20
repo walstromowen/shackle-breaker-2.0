@@ -467,7 +467,9 @@ export class CharacterSummaryController extends BaseController {
                     options.push({ label: `Upgrade to Lv. ${(item.level || 1) + 1}`, actionId: 'UPGRADE' });
                 }
 
-                if (isStackable) {
+                if (ItemDefinitions[item.defId] && ItemDefinitions[item.defId].questItem) {
+                    // a quest item (the Glowing Meteorite...) is never dropped: the quest needs it
+                } else if (isStackable) {
                     options.push({ label: 'Drop 1', actionId: 'DROP_ONE' });
                     options.push({ label: 'Drop Multiple...', actionId: 'DROP_MANY' }); // a slider; it has an "All" button
                 } else {

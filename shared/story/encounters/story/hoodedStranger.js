@@ -271,19 +271,19 @@ export const hoodedStranger = {
         give_shackled8: stage(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [...GO_TO_THE_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }]),
         // found at the altar (shackled_altar handed in, which gives shackled8, Darius): the same question as every later visit there
         meet_altar: stage("The hooded man sheaths his blade as you approach. \"Do you have the stone?\"", [
-            { text: "Continue.", conditions: [{ type: "has_item", itemId: "meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
-            { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }
+            { text: "Continue.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
+            { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }
         ]),
         // at the altar (he went ahead: interiorFactory.js strangerAtAltar): the stone, and his plan for it. Kept, Darius feels its light and
         // fights with it in him; given, he never feels it and only turns on you (mysteriousAltar.js STONE_BUFFS, darius_turns)
         waiting_shackled8: stage("The hooded man sheaths his blade as you approach. \"Do you have the stone?\"", [
-            { text: "Continue.", conditions: [{ type: "has_item", itemId: "meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
-            { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }
+            { text: "Continue.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
+            { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }
         ]),
         waiting_shackled8_2: stage("\"Good, do not take it out. I did not want to come here, but we need a distraction if we are to escape.\"", next("waiting_shackled8_3")),
         waiting_shackled8_3: stage("\"Give me the stone, and put an end to Darius's groveling.\"", [
             { text: "Give him the stone.", outcomes: [{ weight: 100, results: [
-                { type: "REMOVE_ITEM", payload: { itemId: "meteorite", qty: 1 } },
+                { type: "REMOVE_ITEM", payload: { itemId: "grave_meteorite", qty: 1 } },
                 { type: "GRANT_MILESTONE", payload: { id: "stone_to_stranger" } },
                 { type: "ADVANCE_STAGE", payload: { stageId: "stone_given" } }
             ] }] },

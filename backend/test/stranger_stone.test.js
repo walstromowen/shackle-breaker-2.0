@@ -111,7 +111,7 @@ test('three marked graves: picked out in the open near his workshop, pinned on t
             const inv = gameState.party.inventory; gameState.party.inventory = [];
             const res = G.stages.his_stone.decisions[0].outcomes[0].results;
             EncounterLogic.resolveResults(res, { context: here, instanceId: 't' }, wm);
-            assert.ok(gameState.party.inventory.some(i => i.defId === 'meteorite'), 'his stone: the Fallen Meteorite (the altar wakes Darius with it)');
+            assert.ok(gameState.party.inventory.some(i => i.defId === 'grave_meteorite'), 'his stone: the Glowing Meteorite, a quest item of its own (the altar wakes Darius with it)');
             assert.equal(gameState.quests.active.shackled7.progress.obj_dig_stone, 1, 'the step: dug up');
             assert.ok(!getMarkers().some(m => m.col === at[0] && m.row === at[1]), 'the pin comes off');
             assert.equal(getMarkers().length, 0, 'and the other grave\'s with it');
