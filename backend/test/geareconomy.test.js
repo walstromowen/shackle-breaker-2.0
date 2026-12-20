@@ -50,14 +50,20 @@ test('salvage: half the making back, plus half of each level\'s materials; not f
 });
 
 test('a weapon found as loot rolls its level by act and sometimes an enchantment; shields and other things do not', () => {
-    for (const act of [1, 2, 3, 4]) assert.ok(Math.abs(LEVEL_ODDS[act].reduce((a, b) => a + b, 0) - 1) < 1e-9, `act ${act} odds add up`);
+    for (const act of [1, 2, 3, 4]) {
+        assert.ok(Math.abs(LEVEL_ODDS[act].reduce((a, b) => a + b, 0) - 1) < 1e-9, `act ${act} odds add up`);
+        assert.equal(LEVEL_ODDS[act].length, act, `act ${act} drops up to level ${act}`);
+        for (const r of [0, 0.3, 0.6, 0.99, 0.999999]) assert.ok(rollWeaponVariant('shortsword', act, () => r).level <= act, `act ${act}: never above level ${act}`);
+    }
+    assert.equal(rollWeaponVariant('shortsword', 1, () => 0.999999).level, 1, 'act 1: level 1 only');
+    assert.equal(rollWeaponVariant('shortsword', 4, () => 0.999999).level, 4, 'act 4 can reach level 4');
     assert.ok(ENCHANT_CHANCE[1] < ENCHANT_CHANCE[4]);
     assert.equal(rollWeaponVariant('wooden_buckler', 3), null);
     assert.equal(rollWeaponVariant('healing_herb', 3), null);
     assert.equal(rollWeaponVariant('pickaxe', 4, () => 0.99).level <= D.pickaxe.maxLevel, true, 'never past the weapon\'s max level');
     const seq = [0.97, 0.01, 0.1, 0.6, 0.5]; let n = 0;
     const v = rollWeaponVariant('shortsword', 3, () => seq[n++ % seq.length]);
-    assert.ok(v.level >= 3 && v.enchantment);
+    assert.ok(v.level === 3 && v.enchantment);
     assert.match(variantName('shortsword', v), /^Lv \d \S+ Shortsword$/);
     // the items themselves carry it
     gameState.party.inventory = [];
