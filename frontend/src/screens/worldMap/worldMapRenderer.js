@@ -95,11 +95,12 @@ export class WorldMapRenderer {
         const { worldManager: wm, explored, cx, cy, scale, player } = state;
 
         // the frame, the title and what the pointer is over
-        const panel = { x: 48, y: 48, w: W - 96, h: VIEW.y + VIEW.h + 24 - 48 };
+        const drop = VIEW.y - 128;   // the game menu's tabs above (fitView)
+        const panel = { x: 48, y: 48 + drop, w: W - 96, h: VIEW.y + VIEW.h + 24 - 48 - drop };
         ui.drawPanel(panel.x, panel.y, panel.w, panel.h, UITheme.colors.bgScale[0]);
-        ui.drawStyled('heading', state.title || 'World Map', VIEW.x, 100);
-        ui.drawLineWithGothicFlourish(VIEW.x, 114, VIEW.w, UITheme.colors.borderHighlight);
-        ui.drawStyled('label', this._readout(state), VIEW.x + VIEW.w, 96, { align: 'right' });
+        ui.drawStyled('heading', state.title || 'World Map', VIEW.x, 100 + drop);
+        ui.drawLineWithGothicFlourish(VIEW.x, 114 + drop, VIEW.w, UITheme.colors.borderHighlight);
+        ui.drawStyled('label', this._readout(state), VIEW.x + VIEW.w, 96 + drop, { align: 'right' });
 
         // the window: the unknown is dark ground with a faint grid, the seen land is drawn over it
         ctx.save();

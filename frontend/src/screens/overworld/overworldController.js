@@ -38,10 +38,10 @@ const TORCH_COLOR_STEPS = 8;
 // milliseconds per logic step (60 a second) the world may spend planning the structures ahead of the party (WorldManager.prepareAhead)
 const AHEAD_BUDGET_MS = 6;
 
-/* Keyboard shortcuts of the overworld menu. The number keys 1-9 and 0 belong to the hotbar (InventorySystem.HOTBAR_KEYS), so the menu uses letters. Change a key here
-   and its button badge follows. */
+/* Keyboard shortcuts of the game menu (ui/menuTabs.js). The number keys 1-9 and 0 belong to the hotbar (InventorySystem.HOTBAR_KEYS), so the menu uses letters.
+   Esc (or the Menu button) opens it on Party; a letter opens it on that tab. Change a key here and the Menu button's badge follows. */
 const MENU_KEYS = {
-    toggle: 'Escape',   // open / close the menu
+    toggle: 'Escape',   // open the menu (on Party)
     party: 'KeyP',
     character: 'KeyC',
     journal: 'KeyJ',
@@ -80,25 +80,16 @@ export class OverworldController extends BaseController {
         this.harvestDuration = 0;
         this.harvestTarget = null;
 
-        // --- RESTORED SQUARE LAYOUT ---
+        // --- The Menu button (top left): opens the game menu on Party; its tabs reach every other menu screen ---
         const MENU_X = 48;
         const MENU_Y = 48;
         const BTN_SIZE = 104; // Square width/height
-        const GAP = 8;        // Gap between stacked buttons
 
         this.menuToggleHitbox = {
             id: 'btn_menu_toggle', x: MENU_X, y: MENU_Y, w: BTN_SIZE, h: BTN_SIZE,
             spriteCol: 0, spriteRow: 0, label: 'Menu', shortcut: keyLabel(MENU_KEYS.toggle), zIndex: 100
         };
 
-        this.dropdownHitboxes = [
-            { id: 'btn_party',     x: MENU_X, y: MENU_Y + (BTN_SIZE + GAP) * 1, w: BTN_SIZE, h: BTN_SIZE, zIndex: 101, spriteCol: 1, spriteRow: 0, label: 'Party', shortcut: keyLabel(MENU_KEYS.party) },
-            { id: 'btn_character', x: MENU_X, y: MENU_Y + (BTN_SIZE + GAP) * 2, w: BTN_SIZE, h: BTN_SIZE, zIndex: 101, spriteCol: 2, spriteRow: 0, label: 'Character', shortcut: keyLabel(MENU_KEYS.character) },
-            { id: 'btn_journal',   x: MENU_X, y: MENU_Y + (BTN_SIZE + GAP) * 3, w: BTN_SIZE, h: BTN_SIZE, zIndex: 101, spriteCol: 3, spriteRow: 0, label: 'Journal', shortcut: keyLabel(MENU_KEYS.journal) },
-            { id: 'btn_map',       x: MENU_X, y: MENU_Y + (BTN_SIZE + GAP) * 4, w: BTN_SIZE, h: BTN_SIZE, zIndex: 101, spriteCol: 6, spriteRow: 0, label: 'Map', shortcut: keyLabel(MENU_KEYS.map) },
-            { id: 'btn_crafting',  x: MENU_X, y: MENU_Y + (BTN_SIZE + GAP) * 5, w: BTN_SIZE, h: BTN_SIZE, zIndex: 101, spriteCol: 4, spriteRow: 0, label: 'Crafting', shortcut: keyLabel(MENU_KEYS.crafting) },
-            { id: 'btn_system',    x: MENU_X, y: MENU_Y + (BTN_SIZE + GAP) * 6, w: BTN_SIZE, h: BTN_SIZE, zIndex: 101, spriteCol: 5, spriteRow: 0, label: 'System', shortcut: keyLabel(MENU_KEYS.system) }
-        ];
 
         // --- HOTBAR: one clickable slot per key in InventorySystem.HOTBAR_KEYS. Positions here are only a first guess for a 1920x1080 screen:
         // OverworldUIRenderer.drawHotbar centres the row at the bottom of the real canvas every frame and moves these same objects, so clicks always match what is drawn.
@@ -114,12 +105,7 @@ export class OverworldController extends BaseController {
         if (prompt) return prompt.options.map(o => ({ id: o.hitId, x: o.x, y: o.y, w: o.w, h: o.h, zIndex: 500 }));
         const plaque = this._partyPlaque();
         const extra = plaque ? [{ id: 'mp_leave', x: plaque.x, y: plaque.y, w: plaque.w, h: plaque.h, zIndex: 120 }] : [];
-        if (this.isMenuOpen) return [this.menuToggleHitbox, ...this.dropdownHitboxes, ...this.hotbarHitboxes, ...extra];
-        if (extra.length) return [this.menuToggleHitbox, ...this.hotbarHitboxes, ...extra];
-        if (this.isMenuOpen) {
-            return [this.menuToggleHitbox, ...this.dropdownHitboxes, ...this.hotbarHitboxes];
-        }
-        return [this.menuToggleHitbox, ...this.hotbarHitboxes];
+        return [this.menuToggleHitbox, ...this.hotbarHitboxes, ...extra];
     }
 
     onClick(hitboxId) {
@@ -140,60 +126,45 @@ export class OverworldController extends BaseController {
 
         switch (hitboxId) {
             case 'btn_menu_toggle':
-                this.playConfirmSound();
-                this.isMenuOpen = !this.isMenuOpen;
-                break;
-            case 'btn_party':
-                this.executeMenuAction('party');
-                break;
-            case 'btn_character':
-                this.executeMenuAction('character_summary');
-                break;
-            case 'btn_journal':
-                this.executeMenuAction('journal');
-                break;
-            case 'btn_map':
-                this.openWorldMap();
-                break;
-            case 'btn_crafting':
-                this.playConfirmSound();
-                this.isMenuOpen = false;
-                this.isLocked = true;
-                events.emit('OPEN_WORKSHOP', { station: 'any', title: 'Crafting Bag' });
-                break;
-            case 'btn_system':
-                this.executeMenuAction('saves', { mode: 'game' });
+                this.openMenu('party');
                 break;
             default:
-                // A click on nothing closes the open menu; with no menu open nothing happened
-                if (this.isMenuOpen) {
-                    this.isMenuOpen = false;
-                    this.playCancelSound();
-                } else {
-                    return false;
-                }
-                break;
+                return false;   // a click on nothing: nothing happened
         }
     }
 
     onRightClick(hitboxId) {
-        if (this.isLocked || !this.isMenuOpen) return false;
+        return false;   // nothing to go back to out in the world
+    }
+
+    /* The game menu (ui/menuTabs.js), opened on one of its tabs: Party (the Menu button, Esc), Character, Journal, Map, Crafting or System. */
+    openMenu(tab) {
+        if (tab === 'map') { this.openWorldMap(); return; }
+        this.playConfirmSound();
         this.isMenuOpen = false;
-        this.playCancelSound();
+        this.isLocked = true;
+        events.emit('OPEN_MENU', { tab });
+    }
+
+    /* Where the world map opens (the party's spot), or null inside a house or cave with no map of it read. */
+    worldMapData() {
+        const w = gameState.world;
+        if (w.isInterior && !(w.interiorMapId && w.interiorMapId === w.interiorId)) return null;
+        return { x: this.camera.x / this.config.TILE_SIZE + 0.5, y: this.camera.y / this.config.TILE_SIZE + 0.5, direction: this.player.direction };
     }
 
     /* The world map (screens/worldMap): the land the party has seen, with the party on it. Inside a house or cave there is no map to read (the overworld's
        coordinates do not apply there), so it says so instead. */
     openWorldMap() {
         // inside, the map screen shows this place once its map has been read here (an Interior Map: Read Map); without one, nothing
-        const w = gameState.world;
-        if (w.isInterior && !(w.interiorMapId && w.interiorMapId === w.interiorId)) {
+        if (!this.worldMapData()) {
             this.playErrorSound();
-            this.isMenuOpen = false;
             this.showNotice('You have no map of this place. Read one first.', false);
             return;
         }
-        this.executeMenuAction('world_map', { x: this.camera.x / this.config.TILE_SIZE + 0.5, y: this.camera.y / this.config.TILE_SIZE + 0.5, direction: this.player.direction });
+        this.playConfirmSound();
+        this.isLocked = true;
+        events.emit('OPEN_MENU', { tab: 'map' });
     }
 
     /* Every step the party takes shows it more of the world: the blocks round the player's tile are added to the explored map (shared/world/exploredMap.js). */
@@ -208,14 +179,6 @@ export class OverworldController extends BaseController {
         ExploredMap.of(gameState.world).reveal(col, row);
     }
 
-    executeMenuAction(sceneName, data) {
-        this.playConfirmSound();
-        console.log(`[Overworld] Opening ${sceneName} Menu...`);
-        this.isMenuOpen = false;
-        this.isLocked = true;
-        events.emit('CHANGE_SCENE', data ? { scene: sceneName, data } : { scene: sceneName });
-    }
-
     handleKeyDown(code, e) {
     if (multiplayerSocial.prompt) { this._promptKey(code, e); return; }
     if (this.isLocked) return;
@@ -226,40 +189,22 @@ export class OverworldController extends BaseController {
       this.interact();
     }
 
-    // Esc: Toggle Menu (holding the key does not flicker it open and shut)
-    if (code === MENU_KEYS.toggle && !(e && e.repeat)) {
-      this.playConfirmSound();
-      this.isMenuOpen = !this.isMenuOpen;
-    }
-    // P: Party
-    if (code === MENU_KEYS.party) this.executeMenuAction('party');
-    // C: Character
-    if (code === MENU_KEYS.character) this.executeMenuAction('character_summary');
-    // J: Journal
-    if (code === MENU_KEYS.journal) this.executeMenuAction('journal');
-    // M: the world map
-    if (code === MENU_KEYS.map) this.openWorldMap();
-    // B: Crafting Bag
-    if (code === MENU_KEYS.crafting) {
-      this.playConfirmSound();
-      this.isLocked = true;
-      this.isMenuOpen = false;
-      events.emit('OPEN_WORKSHOP', { station: 'any', title: 'Crafting Bag' });
-    }
+    // Esc: the game menu, on Party (a held key does not open it twice)
+    if (code === MENU_KEYS.toggle && !(e && e.repeat)) { this.openMenu('party'); return; }
+    // P / C / J / M / B: the game menu on Party, Character, Journal, the world Map or the crafting Bag
+    if (code === MENU_KEYS.party) { this.openMenu('party'); return; }
+    if (code === MENU_KEYS.character) { this.openMenu('character'); return; }
+    if (code === MENU_KEYS.journal) { this.openMenu('journal'); return; }
+    if (code === MENU_KEYS.map) { this.openWorldMap(); return; }
+    if (code === MENU_KEYS.crafting) { this.openMenu('crafting'); return; }
     // L: leave a party of players (a leader breaks it up)
     if (code === 'KeyL' && multiplayerSocial.myGroup()) { this.playConfirmSound(); this._askLeaveParty(); }
     // O: System (save / load / quit to title)
-    if (code === MENU_KEYS.system) this.executeMenuAction('saves', { mode: 'game' });
+    if (code === MENU_KEYS.system) { this.openMenu('system'); return; }
 
     // 1-9 and 0: use the item in that hotbar slot
     const hotbarIndex = InventorySystem.HOTBAR_KEYS.indexOf(code);
     if (hotbarIndex !== -1) this.useHotbarSlot(hotbarIndex);
-
-    // Backspace / Tab: back (closes the menu; Esc, which also opens it, is handled above as the menu toggle)
-    if ((code === 'Backspace' || code === 'Tab') && this.isMenuOpen) {
-      this.isMenuOpen = false;
-      this.playCancelSound();
-    }
   }
 
     /* ---------------------------------------------------------------- hotbar ----------------------------------------------------------------
@@ -1398,8 +1343,6 @@ export class OverworldController extends BaseController {
             skillPointReady: !!gameState.party?.members?.some(m => m.skillPoints > 0),   // a skill point is waiting to be spent: the menu / Party buttons show a badge
             questReady: this.hasQuestReady(),   // a finished quest is waiting in the Journal: the Journal button (and the menu button while it is closed) show a badge
             menuToggleHitbox: this.menuToggleHitbox,
-            dropdownHitboxes: this.dropdownHitboxes,
-            isMenuOpen: this.isMenuOpen,
             trackedQuests: this.getTrackedQuests(),
             toasts: (gameState.ui && gameState.ui.toasts) ? gameState.ui.toasts : [],
             mpMessages: multiplayerSession.visibleMessages(),   // multiplayer: who joined or left the world

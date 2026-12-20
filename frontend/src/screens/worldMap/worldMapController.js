@@ -6,6 +6,7 @@ import { gameState } from '../../../../shared/core/gameState.js';
 import { allWaypoints, findWaypoint, planFastTravel, chargeFastTravel, waypointName, renameWaypoint } from '../../../../shared/world/waypoints.js';
 import { markersOn, findMarker, addMarker, removeMarker, cycleMarkerColor, markerColor, renameMarker, MARKER_MAX, MAP_NAME_MAX, MAP_NAME_KEY_PATTERN } from '../../../../shared/world/mapMarkers.js';
 import { TextEntry } from '../../../../shared/core/textEntry.js';
+import { menuTop } from '../../ui/menuTabs.js';
 
 /* WorldMapController - the world map screen (opened from the overworld menu, key N): the land the party has SEEN, north up, which can be panned and zoomed.
  * Nothing that has not been seen is on it (shared/world/exploredMap.js decides what has), the party's own spot is.
@@ -21,6 +22,12 @@ import { TextEntry } from '../../../../shared/core/textEntry.js';
  * The screen is 1920 x 1080 like the others (the canvas is that size; see UITheme.backButtonBox). VIEW is the map's window. */
 
 export const VIEW = { x: 72, y: 128, w: 1776, h: 772 };
+/* While the game menu is open its tabs take the top of the screen: the window starts lower and is that much shorter (its bottom stays put). */
+export function fitView() {
+    const drop = menuTop() ? 48 : 0;
+    VIEW.y = 128 + drop;
+    VIEW.h = 772 - drop;
+}
 export const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12];   // screen pixels per tile
 export const DEFAULT_ZOOM = 4;
 const PAN_SPEED = 640;           // screen pixels per second while an arrow key is held
@@ -97,6 +104,7 @@ export class WorldMapController extends BaseController {
     }
 
     init(data = {}) {
+        fitView();
         this.worldManager = data.worldManager || null;
         this.player = { x: Number.isFinite(data.x) ? data.x : 0, y: Number.isFinite(data.y) ? data.y : 0, direction: data.direction || 'down' };
         // inside a cave or a house whose map has been read: that place's layout, all of it (it is on the map), in place of the world
@@ -429,6 +437,7 @@ export class WorldMapController extends BaseController {
     // ---- state for the renderer ------------------------------------------------------------------------------------------------------------------
 
     getState() {
+        fitView();
         // the buttons sit in a row at the bottom right, level with the Back button
         const hitboxes = [];
         let x = 1920 - 48;

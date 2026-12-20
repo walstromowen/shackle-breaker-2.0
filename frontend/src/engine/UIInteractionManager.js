@@ -144,6 +144,15 @@ export class UIInteractionManager {
                 const before = this._count(activeScreen);
                 let result;
 
+                if (hit && hit.sharedAction) {
+                    // a tab of the game menu (SceneManager._drawMenuTabs): the scene manager opens it; a confirm when it did
+                    const done = hit.sharedAction();
+                    if (done === true) this._play('confirm');
+                    handledClick = true;
+                    this.mouseDownPos = null; this.activeHitboxDown = null; this.isDragging = false;
+                    UIPointer.pressedId = null;
+                    return { handledClick, handledRightClick };
+                }
                 if (hit && hit.sharedBack) {
                     // The shared Back button: the same as a right-click on this screen (which plays its own sound when it closes something)
                     if (activeScreen.onRightClick) result = activeScreen.onRightClick('btn_back');

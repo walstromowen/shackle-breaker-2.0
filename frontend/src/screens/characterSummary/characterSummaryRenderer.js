@@ -13,6 +13,7 @@ import { drawStatTooltip, statAt } from '../../ui/statTooltip.js';
 import { helpOptionsFor } from '../../../../shared/characters/statDescriptions.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { AbilitiesPanel } from './components/abilitiesPanel.js';
+import { menuTop } from '../../ui/menuTabs.js';
 
 export class CharacterSummaryRenderer {
   constructor(ctx, loader) {
@@ -60,11 +61,13 @@ export class CharacterSummaryRenderer {
     if (!member) return;
 
     const stats = derivedStats || StatCalculator.calculate(member);
+    // the game menu's tabs along the top while it is open: every column starts under them
+    const top = menuTop() ? menuTop() - 24 : 0;
 
     // --- 4. Render Components ---
 
     // A. Left Column (Tabbed: Stats / Item Detail / Skills)
-    this.renderLeftColumn(state, leftW, h, member, stats);
+    this.renderLeftColumn(state, leftW, h, member, stats, top);
 
     // B. Center Column (Equipment & Vitals)
     this.equipPanel.render(
@@ -73,7 +76,7 @@ export class CharacterSummaryRenderer {
       state.slots,
       state.selectedSlotIndex,
       state.isChoosingItem,
-      leftW, 0, centerW, h,
+      leftW, top, centerW, h - top,
       this.hitboxes,
       state.heldItem,
       state.hoveredHitboxId,
@@ -84,7 +87,7 @@ export class CharacterSummaryRenderer {
     // --- ADD NAME EDITING OVERLAY ---
     if (isEditingName) {
       const centerX = leftW + Math.floor(centerW / 2);
-      const nameY = 24 + 36;
+      const nameY = top + 24 + 36;
 
       this.ctx.font = UITheme.fonts.header;
       const textWidth = this.ctx.measureText(nameInputValue).width;
@@ -99,7 +102,7 @@ export class CharacterSummaryRenderer {
 
     // C. Right Column (the bag, in the shared bag look, and the hotbar under it)
     const invX = leftW + centerW + 16;
-    const invY = 24;
+    const invY = 24 + top;
     const invW = rightW - 32;
 
     this.invPanel.render(
@@ -191,14 +194,14 @@ export class CharacterSummaryRenderer {
     }
   }
 
-  renderLeftColumn(state, w, h, member, stats) {
+  renderLeftColumn(state, w, h, member, stats, top = 0) {
     const { viewMode, focusedItem, hoveredHitboxId } = state;
     const x = this.padding;
-    const y = this.padding;
+    const y = this.padding + top;
     const contentW = w - (this.padding * 2);
 
-    // --- Tabs ---
-    const tabH = 67;
+    // --- Tabs --- (a little shorter under the game menu's tabs, so the stats still clear the Back button)
+    const tabH = top ? 56 : 67;
     const tabW = contentW / 3;
 
     // The open tab is "selected" (bar); the one under the mouse / keyboard cursor is "highlighted"
@@ -222,7 +225,7 @@ export class CharacterSummaryRenderer {
     drawTab("SKILLS", x + (tabW * 2), viewMode === 'ABILITIES', 'TAB_ABILITIES');
 
     // --- Panel Content ---
-    const contentY = y + tabH + 48;
+    const contentY = y + tabH + (top ? 40 : 48);
     const contentH = h - contentY - 172;   // the Back button owns the bottom-left corner (y 956 and down)
 
     if (viewMode === 'STATS') {

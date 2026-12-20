@@ -5,6 +5,7 @@ import { SCREEN_LAYOUT } from '../../ui/screenLayout.js';
 import { WorkshopRecipeRenderer } from './components/workshopRecipeRenderer.js';
 import { WorkshopDetailsRenderer } from './components/workshopDetailsRenderer.js';
 import { WorkshopInventoryRenderer } from './components/workshopInventoryRenderer.js';
+import { menuTop } from '../../ui/menuTabs.js';
 
 /* Every crafting screen, one layout (the Crafting Bag, the Anvil, the Forge, the benches, the Enchanter's Table):
      a header      the station's name and what it is for
@@ -69,7 +70,8 @@ export class WorkshopRenderer {
 
         this.ui.clearScreen(w, h);
         this.ui.drawColumn(0, 0, w, h, UITheme.colors.bgScale[0]);
-        this._drawHeader(state, w);
+        // in the game menu its Crafting tab names the screen: no header under it
+        if (!menuTop()) this._drawHeader(state, w);
 
         const { left, center, right } = WorkshopRenderer.panels(w, h);
 

@@ -3,6 +3,7 @@ import { CanvasUI } from '../../ui/canvasUI.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { portraitFrame } from '../../ui/animatedPortrait.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
+import { menuTop } from '../../ui/menuTabs.js';
 
 export class PartyRenderer {
     constructor(ctx, loader) {
@@ -56,8 +57,11 @@ export class PartyRenderer {
         this.ui.clearScreen(width, height);
 
         const headerText = title || (mode === 'BATTLE_SELECT' ? "Select Reserve to Swap In" : "Party Members");
-        this.ui.drawStyled('title', headerText, width / 2, 120);
-        this.ui.drawLineWithGothicFlourish((width / 2) - 288, 156, 576, UITheme.colors.borderHighlight);
+        // in the game menu its Party tab names the screen: no title under it
+        if (!menuTop()) {
+            this.ui.drawStyled('title', headerText, width / 2, 120);
+            this.ui.drawLineWithGothicFlourish((width / 2) - 288, 156, 576, UITheme.colors.borderHighlight);
+        }
 
         members.forEach((member, index) => {
             if (index >= 6) return;

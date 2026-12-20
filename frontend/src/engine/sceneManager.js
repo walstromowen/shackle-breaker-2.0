@@ -47,11 +47,16 @@ import { TradeRenderer } from '../screens/trade/tradeRenderer.js';
 import { CanvasUI } from '../ui/canvasUI.js';
 import { UITheme } from '../ui/UITheme.js';
 import { TutorialOverlay } from '../ui/tutorialOverlay.js';
+import { MenuHub, menuTabFor, stepMenuTab, drawMenuTabs } from '../ui/menuTabs.js';
+import { UI_SFX, UI_SFX_VOLUME, uiPitch } from '../ui/uiSfx.js';
 
 // Screens that used to be left only by right-click / Esc get the standard Back button (UITheme.backButton). It is drawn and hit-tested here,
 // after the screen has drawn, so every screen shows the same button; clicking it does exactly what right-click does on that screen.
 // Every screen's Back button is in the same place: the standard bottom-left corner (UITheme.backButtonBox()). A screen that draws its own
 // (Saves, Settings, Multiplayer, Trade, Level Up) puts it there too.
+/* The screens the game menu stays open across (its tabs, and the ones they lead to: Level Up from Party, Settings from System). */
+const MENU_HUB_SCENES = new Set(['party', 'character_summary', 'journal', 'world_map', 'workshop', 'saves', 'settings', 'level_up']);
+
 const SHARED_BACK_BUTTON = {
     party: null,
     journal: null,
@@ -323,6 +328,9 @@ export class SceneManager {
         if (this.currentScene === 'encounter' && sceneName !== 'encounter') audioManager.stopVoice();   // a voice never follows you out of an encounter
         console.log(`[SceneManager] Switching to: ${sceneName}`);
         this.currentScene = sceneName;
+        // the game menu closes when the player is back in the world (or a fight, an encounter, a shop, the title...)
+        if (!MENU_HUB_SCENES.has(sceneName)) MenuHub.active = false;
+        if (sceneName === 'workshop' && this.workshopController && this.workshopController.stationId !== 'any') MenuHub.active = false;
 
         // First-visit control tips: a card for this screen if it has not been seen (the scene beneath is paused until it is dismissed)
         this.tutorial.cancel();
@@ -439,8 +447,9 @@ export class SceneManager {
 
         events.on('CHANGE_SCENE', ({ scene, data }) => {
             if (scene === 'game_over') { events.emit('GAME_OVER'); return; }
-            this.transitionRenderer.start(() => {
+            const run = () => {
                 this.input.reset();
+                if (data && data.menu) MenuHub.active = true;   // into the game menu (the Menu button, a menu shortcut, a tab)
 
                 // Back on the overworld (after a battle, an encounter, a menu): a fallen member must never be left in the first slot
                 if (scene === 'overworld') PartyManager.ensureLivingLeader();
@@ -543,8 +552,14 @@ export class SceneManager {
                 }
 
                 this.changeScene(scene);
-            }, 'fade');
+            };
+            // a tab of the game menu: straight to the other screen, no fade
+            if (data && data.menuTab) run();
+            else this.transitionRenderer.start(run, 'fade');
         });
+
+        // the game menu (the overworld's Menu button, Esc, or a menu shortcut): opens on the tab asked for
+        events.on('OPEN_MENU', ({ tab } = {}) => { this.openMenuTab(tab || 'party', false); });
 
         // EXPLICT OPEN_SHOP LISTENER
         events.on('OPEN_SHOP', (data) => {
@@ -558,11 +573,15 @@ export class SceneManager {
 
         // EXPLICT OPEN_WORKSHOP LISTENER <-- NEW
         events.on('OPEN_WORKSHOP', (data) => {
-            events.emit('PLAY_SFX', { id: 'doorOpen', volume: 0.6 });
-            this.transitionRenderer.start(() => {
+            const run = () => {
+                this.input.reset();
+                if (data && data.menu) MenuHub.active = true;   // the Crafting tab of the game menu (a station's workshop is not part of it)
                 this.workshopController.init(data || {});
                 this.changeScene('workshop', data);
-            }, 'wipe', { speed: 3.5 });
+            };
+            if (data && data.menuTab) { run(); return; }
+            events.emit('PLAY_SFX', { id: 'doorOpen', volume: 0.6 });
+            this.transitionRenderer.start(run, 'wipe', { speed: 3.5 });
         });
 
         // Overworld abilities that need the live scene hand it over here (AbilitySystem.worldActionHandler). An Escape Rope is the same as walking out of the interior:
@@ -1009,9 +1028,130 @@ export class SceneManager {
             return;
         }
 
+        // the game menu: Tab / Shift+Tab go to the next / previous tab
+        if (e.code === 'Tab' && this._menuTab() && !e.ctrlKey && !e.altKey && !e.metaKey) {
+            if (e.preventDefault) e.preventDefault();
+            if (!e.repeat && !this.transitionRenderer.isActive) this._stepMenuTab(e.shiftKey ? -1 : 1);
+            return;
+        }
+
         const activeController = this._getActiveController();
         if (activeController && activeController.handleKeyDown) {
             activeController.handleKeyDown(e.code, e);
+        }
+    }
+
+    // ========================================================
+    // THE GAME MENU (ui/menuTabs.js)
+    // ========================================================
+    /** The tab of the game menu on screen now, or null when the menu is not open or this screen is not one of its tabs. */
+    _menuTab() {
+        if (!MenuHub.active) return null;
+        return menuTabFor(this.currentScene, {
+            partyMode: this.partyController && this.partyController.mode,
+            station: this.workshopController && this.workshopController.stationId,
+            savesMode: this.savesController && this.savesController.mode
+        });
+    }
+
+    /** The tabs that cannot be opened from here: the Map inside a house or cave with no map of it read. */
+    _menuDisabled() {
+        const off = new Set();
+        if (!(this.overworldController && this.overworldController.worldMapData())) off.add('map');
+        return off;
+    }
+
+    /** Opens a screen of the game menu. viaTab: from another menu screen (no fade); otherwise from the world. Returns false when it cannot open. */
+    openMenuTab(id, viaTab = true) {
+        const flags = viaTab ? { menu: true, menuTab: true } : { menu: true };
+        const ow = this.overworldController;
+        if (ow) { ow.isMenuOpen = false; ow.isLocked = true; }
+        switch (id) {
+            case 'party':
+                events.emit('CHANGE_SCENE', { scene: 'party', data: { ...flags } });
+                return true;
+            case 'character': {
+                const members = (gameState.party && gameState.party.members) || [];
+                const i = Math.min(this._menuCharacter || 0, Math.max(0, members.length - 1));
+                events.emit('CHANGE_SCENE', { scene: 'character_summary', data: { memberIndex: i, character: members[i], returnScene: 'overworld', ...flags } });
+                return true;
+            }
+            case 'levelup': {
+                // whoever has points to spend, else whoever was last looked at (the screen opens with none to spend too)
+                const members = (gameState.party && gameState.party.members) || [];
+                if (!members.length) return false;
+                const ready = members.findIndex(m => m && m.skillPoints > 0);
+                const i = ready >= 0 ? ready : Math.min(this._menuCharacter || 0, members.length - 1);
+                events.emit('CHANGE_SCENE', { scene: 'level_up', data: { memberIndex: i, character: members[i], returnScene: 'overworld', ...flags } });
+                return true;
+            }
+            case 'journal':
+                events.emit('CHANGE_SCENE', { scene: 'journal', data: { ...flags } });
+                return true;
+            case 'map': {
+                const at = ow && ow.worldMapData();
+                if (!at) { if (ow && !viaTab) ow.isLocked = false; return false; }
+                events.emit('CHANGE_SCENE', { scene: 'world_map', data: { ...at, ...flags } });
+                return true;
+            }
+            case 'crafting':
+                events.emit('OPEN_WORKSHOP', { station: 'any', title: 'Crafting Bag', ...flags });
+                return true;
+            case 'system':
+                events.emit('CHANGE_SCENE', { scene: 'saves', data: { mode: 'game', ...flags } });
+                return true;
+        }
+        return false;
+    }
+
+    /** A click on a tab (from the hitbox the tab row adds; see UIInteractionManager). Returns false when nothing happened. */
+    _pickMenuTab(id) {
+        const here = this._menuTab();
+        if (!here || id === here || this.transitionRenderer.isActive) return false;
+        if (this._menuDisabled().has(id)) { events.emit('PLAY_SFX', { id: UI_SFX.error, volume: UI_SFX_VOLUME.error, pitch: uiPitch() }); return 'silent'; }
+        this._rememberMenuCharacter();
+        return this.openMenuTab(id, true);
+    }
+
+    /** Tab / Shift+Tab: the next tab along that can be opened. */
+    _stepMenuTab(step) {
+        const here = this._menuTab();
+        const off = this._menuDisabled();
+        let next = stepMenuTab(here, step);
+        while (off.has(next) && next !== here) next = stepMenuTab(next, step);
+        if (next === here) return;
+        this._rememberMenuCharacter();
+        events.emit('PLAY_SFX', { id: UI_SFX.hover, volume: UI_SFX_VOLUME.hover, pitch: uiPitch() });
+        this.openMenuTab(next, true);
+    }
+
+    /* The Character tab (and Level Up, when nobody has points to spend) opens on whoever was last looked at. */
+    _rememberMenuCharacter() {
+        const cs = this.characterSummaryController;
+        if (this.currentScene === 'character_summary' && cs && cs.logic && Number.isInteger(cs.logic.memberIndex)) this._menuCharacter = cs.logic.memberIndex;
+        const lu = this.levelUpController;
+        if (this.currentScene === 'level_up' && lu && lu.member) {
+            const i = ((gameState.party && gameState.party.members) || []).indexOf(lu.member);
+            if (i >= 0) this._menuCharacter = i;
+        }
+    }
+
+    /** Draws the tab row over a menu screen and adds its hitboxes to the screen's (after the screen has drawn, like the Back button). */
+    _drawMenuTabs() {
+        const tab = this._menuTab();
+        if (!tab) return;
+        const controller = this._getActiveController();
+        if (!controller) return;
+        const members = (gameState.party && gameState.party.members) || [];
+        const badges = new Set();
+        if (members.some(m => m && m.skillPoints > 0)) badges.add('levelup');   // a point to spend
+        if (this.overworldController && this.overworldController.hasQuestReady()) badges.add('journal');
+        const focusId = controller.getFocusId ? controller.getFocusId() : controller.hoveredHitboxId;
+        const rects = drawMenuTabs(new CanvasUI(this.ctx), this.loader.get('ui_icons'), { active: tab, focusId, disabled: this._menuDisabled(), badges });
+        const list = controller.getHitboxes ? controller.getHitboxes() : null;
+        if (Array.isArray(list)) {
+            for (let i = list.length - 1; i >= 0; i--) if (typeof list[i].id === 'string' && list[i].id.startsWith('menutab_')) list.splice(i, 1);
+            for (const r of rects) list.push({ id: r.hitId, x: r.x, y: r.y, w: r.w, h: r.h, zIndex: 1001, sharedAction: () => this._pickMenuTab(r.id) });
         }
     }
 
@@ -1252,6 +1392,7 @@ export class SceneManager {
                 break;
         }
 
+        this._drawMenuTabs();
         this._drawSharedBackButton();
 
         const asked = activePlayPrompt(this.currentScene);

@@ -16,6 +16,7 @@ import { UITheme } from '../../ui/UITheme.js';
 import {
     SaveManager, AUTOSAVE_SLOT, BACKUP_SLOT, MAX_MANUAL_SAVES, MAX_SAVE_NAME, SAVE_NAME_KEY_PATTERN, isManualSlot
 } from '../../engine/saveManager.js';
+import { menuTop } from '../../ui/menuTabs.js';
 
 const NEW_ROW = 'row_new';          // the "+ New Save" row at the top of the Save tab
 const rowIdOf = (slot) => `row_${slot}`;
@@ -391,6 +392,9 @@ export class SavesController extends BaseController {
     // ========================================================
     getState() {
         const L = this.layout;
+        // below the game menu's tabs while it is open; the panels' bottom edge stays where it is
+        L.panelY = Math.max(48, menuTop() + 8);
+        L.panelH = 936 - L.panelY;
         const hitboxes = [];
         const leftX = L.p;
         const rightX = L.p + L.leftW + L.gap;

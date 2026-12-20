@@ -31,7 +31,7 @@ export class OverworldUIRenderer {
     render(ctx, state) {
         // --- NEW: Added harvest variables to destructuring ---
         const { 
-            hoveredHitboxId, isMenuOpen, menuToggleHitbox, dropdownHitboxes, 
+            hoveredHitboxId, menuToggleHitbox, 
             trackedQuests, toasts, facedObject, camera,
             isHarvesting, harvestTimer, harvestDuration, harvestTarget,
             hotbar, notice, skillPointReady, questReady, worldInfo
@@ -47,16 +47,9 @@ export class OverworldUIRenderer {
             this.minimap.render(ctx, ui, state);
         }
 
-        // The menu button stays "selected" (bar) while its dropdown is open; the one under the mouse is "highlighted"
+        // The Menu button: opens the game menu (ui/menuTabs.js). A star on it when something waits there (a skill point to spend, a finished quest to collect)
         if (menuToggleHitbox) {
-            // The Party and Journal buttons are hidden while the dropdown is closed, so their badge (a skill point to spend, a finished quest to collect) also sits on the menu button then
-            this.drawSquareButton(ctx, ui, menuToggleHitbox, ui.flags(menuToggleHitbox.id, hoveredHitboxId, { selected: !!isMenuOpen }), (!!skillPointReady || !!questReady) && !isMenuOpen);
-        }
-
-        if (isMenuOpen && dropdownHitboxes) {
-            for (const btn of dropdownHitboxes) {
-                this.drawSquareButton(ctx, ui, btn, ui.flags(btn.id, hoveredHitboxId), (!!skillPointReady && btn.id === 'btn_party') || (!!questReady && btn.id === 'btn_journal'));
-            }
+            this.drawSquareButton(ctx, ui, menuToggleHitbox, ui.flags(menuToggleHitbox.id, hoveredHitboxId), !!skillPointReady || !!questReady);
         }
 
         if (trackedQuests && trackedQuests.length > 0) {

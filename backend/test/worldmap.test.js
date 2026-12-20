@@ -55,13 +55,13 @@ test('the game state carries it: saving copies discoveredChunks and it is empty 
     assert.match(scene, /gameState\.world\.discoveredChunks = \[\]/, 'a new game starts unexplored');
 });
 
-test('the map is a screen of its own: a menu button and key on the overworld, a scene, a back button and a tutorial card', () => {
+test('the map is a screen of its own: a tab of the game menu and a key on the overworld, a scene, a back button and a tutorial card', () => {
     const read = (p) => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
     const ow = read('../../frontend/src/screens/overworld/overworldController.js');
-    assert.match(ow, /id: 'btn_map'/);
+    assert.match(read('../../frontend/src/ui/menuTabs.js'), /id: 'map',\s+label: 'Map',\s+scene: 'world_map'/);
     assert.match(ow, /map: 'KeyM'/);
     assert.match(ow, /toggle: 'Escape'/, 'Esc opens the menu');
-    assert.match(ow, /scene: sceneName|executeMenuAction\('world_map'/);
+    assert.match(ow, /OPEN_MENU', \{ tab: 'map' \}/);
     const sm = read('../../frontend/src/engine/sceneManager.js');
     assert.match(sm, /world_map: null/, 'it gets the standard Back button');
     assert.match(sm, /case 'world_map': return this\.worldMapController/);

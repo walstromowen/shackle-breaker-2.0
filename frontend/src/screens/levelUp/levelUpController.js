@@ -2,11 +2,12 @@ import { events } from '../../../../shared/core/eventBus.js';
 import { StatCalculator } from '../../../../shared/characters/statCalculator.js';
 import { ATTRIBUTE_CAPS } from '../../../../shared/characters/attributeCaps.js';
 import { BaseController } from '../../engine/baseController.js';
+import { gameState } from '../../../../shared/core/gameState.js';
 
 export class LevelUpController extends BaseController {
     constructor(input) {
         super(input);
-        this.extraBindings = { KeyP: 'CANCEL' };
+        this.extraBindings = { KeyP: 'CANCEL', KeyQ: 'PREV_MEMBER', KeyE: 'NEXT_MEMBER' };
         this.member = null;
         this.routeData = null;
         this.availablePoints = 0;
@@ -154,8 +155,22 @@ export class LevelUpController extends BaseController {
         if (this.isTransitioning) return;
         const intent = this.resolveIntent(keyCode, e);
         if (!intent) return;
+        if (intent === 'PREV_MEMBER' || intent === 'NEXT_MEMBER') { this.switchMember(intent === 'NEXT_MEMBER' ? 1 : -1); return; }
         this.handleNavigatingKeys(intent);
     }
+
+    /** Q / E: the previous / next party member (points not yet confirmed are let go). */
+    switchMember(step) {
+        const members = ((gameState.party && gameState.party.members) || []).filter(Boolean);
+        if (members.length < 2) { this.playErrorSound(); return; }
+        const i = members.indexOf(this.member);
+        const next = members[((i < 0 ? 0 : i) + step + members.length) % members.length];
+        this.playNavSound();
+        this.init({ ...this.routeData, memberIndex: members.indexOf(next), character: next });
+    }
+
+    /* Opened from the game menu's Level Up tab: Back leaves the menu for the world, and confirming stays on this screen. */
+    get fromMenuTab() { return !!(this.routeData && this.routeData.returnScene === 'overworld'); }
 
     handleNavigatingKeys(intent) {
         if (this.activeSection === 'ATTRIBUTES') {
@@ -223,8 +238,8 @@ export class LevelUpController extends BaseController {
     });
     this.member.skillPoints = this.availablePoints;
 
-    // Quest logic removed from here!
-    
+    // from the game menu the screen stays up, showing the new numbers; from the party screen it goes back there
+    if (this.fromMenuTab) return;
     this.cancelAndReturn();
   }
 
@@ -233,7 +248,8 @@ export class LevelUpController extends BaseController {
         if (this.isTransitioning) return;
         this.isTransitioning = true; 
         
-        events.emit('CHANGE_SCENE', { scene: 'party', data: this.routeData });
+        if (this.fromMenuTab) events.emit('CHANGE_SCENE', { scene: 'overworld' });
+        else events.emit('CHANGE_SCENE', { scene: 'party', data: this.routeData });
     }
 
     getState() {
@@ -248,6 +264,7 @@ export class LevelUpController extends BaseController {
             currentStats: StatCalculator.calculateDetailed(this.member),
             previewStats: StatCalculator.calculateDetailed(this.member, this.pendingAllocations),
             mouse: this.mouse,
+            canSwitch: (((gameState.party && gameState.party.members) || []).filter(Boolean).length > 1),
             hoveredElement: mouseMode && focusId ? { id: focusId } : null,
             selectedElementId: mouseMode ? null : focusId,
             onLayoutUpdate: (hitboxes) => this.updateHitboxes(hitboxes)

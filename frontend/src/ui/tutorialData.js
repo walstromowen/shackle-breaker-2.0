@@ -18,7 +18,7 @@ export const TIPS = {
         rows: [
             { keys: ['W', 'A', 'S', 'D'], text: 'Walk (the arrow keys work too)' },
             { keys: ['Space'], text: 'Talk to, open or use whatever is in front of you (Enter works too)' },
-            { keys: ['Esc'], text: 'Open the menu (Esc again closes it), or click the menu button' },
+            { keys: ['Esc'], text: 'Open the menu (or click the Menu button); Tab / Shift+Tab switch between its screens' },
             { keys: ['P', 'C', 'J', 'M', 'B', 'O'], text: 'Shortcuts: Party, Character, Journal, world Map (M), crafting Bag, System (save / load / quit)' },
             { keys: ['1', '-', '9', '0'], text: 'Use the item in that hotbar slot' }
         ]

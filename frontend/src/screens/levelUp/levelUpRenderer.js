@@ -8,6 +8,7 @@ import { Formatting } from '../../../../shared/core/formatting.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { CorruptionSystem } from '../../../../shared/characters/corruptionSystem.js';
 import { nextPointRate } from '../../../../shared/characters/attributeCaps.js';
+import { menuTop } from '../../ui/menuTabs.js';
 
 export class LevelUpRenderer {
     constructor(ctx, config, loader) {
@@ -37,6 +38,9 @@ export class LevelUpRenderer {
         // so only one of them is ever set
         const hoveredId = (hoveredElement ? hoveredElement.id : null) || selectedElementId || null;
 
+        // below the game menu's tabs while it is open (the panels' bottom edge stays put; the portrait is a little smaller to make room)
+        this.layout.startY = Math.max(48, menuTop() + 8);
+        this.layout.portraitSize = menuTop() ? 184 : 224;
         const { p, startY } = this.layout;
         const panelHeight = h - startY - 144;   // the bottom-left corner under the panels belongs to the Back button
         const halfW = Math.floor(w / 2);
@@ -59,6 +63,12 @@ export class LevelUpRenderer {
         );
 
         this._drawStatHelp(state, hoveredId);
+
+        // Q / E: the other party members (beside the Back button)
+        if (state.canSwitch) {
+            const bb = UITheme.backButtonBox();
+            this.ui.drawStyled('hint', 'Q / E: Previous / next character', bb.x + bb.w + 32, bb.y + bb.h / 2 + 6, { align: 'left' });
+        }
 
         if (state.onLayoutUpdate) {
             state.onLayoutUpdate(this.hitboxes);
@@ -125,7 +135,7 @@ export class LevelUpRenderer {
         this.ui.drawLancetArchedPanel(portraitX, currentY, pSize, pSize * 1.25, UITheme.colors.bgScale[2], UITheme.colors.borderHighlight);
 
         if (img) {
-            const scaledSize = 128 * 2;
+            const scaledSize = Math.round(pSize * 256 / 224);   // 128 px drawn at 2x in the full-size frame
             const centeredX = portraitX + (pSize / 2) - (scaledSize / 2);
             const centeredY = currentY + ((pSize * 1.25) / 2) - (scaledSize / 2);
             if (isCursed(member)) drawCursedPortrait(this.ui.ctx, img, 0, 0, 128, 128, centeredX, centeredY, scaledSize, scaledSize);

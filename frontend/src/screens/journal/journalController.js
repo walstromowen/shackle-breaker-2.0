@@ -5,6 +5,7 @@ import { gameState } from '../../../../shared/core/gameState.js';
 import { QuestDefinitions } from '../../../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { ScrollManager } from '../../ui/scrollManager.js';
+import { menuTop } from '../../ui/menuTabs.js';
 
 export class JournalController extends BaseController {
     constructor(input) {
@@ -280,7 +281,8 @@ export class JournalController extends BaseController {
     getState() {
         const hitboxes = [];
         this.availableActions = [];
-        
+        this.layout.startY = Math.max(48, menuTop() + 8);   // below the game menu's tabs while it is open
+
         const { p, startY, tabHeight, rowHeight, btnWidth, btnHeight } = this.layout;
         const panelHeight = this.screenHeight - startY - 144;   // room under the panels for the Back button
         
@@ -370,4 +372,4 @@ export class JournalController extends BaseController {
             trackedIds: gameState.quests.trackedIds || []
         };
     }
-}
+}

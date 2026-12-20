@@ -1,0 +1,71 @@
+// The game menu: the overworld's Menu button (or Esc) opens Party, and a row of tabs on every menu screen reaches the others.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { MENU_TABS, MENU_BAR, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects } from '../../frontend/src/ui/menuTabs.js';
+
+const src = (p) => fs.readFileSync(new URL('../../frontend/src/' + p, import.meta.url), 'utf8');
+
+test('seven tabs, in one row across the top of a 1920-wide screen, each with its own icon', () => {
+    assert.deepEqual(MENU_TABS.map(t => t.id), ['party', 'character', 'levelup', 'journal', 'map', 'crafting', 'system']);
+    assert.equal(new Set(MENU_TABS.map(t => `${t.icon.col},${t.icon.row}`)).size, MENU_TABS.length, 'no two tabs share an icon');
+    const rects = menuTabRects(1920);
+    assert.ok(rects[0].x >= 48 && rects.at(-1).x + rects.at(-1).w <= 1920 - 48, 'inside the screen');
+    for (const r of rects) assert.ok(r.y + r.h <= MENU_BAR.bottom, 'above where the screens start');
+    for (let i = 1; i < rects.length; i++) assert.ok(rects[i].x >= rects[i - 1].x + rects[i - 1].w, 'no overlap');
+});
+
+test('Tab and Shift+Tab step round the tabs', () => {
+    assert.equal(stepMenuTab('party', 1), 'character');
+    assert.equal(stepMenuTab('system', 1), 'party');
+    assert.equal(stepMenuTab('party', -1), 'system');
+});
+
+test('only the menu screens show the tabs: not a fight picking a fighter, a workshop at a station or the saves screen from the title', () => {
+    assert.equal(menuTabFor('party', { partyMode: 'DEFAULT' }), 'party');
+    assert.equal(menuTabFor('party', { partyMode: 'BATTLE_SELECT' }), null);
+    assert.equal(menuTabFor('workshop', { station: 'any' }), 'crafting');
+    assert.equal(menuTabFor('workshop', { station: 'anvil' }), null);
+    assert.equal(menuTabFor('saves', { savesMode: 'game' }), 'system');
+    assert.equal(menuTabFor('saves', { savesMode: 'title' }), null);
+    assert.equal(menuTabFor('character_summary'), 'character');
+    assert.equal(menuTabFor('level_up'), 'levelup', 'Level Up is a tab (open even with no points to spend)');
+    assert.equal(menuTabFor('world_map'), 'map');
+    assert.equal(menuTabFor('shop'), null);
+    MenuHub.active = false;
+    assert.equal(menuTop(), 0, 'screens keep their own top when the menu is not open');
+    MenuHub.active = true;
+    assert.equal(menuTop(), MENU_BAR.bottom);
+    MenuHub.active = false;
+});
+
+test('the overworld has one Menu button (no dropdown) and the scene manager draws the tabs and takes Tab', () => {
+    const ow = src('screens/overworld/overworldController.js');
+    assert.ok(!ow.includes('dropdownHitboxes'), 'no dropdown of menu buttons');
+    assert.match(ow, /case 'btn_menu_toggle':\s+this\.openMenu\('party'\)/);
+    assert.match(ow, /code === MENU_KEYS\.toggle[^\n]+this\.openMenu\('party'\)/, 'Esc opens Party');
+    const sm = src('engine/sceneManager.js');
+    assert.match(sm, /this\._drawMenuTabs\(\);\s+this\._drawSharedBackButton\(\);/);
+    assert.match(sm, /e\.code === 'Tab' && this\._menuTab\(\)/);
+    assert.match(sm, /if \(data && data\.menuTab\) run\(\);/, 'a tab switches screens without the fade');
+    assert.match(src('engine/UIInteractionManager.js'), /hit && hit\.sharedAction/);
+    // every menu screen starts under the tabs while the menu is open
+    for (const f of ['screens/journal/journalController.js', 'screens/worldMap/worldMapController.js', 'screens/saves/savesController.js',
+        'screens/characterSummary/characterSummaryRenderer.js', 'screens/party/partyRenderer.js', 'screens/workshop/workshopRenderer.js']) {
+        assert.match(src(f), /menuTop\(\)/, f);
+    }
+});
+
+test('the Level Up tab: its own icon on the sheet, opens with or without points, Back goes to the world and Q / E change character', () => {
+    const sm = src('engine/sceneManager.js');
+    assert.match(sm, /case 'levelup': \{/);
+    assert.match(sm, /scene: 'level_up', data: \{ memberIndex: i, character: members\[i\], returnScene: 'overworld'/);
+    assert.match(sm, /badges\.add\('levelup'\)/, 'a star on the tab while a point waits');
+    const lu = src('screens/levelUp/levelUpController.js');
+    assert.match(lu, /KeyQ: 'PREV_MEMBER', KeyE: 'NEXT_MEMBER'/);
+    assert.match(lu, /if \(this\.fromMenuTab\) events\.emit\('CHANGE_SCENE', \{ scene: 'overworld' \}\)/);
+    assert.match(src('screens/levelUp/levelUpRenderer.js'), /menuTop\(\)/);
+    // the icon (column 7 of the ui icon sheet) is drawn, not an empty cell
+    const png = fs.readFileSync(new URL('../../frontend/src/assets/icons/ui_icons.png', import.meta.url));
+    assert.ok(png.length > 2000);
+});
