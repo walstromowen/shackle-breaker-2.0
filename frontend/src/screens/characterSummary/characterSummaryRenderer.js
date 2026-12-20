@@ -4,7 +4,7 @@ import { StatCalculator } from '../../../../shared/characters/statCalculator.js'
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 
 // Sub-Components
-import { ItemDetailPanel } from './components/itemDetailPanel.js';
+import { InsightPanel } from './components/insightPanel.js';
 import { StatsPanel } from './components/statsPanel.js';
 import { EquipmentPanel } from './components/equipmentPanel.js';
 import { InventoryPanel } from './components/inventoryPanel.js';
@@ -22,7 +22,7 @@ export class CharacterSummaryRenderer {
     this.ui = new CanvasUI(ctx);
 
     // --- Component Initialization ---
-    this.itemPanel = new ItemDetailPanel(this.ui, loader);
+    this.insightPanel = new InsightPanel(this.ui, loader);
     this.statsPanel = new StatsPanel(this.ui);
     this.abilitiesPanel = new AbilitiesPanel(this.ui, loader);
     this.equipPanel = new EquipmentPanel(this.ui, loader);
@@ -147,6 +147,16 @@ export class CharacterSummaryRenderer {
         }
       }
 
+      // a skill (Skills tab) or an Insight (Insight tab) under the mouse: its own card beside it
+      const W = this.ctx.canvas.width, H = this.ctx.canvas.height;
+      if (activeTooltipId && activeTooltipId.startsWith('ABILITY_')) {
+        this.abilitiesPanel.drawHover(activeTooltipId, member, stats, W, H);
+        activeTooltipId = null;
+      } else if (activeTooltipId && activeTooltipId.startsWith('INSIGHT_')) {
+        this.insightPanel.drawHover(activeTooltipId, member, W, H);
+        activeTooltipId = null;
+      }
+
       if (activeTooltipId) {
         const tooltipState = { ...state, hoveredHitboxId: activeTooltipId };
         const activeHitbox = this.hitboxes.find(h => h.id === activeTooltipId);
@@ -196,7 +206,7 @@ export class CharacterSummaryRenderer {
   }
 
   renderLeftColumn(state, w, h, member, stats, top = 0) {
-    const { viewMode, focusedItem, hoveredHitboxId } = state;
+    const { viewMode, hoveredHitboxId } = state;
     const x = this.padding;
     const y = this.padding + top;
     const contentW = w - (this.padding * 2);
@@ -222,7 +232,7 @@ export class CharacterSummaryRenderer {
     };
 
     drawTab("STATS", x, viewMode === 'STATS', 'TAB_STATS');
-    drawTab("ITEM", x + tabW, viewMode === 'ITEM', 'TAB_ITEM');
+    drawTab("INSIGHT", x + tabW, viewMode === 'INSIGHT', 'TAB_INSIGHT');
     drawTab("SKILLS", x + (tabW * 2), viewMode === 'ABILITIES', 'TAB_ABILITIES');
 
     // --- Panel Content ---
@@ -231,8 +241,8 @@ export class CharacterSummaryRenderer {
 
     if (viewMode === 'STATS') {
       this.statsPanel.render(member, stats, x, contentY, contentW, !!top);
-    } else if (viewMode === 'ITEM') {
-      this.itemPanel.render(focusedItem, x, contentY, contentW, contentH, state, this.hitboxes);
+    } else if (viewMode === 'INSIGHT') {
+      this.insightPanel.render(member, x, contentY, contentW, contentH, state, this.hitboxes);
     } else if (viewMode === 'ABILITIES') {
       this.abilitiesPanel.render(member, x, contentY, contentW, contentH, state, this.hitboxes);
     }

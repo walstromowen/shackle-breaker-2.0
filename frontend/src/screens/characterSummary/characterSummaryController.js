@@ -122,8 +122,8 @@ export class CharacterSummaryController extends BaseController {
             // Tabs
             'TAB_STATS': () => this.setViewMode('STATS'),
             'BTN_TAB_STATS': () => this.setViewMode('STATS'),
-            'TAB_ITEM': () => this.setViewMode('ITEM'),
-            'BTN_TAB_ITEM': () => this.setViewMode('ITEM'),
+            'TAB_INSIGHT': () => this.setViewMode('INSIGHT'),
+            'BTN_TAB_INSIGHT': () => this.setViewMode('INSIGHT'),
             'TAB_ABILITIES': () => this.setViewMode('ABILITIES'),
             'BTN_TAB_ABILITIES': () => this.setViewMode('ABILITIES'),
         };
@@ -675,8 +675,8 @@ export class CharacterSummaryController extends BaseController {
 
         if (intent === 'TOGGLE_VIEW') {
             this.playNavSound();
-            if (this.viewMode === 'STATS') this.viewMode = 'ITEM';
-            else if (this.viewMode === 'ITEM') this.viewMode = 'ABILITIES';
+            if (this.viewMode === 'STATS') this.viewMode = 'INSIGHT';
+            else if (this.viewMode === 'INSIGHT') this.viewMode = 'ABILITIES';
             else this.viewMode = 'STATS';
             this.setViewMode(this.viewMode);
             return;
@@ -1039,7 +1039,7 @@ export class CharacterSummaryController extends BaseController {
         // The hovered element in mouse mode, the keyboard cursor in keyboard mode. If the mouse is over something that is not a
         // slot or an item (a button, the hotbar) the tooltip still follows the cursor, as before.
         let activeTooltipId = this.getFocusId();
-        if (!activeTooltipId || (!activeTooltipId.startsWith('SLOT_') && !activeTooltipId.startsWith('INV_ITEM_'))) {
+        if (!activeTooltipId || !/^(SLOT_|INV_ITEM_|ABILITY_|INSIGHT_)/.test(activeTooltipId)) {   // (a skill or an Insight under the mouse keeps its card)
             activeTooltipId = this.getKeyboardFocusId() || activeTooltipId;
         }
 

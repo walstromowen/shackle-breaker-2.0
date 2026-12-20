@@ -1,67 +1,99 @@
 import { UITheme } from '../../../ui/UITheme.js';
 import { AbilityDefinitions } from '../../../../../shared/abilities/abilityDefinitions.js';
-import { AbilityPreview } from '../../../ui/abilityPreview.js';
-import { drawAbilityCard } from '../../../ui/abilityCard.js';
+import { drawAbilityCard, layoutAbilityCard, abilityTheme } from '../../../ui/abilityCard.js';
+import { BAG_SLOT, BAG_GAP } from '../../../ui/bagPanel.js';
 
+/*
+ * The character sheet's Skills tab: every skill the character can use, as a grid of icons in the bag's slots (96 px, the same frame and
+ * hover look). A thin line along the foot of a slot is the skill's damage type colour. The mouse over a skill shows its full card
+ * (ui/abilityCard.js) beside it: drawHover, called by the renderer after everything else so the card sits on top.
+ */
 export class AbilitiesPanel {
   constructor(ui, loader) {
     this.ui = ui;
     this.loader = loader;
 
     this.SCROLLBAR_WIDTH = 10;
-    this.ABILITY_ICON_SIZE = 64;
-    this.ICON_SRC_SIZE = 64; // Sprite sheet cell size (upgraded from 32)
+    this.ICON = 64;          // the sheet's cells are 64 px: drawn 1:1
+    this.SRC = 64;
     this.totalContentHeight = 0;
+    this.slots = {};         // hitbox id -> { x, y, w, h, ability, abilityObj } of the last render (for the hover card)
   }
 
   render(member, x, y, w, h, state, hitboxes) {
+    this.slots = {};
     if (!member) return;
+    const list = (state.abilities || []).filter(a => AbilityDefinitions[a.id]);
 
-    // --- 1. Retrieve Compiled Abilities from State ---
-    const abilityList = state.abilities || [];
-
-    // --- 2. Render Empty State ---
-    if (abilityList.length === 0) {
+    if (list.length === 0) {
       this.ui.drawStyled('cardNote', "No abilities learned.", x + w / 2, y + 120, { align: 'center' });
       return;
     }
 
-    // --- 3. Scroll Management ---
-    const maxScroll = Math.max(0, this.totalContentHeight - h);
+    // --- the grid: as many columns as fit beside the scrollbar, centred ---
+    const S = BAG_SLOT, G = BAG_GAP;
+    const cols = Math.max(1, Math.floor((w - 24 + G) / (S + G)));
+    const gridW = cols * S + (cols - 1) * G;
+    const startX = x + Math.floor((w - 24 - gridW) / 2);
+    const rows = Math.ceil(list.length / cols);
+    this.totalContentHeight = rows * (S + G) - G;
 
+    const maxScroll = Math.max(0, this.totalContentHeight - h);
     if (state.layout) {
-      state.layout.abilitiesBounds = { x: x, y: y, w: w + 48, h: h };
+      state.layout.abilitiesBounds = { x, y, w: w + 48, h };
       state.layout.abilitiesMaxScroll = maxScroll;
       state.layout.abilitiesViewportH = h;
     }
+    const scroll = Math.max(0, Math.min(maxScroll, state.scrollOffset || 0));
 
-    if (state.scrollOffset > maxScroll) state.scrollOffset = maxScroll;
-    if (state.scrollOffset < 0) state.scrollOffset = 0;
-
-    // --- 4. Render with Clipping ---
-    this.ui.ctx.save();
-    this.ui.startClip(x, y, w + 24, h);
-
-    let currentY = y - state.scrollOffset;
-    const initialDrawY = currentY;
-
-    abilityList.forEach((abilityObj, index) => {
-      const def = AbilityDefinitions[abilityObj.id];
-      if (!def) return;
-
-      // member + derivedStats let the card show damage scaled by the user's current stats
-      currentY = this._drawAbilityCard(def, abilityObj, x, currentY, w, member, state.derivedStats);
+    const ctx = this.ui.ctx;
+    const sheet = this.loader && (this.loader.get('abilities') || this.loader.get('items'));
+    ctx.save();
+    this.ui.startClip(x - 4, y - 4, w + 8, h + 8);
+    list.forEach((abilityObj, i) => {
+      const ab = AbilityDefinitions[abilityObj.id];
+      const sx = startX + (i % cols) * (S + G);
+      const sy = y + Math.floor(i / cols) * (S + G) - scroll;
+      if (sy + S < y || sy > y + h) return;   // scrolled out of sight
+      const id = `ABILITY_${i}`;
+      this.ui.drawSlot(sx, sy, S, S, UITheme.colors.bgScale[1]);
+      this.ui.drawStateBox(sx, sy, S, S, this.ui.flags(id, state.hoveredHitboxId));
+      if (sheet) {
+        const ic = ab.icon || { col: 0, row: 0 };
+        ctx.imageSmoothingEnabled = false;
+        this.ui.drawSprite(sheet, ic.col * this.SRC, ic.row * this.SRC, this.SRC, this.SRC, sx + (S - this.ICON) / 2, sy + (S - this.ICON) / 2, this.ICON, this.ICON);
+      }
+      // the damage type's colour along the foot of the slot
+      this.ui.drawRect(sx + 6, sy + S - 6, S - 12, 3, abilityTheme(ab).color);
+      // only the part of a slot that shows can be hovered
+      const vy = Math.max(sy, y), vy2 = Math.min(sy + S, y + h);
+      if (vy2 > vy) {
+        hitboxes.push({ id, x: sx, y: vy, w: S, h: vy2 - vy, type: 'ability' });
+        this.slots[id] = { x: sx, y: sy, w: S, h: S, ability: ab, abilityObj };
+      }
     });
-
-    this.totalContentHeight = currentY - initialDrawY;
-
     this.ui.endClip();
-    this.ui.ctx.restore();
+    ctx.restore();
 
-    // --- Draw Scrollbar ---
     if (this.totalContentHeight > h) {
-      this.drawScrollBar(x + w + 14, y, h, this.totalContentHeight, state.scrollOffset, hitboxes);
+      this.drawScrollBar(x + w + 14, y, h, this.totalContentHeight, scroll, hitboxes);
     }
+  }
+
+  /** The full card of the skill under the mouse, beside its slot (on the right, or the left when there is no room), kept on the screen. */
+  drawHover(hoverId, member, derivedStats, screenW, screenH) {
+    const slot = hoverId && this.slots[hoverId];
+    if (!slot) return false;
+    const { ability, abilityObj } = slot;
+    const isEquip = abilityObj.isEquipment || (abilityObj.source && abilityObj.source !== 'Innate');
+    const opts = { member, derivedStats, name: abilityObj.name || ability.name || abilityObj.id, source: isEquip ? (abilityObj.source || 'Equip') : (abilityObj.source || 'Innate') };
+    const lay = layoutAbilityCard(this.ui, ability, 480, opts);
+    let cx = slot.x + slot.w + 16;
+    if (cx + lay.cardW > screenW - 16) cx = slot.x - 16 - lay.cardW;
+    const cy = Math.max(16, Math.min(screenH - 16 - lay.h, slot.y));
+    this.ui.drawRect(cx, cy, lay.cardW, lay.h, UITheme.colors.bgScale[0], true);   // (opaque: the card sits over the equipment)
+    drawAbilityCard(this.ui, this.loader, ability, { ...opts, x: cx, y: cy, w: 480 });
+    return true;
   }
 
   drawScrollBar(x, y, viewportH, contentH, scrollOffset, hitboxes) {
@@ -88,33 +120,4 @@ export class AbilitiesPanel {
       });
     }
   }
-
-  _drawAbilityCard(ab, abilityObj, x, y, w, member = null, derivedStats = null) {
-    const isEquip = abilityObj.isEquipment || (abilityObj.source && abilityObj.source !== 'Innate');
-    return drawAbilityCard(this.ui, this.loader, ab, {
-      x, y, w, member, derivedStats,
-      name: abilityObj.name || abilityObj.id,
-      source: isEquip ? (abilityObj.source || 'Equip') : 'Innate'
-    });
-  }
-
-  _drawAbilityIcon(ability, x, y) {
-    if (!this.loader) return;
-    const sheet = this.loader.get('abilities') || this.loader.get('items');
-
-    if (sheet) {
-      const iconData = ability.icon || { col: 0, row: 0 };
-      this.ui.drawSprite(
-        sheet,
-        iconData.col * this.ICON_SRC_SIZE, iconData.row * this.ICON_SRC_SIZE, this.ICON_SRC_SIZE, this.ICON_SRC_SIZE,
-        x, y, this.ABILITY_ICON_SIZE, this.ABILITY_ICON_SIZE
-      );
-    } else {
-      this.ui.drawPanel(x, y, this.ABILITY_ICON_SIZE, this.ABILITY_ICON_SIZE, UITheme.colors.bgScale[1]);
-    }
-  }
-
-  _formatTargetingText(targeting) {
-      return AbilityPreview.getTargetText(targeting);
-  }
-}
+}
