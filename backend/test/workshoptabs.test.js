@@ -60,18 +60,18 @@ test('a recipe row says whether it can be made now, or the first thing short', (
     assert.match(status.recipe_shortsword.need, /^1 Hard Wood$/);
 }));
 
-test('the bag\'s tabs: gear, materials, the rest; a click picks from the tab that is open', () => withBag([['shortsword'], ['iron_ingot', 4], ['healing_tonic', 2]], (c) => {
+test('the bag\'s tabs: every kind of thing; a click picks from the tab that is open', () => withBag([['shortsword'], ['iron_ingot', 4], ['healing_tonic', 2]], (c) => {
     quiet(() => c.init({ station: 'any', title: 'Crafting Bag' }));
     const ids = () => c._bagItems().map(i => i.defId);
     assert.deepEqual(ids().sort(), ['healing_tonic', 'iron_ingot', 'shortsword']);
     c.onClick('BAG_MATERIALS');
     assert.deepEqual(ids(), ['iron_ingot']);
-    c.onClick('BAG_GEAR');
+    c.onClick('BAG_WEAPONS');
     assert.deepEqual(ids(), ['shortsword']);
     c.onClick('PARTY_ITEM_0');
     assert.equal(c.selectedUpgradeItem && (c.selectedUpgradeItem.defId || c.selectedUpgradeItem.id), 'shortsword', 'the first of the open tab');
     const st = c.getState();
-    assert.deepEqual(st.bagTabs.map(t => [t.id, t.count]), [['all', 3], ['gear', 1], ['materials', 1], ['other', 1]]);
+    assert.deepEqual(st.bagTabs.map(t => [t.id, t.count]), [['all', 3], ['weapons', 1], ['armor', 0], ['accessories', 0], ['ammo', 0], ['remedies', 1], ['tools', 0], ['insights', 0], ['materials', 1]]);
     assert.equal(st.partyInventory.length, 3, 'the materials footer still counts the whole bag');
     // the Enchanter's Table: weapons and Insights
     gameState.party.inventory.push(ItemFactory.createItem('insight_of_fire', { qty: 1 }));

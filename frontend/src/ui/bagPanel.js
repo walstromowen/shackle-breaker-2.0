@@ -4,7 +4,8 @@
  * The ONE look of a bag on every screen that shows one (the character sheet, the shop, the crafting screens, trading):
  *
  *   +- Your Bag ------------------- 9 items -+   a framed panel: its name, a note on the right (how many, the open tab)
- *   | [ALL 9] [sword 2] [hide 4] [tonic 3]   |   icon tabs: All / Gear / Materials / Other, each with how many it holds
+ *   | < [ALL 9] [sword 2] [shirt 4] [ring 1] > |   icon tabs (All, Weapons, Armor, Accessories, Ammo, Remedies, Tools, Insights,
+ *   |                                        |     Materials), each with how many it holds; the row scrolls sideways when they do not all fit
  *   | [96px] [96px] [96px] [96px]            |   a grid of 96px slots, as many columns as fit, centred, scrolled
  *   | ...                                    |     in a slot: the stack size bottom right, a piece of gear's level bottom
  *   |                                        |     left, a price or who wears it top left
@@ -25,21 +26,44 @@ export const BAG_GAP = 14;
 export const BAG_FOOT_H = 46;
 
 /** [id, label, icon item] of the bag's tabs on every screen. */
-export const BAG_TABS = [['all', 'All', null], ['gear', 'Gear', 'shortsword'], ['materials', 'Materials', 'leather'], ['other', 'Other', 'healing_tonic']];
+export const BAG_TABS = [
+    ['all', 'All', null],
+    ['weapons', 'Weapons', 'shortsword'],
+    ['armor', 'Armor', 'tattered_shirt'],
+    ['accessories', 'Accessories', 'nobles_ring'],
+    ['ammo', 'Ammo', 'hunting_arrows'],
+    ['remedies', 'Remedies', 'healing_tonic'],
+    ['tools', 'Tools', 'torch'],
+    ['insights', 'Insights', 'insight_of_fire'],
+    ['materials', 'Materials', 'leather'],
+];
 
 const GEAR_TYPES = new Set(['weapon', 'armor', 'shield', 'accessory']);
+/* a tab's name for one thing ("1 remedy" in the panel's note) */
+const ONE_OF = { weapons: 'weapon', accessories: 'accessory', remedies: 'remedy', tools: 'tool', insights: 'insight', materials: 'material' };
+/* what heals or cures: herbs, tonics, brews and draughts, bandages, antidotes, aloe */
+const REMEDY = /herb|tonic|brew|draught|bandage|antidote|aloe/;
 
 export function defOf(item) {
     return item ? ItemDefinitions[item.defId || item.id] || item.definition || null : null;
 }
 
-/** Which bag tab an item goes under: gear (what is worn or wielded), materials, or the rest (supplies, ammunition, Insights...). */
+/** Which bag tab an item goes under (BAG_TABS): weapons (and shields), armor, accessories, ammo, remedies, Insights, materials, or tools
+ *  (everything else that is used: keys, torches, traps, throwing knives...). */
 export function bagCategory(item) {
-    if (item && item._ref) return 'gear';
-    const type = ((defOf(item) || {}).type || '').toLowerCase();
-    if (GEAR_TYPES.has(type)) return 'gear';
+    if (!item) return 'tools';
+    const def = defOf(item) || defOf(item._ref) || {};
+    const type = (def.type || item.type || (item._ref && item._ref.type) || '').toLowerCase();
+    const id = String(item.defId || item.id || def.id || '');
+    if (type === 'weapon' || type === 'shield') return 'weapons';
+    if (type === 'armor') return 'armor';
+    if (type === 'accessory') return 'accessories';
+    if (type === 'ammo') return 'ammo';
     if (type === 'material') return 'materials';
-    return 'other';
+    if (id.startsWith('insight_of_')) return 'insights';
+    if (REMEDY.test(id)) return 'remedies';
+    if (item._ref) return 'weapons';   // a piece of gear with no definition to go by
+    return 'tools';
 }
 
 /** The items under one tab ('all' = every one). */
@@ -109,33 +133,125 @@ export function drawFramedPanel(ui, x, y, w, h, title, note = '') {
  * A row of tabs drawn as item pictures (a sword for gear, a tonic for the rest...), "ALL" in words, each with how many it holds beside it.
  * tabs: [{ id, label, icon, count }]; the hitbox of each is prefix + id ("BAG_GEAR"). Empty tabs are dimmed. Returns the y under the row.
  */
+export const TAB_ICON = 42;      // an icon tab's picture, always drawn at this size
+export const TAB_ARROW_W = 30;   // the scroll arrows at the ends of a row that does not fit
+const TAB_GAP = 6, TAB_PAD = 12, COUNT_GAP = 8;
+
+/* how far each row of icon tabs is scrolled, by hitbox prefix: { offset, active } (the open tab is scrolled into view when it changes) */
+const TAB_SCROLL = {};
+
+/** The width every tab gets in a row w wide: [widths], and whether the row scrolls. Each tab needs room for its picture (or label) and
+ *  its count at full size; when they all fit the spare room is shared out evenly, otherwise every tab is as wide as the widest needs and
+ *  the row scrolls between two arrows. `need` is each tab's own need. */
+export function iconTabWidths(need, w) {
+    const n = need.length;
+    const total = need.reduce((a, b) => a + b, 0) + TAB_GAP * (n - 1);
+    if (total <= w) {
+        const spare = (w - total) / n;
+        return { widths: need.map(v => v + spare), scrolls: false };
+    }
+    const tw = Math.max(...need);
+    return { widths: need.map(() => tw), scrolls: true };
+}
+
+/** How far a row of tabs lefts[i]..lefts[i]+widths[i] wide must be scrolled so tab i shows in full in a strip stripW wide. */
+export function scrollTabIntoView(offset, left, width, stripW) {
+    if (left < offset) return left;
+    if (left + width > offset + stripW) return left + width - stripW;
+    return offset;
+}
+
+/**
+ * A row of tabs drawn as item pictures (a sword for weapons, a tonic for remedies...), "ALL" in words, each with how many it holds beside it,
+ * all at full size. When the row is too long for w it scrolls sideways: arrows at both ends (hitboxes prefix + "SCROLL_L" / "SCROLL_R",
+ * which scroll it themselves), the open tab always scrolled into view (Q / E). tabs: [{ id, label, icon, count }]; the hitbox of each is
+ * prefix + id ("BAG_WEAPONS"). Empty tabs are dimmed. Returns the y under the row.
+ */
 export function drawIconTabs(ui, loader, focusId, hitboxes, tabs, activeId, prefix, x, y, w, h = PANEL_TABS_H) {
     if (!tabs || !tabs.length) return y;
     const ctx = ui.ctx;
-    const gap = 6;
-    const tw = Math.floor((w - gap * (tabs.length - 1)) / tabs.length);
+    // what each tab holds and the room it needs at full size
+    ctx.save();
+    ctx.font = UITheme.fonts.cardMono; const twoDigits = ctx.measureText('00').width;
+    const parts = tabs.map(t => {
+        const def = t.icon && ItemDefinitions[t.icon];
+        const count = String(t.count || 0);
+        ctx.font = UITheme.fonts.cardTitle; const labelW = def ? TAB_ICON : ctx.measureText(t.label.toUpperCase()).width;
+        ctx.font = UITheme.fonts.cardMono; const countW = ctx.measureText(count).width;
+        return { def, count, labelW, countW, need: Math.ceil(TAB_PAD + labelW + COUNT_GAP + Math.max(countW, twoDigits) + TAB_PAD) };
+    });
+    ctx.restore();
+
+    const { widths, scrolls } = iconTabWidths(parts.map(p => p.need), w);
+    const stripX = scrolls ? x + TAB_ARROW_W + TAB_GAP : x;
+    const stripW = scrolls ? w - 2 * (TAB_ARROW_W + TAB_GAP) : w;
+    const lefts = [];
+    widths.reduce((at, tw) => { lefts.push(at); return at + tw + TAB_GAP; }, 0);
+    const content = lefts[lefts.length - 1] + widths[widths.length - 1];
+    const maxOffset = Math.max(0, content - stripW);
+
+    const st = TAB_SCROLL[prefix] || (TAB_SCROLL[prefix] = { offset: 0, active: null });
+    const ai = tabs.findIndex(t => t.id === activeId);
+    if (st.active !== activeId && ai >= 0) { st.offset = scrollTabIntoView(st.offset, lefts[ai], widths[ai], stripW); st.active = activeId; }
+    st.offset = scrolls ? Math.max(0, Math.min(maxOffset, st.offset)) : 0;
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(stripX, y - 2, stripW, h + 4); ctx.clip();
     tabs.forEach((t, i) => {
-        const tx = x + i * (tw + gap);
+        const tw = Math.round(widths[i]);
+        const tx = Math.round(stripX + lefts[i] - st.offset);
+        if (tx + tw <= stripX || tx >= stripX + stripW) return;   // scrolled out of sight
+        const p = parts[i];
         const id = `${prefix}${t.id.toUpperCase()}`;
         const active = t.id === activeId;
         ui.drawTab(tx, y, tw, h, '', ui.flags(id, focusId, { selected: active }));
         const prevAlpha = ctx.globalAlpha;
         if (!t.count && !active) ctx.globalAlpha = 0.4;
         // the picture (or ALL) and the count side by side, centred in the tab
-        const def = t.icon && ItemDefinitions[t.icon];
-        const count = String(t.count || 0), ICON = 42;
-        ctx.save();
-        ctx.font = UITheme.fonts.cardTitle; const labelW = def ? ICON : ctx.measureText(t.label.toUpperCase()).width;
-        ctx.font = UITheme.fonts.cardMono; const countW = ctx.measureText(count).width;
-        ctx.restore();
-        const gx = tx + Math.floor((tw - (labelW + 8 + countW)) / 2), my = y + h / 2;
-        if (def) ui.drawItemIcon(loader, def, gx, Math.floor(my - ICON / 2), ICON, 64);
+        const gx = tx + Math.floor((tw - (p.labelW + COUNT_GAP + p.countW)) / 2), my = y + h / 2;
+        if (p.def) ui.drawItemIcon(loader, p.def, gx, Math.floor(my - TAB_ICON / 2), TAB_ICON, 64);
         else ui.drawText(t.label.toUpperCase(), gx, my + 1, UITheme.fonts.cardTitle, active ? UITheme.colors.textHighlight : UITheme.colors.textMain, 'left', 'middle');
-        ui.drawText(count, gx + labelW + 8, my + 2, UITheme.fonts.cardMono, active ? UITheme.colors.textHighlight : UITheme.colors.textMuted, 'left', 'middle');
+        ui.drawText(p.count, gx + p.labelW + COUNT_GAP, my + 2, UITheme.fonts.cardMono, active ? UITheme.colors.textHighlight : UITheme.colors.textMuted, 'left', 'middle');
         ctx.globalAlpha = prevAlpha;
         if (active) ui.drawRect(tx + 4, y + h - 3, tw - 8, 3, UITheme.colors.textHighlight);
-        hitboxes.push({ id, x: tx, y, w: tw, h, type: 'tab' });
+        // only the part of a tab that shows can be clicked
+        const vx = Math.max(tx, stripX), vx2 = Math.min(tx + tw, stripX + stripW);
+        hitboxes.push({ id, x: vx, y, w: vx2 - vx, h, type: 'tab' });
     });
+    ctx.restore();
+
+    if (scrolls) {
+        const step = widths[0] + TAB_GAP;
+        const arrow = (side) => {
+            const left = side === 'L';
+            const ax = left ? x : x + w - TAB_ARROW_W;
+            const id = `${prefix}SCROLL_${side}`;
+            const can = left ? st.offset > 0.5 : st.offset < maxOffset - 0.5;
+            ui.drawTab(ax, y, TAB_ARROW_W, h, '', ui.flags(id, can ? focusId : null, {}));
+            const prevAlpha = ctx.globalAlpha;
+            if (!can) ctx.globalAlpha = 0.3;
+            // a small chevron
+            const cx = ax + TAB_ARROW_W / 2, cy = y + h / 2, s = 7;
+            ctx.save();
+            ctx.strokeStyle = UITheme.colors.textHighlight; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx + (left ? s / 2 : -s / 2), cy - s); ctx.lineTo(cx + (left ? -s / 2 : s / 2), cy); ctx.lineTo(cx + (left ? s / 2 : -s / 2), cy + s);
+            ctx.stroke();
+            ctx.restore();
+            ctx.globalAlpha = prevAlpha;
+            hitboxes.push({
+                id, x: ax, y, w: TAB_ARROW_W, h, type: 'tab',
+                // scrolls the row a tab along, snapping to the tabs' edges (a click with nowhere to go is silent)
+                sharedAction: () => {
+                    if (!can) return false;
+                    const at = Math.round(st.offset / step) + (left ? -1 : 1);
+                    st.offset = Math.max(0, Math.min(maxOffset, at * step));
+                    return true;
+                }
+            });
+        };
+        arrow('L'); arrow('R');
+    }
     return y + h;
 }
 
@@ -207,7 +323,7 @@ export function drawBagPanel(ui, loader, opts) {
 
     const openTab = tabs && tabs.find(t => t.id === opts.activeTab);
     const note = opts.note !== undefined ? opts.note
-        : `${items.length} ${openTab && openTab.id !== 'all' ? openTab.label.toLowerCase() : (items.length === 1 ? 'item' : 'items')}`;
+        : `${items.length} ${openTab && openTab.id !== 'all' ? (items.length === 1 && ONE_OF[openTab.id]) || openTab.label.toLowerCase() : (items.length === 1 ? 'item' : 'items')}`;
     drawFramedPanel(ui, x, y, w, h, opts.title || 'Your Bag', note);
     if (tabs && tabs.length) drawIconTabs(ui, loader, focusId, hitboxes, tabs, opts.activeTab, opts.tabPrefix || 'BAG_', x + 16, L.tabsY, w - 32, PANEL_TABS_H);
 

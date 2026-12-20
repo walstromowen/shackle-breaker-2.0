@@ -55,15 +55,31 @@ export function stepMenuTab(id, step) {
     return MENU_TABS[(i + step + MENU_TABS.length) % MENU_TABS.length].id;
 }
 
-/** Where each tab is drawn on a canvas `width` wide, the row flush with the open screen's panels: [{ ...tab, x, y, w, h, hitId }]. */
-export function menuTabRects(width, active = null) {
+/* each tab's icon, and the padding round its icon and label */
+export const MENU_ICON = Math.min(48, MENU_BAR.h - 8);
+const TAB_PAD = 16, ICON_GAP = 10;
+
+/** The width a tab needs to show its icon and label at full size (`measure(text)`: the label's width in the tab font). */
+export function menuTabNeed(tab, measure) {
+    return TAB_PAD + MENU_ICON + ICON_GAP + measure(tab.label.toUpperCase()) + TAB_PAD;
+}
+
+/** Where each tab is drawn on a canvas `width` wide, the row flush with the open screen's panels: [{ ...tab, x, y, w, h, hitId }].
+ *  Every tab gets the width its icon and label need at full size, and the rest of the row is shared out evenly, so no label is squeezed. */
+export function menuTabRects(width, active = null, measure = (s) => s.length * 16) {
     const { y, h, gap } = MENU_BAR;
     const [left, right] = MENU_EDGES[active] || [48, 48];
     const n = MENU_TABS.length;
-    const tabW = (width - left - right - gap * (n - 1)) / n;
+    const avail = width - left - right - gap * (n - 1);
+    const need = MENU_TABS.map(t => menuTabNeed(t, measure));
+    const spare = Math.max(0, avail - need.reduce((a, b) => a + b, 0)) / n;
+    const widths = spare > 0 ? need.map(w => w + spare) : need.map(() => avail / n);
+    let at = left;
     return MENU_TABS.map((t, i) => {
-        const x = Math.round(left + i * (tabW + gap));
-        const x2 = i === n - 1 ? width - right : Math.round(left + i * (tabW + gap) + tabW);
+        const x = Math.round(at);
+        at += widths[i];
+        const x2 = i === n - 1 ? width - right : Math.round(at);
+        at += gap;
         return { ...t, x, y, w: x2 - x, h, hitId: `menutab_${t.id}` };
     });
 }
@@ -83,12 +99,17 @@ export function drawMenuTabs(ui, iconSheet, opts = {}) {
     const ctx = ui.ctx;
     const { active = null, focusId = null, disabled = new Set(), pulse = new Set() } = opts;
     const now = opts.now ?? performance.now();
-    const rects = menuTabRects(ctx.canvas.width, active);
+    ctx.save();
+    ctx.font = UITheme.fonts.body;
+    const widthOf = {}, byLabel = {};
+    for (const t of MENU_TABS) byLabel[t.label.toUpperCase()] = widthOf[t.id] = ctx.measureText(t.label.toUpperCase()).width;
+    ctx.restore();
+    const rects = menuTabRects(ctx.canvas.width, active, (s) => byLabel[s]);
     // a band behind the row (filling the gaps), so it reads as one bar over whatever the screen drew underneath
     const first = rects[0], last = rects[rects.length - 1];
     ui.drawRect(first.x, MENU_BAR.y, last.x + last.w - first.x, MENU_BAR.h, 'rgba(10, 11, 14, 0.92)', true);
     const glow = pulseLevel(now);
-    const icon = Math.min(48, MENU_BAR.h - 8);
+    const icon = MENU_ICON;
     for (const r of rects) {
         const off = disabled.has(r.id);
         const flags = ui.flags(r.hitId, off ? null : focusId, { selected: r.id === active });
@@ -97,12 +118,15 @@ export function drawMenuTabs(ui, iconSheet, opts = {}) {
         ui.drawStateBox(r.x, r.y, r.w, r.h, flags, { inset: true });
         ctx.save();
         if (off) ctx.globalAlpha = 0.35;
+        // the icon and label, at full size, centred together in the tab
+        const groupW = icon + ICON_GAP + widthOf[r.id];
+        const gx = Math.round(r.x + (r.w - groupW) / 2);
         if (iconSheet) {
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(iconSheet, r.icon.col * 64, r.icon.row * 64, 64, 64, r.x + 12, r.y + (r.h - icon) / 2, icon, icon);
+            ctx.drawImage(iconSheet, r.icon.col * 64, r.icon.row * 64, 64, 64, gx, r.y + (r.h - icon) / 2, icon, icon);
         }
         const color = r.id === active ? UITheme.colors.textHighlight : ui.stateTextColor(flags, UITheme.colors.textMain);
-        ui.drawText(r.label.toUpperCase(), r.x + 20 + icon, r.y + r.h / 2 + 7, UITheme.fonts.body, color, 'left', 'alphabetic', r.w - 32 - icon);
+        ui.drawText(r.label.toUpperCase(), gx + icon + ICON_GAP, r.y + r.h / 2 + 7, UITheme.fonts.body, color, 'left', 'alphabetic');
         ctx.restore();
     }
     return rects;

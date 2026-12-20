@@ -12,7 +12,7 @@ import { QuestModel } from '../../../../shared/story/questModel.js';
 import { canUpgradeAt, ENCHANTERS_TABLE } from '../../../../shared/items/workstations.js';
 import { canEnchant, makeEnchantment, enchantedName, describeEnchantment, enchantmentsOfElement, ENCHANTMENTS, PHYSICAL_TYPES } from '../../../../shared/items/enchantments.js';
 import { elementOfInsight } from '../../../../shared/abilities/insights.js';
-import { BAG_TABS } from '../../ui/bagPanel.js';
+import { BAG_TABS, bagCategory } from '../../ui/bagPanel.js';
 
 /* The tabs over the recipe list and over the bag: [id, label, icon item]. A recipe tab is shown only when the station has recipes of that kind. */
 export const RECIPE_TABS = [
@@ -261,11 +261,9 @@ export class WorkshopController extends BaseController {
     }
     /** Which bag tab an entry of the formatted bag goes under. */
     _bagCategory(entry) {
-        if (entry._ref) return 'gear';
         const id = entry.defId || entry.id;
-        if (this.isEnchanting) return elementOfInsight(id) ? 'insights' : 'other';
-        const type = ((ItemDefinitions[id] || {}).type || '').toLowerCase();
-        return type === 'material' ? 'materials' : 'other';
+        if (this.isEnchanting) return entry._ref ? 'gear' : elementOfInsight(id) ? 'insights' : 'other';
+        return bagCategory(entry);   // the bag's tabs, as on every screen
     }
     /** The bag as the open bag tab shows it (PARTY_ITEM_n is the n-th of these). */
     _bagItems(all = this._getFormattedInventory()) {
