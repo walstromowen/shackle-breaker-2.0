@@ -8,10 +8,12 @@ export class StatsPanel {
         this.statRects = {}; // attribute / stat id -> { x, y, w, h } of its cell, from the last render (the renderer hit-tests them to explain the one under the mouse)
     }
 
-    render(member, stats, x, y, w) {
+    // compact: the rows packed a little closer (under the game menu's tabs the column starts lower, and the bottom still belongs to the Back button)
+    render(member, stats, x, y, w, compact = false) {
         this.statRects = {};
+        this.rowPitch = compact ? 28 : 29;
         let currentY = y;
-        const rowHeight = 34; // (a little tighter than before: the bottom-left corner of this column belongs to the Back button)
+        const rowHeight = compact ? 32 : 34; // (a little tighter than before: the bottom-left corner of this column belongs to the Back button)
 
         // ==========================================
         // 1. ATTRIBUTES SECTION
@@ -149,9 +151,9 @@ export class StatsPanel {
 
             // each figure explains itself: 'attack:fire', 'defense:fire', 'resistance:fire'
             const cellW = w * 0.2;
-            this.statRects[`attack:${type}`] = { x: colAtk - cellW / 2, y: currentY - 22, w: cellW, h: 29 };
-            this.statRects[`defense:${type}`] = { x: colDef - cellW / 2, y: currentY - 22, w: cellW, h: 29 };
-            this.statRects[`resistance:${type}`] = { x: colRes - cellW / 2, y: currentY - 22, w: cellW, h: 29 };
+            this.statRects[`attack:${type}`] = { x: colAtk - cellW / 2, y: currentY - 22, w: cellW, h: this.rowPitch };
+            this.statRects[`defense:${type}`] = { x: colDef - cellW / 2, y: currentY - 22, w: cellW, h: this.rowPitch };
+            this.statRects[`resistance:${type}`] = { x: colRes - cellW / 2, y: currentY - 22, w: cellW, h: this.rowPitch };
 
             const label = Formatting.getAbbreviation(type);
             this.ui.drawText(label, colType, currentY, UITheme.fonts.mono, UITheme.colors.textMuted, "left");
@@ -174,7 +176,7 @@ export class StatsPanel {
             const resData = (res !== 0) ? { text: `${(res * 100).toFixed(0)}%`, color: UITheme.colors.textMain } : { text: "-", color: UITheme.colors.textMuted };
             this.ui.drawText(resData.text, colRes, currentY, UITheme.fonts.mono, resData.color, "center");
 
-            currentY += 29;
+            currentY += this.rowPitch;
         });
     }
 }

@@ -79,12 +79,13 @@ export class EquipmentPanel {
     const equipStartY = y + 228;
     this._drawEquipmentLayout(member, activeSlots, selectedIndex, isChoosingItem, centerX, equipStartY, w, hitboxes, heldItem, hoveredId, menuOpen);
 
-    const traitsStartY = equipStartY + Math.max(this.PORTRAIT_SIZE, Math.ceil(activeSlots.length / 2) * this._slotPitch(activeSlots)) + 60;
+    const traitsStartY = equipStartY + Math.max(this.PORTRAIT_SIZE, Math.ceil(activeSlots.length / 2) * this._slotPitch(activeSlots)) + (this.compact ? 44 : 60);
     this._drawTraitBadges(member, x, traitsStartY, w, hitboxes, menuOpen ? null : hoveredId);
   }
 
   /* five slots a column (ten: two accessories and the ammo with the rest) are packed a little closer than four, to leave the traits their room */
-  _slotHeight(slots) { return Math.ceil(slots.length / 2) > 4 ? 100 : this.SLOT_HEIGHT; }
+  /* compact (under the game menu's tabs): a little shorter still, so the traits clear the hint line at the bottom */
+  _slotHeight(slots) { return Math.ceil(slots.length / 2) > 4 ? (this.compact ? 92 : 100) : this.SLOT_HEIGHT; }
   _slotPitch(slots) { return this._slotHeight(slots) + (Math.ceil(slots.length / 2) > 4 ? 4 : 10); }
 
   _drawVitals(member, stats, centerX, y, fullX, fullW) {

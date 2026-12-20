@@ -62,7 +62,8 @@ export class CharacterSummaryRenderer {
 
     const stats = derivedStats || StatCalculator.calculate(member);
     // the game menu's tabs along the top while it is open: every column starts under them
-    const top = menuTop() ? menuTop() - 24 : 0;
+    const top = menuTop() ? menuTop() - 32 : 0;
+    this.equipPanel.compact = !!top;
 
     // --- 4. Render Components ---
 
@@ -229,7 +230,7 @@ export class CharacterSummaryRenderer {
     const contentH = h - contentY - 172;   // the Back button owns the bottom-left corner (y 956 and down)
 
     if (viewMode === 'STATS') {
-      this.statsPanel.render(member, stats, x, contentY, contentW);
+      this.statsPanel.render(member, stats, x, contentY, contentW, !!top);
     } else if (viewMode === 'ITEM') {
       this.itemPanel.render(focusedItem, x, contentY, contentW, contentH, state, this.hitboxes);
     } else if (viewMode === 'ABILITIES') {

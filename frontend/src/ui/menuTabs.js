@@ -16,8 +16,17 @@ export const MENU_TABS = [
     { id: 'system',    label: 'System',    scene: 'saves',             icon: { col: 5, row: 0 } }
 ];
 
-/* The row of tabs: centred along the top of the screen. A menu screen keeps everything below `bottom` while the menu is open. */
-export const MENU_BAR = { y: 14, h: 58, tabW: 226, gap: 10, bottom: 88 };
+/* The row of tabs along the top of the screen. A menu screen keeps everything below `bottom` while the menu is open. */
+export const MENU_BAR = { y: 10, h: 52, gap: 10, bottom: 80 };
+
+/* The row runs edge to edge with each screen's own panels: [left, right] margins of the tab that is open (the character screen's columns
+   reach further right than left: its bag panel stops 16 px from the edge). */
+export const MENU_EDGES = {
+    party: [36, 36], character: [36, 16], levelup: [48, 48], journal: [48, 48], map: [48, 48], crafting: [32, 32], system: [48, 48]
+};
+
+/* A tab with something waiting (a point to spend, a quest to hand in) glows gold, fading slowly in and out over this many seconds. */
+export const PULSE_SECONDS = 2.6;
 
 /* Is the game menu open (the player came in through the Menu button or a menu shortcut)? Set by the scene manager. */
 export const MenuHub = { active: false };
@@ -46,60 +55,55 @@ export function stepMenuTab(id, step) {
     return MENU_TABS[(i + step + MENU_TABS.length) % MENU_TABS.length].id;
 }
 
-/** Where each tab is drawn on a canvas `width` wide: [{ ...tab, x, y, w, h, hitId }]. */
-export function menuTabRects(width) {
-    const { y, h, tabW, gap } = MENU_BAR;
-    const total = MENU_TABS.length * tabW + (MENU_TABS.length - 1) * gap;
-    const x0 = Math.round((width - total) / 2);
-    return MENU_TABS.map((t, i) => ({ ...t, x: x0 + i * (tabW + gap), y, w: tabW, h, hitId: `menutab_${t.id}` }));
+/** Where each tab is drawn on a canvas `width` wide, the row flush with the open screen's panels: [{ ...tab, x, y, w, h, hitId }]. */
+export function menuTabRects(width, active = null) {
+    const { y, h, gap } = MENU_BAR;
+    const [left, right] = MENU_EDGES[active] || [48, 48];
+    const n = MENU_TABS.length;
+    const tabW = (width - left - right - gap * (n - 1)) / n;
+    return MENU_TABS.map((t, i) => {
+        const x = Math.round(left + i * (tabW + gap));
+        const x2 = i === n - 1 ? width - right : Math.round(left + i * (tabW + gap) + tabW);
+        return { ...t, x, y, w: x2 - x, h, hitId: `menutab_${t.id}` };
+    });
+}
+
+/** How strong a waiting tab's glow is at time `ms` (0..1): a slow, even swell and fade. */
+export function pulseLevel(ms) {
+    return 0.5 - 0.5 * Math.cos((ms / 1000) * Math.PI * 2 / PULSE_SECONDS);
 }
 
 /**
- * Draws the row: the open screen's tab selected, the one under the mouse highlighted, a tab that cannot be opened here dimmed, a gold
- * star on a tab with something waiting (a skill point to spend, a quest to hand in).
+ * Draws the row: the open screen's tab selected, the one under the mouse highlighted, a tab that cannot be opened here dimmed, and a
+ * slow gold glow behind a tab with something waiting (a skill point to spend, a quest to hand in).
  * @param ui CanvasUI   @param iconSheet the ui_icons sheet (64 px cells) or null
- * @param opts { active, focusId, disabled: Set of tab ids, badges: Set of tab ids }
+ * @param opts { active, focusId, disabled: Set of tab ids, pulse: Set of tab ids, now: ms }
  */
 export function drawMenuTabs(ui, iconSheet, opts = {}) {
     const ctx = ui.ctx;
-    const { active = null, focusId = null, disabled = new Set(), badges = new Set() } = opts;
-    const rects = menuTabRects(ctx.canvas.width);
-    // a band behind the row, so it reads as one bar over whatever the screen drew underneath
+    const { active = null, focusId = null, disabled = new Set(), pulse = new Set() } = opts;
+    const now = opts.now ?? performance.now();
+    const rects = menuTabRects(ctx.canvas.width, active);
+    // a band behind the row (filling the gaps), so it reads as one bar over whatever the screen drew underneath
     const first = rects[0], last = rects[rects.length - 1];
-    ui.drawPanel(first.x - 12, MENU_BAR.y - 6, last.x + last.w - first.x + 24, MENU_BAR.h + 12, 'rgba(10, 11, 14, 0.92)');
+    ui.drawRect(first.x, MENU_BAR.y, last.x + last.w - first.x, MENU_BAR.h, 'rgba(10, 11, 14, 0.92)', true);
+    const glow = pulseLevel(now);
+    const icon = Math.min(48, MENU_BAR.h - 8);
     for (const r of rects) {
         const off = disabled.has(r.id);
         const flags = ui.flags(r.hitId, off ? null : focusId, { selected: r.id === active });
         ui.drawPanel(r.x, r.y, r.w, r.h, r.id === active ? 'rgba(52, 44, 30, 0.9)' : 'rgba(25, 23, 20, 0.7)');
+        if (pulse.has(r.id) && !off) ui.drawRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4, `rgba(230, 185, 60, ${(0.06 + 0.30 * glow).toFixed(3)})`, true);
         ui.drawStateBox(r.x, r.y, r.w, r.h, flags, { inset: true });
         ctx.save();
         if (off) ctx.globalAlpha = 0.35;
         if (iconSheet) {
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(iconSheet, r.icon.col * 64, r.icon.row * 64, 64, 64, r.x + 12, r.y + (r.h - 48) / 2, 48, 48);
+            ctx.drawImage(iconSheet, r.icon.col * 64, r.icon.row * 64, 64, 64, r.x + 12, r.y + (r.h - icon) / 2, icon, icon);
         }
         const color = r.id === active ? UITheme.colors.textHighlight : ui.stateTextColor(flags, UITheme.colors.textMain);
-        ui.drawText(r.label.toUpperCase(), r.x + 72, r.y + r.h / 2 + 7, UITheme.fonts.body, color, 'left', 'alphabetic', r.w - 84);
+        ui.drawText(r.label.toUpperCase(), r.x + 20 + icon, r.y + r.h / 2 + 7, UITheme.fonts.body, color, 'left', 'alphabetic', r.w - 32 - icon);
         ctx.restore();
-        if (badges.has(r.id)) drawStar(ctx, r.x + r.w - 16, r.y + 16);
     }
     return rects;
-}
-
-/* A small gold disc with a star (the overworld Menu button's badge), centred on (cx, cy). */
-function drawStar(ctx, cx, cy) {
-    ctx.save();
-    ctx.fillStyle = '#e6b93c';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 11, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#1a1710';
-    ctx.stroke();
-    ctx.fillStyle = '#1a1710';
-    ctx.font = 'bold 15px "Georgia", serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('\u2605', cx, cy + 1);
-    ctx.restore();
 }

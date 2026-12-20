@@ -40,7 +40,9 @@ export class LevelUpRenderer {
 
         // below the game menu's tabs while it is open (the panels' bottom edge stays put; the portrait is a little smaller to make room)
         this.layout.startY = Math.max(48, menuTop() + 8);
-        this.layout.portraitSize = menuTop() ? 184 : 224;
+        // under the game menu's tabs the portrait keeps its full size (the same 256 px sprite as the character screen's);
+        // the attribute rows give up the room instead
+        this.layout.attrRowHeight = menuTop() ? 44 : 50;
         const { p, startY } = this.layout;
         const panelHeight = h - startY - 144;   // the bottom-left corner under the panels belongs to the Back button
         const halfW = Math.floor(w / 2);

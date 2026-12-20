@@ -1143,11 +1143,11 @@ export class SceneManager {
         const controller = this._getActiveController();
         if (!controller) return;
         const members = (gameState.party && gameState.party.members) || [];
-        const badges = new Set();
-        if (members.some(m => m && m.skillPoints > 0)) badges.add('levelup');   // a point to spend
-        if (this.overworldController && this.overworldController.hasQuestReady()) badges.add('journal');
+        const pulse = new Set();   // tabs with something waiting glow
+        if (members.some(m => m && m.skillPoints > 0)) pulse.add('levelup');   // a point to spend
+        if (this.overworldController && this.overworldController.hasQuestReady()) pulse.add('journal');   // a quest to hand in
         const focusId = controller.getFocusId ? controller.getFocusId() : controller.hoveredHitboxId;
-        const rects = drawMenuTabs(new CanvasUI(this.ctx), this.loader.get('ui_icons'), { active: tab, focusId, disabled: this._menuDisabled(), badges });
+        const rects = drawMenuTabs(new CanvasUI(this.ctx), this.loader.get('ui_icons'), { active: tab, focusId, disabled: this._menuDisabled(), pulse });
         const list = controller.getHitboxes ? controller.getHitboxes() : null;
         if (Array.isArray(list)) {
             for (let i = list.length - 1; i >= 0; i--) if (typeof list[i].id === 'string' && list[i].id.startsWith('menutab_')) list.splice(i, 1);

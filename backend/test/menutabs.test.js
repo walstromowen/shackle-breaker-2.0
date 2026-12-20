@@ -2,17 +2,25 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MENU_TABS, MENU_BAR, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects } from '../../frontend/src/ui/menuTabs.js';
+import { MENU_TABS, MENU_BAR, MENU_EDGES, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects, pulseLevel, PULSE_SECONDS } from '../../frontend/src/ui/menuTabs.js';
 
 const src = (p) => fs.readFileSync(new URL('../../frontend/src/' + p, import.meta.url), 'utf8');
 
 test('seven tabs, in one row across the top of a 1920-wide screen, each with its own icon', () => {
     assert.deepEqual(MENU_TABS.map(t => t.id), ['party', 'character', 'levelup', 'journal', 'map', 'crafting', 'system']);
     assert.equal(new Set(MENU_TABS.map(t => `${t.icon.col},${t.icon.row}`)).size, MENU_TABS.length, 'no two tabs share an icon');
-    const rects = menuTabRects(1920);
-    assert.ok(rects[0].x >= 48 && rects.at(-1).x + rects.at(-1).w <= 1920 - 48, 'inside the screen');
-    for (const r of rects) assert.ok(r.y + r.h <= MENU_BAR.bottom, 'above where the screens start');
-    for (let i = 1; i < rects.length; i++) assert.ok(rects[i].x >= rects[i - 1].x + rects[i - 1].w, 'no overlap');
+    for (const tab of MENU_TABS) {
+        const rects = menuTabRects(1920, tab.id);
+        const [left, right] = MENU_EDGES[tab.id];
+        assert.equal(rects[0].x, left, `the row starts flush with ${tab.id}'s left panel`);
+        assert.equal(rects.at(-1).x + rects.at(-1).w, 1920 - right, `and ends flush with its right panel`);
+        for (const r of rects) assert.ok(r.y + r.h <= MENU_BAR.bottom, 'above where the screens start');
+        for (let i = 1; i < rects.length; i++) assert.ok(rects[i].x >= rects[i - 1].x + rects[i - 1].w, 'no overlap');
+    }
+    // the highlight on a tab that wants attention fades in and out slowly
+    assert.ok(pulseLevel(0) < 0.01);
+    assert.ok(pulseLevel(PULSE_SECONDS * 500) > 0.99);
+    assert.ok(PULSE_SECONDS >= 2);
 });
 
 test('Tab and Shift+Tab step round the tabs', () => {
@@ -60,7 +68,7 @@ test('the Level Up tab: its own icon on the sheet, opens with or without points,
     const sm = src('engine/sceneManager.js');
     assert.match(sm, /case 'levelup': \{/);
     assert.match(sm, /scene: 'level_up', data: \{ memberIndex: i, character: members\[i\], returnScene: 'overworld'/);
-    assert.match(sm, /badges\.add\('levelup'\)/, 'a star on the tab while a point waits');
+    assert.match(sm, /pulse\.add\('levelup'\)/, 'the tab glows while a point waits');
     const lu = src('screens/levelUp/levelUpController.js');
     assert.match(lu, /KeyQ: 'PREV_MEMBER', KeyE: 'NEXT_MEMBER'/);
     assert.match(lu, /if \(this\.fromMenuTab\) events\.emit\('CHANGE_SCENE', \{ scene: 'overworld' \}\)/);
