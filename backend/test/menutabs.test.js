@@ -94,3 +94,20 @@ test('the tab row takes the arrow keys / WASD: Up from the top of a screen reach
     assert.match(sm, /focusId = this\._menuRow \? `menutab_\$\{this\._menuRow\}`/, 'the selected tab is drawn focused');
     assert.match(sm, /controller\.inputMode === 'mouse'\) this\._menuRow = null/, 'the mouse takes over from the row');
 });
+
+test('every menu tab has the smoke background and panels from y 88 to 936', async () => {
+    // the System tab draws the title art only when opened from the title screen
+    assert.match(src('screens/saves/savesRenderer.js'), /state\.mode === 'title' && \(this\.loader/);
+    MenuHub.active = true;
+    try {
+        const { WorkshopRenderer } = await import('../../frontend/src/screens/workshop/workshopRenderer.js').catch(() => ({}));
+        if (WorkshopRenderer) {
+            for (const p of Object.values(WorkshopRenderer.panels(1920, 1080))) assert.deepEqual([p.y, p.y + p.h], [88, 936]);
+        } else {
+            assert.match(src('screens/workshop/workshopRenderer.js'), /bottom = menu \? 936/);
+        }
+        const { VIEW, fitView } = await import('../../frontend/src/screens/worldMap/worldMapController.js').catch(() => ({}));
+        if (fitView) { fitView(); assert.equal(VIEW.y + VIEW.h + 24, 936, 'the map frame ends where the others do'); }
+        else assert.match(src('screens/worldMap/worldMapController.js'), /\(menu \? 912 : 900\)/);
+    } finally { MenuHub.active = false; }
+});

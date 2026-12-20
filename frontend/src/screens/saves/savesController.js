@@ -426,8 +426,9 @@ export class SavesController extends BaseController {
         // footer buttons (left panel)
         hitboxes.push({ id: 'btn_back', ...UITheme.backButtonBox(), zIndex: 10 });   // the standard Back corner, as on every screen
         if (this.mode === 'game') {
-            hitboxes.push({ id: 'btn_settings', x: 48 + 300 + 24, y: footerY, w: 240, h: L.btnH, zIndex: 10 });
-            hitboxes.push({ id: 'btn_quit_title', x: 48 + 300 + 24 + 240 + 24, y: footerY, w: 360, h: L.btnH, zIndex: 10 });
+            const back = UITheme.backButtonBox();   // level with Back, to its right
+            hitboxes.push({ id: 'btn_settings', x: back.x + back.w + 24, y: back.y, w: 220, h: back.h, zIndex: 10 });
+            hitboxes.push({ id: 'btn_quit_title', x: back.x + back.w + 24 + 220 + 24, y: back.y, w: 300, h: back.h, zIndex: 10 });
         }
 
         // right panel: the row shown (the hovered row previews in mouse mode, like the journal), its buttons and the name box
@@ -439,21 +440,21 @@ export class SavesController extends BaseController {
         const buttons = [];
         let nameBox = null;
         if (selected) {
-            const btnW = 340;
-            const btnY = L.panelY + L.panelH - 24 - 84;
+            const btnW = 280, btnH = UITheme.buttonH;
+            const btnY = L.panelY + L.panelH - 24 - btnH;
             const canDelete = selected.slot && selected.slot !== AUTOSAVE_SLOT;
             const primaryLabel = this.tab === 'load' ? 'Load'
                 : selected.type === 'new' ? 'Save'
                 : (this.pending && this.pending.type === 'overwrite' && this.pending.slot === selected.slot ? 'Really Overwrite?' : 'Overwrite');
             const rowW = canDelete ? btnW * 2 + 24 : btnW;
             const startX = rightX + (L.rightW - rowW) / 2;
-            buttons.push({ id: 'btn_primary', x: startX, y: btnY, w: btnW, h: 84, label: primaryLabel });
+            buttons.push({ id: 'btn_primary', x: startX, y: btnY, w: btnW, h: btnH, label: primaryLabel });
             if (canDelete) {
                 const deleteLabel = this.pending && this.pending.type === 'delete' && this.pending.slot === selected.slot ? 'Really Delete?' : 'Delete';
-                buttons.push({ id: 'btn_delete', x: startX + btnW + 24, y: btnY, w: btnW, h: 84, label: deleteLabel });
+                buttons.push({ id: 'btn_delete', x: startX + btnW + 24, y: btnY, w: btnW, h: btnH, label: deleteLabel });
             }
             if (this.tab === 'save' && selected.type === 'new') {
-                nameBox = { id: 'input_name', x: rightX + 48, y: btnY - 24 - 84 - 24, w: L.rightW - 96, h: 84 };
+                nameBox = { id: 'input_name', x: rightX + 48, y: btnY - 24 - 68 - 24, w: L.rightW - 96, h: 68 };
                 hitboxes.push({ ...nameBox, zIndex: 10 });
             }
             buttons.forEach(b => hitboxes.push({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, zIndex: 10 }));

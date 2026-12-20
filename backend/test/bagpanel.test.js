@@ -79,5 +79,6 @@ test('every Back button is in the standard bottom-left corner', () => {
         ['screens/levelUp/levelUpRenderer.js', /UITheme\.backButtonBox\(\)/],
     ]) assert.match(src(f), re, f);
     const box = UITheme.backButtonBox();
-    assert.deepEqual([box.x, box.y], [48, 1080 - 48 - 76]);
+    assert.deepEqual([box.x, box.y, box.w, box.h], [48, 1080 - 48 - 60, 240, 60], 'one size for Back (smaller than the old 300 x 76)');
+    assert.equal(UITheme.buttonH, box.h, 'and the menu screens\' other buttons are as tall');
 });

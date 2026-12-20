@@ -35,3 +35,10 @@ test('a save on a cut step picks up from the Stranger\'s stone (shackled7)', () 
     retireQuests(done);
     assert.deepEqual(Object.keys(done.quests.active), ['shackled8'], 'a save already past them is left alone');
 });
+
+test('the music cuts out when the hooded man hears someone at the gate', async () => {
+    const { hoodedStranger } = await import('../../shared/story/encounters/story/hoodedStranger.js');
+    const st = hoodedStranger.stages.knight_at_gate;
+    assert.match(st.text, /Someone is at the gate/);
+    assert.equal(st.bgm, 'none');
+});

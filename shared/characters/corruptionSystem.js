@@ -6,8 +6,8 @@
 //     field of a decision, in the encounter files). Casting a spell costs nothing of it.
 //   - High corruption has tiers (core/constants.js CORRUPTION.TIERS): at 50 max health is halved and magical damage grows, until it drops below 50 again.
 //     StatCalculator applies the tiers every time it runs, so nothing here has to undo them.
-//   - At 100 the character is shackled: health 0 and kept there (EntityModel), like a fainted member who cannot be revived. Only the item named by
-//     CORRUPTION.UNSHACKLE_ITEM frees them (the `unshackle` ability effect). While one is shackled, outdoors, they may turn on the party
+//   - At 100 the character is shackled: health 0 and kept there (EntityModel), like a fainted member who cannot be revived. The `unshackle` ability effect frees
+//     them, but no item carries it now (the Fallen Meteorite, CORRUPTION.UNSHACKLE_ITEM, is kept for the Darius quest and has no Use). While one is shackled, outdoors, they may turn on the party
 //     (the shackled_betrayal encounter): they fight the rest of the party and, win or lose, are gone for good.
 import { CORRUPTION } from '../core/constants.js';
 import { StatCalculator } from './statCalculator.js';

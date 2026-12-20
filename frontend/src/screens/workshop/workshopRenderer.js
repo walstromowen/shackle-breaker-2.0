@@ -31,11 +31,13 @@ export class WorkshopRenderer {
     /** The three panels' boxes for a screen of w x h. */
     static panels(w, h) {
         const L = WORKSHOP_LAYOUT;
-        const top = L.headerH + 12, bottom = h - L.hintH;
+        // in the game menu (no header: the Crafting tab names it) the panels span the same height as every menu screen's, y 88 to 936
+        const menu = !!menuTop();
+        const top = menu ? menuTop() + 8 : L.headerH + 12, bottom = menu ? 936 : h - L.hintH;
         const inner = w - L.margin * 2 - L.gap * 2;
         const leftW = Math.round(inner * L.leftShare), rightW = Math.round(inner * L.rightShare), centerW = inner - leftW - rightW;
         const ph = bottom - top;
-        const left = { x: L.margin, y: top, w: leftW, h: UITheme.backButtonBox().y - 16 - top };   // the Back button sits under it
+        const left = { x: L.margin, y: top, w: leftW, h: menu ? ph : UITheme.backButtonBox().y - 16 - top };   // the Back button sits under it
         const center = { x: left.x + leftW + L.gap, y: top, w: centerW, h: ph };
         const right = { x: center.x + centerW + L.gap, y: top, w: rightW, h: ph };
         return { left, center, right };

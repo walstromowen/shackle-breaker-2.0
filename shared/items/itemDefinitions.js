@@ -1787,11 +1787,10 @@ export const ItemDefinitions = {
     value: 1250,
     icon: { col: 3, row: 1 },            // the cratered stone on the CONSUMABLES sheet (assets/icons/consumables.png), though it is a material
     iconSheet: "consumables",            // (iconSheet: which sheet its icon is on, whatever its type says)
-                                         // QUEST ITEM too: encounters check for it with { type: "has_item", itemId: "meteorite" } and take it with REMOVE_ITEM (also a Kurtus Brew ingredient).
-    usable: true,                        // "Use" in the item menu, on the character viewed: frees a shackled one (see CorruptionSystem). Spent when it works.
-    useAbility: "meteorite_unshackle",
-    usability: ['overworld'],
-    noHotbar: true,                      // the menu only: it is a quest item too, not something to fire off by key
+                                         // QUEST ITEM: encounters check for it with { type: "has_item", itemId: "meteorite" } and take it with REMOVE_ITEM
+                                         // (the hooded man's stone for Darius, mysteriousAltar.js / hoodedStranger.js). No "Use": spending it would break that quest.
+    questItem: true,
+    noHotbar: true,
     stackable: false,
     maxStack: 1
   },

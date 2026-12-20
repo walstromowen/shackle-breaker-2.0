@@ -62,7 +62,7 @@ export class CharacterSummaryRenderer {
 
     const stats = derivedStats || StatCalculator.calculate(member);
     // the game menu's tabs along the top while it is open: every column starts under them
-    const top = menuTop() ? menuTop() - 32 : 0;
+    const top = menuTop() ? menuTop() - 16 : 0;   // (its bag panel then starts at y 88, like every menu screen's panels)
     this.equipPanel.compact = !!top;
 
     // --- 4. Render Components ---

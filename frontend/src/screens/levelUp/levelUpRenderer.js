@@ -21,7 +21,7 @@ export class LevelUpRenderer {
         this.layout = {
             p: 48, startY: 48, titleOffsetY: 64, contentOffsetY: 72,
             portraitSize: 224, attrRowHeight: 50, attrBlockWidth: 800,
-            btnWidth: 216, btnHeight: 76, btnSpacing: 36
+            btnWidth: 216, btnHeight: 60, btnSpacing: 36
         };
     }
 

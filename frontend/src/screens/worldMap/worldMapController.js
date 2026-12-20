@@ -7,6 +7,7 @@ import { allWaypoints, findWaypoint, planFastTravel, chargeFastTravel, waypointN
 import { markersOn, findMarker, addMarker, removeMarker, cycleMarkerColor, markerColor, renameMarker, MARKER_MAX, MAP_NAME_MAX, MAP_NAME_KEY_PATTERN } from '../../../../shared/world/mapMarkers.js';
 import { TextEntry } from '../../../../shared/core/textEntry.js';
 import { menuTop } from '../../ui/menuTabs.js';
+import { UITheme } from '../../ui/UITheme.js';
 
 /* WorldMapController - the world map screen (opened from the overworld menu, key N): the land the party has SEEN, north up, which can be panned and zoomed.
  * Nothing that has not been seen is on it (shared/world/exploredMap.js decides what has), the party's own spot is.
@@ -22,11 +23,12 @@ import { menuTop } from '../../ui/menuTabs.js';
  * The screen is 1920 x 1080 like the others (the canvas is that size; see UITheme.backButtonBox). VIEW is the map's window. */
 
 export const VIEW = { x: 72, y: 128, w: 1776, h: 772 };
-/* While the game menu is open its tabs take the top of the screen: the window starts lower and is that much shorter (its bottom stays put). */
+/* While the game menu is open its tabs take the top of the screen: the window starts lower, and its frame spans the same height as every other
+   menu screen's panels (y 88 to 936). */
 export function fitView() {
-    const drop = menuTop() ? 48 : 0;
-    VIEW.y = 128 + drop;
-    VIEW.h = 772 - drop;
+    const menu = !!menuTop();
+    VIEW.y = 128 + (menu ? 40 : 0);
+    VIEW.h = (menu ? 912 : 900) - VIEW.y;
 }
 export const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12];   // screen pixels per tile
 export const DEFAULT_ZOOM = 4;
@@ -441,10 +443,10 @@ export class WorldMapController extends BaseController {
         // the buttons sit in a row at the bottom right, level with the Back button
         const hitboxes = [];
         let x = 1920 - 48;
-        const y = 1080 - 48 - 76;
+        const { y, h } = UITheme.backButtonBox();
         for (const b of BUTTONS) {
             x -= b.w;
-            hitboxes.push({ id: b.id, x, y, w: b.w, h: 76, zIndex: 10, label: b.label });
+            hitboxes.push({ id: b.id, x, y, w: b.w, h, zIndex: 10, label: b.label });
             x -= 16;
         }
         // a hitbox on every banner in view, and the Fast Travel button while one is picked

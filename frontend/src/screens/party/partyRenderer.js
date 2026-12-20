@@ -153,7 +153,7 @@ export class PartyRenderer {
         ui.drawStyled('heading', confirm.name, width / 2, y + 190, { align: 'center' });
         ui.drawStyled('description', 'They will leave your party for good. This cannot be undone.', width / 2, y + 252, { align: 'center' });
 
-        const btnW = 288, btnH = 80, gap = 48;
+        const btnW = 260, btnH = UITheme.buttonH, gap = 48;
         const by = y + h - btnH - 48;
         const bx = Math.round(width / 2 - btnW - gap / 2);
         const buttons = [

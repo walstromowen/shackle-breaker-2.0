@@ -108,10 +108,10 @@ test('at 100% the character is shackled: health 0, kept there, and nothing heals
     assert.deepEqual(CorruptionSystem.shackledMembers(), [e]);
 });
 
-test('the fallen meteorite frees a shackled character (and is kept for anyone else)', () => {
-    assert.equal(ItemDefinitions.meteorite.useAbility, 'meteorite_unshackle');
-    assert.equal(ItemDefinitions.meteorite.usable, true);
-    assert.equal(ItemFactory.createItem('meteorite').usable, true, 'the item menu offers Use');
+test('the fallen meteorite is a quest item with no Use (the Darius quest needs it); the unshackle effect still frees a shackled character', () => {
+    assert.equal(ItemDefinitions.meteorite.questItem, true);
+    assert.ok(!ItemDefinitions.meteorite.useAbility, 'no ability to spend it on');
+    assert.equal(ItemFactory.createItem('meteorite').usable, false, 'the item menu offers no Use');
     assert.ok(AbilitySystem.usableIn('meteorite_unshackle', 'overworld'));
     assert.ok(!AbilitySystem.usableIn('meteorite_unshackle', 'battle'));
     assert.equal(AbilityDefinitions.meteorite_unshackle.effects[0].type, 'unshackle');
@@ -305,7 +305,7 @@ test('the corruption stat card lists what an Insight costs and what the tiers do
     assert.ok(!d.rows.some(r => /magical ability/i.test(r.label)), 'casting is not on it');
     assert.ok(d.rows.some(r => r.label === 'At 50%' && /max health halved/.test(r.value) && /magic damage \+25%/.test(r.value)));
     assert.ok(d.rows.some(r => r.label === 'At 100%' && r.value === 'Shackled'));
-    assert.match(d.note, /meteorite/i);
+    assert.match(d.note, /cannot be raised/i);
 });
 
 test('the crit damage multiplier reaches battle: the stats a fight reads carry it', () => {

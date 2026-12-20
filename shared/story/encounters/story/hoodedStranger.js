@@ -261,7 +261,7 @@ export const hoodedStranger = {
         lore_shackled7_2: stage("[seriously] \"What did you find?\"", next("lore_shackled7_3")),
         lore_shackled7_3: stage("You reveal a rock from your clenched fist, slightly larger than the palm of your hand. It gives off a slight glow, humming softly in an otherworldly way.", next("lore_shackled7_4")),
         lore_shackled7_4: stage("\"That... can't be...\"", next("knight_at_gate")),
-        knight_at_gate: stage("He stops in the middle of a word. His head turns toward the door, and he goes very still, listening. [pause 2] [with haste] \"Someone is at the gate.\" [pause] \"...Prepare yourself.\"", [leave("Leave.")]),
+        knight_at_gate: stage("He stops in the middle of a word. His head turns toward the door, and he goes very still, listening. [pause 2] [with haste] \"Someone is at the gate.\" [pause] \"...Prepare yourself.\"", [leave("Leave.")], { bgm: "none" }),   // the music cuts out as he listens
 
         // ---- shackled8: Darius, once you have killed the King's knight at his gate ----
         knight_waits: stage("\"He is still out there. The gate is the only way out.\"", [{ text: "Leave.", outcomes: [{ weight: 100, results: [

@@ -45,8 +45,9 @@ export class SavesRenderer {
         const L = state.layout;
         const focus = state.focusId;
 
-        // Background: the title art, dimmed so the panels read well
-        const bg = this.loader.getImage ? this.loader.getImage('title_bg') : this.loader.get('title_bg');
+        // Background: from the title, the title art dimmed so the panels read well; in a game (the menu's System tab) the smoke every
+        // other menu screen has
+        const bg = state.mode === 'title' && (this.loader.getImage ? this.loader.getImage('title_bg') : this.loader.get('title_bg'));
         if (bg) {
             ctx.drawImage(bg, 0, 0, w, h);
             ui.drawRect(0, 0, w, h, 'rgba(4, 4, 7, 0.86)', true);
