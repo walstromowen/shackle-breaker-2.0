@@ -540,10 +540,12 @@ export class CatacombGenerator {
             if (this._walkable(c, r) && this._free(c, r)) this._put(c, r, this._hash(c, r, 95) < 0.6 ? 'BONE_PILE' : 'DESERT_SKULL', false);
         }
         this._reserve(B.cx - 1, B.cy - 1, B.cx + 1, B.y1);   // the way up the hall to the Sentinel
-        // the vault: two chests at the back, crates (and a few sacks and old barrels) packed along the walls, an aisle kept clear from the door
+        // the vault: three chests at the back (one either side, one at the head of the aisle), crates (and a few sacks and old barrels) packed along
+        // the walls, an aisle kept clear from the door up to the middle chest
         const V = this.rooms[this.vault.room];
         const vc = V.cx, vr = V.y0 + 2;
         this._put(vc - 2, vr, 'WOODEN_CHEST'); this._put(vc + 2, vr, 'WOODEN_CHEST');
+        this._put(vc, V.y0 + 1, 'WOODEN_CHEST');   // opened from the aisle, just below it
         for (const c of [V.x0 + 1, V.x1 - 1]) if (this._walkable(c, V.y0 + 1)) this._put(c, V.y0 + 1, 'STANDING_TORCH');
         this._reserve(vc - 1, V.y0 + 1, vc + 1, V.y1);   // the aisle
         this._reserve(vc - 2, vr + 1, vc + 2, vr + 1);   // room to stand at the chests

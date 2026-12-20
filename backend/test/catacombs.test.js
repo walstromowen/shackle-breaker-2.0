@@ -95,7 +95,7 @@ test('north to south: the hoard, the boss gate, the dark round hall with the Sen
             if (def && def.light && def.light.hasLight) assert.ok(id === 'INFERNUS_SENTINEL' || id === 'BOSS_LEVER', `${id} lights the hall`);
             if (id) assert.ok(!/^TRAP_/.test(id), 'no traps in the hall');
         }
-        // the vault: two chests and many crates, and no way in but its door
+        // the vault: three chests and many crates, and no way in but its door
         const V = a.rooms.find(r => r.role === 'vault');
         let chests = 0, crates = 0;
         for (let r = V.y0; r <= V.y1; r++) for (let c = V.x0; c <= V.x1; c++) {
@@ -103,7 +103,9 @@ test('north to south: the hoard, the boss gate, the dark round hall with the Sen
             if (id === 'WOODEN_CHEST') chests++;
             if (id === 'CRATE' || id === 'CRATE_SACK' || id === 'ANCIENT_BARREL') crates++;
         }
-        assert.equal(chests, 2, 'two chests');
+        assert.equal(chests, 3, 'three chests');
+        assert.equal(a.getObjectIdAt(V.cx, V.y0 + 1), 'WOODEN_CHEST', 'one at the head of the aisle');
+        assert.ok(a._walkable(V.cx, V.y0 + 2) && !a.getObjectIdAt(V.cx, V.y0 + 2), 'with room to stand in front of it');
         assert.ok(crates >= 8, `lots of crates (${crates})`);
         assert.equal(a.getObjectIdAt(vault.door.c, vault.door.r), 'VAULT_DOOR');
         const doorCells = new Set([0, 1, 2].map(d => a._idx(vault.door.c + d, vault.door.r)));
@@ -377,4 +379,16 @@ test("the Sentinel's battle sheet is read in the frame size it is drawn in", asy
     const w = png.readUInt32BE(16), h = png.readUInt32BE(20), f = S.frameSize || 128;
     assert.equal(w, f * 16, '16 frames to a row');
     assert.ok(h >= f * 2, 'the two front-facing rows an enemy uses');
+});
+
+test('the vault has three chests on every layout', async () => {
+    const { CatacombGenerator } = await import('../../shared/world/generators/catacombGenerator.js');
+    const { INTERIOR_DEFINITIONS } = await import('../../shared/world/interiorDefinitions.js');
+    for (const seed of [11, 101, 202, 303, 404, 505]) {
+        const g = new CatacombGenerator(seed, 'CATACOMBS', INTERIOR_DEFINITIONS.CATACOMBS, `cat_${seed}`);
+        const V = g.rooms.find(r => r.role === 'vault');
+        let chests = 0;
+        for (let r = V.y0; r <= V.y1; r++) for (let c = V.x0; c <= V.x1; c++) if (g.getObjectIdAt(c, r) === 'WOODEN_CHEST') chests++;
+        assert.equal(chests, 3, `seed ${seed}: three chests in the vault`);
+    }
 });

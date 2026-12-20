@@ -93,3 +93,13 @@ test('only the caves (the cave-in) and the desert (its hazards: quicksand, the c
     }
     assert.ok(BIOME_DEFINITIONS.PLAINS.encounters.rate > 0, 'the Shackling needs the rate');
 });
+
+test('searching the battlefield is easier: looting needs 8 and the search for survivors 9 on the d20', async () => {
+    const { aftermath } = await import('../../shared/story/encounters/aftermath.js');
+    const first = Object.values(aftermath.stages)[0] || aftermath.stages[aftermath.initialStage];
+    const stage = aftermath.stages[aftermath.initialStage] || first;
+    const loot = stage.decisions.find(d => /Loot the battlefield/.test(d.text));
+    const search = stage.decisions.find(d => /Search for survivors/.test(d.text));
+    assert.equal(loot.threshold, 8);
+    assert.equal(search.threshold, 9);
+});

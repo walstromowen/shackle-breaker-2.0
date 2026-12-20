@@ -19,7 +19,7 @@ export const aftermath = {
                     text: "[ATN] Loot the battlefield.",
                     type: "skill_check",
                     attribute: "attunement",
-                    threshold: 12,
+                    threshold: 8,    // (was 12)
                     conditions: [
                         { type: "context_flag_not_set", flagId: "looted_battlefield" },
                         { type: "has_tag", tag: "HUMANOID" }
@@ -60,7 +60,7 @@ export const aftermath = {
                     text: "[INT] Search for survivors.",
                     type: "skill_check",
                     attribute: "intelligence",
-                    threshold: 14,
+                    threshold: 9,    // (was 14)
                     conditions: [
                         { type: "context_flag_not_set", flagId: "searched_survivors" },
                         { type: "has_tag", tag: "HUMANOID" }
