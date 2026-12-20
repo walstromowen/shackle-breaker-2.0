@@ -1036,9 +1036,82 @@ export class SceneManager {
         }
 
         const activeController = this._getActiveController();
+        // the game menu's tab row, reached with Up / W from the top of a menu screen: Left / Right pick a tab, Enter opens it, Down goes back
+        if (this._menuRowKey(e, activeController)) return;
+        const before = this._menuRowCandidate(e, activeController);
         if (activeController && activeController.handleKeyDown) {
             activeController.handleKeyDown(e.code, e);
         }
+        if (before) this._menuRowAfterUp(before, activeController);
+    }
+
+    /* Typing a name (a save, a character): every key is a letter, none moves to the tabs. */
+    _typingName(controller) {
+        return !!(controller && (controller.isEditingName || (controller.logic && controller.logic.isEditingName)));
+    }
+
+    /** Up / W on a menu screen (not the map, whose keys pan it): what the screen's cursor was on, so _menuRowAfterUp can tell whether it
+     *  was already at the top. Null when this key cannot reach the tab row. */
+    _menuRowCandidate(e, controller) {
+        if (this._menuRow || !(e.code === 'ArrowUp' || e.code === 'KeyW') || e.ctrlKey || e.altKey || e.metaKey) return null;
+        const tab = this._menuTab();
+        if (!tab || tab === 'map' || !controller || !controller.getFocusId || this._typingName(controller) || this.transitionRenderer.isActive) return null;
+        return { focus: controller.getFocusId(), mode: controller.inputMode };
+    }
+
+    /** After the screen had its Up: the cursor did not move (it was at the top), or it wrapped round to the bottom - go up to the tabs instead. */
+    _menuRowAfterUp(before, controller) {
+        if (before.mode !== 'keyboard') return;   // that Up only woke the keyboard cursor
+        const now = controller.getFocusId();
+        let wrapped = false;
+        if (now !== before.focus && before.focus) {
+            const boxes = (controller.getHitboxes && controller.getHitboxes()) || [];
+            const a = boxes.find(b => b.id === before.focus), b = boxes.find(h => h.id === now);
+            wrapped = !!(a && b && b.y > a.y);
+            if (wrapped && controller.setFocusFromPointer) controller.setFocusFromPointer(before.focus, now);   // put the cursor back for Down
+        }
+        if (now !== before.focus && !wrapped) return;
+        this._menuRow = this._menuTab();
+        this._menuRowScene = this.currentScene;
+        events.emit('PLAY_SFX', { id: UI_SFX.hover, volume: UI_SFX_VOLUME.hover, pitch: uiPitch() });
+    }
+
+    /** A key while the tab row has the keyboard. Returns true when the row took it. */
+    _menuRowKey(e, controller) {
+        if (!this._menuRow) return false;
+        const tab = this._menuTab();
+        if (!tab || !controller || controller.inputMode === 'mouse' || this._typingName(controller)) { this._menuRow = null; return false; }
+        const step = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code];
+        if (step) {
+            if (e.preventDefault) e.preventDefault();
+            const off = this._menuDisabled();
+            let next = stepMenuTab(this._menuRow, step);
+            while (off.has(next) && next !== this._menuRow) next = stepMenuTab(next, step);
+            if (next !== this._menuRow) {
+                this._menuRow = next;
+                events.emit('PLAY_SFX', { id: UI_SFX.hover, volume: UI_SFX_VOLUME.hover, pitch: uiPitch() });
+            }
+            return true;
+        }
+        if (e.code === 'Enter' || e.code === 'Space' || e.code === 'NumpadEnter') {
+            if (e.preventDefault) e.preventDefault();
+            if (e.repeat || this.transitionRenderer.isActive) return true;
+            if (this._menuRow === tab) { this._menuRow = null; return true; }   // the open one: back down into it
+            const id = this._menuRow;
+            if (this._pickMenuTab(id) === true) this._menuRow = id;   // the new screen opens with the row still selected
+            return true;
+        }
+        if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+            if (e.preventDefault) e.preventDefault();
+            this._menuRow = null;
+            controller.focusParked = false;
+            events.emit('PLAY_SFX', { id: UI_SFX.hover, volume: UI_SFX_VOLUME.hover, pitch: uiPitch() });
+            return true;
+        }
+        if (e.code === 'ArrowUp' || e.code === 'KeyW') { if (e.preventDefault) e.preventDefault(); return true; }
+        this._menuRow = null;   // Esc and the rest: the screen has them as usual
+        controller.focusParked = false;
+        return false;
     }
 
     // ========================================================
@@ -1139,14 +1212,21 @@ export class SceneManager {
     /** Draws the tab row over a menu screen and adds its hitboxes to the screen's (after the screen has drawn, like the Back button). */
     _drawMenuTabs() {
         const tab = this._menuTab();
-        if (!tab) return;
         const controller = this._getActiveController();
+        if (!tab) { if (controller) controller.focusParked = false; this._menuRow = null; return; }
         if (!controller) return;
         const members = (gameState.party && gameState.party.members) || [];
         const pulse = new Set();   // tabs with something waiting glow
         if (members.some(m => m && m.skillPoints > 0)) pulse.add('levelup');   // a point to spend
         if (this.overworldController && this.overworldController.hasQuestReady()) pulse.add('journal');   // a quest to hand in
-        const focusId = controller.getFocusId ? controller.getFocusId() : controller.hoveredHitboxId;
+        if (this._menuRow && this._menuRowScene !== this.currentScene) {
+            // a tab opened from the row: the new screen carries on in keyboard mode, with the row still selected
+            this._menuRowScene = this.currentScene;
+            if (controller.noteKeyboardInput) controller.noteKeyboardInput();
+        }
+        if (this._menuRow && controller.inputMode === 'mouse') this._menuRow = null;   // the mouse took over
+        controller.focusParked = !!this._menuRow;   // while the row has the keyboard the screen shows no cursor (or card) of its own
+        const focusId = this._menuRow ? `menutab_${this._menuRow}` : (controller.getFocusId ? controller.getFocusId() : controller.hoveredHitboxId);
         const rects = drawMenuTabs(new CanvasUI(this.ctx), this.loader.get('ui_icons'), { active: tab, focusId, disabled: this._menuDisabled(), pulse });
         const list = controller.getHitboxes ? controller.getHitboxes() : null;
         if (Array.isArray(list)) {

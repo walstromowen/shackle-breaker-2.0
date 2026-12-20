@@ -134,7 +134,7 @@ export class CharacterSummaryRenderer {
     }
 
     // G. Tooltips (Highest Z-Index)
-    if (!state.heldItem && !state.contextMenu && !state.quantity) {
+    if (!state.heldItem && !state.contextMenu && !state.quantity && !state.focusParked) {
       let activeTooltipId = state.hoveredHitboxId;
 
       // 1. Fallback to keyboard focus if no mouse hover exists

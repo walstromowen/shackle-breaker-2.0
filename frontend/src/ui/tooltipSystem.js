@@ -93,6 +93,21 @@ export class TooltipSystem {
     return str;
   }
 
+  /* A combat bonus the way the character sheet shows the stat: speed as a number, accuracy / evasion / corruption as points of their
+     percent (+15 accuracy is +15%, 100% being normal), crit chance as a share (+0.10 is +10%), crit damage as the multiplier's step (+0.5). */
+  _formatCombat(key, val) {
+    const sign = val > 0 ? '+' : '';
+    if (key === 'accuracy' || key === 'evasion' || key === 'corruption') return `${sign}${+val.toFixed(1)}%`;
+    if (key === 'critChance') return `${sign}${+(val * 100).toFixed(1)}%`;
+    if (key === 'critMultiplier') return `${sign}${+val.toFixed(2)}`;
+    return `${sign}${+val.toFixed(1)}`;
+  }
+
+  _combatLabel(key) {
+    return { speed: 'SPD', accuracy: 'ACC', evasion: 'EVA', critChance: 'CRT %', critMultiplier: 'CRT DMG', corruption: 'COR' }[key]
+      || Formatting.getAbbreviation(key).toUpperCase();
+  }
+
   // Helper: Gets color based on stat key/name
   _getStatColor(rawKey) {
     if (!rawKey) return UITheme.colors.textMain;
@@ -184,14 +199,14 @@ export class TooltipSystem {
         if (!src.stats[cat]) return;
         for (const [key, val] of Object.entries(src.stats[cat])) {
           if (typeof val !== 'number' || val === 0) continue;
-          let label = Formatting.getAbbreviation(key).toUpperCase();
+          let label = cat === 'combat' ? this._combatLabel(key) : Formatting.getAbbreviation(key).toUpperCase();
           if (cat === 'attack') label = `${label} ATK`;
           if (cat === 'defense') label = `${label} DEF`;
           if (cat === 'resistance') label = `${label} RES`;
 
           statItems.push({
             label: label,
-            val: this._formatValue(val, true),
+            val: cat === 'combat' ? this._formatCombat(key, val) : this._formatValue(val, true),
             color: this._getStatColor(key)
           });
         }
@@ -252,7 +267,7 @@ export class TooltipSystem {
     const by = (g) => items.filter(i => i.group === g);
     const blocks = [];
     const add = (title, list) => { if (list.length) blocks.push({ title, items: list }); };
-    add('Combat', items.filter(i => (i.group === 'attack' || i.group === 'defense' || i.group === 'resistance') && !i.typeKey).map(plain));
+    add('Combat', items.filter(i => ((i.group === 'attack' || i.group === 'defense' || i.group === 'resistance') && !i.typeKey) || i.group === 'combat').map(plain));
     add('Attributes', by('attribute').map(plain));
     add('Resources', by('resource').map(plain));
     add('Tool', by('tool').map(plain));
@@ -432,6 +447,14 @@ export class TooltipSystem {
       else if (key === 'insightRecovery') label = "INS REC";
 
       statItems.push({ label: label, val: this._formatValue(val, true), color: this._getStatColor(key), group: 'resource', abbr: label });
+    });
+
+    // speed, accuracy, evasion, crit and corruption (the item's combat block)
+    const combat = { ...(def.combat || {}), ...((item.stats && item.stats.combat) || {}) };
+    Object.entries(combat).forEach(([key, val]) => {
+      if (typeof val !== 'number' || val === 0) return;
+      const label = this._combatLabel(key);
+      statItems.push({ label, val: this._formatCombat(key, val), color: this._getStatColor(key), group: 'combat', abbr: label });
     });
 
     // ==========================================

@@ -89,9 +89,9 @@ export class StatsPanel {
             { id: "hpRecovery", label: "HP REC", val: hpRec > 0 ? `${hpRec}` : `${hpRec}` },
             { id: "critMultiplier", label: "CRT DMG", val: `${critMult}` },
             { id: "staminaRecovery", label: "STA REC", val: staRec > 0 ? `${staRec}` : `${staRec}` },
-            { id: "accuracy", label: "ACC", val: `${accuracy}` },
+            { id: "accuracy", label: "ACC", val: `${accuracy}%` },   // (100% is normal: set against the target's evasion)
             { id: "insightRecovery", label: "INS REC", val: insRec > 0 ? `${insRec}` : `${insRec}` },
-            { id: "evasion", label: "EVA", val: `${evasion}` },
+            { id: "evasion", label: "EVA", val: `${evasion}%` },
             { id: "corruption", label: "COR", val: `${corruption}%` }
         ].filter(stat => stat.id !== "corruption" || CorruptionSystem.isRevealed());   // corruption is a secret until act 2 (CORRUPTION.REVEAL_ACT: Darius)
 

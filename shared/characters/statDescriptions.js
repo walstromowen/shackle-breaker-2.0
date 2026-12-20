@@ -136,8 +136,8 @@ const STAT_DESCRIPTIONS = {
     staminaRecovery: "Stamina recovered at the end of a round of combat.",
     insightRecovery: "Insight recovered at the end of a round of combat.",
     speed: "Additive value impacting ability turn order.",
-    accuracy: "Multiplicative value impacting if one's own abilities land. It is set against the target's evasion.",
-    evasion: "Multiplicative value impacting if a hostile ability lands.",
+    accuracy: "How likely one's abilities are to land, where 100% is normal. A hit's chance is the ability's accuracy times this, divided by the target's evasion.",
+    evasion: "How hard one is to hit, where 100% is normal. A hostile ability's chance to land is divided by this.",
     critChance: "Chance for an ability to land a critical hit, dealing bonus damage.",
     critMultiplier: "How much damage a critical hit deals, compared to a normal one.",
     corruption: "A measure of one's progress towards becoming shackled. Impacts and is affected by moral decisions.",
@@ -239,9 +239,9 @@ function describeStat(key, type, opts) {
     } else if (key === 'speed') {
         note = 'The faster side acts first in a round.';
     } else if (key === 'evasion') {
-        note = "A hit lands with the attacker's accuracy divided by this, never more than 95%.";
+        note = "At 125% evasion, a 95% ability from a normal attacker lands 76% of the time. Hits never land more than 95% of the time, unless they cannot miss.";
     } else if (key === 'accuracy') {
-        note = "A hit lands with this divided by the target's evasion, never more than 95%.";
+        note = "At 120% against a target with 100% evasion, an 80% ability lands 96%, kept to 95%: hits never land more than 95% of the time, unless they cannot miss.";
     }
 
     // a stat fed by attributes: its "per point" is a full point's, and a point counts for less past an attribute's soft caps (attributeCaps.js)

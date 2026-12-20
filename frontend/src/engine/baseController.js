@@ -181,6 +181,7 @@ export class BaseController {
 
     /** The one element that is highlighted right now. */
     getFocusId() {
+        if (this.focusParked) return null;   // the game menu's tab row has the keyboard (sceneManager)
         return this.inputMode === 'keyboard' ? this.getKeyboardFocusId() : this.hoveredHitboxId;
     }
 

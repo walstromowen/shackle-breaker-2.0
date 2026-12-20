@@ -2102,14 +2102,14 @@ export const ItemDefinitions = {
     id: "elbow_blade", name: "Elbow Blade", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
     description: "A leather bracer with a short, hooked blade riding along the forearm, edge out past the elbow. A sand stalker's last surprise.",
     value: 220, icon: { col: 0, row: 6 },
-    attack: { slash: 3 }, critChance: 0.05,
+    attack: { slash: 3 }, combat: { critChance: 0.05 },
     grantedAbilities: ["quick_stab"]
   },
   "panzerian_spring_inserts": {
     id: "panzerian_spring_inserts", name: "Panzerian Spring Inserts", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
     description: "Steel coil springs set into iron plates, made to be fitted into a pair of boots. Panzerian officers leapt walls with these.",
     value: 300, icon: { col: 1, row: 6 },
-    speed: 2, evasion: 0.03,
+    combat: { speed: 2, evasion: 3 },   // (evasion counts from 100: +3%)
     grantedAbilities: ["leaping_slash"]
   },
   "panzerkamfer_saddle": {
@@ -2131,14 +2131,14 @@ export const ItemDefinitions = {
     id: "madmans_tooth_necklace", name: "Madman's Tooth Necklace", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
     description: "Crooked teeth strung on a greasy cord. Not all of them are human. Wear it, and people give you room.",
     value: 160, icon: { col: 4, row: 6 },
-    attributes: { strength: 2 }, critChance: 0.08,
+    attributes: { strength: 2 }, combat: { critChance: 0.08 },
     grantedAbilities: ["intimidate"]
   },
   "jar_of_shifting_sands": {
     id: "jar_of_shifting_sands", name: "Jar of Shifting Sands", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
     description: "A corked glass jar of desert sand that never settles. Hold it up to your eye and the room seems to slide aside.",
     value: 280, icon: { col: 5, row: 6 },
-    attributes: { attunement: 2 }, evasion: 0.05,
+    attributes: { attunement: 2 }, combat: { evasion: 5 },
     resistance: { earth: 0.2, wind: 0.2 }
   },
   "quiver": {
@@ -2165,7 +2165,7 @@ export const ItemDefinitions = {
     id: "namuh_charm", name: "Namuh Charm", slot: "accessory", type: "accessory", wornBy: "humanoid", rarity: "rare",
     description: "Braided cord, river stones, a sliver of dark wood and two black feathers, made by hand: a gift from the family of a Namuh nightblade, to find their way home.",
     value: 260, icon: { col: 9, row: 6 },
-    attributes: { dexterity: 2 }, evasion: 0.04,
+    attributes: { dexterity: 2 }, combat: { evasion: 4 },
     resistance: { dark: 0.2 }
   },
 
@@ -2263,17 +2263,10 @@ export const ItemDefinitions = {
     // Testing only: grants EVERY ability in abilityDefinitions.js, including the ones you add later (the list is read from there, so it never goes stale).
     grantedAbilities: Object.keys(AbilityDefinitions),
     attributes: { vigor: 10, strength: 10, dexterity: 10, intelligence: 10, attunement: 10 },
-    resources: { maxHp: 100, maxStamina: 50, maxInsight: 50 },
+    resources: { maxHp: 100, maxStamina: 50, maxInsight: 50, hpRecovery: 10, staminaRecovery: 20, insightRecovery: 5 },
     attack: { blunt: 5, slash: 5, pierce: 5, fire: 5, ice: 5, lightning: 5, arcane: 5 },
     defense: { blunt: 5, slash: 5, pierce: 5 },
     resistance: { fire: 1.0, ice: 1.0, lightning: 1.0, arcane: 1.0 },
-    critChance: 0.10,
-    critMultiplier: 0.50,
-    evasion: 0.01,
-    corruption: 0.02,
-    speed: 5,
-    hpRecovery: 10,
-    staminaRecovery: 20,
-    insightRecovery: 5
+    combat: { critChance: 0.10, critMultiplier: 0.50, evasion: 1, corruption: 2, speed: 5 }
   }
 };

@@ -484,6 +484,9 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
             }
             if (category && def[category] && def[category][key] !== undefined) return def[category][key];
             if (def[key] !== undefined) return def[key];
+            // speed, accuracy, evasion, crit and corruption live in the item's combat block
+            if (!category && item.combat && item.combat[key] !== undefined) return item.combat[key];
+            if (!category && def.combat && def.combat[key] !== undefined) return def.combat[key];
             return 0;
         };
 
@@ -512,7 +515,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
                 light: getVal('light', 'resistance'), dark: getVal('dark', 'resistance'), arcane: getVal('arcane', 'resistance')
             },
             speed: getVal('speed'), critChance: getVal('critChance'), critMultiplier: getVal('critMultiplier'),
-            evasion: getVal('evasion'), corruption: getVal('corruption'), hpRecovery: getVal('hpRecovery'),
+            accuracy: getVal('accuracy'), evasion: getVal('evasion'), corruption: getVal('corruption'), hpRecovery: getVal('hpRecovery'),
             staminaRecovery: getVal('staminaRecovery'), insightRecovery: getVal('insightRecovery')
         };
     }
@@ -589,9 +592,10 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
             { label: "HP REC", c: cStats.hpRecovery, p: pStats.hpRecovery },
             { label: "CRT DMG", c: cStats.critMultiplier, p: pStats.critMultiplier, isPct: true },
             { label: "STM REC", c: cStats.staminaRecovery, p: pStats.staminaRecovery },
-            { label: "EVA %", c: cStats.evasion, p: pStats.evasion, isPct: true },
+            { label: "ACC %", c: cStats.accuracy, p: pStats.accuracy, whole: true },   // (points of the 100% normal: +3 is +3%)
+            { label: "EVA %", c: cStats.evasion, p: pStats.evasion, whole: true },
             { label: "INS REC", c: cStats.insightRecovery, p: pStats.insightRecovery },
-            { label: "COR %", c: cStats.corruption, p: pStats.corruption, isPct: true }
+            { label: "COR %", c: cStats.corruption, p: pStats.corruption, whole: true }
         ].filter(stat => (stat.c !== 0 || stat.p !== 0) && (stat.label !== "COR %" || CorruptionSystem.isRevealed()));   // corruption is a secret until act 2 (CORRUPTION.REVEAL_ACT: Darius)
 
         if (combatStats.length > 0) {
@@ -608,8 +612,8 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
                 const itemX = x + (col * (cColW + colGap));
                 const cy = currentY + (row * STAT_ROW_H) + (STAT_ROW_H / 2);
 
-                const cStr = stat.isPct ? `${(stat.c * 100).toFixed(0)}%` : stat.c.toString();
-                const pStr = stat.isPct ? `${(stat.p * 100).toFixed(0)}%` : stat.p.toString();
+                const fmt = (v) => stat.isPct ? `${(v * 100).toFixed(0)}%` : stat.whole ? `${v}%` : v.toString();
+                const cStr = fmt(stat.c), pStr = fmt(stat.p);
 
                 this.ui.drawText(stat.label, itemX, cy, STAT_LABEL_FONT, UITheme.colors.textMuted, "left", "middle");
                 this._drawDiffRowValues(stat.c, stat.p, cStr, pStr, itemX + labelColW, cy);

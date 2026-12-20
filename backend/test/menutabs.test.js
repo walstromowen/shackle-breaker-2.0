@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { MENU_TABS, MENU_BAR, MENU_EDGES, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects, pulseLevel, PULSE_SECONDS } from '../../frontend/src/ui/menuTabs.js';
+import { MENU_TABS, MENU_BAR, MENU_EDGES, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects, menuTabNeed, pulseLevel, PULSE_SECONDS } from '../../frontend/src/ui/menuTabs.js';
 
 const src = (p) => fs.readFileSync(new URL('../../frontend/src/' + p, import.meta.url), 'utf8');
 
@@ -16,6 +16,11 @@ test('seven tabs, in one row across the top of a 1920-wide screen, each with its
         assert.equal(rects.at(-1).x + rects.at(-1).w, 1920 - right, `and ends flush with its right panel`);
         for (const r of rects) assert.ok(r.y + r.h <= MENU_BAR.bottom, 'above where the screens start');
         for (let i = 1; i < rects.length; i++) assert.ok(rects[i].x >= rects[i - 1].x + rects[i - 1].w, 'no overlap');
+        const ws = rects.map(r => r.w);
+        assert.ok(Math.max(...ws) - Math.min(...ws) <= 1, `every tab the same width on ${tab.id}: ${ws}`);
+        // CHARACTER is 166 px wide in the 500 30px Barlow tab font: its icon and label fit the narrowest share at full size
+        const need = menuTabNeed(MENU_TABS[1], () => 166);
+        assert.ok(need <= Math.min(...ws), `CHARACTER needs ${need}, tabs are ${Math.min(...ws)}`);
     }
     // the highlight on a tab that wants attention fades in and out slowly
     assert.ok(pulseLevel(0) < 0.01);
@@ -76,4 +81,16 @@ test('the Level Up tab: its own icon on the sheet, opens with or without points,
     // the icon (column 7 of the ui icon sheet) is drawn, not an empty cell
     const png = fs.readFileSync(new URL('../../frontend/src/assets/icons/ui_icons.png', import.meta.url));
     assert.ok(png.length > 2000);
+});
+
+test('the tab row takes the arrow keys / WASD: Up from the top of a screen reaches it, Left / Right pick, Enter opens, Down goes back', () => {
+    const sm = src('engine/sceneManager.js');
+    assert.match(sm, /if \(this\._menuRowKey\(e, activeController\)\) return;/, 'the row has the keys first while it is selected');
+    assert.match(sm, /const step = \{ ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 \}\[e\.code\]/);
+    assert.match(sm, /e\.code === 'ArrowUp' \|\| e\.code === 'KeyW'/);
+    assert.match(sm, /e\.code === 'ArrowDown' \|\| e\.code === 'KeyS'/);
+    assert.match(sm, /tab === 'map'/, 'not on the map, whose keys pan it');
+    assert.match(sm, /_typingName\(controller\)/, 'not while a name is being typed');
+    assert.match(sm, /focusId = this\._menuRow \? `menutab_\$\{this\._menuRow\}`/, 'the selected tab is drawn focused');
+    assert.match(sm, /controller\.inputMode === 'mouse'\) this\._menuRow = null/, 'the mouse takes over from the row');
 });

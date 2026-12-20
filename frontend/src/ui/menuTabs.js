@@ -55,9 +55,10 @@ export function stepMenuTab(id, step) {
     return MENU_TABS[(i + step + MENU_TABS.length) % MENU_TABS.length].id;
 }
 
-/* each tab's icon, and the padding round its icon and label */
-export const MENU_ICON = Math.min(48, MENU_BAR.h - 8);
-const TAB_PAD = 16, ICON_GAP = 10;
+/* each tab's icon and label font, and the padding round them (sized so the longest label, CHARACTER, fits in an equal share of the row) */
+export const MENU_ICON = 40;
+export const MENU_FONT = '500 30px "Barlow", system-ui, sans-serif';
+const TAB_PAD = 12, ICON_GAP = 10;
 
 /** The width a tab needs to show its icon and label at full size (`measure(text)`: the label's width in the tab font). */
 export function menuTabNeed(tab, measure) {
@@ -65,21 +66,15 @@ export function menuTabNeed(tab, measure) {
 }
 
 /** Where each tab is drawn on a canvas `width` wide, the row flush with the open screen's panels: [{ ...tab, x, y, w, h, hitId }].
- *  Every tab gets the width its icon and label need at full size, and the rest of the row is shared out evenly, so no label is squeezed. */
-export function menuTabRects(width, active = null, measure = (s) => s.length * 16) {
+ *  Every tab is the same width, whatever its label (within a pixel of rounding). */
+export function menuTabRects(width, active = null) {
     const { y, h, gap } = MENU_BAR;
     const [left, right] = MENU_EDGES[active] || [48, 48];
     const n = MENU_TABS.length;
-    const avail = width - left - right - gap * (n - 1);
-    const need = MENU_TABS.map(t => menuTabNeed(t, measure));
-    const spare = Math.max(0, avail - need.reduce((a, b) => a + b, 0)) / n;
-    const widths = spare > 0 ? need.map(w => w + spare) : need.map(() => avail / n);
-    let at = left;
+    const w = (width - left - right - gap * (n - 1)) / n;
     return MENU_TABS.map((t, i) => {
-        const x = Math.round(at);
-        at += widths[i];
-        const x2 = i === n - 1 ? width - right : Math.round(at);
-        at += gap;
+        const x = Math.round(left + i * (w + gap));
+        const x2 = i === n - 1 ? width - right : Math.round(left + i * (w + gap) + w);
         return { ...t, x, y, w: x2 - x, h, hitId: `menutab_${t.id}` };
     });
 }
@@ -100,11 +95,11 @@ export function drawMenuTabs(ui, iconSheet, opts = {}) {
     const { active = null, focusId = null, disabled = new Set(), pulse = new Set() } = opts;
     const now = opts.now ?? performance.now();
     ctx.save();
-    ctx.font = UITheme.fonts.body;
-    const widthOf = {}, byLabel = {};
-    for (const t of MENU_TABS) byLabel[t.label.toUpperCase()] = widthOf[t.id] = ctx.measureText(t.label.toUpperCase()).width;
+    ctx.font = MENU_FONT;
+    const widthOf = {};
+    for (const t of MENU_TABS) widthOf[t.id] = ctx.measureText(t.label.toUpperCase()).width;
     ctx.restore();
-    const rects = menuTabRects(ctx.canvas.width, active, (s) => byLabel[s]);
+    const rects = menuTabRects(ctx.canvas.width, active);
     // a band behind the row (filling the gaps), so it reads as one bar over whatever the screen drew underneath
     const first = rects[0], last = rects[rects.length - 1];
     ui.drawRect(first.x, MENU_BAR.y, last.x + last.w - first.x, MENU_BAR.h, 'rgba(10, 11, 14, 0.92)', true);
@@ -126,7 +121,7 @@ export function drawMenuTabs(ui, iconSheet, opts = {}) {
             ctx.drawImage(iconSheet, r.icon.col * 64, r.icon.row * 64, 64, 64, gx, r.y + (r.h - icon) / 2, icon, icon);
         }
         const color = r.id === active ? UITheme.colors.textHighlight : ui.stateTextColor(flags, UITheme.colors.textMain);
-        ui.drawText(r.label.toUpperCase(), gx + icon + ICON_GAP, r.y + r.h / 2 + 7, UITheme.fonts.body, color, 'left', 'alphabetic');
+        ui.drawText(r.label.toUpperCase(), gx + icon + ICON_GAP, r.y + r.h / 2 + 10, MENU_FONT, color, 'left', 'alphabetic');
         ctx.restore();
     }
     return rects;

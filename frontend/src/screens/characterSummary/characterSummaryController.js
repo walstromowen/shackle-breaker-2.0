@@ -1042,6 +1042,7 @@ export class CharacterSummaryController extends BaseController {
         if (!activeTooltipId || !/^(SLOT_|INV_ITEM_|ABILITY_|INSIGHT_)/.test(activeTooltipId)) {   // (a skill or an Insight under the mouse keeps its card)
             activeTooltipId = this.getKeyboardFocusId() || activeTooltipId;
         }
+        if (this.focusParked) activeTooltipId = null;   // the tab row has the keyboard
 
         return {
             readOnly: this.logic.readOnly,
@@ -1062,6 +1063,7 @@ export class CharacterSummaryController extends BaseController {
             mouse: this.mouse,
             inputMode: this.inputMode,
             hoveredHitboxId: activeTooltipId,
+            focusParked: !!this.focusParked,   // the game menu's tab row has the keyboard: no card
             
             // --- EXPORT NAME ENTRY STATE ---
             isEditingName: this.logic.isEditingName,

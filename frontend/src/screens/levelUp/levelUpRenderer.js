@@ -287,9 +287,9 @@ export class LevelUpRenderer {
             { id: "hpRecovery", label: "HP REC", c: currentStats.hpRecovery, p: previewStats.hpRecovery },
             { id: "critMultiplier", label: "CRT DMG", c: currentStats.critMultiplier, p: previewStats.critMultiplier },
             { id: "staminaRecovery", label: "STM REC", c: currentStats.staminaRecovery, p: previewStats.staminaRecovery },
-            { id: "accuracy", label: "ACC", c: currentStats.accuracy, p: previewStats.accuracy },
+            { id: "accuracy", label: "ACC", c: currentStats.accuracy, p: previewStats.accuracy, isPct: true },
             { id: "insightRecovery", label: "INS REC", c: currentStats.insightRecovery, p: previewStats.insightRecovery },
-            { id: "evasion", label: "EVA", c: currentStats.evasion, p: previewStats.evasion },
+            { id: "evasion", label: "EVA", c: currentStats.evasion, p: previewStats.evasion, isPct: true },
             { id: "corruption", label: "COR", c: currentStats.corruption, p: previewStats.corruption, isPct: true }
         ].filter(stat => stat.id !== "corruption" || CorruptionSystem.isRevealed());   // corruption is a secret until act 2 (CORRUPTION.REVEAL_ACT: Darius)
 
