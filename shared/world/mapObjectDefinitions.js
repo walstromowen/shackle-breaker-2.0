@@ -371,10 +371,10 @@ export const MAP_OBJECTS_DEFINITIONS = {
     WARDROBE: { sheet: 'objWardrobe', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'SEARCH', lootTableId: 'container_wardrobe', name: 'wardrobe' } },
     FIREPLACE: { sheet: 'objFireplace', spriteX: 0, spriteY: 0, width: 2, height: 2, frames: 4, speed: 0.15, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, light: { hasLight: true, radius: 7, color: '255, 140, 60', maxAlpha: 0.85, flickerSpeed: 0.1, flickerAmp: 0.3 } },
     CANDELABRA: { sheet: 'objCandelabra', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 5, color: '255, 190, 110', maxAlpha: 0.7, flickerSpeed: 0.12, flickerAmp: 0.3 } },
-    RUG_SMALL: { sheet: 'objRugSmall', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
-    RUG_GREEN: { sheet: 'objRugGreen', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
-    RUG_LONG: { sheet: 'objRugLong', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
-    DOORMAT: { sheet: 'objDoormat', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
+    RUG_SMALL: { sheet: 'objRugSmall', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
+    RUG_GREEN: { sheet: 'objRugGreen', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
+    RUG_LONG: { sheet: 'objRugLong', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
+    DOORMAT: { sheet: 'objDoormat', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
 
     /* the inside of a house or workshop door (HouseGenerator / CraftingHouseGenerator put it on the south wall); it leads back out (SceneManager's 'exit_interior'). 2 tiles tall like every door: the door itself is 1.5 tiles (the lowest 48 px of the 64 px frame) and the top 10 px of the frame are the wall above it, painted into objHouseExitDoor.png.
        The generators put it on the row below the doorway cell, so the sprite fills the two wall-face rows; the hitbox (the cell you walk onto) is the doorway cell one row up. isGround draws it under the player, so you stand in front of the door while it opens. */

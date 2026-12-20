@@ -138,7 +138,8 @@ export class MapRenderer {
         const camY = camera.y;
         /* Ground, water, cliff levels and their faces are drawn from the biome's generated tilesets (see blobTerrainRenderer.js). */
         this.blobTerrain.render(this.ctx, worldManager, bounds, camX, camY, scale, totalTime);
-        /* Ground objects (flowers, grass tufts, stairs...) go on top of the terrain. */
+        /* Ground objects (flowers, grass tufts, stairs, stools and chairs...) go on top of the terrain; rugs and doormats (underlay) first, so a rug
+           never covers the chair standing on it, whichever cell either is anchored on. */
         const groundObjectsQueue = [];
         for (let row = bounds.startRow; row < bounds.endRow; row++) {
             for (let col = bounds.startCol; col < bounds.endCol; col++) {
@@ -150,9 +151,11 @@ export class MapRenderer {
                 }
             }
         }
-        for (let i = 0; i < groundObjectsQueue.length; i++) {
-            const item = groundObjectsQueue[i];
-            this.drawObject(item.obj, item.dx, item.dy, totalTime, item.sheetId);
+        for (const under of [true, false]) {
+            for (let i = 0; i < groundObjectsQueue.length; i++) {
+                const item = groundObjectsQueue[i];
+                if (!!item.obj.underlay === under) this.drawObject(item.obj, item.dx, item.dy, totalTime, item.sheetId);
+            }
         }
     }
     /* ==========================================  3. PASS: SORTED (Vertical Elements)  ========================================== */

@@ -26,6 +26,7 @@ export class MapObjectModel {
         // Logical/Game Properties
         this.isSolid = definition.isSolid || false;
         this.isGround = definition.isGround || false;
+        this.underlay = definition.underlay || false;   // a ground object that lies under the other ground objects (a rug under a chair: MapRenderer.renderTerrainPass)
         this.isStairs = definition.isStairs || false;
         this.allowedDirections = definition.allowedDirections || null;
         this.interaction = definition.interaction || null;
