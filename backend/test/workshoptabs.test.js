@@ -52,12 +52,12 @@ test('each station shows only the tabs of what it makes; a tab lists only its ki
     assert.equal(st.recipeTabs.find(t => t.id === 'all').count, st.visibleRecipes.length);
 }));
 
-test('a recipe row says whether it can be made now, or the first thing short', () => withBag([['iron_ingot', 3], ['leather', 1]], (c) => {
+test('a recipe row says whether it can be made now, or the first thing short', () => withBag([['iron_ingot', 6], ['leather', 2]], (c) => {
     quiet(() => c.init({ station: 'anvil', title: 'Anvil' }));
     const status = c.getState().recipeStatus;
     assert.deepEqual(status.recipe_dagger, { ready: true, need: null });
     assert.equal(status.recipe_shortsword.ready, false);
-    assert.match(status.recipe_shortsword.need, /^1 Hard Wood$/);
+    assert.match(status.recipe_shortsword.need, /^2 Hard Wood$/);
 }));
 
 test('the bag\'s tabs: every kind of thing; a click picks from the tab that is open', () => withBag([['shortsword'], ['iron_ingot', 4], ['healing_tonic', 2]], (c) => {

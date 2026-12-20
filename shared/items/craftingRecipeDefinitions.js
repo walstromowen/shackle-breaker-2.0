@@ -5,6 +5,8 @@ export const ARMOR_KINDS = { iron: ['iron_ingot', 'fur'], leather: ['leather', '
 export const ARMOR_MATERIALS = Object.fromEntries(Object.entries(ARMOR_KINDS).map(([kind, [main, bind]]) =>
     [kind, Object.fromEntries(Object.entries(ARMOR_COST).map(([slot, [a, b]]) => [slot, { [main]: a, [bind]: b }]))]));
 
+// Weapons cost about twice the ingots and wood they once did: a good blade is something to find (or salvage for its metal), not a cheap
+// craft (see items/salvage.js).
 export const craftingRecipeDefinitions = {
   // --- GEAR RECIPES ---
   "recipe_shortsword": {
@@ -12,9 +14,9 @@ export const craftingRecipeDefinitions = {
     outputItemId: "shortsword",
     station: "anvil",
     materials: {
-      "iron_ingot": 3,   // the blade
-      "hard_wood": 1,   // the hilt
-      "leather": 1   // the grip
+      "iron_ingot": 6,   // the blade
+      "hard_wood": 2,   // the hilt
+      "leather": 2   // the grip
     }
   },
   "recipe_spear": {
@@ -22,9 +24,9 @@ export const craftingRecipeDefinitions = {
     outputItemId: "spear",
     station: "anvil",
     materials: {
-      "hard_wood": 3,   // the shaft
-      "iron_ingot": 1,   // the spearhead
-      "plant_fibers": 2   // binds the head
+      "hard_wood": 5,   // the shaft
+      "iron_ingot": 3,   // the spearhead
+      "plant_fibers": 4   // binds the head
     }
   },
   "recipe_dagger": {
@@ -32,8 +34,8 @@ export const craftingRecipeDefinitions = {
     outputItemId: "dagger",
     station: "anvil",
     materials: {
-      "iron_ingot": 1,   // the blade
-      "leather": 1   // the grip
+      "iron_ingot": 3,   // the blade
+      "leather": 2   // the grip
     }
   },
   "recipe_handaxe": {
@@ -41,9 +43,9 @@ export const craftingRecipeDefinitions = {
     outputItemId: "handaxe",
     station: "anvil",
     materials: {
-      "iron_ingot": 2,   // the head
-      "hard_wood": 2,   // the haft
-      "plant_fibers": 2   // binds head to haft
+      "iron_ingot": 4,   // the head
+      "hard_wood": 3,   // the haft
+      "plant_fibers": 3   // binds head to haft
     }
   },
   "recipe_pickaxe": {
@@ -61,9 +63,9 @@ export const craftingRecipeDefinitions = {
     outputItemId: "shortbow",
     station: "carpenters_bench",
     materials: {
-      "hard_wood": 3,   // the stave
-      "plant_fibers": 6,   // the bowstring
-      "leather": 1   // the grip
+      "hard_wood": 6,   // the stave
+      "plant_fibers": 8,   // the bowstring
+      "leather": 2   // the grip
     }
   },
 
@@ -73,10 +75,10 @@ export const craftingRecipeDefinitions = {
     outputItemId: "crossbow",
     station: "carpenters_bench",
     materials: {
-      "hard_wood": 5,   // the stock and prod
-      "iron_ingot": 1,   // the trigger and latch
-      "plant_fibers": 4,   // the string
-      "leather": 1   // the grip
+      "hard_wood": 8,   // the stock and prod
+      "iron_ingot": 3,   // the trigger and latch
+      "plant_fibers": 6,   // the string
+      "leather": 2   // the grip
     }
   },
   "recipe_warhammer": {
@@ -84,9 +86,9 @@ export const craftingRecipeDefinitions = {
     outputItemId: "warhammer",
     station: "anvil",
     materials: {
-      "iron_ingot": 4,   // the head
-      "hard_wood": 3,   // the haft
-      "leather": 1   // the grip
+      "iron_ingot": 8,   // the head
+      "hard_wood": 4,   // the haft
+      "leather": 2   // the grip
     }
   },
   "recipe_scythe": {
@@ -94,9 +96,9 @@ export const craftingRecipeDefinitions = {
     outputItemId: "scythe",
     station: "anvil",
     materials: {
-      "iron_ingot": 2,   // the blade
-      "hard_wood": 4,   // the snath
-      "plant_fibers": 2   // binds blade to snath
+      "iron_ingot": 5,   // the blade
+      "hard_wood": 6,   // the snath
+      "plant_fibers": 3   // binds blade to snath
     }
   },
   "recipe_glaive": {
@@ -104,9 +106,9 @@ export const craftingRecipeDefinitions = {
     outputItemId: "glaive",
     station: "anvil",
     materials: {
-      "iron_ingot": 3,   // the blade
-      "hard_wood": 5,   // the pole
-      "leather": 1   // the grip
+      "iron_ingot": 6,   // the blade
+      "hard_wood": 7,   // the pole
+      "leather": 2   // the grip
     }
   },
   "recipe_wooden_buckler": {
@@ -114,9 +116,9 @@ export const craftingRecipeDefinitions = {
     outputItemId: "wooden_buckler",
     station: "carpenters_bench",
     materials: {
-      "hard_wood": 5,   // the boards
-      "iron_ingot": 1,   // the boss
-      "leather": 1   // the handle strap
+      "hard_wood": 8,   // the boards
+      "iron_ingot": 2,   // the boss
+      "leather": 2   // the handle strap
     }
   },
 

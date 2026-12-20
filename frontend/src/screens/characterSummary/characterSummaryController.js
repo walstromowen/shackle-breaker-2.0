@@ -8,6 +8,8 @@ import { ScrollManager } from '../../ui/scrollManager.js';
 import { ContextMenuManager } from '../../ui/contextMenuManager.js';
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
+import { canSalvage, salvageYield, describeYield } from '../../../../shared/items/salvage.js';
+import { variantName } from '../../../../shared/items/dropVariants.js';
 import { AbilitySystem } from '../../../../shared/abilities/abilitySystem.js';
 import { ItemUpgradeSystem } from '../../../../shared/items/itemUpgradeSystem.js';
 import { CharacterSummaryLogic } from './characterSummaryLogic.js';
@@ -466,6 +468,8 @@ export class CharacterSummaryController extends BaseController {
                 if (item.isUpgradeable && !item.isMaxLevel && item.nextUpgradeCost) {
                     options.push({ label: `Upgrade to Lv. ${(item.level || 1) + 1}`, actionId: 'UPGRADE' });
                 }
+                // a weapon, shield or piece of armor can be broken down for part of its materials (items/salvage.js)
+                if (canSalvage(item)) options.push({ label: 'Salvage...', actionId: 'SALVAGE' });
 
                 if (ItemDefinitions[item.defId] && ItemDefinitions[item.defId].questItem) {
                     // a quest item (the Glowing Meteorite...) is never dropped: the quest needs it
@@ -526,6 +530,9 @@ export class CharacterSummaryController extends BaseController {
             case 'UPGRADE':
                 this._upgrade(item);
                 break;
+            case 'SALVAGE':
+                this._openSalvagePrompt(item);
+                break;
             case 'USE':
                 if (this.logic.useItem) {
                     this.logic.useItem(item, this.currentMember);
@@ -574,6 +581,29 @@ export class CharacterSummaryController extends BaseController {
         }
         this.playErrorSound();
         this.showNotice(short.length ? `Not enough to upgrade: ${short.join(', ')}.` : 'This cannot be upgraded any further.', 4000);
+    }
+
+    /** Asks before breaking a piece of gear down, saying what it gives (items/salvage.js); on yes it is gone and the materials are in the bag. */
+    _openSalvagePrompt(item) {
+        const gives = salvageYield(item);
+        if (!gives.length) { this.playErrorSound(); return; }
+        const name = variantName(item.defId || item.id, item) || item.name || 'Item';
+        this.quantity.open({
+            title: `Salvage ${name}?`,
+            subtitle: `Breaks down into ${describeYield(gives)}.\n${item.enchantment ? 'Its enchantment is lost and it' : 'It'} is gone for good.`,
+            max: 1,
+            confirmOnly: true,
+            warnLast: true,
+            confirmLabel: () => 'Salvage',
+            onConfirm: () => {
+                if (!this.logic.dropItem || !this.logic.dropItem(item, 1)) return;
+                for (const { id, qty } of gives) InventorySystem.addItem(id, qty);
+                this.playSfx(UI_SFX.pickup, 0.8, 0.9);
+                this.showNotice(`Salvaged the ${name}. The materials are in your bag.`, 3500);
+                if (this.logic.refresh) this.logic.refresh();
+                this.updateFilteredInventory();
+            }
+        });
     }
 
     /** The slider for dropping part of a stack (1 to all of it). */

@@ -1,5 +1,8 @@
 import { gameState } from '../../../../shared/core/gameState.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
+
+/* the share of its price a shop pays for a weapon, shield or piece of armor (everything else sells for half) */
+export const GEAR_SELL_SHARE = 0.3;
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
 import { Covenants } from '../../../../shared/story/covenants.js';
 
@@ -69,9 +72,13 @@ export class ShopLogic {
     }
 
     /** What the merchant pays for one of this item: half its value. */
+    /* What a shop pays: half the price, but less than a third (GEAR_SELL_SHARE) for weapons and armor, so the gear found on the road is not a
+       fountain of coin. A levelled piece's price grows with its level (ItemModel.value). */
     sellValue(item) {
         const def = ItemDefinitions[item.defId];
-        return Math.floor((def?.cost || def?.value || 10) * 0.5);
+        const price = (typeof item.value === 'number' && item.value > 0) ? item.value : (def?.cost || def?.value || 10);
+        const gear = def && /^(weapon|armor|shield)$/.test(def.type);
+        return Math.floor(price * (gear ? GEAR_SELL_SHARE : 0.5));
     }
 
     buyItem(item, amount = 1) {

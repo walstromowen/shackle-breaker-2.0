@@ -105,10 +105,12 @@ export class BattleRewardSystem {
                 return acc;
             }, {});
 
-            const lootStrings = Object.entries(itemCounts).map(([id, count]) => {
-                InventorySystem.addItem(id, count);
-                const readableName = id.replace(/_/g, ' ');
-                return count > 1 ? `${readableName} x${count}` : readableName;
+            const lootStrings = Object.entries(itemCounts).flatMap(([id, count]) => {
+                // (a weapon rolls its own level and maybe an enchantment: items/dropVariants.js; each is named on its own)
+                return InventorySystem.addLoot(id, count).map(({ qty, name }) => {
+                    const readableName = name || id.replace(/_/g, ' ');
+                    return qty > 1 ? `${readableName} x${qty}` : readableName;
+                });
             });
             const lootMessage = `Loot recovered: ${lootStrings.join(', ')}`;
             messages.push(lootMessage);

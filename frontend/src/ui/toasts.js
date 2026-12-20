@@ -42,10 +42,11 @@ function push(toast) {
 }
 
 /* An item gained: its icon and "+qty". */
-export function pushItemToast(itemId, amount) {
+export function pushItemToast(itemId, amount, label = null) {
     const itemDef = ItemDefinitions[itemId];
     push({
         itemId, amount,
+        ...(label ? { label } : {}),   // a found weapon's name beside its picture ("Lv 3 Flame-Wrought Shortsword")
         iconSheet: iconSheetFor(itemDef),
         iconCol: itemDef?.icon?.col || 0,
         iconRow: itemDef?.icon?.row || 0
@@ -82,7 +83,7 @@ export function drawToasts(ctx, ui, loader, toasts, floor = ctx.canvas.height - 
 
         ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
         ctx.font = UITheme.text.cardTitle.font;
-        const hasIcon = !toast.label;
+        const hasIcon = !!toast.itemId || !toast.label;
         const textString = toast.label || `+${toast.amount}`;
         const textWidth = ctx.measureText(textString).width;
 

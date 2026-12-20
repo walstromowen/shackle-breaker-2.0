@@ -1,0 +1,57 @@
+// shared/items/dropVariants.js: weapons found as loot are not all the same. Browser-free.
+//
+// A weapon that comes out of a loot table (a fallen enemy, a chest, a search: InventorySystem.addLoot) rolls
+//   - its level: mostly level 1 early on, climbing with the act (LEVEL_ODDS), never past the weapon's own maxLevel;
+//   - an enchantment, now and then (ENCHANT_CHANCE, more likely as the acts go on): one of an element's, as the Enchanter's Table would give it
+//     (rollEnchantment), on a weapon that can carry one (canEnchant: not a shield, not a tool without a physical attack).
+// A weapon bought, crafted or handed over in the story is a plain level-1 one (InventorySystem.addItem).
+import { ItemDefinitions } from './itemDefinitions.js';
+import { ENCHANTMENTS, rollEnchantment, canEnchant, enchantmentOf } from './enchantments.js';
+
+/* By act: the chance of each level, [L1, L2, L3, L4, L5]. */
+export const LEVEL_ODDS = {
+    1: [0.70, 0.25, 0.05, 0, 0],
+    2: [0.40, 0.40, 0.17, 0.03, 0],
+    3: [0.15, 0.35, 0.33, 0.14, 0.03],
+    4: [0, 0.20, 0.40, 0.30, 0.10]
+};
+/* By act: the chance a found weapon carries an enchantment. */
+export const ENCHANT_CHANCE = { 1: 0.10, 2: 0.18, 3: 0.26, 4: 0.34 };
+
+const ELEMENTS = [...new Set(Object.values(ENCHANTMENTS).map(e => e.element))];
+
+/** Does a dropped `defId` roll a variant? Weapons only (not shields, ammo, tools that are not weapons). */
+export function rollsVariant(defId) {
+    const def = ItemDefinitions[defId];
+    return !!(def && def.type === 'weapon');
+}
+
+/**
+ * The variant of a dropped weapon: { level, enchantment } (enchantment null for none), or null for anything that does not roll one.
+ * @param act the act being played (1..4; later acts use act 4's odds)   @param rand numbers in [0, 1)
+ */
+export function rollWeaponVariant(defId, act = 1, rand = Math.random) {
+    if (!rollsVariant(defId)) return null;
+    const def = ItemDefinitions[defId];
+    const a = Math.max(1, Math.min(4, act | 0 || 1));
+    const odds = LEVEL_ODDS[a];
+    let r = rand(), level = 1;
+    for (let i = 0; i < odds.length; i++) { r -= odds[i]; if (r < 0) { level = i + 1; break; } }
+    level = Math.min(level, def.maxLevel || 1);
+    let enchantment = null;
+    if (canEnchant({ defId, definition: def }) && rand() < ENCHANT_CHANCE[a]) {
+        enchantment = rollEnchantment(ELEMENTS[Math.floor(rand() * ELEMENTS.length)], rand);
+    }
+    return { level, enchantment };
+}
+
+/** "Lv 3 Flame-Wrought Shortsword" (the level only past 1, the enchantment's name when it has one). */
+export function variantName(defId, variant) {
+    const def = ItemDefinitions[defId];
+    const ench = variant && variant.enchantment ? enchantmentOf({ enchantment: variant.enchantment }) : null;
+    const parts = [];
+    if (variant && variant.level > 1) parts.push(`Lv ${variant.level}`);
+    if (ench) parts.push(ench.name);
+    parts.push((def && def.name) || defId);
+    return parts.join(' ');
+}

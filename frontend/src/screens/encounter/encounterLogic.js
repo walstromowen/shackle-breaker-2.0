@@ -522,9 +522,11 @@ export class EncounterLogic {
                             lootModel.items.forEach(item => {
                                 const qty = EncounterLogic._keepOf(item.qty);
                                 if (qty <= 0) return;
-                                InventorySystem.addItem(item.id, qty);
-                                const formattedName = item.id.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-                                itemsFound.push(`${formattedName} x${qty}`);
+                                // (a weapon rolls its own level and maybe an enchantment: items/dropVariants.js)
+                                for (const got of InventorySystem.addLoot(item.id, qty)) {
+                                    const formattedName = got.name || item.id.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+                                    itemsFound.push(got.name ? formattedName : `${formattedName} x${got.qty}`);
+                                }
                                 itemsFoundData.push({ id: item.id, qty });
                             });
                         }

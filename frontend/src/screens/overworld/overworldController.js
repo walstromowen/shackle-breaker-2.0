@@ -542,7 +542,7 @@ export class OverworldController extends BaseController {
     iconSheetFor(itemDef) { return iconSheetFor(itemDef); }
 
     // --- REUSABLE UI TOAST SYSTEM (ui/toasts.js) ---
-    createItemToast(itemId, amount) { pushItemToast(itemId, amount); }
+    createItemToast(itemId, amount, label = null) { pushItemToast(itemId, amount, label); }
 
     processPickup(targetObj) {
         targetObj.isFading = true;
@@ -556,8 +556,7 @@ export class OverworldController extends BaseController {
             if (rolled.length) gained = rolled;
         }
         for (const { id, qty } of gained) {
-            InventorySystem.addItem(id, qty);
-            this.createItemToast(id, qty);
+            for (const got of InventorySystem.addLoot(id, qty)) this.createItemToast(id, got.qty, got.name);   // (a weapon: its level and enchantment)
         }
         events.emit('PLAY_SFX', { id: UI_SFX.pickup, volume: 0.8, pitch: 1.0 });
 
@@ -597,8 +596,7 @@ export class OverworldController extends BaseController {
             return;
         }
         for (const { id, qty } of found) {
-            InventorySystem.addItem(id, qty);
-            this.createItemToast(id, qty);
+            for (const got of InventorySystem.addLoot(id, qty)) this.createItemToast(id, got.qty, got.name);   // (a weapon: its level and enchantment)
         }
         events.emit('PLAY_SFX', { id: UI_SFX.pickup, volume: 0.8, pitch: 1.0 });
     }

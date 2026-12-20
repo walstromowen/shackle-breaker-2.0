@@ -6,6 +6,8 @@ import { ItemDefinitions } from './itemDefinitions.js';
 // ---> NEW: Import Quest systems
 import { QuestModel } from '../story/questModel.js';
 import { QuestDefinitions } from '../story/questDefinitions.js';
+import { ActSystem } from '../story/actSystem.js';
+import { rollWeaponVariant, rollsVariant, variantName } from './dropVariants.js';
 // import { events } from '../core/eventBus.js'; // Uncomment if you want to emit an event when quests complete!
 
 export const InventorySystem = {
@@ -14,7 +16,24 @@ export const InventorySystem = {
      * @param {string} defId - The item definition ID (e.g. "healing_herb")
      * @param {number} amount - How many to add
      */
-    addItem(defId, amount = 1) {
+    /**
+     * Loot: like addItem, but a weapon rolls its own level and maybe an enchantment, one by one (items/dropVariants.js). Use it for what a loot
+     * table gives (a fallen enemy, a chest, a search), not for what is bought, crafted or handed over. Returns what was added, for the screen:
+     * [{ id, qty, name }] (a weapon one by one, with its name: "Lv 3 Flame-Wrought Shortsword"; anything else as one entry, name null).
+     */
+    addLoot(defId, amount = 1, rand = Math.random) {
+        if (!rollsVariant(defId)) { this.addItem(defId, amount); return [{ id: defId, qty: amount, name: null }]; }
+        const act = ActSystem.getAct ? ActSystem.getAct() : 1;
+        const added = [];
+        for (let i = 0; i < amount; i++) {
+            const v = rollWeaponVariant(defId, act, rand);
+            this.addItem(defId, 1, { level: v.level, ...(v.enchantment ? { enchantment: v.enchantment } : {}) });
+            added.push({ id: defId, qty: 1, name: variantName(defId, v), level: v.level, enchanted: !!v.enchantment });
+        }
+        return added;
+    },
+
+    addItem(defId, amount = 1, extraState = null) {
         const inventory = gameState.party.inventory;
         const def = ItemDefinitions[defId];
         if (!def) {
@@ -44,7 +63,7 @@ export const InventorySystem = {
         // 2. If we still have amount left (or it wasn't stackable), create new stacks
         while (amount > 0) {
             const qtyForThisStack = isStackable ? Math.min(amount, maxStack) : 1;
-            const newItem = new ItemModel(defId, { qty: qtyForThisStack });
+            const newItem = new ItemModel(defId, { ...(extraState || {}), qty: qtyForThisStack });   // (extraState: a found weapon's level, enchantment)
             inventory.push(newItem);
             amount -= qtyForThisStack;
         }

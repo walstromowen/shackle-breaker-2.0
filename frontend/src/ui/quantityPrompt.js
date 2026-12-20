@@ -12,6 +12,9 @@
  *
  * Mouse: click or drag the bar, the - and + buttons step by one, "All" jumps to the most, the confirm button does it, a click outside cancels.
  * Keyboard: A / D (or Left / Right) step by one, W / S (or Up / Down) by ten, Enter confirms, Esc cancels.
+ *
+ * confirmOnly: true turns it into a yes / no question about one thing (Salvage...): no slider, the subtitle wraps onto as many
+ * lines as it needs, and the footer is just the confirm button and Cancel.
  */
 import { UITheme } from './UITheme.js';
 
@@ -44,6 +47,7 @@ export class QuantityPrompt {
      * @param {(n:number)=>string} [cfg.confirmLabel]  the confirm button, e.g. n => `Sell ${n}`
      * @param {(n:number)=>string} [cfg.detail]        the line under the bar, e.g. n => `${n * 3} coins`
      * @param {(n:number)=>void} cfg.onConfirm
+     * @param {boolean} [cfg.confirmOnly]   a yes / no question (no slider, wrapped subtitle, two buttons)
      * @returns {boolean} false (and nothing opens) when there is nothing to choose between
      */
     open(cfg) {
@@ -95,6 +99,11 @@ export class QuantityPrompt {
     // ========================================================
     handleIntent(intent) {
         if (!this.cfg) return false;
+        if (this.cfg.confirmOnly) {
+            if (intent === 'CONFIRM') this.confirm();
+            else if (intent === 'CANCEL') this.cancel();
+            return true;
+        }
         if (intent === 'LEFT') this._stepKey(-1);
         else if (intent === 'RIGHT') this._stepKey(1);
         else if (intent === 'DOWN') this._stepKey(-BIG_STEP);
@@ -199,8 +208,35 @@ export class QuantityPrompt {
             midY: rowY,
             ok: { x: x + 64, y: footY, w: footW, h: btnH },
             max: { x: x + 64 + footW + 24, y: footY, w: footW, h: btnH },
-            cancel: { x: x + 64 + (footW + 24) * 2, y: footY, w: footW, h: btnH }
+            cancel: { x: x + 64 + (footW + 24) * 2, y: footY, w: footW, h: btnH },
+            // confirmOnly: the two buttons, centred under the text
+            yes: { x: x + PANEL_W / 2 - 12 - footW, y: footY, w: footW, h: btnH },
+            no: { x: x + PANEL_W / 2 + 12, y: footY, w: footW, h: btnH }
         };
+    }
+
+    /** confirmOnly: the title, the wrapped question and the two buttons. */
+    _renderConfirm(ctx, ui, L, focus) {
+        const W = ctx.canvas.width, H = ctx.canvas.height;
+        const cx = L.panel.x + L.panel.w / 2;
+        ui.drawText(this.cfg.title, cx, L.panel.y + 84, F.sectionHeading, C.textHighlight, 'center', 'alphabetic', L.panel.w - 96);
+        ui.drawLineWithGothicFlourish(L.panel.x + 64, L.panel.y + 112, L.panel.w - 128);
+        const lines = [];
+        for (const para of String(this.cfg.subtitle || '').split('\n')) lines.push(...ui.getWrappedLines(para, L.panel.w - 128, F.medium));
+        const lineH = 44;
+        const top = L.panel.y + 150 + Math.max(0, (L.yes.y - L.panel.y - 150 - 24 - lines.length * lineH) / 2);
+        lines.forEach((line, i) => ui.drawText(line, cx, top + i * lineH, F.medium, i === lines.length - 1 && this.cfg.warnLast ? C.textMuted : C.textMain, 'center', 'top'));
+        const label = this.cfg.confirmLabel ? this.cfg.confirmLabel(1) : 'Confirm';
+        ui.drawButton(L.yes.x, L.yes.y, L.yes.w, L.yes.h, label, ui.flags('QTY_OK', focus), { font: F.button });
+        ui.drawButton(L.no.x, L.no.y, L.no.w, L.no.h, 'Cancel', ui.flags('QTY_CANCEL', focus), { font: F.button });
+        ui.drawText('[ENT] Confirm     [ESC] Cancel', cx, L.panel.y + L.panel.h + 44, F.small, C.textMuted, 'center');
+        ctx.restore();
+        const hb = (id, r) => ({ id, x: r.x, y: r.y, w: r.w, h: r.h, zIndex: 1000 });
+        return [
+            hb('QTY_OK', L.yes), hb('QTY_CANCEL', L.no),
+            { id: 'QTY_PANEL', x: L.panel.x, y: L.panel.y, w: L.panel.w, h: L.panel.h, zIndex: 999 },
+            { id: 'QTY_BG', x: 0, y: 0, w: W, h: H, zIndex: 998 }
+        ];
     }
 
     /** Draws the prompt over everything and returns its hitboxes (put them in front of the screen's own). */
@@ -215,6 +251,7 @@ export class QuantityPrompt {
         ctx.save();
         ui.drawRect(0, 0, W, H, 'rgba(0, 0, 0, 0.62)', true);
         ui.drawPopupPanel(L.panel.x, L.panel.y, L.panel.w, L.panel.h);
+        if (this.cfg.confirmOnly) return this._renderConfirm(ctx, ui, L, focus);
 
         const cx = L.panel.x + L.panel.w / 2;
         ui.drawText(this.cfg.title, cx, L.panel.y + 84, F.sectionHeading, C.textHighlight, 'center');
