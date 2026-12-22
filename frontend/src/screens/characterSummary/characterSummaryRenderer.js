@@ -23,7 +23,7 @@ export class CharacterSummaryRenderer {
 
     // --- Component Initialization ---
     this.insightPanel = new InsightPanel(this.ui, loader);
-    this.statsPanel = new StatsPanel(this.ui);
+    this.statsPanel = new StatsPanel(this.ui, loader);
     this.abilitiesPanel = new AbilitiesPanel(this.ui, loader);
     this.equipPanel = new EquipmentPanel(this.ui, loader);
     this.invPanel = new InventoryPanel(this.ui, loader);

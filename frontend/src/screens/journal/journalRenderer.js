@@ -1,21 +1,10 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
+import { TYPE_ICONS, STAT_ICONS, drawCellIcon } from '../../ui/statIcons.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { Formatting } from '../../../../shared/core/formatting.js';
-
-/* The pictures beside the bestiary's numbers: [sheet, [col, row]] of 64 px cells. */
-const TYPE_ICONS = {
-    blunt: ['abilities', [0, 1]], slash: ['abilities', [0, 0]], pierce: ['abilities', [0, 2]], fire: ['statusEffects', [3, 0]],
-    ice: ['statusEffects', [2, 0]], lightning: ['statusEffects', [6, 0]], water: ['statusEffects', [5, 0]], earth: ['abilities', [2, 6]],
-    wind: ['abilities', [0, 14]], light: ['abilities', [3, 10]], dark: ['abilities', [1, 11]], arcane: ['abilities', [7, 9]]
-};
-const STAT_ICONS = {
-    hp: ['abilities', [5, 8], 'HP'], stamina: ['abilities', [6, 8], 'STM'], insight: ['abilities', [7, 8], 'INS'],
-    speed: ['statusEffects', [3, 1], 'SPD'], accuracy: ['abilities', [5, 9], 'ACC'], evasion: ['abilities', [1, 13], 'EVA'],
-    critical: ['abilities', [1, 5], 'CRT']
-};
 
 const ctxPixel = (ctx) => { ctx.imageSmoothingEnabled = false; };
 
@@ -184,11 +173,7 @@ export class JournalRenderer {
         para(`Killed: ${c.kills}    ${c.kind.join(', ')}`, UITheme.colors.textMuted);
         if (c.note) { cy += 8; para(c.note); }
 
-        const sheet = (key) => this.loader.get(key);
-        const cellIcon = (key, [col, row], ix, iy, sz) => {
-            const img2 = sheet(key);
-            if (img2) { ctxPixel(ui.ctx); ui.drawSprite(img2, col * 64, row * 64, 64, 64, ix, iy, sz, sz); }
-        };
+        const cellIcon = (key, cell, ix, iy, sz) => drawCellIcon(ui, this.loader, [key, cell], ix, iy, sz);
         const mono = (t, tx, color, align = 'center') => ui.drawText(String(t), tx, cy, UITheme.fonts.mono, color, align);
 
         // health, stamina... at the highest level met and two higher ones, each row marked by its picture
