@@ -32,17 +32,16 @@ test('the bestiary counts what was met and killed and reveals more with kills', 
     assert.deepEqual(Bestiary.known(), ['WOLF']);
     let i = Bestiary.info('WOLF');
     assert.equal(i.abilities, null);
-    assert.equal(i.weak, null);
     assert.equal(i.stats, null, 'numbers come with the first kill');
     assert.ok(i.sprite, 'its battle animation shows from the first meeting');
     for (let k = 0; k < TIERS.resistances; k++) Bestiary.recordKills([wolf]);
     i = Bestiary.info('WOLF');
-    assert.ok(i.weak.some(w => w.startsWith('Fire')));
+    assert.ok(i.typeRows.find(r => r.type === 'fire').res < 0, 'weak to fire');
     assert.ok(i.abilities.length);
     assert.equal(i.drops, null);
     assert.equal(i.stats.length, 3);
-    assert.ok(i.stats[2].values[0] > i.stats[0].values[0], 'more health at a higher level');
-    for (const id of Object.keys(ENTITY_DEFINITIONS)) if (/^[A-Z]/.test(id)) { Bestiary.recordKills([{ definitionKey: id }]); assert.ok(Bestiary.info(id).stats[0].values.every(v => !String(v).includes('NaN')), id); }
+    assert.ok(i.stats[2][0] > i.stats[0][0], 'more health at a higher level');
+    for (const id of Object.keys(ENTITY_DEFINITIONS)) if (/^[A-Z]/.test(id)) { Bestiary.recordKills([{ definitionKey: id }]); assert.ok(Bestiary.info(id).stats[0].every(v => !String(v).includes('NaN')), id); }
     const boss = Object.keys(ENTITY_DEFINITIONS).find(id => ENTITY_DEFINITIONS[id].tags?.includes('BOSS'));
     Bestiary.recordKills([{ definitionKey: boss }]);
     assert.notEqual(Bestiary.info(boss).drops, null, 'a boss gives everything up at once');

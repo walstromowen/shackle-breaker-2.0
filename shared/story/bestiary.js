@@ -70,26 +70,21 @@ const levelFrom = (rec, c) => { rec.level = Math.max(rec.level || 1, (c.original
 
 export const PROJECTION_STEPS = [0, 3, 6];   // levels above the highest met that the stat table looks ahead to
 
-const best = (table) => Object.entries(table || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0] || null;
+export const DAMAGE_TYPES = ['blunt', 'slash', 'pierce', 'fire', 'ice', 'lightning', 'water', 'earth', 'wind', 'light', 'dark', 'arcane'];
 
 /* A creature's numbers at a level, as it would be made for a fight (its first weapon when it picks from several). */
 function statsAt(id, level) {
     const def = ENTITY_DEFINITIONS[id];
     const over = { level, ...(def.armedWith?.length && !def.equipment?.mainHand ? { equipment: { mainHand: def.armedWith[0] } } : {}) };
-    const s = EntityFactory.create(id, over).calculatedStats;
-    const atk = best(s.attack);
-    return {
-        level,
-        attackType: atk ? atk[0] : '',
-        values: [
-            Math.round(s.maxHp), Math.round(s.maxStamina), Math.round(s.maxInsight), Math.round(s.speed),
-            atk ? Math.round(atk[1]) : 0,
-            ['blunt', 'slash', 'pierce'].map(t => Math.round(s.defense[t] || 0)).join('/'),
-            Math.round(s.accuracy), Math.round(s.evasion), `${Math.round(s.critChance * 100)}%`
-        ]
-    };
+    return EntityFactory.create(id, over).calculatedStats;
 }
-export const STAT_ROWS = ['Health', 'Stamina', 'Insight', 'Speed', 'Attack', 'Defense (blunt/slash/pierce)', 'Accuracy', 'Evasion', 'Critical'];
+
+/* The combat numbers shown beside their pictures, in STAT_ROWS' order. */
+const combatValues = (s) => [
+    Math.round(s.maxHp), Math.round(s.maxStamina), Math.round(s.maxInsight), Math.round(s.speed),
+    `${Math.round(s.accuracy)}%`, `${Math.round(s.evasion)}%`, `${Math.round(s.critChance * 100)}%`
+];
+export const STAT_ROWS = ['hp', 'stamina', 'insight', 'speed', 'accuracy', 'evasion', 'critical'];
 
 export const Bestiary = {
     recordSeen(enemies) {
@@ -117,24 +112,33 @@ export const Bestiary = {
         const tags = def.tags || [];
         const boss = tags.includes('BOSS') && rec.kills >= 1;
         const has = (k) => boss || rec.kills >= TIERS[k];
-        const res = Object.entries(def.baseStats?.baseResistance || {});
-        const pct = (v) => `${Math.round(Math.abs(v) * 100)}%`;
-        const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+        const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
         const table = def.lootTableId && LootTableDefinitions[def.lootTableId];
-        const drops = table ? [...new Set((table.items || []).map(i => ItemDefinitions[typeof i === 'string' ? i : i.id]?.name).filter(Boolean))] : [];
-        const abilities = (def.abilities || []).filter(a => a !== 'rest' && a !== 'punch').map(a => AbilityDefinitions[a]?.name).filter(Boolean);
-        const weapons = [...(def.armedWith || []), def.equipment?.mainHand].map(w => ItemDefinitions[typeof w === 'string' ? w : w?.defId]?.name).filter(Boolean);
+        const named = (ids) => [...new Set(ids)].filter(i => ItemDefinitions[i]).map(i => ({ id: i, name: ItemDefinitions[i].name }));
+        const drops = table ? named((table.items || []).map(i => (typeof i === 'string' ? i : i.id))) : [];
+        const abilities = (def.abilities || []).filter(a => a !== 'rest' && a !== 'punch' && AbilityDefinitions[a])
+            .map(a => ({ name: AbilityDefinitions[a].name, icon: AbilityDefinitions[a].icon || { col: 0, row: 0 } }));
+        const weapons = named([...(def.armedWith || []), def.equipment?.mainHand].map(w => (typeof w === 'string' ? w : w?.defId)));
+        const levels = PROJECTION_STEPS.map(n => (rec.level || 1) + n);
+        const sheets = has('stats') || has('resistances') ? levels.map(l => statsAt(id, l)) : null;
+        // the TYPE / ATK / DEF / RES table of the character screen: attack and defense at each level, resistance as a percentage
+        const typeRows = !sheets ? null : DAMAGE_TYPES.map(type => ({
+            type,
+            atk: has('stats') ? sheets.map(s => Math.round(s.attack?.[type] || 0)) : null,
+            def: has('stats') ? sheets.map(s => Math.round(s.defense?.[type] || 0)) : null,
+            res: has('resistances') ? Math.round((sheets[0].resistance?.[type] || 0) * 100) : null
+        })).filter(r => r.res || r.atk?.some(Boolean) || r.def?.some(Boolean));
         const nextKills = boss ? null : Object.values(TIERS).filter(n => n > rec.kills).sort((a, b) => a - b)[0] || null;
         return {
             id, name: def.name, kills: rec.kills, seen: rec.seen, statRows: STAT_ROWS,
             kind: tags.filter(t => t !== 'ENTITY' && !t.startsWith('LANG_')).map(t => cap(t.toLowerCase().replace(/_/g, ' '))),
             note: NOTES[id] || '',
             sprite: def.spritePortrait, frameSize: def.frameSize || 128, frames: def.battlePortraitFramesFront || 32,
-            stats: has('stats') ? PROJECTION_STEPS.map(n => statsAt(id, (rec.level || 1) + n)) : null,
+            levels,
+            stats: has('stats') ? sheets.map(combatValues) : null,
+            typeRows,
             abilities: has('abilities') ? abilities : null,
-            weapons: has('abilities') ? [...new Set(weapons)] : null,
-            weak: has('resistances') ? res.filter(([, v]) => v < 0).map(([k, v]) => `${cap(k)} ${pct(v)}`) : null,
-            resists: has('resistances') ? res.filter(([, v]) => v > 0).map(([k, v]) => `${cap(k)} ${pct(v)}`) : null,
+            weapons: has('abilities') ? weapons : null,
             drops: has('loot') ? drops : null,
             next: nextKills
         };

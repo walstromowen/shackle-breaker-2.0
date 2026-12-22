@@ -5,6 +5,18 @@ import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { Formatting } from '../../../../shared/core/formatting.js';
 
+/* The pictures beside the bestiary's numbers: [sheet, [col, row]] of 64 px cells. */
+const TYPE_ICONS = {
+    blunt: ['abilities', [0, 1]], slash: ['abilities', [0, 0]], pierce: ['abilities', [0, 2]], fire: ['statusEffects', [3, 0]],
+    ice: ['statusEffects', [2, 0]], lightning: ['statusEffects', [6, 0]], water: ['statusEffects', [5, 0]], earth: ['abilities', [2, 6]],
+    wind: ['abilities', [0, 14]], light: ['abilities', [3, 10]], dark: ['abilities', [1, 11]], arcane: ['abilities', [7, 9]]
+};
+const STAT_ICONS = {
+    hp: ['abilities', [5, 8], 'HP'], stamina: ['abilities', [6, 8], 'STM'], insight: ['abilities', [7, 8], 'INS'],
+    speed: ['statusEffects', [3, 1], 'SPD'], accuracy: ['abilities', [5, 9], 'ACC'], evasion: ['abilities', [1, 13], 'EVA'],
+    critical: ['abilities', [1, 5], 'CRT']
+};
+
 const ctxPixel = (ctx) => { ctx.imageSmoothingEnabled = false; };
 
 export class JournalRenderer {
@@ -172,22 +184,75 @@ export class JournalRenderer {
         para(`Killed: ${c.kills}    ${c.kind.join(', ')}`, UITheme.colors.textMuted);
         if (c.note) { cy += 8; para(c.note); }
 
-        heading('Stats by level');
+        const sheet = (key) => this.loader.get(key);
+        const cellIcon = (key, [col, row], ix, iy, sz) => {
+            const img2 = sheet(key);
+            if (img2) { ctxPixel(ui.ctx); ui.drawSprite(img2, col * 64, row * 64, 64, 64, ix, iy, sz, sz); }
+        };
+        const mono = (t, tx, color, align = 'center') => ui.drawText(String(t), tx, cy, UITheme.fonts.mono, color, align);
+
+        // health, stamina... at the highest level met and two higher ones, each row marked by its picture
+        heading('Stats');
         if (!c.stats) para('Not yet learnt.', UITheme.colors.textMuted);
         else {
-            const colW = 140, first = left + width - colW * c.stats.length;
-            const row = (label, cells, color) => {
-                ui.drawText(label, left, cy, UITheme.fonts.body, UITheme.colors.textMuted, 'left');
-                cells.forEach((v, i) => ui.drawText(String(v), first + colW * (i + 1) - 8, cy, UITheme.fonts.body, color, 'right'));
-                cy += 36;
-            };
-            row('', c.stats.map(s => `Lv ${s.level}`), UITheme.colors.textHighlight);
-            c.statRows.forEach((label, r) => row(label === 'Attack' && c.stats[0].attackType ? `Attack (${c.stats[0].attackType})` : label, c.stats.map(s => s.values[r]), UITheme.colors.textMain));
+            const colW = 150, first = left + 140;
+            c.levels.forEach((l, i) => mono(`Lv ${l}`, first + colW * i + colW / 2, UITheme.colors.textHighlight));
+            cy += 44;
+            c.statRows.forEach((id, r) => {
+                const [key, cell, label] = STAT_ICONS[id];
+                cellIcon(key, cell, left, cy - 28, 36);
+                ui.drawText(label, left + 46, cy, UITheme.fonts.mono, UITheme.colors.textMuted, 'left');
+                c.stats.forEach((values, i) => mono(values[r], first + colW * i + colW / 2, UITheme.colors.textMain));
+                cy += 40;
+            });
         }
-        section('Arms and skills', c.abilities === null ? null : [...c.weapons, ...c.abilities].join(', '));
-        section('Weak to', c.weak === null ? null : c.weak.join(', '));
-        section('Resists', c.resists === null ? null : c.resists.join(', '));
-        section('Can drop', c.drops === null ? null : c.drops.join(', '));
+
+        // TYPE / ATK / DEF / RES, as on the character screen; attack and defense read across the three levels
+        if (c.typeRows) {
+            heading('Attack, defense, resistance');
+            const colAtk = left + width * 0.34, colDef = left + width * 0.63, colRes = left + width * 0.9;
+            const head = (t, tx, color, cell) => { cellIcon('abilities', cell, tx - 56, cy - 26, 32); ui.drawStyled('tableHeader', t, tx + 8, cy, { color, align: 'center' }); };
+            ui.drawStyled('tableHeader', 'Type', left, cy);
+            head('Atk', colAtk, UITheme.colors.attack, [2, 0]);
+            head('Def', colDef, UITheme.colors.defense, [3, 1]);
+            head('Res', colRes, UITheme.colors.resistance, [5, 4]);
+            cy += 44;
+            const series = (values, tx, color) => {
+                if (!values) return mono('?', tx, UITheme.colors.textMuted);
+                if (!values.some(Boolean)) return mono('-', tx, UITheme.colors.textMuted);
+                mono(values.join('/'), tx, color);
+            };
+            for (const row of c.typeRows) {
+                const [key, cell] = TYPE_ICONS[row.type];
+                cellIcon(key, cell, left, cy - 28, 36);
+                ui.drawText(Formatting.getAbbreviation(row.type), left + 46, cy, UITheme.fonts.mono, UITheme.colors.textMuted, 'left');
+                series(row.atk, colAtk, UITheme.colors.attack);
+                series(row.def, colDef, UITheme.colors.defense);
+                // a resistance below zero is a weakness: more damage taken
+                if (row.res === null) mono('?', colRes, UITheme.colors.textMuted);
+                else mono(row.res ? `${row.res}%` : '-', colRes, row.res < 0 ? UITheme.colors.failure : row.res > 0 ? UITheme.colors.success : UITheme.colors.textMuted);
+                cy += 40;
+            }
+        } else section('Attack, defense, resistance', null);
+
+        // pictures with their names, two to a row
+        const tiles = (title, list, draw) => {
+            heading(title);
+            if (list === null) return para('Not yet learnt.', UITheme.colors.textMuted);
+            if (!list.length) return para('None');
+            const half = width / 2;
+            list.forEach((it, i) => {
+                const ix = left + (i % 2) * half, iy = cy - 32;
+                ui.drawPanel(ix, iy, 48, 48, 'rgba(0,0,0,0.5)');
+                draw(it, ix + 2, iy + 2, 44);
+                ui.drawText(it.name, ix + 60, cy, UITheme.fonts.body, UITheme.colors.textMain, 'left', 'alphabetic', half - 68);
+                if (i % 2 === 1 || i === list.length - 1) cy += 60;
+            });
+        };
+        const itemIcon = (it, ix, iy, sz) => ui.drawItemIcon(this.loader, ItemDefinitions[it.id], ix, iy, sz);
+        const arms = c.abilities === null ? null : [...c.weapons, ...c.abilities];
+        tiles('Arms and skills', arms, (it, ix, iy, sz) => (it.id ? itemIcon(it, ix, iy, sz) : cellIcon('abilities', [it.icon.col, it.icon.row], ix, iy, sz)));
+        tiles('Can drop', c.drops, itemIcon);
         if (c.next) { cy += 24; para(`Kill ${c.next - c.kills} more to learn more.`, UITheme.colors.textHighlight); }
         ui.endClip();
 
