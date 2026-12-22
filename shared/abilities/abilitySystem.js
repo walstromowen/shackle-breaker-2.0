@@ -1,3 +1,4 @@
+import { equippedTraits } from '../items/weaponTraits.js';
 import { StatCalculator } from '../characters/statCalculator.js';
 import { isImmuneToStatus } from './statusImmunity.js';
 import { CombatCalculator } from '../battle/combatCalculator.js';
@@ -312,7 +313,10 @@ export class AbilitySystem {
         const conditionMultiplier = this._calculateConditionalMultiplier(effect, source, target) * (shattered ? (shattered.multiplier || 1.5) : 1);
         const basePower = effect.power || 10;
         // the weather's damage boost (a sandstorm's wind and earth, the snow's ice: statusEffectDefinitions.js damageBoost)
-        const finalPower = basePower * conditionMultiplier * this.weatherDamage(effect.damageType || 'blunt', source);
+        const traits = equippedTraits(source);
+        const hpShare = target.maxHp ? target.hp / target.maxHp : 1;
+        const execute = traits.reduce((m, t) => m * (t.execute && hpShare < t.execute.below ? t.execute.multiplier : 1), 1);
+        const finalPower = basePower * conditionMultiplier * execute * this.weatherDamage(effect.damageType || 'blunt', source);
 
         if (conditionMultiplier > 1.0) {
             console.log(`[BATTLE DEBUG] Condition met! Multiplier applied: x${conditionMultiplier} (Final Power: ${finalPower})`);
@@ -333,6 +337,13 @@ export class AbilitySystem {
             
             if (targetResource !== 'hp') {
                 calc.message = calc.message.replace("damage", `${targetResource.toUpperCase()} damage`);
+            }
+
+            // a Vampiric weapon: the wielder heals a share of the health the blow really took
+            const leech = traits.reduce((n, t) => n + (t.leech || 0), 0);
+            if (leech && targetResource === 'hp' && source !== target && Math.min(calc.damage, resourceBefore) > 0) {
+                const got = source.modifyResource('hp', Math.max(1, Math.floor(Math.min(calc.damage, resourceBefore) * leech)));
+                if (typeof got === 'number' && got > 0) calc.message += ` ${source.name} drew ${got} HP from the wound.`;
             }
 
             if (effect.drain && effect.drain > 0) {

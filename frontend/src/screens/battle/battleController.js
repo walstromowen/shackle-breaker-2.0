@@ -1,3 +1,4 @@
+import { Bestiary } from '../../../../shared/story/bestiary.js';
 import { revertExpiredForms } from '../../../../shared/battle/summons.js';
 import { AbilityFactory } from '../../../../shared/abilities/abilityFactory.js';
 import { events } from '../../../../shared/core/eventBus.js';
@@ -69,6 +70,7 @@ export class BattleController extends BaseController {
     start(enemies, context = {}) {
         if (context.mp) seedRandom(context.mp.seed); else unseedRandom();
         this.state = createBattleState(enemies, context);
+        Bestiary.recordSeen(this.state.enemyRoster);
         this._mySwaps = [];   // a shared fight: my swaps this round, held until every pick is in (_settleSwaps)
         this._awaitReinforce = null;   // a shared fight: waiting for another player's pick of who steps in for their fallen fighter
         this._reinforceIn = new Map(); // ... and those picks as they come (one can come before this screen gets there)

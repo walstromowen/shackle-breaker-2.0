@@ -6,6 +6,9 @@ import { QuestDefinitions } from '../../../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { ScrollManager } from '../../ui/scrollManager.js';
 import { menuTop } from '../../ui/menuTabs.js';
+import { Bestiary } from '../../../../shared/story/bestiary.js';
+
+const TABS = ['active', 'completed', 'bestiary'];
 
 export class JournalController extends BaseController {
     constructor(input) {
@@ -28,7 +31,7 @@ export class JournalController extends BaseController {
         this.extraBindings = { KeyP: 'CANCEL' };
 
         this.activeSection = 'TABS'; // Start on tabs by default
-        this.focusedTabIndex = 0; // 0: active, 1: completed
+        this.focusedTabIndex = 0; // an index into TABS
         this.availableActions = [];
         this.focusedActionIndex = 0;
 
@@ -53,6 +56,7 @@ export class JournalController extends BaseController {
     }
 
     _getCurrentQuestList() {
+        if (this.activeTab === 'bestiary') return Bestiary.known();
         return this.activeTab === 'active' ? Object.keys(gameState.quests.active) : gameState.quests.completed;
     }
 
@@ -67,7 +71,7 @@ export class JournalController extends BaseController {
     // The element the keyboard cursor is on
     getKeyboardFocusId() {
         if (this.activeSection === 'TABS') {
-            return this.focusedTabIndex === 0 ? 'tab_active' : 'tab_completed';
+            return `tab_${TABS[this.focusedTabIndex]}`;
         }
         if (this.activeSection === 'LIST') {
             return this.selectedQuestId ? `quest_sel_${this.selectedQuestId}` : null;
@@ -92,7 +96,7 @@ export class JournalController extends BaseController {
         
         if (hitboxId.startsWith('tab_')) {
             this.activeSection = 'TABS';
-            this.focusedTabIndex = hitboxId === 'tab_active' ? 0 : 1;
+            this.focusedTabIndex = Math.max(0, TABS.indexOf(hitboxId.slice(4)));
         } else if (hitboxId.startsWith('quest_sel_')) {
             this.activeSection = 'LIST';
             // Do NOT lock selection here for mouse hover, just set active section
@@ -114,6 +118,9 @@ export class JournalController extends BaseController {
         } else if (hitboxId === 'tab_completed') {
             this.playConfirmSound();
             this._switchTab('completed');
+        } else if (hitboxId === 'tab_bestiary') {
+            this.playConfirmSound();
+            this._switchTab('bestiary');
         } else if (hitboxId === 'btn_close') {
             this.exit();
         } else if (hitboxId.startsWith('quest_sel_')) {
@@ -163,8 +170,8 @@ export class JournalController extends BaseController {
         // --- 1. TABS SECTION ---
         if (this.activeSection === 'TABS') {
             if (intent === 'LEFT' || intent === 'RIGHT') {
-                this.focusedTabIndex = this.focusedTabIndex === 0 ? 1 : 0;
-                this._switchTab(this.focusedTabIndex === 0 ? 'active' : 'completed');
+                this.focusedTabIndex = (this.focusedTabIndex + (intent === 'RIGHT' ? 1 : TABS.length - 1)) % TABS.length;
+                this._switchTab(TABS[this.focusedTabIndex]);
                 this.playNavSound();
             } else if (intent === 'DOWN' || intent === 'CONFIRM') {
                 if (quests.length > 0) {
@@ -186,7 +193,7 @@ export class JournalController extends BaseController {
                 } else {
                     // Go up back to Tab bar
                     this.activeSection = 'TABS';
-                    this.focusedTabIndex = this.activeTab === 'active' ? 0 : 1;
+                    this.focusedTabIndex = Math.max(0, TABS.indexOf(this.activeTab));
                     this.playNavSound();
                 }
             } else if (intent === 'DOWN') {
@@ -305,10 +312,11 @@ export class JournalController extends BaseController {
         detailsZone.viewportH = detailsViewH;
 
         // 2. Tabs
-        const tabW = (colW / 2) - 24;
+        const tabW = Math.floor((colW - 64) / 3);
         const tabY = startY + 24;
         hitboxes.push({ id: 'tab_active', x: leftColX + 16, y: tabY, w: tabW, h: tabHeight, zIndex: 10 });
         hitboxes.push({ id: 'tab_completed', x: leftColX + 16 + tabW + 16, y: tabY, w: tabW, h: tabHeight, zIndex: 10 });
+        hitboxes.push({ id: 'tab_bestiary', x: leftColX + 16 + (tabW + 16) * 2, y: tabY, w: tabW, h: tabHeight, zIndex: 10 });
 
         // 3. Quest List
         const listYBase = tabY + tabHeight + 32;
@@ -363,6 +371,8 @@ export class JournalController extends BaseController {
             hoveredHitboxId: virtualHoverId,
             quests: gameState.quests,
             definitions: QuestDefinitions,
+            bestiaryIds: this.activeTab === 'bestiary' ? Bestiary.known() : [],
+            creature: this.activeTab === 'bestiary' && displayQuestId ? Bestiary.info(displayQuestId) : null,
             scrollOffset: scrollOffset,
             detailsScroll: this.scrollManager.getOffset('questDetails'),
             detailsViewH,

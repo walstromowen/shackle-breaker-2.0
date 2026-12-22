@@ -1,6 +1,7 @@
 import { ItemDefinitions } from './itemDefinitions.js';
 import { ENCHANTMENTS, convertAttack, enchantmentOf } from './enchantments.js';
 import { rarityAt } from './rarity.js';
+import { WEAPON_TRAITS, TRAIT_VALUE_BONUS, traitOf } from './weaponTraits.js';
 
 export class ItemModel {
     constructor(defId, instanceState = {}) {
@@ -23,6 +24,9 @@ export class ItemModel {
 
         // A weapon's enchantment (items/enchantments.js): { id, share? }, made at the Enchanter's Table. It belongs to this one weapon.
         this.enchantment = (instanceState.enchantment && ENCHANTMENTS[instanceState.enchantment.id]) ? { ...instanceState.enchantment } : null;
+
+        // A found weapon's quirk (items/weaponTraits.js): an id
+        this.trait = WEAPON_TRAITS[instanceState.trait] ? instanceState.trait : null;
     }
 
     // --- STACKING SETTINGS ---
@@ -48,6 +52,10 @@ export class ItemModel {
     
     // --- UPDATED: Dynamic Value Calculation ---
     get value() { 
+        return this.trait ? Math.floor(this._levelValue() * TRAIT_VALUE_BONUS) : this._levelValue();
+    }
+
+    _levelValue() {
         const baseValue = this.definition.value || 0;
         if (this.level === 1) return baseValue;
 
@@ -72,6 +80,12 @@ export class ItemModel {
     }
 
     _levelAttack() {
+        const mult = traitOf(this)?.attack;
+        if (!mult) return this._growthAttack();
+        return Object.fromEntries(Object.entries(this._growthAttack()).map(([k, v]) => [k, Math.round(v * mult)]));
+    }
+
+    _growthAttack() {
         const baseAttack = this.definition.attack || {};
         const growth = this.definition.statGrowth?.attack || {};
         
@@ -106,7 +120,14 @@ export class ItemModel {
     get resistances() { return this.definition.resistances || {}; }
     
     // Secondary combat stats (crit, speed, etc.)
-    get combat() { return this.definition.combat || {}; }
+    get combat() {
+        const base = this.definition.combat || {};
+        const extra = traitOf(this)?.combat;
+        if (!extra) return base;
+        const out = { ...base };
+        for (const [k, v] of Object.entries(extra)) out[k] = (out[k] || 0) + v;
+        return out;
+    }
 
     // Resource modifiers (maxHp, maxStamina, etc.)
     get resources() { return this.definition.resources || {}; }
@@ -159,7 +180,8 @@ export class ItemModel {
             instanceId: this.instanceId,
             qty: this.qty,
             level: this.level, // IMPORTANT: Saves the item's level!
-            ...(this.enchantment ? { enchantment: { ...this.enchantment } } : {})
+            ...(this.enchantment ? { enchantment: { ...this.enchantment } } : {}),
+            ...(this.trait ? { trait: this.trait } : {})
         };
     }
 }

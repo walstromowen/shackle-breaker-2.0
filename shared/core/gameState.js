@@ -7,6 +7,9 @@ export const gameState = {
     // Milestones the player has reached ('act2', ...). The current act comes from them: see story/actSystem.js and story/actDefinitions.js
     milestones: [],
 
+    // what has been met and killed (story/bestiary.js): { entityId: { seen, kills } }
+    bestiary: {},
+
     // <-- NEW: Quest Tracker
     quests: {
         active: {},       // Keyed by questId, stores current progress
@@ -116,6 +119,7 @@ export function resetWorldForNewGame() {
     w.biomeWeather = {};
     w.weatherBiome = null;
     gameState.quests = { active: {}, completed: [], trackedIds: [] };
+    gameState.bestiary = {};
     gameState.multiplayer = { guests: {} };   // a new world has had no visitors
     // the spot the last game ended on means nothing in the new world (0, 0 = "find a spawn point", see OverworldController.createPlayerEntity)
     gameState.player.col = 0;

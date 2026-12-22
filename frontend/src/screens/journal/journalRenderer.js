@@ -41,7 +41,10 @@ export class JournalRenderer {
         this._renderQuestList(ui, state, leftColX, listYBase, colW, listHeight);
 
         // 4. Right Column: Details
-        if (state.displayQuestId) {
+        if (state.activeTab === 'bestiary') {
+            if (state.creature) this._renderCreature(ui, state, rightColX, startY, colW);
+            else ui.drawStyled('hint', 'Select or hover a creature to read about it.', rightColX + (colW / 2), startY + (panelHeight / 2));
+        } else if (state.displayQuestId) {
             this._renderQuestDetails(ui, state, rightColX, startY, colW, panelHeight);
         } else {
             ui.drawStyled('hint', 'Select or hover a quest to view details.', rightColX + (colW / 2), startY + (panelHeight / 2));
@@ -55,7 +58,8 @@ export class JournalRenderer {
         // Tabs: the open tab is "selected" (bar), the one under the mouse / keyboard cursor is "highlighted"
         const tabs = [
             [activeBox, 'tab_active', 'active', "Active Quests"],
-            [completedBox, 'tab_completed', 'completed', "Chronicle"]
+            [completedBox, 'tab_completed', 'completed', "Chronicle"],
+            [state.hitboxes.find(h => h.id === 'tab_bestiary'), 'tab_bestiary', 'bestiary', "Bestiary"]
         ];
         tabs.forEach(([box, id, tabKey, label]) => {
             if (!box) return;
@@ -76,14 +80,15 @@ export class JournalRenderer {
         let currentY = 0;
         const rowHeight = state.layout.rowHeight;
 
-        const quests = state.activeTab === 'active' ? Object.keys(state.quests.active) : state.quests.completed;
+        const beasts = state.activeTab === 'bestiary';
+        const quests = beasts ? state.bestiaryIds : (state.activeTab === 'active' ? Object.keys(state.quests.active) : state.quests.completed);
 
         if (quests.length === 0) {
-            ui.drawStyled('empty', 'No entries found', x + w / 2, y + 50);
+            ui.drawStyled('empty', beasts ? 'Nothing met yet' : 'No entries found', x + w / 2, y + 50);
         }
 
         quests.forEach(qId => {
-            const def = state.definitions[qId];
+            const def = beasts ? ENTITY_DEFINITIONS[qId] : state.definitions[qId];
             if (!def) return;
 
             const drawY = y + currentY - scrollOffset;
@@ -119,6 +124,37 @@ export class JournalRenderer {
         if (currentY > h) {
             ui.drawScrollbar(x + w - 8 - UITheme.scrollbar.width, y, UITheme.scrollbar.width, h, scrollOffset, currentY - h, h);
         }
+    }
+
+    /* One creature's page: what has been learnt, and what more kills would show. */
+    _renderCreature(ui, state, x, y, w) {
+        const c = state.creature;
+        const pad = 32, left = x + pad, width = w - pad * 2;
+        ui.drawStyled('title', c.name, x + w / 2, y + 76);
+        ui.drawLineWithGothicFlourish(x + w / 2 - 150, y + 105, 300, UITheme.colors.borderHighlight);
+        let cy = y + 150;
+        const para = (text, color = UITheme.colors.textMain) => {
+            for (const line of ui.getWrappedLines(text, width, UITheme.fonts.body)) {
+                ui.drawText(line, left, cy, UITheme.fonts.body, color, 'left');
+                cy += 36;
+            }
+        };
+        para(`Killed: ${c.kills}    ${c.kind.join(', ')}`, UITheme.colors.textMuted);
+        if (c.note) { cy += 8; para(c.note); }
+        const section = (title, text) => {
+            cy += 24;
+            ui.drawStyled('heading', title, left, cy);
+            cy += 10;
+            ui.drawLineWithGothicFlourish(left, cy, width, UITheme.colors.borderHighlight);
+            cy += 36;
+            if (text === null) para('Not yet learnt.', UITheme.colors.textMuted);
+            else para(text || 'None');
+        };
+        section('Arms and skills', c.abilities === null ? null : [...c.weapons, ...c.abilities].join(', '));
+        section('Weak to', c.weak === null ? null : c.weak.join(', '));
+        section('Resists', c.resists === null ? null : c.resists.join(', '));
+        section('Can drop', c.drops === null ? null : c.drops.join(', '));
+        if (c.next) { cy += 24; para(`Kill ${c.next - c.kills} more to learn more.`, UITheme.colors.textHighlight); }
     }
 
     _renderQuestDetails(ui, state, x, y, w, h) {

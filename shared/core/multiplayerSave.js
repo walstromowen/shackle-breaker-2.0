@@ -57,6 +57,7 @@ export function playerPart(data) {
     return clone({
         seed: data.seed,   // only used when the player is inside a house or cave (the interior's seed)
         milestones: data.milestones || [],
+        bestiary: data.bestiary || {},
         quests: data.quests || { active: {}, completed: [], trackedIds: [] },
         player: data.player,
         party: data.party,
@@ -79,6 +80,7 @@ export function mergeParts(world, player) {
         difficulty: world.difficulty,
         cheats: world.cheats === true,
         milestones: player.milestones || [],
+        bestiary: player.bestiary || {},
         quests: player.quests,
         player: player.player,
         world: {

@@ -1,4 +1,5 @@
 import { gameState } from '../core/gameState.js';
+import { Bestiary } from '../story/bestiary.js';
 import { ExperienceSystem } from '../characters/experienceSystem.js';
 import { InventorySystem } from '../items/inventorySystem.js';
 import { LootTableFactory } from '../items/lootTableFactory.js';
@@ -52,6 +53,7 @@ export class BattleRewardSystem {
             }
         });
 
+        Bestiary.recordKills(enemyRoster);
         messages.push(`Victory! The party gained ${totalXp} XP.`);
 
         // 2. Distribute XP to Surviving Party Members
@@ -146,6 +148,7 @@ export class BattleRewardSystem {
     static processRetreat(partyRoster, enemyRoster, battleLedger = []) {
         const killed = (enemyRoster || []).filter(e => e.isDead && e.isDead());
         if (!killed.length) return [];
+        Bestiary.recordKills(killed);
         const messages = [];
         const totalXp = killed.reduce((n, e) => n + this._calculateEnemyXp(e), 0);
         messages.push(`The party gained ${totalXp} XP for the ${killed.length === 1 ? 'enemy' : `${killed.length} enemies`} it killed.`);

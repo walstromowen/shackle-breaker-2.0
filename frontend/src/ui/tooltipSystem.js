@@ -7,6 +7,7 @@ import { requirementsOf, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../../../shared/
 import { StatCalculator } from '../../../shared/characters/statCalculator.js';
 import { rankOf, maxRank, requirementsForRank } from '../../../shared/abilities/insights.js';
 import { enchantmentOf, enchantedName, describeEnchantment } from '../../../shared/items/enchantments.js';
+import { traitOf } from '../../../shared/items/weaponTraits.js';
 import { rarityAt, rarityLabel } from '../../../shared/items/rarity.js';
 
 export class TooltipSystem {
@@ -552,6 +553,13 @@ export class TooltipSystem {
       lines.push({ type: 'spacer' });
     }
 
+    // 4a2. The weapon's trait (items/weaponTraits.js)
+    const trait = traitOf(item);
+    if (trait) {
+      lines.push({ text: `${trait.name}: ${trait.description}`, color: UITheme.colors.textHighlight });
+      lines.push({ type: 'spacer' });
+    }
+
     // 4b. Attribute requirements (weapons), at the item's own level
     lines.push(...this._requirementLines(item, member));
 
@@ -564,7 +572,7 @@ export class TooltipSystem {
     }
 
     return {
-      title: (ench ? enchantedName(item) : null) || def.name || item.name,
+      title: [trait?.name, (ench ? enchantedName(item) : null) || def.name || item.name].filter(Boolean).join(' '),
       type: typeText,
       color: this._getRarityColor(rarity),
       weight: def.weight,

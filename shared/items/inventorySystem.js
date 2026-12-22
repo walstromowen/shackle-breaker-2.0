@@ -27,7 +27,7 @@ export const InventorySystem = {
         const added = [];
         for (let i = 0; i < amount; i++) {
             const v = rollWeaponVariant(defId, act, rand);
-            this.addItem(defId, 1, { level: v.level, ...(v.enchantment ? { enchantment: v.enchantment } : {}) });
+            this.addItem(defId, 1, { level: v.level, ...(v.enchantment ? { enchantment: v.enchantment } : {}), ...(v.trait ? { trait: v.trait } : {}) });
             added.push({ id: defId, qty: 1, name: variantName(defId, v), level: v.level, enchanted: !!v.enchantment });
         }
         return added;

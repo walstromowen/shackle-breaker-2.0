@@ -11,6 +11,7 @@
 //   convert   part of the weapon's blunt / slash / pierce attack (`share`, rolled 25% to 50%) becomes attack in the element, which the wielder's spells of that
 //             element hit with (and its own physical strikes lose). One for each magical element: Flame-Wrought, Frost-Wrought...
 import { ItemDefinitions } from './itemDefinitions.js';
+import { traitOf } from './weaponTraits.js';
 
 export const PHYSICAL_TYPES = ['blunt', 'slash', 'pierce'];
 
@@ -177,6 +178,8 @@ export function enchantmentStatuses(entity) {
         const def = item && typeof item === 'object' ? defOfItem(item) : null;
         const hs = def && def.hitStatus;
         if (hs) out.push({ status: hs.status, chance: hs.chance, duration: hs.duration, source: def.name });
+        const trait = item && typeof item === 'object' ? traitOf(item) : null;
+        if (trait && trait.hitStatus) out.push({ ...trait.hitStatus, source: trait.name });
     }
     return out;
 }
