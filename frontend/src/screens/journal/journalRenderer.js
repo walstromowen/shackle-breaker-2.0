@@ -5,6 +5,8 @@ import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { Formatting } from '../../../../shared/core/formatting.js';
 
+const ctxPixel = (ctx) => { ctx.imageSmoothingEnabled = false; };
+
 export class JournalRenderer {
     constructor(config, loader) {
         this.config = config;
@@ -42,7 +44,7 @@ export class JournalRenderer {
 
         // 4. Right Column: Details
         if (state.activeTab === 'bestiary') {
-            if (state.creature) this._renderCreature(ui, state, rightColX, startY, colW);
+            if (state.creature) this._renderCreature(ui, state, rightColX, startY, colW, panelHeight);
             else ui.drawStyled('hint', 'Select or hover a creature to read about it.', rightColX + (colW / 2), startY + (panelHeight / 2));
         } else if (state.displayQuestId) {
             this._renderQuestDetails(ui, state, rightColX, startY, colW, panelHeight);
@@ -126,35 +128,72 @@ export class JournalRenderer {
         }
     }
 
-    /* One creature's page: what has been learnt, and what more kills would show. */
-    _renderCreature(ui, state, x, y, w) {
+    /* One creature's page: its battle animation, what has been learnt, and what more kills would show. It scrolls like a quest's details. */
+    _renderCreature(ui, state, x, y, w, h) {
         const c = state.creature;
         const pad = 32, left = x + pad, width = w - pad * 2;
-        ui.drawStyled('title', c.name, x + w / 2, y + 76);
-        ui.drawLineWithGothicFlourish(x + w / 2 - 150, y + 105, 300, UITheme.colors.borderHighlight);
-        let cy = y + 150;
+        const scroll = state.detailsScroll || 0;
+        const viewH = state.detailsViewH || h;
+        ui.startClip(x, y + 4, w, h - 8);
+        const top = y - scroll;
+        ui.drawStyled('title', c.name, x + w / 2, top + 76);
+        ui.drawLineWithGothicFlourish(x + w / 2 - 150, top + 105, 300, UITheme.colors.borderHighlight);
+        let cy = top + 120;
+
+        // the battle animation, front view, as in a fight (rows 0-1 of its sheet)
+        const img = this.loader.get(c.sprite);
+        const size = 320;
+        if (img && img.width) {
+            const perRow = Math.max(1, Math.floor(img.width / c.frameSize));
+            const frame = Math.floor(performance.now() / 100) % c.frames;
+            ctxPixel(ui.ctx);
+            ui.drawSprite(img, (frame % perRow) * c.frameSize, Math.floor(frame / perRow) * c.frameSize, c.frameSize, c.frameSize, x + (w - size) / 2, cy, size, size);
+        }
+        cy += size + 40;
+
         const para = (text, color = UITheme.colors.textMain) => {
             for (const line of ui.getWrappedLines(text, width, UITheme.fonts.body)) {
                 ui.drawText(line, left, cy, UITheme.fonts.body, color, 'left');
                 cy += 36;
             }
         };
-        para(`Killed: ${c.kills}    ${c.kind.join(', ')}`, UITheme.colors.textMuted);
-        if (c.note) { cy += 8; para(c.note); }
-        const section = (title, text) => {
+        const heading = (title) => {
             cy += 24;
             ui.drawStyled('heading', title, left, cy);
-            cy += 10;
+            cy += 16;
             ui.drawLineWithGothicFlourish(left, cy, width, UITheme.colors.borderHighlight);
             cy += 36;
+        };
+        const section = (title, text) => {
+            heading(title);
             if (text === null) para('Not yet learnt.', UITheme.colors.textMuted);
             else para(text || 'None');
         };
+        para(`Killed: ${c.kills}    ${c.kind.join(', ')}`, UITheme.colors.textMuted);
+        if (c.note) { cy += 8; para(c.note); }
+
+        heading('Stats by level');
+        if (!c.stats) para('Not yet learnt.', UITheme.colors.textMuted);
+        else {
+            const colW = 140, first = left + width - colW * c.stats.length;
+            const row = (label, cells, color) => {
+                ui.drawText(label, left, cy, UITheme.fonts.body, UITheme.colors.textMuted, 'left');
+                cells.forEach((v, i) => ui.drawText(String(v), first + colW * (i + 1) - 8, cy, UITheme.fonts.body, color, 'right'));
+                cy += 36;
+            };
+            row('', c.stats.map(s => `Lv ${s.level}`), UITheme.colors.textHighlight);
+            c.statRows.forEach((label, r) => row(label === 'Attack' && c.stats[0].attackType ? `Attack (${c.stats[0].attackType})` : label, c.stats.map(s => s.values[r]), UITheme.colors.textMain));
+        }
         section('Arms and skills', c.abilities === null ? null : [...c.weapons, ...c.abilities].join(', '));
         section('Weak to', c.weak === null ? null : c.weak.join(', '));
         section('Resists', c.resists === null ? null : c.resists.join(', '));
         section('Can drop', c.drops === null ? null : c.drops.join(', '));
         if (c.next) { cy += 24; para(`Kill ${c.next - c.kills} more to learn more.`, UITheme.colors.textHighlight); }
+        ui.endClip();
+
+        const contentH = cy + 16 - top;
+        if (state.setDetailsHeight) state.setDetailsHeight(contentH - (h - viewH));
+        if (contentH > h) ui.drawScrollbar(x + w - 8 - UITheme.scrollbar.width, y + 8, UITheme.scrollbar.width, h - 16, scroll, contentH - h, h);
     }
 
     _renderQuestDetails(ui, state, x, y, w, h) {
@@ -377,4 +416,4 @@ export class JournalRenderer {
         ui.drawSprite(sheet, srcX, srcY, ICON_SIZE, ICON_SIZE, x, y, size, size);
         return true;
     }
-}
+}

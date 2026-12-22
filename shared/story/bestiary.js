@@ -1,14 +1,15 @@
 // shared/story/bestiary.js: what the party has met and killed, and what it has learnt of each. Browser-free.
 //
-// gameState.bestiary = { [entityId]: { seen: n, kills: n } }. It is the player's own (saved with the party, per player in multiplayer).
+// gameState.bestiary = { [entityId]: { seen: n, kills: n, level: highest met } }. It is the player's own (saved with the party, per player in multiplayer).
 // More kills reveal more (TIERS); a boss gives everything up on its first death.
 import { gameState } from '../core/gameState.js';
 import { ENTITY_DEFINITIONS } from '../characters/entityDefinitions.js';
+import { EntityFactory } from '../characters/entityFactory.js';
 import { LootTableDefinitions } from '../items/lootTableDefinitions.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
 import { AbilityDefinitions } from '../abilities/abilityDefinitions.js';
 
-export const TIERS = { abilities: 1, resistances: 3, loot: 5 };   // kills needed
+export const TIERS = { stats: 1, abilities: 1, resistances: 3, loot: 5 };   // kills needed
 
 const NOTES = {
     MAD_MAN: 'A villager whose mind gave way. Attacks whatever comes near, with whatever is to hand.',
@@ -65,15 +66,41 @@ export const speciesOf = (c) => {
     return (e && (e.definitionKey || e.templateId || e.state?.definitionKey || e.state?.templateId)) || null;
 };
 
+const levelFrom = (rec, c) => { rec.level = Math.max(rec.level || 1, (c.originalEntity || c).level || 1); };
+
+export const PROJECTION_STEPS = [0, 3, 6];   // levels above the highest met that the stat table looks ahead to
+
+const best = (table) => Object.entries(table || {}).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])[0] || null;
+
+/* A creature's numbers at a level, as it would be made for a fight (its first weapon when it picks from several). */
+function statsAt(id, level) {
+    const def = ENTITY_DEFINITIONS[id];
+    const over = { level, ...(def.armedWith?.length && !def.equipment?.mainHand ? { equipment: { mainHand: def.armedWith[0] } } : {}) };
+    const s = EntityFactory.create(id, over).calculatedStats;
+    const atk = best(s.attack);
+    return {
+        level,
+        attackType: atk ? atk[0] : '',
+        values: [
+            Math.round(s.maxHp), Math.round(s.maxStamina), Math.round(s.maxInsight), Math.round(s.speed),
+            atk ? Math.round(atk[1]) : 0,
+            ['blunt', 'slash', 'pierce'].map(t => Math.round(s.defense[t] || 0)).join('/'),
+            Math.round(s.accuracy), Math.round(s.evasion), `${Math.round(s.critChance * 100)}%`
+        ]
+    };
+}
+export const STAT_ROWS = ['Health', 'Stamina', 'Insight', 'Speed', 'Attack', 'Defense (blunt/slash/pierce)', 'Accuracy', 'Evasion', 'Critical'];
+
 export const Bestiary = {
     recordSeen(enemies) {
-        for (const c of enemies || []) { const e = entry(speciesOf(c)); if (e) e.seen += 1; }
+        for (const c of enemies || []) { const e = entry(speciesOf(c)); if (e) { e.seen += 1; levelFrom(e, c); } }
     },
     recordKills(enemies) {
         for (const c of enemies || []) {
             const e = entry(speciesOf(c));
             if (!e) continue;
             e.kills += 1;
+            levelFrom(e, c);
             if (!e.seen) e.seen = 1;
         }
     },
@@ -99,9 +126,11 @@ export const Bestiary = {
         const weapons = [...(def.armedWith || []), def.equipment?.mainHand].map(w => ItemDefinitions[typeof w === 'string' ? w : w?.defId]?.name).filter(Boolean);
         const nextKills = boss ? null : Object.values(TIERS).filter(n => n > rec.kills).sort((a, b) => a - b)[0] || null;
         return {
-            id, name: def.name, kills: rec.kills, seen: rec.seen,
+            id, name: def.name, kills: rec.kills, seen: rec.seen, statRows: STAT_ROWS,
             kind: tags.filter(t => t !== 'ENTITY' && !t.startsWith('LANG_')).map(t => cap(t.toLowerCase().replace(/_/g, ' '))),
             note: NOTES[id] || '',
+            sprite: def.spritePortrait, frameSize: def.frameSize || 128, frames: def.battlePortraitFramesFront || 32,
+            stats: has('stats') ? PROJECTION_STEPS.map(n => statsAt(id, (rec.level || 1) + n)) : null,
             abilities: has('abilities') ? abilities : null,
             weapons: has('abilities') ? [...new Set(weapons)] : null,
             weak: has('resistances') ? res.filter(([, v]) => v < 0).map(([k, v]) => `${cap(k)} ${pct(v)}`) : null,
