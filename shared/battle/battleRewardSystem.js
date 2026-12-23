@@ -17,7 +17,7 @@ export class BattleRewardSystem {
      * @returns {Array<string>} An array of formatted UI messages describing the rewards. It also carries `summary`: the same as data, for the
      *          one screen the battle shows of it all (battleRewardsBar.js):
      *          { kind: 'victory' | 'escape', xp, currency, found (all the coin, when it was shared), given (items that went to other players),
-     *            items: [{ id, qty, name }], members: [{ combatant, xp, xpBefore, xpNow, xpMax, levelBefore, level, traits: [{ id, bad }], rank, fallen }] }
+     *            items: [{ id, qty, item (the one in the bag) }], members: [{ combatant, xp, xpBefore, xpNow, xpMax, levelBefore, level, traits: [{ id, bad }], rank, fallen }] }
      */
     /* `share`: a party of several players (multiplayer): { players: [ids, the same order everywhere], me: this player's id }. The money is
        split evenly (the odd coins to one player, by the battle's dice), each dropped item goes to one player at random, and this browser
@@ -117,8 +117,8 @@ export class BattleRewardSystem {
 
             const lootStrings = Object.entries(itemCounts).flatMap(([id, count]) => {
                 // (a weapon rolls its own level and maybe an enchantment: items/dropVariants.js; each is named on its own)
-                return InventorySystem.addLoot(id, count).map(({ qty, name }) => {
-                    summary.items.push({ id, qty, name: name || null });
+                return InventorySystem.addLoot(id, count).map(({ qty, name, item }) => {
+                    summary.items.push({ id, qty, item });
                     const readableName = name || id.replace(/_/g, ' ');
                     return qty > 1 ? `${readableName} x${qty}` : readableName;
                 });

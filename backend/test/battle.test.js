@@ -298,6 +298,7 @@ test('what a fight earned is one screen: XP, levels, coin, items and traits toge
         assert.equal(hero.level, hero.combatant.originalEntity.level);
         assert.equal(gameState.party.currency - coin0, r.currency);
         assert.equal(gameState.party.inventory.reduce((n, i) => n + (i.qty || 1), 0) - bag0, r.items.reduce((n, i) => n + i.qty, 0), 'the items listed are the items in the bag');
+        assert.ok(r.items.every(i => gameState.party.inventory.includes(i.item) && i.item.defId === i.id), 'each with the real item, for its card');
         key(bc, 'Enter');
         assert.ok(s.rewards, 'the same press twice does not close it unread');
         for (let i = 0; i < 200; i++) bc.update(0.5);

@@ -5,6 +5,7 @@ import { TargetingResolver } from '../../../../shared/battle/targetingResolver.j
 import { AbilityPreview } from '../../ui/abilityPreview.js';
 import { drawRewardsBar, REWARDS_BAR_H } from './battleRewardsBar.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
+import { TooltipSystem } from '../../ui/tooltipSystem.js';
 
 export class BattleHUDRenderer {
   constructor(ctx, config, loader, ui, combatantRenderer) {
@@ -13,6 +14,7 @@ export class BattleHUDRenderer {
     this.loader = loader;
     this.ui = ui;
     this.combatantRenderer = combatantRenderer;
+    this.tooltips = new TooltipSystem(ui, loader);   // the cards of the items won (battleRewardsBar.js)
     this.SRC_SIZE = 64; // Icon sprite sheet cell size (upgraded from 32)
     this.HUD = {
       CARD_W: 384,
@@ -108,7 +110,7 @@ export class BattleHUDRenderer {
       if (state.rewards) {
         const { CANVAS_WIDTH: w, CANVAS_HEIGHT: h } = this.config;
         this._messageBar(0, h - REWARDS_BAR_H, w, REWARDS_BAR_H);
-        drawRewardsBar(this.ui, this.loader, state.rewards, { x: 0, y: h - REWARDS_BAR_H, w, h: REWARDS_BAR_H }, hitboxes, state.hoveredElement && state.hoveredElement.id);
+        drawRewardsBar(this.ui, this.loader, state.rewards, { x: 0, y: h - REWARDS_BAR_H, w, h: REWARDS_BAR_H }, hitboxes, state.hoveredElement && state.hoveredElement.id, this.tooltips);
       }
     }
 

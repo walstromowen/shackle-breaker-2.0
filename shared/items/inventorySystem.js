@@ -19,16 +19,18 @@ export const InventorySystem = {
     /**
      * Loot: like addItem, but a weapon rolls its own level and maybe an enchantment, one by one (items/dropVariants.js). Use it for what a loot
      * table gives (a fallen enemy, a chest, a search), not for what is bought, crafted or handed over. Returns what was added, for the screen:
-     * [{ id, qty, name }] (a weapon one by one, with its name: "Lv 3 Flame-Wrought Shortsword"; anything else as one entry, name null).
+     * [{ id, qty, name, item }] (a weapon one by one, with its name: "Lv 3 Flame-Wrought Shortsword"; anything else as one entry, name null; `item`
+     * is the one now in the bag).
      */
     addLoot(defId, amount = 1, rand = Math.random) {
-        if (!rollsVariant(defId)) { this.addItem(defId, amount); return [{ id: defId, qty: amount, name: null }]; }
+        const inBag = () => gameState.party.inventory.findLast(i => i.defId === defId) || null;
+        if (!rollsVariant(defId)) { this.addItem(defId, amount); return [{ id: defId, qty: amount, name: null, item: inBag() }]; }
         const act = ActSystem.getAct ? ActSystem.getAct() : 1;
         const added = [];
         for (let i = 0; i < amount; i++) {
             const v = rollWeaponVariant(defId, act, rand);
             this.addItem(defId, 1, { level: v.level, ...(v.enchantment ? { enchantment: v.enchantment } : {}), ...(v.trait ? { trait: v.trait } : {}) });
-            added.push({ id: defId, qty: 1, name: variantName(defId, v), level: v.level, enchanted: !!v.enchantment });
+            added.push({ id: defId, qty: 1, name: variantName(defId, v), level: v.level, enchanted: !!v.enchantment, item: inBag() });
         }
         return added;
     },

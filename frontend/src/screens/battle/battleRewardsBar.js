@@ -14,7 +14,6 @@ const F = { name: UITheme.fonts.cardTitle, small: UITheme.fonts.cardSmall, note:
 const LEVEL_ICON = { col: 7, row: 0 };   // the Level Up tab's, on the ui_icons sheet
 
 const traitName = (id) => TRAIT_DEFINITIONS[id]?.name || id.replace(/_/g, ' ');
-const itemName = (it) => it.name || ItemDefinitions[it.id]?.name || it.id.replace(/_/g, ' ');
 
 function width(ctx, text, font) {
     ctx.save();
@@ -146,38 +145,25 @@ function drawMember(ui, loader, m, x, y, w, h) {
     ctx.restore();
 }
 
-/* The items: each with its name when they all fit so; else only a weapon with a level or enchantment of its own is named, or, with very many, none:
-   their pictures and amounts */
+/* The items: their pictures and amounts, smaller when there are very many. What each is, its card tells on hover (drawRewardsBar). */
 function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
     const ctx = ui.ctx, C = UITheme.colors;
-    const items = s.items.map((it, i) => ({ ...it, i, def: ItemDefinitions[it.id] })).filter(it => it.def);
+    const items = s.items.map(it => ({ ...it, def: ItemDefinitions[it.id] })).filter(it => it.def);
     if (!items.length) {
         if (s.kind === 'victory') ui.drawText('The enemies left nothing useful behind.', x, y + 24, F.note, C.textMuted);
         return;
     }
     const note = s.given > 0 ? (s.given === 1 ? '1 item went to another player' : `${s.given} items went to the other players`) : '';
-    const room = h - (note ? 28 : 0);
-    const text = (it) => `${itemName(it)}${it.qty > 1 ? ` x${it.qty}` : ''}`;
-    const fit = (size, named) => {
-        const chips = items.map(it => {
-            const label = named(it) ? cut(ctx, text(it), F.small, w - size - 16) : '';   // (a very long name is cut short; the mouse on it tells it all)
-            return { ...it, label, w: size + (label ? 16 + width(ctx, label, F.small) : 0) };
-        });
-        const rows = flow(chips, w, Math.floor((room + 6) / (size + 6)), 10);
-        return rows && { rows, size };
-    };
-    let laid = fit(44, () => true);
-    for (const size of [64, 56, 44]) laid ||= fit(size, it => !!it.name);
-    for (const size of [64, 56, 44, 32, 24]) laid ||= fit(size, () => false);
-    const { rows, size } = laid || { rows: [], size: 0 };
-    rows.forEach((row, r) => row.forEach(it => {
-        const ix = x + it.x, iy = y + r * (size + 6), id = `REWARD_ITEM_${it.i}`;
+    const room = h - (note ? 28 : 0), gap = 8;
+    const perRow = (size) => Math.floor((w + gap) / (size + gap));
+    const size = [64, 56, 44, 32, 24].find(z => items.length <= perRow(z) * Math.floor((room + gap) / (z + gap))) || 24;
+    items.forEach((it, i) => {
+        const ix = x + (i % perRow(size)) * (size + gap), iy = y + Math.floor(i / perRow(size)) * (size + gap), id = `REWARD_ITEM_${i}`;
         ui.drawPanel(ix, iy, size, size, 'rgba(25, 23, 20, 0.8)', 'slot');
-        if (hovered === id) ui.drawRect(ix, iy, size, size, C.borderHighlight, false);
         ctx.imageSmoothingEnabled = false;
         ui.drawItemIcon(loader, it.def, ix, iy, size);
-        if (it.label) ui.drawText(it.label, ix + size + 8, iy + size / 2 + 8, F.small, it.name ? C.textHighlight : C.textMain);
-        else if (it.qty > 1) {
+        if (hovered === id) ui.drawRect(ix, iy, size, size, C.borderHighlight, false);
+        if (it.qty > 1) {
             ctx.save();
             ctx.font = F.small;
             ctx.textAlign = 'right';
@@ -189,13 +175,14 @@ function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
             ctx.fillText(String(it.qty), ix + size - 3, iy + size - 4);
             ctx.restore();
         }
-        hits.push({ id, x: ix, y: iy, w: it.w, h: size, about: text(it) });
-    }));
+        hits.push({ id, x: ix, y: iy, w: size, h: size, item: it.item || { defId: it.id } });
+    });
     if (note) ui.drawText(note, x, y + h - 4, F.note, C.textMuted);
 }
 
-/** Draws the summary `s` in the message bar's box (x, y, w, h), and adds what the mouse can be on to `hitboxes`. */
-export function drawRewardsBar(ui, loader, s, { x, y, w, h }, hitboxes, hovered) {
+/** Draws the summary `s` in the message bar's box (x, y, w, h), and adds what the mouse can be on to `hitboxes`. `tooltips` (ui/tooltipSystem.js) draws
+    the card of the item under the mouse: the same one as in the character menu. */
+export function drawRewardsBar(ui, loader, s, { x, y, w, h }, hitboxes, hovered, tooltips) {
     const ctx = ui.ctx, C = UITheme.colors, hits = [];
     const left = x + PAD_X, top = y + TOP, right = x + w - PAD_X;
 
@@ -235,6 +222,9 @@ export function drawRewardsBar(ui, loader, s, { x, y, w, h }, hitboxes, hovered)
     if (itemsW) ctx.fillRect(right - itemsW - GAP / 2, top, 1, BODY_H);
 
     const on = hits.find(b => b.id === hovered);
-    if (on) ui.drawMessageBox(on.about, Math.max(x + 380, Math.min(x + w - 380, on.x + on.w / 2)), y - 12, { bottom: true, maxWidth: 720, maxLines: 10 });
+    if (on && on.item) {
+        const card = { ...on, type: 'inventory', index: 0, cardAbove: y - 12 };
+        tooltips.render({ loader, hoveredHitboxId: on.id, filteredInventory: [on.item], member: s.members[0] && s.members[0].combatant.originalEntity }, [card]);
+    } else if (on) ui.drawMessageBox(on.about, Math.max(x + 380, Math.min(x + w - 380, on.x + on.w / 2)), y - 12, { bottom: true, maxWidth: 720, maxLines: 10 });
     hitboxes.push(...hits.map(({ id, x: hx, y: hy, w: hw, h: hh }) => ({ id, x: hx, y: hy, w: hw, h: hh })));
 }

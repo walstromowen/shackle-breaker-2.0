@@ -643,6 +643,11 @@ export class TooltipSystem {
     if (ty + contentHeight > screenH) {
       ty = screenH - contentHeight - 24;
     }
+    // a hitbox low on the screen can ask for its card over it instead (`cardAbove`: the y the card ends at): the battle's summary bar
+    if (hoveredHitbox.cardAbove !== undefined) {
+      tx = Math.max(24, Math.min(screenW - this.WIDTH - 24, hoveredHitbox.x + (hoveredHitbox.w - this.WIDTH) / 2));
+      ty = hoveredHitbox.cardAbove - contentHeight;
+    }
     if (ty < 24) ty = 24;
 
     // 3. Draw Gothic Panel
