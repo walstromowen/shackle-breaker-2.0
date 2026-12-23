@@ -231,7 +231,7 @@ test('an encounter\'s unavoidable harm lands as its stage appears (the chest exp
     c.pendingDecision = c.model.getCurrentStage().decisions[0];
     quiet(() => c.executeLogic());
     assert.equal(hero.hp, hp1, 'Brace for impact! does not burn again');
-    assert.ok(c.pendingLogicResponse.response.messages.some(m => /burn/.test(m)), 'what it did is still told after the button');
+    assert.ok(c.pendingLogicResponse.response.gains.finish().members[0].extra.some(g => /burn/i.test(g.text)), 'what it did is still told after the button');
     assert.ok(c.pendingLogicResponse.response.shouldEndEncounter);
     // a stage with real choices waits for the choice
     assert.deepEqual(EncounterLogic.entryResults(E.treasure_chest.stages[E.treasure_chest.initialStage] || {}), []);

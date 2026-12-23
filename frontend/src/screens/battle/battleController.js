@@ -14,6 +14,7 @@ import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
 import { QuestSystem } from '../../../../shared/story/questSystem.js';
 import { BaseController } from '../../engine/baseController.js';
 import { TargetSelection } from './targetSelection.js';
+import { REWARDS_MIN_SECONDS, REWARDS_SHARED_SECONDS } from '../../ui/rewardsBar.js';
 import { seedRandom, unseedRandom, withoutSeed, getRandomState, setRandomState } from '../../../../shared/core/random.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { multiplayer } from '../../engine/multiplayerClient.js';
@@ -31,9 +32,6 @@ const BATTLE_KEYS = {
     'ShiftLeft': 'TOGGLE_DETAILS', 'ShiftRight': 'TOGGLE_DETAILS',
     'KeyH': 'TOGGLE_DETAILS'
 };
-
-/* The summary of what a fight earned: how long it takes no input for, and how long it stays by itself in a shared fight */
-const REWARDS_MIN_SECONDS = 0.35, REWARDS_SHARED_SECONDS = 8;
 
 /* The battle screen's brain: reads the player's keys and mouse, keeps the battle moving from phase to phase, and hands everything else on.
      the rules and the turn queue ........ shared/battle (battleState, battleQueue, enemyAI, turnManager, targetingResolver)

@@ -15,7 +15,7 @@ export class BattleRewardSystem {
      * @param {Array} enemyRoster - Array of CombatantModels
      * @param {Array} battleLedger - Array of battle events (e.g., kills, ability uses)
      * @returns {Array<string>} An array of formatted UI messages describing the rewards. It also carries `summary`: the same as data, for the
-     *          one screen the battle shows of it all (battleRewardsBar.js):
+     *          one screen the battle shows of it all (ui/rewardsBar.js):
      *          { kind: 'victory' | 'escape', xp, currency, found (all the coin, when it was shared), given (items that went to other players),
      *            items: [{ id, qty, item (the one in the bag) }], members: [{ combatant, xp, xpBefore, xpNow, xpMax, levelBefore, level, traits: [{ id, bad }], rank, fallen }] }
      */

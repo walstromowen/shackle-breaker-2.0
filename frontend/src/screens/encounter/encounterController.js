@@ -19,6 +19,8 @@ import { encounterDefinitions } from '../../../../shared/story/encounterDefiniti
 import { Covenants } from '../../../../shared/story/covenants.js';
 import { ActSystem } from '../../../../shared/story/actSystem.js';
 import { huntResults } from '../../../../shared/story/hunts.js';
+import { REWARDS_MIN_SECONDS, REWARDS_SHARED_SECONDS } from '../../ui/rewardsBar.js';
+import { UI_SFX } from '../../ui/uiSfx.js';
 import { rollActStock } from '../../../../shared/items/actStock.js';
 
 /* A party of several players shares an encounter: every member's browser plays it from the same seed. A choice is a vote (the leader's
@@ -67,9 +69,10 @@ export class EncounterController extends BaseController {
     this.hintPulse = 0;               // a click that did nothing makes the "hold to skip" hint flare for a moment
     this.imageTransition = { active: false, timer: 0, duration: 0.4, previousInfo: null, previousPartyMember: null };
     this.rewardQueue = [];
-    this.rewardItemsByMessage = {};   // reward message text -> [{id, qty}] (pictures of the items it lists)
-    this.currentRewardItems = null;   // the items of the reward message on screen
-    this.pendingEndEncounterPayload = null;
+    this.gains = null;                // what the last choice earned, on one screen (encounterGains.js, ui/rewardsBar.js): waiting to be shown, or up
+    this.gainsEnd = null;             // the encounter ends when it is closed: { payload, tempering }
+    this.gainsAge = 0;                // seconds it has been up
+    this.pendingEnd = null;           // how the encounter ends after its last page: { payload, tempering }
     this.rewardsEndEncounter = false;
     this.pendingSceneChange = null;
     this.rewardReturnStageId = null;
@@ -182,9 +185,10 @@ export class EncounterController extends BaseController {
     this._cueKey = null;              // the stage whose sound cues (sfx / ambience) have been played
     this._entry = null;               // what the stage on screen did to the party as it appeared (EncounterLogic.entryResults)
     this.rewardQueue = [];
-    this.rewardItemsByMessage = {};   // reward message text -> [{id, qty}] (pictures of the items it lists)
-    this.currentRewardItems = null;   // the items of the reward message on screen
-    this.pendingEndEncounterPayload = null;
+    this.gains = null;                // what the last choice earned, on one screen (encounterGains.js, ui/rewardsBar.js): waiting to be shown, or up
+    this.gainsEnd = null;             // the encounter ends when it is closed: { payload, tempering }
+    this.gainsAge = 0;                // seconds it has been up
+    this.pendingEnd = null;           // how the encounter ends after its last page: { payload, tempering }
     this.rewardsEndEncounter = false;
     this.pendingSceneChange = null;
     this.rewardReturnStageId = null;
@@ -293,6 +297,13 @@ export class EncounterController extends BaseController {
         this.skipMessageAnimation = false;
         this._continuePressed = false;
         this.showNextReward();
+      }
+    } else if (this.actionPhase === 'gains') {
+      // what the choice earned: up once the words are told, until the player goes on (by itself only in a shared encounter)
+      if (this._gainsReady()) {
+        if (this.gainsAge === 0 && (this.gains.items.length || this.gains.currency)) events.emit('PLAY_SFX', { id: UI_SFX.pickup, volume: 0.8, pitch: 1.0 });
+        this.gainsAge += dt;
+        if (this.mp && this.gainsAge >= REWARDS_SHARED_SECONDS) this._dismissGains();
       }
     } else if (this.actionPhase === 'ending_delay') {
       this.rollTimer -= dt;
@@ -692,6 +703,49 @@ export class EncounterController extends BaseController {
     return decisionAlpha(this.textTimer, this._currentText(), 0) >= NARRATION.DECISION_READY;
   }
 
+  /** Is the bar with what the choice earned up? It waits for the stage's words (at the encounter's end they have been read already). */
+  _gainsReady() {
+    if (this.actionPhase !== 'gains' || !this.gains) return false;
+    return !!this.gainsEnd || (!!this.lastText && this.textTimer >= textEndTimer(this.lastText));
+  }
+
+  /** Shows what the choice earned, if anything: then the encounter goes on where it is, or ends (`end`: { payload, tempering }). */
+  _openGains(end = null) {
+    if (!this.gains) {
+      if (end) this._finishEncounter(end);
+      return;
+    }
+    this.gainsEnd = end;
+    this.gainsAge = 0;
+    this.actionPhase = 'gains';
+  }
+
+  _dismissGains() {
+    const end = this.gainsEnd;
+    this.gains = null;
+    this.gainsEnd = null;
+    this.inputCooldown = 0.3;
+    if (end) { this._finishEncounter(end); return; }
+    // the stage's words stay, and its choices come up now
+    this.actionPhase = 'none';
+    this.skipMessageAnimation = false;
+    this.textTimer = textEndTimer(this.lastText);
+  }
+
+  /* The player's press while the bar is due or up. True: it was for the bar. */
+  _pressGains() {
+    if (this.actionPhase !== 'gains') return false;
+    if (!this._gainsReady()) this.hintPulse = 1;      // the words are still being told: only a hold hurries them
+    else if (this.gainsAge >= REWARDS_MIN_SECONDS) { this.playConfirmSound(); this._dismissGains(); }
+    return true;
+  }
+
+  _finishEncounter({ payload, tempering }) {
+    this.endEncounter(payload);
+    // Codey's whetstone opens once the conversation is over (each player works their own bag and pays their own fee)
+    if (tempering) events.emit('OPEN_WORKSHOP', { station: 'tempering', title: "Codey's Whetstone" });
+  }
+
   _pressContinue() {
     this.playConfirmSound();
     this.inputCooldown = 0.3;
@@ -713,6 +767,8 @@ export class EncounterController extends BaseController {
     switch (this.actionPhase) {
       case 'message': case 'reward_delay': case 'rolling': case 'hold_base': case 'apply_mod': case 'result': case 'ending_delay':
         return true;   // (a told line waits for its "Continue.", which a hold also presses)
+      case 'gains':
+        return !this._gainsReady();
       case 'none':
         if (this.skipMessageAnimation) return false;
         return this.textTimer < decisionsDoneTimer(this._currentText(), this._decisionCount());
@@ -801,7 +857,7 @@ export class EncounterController extends BaseController {
       this.hasDoneIntro = true;
       return;
     }
-    if ((this.actionPhase === 'message' || this.actionPhase === 'none' || this.actionPhase === 'reward_delay') && this.textTimer < end) {
+    if ((this.actionPhase === 'message' || this.actionPhase === 'none' || this.actionPhase === 'reward_delay' || this.actionPhase === 'gains') && this.textTimer < end) {
       this.textTimer = end;                        // the words are all there; the story waits for the player to read them
       return;
     }
@@ -818,6 +874,7 @@ export class EncounterController extends BaseController {
     if (!this.model) return;
     if (this._swallowClick) { this._swallowClick = false; return; }   // the release that ends a hold-to-skip
     if (this.inputCooldown > 0) return;
+    if (this._pressGains()) return;      // (anywhere on the screen)
 
     if (this.actionPhase === 'wait_for_roll') {
       if (hitboxId === 'BTN_ROLL') {
@@ -882,6 +939,11 @@ export class EncounterController extends BaseController {
         this.inputCooldown = 0.15;
         this.triggerRoll();
       }
+      return;
+    }
+
+    if (this.actionPhase === 'gains') {
+      if ((intent === 'CONFIRM' || intent === 'CANCEL') && !(e && e.repeat)) this._pressGains();
       return;
     }
 
@@ -1139,7 +1201,7 @@ export class EncounterController extends BaseController {
         entry.consumed = true;
         resultsArray = resultsArray.filter(r => !EncounterLogic.ENTRY_RESULTS.has(r.type));   // (the stage's one outcome: entryResults took every one of these)
       }
-      const logicResponse = EncounterLogic.resolveResults(resultsArray, this.model, this.worldManager);
+      const logicResponse = EncounterLogic.resolveResults(resultsArray, this.model, this.worldManager, (entryHere && entry.gains) || this.gains || undefined);   // (this.gains: a shared encounter went on before I had closed it)
       if (entryHere) {
         logicResponse.messages.unshift(...entry.messages);
         if (entry.isGameOver) logicResponse.isGameOver = true;
@@ -1162,6 +1224,12 @@ export class EncounterController extends BaseController {
       return;
     }
     
+    // a fight or a shop opens at once: what was earned floats up there instead
+    const isElsewhere = isStartingBattle || logicResponse.isOpeningShop;
+    if (isElsewhere) logicResponse.gains.toast();
+    this.gains = isElsewhere ? null : logicResponse.gains.finish();
+    const tempering = !!logicResponse.isOpeningTempering;
+
     const party = gameState.party.members;
     const nextLivingIndex = party.findIndex(m => m.hp > 0);
     const isTotalWipe = logicResponse.isGameOver || (logicResponse.forceCharacterSwitch && nextLivingIndex === -1);
@@ -1218,8 +1286,7 @@ export class EncounterController extends BaseController {
       }
       this.rewardReturnStageId = this.model.currentStageId || null;
       this.rewardsEndEncounter = false;
-      this.rewardQueue = [...logicResponse.messages];
-      this.rewardItemsByMessage = logicResponse.messageItems || {};
+      this.rewardQueue = [logicResponse.messages.join('\n\n')];   // (all of it on one page)
       this.showNextReward();
       return;
     }
@@ -1236,10 +1303,20 @@ export class EncounterController extends BaseController {
       this.updateBGM();
     }
 
+    if (!hasMessages && !logicResponse.shouldEndEncounter && this.gains) {
+      // the new stage tells its words from the start; what the choice earned comes up after them
+      if (logicResponse.modelChanged || logicResponse.stageChanged) {
+        this.lastText = "";
+        this.textTimer = STAGE_START_TIMER;
+        this.skipMessageAnimation = false;
+      }
+      this._openGains();
+      return;
+    }
+
     if (hasMessages && logicResponse.shouldEndEncounter) {
-      this.rewardQueue = [...logicResponse.messages];
-      this.rewardItemsByMessage = logicResponse.messageItems || {};
-      this.pendingEndEncounterPayload = logicResponse.endEncounterPayload;
+      this.rewardQueue = [logicResponse.messages.join('\n\n')];   // (all of it on one page)
+      this.pendingEnd = { payload: logicResponse.endEncounterPayload, tempering };
       this.rewardsEndEncounter = true;
       this.pendingSceneChange = null;
       if (!logicResponse.forceCharacterSwitch) this._triggerImageTransition();
@@ -1250,17 +1327,14 @@ export class EncounterController extends BaseController {
     if (isStartingBattle) {
       this.actionPhase = 'ending';
     } else if (logicResponse.shouldEndEncounter) {
-      this.endEncounter(logicResponse.endEncounterPayload);
-      // Codey's whetstone opens once the conversation is over (each player works their own bag and pays their own fee)
-      if (logicResponse.isOpeningTempering) events.emit('OPEN_WORKSHOP', { station: 'tempering', title: "Codey's Whetstone" });
+      this._openGains({ payload: logicResponse.endEncounterPayload, tempering });
     }
   }
 
   showNextReward() {
     if (!this.rewardQueue || this.rewardQueue.length === 0) {
-      this.currentRewardItems = null;
       if (this.rewardsEndEncounter) {
-        this.endEncounter(this.pendingEndEncounterPayload);
+        this._openGains(this.pendingEnd);
       } else {
         this._finishMidEncounterRewards();
       }
@@ -1268,7 +1342,6 @@ export class EncounterController extends BaseController {
     }
     
     const nextMsg = this.rewardQueue.shift();
-    this.currentRewardItems = this.rewardItemsByMessage[nextMsg] || null;
     this.model.stages = this.model.stages || {};
     this.model.stages["encounter_rewards_stage"] = {
       displayText: this.rewardsEndEncounter ? "Victory" : "Spoils",
@@ -1279,8 +1352,8 @@ export class EncounterController extends BaseController {
     this.model.advanceToStage("encounter_rewards_stage");
     this.selectedIndex = 0;
     this.actionPhase = 'reward_delay';
-    // The message is told word by word, then stays up a while so it can be read (and the item pictures, if it has any, seen)
-    this.rollTimer = NARRATION.BEAT + narrationPlan(nextMsg).duration + 3.0 + (this.currentRewardItems ? 1.5 : 0);
+    // The message is told word by word, then stays up a while so it can be read 
+    this.rollTimer = NARRATION.BEAT + narrationPlan(nextMsg).duration + 3.0;
     this.lastText = "";
     this.textTimer = STAGE_START_TIMER;
     this.skipMessageAnimation = false;
@@ -1310,6 +1383,7 @@ export class EncounterController extends BaseController {
     this.skipMessageAnimation = false;
     this.inputCooldown = 0.15;
     this.updateBGM();
+    this._openGains();
   }
 
   endEncounter(payload = null) {
@@ -1333,8 +1407,9 @@ export class EncounterController extends BaseController {
     this.model = null;
     this.pendingDecision = null;
     this.rewardQueue = [];
-    this.rewardItemsByMessage = {};   // reward message text -> [{id, qty}] (pictures of the items it lists)
-    this.currentRewardItems = null;   // the items of the reward message on screen
+    this.gains = null;                // what the last choice earned, on one screen (encounterGains.js, ui/rewardsBar.js): waiting to be shown, or up
+    this.gainsEnd = null;             // the encounter ends when it is closed: { payload, tempering }
+    this.gainsAge = 0;                // seconds it has been up
     this.pendingSceneChange = null;
     this.rewardReturnStageId = null;
     this.rewardsEndEncounter = false;
@@ -1382,13 +1457,14 @@ export class EncounterController extends BaseController {
   }
 
   /* The stage's unavoidable harm (EncounterLogic.entryResults), once: the bars and status icons change now. What it says ("afflicted with burn")
-     is kept and shown after the button, where the decision's own messages are. */
+     is kept and shown after the button, with what the decision earned (`gains`). */
   _applyEntry() {
     const e = this._entry;
     if (!e || e.applied || !this.model || e.key !== `${this.model.instanceId}:${this.model.currentStageId}`) return;
     e.applied = true;
     const res = EncounterLogic.resolveResults(e.results, this.model, this.worldManager);
     e.messages = res.messages || [];
+    e.gains = res.gains;
     e.isGameOver = !!res.isGameOver;
   }
 
@@ -1414,7 +1490,7 @@ export class EncounterController extends BaseController {
       skipMessageAnimation: this.skipMessageAnimation,
       textTimer: this.textTimer,
       stageTone: (this.model.getCurrentStage && this.model.getCurrentStage()?.tone) || this.model.tone || null,
-      stageEffect: (this.actionPhase === 'none' && this.model.getCurrentStage && this.model.getCurrentStage()?.effect) || null,
+      stageEffect: ((this.actionPhase === 'none' || (this.actionPhase === 'gains' && !this.gainsEnd)) && this.model.getCurrentStage && this.model.getCurrentStage()?.effect) || null,
       hasDoneIntro: this.hasDoneIntro,
       canSkip: this._isSkippable(),
       prologueSkip: this._isPrologue() ? { progress: Math.min(1, this.prologueHold / PROLOGUE_HOLD), pulse: this.prologueHint } : null,
@@ -1472,9 +1548,13 @@ export class EncounterController extends BaseController {
       return { ...decision, text };
     });
     
-    if (this.actionPhase !== 'none' && this.actionPhase !== 'ending_delay' && this.actionPhase !== 'reward_delay') {
+    if (this.actionPhase !== 'none' && this.actionPhase !== 'ending_delay' && this.actionPhase !== 'reward_delay' && this.actionPhase !== 'gains') {
       displayText = this.actionPhase === 'ending' ? this.lastText : this.actionMessage;
       displayDecisions = [];
+    }
+    if (this.actionPhase === 'gains') {
+      displayDecisions = [];
+      if (this.gainsEnd) displayText = this.lastText;   // the last words of the encounter stay as they are
     }
     // a line after a choice, or a reward line: its own "Continue." (the renderer fades it in when the words are done, like any choice)
     if (!this.mp && (this.actionPhase === 'message' || this.actionPhase === 'reward_delay')) {
@@ -1502,7 +1582,8 @@ export class EncounterController extends BaseController {
       imageInfo: currentImage,
       text: displayText,
       decisions: displayDecisions,
-      rewardItems: (this.actionPhase === 'reward_delay' && this.currentRewardItems) ? this.currentRewardItems : null,
+      gains: this._gainsReady() ? this.gains : null,
+      gainsAge: this.gainsAge,
       ui: { selectedDecisionIndex: this.selectedIndex, introAlpha: currentIntroAlpha }
     };
   }

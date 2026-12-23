@@ -5,7 +5,8 @@ import { UI_SFX } from '../../ui/uiSfx.js';
 import { gameState } from "../../../../shared/core/gameState.js";
 import { DIFFICULTY_MODIFIERS } from '../../../../shared/core/constants.js';
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
-import { drawItemChips } from '../../ui/itemChips.js';
+import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
+import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { drawToasts } from '../../ui/toasts.js';
 import { drawEmbers } from '../../ui/particles/embers.js';
 import { drawSmoke } from '../../ui/particles/smoke.js';
@@ -13,7 +14,7 @@ import { drawStatTooltip } from '../../ui/statTooltip.js';
 import { helpOptionsFor } from '../../../../shared/characters/statDescriptions.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { TONES, fxShake, fxFlash } from '../../ui/encounterFx.js';
-import { NARRATION, STAGE_START_TIMER, narrationPlan, textEndTimer, decisionAlpha } from '../../ui/narration.js';
+import { NARRATION, STAGE_START_TIMER, narrationPlan, decisionAlpha } from '../../ui/narration.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
 
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
@@ -137,7 +138,7 @@ export class EncounterRenderer {
 
         const {
             imageInfo, transition, text, title, stageName, encounter, decisions,
-            rewards, rewardItems, ui: uiState, party = [], currency = 0, skipMessageAnimation,
+            rewards, gains = null, gainsAge = 0, ui: uiState, party = [], currency = 0, skipMessageAnimation,
             textTimer = 0, stageTone = null, stageEffect = null, hasDoneIntro = false, canSkip = false, holdProgress = 0, hintPulse = 0, prologueSkip = null, actionPhase, rollData, hoveredElement, scrollOffsets, onLayoutUpdate
         } = state;
 
@@ -164,7 +165,6 @@ export class EncounterRenderer {
         const T_TITLE_START = 0;
         const T_COLS_START = 0.6;                            // the side pictures fade in under the title; the words begin as they finish (T_COLS_START + PHASE_COLS_FADE <= TEXT_START)
         const T_TEXT_START = NARRATION.TEXT_START;          // same clock as the controller (ui/narration.js)
-        const T_TEXT_END = textEndTimer(text);
 
         const ease = p => p * p * (3 - 2 * p);
 
@@ -460,21 +460,6 @@ export class EncounterRenderer {
             this.hotspots.push({ id: 'BTN_SKIP_PROLOGUE', x: px - totalW - 16, y: py - 40, w: totalW + 32, h: 56 });
             const over = focusId === 'BTN_SKIP_PROLOGUE';
             this.drawHoldPrompt(ctx, px, py, 'right', prologueSkip.progress, Math.max(prologueSkip.pulse, over ? 0.9 : 0), 1, label);
-        }
-
-        // ========================================================
-        // REWARD ITEMS (CENTER COLUMN, BOTTOM): the pictures of the items a reward message lists, on the same plates the
-        // overworld pickup toast uses. They fade in as soon as the message has finished typing.
-        // ========================================================
-        if (rewardItems && rewardItems.length > 0) {
-            const itemsAlpha = skipMessageAnimation ? 1.0 : ease(Math.max(0, Math.min(1, (timeElapsed - T_TEXT_END) / 0.6)));
-            if (itemsAlpha > 0) {
-                ctx.save();
-                ctx.globalAlpha = itemsAlpha;
-                ui.drawLineWithGothicFlourish(centerX + (centerW * 0.1), dividerY, centerW * 0.8, this.getAlphaColor(UITheme.colors.borderHighlight, itemsAlpha));
-                drawItemChips(ui, ctx, this.loader, rewardItems, centerX + centerW / 2, decisionViewportY + 8, { maxWidth: centerW - 192 });
-                ctx.restore();
-            }
         }
 
         // ========================================================
@@ -817,7 +802,7 @@ export class EncounterRenderer {
         ctx.restore();   // (the stage's jolt)
 
         // What the attribute under the mouse does (the bar is passive, so the keyboard has nothing to select here)
-        if (colsAlpha > 0.9 && !popupPhases.includes(actionPhase) && state.mouse && !state.isUsingKeyboard) {
+        if (colsAlpha > 0.9 && !gains && !popupPhases.includes(actionPhase) && state.mouse && !state.isUsingKeyboard) {
             const hit = Object.keys(attrCells).find(k => {
                 const r = attrCells[k];
                 return state.mouse.x >= r.x && state.mouse.x <= r.x + r.w && state.mouse.y >= r.y && state.mouse.y <= r.y + r.h;
@@ -825,9 +810,22 @@ export class EncounterRenderer {
             if (hit) drawStatTooltip(ui, hit, attrCells[hit], { placement: 'above', ...helpOptionsFor(party[0], gameState.difficulty || 'normal') });
         }
 
-        // XP, items and coin gained float up the right-hand column as toasts (ui/toasts.js), over the party, while the story goes on
+        // toasts raised elsewhere (ui/toasts.js) float up the right-hand column
         const toasts = gameState.ui?.toasts;
         if (toasts && toasts.length > 0) drawToasts(ctx, ui, this.loader, toasts, CANVAS_HEIGHT - 150, CANVAS_WIDTH - 24);
+
+        // what the choice earned, all of it at once, in the same bar as a battle's
+        if (gains) {
+            const y = CANVAS_HEIGHT - REWARDS_BAR_H;
+            this.tooltips = this.tooltips || new TooltipSystem(ui, this.loader);   // the cards of the items
+            this.tooltips.ui = ui;
+            ctx.save();
+            ctx.globalAlpha = ease(Math.min(1, gainsAge / 0.3));
+            ui.drawRect(0, y, CANVAS_WIDTH, REWARDS_BAR_H, '#0b0b0d', true);   // (the attributes and the purse are under it)
+            drawMessageBar(ui, 0, y, CANVAS_WIDTH, REWARDS_BAR_H);
+            drawRewardsBar(ui, this.loader, gains, { x: 0, y, w: CANVAS_WIDTH, h: REWARDS_BAR_H }, this.hotspots, focusId, this.tooltips);
+            ctx.restore();
+        }
 
         if (onLayoutUpdate) {
             onLayoutUpdate(this.hotspots, scrollBounds);

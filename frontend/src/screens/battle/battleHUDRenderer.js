@@ -3,7 +3,7 @@ import { familiarCard } from './summonCards.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { TargetingResolver } from '../../../../shared/battle/targetingResolver.js';
 import { AbilityPreview } from '../../ui/abilityPreview.js';
-import { drawRewardsBar, REWARDS_BAR_H } from './battleRewardsBar.js';
+import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
 
@@ -14,7 +14,7 @@ export class BattleHUDRenderer {
     this.loader = loader;
     this.ui = ui;
     this.combatantRenderer = combatantRenderer;
-    this.tooltips = new TooltipSystem(ui, loader);   // the cards of the items won (battleRewardsBar.js)
+    this.tooltips = new TooltipSystem(ui, loader);   // the cards of the items won (ui/rewardsBar.js)
     this.SRC_SIZE = 64; // Icon sprite sheet cell size (upgraded from 32)
     this.HUD = {
       CARD_W: 384,
@@ -109,7 +109,7 @@ export class BattleHUDRenderer {
       // what the fight earned, all of it at once, in the same bar
       if (state.rewards) {
         const { CANVAS_WIDTH: w, CANVAS_HEIGHT: h } = this.config;
-        this._messageBar(0, h - REWARDS_BAR_H, w, REWARDS_BAR_H);
+        drawMessageBar(this.ui, 0, h - REWARDS_BAR_H, w, REWARDS_BAR_H);
         drawRewardsBar(this.ui, this.loader, state.rewards, { x: 0, y: h - REWARDS_BAR_H, w, h: REWARDS_BAR_H }, hitboxes, state.hoveredElement && state.hoveredElement.id, this.tooltips);
       }
     }
@@ -854,7 +854,7 @@ export class BattleHUDRenderer {
     const h = 216 + Math.max(0, lines + (title ? 1 : 0) - 3) * 48;
     const x = 0;
     const y = this.config.CANVAS_HEIGHT - h;
-    this._messageBar(x, y, w, h);
+    drawMessageBar(this.ui, x, y, w, h);
 
     let textY = y + 72;
     if (title) {
@@ -863,18 +863,6 @@ export class BattleHUDRenderer {
     }
 
     this.ui.drawStyledWrapped('body', text, x + 48, textY, w - 96, 48);
-  }
-
-  /** The dark bar across the foot of the screen that the battle's messages are in. */
-  _messageBar(x, y, w, h) {
-    if (this.ui.drawCinematicPanel) {
-      this.ui.drawCinematicPanel(x, y, w, h);
-    } else {
-      this.ctx.fillStyle = UITheme.colors.dialogueBg || 'rgba(15, 15, 17, 0.9)';
-      this.ctx.fillRect(x, y, w, h);
-      this.ctx.fillStyle = UITheme.colors.highlightTransparent || 'rgba(184, 153, 71, 0.4)';
-      this.ctx.fillRect(x, y, w, 1);
-    }
   }
 
   drawCinematicBanner(text, color, alpha = 1.0) {

@@ -77,6 +77,6 @@ test('a weapon found as loot rolls its level by act and sometimes an enchantment
     assert.deepEqual(InventorySystem.addLoot('iron_ingot', 3).map(x => x.qty), [3], 'anything else is added as it was');
     // every loot path uses it: a fallen enemy, an encounter's spoils, a pickup and a search
     assert.match(src('shared/battle/battleRewardSystem.js'), /InventorySystem\.addLoot\(id, count\)/);
-    assert.match(src('frontend/src/screens/encounter/encounterLogic.js'), /InventorySystem\.addLoot\(item\.id, qty\)/);
+    assert.match(src('frontend/src/screens/encounter/encounterGains.js'), /InventorySystem\.addLoot\(id, qty\)/);
     assert.equal((src('frontend/src/screens/overworld/overworldController.js').match(/InventorySystem\.addLoot\(id, qty\)/g) || []).length, 2);
 });

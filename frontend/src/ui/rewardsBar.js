@@ -1,17 +1,20 @@
-// screens/battle/battleRewardsBar.js: everything a fight earned, at once, in the battle's message bar: the XP and coin on the left, the party in the
-// middle (each one's XP, level up, new traits, covenant rank), the items on the right. What does not fit in words is told when the mouse is on it.
-// The data is BattleRewardSystem's `summary`; the battle waits on it until the player goes on (BattleController._advance).
-import { UITheme } from '../../ui/UITheme.js';
-import { portraitFrame } from '../../ui/animatedPortrait.js';
-import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
-import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
-import { TRAIT_DEFINITIONS } from '../../../../shared/abilities/traitDefinitions.js';
+// ui/rewardsBar.js: everything a fight or an encounter's choice earned, at once, in a message bar across the foot of the screen: the XP and coin on
+// the left, the party in the middle (each one's XP, level up, new traits, statuses, covenant rank), the items on the right. What does not fit in
+// words is told when the mouse is on it. The data is BattleRewardSystem's `summary`, or an encounter's (encounterGains.js); both screens keep it up
+// until the player goes on (BattleController._advance, EncounterController._dismissGains).
+import { UITheme } from './UITheme.js';
+import { portraitFrame } from './animatedPortrait.js';
+import { isCursed, drawCursedPortrait } from './curseOverlay.js';
+import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
+import { TRAIT_DEFINITIONS } from '../../../shared/abilities/traitDefinitions.js';
 
 export const REWARDS_BAR_H = 216;   // the message bar's own height
+export const REWARDS_MIN_SECONDS = 0.35;    // how long it takes no input for: a click meant for what came before does not close it unread
+export const REWARDS_SHARED_SECONDS = 8;    // how long it stays by itself when other players are waiting
 const PAD_X = 48, TOP = 18, BODY_H = 180, GAP = 36;
 const LEFT_W = 236, ITEMS_W = 560, PROMPT_H = 34;
 const F = { name: UITheme.fonts.cardTitle, small: UITheme.fonts.cardSmall, note: UITheme.fonts.cardItalic };
-const LEVEL_ICON = { col: 7, row: 0 };   // the Level Up tab's, on the ui_icons sheet
+const LEVEL_ICON = { col: 7, row: 0 }, QUEST_ICON = { col: 3, row: 0 };   // the Level Up and Journal tabs', on the ui_icons sheet
 
 const traitName = (id) => TRAIT_DEFINITIONS[id]?.name || id.replace(/_/g, ' ');
 
@@ -72,13 +75,14 @@ function drawMark(ctx, kind, cx, cy, r) {
 export function gainsOf(m) {
     return [
         ...m.traits.map(t => ({ mark: t.bad ? 'bad' : 'good', text: traitName(t.id), about: `${t.bad ? 'New scar' : 'New trait'}, ${traitName(t.id)}: ${TRAIT_DEFINITIONS[t.id]?.description || ''}` })),
+        ...(m.extra || []),
         ...(m.rank ? [{ mark: 'rank', text: m.rank.rank, about: `Now ${m.rank.rank} of ${m.rank.covenant}` }] : [])
     ];
 }
 
 /* The whole of a member's part in words, for the plate shown when the mouse is on them */
 function aboutMember(m) {
-    const lines = [`${m.combatant.name}: ${m.fallen ? 'fallen, no XP' : `+${m.xp} XP`}`];
+    const lines = [`${m.combatant.name}${m.fallen ? ': fallen, no XP' : m.xp ? `: +${m.xp} XP` : ''}`];
     if (m.level > m.levelBefore) lines.push(`Level ${m.levelBefore} to ${m.level}`);
     return [...lines, ...gainsOf(m).map(g => g.about)].join('\n');
 }
@@ -111,25 +115,30 @@ function drawMember(ui, loader, m, x, y, w, h) {
     const rose = m.level > m.levelBefore;
     ui.drawRect(x, y, p, p, rose ? C.borderHighlight : C.border, false);
 
-    // the name and the level (gold, with the level-up shield, when it rose)
+    // the name and the level (gold, with the level-up shield, when it rose); a big card has the height to give the name a line of its own
     const tx = x + p + 14, tw = w - p - 14;
     const level = `Lv ${m.level}`, levelW = width(ctx, level, F.small), icon = rose ? 28 : 0;
-    ui.drawText(cut(ctx, m.combatant.name, F.name, tw - levelW - icon - 12), tx, y + 23, F.name, C.textMain);
-    ui.drawText(level, tx + tw, y + 22, F.small, rose ? C.textHighlight : C.textMuted, 'right');
+    const ly = big ? y + 54 : y + 22, lx = big ? tx + icon + (icon && 4) : tx + tw - levelW;
+    ui.drawText(cut(ctx, m.combatant.name, F.name, big ? tw : tw - levelW - icon - 12), tx, y + 23, F.name, C.textMain);
+    ui.drawText(level, lx, ly, F.small, rose ? C.textHighlight : C.textMuted);
     const ui_icons = rose && loader && loader.get && loader.get('ui_icons');
-    if (ui_icons) ctx.drawImage(ui_icons, LEVEL_ICON.col * 64, LEVEL_ICON.row * 64, 64, 64, tx + tw - levelW - icon - 2, y - 1, 28, 28);
+    if (ui_icons) ctx.drawImage(ui_icons, LEVEL_ICON.col * 64, LEVEL_ICON.row * 64, 64, 64, lx - icon - 2, ly - 23, 28, 28);
 
     // the XP bar: what was there before the fight dim, what the fight gave bright (all of it, past a level up)
-    const gain = m.fallen ? 'Fallen' : `+${m.xp} XP`, gainW = width(ctx, gain, F.small);
-    const by = y + (big ? 42 : 34), bw = Math.max(30, tw - gainW - 12);
+    let gain = m.fallen ? 'Fallen' : m.xp ? `+${m.xp} XP` : '', gainW = width(ctx, gain, F.small);
+    if (big && m.xp && !m.fallen && lx + levelW + 12 + gainW > tx + tw) {   // (thousands of XP beside a high level: "+12.5k")
+        gain = m.xp >= 10000 ? `+${(m.xp / 1000).toFixed(1)}k` : `+${m.xp}`;
+        gainW = width(ctx, gain, F.small);
+    }
+    const by = y + (big ? 66 : 34), bw = big ? tw : Math.max(30, tw - gainW - (gain ? 12 : 0));
     ui.drawBar(tx, by, bw, 10, m.xpNow, m.xpMax, C.xp);
     if (!rose && m.xpBefore > 0) { ctx.fillStyle = 'rgba(0, 0, 0, 0.5)'; ctx.fillRect(tx, by, bw * Math.min(1, m.xpBefore / Math.max(1, m.xpMax)), 10); }
-    ui.drawText(gain, tx + tw, by + 13, F.small, m.fallen ? C.error : C.xp, 'right');
+    ui.drawText(gain, tx + tw, big ? ly : by + 13, F.small, m.fallen ? C.error : C.xp, 'right');
 
     // new traits, scars and a covenant's rank: beside the picture, as many as there is room for
     const gains = gainsOf(m);
     if (gains.length) {
-        const line = 28, rows = big ? 4 : 1, gy = y + (big ? 84 : 70);
+        const line = 28, rows = big ? 3 : 1, gy = y + (big ? 106 : 70);
         let shown = gains.length, laid = null;
         for (; shown > 0 && !laid; shown--) {
             const chips = gains.slice(0, shown).map(g => ({ ...g, text: cut(ctx, g.text, F.small, tw - 24) })).map(g => ({ ...g, w: 24 + width(ctx, g.text, F.small) }));
@@ -149,12 +158,11 @@ function drawMember(ui, loader, m, x, y, w, h) {
 function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
     const ctx = ui.ctx, C = UITheme.colors;
     const items = s.items.map(it => ({ ...it, def: ItemDefinitions[it.id] })).filter(it => it.def);
-    if (!items.length) {
-        if (s.kind === 'victory') ui.drawText('The enemies left nothing useful behind.', x, y + 24, F.note, C.textMuted);
-        return;
-    }
-    const note = s.given > 0 ? (s.given === 1 ? '1 item went to another player' : `${s.given} items went to the other players`) : '';
-    const room = h - (note ? 28 : 0), gap = 8;
+    if (!items.length && s.kind === 'victory') ui.drawText('The enemies left nothing useful behind.', x, y + 24, F.note, C.textMuted);
+    // under them, a line each: a quest begun or done, someone who joined, what went to other players
+    const notes = [...(s.notes || [])];
+    if (s.given > 0) notes.push({ text: s.given === 1 ? '1 item went to another player' : `${s.given} items went to the other players` });
+    const room = h - notes.length * 32, gap = 8;
     const perRow = (size) => Math.floor((w + gap) / (size + gap));
     const size = [64, 56, 44, 32, 24].find(z => items.length <= perRow(z) * Math.floor((room + gap) / (z + gap))) || 24;
     items.forEach((it, i) => {
@@ -177,8 +185,24 @@ function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
         }
         hits.push({ id, x: ix, y: iy, w: size, h: size, item: it.item || { defId: it.id } });
     });
-    if (note) ui.drawText(note, x, y + h - 4, F.note, C.textMuted);
+    const sheet = loader && loader.get && loader.get('ui_icons');
+    const under = y + (items.length ? Math.ceil(items.length / perRow(size)) * (size + gap) : s.kind === 'victory' ? 36 : 0);
+    notes.forEach((n, i) => {
+        const ny = under + i * 32 + 24;
+        const quest = n.quest && sheet;
+        if (quest) ctx.drawImage(sheet, QUEST_ICON.col * 64, QUEST_ICON.row * 64, 64, 64, x, ny - 23, 28, 28);
+        ui.drawText(cut(ctx, n.text, F.small, w - (quest ? 38 : 0)), x + (quest ? 38 : 0), ny, F.small, n.quest ? C.textHighlight : C.textMuted);
+    });
 }
+
+/** The dark bar across the foot of the screen that messages are in. */
+export function drawMessageBar(ui, x, y, w, h) {
+    if (ui.drawCinematicPanel) { ui.drawCinematicPanel(x, y, w, h); return; }
+    ui.drawRect(x, y, w, h, UITheme.colors.dialogueBg || 'rgba(15, 15, 17, 0.9)');
+    ui.drawRect(x, y, w, 1, UITheme.colors.highlightTransparent || 'rgba(184, 153, 71, 0.4)');
+}
+
+const HEADINGS = { victory: 'Victory', escape: 'Escaped', gained: 'Gained', harm: 'Outcome' };
 
 /** Draws the summary `s` in the message bar's box (x, y, w, h), and adds what the mouse can be on to `hitboxes`. `tooltips` (ui/tooltipSystem.js) draws
     the card of the item under the mouse: the same one as in the character menu. */
@@ -187,19 +211,23 @@ export function drawRewardsBar(ui, loader, s, { x, y, w, h }, hitboxes, hovered,
     const left = x + PAD_X, top = y + TOP, right = x + w - PAD_X;
 
     // the totals
-    ui.drawText(s.kind === 'escape' ? 'Escaped' : 'Victory', left, top + 32, UITheme.fonts.sectionHeading, C.textHighlight);
+    ui.drawText(HEADINGS[s.kind] || HEADINGS.gained, left, top + 32, UITheme.fonts.sectionHeading, C.textHighlight);
     const total = (mark, text, note, ty) => {
         drawMark(ctx, mark, left + 14, ty - 10, 13);
         ui.drawText(text, left + 38, ty, F.name, C.textMain);
         if (note) ui.drawText(note, left + 38, ty + 26, F.note, C.textMuted);
     };
-    total('xp', `${s.xp} XP`, null, top + 80);
-    if (s.currency > 0 || s.found > 0) total('coin', `${s.currency} coin`, s.found > 0 ? `of ${s.found} found` : null, top + 122);
+    const hasXp = s.xp > 0 || s.kind === 'victory' || s.kind === 'escape';
+    if (hasXp) total('xp', `${s.xp} XP`, null, top + 80);
+    if (s.currency > 0 || s.found > 0) total('coin', `${s.currency} coin`, s.found > 0 ? `of ${s.found} found` : null, top + (hasXp ? 122 : 80));
 
-    // the party: one row of up to three, or two rows of smaller ones; without loot (a retreat) they have the items' room too
+    // the party: one row of up to three, or two rows of smaller ones; without loot (a retreat) they have the items' room too,
+    // and with nobody in it (an encounter that gave only things) the items have theirs
     const n = s.members.length, two = n > 3;
-    const itemsW = s.kind === 'escape' ? 0 : two ? ITEMS_W - 130 : ITEMS_W;
-    const mx = left + LEFT_W + GAP, mw = right - mx - (itemsW ? itemsW + GAP : 0);
+    const mx = left + LEFT_W + GAP;
+    const loot = s.kind === 'victory' || s.items.length || s.given || (s.notes && s.notes.length);
+    const itemsW = !loot ? 0 : !n ? right - mx : two ? ITEMS_W - 130 : ITEMS_W;
+    const mw = right - mx - (itemsW ? itemsW + GAP : 0);
     const cols = two ? 3 : Math.max(1, n), rowH = two ? 86 : BODY_H;
     const cellW = Math.min(420, (mw - (cols - 1) * 28) / cols);
     s.members.forEach((m, i) => {
@@ -219,7 +247,7 @@ export function drawRewardsBar(ui, loader, s, { x, y, w, h }, hitboxes, hovered,
     // thin lines between the three parts
     ctx.fillStyle = 'rgba(184, 173, 150, 0.16)';
     ctx.fillRect(mx - GAP / 2, top, 1, BODY_H);
-    if (itemsW) ctx.fillRect(right - itemsW - GAP / 2, top, 1, BODY_H);
+    if (itemsW && n) ctx.fillRect(right - itemsW - GAP / 2, top, 1, BODY_H);
 
     const on = hits.find(b => b.id === hovered);
     if (on && on.item) {

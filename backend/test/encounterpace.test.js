@@ -1,5 +1,5 @@
 // backend/test/encounterpace.test.js: `npm test`. Encounters move quickly: a roll is not narrated before it is thrown (the player just chose it),
-// and XP, items and coin gained float up as toasts instead of stopping the story for a screen of their own.
+// and all a choice earned is on one screen (ui/rewardsBar.js, as after a battle) instead of a page for each thing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,12 +30,107 @@ test('no skill-check decision narrates what the player does before the roll', as
     assert.deepEqual(offenders, []);
 });
 
-test('encounter XP, items and coin go to toasts, not to a reward screen', () => {
-    const logic = read('frontend/src/screens/encounter/encounterLogic.js');
-    assert.ok(!/Obtained Items/.test(logic), 'no "Obtained Items" screen');
-    assert.ok(!/response\.messages\.push\(xpEarned/.test(logic) && !/response\.messages\.push\(currencyFound/.test(logic));
-    assert.match(logic, /pushItemToast\(id, qty\)/);
-    assert.match(read('frontend/src/screens/encounter/encounterRenderer.js'), /drawToasts\(ctx, ui, this\.loader, toasts/, 'the encounter screen draws them');
+const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
+
+/* an encounter of two stages in a controller with nothing drawn; `frame` is an update and the state the screen would draw */
+async function encounter(results, { mp = null } = {}) {
+    const { EncounterController } = await import('../../frontend/src/screens/encounter/encounterController.js');
+    const { EntityFactory } = await import('../../shared/characters/entityFactory.js');
+    const { textEndTimer } = await import('../../frontend/src/ui/narration.js');
+    gameState.party = { ...gameState.party, members: [quiet(() => EntityFactory.create('HUMANOID', { level: 3 })), quiet(() => EntityFactory.create('WOLF', { level: 3 }))], inventory: [], currency: 0 };
+    gameState.ui = { toasts: [] };
+    const c = new EncounterController({ heldKeys: new Set(), isMouseDown: false, mouse: { x: 0, y: 0 } }, {}, { modifyWorld() {}, objects: new Map() });
+    const stages = { start: { text: 'A locked box.', decisions: [] }, after: { text: 'The lid gives way.', decisions: [{ text: 'Leave.', outcomes: [] }] } };
+    c.model = { id: 'test_box', instanceId: 't', title: 'Box', context: {}, stages, currentStageId: 'start', getCurrentStage() { return this.stages[this.currentStageId]; }, getCurrentText() { return this.getCurrentStage().text; },
+        getAvailableDecisions() { return this.getCurrentStage().decisions; }, advanceToStage(id) { this.currentStageId = id; }, updateContext() {} };
+    const ended = [];
+    c.endEncounter = (payload) => { ended.push(payload); c.actionPhase = 'ending'; };
+    const frame = (dt = 0.1) => quiet(() => { c.update(dt); return c.getState(); });
+    frame(); c.hasDoneIntro = true; c.textTimer = 99;
+    c.mp = mp;
+    quiet(() => c.beginActionSequence({ text: 'Open it.', outcomes: [{ weight: 1, results }] }));
+    return { c, frame, ended, textEndTimer, hero: gameState.party.members[0], wolf: gameState.party.members[1] };
+}
+const GAINS = [{ type: 'AWARD_XP', payload: { amount: 400, exact: true } }, { type: 'GIVE_ITEM', payload: { itemId: 'healing_herb', qty: 2 } }, { type: 'MODIFY_CURRENCY', payload: { amount: 15 } },
+    { type: 'ADD_TRAIT', payload: { traitId: 'quick' } }, { type: 'APPLY_STATUS_EFFECT', payload: { effectId: 'burn', charges: 2 } }];
+
+test('what a choice earned is one screen after the stage has told its words, up until the player goes on; no toasts, no page for each', async () => {
+    const { c, frame, hero, textEndTimer } = await encounter([...GAINS, { type: 'ADVANCE_STAGE', payload: { stageId: 'after' } }]);
+    let s = frame();
+    assert.equal(s.text, 'The lid gives way.', 'the story first');
+    assert.equal(s.gains, null);
+    assert.deepEqual(s.decisions, [], 'its choices wait for the summary');
+    c.inputCooldown = 0;
+    c.onClick(null);
+    assert.equal(c.actionPhase, 'gains', 'a click on words still being told skips nothing');
+    while (c.textTimer < textEndTimer('The lid gives way.')) s = frame();
+    s = frame();
+    const g = s.gains;
+    assert.ok(g, 'then the summary');
+    assert.equal(g.kind, 'gained');
+    assert.equal(g.xp, 400);
+    assert.equal(g.currency, 15);
+    assert.deepEqual(g.items.map(i => [i.id, i.qty]), [['healing_herb', 2]]);
+    assert.ok(gameState.party.inventory.includes(g.items[0].item), 'the real item, for its card');
+    assert.equal(g.members.length, 1, 'only who something happened to');
+    const [m] = g.members;
+    assert.equal(m.combatant.originalEntity, hero);
+    assert.ok(m.levelBefore === 3 && m.level === hero.level && m.level > 3);
+    assert.deepEqual(m.traits, [{ id: 'quick', bad: false }]);
+    assert.ok(m.extra.some(x => x.mark === 'bad' && /burn/i.test(x.text)));
+    assert.equal(gameState.ui.toasts.length, 0);
+    c.onClick(null);
+    assert.equal(c.actionPhase, 'gains', 'not closed unread by a press meant for the words');
+    for (let i = 0; i < 300; i++) frame(0.2);
+    assert.ok(frame().gains, 'it waits as long as the player likes');
+    c.handleKeyDown('Space', { code: 'Space' });
+    s = frame();
+    assert.equal(s.gains, null);
+    assert.deepEqual(s.decisions.map(d => d.text), ['Leave.'], 'and the choices come up');
+    assert.equal(c.actionPhase, 'none');
+});
+
+test('a choice that ends the encounter shows what it earned over its last words, then leaves; with nothing earned it leaves at once', async () => {
+    const { c, frame, ended } = await encounter([...GAINS, { type: 'END_ENCOUNTER', payload: { at: 1 } }]);
+    let s = frame();
+    assert.ok(s.gains);
+    assert.equal(s.text, 'A locked box.', 'the words do not start again');
+    for (let i = 0; i < 5; i++) frame();
+    assert.equal(ended.length, 0);
+    c.onClick(null);
+    assert.deepEqual(ended, [{ at: 1 }]);
+    const plain = await encounter([{ type: 'END_ENCOUNTER', payload: { at: 2 } }]);
+    assert.deepEqual(plain.ended, [{ at: 2 }]);
+});
+
+test('words that are not gains come first, on one page; a shared encounter closes the summary by itself', async () => {
+    const lost = [{ type: 'MODIFY_CURRENCY', payload: { amount: -5 } }, { type: 'ADVANCE_TIME', payload: { hours: 2 } }];
+    gameState.world = { ...(gameState.world || {}), time: 600 };
+    const a = await encounter([...lost, ...GAINS, { type: 'END_ENCOUNTER', payload: { at: 1 } }]);
+    assert.equal(a.c.actionPhase, 'reward_delay');
+    assert.match(a.frame().text, /nothing to take[\s\S]*hours have passed|hours have passed[\s\S]*nothing to take/);
+    a.c._continuePressed = true;
+    a.frame();
+    assert.ok(a.frame().gains, 'then the summary');
+    assert.equal(a.ended.length, 0);
+
+    const b = await encounter([...GAINS, { type: 'END_ENCOUNTER', payload: { at: 1 } }]);
+    b.c.mp = { players: ['a', 'b'], me: 'a', isLeader: false, leader: 'a', votes: new Map(), tally: {}, step: 0 };
+    b.c._dropPlayer = () => {};
+    for (let i = 0; i < 100 && !b.ended.length; i++) b.frame();
+    assert.equal(b.ended.length, 1);
+});
+
+test('a fight that starts at once has no place for the summary: the XP, items and coin float up as toasts', async () => {
+    const { EncounterGains } = await import('../../frontend/src/screens/encounter/encounterGains.js');
+    gameState.ui = { toasts: [] };
+    const g = new EncounterGains();
+    g.coin(5);
+    g.item('healing_herb', 1);
+    g.toast();
+    assert.deepEqual(gameState.ui.toasts.map(t => t.itemId || t.label), ['healing_herb', '+5 coins']);
+    assert.equal(new EncounterGains().finish(), null, 'nothing earned, nothing shown');
+    assert.match(read('frontend/src/screens/encounter/encounterController.js'), /if \(isElsewhere\) logicResponse\.gains\.toast\(\)/);
 });
 
 test('a toast raised for an item carries its icon; a batch staggers in', async () => {

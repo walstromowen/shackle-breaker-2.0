@@ -18,9 +18,7 @@ import { capPatrolFight } from '../../../../shared/world/patrols.js';
 import { SCAR_TRAITS } from '../../../../shared/abilities/abilityTraits.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
-import { pushItemToast, pushTextToast } from '../../ui/toasts.js';
-import { UITheme } from '../../ui/UITheme.js';
-import { UI_SFX } from '../../ui/uiSfx.js';
+import { EncounterGains } from './encounterGains.js';
 import { QuestDefinitions, STORY_QUESTS } from '../../../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { Covenants, COVENANTS } from '../../../../shared/story/covenants.js';
@@ -292,7 +290,8 @@ export class EncounterLogic {
         return selectedOutcome || outcomes[0];
     }
 
-   static resolveResults(resultsArray, model, worldManager) {
+   /* `gains`: what these results earn is added to it (a stage's own harm, already told apart: EncounterController._applyEntry), else to a new one */
+   static resolveResults(resultsArray, model, worldManager, gains = new EncounterGains()) {
         const response = {
             messages: [],
             shouldEndEncounter: false,
@@ -308,22 +307,12 @@ export class EncounterLogic {
             shopId: null,
             wares: [], 
             returnScene: 'encounter', // <--- ADD THIS HERE!
-            messageItems: {}   // message text -> [{id, qty}]: the items a reward message lists, so the screen can show their pictures
+            gains              // XP, items, coin, levels, traits, statuses, quests: shown on one screen (encounterGains.js)
         };
         
         if (!resultsArray) return response;
         
-        // Group the messages to allow sequenced reward screens
-        let itemsFound = [];
-        let itemsFoundData = [];   // the same items as {id, qty}
-        let xpEarned = [];
-        let levelsGained = [];
-        let currencyFound = [];
-        let traitsGained = [];
-        let traitsLost = [];
-        let statusEffects = [];
-        let questsStarted = []; // Array to collect started quests
-        let generalMessages = [];
+        let generalMessages = [];   // what is told in words (an oath, a theft, corruption), not gained
         
         resultsArray.forEach(result => {
             const type = result.type;
@@ -450,9 +439,7 @@ export class EncounterLogic {
                         const qty = item.id ? EncounterLogic._keepOf(item.qty || 1) : 0;
                         if (item.id && qty > 0) {
                             InventorySystem.addItem(item.id, qty);
-                            const formattedName = item.id.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-                            itemsFound.push(`${formattedName} x${qty}`);
-                            itemsFoundData.push({ id: item.id, qty });
+                            gains.item(item.id, qty);
                         }
                     });
                     break;
@@ -466,7 +453,7 @@ export class EncounterLogic {
                         if (!alreadyKnown) {
                             events.emit('START_QUEST', { questId: payload.questId });
                             const questName = payload.questName || QuestDefinitions[payload.questId]?.name || payload.questId.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-                            questsStarted.push(`New Quest: ${questName}`);
+                            gains.note(`New quest: ${questName}`, true);
                         }
                     }
                     break;
@@ -489,10 +476,9 @@ export class EncounterLogic {
                     if (!QuestModel.checkCompletion(gameState, qid)) break;
                     const r = def.rewards || {};
                     if (QuestModel.completeQuest(gameState, qid)) {
-                        questsStarted.push(`Quest Complete: ${def.name}`);
-                        if (r.exp) xpEarned.push(`Party +${r.exp} XP`);
-                        if (r.currency) currencyFound.push(`+${r.currency} coins`);
-                        for (const it of r.items || []) itemsFoundData.push({ id: it.id, qty: it.amount || 1 });
+                        gains.note(`Quest complete: ${def.name}`, true);
+                        gains.coin(r.currency || 0);
+                        for (const it of r.items || []) gains.item(it.id, it.amount || 1);
                         events.emit('QUEST_COMPLETED', { questId: qid });
                     }
                     break;
@@ -523,12 +509,7 @@ export class EncounterLogic {
                             lootModel.items.forEach(item => {
                                 const qty = EncounterLogic._keepOf(item.qty);
                                 if (qty <= 0) return;
-                                // (a weapon rolls its own level and maybe an enchantment: items/dropVariants.js)
-                                for (const got of InventorySystem.addLoot(item.id, qty)) {
-                                    const formattedName = got.name || item.id.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-                                    itemsFound.push(got.name ? formattedName : `${formattedName} x${got.qty}`);
-                                }
-                                itemsFoundData.push({ id: item.id, qty });
+                                gains.loot(item.id, qty);
                             });
                         }
                         if (lootModel.hasCurrency()) {
@@ -537,7 +518,7 @@ export class EncounterLogic {
                             }
                             const coin = EncounterLogic._coinOf(lootModel.currency);
                             gameState.party.currency += coin;
-                            if (coin > 0) currencyFound.push(`+${coin} coins`);
+                            gains.coin(coin);
                         }
                     }
                     break;
@@ -560,20 +541,14 @@ export class EncounterLogic {
                         const top = PartyManager.getHighestLevel();
                         gameState.party?.members?.forEach(m => {
                             // whoever is behind the party's highest level gets more (ExperienceSystem.CATCH_UP_XP)
-                            if (ExperienceSystem.addXp(m, ExperienceSystem.withCatchUp(xpAmount, m.level, top))) {
-                                levelsGained.push(`${m.name} hit Lvl ${m.level}!`);
-                            }
+                            ExperienceSystem.addXp(m, ExperienceSystem.withCatchUp(xpAmount, m.level, top));
                         });
-                        xpEarned.push(`Party +${xpAmount} XP`);
                     } else {
                         // a shared encounter: every player's share goes to their active character, or their lead (myRewardee)
                         const active = EncounterLogic.shared ? EncounterLogic.myRewardee() : EncounterLogic.activeMember();
                         if (active) {
                             const xpAmount = EncounterLogic._xpOf(payload.exact ? Math.round(xpBase) : ExperienceSystem.scaleReward(xpBase, active.level));
-                            if (ExperienceSystem.addXp(active, xpAmount)) {
-                                levelsGained.push(`${active.name} hit Lvl ${active.level}!`);
-                            }
-                            xpEarned.push(`+${xpAmount} XP`);
+                            ExperienceSystem.addXp(active, xpAmount);
                         }
                     }
                     break;
@@ -586,7 +561,7 @@ export class EncounterLogic {
                     if (amount >= 0) {
                         const coin = EncounterLogic._coinOf(amount);
                         gameState.party.currency = purse + coin;
-                        if (coin > 0) currencyFound.push(`+${coin} coins`);
+                        gains.coin(coin);
                         break;
                     }
 
@@ -645,8 +620,7 @@ export class EncounterLogic {
                     const effectTargets = payload.target === "entire_party" ? (gameState.party?.members || []) : [EncounterLogic.subject(payload)].filter(Boolean);
                     effectTargets.forEach(char => {
                         PartyManager.applyStatusEffect(char, payload.effectId, payload.charges);
-                        const effectName = (payload.effectId || "a status effect").replace(/_/g, ' ');
-                        statusEffects.push(`${char.name} was afflicted with ${effectName}!`);
+                        gains.status(char, payload.effectId);
                     });
                     break;
                 }
@@ -658,8 +632,7 @@ export class EncounterLogic {
                         const alreadyHasTrait = char.traits && char.traits.includes(payload.traitId);
                         if (char.addTrait && !alreadyHasTrait) {
                             char.addTrait(payload.traitId);
-                            const formattedTraitName = payload.traitId.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-                            traitsGained.push(`${char.name} developed the trait: ${formattedTraitName}!`);
+                            gains.trait(char, payload.traitId);
                         }
                     });
                     break;
@@ -672,15 +645,14 @@ export class EncounterLogic {
                             const toRemove = [...(char.traits || [])];
                             if (char.removeTrait && toRemove.length > 0) {
                                 toRemove.forEach(id => char.removeTrait(id));
-                                traitsLost.push(`${char.name} has been stripped of every trait.`);
+                                gains.lostTrait(char, null);
                             }
                             return;
                         }
                         const hasTrait = char.traits && char.traits.includes(payload.traitId);
                         if (char.removeTrait && hasTrait) {
                             char.removeTrait(payload.traitId);
-                            const formattedTraitName = payload.traitId.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-                            traitsLost.push(`${char.name} lost the trait: ${formattedTraitName}.`);
+                            gains.lostTrait(char, payload.traitId);
                         }
                     });
                     break;
@@ -761,7 +733,7 @@ export class EncounterLogic {
                     // leaves them behind.
                     const recruit = PartyManager.recruit(payload.entityId, payload.overrides || {});
                     if (recruit) {
-                        generalMessages.push(`${recruit.name} joined your party at level ${recruit.level}!`);
+                        gains.note(`${recruit.name} joined your party at level ${recruit.level}!`);
                     } else {
                         generalMessages.push(`Your party is full. There is no room for another companion.`);
                     }
@@ -852,20 +824,7 @@ export class EncounterLogic {
             }
         });
         
-        // Grouping the collected messages sequentially
-        if (generalMessages.length > 0) response.messages.push(...generalMessages);
-        if (statusEffects.length > 0) response.messages.push(statusEffects.join('\n'));
-        if (levelsGained.length > 0) response.messages.push(levelsGained.join('\n'));
-        if (traitsGained.length > 0) response.messages.push(traitsGained.join('\n'));
-        if (traitsLost.length > 0) response.messages.push(traitsLost.join('\n'));
-        if (questsStarted.length > 0) response.messages.push(questsStarted.join('\n'));
-        // XP, items and coin gained do not stop the story for a screen of their own: they float up as toasts (ui/toasts.js) while it goes on
-        xpEarned.forEach(label => pushTextToast(label, UITheme.colors.textHighlight));
-        itemsFoundData.forEach(({ id, qty }) => pushItemToast(id, qty));
-        currencyFound.forEach(label => pushTextToast(label, UITheme.colors.textHighlight));
-        if (itemsFoundData.length > 0 || currencyFound.length > 0) events.emit('PLAY_SFX', { id: UI_SFX.pickup, volume: 0.8, pitch: 1.0 });
-        response.toasts = { xp: [...xpEarned], items: [...itemsFoundData], currency: [...currencyFound] };
-        
+        response.messages.push(...generalMessages);
         return response;
     }
 }
