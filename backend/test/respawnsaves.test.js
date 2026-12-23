@@ -96,7 +96,7 @@ test('the item tooltip lays damage types out as a Type / Atk / Def / Res table, 
     ]);
     assert.deepEqual(g.table.rows.map(r => r.type), ['blunt', 'fire'], 'one row a type, the sheet\'s order');
     assert.deepEqual(g.table.cols, ['atk', 'def', 'res']);
-    assert.deepEqual(g.table.rows.map(r => r.label), ['BLT', 'FIR'], 'the same three-letter abbreviations as the rest of the card');
+    assert.deepEqual(g.table.rows.map(r => r.label), ['Blunt', 'Fire'], 'by name, as on every other screen');
     assert.equal(g.table.rows[0].atk, '4');
     assert.equal(g.table.rows[0].def, undefined, 'a type without a figure in a column leaves it empty');
     assert.equal(g.table.rows[1].res, '3%');

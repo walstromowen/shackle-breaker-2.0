@@ -1,5 +1,6 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
-import { TYPE_ICONS, STAT_ICONS, drawCellIcon } from '../../ui/statIcons.js';
+import { drawCellIcon } from '../../ui/statIcons.js';
+import { drawDamageTable, drawRowLine, drawStatIcon, statName } from '../../ui/statDisplay.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
@@ -174,50 +175,28 @@ export class JournalRenderer {
         if (c.note) { cy += 8; para(c.note); }
 
         const cellIcon = (key, cell, ix, iy, sz) => drawCellIcon(ui, this.loader, [key, cell], ix, iy, sz);
-        const mono = (t, tx, color, align = 'center') => ui.drawText(String(t), tx, cy, UITheme.fonts.mono, color, align);
 
-        // health, stamina... at the highest level met and two higher ones, each row marked by its picture
+        // health, stamina... at the highest level met and two higher ones, named and pictured as on every other screen (ui/statDisplay.js)
         heading('Stats');
         if (!c.stats) para('Not yet learnt.', UITheme.colors.textMuted);
         else {
-            const colW = 150, first = left + 140;
-            c.levels.forEach((l, i) => mono(`Lv ${l}`, first + colW * i + colW / 2, UITheme.colors.textHighlight));
-            cy += 44;
+            const first = left + 230, colW = Math.min(170, (width - 230) / c.levels.length);
+            const cell = (t, i, color) => ui.drawText(String(t), first + colW * (i + 0.5), cy, UITheme.fonts.statValue, color, 'center');
+            c.levels.forEach((l, i) => cell(`Lv ${l}`, i, UITheme.colors.textHighlight));
+            cy += 40;
             c.statRows.forEach((id, r) => {
-                const [key, cell, label] = STAT_ICONS[id];
-                cellIcon(key, cell, left, cy - 28, 36);
-                ui.drawText(label, left + 46, cy, UITheme.fonts.mono, UITheme.colors.textMuted, 'left');
-                c.stats.forEach((values, i) => mono(values[r], first + colW * i + colW / 2, UITheme.colors.textMain));
-                cy += 40;
+                drawStatIcon(ui, this.loader, id, left, cy - 9, 24);
+                ui.drawText(statName(id), left + 34, cy, UITheme.fonts.statLabel, UITheme.colors.textMuted);
+                c.stats.forEach((values, i) => cell(values[r], i, UITheme.colors.textMain));
+                if (r < c.statRows.length - 1) drawRowLine(ui, left, cy + 13, width);
+                cy += 38;
             });
         }
 
         // TYPE / ATK / DEF / RES, as on the character screen; attack and defense read across the three levels
         if (c.typeRows) {
             heading('Attack, defense, resistance');
-            const colAtk = left + width * 0.34, colDef = left + width * 0.63, colRes = left + width * 0.9;
-            const head = (t, tx, color, cell) => { cellIcon('abilities', cell, tx - 56, cy - 26, 32); ui.drawStyled('tableHeader', t, tx + 8, cy, { color, align: 'center' }); };
-            ui.drawStyled('tableHeader', 'Type', left, cy);
-            head('Atk', colAtk, UITheme.colors.attack, [2, 0]);
-            head('Def', colDef, UITheme.colors.defense, [3, 1]);
-            head('Res', colRes, UITheme.colors.resistance, [5, 4]);
-            cy += 44;
-            const series = (values, tx, color) => {
-                if (!values) return mono('?', tx, UITheme.colors.textMuted);
-                if (!values.some(Boolean)) return mono('-', tx, UITheme.colors.textMuted);
-                mono(values.join('/'), tx, color);
-            };
-            for (const row of c.typeRows) {
-                const [key, cell] = TYPE_ICONS[row.type];
-                cellIcon(key, cell, left, cy - 28, 36);
-                ui.drawText(Formatting.getAbbreviation(row.type), left + 46, cy, UITheme.fonts.mono, UITheme.colors.textMuted, 'left');
-                series(row.atk, colAtk, UITheme.colors.attack);
-                series(row.def, colDef, UITheme.colors.defense);
-                // a resistance below zero is a weakness: more damage taken
-                if (row.res === null) mono('?', colRes, UITheme.colors.textMuted);
-                else mono(row.res ? `${row.res}%` : '-', colRes, row.res < 0 ? UITheme.colors.failure : row.res > 0 ? UITheme.colors.success : UITheme.colors.textMuted);
-                cy += 40;
-            }
+            cy = drawDamageTable(ui, this.loader, c.typeRows, left, cy, width, { rowH: 38, at: [0.42, 0.68, 0.91] });
         } else section('Attack, defense, resistance', null);
 
         // pictures with their names, two to a row
@@ -322,9 +301,9 @@ export class JournalRenderer {
             if (obj.description) { actionText = obj.description; targetText = ''; }
 
             const color = isDone ? UITheme.colors.success : UITheme.colors.textMain;
-            const checkbox = isDone ? "[X]" : "[ ]";
-
-            ui.drawText(`${checkbox}  ${`${actionText} ${targetText}`.trim()}`, descStartX + 8, currentY, UITheme.fonts.body, color, "left");
+            // a small rounded box, filled once it is done
+            ui.drawCheck(descStartX + 8, currentY - 20, 22, isDone);
+            ui.drawText(`${actionText} ${targetText}`.trim(), descStartX + 44, currentY, UITheme.fonts.body, color, "left");
             ui.drawStyled('value', `${progress} / ${req}`, descStartX + descW - 8, currentY, { color, align: 'right' });
 
             currentY += 40;

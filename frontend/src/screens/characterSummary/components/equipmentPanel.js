@@ -1,4 +1,5 @@
 import { UITheme } from '../../../ui/UITheme.js';
+import { drawVitalBlock } from '../../../ui/statDisplay.js';
 import { UI_SFX } from '../../../ui/uiSfx.js';
 import { TRAIT_DEFINITIONS } from '../../../../../shared/abilities/traitDefinitions.js';
 import { ItemDefinitions } from '../../../../../shared/items/itemDefinitions.js';
@@ -96,41 +97,12 @@ export class EquipmentPanel {
     const currentXp = this._getVal(stats.xp) || this._getVal(member.xp);
     const nextXp = this._getVal(stats.xpToNext) || this._getVal(member.xpToNext) || this._getVal(stats.maxXp) || this._getVal(member.maxXp) || 100;
 
-    // The four texts sit in one centred row. When the numbers are too big for the row (XP in the thousands, a long name beside it) they are shortened
-    // (21.9k/21.9k) and the gaps tightened, so the row never runs past the panel.
-    const build = (n) => {
-      const f = (v) => (n ? Formatting.compactNumber(this._getVal(v) ?? v) : v);
-      return [
-        `HP ${f(this._getVal(member.hp))}/${f(totalMaxHp)}`,
-        `STM ${f(this._getVal(member.stamina))}/${f(totalMaxStm)}`,
-        `INS ${f(this._getVal(member.insight))}/${f(totalMaxIns)}`,
-        `XP ${f(currentXp)}/${f(nextXp)}`
-      ];
-    };
-
-    this.ui.ctx.font = UITheme.fonts.mono;
-    let gap = 36;
-    const rowW = (texts) => this.ui.ctx.measureText(texts.join('')).width + (gap * 3);
-    const room = Math.max(200, fullW - 192);
-    let texts = build(false);
-    if (rowW(texts) > room) texts = build(true);
-    if (rowW(texts) > room) gap = 18;
-    const [hpText, stmText, insText, xpText] = texts;
-
-    const totalW = rowW(texts);
-    let startX = centerX - (totalW / 2);
-
-    const drawVital = (txt, color, id) => {
-      const width = this.ui.ctx.measureText(txt).width;
-      this.statRects[id] = { x: startX - 6, y: y - 26, w: width + 12, h: 36 };
-      this.ui.drawText(txt, startX + width / 2, y, UITheme.fonts.mono, color, "center");
-      startX += width + gap;
-    };
-
-    drawVital(hpText, UITheme.colors.hp, 'maxHp');
-    drawVital(stmText, UITheme.colors.stm, 'maxStamina');
-    drawVital(insText, UITheme.colors.ins, 'maxInsight');
-    drawVital(xpText, UITheme.colors.xp, 'xp');
+    // four blocks in one centred row: icon, label and numbers over a bar (ui/statDisplay.js shortens numbers too big for their block: 21.9k/21.9k)
+    const gap = 26, roomW = Math.min(780, fullW - 32), blockW = (roomW - gap * 3) / 4;
+    [['hp', 'maxHp', this._getVal(member.hp), totalMaxHp], ['stamina', 'maxStamina', this._getVal(member.stamina), totalMaxStm],
+      ['insight', 'maxInsight', this._getVal(member.insight), totalMaxIns], ['xp', 'xp', currentXp, nextXp]].forEach(([id, rect, cur, max], i) => {
+      this.statRects[rect] = drawVitalBlock(this.ui, this.loader, id, cur, max, centerX - roomW / 2 + i * (blockW + gap), y, blockW);
+    });
 
     this.ui.drawLineWithGothicFlourish(fullX + 96, y + 36, fullW - 192, UITheme.colors.borderHighlight);
   }

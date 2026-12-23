@@ -19,25 +19,26 @@ export const UITheme = {
     textOnIcon: "#ffffff",    // small counts / letters drawn on top of an icon or badge
 
     // --- Normalized Stat Colors (Foreground) ---
-    hp: "#8c1c1c",      // Health: Dark Crimson
-    stm: "#4a5d4e",     // Stamina: Muted Moss Green
-    ins: "#4a5b70",     // Insight: Deep Slate Blue
+    hp: "#c9473f",      // Health: Crimson (bright enough to be read as text on the dark plates)
+    stm: "#6aa074",     // Stamina: Moss Green
+    ins: "#5c90cc",     // Insight: Slate Blue
     xp: "#c9b475",      // Experience: Estus Gold
     
     // --- Dimmed Stat Colors (Background/Empty Bars) ---
-    hpDim: "#2b0909",
-    stmDim: "#1f2621",
-    insDim: "#1e242c",
+    hpDim: "#341313",
+    stmDim: "#1c2a20",
+    insDim: "#182433",
     xpDim: "#3a352c",
     
     // --- Combat Stats (Defaults) ---
-    attack: "#9e1a1a",      // Target Red
-    defense: "#4a5b70",     // Insight Blue
-    resistance: "#8a8578",  // Muted Grey
+    attack: "#dd6b5e",
+    defense: "#7fa9d6",
+    resistance: "#b9b1a0",
+    rowLine: "rgba(226, 218, 200, 0.055)",   // the faint line under a row of numbers (ui/statDisplay.js)
     
     // --- Gameplay Indicators ---
     success: "#c9b475",     // Estus Gold
-    failure: "#8c1c1c",     // Dark Crimson
+    failure: "#d8594f",     // Crimson
     error: "#e57373",       // Soft red for error lines (hotbar notice, empty counts)
 
     // --- Battle HUD (these were read with fallbacks before; now they are real tokens with the same values) ---
@@ -102,7 +103,8 @@ export const UITheme = {
     },
   },
   fonts: {
-    // Cormorant Garamond (display) for titles and headings, Barlow (UI) for everything you read, DM Mono for numbers in tables.
+    // Cormorant Garamond (display) for titles and headings, Barlow (UI) for everything you read, the same for numbers (DM Mono only where
+    // digits must keep their places: the loading percentage, codes, the developer tools).
     // The files are in assets/fonts and declared in styles.css; main.js waits for them before the first frame.
     title: '600 110px "Cormorant Garamond", Georgia, serif',
     header: '600 64px "Cormorant Garamond", Georgia, serif',
@@ -112,18 +114,23 @@ export const UITheme = {
     bold: '600 34px "Barlow", system-ui, sans-serif',
     italic: 'italic 400 29px "Barlow", system-ui, sans-serif',
     small: '400 29px "Barlow", system-ui, sans-serif',
-    mono: '400 32px "DM Mono", ui-monospace, monospace',
+    mono: '500 32px "Barlow", system-ui, sans-serif',   // numbers
     
     bodyItalic: 'italic 400 34px "Barlow", system-ui, sans-serif',
-    monoSmall: '400 27px "DM Mono", ui-monospace, monospace',
-    display: '400 96px "DM Mono", ui-monospace, monospace',   // the big dice number
+    monoSmall: '500 27px "Barlow", system-ui, sans-serif',
+    display: '600 104px "Barlow", system-ui, sans-serif',   // the big dice number
     sectionHeading: '700 42px "Cormorant Garamond", Georgia, serif',   // a section inside a panel
 
     // --- Added Micro Fonts for Cards ---
     cardTitle: '600 29px "Barlow", system-ui, sans-serif',
     cardSmall: '400 24px "Barlow", system-ui, sans-serif',
     cardItalic: 'italic 400 24px "Barlow", system-ui, sans-serif',
-    cardMono: '400 22px "DM Mono", ui-monospace, monospace',
+    cardMono: '500 23px "Barlow", system-ui, sans-serif',
+
+    // --- A character's numbers (ui/statDisplay.js) ---
+    statLabel: '400 24px "Barlow", system-ui, sans-serif',
+    statValue: '600 26px "Barlow", system-ui, sans-serif',
+    statHead: '600 22px "Barlow", system-ui, sans-serif',
 
     // --- The battle debugger overlay (developer tool; monospace, dense) ---
     debugTitle: 'bold 26px monospace',
@@ -138,9 +145,9 @@ export const UITheme = {
     cornerRadius: 0       // Flat, sharp corners fit the aesthetic better
   },
 
-  // Panels (CanvasUI.drawPanel): a hairline brass edge, a soft top-lit fill, and two cut corners (top-left, bottom-right) like riveted plate.
+  // Panels (CanvasUI.drawPanel): a hairline edge, a soft top-lit fill, and slightly rounded corners.
   panel: {
-    chamfer: 0,        // 0 = square corners (Dark Souls style); 12 gives the old cut top-left / bottom-right corners
+    radius: 6,         // how round the corners of panels, buttons, tabs and highlights are (0 = square)
     edgeColor: '#b8ad96',      // the thin worn-bone edge of a plate
     edgeAlpha: 0.34,
     edgeWidth: 1.25,
@@ -149,8 +156,8 @@ export const UITheme = {
     grain: 0,          // and the film grain (0 = none)
     innerShadow: 0.85,         // the dark fall-off along the inside of the edge: strength ...
     innerShadowBlur: 34,       // ... and reach
-    // The doubled corner brackets a large panel wears, like the frame round the item grid: outer arm, inner arm, how far in, and how big a panel must be
-    brackets: { on: true, minSize: 220, inset: 7, outerArm: 26, innerArm: 13, gap: 4, alpha: 0.5 }
+    // (off) The doubled corner brackets a large panel can wear, like the frame round the item grid: outer arm, inner arm, how far in, and how big a panel must be
+    brackets: { on: false, minSize: 220, inset: 7, outerArm: 26, innerArm: 13, gap: 4, alpha: 0.5 }
   },
 
   // Buttons (CanvasUI.drawButton): the login screen's submit button -- a brass-tinted face, a brass hairline, tracked capitals.
@@ -207,7 +214,7 @@ export const UITheme = {
 //   Reading text
 //     body         ordinary text, an option, a name
 //     label        the name of a value ("Strength"), small and muted
-//     value        a number or amount, monospace
+//     value        a number or amount
 //     hint         key help and "Select a quest" (italic, muted, centered)
 //     description  flavour or explanatory text, usually several lines (italic, muted)
 //     empty        "nothing here" notes. Always drawn as "- text -".
@@ -219,7 +226,7 @@ export const UITheme = {
 //     badge        a letter or a number drawn on top of an icon
 //
 // Buttons are written in Title Case ("New Game"); tabs are drawn in tracked capitals ("STATS") by CanvasUI.drawTab.
-// Fonts: titles / headings = Cormorant Garamond, everything you read = Barlow, numbers in tables = DM Mono.
+// Fonts: titles / headings = Cormorant Garamond, everything you read = Barlow, numbers too (ui/statDisplay.js draws a character's).
 // ============================================================================
 const F = UITheme.fonts;
 const C = UITheme.colors;
@@ -257,8 +264,8 @@ UITheme.text = {
 
 /** A font in the theme's family at any size: UITheme.font(40, { bold: true }). For sizes that change while playing (damage numbers). */
 UITheme.font = (px, { bold = false, italic = false, mono = false, display = false } = {}) => {
-  const family = mono ? '"DM Mono", ui-monospace, monospace' : display ? '"Cormorant Garamond", Georgia, serif' : '"Barlow", system-ui, sans-serif';
-  return `${italic ? 'italic ' : ''}${bold ? (display ? '700 ' : '600 ') : '400 '}${Math.round(px)}px ${family}`;
+  const family = display ? '"Cormorant Garamond", Georgia, serif' : '"Barlow", system-ui, sans-serif';
+  return `${italic ? 'italic ' : ''}${bold ? (display ? '700 ' : '600 ') : mono ? '500 ' : '400 '}${Math.round(px)}px ${family}`;
 };
 
 // What the mouse is doing right now, shared by every screen. UIInteractionManager writes it, CanvasUI.flags() reads it.

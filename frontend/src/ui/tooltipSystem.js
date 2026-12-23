@@ -1,4 +1,5 @@
 import { UITheme } from './UITheme.js';
+import { STATS, drawDamageTable, drawStatIcon, statName, typeName } from './statDisplay.js';
 import { TRAIT_DEFINITIONS } from '../../../shared/abilities/traitDefinitions.js';
 import { Formatting } from '../../../shared/core/formatting.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
@@ -100,13 +101,14 @@ export class TooltipSystem {
     const sign = val > 0 ? '+' : '';
     if (key === 'accuracy' || key === 'evasion' || key === 'corruption') return `${sign}${+val.toFixed(1)}%`;
     if (key === 'critChance') return `${sign}${+(val * 100).toFixed(1)}%`;
-    if (key === 'critMultiplier') return `${sign}${+val.toFixed(2)}`;
+    if (key === 'critMultiplier') return `${sign}${Math.round(val * 100)}%`;
     return `${sign}${+val.toFixed(1)}`;
   }
 
-  _combatLabel(key) {
-    return { speed: 'SPD', accuracy: 'ACC', evasion: 'EVA', critChance: 'CRT %', critMultiplier: 'CRT DMG', corruption: 'COR' }[key]
-      || Formatting.getAbbreviation(key).toUpperCase();
+  /* A stat of the card by its shared name and picture (ui/statDisplay.js): 'speed', 'strength', or a damage type with what it does ('attack', 'fire') */
+  _statLabel(key, category = null) {
+    if (category === 'attack' || category === 'defense' || category === 'resistance') return `${typeName(key)} ${{ attack: 'attack', defense: 'defense', resistance: 'resist' }[category]}`;
+    return STATS[key] ? statName(key) : this._titleCase(String(key).replace(/([a-z])([A-Z])/g, '$1 $2'));
   }
 
   // Helper: Gets color based on stat key/name
@@ -186,11 +188,7 @@ export class TooltipSystem {
     if (src.attributes) {
       for (const [key, val] of Object.entries(src.attributes)) {
         if (typeof val !== 'number' || val === 0) continue;
-        statItems.push({
-          label: Formatting.getAbbreviation(key).toUpperCase(),
-          val: this._formatValue(val, true),
-          color: this._getStatColor(key)
-        });
+        statItems.push({ label: this._statLabel(key), stat: key, val: this._formatValue(val, true) });
       }
     }
 
@@ -200,16 +198,7 @@ export class TooltipSystem {
         if (!src.stats[cat]) return;
         for (const [key, val] of Object.entries(src.stats[cat])) {
           if (typeof val !== 'number' || val === 0) continue;
-          let label = cat === 'combat' ? this._combatLabel(key) : Formatting.getAbbreviation(key).toUpperCase();
-          if (cat === 'attack') label = `${label} ATK`;
-          if (cat === 'defense') label = `${label} DEF`;
-          if (cat === 'resistance') label = `${label} RES`;
-
-          statItems.push({
-            label: label,
-            val: cat === 'combat' ? this._formatCombat(key, val) : this._formatValue(val, true),
-            color: this._getStatColor(key)
-          });
+          statItems.push({ label: this._statLabel(key, cat), stat: key, val: cat === 'combat' ? this._formatCombat(key, val) : this._formatValue(val, true) });
         }
       });
     }
@@ -254,12 +243,12 @@ export class TooltipSystem {
   _groupStatSections(items) {
     const ORDER = ['blunt', 'slash', 'pierce', 'fire', 'ice', 'lightning', 'water', 'earth', 'wind', 'light', 'dark', 'arcane'];
     const COL = { attack: 'atk', defense: 'def', resistance: 'res' };
-    const plain = (i) => ({ label: i.abbr || i.label, val: i.val, color: i.color });
+    const plain = (i) => ({ label: i.abbr || i.label, stat: i.stat, val: i.val, color: i.color });
     const byType = new Map();
     for (const i of items) {
       const col = COL[i.group];
       if (!col || !i.typeKey) continue;
-      if (!byType.has(i.typeKey)) byType.set(i.typeKey, { type: i.typeKey, label: Formatting.getAbbreviation(i.typeKey).toUpperCase(), name: this._titleCase(i.typeKey) });
+      if (!byType.has(i.typeKey)) byType.set(i.typeKey, { type: i.typeKey, label: typeName(i.typeKey), name: this._titleCase(i.typeKey) });
       const row = byType.get(i.typeKey);
       if (row[col] === undefined) row[col] = i.val;   // a shield's block shares the DEF column with its defense: the first figure stays
     }
@@ -297,11 +286,10 @@ export class TooltipSystem {
     }
     const items = keys.map(attr => {
       const met = !attrs || (attrs[attr] || 0) >= reqs[attr];
-      const abbr = (Formatting.getAbbreviation ? Formatting.getAbbreviation(attr) : attr.substring(0, 3)).toUpperCase();
-      return { label: abbr, val: reqs[attr], color: met ? UITheme.colors.textMain : UITheme.colors.failure, met };
+      return { label: this._statLabel(attr), stat: attr, val: reqs[attr], color: met ? UITheme.colors.textMain : UITheme.colors.failure, met };
     });
 
-    const lines = [{ text: insight ? `Rank ${rank} requires` : 'Requires', color: UITheme.colors.textMuted }];
+    const lines = [{ text: insight ? `RANK ${rank} REQUIRES` : 'REQUIRES', font: UITheme.fonts.statHead, color: UITheme.colors.textMuted }];
     this._chunkArray(items, 2).forEach(pair => lines.push({ type: 'row', items: pair }));
     if (items.some(i => !i.met) && !insight) {
       const pct = Math.round((1 - UNMET_REQUIREMENT_DAMAGE_SCALE) * 100);
@@ -431,31 +419,24 @@ export class TooltipSystem {
     Object.keys(attributes).forEach(key => {
       const val = attributes[key];
       if (val === 0) return;
-      const label = (Formatting.getAbbreviation ? Formatting.getAbbreviation(key) : key.substring(0, 3)).toUpperCase();
-      statItems.push({ label: label, val: this._formatValue(val, true), color: this._getStatColor(key), group: 'attribute', abbr: label });
+      const label = this._statLabel(key);
+      statItems.push({ label: label, stat: key, val: this._formatValue(val, true), color: this._getStatColor(key), group: 'attribute', abbr: label });
     });
 
     Object.keys(resources).forEach(key => {
       const val = resources[key];
       if (val === 0) return;
 
-      let label = key.toUpperCase();
-      if (key === 'maxHp') label = "MAX HP";
-      else if (key === 'maxStamina') label = "MAX STM";
-      else if (key === 'maxInsight') label = "MAX INS";
-      else if (key === 'hpRecovery') label = "HP REC";
-      else if (key === 'staminaRecovery') label = "STM REC";
-      else if (key === 'insightRecovery') label = "INS REC";
-
-      statItems.push({ label: label, val: this._formatValue(val, true), color: this._getStatColor(key), group: 'resource', abbr: label });
+      const label = this._statLabel(key);
+      statItems.push({ label: label, stat: key, val: this._formatValue(val, true), color: this._getStatColor(key), group: 'resource', abbr: label });
     });
 
     // speed, accuracy, evasion, crit and corruption (the item's combat block)
     const combat = { ...(def.combat || {}), ...((item.stats && item.stats.combat) || {}) };
     Object.entries(combat).forEach(([key, val]) => {
       if (typeof val !== 'number' || val === 0) return;
-      const label = this._combatLabel(key);
-      statItems.push({ label, val: this._formatCombat(key, val), color: this._getStatColor(key), group: 'combat', abbr: label });
+      const label = this._statLabel(key);
+      statItems.push({ label, stat: key, val: this._formatCombat(key, val), color: this._getStatColor(key), group: 'combat', abbr: label });
     });
 
     // ==========================================
@@ -712,7 +693,8 @@ export class TooltipSystem {
           let endX = startX + colWidth;
           if (idx < numCols - 1 && lineObj.items.length > 1) endX -= 24;
 
-          this.ui.drawText(item.label, startX, curY, bodyFont, item.color || UITheme.colors.textMuted, "left");
+          if (item.stat) drawStatIcon(this.ui, this.loader, item.stat, startX, curY - 8, 24);
+          this.ui.drawText(item.label, startX + (item.stat ? 32 : 0), curY, this._fitFont(bodyFont, item.label, endX - startX - 32 - 44), UITheme.colors.textMuted, "left");
           this.ui.drawText(item.val.toString(), endX, curY, bodyFont, item.color || UITheme.colors.textMain, "right");
         });
         curY += lineHeight;
@@ -751,7 +733,7 @@ export class TooltipSystem {
     const ctx = this.ui.ctx, half = (this.WIDTH - this.PADDING * 2) / 2 - 28;
     ctx.save();
     ctx.font = UITheme.fonts.cardMono;
-    const tight = blk.items.some(it => ctx.measureText(String(it.label)).width + ctx.measureText(String(it.val)).width + 14 > half);
+    const tight = blk.items.some(it => (it.stat ? 32 : 0) + ctx.measureText(String(it.label)).width + ctx.measureText(String(it.val)).width + 14 > half);
     ctx.restore();
     return tight ? 1 : 2;
   }
@@ -776,36 +758,23 @@ export class TooltipSystem {
 
   /* The item's numbers and skills, laid out like the character sheet's stat table. A block is a muted capitalised heading over a faint rule, then its rows:
        TYPE            ATK     DEF     RES          ATTRIBUTES
-       Slash            3       -       -           STR            +2      VIG    +1
+       Slash            3       -       -           Strength       +2      Vigor  +1
        Fire             -       2      5%
      Only the columns an item uses are shown, in the same places the sheet puts them. Skills follow, two to a row, each with its icon. */
   _drawSections(lineObj, tx, y, font) {
     const ctx = this.ui.ctx;
     const left = tx + this.PADDING;
     const inner = this.WIDTH - this.PADDING * 2;
-    const mono = UITheme.fonts.cardMono;
     const ROW_H = this.ROW_H;
-    const colX = { atk: left + inner * 0.5, def: left + inner * 0.7, res: left + inner * 0.9 };
-    const colName = { atk: 'Atk', def: 'Def', res: 'Res' };
-    const colColor = { atk: UITheme.colors.attack, def: UITheme.colors.defense, res: UITheme.colors.resistance };
-    const header = (cy, title, cols) => {
-      this.ui.drawStyled('tableHeader', title, left, cy + 4, { font, tracking: 2 });
-      for (const c of cols || []) this.ui.drawStyled('tableHeader', colName[c], colX[c], cy + 4, { font, tracking: 2, color: colColor[c], align: 'center' });
-      this.ui.drawLineWithGothicFlourish(left, cy + 14, inner, UITheme.colors.borderHighlight);
+    const header = (cy, title) => {
+      this.ui.drawText(title.toUpperCase(), left, cy + 4, UITheme.fonts.statHead, UITheme.colors.textMuted, 'left', 'alphabetic', undefined, 1.5);
+      this.ui.drawRule(left, cy + 14, inner, UITheme.colors.borderHighlight, 'left');
     };
     const rowY = (cy, i, rowH = ROW_H) => cy + 38 + i * rowH;
     let cy = y;
     const sec = lineObj.sections;
     if (sec.table) {
-      header(cy, 'Type', sec.table.cols);
-      sec.table.rows.forEach((r, i) => {
-        const by = rowY(cy, i);
-        this.ui.drawText(r.label, left, by, mono, UITheme.colors.textMuted, 'left');
-        for (const c of sec.table.cols) {
-          const v = r[c];
-          this.ui.drawText(v === undefined ? '-' : String(v), colX[c], by, mono, v === undefined ? UITheme.colors.textMuted : (c === 'res' ? UITheme.colors.textMain : colColor[c]), 'center');
-        }
-      });
+      drawDamageTable(this.ui, this.loader, sec.table.rows, left, cy + 2, inner, { rowH: ROW_H, only: sec.table.cols });
       cy += this._blockHeight(sec.table.rows.length, ROW_H);
     }
     const colW = inner / 2;
@@ -814,8 +783,10 @@ export class TooltipSystem {
       const cols = this._blockCols(blk), w = inner / cols;
       blk.items.forEach((it, i) => {
         const x = left + (i % cols) * w, by = rowY(cy, Math.floor(i / cols));
-        this.ui.drawText(it.label, x, by, mono, UITheme.colors.textMuted, 'left');
-        this.ui.drawText(String(it.val), x + w - (cols > 1 ? 28 : 0), by, mono, UITheme.colors.textMain, 'right');
+        const end = x + w - (cols > 1 ? 24 : 0), at = it.stat ? 32 : 0;
+        if (it.stat) drawStatIcon(this.ui, this.loader, it.stat, x, by - 8, 24);
+        this.ui.drawText(it.label, x + at, by, UITheme.fonts.cardSmall, UITheme.colors.textMuted, 'left');
+        this.ui.drawText(String(it.val), end, by, UITheme.fonts.cardTitle.replace('29px', '24px'), UITheme.colors.textMain, 'right');
       });
       cy += this._blockHeight(Math.ceil(blk.items.length / cols), ROW_H);
     }

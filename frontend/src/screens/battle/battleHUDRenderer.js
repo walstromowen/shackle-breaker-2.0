@@ -1,6 +1,7 @@
 import { familiarOf } from '../../../../shared/battle/summons.js';
 import { familiarCard } from './summonCards.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { drawVital } from '../../ui/statDisplay.js';
 import { TargetingResolver } from '../../../../shared/battle/targetingResolver.js';
 import { AbilityPreview } from '../../ui/abilityPreview.js';
 import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
@@ -254,19 +255,10 @@ export class BattleHUDRenderer {
       const displayStam = this.getDisplayStat(member, 'stamina', member.stamina || 0);
       const displayIns = this.getDisplayStat(member, 'insight', member.insight || 0);
 
-      const barX = currentX + this.HUD.PADDING_X;
-      let currentY = y + 44;
-
-      this.ui.drawBar(barX, currentY, this.HUD.BAR_WIDTH, this.HUD.BAR_HEIGHT, displayHp, member.maxHp || 10, UITheme.colors.hp, UITheme.colors.hpDim);
-      this.drawBarText(displayHp, member.maxHp, barX, currentY);
-
-      currentY += spacingY;
-      this.ui.drawBar(barX, currentY, this.HUD.BAR_WIDTH, this.HUD.BAR_HEIGHT, displayStam, member.maxStamina || 10, UITheme.colors.stm, UITheme.colors.stmDim);
-      this.drawBarText(displayStam, member.maxStamina, barX, currentY);
-
-      currentY += spacingY;
-      this.ui.drawBar(barX, currentY, this.HUD.BAR_WIDTH, this.HUD.BAR_HEIGHT, displayIns, member.maxInsight || 10, UITheme.colors.ins, UITheme.colors.insDim);
-      this.drawBarText(displayIns, member.maxInsight, barX, currentY);
+      // icon, bar and numbers, as on every other screen (no labels: the cards are small)
+      [['hp', displayHp, member.maxHp], ['stamina', displayStam, member.maxStamina], ['insight', displayIns, member.maxInsight]].forEach(([id, cur, max], i) =>
+        drawVital(this.ui, this.loader, id, cur, max || 10, currentX + this.HUD.PADDING_X - 4, y + 44 + i * spacingY, W - this.HUD.PADDING_X * 2 + 8,
+          { label: false, icon: 20, num: 88 }));
   }
 
   /* A familiar's card, stacked with its caster's: under it, greyed out and pulled back, with its edge showing below and toward the field; or, while
@@ -371,19 +363,6 @@ export class BattleHUDRenderer {
       const barY = y + 48;
 
       this.ui.drawBar(barX, barY, this.HUD.BAR_WIDTH, this.HUD.BAR_HEIGHT, displayHp, enemy.maxHp || 10, UITheme.colors.hp, UITheme.colors.hpDim);
-  }
-
-  drawBarText(current, max, barX, barY) {
-    this.ctx.save();
-    // the room between the bar and the card's right edge: a big number is shortened or made smaller (CanvasUI.fitFraction) instead of running off the card
-    const room = this.HUD.PARTY_W - this.HUD.PADDING_X * 2 - this.HUD.BAR_WIDTH - 19;   // (only the party's cards show the numbers)
-    const fit = this.ui.fitFraction(current, max, room, UITheme.fonts.cardMono);
-    this.ctx.font = fit.font;
-    this.ctx.fillStyle = UITheme.colors.textMuted;
-    this.ctx.textAlign = "left";
-    this.ctx.textBaseline = "middle";
-    this.ctx.fillText(fit.text, barX + this.HUD.BAR_WIDTH + 19, barY + (this.HUD.BAR_HEIGHT / 2));
-    this.ctx.restore();
   }
 
   drawActionMenu(state, hitboxes = []) {

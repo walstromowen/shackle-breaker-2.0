@@ -3,7 +3,7 @@ import { ItemDefinitions } from '../../../../../shared/items/itemDefinitions.js'
 import { AbilityDefinitions } from '../../../../../shared/abilities/abilityDefinitions.js';
 import { AbilityPreview } from '../../../ui/abilityPreview.js';
 import { drawAbilityCard } from '../../../ui/abilityCard.js';
-import { Formatting } from '../../../../../shared/core/formatting.js';
+import { COMBAT_STATS, damageRows, drawDamageTable, drawSection, drawStatGrid, drawStatIcon, formatStat, statName } from '../../../ui/statDisplay.js';
 import { UITheme } from '../../../ui/UITheme.js';
 import { gameState } from '../../../../../shared/core/gameState.js';
 import { CorruptionSystem } from '../../../../../shared/characters/corruptionSystem.js';
@@ -16,8 +16,8 @@ import { rarityAt } from '../../../../../shared/items/rarity.js';
 // Stat table typography/spacing. Rows are laid out on their vertical middle, and the row height
 // is sized to the font so text never touches the row above or below.
 const STAT_LABEL_FONT = UITheme.text.label.font;
-const STAT_VALUE_FONT = UITheme.fonts.monoSmall;
-const STAT_ROW_H = 40;
+const STAT_VALUE_FONT = UITheme.fonts.statValue;
+const STAT_ROW_H = 38;
 const TABLE_ROW_H = 38;
 const SECTION_GAP = 28;   // empty space between two stat sections
 
@@ -561,15 +561,6 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
             staminaRecovery: getVal('staminaRecovery'), insightRecovery: getVal('insightRecovery')
         };
     }
-
-    /** Section title + flourish. Returns the Y where the section's first row starts. */
-    _drawSectionHeader(label, x, y, w) {
-        this.ui.drawStyled('cardHeading', label, x, y, { baseline: 'top' });
-        const lineY = y + 46;
-        this.ui.drawLineWithGothicFlourish(x, lineY, w, UITheme.colors.borderHighlight);
-        return lineY + 18;
-    }
-
     /** Measures text in the stat value font. */
     _measure(text, font = STAT_VALUE_FONT) {
         this.ctx.save();
@@ -579,100 +570,33 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         return width;
     }
 
-    /**
-     * Draws "current > projected" (or just "current" when unchanged), vertically centred on cy.
-     * With align "left" x is the left edge, with "center" x is the middle of the whole group.
-     * Returns the total width drawn.
-     */
-    _drawDiffRowValues(cNum, pNum, cStr, pStr, x, cy, align = "left", plainColor = UITheme.colors.textMain) {
-        const cW = this._measure(cStr);
-
-        if (cStr === pStr) {
-            const startX = align === "center" ? x - (cW / 2) : x;
-            this.ui.drawText(cStr, startX, cy, STAT_VALUE_FONT, plainColor, "left", "middle");
-            return cW;
-        }
-
-        const arrowSize = 6;
-        const space = 10;
-        const pW = this._measure(pStr);
-        const total = cW + space + (arrowSize * 2) + space + pW;
-        const startX = align === "center" ? x - (total / 2) : x;
-        const changeColor = (pNum > cNum) ? UITheme.colors.success : UITheme.colors.failure;
-
-        this.ui.drawText(cStr, startX, cy, STAT_VALUE_FONT, UITheme.colors.textMain, "left", "middle");
-        const arrowX = startX + cW + space + arrowSize;
-        this.ui.drawArrow(arrowX, cy, arrowSize, 'right', changeColor);
-        this.ui.drawText(pStr, arrowX + arrowSize + space, cy, STAT_VALUE_FONT, changeColor, "left", "middle");
-        return total;
-    }
-
     _renderDetailedStats(item, x, y, w) {
         let currentY = y;
         const cStats = this._buildUnifiedStats(item, false);
         const pStats = this._buildUnifiedStats(item, true);
 
-        // --- 1. Resources (only when the item actually touches them) ---
-        const resourceRows = [
-            { label: "Max HP", c: cStats.resources.maxHp, p: pStats.resources.maxHp },
-            { label: "Max STM", c: cStats.resources.maxStamina, p: pStats.resources.maxStamina },
-            { label: "Max INS", c: cStats.resources.maxInsight, p: pStats.resources.maxInsight }
-        ].filter(r => r.c || r.p);
+        const signed = (id, v) => `${v > 0 ? '+' : ''}${formatStat(id, v)}`;   // (what the item adds)
+        const entry = (id, now, next) => ({ id, value: now, next, text: signed(id, now), nextText: signed(id, next) });
+        const block = (title, entries) => {
+            if (!entries.length) return;
+            currentY = drawSection(this.ui, title, x, currentY + 32, w, STAT_ROW_H);
+            currentY = drawStatGrid(this.ui, this.loader, entries, x, currentY, w, { rowH: STAT_ROW_H, gap: 40 }) - STAT_ROW_H + 12 + SECTION_GAP;
+        };
 
-        if (resourceRows.length > 0) {
-            currentY = this._drawSectionHeader("Resources", x, currentY, w);
-            resourceRows.forEach(r => {
-                currentY = this._drawStatDiffRow(r.label, r.c, r.p, x, currentY, w, STAT_ROW_H);
-            });
-            currentY += SECTION_GAP;
-        }
+        // only what the item actually changes
+        block('Resources', ['maxHp', 'maxStamina', 'maxInsight'].map(id => entry(id, cStats.resources[id], pStats.resources[id])).filter(e => e.value || e.next));
+        block('Combat Stats', COMBAT_STATS.map(id => entry(id, cStats[id], pStats[id]))
+            .filter(e => (e.value || e.next) && (e.id !== 'corruption' || CorruptionSystem.isRevealed())));   // corruption is a secret until act 2 (CORRUPTION.REVEAL_ACT: Darius)
 
-        // --- 2. Combat Stats ---
-        const combatStats = [
-            { label: "SPD", c: cStats.speed, p: pStats.speed },
-            { label: "CRT %", c: cStats.critChance, p: pStats.critChance, isPct: true },
-            { label: "HP REC", c: cStats.hpRecovery, p: pStats.hpRecovery },
-            { label: "CRT DMG", c: cStats.critMultiplier, p: pStats.critMultiplier, isPct: true },
-            { label: "STM REC", c: cStats.staminaRecovery, p: pStats.staminaRecovery },
-            { label: "ACC %", c: cStats.accuracy, p: pStats.accuracy, whole: true },   // (points of the 100% normal: +3 is +3%)
-            { label: "EVA %", c: cStats.evasion, p: pStats.evasion, whole: true },
-            { label: "INS REC", c: cStats.insightRecovery, p: pStats.insightRecovery },
-            { label: "COR %", c: cStats.corruption, p: pStats.corruption, whole: true }
-        ].filter(stat => (stat.c !== 0 || stat.p !== 0) && (stat.label !== "COR %" || CorruptionSystem.isRevealed()));   // corruption is a secret until act 2 (CORRUPTION.REVEAL_ACT: Darius)
-
-        if (combatStats.length > 0) {
-            currentY = this._drawSectionHeader("Combat Stats", x, currentY, w);
-
-            // Label column is as wide as the longest label so values never collide with it
-            const labelColW = Math.max(...combatStats.map(s => this._measure(s.label, STAT_LABEL_FONT))) + 20;
-            const colGap = 24;
-            const cColW = (w - colGap) / 2;
-
-            combatStats.forEach((stat, i) => {
-                const col = i % 2;
-                const row = Math.floor(i / 2);
-                const itemX = x + (col * (cColW + colGap));
-                const cy = currentY + (row * STAT_ROW_H) + (STAT_ROW_H / 2);
-
-                const fmt = (v) => stat.isPct ? `${(v * 100).toFixed(0)}%` : stat.whole ? `${v}%` : v.toString();
-                const cStr = fmt(stat.c), pStr = fmt(stat.p);
-
-                this.ui.drawText(stat.label, itemX, cy, STAT_LABEL_FONT, UITheme.colors.textMuted, "left", "middle");
-                this._drawDiffRowValues(stat.c, stat.p, cStr, pStr, itemX + labelColW, cy);
-            });
-
-            currentY += (Math.ceil(combatStats.length / 2) * STAT_ROW_H) + SECTION_GAP;
-        }
-
-        // --- 3. Attack & Defenses Table ---
-        const tableEndY = this._drawProjectedResistanceTable(cStats, pStats, x, currentY, w);
+        const rows = damageRows(cStats, pStats);
+        if (rows.length) return drawDamageTable(this.ui, this.loader, rows, x, currentY + 30, w, { rowH: TABLE_ROW_H, at: [0.42, 0.67, 0.91] }) - TABLE_ROW_H + 12;
 
         // Nothing at all to show (no resources, combat stats or damage types)
-        if (resourceRows.length === 0 && combatStats.length === 0 && tableEndY === currentY) {
+        if (currentY === y) {
             this.ui.drawStyled('empty', 'No stat bonuses', x + (w / 2), currentY + 32);
             return currentY + 64;
         }
-        return tableEndY;
+        return currentY;
     }
 
     /**
@@ -694,31 +618,26 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         const curRows = requirementRows(cur, actorAttrs);
         const nextRows = next ? requirementRows(next, actorAttrs) : null;
 
-        let currentY = this._drawSectionHeader("Requirements", x, y, w);
-        const valueX = x + 150;
-        const haveX = x + w;
+        let currentY = drawSection(this.ui, 'Requirements', x, y + 32, w, STAT_ROW_H);
         attrs.forEach(attr => {
-            const cy = currentY + (STAT_ROW_H / 2);
             const c = curRows.find(r => r.attr === attr) || { need: 0, met: true, have: actorAttrs ? (actorAttrs[attr] || 0) : null };
             const n = nextRows ? (nextRows.find(r => r.attr === attr) || { need: 0, met: true }) : null;
-            const label = (Formatting.getAbbreviation ? Formatting.getAbbreviation(attr) : attr.substring(0, 3)).toUpperCase();
-            this.ui.drawText(label, x, cy, STAT_LABEL_FONT, UITheme.colors.textMuted, "left", "middle");
-
-            const cStr = `${c.need}`;
-            const cColor = c.met ? UITheme.colors.textMain : UITheme.colors.failure;
-            this.ui.drawText(cStr, valueX, cy, STAT_VALUE_FONT, cColor, "left", "middle");
+            const color = (r) => (r.met ? UITheme.colors.textMain : UITheme.colors.failure);
+            drawStatIcon(this.ui, this.loader, attr, x, currentY - 9, 26);
+            this.ui.drawText(statName(attr), x + 36, currentY, UITheme.fonts.statLabel, UITheme.colors.textMuted);
+            const valueX = x + 210;
+            this.ui.drawText(`${c.need}`, valueX, currentY, UITheme.fonts.statValue, color(c));
             if (n && n.need !== c.need) {
-                const arrowSize = 6, space = 10;
-                const arrowX = valueX + this._measure(cStr) + space + arrowSize;
-                const nColor = n.met ? UITheme.colors.textMain : UITheme.colors.failure;
-                this.ui.drawArrow(arrowX, cy, arrowSize, 'right', nColor);
-                this.ui.drawText(`${n.need}`, arrowX + arrowSize + space, cy, STAT_VALUE_FONT, nColor, "left", "middle");
+                const arrowX = valueX + this._measure(`${c.need}`, UITheme.fonts.statValue) + 15;
+                this.ui.drawArrow(arrowX, currentY - 9, 6, 'right', color(n));
+                this.ui.drawText(`${n.need}`, arrowX + 15, currentY, UITheme.fonts.statValue, color(n));
             }
             if (c.have !== null && c.have !== undefined) {
-                this.ui.drawText(`You: ${c.have}`, haveX, cy, STAT_LABEL_FONT, UITheme.colors.textMuted, "right", "middle");
+                this.ui.drawText(`You: ${c.have}`, x + w, currentY, UITheme.fonts.statLabel, UITheme.colors.textMuted, 'right');
             }
             currentY += STAT_ROW_H;
         });
+        currentY += 12 - STAT_ROW_H;
 
         const pct = Math.round((1 - UNMET_REQUIREMENT_DAMAGE_SCALE) * 100);
         const noteRows = nextRows || curRows;
@@ -729,69 +648,6 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
             this.ui.drawText(msg, x, currentY + (STAT_ROW_H / 2), STAT_LABEL_FONT, UITheme.colors.failure, "left", "middle");
             currentY += STAT_ROW_H;
         }
-        return currentY;
-    }
-
-    /** One labelled row: label on the left, "current > projected" in a fixed value column. */
-    _drawStatDiffRow(label, curr = 0, prev = 0, x, y, w, rowH = STAT_ROW_H) {
-        const cy = y + (rowH / 2);
-        this.ui.drawText(label, x, cy, STAT_LABEL_FONT, UITheme.colors.textMuted, "left", "middle");
-        this._drawDiffRowValues(curr, prev, curr.toString(), prev.toString(), x + 150, cy);
-        return y + rowH;
-    }
-
-    _drawProjectedResistanceTable(cStats, pStats, x, y, w) {
-        const types = ["blunt", "slash", "pierce", "fire", "ice", "lightning", "water", "earth", "wind", "light", "dark", "arcane"];
-        const visibleTypes = types.filter(type => {
-            const vals = [
-                cStats.attack[type], pStats.attack[type],
-                cStats.defense[type], pStats.defense[type],
-                cStats.resistance[type], pStats.resistance[type]
-            ];
-            return vals.some(v => v);
-        });
-
-        if (visibleTypes.length === 0) return y;
-
-        let currentY = this._drawSectionHeader("Damage & Resistances", x, y, w);
-
-        const colType = x;
-        const colAtk = x + (w * 0.36);
-        const colDef = x + (w * 0.62);
-        const colRes = x + (w * 0.88);
-
-        // Column headers sit on the middle of their own row, with a thin rule underneath
-        const headerCy = currentY + (STAT_ROW_H / 2);
-        this.ui.drawStyled('tableHeader', 'Type', colType, headerCy, { baseline: 'middle' });
-        this.ui.drawStyled('tableHeader', 'Atk', colAtk, headerCy, { color: UITheme.colors.attack, align: 'center', baseline: 'middle' });
-        this.ui.drawStyled('tableHeader', 'Def', colDef, headerCy, { color: UITheme.colors.defense, align: 'center', baseline: 'middle' });
-        this.ui.drawStyled('tableHeader', 'Res', colRes, headerCy, { color: UITheme.colors.resistance, align: 'center', baseline: 'middle' });
-        currentY += STAT_ROW_H;
-        this.ui.drawLine(x, currentY, x + w, currentY, UITheme.colors.border, 1);
-        currentY += 8;
-
-        visibleTypes.forEach((type) => {
-            const cy = currentY + (TABLE_ROW_H / 2);
-            const label = Formatting.getAbbreviation ? Formatting.getAbbreviation(type) : type.substring(0, 3).toUpperCase();
-            this.ui.drawText(label.toUpperCase(), colType, cy, STAT_VALUE_FONT, UITheme.colors.textMuted, "left", "middle");
-
-            const drawCell = (curr, prev, xPos, defaultColor, isPct = false) => {
-                if (prev === 0 && curr === 0) {
-                    this.ui.drawText("-", xPos, cy, STAT_VALUE_FONT, UITheme.colors.textMuted, "center", "middle");
-                    return;
-                }
-                const cStr = isPct ? `${(curr * 100).toFixed(0)}%` : `${curr}`;
-                const pStr = isPct ? `${(prev * 100).toFixed(0)}%` : `${prev}`;
-                this._drawDiffRowValues(curr, prev, cStr, pStr, xPos, cy, "center", defaultColor);
-            };
-
-            drawCell(cStats.attack[type] || 0, pStats.attack[type] || 0, colAtk, UITheme.colors.attack);
-            drawCell(cStats.defense[type] || 0, pStats.defense[type] || 0, colDef, UITheme.colors.defense);
-            drawCell(cStats.resistance[type] || 0, pStats.resistance[type] || 0, colRes, UITheme.colors.resistance, true);
-
-            currentY += TABLE_ROW_H;
-        });
-
         return currentY;
     }
 

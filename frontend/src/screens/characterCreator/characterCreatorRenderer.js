@@ -1,5 +1,6 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { ATTRIBUTES, drawStatGrid, drawStatRow, drawRowLine } from '../../ui/statDisplay.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { drawEmbers } from '../../ui/particles/embers.js';
 import { drawStatTooltip } from '../../ui/statTooltip.js';
@@ -181,55 +182,21 @@ export class CharacterCreatorRenderer {
         ui.drawLineWithGothicFlourish(leftCenterX - 192, DIVIDER_Y, 384, UITheme.colors.borderHighlight);
 
         if (previewStats) {
-            const innerMargin = 48;
-            const fullW = colW - (innerMargin * 2);
-            const thirdW = fullW / 3;
-            const vX = p + innerMargin;
-
-            const drawStatBlock = (label, valueOrObj, slotIndex, colorLabel) => {
-                if (valueOrObj === undefined || valueOrObj === null) return;
-                let total = typeof valueOrObj === 'object' ? (valueOrObj.total || 0) : valueOrObj;
-                let bonus = typeof valueOrObj === 'object' ? (valueOrObj.bonus || 0) : 0;
-
-                const slotCenterX = vX + (slotIndex * thirdW) + (thirdW / 2);
-                ui.drawStyled('label', label, slotCenterX - 14, curY, { color: colorLabel, align: 'right' });
-                ui.drawText(`${total}`, slotCenterX + 14, curY, UITheme.fonts.bold, UITheme.colors.textMain, "left");
-
-                if (bonus > 0) {
-                    ui.drawText(`(+${bonus})`, slotCenterX + 14, curY + 29, UITheme.fonts.small, UITheme.colors.success, "left");
-                }
-            };
-
-            drawStatBlock("HP", previewStats.maxHp || previewStats.hp, 0, UITheme.colors.hp);
-            drawStatBlock("STM", previewStats.maxStamina || previewStats.stamina, 1, UITheme.colors.stm);
-            drawStatBlock("INS", previewStats.maxInsight || previewStats.insight, 2, UITheme.colors.ins);
-
-            curY += 78;
+            const total = (v) => (v && typeof v === 'object' ? v.total || 0 : v || 0);
+            drawStatGrid(ui, this.loader, [
+                { id: 'hp', value: total(previewStats.maxHp || previewStats.hp) }, { id: 'stamina', value: total(previewStats.maxStamina || previewStats.stamina) },
+                { id: 'insight', value: total(previewStats.maxInsight || previewStats.insight) }
+            ], p + 36, curY, colW - 72, { cols: 3, gap: 36 });
+            curY += 68;
 
             // E. Attributes
             const attrSource = previewStats.attributes || previewStats;
-            const attrs = [
-                { label: "Vigor", val: attrSource.vigor },
-                { label: "Strength", val: attrSource.strength },
-                { label: "Dexterity", val: attrSource.dexterity },
-                { label: "Intelligence", val: attrSource.intelligence },
-                { label: "Attunement", val: attrSource.attunement }
-            ];
-
             const ROW_HEIGHT = 52;
-
-            attrs.forEach((attr, idx) => {
-                const rowY = curY + (idx * ROW_HEIGHT);
-                const leftX = p + 72;
-                const rightX = p + colW - 72;
-                attrRects[attr.label.toLowerCase()] = { x: p + 24, y: rowY - 34, w: colW - 48, h: ROW_HEIGHT };
-
-                if (idx % 2 === 0) {
-                    ui.drawRect(p + 24, rowY - 34, colW - 48, ROW_HEIGHT, "rgba(255, 255, 255, 0.02)", true);
-                }
-
-                ui.drawStyled('label', attr.label, leftX, rowY);
-                ui.drawStyled('value', attr.val || 0, rightX, rowY, { align: 'right' });
+            ATTRIBUTES.forEach((id, i) => {
+                const rowY = curY + i * ROW_HEIGHT;
+                attrRects[id] = { x: p + 24, y: rowY - 34, w: colW - 48, h: ROW_HEIGHT };
+                drawStatRow(ui, this.loader, id, attrSource[id] || 0, p + 48, rowY, colW - 96, { icon: 32 });
+                if (i < ATTRIBUTES.length - 1) drawRowLine(ui, p + 48, rowY + 18, colW - 96);
             });
         }
 

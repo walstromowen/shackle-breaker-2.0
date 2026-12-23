@@ -6,6 +6,7 @@ import { gameState } from "../../../../shared/core/gameState.js";
 import { DIFFICULTY_MODIFIERS } from '../../../../shared/core/constants.js';
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
 import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
+import { ATTRIBUTES, choiceLabel, drawStatIcon, drawVital, statName } from '../../ui/statDisplay.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { drawToasts } from '../../ui/toasts.js';
 import { drawEmbers } from '../../ui/particles/embers.js';
@@ -490,11 +491,12 @@ export class EncounterRenderer {
                 let totalHeight = 0;
 
                 const decisionLayoutData = decisions.map((opt) => {
-                    const lines = ui.getWrappedLines(opt.text, btnW, UITheme.fonts.body);
+                    const { attribute, text: label } = choiceLabel(opt.text);
+                    const lines = ui.getWrappedLines(label, btnW, UITheme.fonts.body);
                     const dh = lines.length * lineHeight;
                     const blockHeight = dh + 24;
                     totalHeight += blockHeight;
-                    return { lines, decisionHeight: dh, blockHeight };
+                    return { lines, attribute, label, decisionHeight: dh, blockHeight };
                 });
 
                 const maxScroll = Math.max(0, totalHeight - decisionViewportH);
@@ -511,7 +513,7 @@ export class EncounterRenderer {
                 let renderY = decisionViewportY - scrollOffset;
                 decisions.forEach((opt, index) => {
                     const hitId = `DECISION_${index}`;
-                    const { decisionHeight, blockHeight } = decisionLayoutData[index];
+                    const { attribute, label, decisionHeight, blockHeight } = decisionLayoutData[index];
 
                     // The choices surface one after another; one can be picked only once it is clearly there
                     const optAlpha = skipMessageAnimation ? 1.0 : decisionAlpha(timeElapsed, text, index);
@@ -535,12 +537,13 @@ export class EncounterRenderer {
                         ctx.save();
                         ctx.globalAlpha = optAlpha;
                         ctx.translate(0, optRise);
-                        // The shared state look (gold wash + brackets, inside because the options sit close together)
+                        // The shared state look (gold wash, a fine edge and an accent bar)
                         const flags = optAlpha >= NARRATION.DECISION_READY ? ui.flags(hitId, focusId) : ui.flags(hitId, null);
                         ui.drawStateBox(btnX - 36, renderY - 8, btnW + 72, decisionHeight + 16, flags, { inset: true });
 
                         const textColor = ui.stateTextColor(flags, UITheme.colors.textMuted);
-                        ui.drawWrappedText(opt.text, btnX, renderY, btnW, lineHeight, UITheme.fonts.body, textColor);
+                        if (attribute) drawStatIcon(ui, this.loader, attribute, btnX - 34, renderY + 14, 28);   // (in the margin, so every choice's words start in one line)
+                        ui.drawWrappedText(label, btnX, renderY, btnW, lineHeight, UITheme.fonts.body, textColor);
                         ctx.restore();
                     }
 
@@ -576,34 +579,22 @@ export class EncounterRenderer {
 
             if (party && party.length > 0) {
                 // what each attribute adds to a roll (shared/story/encounterRolls.js)
-                const getModStr = (val) => { const m = rollModifier(val, gameState.difficulty || 'normal'); return m >= 0 ? `(+${m})` : `(${m})`; };
+                const getModStr = (val) => formatModifier(rollModifier(val, gameState.difficulty || 'normal'));
 
-                const member = party[0];
-                const attrs = member.attributes || {};
-                const stats = [
-                    { label: 'VIG', val: attrs.vigor || 0 },
-                    { label: 'STR', val: attrs.strength || 0 },
-                    { label: 'DEX', val: attrs.dexterity || 0 },
-                    { label: 'INT', val: attrs.intelligence || 0 },
-                    { label: 'ATN', val: attrs.attunement || 0 }
-                ];
-
-                const sectionW = centerW / stats.length;
+                const attrs = party[0].attributes || {};
+                const sectionW = centerW / ATTRIBUTES.length;
                 ui.drawLineWithGothicFlourish(centerX + (centerW * 0.1), attributeBarY, centerW * 0.8, this.getAlphaColor(UITheme.colors.borderHighlight, colsAlpha));
 
-                stats.forEach((stat, i) => {
-                    const topText = `${stat.label}: ${stat.val}`;
-                    const bottomText = getModStr(stat.val);
-                    const posX = centerX + (i * sectionW) + (sectionW / 2);
-                    attrCells[['vigor', 'strength', 'dexterity', 'intelligence', 'attunement'][i]] = { x: centerX + (i * sectionW), y: attributeBarY + 24, w: sectionW, h: 72 };
-
-                    ui.drawText(topText, posX, attributeBarY + 44, UITheme.fonts.mono, UITheme.colors.textMuted, "center", "middle");
-                    ui.drawText(bottomText, posX, attributeBarY + 74, UITheme.fonts.mono, UITheme.colors.textMuted, "center", "middle");
-
-                    if (i < stats.length - 1) {
-                        const sepX = centerX + ((i + 1) * sectionW);
-                        ui.drawLine(sepX, attributeBarY + 34, sepX, attributeBarY + 84, this.getAlphaColor(UITheme.colors.borderHighlight, colsAlpha), 1);
-                    }
+                // each attribute: its icon, its name over its value, and what it adds to a roll beside it
+                ATTRIBUTES.forEach((id, i) => {
+                    const val = attrs[id] || 0, x = centerX + i * sectionW, y = attributeBarY + 24;
+                    attrCells[id] = { x, y, w: sectionW, h: 72 };
+                    const textX = x + 62;
+                    drawStatIcon(ui, this.loader, id, x + 14, y + 35, 38);
+                    ui.drawText(statName(id), textX, y + 27, UITheme.fonts.cardSmall, UITheme.colors.textMuted);
+                    ui.drawText(`${val}`, textX, y + 58, UITheme.fonts.statValue, UITheme.colors.textMain);
+                    ctx.font = UITheme.fonts.statValue;
+                    ui.drawText(getModStr(val), textX + ctx.measureText(`${val}`).width + 14, y + 58, UITheme.fonts.cardSmall, UITheme.colors.textHighlight);
                 });
             } else {
                 ui.drawLineWithGothicFlourish(centerX + (centerW * 0.2), attributeBarY, centerW * 0.6, this.getAlphaColor(UITheme.colors.borderHighlight, colsAlpha));
@@ -913,25 +904,6 @@ export class EncounterRenderer {
         ctx.restore();
     }
 
-    drawStatRow(ctx, ui, label, current, max, x, y, barW, h, numW, labelW, color, dimColor, alpha) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    const fadedTextMuted = this.getAlphaColor(UITheme.colors.textMuted, alpha);
-    const fadedColor = this.getAlphaColor(color, alpha);
-    const fadedDimColor = this.getAlphaColor(dimColor, alpha);
-
-    ui.drawText(label, x, y + 12, UITheme.fonts.cardMono || UITheme.fonts.mono, fadedTextMuted);
-    // TEMPORARY OVERRIDE: Inject alpha into the global border color so the hardcoded
-    // globalAlpha inside CanvasUI.drawBar doesn't prevent the border from fading out.
-    const oldBorder = UITheme.colors.border;
-    UITheme.colors.border = this.getAlphaColor(oldBorder, alpha);
-    ui.drawBar(x + labelW, y, barW, h, current, max, fadedColor, fadedDimColor);
-    // Restore original border color
-    UITheme.colors.border = oldBorder;
-    ui.drawFraction(current, max, x + labelW + barW + numW, y + 12, numW, UITheme.fonts.cardMono || UITheme.fonts.mono, fadedTextMuted, "right");
-    ctx.restore();
-  }
-
     drawRewards(ctx, ui, rewards, x, y) {
         let currentY = y;
         const lineHeight = 67;
@@ -1084,14 +1056,7 @@ export class EncounterRenderer {
 
       const vitalsY = pY + targetAreaSize + 32;
       const totalW = colWidth * 0.75;
-      const labelW = 48;
-      const numW = 85;
-      const barW = totalW - labelW - numW;
       const vX = x + (colWidth / 2) - (totalW / 2);
-
-      let currentY = vitalsY;
-      const rowH = 10;
-      const rowSpacing = 29;
 
       const charKey = charData.name || "active_char";
 
@@ -1100,25 +1065,11 @@ export class EncounterRenderer {
       const animatedStamina = this.getAnimatedValue(`${charKey}_stamina`, charData.stamina);
       const animatedInsight = this.getAnimatedValue(`${charKey}_insight`, charData.insight || 0);
 
-      this.drawStatRow(
-        ctx, ui, "HP", animatedHp, charData.maxHp,
-        vX, currentY, barW, rowH, numW, labelW,
-        UITheme.colors.hp, UITheme.colors.hpDim, alpha * baseAlpha
-      );
-      currentY += rowSpacing;
-
-      this.drawStatRow(
-        ctx, ui, "STM", animatedStamina, charData.maxStamina,
-        vX, currentY, barW, rowH, numW, labelW,
-        UITheme.colors.stm, UITheme.colors.stmDim, alpha * baseAlpha
-      );
-      currentY += rowSpacing;
-
-      this.drawStatRow(
-        ctx, ui, "INS", animatedInsight, charData.maxInsight || 100,
-        vX, currentY, barW, rowH, numW, labelW,
-        UITheme.colors.ins, UITheme.colors.insDim, alpha * baseAlpha
-      );
+      ctx.save();
+      ctx.globalAlpha = alpha * baseAlpha;
+      [['hp', animatedHp, charData.maxHp], ['stamina', animatedStamina, charData.maxStamina], ['insight', animatedInsight, charData.maxInsight || 100]]
+        .forEach(([id, cur, max], i) => drawVital(ui, this.loader, id, cur, max, vX, vitalsY + i * 32, totalW));
+      ctx.restore();
     };
 
     if (transActive && prevMember && characterChanged) {

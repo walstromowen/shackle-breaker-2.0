@@ -4,7 +4,7 @@ import { drawStatTooltip, layoutStatTooltip, statAt } from '../../ui/statTooltip
 import { helpOptionsFor, getStatDescription, trimNumber } from '../../../../shared/characters/statDescriptions.js';
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
 import { gameState } from '../../../../shared/core/gameState.js';
-import { Formatting } from '../../../../shared/core/formatting.js';
+import { COMBAT_STATS, damageRows, drawDamageTable, drawRowLine, drawSection, drawStatGrid, drawStatIcon, statName } from '../../ui/statDisplay.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { CorruptionSystem } from '../../../../shared/characters/corruptionSystem.js';
 import { nextPointRate } from '../../../../shared/characters/attributeCaps.js';
@@ -171,11 +171,12 @@ export class LevelUpRenderer {
             // The whole row (name, number and both buttons) explains itself: see _drawStatHelp
             this._attrRects[attr] = { x: startX - 24, y: rowY, w: this.layout.attrBlockWidth + 48, h: this.layout.attrRowHeight };
 
-            if (index % 2 === 0) {
-                this.ui.drawRect(startX - 24, rowY, this.layout.attrBlockWidth + 48, this.layout.attrRowHeight, "rgba(255, 255, 255, 0.02)", true);
+            if (index < attributes.length - 1) {
+                drawRowLine(this.ui, startX - 8, rowY + this.layout.attrRowHeight, this.layout.attrBlockWidth + 16);
             }
 
-            this.ui.drawStyled('body', Formatting.capitalize(attr), startX, textY);
+            drawStatIcon(this.ui, this.loader, attr, startX - 8, textY - 10, 34);
+            this.ui.drawText(statName(attr), startX + 38, textY, UITheme.fonts.small, UITheme.colors.textMain);
 
             const currentVal = member.attributes?.[attr] || 0;
             const pendingVal = pendingAllocations[attr];
@@ -261,153 +262,21 @@ export class LevelUpRenderer {
         this.ui.drawStyled('columnLabel', 'Projected Stats', centerX, TITLE_Y);
         this.ui.drawLineWithGothicFlourish(centerX - 120, TITLE_Y + 29, 240, UITheme.colors.borderHighlight);
 
-        let currentY = CONTENT_START_Y;
         const startX = x + this.layout.p;
         const colW = w - (this.layout.p * 2);
-        this._statRects = {}; // stat id -> rect, so hovering a projected stat can say what it is (see _drawStatHelp)
+        const rects = this._statRects = {}; // stat id -> rect, so hovering a projected stat can say what it is (see _drawStatHelp)
+        const entry = (id, now, then) => ({ id, value: now ?? 0, next: then ?? 0 });   // "65 > 68" once points are going in
 
-        this.ui.drawStyled('heading', 'Vitals', startX, currentY);
-        currentY += 10;
-        this.ui.drawLineWithGothicFlourish(startX, currentY, colW, UITheme.colors.borderHighlight);
-        currentY += 30;
+        let cy = drawSection(this.ui, 'Vitals', startX, CONTENT_START_Y, colW);
+        cy = drawStatGrid(this.ui, this.loader, ['maxHp', 'maxStamina', 'maxInsight'].map(id => entry(id, currentStats[id]?.total, previewStats[id]?.total)),
+            startX, cy, colW, { cols: 3, gap: 36, rects });
 
-        currentY = this._drawStatDiffRow("Max HP", currentStats.maxHp?.total, previewStats.maxHp?.total, startX, currentY, colW, 36, 'maxHp');
-        currentY = this._drawStatDiffRow("Max STM", currentStats.maxStamina?.total, previewStats.maxStamina?.total, startX, currentY, colW, 36, 'maxStamina');
-        currentY = this._drawStatDiffRow("Max INS", currentStats.maxInsight?.total, previewStats.maxInsight?.total, startX, currentY, colW, 36, 'maxInsight');
-        currentY += 10;
+        cy = drawSection(this.ui, 'Combat Stats', startX, cy + 20, colW);
+        cy = drawStatGrid(this.ui, this.loader, COMBAT_STATS
+            .filter(id => id !== 'corruption' || CorruptionSystem.isRevealed())   // corruption is a secret until act 2 (CORRUPTION.REVEAL_ACT: Darius)
+            .map(id => entry(id, currentStats[id], previewStats[id])), startX, cy, colW, { rowH: 32, gap: 48, rects });
 
-        this.ui.drawStyled('heading', 'Combat Stats', startX, currentY);
-        currentY += 10;
-        this.ui.drawLineWithGothicFlourish(startX, currentY, colW, UITheme.colors.borderHighlight);
-        currentY += 30;
-
-        const combatStats = [
-            { id: "speed", label: "SPD", c: currentStats.speed, p: previewStats.speed },
-            { id: "critChance", label: "CRT %", c: (currentStats.critChance || 0)*100, p: (previewStats.critChance || 0)*100, isPct: true },
-            { id: "hpRecovery", label: "HP REC", c: currentStats.hpRecovery, p: previewStats.hpRecovery },
-            { id: "critMultiplier", label: "CRT DMG", c: currentStats.critMultiplier, p: previewStats.critMultiplier },
-            { id: "staminaRecovery", label: "STM REC", c: currentStats.staminaRecovery, p: previewStats.staminaRecovery },
-            { id: "accuracy", label: "ACC", c: currentStats.accuracy, p: previewStats.accuracy, isPct: true },
-            { id: "insightRecovery", label: "INS REC", c: currentStats.insightRecovery, p: previewStats.insightRecovery },
-            { id: "evasion", label: "EVA", c: currentStats.evasion, p: previewStats.evasion, isPct: true },
-            { id: "corruption", label: "COR", c: currentStats.corruption, p: previewStats.corruption, isPct: true }
-        ].filter(stat => stat.id !== "corruption" || CorruptionSystem.isRevealed());   // corruption is a secret until act 2 (CORRUPTION.REVEAL_ACT: Darius)
-
-        const cColW = colW / 2;
-        const rowH = 32;
-        combatStats.forEach((stat, i) => {
-            const col = i % 2;
-            const row = Math.floor(i / 2);
-            const itemX = startX + (col * cColW);
-            const itemY = currentY + (row * rowH);
-            this._statRects[stat.id] = { x: itemX - 12, y: itemY - 24, w: cColW - 12, h: rowH };
-
-            let cVal = stat.c !== undefined ? stat.c : 0;
-            let pVal = stat.p !== undefined ? stat.p : 0;
-            let cStr = stat.isPct ? `${cVal.toFixed(0)}%` : cVal.toString();
-            let pStr = stat.isPct ? `${pVal.toFixed(0)}%` : pVal.toString();
-
-            this.ui.drawStyled('label', stat.label, itemX, itemY);
-            this.ui.drawStyled('value', cStr, itemX + 145, itemY);
-
-            if (cVal !== pVal) {
-                let arrowColor = (pVal > cVal) ? UITheme.colors.success : UITheme.colors.failure;
-                this.ctx.font = UITheme.fonts.mono;
-                const cWidth = this.ctx.measureText(cStr).width;
-                const arrowX = itemX + 145 + cWidth + 12;
-                this.ui.drawArrow(arrowX, itemY - 8, 6, 'right', arrowColor);
-                this.ui.drawText(pStr, arrowX + 15, itemY, UITheme.fonts.mono, arrowColor, "left");
-            }
-        });
-
-        currentY += (Math.ceil(combatStats.length / 2) * rowH) + 16;
-        this._drawProjectedResistanceTable(currentStats, previewStats, startX, currentY, colW);
-    }
-
-    _drawStatDiffRow(label, curr = 0, prev = 0, x, y, w, rowH = 48, id = null) {
-        if (id) this._statRects[id] = { x: x - 12, y: y - 26, w: w * 0.6, h: rowH };
-        this.ui.drawStyled('label', label, x, y);
-        const valX = x + (w * 0.4);
-        this.ui.drawStyled('value', curr.toString(), valX, y, { align: 'right' });
-
-        if (curr !== prev) {
-            let arrowColor = (prev > curr) ? UITheme.colors.success : UITheme.colors.failure;
-            const arrowX = valX + 25;
-            this.ui.drawArrow(arrowX, y - 8, 8, 'right', arrowColor);
-            this.ui.drawText(prev.toString(), arrowX + 20, y, UITheme.fonts.mono, arrowColor, "left");
-        }
-        return y + rowH;
-    }
-
-    _drawProjectedResistanceTable(cStats, pStats, x, y, w) {
-        let currentY = y;
-        const colType = x;
-        const colAtk = x + (w * 0.35);
-        const colDef = x + (w * 0.60);
-        const colRes = x + (w * 0.85);
-
-        this.ui.drawStyled('tableHeader', 'Type', colType, currentY);
-        this.ui.drawStyled('tableHeader', 'Atk', colAtk, currentY, { color: UITheme.colors.attack, align: 'center' });
-        this.ui.drawStyled('tableHeader', 'Def', colDef, currentY, { color: UITheme.colors.defense, align: 'center' });
-        this.ui.drawStyled('tableHeader', 'Res', colRes, currentY, { color: UITheme.colors.resistance, align: 'center' });
-        currentY += 10;
-        this.ui.drawLineWithGothicFlourish(x, currentY, w, UITheme.colors.border);
-        currentY += 30;
-
-        const types = ["blunt", "slash", "pierce", "fire", "ice", "lightning", "water", "earth", "wind", "light", "dark", "arcane"];
-        const rowH = 29;
-
-        types.forEach((type) => {
-            const cAtk = (cStats.attack || {})[type] || 0;
-            const pAtk = (pStats.attack || {})[type] || 0;
-            const cDef = (cStats.defense || {})[type] || 0;
-            const pDef = (pStats.defense || {})[type] || 0;
-            const cRes = (cStats.resistance || {})[type] || 0;
-            const pRes = (pStats.resistance || {})[type] || 0;
-
-            if (pAtk === 0 && pDef === 0 && pRes === 0 && cAtk === 0 && cDef === 0 && cRes === 0) return;
-
-            // each figure explains itself: 'attack:fire', 'defense:fire', 'resistance:fire'
-            const cellW = w * 0.25;
-            this._statRects[`attack:${type}`] = { x: colAtk - cellW / 2, y: currentY - 22, w: cellW, h: rowH };
-            this._statRects[`defense:${type}`] = { x: colDef - cellW / 2, y: currentY - 22, w: cellW, h: rowH };
-            this._statRects[`resistance:${type}`] = { x: colRes - cellW / 2, y: currentY - 22, w: cellW, h: rowH };
-
-            const label = Formatting.getAbbreviation(type);
-            this.ui.drawText(label, colType, currentY, UITheme.fonts.monoSmall, UITheme.colors.textMuted, "left");
-
-            const drawCell = (curr, prev, xPos, defaultColor, isPct = false) => {
-                if (prev === 0 && curr === 0) {
-                    this.ui.drawText("-", xPos, currentY, UITheme.fonts.monoSmall, UITheme.colors.textMuted, "center");
-                    return;
-                }
-                const cStr = isPct ? `${(curr * 100).toFixed(0)}%` : `${curr}`;
-                const pStr = isPct ? `${(prev * 100).toFixed(0)}%` : `${prev}`;
-
-                if (curr === prev) {
-                    this.ui.drawText(cStr, xPos, currentY, UITheme.fonts.monoSmall, defaultColor, "center");
-                } else {
-                    let arrowColor = (prev > curr) ? UITheme.colors.success : UITheme.colors.failure;
-                    this.ctx.font = UITheme.fonts.monoSmall;
-                    const cWidth = this.ctx.measureText(cStr).width;
-                    const pWidth = this.ctx.measureText(pStr).width;
-                    const arrowSize = 6;
-                    const space = 8;
-                    const totalWidth = cWidth + space + (arrowSize * 2) + space + pWidth;
-                    const startX = xPos - (totalWidth / 2);
-
-                    this.ui.drawStyled('value', cStr, startX, currentY, { font: UITheme.fonts.monoSmall });
-                    const arrowX = startX + cWidth + space + arrowSize;
-                    this.ui.drawArrow(arrowX, currentY - 8, arrowSize, 'right', arrowColor);
-                    this.ui.drawText(pStr, arrowX + arrowSize + space, currentY, UITheme.fonts.monoSmall, arrowColor, "left");
-                }
-            };
-
-            drawCell(cAtk, pAtk, colAtk, UITheme.colors.attack);
-            drawCell(cDef, pDef, colDef, UITheme.colors.defense);
-            drawCell(cRes, pRes, colRes, UITheme.colors.resistance, true);
-            currentY += rowH;
-        });
+        drawDamageTable(this.ui, this.loader, damageRows(currentStats, previewStats), startX, cy + 12, colW, { rowH: 30, at: [0.42, 0.67, 0.91], rects });
     }
 
     _drawActionButtons(availablePoints, pendingAllocations, hoveredId, selectedId, x, bottomY, w, rowsEndY) {

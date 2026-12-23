@@ -89,73 +89,45 @@ export class CanvasUI {
   }
 
   // --- HUD ELEMENTS ---
+  /** A bar: a dark track and a flat fill with a little light along its top, both with rounded ends. */
   drawBar(x, y, w, h, current, max, color = UITheme.colors.hp, bgColor = "rgba(0,0,0,0.5)") {
-    const ctx = this.ctx;
+    if (!(w > 0)) return;
+    const ctx = this.ctx, r = Math.min(4, h / 2);
+    const pct = Math.max(0, Math.min(1, (current || 0) / (max > 0 ? max : 1)));
     ctx.save();
-    // 1. The track: a dark trough
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
     ctx.fillStyle = bgColor;
-    ctx.fillRect(x, y, w, h);
-
-    // 2. How full
-    if (max <= 0) max = 1;
-    const pct = Math.max(0, Math.min(1, current / max));
-    const fw = w * pct;
-
-    // 3. The fill, shaded like a rounded tube: lit along the top, deepest at the bottom, with a bright line where it ends
-    if (fw > 0) {
+    ctx.fill();
+    ctx.clip();                       // (a nearly empty bar keeps the track's rounded end)
+    if (pct > 0) {
+      const fw = Math.max(2, w * pct);
+      ctx.beginPath();
+      ctx.roundRect(x, y, fw, h, pct < 1 ? [r, 2, 2, r] : r);
       ctx.fillStyle = color;
-      ctx.fillRect(x, y, fw, h);
+      ctx.fill();
       if (h >= 6) {
-        const tube = ctx.createLinearGradient(0, y, 0, y + h);
-        tube.addColorStop(0, 'rgba(255, 245, 225, 0.22)');
-        tube.addColorStop(0.45, 'rgba(255, 245, 225, 0)');
-        tube.addColorStop(1, 'rgba(0, 0, 0, 0.38)');
-        ctx.fillStyle = tube;
-        ctx.fillRect(x, y, fw, h);
-        if (pct < 1 && fw > 3) {
-          ctx.fillStyle = 'rgba(255, 245, 225, 0.5)';
-          ctx.fillRect(x + fw - 1.5, y, 1.5, h);
-        }
+        const light = ctx.createLinearGradient(0, y, 0, y + h);
+        light.addColorStop(0, 'rgba(255, 255, 255, 0.20)');
+        light.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+        light.addColorStop(1, 'rgba(0, 0, 0, 0.14)');
+        ctx.fillStyle = light;
+        ctx.fill();
       }
     }
-
-    // 4. The trough's inner shadow, then a fine frame
-    if (h >= 6) {
-      ctx.beginPath();
-      ctx.rect(x, y, w, h);
-      ctx.clip();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
-      ctx.shadowBlur = Math.min(8, h * 0.6);
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, w, h);
-    }
-    ctx.restore();
-    ctx.save();
-    ctx.strokeStyle = UITheme.colors.border;
-    ctx.globalAlpha = 0.7;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     ctx.restore();
   }
 
   // --- PANELS ---
-  /** The outline of a panel: a rectangle with the top-left and bottom-right corners cut off. */
-  panelPath(x, y, w, h, chamfer = UITheme.panel.chamfer, ctx = this.ctx) {
-    const c = Math.max(0, Math.min(chamfer, Math.floor(Math.min(w, h) / 4)));
+  /** The outline of a panel (and of a button, a tab, a highlight): a rectangle with slightly rounded corners. */
+  panelPath(x, y, w, h, radius = UITheme.panel.radius, ctx = this.ctx) {
     ctx.beginPath();
-    ctx.moveTo(x + c, y);
-    ctx.lineTo(x + w, y);
-    ctx.lineTo(x + w, y + h - c);
-    ctx.lineTo(x + w - c, y + h);
-    ctx.lineTo(x, y + h);
-    ctx.lineTo(x, y + c);
-    ctx.closePath();
+    ctx.roundRect(x, y, w, h, Math.max(0, Math.min(radius, Math.min(w, h) / 4)));
   }
 
   /**
-   * A panel: a dark plate (smooth: no grain or blotches unless UITheme.panel.mottle / grain are raised), a shadowed inner edge, a brass hairline and a fainter second line inside it,
-   * and small diamonds on its corners. The top-left and bottom-right corners are cut. Drawn from a cached picture (see PANEL_CACHE_BUDGET).
+   * A panel: a dark plate (smooth: no grain or blotches unless UITheme.panel.mottle / grain are raised), a shadowed inner edge, a fine brass edge and
+   * rounded corners (UITheme.panel.radius). Drawn from a cached picture (see PANEL_CACHE_BUDGET).
    */
   drawPanel(x, y, w, h, bgColor = UITheme.colors.panelBg, variant = 'plate') {
     const ctx = this.ctx;
@@ -182,7 +154,7 @@ export class CanvasUI {
       g.scale(scale, scale);
       g.translate(PANEL_MARGIN, PANEL_MARGIN);
       if (bgColor) {
-        this.panelPath(0, 0, Math.round(w), Math.round(h), UITheme.panel.chamfer, g);
+        this.panelPath(0, 0, Math.round(w), Math.round(h), UITheme.panel.radius, g);
         g.fillStyle = bgColor;
         g.fill();
       }
@@ -301,7 +273,7 @@ export class CanvasUI {
     const slot = variant === 'slot';   // an item slot: a dark recess, not a plate
     const small = slot || Math.min(w, h) < 60;
     g.save();
-    this.panelPath(x, y, w, h, p.chamfer, g);
+    this.panelPath(x, y, w, h, p.radius, g);
     g.clip();
     if (textured) {
       // the material: soft blotches and grain, a faint cool light along the top
@@ -327,7 +299,7 @@ export class CanvasUI {
     g.shadowBlur = slot ? 22 : small ? 10 : p.innerShadowBlur;
     g.strokeStyle = '#000';
     g.lineWidth = 2;
-    this.panelPath(x, y, w, h, p.chamfer, g);
+    this.panelPath(x, y, w, h, p.radius, g);
     g.stroke();
     g.restore();
 
@@ -336,14 +308,14 @@ export class CanvasUI {
     g.strokeStyle = p.edgeColor;
     g.lineWidth = slot ? 1 : p.edgeWidth;
     g.globalAlpha = slot ? p.edgeAlpha * 0.7 : p.edgeAlpha;
-    this.panelPath(x, y, w, h, p.chamfer, g);
+    this.panelPath(x, y, w, h, p.radius, g);
     g.stroke();
     if (slot) {   // a recess catches light on its lower lip
       g.globalAlpha = 0.16;
       g.strokeStyle = '#cfc7b4';
       g.beginPath();
       g.moveTo(x + 3, y + h - 0.5);
-      g.lineTo(x + w - p.chamfer - 2, y + h - 0.5);
+      g.lineTo(x + w - p.radius - 2, y + h - 0.5);
       g.stroke();
     }
 
@@ -738,8 +710,8 @@ export class CanvasUI {
     const sel = UITheme.selection;
 
     // The washes fade from the left edge to the right: a lit edge rather than a flat tint
-    // Everything is drawn inside the same outline as a panel (top-left and bottom-right corners cut), so the highlight over a card
-    // follows the card's notches instead of poking out of them. (`opts.notch === false` keeps square corners.)
+    // Everything is drawn inside the same outline as a panel, so the highlight over a card follows its rounded corners instead of poking
+    // out of them. (`opts.notch === false` keeps square corners.)
     const notched = opts.notch !== false;
     const ctx = this.ctx;
     ctx.save();
@@ -813,28 +785,33 @@ export class CanvasUI {
 
     const b = UITheme.button;
     if (opts.bg) {
-      this.drawRect(x, y, w, h, opts.bg, true);
+      this.panelPath(x, y, w, h);
+      this.ctx.fillStyle = opts.bg;
+      this.ctx.fill();
     } else {
       const lit = state === 'highlight' || state === 'pressed';
       const face = this.ctx.createLinearGradient(0, y, 0, y + h);
       face.addColorStop(0, lit ? b.faceTopLit : b.faceTop);
       face.addColorStop(1, lit ? b.faceBottomLit : b.faceBottom);
-      this.drawRect(x, y, w, h, face, true);
+      this.panelPath(x, y, w, h);
+      this.ctx.fillStyle = face;
+      this.ctx.fill();
     }
     this.ctx.save();
     this.ctx.strokeStyle = state === 'highlight' || state === 'pressed' ? b.edgeLit : b.edge;
     this.ctx.lineWidth = 1;
     if (state === 'highlight') { this.ctx.shadowColor = UITheme.colors.states.highlightGlow; this.ctx.shadowBlur = UITheme.colors.states.highlightGlowBlur; }
-    this.ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    this.panelPath(x + 0.5, y + 0.5, w - 1, h - 1);
+    this.ctx.stroke();
     this.ctx.shadowBlur = 0;
     this.ctx.globalAlpha = 0.5;                       // the top edge catches the light
     this.ctx.strokeStyle = 'rgba(255, 238, 200, 0.3)';
     this.ctx.beginPath();
-    this.ctx.moveTo(x + 2, y + 1.5);
-    this.ctx.lineTo(x + w - 2, y + 1.5);
+    this.ctx.moveTo(x + 6, y + 1.5);
+    this.ctx.lineTo(x + w - 6, y + 1.5);
     this.ctx.stroke();
     this.ctx.restore();
-    this.drawStateBox(x, y, w, h, flags, { ...opts, bar: false, wash: false, notch: false });   // a button is a plain rectangle
+    this.drawStateBox(x, y, w, h, flags, { ...opts, bar: false, wash: false });
 
     const text = opts.upper === false ? String(label) : String(label).toUpperCase();
     const tracking = opts.tracking ?? b.tracking;
@@ -918,8 +895,12 @@ export class CanvasUI {
    * Tab labels are always drawn in capitals. opts as for drawRow (font defaults to the small font, brackets are inside).
    */
   drawTab(x, y, w, h, label, flags = {}, opts = {}) {
-    this.drawRect(x, y, w, h, opts.bg || 'rgba(0,0,0,0.5)', true);
-    this.drawRect(x, y, w, h, UITheme.colors.border, false);
+    this.panelPath(x + 0.5, y + 0.5, w - 1, h - 1);
+    this.ctx.fillStyle = opts.bg || 'rgba(0,0,0,0.5)';
+    this.ctx.fill();
+    this.ctx.strokeStyle = UITheme.colors.border;
+    this.ctx.lineWidth = 1;
+    this.ctx.stroke();
     return this.drawRow(x, y, w, h, String(label).toUpperCase(), flags, { font: UITheme.fonts.small, align: 'center', inset: true, tracking: 2, ...opts });
   }
 
@@ -1141,44 +1122,39 @@ export class CanvasUI {
     this.ctx.restore();
   }
 
-  drawLineWithGothicFlourish(x, y, w, color = UITheme.colors.border) {
-    this.ctx.save();
-    // Two hairlines that fade out toward their far ends, a gap, and a small diamond in the middle
-    this.ctx.fillStyle = color;
-    this.ctx.lineWidth = 1.5;
-    const middleX = x + (w / 2);
-    const gap = 16;
-    const diaSize = 5;
-    const left = this.ctx.createLinearGradient(x, 0, middleX - gap, 0);
-    left.addColorStop(0, this.withAlpha(color, 0));
-    left.addColorStop(1, color);
-    const right = this.ctx.createLinearGradient(middleX + gap, 0, x + w, 0);
-    right.addColorStop(0, color);
-    right.addColorStop(1, this.withAlpha(color, 0));
-
-    this.ctx.globalAlpha = 0.55;
-    this.ctx.strokeStyle = left;
-    this.ctx.beginPath();
-    this.ctx.moveTo(x, y);
-    this.ctx.lineTo(middleX - gap, y);
-    this.ctx.stroke();
-    this.ctx.strokeStyle = right;
-    this.ctx.beginPath();
-    this.ctx.moveTo(middleX + gap, y);
-    this.ctx.lineTo(x + w, y);
-    this.ctx.stroke();
-
-    this.ctx.globalAlpha = 0.85;
-    this.ctx.beginPath();
-    this.ctx.moveTo(middleX, y - diaSize);
-    this.ctx.lineTo(middleX + diaSize, y);
-    this.ctx.lineTo(middleX, y + diaSize);
-    this.ctx.lineTo(middleX - diaSize, y);
-    this.ctx.closePath();
-    this.ctx.fill();
-
-    this.ctx.restore();
+  /** A thin rule that fades out: from the middle to both ends, or (from: 'left') along its length, under a heading at the left. */
+  drawRule(x, y, w, color = UITheme.colors.border, from = 'center') {
+    const ctx = this.ctx, clear = this.withAlpha(color, 0);
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    if (from === 'left') { g.addColorStop(0, color); g.addColorStop(1, clear); }
+    else { g.addColorStop(0, clear); g.addColorStop(0.5, color); g.addColorStop(1, clear); }
+    ctx.save();
+    ctx.globalAlpha *= 0.5;
+    ctx.fillStyle = g;
+    ctx.fillRect(x, Math.round(y), w, 1.5);
+    ctx.restore();
   }
+
+  /** A checkbox: a rounded outline, and a tick in it once `on`. x, y: its top-left corner. */
+  drawCheck(x, y, size, on) {
+    const ctx = this.ctx, c = on ? UITheme.colors.success : UITheme.colors.textMuted;
+    ctx.save();
+    ctx.strokeStyle = c;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(x, y, size, size, 5);
+    ctx.stroke();
+    if (on) {
+      ctx.lineWidth = 2.5; ctx.lineCap = ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x + size * 0.26, y + size * 0.53); ctx.lineTo(x + size * 0.44, y + size * 0.7); ctx.lineTo(x + size * 0.76, y + size * 0.32);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** The centred rule (it had a diamond in the middle once, hence the name). */
+  drawLineWithGothicFlourish(x, y, w, color = UITheme.colors.border) { this.drawRule(x, y, w, color); }
 
   // --- STANDARDIZED CONTEXT MENU (With Icon & Ability Support) ---
   // One option is lit at a time: the one the mouse is over (hoveredId, MENU_OPT_n or CTX_OPT_n) or, if the mouse is not on an
