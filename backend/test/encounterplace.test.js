@@ -29,3 +29,32 @@ test('every biome has a painting for every hour, and every stage that names its 
         for (const s of Object.values(d.stages || {})) if (s && s.background) { named++; assert.match(main, new RegExp(`\\b${s.background}:`)); }
     assert.ok(named >= 2);
 });
+
+test('every place is painted at 1920 x 1080, two screen pixels to each of its own (as the fighters are drawn), from a small palette', () => {
+    const keys = new Set(['poachersNightmareBg']);
+    for (const b of Object.values(BIOME_DEFINITIONS)) for (const k of Object.values(b.battleBackgrounds || {})) keys.add(k);
+    assert.ok(keys.size >= 14);
+    for (const k of keys) {
+        const path = main.match(new RegExp(`\\b${k}: '\\./([^']+)'`))[1];
+        const png = fs.readFileSync(new URL(`../../frontend/src/${path}`, import.meta.url));
+        assert.equal(png.toString('latin1', 1, 4), 'PNG', k);
+        assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20), png[25]], [1920, 1080, 3], `${k}: size, and palette colour`);
+    }
+});
+
+test('a picture that runs out of its cell fades on the cut side only; one cut out all round is left alone', async () => {
+    const { cutSides, fadeAt } = await import('../../frontend/src/ui/softEdges.js');
+    const n = 128, disc = (x, y) => (Math.hypot(x - 64, y - 64) < 50 ? 255 : 0), hands = (x, y) => (y < 90 && x > 20 && x < 108 ? 255 : 0);
+    assert.deepEqual(cutSides(disc, n), { top: false, right: false, bottom: false, left: false, scene: false });
+    const s = cutSides(hands, n);
+    assert.deepEqual(s, { top: true, right: false, bottom: false, left: false, scene: false });
+    assert.equal(fadeAt(s, 64, 0, n), 0);
+    assert.ok(fadeAt(s, 64, 5, n) > 0 && fadeAt(s, 64, 5, n) < 1);
+    assert.equal(fadeAt(s, 0, 60, n), 1);
+    // a whole scene: an oval, whole in the middle and gone at the corners and the middle of each side
+    const scene = cutSides(() => 255, n);
+    assert.equal(fadeAt(scene, 64, 64, n), 1);
+    for (const [x, y] of [[0, 0], [127, 0], [0, 127], [127, 127], [64, 0], [0, 64]]) assert.ok(fadeAt(scene, x, y, n) < 0.02);
+    // a foot or a sword's tip at the edge is no cut
+    assert.equal(cutSides((x, y) => (y > 120 && x > 40 && x < 60 ? 255 : 0), n).bottom, false);
+});

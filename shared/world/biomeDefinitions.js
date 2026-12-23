@@ -181,7 +181,7 @@ export const BIOME_DEFINITIONS = {
         minimap: { grass: '#5b9448', dirt: '#77706a', water: '#3b73a6', rock: '#a29b8e', stair: '#f2e27a' },
         allowedWeather: ['rain', 'thunderstorm', 'fog'],
         music: { day: 'castleGroundsBgm', night: 'castleGroundsBgm', battle: 'plainsBattleBgm' } /* Abandoned Town, at every hour */,
-        battleBackgrounds: { day: 'castleGroundsBattleDayBg', dusk: 'castleGroundsBattleDuskBg', night: 'castleGroundsBattleNightBg' } /* its courtyard (tools/art/battleBackgrounds.py) */,
+        battleBackgrounds: { day: 'castleGroundsBattleDayBg', dusk: 'castleGroundsBattleDuskBg', night: 'castleGroundsBattleNightBg' } /* its courtyard */,
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [], _WALLS: [] } /* the castle's plan places everything in it */,

@@ -622,7 +622,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     // Backgrounds
     arcaneVortexBg: './assets/backgrounds/arcane_vortex_bg.png',
     voidBackground: './assets/backgrounds/void_bg.png',
-    plainsBattleDayBg: './assets/backgrounds/plains_battle_day_bg.jpg',
+    plainsBattleDayBg: './assets/backgrounds/plains_battle_day_bg.png',
     plainsBattleDuskBg: './assets/backgrounds/plains_battle_dusk_bg.png',
     plainsBattleNightBg: './assets/backgrounds/plains_battle_night_bg.png',
     desertBattleDayBg: './assets/backgrounds/desert_battle_day_bg.png',
@@ -632,7 +632,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     snowyMountainsBattleDayBg: './assets/backgrounds/snowy_mountains_battle_day_bg.png',
     snowyMountainsBattleDuskBg: './assets/backgrounds/snowy_mountains_battle_dusk_bg.png',
     snowyMountainsBattleNightBg: './assets/backgrounds/snowy_mountains_battle_night_bg.png',
-    // painted in code (tools/art/battleBackgrounds.py): a ruined castle's courtyard at three hours, and inside an abandoned house
+    // (every place's painting is brought to the fighters' pixel size and a small palette by tools/art/paintedBackgrounds.py)
     castleGroundsBattleDayBg: './assets/backgrounds/castle_grounds_battle_day_bg.png',
     castleGroundsBattleDuskBg: './assets/backgrounds/castle_grounds_battle_dusk_bg.png',
     castleGroundsBattleNightBg: './assets/backgrounds/castle_grounds_battle_night_bg.png',

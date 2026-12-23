@@ -17,13 +17,13 @@ import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { TONES, fxShake, fxFlash } from '../../ui/encounterFx.js';
 import { NARRATION, STAGE_START_TIMER, narrationPlan, decisionAlpha } from '../../ui/narration.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
+import { softCell } from '../../ui/softEdges.js';
 
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
 const NARRATION_SIZES = [44, 40, 36, 32];   // largest first: the text takes the biggest one that fits the viewport
 
-// how dark the middle column lies over the painting of the place, at its top and its bottom: the words must stay easy to read
-const PLACE_SHADE = [0.75, 0.87];
-const PLACE_CROP = 0.86;   // the share of the painting that is shown
+// how dark the columns lie over the painting of the place, top and bottom of the screen: the words must stay easy to read
+const PLACE_SHADE = { side: [0.42, 0.6], center: [0.72, 0.84] };
 const PLACE_FADE_MS = 1200;
 
 export class EncounterRenderer {
@@ -214,16 +214,11 @@ export class EncounterRenderer {
                 return grad;
             };
 
-            // the place itself (the biome at this hour), seen through the middle column only: the party and the picture stand on plain dark ones
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(leftW, 0, centerW, h);
-            ctx.clip();
+            // the place itself (the biome at this hour), seen through the columns: clearly at the sides, faintly behind the words
             const place = this._drawPlace(ctx, state.backgroundId, colsAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
-            ctx.restore();
             const shade = (hex, a) => (place ? this.getAlphaColor(hex, a) : hex);
-            const bgLeftRight = createColumnGradient(0, leftW, UITheme.colors.bgScale[0], '#050505');
-            const bgCenter = createColumnGradient(leftW, centerW, shade(UITheme.colors.bgScale[1], PLACE_SHADE[0]), shade('#0a0a0a', PLACE_SHADE[1]));
+            const bgLeftRight = createColumnGradient(0, leftW, shade(UITheme.colors.bgScale[0], PLACE_SHADE.side[0]), shade('#050505', PLACE_SHADE.side[1]));
+            const bgCenter = createColumnGradient(leftW, centerW, shade(UITheme.colors.bgScale[1], PLACE_SHADE.center[0]), shade('#0a0a0a', PLACE_SHADE.center[1]));
 
             ctx.fillStyle = bgLeftRight;
             ctx.fillRect(0, 0, leftW, h);
@@ -290,21 +285,7 @@ export class EncounterRenderer {
             ctx.shadowColor = 'transparent';
             ctx.shadowBlur = 0;
 
-            const panelX = rightColX + (rightW / 2) - (targetAreaSize / 2);
-            const fadeBorder = this.getAlphaColor(UITheme.colors.border, colsAlpha);
-            const fadeHighlight = this.getAlphaColor(UITheme.colors.borderHighlight, colsAlpha);
-            const oldBorder = UITheme.colors.border;
-            const oldHighlight = UITheme.colors.borderHighlight;
-
-            UITheme.colors.border = fadeBorder;
-            UITheme.colors.borderHighlight = fadeHighlight;
-
-            ui.drawPanel(panelX - 4, imageY - 4, targetAreaSize + 8, targetAreaSize + 8, this.getAlphaColor('#000000', colsAlpha), fadeBorder);
-            UITheme.colors.border = oldBorder;
-            UITheme.colors.borderHighlight = oldHighlight;
-
-            ctx.fillStyle = this.getAlphaColor('#050505', colsAlpha);
-            ctx.fillRect(panelX, imageY, targetAreaSize, targetAreaSize);
+            // the picture stands in the place itself, with no box behind it
             ctx.restore();
 
             const drawImageDef = (info, alpha) => {
@@ -322,7 +303,9 @@ export class EncounterRenderer {
                 ctx.save();
                 ctx.globalAlpha = alpha * colsAlpha;
                 ctx.imageSmoothingEnabled = false;
-                ui.drawSprite(sheetImg, col * nativeRes, (info.row || 0) * nativeRes, nativeRes, nativeRes, imgX, imgY, drawSize, drawSize);
+                const soft = softCell(sheetImg, col * nativeRes, (info.row || 0) * nativeRes, nativeRes);   // (a picture cut off at its edge fades out there)
+                if (soft) ctx.drawImage(soft, imgX, imgY, drawSize, drawSize);
+                else ui.drawSprite(sheetImg, col * nativeRes, (info.row || 0) * nativeRes, nativeRes, nativeRes, imgX, imgY, drawSize, drawSize);
                 ctx.imageSmoothingEnabled = true;
                 ctx.restore();
             };
@@ -885,7 +868,7 @@ export class EncounterRenderer {
     }
 
     /** Embers over the whole screen (shared with the title screen and the character creator: ui/particles/embers.js). */
-    /** The painting of the place, laid out over the whole screen (the caller clips it); when a stage brings another one it fades over. False when there is none (or it is not loaded): the columns are plain. */
+    /** The painting of the place over the whole screen; when a stage brings another one it fades over. False when there is none (or it is not loaded): the columns are plain. */
     _drawPlace(ctx, id, alpha, w, h) {
         const get = (key) => (key && this.loader && this.loader.get ? this.loader.get(key) : null);
         const p = this._place, now = Date.now();
@@ -894,8 +877,7 @@ export class EncounterRenderer {
         if (!img) return false;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        // framed a little closer than a fight's: the horizon and what stands on it, without the foreground at the very bottom
-        const paint = (im) => { const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = PLACE_CROP; ctx.drawImage(im, iw * (1 - k) / 2, 0, iw * k, ih * k, 0, 0, w, h); };
+        const paint = (im) => ctx.drawImage(im, 0, 0, w, h);
         ctx.globalAlpha = alpha;
         if (from && t < 1) { paint(from); ctx.globalAlpha = alpha * t; }
         paint(img);
@@ -1027,7 +1009,6 @@ export class EncounterRenderer {
         const nativeRes = 128;
         const imgScale = 2;
         const drawSize = nativeRes * imgScale;
-        const pX = x + (colWidth / 2) - (targetAreaSize / 2);
         const pY = y;
 
         const transActive = transition && transition.active;
@@ -1041,21 +1022,6 @@ export class EncounterRenderer {
         ctx.globalAlpha = baseAlpha;
         this.drawCenteredWrappedText(ctx, ui, displayName, x + (colWidth / 2), nameY, colWidth - 48, 58, UITheme.fonts.header, displayColor, true);
 
-        ctx.fillStyle = '#050505';
-        ctx.fillRect(pX, pY, targetAreaSize, targetAreaSize);
-
-        const fadeBorder = this.getAlphaColor(UITheme.colors.border, baseAlpha);
-        const fadeHighlight = this.getAlphaColor(UITheme.colors.borderHighlight, baseAlpha);
-        const oldBorder = UITheme.colors.border;
-        const oldHighlight = UITheme.colors.borderHighlight;
-
-        UITheme.colors.border = fadeBorder;
-        UITheme.colors.borderHighlight = fadeHighlight;
-
-        ui.drawPanel(pX - 4, pY - 4, targetAreaSize + 8, targetAreaSize + 8, "transparent", fadeBorder);
-
-        UITheme.colors.border = oldBorder;
-        UITheme.colors.borderHighlight = oldHighlight;
         ctx.restore();
 
         const drawCharSprite = (charData, alpha) => {
@@ -1100,7 +1066,7 @@ export class EncounterRenderer {
       ctx.save();
       ctx.globalAlpha = alpha * baseAlpha;
       [['hp', animatedHp, charData.maxHp], ['stamina', animatedStamina, charData.maxStamina], ['insight', animatedInsight, charData.maxInsight || 100]]
-        .forEach(([id, cur, max], i) => drawVital(ui, this.loader, id, cur, max, vX, vitalsY + i * 32, totalW));
+        .forEach(([id, cur, max], i) => drawVital(ui, this.loader, id, cur, max, vX, vitalsY + i * 32, totalW, { color: UITheme.colors.textMain }));   // (light labels: a bright place may lie behind them)
       ctx.restore();
     };
 
