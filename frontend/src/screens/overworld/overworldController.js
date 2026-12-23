@@ -1,4 +1,5 @@
 import { events } from '../../../../shared/core/eventBus.js';
+import { approachPath } from '../../../../shared/world/patrols.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { EntityFactory } from '../../../../shared/characters/entityFactory.js';
 import { WeatherFactory } from '../../../../shared/world/weatherFactory.js';
@@ -55,6 +56,10 @@ const keyLabel = (code) => (code === 'Escape' ? 'Esc' : code.replace(/^Key|^Digi
 const ENTER_LIFT = 0.6;
 const ENTER_CAVE_SECONDS = 0.6;
 const ENTER_FADE_FROM = 0.55;   // the part of the way in (0..1) after which the player starts to darken away
+
+/* A patrol that sees the player: how long it stands with its "!" before it walks, and how long each step takes (seconds). */
+const APPROACH_NOTICE = 0.6;
+const APPROACH_STEP = 0.24;
 
 /* Which zone an object's is (OverworldController.findEncounterZones): its cell, or for a wanderer (a patrol) its home, so a patrol that walks on
    while the player stays in its sight (after the encounter it started) does not count as a new pair of eyes on every step */
@@ -406,6 +411,7 @@ export class OverworldController extends BaseController {
         });
 
         this.updateCharacterAnimation(dt);
+        this._updateApproach(dt);
 
         // --- NEW: Process active harvesting sequence ---
         if (this.isHarvesting && this.harvestTarget) {
@@ -1067,10 +1073,69 @@ export class OverworldController extends BaseController {
             // ever in a zone because it saw you (from behind it sees nothing: you must walk up and interact with it, which is its own encounter)
             const seen = obj.interaction.seenId && (obj.interaction.sight ? true : this.seesPlayer(obj));
             const interaction = seen ? { ...obj.interaction, id: obj.interaction.seenId } : obj.interaction;
-            events.emit('INTERACT', { ...interaction, context: { col: obj.col, row: obj.row, objectId: obj.id } });
+            // a patrol that has seen you stops you where you stand and walks up to you first
+            if (obj.wander && obj.interaction.sight && this.worldManager.stepWanderer) this.startApproach(obj, interaction);
+            else events.emit('INTERACT', { ...interaction, context: { col: obj.col, row: obj.row, objectId: obj.id } });
             return true;
         }
         return false;
+    }
+
+    /* The patrol halts, a "!" over its head, then walks to the player, who cannot move until its encounter has begun. */
+    startApproach(obj, interaction) {
+        this.isLocked = true;
+        this.worldManager.holdWanderer(obj);
+        obj._alert = true;
+        this._approach = { obj, interaction, wait: APPROACH_NOTICE };
+        this._facePatrol(obj);
+        events.emit('PLAY_SFX', { id: 'unsheathSwordSfx', volume: 0.7 });
+    }
+
+    _facePatrol(obj) {
+        const dx = obj.col - gameState.player.col, dy = obj.row - gameState.player.row;
+        const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP');
+        this.player.direction = dir;
+        gameState.player.direction = dir;
+        this.setAnimIdle();
+    }
+
+    _updateApproach(dt) {
+        const a = this._approach;
+        if (!a) return;
+        const wm = this.worldManager;
+        // taken from the map, or let go (another screen came between, and the map let every wanderer walk again): no encounter
+        if (!a.obj._held || wm.objects.get(wm._s(a.obj.col, a.obj.row)) !== a.obj) {
+            a.obj._alert = false;
+            this._approach = null;
+            this.isLocked = false;
+            return;
+        }
+        this.isLocked = true;
+        a.wait -= dt;
+        if (a.wait > 0) return;
+        const to = [gameState.player.col, gameState.player.row];
+        const free = (c, r, nc, nr, dir) => {
+            const there = wm.getObject(nc, nr);
+            return (!there || there === a.obj || (there.isGround && !there.isSolid)) && wm.canMove(c, r, nc, nr, dir);
+        };
+        const path = approachPath([a.obj.col, a.obj.row], to, free);
+        if (path && path.length) {
+            const [c, r, dir] = path[0];
+            const moved = wm.stepWanderer(a.obj, c, r, dir, APPROACH_STEP * 1000);
+            if (moved) {
+                moved._alert = true;
+                a.obj = moved;
+                a.wait = APPROACH_STEP;
+                return;
+            }
+        }
+        // beside the player (or with no way there, across water or a ledge): the two face each other, and it begins
+        const { obj, interaction } = this._approach;
+        this._approach = null;
+        obj._alert = false;
+        obj._facing = Math.abs(to[0] - obj.col) > Math.abs(to[1] - obj.row) ? (to[0] > obj.col ? 'RIGHT' : 'LEFT') : (to[1] > obj.row ? 'DOWN' : 'UP');
+        this._facePatrol(obj);
+        events.emit('INTERACT', { ...interaction, context: { col: obj.col, row: obj.row, objectId: obj.id } });
     }
 
     /** The map characters in another player's encounter or fight (multiplayerSocial claims): held still on this screen too, on the cell they

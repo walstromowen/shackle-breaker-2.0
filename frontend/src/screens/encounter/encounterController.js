@@ -1,4 +1,5 @@
 import { BaseController } from '../../engine/baseController.js';
+import { patrolResults } from '../../../../shared/world/patrols.js';
 import { ScrollManager } from '../../ui/scrollManager.js';
 import { EncounterFactory } from "../../../../shared/story/encounterFactory.js";
 import { gameState } from "../../../../shared/core/gameState.js";
@@ -1113,6 +1114,8 @@ export class EncounterController extends BaseController {
       // a patrol a quest is hunting (the madmen, the desert fort, the outpost's garrison: shared/story/hunts.js) is fought to the end: no running,
       // and it leaves the map only beaten
       resultsArray = huntResults(resultsArray, this.model.context);
+      // a patrol's fight always takes it off the map (world/patrols.js)
+      resultsArray = patrolResults(this.model.id, resultsArray);
       let isStartingBattle = false;
       let isGameOverTriggered = false;
       

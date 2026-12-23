@@ -393,6 +393,22 @@ export class MapRenderer {
         obj._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
         // in another player's encounter or fight (OverworldController.markClaimedObjects): a note over its head for whoever is watching
         if (obj._busyNote) this.drawBusyNote(obj._busyNote, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));
+        else if (obj._alert) this.drawAlert(dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH) - 6);
+    }
+    /* A patrol that has seen the player (OverworldController.startApproach): a "!" over its head, its foot at (x, y). */
+    drawAlert(x, y) {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.font = 'bold 52px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 9;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeText('!', x, y);
+        ctx.fillStyle = '#e0483c';
+        ctx.fillText('!', x, y);
+        ctx.restore();
     }
     /* how far below the frame's top the art begins (the head), in drawn pixels */
     _topPad(sprite, FW, FH, dH) {

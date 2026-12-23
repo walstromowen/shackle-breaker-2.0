@@ -26,6 +26,38 @@ export function patrolEncounterIds() {
     }
     return patrolEncounters;
 }
+/** A patrol that fights is gone from the map, won or fled: a patrol encounter's START_BATTLE with no DESTROY_OBJECT gets one. Left alone: a
+ *  fight with its own `afterVictory` (the outpost's garrison, a hunted patrol), which takes the patrol only once it is beaten. */
+export function patrolResults(encounterId, results) {
+    if (!Array.isArray(results) || !patrolEncounterIds().has(encounterId) || results.some((r) => r && r.type === 'DESTROY_OBJECT')) return results;
+    const fight = results.find((r) => r && r.type === 'START_BATTLE');
+    if (!fight || (fight.payload && fight.payload.afterVictory)) return results;
+    return [{ type: 'DESTROY_OBJECT' }, ...results];
+}
+
+const STEPS = [[0, 1, 'DOWN'], [0, -1, 'UP'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT']];
+/** The way a patrol that has seen the player walks up to them: the shortest run of cells [[col, row, facing], ...] from `from` to a cell beside
+ *  `to`, or [] when it stands beside them already, or null when there is no way within `max` steps. `canStep(c, r, nc, nr, dir)`. */
+export function approachPath(from, to, canStep, max = 12) {
+    const beside = (c, r) => Math.abs(c - to[0]) + Math.abs(r - to[1]) === 1;
+    const seen = new Set([`${from[0]},${from[1]}`]);
+    let edge = [{ c: from[0], r: from[1], path: [] }];
+    for (let n = 0; n <= max && edge.length; n++) {
+        const next = [];
+        for (const at of edge) {
+            if (beside(at.c, at.r)) return at.path;
+            for (const [dx, dy, dir] of STEPS) {
+                const c = at.c + dx, r = at.r + dy, key = `${c},${r}`;
+                if (seen.has(key) || (c === to[0] && r === to[1]) || !canStep(at.c, at.r, c, r, dir)) continue;
+                seen.add(key);
+                next.push({ c, r, path: [...at.path, [c, r, dir]] });
+            }
+        }
+        edge = next;
+    }
+    return null;
+}
+
 /** A fight's enemies, cut to MAX_PATROL_ENEMIES when it is a patrol's encounter. */
 export function capPatrolFight(encounterId, enemies) {
     return patrolEncounterIds().has(encounterId) ? enemies.slice(0, MAX_PATROL_ENEMIES) : enemies;

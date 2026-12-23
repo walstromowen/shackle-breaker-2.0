@@ -651,7 +651,18 @@ export class WorldManager {
         const [hc, hr] = o._home;
         this._liftWanderer(o);
         if (this._wanderedFrom) this._wanderedFrom.delete(this._s(hc, hr));
-        this.modifyWorld(hc, hr, null, mapId);
+        // (another wanderer passing over that home cell stays where it is: only the change is written)
+        const there = this.objects.get(this._s(hc, hr));
+        if (there && there.wander) this.setChange(this._s(hc, hr, mapId), null);
+        else this.modifyWorld(hc, hr, null, mapId);
+    }
+    /** One step of a patrol walking up to the player it has seen (OverworldController), into the cell (nc, nr) beside it: the moved object, or null. */
+    stepWanderer(obj, nc, nr, dir, dur) {
+        const moved = this._moveWanderer(obj, nc, nr, dir, dur);
+        if (!moved) return null;
+        moved._held = true;
+        if (moved._glide) moved._glide.dur = dur;
+        return moved;
     }
     /* a wanderer to (nc, nr): the object moves (its collision with it, nothing written into the world), facing `dir`, gliding from where it was
        when the step is to a cell beside it (a round met part way, after its chunk was made, is a jump) */
