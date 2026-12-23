@@ -1,4 +1,5 @@
 import { UITheme } from '../../ui/UITheme.js';
+import { drawNotice } from '../../ui/notice.js';
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { portraitFrame } from '../../ui/animatedPortrait.js';
@@ -122,7 +123,7 @@ export class PartyRenderer {
         }
 
         this.ui.drawStyled('hint', guide, width / 2, height - 72);
-        if (notice && !exileConfirm) this.ui.drawStyled('notice', notice, width / 2, height - 132, { kind: 'error', align: 'center' });
+        if (!exileConfirm) drawNotice(this.ui, notice, width / 2);
 
         // The exile prompt sits on top of everything; its hitboxes replace the screen's, so nothing underneath can be clicked
         if (exileConfirm) {

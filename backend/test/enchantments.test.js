@@ -141,7 +141,7 @@ test('at the table: only weapons and Insights are shown; the player picks the In
         assert.ok(sword.enchantment.share >= 0.25 && sword.enchantment.share <= 0.5);
         assert.equal(gameState.party.inventory.find(i => i.defId === 'insight_of_fire').qty, 1, 'one Insight spent');
         info = c.getState().enchantInfo;
-        assert.match(info.message, /becomes the Flame-Wrought Shortsword/);
+        assert.match(c.getState().notice.text, /becomes the Flame-Wrought Shortsword/);
         assert.equal(c.canEnchantSelected, false, 'pick again before a second Insight is spent');
         c.onClick('ENCH_OPT_searing');
         quiet(() => c.onClick('BTN_ENCHANT'));

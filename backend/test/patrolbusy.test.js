@@ -110,7 +110,7 @@ test('a patrol in another player\'s fight, seen on this screen: moved to where t
         assert.equal(mine(), held, 'it does not move while the fight is on');
         multiplayerSocial.claimsHere = () => [{ col: home[0], row: home[1], name: 'Ana', scene: 'encounter', at }];
         OverworldController.prototype.markClaimedObjects.call(ctrl);
-        assert.equal(mine()._busyNote, 'Facing Ana', 'before the fight, in the talk');
+        assert.equal(mine()._busyNote, 'Busy with Ana', 'before the fight, in the talk');
         multiplayerSocial.claims = new Map();
         OverworldController.prototype.markClaimedObjects.call(ctrl);
         assert.ok(!held._claimed && !held._busyNote, 'the claim over: no note, free to walk');

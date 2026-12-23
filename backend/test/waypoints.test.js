@@ -218,7 +218,7 @@ test('the world map lists the banners, picks one, and fast travel charges and as
     assert.equal(ctl.fastTravel(), false);
     assert.equal(gameState.party.currency, 5);
     assert.equal(sent, null);
-    assert.match(ctl.getState().notice, /Not enough currency/);
+    assert.match(ctl.getState().notice.text, /Not enough currency/);
     // money: charged once, and the scene manager is told the id and the minutes
     gameState.party.currency = 5000;
     assert.equal(ctl.fastTravel(), true);

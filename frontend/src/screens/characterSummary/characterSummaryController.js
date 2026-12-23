@@ -14,6 +14,8 @@ import { AbilitySystem } from '../../../../shared/abilities/abilitySystem.js';
 import { ItemUpgradeSystem } from '../../../../shared/items/itemUpgradeSystem.js';
 import { CharacterSummaryLogic } from './characterSummaryLogic.js';
 import { BAG_TABS, filterBag, bagTabs } from '../../ui/bagPanel.js';
+import { makeNotice, noticeView } from '../../ui/notice.js';
+import { shortfall } from '../../../../shared/items/shortfall.js';
 
 // This screen's own keys, on top of the shared ones (arrows / WASD, Enter / Space, Esc / Backspace / Tab)
 const SUMMARY_KEYS = {
@@ -537,7 +539,7 @@ export class CharacterSummaryController extends BaseController {
                 if (this.logic.useItem) {
                     this.logic.useItem(item, this.currentMember);
                     if (this.logic.lastUseMessage) { // say what happened ("Aldric recovers 12 HP", "You light a torch...")
-                        this.showNotice(this.logic.lastUseMessage);
+                        this.showNotice(this.logic.lastUseMessage, this.logic.lastUseOk ? 'success' : 'error');
                         if (!this.logic.lastUseOk) this.playErrorSound();
                         else if (this.logic.lastUseWorld) this.playSfx(UI_SFX.pickup, 0.7, 0.8);
                     }
@@ -568,19 +570,14 @@ export class CharacterSummaryController extends BaseController {
     _upgrade(item) {
         if (ItemUpgradeSystem.upgradeItem(item)) {
             this.playSfx(UI_SFX.pickup, 0.8, 1.2);
-            this.showNotice(`${item.name} is now level ${item.level}.`);
+            this.showNotice(`${item.name} is now level ${item.level}.`, 'success');
             if (this.logic.refresh) this.logic.refresh();
             return;
         }
         const cost = item.nextUpgradeCost || {};
-        const short = [];
-        if (cost.currency && (gameState.party.currency || 0) < cost.currency) short.push(`${cost.currency - (gameState.party.currency || 0)} more coin`);
-        for (const [id, n] of Object.entries(cost.materials || {})) {
-            const have = ItemUpgradeSystem.countAvailable(id, item);
-            if (have < n) short.push(`${n - have} more ${(ItemDefinitions[id] && ItemDefinitions[id].name) || id}`);
-        }
+        const short = shortfall(cost.currency, cost.materials, id => ItemUpgradeSystem.countAvailable(id, item));
         this.playErrorSound();
-        this.showNotice(short.length ? `Not enough to upgrade: ${short.join(', ')}.` : 'This cannot be upgraded any further.', 4000);
+        this.showNotice(short ? `Not enough to upgrade: ${short}.` : 'This cannot be upgraded any further.', 'error', 4000);
     }
 
     /** Asks before breaking a piece of gear down, saying what it gives (items/salvage.js); on yes it is gone and the materials are in the bag. */
@@ -599,7 +596,7 @@ export class CharacterSummaryController extends BaseController {
                 if (!this.logic.dropItem || !this.logic.dropItem(item, 1)) return;
                 for (const { id, qty } of gives) InventorySystem.addItem(id, qty);
                 this.playSfx(UI_SFX.pickup, 0.8, 0.9);
-                this.showNotice(`Salvaged the ${name}. The materials are in your bag.`, 3500);
+                this.showNotice(`Salvaged the ${name}. The materials are in your bag.`, 'success', 3500);
                 if (this.logic.refresh) this.logic.refresh();
                 this.updateFilteredInventory();
             }
@@ -624,9 +621,7 @@ export class CharacterSummaryController extends BaseController {
         });
     }
 
-    showNotice(text, ms = 3000) {
-        this.notice = { text, until: performance.now() + ms };
-    }
+    showNotice(text, kind = 'info', ms = 3000) { this.notice = makeNotice(text, kind, ms); }
 
     /* Can this item go on the hotbar? A consumable whose useAbility works in the overworld, or a harvesting tool (an axe, a pickaxe...: on
        the hotbar it works, it need not be equipped). */
@@ -643,13 +638,13 @@ export class CharacterSummaryController extends BaseController {
     /* Hotbar: wait for the player to press the number key of the slot they want (1-9, 0). Escape, a click or any other key cancels. */
     _askHotbarSlot(item, prefix) {
         this.pendingHotbarItem = item;
-        this.showNotice(`${prefix ? prefix + ' ' : ''}Press 1-9 or 0 to choose a hotbar slot (Esc to cancel).`.trim(), 10000);
+        this.showNotice(`${prefix ? prefix + ' ' : ''}Press 1-9 or 0 to choose a hotbar slot (Esc to cancel).`.trim(), 'info', 10000);
     }
 
     _setHotbarSlot(slot, defId) {
         InventorySystem.setHotbarSlot(slot, defId);
         const name = (ItemDefinitions[defId] && ItemDefinitions[defId].name) || 'Item';
-        this.showNotice(`${name} is on hotbar ${InventorySystem.HOTBAR_LABELS[slot]}.`);
+        this.showNotice(`${name} is on hotbar ${InventorySystem.HOTBAR_LABELS[slot]}.`, 'success');
         this.playConfirmSound();
     }
 
@@ -1111,7 +1106,7 @@ export class CharacterSummaryController extends BaseController {
             quantity: this.quantity.isOpen ? this.quantity : null,
             hotbar: this._getHotbarView(),
             heldHotbarOk: this.dragAndDropManager.dragState.active ? (this.dragAndDropManager.dragState.sourceId === 'hotbar' || this._canHotbar(this.dragAndDropManager.dragState.payload)) : false,
-            notice: (this.notice && performance.now() < this.notice.until) ? this.notice.text : null,
+            notice: noticeView(this.notice),
             onLayoutUpdate: (hitboxes) => this.updateHitboxes(hitboxes)
         };
     }
@@ -1120,7 +1115,7 @@ export class CharacterSummaryController extends BaseController {
     _dropOnHotbar(item, slot) {
         if (!this._canHotbar(item)) {
             this.playErrorSound();
-            this.showNotice("That can't go on the hotbar.");
+            this.showNotice("That can't go on the hotbar.", 'error');
             return;
         }
         this._setHotbarSlot(slot, item.defId); // moves it if it was on the bar already; whatever was in that slot is replaced

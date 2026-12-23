@@ -204,53 +204,95 @@ export class CanvasUI {
    * The plate is centred on (cx, cy); a thin line along its top edge says what kind of message it is.
    * @param {string} text
    * @param {number} cx  centre x
-   * @param {number} cy  centre y (or the bottom edge, with opts.bottom)
-   * @param {{ kind?: 'error'|'success'|'info'|undefined, role?: string, bg?: string, alpha?: number, padX?: number, padY?: number, maxWidth?: number, bottom?: boolean }} [opts]
-   *        role: a text role from UITheme.text (default 'notice'); maxWidth: the text is cut short with "..." past it
+   * @param {number} cy  centre y (or the bottom edge, with opts.bottom; the top one, with opts.top)
+   * @param {{ kind?: 'error'|'warning'|'success'|'info'|undefined, icon?: boolean, role?: string, bg?: string, alpha?: number, padX?: number, padY?: number, maxWidth?: number, bottom?: boolean, top?: boolean }} [opts]
+   *        role: a text role from UITheme.text (default 'popup'); maxWidth: the text is cut short with "..." past it
    * @returns {{ x:number, y:number, w:number, h:number }} the plate, so a caller can stack the next one above it
    */
   drawMessageBox(text, cx, cy, opts = {}) {
     const ctx = this.ctx;
-    const role = UITheme.text[opts.role || 'notice'] || UITheme.text.notice;
+    const role = UITheme.text[opts.role || 'popup'] || UITheme.text.popup;
     const padX = opts.padX ?? UITheme.messageBox.padX;
     const padY = opts.padY ?? UITheme.messageBox.padY;
     const size = parseFloat((/(\d+(?:\.\d+)?)px/.exec(role.font) || [])[1]) || 24;
     ctx.save();
     ctx.font = role.font;
     // a message wider than its room is wrapped onto more lines (up to `maxLines`, 4), not cut short: what an item did is read whole
-    const limit = opts.maxWidth ? opts.maxWidth - padX * 2 : Infinity;
+    const M = UITheme.messageBox;
+    const accent = { error: UITheme.colors.error, warning: UITheme.colors.error, success: UITheme.colors.success, info: UITheme.colors.textHighlight }[opts.kind] || null;
+    const markW = accent && opts.icon !== false ? M.icon + M.iconGap : 0;   // the room its icon takes, left of the text
+    const limit = opts.maxWidth ? opts.maxWidth - padX * 2 - markW : Infinity;
     const maxLines = opts.maxLines ?? 4;
-    let lines = [];
-    for (const para of String(text).split('\n')) {
-      let cur = '';
-      for (const word of para.split(' ')) {
-        const tryLine = cur ? `${cur} ${word}` : word;
-        if (cur && ctx.measureText(tryLine).width > limit) { lines.push(cur); cur = word; } else cur = tryLine;
+    const wrap = (max) => {
+      const out = [];
+      for (const para of String(text).split('\n')) {
+        let cur = '';
+        for (const word of para.split(' ')) {
+          const tryLine = cur ? `${cur} ${word}` : word;
+          if (cur && ctx.measureText(tryLine).width > max) { out.push(cur); cur = word; } else cur = tryLine;
+        }
+        out.push(cur);
       }
-      lines.push(cur);
+      return out;
+    };
+    let lines = wrap(limit);
+    // wrapped: as narrow as it can be on the same number of lines, so they are about as long as each other and no word is left alone on the last
+    if (lines.length > 1 && lines.length <= maxLines && limit < Infinity) {
+      for (let max = limit - 40; max > limit * 0.4; max -= 40) {
+        const tighter = wrap(max);
+        if (tighter.length > lines.length || tighter.some(l => ctx.measureText(l).width > max)) break;
+        lines = tighter;
+      }
     }
     if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] += '\u2026'; }
     lines = lines.map(l => { let s = l; while (s.length > 1 && ctx.measureText(s).width > limit) s = s.slice(0, -2).trimEnd() + '\u2026'; return s; });
     const lineH = Math.round(size * 1.3);
-    const w = Math.round(Math.max(...lines.map(l => ctx.measureText(l).width)) + padX * 2);
+    const w = Math.round(Math.max(...lines.map(l => ctx.measureText(l).width)) + padX * 2 + markW);
     const h = Math.round(size + lineH * (lines.length - 1) + padY * 2);
-    const x = Math.round(cx - w / 2), y = Math.round(opts.bottom ? cy - h : cy - h / 2);   // `bottom`: cy is the plate's bottom edge, to stack plates upward
+    const x = Math.round(cx - w / 2), y = Math.round(opts.bottom ? cy - h : opts.top ? cy : cy - h / 2);   // `bottom`: cy is the plate's bottom edge, to stack plates upward; `top`: its top edge
     ctx.restore();
-    const accent = opts.kind === 'error' ? UITheme.colors.error
-        : opts.kind === 'success' ? UITheme.colors.success
-        : opts.kind === 'info' ? UITheme.colors.textHighlight
-        : null;
-    this.drawPanel(x, y, w, h, opts.bg || UITheme.messageBox.bg);
-    if (accent) {
-        ctx.save();
-        ctx.globalAlpha = 0.85;
-        ctx.fillStyle = accent;
-        ctx.fillRect(x + 14, y + 2, w - 28, 2);
-        ctx.restore();
-    }
-    const top = y + padY + size / 2 + 1;
-    lines.forEach((line, i) => this.drawStyled(opts.role || 'notice', line, x + w / 2, top + i * lineH, { kind: opts.kind, align: 'center', baseline: 'middle' }));
+    this.drawMessagePlate(x, y, w, h, accent, opts.bg);
+    if (markW) this._drawKindMark(opts.kind, x + padX + M.icon / 2, y + h / 2, M.icon / 2, accent);
+    const top = y + padY + size / 2 + 1, textX = x + padX + markW + (w - padX * 2 - markW) / 2;
+    // beside its icon the text is bone, whatever the kind; without one it carries the kind's colour itself
+    lines.forEach((line, i) => this.drawStyled(opts.role || 'popup', line, textX, top + i * lineH,
+        { kind: opts.kind, align: 'center', baseline: 'middle', ...(markW ? { color: UITheme.colors.textMain } : {}) }));
     return { x, y, w, h };
+  }
+
+  /** The plate of every popup message and item toast: a dark panel with a thin line of its accent colour along the top. */
+  drawMessagePlate(x, y, w, h, accent = null, bg = UITheme.messageBox.bg) {
+    this.drawPanel(x, y, w, h, bg);
+    if (!accent) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.globalAlpha *= 0.85;   // (a fading message fades with its line)
+    ctx.fillStyle = accent;
+    ctx.fillRect(x + 1, y + 1, w - 2, 3);
+    ctx.restore();
+  }
+
+  /** The round mark of a message's kind: a tick, a cross, an "i" or a "!". */
+  _drawKindMark(kind, cx, cy, r, color) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    if (kind === 'success') { ctx.moveTo(cx - 5.5, cy + 0.5); ctx.lineTo(cx - 1.5, cy + 4.5); ctx.lineTo(cx + 5.5, cy - 4.5); }
+    else if (kind === 'error') { ctx.moveTo(cx - 4, cy - 4); ctx.lineTo(cx + 4, cy + 4); ctx.moveTo(cx + 4, cy - 4); ctx.lineTo(cx - 4, cy + 4); }
+    else {
+      const up = kind === 'warning' ? 1 : -1;   // "!" has its dot at the foot, "i" at the head
+      ctx.moveTo(cx, cy - 6 * up); ctx.lineTo(cx, cy + 1.5 * up);
+      ctx.moveTo(cx, cy + 5 * up); ctx.lineTo(cx, cy + 7 * up);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   /** Everything of a panel but its fill: texture, lit top, shadowed inner edge, frame lines, corner marks. `g` is the context to draw on. */

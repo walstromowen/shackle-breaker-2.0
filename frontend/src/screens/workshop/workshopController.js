@@ -15,6 +15,8 @@ import { traitOf } from '../../../../shared/items/weaponTraits.js';
 import { canEnchant, makeEnchantment, enchantedName, describeEnchantment, enchantmentsOfElement, ENCHANTMENTS, PHYSICAL_TYPES } from '../../../../shared/items/enchantments.js';
 import { elementOfInsight } from '../../../../shared/abilities/insights.js';
 import { BAG_TABS, bagCategory } from '../../ui/bagPanel.js';
+import { makeNotice, noticeView } from '../../ui/notice.js';
+import { shortfall } from '../../../../shared/items/shortfall.js';
 
 /* The tabs over the recipe list and over the bag: [id, label, icon item]. A recipe tab is shown only when the station has recipes of that kind. */
 export const RECIPE_TABS = [
@@ -73,8 +75,9 @@ export class WorkshopController extends BaseController {
         this.selectedEnchantInsight = null;   // an Insight's item id
         this.selectedEnchantId = null;        // the enchantment the player picked of that Insight's (items/enchantments.js ENCHANTMENTS)
         this.canEnchantSelected = false;
-        this.lastEnchantMessage = null;
         
+        this.notice = null;   // what the last craft, upgrade ... did, or why it could not be done (ui/notice.js)
+
         // Default to the description tab when opening the workshop
         this.activeTab = 'description';
         this.recipeTab = 'all';   // the recipe list's tab (RECIPE_TABS)
@@ -207,8 +210,7 @@ export class WorkshopController extends BaseController {
         this.selectedEnchantInsight = null;
         this.selectedEnchantId = null;
         this.canEnchantSelected = false;
-        this.lastEnchantMessage = null;
-        this.lastTemperMessage = null;
+        this.notice = null;
         this.recipeTab = 'all';
         this.bagTab = 'all';
 
@@ -353,10 +355,17 @@ export class WorkshopController extends BaseController {
     selectUpgradeItem(item) {
         this.detailsScrollOffset = 0;
         this.selectedRecipe = null;
-        if (this.selectedUpgradeItem !== item) this.lastEnchantMessage = null;
         this.selectedUpgradeItem = item;
         this.checkUpgradeability();
         this.checkEnchantability();
+    }
+
+    showNotice(text, kind = 'info', ms = 3500) { this.notice = makeNotice(text, kind, ms); }
+
+    /* A button that cannot do its work: the error sound, and why */
+    _refuse(text) {
+        this.playErrorSound();
+        this.showNotice(text, 'error');
     }
 
     // --- ENCHANTING (the Enchanter's Table) ---
@@ -366,9 +375,13 @@ export class WorkshopController extends BaseController {
     executeTemper() {
         const item = this.selectedUpgradeItem;
         const done = item && rerollTemper(item);
-        if (!done) { this.playErrorSound(); return; }
+        if (!done) {
+            const short = item && canReroll(item) ? shortfall(rerollFee(item)) : '';
+            this._refuse(!item ? 'Choose a weapon first.' : short ? `Not enough to rework: ${short}.` : 'This weapon has no temper to rework.');
+            return;
+        }
         this._refreshHolderStats(item);
-        this.lastTemperMessage = `${done.before.name} is ground away. The blade takes a new temper: ${done.after.name}.`;
+        this.showNotice(`${done.before.name} is ground away. The new temper: ${done.after.name}.`, 'success');
         this.updateHitboxes(this.currentHitboxes);
         this.playConfirmSound();
         this.playSfx(UI_SFX.success, 0.8);
@@ -383,7 +396,6 @@ export class WorkshopController extends BaseController {
             current: item ? traitOf(item) : null,
             fee,
             canPay: !!item && canReroll(item) && (gameState.party.currency || 0) >= fee,
-            message: this.lastTemperMessage,
         };
     }
 
@@ -401,13 +413,11 @@ export class WorkshopController extends BaseController {
     chooseEnchantInsight(insightId) {
         if (this.selectedEnchantInsight !== insightId) this.selectedEnchantId = null;
         this.selectedEnchantInsight = insightId;
-        this.lastEnchantMessage = null;
         this.checkEnchantability();
     }
 
     chooseEnchantment(id) {
         this.selectedEnchantId = id;
-        this.lastEnchantMessage = null;
         this.checkEnchantability();
     }
 
@@ -424,14 +434,17 @@ export class WorkshopController extends BaseController {
     executeEnchant() {
         const item = this.selectedUpgradeItem;
         const element = elementOfInsight(this.selectedEnchantInsight);
-        if (!this.canEnchantSelected || !element) { this.playErrorSound(); return; }
+        if (!this.canEnchantSelected || !element) {
+            this._refuse(!item ? 'Choose a weapon first.' : !element ? 'Choose an Insight to spend first.' : 'Choose an enchantment first.');
+            return;
+        }
         const before = enchantedName(item);
         const rolled = makeEnchantment(this.selectedEnchantId);   // the one the player picked (a conversion's share is still rolled)
         if (!rolled) { this.playErrorSound(); return; }
         InventorySystem.removeItem(this.selectedEnchantInsight, 1);
         item.enchantment = rolled;
         this._refreshHolderStats(item);
-        this.lastEnchantMessage = `${before} becomes the ${enchantedName(item)}.`;
+        this.showNotice(`${before} becomes the ${enchantedName(item)}.`, 'success');
         // pick again before another one is spent (a second click on Enchant does nothing by accident); out of that Insight, pick another
         this.selectedEnchantId = null;
         if (!InventorySystem.hasItem(this.selectedEnchantInsight, 1)) this.selectedEnchantInsight = null;
@@ -465,8 +478,7 @@ export class WorkshopController extends BaseController {
                 id: e.id, name: e.name, kind: e.kind,
                 text: e.kind === 'status' ? e.description
                     : `Its skills deal ${element} damage, and a quarter to a half (rolled) of its ${phys} attack turns to ${element}, so its ${element} spells hit harder.`
-            })) : [],
-            message: this.lastEnchantMessage
+            })) : []
         };
     }
 
@@ -532,6 +544,8 @@ export class WorkshopController extends BaseController {
             });
         }
 
+        this.showNotice(`Crafted ${ItemDefinitions[outputId]?.name || outputId}${outputQty > 1 ? ` x${outputQty}` : ''}.`, 'success');
+
         // 5. Refresh UI & Play Sound (the confirm click, then the crafting flourish on top of it)
         this.checkCraftability();
         this.updateHitboxes(this.currentHitboxes);
@@ -580,6 +594,7 @@ export class WorkshopController extends BaseController {
         // 2. Delegate to your existing ItemUpgradeSystem!
         const success = ItemUpgradeSystem.upgradeItem(item);
         if (success) {
+            this.showNotice(`${item.name} is now level ${item.level}.`, 'success');
             // 2b. If a party member is wearing it, rebuild their stats right away
             this._refreshHolderStats(item);
 
@@ -610,7 +625,11 @@ export class WorkshopController extends BaseController {
 
         if (normalizedId === 'BTN_CRAFT') {
             if (this.canCraftSelected) this.executeCrafting();
-            else this.playErrorSound(); // missing materials / money, or nothing selected
+            else {
+                const r = this.selectedRecipe;
+                const short = r ? shortfall(r.currencyCost, r.materials, id => InventorySystem.countItem(id)) : '';
+                this._refuse(short ? `Not enough to craft: ${short}.` : 'Choose a recipe first.');
+            }
             return;
         }
 
@@ -627,8 +646,7 @@ export class WorkshopController extends BaseController {
         }
 
         if (normalizedId === 'BTN_ENCHANT') {
-            if (this.canEnchantSelected) this.executeEnchant();
-            else this.playErrorSound();
+            this.executeEnchant();
             return;
         }
 
@@ -639,7 +657,11 @@ export class WorkshopController extends BaseController {
 
         if (normalizedId === 'BTN_UPGRADE') {
             if (this.canUpgradeSelected) this.executeUpgrade();
-            else this.playErrorSound();
+            else {
+                const item = this.selectedUpgradeItem, cost = (item && item.nextUpgradeCost) || {};
+                const short = item ? shortfall(cost.currency, cost.materials, id => ItemUpgradeSystem.countAvailable(id, item)) : '';
+                this._refuse(!item ? 'Choose something to upgrade first.' : short ? `Not enough to upgrade: ${short}.` : 'This cannot be upgraded any further.');
+            }
             return;
         }
 
@@ -870,6 +892,7 @@ export class WorkshopController extends BaseController {
             // Metadata exposed for the Renderer to use
             stationId: this.stationId,
             stationTitle: this.stationTitle,
+            notice: noticeView(this.notice),
             
             // Recipe & Upgrade States
             availableRecipes: this.availableRecipes,

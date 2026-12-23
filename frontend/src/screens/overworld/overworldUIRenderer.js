@@ -9,6 +9,7 @@ import { DEV_FLAGS } from '../../../../shared/core/devCommands.js';
 import { PARTY_PULL_RADIUS } from '../../../../shared/core/multiplayerParty.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { drawToasts } from '../../ui/toasts.js';
+import { drawNotice } from '../../ui/notice.js';
 
 // The hotbar: slot size, gap and the margin under it (the status plaque sits to its right, on the same line)
 const HOTBAR = { SIZE: 104, GAP: 8, MARGIN: 24 };
@@ -83,7 +84,7 @@ export class OverworldUIRenderer {
         if (state && state.mpMessages && state.mpMessages.length) this.drawMultiplayerMessages(ctx, ui, state.mpMessages);
         if (state && state.mpParty) {
             const p = state.mpParty;
-            ui.drawPanel(p.x, p.y, p.w, p.h, 'rgba(10, 11, 14, 0.85)');
+            ui.drawPanel(p.x, p.y, p.w, p.h, UITheme.messageBox.bg);
             ui.drawStateBox(p.x, p.y, p.w, p.h, ui.flags(p.id, hoveredHitboxId), { inset: true });
             ui.drawText(p.text, p.x + p.w / 2, p.y + 31, UITheme.fonts.small, UITheme.colors.textHighlight, 'center', 'alphabetic', p.w - 30);
         }
@@ -106,11 +107,8 @@ export class OverworldUIRenderer {
         ctx.save();
         for (const m of messages) {
             ctx.globalAlpha = Math.max(0, Math.min(1, m.alpha));
-            ctx.font = UITheme.fonts.body;
-            const w = ctx.measureText(m.text).width + 48;
-            ui.drawPanel(cx - w / 2, y, w, 48, 'rgba(10, 11, 14, 0.85)');
-            ui.drawText(m.text, cx, y + 33, UITheme.fonts.body, UITheme.colors.textHighlight, 'center');
-            y += 58;
+            const box = ui.drawMessageBox(m.text, cx, y + 28, { kind: 'info', maxWidth: UITheme.messageBox.maxWidth });
+            y += box.h + UITheme.messageBox.gap;
         }
         ctx.restore();
     }
@@ -192,14 +190,11 @@ export class OverworldUIRenderer {
         const cx = ctx.canvas.width / 2;
         let stackY = baseY - 14;
         if (notice) {
-            ctx.save();
-            ctx.globalAlpha = Math.max(0, Math.min(1, notice.left / 400));
-            const box = ui.drawMessageBox(notice.text, cx, stackY, { kind: notice.ok ? undefined : 'error', bottom: true, maxWidth: ctx.canvas.width - 200 });
-            ctx.restore();
+            const box = drawNotice(ui, notice, cx, stackY);
             stackY = box.y - UITheme.messageBox.gap;
         }
         if (hovered && hovered.defId) {
-            ui.drawMessageBox(hovered.name, cx, stackY, { kind: 'info', bottom: true, maxWidth: ctx.canvas.width - 200 });
+            ui.drawMessageBox(hovered.name, cx, stackY, { kind: 'info', icon: false, bottom: true });
         }
     }
 

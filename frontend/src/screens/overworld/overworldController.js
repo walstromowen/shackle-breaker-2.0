@@ -27,6 +27,8 @@ import { castleOf, pullSwitch, pushBlock } from '../../../../shared/world/sandCa
 import { hallsOf, pullHallsSwitch, pushHallsBlock } from '../../../../shared/world/hallsPuzzle.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
 import { iconSheetFor, pushItemToast } from '../../ui/toasts.js';
+import { makeNotice, noticeView } from '../../ui/notice.js';
+import { headStatusText } from '../../ui/headLabel.js';
 import { walkStep } from '../../../../shared/characters/walkRecovery.js';
 
 /* Multiplayer: the question box (another player's request, or what to do with the player in front of you), centred on the screen */
@@ -102,7 +104,7 @@ export class OverworldController extends BaseController {
             id: 'hotbar_' + i, x: 0, y: 0, w: 68, h: 68, zIndex: 100
         }));
         this.hotbarFlash = null; // { index, at, ok }: a short flash on the slot that was just used
-        this.notice = null;      // { text, ok, until }: a line shown above the hotbar ("You light a torch...")
+        this.notice = null;      // ui/notice.js: a line shown above the hotbar ("You light a torch...")
     }
 
     getHitboxes() {
@@ -164,7 +166,7 @@ export class OverworldController extends BaseController {
         // inside, the map screen shows this place once its map has been read here (an Interior Map: Read Map); without one, nothing
         if (!this.worldMapData()) {
             this.playErrorSound();
-            this.showNotice('You have no map of this place. Read one first.', false);
+            this.showNotice('You have no map of this place. Read one first.', 'error');
             return;
         }
         this.playConfirmSound();
@@ -240,7 +242,7 @@ export class OverworldController extends BaseController {
         const def = ItemDefinitions[defId];
         const abilityId = def && def.useAbility;
         const fail = (text) => {
-            this.showNotice(text, false);
+            this.showNotice(text, 'error');
             this.hotbarFlash = { index, at: performance.now(), ok: false };
             this.playErrorSound();
             return false;
@@ -278,15 +280,13 @@ export class OverworldController extends BaseController {
         if (!worked) return fail(firstFailure || 'It has no effect.');
 
         InventorySystem.removeItem(defId, 1);
-        this.showNotice(message || 'Used.', true);
+        this.showNotice(message || 'Used.', 'success');
         this.hotbarFlash = { index, at: performance.now(), ok: true };
         this.playSfx(UI_SFX.pickup, 0.7, world ? 0.8 : 1.2);
         return true;
     }
 
-    showNotice(text, ok = true, ms = 3000) {
-        this.notice = { text, ok, until: performance.now() + ms };
-    }
+    showNotice(text, kind = 'info', ms = 3000) { this.notice = makeNotice(text, kind, ms); }
 
     /* One entry per hotbar slot for the HUD. */
     getHotbarInfo() {
@@ -587,7 +587,7 @@ export class OverworldController extends BaseController {
     searchContainer(obj) {
         const name = obj.interaction.name || 'container';
         if (this.worldManager.isSearched(obj.col, obj.row)) {
-            this.showNotice(`You already searched the ${name}.`, false);
+            this.showNotice(`You already searched the ${name}.`, 'info');
             return;
         }
         this.worldManager.markSearched(obj.col, obj.row);
@@ -596,9 +596,9 @@ export class OverworldController extends BaseController {
         const biome = this.worldManager.getBiomeAt(obj.col, obj.row);
         const fixed = LootTableFactory.fixedFinds(obj.interaction, biome && biome.id);
         const found = fixed || LootTableFactory.searchContainer(obj.interaction.lootTableId);
-        if (fixed && obj.interaction.message) this.showNotice(obj.interaction.message, true);
+        if (fixed && obj.interaction.message) this.showNotice(obj.interaction.message, 'info');
         if (!found.length) {
-            this.showNotice(`The ${name} is empty.`, false);
+            this.showNotice(`The ${name} is empty.`, 'info');
             return;
         }
         for (const { id, qty } of found) {
@@ -652,7 +652,7 @@ export class OverworldController extends BaseController {
         const hasTool = this.hasRequiredTool(requiredTool);
 
         if (!hasTool) {
-            this.showNotice(`You need ${/^[aeiou]/i.test(requiredTool) ? 'an' : 'a'} ${requiredTool} on your hotbar.`, false);
+            this.showNotice(`You need ${/^[aeiou]/i.test(requiredTool) ? 'an' : 'a'} ${requiredTool} on your hotbar.`, 'error');
             this.playErrorSound();
             return;
         }
@@ -1142,7 +1142,7 @@ export class OverworldController extends BaseController {
      *  stood on on that player's screen when it began (the claim's `at`), with a note over them (MapRenderer) for whoever is watching. */
     markClaimedObjects() {
         const wm = this.worldManager;
-        for (const o of this._claimedMarks || []) { o._claimed = false; o._busyNote = null; }
+        for (const o of this._claimedMarks || []) { o._claimed = false; o._busyNote = null; o._busyStatus = null; }
         this._claimedMarks = [];
         if (!wm || !multiplayerSocial.claims || !multiplayerSocial.claims.size) return;
         for (const c of multiplayerSocial.claimsHere()) {
@@ -1154,7 +1154,8 @@ export class OverworldController extends BaseController {
                 if ((!there || (there.isGround && !there.isSolid)) && !(p.col === c.at[0] && p.row === c.at[1])) o = wm._moveWanderer(o, c.at[0], c.at[1], o._facing || 'DOWN', 600) || o;
             }
             o._claimed = true;
-            o._busyNote = c.scene === 'battle' ? `In battle with ${c.name}` : `Facing ${c.name}`;
+            o._busyStatus = c.scene === 'battle' ? 'battle' : 'busy';
+            o._busyNote = headStatusText(o._busyStatus, c.name);
             this._claimedMarks.push(o);
         }
     }
@@ -1413,7 +1414,7 @@ export class OverworldController extends BaseController {
             mpParty: this._partyPlaque(),                       // multiplayer: the party of players this one is in, and how to leave it
             facedObject: displayFacedObject, // Passes null if they lack the tool!
             hotbar: this.getHotbarInfo(),
-            notice: (this.notice && performance.now() < this.notice.until) ? { text: this.notice.text, ok: this.notice.ok, left: this.notice.until - performance.now() } : null,
+            notice: noticeView(this.notice),
             buffs: buffInfo, // running world buffs, for a HUD
             torch: buffInfo.find(b => b.hasLight) || null, // the first light buff (the old name for it)
             isHarvesting: this.isHarvesting,

@@ -3,6 +3,7 @@ import { gameState } from '../../../../shared/core/gameState.js';
 import { BlobTerrainRenderer } from './blobTerrainRenderer.js';
 import { fenceFrame } from '../../../../shared/world/fenceConnections.js';
 import { PartyFollowers } from './partyFollowers.js';
+import { drawHeadLabel } from '../../ui/headLabel.js';
 import { events } from '../../../../shared/core/eventBus.js';
 
 /* A change of weather has no flash: the old weather fades out and the new one fades in (WeatherRenderer). Only lightning flashes. */
@@ -85,6 +86,8 @@ export class MapRenderer {
         }
         /* Pass 4: lightning */
         if (lightning && !gameState.world.isInterior) this.drawLightning();
+        /* Pass 5: the labels over heads */
+        this.drawHeadLabels();
     }
     drawLightning() {
         const t = (performance.now() - lightning.at) / 1000;
@@ -391,55 +394,20 @@ export class MapRenderer {
         this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
         if (obj.alpha !== undefined) this.ctx.globalAlpha = prevAlpha;
         obj._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
-        // in another player's encounter or fight (OverworldController.markClaimedObjects): a note over its head for whoever is watching
-        if (obj._busyNote) this.drawBusyNote(obj._busyNote, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));
-        else if (obj._alert) this.drawAlert(dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH) - 6);
+        // over its head: whom another player is fighting or talking to (OverworldController.markClaimedObjects), or the "!" of a patrol that has seen the player (OverworldController.startApproach)
+        const status = obj._busyNote ? obj._busyStatus || 'busy' : obj._alert ? 'alert' : null;
+        if (status) this.addHeadLabel({ status, text: obj._busyNote || '' }, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));
     }
-    /* A patrol that has seen the player (OverworldController.startApproach): a "!" over its head, its foot at (x, y). */
-    drawAlert(x, y) {
-        const ctx = this.ctx;
-        ctx.save();
-        ctx.font = 'bold 52px Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'alphabetic';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 9;
-        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-        ctx.strokeText('!', x, y);
-        ctx.fillStyle = '#e0483c';
-        ctx.fillText('!', x, y);
-        ctx.restore();
+    /* A label over a character's head (ui/headLabel.js). They are drawn last, over trees and the dark of night, so they can always be read. */
+    addHeadLabel(label, cx, topY) { (this._headLabels ||= []).push({ label, cx, topY }); }
+    drawHeadLabels() {
+        for (const l of this._headLabels || []) drawHeadLabel(this.ctx, l.label, l.cx, l.topY);
+        this._headLabels = [];
     }
     /* how far below the frame's top the art begins (the head), in drawn pixels */
     _topPad(sprite, FW, FH, dH) {
         const b = this.characterBounds(sprite, FW, FH);
         return b ? Math.floor(b.y0 * dH / FH) : 0;
-    }
-    /* "In battle with Ana" over a patrol another player is fighting: a dark plate, red-gold text, crossed blades drawn beside it */
-    drawBusyNote(text, cx, topY) {
-        const ctx = this.ctx;
-        ctx.save();
-        ctx.font = 'italic 600 20px "Barlow", system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        const tw = ctx.measureText(text).width, icon = 22, w = tw + icon + 24, h = 28, y = topY - 6;
-        const x0 = Math.round(cx - w / 2);
-        ctx.fillStyle = 'rgba(8, 9, 12, 0.78)';
-        ctx.fillRect(x0, y - h, Math.round(w), h);
-        ctx.strokeStyle = 'rgba(176, 58, 46, 0.9)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x0 + 1, y - h + 1, Math.round(w) - 2, h - 2);
-        // two crossed blades
-        const ix = x0 + 10, iy = y - h + 4, s = icon - 2;
-        ctx.strokeStyle = '#e2dac8';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(ix, iy); ctx.lineTo(ix + s, iy + s - 2);
-        ctx.moveTo(ix + s, iy); ctx.lineTo(ix, iy + s - 2);
-        ctx.stroke();
-        ctx.fillStyle = '#e8b04a';
-        ctx.fillText(text, x0 + 10 + icon + 4 + tw / 2, y - 4);
-        ctx.restore();
     }
 
     /* The box around what is drawn of a sheet, in a frame's own pixels: { x0, y0, x1, y1 } over every frame (so the outline does not jump as
@@ -649,29 +617,10 @@ export class MapRenderer {
         }
         this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
         entity._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
-        if (entity.label) this.drawNameTag(entity, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH));
+        // another player: their name, and what they are busy with, so friends can find each other on the map
+        if (entity.label) this.addHeadLabel({ name: entity.label, status: entity.busy }, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));
     }
 
-    /* Another player's name over their head (and "In battle" under it while they fight), so friends can find each other on the map. */
-    drawNameTag(entity, cx, topY) {
-        const ctx = this.ctx;
-        ctx.save();
-        ctx.font = '600 22px "Barlow", system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        const w = ctx.measureText(entity.label).width + 18;
-        const y = topY - 4;
-        ctx.fillStyle = 'rgba(8, 9, 12, 0.72)';
-        ctx.fillRect(Math.round(cx - w / 2), y - 28, Math.round(w), 28);
-        ctx.fillStyle = '#c9a64f';
-        ctx.fillText(entity.label, cx, y - 3);
-        if (entity.busy) {
-            ctx.font = 'italic 400 18px "Barlow", system-ui, sans-serif';
-            ctx.fillStyle = '#e2dac8';
-            ctx.fillText(entity.busy, cx, y - 32);
-        }
-        ctx.restore();
-    }
     updateViewBounds(camera) {
         const { TILE_SIZE, GAME_SCALE, WALL_HEIGHT } = this.config;
         const scale = GAME_SCALE * this.resScale;

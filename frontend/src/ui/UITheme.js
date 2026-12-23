@@ -167,7 +167,10 @@ export const UITheme = {
   buttonH: 60,
 
   // The plate behind every floating message (CanvasUI.drawMessageBox): the space between the text and the plate's edge, and its fill
-  messageBox: { padX: 30, padY: 14, bg: 'rgba(15, 15, 18, 0.92)', gap: 10 },
+  messageBox: { padX: 28, padY: 16, bg: 'rgba(12, 13, 17, 0.94)', gap: 10,
+    icon: 26, iconGap: 16,     // the round mark of its kind at the left of the text
+    maxWidth: 900,
+    menuTop: 84 },             // on every menu screen: where its top edge is, under the tabs, over no button
 
   // Floating panels (tooltips, context menus): CanvasUI.drawPopupPanel. bg is the same value as colors.bgScale[1].
   popup: {
@@ -240,6 +243,7 @@ UITheme.text = {
   hint:        { font: F.italic,     color: C.textMuted,     align: 'center' },
   description: { font: F.italic,     color: C.textMuted,     align: 'left' },
   empty:       { font: F.italic,     color: C.textMuted,     align: 'center', dashes: true },
+  popup:       { font: F.small,      color: C.textMain,      align: 'center', kinds: { error: C.error, warning: C.error, success: C.success, info: C.textHighlight } },
   notice:      { font: F.body,       color: C.textMain,      align: 'left', kinds: { error: C.error, success: C.success, info: C.textHighlight } },
 
   tableHeader: { font: F.cardTitle,  color: C.textMuted,     align: 'left', upper: true, tracking: 2 },

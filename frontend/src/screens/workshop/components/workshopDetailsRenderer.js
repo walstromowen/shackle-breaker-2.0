@@ -308,10 +308,6 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
                     yy = wrap('Nothing yet.', UITheme.fonts.body, 'body', yy, 40, UITheme.colors.textMuted);
                 }
                 yy += 20;
-                if (info.message) {
-                    yy = wrap(info.message, UITheme.fonts.body, 'body', yy, 40, UITheme.colors.success);
-                    yy += 20;
-                }
 
                 // --- 2: which Insight ---
                 yy = stepHeading(2, 'Spend which Insight?', yy);
@@ -405,7 +401,6 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         yy += 56;
         yy = wrap(info.current.description, UITheme.fonts.body, 'body', yy, 40);
         yy = wrap('The new temper is random, and never the same one.', UITheme.fonts.cardItalic, 'cardNote', yy + 16, 34);
-        if (info.message) wrap(info.message, UITheme.fonts.body, 'body', yy + 20, 40, UITheme.colors.success);
 
         // the fee and the button, pinned to the foot of the column
         const btnH = 64, btnY = this.bottom - btnH - 12;

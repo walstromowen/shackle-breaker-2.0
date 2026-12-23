@@ -90,7 +90,7 @@ export function drawToasts(ctx, ui, loader, toasts, floor = ctx.canvas.height - 
         const toastWidth = hasIcon ? padX + iconSize + iconGap + textWidth + padX + 8 : padX + textWidth + padX + 8;
         const startX = right - toastWidth;
 
-        ui.drawPanel(startX, floatY, toastWidth, toastHeight, "rgba(25, 23, 20, 0.8)");
+        ui.drawMessagePlate(startX, floatY, toastWidth, toastHeight, toast.color || UITheme.colors.success);
 
         const def = toast.itemId ? ItemDefinitions[toast.itemId] : null;
         if (hasIcon && def && typeof ui.drawItemIcon === 'function') {

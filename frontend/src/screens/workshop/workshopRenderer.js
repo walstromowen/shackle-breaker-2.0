@@ -6,6 +6,7 @@ import { WorkshopRecipeRenderer } from './components/workshopRecipeRenderer.js';
 import { WorkshopDetailsRenderer } from './components/workshopDetailsRenderer.js';
 import { WorkshopInventoryRenderer } from './components/workshopInventoryRenderer.js';
 import { menuTop } from '../../ui/menuTabs.js';
+import { drawNotice } from '../../ui/notice.js';
 
 /* Every crafting screen, one layout (the Crafting Bag, the Anvil, the Forge, the benches, the Enchanter's Table):
      a header      the station's name and what it is for
@@ -95,6 +96,8 @@ export class WorkshopRenderer {
         // 3. The bag
         this.inventoryRenderer.render(state, right, hitboxes);
         this.inventoryRenderer.drawInputPrompts(state, w, h, hitboxes);
+
+        drawNotice(this.ui, state.notice, w / 2);
 
         // --- Tooltip Rendering ---
         if (state.hoveredHitboxId && state.hoveredHitboxId.startsWith('PARTY_ITEM_')) {

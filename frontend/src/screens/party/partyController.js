@@ -1,6 +1,7 @@
 import { BaseController } from '../../engine/baseController.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { events } from '../../../../shared/core/eventBus.js';
+import { makeNotice, noticeView } from '../../ui/notice.js';
 import { ContextMenuManager } from '../../ui/contextMenuManager.js';
 import { DragAndDropManager } from '../../ui/dragAndDropManager.js';
 import { PartyManager } from '../../../../shared/characters/partyManager.js';
@@ -458,7 +459,7 @@ export class PartyController extends BaseController {
 
     completeSwap() {
         if (this.swappingIdx !== null && this.swappingIdx !== this.selectedIndex && !this.canSwap(this.swappingIdx, this.selectedIndex)) {
-            this.notice = { text: 'A fallen member cannot lead the party.', until: Date.now() + 2800 };
+            this.notice = makeNotice('A fallen member cannot lead the party.', 'error');
             this.playErrorSound();   // stay in "Move" so another slot can be picked
             return;
         }
@@ -483,7 +484,7 @@ export class PartyController extends BaseController {
     swapMembers(from, to) {
         const p = this._members();
         if (!this.canSwap(from, to)) {
-            this.notice = { text: 'A fallen member cannot lead the party.', until: Date.now() + 2800 };
+            this.notice = makeNotice('A fallen member cannot lead the party.', 'error');
             return false;
         }
         [p[from], p[to]] = [p[to], p[from]];
@@ -505,7 +506,7 @@ export class PartyController extends BaseController {
             activeIndices: this.activeIndices,
             dragState: this.dragManager.dragState,
             // The "really exile?" prompt: null, or who it is about
-            notice: this.notice && Date.now() < this.notice.until ? this.notice.text : null,
+            notice: noticeView(this.notice),
             exileConfirm: this.exileConfirm
                 ? { name: (this._members()[this.exileConfirm.index] || {}).name || 'this member', choice: this.exileConfirm.choice }
                 : null,
@@ -516,4 +517,4 @@ export class PartyController extends BaseController {
             }
         };
     }
-}
+}

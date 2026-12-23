@@ -1,5 +1,6 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { drawNotice } from '../../ui/notice.js';
 import { MinimapRenderer } from '../../ui/minimapRenderer.js';
 import { BLOCK } from '../../../../shared/world/exploredMap.js';
 import { gameState } from '../../../../shared/core/gameState.js';
@@ -344,7 +345,7 @@ export class WorldMapRenderer {
     /* Bottom left of the window, while a waypoint is picked: where it is, what the trip costs in currency and time, and the Fast Travel button (drawn with the other buttons). */
     _travelPanel(ctx, ui, state) {
         const wp = state.selectedWaypoint, plan = state.travelPlan, p = state.panel;
-        if (state.notice) ui.drawStyled('label', state.notice, VIEW.x + VIEW.w / 2, VIEW.y + 28, { align: 'center', color: '#e8a86a' });
+        drawNotice(ui, state.notice, ctx.canvas.width / 2);
         if (!wp || !plan) return;
         this._panelPlate(ctx, ui, p);
         if (state.naming && state.naming.kind === 'waypoint') this._nameBox(ctx, ui, state.naming);

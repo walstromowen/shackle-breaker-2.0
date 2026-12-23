@@ -8,6 +8,7 @@ import { markersOn, findMarker, addMarker, removeMarker, cycleMarkerColor, marke
 import { TextEntry } from '../../../../shared/core/textEntry.js';
 import { menuTop } from '../../ui/menuTabs.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { makeNotice, noticeView } from '../../ui/notice.js';
 
 /* WorldMapController - the world map screen (opened from the overworld menu, key N): the land the party has SEEN, north up, which can be panned and zoomed.
  * Nothing that has not been seen is on it (shared/world/exploredMap.js decides what has), the party's own spot is.
@@ -99,7 +100,7 @@ export class WorldMapController extends BaseController {
         this.explored = null;
         this.hitboxes = [];
         this.selectedId = null;                   // the waypoint picked on the map (its id), or null
-        this.notice = null;                       // { text, until } a line the map shows for a moment ("not enough currency")
+        this.notice = null;                       // (ui/notice.js) a line the map shows for a moment ("not enough currency")
         this.placing = false;                     // after Add Marker: the next click on the map puts a pin there
         this.markerId = null;                     // the pin picked on the map (its id), or null
         this.naming = null;                       // { kind: 'marker' | 'waypoint', id, input: TextEntry } while a name is being typed
@@ -271,10 +272,10 @@ export class WorldMapController extends BaseController {
     placeMarker(col, row) {
         this.placing = false;
         if ((gameState.world.mapMarkers || []).length >= MARKER_MAX) {
-            this.playErrorSound(); this.say(`The map holds ${MARKER_MAX} markers. Remove one first.`); return null;
+            this.playErrorSound(); this.say(`The map holds ${MARKER_MAX} markers. Remove one first.`, 'error'); return null;
         }
         const m = addMarker(col, row, { mapId: this.mapId() });
-        if (!m) { this.playErrorSound(); this.say('There is a marker there already.'); return null; }
+        if (!m) { this.playErrorSound(); this.say('There is a marker there already.', 'error'); return null; }
         this.playConfirmSound();
         this.selectedId = null;
         this.markerId = m.id;
@@ -312,7 +313,7 @@ export class WorldMapController extends BaseController {
         const m = this.selectedMarker(), wp = this.selectedWaypoint();
         if (m) this.naming = { kind: 'marker', id: m.id, input: new TextEntry(m.label || '', MAP_NAME_MAX, MAP_NAME_KEY_PATTERN) };
         else if (wp && !wp.owner) this.naming = { kind: 'waypoint', id: wp.id, input: new TextEntry(wp.name || '', MAP_NAME_MAX, MAP_NAME_KEY_PATTERN) };
-        else { this.playErrorSound(); this.say(wp ? 'Only your own waypoints can be renamed.' : 'Pick a marker or a waypoint first.'); return false; }
+        else { this.playErrorSound(); this.say(wp ? 'Only your own waypoints can be renamed.' : 'Pick a marker or a waypoint first.', 'error'); return false; }
         this.playConfirmSound();
         return true;
     }
@@ -324,13 +325,11 @@ export class WorldMapController extends BaseController {
         this.naming = null;
         if (!keep) { this.playCancelSound(); return false; }
         const done = n.kind === 'marker' ? renameMarker(n.id, n.input.value) : renameWaypoint(n.id, n.input.value);
-        if (done) { this.playConfirmSound(); this.say(`Named ${n.kind === 'marker' ? done.label : waypointName(done)}.`); }
+        if (done) { this.playConfirmSound(); this.say(`Named ${n.kind === 'marker' ? done.label : waypointName(done)}.`, 'success'); }
         return !!done;
     }
 
-    say(text) {
-        this.notice = { text, until: performance.now() + 2600 };
-    }
+    say(text, kind = 'info') { this.notice = makeNotice(text, kind); }
 
     /* What a fast travel from where the party stands to the picked waypoint takes: { tiles, cost, minutes, affordable }, or null with nothing picked. */
     travelPlan() {
@@ -343,9 +342,9 @@ export class WorldMapController extends BaseController {
     fastTravel() {
         const wp = this.selectedWaypoint();
         const plan = this.travelPlan();
-        if (!wp || !plan) { this.playErrorSound(); this.say('Pick a waypoint first.'); return false; }
-        if (plan.tiles < 3) { this.playErrorSound(); this.say('You are already there.'); return false; }
-        if (!plan.affordable) { this.playErrorSound(); this.say(`Not enough currency: the trip costs ${plan.cost}.`); return false; }
+        if (!wp || !plan) { this.playErrorSound(); this.say('Pick a waypoint first.', 'error'); return false; }
+        if (plan.tiles < 3) { this.playErrorSound(); this.say('You are already there.', 'error'); return false; }
+        if (!plan.affordable) { this.playErrorSound(); this.say(`Not enough currency: the trip costs ${plan.cost}.`, 'error'); return false; }
         if (!chargeFastTravel(plan)) { this.playErrorSound(); return false; }
         this.playConfirmSound();
         events.emit('CHANGE_SCENE', { scene: 'overworld', data: { fastTravel: { id: wp.id, minutes: plan.minutes } } });
@@ -508,7 +507,7 @@ export class WorldMapController extends BaseController {
             travelPlan: plan,
             currency: gameState.party.currency || 0,
             panel,
-            notice: this.notice && performance.now() < this.notice.until ? this.notice.text : null
+            notice: noticeView(this.notice)
         };
     }
 }

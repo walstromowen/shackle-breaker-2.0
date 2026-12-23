@@ -229,7 +229,7 @@ export class SceneManager {
 
     _showDolosSign() {
         if (!this.pendingDolosSign || !this.overworldController) return;
-        this.overworldController.showNotice(this.pendingDolosSign, false, 7000);
+        this.overworldController.showNotice(this.pendingDolosSign, 'warning', 7000);
         this.pendingDolosSign = null;
     }
 
@@ -320,7 +320,7 @@ export class SceneManager {
             const name = (id) => (QuestDefinitions[id] && QuestDefinitions[id].name) || id;
             const next = d.started.map(name);
             if (this.overworldController && this.overworldController.showNotice)
-                this.overworldController.showNotice(`Quest complete: ${name(d.questId)}.${next.length ? ` New quest: ${next.join(', ')}.` : ''}`, true, 5000);
+                this.overworldController.showNotice(`Quest complete: ${name(d.questId)}.${next.length ? ` New quest: ${next.join(', ')}.` : ''}`, 'success', 5000);
         }
     }
 

@@ -455,7 +455,7 @@ class MultiplayerSession {
         r.dur = Math.max(0.05, Math.min(1, Number(d.dur) || 0.25));
         r.entity.spriteKey = r.sprite;
         r.entity.label = r.username;
-        r.entity.busy = r.scene === 'battle' ? 'In battle' : r.scene === 'encounter' ? 'Busy' : null;
+        r.entity.busy = r.scene === 'battle' ? 'battle' : r.scene === 'encounter' ? 'busy' : null;
     }
 
     /** Every frame (SceneManager.update): sends this player's position, the host's clock and the guest's saves, and moves the others. */

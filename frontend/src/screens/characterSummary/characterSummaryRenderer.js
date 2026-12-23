@@ -1,5 +1,6 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { drawNotice } from '../../ui/notice.js';
 import { StatCalculator } from '../../../../shared/characters/statCalculator.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 
@@ -128,7 +129,7 @@ export class CharacterSummaryRenderer {
     }
 
     // F. Context Menu
-    if (state.notice) this._drawNotice(state.notice, leftW + Math.floor(centerW / 2), h - 160);
+    drawNotice(this.ui, state.notice, w / 2);
     if (state.contextMenu) {
       this._drawContextMenu(state.contextMenu, state.contextMenu.selectedIndex, state.hoveredHitboxId);
     }
@@ -276,11 +277,6 @@ export class CharacterSummaryRenderer {
 
     this.ui.drawRect(x, y, drawSize, drawSize, UITheme.colors.borderHighlight, false);
     this.ctx.restore();
-  }
-
-  // A short message from the controller ("You light the Torch...", "Healing Herb is on hotbar 3."), centred above the input prompts
-  _drawNotice(text, centerX, y) {
-    this.ui.drawMessageBox(text, centerX, y + 30, { kind: 'info', maxWidth: 760, bottom: true });   // a long message wraps and grows upward
   }
 
   _drawContextMenu(menu, selectedIndex = 0, hoveredHitboxId = null) {
