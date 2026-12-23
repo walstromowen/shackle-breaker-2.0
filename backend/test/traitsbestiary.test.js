@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { ItemFactory } from '../../shared/items/itemFactory.js';
 import { WEAPON_TRAITS } from '../../shared/items/weaponTraits.js';
+import { StatusEffectDefinitions } from '../../shared/abilities/statusEffectDefinitions.js';
 import { rollWeaponVariant, variantName } from '../../shared/items/dropVariants.js';
 import { enchantmentStatuses } from '../../shared/items/enchantments.js';
 import { Bestiary, TIERS } from '../../shared/story/bestiary.js';
@@ -23,6 +24,15 @@ test('a trait changes the weapon, is named, and survives saving', () => {
     assert.ok(WEAPON_TRAITS[v.trait]);
     assert.ok(variantName('shortsword', v).includes(WEAPON_TRAITS[v.trait].name));
     assert.equal(rollWeaponVariant('shortsword', 4, () => 0.99).trait, null);
+});
+
+test('every temper is complete, and its hits use statuses that exist', () => {
+    for (const [id, t] of Object.entries(WEAPON_TRAITS)) {
+        assert.equal(t.id, id);
+        assert.ok(t.name && t.description, id);
+        assert.ok(t.attack || t.combat || t.hitStatus || t.leech || t.execute, `${id} does something`);
+        if (t.hitStatus) assert.ok(StatusEffectDefinitions[t.hitStatus.status], `${id}: ${t.hitStatus.status}`);
+    }
 });
 
 test('the bestiary counts what was met and killed and reveals more with kills', () => {

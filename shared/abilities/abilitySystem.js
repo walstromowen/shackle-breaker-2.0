@@ -315,7 +315,7 @@ export class AbilitySystem {
         // the weather's damage boost (a sandstorm's wind and earth, the snow's ice: statusEffectDefinitions.js damageBoost)
         const traits = equippedTraits(source);
         const hpShare = target.maxHp ? target.hp / target.maxHp : 1;
-        const execute = traits.reduce((m, t) => m * (t.execute && hpShare < t.execute.below ? t.execute.multiplier : 1), 1);
+        const execute = traits.reduce((m, t) => m * (t.execute && (hpShare < (t.execute.below ?? 0) || hpShare > (t.execute.above ?? Infinity)) ? t.execute.multiplier : 1), 1);
         const finalPower = basePower * conditionMultiplier * execute * this.weatherDamage(effect.damageType || 'blunt', source);
 
         if (conditionMultiplier > 1.0) {
