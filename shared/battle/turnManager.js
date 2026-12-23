@@ -56,15 +56,18 @@ export class TurnManager {
         const messageTypes = [TURN_TYPES.MESSAGE_VICTORY, TURN_TYPES.MESSAGE_DEFEAT, TURN_TYPES.MESSAGE_STATUS, TURN_TYPES.MESSAGE_DEATH];
         if (messageTypes.includes(turn.type)) {
             this.state.message = turn.message;
-            this.state.messageItems = turn.items ? { text: turn.message, items: turn.items } : null;   // items to show pictures of beside the message
             return;
         }
 
         switch (turn.type) {
+            case TURN_TYPES.REWARDS:   // stays up until the player goes on (BattleController.update)
+                this.state.message = '';
+                this.state.rewards = turn.summary;
+                return;
             case TURN_TYPES.WAIT:
                 this.state.message = "";
                 if (turn.duration) {
-                    this.state.activeAnimation = { duration: turn.duration };
+                    this.state.activeAnimation = { duration: turn.duration, skippable: !!turn.skippable };
                 }
                 return;
             case TURN_TYPES.WEATHER_INTRO:

@@ -97,6 +97,7 @@ function fight(bc) {
     while (bc.state.active && guard++ < 4000) {
         if (bc.state.phase === 'SELECT_ACTION') { key('KeyD'); key('Enter'); }
         else if (bc.state.phase === 'SELECT_TARGET') key('Enter');
+        else if (bc.state.rewards && bc.timer > 0.35) key('Enter');
         else bc.update(0.4);
     }
     events.off('BATTLE_ENDED', off);

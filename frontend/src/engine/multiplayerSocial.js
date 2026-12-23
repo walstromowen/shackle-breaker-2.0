@@ -62,7 +62,7 @@ function openingStage(id, context) {
 const REQUEST_SECONDS = 20;
 const CLAIM_MS = 10 * 60 * 1000;   // a claim nobody let go of (a player who dropped out mid-fight) runs out after this
 const CHAT_MAX = 200;
-const AFTER_FIGHT_WAIT_MS = 6000;   // how long a won fight's players wait for its leader's encounter (the end of Darius) before playing it alone   // characters in one chat line
+const AFTER_FIGHT_WAIT_MS = 12000;   // (longer than the summary of the fight can stay up on the leader's screen: BattleController REWARDS_SHARED_SECONDS) how long a won fight's players wait for its leader's encounter (the end of Darius) before playing it alone   // characters in one chat line
 const MAX_GROUP = 3;
 const PARTY_SEND_EVERY = 4;   // seconds between a player's character updates to the rest of their party (only when they changed)
 export { PARTY_PULL_RADIUS };

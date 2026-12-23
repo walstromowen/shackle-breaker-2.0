@@ -279,6 +279,7 @@ test('in the controller nobody picks for the ally: the party picks, then the rou
         while (bc.state.active && guard++ < 3000) {
             if (bc.state.phase === PHASE.SELECT_ACTION) { bc.handleKeyDown('KeyD', { code: 'KeyD' }); bc.handleKeyDown('Enter', { code: 'Enter' }); }
             else if (bc.state.phase === PHASE.SELECT_TARGET) bc.handleKeyDown('Enter', { code: 'Enter' });
+            else if (bc.state.rewards && bc.timer > 0.35) bc.handleKeyDown('Enter', { code: 'Enter' });
             else bc.update(0.4);
         }
         events.off('BATTLE_ENDED', off);

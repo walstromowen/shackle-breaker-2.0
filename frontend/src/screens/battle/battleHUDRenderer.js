@@ -3,7 +3,7 @@ import { familiarCard } from './summonCards.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { TargetingResolver } from '../../../../shared/battle/targetingResolver.js';
 import { AbilityPreview } from '../../ui/abilityPreview.js';
-import { drawItemChips, itemChipsHeight } from '../../ui/itemChips.js';
+import { drawRewardsBar, REWARDS_BAR_H } from './battleRewardsBar.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
 
 export class BattleHUDRenderer {
@@ -81,7 +81,7 @@ export class BattleHUDRenderer {
         // --- ABSOLUTE FAIL-SAFE HAND-OFF ---
         // If delta spikes or rounding issues occur and a message lands early,
         // the banner is immediately forced down to make way for the text.
-        if (state.message) {
+        if (state.message || state.rewards) {
           this.bannerAlpha = 0.0;
         }
       }
@@ -103,9 +103,12 @@ export class BattleHUDRenderer {
       // BUT ONLY if the banner is completely faded out!
       if (state.message && !isBannerVisible) {
         this.drawDialogueBox(state.message);
-        // Victory loot: the pictures of the items received, on plates like the overworld pickup toast
-        const loot = state.messageItems;
-        if (loot && loot.text === state.message) this.drawLootChips(loot.items);
+      }
+      // what the fight earned, all of it at once, in the same bar
+      if (state.rewards) {
+        const { CANVAS_WIDTH: w, CANVAS_HEIGHT: h } = this.config;
+        this._messageBar(0, h - REWARDS_BAR_H, w, REWARDS_BAR_H);
+        drawRewardsBar(this.ui, this.loader, state.rewards, { x: 0, y: h - REWARDS_BAR_H, w, h: REWARDS_BAR_H }, hitboxes, state.hoveredElement && state.hoveredElement.id);
       }
     }
 
@@ -841,15 +844,6 @@ export class BattleHUDRenderer {
     activeTargets.forEach(t => drawGothicShard(t, false));
   }
 
-  /** The row of item plates that sits just above the dialogue box. */
-  drawLootChips(items) {
-    const maxWidth = this.config.CANVAS_WIDTH - 192;
-    const h = itemChipsHeight(this.ctx, items, maxWidth);
-    if (h <= 0) return;
-    const y = this.config.CANVAS_HEIGHT - 216 - 24 - h;
-    drawItemChips(this.ui, this.ctx, this.loader, items, this.config.CANVAS_WIDTH / 2, y, { maxWidth });
-  }
-
   drawDialogueBox(text, title = null) {
     const w = this.config.CANVAS_WIDTH;
     // three lines fit the box; a longer message (a shot, its flames and the burn they left) makes it taller, upward, so nothing runs off the screen
@@ -858,15 +852,7 @@ export class BattleHUDRenderer {
     const h = 216 + Math.max(0, lines + (title ? 1 : 0) - 3) * 48;
     const x = 0;
     const y = this.config.CANVAS_HEIGHT - h;
-
-    if (this.ui.drawCinematicPanel) {
-      this.ui.drawCinematicPanel(x, y, w, h);
-    } else {
-      this.ctx.fillStyle = UITheme.colors.dialogueBg || 'rgba(15, 15, 17, 0.9)';
-      this.ctx.fillRect(x, y, w, h);
-      this.ctx.fillStyle = UITheme.colors.highlightTransparent || 'rgba(184, 153, 71, 0.4)';
-      this.ctx.fillRect(x, y, w, 1);
-    }
+    this._messageBar(x, y, w, h);
 
     let textY = y + 72;
     if (title) {
@@ -875,6 +861,18 @@ export class BattleHUDRenderer {
     }
 
     this.ui.drawStyledWrapped('body', text, x + 48, textY, w - 96, 48);
+  }
+
+  /** The dark bar across the foot of the screen that the battle's messages are in. */
+  _messageBar(x, y, w, h) {
+    if (this.ui.drawCinematicPanel) {
+      this.ui.drawCinematicPanel(x, y, w, h);
+    } else {
+      this.ctx.fillStyle = UITheme.colors.dialogueBg || 'rgba(15, 15, 17, 0.9)';
+      this.ctx.fillRect(x, y, w, h);
+      this.ctx.fillStyle = UITheme.colors.highlightTransparent || 'rgba(184, 153, 71, 0.4)';
+      this.ctx.fillRect(x, y, w, 1);
+    }
   }
 
   drawCinematicBanner(text, color, alpha = 1.0) {

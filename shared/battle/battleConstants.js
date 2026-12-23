@@ -15,6 +15,7 @@ export const TURN_TYPES = {
     MESSAGE_VICTORY: 'VICTORY_MESSAGE',
     MESSAGE_DEFEAT: 'DEFEAT_MESSAGE',
     MESSAGE_DEATH: 'DEATH_MESSAGE',
+    REWARDS: 'REWARDS',                      // everything a fight earned, on one screen; it waits for the player
     BATTLE_END: 'BATTLE_END',
     REINFORCEMENT: 'REINFORCEMENT',
     PROMPT_REINFORCEMENT: 'PROMPT_REINFORCEMENT',

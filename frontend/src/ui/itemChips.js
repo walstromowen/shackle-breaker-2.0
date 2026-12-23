@@ -1,5 +1,5 @@
 // Item reward chips: the same small "icon + amount" plate the overworld pickup toast uses, drawn as a static row.
-// Battle victory messages and encounter reward messages use it to show the pictures of the items the party received.
+// Encounter reward messages use it (a battle has its own summary: battleRewardsBar.js) to show the pictures of the items the party received.
 import { UITheme } from './UITheme.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
 
@@ -23,14 +23,6 @@ function resolve(items) {
     return (items || [])
         .map(it => ({ id: it.id, qty: it.qty || 1, def: ItemDefinitions[it.id] }))
         .filter(it => it.def);
-}
-
-/** How tall a row of chips for these items would be when wrapped to maxWidth (0 when there is nothing to draw). */
-export function itemChipsHeight(ctx, items, maxWidth) {
-    const chips = resolve(items);
-    if (chips.length === 0) return 0;
-    const rows = layoutRows(ctx, chips, maxWidth);
-    return rows.length * CHIP_H + (rows.length - 1) * ROW_GAP;
 }
 
 function layoutRows(ctx, chips, maxWidth) {

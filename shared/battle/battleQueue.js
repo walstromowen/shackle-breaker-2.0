@@ -300,6 +300,13 @@ export function queueSwap(state, replacement, isForced, slotIndex) {
     }
 }
 
+/* A shared fight: the summary shows this player's own party, not the others' (each sees theirs on their own screen). */
+function ownRewards(summary, state) {
+    const mp = state.mp;
+    if (mp) summary.members = summary.members.filter(m => !m.combatant.netOwner || m.combatant.netOwner === mp.me);
+    return summary;
+}
+
 /* The party got away: the queue is replaced by the escape line, what the enemies it killed are worth (XP and traits:
    BattleRewardSystem.processRetreat; never in a duel), and the end of the battle. */
 export function queueFlee(state, actor) {
@@ -308,7 +315,7 @@ export function queueFlee(state, actor) {
     const earned = duel ? [] : BattleRewardSystem.processRetreat(state.partyRoster.filter(c => !c.isAlly), state.enemyRoster, state.battleLedger);
     state.turnQueue = [
         { type: TURN_TYPES.MESSAGE_STATUS, message: `${actor.name}'s party escapes!` },
-        ...earned.map(message => ({ type: TURN_TYPES.MESSAGE_STATUS, message })),
+        ...(earned.length ? [{ type: TURN_TYPES.REWARDS, summary: ownRewards(earned.summary, state) }] : []),
         { type: TURN_TYPES.BATTLE_END }
     ];
 }
@@ -317,7 +324,7 @@ export function queueVictory(state) {
     state.turnQueue = [];
 
     // Stall the queue for 3.0 seconds to let the visual banner play out seamlessly!
-    state.turnQueue.push({ type: TURN_TYPES.WAIT, duration: 3.0 });
+    state.turnQueue.push({ type: TURN_TYPES.WAIT, duration: 3.0, skippable: true });
 
     // A duel between players is for nothing: no XP, no loot (both parties are put back as they were afterwards)
     if (state.mp && state.mp.kind === 'duel') {
@@ -329,10 +336,7 @@ export function queueVictory(state) {
     // Pass battleLedger so BattleRewardSystem can process trait conditions. A party of several players shares the spoils (state.mp.share).
     const rewardMessages = BattleRewardSystem.processVictory(state.partyRoster.filter(c => !c.isAlly), state.enemyRoster, state.battleLedger, state.mp ? state.mp.share : null);
 
-    rewardMessages.forEach(msg => {
-        const items = (msg === rewardMessages.lootMessage) ? rewardMessages.lootItems : null;
-        state.turnQueue.push({ type: TURN_TYPES.MESSAGE_VICTORY, message: msg, items });
-    });
+    state.turnQueue.push({ type: TURN_TYPES.REWARDS, summary: ownRewards(rewardMessages.summary, state) });
     state.turnQueue.push({ type: TURN_TYPES.BATTLE_END });
 }
 

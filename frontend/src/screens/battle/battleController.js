@@ -32,6 +32,9 @@ const BATTLE_KEYS = {
     'KeyH': 'TOGGLE_DETAILS'
 };
 
+/* The summary of what a fight earned: how long it takes no input for, and how long it stays by itself in a shared fight */
+const REWARDS_MIN_SECONDS = 0.35, REWARDS_SHARED_SECONDS = 8;
+
 /* The battle screen's brain: reads the player's keys and mouse, keeps the battle moving from phase to phase, and hands everything else on.
      the rules and the turn queue ........ shared/battle (battleState, battleQueue, enemyAI, turnManager, targetingResolver)
      choosing a target ................... targetSelection.js (next to this file)
@@ -126,7 +129,24 @@ export class BattleController extends BaseController {
         }
     }
 
+    /* The end of a fight waits for the player: any click, or a confirm or cancel key, closes the summary of what it earned, or cuts the
+       victory banner short. True when there was something to go on from. */
+    _advance() {
+        const s = this.state;
+        if (!s?.active || s.isPausedForUI) return false;
+        if (s.rewards) {
+            if (this.timer < REWARDS_MIN_SECONDS) return true;   // a click meant for the banner, or the last blow, does not close it unread
+            this.playConfirmSound();
+            s.rewards = null;
+            this.turnManager.processNextTurnInQueue();
+            return true;
+        }
+        if (s.phase === PHASE.VICTORY && s.activeAnimation?.skippable) { this.timer = s.activeAnimation.duration; return true; }
+        return false;
+    }
+
     onClick(hitboxId) {
+        if (this._advance()) return;
         if (!hitboxId || this.state?.isPausedForUI || !this.state?.active) return;
 
         if (this.state.phase === PHASE.SELECT_ACTION && hitboxId.startsWith('ACTION_')) {
@@ -155,6 +175,7 @@ export class BattleController extends BaseController {
     }
 
     onRightClick(hitboxId) {
+        if (this._advance()) return;
         if (this.state?.isPausedForUI || !this.state?.active) return false;
         if (this.state.phase === PHASE.SELECT_TARGET) {
             this.targeting.handleIntent('CANCEL'); // plays the cancel sound
@@ -169,6 +190,8 @@ export class BattleController extends BaseController {
         if (!intent) return;
 
         if (!this.state?.active || this.state.isPausedForUI) return;
+
+        if ((intent === 'CONFIRM' || intent === 'CANCEL') && this._advance()) return;
 
         const ignorePhases = [PHASE.INTRO, PHASE.RESOLVE, PHASE.VICTORY, PHASE.DEFEAT];
         if (ignorePhases.includes(this.state.phase)) return;
@@ -509,6 +532,11 @@ export class BattleController extends BaseController {
 
         if ([PHASE.RESOLVE, PHASE.VICTORY, PHASE.DEFEAT].includes(this.state.phase)) {
             this.timer += dt;
+            // the summary stays until the player goes on; in a shared fight not for good, as the others may be waiting for what follows it
+            if (this.state.rewards) {
+                if (this.state.mp && this.timer >= REWARDS_SHARED_SECONDS) this._advance();
+                return;
+            }
             const waitTime = this.state.activeAnimation?.duration ?? 1.5;
 
             if (this.timer >= waitTime) {

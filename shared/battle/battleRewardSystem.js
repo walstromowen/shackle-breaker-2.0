@@ -14,8 +14,10 @@ export class BattleRewardSystem {
      * @param {Array} partyRoster - Array of CombatantModels
      * @param {Array} enemyRoster - Array of CombatantModels
      * @param {Array} battleLedger - Array of battle events (e.g., kills, ability uses)
-     * @returns {Array<string>} An array of formatted UI messages describing the rewards. It also carries lootMessage (the text of
-     *          the message that lists the dropped items) and lootItems ([{id, qty}]) when anything dropped.
+     * @returns {Array<string>} An array of formatted UI messages describing the rewards. It also carries `summary`: the same as data, for the
+     *          one screen the battle shows of it all (battleRewardsBar.js):
+     *          { kind: 'victory' | 'escape', xp, currency, found (all the coin, when it was shared), given (items that went to other players),
+     *            items: [{ id, qty, name }], members: [{ combatant, xp, xpBefore, xpNow, xpMax, levelBefore, level, traits: [{ id, bad }], rank, fallen }] }
      */
     /* `share`: a party of several players (multiplayer): { players: [ids, the same order everywhere], me: this player's id }. The money is
        split evenly (the odd coins to one player, by the battle's dice), each dropped item goes to one player at random, and this browser
@@ -25,6 +27,7 @@ export class BattleRewardSystem {
         let totalCurrency = 0;
         const droppedItems = [];
         const messages = [];
+        const summary = messages.summary = this._newSummary('victory', partyRoster);
 
         // 1. Calculate Totals from Enemies
         enemyRoster.forEach(enemy => {
@@ -55,6 +58,7 @@ export class BattleRewardSystem {
 
         Bestiary.recordKills(enemyRoster);
         messages.push(`Victory! The party gained ${totalXp} XP.`);
+        summary.xp = totalXp;
 
         // 2. Distribute XP to Surviving Party Members
         const aliveParty = partyRoster.filter(m => !m.isDead());
@@ -63,9 +67,7 @@ export class BattleRewardSystem {
 
         aliveParty.forEach(member => {
             // whoever is behind the party's highest level gets more of it (ExperienceSystem.CATCH_UP_XP)
-            if (ExperienceSystem.addXp(member.originalEntity, ExperienceSystem.withCatchUp(xpPerMember, member.originalEntity.level, topLevel))) {
-                messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
-            }
+            if (this._awardXp(summary, member, xpPerMember, topLevel)) messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
         });
 
         // 2b. Reputation: each sworn member still standing earns it in their covenant, the defeated enemies' levels (at least 1 each), and
@@ -75,7 +77,9 @@ export class BattleRewardSystem {
             const covenant = Covenants.of(member.originalEntity);
             if (!covenant) return;
             const rose = Covenants.addReputation(member.originalEntity, reputation);
-            if (rose) messages.push(`${member.name} rose to ${rose} of ${COVENANTS[covenant].name}!`);
+            if (!rose) return;
+            messages.push(`${member.name} rose to ${rose} of ${COVENANTS[covenant].name}!`);
+            this._entry(summary, member).rank = { rank: rose, covenant: COVENANTS[covenant].name };
         });
 
         // 3. Distribute Currency
@@ -86,9 +90,12 @@ export class BattleRewardSystem {
             const mine = each + (oddTo === share.me ? totalCurrency - each * players.length : 0);
             gameState.party.currency = (gameState.party.currency || 0) + mine;
             messages.push(`The party found ${totalCurrency} currency: your share is ${mine}.`);
+            summary.currency = mine;
+            summary.found = totalCurrency;
         } else if (totalCurrency > 0) {
             gameState.party.currency = (gameState.party.currency || 0) + totalCurrency;
             messages.push(`The party found ${totalCurrency} currency!`);
+            summary.currency = totalCurrency;
         }
         if (players && droppedItems.length > 0) {
             // each item to one player; only this player's items are kept here
@@ -97,6 +104,7 @@ export class BattleRewardSystem {
             const given = droppedItems.length - kept.length;
             droppedItems.length = 0;
             droppedItems.push(...kept);
+            summary.given = given;
             if (given > 0) messages.push(given === 1 ? 'One item went to another player.' : `${given} items went to the other players.`);
         }
 
@@ -110,33 +118,54 @@ export class BattleRewardSystem {
             const lootStrings = Object.entries(itemCounts).flatMap(([id, count]) => {
                 // (a weapon rolls its own level and maybe an enchantment: items/dropVariants.js; each is named on its own)
                 return InventorySystem.addLoot(id, count).map(({ qty, name }) => {
+                    summary.items.push({ id, qty, name: name || null });
                     const readableName = name || id.replace(/_/g, ' ');
                     return qty > 1 ? `${readableName} x${qty}` : readableName;
                 });
             });
-            const lootMessage = `Loot recovered: ${lootStrings.join(', ')}`;
-            messages.push(lootMessage);
-            // Which message lists the items, and what they are, so the battle screen can show their pictures
-            messages.lootMessage = lootMessage;
-            messages.lootItems = Object.entries(itemCounts).map(([id, qty]) => ({ id, qty }));
+            messages.push(`Loot recovered: ${lootStrings.join(', ')}`);
         } else if (totalCurrency === 0) {
             messages.push(`The enemies left nothing useful behind.`);
         }
 
         // 5. Process Trait Rewards from the Ledger, and the scars of those who fell
         if (battleLedger && battleLedger.length > 0) {
-            const traitMessages = this._processTraitRewards(battleLedger, partyRoster, enemyRoster);
+            const traitMessages = this._processTraitRewards(battleLedger, partyRoster, enemyRoster, { summary });
             messages.push(...traitMessages);
-            messages.push(...this.processDeathScars(battleLedger));
+            messages.push(...this.processDeathScars(battleLedger, summary));
         }
 
         return messages;
     }
 
+    static _newSummary(kind, partyRoster) {
+        return {
+            kind, xp: 0, currency: 0, found: 0, given: 0, items: [],
+            members: partyRoster.map(c => {
+                const e = c.originalEntity, level = e.level || 1;
+                return { combatant: c, xp: 0, xpBefore: e.xp || 0, xpNow: e.xp || 0, xpMax: ExperienceSystem.getMaxXP(level), levelBefore: level, level, traits: [], rank: null, fallen: c.isDead() };
+            })
+        };
+    }
+
+    /* A combatant's part of the summary ({} to write in when there is none) */
+    static _entry(summary, combatant) {
+        return (summary && summary.members.find(m => m.combatant === combatant)) || { traits: [] };
+    }
+
+    /* A member's share of the XP, more when they are behind the party's highest level (ExperienceSystem.CATCH_UP_XP). True when they levelled up. */
+    static _awardXp(summary, member, share, topLevel) {
+        const entity = member.originalEntity;
+        const xp = ExperienceSystem.withCatchUp(share, entity.level, topLevel);
+        const rose = ExperienceSystem.addXp(entity, xp);
+        Object.assign(this._entry(summary, member), { xp, xpNow: entity.xp, xpMax: entity.maxXp, level: entity.level });
+        return rose;
+    }
+
     /**
      * The party got away: what the enemies it had already killed are worth still counts. Their XP (shared by those standing, as after a win),
      * the covenant reputation they are worth, and the traits earned in the fight (a kill, an ability used or suffered, a status), but not those
-     * for surviving it, and no loot or coin: nothing was searched. Returns the lines to show (none when nobody had been killed).
+     * for surviving it, and no loot or coin: nothing was searched. Returns the lines to show, with their `summary` (none when nobody had been killed).
      */
     /** The highest level in the party: the roster's (the fallen too) and the whole party's, so one left out of the fight still counts. */
     static _topLevel(partyRoster) {
@@ -150,22 +179,25 @@ export class BattleRewardSystem {
         if (!killed.length) return [];
         Bestiary.recordKills(killed);
         const messages = [];
-        const totalXp = killed.reduce((n, e) => n + this._calculateEnemyXp(e), 0);
+        const summary = messages.summary = this._newSummary('escape', partyRoster);
+        const totalXp = summary.xp = killed.reduce((n, e) => n + this._calculateEnemyXp(e), 0);
         messages.push(`The party gained ${totalXp} XP for the ${killed.length === 1 ? 'enemy' : `${killed.length} enemies`} it killed.`);
         const aliveParty = partyRoster.filter(m => !m.isDead());
         const xpPerMember = Math.floor(totalXp / Math.max(1, aliveParty.length));
         const topLevel = this._topLevel(partyRoster);
         aliveParty.forEach(member => {
-            if (ExperienceSystem.addXp(member.originalEntity, ExperienceSystem.withCatchUp(xpPerMember, member.originalEntity.level, topLevel))) messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
+            if (this._awardXp(summary, member, xpPerMember, topLevel)) messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
         });
         const reputation = this.reputationFor(killed);
         aliveParty.forEach(member => {
             const covenant = Covenants.of(member.originalEntity);
             if (!covenant) return;
             const rose = Covenants.addReputation(member.originalEntity, reputation);
-            if (rose) messages.push(`${member.name} rose to ${rose} of ${COVENANTS[covenant].name}!`);
+            if (!rose) return;
+            messages.push(`${member.name} rose to ${rose} of ${COVENANTS[covenant].name}!`);
+            this._entry(summary, member).rank = { rank: rose, covenant: COVENANTS[covenant].name };
         });
-        if (battleLedger && battleLedger.length) messages.push(...this._processTraitRewards(battleLedger, partyRoster, killed, { survive: false }));
+        if (battleLedger && battleLedger.length) messages.push(...this._processTraitRewards(battleLedger, partyRoster, killed, { survive: false, summary }));
         return messages;
     }
 
@@ -187,7 +219,7 @@ export class BattleRewardSystem {
      * that fits the blow (abilityTraits.scarForAbility: magic -> Superstitious, an arrow -> Myopic, a heavy blow -> Frail, ...), or another bad
      * one they do not have yet. After a win, and after a loss in a multiplayer world (where the party carries on). Returns the lines to show.
      */
-    static processDeathScars(battleLedger) {
+    static processDeathScars(battleLedger, summary = null) {
         const messages = [];
         const lastHit = new Map();   // party member -> the last ability an enemy hit them with
         for (const entry of battleLedger || []) {
@@ -202,6 +234,7 @@ export class BattleRewardSystem {
             if (!open.length) continue;
             const scar = open.includes(fit) ? fit : open[Math.floor(rng() * open.length)];
             entity.addTrait(scar);
+            this._entry(summary, fallen).traits.push({ id: scar, bad: true });
             const readable = scar.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
             messages.push(`${fallen.name} was struck down and carries a scar from it: ${readable}.`);
         }
@@ -209,7 +242,7 @@ export class BattleRewardSystem {
     }
 
     /* `survive: false`: no traits for surviving the fight (a retreat: the party did not see it out) */
-    static _processTraitRewards(battleLedger, partyRoster, enemyRoster, { survive = true } = {}) {
+    static _processTraitRewards(battleLedger, partyRoster, enemyRoster, { survive = true, summary = null } = {}) {
         const messages = [];
 
         const tryAwardTrait = (partyMember, sourceData, condition) => {
@@ -234,7 +267,8 @@ export class BattleRewardSystem {
 
                     if (!currentTraits.includes(traitId)) {
                         if (typeof entity.addTrait === 'function') {
-                            entity.addTrait(traitId); 
+                            entity.addTrait(traitId);
+                            this._entry(summary, partyMember).traits.push({ id: traitId, bad: SCAR_TRAITS.includes(traitId) });
                             const readableName = traitId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                             messages.push(`${partyMember.name} learned a new trait: ${readableName}!`);
                         } else {

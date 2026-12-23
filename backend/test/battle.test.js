@@ -37,7 +37,8 @@ function fight(bc, abilityAt = () => 1) {
             key(bc, 'Enter');
         } else if (bc.state.phase === PHASE.SELECT_TARGET) {
             key(bc, 'Enter');
-        } else bc.update(0.4);
+        } else if (bc.state.rewards && bc.timer > 0.35) key(bc, 'Enter');   // the summary of a won fight waits to be read
+        else bc.update(0.4);
     }
     events.off('BATTLE_ENDED', off);
     return { ended, guard };
@@ -60,11 +61,12 @@ test('a fight played through the controller ends once, writes health back to the
             const onKill = (d) => kills.push(d);
             events.on('ENEMY_KILLED', onKill);
             const bc = newBattle([['DOG', 1], ['FLOATING_SKULL', 1]]);
-            const { ended, guard } = fight(bc);
+            const { ended, guard } = fight(bc, () => 2);   // (a blow or a howl: the second move is Retreat)
             events.off('ENEMY_KILLED', onKill);
             assert.ok(guard < 3000, 'the fight finishes');
             assert.equal(ended.length, 1, 'BATTLE_ENDED is sent exactly once');
             assert.equal(ended[0].victory, true, 'twelve levels up on two level-one enemies');
+            assert.equal(ended[0].fled, false, 'won, not run from');
             assert.equal(bc.state.active, false);
             assert.equal(kills.length, bc.state.enemyRoster.filter(c => c.isDead()).length, 'every dead enemy was announced once');
             bc.state.partyRoster.forEach((c, i) => assert.equal(members[i].hp, c.hp, 'what is left of the fight is on the real party member'));
@@ -265,10 +267,62 @@ test('running away still pays for the enemies already killed: their XP and the t
         queueFlee(s, s.activeParty[0]);
         const lines = s.turnQueue.filter(t => t.type === TURN_TYPES.MESSAGE_STATUS).map(t => t.message);
         assert.match(lines[0], /escapes/);
-        assert.ok(lines.some(l => /gained \d+ XP for the enemy it killed/.test(l)), lines.join(' | '));
+        const { summary } = s.turnQueue.find(t => t.type === TURN_TYPES.REWARDS);
+        assert.equal(summary.kind, 'escape');
+        assert.ok(summary.xp > 0 && summary.members[0].xp > 0 && !summary.items.length);
         assert.ok(hero.xp > xp0 || hero.level > 5, 'the XP is the hero\'s');
         assert.equal(gameState.party.currency || 0, coin0, 'no coin: nothing was searched');
         assert.equal(s.turnQueue.at(-1).type, TURN_TYPES.BATTLE_END);
+    });
+});
+
+test('what a fight earned is one screen: XP, levels, coin, items and traits together, up until the player goes on', () => {
+    withSeed(5, () => {
+        party(['HUMANOID', 1], ['MAD_MAN', 1]);
+        const bc = newBattle([['MAD_MAN', 12], ['MAD_MAN', 12]]);
+        const s = bc.state, bag0 = gameState.party.inventory.reduce((n, i) => n + (i.qty || 1), 0), coin0 = gameState.party.currency || 0;
+        const ended = [], onEnd = (e) => ended.push(e);
+        events.on('BATTLE_ENDED', onEnd);
+        for (const e of s.enemyRoster) e.modifyResource('hp', -e.hp);
+        bc.checkBattleStatus();
+        assert.deepEqual(s.turnQueue.map(t => t.type), [TURN_TYPES.WAIT, TURN_TYPES.REWARDS, TURN_TYPES.BATTLE_END], 'the banner, the summary, the end');
+        bc.turnManager.processNextTurnInQueue();
+        assert.ok(!s.rewards, 'the banner first');
+        key(bc, 'Enter');
+        bc.update(0.01);
+        const r = s.rewards;
+        assert.ok(r, 'a key cuts the banner short');
+        const [hero] = r.members;
+        assert.equal(r.kind, 'victory');
+        assert.ok(hero.xp > 0 && hero.levelBefore === 1 && hero.level > 1);
+        assert.equal(hero.level, hero.combatant.originalEntity.level);
+        assert.equal(gameState.party.currency - coin0, r.currency);
+        assert.equal(gameState.party.inventory.reduce((n, i) => n + (i.qty || 1), 0) - bag0, r.items.reduce((n, i) => n + i.qty, 0), 'the items listed are the items in the bag');
+        key(bc, 'Enter');
+        assert.ok(s.rewards, 'the same press twice does not close it unread');
+        for (let i = 0; i < 200; i++) bc.update(0.5);
+        assert.ok(s.rewards && s.active && !ended.length, 'it waits as long as the player likes');
+        bc.onClick(null);
+        assert.ok(!s.rewards, 'a click anywhere goes on');
+        assert.equal(ended.length, 1);
+        events.off('BATTLE_ENDED', onEnd);
+    });
+});
+
+test('in a shared fight the summary shows my own party, and does not hold the others up for good', () => {
+    withSeed(5, () => {
+        party(['HUMANOID', 5], ['MAD_MAN', 5]);
+        const bc = newBattle([['WOLF', 2]]);
+        const s = bc.state;
+        s.mp = { kind: 'party', me: 'a', share: { players: ['a', 'b'], me: 'a' }, players: ['a', 'b'] };
+        s.partyRoster[0].netOwner = 'a'; s.partyRoster[1].netOwner = 'b';
+        for (const e of s.enemyRoster) e.modifyResource('hp', -e.hp);
+        bc._handleVictory();
+        const { summary } = s.turnQueue.find(t => t.type === TURN_TYPES.REWARDS);
+        assert.deepEqual(summary.members.map(m => m.combatant), [s.partyRoster[0]]);
+        bc.turnManager.processNextTurnInQueue();
+        for (let i = 0; i < 40 && s.active; i++) bc.update(0.5);
+        assert.equal(s.active, false, 'it goes on by itself');
     });
 });
 
