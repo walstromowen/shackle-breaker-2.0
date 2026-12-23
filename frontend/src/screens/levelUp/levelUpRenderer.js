@@ -355,7 +355,7 @@ export class LevelUpRenderer {
         currentY += 30;
 
         const types = ["blunt", "slash", "pierce", "fire", "ice", "lightning", "water", "earth", "wind", "light", "dark", "arcane"];
-        const rowH = 28;
+        const rowH = 29;
 
         types.forEach((type) => {
             const cAtk = (cStats.attack || {})[type] || 0;
@@ -374,21 +374,21 @@ export class LevelUpRenderer {
             this._statRects[`resistance:${type}`] = { x: colRes - cellW / 2, y: currentY - 22, w: cellW, h: rowH };
 
             const label = Formatting.getAbbreviation(type);
-            this.ui.drawText(label, colType, currentY, UITheme.fonts.mono, UITheme.colors.textMuted, "left");
+            this.ui.drawText(label, colType, currentY, UITheme.fonts.monoSmall, UITheme.colors.textMuted, "left");
 
             const drawCell = (curr, prev, xPos, defaultColor, isPct = false) => {
                 if (prev === 0 && curr === 0) {
-                    this.ui.drawText("-", xPos, currentY, UITheme.fonts.mono, UITheme.colors.textMuted, "center");
+                    this.ui.drawText("-", xPos, currentY, UITheme.fonts.monoSmall, UITheme.colors.textMuted, "center");
                     return;
                 }
                 const cStr = isPct ? `${(curr * 100).toFixed(0)}%` : `${curr}`;
                 const pStr = isPct ? `${(prev * 100).toFixed(0)}%` : `${prev}`;
 
                 if (curr === prev) {
-                    this.ui.drawText(cStr, xPos, currentY, UITheme.fonts.mono, defaultColor, "center");
+                    this.ui.drawText(cStr, xPos, currentY, UITheme.fonts.monoSmall, defaultColor, "center");
                 } else {
                     let arrowColor = (prev > curr) ? UITheme.colors.success : UITheme.colors.failure;
-                    this.ctx.font = UITheme.fonts.mono;
+                    this.ctx.font = UITheme.fonts.monoSmall;
                     const cWidth = this.ctx.measureText(cStr).width;
                     const pWidth = this.ctx.measureText(pStr).width;
                     const arrowSize = 6;
@@ -396,10 +396,10 @@ export class LevelUpRenderer {
                     const totalWidth = cWidth + space + (arrowSize * 2) + space + pWidth;
                     const startX = xPos - (totalWidth / 2);
 
-                    this.ui.drawStyled('value', cStr, startX, currentY);
+                    this.ui.drawStyled('value', cStr, startX, currentY, { font: UITheme.fonts.monoSmall });
                     const arrowX = startX + cWidth + space + arrowSize;
                     this.ui.drawArrow(arrowX, currentY - 8, arrowSize, 'right', arrowColor);
-                    this.ui.drawText(pStr, arrowX + arrowSize + space, currentY, UITheme.fonts.mono, arrowColor, "left");
+                    this.ui.drawText(pStr, arrowX + arrowSize + space, currentY, UITheme.fonts.monoSmall, arrowColor, "left");
                 }
             };
 

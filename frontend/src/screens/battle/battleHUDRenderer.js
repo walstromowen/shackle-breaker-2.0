@@ -25,7 +25,7 @@ export class BattleHUDRenderer {
       // the party's cards down the left, a little more compact than the enemies' (more of the fight shows): the name, three bars, a strip for
       // status icons
       PARTY_W: 330,
-      PARTY_H: 130,
+      PARTY_H: 146,
       PARTY_GAP: 8,
       PARTY_MARGIN: 24
     };
@@ -167,7 +167,7 @@ export class BattleHUDRenderer {
     const targetX = this.HUD.PARTY_MARGIN;
     const hiddenX = -W - 48;
     const startY = this.HUD.PARTY_MARGIN;
-    const spacingY = 18;
+    const spacingY = 23;   // the numbers beside the bars are 22px: any closer and they print over each other
     const activeChar = state.activeParty?.[state.activePartyIndex];
     const selectedAbility = state.selectedAction || (activeChar?.abilities?.[state.menuIndex]);
     const targetGroup = selectedAbility?.targetGroup || state.targetGroup;
@@ -243,7 +243,7 @@ export class BattleHUDRenderer {
       } else this.ctx.fillText(member.name, currentX + this.HUD.PADDING_X, y + 34);
 
       // Status icons have a strip of their own along the bottom of the card, so they can never run into the name or off the edge
-      this.drawStatusEffects(member, currentX + this.HUD.PADDING_X, y + 96, { maxWidth: W - this.HUD.PADDING_X * 2 });
+      this.drawStatusEffects(member, currentX + this.HUD.PADDING_X, y + 110, { maxWidth: W - this.HUD.PADDING_X * 2 });
 
       const displayHp = this.getDisplayStat(member, 'hp', member.hp || 0);
       const displayStam = this.getDisplayStat(member, 'stamina', member.stamina || 0);
@@ -281,7 +281,7 @@ export class BattleHUDRenderer {
       this.ctx.filter = `grayscale(${Math.round((1 - out) * 100)}%) brightness(${Math.round(70 + 30 * out)}%)`;
       if (isParty) {
         this.drawDarkPanel(x + dx, y + dy, W, H);
-        this._drawPartyCardBody(fam, x + dx, y + dy, W, 18);
+        this._drawPartyCardBody(fam, x + dx, y + dy, W, 23);
       } else {
         this.drawDarkPanel(x + dx, y + dy, this.HUD.CARD_W, H);
         this._drawEnemyCardBody(fam, x + dx, y + dy);

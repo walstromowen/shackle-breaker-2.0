@@ -182,9 +182,14 @@ export function drawIconTabs(ui, loader, focusId, hitboxes, tabs, activeId, pref
     });
     ctx.restore();
 
-    const { widths, scrolls } = iconTabWidths(parts.map(p => p.need), w);
+    let { widths, scrolls } = iconTabWidths(parts.map(p => p.need), w);
     const stripX = scrolls ? x + TAB_ARROW_W + TAB_GAP : x;
     const stripW = scrolls ? w - 2 * (TAB_ARROW_W + TAB_GAP) : w;
+    // a scrolling row shows a whole number of tabs, so none is ever cut in half beside an arrow
+    if (scrolls) {
+        const shown = Math.max(1, Math.floor((stripW + TAB_GAP) / (widths[0] + TAB_GAP)));
+        widths = widths.map(() => (stripW - TAB_GAP * (shown - 1)) / shown);
+    }
     const lefts = [];
     widths.reduce((at, tw) => { lefts.push(at); return at + tw + TAB_GAP; }, 0);
     const content = lefts[lefts.length - 1] + widths[widths.length - 1];
@@ -200,7 +205,7 @@ export function drawIconTabs(ui, loader, focusId, hitboxes, tabs, activeId, pref
     tabs.forEach((t, i) => {
         const tw = Math.round(widths[i]);
         const tx = Math.round(stripX + lefts[i] - st.offset);
-        if (tx + tw <= stripX || tx >= stripX + stripW) return;   // scrolled out of sight
+        if (tx + tw <= stripX + 2 || tx >= stripX + stripW - 2) return;   // scrolled out of sight
         const p = parts[i];
         const id = `${prefix}${t.id.toUpperCase()}`;
         const active = t.id === activeId;

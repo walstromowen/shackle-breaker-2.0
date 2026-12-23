@@ -179,7 +179,11 @@ export class WorldMapRenderer {
         const hint = state.naming ? 'Type a name  ·  Enter keeps it  ·  Esc leaves it as it was  ·  empty: its own name'
             : state.placing ? 'Click the map to place the marker  ·  Esc or right-click stops'
             : `Arrows pan  ·  Wheel zooms  ·  F fits  ·  C centers  ·  K marks${state.selectedMarker || (state.selectedWaypoint && !state.selectedWaypoint.owner) ? '  ·  R renames' : ''}${state.interior ? '' : '  ·  T waypoints'}`;
-        ui.drawStyled('hint', hint, 684, H - 48 - 28, { maxWidth: 630 });   // between the Back button (ends at 348) and the row of buttons (starts at 1020)
+        // between the Back button (ends at 348) and the row of buttons (starts at 1020); a long hint takes two lines rather than being squashed
+        ctx.font = UITheme.text.hint.font;
+        const keys = hint.split('  ·  '), half = Math.ceil(keys.length / 2);
+        const lines = ctx.measureText(hint).width > 630 && keys.length > 1 ? [keys.slice(0, half), keys.slice(half)].map(k => k.join('  ·  ')) : [hint];
+        lines.forEach((line, i) => ui.drawStyled('hint', line, 684, H - 48 - 28 + (i - (lines.length - 1) / 2) * 30, { maxWidth: 630 }));
     }
 
     /* The waypoint banners: the banner sprite of the origin that planted it (its first frame) standing on its tile at any zoom; the picked one is bigger and ringed. */

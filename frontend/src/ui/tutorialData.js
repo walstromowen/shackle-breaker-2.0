@@ -68,7 +68,7 @@ export const TIPS = {
         title: 'Character Summary',
         intro: 'Take stock of what the iron has left you.',
         rows: [
-            { keys: ['V'], text: 'Switch between the Stats, Items and Skills views' },
+            { keys: ['V'], text: 'Switch between the Stats, Insight and Skills views' },
             { keys: ['Q', 'E'], text: 'Previous / next character' },
             { keys: ['Hover'], text: 'Point at an attribute to see what it does' },
             { keys: ['Drag'], text: 'Drag an item onto a gear slot to equip it' },

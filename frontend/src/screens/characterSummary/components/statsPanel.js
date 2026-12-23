@@ -20,7 +20,7 @@ export class StatsPanel {
     // compact: the rows packed a little closer (under the game menu's tabs the column starts lower, and the bottom still belongs to the Back button)
     render(member, stats, x, y, w, compact = false) {
         this.statRects = {};
-        this.rowPitch = compact ? 28 : 29;
+        this.rowPitch = compact ? 30 : 31;
         let currentY = y;
         const rowHeight = compact ? 32 : 34; // (a little tighter than before: the bottom-left corner of this column belongs to the Back button)
 
@@ -118,7 +118,7 @@ export class StatsPanel {
 
             drawCellIcon(this.ui, this.loader, COMBAT_ICONS[stat.id], itemX, itemY - 21, 26);
             this.ui.drawStyled('label', stat.label, itemX + 32, itemY);
-            this.ui.drawStyled('value', stat.val, itemX + 160, itemY);
+            this.ui.drawStyled('value', stat.val, itemX + 160, itemY, { font: UITheme.fonts.monoSmall });
         });
 
         currentY += (numRows * rowHeight) + 16;
@@ -168,7 +168,7 @@ export class StatsPanel {
 
             const label = Formatting.getAbbreviation(type);
             drawCellIcon(this.ui, this.loader, TYPE_ICONS[type], colType, currentY - 21, 26);
-            this.ui.drawText(label, colType + 34, currentY, UITheme.fonts.mono, UITheme.colors.textMuted, "left");
+            this.ui.drawText(label, colType + 34, currentY, UITheme.fonts.monoSmall, UITheme.colors.textMuted, "left");
 
             const formatVal = (val, color) => {
                 const display = val > 0 ? `${val}` : "-";
@@ -178,15 +178,15 @@ export class StatsPanel {
 
             // ATK (Target Red)
             const atkData = formatVal(atk, UITheme.colors.attack);
-            this.ui.drawText(atkData.text, colAtk, currentY, UITheme.fonts.mono, atkData.color, "center");
+            this.ui.drawText(atkData.text, colAtk, currentY, UITheme.fonts.monoSmall, atkData.color, "center");
 
             // DEF (Insight Blue)
             const defData = formatVal(defense, UITheme.colors.defense);
-            this.ui.drawText(defData.text, colDef, currentY, UITheme.fonts.mono, defData.color, "center");
+            this.ui.drawText(defData.text, colDef, currentY, UITheme.fonts.monoSmall, defData.color, "center");
 
             // RES (Text Main)
             const resData = (res !== 0) ? { text: `${(res * 100).toFixed(0)}%`, color: UITheme.colors.textMain } : { text: "-", color: UITheme.colors.textMuted };
-            this.ui.drawText(resData.text, colRes, currentY, UITheme.fonts.mono, resData.color, "center");
+            this.ui.drawText(resData.text, colRes, currentY, UITheme.fonts.monoSmall, resData.color, "center");
 
             currentY += this.rowPitch;
         });
