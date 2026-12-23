@@ -1,6 +1,6 @@
 // shared/story/bestiary.js: what the party has met and killed, and what it has learnt of each. Browser-free.
 //
-// gameState.bestiary = { [entityId]: { seen: n, kills: n, level: highest met } }. It is the player's own (saved with the party, per player in multiplayer).
+// gameState.bestiary = { [entityId]: { seen: n, kills: n } }. It is the player's own (saved with the party, per player in multiplayer).
 // More kills reveal more (TIERS); a boss gives everything up on its first death.
 import { gameState } from '../core/gameState.js';
 import { ENTITY_DEFINITIONS } from '../characters/entityDefinitions.js';
@@ -66,9 +66,10 @@ export const speciesOf = (c) => {
     return (e && (e.definitionKey || e.templateId || e.state?.definitionKey || e.state?.templateId)) || null;
 };
 
-const levelFrom = (rec, c) => { rec.level = Math.max(rec.level || 1, (c.originalEntity || c).level || 1); };
+/* The level the numbers are shown at: the party's highest member's. */
+const partyLevel = () => Math.max(1, ...(gameState.party?.members || []).map(m => m.level || 1));
 
-export const PROJECTION_STEPS = [0, 3, 6];   // levels above the highest met that the stat table looks ahead to
+export const PROJECTION_STEPS = [0, 3, 6];   // levels above the party's highest that the stat table looks ahead to
 
 export const DAMAGE_TYPES = ['blunt', 'slash', 'pierce', 'fire', 'ice', 'lightning', 'water', 'earth', 'wind', 'light', 'dark', 'arcane'];
 
@@ -88,14 +89,13 @@ export const STAT_ROWS = ['hp', 'stamina', 'insight', 'speed', 'accuracy', 'evas
 
 export const Bestiary = {
     recordSeen(enemies) {
-        for (const c of enemies || []) { const e = entry(speciesOf(c)); if (e) { e.seen += 1; levelFrom(e, c); } }
+        for (const c of enemies || []) { const e = entry(speciesOf(c)); if (e) e.seen += 1; }
     },
     recordKills(enemies) {
         for (const c of enemies || []) {
             const e = entry(speciesOf(c));
             if (!e) continue;
             e.kills += 1;
-            levelFrom(e, c);
             if (!e.seen) e.seen = 1;
         }
     },
@@ -119,7 +119,7 @@ export const Bestiary = {
         const abilities = (def.abilities || []).filter(a => a !== 'rest' && a !== 'punch' && AbilityDefinitions[a])
             .map(a => ({ name: AbilityDefinitions[a].name, icon: AbilityDefinitions[a].icon || { col: 0, row: 0 } }));
         const weapons = named([...(def.armedWith || []), def.equipment?.mainHand].map(w => (typeof w === 'string' ? w : w?.defId)));
-        const levels = PROJECTION_STEPS.map(n => (rec.level || 1) + n);
+        const levels = PROJECTION_STEPS.map(n => partyLevel() + n);
         const sheets = has('stats') || has('resistances') ? levels.map(l => statsAt(id, l)) : null;
         // the TYPE / ATK / DEF / RES table of the character screen: attack and defense at each level, resistance as a percentage
         const typeRows = !sheets ? null : DAMAGE_TYPES.map(type => ({

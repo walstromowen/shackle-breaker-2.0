@@ -45,6 +45,9 @@ test('the bestiary counts what was met and killed and reveals more with kills', 
     const boss = Object.keys(ENTITY_DEFINITIONS).find(id => ENTITY_DEFINITIONS[id].tags?.includes('BOSS'));
     Bestiary.recordKills([{ definitionKey: boss }]);
     assert.notEqual(Bestiary.info(boss).drops, null, 'a boss gives everything up at once');
+    gameState.party.members = [{ level: 2 }, { level: 7 }];
+    assert.deepEqual(Bestiary.info('WOLF').levels, [7, 10, 13], 'numbers are shown at the highest party member\'s level');
+    gameState.party.members = [];
     resetWorldForNewGame();
     assert.deepEqual(gameState.bestiary, {});
 });
