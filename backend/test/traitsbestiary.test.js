@@ -3,7 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { ItemFactory } from '../../shared/items/itemFactory.js';
-import { WEAPON_TRAITS } from '../../shared/items/weaponTraits.js';
+import { WEAPON_TRAITS, temperDamage } from '../../shared/items/weaponTraits.js';
+import { TRAIT_DEFINITIONS } from '../../shared/abilities/traitDefinitions.js';
+import { TRAIT_FAMILIES } from '../../shared/abilities/abilityTraits.js';
+import { AbilityDefinitions } from '../../shared/abilities/abilityDefinitions.js';
 import { StatusEffectDefinitions } from '../../shared/abilities/statusEffectDefinitions.js';
 import { rollWeaponVariant, variantName } from '../../shared/items/dropVariants.js';
 import { enchantmentStatuses } from '../../shared/items/enchantments.js';
@@ -30,9 +33,32 @@ test('every temper is complete, and its hits use statuses that exist', () => {
     for (const [id, t] of Object.entries(WEAPON_TRAITS)) {
         assert.equal(t.id, id);
         assert.ok(t.name && t.description, id);
-        assert.ok(t.attack || t.combat || t.hitStatus || t.leech || t.execute, `${id} does something`);
+        assert.ok(Object.keys(t).some(k => !["id", "name", "description"].includes(k)), `${id} does something`);
         if (t.hitStatus) assert.ok(StatusEffectDefinitions[t.hitStatus.status], `${id}: ${t.hitStatus.status}`);
     }
+});
+
+test('about a hundred tempers and traits, no two the same, and every trait can be earned', () => {
+    const tempers = Object.values(WEAPON_TRAITS), traits = Object.entries(TRAIT_DEFINITIONS);
+    assert.ok(tempers.length >= 100 && traits.length >= 100, `${tempers.length} tempers, ${traits.length} traits`);
+    const same = (list) => new Set(list).size === list.length;
+    assert.ok(same(tempers.map(t => t.name)), 'temper names');
+    assert.ok(same(tempers.map(({ id, name, description, ...effect }) => JSON.stringify(effect))), 'temper effects');
+    assert.ok(same(traits.map(([, t]) => t.name)), 'trait names');
+    assert.ok(same(traits.map(([, { name, description, ...effect }]) => JSON.stringify(effect))), 'trait effects');
+    for (const [id, family] of Object.entries(TRAIT_FAMILIES)) for (const t of [id, ...family]) assert.ok(TRAIT_DEFINITIONS[t], t);
+    for (const [id, t] of traits) for (const trigger of Object.values(t.triggers || {})) if (id !== 'ghostly') assert.ok(AbilityDefinitions[trigger.ability], `${id}: ${trigger.ability}`);
+});
+
+test('a temper against a kind of enemy or a state multiplies only then', () => {
+    const me = { hp: 100, maxHp: 100 };
+    const beast = { hp: 100, maxHp: 100, tags: ['BEAST'], statusEffects: [] };
+    const man = { hp: 100, maxHp: 100, tags: ['HUMANOID'], statusEffects: [{ id: 'burn' }] };
+    assert.equal(temperDamage([WEAPON_TRAITS.wolfsbane], me, beast), 1.25);
+    assert.equal(temperDamage([WEAPON_TRAITS.wolfsbane], me, man), 1);
+    assert.equal(temperDamage([WEAPON_TRAITS.kindling], me, man), 1.3);
+    assert.equal(temperDamage([WEAPON_TRAITS.desperate], me, man), 1);
+    assert.equal(temperDamage([WEAPON_TRAITS.desperate], { hp: 10, maxHp: 100 }, man), 1.2);
 });
 
 test('the bestiary counts what was met and killed and reveals more with kills', () => {

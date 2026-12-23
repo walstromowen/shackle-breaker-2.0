@@ -8,17 +8,12 @@
 
    Images (encounter_obelisk sheet, 128 x 128 cells): (0,0) the obelisk, (1,0) any success, (2,0) any failure. */
 
-/* every trait in traitDefinitions.js that is fully implemented. 'ghostly' is left out until its ability (become_ethereal) exists in abilityDefinitions.js:
-   add it to GOOD_TRAITS then. */
-const GOOD_TRAITS = [
-  // positive
-  "quick", "inquisitive", "brawler", "tough", "nimble", "deadeye", "pyromaniac", "lumbering", "academic", "athletic", "nocturnal", "ironhide",
-  // conditional
-  "berserker", "claustrophobic", "perfectionist", "enduring", "overconfident",
-  // trigger
-  "martyr", "acidic", "iron_willed", "intimidating", "stealthy", "airborne"
-];
-const BAD_TRAITS = ["clumsy", "frail", "myopic", "superstitious", "lazy", "dull", "sluggish"];
+import { TRAIT_DEFINITIONS } from '../../abilities/traitDefinitions.js';
+import { SCAR_TRAITS } from '../../abilities/abilityTraits.js';
+
+/* every trait in traitDefinitions.js that is fully implemented. 'ghostly' is left out until its ability (become_ethereal) exists in abilityDefinitions.js. */
+const BAD_TRAITS = SCAR_TRAITS;
+const GOOD_TRAITS = Object.keys(TRAIT_DEFINITIONS).filter((id) => id !== 'ghostly' && !BAD_TRAITS.includes(id));
 
 const COMMON = 10;       // weight of each trait the stage favours (good traits after a success, bad traits after a failure)
 const RARE = 1;          // weight of each of the others: a small chance of the unexpected
@@ -252,4 +247,4 @@ export const strangeObelisk = {
       ]
     }
   }
-};
+};

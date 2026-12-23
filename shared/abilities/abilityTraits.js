@@ -53,15 +53,38 @@ export function traitsForAbility(def) {
     return out.slice(0, 2);
 }
 
+/* Each fitting trait has relatives that the same way of fighting can teach instead. The chance is shared out among them, so a fight teaches a
+   trait no more often than before, only from a wider spread. (Claustrophobic is not one: only being bound teaches it.) */
+export const TRAIT_FAMILIES = {
+    pyromaniac: ['fireproof', 'zealous'],
+    deadeye: ['steady_hand', 'executioner', 'composed'],
+    overconfident: ['showman', 'ruthless', 'cornered_rat'],
+    brawler: ['mighty', 'padded', 'bloodied_veteran', 'warlord'],
+    berserker: ['vengeful', 'gravetouched'],
+    lumbering: ['stout', 'stonefooted'],
+    tough: ['hale', 'quick_healer', 'survivor', 'second_winded', 'stubborn'],
+    ironhide: ['thick_skinned', 'scarred_hide', 'grim'],
+    quick: ['slippery', 'vigilant', 'fresh_legs', 'windswept'],
+    athletic: ['tireless'],
+    nimble: ['deft', 'swordsman', 'lancer', 'fencer'],
+    nocturnal: ['warded', 'mistwalker', 'howler'],
+    acidic: ['riverborn'],
+    inquisitive: ['studious', 'stargazer', 'gifted', 'confident_caster', 'scholar_of_war'],
+    martyr: ['devout', 'blessed_birth', 'sunblessed'],
+    academic: ['deep_thinker', 'meditative', 'stormtouched', 'cold_blooded', 'frostproof', 'grounded', 'frostwarden']
+};
+const family = (id) => [id, ...(TRAIT_FAMILIES[id] || [])];
+
 /** An ability's trait rewards for the post-battle check: { id, condition, chance } for using it, killing with it and (for a blow) living through it. */
 export function traitRewardsFor(def) {
     if (def && Array.isArray(def.traitRewards) && def.traitRewards.length) return def.traitRewards;
     const traits = traitsForAbility(def);
     if (!traits.length) return [];
     const blow = (def.effects || []).some(e => e.type === 'damage');
-    const out = traits.map(id => ({ id, condition: 'use_ability', chance: ABILITY_TRAIT_CHANCE.use_ability / traits.length }));
+    const each = (condition) => traits.flatMap(t => family(t).map(id => ({ id, condition, chance: ABILITY_TRAIT_CHANCE[condition] / traits.length / family(t).length })));
+    const out = each('use_ability');
     if (blow) {
-        out.push(...traits.map(id => ({ id, condition: 'kill', chance: ABILITY_TRAIT_CHANCE.kill / traits.length })));
+        out.push(...each('kill'));
         // living through a blow toughens you: a physical one makes the hide thicker, any one makes you harder
         const physical = (def.tags || []).includes('physical');
         out.push({ id: physical ? 'ironhide' : 'tough', condition: 'hit_by_ability', chance: ABILITY_TRAIT_CHANCE.hit_by_ability });
@@ -72,7 +95,8 @@ export function traitRewardsFor(def) {
 }
 
 /* The bad traits a fall can leave (traitDefinitions.js), and the one that fits how the character was struck down. */
-export const SCAR_TRAITS = ['clumsy', 'frail', 'myopic', 'superstitious', 'lazy', 'dull', 'sluggish'];
+export const SCAR_TRAITS = ['clumsy', 'frail', 'myopic', 'superstitious', 'lazy', 'dull', 'sluggish',
+    'asthmatic', 'forgetful', 'anemic', 'trembling', 'limping', 'weak_willed', 'burn_shy', 'cold_boned', 'shaken', 'brittle_bones', 'thin_skinned', 'feeble', 'butterfingers', 'muddled', 'faithless', 'reckless_temper', 'heavy_sleeper', 'jittery'];
 
 /** The scar a character struck down by this ability (null: unknown, a blow with no ability) carries out of the fight. */
 export function scarForAbility(def) {
