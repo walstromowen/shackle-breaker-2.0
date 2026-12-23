@@ -141,14 +141,13 @@ export function drawStatGrid(ui, loader, entries, x, y, w, opts = {}) {
 
 /**
  * HP, STM, INS or XP on one line whose bar has its top at y: icon, label, bar, "39/65".
- * opts: label (true), icon (22), bar (its height, 10), num (the room for the numbers, 91), gap (between the bar and the numbers, 12),
- *       color (the label's)
+ * opts: label (true), icon (22), bar (its height, 10), num (the room for the numbers, 91), gap (between the bar and the numbers, 12)
  */
 export function drawVital(ui, loader, id, current, max, x, y, w, opts = {}) {
-    const s = STATS[id], { label = true, icon = 22, bar = 10, num = 91, gap = 12, color = C.textMuted } = opts;
+    const s = STATS[id], { label = true, icon = 22, bar = 10, num = 91, gap = 12 } = opts;
     const cy = y + bar / 2, bx = x + icon + 8 + (label ? 48 : 0);
     drawStatIcon(ui, loader, id, x, cy, icon);
-    if (label) ui.drawText(s.name, x + icon + 6, cy + 1, UITheme.fonts.cardSmall, color, 'left', 'middle', 40);
+    if (label) ui.drawText(s.name, x + icon + 6, cy + 1, UITheme.fonts.cardSmall, C.textMuted, 'left', 'middle', 40);
     const bw = x + w - num - bx;
     ui.drawBar(bx, y, bw, bar, current, max, s.color, s.dim);
     const f = ui.fitFraction(current, max, num - gap, UITheme.fonts.cardMono);

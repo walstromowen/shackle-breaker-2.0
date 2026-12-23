@@ -21,8 +21,8 @@ import { StatusTips } from '../../ui/statusTooltip.js';
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
 const NARRATION_SIZES = [44, 40, 36, 32];   // largest first: the text takes the biggest one that fits the viewport
 
-// how dark the columns lie over the painting of the place, top and bottom of the screen: the words must stay easy to read
-const PLACE_SHADE = { side: [0.58, 0.76], center: [0.8, 0.88] };
+// how dark the middle column lies over the painting of the place, at its top and its bottom: the words must stay easy to read
+const PLACE_SHADE = [0.75, 0.87];
 const PLACE_CROP = 0.86;   // the share of the painting that is shown
 const PLACE_FADE_MS = 1200;
 
@@ -214,11 +214,16 @@ export class EncounterRenderer {
                 return grad;
             };
 
-            // the place itself (the biome at this hour), seen through the columns: clearly at the sides, faintly behind the words
+            // the place itself (the biome at this hour), seen through the middle column only: the party and the picture stand on plain dark ones
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(leftW, 0, centerW, h);
+            ctx.clip();
             const place = this._drawPlace(ctx, state.backgroundId, colsAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
+            ctx.restore();
             const shade = (hex, a) => (place ? this.getAlphaColor(hex, a) : hex);
-            const bgLeftRight = createColumnGradient(0, leftW, shade(UITheme.colors.bgScale[0], PLACE_SHADE.side[0]), shade('#050505', PLACE_SHADE.side[1]));
-            const bgCenter = createColumnGradient(leftW, centerW, shade(UITheme.colors.bgScale[1], PLACE_SHADE.center[0]), shade('#0a0a0a', PLACE_SHADE.center[1]));
+            const bgLeftRight = createColumnGradient(0, leftW, UITheme.colors.bgScale[0], '#050505');
+            const bgCenter = createColumnGradient(leftW, centerW, shade(UITheme.colors.bgScale[1], PLACE_SHADE[0]), shade('#0a0a0a', PLACE_SHADE[1]));
 
             ctx.fillStyle = bgLeftRight;
             ctx.fillRect(0, 0, leftW, h);
@@ -880,7 +885,7 @@ export class EncounterRenderer {
     }
 
     /** Embers over the whole screen (shared with the title screen and the character creator: ui/particles/embers.js). */
-    /** The painting of the place over the whole screen; when a stage brings another one it fades over. False when there is none (or it is not loaded): the columns are plain. */
+    /** The painting of the place, laid out over the whole screen (the caller clips it); when a stage brings another one it fades over. False when there is none (or it is not loaded): the columns are plain. */
     _drawPlace(ctx, id, alpha, w, h) {
         const get = (key) => (key && this.loader && this.loader.get ? this.loader.get(key) : null);
         const p = this._place, now = Date.now();
@@ -1095,7 +1100,7 @@ export class EncounterRenderer {
       ctx.save();
       ctx.globalAlpha = alpha * baseAlpha;
       [['hp', animatedHp, charData.maxHp], ['stamina', animatedStamina, charData.maxStamina], ['insight', animatedInsight, charData.maxInsight || 100]]
-        .forEach(([id, cur, max], i) => drawVital(ui, this.loader, id, cur, max, vX, vitalsY + i * 32, totalW, { color: UITheme.colors.textMain }));   // (light labels: a bright place may lie behind them)
+        .forEach(([id, cur, max], i) => drawVital(ui, this.loader, id, cur, max, vX, vitalsY + i * 32, totalW));
       ctx.restore();
     };
 
