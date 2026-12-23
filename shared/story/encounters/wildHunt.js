@@ -163,6 +163,7 @@ export const wildHunt = {
       sfx: "poachersNightmareCry",
       image: { col: 2, row: 0 },
       bgm: "poachersNightmareBgm",
+      background: "poachersNightmareBg",   // the place the fight has
       text: "Because you stayed perfectly hidden, you bear witness to the horror. A hulking monstrosity drops from the canopy, crushing the deer into the earth with a sickening snap.",
       decisions: [
           {
@@ -177,6 +178,7 @@ export const wildHunt = {
       tone: "blood",
       image: { col: 2, row: 0 },
       bgm: "poachersNightmareBgm",
+      background: "poachersNightmareBg",
       text: "The creature tosses the ruined carcass aside and begins to sniff the air. It then fixes its terrifying gaze right on you!",
       decisions: [
         {

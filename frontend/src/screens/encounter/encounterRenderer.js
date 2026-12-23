@@ -21,6 +21,11 @@ import { StatusTips } from '../../ui/statusTooltip.js';
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
 const NARRATION_SIZES = [44, 40, 36, 32];   // largest first: the text takes the biggest one that fits the viewport
 
+// how dark the columns lie over the painting of the place, top and bottom of the screen: the words must stay easy to read
+const PLACE_SHADE = { side: [0.58, 0.76], center: [0.8, 0.88] };
+const PLACE_CROP = 0.86;   // the share of the painting that is shown
+const PLACE_FADE_MS = 1200;
+
 export class EncounterRenderer {
     constructor(config, loader) {
         this.config = config;
@@ -28,6 +33,7 @@ export class EncounterRenderer {
         this.hotspots = [];
         // Store displayed values for smooth vital bar animations
         this.animatedVitals = {};
+        this._place = { id: null, from: null, at: 0 };   // the painting behind the scene, and the one it is fading from
     }
 
     // Smooth linear interpolation (Lerp) helper for numeric vitals
@@ -208,8 +214,11 @@ export class EncounterRenderer {
                 return grad;
             };
 
-            const bgLeftRight = createColumnGradient(0, leftW, UITheme.colors.bgScale[0], '#050505');
-            const bgCenter = createColumnGradient(leftW, centerW, UITheme.colors.bgScale[1], '#0a0a0a');
+            // the place itself (the biome at this hour), seen through the columns: clearly at the sides, faintly behind the words
+            const place = this._drawPlace(ctx, state.backgroundId, colsAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
+            const shade = (hex, a) => (place ? this.getAlphaColor(hex, a) : hex);
+            const bgLeftRight = createColumnGradient(0, leftW, shade(UITheme.colors.bgScale[0], PLACE_SHADE.side[0]), shade('#050505', PLACE_SHADE.side[1]));
+            const bgCenter = createColumnGradient(leftW, centerW, shade(UITheme.colors.bgScale[1], PLACE_SHADE.center[0]), shade('#0a0a0a', PLACE_SHADE.center[1]));
 
             ctx.fillStyle = bgLeftRight;
             ctx.fillRect(0, 0, leftW, h);
@@ -871,6 +880,24 @@ export class EncounterRenderer {
     }
 
     /** Embers over the whole screen (shared with the title screen and the character creator: ui/particles/embers.js). */
+    /** The painting of the place over the whole screen; when a stage brings another one it fades over. False when there is none (or it is not loaded): the columns are plain. */
+    _drawPlace(ctx, id, alpha, w, h) {
+        const get = (key) => (key && this.loader && this.loader.get ? this.loader.get(key) : null);
+        const p = this._place, now = Date.now();
+        if (p.id !== id) { p.from = alpha >= 1 ? p.id : null; p.id = id; p.at = now; }
+        const img = get(id), from = get(p.from), t = Math.min(1, (now - p.at) / PLACE_FADE_MS);
+        if (!img) return false;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        // framed a little closer than a fight's: the horizon and what stands on it, without the foreground at the very bottom
+        const paint = (im) => { const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = PLACE_CROP; ctx.drawImage(im, iw * (1 - k) / 2, 0, iw * k, ih * k, 0, 0, w, h); };
+        ctx.globalAlpha = alpha;
+        if (from && t < 1) { paint(from); ctx.globalAlpha = alpha * t; }
+        paint(img);
+        ctx.restore();
+        return true;
+    }
+
     drawEmbers(ctx, now, x0, width, height, alpha, tint) {
         drawEmbers(ctx, now, x0, width, height, alpha, tint);
     }
@@ -1068,7 +1095,7 @@ export class EncounterRenderer {
       ctx.save();
       ctx.globalAlpha = alpha * baseAlpha;
       [['hp', animatedHp, charData.maxHp], ['stamina', animatedStamina, charData.maxStamina], ['insight', animatedInsight, charData.maxInsight || 100]]
-        .forEach(([id, cur, max], i) => drawVital(ui, this.loader, id, cur, max, vX, vitalsY + i * 32, totalW));
+        .forEach(([id, cur, max], i) => drawVital(ui, this.loader, id, cur, max, vX, vitalsY + i * 32, totalW, { color: UITheme.colors.textMain }));   // (light labels: a bright place may lie behind them)
       ctx.restore();
     };
 

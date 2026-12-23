@@ -164,6 +164,7 @@ export class EncounterController extends BaseController {
     const at = mp && mp.stage && def && def.stages && def.stages[mp.stage] ? mp.stage : null;
     this.model = EncounterFactory.create(encounterId, context, at);
     this._encounterId = encounterId;
+    this.placeBackground = EncounterLogic.placeBackground(this.worldManager, context);   // the place behind the scene, the same one a fight here would have
     this.prologueHold = 0;
     if (!this.model) {
       events.emit('CHANGE_SCENE', { scene: 'overworld' });
@@ -1489,6 +1490,7 @@ export class EncounterController extends BaseController {
       currency: gameState.party?.currency || 0,
       skipMessageAnimation: this.skipMessageAnimation,
       textTimer: this.textTimer,
+      backgroundId: (this.model.getCurrentStage && this.model.getCurrentStage()?.background) || this.placeBackground,   // (a stage may name its own)
       stageTone: (this.model.getCurrentStage && this.model.getCurrentStage()?.tone) || this.model.tone || null,
       stageEffect: ((this.actionPhase === 'none' || (this.actionPhase === 'gains' && !this.gainsEnd)) && this.model.getCurrentStage && this.model.getCurrentStage()?.effect) || null,
       hasDoneIntro: this.hasDoneIntro,

@@ -72,6 +72,14 @@ export class EncounterLogic {
         return (biome && biome.getMusic && biome.getMusic(0, true)) || bgmId;
     }
 
+    /** The painting of the place: its biome's, at this hour (biomeDefinitions.js battleBackgrounds). At the encounter's own cell, else where the party stands. Null: none known. */
+    static placeBackground(worldManager, context = {}) {
+        if (!worldManager || !worldManager.getBiomeAt) return null;
+        const at = (k) => (context && context[k] !== undefined ? context[k] : (gameState.player && gameState.player[k]) || 0);
+        const biome = worldManager.getBiomeAt(at('col'), at('row'));
+        return (biome && biome.getBattleBackground && biome.getBattleBackground(gameState.world?.time ? gameState.world.time / 60 : 12)) || null;
+    }
+
     /** The music of the stage on screen, when it is a real track (a stage may also call for 'none', silence): the battle that starts from it keeps it. */
     static stageBattleBgm(model) {
         const bgm = model && model.getBgm ? model.getBgm() : null;
@@ -703,15 +711,7 @@ export class EncounterLogic {
                         enemyList = Dolos.adjustEncounterGroup(enemyList, { rand: rng, isBoss, fixed: !!(payload.betrayer || payload.noEscape || (Array.isArray(payload.allies) && payload.allies.length)) });
                         enemyList = capPatrolFight(model.id, enemyList);   // a patrol's fight: never more than three (world/patrols.js)
                     }
-                    let battleBgAsset = payload.background;
-                    if (!battleBgAsset) {
-                        const currentHour = gameState.world?.time ? gameState.world.time / 60 : 12;
-                        const context = model.context || {};
-                        const col = context.col !== undefined ? context.col : (gameState.player?.col || 0);
-                        const row = context.row !== undefined ? context.row : (gameState.player?.row || 0);
-                        const biome = worldManager.getBiomeAt(col, row);
-                        battleBgAsset = biome ? biome.getBattleBackground(currentHour) : 'default';
-                    }
+                    const battleBgAsset = payload.background || EncounterLogic.placeBackground(worldManager, model.context) || 'default';
                     events.emit('START_BATTLE', {
                         enemies: enemyList, tableId: payload.tableId || null, difficulty: currentDifficulty,
                         background: battleBgAsset, weather: gameState.world?.currentWeather || 'clear',
