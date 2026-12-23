@@ -84,6 +84,8 @@ export class WorkshopRenderer {
         this.detailsRenderer.framePanel(center, state);
         if (state.isEnchanting) {
             this.detailsRenderer.renderEnchantDetails(state, center.x, center.w, h, hitboxes);   // with no weapon yet: what to do first
+        } else if (state.isTempering) {
+            this.detailsRenderer.renderTemperDetails(state, center.x, center.w, h, hitboxes);
         } else if (state.selectedUpgradeItem) {
             this.detailsRenderer.renderUpgradeDetails(state, center.x, center.w, h, hitboxes);
         } else {

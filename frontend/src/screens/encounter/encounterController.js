@@ -1248,6 +1248,8 @@ export class EncounterController extends BaseController {
       this.actionPhase = 'ending';
     } else if (logicResponse.shouldEndEncounter) {
       this.endEncounter(logicResponse.endEncounterPayload);
+      // Codey's whetstone opens once the conversation is over (each player works their own bag and pays their own fee)
+      if (logicResponse.isOpeningTempering) events.emit('OPEN_WORKSHOP', { station: 'tempering', title: "Codey's Whetstone" });
     }
   }
 

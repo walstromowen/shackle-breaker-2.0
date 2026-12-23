@@ -18,8 +18,8 @@ const ALTAR = [
 // the bones of someone who came down here long ago, two cells long; searched, they give up an insight of the cave's own element (ANCIENT_SKELETON)
 const ANCIENT_SKELETON = [{ id: 'ANCIENT_SKELETON', dx: 0, dy: 0, w: 2, h: 1 }];
 /* `depthAlternatives`: each cave rolls once per entry, from its own seed (so a cave is always the same), and the first that hits replaces
-   `depthObjects`. One entry at 0.5 is one cave in two; a second at 0.5 is half of the rest (one in four). */
-const SKELETON_HALF = { chance: 0.5, objects: ANCIENT_SKELETON };
+   `depthObjects`. The ancient skeleton lies at the bottom of four caves in five; the iron chest is the rarer find. */
+const SKELETON_MOSTLY = { chance: 0.8, objects: ANCIENT_SKELETON };
 
 export const INTERIOR_DEFINITIONS = {
     // The plain house door (HOUSE_DOOR_WOODEN) and the warp's own default both ask for HOUSE_INTERIOR:
@@ -123,15 +123,15 @@ export const INTERIOR_DEFINITIONS = {
             { pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'], chance: 0.04, ground: true }  // loose stones (pick-up), about 80 per cave
         ],
 
-        // The bottom of the deepest room: the mysterious altar in one cave in two (only the plains' caves have it); of the rest, half hold the
-        // iron chest between its torches and half the ancient skeleton.
+        // The bottom of the deepest room: the ancient skeleton, or (one cave in five) the iron chest between its torches. The mysterious altar
+        // is never rolled (chance 0): there is one in the world, the quest's, in the cave the Stranger marks (InteriorFactory.withAltar).
         depthObjects: CHEST_AND_TORCHES,
-        depthAlternatives: [{ chance: 0.5, objects: ALTAR }, SKELETON_HALF]
+        depthAlternatives: [{ chance: 0, objects: ALTAR }, SKELETON_MOSTLY]
     },
     /* The caves of the snowy mountains and of the desert: the same cave system (generators/caveGenerator.js), each of a different make and in its
        own stone (biomes ICE_CAVE_INTERIOR and DESERT_CAVE_INTERIOR in biomeDefinitions.js). A cave mouth leads into the kind of its biome
-       (CAVE_ENTRANCE's `roomTypes`). At the bottom of the deepest room: the iron chest between its torches or, one cave in two, the ancient
-       skeleton (never the altar: that is the plains' caves' alone).
+       (CAVE_ENTRANCE's `roomTypes`). At the bottom of the deepest room: the ancient skeleton or, one cave in five, the iron chest between its
+       torches (never the altar: that is the plains' caves' alone).
 
        ICE_CAVE: round domes of glacier ice (roomShape 2), the main dome wider than a cave's; its floor a sheet of clear ice that you slide across
        (iceFloor); crevasses (long, narrow chutes that drop nearly to the floor) cut back into the ice from its ledges; snow drifted onto the ledges.
@@ -173,7 +173,7 @@ export const INTERIOR_DEFINITIONS = {
             { pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'], chance: 0.03, ground: true }
         ],
         depthObjects: CHEST_AND_TORCHES,
-        depthAlternatives: [SKELETON_HALF]
+        depthAlternatives: [SKELETON_MOSTLY]
     },
     /* DESERT_CAVE: square sandstone halls (roomShape 5), drawn out wide; buttes of sandstone left standing on their floors (mesas); more canyons,
        and wider, than a cave, and hardly a chute; the floor deep in blown sand, more of it drifted onto the ledges. */
@@ -200,7 +200,7 @@ export const INTERIOR_DEFINITIONS = {
             { pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'], chance: 0.03, ground: true }
         ],
         depthObjects: CHEST_AND_TORCHES,
-        depthAlternatives: [SKELETON_HALF]
+        depthAlternatives: [SKELETON_MOSTLY]
     },
     /* Inside a ruined castle's keep and its armory (generators/castleInteriorGenerator.js), through their doors (CASTLE_KEEP_DOOR, CASTLE_ARMORY_DOOR):
        stone rooms in the castle's own tiles (biome CASTLE_INTERIOR), the floor cobbled throughout (LAYER_1, the castle's cobbles), its walls the castle's.

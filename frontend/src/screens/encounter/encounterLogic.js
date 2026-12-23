@@ -304,6 +304,7 @@ export class EncounterLogic {
             isGameOver: false,
             forceCharacterSwitch: false,
             isOpeningShop: false,
+            isOpeningTempering: false,
             shopId: null,
             wares: [], 
             returnScene: 'encounter', // <--- ADD THIS HERE!
@@ -815,6 +816,10 @@ export class EncounterLogic {
                     });
                     break;
                 }
+
+              case "OPEN_TEMPERING":
+                response.isOpeningTempering = true;
+                break;
 
               case "OPEN_SHOP":
                 response.isOpeningShop = true;

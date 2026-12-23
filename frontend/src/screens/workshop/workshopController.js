@@ -10,6 +10,8 @@ import { ScrollManager } from '../../ui/scrollManager.js';
 import { QuestDefinitions } from '../../../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { canUpgradeAt, ENCHANTERS_TABLE } from '../../../../shared/items/workstations.js';
+import { TEMPERING_STATION, canReroll, rerollFee, rerollTemper } from '../../../../shared/items/tempering.js';
+import { traitOf } from '../../../../shared/items/weaponTraits.js';
 import { canEnchant, makeEnchantment, enchantedName, describeEnchantment, enchantmentsOfElement, ENCHANTMENTS, PHYSICAL_TYPES } from '../../../../shared/items/enchantments.js';
 import { elementOfInsight } from '../../../../shared/abilities/insights.js';
 import { BAG_TABS, bagCategory } from '../../ui/bagPanel.js';
@@ -47,6 +49,7 @@ export const STATION_BLURBS = {
     tailors_bench: 'Sew cloth and leather armor. Upgrade soft armor.',
     stone_banker: 'Cut waypoint stones.',
     enchanters_table: 'Spend an Insight to enchant a weapon.',
+    tempering: 'Codey reworks a weapon\'s temper, for a fee.',
 };
 
 export class WorkshopController extends BaseController {
@@ -109,7 +112,7 @@ export class WorkshopController extends BaseController {
     // FOCUS & KEYBOARD (shared standard, see BaseController)
     // ========================================================
     // The things the keyboard cursor may land on
-    static FOCUSABLE = /^(BTN_CLOSE|BTN_CRAFT|BTN_UPGRADE|BTN_ENCHANT|ENCH_INS_|ENCH_OPT_|TAB_|CAT_|BAG_|RECIPE_|PARTY_ITEM_)/i;
+    static FOCUSABLE = /^(BTN_CLOSE|BTN_CRAFT|BTN_UPGRADE|BTN_ENCHANT|BTN_TEMPER|ENCH_INS_|ENCH_OPT_|TAB_|CAT_|BAG_|RECIPE_|PARTY_ITEM_)/i;
 
     _focusables() {
         return this.currentHitboxes.filter(h => WorkshopController.FOCUSABLE.test(h.id));
@@ -205,6 +208,7 @@ export class WorkshopController extends BaseController {
         this.selectedEnchantId = null;
         this.canEnchantSelected = false;
         this.lastEnchantMessage = null;
+        this.lastTemperMessage = null;
         this.recipeTab = 'all';
         this.bagTab = 'all';
 
@@ -214,7 +218,7 @@ export class WorkshopController extends BaseController {
             // If we passed 'all' (e.g. from debug/menu), show everything.
             // Otherwise, only show recipes assigned to this exact station OR generic 'any' prep recipes.
             // (the Enchanter's Table crafts nothing: it enchants)
-            if (this.isEnchanting) return false;
+            if (this.isEnchanting || this.isTempering) return false;
             return this.stationId === 'all' || recipe.station === this.stationId || recipe.station === 'any';
         });
 
@@ -252,7 +256,7 @@ export class WorkshopController extends BaseController {
         const rows = this.visibleRecipes();
         if (!this.selectedUpgradeItem && rows.length && !rows.includes(this.selectedRecipe)) this.selectRecipe(rows[0]);
     }
-    bagTabs() { return this.isEnchanting ? ENCHANT_BAG_TABS : BAG_TABS; }
+    bagTabs() { return this.isEnchanting ? ENCHANT_BAG_TABS : this.isTempering ? BAG_TABS.slice(0, 1) : BAG_TABS; }
     setBagTab(id) {
         if (!this.bagTabs().some(t => t[0] === id)) return;
         this.bagTab = id;
@@ -357,6 +361,31 @@ export class WorkshopController extends BaseController {
 
     // --- ENCHANTING (the Enchanter's Table) ---
     get isEnchanting() { return this.stationId === ENCHANTERS_TABLE; }
+    get isTempering() { return this.stationId === TEMPERING_STATION; }
+
+    executeTemper() {
+        const item = this.selectedUpgradeItem;
+        const done = item && rerollTemper(item);
+        if (!done) { this.playErrorSound(); return; }
+        this._refreshHolderStats(item);
+        this.lastTemperMessage = `${done.before.name} is ground away. The blade takes a new temper: ${done.after.name}.`;
+        this.updateHitboxes(this.currentHitboxes);
+        this.playConfirmSound();
+        this.playSfx(UI_SFX.success, 0.8);
+    }
+
+    /* What Codey's whetstone shows for the chosen weapon */
+    _temperInfo() {
+        if (!this.isTempering) return null;
+        const item = this.selectedUpgradeItem;
+        const fee = item ? rerollFee(item) : 0;
+        return {
+            current: item ? traitOf(item) : null,
+            fee,
+            canPay: !!item && canReroll(item) && (gameState.party.currency || 0) >= fee,
+            message: this.lastTemperMessage,
+        };
+    }
 
     checkEnchantability() {
         const item = this.selectedUpgradeItem;
@@ -513,6 +542,7 @@ export class WorkshopController extends BaseController {
     // --- UPGRADING LOGIC ---
     checkUpgradeability() {
         if (!this.selectedUpgradeItem) return;
+        if (this.isTempering) { this.canUpgradeSelected = false; return; }
         this.canUpgradeSelected = ItemUpgradeSystem.canUpgrade(this.selectedUpgradeItem);
         
         // Generate and attach projected stats for the renderer preview
@@ -599,6 +629,11 @@ export class WorkshopController extends BaseController {
         if (normalizedId === 'BTN_ENCHANT') {
             if (this.canEnchantSelected) this.executeEnchant();
             else this.playErrorSound();
+            return;
+        }
+
+        if (normalizedId === 'BTN_TEMPER') {
+            this.executeTemper();
             return;
         }
 
@@ -789,7 +824,7 @@ export class WorkshopController extends BaseController {
 
         // what this station can work: the Enchanter's Table enchants weapons (and spends Insights); every other station upgrades the gear of its trade
         // (items/workstations.js), with every material shown for reference
-        const workable = (item) => this.isEnchanting ? canEnchant(item) : canUpgradeAt(item, this.stationId);
+        const workable = (item) => this.isEnchanting ? canEnchant(item) : this.isTempering ? canReroll(item) : canUpgradeAt(item, this.stationId);
 
         gameState.party.inventory.forEach(item => {
             if (!item) return;
@@ -809,7 +844,7 @@ export class WorkshopController extends BaseController {
             .map(entry => this._formatGear(entry.item, entry));
 
         const aggregated = Array.from(stackables, ([defId, qty]) => ({ defId, qty }))
-            .filter(({ defId }) => !this.isEnchanting || elementOfInsight(defId))
+            .filter(({ defId }) => !this.isTempering && (!this.isEnchanting || elementOfInsight(defId)))
             .map(({ defId, qty }) => {
             const def = ItemDefinitions[defId] || {};
             return {
@@ -853,6 +888,8 @@ export class WorkshopController extends BaseController {
             selectedEnchantId: this.selectedEnchantId,
             canEnchantSelected: this.canEnchantSelected,
             enchantInfo: this._enchantInfo(),
+            isTempering: this.isTempering,
+            temperInfo: this._temperInfo(),
             
             // Layout & Scrolling Support
             layout: this.layout,

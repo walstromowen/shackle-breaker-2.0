@@ -27,7 +27,7 @@ export class WorkshopInventoryRenderer extends WorkshopBaseRenderer {
             level: (item) => (item._ref && item.level !== undefined ? item.level : null),
             scroll: state.partyScrollOffset || 0, scrollId: 'SCROLLBAR_THUMB_PARTY',
             currency: state.partyCurrency || 0,
-            hint: state.isEnchanting ? 'Weapon, then Insight' : 'Click gear to upgrade',
+            hint: state.isEnchanting ? 'Weapon, then Insight' : state.isTempering ? 'Click a weapon' : 'Click gear to upgrade',
         });
 
         if (state.layout) {
@@ -43,7 +43,7 @@ export class WorkshopInventoryRenderer extends WorkshopBaseRenderer {
     /** The keys, centred under the panels. */
     drawInputPrompts(state, w, h, hitboxes) {
         const id = state.hoveredHitboxId;
-        const act = id === 'BTN_CRAFT' ? 'Craft' : id === 'BTN_UPGRADE' ? 'Upgrade' : id === 'BTN_ENCHANT' ? 'Enchant' : 'Select';
+        const act = id === 'BTN_CRAFT' ? 'Craft' : id === 'BTN_UPGRADE' ? 'Upgrade' : id === 'BTN_ENCHANT' ? 'Enchant' : id === 'BTN_TEMPER' ? 'Reroll' : 'Select';
         const tabs = !state.isEnchanting && (state.recipeTabs || []).length > 2 ? '      [Q / E] Recipe Tabs' : '';
         this.ui.drawStyled('hint', `[L-Click / Space] ${act}      [WASD] Move${tabs}      [R-Click / Esc] Close`, w / 2, h - 22);
     }

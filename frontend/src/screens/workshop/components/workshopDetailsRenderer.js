@@ -25,9 +25,9 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
     /** The middle panel's frame: its name says what is being done (Craft / Upgrade / Enchant); the content goes between this.top and this.bottom. */
     framePanel(panel, state = {}) {
-        const mode = state.isEnchanting ? 'Enchant' : state.selectedUpgradeItem ? 'Upgrade' : 'Craft';
+        const mode = state.isEnchanting ? 'Enchant' : state.isTempering ? 'Temper' : state.selectedUpgradeItem ? 'Upgrade' : 'Craft';
         const item = state.selectedUpgradeItem;
-        const note = state.isEnchanting ? '' : item ? (item.isMaxLevel ? 'At its highest level' : `Level ${item.level || 0} \u2192 ${(item.level || 0) + 1}`)
+        const note = state.isEnchanting || state.isTempering ? '' : item ? (item.isMaxLevel ? 'At its highest level' : `Level ${item.level || 0} \u2192 ${(item.level || 0) + 1}`)
             : (state.selectedRecipe && state.selectedRecipe.outputQuantity > 1 ? `Makes ${state.selectedRecipe.outputQuantity}` : '');
         this.padding = 28;
         this.top = this.drawFramedPanel(panel.x, panel.y, panel.w, panel.h, mode, note) + 16;
@@ -369,6 +369,53 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         });
 
         this._renderMaterialsFooter(state, contentX, viewBottom, contentW, h, materials, 0, state.canEnchantSelected, 'Enchant', 'BTN_ENCHANT', hitboxes);
+    }
+
+    /** Codey's whetstone: the chosen weapon, the temper it has now, the fee, and the button that rerolls it. */
+    renderTemperDetails(state, x, w, h, hitboxes) {
+        const info = state.temperInfo || {};
+        const contentX = x + this.padding;
+        const contentW = w - (this.padding * 2);
+        const wrap = (text, font, style, yy, lineH, color) => {
+            for (const line of this.ui.getWrappedLines(text, contentW, font)) {
+                this.ui.drawStyled(style, line, contentX, yy, { baseline: 'top', ...(color ? { color } : {}) });
+                yy += lineH;
+            }
+            return yy;
+        };
+        const item = state.selectedUpgradeItem;
+        const def = item && (item.definition || ItemDefinitions[item.defId || item.id]);
+        if (!def || !info.current) {
+            let yy = this.top + 20;
+            this.ui.drawStyled('heading', "Codey's Whetstone", contentX, yy, { baseline: 'top' });
+            yy += 60;
+            yy = wrap('Codey grinds a weapon\'s temper away and works a new one in. Which one, nobody can say until it is done.', UITheme.fonts.body, 'body', yy, 40);
+            yy += 28;
+            wrap(state.partyInventory && state.partyInventory.length ? 'Click a weapon in your bag, on the right.' : 'You have no tempered weapon for him to work.',
+                UITheme.fonts.body, 'body', yy, 40, UITheme.colors.textHighlight);
+            return;
+        }
+
+        let yy = this.top;
+        if (state.selectedUpgradeHolder) yy = this._renderHolderStrip(state.selectedUpgradeHolder, contentX, yy, contentW) + 18;
+        yy = this._renderItemHeader({ ...def, name: enchantedName(item), value: item.value }, contentX, yy, contentW, item.level ?? null) + 24;
+        this.ui.drawStyled('cardNote', 'Temper now', contentX, yy, { baseline: 'top' });
+        yy += 36;
+        this.ui.drawStyled('heading', info.current.name, contentX, yy, { baseline: 'top' });
+        yy += 56;
+        yy = wrap(info.current.description, UITheme.fonts.body, 'body', yy, 40);
+        yy = wrap('The new temper is random, and never the same one.', UITheme.fonts.cardItalic, 'cardNote', yy + 16, 34);
+        if (info.message) wrap(info.message, UITheme.fonts.body, 'body', yy + 20, 40, UITheme.colors.success);
+
+        // the fee and the button, pinned to the foot of the column
+        const btnH = 64, btnY = this.bottom - btnH - 12;
+        const owned = (gameState.party && gameState.party.currency) || 0;
+        this.ui.drawStyled('body', `Fee: ${info.fee} Currency`, contentX, btnY - 30, { color: info.canPay ? UITheme.colors.textHighlight : UITheme.colors.failure, baseline: 'middle' });
+        this.ui.drawStyled('label', `(Owned: ${owned})`, contentX + contentW, btnY - 30, { align: 'right', baseline: 'middle' });
+        this.ui.drawButton(contentX, btnY, contentW, btnH, 'Reroll Temper',
+            this.ui.flags('BTN_TEMPER', state.hoveredHitboxId, { disabled: !info.canPay }),
+            { bg: UITheme.colors.panelBg, font: UITheme.fonts.bold });
+        if (info.canPay) hitboxes.push({ id: 'BTN_TEMPER', x: contentX, y: btnY, w: contentW, h: btnH, type: 'action' });
     }
 
     /**

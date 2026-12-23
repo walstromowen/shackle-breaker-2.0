@@ -167,7 +167,7 @@ test('the altar is the plains\' caves\' alone; any cave can hold the ancient ske
     for (const t of ['ICE_CAVE', 'DESERT_CAVE']) {
         const def = INTERIOR_DEFINITIONS[t];
         assert.ok(![def.depthObjects, ...def.depthAlternatives.map((a) => a.objects)].flat().some((o) => o.id === 'MYSTERIOUS_ALTAR'), `${t}: no altar`);
-        assert.deepEqual(def.depthAlternatives.map((a) => [a.chance, a.objects.map((o) => o.id)]), [[0.5, ['ANCIENT_SKELETON']]], `${t}: the skeleton in place of the chest, one in two`);
+        assert.deepEqual(def.depthAlternatives.map((a) => [a.chance, a.objects.map((o) => o.id)]), [[0.8, ['ANCIENT_SKELETON']]], `${t}: the skeleton in place of the chest, four in five`);
         for (let s = 1; s <= 10; s++) {
             const cave = quiet(() => InteriorFactory.create(s * 7919, t, 'alt' + s));
             for (let r = cave.bounds.minR; r <= cave.bounds.maxR; r++) for (let c = cave.bounds.minC; c <= cave.bounds.maxC; c++) assert.notEqual(cave.getObjectIdAt(c, r), 'MYSTERIOUS_ALTAR');

@@ -33,6 +33,9 @@ import { toStage, next } from '../stageKit.js';
 
 const end = (text = "Leave.", results = []) => [{ text, outcomes: [{ weight: 100, results: [...results, { type: "END_ENCOUNTER", payload: null }] }] }];
 const CODEY_IMG = { sheet: "nightbladeHeroPortrait", col: 0, row: 0 };
+// his side work, whenever there is nothing pressing: rerolling a weapon's temper for a fee (items/tempering.js)
+const reforge = { text: "\"Can you rework a temper?\" (for a fee)", outcomes: [{ weight: 100, results: [{ type: "OPEN_TEMPERING", payload: { party: "all" } }, { type: "END_ENCOUNTER", payload: null }] }] };
+const atEase = () => [reforge, ...end()];
 const JAEGER_IMG = { sheet: "warlordHeroPortrait", col: 0, row: 0 };
 const STRANGER_IMG = { sheet: "encounter_hooded_stranger", col: 0, row: 0 };
 const NIKOLI_IMG = { sheet: "warlordHeroPortrait", col: 0, row: 0 };   // (his own picture, as in nikoli.js)
@@ -47,8 +50,8 @@ export const codey = {
     initialStage: () => (!movedNorth() ? 'standoff' : mentorasTaken() ? (has('mentoras_taken') ? 'taken_waiting' : 'taken') : 'idle'),
     stages: {
         // back from the kraken, in the desert tent, until the player hands in codey3 to the hooded man (hoodedStranger.js turnin_codey3)
-        standoff: { displayText: "Codey", image: CODEY_IMG, text: "Codey stands across the tent from the hooded man, arms crossed. He does not take his eyes off him, not even for you.", decisions: end() },
-        idle: { displayText: "Codey", image: CODEY_IMG, text: "Codey sits with his back to the wall, facing the door. He gives you a short nod, and goes back to watching it.", decisions: end() },
+        standoff: { displayText: "Codey", image: CODEY_IMG, text: "Codey stands across the tent from the hooded man, arms crossed. He does not take his eyes off him, not even for you.", decisions: atEase() },
+        idle: { displayText: "Codey", image: CODEY_IMG, text: "Codey sits with his back to the wall, facing the door. He gives you a short nod, and goes back to watching it.", decisions: atEase() },
         taken: { displayText: "The Tent", image: CODEY_IMG, ambience: "none", sfx: "whispers", sfxVolume: 0.4,
             text: "The tent flap hangs torn. Inside, frost has crept over everything: the anvil, the tools, the canvas walls. Someone fought here, and lost.",
             decisions: next("taken_2") },
@@ -64,7 +67,7 @@ export const codey = {
                 { type: "GRANT_MILESTONE", payload: { id: "mentoras_taken" } }]) },
         taken_waiting: { displayText: "Codey", image: CODEY_IMG,
             text: "Codey has not moved from the wall. When he sees you, he signs the skull and the steps again, slower.",
-            decisions: end() }
+            decisions: atEase() }
     }
 };
 

@@ -41,6 +41,17 @@ export class WorkshopRecipeRenderer extends WorkshopBaseRenderer {
     render(state, panel, hitboxes) {
         const { x, y, w, h } = panel;
 
+        if (state.isTempering) {
+            const top = this.drawFramedPanel(x, y, w, h, 'Codey', '');
+            let yy = top + 24;
+            for (const line of this.ui.getWrappedLines('He tests an edge with his thumb, then holds up fingers: the price. Finer weapons cost more.', w - 48, UITheme.fonts.body)) {
+                this.ui.drawStyled('body', line, x + 24, yy, { baseline: 'top' });
+                yy += 40;
+            }
+            if (state.layout) { state.layout.recipeBounds = null; state.layout.recipeMaxScroll = 0; }
+            return;
+        }
+
         if (state.isEnchanting) {
             const top = this.drawFramedPanel(x, y, w, h, 'Steps', `Step ${(state.enchantInfo && state.enchantInfo.step) || 1} of 4`);
             this._drawEnchantSteps(state, x, top + 8, w);
