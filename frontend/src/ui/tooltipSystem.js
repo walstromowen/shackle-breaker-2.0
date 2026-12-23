@@ -553,10 +553,10 @@ export class TooltipSystem {
       lines.push({ type: 'spacer' });
     }
 
-    // 4a2. The weapon's trait (items/weaponTraits.js)
+    // 4a2. The weapon's temper (items/weaponTraits.js; called a temper on screen, so it is not taken for a character's trait)
     const trait = traitOf(item);
     if (trait) {
-      lines.push({ text: `${trait.name}: ${trait.description}`, color: UITheme.colors.textHighlight });
+      lines.push({ text: `Temper: ${trait.name}. ${trait.description}`, color: UITheme.colors.textHighlight });
       lines.push({ type: 'spacer' });
     }
 

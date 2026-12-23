@@ -1,4 +1,5 @@
 // shared/items/weaponTraits.js: quirks a weapon found as loot can carry (one at most). Browser-free.
+// Players know them as "tempers" (a character's traits are a different thing: abilities/traitDefinitions.js).
 //
 // A trait lives on the item (item.trait = id), beside its level and enchantment (items/dropVariants.js rolls it). Each one uses one of these:
 //   attack      every attack number of the weapon is multiplied by this (ItemModel.attack)
