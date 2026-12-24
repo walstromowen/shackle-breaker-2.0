@@ -2,10 +2,10 @@
 
     python3 tools/art/glassTileset.py [--preview out.png]
 
-Tiles    the desert's sheets recoloured: the sand to cold grey, the rock to dark glazed rock, the baked pan to fused glass
+Tiles    the desert's sheets recoloured: the sand to fused glass, the rock to dark glazed rock, the baked pan to cold grey sand
          -> frontend/src/assets/tilesets/sea_of_glass/*.png
 Ground   seamless 512 px textures for BlobTerrainRenderer groundTex (stored before its lift, x 1.3 + 8): cold grey sand with wind ripples and glints of
-         glass; fused glass, dark teal, in broad flows with pale cracks and gleams  -> .../material/sand.png, glass.png
+         glass; fused glass, dark teal, in broad broken plates with reflections and pale cracks  -> .../material/sand.png, glass.png
 Objects  glass spikes, fulgurites (the branching tubes lightning melts into sand), splinters; the plains' boulders scorched and glazed; the bone
          pile under a skin of glass; the desert's cave mouth in the dark rock  -> frontend/src/assets/mapObjects/objGlass*.png ...
 """
@@ -36,7 +36,7 @@ def recolour(im, cave=False):
     q = r / np.maximum(g, 1)
     warm = r / np.maximum(b, 1)
     rock, pan = q >= 1.34, (q >= 1.2) & (q < 1.34) & (warm < 1.75)
-    out = np.where(rock[..., None], ramp(L, ROCK), np.where(pan[..., None], ramp(L, GLASS), ramp(L, SAND)))
+    out = np.where(rock[..., None], ramp(L, ROCK), np.where(pan[..., None], ramp(L, SAND), ramp(L, GLASS)))
     return Image.fromarray(np.concatenate([np.clip(out, 0, 255), a[..., 3:]], -1).round().astype(np.uint8))
 
 # ---- the ground
@@ -59,26 +59,44 @@ def sand(seed=5):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 def glass(seed=9):
-    """fused glass: broad slow flows of light and dark in flat steps, a thin gleam along some of their edges, a few long pale cracks that branch"""
+    """fused glass, the ground of nearly all of it: broad plates of a few flat tones, jagged where they broke, a pale light along the upper left of some
+    breaks and a dark line under the rest; slanting reflections of the sky across some of them; short cracks that branch"""
     rng = np.random.default_rng(seed)
-    n = 0.62 * wrap_noise(128, rng) + 0.38 * wrap_noise(64, rng)
-    n = (n - n.min()) / (n.max() - n.min())
-    steps = np.array([unlift(c) for c in [(40, 74, 84), (47, 86, 96), (54, 97, 106), (61, 108, 116), (70, 119, 126)]])
-    lvl = np.clip((n * 5).astype(int), 0, 4)
+    y, x = np.mgrid[0:N, 0:N].astype(float)
+    x += (wrap_noise(32, rng) - 0.5) * 22 + (wrap_noise(16, rng) - 0.5) * 5; y += (wrap_noise(32, rng) - 0.5) * 22 + (wrap_noise(16, rng) - 0.5) * 5
+    P = []                                                            # the plates' middles, no two too near (all of it wraps round)
+    while len(P) < 34:
+        p = rng.random(2) * N; gap = rng.uniform(46, 96)
+        if all(np.hypot(*[min(abs(p[k] - q[k]), N - abs(p[k] - q[k])) for k in (0, 1)]) > gap * 0.8 for q in P): P.append(p)
+        elif rng.random() < 0.002: break
+    d = np.stack([np.hypot((x - p[0] + N / 2) % N - N / 2, ((y - p[1] + N / 2) % N - N / 2) * 1.25) for p in P])
+    plate = d.argmin(0); two = np.sort(d, 0)[:2]
+    flow = wrap_noise(128, rng); flow = (flow - flow.min()) / (flow.max() - flow.min())
+    steps = np.array([unlift(c) for c in [(50, 88, 98), (56, 97, 107), (62, 107, 116), (69, 117, 125), (77, 128, 135)]])
+    tone = rng.random(len(P)) * 2.6
+    lvl = np.clip((tone[plate] + flow * 2.9).astype(int), 0, 4)
     out = steps[lvl].copy()
-    # bubbles and grit caught in it
-    r = rng.random((N, N)); out[r < 0.004] *= 0.8; out[r > 0.998] *= 1.25
-    # a gleam where a lighter flow lies over a darker one, on its upper left, broken up
-    up = (lvl > np.roll(np.roll(lvl, 1, 0), 1, 1)) & (wrap_noise(32, rng) > 0.62)
-    out[up] = unlift((136, 186, 188))
-    def crack(y, x, a, n, w):
+    r = rng.random((N, N)); out[r < 0.003] *= 0.82; out[r > 0.9985] *= 1.25                           # bubbles and grit caught in it
+    # reflections: slanting bands, on some plates, ending with them
+    yy, xx = np.mgrid[0:N, 0:N]
+    lit = rng.random(len(P)) < 0.45; off = rng.integers(0, 64, len(P))
+    band = (xx + 2 * yy + off[plate] * 2) % 128                                                       # (runs on across the texture's edges)
+    m = lit[plate] & (((band < 15)) | ((band > 21) & (band < 26))) & (wrap_noise(64, rng) > 0.42)
+    out[m] = out[m] * 1.13 + 5
+    # the breaks between the plates
+    seam = plate != np.roll(plate, 1, 1); seam |= plate != np.roll(plate, 1, 0)
+    keep = wrap_noise(48 if N % 48 == 0 else 64, rng)
+    dark, pale = seam & (keep > 0.3), seam & (keep > 0.52)
+    out[dark] = out[dark] * 0.66
+    out[np.roll(np.roll(pale, 1, 0), 1, 1) & ~seam] = unlift((142, 194, 195))
+    def crack(cy, cx, a, n, w):
         for i in range(n):
-            a += rng.normal(0, 0.16) + (rng.random() < 0.08) * rng.normal(0, 0.8)
-            y += np.sin(a); x += np.cos(a)
-            out[int(y) % N, int(x) % N] = unlift((176, 218, 216) if w else (118, 168, 172))
-            out[(int(y) + 1) % N, int(x) % N] = out[(int(y) + 1) % N, int(x) % N] * 0.82
-            if w and rng.random() < 0.05: crack(y, x, a + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1), int(rng.integers(6, 22)), 0)
-    for _ in range(16): crack(rng.random() * N, rng.random() * N, rng.random() * 6.28, int(rng.integers(24, 70)), 1)
+            a += rng.normal(0, 0.12) + (rng.random() < 0.12) * rng.normal(0, 0.9)
+            cy += np.sin(a); cx += np.cos(a)
+            out[int(cy) % N, int(cx) % N] = unlift((178, 220, 218) if w else (128, 178, 181))
+            out[(int(cy) + 1) % N, int(cx) % N] = out[(int(cy) + 1) % N, int(cx) % N] * 0.82
+            if w and rng.random() < 0.06: crack(cy, cx, a + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1), int(rng.integers(6, 20)), 0)
+    for _ in range(13): crack(rng.random() * N, rng.random() * N, rng.random() * 6.28, int(rng.integers(20, 54)), 1)
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 # ---- the objects

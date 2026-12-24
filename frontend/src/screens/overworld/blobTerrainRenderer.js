@@ -327,7 +327,9 @@ export class BlobTerrainRenderer {
         const full = pos(255);
         const ground = [[SLOT.primary, full[0], full[1], 0]];
         if (gd(x, y)) {
-            const t = pos(neighbourMask(groundEff, x, y));
+            // at a biome border the patch runs on to the line, where the two grounds are blended (_planBlend), with no rim of its own ground between
+            const beyond = (a, b) => { if (noWater) return false; const q = this._pack(a, b); return !!q && q !== pack && q.water !== false && !this.info(a, b).water; };
+            const t = pos(neighbourMask((a, b) => groundEff(a, b) || beyond(a, b), x, y));
             ground.push([SLOT.secondary, t[0], t[1], 0]);
         }
         // The cell under a hanging face shows only its bottom rows; if its texture differs from the cell below it, take the
@@ -519,7 +521,7 @@ export class BlobTerrainRenderer {
             }
             return { w: p.w, h: p.h, d };
         };
-        const t = { p: lift(a), s: lift(b), soft: pack.groundTex.softEdge || 0 };
+        const t = { p: lift(a), s: lift(b), soft: pack.groundTex.softEdge || 0, pack };
         this._gtCache.set(pack, t);
         return t;
     }
@@ -601,7 +603,8 @@ export class BlobTerrainRenderer {
         const nine = [];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
             if (!dx && !dy) { nine.push([sx, sy]); continue; }
-            const g = this.plan(c + dx, r + dy).ground || [];
+            const np = this.plan(c + dx, r + dy), g = np.ground || [];
+            if (np.pack !== gt.pack) { nine.push(null); continue; }   // (over a biome border the patch runs on to the line)
             const sec = g.find((o) => o[0] === SLOT.secondary);
             nine.push(sec ? [sec[1] * T, sec[2] * T] : g.some((o) => o[0] === SLOT.primary) ? 'g' : null);
         }

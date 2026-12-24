@@ -562,7 +562,8 @@ export class TerrainGenerator {
             const overrides = gameState.world.terrainOverrides;
             if (overrides[key] === undefined && overrides[this._s(col, row + 1)] === undefined) level = wanted;
         }
-        if (level === 0 && this.getBiomeAt(col, row).id === 'SEA_OF_GLASS') level = 1;   // no water there: its lakes and rivers are sheets of fused glass
+        // no water there and hardly any bare ground: its lakes, rivers and dry strips are fused glass like the rest, with a drift of sand here and there
+        if (level < 2 && this.getBiomeAt(col, row).id === 'SEA_OF_GLASS') level = this.glass.sand(col, row) ? 1 : 2;
         const tile = this.GLOBAL_ELEVATION_MAP[level].tile;
         this._tileCache.set(key, tile);
         return tile;

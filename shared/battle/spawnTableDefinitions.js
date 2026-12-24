@@ -204,142 +204,99 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // SEA OF GLASS BATTLES: the storm's own swarms before all else, and what wanders in from the desert on one side and the mountains on the other
+    // SEA OF GLASS BATTLES: only wolves, in packs, and shackled spirits, never the two together. More spirits by night
     // ==========================================
     "sea_of_glass_battles_day": {
         type: "faction_pool",
         pools: [
             {
                 factionId: "wildlife",
-                weight: 50,
+                weight: 55,
                 difficultySettings: {
                     easy: { minSize: 1, maxSize: 2 },
                     normal: { minSize: 1, maxSize: 3 },
                     hard: { minSize: 2, maxSize: 4 },
-                    nightmare: { minSize: 3, maxSize: 5 }
+                    nightmare: { minSize: 2, maxSize: 5 }
                 },
                 members: [
-                    { id: 'THUNDER_LOCUST', weight: 100, modifiers: { levelOffset: { chance: 0.35, min: 1, max: 3 } } }
+                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
                 ]
             },
             {
-                factionId: "shifting_sands",
-                weight: 30,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 1, maxSize: 4 },
-                    nightmare: { minSize: 1, maxSize: 5 }
-                },
-                members: [
-                    { id: 'CALCIFIED_CRUSADER', weight: 60, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } },
-                    { id: 'MIRAGEWRIGHT', weight: 40, minAct: 2, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "shackled",
-                weight: 20,
+                factionId: "supernatural",
+                weight: 45,
                 difficultySettings: {
                     easy: { minSize: 1, maxSize: 1 },
                     normal: { minSize: 1, maxSize: 2 },
                     hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 1, maxSize: 4 }
+                    nightmare: { minSize: 2, maxSize: 4 }
                 },
                 members: [
-                    { id: 'SCORCHED_VAGRANT', weight: 60 },
-                    { id: 'FROSTBITTEN_WARRIOR', weight: 40, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
                 ]
             }
         ]
     },
+
     "sea_of_glass_battles_night": {
         type: "faction_pool",
         pools: [
             {
-                factionId: "cursedwildlife",
-                weight: 50,
+                factionId: "wildlife",
+                weight: 35,
                 difficultySettings: {
                     easy: { minSize: 1, maxSize: 2 },
                     normal: { minSize: 1, maxSize: 3 },
                     hard: { minSize: 2, maxSize: 4 },
-                    nightmare: { minSize: 3, maxSize: 5 }
+                    nightmare: { minSize: 2, maxSize: 5 }
                 },
                 members: [
-                    { id: 'THUNDER_LOCUST', weight: 100, modifiers: { levelOffset: { chance: 0.45, min: 1, max: 3 } } }
+                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
             },
             {
-                factionId: "shifting_sands",
-                weight: 30,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 1, maxSize: 4 },
-                    nightmare: { minSize: 1, maxSize: 5 }
-                },
-                members: [
-                    { id: 'CALCIFIED_CRUSADER', weight: 60, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } },
-                    { id: 'MIRAGEWRIGHT', weight: 40, minAct: 2, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "shackled",
-                weight: 20,
+                factionId: "supernatural",
+                weight: 65,
                 difficultySettings: {
                     easy: { minSize: 1, maxSize: 1 },
                     normal: { minSize: 1, maxSize: 2 },
                     hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 1, maxSize: 4 }
+                    nightmare: { minSize: 2, maxSize: 4 }
                 },
                 members: [
-                    { id: 'SCORCHED_VAGRANT', weight: 50 },
-                    { id: 'FROSTBITTEN_WARRIOR', weight: 50, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 3 } } }
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
             }
         ]
     },
+
     "sea_of_glass_battles_blood_moon": {
         type: "faction_pool",
         pools: [
             {
-                factionId: "cursedwildlife",
-                weight: 45,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 3 },
-                    normal: { minSize: 2, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 4 },
-                    nightmare: { minSize: 3, maxSize: 5 }
-                },
-                members: [
-                    { id: 'THUNDER_LOCUST', weight: 100, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } }
-                ]
-            },
-            {
-                factionId: "shifting_sands",
+                factionId: "wildlife",
                 weight: 30,
                 difficultySettings: {
-                    easy: { minSize: 1, maxSize: 3 },
+                    easy: { minSize: 1, maxSize: 2 },
                     normal: { minSize: 2, maxSize: 3 },
                     hard: { minSize: 2, maxSize: 4 },
                     nightmare: { minSize: 3, maxSize: 5 }
                 },
                 members: [
-                    { id: 'CALCIFIED_CRUSADER', weight: 55, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 3 } } },
-                    { id: 'MIRAGEWRIGHT', weight: 45, modifiers: { levelOffset: { chance: 0.6, min: 1, max: 2 } } }
+                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
                 ]
             },
             {
-                factionId: "shackled",
-                weight: 25,
+                factionId: "supernatural",
+                weight: 70,
                 difficultySettings: {
-                    easy: { minSize: 1, maxSize: 3 },
-                    normal: { minSize: 2, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 4 },
-                    nightmare: { minSize: 3, maxSize: 5 }
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
                 },
                 members: [
-                    { id: 'SCORCHED_VAGRANT', weight: 50 },
-                    { id: 'FROSTBITTEN_WARRIOR', weight: 50, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 3 } } }
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
                 ]
             }
         ]
@@ -595,7 +552,7 @@ export const SpawnTableDefinitions = {
         type: "faction_pool",
         pools: [{
             factionId: "wildlife",
-            weight: 40,
+            weight: 28,
             difficultySettings: {
                 easy: { minSize: 1, maxSize: 1 },
                 normal: { minSize: 1, maxSize: 2 },
@@ -604,7 +561,20 @@ export const SpawnTableDefinitions = {
             },
             members: [
                 { id: 'SNOW_LEOPARD', weight: 100, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
-                { id: 'ICECOIL', weight: 56, modifiers: { traits: [{ id: 'intimidating', chance: 0.25 }] } }   // as common as the Dune Maw in the desert
+                { id: 'ICECOIL', weight: 106, modifiers: { traits: [{ id: 'intimidating', chance: 0.25 }] } }   // as common as the Dune Maw in the desert
+            ]
+        }, {
+            // wolves hunt in packs of their own, not beside the leopards
+            factionId: "wildlife",
+            weight: 12,
+            difficultySettings: {
+                easy: { minSize: 1, maxSize: 2 },
+                normal: { minSize: 1, maxSize: 2 },
+                hard: { minSize: 1, maxSize: 3 },
+                nightmare: { minSize: 2, maxSize: 4 }
+            },
+            members: [
+                { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
             ]
         }, {
             // bears keep to themselves: a fight with one is that bear alone, or bears together, never mixed with other beasts
@@ -645,7 +615,7 @@ export const SpawnTableDefinitions = {
         type: "faction_pool",
         pools: [{
             factionId: "cursedwildlife",
-            weight: 40,
+            weight: 28,
             difficultySettings: {
                 easy: { minSize: 1, maxSize: 2 },
                 normal: { minSize: 1, maxSize: 2 },
@@ -654,7 +624,20 @@ export const SpawnTableDefinitions = {
             },
             members: [
                 { id: 'SNOW_LEOPARD', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } },
-                { id: 'ICECOIL', weight: 56, modifiers: { traits: [{ id: 'intimidating', chance: 0.25 }] } }   // as common as the Dune Maw in the desert
+                { id: 'ICECOIL', weight: 106, modifiers: { traits: [{ id: 'intimidating', chance: 0.25 }] } }   // as common as the Dune Maw in the desert
+            ]
+        }, {
+            // wolves hunt in packs of their own, not beside the leopards
+            factionId: "wildlife",
+            weight: 12,
+            difficultySettings: {
+                easy: { minSize: 1, maxSize: 2 },
+                normal: { minSize: 1, maxSize: 3 },
+                hard: { minSize: 2, maxSize: 4 },
+                nightmare: { minSize: 2, maxSize: 5 }
+            },
+            members: [
+                { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
             ]
         }, {
             // bears keep to themselves: a fight with one is that bear alone, or bears together, never mixed with other beasts
@@ -795,7 +778,7 @@ export const SpawnTableDefinitions = {
         pools: [
             {
                 factionId: "cursedwildlife",
-                weight: 40,
+                weight: 28,
                 difficultySettings: {
                     easy: { minSize: 1, maxSize: 2 },
                     normal: { minSize: 2, maxSize: 3 },
@@ -804,7 +787,21 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'SNOW_LEOPARD', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } },
-                { id: 'ICECOIL', weight: 56, modifiers: { traits: [{ id: 'intimidating', chance: 0.25 }] } }   // as common as the Dune Maw in the desert
+                { id: 'ICECOIL', weight: 106, modifiers: { traits: [{ id: 'intimidating', chance: 0.25 }] } }   // as common as the Dune Maw in the desert
+                ]
+            },
+            {
+                // wolves hunt in packs of their own, not beside the leopards
+                factionId: "wildlife",
+                weight: 12,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 2, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 3, maxSize: 5 }
+                },
+                members: [
+                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
                 ]
             },
             {

@@ -30,19 +30,25 @@ test('the same seed always has its Seas of Glass in the same places, away from t
     assert.notEqual(t.getBiomeAt(0, 0).id, 'SEA_OF_GLASS');
 });
 
-test('it lies on the land without moving it: every level stays, only water turns to glass', () => {
+test('it lies on the land without moving it: every cliff stays, and the low ground, water and all, is glass with a little sand', () => {
     const t = world(), s = first(t), bare = world();
     bare.glass.has = () => false;
-    let glass = 0, n = 0;
+    let low = 0, sand = 0, n = 0;
     for (let dy = -60; dy <= 60; dy += 3) for (let dx = -60; dx <= 60; dx += 3) {
         const c = s.x + dx, r = s.y + dy;
         if (t.getBiomeAt(c, r).id !== 'SEA_OF_GLASS') continue;
         const a = t.getTileAt(c, r), b = bare.getTileAt(c, r);
         n++;
-        assert.notEqual(a, 0, 'no water in it');
-        if (b === 0) { assert.equal(a, 1); glass++; } else assert.equal(a, b, `${c},${r}`);
+        if (b >= 2) { assert.equal(a, b, `${c},${r}`); continue; }
+        low++;
+        assert.ok(a === 1 || a === 2, 'no water in it');
+        if (a === 1) sand++;
     }
-    assert.ok(n > 500 && glass > 0, `${n} cells, ${glass} of them water before`);
+    assert.ok(n > 500 && low > 50, `${n} cells, ${low} of them low ground`);
+    assert.ok(sand > 0 && sand < n * 0.1, `very little sand: ${sand} of ${n}`);
+    const tex = BIOME_DEFINITIONS.SEA_OF_GLASS.blobTileset;
+    assert.equal(tex.groundTex.primary, 'glassMatGlass', 'glass is its ground at every height');
+    assert.ok(tex.levelDirt.threshold >= 0.7, 'and sand only drifts over it');
 });
 
 test('land a saved world has already made keeps what it had, and one that was seen stays', () => {
@@ -80,7 +86,7 @@ test('everything it is made of exists: objects, pictures, fights', () => {
         const table = SpawnTableDefinitions[id];
         assert.ok(table, id);
         for (const e of JSON.stringify(table).match(/"id":"[A-Z0-9_]+"/g) || []) assert.ok(ENTITY_DEFINITIONS[e.slice(6, -1)], e);
-        assert.match(JSON.stringify(table), /THUNDER_LOCUST/);
+        assert.deepEqual([...new Set(table.pools.flatMap((p) => p.members.map((m) => m.id)))].sort(), ['SHACKLED_SPIRIT', 'WOLF'], `${id}: wolves and shackled spirits, nothing else`);
     }
 });
 
@@ -129,4 +135,13 @@ test('lightning strikes the ground after a warning; it burns whoever stays, neve
     for (let i = 0; i < 6000; i++) { const b = L.strikes.length; L.update(0.1, true, 0, 0, (c) => c > 0); if (L.strikes.length > b) seen++; for (const s of L.strikes) assert.ok(s.col > 0); }
     assert.ok(seen > 60 && seen < 150, `${seen} in ten minutes`);
     gameState.party.members = party;
+});
+
+test('wolves hunt in the snowy mountains too, at every hour, in packs of their own', () => {
+    for (const k of ['day', 'night', 'blood_moon']) {
+        const pools = SpawnTableDefinitions[`snowy_mountains_battles_${k}`].pools.filter((p) => p.members.some((m) => m.id === 'WOLF'));
+        assert.equal(pools.length, 1, k);
+        assert.equal(pools[0].members.length, 1);
+        assert.ok(!pools[0].minAct && pools[0].weight >= 10);
+    }
 });

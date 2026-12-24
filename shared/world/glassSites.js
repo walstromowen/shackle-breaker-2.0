@@ -5,8 +5,8 @@
    out about RADIUS cells, RAG either way, its edge wandering; plains cells inside it stay plains.
 
    It is only a skin (TerrainGenerator._landBiomeAt): the land keeps the shape of the desert and the snow it lies on, level for level, so nothing
-   moves when one appears in a world. Only the water is different: every lake, river and dry strip in it is a sheet of fused glass
-   (TerrainGenerator.getTileAt).
+   moves when one appears in a world. Only the low ground is different: every lake, river and dry strip in it is fused glass, but for a few
+   drifts of sand (TerrainGenerator.getTileAt).
 
    Nothing is stored but which ones the party has come near (gameState.world.castlesBuilt['glass:rx,ry'] = 'x,y', StructureSpawner): a world saved
    before the Seas of Glass existed gets them only where nothing had been generated yet, and one that has been seen stays where it is. */
@@ -21,6 +21,7 @@ export const GLASS_SITES = {
     START_CLEAR: 260,    // none reaches within this many cells of the start of the world
     MIN_SHARE: 0.2,      // of the samples inside it: at least this much desert, and this much snow
     MAX_PLAINS: 0.08,
+    SAND: 0.5,           // how high the noise must be for a drift of sand on the low ground
 };
 const REACH = GLASS_SITES.RADIUS + GLASS_SITES.RAG;   // the farthest it can reach from its middle
 
@@ -110,6 +111,11 @@ export class GlassSites {
         const a = Math.atan2(row - s.y, col - s.x), N = this.terrain.hillDetailNoise;
         const rag = N.get(Math.cos(a) * 1.7 + s.x * 0.01 + 150, Math.sin(a) * 1.7 + s.y * 0.01 + 150) * 1.1 + 0.5 * N.get(col * 0.06 + 180, row * 0.06 + 180);
         return d < G.RADIUS + G.RAG * Math.max(-1, Math.min(1, rag));
+    }
+    /* a drift of sand on its low ground, which is glass otherwise (TerrainGenerator.getTileAt) */
+    sand(col, row) {
+        const N = this.terrain.hillDetailNoise;
+        return N.get(col * 0.09 + 320, row * 0.09 + 320) + 0.35 * N.get(col * 0.23 + 350, row * 0.23 + 350) > GLASS_SITES.SAND;
     }
     /* notes the site a chunk lies in as part of this world, so it stays where it is (StructureSpawner, before the chunk's record is written) */
     settle(col, row) {
