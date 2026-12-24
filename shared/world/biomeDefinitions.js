@@ -649,7 +649,7 @@ export const BIOME_DEFINITIONS = {
         lightScale: 0.9 /* the dark here swallows light: carried lights (the player's, the party's) reach 90% as far (LightingRenderer) */,
         allowedWeather: [],
         music: { day: 'caveBgm', night: 'caveBgm', battle: 'caveBattleBgm' },
-        battleBackgrounds: { day: 'caveBattleBg', dusk: 'caveBattleBg', night: 'caveBattleBg' },
+        battleBackgrounds: { day: 'catacombsBattleBg', dusk: 'catacombsBattleBg', night: 'catacombsBattleBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },

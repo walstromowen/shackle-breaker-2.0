@@ -643,6 +643,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     caveBattleBg: './assets/backgrounds/cave_battle_bg.png', // one background for every hour: it is always dark down there
     sandCastleBattleBg: './assets/backgrounds/sand_castle_battle_bg.png',
     panzerianHallsBattleBg: './assets/backgrounds/panzerian_halls_battle_bg.png',
+    catacombsBattleBg: './assets/backgrounds/catacombs_battle_bg.png',
     shackle_breaker_theme_1: './assets/audio/music/Shackle_Breaker_Theme_1.mp3',
     shackledMarchBgm: './assets/audio/music/shackled_march.mp3',
     prologueMarch: './assets/audio/sfx/encounters/story/prologue/prologue_march.wav',

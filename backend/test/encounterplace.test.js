@@ -61,8 +61,8 @@ test('a picture that runs out of its cell fades on the cut side only; one cut ou
     assert.equal(cutSides((x, y) => (y > 120 && x > 40 && x < 60 ? 255 : 0), n).bottom, false);
 });
 
-test('the Sand Castle and the Panzerian halls each have a painting of their own, at every hour', () => {
-    for (const [id, key] of [['SAND_CASTLE_INTERIOR', 'sandCastleBattleBg'], ['PANZERIAN_HALLS_INTERIOR', 'panzerianHallsBattleBg']]) {
+test('the Sand Castle, the Panzerian halls and the catacombs each have a painting of their own, at every hour', () => {
+    for (const [id, key] of [['SAND_CASTLE_INTERIOR', 'sandCastleBattleBg'], ['PANZERIAN_HALLS_INTERIOR', 'panzerianHallsBattleBg'], ['CATACOMBS_INTERIOR', 'catacombsBattleBg']]) {
         assert.deepEqual([...new Set(Object.values(BIOME_DEFINITIONS[id].battleBackgrounds))], [key]);
     }
 });

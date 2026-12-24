@@ -287,7 +287,7 @@ export class BattleHUDRenderer {
   }
 
   drawEnemyCards(enemies, state, hitboxes = []) {
-    const ENEMY_CARD_H = 114;   // 77 for the name and HP bar + a strip along the bottom for status icons
+    const ENEMY_CARD_H = 102;   // the name, the HP bar, a strip for status icons: three cards stay under the third enemy's feet and shadow
     const stackHeight = (enemies.length * ENEMY_CARD_H) + ((enemies.length - 1) * this.HUD.GAP);
     const bottomMargin = 228;
     const targetX = this.config.CANVAS_WIDTH - this.HUD.CARD_W - 36;
@@ -352,15 +352,15 @@ export class BattleHUDRenderer {
       this.ctx.fillStyle = UITheme.colors.textMain;
       this.ctx.textAlign = 'right';
       this.ctx.textBaseline = 'alphabetic'; // Force the text to draw upwards
-      this.ctx.fillText(enemy.name, currentX + this.HUD.CARD_W - this.HUD.PADDING_X, y + 34);
+      this.ctx.fillText(enemy.name, currentX + this.HUD.CARD_W - this.HUD.PADDING_X, y + 30);
 
       this.ctx.textAlign = 'left';
       // the icons sit in their own strip under the HP bar, lined up with the right edge like the name and the bar
-      this.drawStatusEffects(enemy, currentX + this.HUD.PADDING_X, y + 72, { maxWidth: this.HUD.CARD_W - this.HUD.PADDING_X * 2, alignRight: true });
+      this.drawStatusEffects(enemy, currentX + this.HUD.PADDING_X, y + 61, { maxWidth: this.HUD.CARD_W - this.HUD.PADDING_X * 2, alignRight: true });
 
       const displayHp = this.getDisplayStat(enemy, 'hp', enemy.hp || 0);
       const barX = (currentX + this.HUD.CARD_W - this.HUD.PADDING_X) - this.HUD.BAR_WIDTH;
-      const barY = y + 48;
+      const barY = y + 42;
 
       this.ui.drawBar(barX, barY, this.HUD.BAR_WIDTH, this.HUD.BAR_HEIGHT, displayHp, enemy.maxHp || 10, UITheme.colors.hp, UITheme.colors.hpDim);
   }
