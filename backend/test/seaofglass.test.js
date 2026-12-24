@@ -30,25 +30,39 @@ test('the same seed always has its Seas of Glass in the same places, away from t
     assert.notEqual(t.getBiomeAt(0, 0).id, 'SEA_OF_GLASS');
 });
 
-test('it lies on the land without moving it: every cliff stays, and the low ground, water and all, is glass with a little sand', () => {
-    const t = world(), s = first(t), bare = world();
-    bare.glass.has = () => false;
-    let low = 0, sand = 0, n = 0;
+test('it is one flat sheet of glass, over hills and water alike, with a little sand', () => {
+    const t = world(), s = first(t);
+    let sand = 0, n = 0;
     for (let dy = -60; dy <= 60; dy += 3) for (let dx = -60; dx <= 60; dx += 3) {
         const c = s.x + dx, r = s.y + dy;
         if (t.getBiomeAt(c, r).id !== 'SEA_OF_GLASS') continue;
-        const a = t.getTileAt(c, r), b = bare.getTileAt(c, r);
+        const a = t.getTileAt(c, r);
         n++;
-        if (b >= 2) { assert.equal(a, b, `${c},${r}`); continue; }
-        low++;
-        assert.ok(a === 1 || a === 2, 'no water in it');
+        assert.ok(a === 1 || a === 2, `${c},${r}: ${a}, no water and no cliff in it`);
         if (a === 1) sand++;
     }
-    assert.ok(n > 500 && low > 50, `${n} cells, ${low} of them low ground`);
+    assert.ok(n > 500, `${n} cells`);
     assert.ok(sand > 0 && sand < n * 0.1, `very little sand: ${sand} of ${n}`);
-    const tex = BIOME_DEFINITIONS.SEA_OF_GLASS.blobTileset;
-    assert.equal(tex.groundTex.primary, 'glassMatGlass', 'glass is its ground at every height');
-    assert.ok(tex.levelDirt.threshold >= 0.7, 'and sand only drifts over it');
+    assert.equal(BIOME_DEFINITIONS.SEA_OF_GLASS.blobTileset.groundTex.primary, 'glassMatGlass');
+});
+
+test('its mountains are few, inside its edge, clear of each other, drawn, and some have a cave', () => {
+    const t = world(), s = first(t), G = GLASS_SITES, crags = [];
+    quiet(() => { for (let gy = -6; gy <= 6; gy++) for (let gx = -6; gx <= 6; gx++) { const m = t.glass._cragOf(Math.floor(s.x / G.SPACING) + gx, Math.floor(s.y / G.SPACING) + gy); if (m) crags.push(m); } });
+    assert.ok(crags.length >= 5 && crags.length <= 40, `${crags.length} of them`);
+    for (const id of [...G.CRAGS, G.CAVE_CRAG]) {
+        const d = MAP_OBJECTS_DEFINITIONS[id];
+        assert.ok(d && d.isSolid, id);
+        assert.ok(fs.existsSync(new URL(`../../frontend/src/assets/mapObjects/${d.sheet}.png`, import.meta.url)), d.sheet);
+    }
+    assert.ok(MAP_OBJECTS_DEFINITIONS.GLASS_CRAG_MOUTH, 'the mouth of the one with a cave');
+});
+
+test('desert and snow never touch: plains run between them, but in a world begun before they did', () => {
+    const touch = (t) => { let n = 0; for (let r = -900; r < 900; r += 12) for (let c = -900; c < 900; c += 12) { const a = t._naturalBiomeAt(c, r).id; for (const b of [t._naturalBiomeAt(c + 12, r).id, t._naturalBiomeAt(c, r + 12).id]) if ((a === 'DESERT' && b === 'SNOWY_MOUNTAINS') || (b === 'DESERT' && a === 'SNOWY_MOUNTAINS')) n++; } return n; };
+    assert.equal(touch(world()), 0);
+    gameState.world.meadowBelt = false;
+    try { assert.ok(touch(world()) > 0, 'an old world keeps its land'); } finally { gameState.world.meadowBelt = true; }
 });
 
 test('land a saved world has already made keeps what it had, and one that was seen stays', () => {

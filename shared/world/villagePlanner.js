@@ -1206,7 +1206,6 @@ export class VillagePlanner {
         }
         /* a street on a cliff level is dirt only to the eye (a dirt TILE there would be a pit); on the low ground it is a dirt tile, except where that would
            pull a cliff down (_wouldClip: those cells stay grass, so the stair and the cliff beside the street keep their shape) */
-        let levelPaths = false;
         let n = 0;
         for (const key of roadKeys) {
             if (++n % 24 === 0) yield;
@@ -1215,7 +1214,7 @@ export class VillagePlanner {
             if (paved) {
                 if (isPlateau(this.getTileAt(c, r))) {
                     gameState.world.levelPaths[key] = 1;
-                    levelPaths = true;
+                    this.terrain.touch(c, r);
                 } else if (!this._wouldClip(c, r)) {
                     overrides[key] = cfg.pathTile;
                     this.terrain.invalidateTile(key);
@@ -1223,7 +1222,6 @@ export class VillagePlanner {
             }
             this.modifyWorld(c, r, null);
         }
-        if (levelPaths) this.terrain.overrideVersion = (this.terrain.overrideVersion || 0) + 1;
         /* a verge round the roads: no random tree or rock grows right up to the dirt (structures and anything already decided are left alone) */
         if (cfg.verge > 0) {
             const v = cfg.verge;

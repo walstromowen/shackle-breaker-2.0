@@ -199,7 +199,7 @@ test('the overworld slides the player on across ice, without a fight rolled on t
     const src = read('frontend/src/screens/overworld/overworldController.js');
     assert.match(src, /if \(this\.continueSlide\(\)\) return;\s*\r?\n\s*this\.player\.sliding = false;\s*\r?\n\s*\r?\n\s*this\.checkTileEvents\(\);/, 'the slide goes on before any fight is rolled');
     assert.match(src, /continueSlide\(\) \{[\s\S]*?wm\.isIce\(gameState\.player\.col, gameState\.player\.row\)[\s\S]*?this\.isSpaceFree\(nextX, nextY\)[\s\S]*?this\.player\.sliding = true;/);
-    assert.match(src, /The floor is ice: you slide until something stops you\./);
+    assert.match(src, /You are on ice: you slide until something stops you\./);
     assert.match(src, /this\.player\.animState = this\.player\.sliding \? 'idle'/, 'no steps while sliding');
     assert.match(read('shared/world/worldManager.js'), /isIce\(col, row\) \{\s*return !!\(this\.terrain && this\.terrain\.isIce && this\.terrain\.isIce\(col, row\)\);/);
 });

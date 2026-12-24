@@ -19,6 +19,8 @@ const npcBody = (entityId, facing = 'DOWN') => {
     return { character: { entity: entityId, sheet: entity.spriteOverworld, facing, row: IDLE_ROW_OF[facing] }, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } };
 };
 
+const glassCrag = (sheet, w, h) => ({ sheet, spriteX: 0, spriteY: 0, width: w, height: h, isSolid: true, isGround: false, isAnchor: true, blocksLight: 3,
+    hitboxes: [{ xOffset: 0, yOffset: -1, w, h: 2 }], clearance: { left: 1, right: w, up: h - 1, down: 1 } });
 export const MAP_OBJECTS_DEFINITIONS = {
     // --- GROUND DECORATION ---
     GRASS_COVERAGE_1: { sheet: 'objGrassCoverage1', spriteX: 6, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
@@ -179,8 +181,19 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SCORCHED_BOULDER_1: { sheet: 'objScorchedBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     SCORCHED_BOULDER_2: { sheet: 'objScorchedBoulder2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     BONES_IN_GLASS: { sheet: 'objBonesInGlass', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'bone', amount: 1 } },
+    /* its mountains (glassSites.js puts them; art tools/art/glassCrags.py): crags of broken spires. The two rows of their feet are solid; `clearance`: the
+       ground their picture covers, and a row or more before it, that nothing else stands on. GLASS_CRAG_CAVE has a cave mouth in its foot. */
+    GLASS_CRAG_1: glassCrag('objGlassCrag1', 7, 9),
+    GLASS_CRAG_2: glassCrag('objGlassCrag2', 9, 8),
+    GLASS_CRAG_3: glassCrag('objGlassCrag3', 4, 7),
+    GLASS_CRAG_4: glassCrag('objGlassCrag4', 5, 5),
+    GLASS_CRAG_CAVE: { ...glassCrag('objGlassCragCave', 7, 8), clearance: { left: 1, right: 7, up: 7, down: 3 },
+        hitboxes: [{ xOffset: 0, yOffset: -1, w: 7, h: 1 }, { xOffset: 0, yOffset: 0, w: 3, h: 1 }, { xOffset: 4, yOffset: 0, w: 3, h: 1 }],
+        companions: [{ id: 'GLASS_CRAG_MOUTH', dx: 3, dy: 0 }] },
+    GLASS_CRAG_MOUTH: { sheet: 'objGlassCragMouth', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'DESERT_CAVE', isRepeatable: true, walkIn: true } },
     /* ORE DEPOSITS: solid rock with a vein in it. Mined with a pickaxe (it must be equipped, like an axe for a tree): the deposit gives `amount` of `itemId` and is gone. `duration` = seconds of swinging. */
-    COAL_DEPOSIT: { sheet: 'objCoalDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'coal', amount: 4, duration: 2 } }, // caves
+    COAL_DEPOSIT: { sheet: 'objCoalDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'coal', amount: 1, maxAmount: 3, duration: 2 } }, // caves
     IRON_ORE_DEPOSIT: { sheet: { default: 'objIronOreDeposit', SNOWY_MOUNTAINS: 'objIronOreDepositSnow', ICE_CAVE_INTERIOR: 'objIronOreDepositSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'iron_ore', amount: 1, duration: 3 } }, // deep caves, high in the snowy mountains
     COPPER_ORE_DEPOSIT: { sheet: 'objCopperOreDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'copper_ore', amount: 2, duration: 2.5 } }, // caves
     TIN_ORE_DEPOSIT: { sheet: 'objTinOreDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'tin_ore', amount: 2, duration: 2.5 } }, // plains
@@ -675,20 +688,18 @@ export const MAP_OBJECTS_DEFINITIONS = {
     HALLS_TIGER: { sheet: 'objHallsTiger', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
 };
 
-/* Objects whose art has no shadow of its own (the trees, rocks and houses have theirs painted in) get a soft contact shadow from the renderer
-   (MapRenderer.drawContactShadow): 'band' for pieces that stand side by side in a run (a wall's stakes, a fence, the fort's gate), 'ellipse' for
-   the rest. Doors and gates set into walls, cave mouths and exits, and a castle's own towers and keep stand in the terrain and have none. */
-const CONTACT_SHADOWS = {
-    band: ['WOODEN_FENCE_H', 'WOODEN_FENCE_V', 'WOODEN_FENCE_TL_CORNER', 'WOODEN_FENCE_TR_CORNER', 'WOODEN_FENCE_BL_CORNER', 'WOODEN_FENCE_BR_CORNER',
-        ...Array.from({ length: 32 }, (_, n) => `FORT_PALISADE_${n}`), 'FORT_GATE', 'FORT_BARRICADE_1', 'FORT_BARRICADE_2'],
-    ellipse: ['FORT_TOWER', 'FORT_TENT', 'FORT_CRAFT_TENT', 'OUTPOST_TENT', 'OUTPOST_COMMAND_TENT', 'OUTPOST_BANNER', 'OUTPOST_BRAZIER', 'FORT_WEAPON_RACK', 'FORT_BALLISTA_1', 'FORT_BALLISTA_2', 'FORT_BALLISTA_S', 'FORT_BALLISTA_E', 'FORT_BALLISTA_W', 'FORT_TREBUCHET', 'TENT_LANTERN', 'WOODEN_FENCE_FALLEN', 'TREE_STUMP', 'SNOWY_TREE_STUMP',
-        'STRANGE_OBELISK', 'RUINED_CARRIAGE', 'RUINED_CARRIAGE_LOOTED', ...Array.from({ length: 15 }, (_, n) => `FALLEN_SOLDIER_${n + 1}`), 'MYSTERIOUS_ALTAR',
-        'CAMPFIRE', 'STANDING_TORCH', 'COUNTER', 'LEVER', 'LEVER_ON', 'BRAZIER_UNLIT', 'ANCIENT_BARREL', 'RUINED_BARREL', 'ANCIENT_SKELETON', 'GREAT_SKELETON',
-        'SAND_CASTLE', 'SAND_BLOCK', 'SAND_PLATE_BLOCK', 'SAND_PILLAR', 'SAND_STATUE', 'SAND_KING', 'SAND_THRONE',
-        'HALLS_SLAG', 'HALLS_PLATE_SLAG', 'HALLS_ANVIL', 'HALLS_VALVE', 'HALLS_VALVE_OPEN', 'HALLS_GAUGE', 'HALLS_GAUGE_LIT', 'HALLS_RESET', 'MAULWURF', 'HALLS_BOILER', 'HALLS_GEARS', 'HALLS_TIGER', 'HALLS_BRAZIER'],
-};
-for (const [kind, ids] of Object.entries(CONTACT_SHADOWS)) {
-    for (const id of ids) if (MAP_OBJECTS_DEFINITIONS[id]) MAP_OBJECTS_DEFINITIONS[id] = { ...MAP_OBJECTS_DEFINITIONS[id], shadow: kind };
+/* THE SHADE THINGS STAND IN (MapRenderer.drawShades), given to everything that stands on the ground: a tree in leaf the pool under its boughs
+   ('crown'), a piece of a run (a fence, a fort's wall) a straight strip ('strip'), the rest a pool round their foot ('pool').
+   None: what is part of the terrain or of a wall (doors, gates, cave mouths, stairs, a castle's and an outpost's own towers), and what lies flat (rugs,
+   tracks, tufts of grass, plates, traps), so an object that is ground (isGround) only has one if it is named here. A person or a beast has its own. */
+const CROWNS = ['PINE_TREE', 'SNOWY_PINE_TREE', 'OAK_TREE_1', 'DEAD_TREE'];
+const STRIPS = /^(WOODEN_FENCE_[HVTB]|FORT_PALISADE_|FORT_GATE$|FORT_BARRICADE_)/;
+const NO_SHADE = /DOOR|EXIT|_ENTRANCE|GATEWAY|CATACOMB|^CASTLE_(TOWER_|KEEP|GATEHOUSE)|^OUTPOST_(TOWER_|GATE_)|^BOSS_LEVER|^FIREPLACE$/;
+const LOW = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'FLINT_ROCK', 'DESERT_SKULL', 'BONE_PILE', 'HEALING_HERB', 'ALOE_PLANT',
+    'COTTON_PLANT', 'WHEAT_PLANT', 'INVIGORATING_HERB', 'ILLUMINATING_HERB', 'STOOL', 'CHAIR'];
+for (const [id, d] of Object.entries(MAP_OBJECTS_DEFINITIONS)) {
+    if (d.character || !d.sheet || NO_SHADE.test(id) || (d.isGround && !LOW.includes(id))) continue;
+    MAP_OBJECTS_DEFINITIONS[id] = { ...d, shadow: CROWNS.includes(id) ? 'crown' : STRIPS.test(id) ? 'strip' : 'pool' };
 }
 
 

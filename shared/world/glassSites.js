@@ -2,15 +2,17 @@
 
    The world is cut into REGION x REGION squares. Each may hold one, with chance CHANCE, at a spot picked from the world seed (of TRIES) where desert
    meets snow (enough of both, hardly any plains), away from the start of the world and clear of the castles and the Panzerian outposts. It reaches
-   out about RADIUS cells, RAG either way, its edge wandering; plains cells inside it stay plains.
+   out about RADIUS cells, RAG either way, its edge wandering; plains cells inside it stay plains (but for the belt of them that keeps the desert and
+   the snow apart: there it is the glass that lies between the two).
 
-   It is only a skin (TerrainGenerator._landBiomeAt): the land keeps the shape of the desert and the snow it lies on, level for level, so nothing
-   moves when one appears in a world. Only the low ground is different: every lake, river and dry strip in it is fused glass, but for a few
-   drifts of sand (TerrainGenerator.getTileAt).
+   Its land is its own: one flat sheet of fused glass, over the hills, lakes and rivers of the desert and the snow it took the place of (their cliffs step
+   down to it at its edge), with a few drifts of sand (TerrainGenerator.getTileAt). Out of it stand its mountains (cragAt): few and far between, jagged
+   clusters of broken spires. They are map objects, not cliffs, so their outline can be as sharp as they are; one in five has a cave mouth.
 
    Nothing is stored but which ones the party has come near (gameState.world.castlesBuilt['glass:rx,ry'] = 'x,y', StructureSpawner): a world saved
    before the Seas of Glass existed gets them only where nothing had been generated yet, and one that has been seen stays where it is. */
 import { gameState } from '../core/gameState.js';
+import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 
 export const GLASS_SITES = {
     REGION: 640,
@@ -22,6 +24,10 @@ export const GLASS_SITES = {
     MIN_SHARE: 0.2,      // of the samples inside it: at least this much desert, and this much snow
     MAX_PLAINS: 0.08,
     SAND: 0.5,           // how high the noise must be for a drift of sand on the low ground
+    // its mountains: at most one in a square of SPACING cells, with chance CRAG_CHANCE, one of CRAGS (CAVE of them
+    // CAVE_CRAG, with a cave mouth), CLEAR cells inside its edge
+    SPACING: 26, CRAG_CHANCE: 0.62, CLEAR: 4, CAVE: 0.2,
+    CRAGS: ['GLASS_CRAG_1', 'GLASS_CRAG_2', 'GLASS_CRAG_3', 'GLASS_CRAG_4'], CAVE_CRAG: 'GLASS_CRAG_CAVE',
 };
 const REACH = GLASS_SITES.RADIUS + GLASS_SITES.RAG;   // the farthest it can reach from its middle
 
@@ -38,6 +44,7 @@ export class GlassSites {
         this.seed = terrain.seed;
         this._regions = new Map();
         this._cells = new Map();
+        this._crags = new Map();
     }
     /* the site of region (rx, ry): { id, x, y } (its middle), or null */
     _site(rx, ry) {
@@ -68,7 +75,7 @@ export class GlassSites {
         let n = 0, desert = 0, snow = 0, plains = 0;
         for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
             if (i * i + j * j > 17) continue;
-            const b = this.terrain._naturalBiomeAt(x + Math.round(i * G.RADIUS / 4), y + Math.round(j * G.RADIUS / 4)).id;
+            const b = this.terrain._wildBiomeAt(x + Math.round(i * G.RADIUS / 4), y + Math.round(j * G.RADIUS / 4)).id;
             n++;
             if (b === 'DESERT') desert++; else if (b === 'SNOWY_MOUNTAINS') snow++; else plains++;
         }
@@ -111,6 +118,34 @@ export class GlassSites {
         const a = Math.atan2(row - s.y, col - s.x), N = this.terrain.hillDetailNoise;
         const rag = N.get(Math.cos(a) * 1.7 + s.x * 0.01 + 150, Math.sin(a) * 1.7 + s.y * 0.01 + 150) * 1.1 + 0.5 * N.get(col * 0.06 + 180, row * 0.06 + 180);
         return d < G.RADIUS + G.RAG * Math.max(-1, Math.min(1, rag));
+    }
+    /* the crag of the square (gx, gy): { id, x, y } (its anchor, the left cell of its last row), or null */
+    _cragOf(gx, gy) {
+        const key = gx * 4194304 + gy;
+        let p = this._crags.get(key);
+        if (p !== undefined) return p;
+        const G = GLASS_SITES, h = (salt) => hash(this.seed, gx, gy, salt);
+        p = null;
+        if (h(201) < G.CRAG_CHANCE) {
+            const id = h(205) < G.CAVE ? G.CAVE_CRAG : G.CRAGS[Math.floor(h(202) * G.CRAGS.length)], def = MAP_OBJECTS_DEFINITIONS[id], cl = def.clearance;
+            // its whole ground inside its square and the Sea of Glass, CLEAR cells from the edge
+            const x = gx * G.SPACING + cl.left + Math.floor(h(203) * (G.SPACING - cl.left - cl.right)), y = gy * G.SPACING + cl.up + Math.floor(h(204) * (G.SPACING - cl.up - cl.down));
+            const inside = [-cl.left - G.CLEAR, cl.right + G.CLEAR].every((dx) => [-cl.up - G.CLEAR, 0, cl.down + G.CLEAR].every((dy) => this.has(x + dx, y + dy)));
+            if (inside) p = { id, x, y };
+        }
+        this._crags.set(key, p);
+        return p;
+    }
+    /* what a crag has to say about a cell of the Sea of Glass: its object's id on its anchor, its cave mouth's on that cell, null on the rest of the ground
+       it keeps clear; undefined where there is none (WorldManager._clearedSiteAt) */
+    cragAt(col, row) {
+        const S = GLASS_SITES.SPACING, p = this._cragOf(Math.floor(col / S), Math.floor(row / S));
+        if (!p) return undefined;
+        const def = MAP_OBJECTS_DEFINITIONS[p.id], cl = def.clearance, dx = col - p.x, dy = row - p.y;
+        if (dx < -cl.left || dx > cl.right || dy < -cl.up || dy > cl.down) return undefined;
+        if (!dx && !dy) return p.id;
+        const mouth = (def.companions || []).find((c) => c.dx === dx && c.dy === dy);
+        return mouth ? mouth.id : null;
     }
     /* a drift of sand on its low ground, which is glass otherwise (TerrainGenerator.getTileAt) */
     sand(col, row) {

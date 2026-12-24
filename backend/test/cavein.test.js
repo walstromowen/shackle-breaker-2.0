@@ -66,7 +66,8 @@ test('the spider nest fights spiders only, and the rubble is still there afterwa
 
 test('it can happen inside caves (the ice caves and the sandstone caves too), at any hour, and nowhere else', () => {
     const CAVES = ['CAVE_INTERIOR', 'ICE_CAVE_INTERIOR', 'DESERT_CAVE_INTERIOR'];
-    for (const id of CAVES.slice(1)) assert.deepEqual(BIOME_DEFINITIONS[id].encounters, BIOME_DEFINITIONS.CAVE_INTERIOR.encounters, `${id} as often as a cave`);
+    const itsOwn = (id) => ({ rate: BIOME_DEFINITIONS[id].encounters.rate, pools: BIOME_DEFINITIONS[id].encounters.pools.filter(p => p.id !== 'under_the_ice') });
+    for (const id of CAVES.slice(1)) assert.deepEqual(itsOwn(id), itsOwn('CAVE_INTERIOR'), `${id} as often as a cave`);
     const cave = BIOME_DEFINITIONS.CAVE_INTERIOR.encounters;
     assert.ok(cave.rate > 0 && cave.rate <= 0.0025, 'Cave In is rare: no more likely than the rarest encounter elsewhere');
     const pool = cave.pools.find(p => p.id === 'cave_in');

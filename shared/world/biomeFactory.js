@@ -31,7 +31,11 @@ class BiomeFactory {
      * the map as broad regions of its own. (Cutting a single field into low / middle / high would make the middle biome a thin band, a ring,
      * around the other two.) A small bonus lets the plains win close calls, since it is the biome the player starts in.
      */
-    determineBiome(snowyField, plainsField, desertField) {
+    /* `belt`: where desert and snow would meet (their fields within BELT of each other) it is plains: a strip of milder land runs between the
+       two, some thirty to eighty cells across, so sand never lies against snow. */
+    determineBiome(snowyField, plainsField, desertField, belt = false) {
+        const BELT = 0.06;
+        if (belt && Math.abs(snowyField - desertField) < BELT) return this.getBiome('PLAINS');
         const PLAINS_BONUS = 0.04;
         const plains = plainsField + PLAINS_BONUS;
         if (snowyField > plains && snowyField > desertField) return this.getBiome('SNOWY_MOUNTAINS');

@@ -19,6 +19,8 @@ ui_icons: './assets/icons/ui_icons.png',
     // the ground textures (seamless, world-space: BlobTerrainRenderer groundTex; tools/art/sources/*_rollout/ground.py)
     plainsMatGrass:      './assets/tilesets/plains/material/grass_flat.png',
     plainsMatDirt:       './assets/tilesets/plains/material/dirt.png',
+    blightMatGrass:      './assets/tilesets/capital_blight/material/blight.png',   // the Blighted March (tools/art/blightGround.py)
+    blightMatAsh:        './assets/tilesets/capital_blight/material/ash.png',
     desertMatSand:       './assets/tilesets/desert/material/sand.png',
     desertMatPan:        './assets/tilesets/desert/material/pan.png',
     glassMatSand:        './assets/tilesets/sea_of_glass/material/sand.png',   // the Sea of Glass (tools/art/glassTileset.py)
@@ -118,7 +120,6 @@ ui_icons: './assets/icons/ui_icons.png',
     snowyMountainsCliffExt:         './assets/tilesets/snowy_mountains/cliff_blob47_ext.png',
     snowyMountainsCliffShadow:      './assets/tilesets/snowy_mountains/cliff_blob47_shadow.png',
     snowyMountainsWaterAnim:        './assets/tilesets/snowy_mountains/water_blob47_anim.png',
-    snowyMountainsRiverShore:       './assets/tilesets/snowy_mountains/river_shore_blob47_anim.png',
     snowyMountainsWaterInterior:    './assets/tilesets/snowy_mountains/water_interior_anim.png',
     snowyMountainsCliffStairs:      './assets/tilesets/snowy_mountains/cliff_stairs.png',   // after snowyMountainsCliffShadow
 
@@ -291,6 +292,8 @@ ui_icons: './assets/icons/ui_icons.png',
     objFulgurite1: './assets/mapObjects/objFulgurite1.png', objFulgurite2: './assets/mapObjects/objFulgurite2.png',
     objGlassShards1: './assets/mapObjects/objGlassShards1.png', objGlassShards2: './assets/mapObjects/objGlassShards2.png', objGlassShards3: './assets/mapObjects/objGlassShards3.png',
     objScorchedBoulder1: './assets/mapObjects/objScorchedBoulder1.png', objScorchedBoulder2: './assets/mapObjects/objScorchedBoulder2.png',
+    objGlassCrag1: './assets/mapObjects/objGlassCrag1.png', objGlassCrag2: './assets/mapObjects/objGlassCrag2.png', objGlassCrag3: './assets/mapObjects/objGlassCrag3.png',
+    objGlassCrag4: './assets/mapObjects/objGlassCrag4.png', objGlassCragCave: './assets/mapObjects/objGlassCragCave.png', objGlassCragMouth: './assets/mapObjects/objGlassCragMouth.png',
     objBonesInGlass: './assets/mapObjects/objBonesInGlass.png', objCaveEntranceGlass: './assets/mapObjects/objCaveEntranceGlass.png',
     objBoulder1: './assets/mapObjects/objBoulder1.png',
     objBoulder2: './assets/mapObjects/objBoulder2.png',

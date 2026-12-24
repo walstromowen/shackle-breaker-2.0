@@ -178,7 +178,7 @@ export const BIOME_DEFINITIONS = {
             stackShadows: true /* a two-tall wall throws one shadow */,
             stairRects: { C: [[0, 0, 64, 96], [64, 0, 64, 96]] } /* the castle's own stone flights (kind 'C') */,
         },
-        minimap: { grass: '#5b9448', dirt: '#77706a', water: '#3b73a6', rock: '#a29b8e', stair: '#f2e27a' },
+        minimap: { grass: '#5f584b', dirt: '#4c4840', water: '#3b73a6', rock: '#c4bba6', stair: '#f2e27a', building: '#3d4354' } /* cobbled wards, pale stone walls, slate roofs */,
         allowedWeather: ['thunderstorm'],
         permanentWeather: 'thunderstorm' /* the Blighted March's, round it */,
         music: { day: 'castleGroundsBgm', night: 'castleGroundsBgm', battle: 'plainsBattleBgm' } /* Abandoned Town, at every hour */,
@@ -324,7 +324,6 @@ export const BIOME_DEFINITIONS = {
             cliffShadow: 'snowyMountainsCliffShadow',
             cliffStairs: 'snowyMountainsCliffStairs',
             waterAnim: 'snowyMountainsWaterAnim',
-            riverShoreAnim: 'snowyMountainsRiverShore' /* the shore wash a river wears where it runs along this biome's bank: the river's own water colours with this biome's bank colours (see BlobTerrainRenderer._bankPack) */,
             waterInterior: 'snowyMountainsWaterInterior',
             levelDirt: null /* frozen dirt only on the lowest ground, never on the tops of the cliffs */,
         },
@@ -372,7 +371,13 @@ export const BIOME_DEFINITIONS = {
             ],
         },
         battles: { rate: 0.005, tables: { day: 'snowy_mountains_battles_day', dusk: 'snowy_mountains_battles_day', night: 'snowy_mountains_battles_night', bloodMoon: 'snowy_mountains_battles_blood_moon' } } /* half the plains' / desert's 0.01 */,
-        encounters: { rate: 0.0025, type: 'time_weighted', pools: [] },   /* nothing roams the peaks; the rate stays so the Shackling can still find a party with a shackled member (BiomeModel.getEncounter) */
+        encounters: { rate: 0.0035, type: 'time_weighted', pools: [
+            // a step in 285 or so (story/encounters/snowAndCaves.js). Their weights are small beside the Shackling's own (CORRUPTION.BETRAYAL_WEIGHT), so a party
+            // with a shackled member meets that about as often as when nothing else was met here (0.0025)
+            { weight: 10, id: 'hermits_fire', allowedTimes: ['dusk', 'night'] },
+            { weight: 10, id: 'iced_patrol', allowedTimes: ['day', 'dusk', 'night'] },
+            { weight: 10, id: 'under_the_ice', allowedTimes: ['day', 'dusk', 'night'] },
+        ] },
     },
     HOUSE_INTERIOR: {
         id: 'HOUSE_INTERIOR',
@@ -525,7 +530,11 @@ export const BIOME_DEFINITIONS = {
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] } /* the CaveGenerator places the rocks itself (see `scatter` in interiorDefinitions.js) */,
-        encounters: { rate: 0.0015, type: 'time_weighted', pools: [{ weight: 100, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] }] } /* RARE: a step in 650 or so, under the rarest elsewhere (the snowy mountains' 0.0025); a cave has no daylight, so every hour counts */,
+        encounters: { rate: 0.0025, type: 'time_weighted', pools: [
+            { weight: 40, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] },
+            { weight: 28, id: 'lamp_in_the_dark', allowedTimes: ['day', 'dusk', 'night'] },
+            { weight: 28, id: 'webbed_chest', allowedTimes: ['day', 'dusk', 'night'] },
+        ] } /* RARE: a step in 400 or so (the cave-in a step in a thousand, as it always was nearly); a cave has no daylight, so every hour counts */,
         battles: { rate: 0.0125, tables: { day: 'cave_battles', dusk: 'cave_battles', night: 'cave_battles' } } /* a step in 80: a little more often than anywhere outside (1 in 200 by day, 1 in 100 at night); same table at every hour */,
     },
     /* The ice caves under the snowy mountains (interiorDefinitions.js ICE_CAVE): a cave in glacier ice (assets/tilesets/ice_cave_interior: blue ice
@@ -558,7 +567,12 @@ export const BIOME_DEFINITIONS = {
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },
-        encounters: { rate: 0.0015, type: 'time_weighted', pools: [{ weight: 100, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] }] },
+        encounters: { rate: 0.0025, type: 'time_weighted', pools: [
+            { weight: 40, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] },
+            { weight: 28, id: 'lamp_in_the_dark', allowedTimes: ['day', 'dusk', 'night'] },
+            { weight: 28, id: 'webbed_chest', allowedTimes: ['day', 'dusk', 'night'] },
+            { weight: 28, id: 'under_the_ice', allowedTimes: ['day', 'dusk', 'night'] },
+        ] },
         battles: { rate: 0.0125, tables: { day: 'ice_cave_battles', dusk: 'ice_cave_battles', night: 'ice_cave_battles' } },
     },
     /* The sandstone caves under the desert (interiorDefinitions.js DESERT_CAVE): halls cut through layered sandstone (assets/tilesets/desert_cave_interior:
@@ -591,7 +605,11 @@ export const BIOME_DEFINITIONS = {
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },
-        encounters: { rate: 0.0015, type: 'time_weighted', pools: [{ weight: 100, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] }] },
+        encounters: { rate: 0.0025, type: 'time_weighted', pools: [
+            { weight: 40, id: 'cave_in', allowedTimes: ['day', 'dusk', 'night'] },
+            { weight: 28, id: 'lamp_in_the_dark', allowedTimes: ['day', 'dusk', 'night'] },
+            { weight: 28, id: 'webbed_chest', allowedTimes: ['day', 'dusk', 'night'] },
+        ] },
         battles: { rate: 0.0125, tables: { day: 'desert_cave_battles', dusk: 'desert_cave_battles', night: 'desert_cave_battles' } },
     },
     /* The dungeon under the Sand Castle (interiorDefinitions.js SAND_CASTLE): the catacombs' halls and caverns in sandstone (assets/tilesets/
@@ -704,13 +722,14 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
     battleBackgrounds: { day: 'blightedMarchBattleDayBg', dusk: 'blightedMarchBattleDuskBg', night: 'blightedMarchBattleNightBg' } /* the night one is the prologue's place too */,
     blobTileset: {
         ...BIOME_DEFINITIONS.PLAINS.blobTileset,
+        groundTex: { primary: 'blightMatGrass', secondary: 'blightMatAsh' } /* the plains' own ground, dead and dark (tools/art/blightGround.py) */,
         primaryFloor: 'blightPrimaryFloor', secondaryFloor: 'blightSecondaryFloor', secondaryOnLevel: 'blightSecondaryOnLevel',
         cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffExt: 'blightCliffExt', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
         litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'blightLitter' },
     },
     allowedWeather: ['thunderstorm'],
     permanentWeather: 'thunderstorm' /* a storm that never ends (TimeSystem.permanentWeatherFor) */,
-    minimap: { grass: '#7a7458', dirt: '#857462', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' },
+    minimap: { grass: '#615b46', dirt: '#4e433e', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' },
     structures: { rate: 0, pools: [] },
     mapObjects: {
         [CONFIG.TILE_TYPES.LAYER_2]: [
@@ -740,7 +759,6 @@ BIOME_DEFINITIONS.SEA_OF_GLASS = {
     blobTileset: {
         ...BIOME_DEFINITIONS.DESERT.blobTileset,
         groundTex: { primary: 'glassMatGlass', secondary: 'glassMatSand', softEdge: 1 } /* glass at every height; sand only in patches */,
-        levelDirt: { scale: 7, threshold: 0.72 } /* a few drifts of sand on the cliffs too */,
         primaryFloor: 'glassPrimaryFloor', secondaryFloor: 'glassSecondaryFloor', secondaryOnLevel: 'glassSecondaryOnLevel',
         cliffFloor: 'glassCliffFloor', cliffWall: 'glassCliffWall', cliffExt: 'glassCliffExt', cliffShadow: 'desertCliffShadow', cliffStairs: 'glassCliffStairs',
     },
@@ -759,9 +777,7 @@ BIOME_DEFINITIONS.SEA_OF_GLASS = {
             { chance: 0.014, pool: ['SCORCHED_BOULDER_1', 'SCORCHED_BOULDER_2'] },
             { chance: 0.05, pool: ['GLASS_SHARDS_1', 'GLASS_SHARDS_2', 'GLASS_SHARDS_3'] } /* splinters lying about, 5% */,
             { chance: 0.244, rangeStart: 0.24, id: 'BONES_IN_GLASS' } /* 0.4% */,
-            { chance: 0.1, id: 'CAVE_ENTRANCE' } /* keep LAST (see the plains) */,
         ],
-        [CONFIG.TILE_TYPES.LAYER_3]: [{ chance: 0.01, pool: ['GLASS_SHARDS_1', 'GLASS_SHARDS_2', 'GLASS_SHARDS_3'] }],
         [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.018, pool: ['GLASS_SPIKES_1', 'GLASS_SPIKES_2'] }, { chance: 0.02, pool: ['GLASS_SHARDS_1', 'GLASS_SHARDS_2', 'GLASS_SHARDS_3'] }],
     },
     encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,

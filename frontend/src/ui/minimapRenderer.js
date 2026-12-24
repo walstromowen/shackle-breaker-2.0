@@ -14,7 +14,7 @@ import { markersOn, markerColor } from '../../../shared/world/mapMarkers.js';
  *     A thin line in the colour of that level's cliff face (CONFIG.MINIMAP.outline pixels wide) runs along the north, east and west edge of every cliff level
  *     where the land next to it is lower, so the outline of each plateau shows (the south edge is the rock face itself). It is not drawn next to a stair.
  *     The levels come from biomeDefinitions.js too (layerIndex, FIRST_PLATEAU, CLIFF_LEVELS), so a taller TOP_LAYER needs no change here.
- *   - buildings (solid objects of 6+ tiles without an interaction, e.g. the houses) as brown blocks, and dots for doors (WARP) and crafting stations
+ *   - buildings (solid objects of 6+ tiles without an interaction, e.g. the houses) as brown blocks (or the `building` colour of the biome they stand in: a castle's slate roofs), and dots for doors (WARP) and crafting stations
  *     (CONFIG.MINIMAP.markers: interaction type -> colour), and a red dot for each person standing in the world (an NPC: a character sheet with an encounter).
  *     Trees, rocks, pickups, chests and other encounters are not shown.
  *   - a faint rectangle for the part of the world the main view shows, and an arrow for the player that points the way the player faces.
@@ -69,7 +69,7 @@ function buildPalette(src) {
         top.push(mix(grass, rock, Math.min(0.75, 0.16 * k)));       // higher land is more rock: the levels separate in light biomes (snow) as well as dark ones
         face.push(mix(rock, [0, 0, 0], Math.min(0.7, 0.3 + 0.05 * k)));
     }
-    return { water: hex(src.water), dirt: hex(src.dirt), grass, stair: hex(src.stair), top, face };
+    return { rock: 'rgb(' + rock.join(',') + ')', water: hex(src.water), ice: hex(src.ice || '#86bde2'), dirt: hex(src.dirt), grass, stair: hex(src.stair), building: src.building || null, top, face };
 }
 
 const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
@@ -135,11 +135,12 @@ export class MinimapRenderer {
             e.cv.height = CHUNK * this.cfg.zoom;
             e.ctx = e.cv.getContext('2d');
         }
-        if (!e.job || e.job.ver !== ver) e.job = { ver, i: 0, lv: new Int8Array(G * G), st: new Uint8Array(G * G), pal: new Array(CHUNK * CHUNK), inside: this._inside };
+        if (!e.job || e.job.ver !== ver) e.job = { ver, i: 0, lv: new Int8Array(G * G), st: new Uint8Array(G * G), ice: new Uint8Array(G * G), pal: new Array(CHUNK * CHUNK), inside: this._inside };
         const job = e.job, N = G * G;
         let i = job.i;
         do {
             const gx = i % G, gy = (i / G) | 0, c = e.cx * CHUNK + gx - 1, r = e.cy * CHUNK + gy - 1;
+            job.ice[i] = !job.inside && wm.isIce && wm.isIce(c, r) ? 1 : 0;
             job.lv[i] = layerIndex(wm.getTileAt(c, r));      // 0 water, 1 dirt, 2 ground, FIRST_PLATEAU.. the cliff levels, -1 not a terrain level
             job.st[i] = this._stair(wm, c, r) ? 1 : 0;
             if (gx >= 1 && gx <= CHUNK && gy >= 1 && gy <= CHUNK) {
@@ -176,6 +177,7 @@ export class MinimapRenderer {
                 else if (up >= FIRST_PLATEAU && n >= 0 && up > n) rgb = pal.face[up - FIRST_PLATEAU];   // the rock face under the edge of a cliff
                 else if (inside && n === 0) rgb = iv.void;                 // an interior: level 0 is the void round the rooms, not water
                 else if (inside && (n < 0 || n === 1 || n === 2)) rgb = iv.floor;
+                else if (job.ice[g]) rgb = pal.ice;                        // a frozen lake
                 else if (n < 0 || n === 1) rgb = pal.dirt;
                 else if (n === 0) rgb = pal.water;
                 else if (n === 2) rgb = pal.grass;
@@ -248,7 +250,10 @@ export class MinimapRenderer {
             const type = o.interaction && o.interaction.type;
             if (o.character && type === 'ENCOUNTER') list.push({ x: x + w / 2, y: y + h / 2, color: this.cfg.npc });
             else if (type && mk[type]) list.push({ x: x + w / 2, y: y + h / 2, color: mk[type] });
-            else if (!type && o.isSolid && w * h >= 6) list.push({ box: true, x, y, w, h });
+            else if (!type && o.isSolid && w * h >= 6) {
+                const crag = String(o.id).startsWith('GLASS_CRAG');   // (a mountain, not a building: the rock of its land, its spires left out)
+                list.push(crag ? { box: true, x: x + 0.5, y: y + h / 2, w: w - 1, h: h / 2, rock: true } : { box: true, x, y, w, h, color: this._pal((wm.getBiomeAt(o.col, o.row) || {}).id).building });
+            }
         }
         this._marks = { t: now, list };
         return list;
@@ -330,8 +335,11 @@ export class MinimapRenderer {
 
         // buildings, then doors and stations on top
         const marks = this._marksNear(wm, left, top, 2 * R + 3, performance.now());
-        ctx.fillStyle = cfg.buildings;
-        for (const m of marks) if (m.box) ctx.fillRect(sx(m.x), sy(m.y), sx(m.x + m.w) - sx(m.x), sy(m.y + m.h) - sy(m.y));
+        for (const m of marks) {
+            if (!m.box) continue;
+            ctx.fillStyle = m.rock ? this._pal('SEA_OF_GLASS').rock : m.color || cfg.buildings;
+            ctx.fillRect(sx(m.x), sy(m.y), sx(m.x + m.w) - sx(m.x), sy(m.y + m.h) - sy(m.y));
+        }
         const dot = Z + 2, half = dot >> 1;
         for (const m of marks) {
             if (m.box) continue;

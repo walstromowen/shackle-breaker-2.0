@@ -7,8 +7,6 @@
 //   water      false for packs without water (interiors): LAYER_0 cells are filled with `voidColor` instead of water and no water
 //              sheets are needed
 //   voidColor  CSS colour of the void (default '#000')
-//   blendPriority  number (default 0): at a border between two biomes, the one with the higher number spreads its ground over the line with a
-//              wavy edge (ties go by sheet name). Every outdoor biome blends with every other on its own; this only picks the side (see _planBlend).
 //   levelTop   'void' for interiors: the top of a cliff level (the roof of a wall) is void instead of floor, so only the wall face
 //              (wall + ext) is drawn on those cells
 //   cliffVoid  an image key: that void cut to each wall tile (laid out like cliffWall), so the void fills only the hollow inside the wall's rim and
@@ -152,6 +150,85 @@ function makeLevelDirt(cfg, seed) {
     };
 }
 
+// How two grounds fade into each other. CELLS: how far a cell looks for another; REACH: how far a cell of one is felt, cells; WANDER: how far the line
+// strays, cells; SHARP: higher, a narrower fade; GRAIN: how broken up it is; GRID: samples along a cell. FADE: at a biome border (_weightsAt).
+const FADE = { CELLS: 3, REACH: 2.2, WANDER: 0.65, SHARP: 1.5, GRAIN: 2.4, GRID: 8 };
+// SOFT_PATCHES: a biome's dirt fades into its grass (snow, sand, glass) as well, by PATCH_FADE (_patchShare); false: patches have the outlined edges of the
+// sheets. Only for natural ground (a pack with groundTex): paving keeps its edge.
+const SOFT_PATCHES = true;
+const PATCH_FADE = { CELLS: 2, REACH: 1.45, WANDER: 0.5, SHARP: 1.8, GRAIN: 2.4, GRID: 8 };
+// ICE_FADE: the edge of a frozen lake's ice, over the ground of its shore (_paintIce); ICE: its texture, the ice caves' floor
+const ICE_FADE = { REACH: 1.15, WANDER: 0.3, SHARP: 3.2, GRAIN: 1.6, GRID: 8 };
+const ICE_FROST = { REACH: 2.3, WANDER: 0.5, SHARP: 1.2, GRAIN: 1.2, GRID: 8 }, FROST = [226, 236, 244];   // the frost along its shore
+const ICE = { groundTex: { primary: 'iceCaveMatIce', secondary: 'iceCaveMatIce' } };
+const softPatches = (q) => SOFT_PATCHES && q.water !== false && !!q.groundTex;
+
+// the grain of a fade: GRAIN_N x GRAIN_N px that repeat, exp(grain * noise), by salt
+const GRAIN_N = 256, GRAINS = new Map();
+function grainOf(salt, strength) {
+    const key = salt + '|' + strength;
+    let t = GRAINS.get(key);
+    if (t) return t;
+    t = new Float32Array(GRAIN_N * GRAIN_N);
+    const S = 4, W = GRAIN_N / S, at = (i, j) => lattice(i % W, j % W, salt), ease = (v) => v * v * (3 - 2 * v);
+    for (let y = 0; y < GRAIN_N; y++) for (let x = 0; x < GRAIN_N; x++) {
+        const i = Math.floor(x / S), j = Math.floor(y / S), u = ease(x / S - i), v = ease(y / S - j);
+        const soft = (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+        t[y * GRAIN_N + x] = Math.exp(strength * (0.6 * soft + 0.4 * lattice(x, y, salt + 1) - 0.5));
+    }
+    GRAINS.set(key, t);
+    return t;
+}
+/* The shares of `n` grounds at every pixel of the cell (c, r): n arrays that add up to 1. near: [dx, dy, which, weight, ...], the middles of the cells about
+   it. A ground's share is its cells about the pixel, the near ones counting most, looked up a little to one side or another (so the line does not follow the
+   cells) and roughened by a grain. All of it depends on the place alone, so it runs on from cell to cell without a seam. */
+function sharesOf(c, r, near, n, F, salts) {
+    const T = BLOB_TILE_PX, G = F.GRID, R2 = F.REACH * F.REACH, grid = new Float32Array((G + 1) * (G + 1) * n);
+    for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
+        const u = i / G, v = j / G, x = c + u, y = r + v, at = (j * (G + 1) + i) * n;
+        const wander = (s) => F.WANDER * (1.4 * valueNoise(x, y, 2.7, s) + 0.6 * valueNoise(x, y, 0.9, s + 1) - 1);
+        const qx = u + wander(9101), qy = v + wander(9203);
+        let sum = 0;
+        for (let k = 0; k < near.length; k += 4) {
+            const ex = near[k] - qx, ey = near[k + 1] - qy, f = 1 - (ex * ex + ey * ey) / R2;
+            if (f > 0) { const w = f * f * near[k + 3]; grid[at + near[k + 2]] += w; sum += w; }
+        }
+        for (let k = 0; k < n; k++) grid[at + k] = sum ? grid[at + k] / sum : 1 / n;
+    }
+    const out = salts.map(() => new Float32Array(T * T)), grains = salts.map((s) => grainOf(s, F.GRAIN));
+    const mod = (v) => ((v % GRAIN_N) + GRAIN_N) % GRAIN_N;
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+        const gx = (x + 0.5) / T * G, gy = (y + 0.5) / T * G, i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j;
+        const a = (j * (G + 1) + i) * n, b = a + (G + 1) * n, g = mod(r * T + y) * GRAIN_N + mod(c * T + x), at = y * T + x;
+        let sum = 0;
+        for (let k = 0; k < n; k++) {
+            const m = (grid[a + k] * (1 - fx) + grid[a + n + k] * fx) * (1 - fy) + (grid[b + k] * (1 - fx) + grid[b + n + k] * fx) * fy;
+            if (m > 0) sum += out[k][at] = Math.pow(m, F.SHARP) * grains[k][g];
+        }
+        for (let k = 0; k < n; k++) out[k][at] /= sum || 1;
+    }
+    return out;
+}
+// a canvas whose alpha is share(i), 0..1, at pixel i; null where it is nothing all over
+function maskCanvas(share) {
+    const T = BLOB_TILE_PX, cv = document.createElement('canvas');
+    cv.width = cv.height = T;
+    const g = cv.getContext('2d'), im = g.createImageData(T, T);
+    let any = false;
+    for (let i = 0; i < T * T; i++) {
+        const a = im.data[i * 4 + 3] = Math.round(255 * share(i));
+        if (a > 4) any = true;
+    }
+    if (!any) return null;
+    g.putImageData(im, 0, 0);
+    return cv;
+}
+
+// the cells about a cell, nearest first, as far as another biome's ground can show
+const NEAREST = [];
+for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) if (dx || dy) NEAREST.push([dx, dy]);
+NEAREST.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]);
+
 // Image slots of a pack, in the order the plan's ops refer to them.
 // the stair sheet (and its ground) that _stairGround reads where a stair piece shows the ground; every biome's stair sheet has its layout
 const STAIR_GROUND_REF = { stairs: 'plainsCliffStairs', floor: 'plainsPrimaryFloor' };
@@ -199,6 +276,13 @@ export class BlobTerrainRenderer {
         this._version = -1;
         this._plans = new Map();
         this._infos = new Map();
+        this._members = new Map(); // cell -> the pack of its biome (biome borders: _member, _weightsAt)
+        this._weights = new Map();
+        this._dirtAs = new Map(); // pack -> cell -> whether that biome's ground is dirt there (_groundDirtAs)
+        this._patches = new Map(); // pack -> cell and level -> the dirt's share (_patchShare)
+        this._shapes = new Map(); // what a cell and those about it are -> its biomes' shares, its patch of dirt or ice (_kept)
+        this._ices = new Map(); // cell -> is it a frozen lake's ice (_isLakeIce)
+        this._mixed = new WeakMap(); // an op, a cell's water, a stair -> its canvas with the biomes about it faded in
         this._imgCache = new Map(); // pack -> [9 images] once all are loaded
         this._gtCache = new Map();  // pack -> its ground textures, lifted (groundTex)
         this._sheetPx = new WeakMap(); // image -> its pixels
@@ -226,71 +310,238 @@ export class BlobTerrainRenderer {
         this._infos.set(key, i);
         return i;
     }
-    _isRiverWater(col, row) {
-        const terrain = this._wm.terrain;
-        return !!(terrain && terrain.isRiverCell && this._wm.getTileAt(col, row) === this.TILES.LAYER_0 && terrain.isRiverCell(col, row));
-    }
+    // The pack of the biome a cell lies in, its water too: a lake or a river is the water of the land it lies in, and one on a border fades from the
+    // one water into the other across it (drawOps, paint), so each bank is washed by its own.
     _pack(col, row) {
-        let b = this._wm.getBiomeAt(col, row);
-        // a river runs between two biomes: all of its water is drawn in one style, instead of changing colour down the middle at the border
-        if (b && this._isRiverWater(col, row)) b = this._wm.terrain.getRiverBiome();
+        const b = this._wm.getBiomeAt(col, row);
         return (b && b.blobTileset) || null;
     }
-    // The pack whose ground a river cell lies on: the bank beside it. The water is one style all along the river, but the bed that shows
-    // under the shore wash (the fringe along the bank) is the dirt of the biome the bank belongs to, so the edge matches the land it
-    // borders and not the biome on the far side of the river. Open water (no bank within a cell) hides its bed, so it keeps the river's own pack.
-    _bankPack(col, row) {
-        const T = this.TILES;
-        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-            if (this._wm.getTileAt(col + dx, row + dy) === T.LAYER_0) continue;
-            const b = this._wm.getBiomeAt(col + dx, row + dy);
-            if (b && b.blobTileset && b.blobTileset.water !== false) return b.blobTileset;
+    /* Biome borders: the biomes fade into each other over the few cells about the line, along an edge that wanders and breaks up in grains, so there is
+       no line to see. The shapes (dirt patches, shores, cliffs, stairs) know nothing of biomes: every pack's sheets have the same layout, so near a
+       border each piece is drawn once in each biome's own look, one over the other, by how much of that biome there is at each pixel (_weightsAt).
+       Nothing here is per biome: any outdoor pack fades into any other. What was built (a castle's or an outpost's walls: a pack with cliffFront) keeps its own
+       look; only the ground about it fades. */
+    /* the pack of the biome a cell lies in; null for none, and for interiors */
+    _member(c, r) {
+        const key = c * 4194304 + r;
+        let q = this._members.get(key);
+        if (q === undefined) {
+            const b = this._wm.getBiomeAt(c, r);
+            q = (b && b.blobTileset && b.blobTileset.water !== false && b.blobTileset) || null;
+            this._members.set(key, q);
         }
-        return null;
+        return q;
     }
-
-    /* Biome borders: where two biomes' ground meets, the edge is wavy like the dirt / grass edge inside a biome instead of a straight cut along the cells.
-       One side of the border (the biome that ranks lower, see _blendRank) lays the neighbouring biome's ground under its border cells and cuts its own
-       ground to the blob-47 shape of the cells around it that are its own biome. The shape is the alpha of the pack's own secondary-floor sheet: the
-       same wave its dirt patches have. Nothing here is per biome: any biome with a blobTileset (and water, i.e. an outdoor one) blends with any other.
-       A biome can set `blendPriority` in its blobTileset to choose which side's ground spreads over the line (higher spreads into lower). */
-    _blendRank(pack) {
-        return [pack.blendPriority ?? 0, String(pack.primaryFloor || '')];
-    }
-    _outranks(a, b) {
-        const ra = this._blendRank(a), rb = this._blendRank(b);
-        return ra[0] !== rb[0] ? ra[0] > rb[0] : ra[1] > rb[1];
-    }
-    _planBlend(x, y, pack) {
-        const counts = new Map();
-        const same = (a, b) => {
-            if (this.info(a, b).water) return true;   // water keeps its own shore; it is not a biome edge
-            const q = this._pack(a, b);
-            if (!q || q === pack || q.water === false) return true;
-            counts.set(q, (counts.get(q) || 0) + 1);
-            return false;
-        };
-        const bm = neighbourMask(same, x, y);
-        if (bm === 255 && counts.size === 0) return null;
-        // the neighbouring biome with most cells around this one (a tie goes to the higher rank)
-        let under = null, best = -1;
-        for (const [q, n] of counts) if (n > best || (n === best && this._outranks(q, under))) { under = q; best = n; }
-        if (!under || !this._outranks(under, pack)) return null;
-        // its ground as it lies beside this cell: dirt if most of its cells next to this one are dirt
-        let dirt = 0, all = 0;
-        for (const [, dx, dy] of OFFS8) {
-            if (this._pack(x + dx, y + dy) !== under || this.info(x + dx, y + dy).water) continue;
-            all++;
-            if (this.info(x + dx, y + dy).dirt) dirt++;
+    /* How much of each biome there is at every pixel of a cell: [{ pack, w: Float32Array(T * T) }], adding up to 1; null where only one is near (sharesOf). */
+    _weightsAt(c, r) {
+        const key = c * 4194304 + r;
+        const have = this._weights.get(key);
+        if (have !== undefined) return have;
+        const D = FADE.CELLS, packs = [], near = [];
+        for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) {
+            const q = this._member(c + dx, r + dy);
+            if (!q) continue;
+            let k = packs.indexOf(q);
+            if (k < 0) k = packs.push(q) - 1;
+            near.push(dx + 0.5, dy + 0.5, k, 1);
         }
-        const full = SHEET_POS[255];
-        return { under, underOp: [dirt * 2 > all ? SLOT.secondary : SLOT.primary, full[0], full[1], 0], mask: SHEET_POS[bm], canvas: null };
+        let out = null;
+        if (packs.length > 1) {
+            const salts = packs.map((q) => { let h = 7; for (const ch of String(q.primaryFloor)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0; return h & 0xffff; });
+            out = this._kept('biome' + salts, c, r, near, () => {
+                const w = sharesOf(c, r, near, packs.length, FADE, salts);
+                return packs.map((pack, k) => ({ pack, w: w[k] }));
+            });
+        }
+        this._weights.set(key, out);
+        return out;
+    }
+    /* What is laid over a cell drawn in the look of `own`: [{ pack, mask }], each a canvas whose alpha is that biome's share of what lies under it so far;
+       null away from borders. */
+    _fadesOf(c, r, own) {
+        const ws = this._weightsAt(c, r);
+        if (!ws || typeof document === 'undefined') return null;
+        if (!ws.fades) ws.fades = new Map();
+        let out = ws.fades.get(own);
+        if (out !== undefined) return out;
+        const T = BLOB_TILE_PX, mine = ws.find((q) => q.pack === own), under = mine ? Float32Array.from(mine.w) : new Float32Array(T * T);
+        out = [];
+        for (const { pack, w } of ws) {
+            if (pack === own) continue;
+            for (let i = 0; i < T * T; i++) under[i] += w[i];
+            const mask = maskCanvas((i) => (under[i] > 0 ? w[i] / under[i] : 0));
+            if (!mask) continue;
+            out.push({ pack, mask });
+        }
+        if (!out.length) out = null;
+        ws.fades.set(own, out);
+        return out;
     }
 
     /** True when this renderer draws the terrain of the cell (so MapRenderer must not draw its own tiles / wall faces there). */
     coversCell(col, row) {
         const p = this._plans.get(col * 4194304 + row);
         return !!(p && p.pack);
+    }
+
+    /* The ground as the biome of `q` has it: in its own cells what is there, past its border what its nearest cell has, so its dirt and its grass run on
+       under the fade instead of ending in an edge along the line. The ground round water is dirt in every biome. */
+    _groundDirtAs(x, y, q) {
+        const i = this.info(x, y);
+        if (q.water === false) return i.dirt && !i.water;
+        const own = this._member(x, y);
+        if (own === q || !own) return i.dirt;
+        let m = this._dirtAs.get(q);
+        if (!m) this._dirtAs.set(q, (m = new Map()));
+        const key = x * 4194304 + y;
+        let v = m.get(key);
+        if (v !== undefined) return v;
+        v = false;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.info(x + dx, y + dy).water) v = true;
+        if (!v) for (const [dx, dy] of NEAREST) {
+            if (this._member(x + dx, y + dy) !== q) continue;
+            const k = this.info(x + dx, y + dy);
+            if (k.lv > 0) continue;
+            v = k.dirt;
+            break;
+        }
+        m.set(key, v);
+        return v;
+    }
+    /* Where dirt meets grass (softPatches), as the biome of `q` has it: a canvas whose alpha is the dirt's share of the cell; true or false where it is all
+       dirt or none. li: -1 the ground, or the cliff level whose floor it is (only that level's cells count; on the ground, those not under rock). */
+    _patchShare(c, r, li, q) {
+        let m = this._patches.get(q);
+        if (!m) this._patches.set(q, (m = new Map()));
+        const key = (c * 4194304 + r) * 16 + li + 1;
+        let v = m.get(key);
+        if (v !== undefined) return v;
+        const D = PATCH_FADE.CELLS, near = [], own = li < 0 ? this._groundDirtAs(c, r, q) : this._levelDirt(c, r, li, q);
+        let dirt = 0, all = 0;
+        for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) {
+            const lv = this.info(c + dx, r + dy).lv;
+            if (li < 0 ? lv > 0 : lv <= li) continue;
+            const is = li < 0 ? this._groundDirtAs(c + dx, r + dy, q) : this._levelDirt(c + dx, r + dy, li, q);
+            // (the shore is dirt up to the water: it counts for more, so the fade stays off it)
+            near.push(dx + 0.5, dy + 0.5, is ? 1 : 0, li < 0 && is && this._byWater(c + dx, r + dy) ? 4 : 1);
+            all++;
+            if (is) dirt++;
+        }
+        if (!all || dirt === 0 || dirt === all) v = all ? dirt > 0 : own;
+        else {
+            v = this._kept('patch', c, r, near, () => {
+                const w = sharesOf(c, r, near, 2, PATCH_FADE, [4001, 4003])[1];
+                return maskCanvas((i) => w[i]) || false;
+            });
+        }
+        m.set(key, v);
+        return v;
+    }
+    _byWater(x, y) {
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.info(x + dx, y + dy).water) return true;
+        return false;
+    }
+    /* the ground ops of a cell, as the biome of `q` has it */
+    _groundAs(x, y, q) {
+        if (!this._pack(x, y)) return null;
+        const full = SHEET_POS[255], primary = [SLOT.primary, full[0], full[1], 0];
+        if (q.water === false && this.info(x, y).water) return [[SLOT.void, 0, 0, 0]];
+        const gd = (a, b) => this._groundDirtAs(a, b, q);
+        const above0 = (a, b) => this.info(a, b).lv > 0;
+        const cov0 = (a, b) => above0(a, b) || above0(a, b - 1);   // level 1's cells + the face hanging below them
+        const ground = [primary];
+        if (gd(x, y)) {
+            const t = SHEET_POS[neighbourMask((a, b) => gd(a, b) || cov0(a, b), x, y)];   // dirt runs on under the rock
+            ground.push([SLOT.secondary, t[0], t[1], 0]);
+        }
+        // The cell under a hanging face shows only its bottom rows; if its texture differs from the cell below it, take the
+        // texture of the cell below (the whole cell: the rock's lower edge has notches).
+        if (!above0(x, y) && above0(x, y - 1)) {
+            const want = gd(x, y + 1);
+            if (want !== gd(x, y)) {
+                if (!want) return [primary];
+                ground.push([SLOT.secondary, full[0], full[1], 0]);
+            }
+        }
+        return ground;
+    }
+    /* what make() paints for a cell, kept by what it is made of (its place and the cells about it), so it outlives a change of the land that does not touch it:
+       the plans are all made anew whenever a structure is built somewhere (_sync) */
+    _kept(kind, c, r, near, make) {
+        let key = kind + c + ',' + r + '|';
+        for (let k = 0; k < near.length; k += 4) key += near[k + 2] + near[k + 3] * 2;
+        if (near.length < 100) key += '|' + near.join();   // (some of the cells about it do not count: which ones)
+        let v = this._shapes.get(key);
+        if (v !== undefined) return v;
+        if (this._shapes.size > 6000) this._shapes.clear();
+        this._shapes.set(key, (v = make()));
+        return v;
+    }
+    /* a frozen lake (TerrainGenerator.isIce) */
+    _isLakeIce(c, r) {
+        const t = this._wm.terrain, key = c * 4194304 + r;
+        if (!t || !t.frozen) return false;
+        let v = this._ices.get(key);
+        if (v === undefined) this._ices.set(key, (v = !!t.isIce(c, r)));
+        return v;
+    }
+    /* the cells about a cell for sharesOf, 1 ice and 0 shore, 2 cells each way; null where there is no ice */
+    _iceNear(c, r) {
+        const D = 2, near = [];
+        let ice = 0;
+        for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) {
+            const is = this._isLakeIce(c + dx, r + dy);
+            if (is) ice++;
+            near.push(dx + 0.5, dy + 0.5, is ? 1 : 0, 1);
+        }
+        return ice ? near : null;
+    }
+    /* a cell's ice as it is drawn over the ground: a canvas; null for none, undefined while its texture loads */
+    _iceTile(c, r) {
+        const near = this._iceNear(c, r);
+        if (!near) return null;
+        const gt = this._groundTex(ICE);
+        return gt ? this._kept('ice', c, r, near, () => this._paintIce(c, r, near, gt)) : undefined;
+    }
+    _paintIce(c, r, near, gt) {
+        const whole = near.every((v, k) => k % 4 !== 2 || v === 1), shares = (F) => (whole ? null : sharesOf(c, r, near, 2, F, [4001, 4007]));
+        const edge = shares(ICE_FADE), share = edge && maskCanvas((i) => edge[1][i]);
+        if (edge && !share) return null;
+        const T = BLOB_TILE_PX, cv = document.createElement('canvas'), { w, h, d } = gt.p;
+        cv.width = cv.height = T;
+        const g = cv.getContext('2d'), im = g.createImageData(T, T), ox = ((c * T) % w + w) % w, oy = ((r * T) % h + h) % h;
+        const frost = shares(ICE_FROST), shore = frost && frost[0], rime = grainOf(4031, 1.2);   // (its shore's share of the place)
+        for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+            const s = (((oy + y) % h) * w + (ox + x) % w) * 4, o = (y * T + x) * 4;
+            // frost: along the shore, and where the wind has left snow lying on it
+            const px = c * T + x, py = r * T + y, grain = rime[(((py % GRAIN_N) + GRAIN_N) % GRAIN_N) * GRAIN_N + ((px % GRAIN_N) + GRAIN_N) % GRAIN_N];
+            const lie = (valueNoise(px / T, py / T * 1.8, 3.4, 4021) * 0.7 + valueNoise(px / T, py / T * 1.8, 1.1, 4027) * 0.3 - 0.6) * 4;
+            const f = Math.max(0, Math.min(0.9, 0.12 + 1.5 * Math.max(0, (shore ? shore[y * T + x] : 0) - 0.12) + Math.max(0, lie) + (grain - 1) * 0.35));
+            for (let k = 0; k < 3; k++) im.data[o + k] = d[s + k] + (FROST[k] - d[s + k]) * (Math.round(f * 8) / 8);
+            im.data[o + 3] = 255;
+        }
+        g.putImageData(im, 0, 0);
+        if (share) { g.globalCompositeOperation = 'destination-in'; g.drawImage(share, 0, 0); }
+        return cv;
+    }
+    /* a cliff level's dirt patches, as the biome of `q` has them: the patch op of a cell of the level (null: none), and the whole tile that fills the strip
+       under the next level's hanging face */
+    _levelDirt(a, b, li, q) {
+        const get = (x, y) => this.info(x, y).lv > li;
+        // the floor of a south-open cell shows only its top rows above the rock, so it copies the cell above it
+        return this._dirtFn(q)(a, get(a, b) && !get(a, b + 1) && get(a, b - 1) ? b - 1 : b, li);
+    }
+    _patchAs(x, y, li, q, whole = false) {
+        if (!whole && !this._levelDirt(x, y, li, q)) return null;
+        const last = li + 1 >= this._levels;
+        const next = (a, b) => !last && this.info(a, b).lv > li + 1;
+        const bm = neighbourMask((a, b) => this.info(a, b).lv > li, x, y);
+        const o = OVERLAY_TABLE[bm * 256 + dirtMask(bm, (a, b) => whole || this._levelDirt(a, b, li, q) || next(a, b) || next(a, b - 1), x, y)];
+        return [SLOT.onLevel, o[0], o[1], 0];
+    }
+    _stripAs(x, y, li, q) {
+        const o = OVERLAY_TABLE[255 * 256 + 255], full = SHEET_POS[255];
+        return this._levelDirt(x, y + 1, li, q) ? [SLOT.onLevel, o[0], o[1], 0] : [SLOT.primary, full[0], full[1], 0];
     }
 
     // ---- planning -----------------------------------------------------------------------------------------------------------------
@@ -300,56 +551,23 @@ export class BlobTerrainRenderer {
         let p = this._plans.get(key);
         if (p) return p;
         const pack = this._pack(col, row);
-        p = { pack, groundPack: null, ground: null, water: null, levels: null };
+        p = { pack, ground: null, water: null, levels: null };
         this._plans.set(key, p);
         if (!pack) return p;
-        if (this._isRiverWater(col, row)) p.groundPack = this._bankPack(col, row);
 
         const lv = (x, y) => this.info(x, y).lv;
         const inLevel = (li) => (x, y) => lv(x, y) > li;
         const noWater = pack.water === false;
         // levelTop 'void': every cliff level has a void top. voidFromLayer N: only LAYER_N and up do (a cave's rim, while its ledges keep their floor).
         const voidAt = (li) => pack.levelTop === 'void' || (pack.voidFromLayer !== undefined && li + 3 >= pack.voidFromLayer);
-        const gd = noWater
-            ? (x, y) => {
-                  const i = this.info(x, y);
-                  return i.dirt && !i.water;
-              }
-            : (x, y) => this.info(x, y).dirt;
         const pos = (bm) => SHEET_POS[bm];
         const x = col,
             y = row;
 
-        // ---------- ground ----------
-        const above0 = inLevel(0);
-        const cov0 = (a, b) => above0(a, b) || (above0(a, b - 1) && !above0(a, b)); // level 1's cells + the face hanging below them
-        const groundEff = (a, b) => gd(a, b) || cov0(a, b); // dirt runs on under the rock
-        const full = pos(255);
-        const ground = [[SLOT.primary, full[0], full[1], 0]];
-        if (gd(x, y)) {
-            // at a biome border the patch runs on to the line, where the two grounds are blended (_planBlend), with no rim of its own ground between
-            const beyond = (a, b) => { if (noWater) return false; const q = this._pack(a, b); return !!q && q !== pack && q.water !== false && !this.info(a, b).water; };
-            const t = pos(neighbourMask((a, b) => groundEff(a, b) || beyond(a, b), x, y));
-            ground.push([SLOT.secondary, t[0], t[1], 0]);
-        }
-        // The cell under a hanging face shows only its bottom rows; if its texture differs from the cell below it, take the
-        // texture of the cell below (the whole cell: the rock's lower edge has notches).
-        if (!above0(x, y) && above0(x, y - 1)) {
-            const want = gd(x, y + 1);
-            if (want !== gd(x, y)) {
-                if (want) ground.push([SLOT.secondary, full[0], full[1], 0]);
-                else {
-                    ground.length = 0;
-                    ground.push([SLOT.primary, full[0], full[1], 0]);
-                }
-            }
-        }
-        p.ground = ground;
+        p.ground = this._groundAs(x, y, pack);
 
         // ---------- ground water (or void) ----------
-        if (noWater) {
-            if (this.info(x, y).water) p.ground = [[SLOT.void, 0, 0, 0]];
-        } else if (this.info(x, y).water) {
+        if (!noWater && this.info(x, y).water) {
             const bm = neighbourMask((a, b) => this.info(a, b).water, x, y);
             // a pack whose water is one flowing field (the halls' lava, `waterField`): every cell shows the tile of the field its place asks for
             const wf = pack.waterField, n = wf && wf.tiles;
@@ -360,16 +578,13 @@ export class BlobTerrainRenderer {
             else p.water = { interior: false, pos: pos(bm) };
         }
 
-        // ---------- biome border blend ----------
-        if (!noWater && !p.water && !above0(x, y)) p.blend = this._planBlend(x, y, pack);
-
         // ---------- cliff levels ----------
         if (lv(x, y) > 0 || this._nearLevel(x, y)) {
             const levels = [];
             for (let li = 0; li < this._levels; li++) {
                 const voidTop = voidAt(li);
                 const get = inLevel(li);
-                const lp = { shadow: null, cell: null, fix: null };
+                const lp = { shadow: null, cell: null, fix: null, strip: false };
                 let any = false;
 
                 // shadow: raw (unreduced) neighbour mask + whether the cell itself is in the level. The cells a stair is cut out of count as NOT in
@@ -414,12 +629,7 @@ export class BlobTerrainRenderer {
                     any = true;
                 }
 
-                const dirt0 = this._dirtFn(pack);
-                // the floor of a south-open cell shows only its top rows above the rock, so it copies the cell above it
-                const isDirt = (a, b) => (get(a, b) && !get(a, b + 1) && get(a, b - 1) ? dirt0(a, b - 1, li) : dirt0(a, b, li));
                 const next = li + 1 < this._levels ? inLevel(li + 1) : null;
-                const cov = next ? (a, b) => next(a, b) || (next(a, b - 1) && !next(a, b)) : () => false;
-                const dirtEff = (a, b) => isDirt(a, b) || cov(a, b);
 
                 if (get(x, y)) {
                     const bm = neighbourMask(get, x, y),
@@ -440,21 +650,16 @@ export class BlobTerrainRenderer {
                     // (terrain.fullCliffFloorAt, if the terrain has it, narrows that: a castle's yards and the cobbles before its gates, on the plateau's
                     // level, stand on the grass, so where their cobbles end the grass shows, not flagstones)
                     else cell.push(open || (pack.fullCliffFloor && !(this._wm.terrain && this._wm.terrain.fullCliffFloorAt && !this._wm.terrain.fullCliffFloorAt(x, y))) ? [SLOT.cliffFloor, tp[0], tp[1], 0] : [SLOT.primary, tp[0], tp[1], 0]);
-                    if (!voidTop && isDirt(x, y)) {
-                        const o = OVERLAY_TABLE[bm * 256 + dirtMask(bm, dirtEff, x, y)];
-                        cell.push([SLOT.onLevel, o[0], o[1], 0]);
-                    }
+                    const patch = voidTop ? null : this._patchAs(x, y, li, pack);
+                    if (patch) cell.push(patch);
                     lp.cell = cell;
                     any = true;
                 }
                 // strip fix for the cells under the NEXT level's hanging faces (this level's floor, snapped to the cell below)
                 if (!voidTop && next && !next(x, y) && next(x, y - 1)) {
-                    const want = isDirt(x, y + 1);
-                    if (want !== isDirt(x, y)) {
-                        const o = OVERLAY_TABLE[255 * 256 + 255];
-                        lp.fix = want ? [SLOT.onLevel, o[0], o[1], 0] : [SLOT.primary, full[0], full[1], 0];
-                        any = true;
-                    }
+                    lp.strip = true;
+                    if (this._levelDirt(x, y + 1, li, pack) !== this._levelDirt(x, y, li, pack)) lp.fix = this._stripAs(x, y, li, pack);
+                    any = true;
                 }
                 levels.push(any ? lp : null);
             }
@@ -532,7 +737,7 @@ export class BlobTerrainRenderer {
     _texTile(imgs, op, sx, gt, c, r) {
         const T = BLOB_TILE_PX, img = imgs[op[0]], sy = op[2] * T;
         const ox = ((c * T) % gt.p.w + gt.p.w) % gt.p.w, oy = ((r * T) % gt.p.h + gt.p.h) % gt.p.h;
-        const key = `${img.src || ''}|${op[0]}|${sx},${sy}|${ox},${oy}`;
+        const key = `${img.src || ''}|${op[0]}|${sx},${sy}|${ox},${oy}${op[4] ? '|whole' : ''}`;   // (op[4]: the whole tile, no soft edge)
         let cv = this._texTiles.get(key);
         if (cv) return cv;
         if (this._texTiles.size > 8000) this._texTiles.clear();
@@ -549,7 +754,7 @@ export class BlobTerrainRenderer {
         const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
         // the full grass and dirt tiles' mean colour (as shares of r, g, b) and light: an edge pixel is grass or dirt by which its hue is nearer
         const kinds = this._groundKinds(imgs);   // (both sheets are loaded: _images)
-        if (gt.soft && op[0] === SLOT.secondary) return this._softTile(tp, sx, sy, rp, rx, ry, kinds, gt, ox, oy, c, r, img.src || '');
+        if (gt.soft && op[0] === SLOT.secondary && !op[4]) return this._softTile(tp, sx, sy, rp, rx, ry, kinds, gt, ox, oy, c, r, img.src || '');
         cv = document.createElement('canvas');
         cv.width = cv.height = T;
         const g = cv.getContext('2d'), out = g.createImageData(T, T), d = out.data;
@@ -603,8 +808,7 @@ export class BlobTerrainRenderer {
         const nine = [];
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
             if (!dx && !dy) { nine.push([sx, sy]); continue; }
-            const np = this.plan(c + dx, r + dy), g = np.ground || [];
-            if (np.pack !== gt.pack) { nine.push(null); continue; }   // (over a biome border the patch runs on to the line)
+            const g = this._groundAs(c + dx, r + dy, gt.pack) || [];
             const sec = g.find((o) => o[0] === SLOT.secondary);
             nine.push(sec ? [sec[1] * T, sec[2] * T] : g.some((o) => o[0] === SLOT.primary) ? 'g' : null);
         }
@@ -913,31 +1117,78 @@ export class BlobTerrainRenderer {
             if (to) to[0].drawImage(img, sx, op[2] * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, to[1], to[2], to[3], to[4]);
             else ctx.drawImage(img, sx, op[2] * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r + op[3]), pw(c), ph(r + op[3]));
         };
-        // A border cell's own ground cut to its wavy shape, made once (both packs' sheets loaded) and kept with the cell's plan
-        const blendCanvas = (b, imgs, ops, c, r, pack) => {
-            if (b.canvas) return b.canvas;
-            if (typeof document === 'undefined') return null;
-            const cv = document.createElement('canvas');
-            cv.width = cv.height = BLOB_TILE_PX;
-            const g = cv.getContext('2d');
-            g.imageSmoothingEnabled = false;
-            for (const op of ops) draw(imgs, op, c, r, pack, [g, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX]);
-            const mx = b.mask[0] * BLOB_TILE_PX, my = b.mask[1] * BLOB_TILE_PX;
-            g.globalCompositeOperation = 'destination-in';
-            g.drawImage(imgs[SLOT.secondary], mx, my, BLOB_TILE_PX, BLOB_TILE_PX, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX);
-            // a thin dark rim just outside the wave, like the edge of a dirt patch inside a biome: the shape a pixel out each way, darkened, under the ground
-            const rim = document.createElement('canvas');
-            rim.width = rim.height = BLOB_TILE_PX;
-            const rg = rim.getContext('2d');
-            for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) rg.drawImage(imgs[SLOT.secondary], mx, my, BLOB_TILE_PX, BLOB_TILE_PX, ox, oy, BLOB_TILE_PX, BLOB_TILE_PX);
-            rg.globalCompositeOperation = 'source-in';
-            rg.fillStyle = 'rgba(20, 14, 10, 0.38)';
-            rg.fillRect(0, 0, BLOB_TILE_PX, BLOB_TILE_PX);
-            g.globalCompositeOperation = 'destination-over';
-            g.drawImage(rim, 0, 0);
-            b.canvas = cv;
+        // fade(key, w, h, own, c, r, paint): a canvas w x h cells, its top left at cell (c, r), painted by paint(g, pack) in the look of `own` and over it in that
+        // of every biome near, each by its share of the place; null where no other is near, or while its pictures load. Kept by `key`.
+        const ready = (q) => this._images(q) && (!q.groundTex || this._groundTex(q));
+        const T = BLOB_TILE_PX;
+        const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; return [cv, g]; };
+        const fade = (key, w, h, own, c, r, paint, allowed = null) => {
+            const have = this._mixed.get(key);
+            if (have !== undefined) return have;
+            const over = new Map();   // pack -> [[mask, x, y]]
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const f of this._fadesOf(c + x, r + y, own) || []) {
+                if (allowed && !allowed(f.pack)) continue;
+                if (!over.has(f.pack)) over.set(f.pack, []);
+                over.get(f.pack).push([f.mask, x * T, y * T]);
+            }
+            if (!over.size) { this._mixed.set(key, null); return null; }
+            if (!ready(own)) return null;
+            for (const q of over.keys()) if (!ready(q)) return null;
+            const [cv, g] = canvas(w * T, h * T);
+            paint(g, own);
+            for (const [q, masks] of over) {
+                const [top, tg] = canvas(w * T, h * T), [mask, mg] = canvas(w * T, h * T);
+                paint(tg, q);
+                for (const [m, x, y] of masks) mg.drawImage(m, x, y);
+                tg.globalCompositeOperation = 'destination-in';
+                tg.drawImage(mask, 0, 0);
+                g.drawImage(top, 0, 0);
+            }
+            this._mixed.set(key, cv);
             return cv;
         };
+        // an op of a plan in its cell, the biomes about it faded in: the ground everywhere, the rock only between two biomes of natural land
+        const natural = (q) => !q.cliffFront;
+        const put = (cv, c, r) => ctx.drawImage(cv, 0, 0, T, T, px(c), py(r), pw(c), ph(r));
+        // paintOps(g, q, ops, c, r, li): ops of one cell painted at (0, 0) in the look of q; a patch of dirt in them (the last op) fades out about its edge
+        const isPatch = (op) => op[0] === SLOT.secondary || op[0] === SLOT.onLevel, F0 = SHEET_POS[255];
+        const paintOps = (g, q, ops, c, r, li) => {
+            const imgs = this._images(q), to = [g, 0, 0, T, T];
+            if (!softPatches(q) || (li < 0 && ops[0][0] < 0)) { for (const op of ops) draw(imgs, op, c, r, q, to); return; }
+            const share = this._patchShare(c, r, li, q);
+            if (li < 0) draw(imgs, [SLOT.primary, F0[0], F0[1], 0], c, r, q, to);
+            else for (const op of ops) if (!isPatch(op)) draw(imgs, op, c, r, q, to);
+            if (!share) return;
+            const whole = li < 0 ? [SLOT.secondary, F0[0], F0[1], 0, 1] : this._patchAs(c, r, li, q, true);
+            if (share === true) { draw(imgs, whole, c, r, q, to); return; }
+            if (!this._scratch) this._scratch = canvas(T, T);
+            const [cv, sg] = this._scratch;
+            sg.globalCompositeOperation = 'source-over';
+            sg.clearRect(0, 0, T, T);
+            draw(imgs, whole, c, r, q, [sg, 0, 0, T, T]);
+            sg.globalCompositeOperation = 'destination-in';
+            sg.drawImage(share, 0, 0);
+            g.drawImage(cv, 0, 0);
+        };
+        // drawOps(key, imgs, ops, c, r, pack, li, as, allowed): ops of one cell (li: -1 the ground, or a cliff level), the biomes about it faded in;
+        // as(q): the ops the biome of q has there instead
+        const drawOps = (key, imgs, ops, c, r, pack, li, as, allowed = null) => {
+            let cv = pack.water !== false && fade(key, 1, 1, pack, c, r + ops[0][3], (g, q) => paintOps(g, q, as(q), c, r, li), allowed);
+            if (!cv && !ops[0][3] && softPatches(pack) && ops[0][0] >= 0 && ready(pack) && (cv = this._mixed.get(ops[0])) === undefined) {
+                const share = this._patchShare(c, r, li, pack);
+                cv = null;
+                // (where it is one ground all over, and the plan says so too, the plain ops do)
+                if (typeof share !== 'boolean' || share !== ops.some(isPatch) || (li < 0 && share && (ops[1][1] !== F0[0] || ops[1][2] !== F0[1]))) {
+                    const [m, g] = canvas(T, T);
+                    paintOps(g, pack, ops, c, r, li);
+                    cv = m;
+                }
+                this._mixed.set(ops[0], cv);
+            }
+            if (cv) put(cv, c, r + ops[0][3]);
+            else for (const op of ops) draw(imgs, op, c, r, pack);
+        };
+        const rocky = (pack) => (q) => natural(q) && natural(pack);
         const frame = Math.floor(totalTime / WATER_FRAME_SECONDS) % WATER_FRAMES;
 
         // ground (+ its water)
@@ -947,14 +1198,9 @@ export class BlobTerrainRenderer {
                 p = cells[i + 2],
                 imgs = this._images(p.pack);
             if (!imgs) continue;
-            const gp = p.groundPack, gimgs = (gp && this._images(gp)) || imgs;
-            const b = p.blend, bimgs = b && this._images(b.under);
-            const cut = b && bimgs && blendCanvas(b, gimgs, p.ground, c, r, gp || p.pack);
-            if (cut) {
-                // the neighbouring biome's ground underneath, this cell's own ground over it with a wavy edge
-                draw(bimgs, b.underOp, c, r, b.under);
-                ctx.drawImage(cut, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
-            } else for (const op of p.ground) draw(gimgs, op, c, r, gp || p.pack);
+            drawOps(p.ground, imgs, p.ground, c, r, p.pack, -1, (q) => this._groundAs(c, r, q));
+            if (p.ice === undefined && p.pack.water !== false && this.info(c, r).lv === 0) p.ice = this._iceTile(c, r);
+            if (p.ice) put(p.ice, c, r);
             const w = p.water;
             if (w && w.field !== undefined) {
                 // the flowing field: the shore's own shape, filled with the field, its rim over it
@@ -964,39 +1210,30 @@ export class BlobTerrainRenderer {
                 if (w.interior) ctx.drawImage(sheet, w.field * BLOB_TILE_PX, ff * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
                 else ctx.drawImage(this._fieldShore(imgs[SLOT.waterAnim], sheet, this.loader.get(wf.rim), w, frame, ff), 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
             } else if (w) {
-                if (w.interior) {
-                    // open water: hashed variant + hashed start frame, so it does not pulse in lockstep
-                    const f = (frame + w.start) % WATER_FRAMES;
-                    ctx.drawImage(
-                        imgs[SLOT.waterInterior],
-                        (w.variant + f * WATER_VARIANTS) * BLOB_TILE_PX,
-                        0,
-                        BLOB_TILE_PX,
-                        BLOB_TILE_PX,
-                        px(c),
-                        py(r),
-                        pw(c),
-                        ph(r),
-                    );
-                } else {
-                    // shore: every cell on the same frame so the wash lines up along the bank. A river's shore wears the bank's colours (riverShoreAnim)
-                    const shore = (gp && gp.riverShoreAnim && this.loader.get(gp.riverShoreAnim)) || imgs[SLOT.waterAnim];
-                    ctx.drawImage(
-                        shore,
-                        (w.pos[0] + frame * BLOB_SHEET_COLS) * BLOB_TILE_PX,
-                        w.pos[1] * BLOB_TILE_PX,
-                        BLOB_TILE_PX,
-                        BLOB_TILE_PX,
-                        px(c),
-                        py(r),
-                        pw(c),
-                        ph(r),
-                    );
+                const paint = (g, q, x, y, tw, th) => {
+                    const qi = this._images(q);
+                    if (w.interior) {
+                        // open water: hashed variant + hashed start frame, so it does not pulse in lockstep
+                        const f = (frame + w.start) % WATER_FRAMES;
+                        g.drawImage(qi[SLOT.waterInterior], (w.variant + f * WATER_VARIANTS) * T, 0, T, T, x, y, tw, th);
+                        return;
+                    }
+                    // shore: every cell on the same frame so the wash lines up along the bank
+                    const shore = qi[SLOT.waterAnim];
+                    g.drawImage(shore, (w.pos[0] + frame * BLOB_SHEET_COLS) * T, w.pos[1] * T, T, T, x, y, tw, th);
                     // the bank in the ground's own dirt (groundTex), laid over every frame of the wash
-                    const gt = p.pack.groundTex ? this._groundTex(p.pack) : null;
+                    const gt = q.groundTex ? this._groundTex(q) : null;
                     const bank = gt && this._bankTile(shore, w.pos, gt, c, r);
-                    if (bank) ctx.drawImage(bank, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r), pw(c), ph(r));
+                    if (bank) g.drawImage(bank, 0, 0, T, T, x, y, tw, th);
+                };
+                // water over a border fades too, frame by frame
+                let cv = null;
+                if (p.pack.water !== false && this._weightsAt(c, r)) {
+                    const frames = w.frames || (w.frames = Array.from({ length: WATER_FRAMES }, () => ({})));
+                    cv = fade(frames[frame], 1, 1, p.pack, c, r, (g, q) => paint(g, q, 0, 0, T, T));
                 }
+                if (cv) ctx.drawImage(cv, 0, 0, T, T, px(c), py(r), pw(c), ph(r));
+                else paint(ctx, p.pack, px(c), py(r), pw(c), ph(r));
             }
         }
         // cliff levels, lowest first
@@ -1014,8 +1251,17 @@ export class BlobTerrainRenderer {
                     if (pass === 0) {
                         if (lp.shadow) draw(imgs, lp.shadow, c, r, p.pack);
                     } else if (pass === 1) {
-                        if (lp.cell) for (const op of lp.cell) draw(imgs, op, c, r, p.pack);
-                    } else if (lp.fix) draw(imgs, lp.fix, c, r, p.pack);
+                        if (!lp.cell) continue;
+                        // the face hanging into the cell below, then the cell itself (rock, floor and the patch of dirt on it, as one)
+                        const face = lp.cell.find((op) => op[3] === 1);
+                        if (face) drawOps(face, imgs, [face], c, r, p.pack, li, () => [face], rocky(p.pack));
+                        const base = lp.cell.filter((op) => op !== face && op[0] !== SLOT.onLevel);
+                        drawOps(lp.cell, imgs, face ? lp.cell.filter((op) => op !== face) : lp.cell, c, r, p.pack, li, (q) => { const o = this._patchAs(c, r, li, q); return o ? [...base, o] : base; }, rocky(p.pack));
+                    } else if (lp.strip && !softPatches(p.pack)) {
+                        const cv = natural(p.pack) && p.pack.water !== false && fade(lp, 1, 1, p.pack, c, r, (g, q) => draw(this._images(q), this._stripAs(c, r, li, q), c, r, q, [g, 0, 0, T, T]), natural);
+                        if (cv) put(cv, c, r);
+                        else if (lp.fix) draw(imgs, lp.fix, c, r, p.pack);
+                    }
                 }
             }
         }
@@ -1035,10 +1281,17 @@ export class BlobTerrainRenderer {
                     const rects = (pack.stairRects || STAIR_RECTS)[st.kind];
                     const rect = rects && rects[st.style % rects.length];
                     if (!sheet || !rect) continue;
-                    const gt = pack.groundTex && this._groundTex(pack);
-                    const tile = gt && this._stairTile(sheet, rect, gt, st.ox * BLOB_TILE_PX, st.oy * BLOB_TILE_PX);
-                    if (tile) ctx.drawImage(tile, 0, 0, rect[2], rect[3], px(st.ox), py(st.oy), px(st.ox + rect[2] / BLOB_TILE_PX) - px(st.ox), py(st.oy + rect[3] / BLOB_TILE_PX) - py(st.oy));
-                    else ctx.drawImage(sheet, rect[0], rect[1], rect[2], rect[3], px(st.ox), py(st.oy), px(st.ox + rect[2] / BLOB_TILE_PX) - px(st.ox), py(st.oy + rect[3] / BLOB_TILE_PX) - py(st.oy));
+                    const paint = (g, q, x, y, w, h) => {
+                        const gt = q.groundTex && this._groundTex(q), sh = this._images(q)[SLOT.cliffStairs];
+                        const tile = gt && this._stairTile(sh, rect, gt, st.ox * T, st.oy * T);
+                        if (tile) g.drawImage(tile, 0, 0, rect[2], rect[3], x, y, w, h);
+                        else g.drawImage(sh, rect[0], rect[1], rect[2], rect[3], x, y, w, h);
+                    };
+                    const x = px(st.ox), y = py(st.oy), w = px(st.ox + rect[2] / T) - x, h = py(st.oy + rect[3] / T) - y;
+                    const cv = natural(pack) && !pack.stairRects && pack.water !== false
+                        && fade(st, Math.ceil(rect[2] / T), Math.ceil(rect[3] / T), pack, st.ox, st.oy, (g, q) => paint(g, q, 0, 0, rect[2], rect[3]), (q) => natural(q) && !q.stairRects);
+                    if (cv) ctx.drawImage(cv, 0, 0, rect[2], rect[3], x, y, w, h);
+                    else paint(ctx, pack, x, y, w, h);
                 }
         }
 
@@ -1176,11 +1429,27 @@ export class BlobTerrainRenderer {
     _sync(worldManager) {
         const terrain = worldManager.terrain;
         const version = (terrain && terrain.overrideVersion) || 0;
+        // a structure built somewhere near: only what is drawn from the cells about it is made anew
+        const box = worldManager === this._wm && version !== this._version && terrain.changesSince ? terrain.changesSince(this._version) : null;
+        if (box && (box[2] - box[0] + 17) * (box[3] - box[1] + 17) < 20000) {
+            this._version = version;
+            for (let r = box[1] - 8; r <= box[3] + 8; r++) for (let c = box[0] - 8; c <= box[2] + 8; c++) {
+                const key = c * 4194304 + r;
+                for (const m of [this._plans, this._infos, this._members, this._weights, this._ices, ...this._dirtAs.values()]) m.delete(key);
+                for (const m of this._patches.values()) for (let li = 0; li <= this._levels; li++) m.delete(key * 16 + li);
+            }
+        }
         if (worldManager !== this._wm || version !== this._version || this._plans.size > 80000) {
             this._wm = worldManager;
             this._version = version;
             this._plans.clear();
             this._infos.clear();
+            this._members.clear();
+            this._weights.clear();
+            this._dirtAs.clear();
+            this._patches.clear();
+            this._ices.clear();
+            this._mixed = new WeakMap();
             this._dirtFns.clear();
         }
     }

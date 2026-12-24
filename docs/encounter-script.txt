@@ -163,6 +163,21 @@ He comes at you on all fours.
 
 ===== A FROZEN WARRIOR ON WATCH (frostbitten_warrior_patrol) =====
 
+[siege_unseen]
+Horns are sounding all over the outpost. This warrior has not turned yet: he stands with his back to you, hammer in both fists, watching the smoke over the gate.
+  > [DEX] Assassinate him: a blade through the gap at the back of his helm.
+  > Fight him.
+  > Switch party member.
+  > Walk away, for now.
+
+[siege_slain]
+The blade finds the gap. He stands a moment longer, then goes down like a felled tree, and the snow takes the sound.
+  > Search the body.
+
+[siege_turned]
+He hears you. He turns, far quicker than a man in that much iron should, and the hammer comes up.
+  > Fight.
+
 [unseen]
 A Panzerian warrior walks his round ahead of you, his back turned. Frost has crusted his horned plate white, and his hammer hangs from one fist as if it weighed nothing. His breath does not steam. He has not heard you.
   > [DEX] Assassinate him: a blade through the gap at the back of his helm.
@@ -194,6 +209,10 @@ A gauntlet like a vice closes on your wrist. He turns, unhurried, and the dark s
 
 ===== A FROZEN WARRIOR ON WATCH (frostbitten_warrior_spots_you) =====
 
+[siege_spotted]
+The warrior sees you across the yard. He does not shout, or wait for the others: he comes straight for you, hammer high. There is nowhere to go but through him.
+  > Draw your weapon.
+
 [spotted]
 The warrior stops. His horned helm turns your way, and he lifts his hammer in both hands. Intruders in the outpost.
   > Draw your weapon.
@@ -219,6 +238,37 @@ It drops onto all fours and comes at you, faster than anything so big has any ri
 [driven_off]
 You spread your arms and roar. The bear rears up, huge against the sky, and for a long moment neither of you moves. Then it drops, snorts, and lumbers away, unhurried, as if it had meant to all along.
   > Let it go.
+
+
+===== A LAMP IN THE DARK (lamp_in_the_dark) =====
+
+[discovery]
+Someone is counting in the dark ahead. "Four hundred and nine. Four hundred and ten." The tunnel ends in a fall of rock, and a man sits against it holding up a lamp with no flame in it.
+  > [Torch] Light his lamp for him.
+  > [ATN] Speak to him gently.
+  > [DEX] Slip his satchel away while he counts.
+  > Go back the way you came.
+  > Switch party member.
+
+[lamp_lit]
+The light goes up the walls, and he stops counting. He sees the rock fall. He sees how thin his hands are. "Oh," he says. "They stopped digging, then." He gives you everything he has carried out of this place, and asks which way is up.
+  > Show him the way out.
+
+[he_listens]
+"They said to count," he tells you, "and they would be through before a thousand." You ask how many thousands it has been. He thinks, puts the lamp down, and shows you the seam he was sent in for.
+  > Work the seam, and lead him out.
+
+[lamp_out]
+The counting stops. "Who put it out?" he whispers. He looks into the empty lamp, and then at you, and the dark behind him seems to get up when he does. "Who put it OUT?"
+  > Hold him off!
+
+[satchel]
+He never misses a number. The satchel is light, and there is a child's drawing on top of what is worth taking. "Four hundred and thirty," he says behind you, to nobody.
+  > Take it and go.
+
+[count_goes_on]
+You back away. The numbers follow you a long way up the tunnel, patient and quite cheerful, and then you cannot tell them from the dripping.
+  > Go on.
 
 
 ===== A LEGIONARY ON PATROL (legionary_patrol) =====
@@ -309,6 +359,21 @@ The glyphs crawl toward your hand and the stone grows warm. Whatever you have be
 
 ===== A TRAPPER ON THE PROWL (frozen_trapper_patrol) =====
 
+[siege_unseen]
+Horns are sounding all over the outpost. This trapper has not turned yet: he crouches with his back to you behind a stack of crates, spear ready, counting under his breath.
+  > [DEX] Assassinate him: a blade under the hood, before he turns.
+  > Fight him.
+  > Switch party member.
+  > Walk away, for now.
+
+[siege_slain]
+He folds into the snow without a sound. The counting stops.
+  > Search the body.
+
+[siege_turned]
+He hears you. He spins, quicker than the cold should let him, and the spear comes down level with your chest.
+  > Fight.
+
 [unseen]
 A trapper picks his way through the snow ahead of you, his back turned, his spear over his shoulder. Frost has grown on his rags like moss. He is counting under his breath: snares, or days, or nothing at all. He has not heard you.
   > [DEX] Assassinate him: a blade under the hood, before he turns.
@@ -339,6 +404,10 @@ A hand like a frozen iron trap closes on your wrist. He turns, slowly, and the e
 
 
 ===== A TRAPPER ON THE PROWL (frozen_trapper_spots_you) =====
+
+[siege_spotted]
+The trapper sees you across the yard and comes low and fast, spear first, without a sound. There is nowhere to go but through him.
+  > Draw your weapon.
 
 [spotted]
 The trapper stops dead. His hood turns your way, and the spear comes up, pointing at you. Fresh meat for the line.
@@ -638,29 +707,16 @@ While digging, you break into a spider's nest!
   > Defend yourselves!
 
 
-===== CODEY (codey_freed) =====
-
-[sinks]
-The Dry Kraken sinks back into the sand it came from, and the desert closes over it like water.
-  > Continue.
-
-[landed]
-The tentacle goes slack and drops the man into a heap of sand. He does not land on his feet. He lies there a long moment, too spent from the fight to rise.
-  > Continue.
-
-[rises]
-At last he gets up, slowly, and shakes the sand from his cloak. He looks at you, gives you a single nod, and walks off into the dunes.
-  > Leave.
-
-
 ===== CODEY (codey) =====
 
 [standoff]
 Codey stands across the tent from the hooded man, arms crossed. He does not take his eyes off him, not even for you.
+  > "Can you rework a temper?" (for a fee)
   > Leave.
 
 [idle]
 Codey sits with his back to the wall, facing the door. He gives you a short nod, and goes back to watching it.
+  > "Can you rework a temper?" (for a fee)
   > Leave.
 
 [taken]
@@ -677,6 +733,7 @@ He signs slowly. A big man. A greatsword. A hood, drawn low. Hands bound at the 
 
 [taken_waiting]
 Codey has not moved from the wall. When he sees you, he signs the skull and the steps again, slower.
+  > "Can you rework a temper?" (for a fee)
   > Leave.
 
 
@@ -1056,7 +1113,7 @@ Under the altar, worn steps lead down into the dark. Cold air rises from below, 
 [approach]
 Your party comes upon a mysterious altar of dark stone. Bones lie scattered across the ground around it, and an ominous chill fills the air.
   > [VIG] Approach the altar.
-  > [Fallen Meteorite] Approach with the meteorite.
+  > [Glowing Meteorite] Approach with the meteorite.
       You hold the fallen meteorite out in front of you. The bones lie still, the air stays clear, and you walk up to the altar unchallenged.
   > [The hooded man has the stone] Approach the altar.
   > [The Groveler is dead] Search behind the altar.
@@ -2726,11 +2783,93 @@ A blade catches you across the side and throws you to the floor. It bites into t
   > Get up, holding the wound.
 
 
+===== THE AFTERMATH (patrol_down) =====
+
+[madman]
+The laughter stops at last. He lies still in the grass, and the iron on his wrists is quiet. One fewer of them.
+  > Continue.
+
+[fort]
+The legionary falls against the palisade and does not get up. The fort is a little quieter now.
+  > Continue.
+
+
 ===== THE ANVIL (stranger_mark) =====
 
 [mark]
 The forge is cold. Scratched into the anvil is a mark you have seen before: a hand, fingers spread, then closed into a fist. Beneath it, a crude drawing of mountains under snow.
   > Leave.
+
+
+===== THE CRAZED SHOPKEEPER (crazed_shopkeeper) =====
+
+[act1]
+A thin man in an apron cowers behind a counter dragged across the room, a candle shaking in his hands.
+SHOPKEEPER: "[terrified] D-don't come closer! I've got nothing... no, I've got things. Things to sell. Buy something and go."
+  > Buy something.
+  > Speak to him.
+  > Switch party member.
+  > Leave him be.
+      You back out of the door. Through the wall you hear him start to cry with relief.
+
+[act1_spoken]
+You open your mouth to speak and he flinches as if struck.
+SHOPKEEPER: "[panicked] Don't say it! They talk first, the ones off the road, all friendly, and then... [whimpering] Just buy. Please, just buy."
+  > Buy something.
+  > Switch party member.
+  > Leave him be.
+      You leave him with his candle. The bar scrapes back across the door behind you.
+
+[act2]
+He sits wedged behind his counter, eyes bruised from no sleep.
+SHOPKEEPER: "[hoarse, shaking] You're real? Nod if you're real. Don't speak. Everyone's shadow is wrong now. I counted mine. [nervous laugh] Still one."
+  > Buy something.
+  > Speak to him.
+  > Switch party member.
+  > Leave him be.
+      You go. Behind you he starts counting out loud.
+
+[act2_spoken]
+You ask after the village and he claps his hands over his ears.
+SHOPKEEPER: "[frantic] No questions! Questions open doors. The fellow in the cellar asked questions. [shouting] I DON'T HAVE A CELLAR!"
+  > Buy something.
+  > Switch party member.
+  > Leave him be.
+      You leave him with his hands still pressed to his ears.
+
+[act3]
+Tally marks score every wall, hundreds of them.
+SHOPKEEPER: "[too fast] Forty-one days, or four, the sun lies to me. Don't speak. I heard you through the floor. [giggles] I've better things now, off the dead. They told me they don't need them."
+  > Buy something.
+  > Speak to him.
+  > Switch party member.
+  > Leave him be.
+      You leave. The scratching of the nail starts again before the door is shut.
+
+[act3_spoken]
+You say the name painted over his door. He shrieks and drops behind the counter, then speaks, very calm:
+SHOPKEEPER: "[eerily calm] He isn't here. He went into the walls. I'm minding the shop. [sobbing] Don't say it again. It hurts."
+  > Buy something.
+  > Switch party member.
+  > Leave him be.
+      You go quietly. He does not come up from behind the counter.
+
+[act4]
+Every candle burns. Charcoal eyes cover every wall. He beams at you, tears running into his grin.
+SHOPKEEPER: "[manic, delighted] A customer! I was so frightened, for so long, and then the fear went out like a candle! [giggling] Everything's for sale. Do you want my teeth?"
+  > Buy something.
+  > Speak to him.
+  > Switch party member.
+  > Leave him be.
+      You leave him smiling. He waves until the door is shut.
+
+[act4_spoken]
+When you speak he goes rigid, staring at your mouth.
+SHOPKEEPER: "[terrified whisper] Shh. They listen through the eyes. I drew them so I'd know where they are. [laughing and sobbing] Buy something, and they'll look at you instead."
+  > Buy something.
+  > Switch party member.
+  > Leave him be.
+      You leave. Through the door you hear him thanking the walls.
 
 
 ===== THE DRY KRAKEN (dry_kraken_ambush) =====
@@ -2756,6 +2895,48 @@ He strains against the coil, and it only tightens. He cannot free himself.
   > Free him.
 
 
+===== THE HERMIT'S FIRE (hermits_fire) =====
+
+[discovery]
+A fire burns on the open slope, with no wood under it and no smoke above. The snow beside it has not melted. An old man sits there with his palms held out to the flames.
+  > Sit down beside him.
+  > [INT] Study the fire from a distance.
+  > Leave him to it.
+  > Switch party member.
+
+[beside_him]
+His beard is ice to the root. "Forty winters," he says, without looking round. "It was warm, the first night." He makes room for you. There is a frayed iron link round his wrist, and nothing on the end of it.
+  > [Healing Herb] Brew him something hot.
+  > [ATN] Ask what the fire is made of.
+  > Take the bundle at his feet and go.
+  > Say goodnight and go on.
+
+[something_hot]
+He holds the cup in both hands until it freezes over, and laughs like a boy. "I felt that. I did." He pushes his bundle across the snow to you. "Take it. I only kept it to have something to keep."
+  > Take it, and wish him well.
+
+[the_lesson]
+"Of what I would not let go," he says. He closes his fist and the flames lie down like a dog. The cold goes out of your bones, and he looks, for a moment, only tired.
+  > Thank him, and go on rested.
+
+[turns_on_you]
+The fire goes out all at once, and the cold it was holding back comes for you. He is already on his feet, and there is nothing of the old man in his eyes.
+  > Defend yourselves!
+
+[walk_on]
+You go on up the slope. When you look back the light is still there, very small, and he has not moved.
+  > Go on.
+
+[cold_fire]
+It is no fire at all, but magic with the warmth gone out of it, feeding on him a little at a time. You mark how it holds its shape. Your own mind feels clearer for it.
+  > Go down to him.
+
+[seen]
+You have looked too long. The old man turns his head, and the fire turns with it. "Did you come to sit," he asks, "or to see what I have?"
+  > "To sit."
+  > Draw your weapon.
+
+
 ===== THE HOODED STRANGER (hooded_stranger) =====
 
 [meet]
@@ -2779,9 +2960,9 @@ STRANGER: "If you are looking for help, I have none to offer other than this: yo
 STRANGER: "Take what you like and fashion yourself something useful in the back. My shop is your shop."
 [weary chuckle]
 STRANGER: "It wasn't mine to begin with."
-  > Iron: the materials for Iron Armor (the anvil).
-  > Cloth: the materials for a Cloth Robe (the tailor's bench).
-  > Leather: the materials for Leather Armor (the tailor's bench).
+  > Iron: iron ingots and fur, for the anvil.
+  > Cloth: linen and cotton, for the tailor's bench.
+  > Leather: leather and fur, for the tailor's bench.
 
 [waiting_garb]
 STRANGER: "The bench is in the back. Go on. I will still be here, sadly."
@@ -2968,18 +3149,14 @@ STRANGER: "So the Groveler is dead, then?"
 STRANGER: "He won't be missed. Nevertheless, his death will distract the realm."
   > Continue.
 
-[desert_meet_3]
-STRANGER: "I need someone found, a young Namuh."
+[desert_fort]
+[glancing at the tent flap]
+STRANGER: "Before anything else. The legionaries out there still walk this fort as though it were theirs. They have not found me yet."
   > Continue.
 
-[desert_meet_4]
-STRANGER: "I told him to meet me here, but he has not returned. Search for him, he should not be far."
-  > "I'll look for him."
-  > "Who is he to you?"
-
-[desert_who]
-STRANGER: "A former adversary, now a friend. It is a complicated relationship, though he has my respect."
-  > "I'll look for him."
+[desert_fort_2]
+STRANGER: "I would rather they never do. Clear them out, every one inside these walls. Then we talk."
+  > "Consider it done."
 
 [after_darius]
 STRANGER: "Whatever that stone held back, it is loose now. You feel it in the iron."
@@ -2992,6 +3169,34 @@ STRANGER: "I do not know what comes next. ...I rarely do. I simply hide it bette
 [after_darius_3]
 STRANGER: "Go carefully."
   > Leave.
+
+[waiting_stranger_fort]
+[quietly]
+STRANGER: "They are still out there. I can hear their boots."
+  > Leave him to his work.
+
+[turnin_stranger_fort]
+The fort is quiet when you step back into the tent. He has heard it too.
+  > Continue.
+
+[lore_stranger_fort]
+STRANGER: "Good."
+[pause]
+STRANGER: "Now. The reason I came."
+  > Continue.
+
+[desert_meet_3]
+STRANGER: "I need someone found, a young Namuh."
+  > Continue.
+
+[desert_meet_4]
+STRANGER: "I told him to meet me here, but he has not returned. Search for him, he should not be far."
+  > "I'll look for him."
+  > "Who is he to you?"
+
+[desert_who]
+STRANGER: "A former adversary, now a friend. It is a complicated relationship, though he has my respect."
+  > "I'll look for him."
 
 [waiting_codey_cape]
 STRANGER: "He should not be far. Look outside the gate."
@@ -3066,7 +3271,14 @@ STRANGER: "Do not trust what you see out there. I stopped trusting my eyes years
   > Leave him to his work.
 
 [turnin_codey3]
-He is on his feet before you are through the door. He does not go to Codey. Codey does not go to him. They stand across the room like two soldiers deciding whether to salute.
+He is on his feet before you are through the door. The man in black from the desert is already here. Neither goes to the other. They stand across the room like two soldiers deciding whether to salute.
+  > Continue.
+
+[codey_intro]
+[flatly]
+STRANGER: "Codey."
+[pause] He says it to the man in black, not to you. Then, without looking away:
+STRANGER: "The one I sent you for. Codey."
   > Continue.
 
 [codey_back]
@@ -3075,7 +3287,7 @@ STRANGER: "You took your time."
   > Continue.
 
 [codey_back_2]
-The shadowy figure looks annoyed, motions quickly with his hands and takes a seat angrily.
+Codey looks annoyed, motions quickly with his hands and takes a seat angrily.
   > Continue.
 
 [codey_back_3]
@@ -3277,6 +3489,38 @@ STRANGER: "Nikoli says the lock will open. Nikoli also says he is good at cards.
   > Leave.
 
 
+===== THE ICED PATROL (iced_patrol) =====
+
+[discovery]
+A Panzerian warrior stands in the drift with his back to you, cased in clear ice from helm to heel. He must have stopped to rest on his feet. There is a pack frozen to his side.
+  > [DEX] Chip the pack out of the ice.
+  > [STR] Break the ice off him.
+  > [Torch] Thaw him out.
+  > Let him stand his watch.
+  > Switch party member.
+
+[pack_out]
+Sliver by sliver the ice gives up the strap, then the pack. Inside are a dead man's rations and a dead patrol's pay, eight names scratched on the lid. Seven are crossed out.
+  > Take it and go.
+
+[a_crack]
+A crack runs up the ice like a shout. The mace comes round before the man does, and whatever is holding it has been on watch a very long time.
+  > Fight!
+
+[broken_free]
+The ice comes away in plates. Under it, against all sense, the man draws a breath. His eyes find you, and then the empty snow where seven others ought to be.
+  > [ATN] "They are gone. You can stand down."
+  > Strike before he remembers himself.
+
+[stands_down]
+He looks for a long time. Then he sets his pack down in front of you, turns to the pass, and walks. He is ice again before he reaches the ridge, but he is walking.
+  > Take up the pack.
+
+[left_standing]
+You leave him facing the pass. The wind has begun to round his shoulders off. By spring, if there is a spring, he will be a stone like the others.
+  > Go on.
+
+
 ===== THE IRON HATCH (halls_hatch) =====
 
 [shut]
@@ -3322,6 +3566,21 @@ The hatch stands open. A ladder goes down into the warm dark.
   > Leave.
 
 
+===== THE MAN IN BLACK (codey_freed) =====
+
+[sinks]
+The Dry Kraken sinks back into the sand it came from, and the desert closes over it like water.
+  > Continue.
+
+[landed]
+The tentacle goes slack and drops the man into a heap of sand. He does not land on his feet. He lies there a long moment, too spent from the fight to rise.
+  > Continue.
+
+[rises]
+At last he gets up, slowly, and shakes the sand from his cloak. He looks at you, gives you a single nod, and walks off into the dunes.
+  > Leave.
+
+
 ===== THE MAULWURF (maulwurf) =====
 
 [found]
@@ -3357,10 +3616,28 @@ A horn sounds on the wall. The gate's sentries come down to meet you, frost in t
   > Not yet.
 
 
+===== THE OUTPOST (outpost_breach) =====
+
+[breach]
+The last of the gate's sentries goes down in the gateway, and the gate is yours. Beyond it the yard is all smoke and horns. The garrison is waking.
+  > Continue.
+
+[breach_m1]
+STRANGER: "Every one of them inside these walls, or they will be at our backs when we go below. Clear the yard. We hold the walls."
+  > Into the yard.
+
+
+===== THE OUTPOST (outpost_garrison_down) =====
+
+[down]
+He goes down in the snow and stays down. Somewhere across the yard, steel rings on steel: the others are still fighting. So is the rest of the garrison.
+  > Find the next one.
+
+
 ===== THE OUTPOST (outpost_yard) =====
 
 [yard]
-Through the gate the yard is chaos. Mentoras holds the foot of the north stair against three of them at once. Somewhere in the smoke Nikoli is laughing. On the wall-walk, the sentries are falling.
+The last of the garrison lies in the snow, and for a moment the yard is quiet. Mentoras leans on the foot of the north stair, breathing hard. Somewhere in the smoke Nikoli is laughing.
   > Continue.
 
 [yard_beast]
@@ -3478,6 +3755,40 @@ The rune flares once and gutters out. The door groans inward on rusted hinges, a
 [guards_wake]
 The rune flares and does not go out. The door swings wide, and in the niches on either side two shapes of bone lift their heads. The vault was never left unguarded.
   > Draw your weapon.
+
+
+===== THE WEBBED CHEST (webbed_chest) =====
+
+[discovery]
+A chest stands on a ledge, wrapped so thick in web that it looks like something asleep. Threads run from it into the dark overhead. One of them is trembling, though there is no wind down here.
+  > [DEX] Cut it free, thread by thread.
+  > [INT] Work out which thread is the alarm.
+  > [Torch] Burn the web.
+  > It is not worth it.
+  > Switch party member.
+
+[cut_free]
+The last thread parts without a sound. Above you, eight long legs shift in their sleep and settle. You ease up the lid.
+  > Empty it, quietly.
+
+[the_owner]
+The thread hums like a plucked string. Something lets go of the roof, and then something else does, and they land without any sound at all.
+  > Defend yourselves!
+
+[burned]
+The web goes up in one breath, and for that breath the whole roof is bright and full of legs, all of them running. When the dark comes back there is a scorched chest, half of what was in it, and nobody home.
+  > Take what is left.
+
+[left_it]
+You step back the way you came, setting your feet where you set them before. The thread stops trembling. It had been listening.
+  > Go on.
+
+
+===== THE WEBBED CHEST (webbed_chest_won) =====
+
+[won]
+Nothing else comes down. You cut away the web and lift the lid.
+  > Empty it.
 
 
 ===== THE WOUNDED MUTT (wounded_mutt) =====
@@ -3673,12 +3984,38 @@ You search every nook and cranny nearby, but the key is nowhere to be found.
   > Give up for now.
 
 
+===== UNDER THE ICE (under_the_ice) =====
+
+[discovery]
+The ground booms under your feet. It is not ground at all, but ice with a little snow over it, and beneath it something long and pale slides by, turns, and comes back.
+  > [DEX] Spread out and go softly.
+  > [VIG] Stand dead still until it loses you.
+  > Strike the ice, and have it out.
+  > Switch party member.
+
+[softly]
+Flat feet, long steps, nobody speaking. The shape keeps pace a while, then loses interest. On the far side something it once swallowed and could not keep lies frozen into the bank.
+  > Dig it out and go.
+
+[it_breaks]
+The ice drops a hand's width and splits. You go in to the waist, and the water is so cold that it burns. Behind you the crack is still running, and something is following it.
+  > Haul yourself out!
+
+[called_up]
+The ice bursts upward. The Icecoil comes out of it and keeps on coming, coil over coil, shedding water that freezes before it falls.
+  > Stand and fight!
+
+[still]
+The cold climbs to your knees. An eye the size of a plate passes under you, looks up, and sees a stone. Then it is gone into the deep, and you find you can breathe.
+  > Get off the ice.
+
+
 ===== WILD HUNT (wild_hunt) =====
 
 [discovery]
 You spot a lone deer grazing peacefully at the edge of the woods. It hasn't noticed you yet.
   > [DEX] Track the deer quietly.
-  > [DEX] Shoot the deer immediately.
+  > [DEX] Shoot the deer immediately. (1 arrow)
   > Switch party member.
   > Ignore the deer and move on.
       You decide you have more pressing matters and leave the game in peace.
@@ -3686,17 +4023,17 @@ You spot a lone deer grazing peacefully at the edge of the woods. It hasn't noti
 [deep_woods]
 The canopy thickens, casting long shadows. You maintain pursuit, but the deer is behaving slightly erratically, pausing often to nervously check its surroundings.
   > [ATT] Keep tracking the nervous deer.
-  > [DEX] Take aim and shoot here.
+  > [DEX] Take aim and shoot here. (1 arrow)
 
 [ominous_woods]
 The environment abruptly shifts. The woods here are dead silent—no birds, no insects. The deer finally stops in a fog-choked clearing, completely motionless.
   > [DEX] Creep silently into the clearing.
-  > [DEX] Ignore the dread and take the shot.
+  > [DEX] Ignore the dread and take the shot. (1 arrow)
 
 [the_anomaly]
 You track the deer to the center of the clearing. However, something is deeply wrong. The deer is frozen in place, trembling violently. It isn't grazing; it's staring wide-eyed into the pitch-black tree line, paralyzed by fear.
   > [ATT] Hold perfectly still in the shadows.
-  > [DEX] Shoot the deer and run.
+  > [DEX] Shoot the deer and run. (1 arrow)
 
 [boss_revealed]
 Because you stayed perfectly hidden, you bear witness to the horror. A hulking monstrosity drops from the canopy, crushing the deer into the earth with a sickening snap.
@@ -3716,7 +4053,7 @@ The creature drops the carcass and locks its malevolent gaze onto you with a dea
   > Draw your weapon!
 
 [successful_hunt]
-A perfect shot. The deer falls instantly. You quickly get to work, harvesting the creature for valuable leather before making your way back to safety.
+A perfect shot. The deer falls instantly. You quickly get to work, skinning it where it lies: a heavy bundle of good hides, more leather than you can comfortably carry, before you make your way back to safety.
   > Collect the valuable materials.
 
 [missed_shot]

@@ -369,6 +369,7 @@ export const SaveManager = {
                 discoveredChunks: clone(world.discoveredChunks || []),
                 structureChunks: clone(world.structureChunks || {}),
                 castlesBuilt: clone(world.castlesBuilt || {}),   // the castles whose objects are written into the world (StructureSpawner._buildCastle)
+                meadowBelt: world.meadowBelt === true,   // whether the plains run between desert and snow (TerrainGenerator.meadowBelt)
                 castleGatesOpened: clone(world.castleGatesOpened || {}),   // the castles whose inner gate has been opened
                 weather: serializeWeather(world.currentWeather),
                 biomeWeather: clone(world.biomeWeather || {}),   // each biome's remembered weather
@@ -510,6 +511,7 @@ export const SaveManager = {
             // undefined in a save made before the record existed: WorldManager then works out which chunks already have their structure (see structureSpawner.js)
             structureChunks: data.world.structureChunks,
             castlesBuilt: data.world.castlesBuilt || {},
+            meadowBelt: data.world.meadowBelt === true,   // (a save made before they did keeps the land it was played on)
             castleGatesOpened: data.world.castleGatesOpened || {},
             currentWeather: weather,           // null -> WorldManager creates clear skies
             biomeWeather: data.world.biomeWeather || {},

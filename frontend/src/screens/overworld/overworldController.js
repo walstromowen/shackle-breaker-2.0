@@ -552,13 +552,17 @@ export class OverworldController extends BaseController {
     // --- REUSABLE UI TOAST SYSTEM (ui/toasts.js) ---
     createItemToast(itemId, amount, label = null) { pushItemToast(itemId, amount, label); }
 
+    /* How many a pickup or a harvest gives: `amount`, or anywhere from `amount` to `maxAmount` */
+    _yieldOf(interaction) {
+        const min = interaction.amount || 1, max = Math.max(min, interaction.maxAmount || min);
+        return min + Math.floor(Math.random() * (max - min + 1));
+    }
+
     processPickup(targetObj) {
         targetObj.isFading = true;
         // A pickup gives either one fixed item, or (interaction.lootTableId) whatever the loot table rolls: a stick is mostly soft wood, now and then hard wood
         // (interaction.maxAmount: a pickup that gives anywhere from `amount` to `maxAmount`; the herbs give 1 or 2)
-        const minQty = targetObj.interaction.amount || 1;
-        const maxQty = Math.max(minQty, targetObj.interaction.maxAmount || minQty);
-        let gained = [{ id: targetObj.interaction.itemId, qty: minQty + Math.floor(Math.random() * (maxQty - minQty + 1)) }];
+        let gained = [{ id: targetObj.interaction.itemId, qty: this._yieldOf(targetObj.interaction) }];
         if (targetObj.interaction.lootTableId) {
             const rolled = LootTableFactory.generateLoot(targetObj.interaction.lootTableId, 1).items;
             if (rolled.length) gained = rolled;
@@ -679,7 +683,7 @@ export class OverworldController extends BaseController {
         if (!obj) return;
 
         const itemId = obj.interaction.itemId;
-        const amount = obj.interaction.amount || 1;
+        const amount = this._yieldOf(obj.interaction);   // (coal: 1 to 3)
         InventorySystem.addItem(itemId, amount);
         events.emit('PLAY_SFX', { id: UI_SFX.pickup, volume: 0.8, pitch: 1.0 });
         this.createItemToast(itemId, amount);
@@ -985,7 +989,7 @@ export class OverworldController extends BaseController {
         if (!this.isSpaceFree(nextX, nextY)) return false;
         if (!this._slideHinted) {
             this._slideHinted = true;
-            this.showNotice('The floor is ice: you slide until something stops you.', true);
+            this.showNotice('You are on ice: you slide until something stops you.', true);
         }
         this.player.sliding = true;
         this.startMove(nextX, nextY);

@@ -23,6 +23,9 @@ export function lightningAlpha(seconds, strength) {
     }
     return a;
 }
+// the shade things stand in (MapRenderer.drawShades): its colour, and how much of the ground it covers
+const SHADE = { INK: [10, 12, 18], ALPHA: 0.42 };
+
 export class MapRenderer {
     constructor(canvas, loader, config) {
         this.canvas = canvas;
@@ -159,6 +162,8 @@ export class MapRenderer {
             }
         }
         for (const under of [true, false]) {
+            // what stands on the ground (a flower, a stool, a loose rock) has its own small pool of shade, over the rugs
+            if (!under) for (const item of groundObjectsQueue) if (item.obj.shadow) this.drawShade(this.ctx, item.obj, item.dx, item.dy, SHADE.ALPHA);
             for (let i = 0; i < groundObjectsQueue.length; i++) {
                 const item = groundObjectsQueue[i];
                 if (!!item.obj.underlay === under) this.drawObject(item.obj, item.dx, item.dy, totalTime, item.sheetId);
@@ -175,6 +180,8 @@ export class MapRenderer {
         const objects = worldManager.getActiveObjects ? worldManager.getActiveObjects() : [];
         const roots = this._roots || (this._roots = []);
         roots.length = 0;
+        const shades = this._shades || (this._shades = []);
+        shades.length = 0;
         for (let i = 0; i < objects.length; i++) {
             const obj = objects[i];
             if (obj.isGround || !obj.isAnchor) continue;
@@ -194,9 +201,10 @@ export class MapRenderer {
                 item.objectSheetId = tileData.objectSheetId;
                 item.part = obj.art && obj.rootBand ? 'top' : undefined;   // (its roots drawn before the sorted pass: below)
                 if (item.part) roots.push(item);
-                if (obj.art) this.drawCastShadow(obj, item.x, item.dy);   // (under everything the sorted pass draws)
+                if (obj.shadow) shades.push(item);
             }
         }
+        this.drawShades(shades);   // under everything this pass draws
         // a tree's spreading roots (obj.rootBand: its lowest art px, lying flat on the ground) go under whoever walks beside it: drawn now,
         // over the shadows and before anything sorted; the rest of the tree is sorted as usual
         for (let i = 0; i < roots.length; i++) this.drawObject(roots[i].data, roots[i].x, roots[i].dy, totalTime, roots[i].objectSheetId, 'roots');
@@ -288,7 +296,6 @@ export class MapRenderer {
             }
             this.ctx.drawImage(imageSource, sx, 0, fw, fh - band, dx, drawY, dW, split - drawY);
         } else {
-            if (obj.shadow && !obj.art) this.drawContactShadow(obj, imageSource, frameOffset, fw, fh, dx, drawY, dW / fw);
             this.ctx.drawImage(imageSource, sx, 0, fw, fh, dx, drawY, dW, dH);
         }
         // where the art actually is on screen (every frame of it), for the interaction outline (OverworldUIRenderer.drawInteractionBrackets)
@@ -306,53 +313,92 @@ export class MapRenderer {
         const fw = Math.floor((image.naturalWidth || image.width) / Math.max(1, obj.frames || 1));
         return { fw, fh: image.naturalHeight || image.height, ox: Math.round((w - fw) / 2) };
     }
-    /* The cast shadow of a drawing to scale: light from the upper left, so it throws its own silhouette down and to the right onto the
-       ground, squashed flat, in one see-through shade, with a darker band where it stands. Drawn before the sorted pass, so it lies under
-       whoever walks past. */
-    drawCastShadow(obj, dx, dy) {
+    /* SHADES: what stands on the ground stands in a pool of shade (definition `shadow`, mapObjectDefinitions.js), one flat see-through tone with a clean edge,
+       that reaches a little down and to the right of it (the light comes from the upper left):
+         'crown'  a tree in leaf: the pool under its boughs, as wide as they are, its edge leafy
+         'pool'   anything else: round its foot (the part of it that comes down to the ground), an oval for a barrel or a boulder, squarer
+                  for a wide straight foot, so a house stands in a strip of shade with rounded corners
+         'strip'  a piece of a run (a fence, a palisade): a straight strip, so that the pieces beside it carry it on
+       The shades of all that stands are drawn as one shape and laid down once, so where two meet they join, and never darken each other. */
+    drawShades(items) {
+        const ctx = this.ctx, W = ctx.canvas && ctx.canvas.width, H = ctx.canvas && ctx.canvas.height;
+        if (!items.length || !W) return;
+        let cv = this._shadeLayer;
+        if (!cv) { cv = this._shadeLayer = document.createElement('canvas'); }
+        if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+        const g = cv.getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.clearRect(0, 0, W, H);
+        const m = ctx.getTransform();
+        g.setTransform(m);
+        g.imageSmoothingEnabled = false;
+        for (const item of items) this.drawShade(g, item.data, item.x, item.dy, 1);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha *= SHADE.ALPHA;
+        ctx.drawImage(cv, 0, 0);
+        ctx.restore();
+    }
+    drawShade(ctx, obj, dx, dy, alpha) {
         const image = obj.sheet ? this.loader.get(obj.sheet) : null;
         if (!image || obj.character) return;
         const scale = this.config.GAME_SCALE * this.resScale, S = this.config.OBJECT_SIZE;
         const { fw, fh, ox } = this._frameOf(obj, image);
-        const sh = this._castOf(image, obj.currentFrame !== undefined ? obj.currentFrame : 0, fw, fh);
+        const sh = this._shadeOf(image, obj.frames > 1 && obj.currentFrame !== undefined ? obj.currentFrame : 0, fw, fh, obj.shadow);
         if (!sh) return;
-        const prev = this.ctx.globalAlpha;
-        if (obj.alpha !== undefined) this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
-        this.ctx.drawImage(sh, Math.floor(dx + ox * scale), Math.floor(dy - (fh - S) * scale + (obj.spriteDy || 0) * scale), Math.ceil(sh.width * scale), Math.ceil(sh.height * scale));
-        this.ctx.globalAlpha = prev;
+        const prev = ctx.globalAlpha;
+        ctx.globalAlpha = prev * alpha * (obj.alpha !== undefined ? Math.max(0, Math.min(1, obj.alpha)) : 1);
+        ctx.drawImage(sh.cv, Math.floor(dx + (ox + sh.x) * scale), Math.floor(dy - (fh - S) * scale + ((obj.spriteDy || 0) + sh.y) * scale), Math.ceil(sh.cv.width * scale), Math.ceil(sh.cv.height * scale));
+        ctx.globalAlpha = prev;
     }
-    /* the cast shadow of frame `frame` of an image, a canvas whose top-left is the frame's (cached) */
-    _castOf(image, frame, fw, fh) {
-        if (!this._casts) this._casts = new WeakMap();
-        let per = this._casts.get(image);
-        if (!per) { per = new Map(); this._casts.set(image, per); }
-        const key = `${frame}:${fw}x${fh}`;
+    /* the shade of frame `frame` of an image: { cv, x, y } (its canvas, and where its corner is from the frame's, in art pixels), or null (cached) */
+    _shadeOf(image, frame, fw, fh, kind) {
+        if (!this._shadeCache) this._shadeCache = new WeakMap();
+        let per = this._shadeCache.get(image);
+        if (!per) { per = new Map(); this._shadeCache.set(image, per); }
+        const key = `${frame}:${fw}x${fh}:${kind}`;
         if (per.has(key)) return per.get(key);
         let out = null;
         const px = this._pixelsOf(image);
         if (px) {
-            const SQUASH = 0.32, SHEAR = 0.55, SHADE = [10, 12, 18], CAST = 110, CONTACT = 150;
-            const x0 = frame * fw, A = (x, y) => x >= 0 && x < fw && y >= 0 && y < fh && x0 + x < px.w && px.data[(y * px.w + x0 + x) * 4 + 3] > 24;
-            let top = -1, foot = -1;
-            for (let y = 0; y < Math.min(fh, px.h); y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (top < 0) top = y; foot = y; break; }
+            // (only what is solid counts: some drawings have a faint shadow of their own at the foot)
+            const x0 = frame * fw, h = Math.min(fh, px.h), A = (x, y) => x0 + x < px.w && px.data[(y * px.w + x0 + x) * 4 + 3] > 150;
+            let top = -1, foot = -1, l = fw, r = -1;
+            for (let y = 0; y < h; y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (top < 0) top = y; foot = y; break; }
             if (foot >= 0) {
-                const L = Math.ceil((foot - top + 1) * SQUASH) + 2, R = Math.ceil(L * SHEAR) + 2;
-                const W = fw + R, H = foot + 1 + L;
+                const tall = foot - top + 1, from = kind === 'crown' ? top : foot - Math.max(3, Math.min(14, Math.round(tall * 0.3)));
+                let tl = fw, tr = -1;   // (a tree's trunk: its shade lies about that)
+                for (let y = Math.max(0, from); y <= foot; y++) for (let x = 0; x < fw; x++) if (A(x, y)) { if (x < l) l = x; if (x > r) r = x; if (y > foot - 4) { if (x < tl) tl = x; if (x > tr) tr = x; } }
+                const w = r - l + 1;
+                let rx, ry, mx, my, inside;
+                if (kind === 'strip') {
+                    // to the edge of its cell where the piece itself reaches it, else rounded off a little past its last post
+                    const a = l <= 1 ? -1 : l - 1, b = r >= fw - 2 ? fw : r + 3;
+                    rx = (b - a + 1) / 2; mx = (a + b) / 2; my = foot + 0.5; ry = 4;
+                    if (foot === h - 1 && w <= 14) {   // a run going on toward the viewer: along its lee side
+                        rx = (w + 3) / 2; mx = l + rx - 0.5; ry = (h - top) / 2; my = (h + top - 1) / 2;
+                        inside = (u, v) => Math.abs(u) <= 1 && Math.abs(v) <= 1;
+                    } else inside = (u, v) => Math.abs(v) <= 1 && (Math.abs(u) < 1 - 1.5 / rx || Math.abs(v) < 0.6 || (u < 0 ? l <= 1 : r >= fw - 2));
+                } else if (kind === 'crown') {
+                    rx = w * 0.5; ry = rx * 0.4; mx = (tl + tr) / 2 + rx * 0.14; my = foot + ry * 0.12;
+                    inside = (u, v) => { const a = Math.atan2(v, u); return Math.hypot(u, v) < 0.93 + 0.05 * Math.sin(a * 7 + 1) + 0.04 * Math.sin(a * 17 + rx); };
+                } else {
+                    rx = w / 2 + Math.min(3, 1 + w * 0.05); ry = Math.max(2, Math.min(13, rx * 0.42, tall * 0.55 + 1));
+                    mx = (l + r) / 2 + Math.min(4, 0.5 + rx * 0.1); my = foot - ry * 0.3;
+                    // squarer the wider it is, if its foot is a wall's: straight along the ground (not legs, steps or bones)
+                    let on = 0;
+                    for (let x = l; x <= r; x++) if (A(x, foot) || A(x, foot - 1) || A(x, foot - 2) || A(x, foot - 3)) on++;
+                    const n = 2 + 4 * Math.max(0, Math.min(1, (w - 34) / 40)) * Math.max(0, Math.min(1, (on / w - 0.6) / 0.2));
+                    inside = (u, v) => Math.pow(Math.abs(u), n) + Math.pow(Math.abs(v), n) < 1;
+                }
+                const X = Math.floor(mx - rx * 1.05) - 1, Y = Math.floor(my - ry * 1.05) - 1, W = Math.ceil(mx + rx * 1.05) + 2 - X, H = Math.ceil(my + ry * 1.05) + 2 - Y;
                 const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
                 const cx = cv.getContext('2d'), img = cx.createImageData(W, H), d = img.data;
-                const put = (x, y, a) => { const o = (y * W + x) * 4; d[o] = SHADE[0]; d[o + 1] = SHADE[1]; d[o + 2] = SHADE[2]; d[o + 3] = a; };
-                for (let sy = foot; sy <= foot + L && sy < H; sy++)
-                    for (let sx = 0; sx < W; sx++)
-                        if (A(Math.round(sx - (sy - foot) * SHEAR), Math.round(foot - (sy - foot) / SQUASH))) put(sx, sy, CAST);
-                // where it stands: 2 px under its foot and 1 into it, a pixel wider on the ground
-                const stand = [];
-                for (let x = 0; x < fw; x++) stand[x] = A(x, foot) || A(x, foot - 1) || A(x, foot - 2) || A(x, foot - 3);
-                for (let x = 0; x < fw; x++) {
-                    for (const dy of [-1, 0, 1, 2]) if (stand[x] && foot + dy < H) put(x, foot + dy, CONTACT);
-                    if ((stand[x] || stand[x - 1] || stand[x + 1]) && foot + 1 < H) put(x, foot + 1, CONTACT);
+                for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (inside((X + x - mx) / rx, (Y + y - my) / ry)) {
+                    const o = (y * W + x) * 4; d[o] = SHADE.INK[0]; d[o + 1] = SHADE.INK[1]; d[o + 2] = SHADE.INK[2]; d[o + 3] = 255;
                 }
                 cx.putImageData(img, 0, 0);
-                out = cv;
+                out = { cv, x: X, y: Y };
             }
         }
         per.set(key, out);
@@ -443,69 +489,6 @@ export class MapRenderer {
         } catch (e) { b = null; }
         perImage.set(key, b);
         return b;
-    }
-
-    /* A soft contact shadow under a map object whose art has none of its own (definition `shadow`), drawn just before it, so it lies under the
-       object and spreads a few pixels in front of its foot, onto the ground of the row below (which is drawn before it; whatever stands in that row
-       is drawn after it, over the shadow). Found from the frame's own pixels: its foot is the lowest row of its art, and the columns that come down
-       to within a few pixels of it are what stands on the ground.
-         'ellipse'  a soft oval under the foot, a little wider than it (most things)
-         'band'     an even band under the standing columns, flat across, so pieces side by side (a wall's stakes, a fence) cast one unbroken shadow */
-    drawContactShadow(obj, image, frame, fw, fh, dx, drawY, s) {
-        const base = this._footOf(image, frame, fw, fh);
-        if (!base) return;
-        const tex = this._shadowTexture(obj.shadow === 'band');
-        const ctx = this.ctx, prev = ctx.globalAlpha;
-        ctx.globalAlpha = prev * 0.5;
-        const footY = drawY + (base.y + 1) * s;
-        if (obj.shadow === 'band') {
-            const ry = 4 * s;
-            ctx.drawImage(tex, dx + (base.x0 - 2) * s, footY - ry, (base.x1 - base.x0 + 5) * s, ry * 2);
-        } else {
-            const rx = ((base.x1 - base.x0) / 2 + 3) * s, ry = Math.max(3, Math.min(7, rx / s * 0.28)) * s;
-            ctx.drawImage(tex, dx + ((base.x0 + base.x1) / 2) * s - rx, footY - ry * 0.9, rx * 2, ry * 2);
-        }
-        ctx.globalAlpha = prev;
-    }
-    /* the foot of frame `frame` of a sheet: { x0, x1, y } in the frame's pixels (cached) */
-    _footOf(image, frame, fw, fh) {
-        if (!this._feet) this._feet = new WeakMap();
-        let per = this._feet.get(image);
-        if (!per) { per = new Map(); this._feet.set(image, per); }
-        const key = `${frame}:${fw}x${fh}`;
-        if (per.has(key)) return per.get(key);
-        let foot = null;
-        try {
-            const px = this._pixelsOf(image);
-            if (px) {
-                const ox = frame * fw, A = (x, y) => px.data[(y * px.w + ox + x) * 4 + 3];
-                let yb = -1;
-                for (let y = Math.min(fh, px.h) - 1; y >= 0 && yb < 0; y--) for (let x = 0; x < fw && ox + x < px.w; x++) if (A(x, y) > 24) { yb = y; break; }
-                if (yb >= 0) {
-                    const depth = Math.max(3, Math.min(8, Math.round(fh * 0.12)));
-                    let x0 = fw, x1 = -1;
-                    for (let y = Math.max(0, yb - depth); y <= yb; y++) for (let x = 0; x < fw && ox + x < px.w; x++) if (A(x, y) > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
-                    if (x1 >= 0) foot = { x0, x1, y: yb };
-                }
-            }
-        } catch (e) { foot = null; }
-        per.set(key, foot);
-        return foot;
-    }
-    /* the soft shape a contact shadow is drawn with, made once: an oval fading out from its middle, or a band fading out above and below */
-    _shadowTexture(band) {
-        const k = band ? '_shadowBand' : '_shadowOval';
-        if (this[k]) return this[k];
-        // (a circle or a strip; drawImage stretches it to the oval or the band it is wanted as)
-        const c = document.createElement('canvas'); c.width = 64; c.height = band ? 32 : 64;
-        const g = c.getContext('2d');
-        const grad = band ? g.createLinearGradient(0, 0, 0, 32) : g.createRadialGradient(32, 32, 0, 32, 32, 32);
-        if (band) { grad.addColorStop(0, 'rgba(18,12,8,0)'); grad.addColorStop(0.5, 'rgba(18,12,8,0.85)'); grad.addColorStop(1, 'rgba(18,12,8,0)'); }
-        else { grad.addColorStop(0, 'rgba(18,12,8,0.9)'); grad.addColorStop(0.55, 'rgba(18,12,8,0.5)'); grad.addColorStop(1, 'rgba(18,12,8,0)'); }
-        g.fillStyle = grad;
-        g.fillRect(0, 0, c.width, c.height);
-        this[k] = c;
-        return c;
     }
 
     /* A character sheet's box: every frame of every row (walk, run, idle in all directions). */

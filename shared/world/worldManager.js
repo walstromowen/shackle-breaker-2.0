@@ -1428,6 +1428,7 @@ export class WorldManager {
         // a big object that keeps its ground clear (`clearance`: the sand castle): its own cell, its companions' (its door), and nothing else round it
         const site = this._clearedSiteAt(col, row);
         if (site !== undefined) return site;
+        if (this._onLakeIce(col, row)) return this.terrain.frozen.rockAt(col, row);
         if (this._isCaveMouth(col, row)) return 'CAVE_ENTRANCE';
         if (this._nearCaveMouth(col, row)) return null;
         if (this._nearStair(col, row)) return null;
@@ -1503,6 +1504,7 @@ export class WorldManager {
     _clearedSiteAt(col, row) {
         if (gameState.world.isInterior) return undefined;
         const biome = this.getBiomeAt(col, row);
+        if (biome && biome.id === 'SEA_OF_GLASS' && this.terrain.glass) { const crag = this.terrain.glass.cragAt(col, row); if (crag !== undefined) return crag; }
         const rules = biome && biome.mapObjects && biome.mapObjects._ANYWHERE;
         if (!rules) return undefined;
         for (let i = 0; i < rules.length; i++) {
@@ -1826,7 +1828,7 @@ export class WorldManager {
     isTileFree(col, row) {
         const tileId = this.getTileAt(col, row);
         if (tileId === this.TILES.LAYER_0) return false;
-        if (isPlateau(tileId)) return false;
+        if (isPlateau(tileId) || this._onLakeIce(col, row)) return false;
         if (this.isBlockedByFace(col, row) || this.isBiomeEdge(col, row)) return false;
         if (this.getSolidObjectAt(col, row)) return false;
         return true;
@@ -1838,7 +1840,7 @@ export class WorldManager {
             for (let c = col; c < col + w; c++) {
                 const key = this._s(c, r);
                 if (gameState.world.changes[key] !== undefined) return false;
-                if (this._nearStair(c, r)) return false;
+                if (this._nearStair(c, r) || this._onLakeIce(c, r)) return false;
                 if (c === col && r === row) continue;
                 if (this.getElevation(c, r) !== elev) return false;
                 if (this.isBlockedByFace(c, r)) return false;
@@ -1874,9 +1876,13 @@ export class WorldManager {
     getWallFaceDepth(tileId) {
         return isPlateau(tileId) ? 1 : 0;
     }
-    /* Ice underfoot (the ice caves' floor, CaveGenerator.isIce): a step onto it slides on (OverworldController.continueSlide). */
+    /* Ice underfoot (the ice caves' floor, CaveGenerator.isIce; a frozen lake, TerrainGenerator.isIce): a step onto it slides on (OverworldController.continueSlide). */
     isIce(col, row) {
         return !!(this.terrain && this.terrain.isIce && this.terrain.isIce(col, row));
+    }
+    /* the ice of a frozen lake outdoors (frozenLakes.js): nothing is put down there */
+    _onLakeIce(col, row) {
+        return !!(this.terrain && this.terrain.frozen) && this.terrain.isIce(col, row);
     }
     isBlockedByFace(col, row) {
         if (this.terrain && this.terrain.isDoorway && this.terrain.isDoorway(col, row)) return false; // the doorway of a cave mouth in an interior's rim

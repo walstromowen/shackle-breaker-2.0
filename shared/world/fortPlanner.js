@@ -391,15 +391,13 @@ export class FortPlanner {
             if (id) this._placeObject(c, r, id);
         }
         // the path: dirt (on a cliff level a dirt tile would be a pit, so there it is only drawn as dirt, as a village's paths are)
-        let paths = false;
         for (const key of path) {
             const [x, y] = key.split(',').map(Number);
             const c = c0 + x, r = r0 + y, cell = this._s(c, r);
             if (!inBox(x, y) && changes[cell] !== null) continue;   // outside the box: only where it was claimed just now
-            if (isPlateau(this.getTileAt(c, r))) { gameState.world.levelPaths[cell] = 1; paths = true; continue; }
+            if (isPlateau(this.getTileAt(c, r))) { gameState.world.levelPaths[cell] = 1; this.terrain.touch(c, r); continue; }
             gameState.world.terrainOverrides[cell] = 1;
             this.terrain.invalidateTile(cell);
         }
-        if (paths) this.terrain.overrideVersion = (this.terrain.overrideVersion || 0) + 1;
     }
 }

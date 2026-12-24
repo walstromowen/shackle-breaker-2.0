@@ -37,6 +37,7 @@ export const gameState = {
         waypoints: [],       // the banners the party has planted: { id, col, row, biome } (shared/world/waypoints.js)
         structureChunks: {}, // chunks ('cx,cy') whose village / graveyard has been generated, so a reload never builds them again (structureSpawner.js)
         castlesBuilt: {},    // the ruined castles ('rx,ry' of their region) whose objects have been written into the world (castleSites.js)
+        meadowBelt: true,    // the plains run between desert and snow (TerrainGenerator.meadowBelt); false in a world begun before they did
         castleGatesOpened: {},   // the castles whose inner gate has been opened (WorldManager.openInnerGate; it is only shut when CASTLE_SITES.INNER_SHUT)
         currentWeather: null,
         biomeWeather: {},      // the weather each biome was left with (TimeSystem.syncBiomeWeather)
@@ -114,6 +115,7 @@ export function resetWorldForNewGame() {
     w.outpostHatch = null;         // nor the hatch into the Panzerian halls in that outpost's yard (act 4)
     w.structureChunks = {};
     w.castlesBuilt = {};
+    w.meadowBelt = true;
     w.castleGatesOpened = {};
     w.currentWeather = null;
     w.biomeWeather = {};

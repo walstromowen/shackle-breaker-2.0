@@ -4,7 +4,7 @@
 
 Writes frontend/src/assets/tilesets/capital_blight/ (every sheet of the plains' set, green pixels recoloured, the rest as it is) and
 frontend/src/assets/mapObjects/objBlightGrass{1,2,3}.png (the plains' grass tufts, withered the same way). The grass keeps the plains' texture (tools/art/grassTexture.py: run that first), withered; the dirt is half ashed.
-option: 1 ashen olive (default), 2 withered straw, 3 sickly violet-grey. A pixel is grass when its green leads its red and blue; it keeps its
+option: 1 dark ashen olive (default), 2 withered straw, 3 sickly violet-grey. A pixel is grass when its green leads its red and blue; it keeps its
 lightness, so the sheets' shading and edges carry over."""
 import sys, os, shutil
 from PIL import Image
@@ -15,7 +15,7 @@ OUT = os.path.join(ROOT, 'frontend', 'src', 'assets', 'tilesets', 'capital_bligh
 OBJ = os.path.join(ROOT, 'frontend', 'src', 'assets', 'mapObjects')
 # dark, middle, light: what a grass pixel's lightness (0..255) is mapped onto
 OPTIONS = {
-    1: [(46, 44, 34), (112, 106, 78), (176, 166, 120)],
+    1: [(40, 38, 31), (98, 92, 70), (152, 142, 106)],
     2: [(60, 48, 30), (140, 116, 70), (204, 180, 118)],
     3: [(46, 40, 50), (106, 96, 104), (164, 152, 150)],
 }
@@ -40,6 +40,21 @@ def convert(im, opt):
     for y in range(im.height):
         for x in range(im.width):
             p[x, y] = wither(p[x, y], opt, x, y)
+    return im
+
+def litter(im):
+    """what lies about: the plains' blades, twigs and petals gone grey; its pale clumps of clover dropped, its bare patches thin stains of black earth"""
+    im = im.convert('RGBA')
+    for cell in (14, 15): im.paste(im.crop(((cell - 14) * 32, 0, (cell - 13) * 32, 32)), (cell * 32, 0))
+    p = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = p[x, y]
+            if not a: continue
+            if y >= 64: p[x, y] = (44, 38, 35, a * 2 // 5); continue
+            L = 0.299 * r + 0.587 * g + 0.114 * b
+            u = min(1.0, max(0.0, (L - 40) / 190))
+            p[x, y] = tuple(round(lo + (hi - lo) * u) for lo, hi in zip((38, 34, 30), (142, 132, 108))) + (a,)
     return im
 
 def main():
@@ -71,7 +86,8 @@ def main():
         if not f.endswith('.png'): continue
         if f.startswith('water'):   # (the water is the plains' own)
             shutil.copyfile(os.path.join(PLAINS, f), os.path.join(OUT, f)); continue
-        convert(Image.open(os.path.join(PLAINS, f)), opt).save(os.path.join(OUT, f))
+        im = Image.open(os.path.join(PLAINS, f))
+        (litter(im) if f == 'litter.png' else convert(im, opt)).save(os.path.join(OUT, f))
     for n in (1, 2, 3):
         convert(Image.open(os.path.join(OBJ, f'objGrassCoverage{n}.png')), opt).save(os.path.join(OBJ, f'objBlightGrass{n}.png'))
     print('blight tile set: option', opt)

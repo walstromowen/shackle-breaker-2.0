@@ -4,6 +4,7 @@ import { biomeFactory } from './biomeFactory.js';
 import { BIOME_DEFINITIONS, isPlateau } from './biomeDefinitions.js';
 import { SiteSet } from './outpostSites.js';
 import { GlassSites } from './glassSites.js';
+import { FrozenLakes } from './frozenLakes.js';
 import { RouteNetwork } from './routeNetwork.js';
 export class TerrainGenerator {
     constructor(seed) {
@@ -11,7 +12,8 @@ export class TerrainGenerator {
         /* The ruined castles on the plains' great plateaus (castleSites.js): where one stands its plan sets the level of every cell exactly (the
            slope limit and the sliver clean-up leave them alone), and its stairs are the terrain's. */
         this.castles = new SiteSet(this);   // (and the Panzerian outposts: outpostSites.js)
-        this.glass = new GlassSites(this);     // the Seas of Glass (glassSites.js): a skin over desert and snow
+        this.glass = new GlassSites(this);     // the Seas of Glass (glassSites.js): over desert and snow
+        this.frozen = new FrozenLakes(this);   // the snowy mountains' frozen lakes (frozenLakes.js)
         this.offsetX = (this.seed % 10000) * 13.7;
         this.offsetY = (this.seed % 10000) * 19.3;
         this.TILES = CONFIG.TILE_TYPES;
@@ -30,6 +32,9 @@ export class TerrainGenerator {
         this._baseCache = new Map();
         this._smoothCache = new Map();
         this._biomeCache = new Map();
+        this._meetCache = new Map();
+        /* the plains run between desert and snow (biomeFactory.determineBiome's belt); not in a world begun before they did, whose land stays as it is */
+        this.meadowBelt = !(gameState.world && gameState.world.meadowBelt === false);
         this._rawElevCache = new Map();
         this._blightCache = new Map();
         this._rawNum = new Map(); // the same raw levels under a numeric key (col * 2^22 + row): the slope limit reads thousands of them per cell
@@ -130,8 +135,12 @@ export class TerrainGenerator {
         if (base) return biomeFactory.getBiome(base);
         const b = this._naturalBiomeAt(col, row);
         if (b.id === 'PLAINS' && this._blightAt(col, row)) return biomeFactory.getBiome('CAPITAL_BLIGHT');
-        if (b.id !== 'PLAINS' && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
+        if ((b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
         return b;
+    }
+    /* is the cell a Sea of Glass's? */
+    _inGlass(col, row) {
+        return this.glass.has(col, row) && this.getBiomeAt(col, row).id === 'SEA_OF_GLASS';
     }
     /* The blight round a capital (a ruined castle): its plains out to a ragged edge about BLIGHT cells from the castle box's middle (BLIGHT_RAG either way). */
     _blightAt(col, row) {
@@ -153,8 +162,8 @@ export class TerrainGenerator {
         }
         return false;
     }
-    /* the biome a cell's land is shaped as. The blight and the Sea of Glass are only skins (`terrainAs`) over the plains, the desert and the snow: the
-       land under them is the natural biome's, level for level, so no border strip or river runs where they begin */
+    /* the biome a cell's land is shaped as. The blight is only a skin (`terrainAs`) over the plains, level for
+       level, and the Sea of Glass (whose cells are flat ground, _inGlass) is desert or snow here, so no border strip or river runs where they begin */
     _landBiomeAt(col, row) {
         const base = this.castles && this.castles.baseBiomeAt(col, row);
         if (!base) return this._naturalBiomeAt(col, row);
@@ -177,9 +186,19 @@ export class TerrainGenerator {
         const snowy = this.temperatureNoise.get(fx, fy);
         const desert = this.moistureNoise.get(fx, fy);
         const plains = this.plainsNoise.get(fx, fy);
-        const biome = biomeFactory.determineBiome(snowy, plains, desert);
+        const biome = biomeFactory.determineBiome(snowy, plains, desert, this.meadowBelt);
+        if (this.meadowBelt && biome.id === 'PLAINS') this._meetCache.set(key, biomeFactory.determineBiome(snowy, plains, desert));
         this._biomeCache.set(key, biome);
         return biome;
+    }
+    /* what a cell would be if nothing kept desert and snow apart: a Sea of Glass still lies where the two meet (GlassSites), over the plains between them */
+    _wildBiomeAt(col, row) {
+        const biome = this._naturalBiomeAt(col, row);
+        return (biome.id === 'PLAINS' && this._meetCache.get(this._s(col, row))) || biome;
+    }
+    /* is the cell plains only because it lies between desert and snow? */
+    _belt(col, row) {
+        return this.meadowBelt && this._wildBiomeAt(col, row).id !== 'PLAINS' && this._naturalBiomeAt(col, row).id === 'PLAINS';
     }
     _warp(col, row) {
         const f = this.WARP_FREQ, A = this.WARP_AMP;
@@ -358,7 +377,7 @@ export class TerrainGenerator {
         const riverHalf = this.getRiverHalfWidth(col, row);
         if (minDistanceToBorder <= riverHalf) return Math.min(naturalNoise, this.RIVER_DEPTH_NOISE);
         if (minDistanceToBorder <= DIRT_RADIUS) {
-            // beside a river the bank is always dry: a lake of the biome never touches the river (their water would be drawn in two different styles)
+            // beside a river the bank is always dry: a lake of the biome never touches the river (a river keeps to its bed)
             return riverHalf > 0 ? Math.max(Math.min(naturalNoise, TARGET_DIRT_NOISE), this.RIVER_BANK_NOISE) : Math.min(naturalNoise, TARGET_DIRT_NOISE);
         } else if (minDistanceToBorder <= CHECK_RADIUS) {
             const t = (minDistanceToBorder - DIRT_RADIUS) / (CHECK_RADIUS - DIRT_RADIUS + 1);
@@ -375,7 +394,7 @@ export class TerrainGenerator {
         if (this.fordNoise.get(col * this.FORD_FREQ + this.offsetX, row * this.FORD_FREQ + this.offsetY) > this.FORD_THRESHOLD) return 0;
         return m > this.RIVER_THRESHOLD + 0.2 ? 3 : (m > this.RIVER_THRESHOLD + 0.08 ? 2 : 1);
     }
-    /* Is this cell part of a river: water, within the river's half width of a biome border? (The renderer gives all such cells one water style.) */
+    /* Is this cell part of a river: water, within the river's half width of a biome border? */
     isRiverCell(col, row) {
         const half = this.getRiverHalfWidth(col, row);
         if (!half) return false;
@@ -389,10 +408,6 @@ export class TerrainGenerator {
             }
         }
         return false;
-    }
-    /* The biome whose water art every river uses (a river between two biomes is neither one's water). */
-    getRiverBiome() {
-        return biomeFactory.getBiome('PLAINS');
     }
     _jitter(k, salt, amp) {
         let h = Math.imul(k | 0, 73856093) ^ Math.imul(salt, 19349663);
@@ -437,7 +452,19 @@ export class TerrainGenerator {
         if (gameState.world.terrainOverrides[key] !== undefined) {
             return gameState.world.terrainOverrides[key];
         }
+        return this._seedLevel(col, row, key);
+    }
+    /* The level the seed alone gives the cell, whatever has been built or changed there (before the slope limit) */
+    naturalLevelAt(col, row) {
+        const cl = this.castles.levelAt(col, row);
+        return cl >= 0 ? cl : this._seedLevel(col, row, this._s(col, row));
+    }
+    _seedLevel(col, row, key) {
         if (this._rawElevCache.has(key)) return this._rawElevCache.get(key);
+        if (this._inGlass(col, row)) {   // flat, all of it: its mountains are objects (GlassSites.cragAt)
+            this._rawElevCache.set(key, 2);
+            return 2;
+        }
         const finalNoise = this.getBlendedElevationNoise(col, row);
         let level = this.GLOBAL_ELEVATION_MAP.length - 1;
         for (let i = 0; i < this.GLOBAL_ELEVATION_MAP.length; i++) {
@@ -562,11 +589,21 @@ export class TerrainGenerator {
             const overrides = gameState.world.terrainOverrides;
             if (overrides[key] === undefined && overrides[this._s(col, row + 1)] === undefined) level = wanted;
         }
-        // no water there and hardly any bare ground: its lakes, rivers and dry strips are fused glass like the rest, with a drift of sand here and there
-        if (level < 2 && this.getBiomeAt(col, row).id === 'SEA_OF_GLASS') level = this.glass.sand(col, row) ? 1 : 2;
+        // (its low ground is glass, with a drift of sand here and there)
+        if (level === 2 && this.glass.has(col, row) && this.getBiomeAt(col, row).id === 'SEA_OF_GLASS') level = this.glass.sand(col, row) ? 1 : 2;
+        // (a frozen lake's ice is ground to stand on)
+        if (level === 0 && this._frozenAt(col, row)) level = 1;
         const tile = this.GLOBAL_ELEVATION_MAP[level].tile;
         this._tileCache.set(key, tile);
         return tile;
+    }
+    /* the frozen lake that has the cell under its ice, or null (what has been written there since, or a castle's plan, is not its water) */
+    _frozenAt(col, row) {
+        return gameState.world.terrainOverrides[this._s(col, row)] === undefined && this.castles.levelAt(col, row) < 0 ? this.frozen.lakeAt(col, row) : null;
+    }
+    /* Ice underfoot (WorldManager.isIce): a frozen lake */
+    isIce(col, row) {
+        return this.getTileAt(col, row) === this.TILES.LAYER_1 && this._getLevel(col, row) === 0 && !!this._frozenAt(col, row);
     }
     _getLevel(col, row) {
         const key = this._s(col, row);
@@ -706,7 +743,8 @@ export class TerrainGenerator {
         st.id = 'v' + cd.ox + ',' + cd.oy;
         this._villageStairList().push(st);
         this._dropStairBlocksNear(st.ox, st.oy, st.ox + st.w - 1, st.oy + st.h - 1);
-        this.overrideVersion = (this.overrideVersion || 0) + 1;
+        this.touch(st.ox, st.oy);
+        this.touch(st.ox + st.w - 1, st.oy + st.h - 1);
         return st;
     }
     /* every stair piece whose anchor cell (c, r) is this one: the shape tests of the four kinds, shared by the natural stairs (_computeStairBlock) and
@@ -847,7 +885,26 @@ export class TerrainGenerator {
         this._dropTile(key);
         this._rawElevCache.delete(key);
         { const [kc, kr] = key.split(',').map(Number); this._rawNum.delete(kc * 4194304 + kr); }
+        const [c, r] = key.split(',').map(Number);
+        this.touch(c, r);
+    }
+    /* Something at the cell has changed that is drawn from the terrain: overrideVersion counts up, and where it was is kept a while (changesSince) */
+    touch(col, row) {
         this.overrideVersion = (this.overrideVersion || 0) + 1;
+        const log = this._changeLog || (this._changeLog = []);
+        log.push(this.overrideVersion, col, row);
+        if (log.length > 60000) log.splice(0, 30000);
+    }
+    /* the box [c0, r0, c1, r1] round everything that has changed since a version, or null when that is not known */
+    changesSince(version) {
+        const log = this._changeLog, n = this.overrideVersion - version;
+        if (!log || !(n > 0) || n * 3 > log.length || log[log.length - n * 3] !== version + 1) return null;
+        let c0 = Infinity, r0 = Infinity, c1 = -Infinity, r1 = -Infinity;
+        for (let i = log.length - n * 3; i < log.length; i += 3) {
+            c0 = Math.min(c0, log[i + 1]); c1 = Math.max(c1, log[i + 1]);
+            r0 = Math.min(r0, log[i + 2]); r1 = Math.max(r1, log[i + 2]);
+        }
+        return [c0, r0, c1, r1];
     }
 }
 /* What each cell of a stair piece is, by row (piece rows top to bottom, columns left to right):

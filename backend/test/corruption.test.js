@@ -420,10 +420,11 @@ test('the cursed portrait is used for exactly the shackled, and every portrait s
     }
 });
 
-test('nothing is met by chance except in the caves and the desert\'s hazards; on the plains only the Shackling can still happen', () => {
+test('nothing is met by chance except in the caves, the desert and the snowy mountains; on the plains only the Shackling can still happen', () => {
+    const CAVE = ['cave_in', 'lamp_in_the_dark', 'webbed_chest'];
     for (const id of Object.keys(BIOME_DEFINITIONS)) {
         const pools = (BIOME_DEFINITIONS[id].encounters && BIOME_DEFINITIONS[id].encounters.pools) || [];
-        assert.deepEqual(pools.map(p => p.id), ['CAVE_INTERIOR', 'ICE_CAVE_INTERIOR', 'DESERT_CAVE_INTERIOR'].includes(id) ? ['cave_in'] : id === 'DESERT' ? ['quicksand', 'cyclone'] : [], id);
+        assert.deepEqual(pools.map(p => p.id), ({ CAVE_INTERIOR: CAVE, DESERT_CAVE_INTERIOR: CAVE, ICE_CAVE_INTERIOR: [...CAVE, 'under_the_ice'], DESERT: ['quicksand', 'cyclone'], SNOWY_MOUNTAINS: ['hermits_fire', 'iced_patrol', 'under_the_ice'] })[id] || [], id);
     }
     const lead = hero('Lead'), bound = hero('Bound');
     gameState.party.members = [lead, bound];

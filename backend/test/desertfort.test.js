@@ -18,7 +18,7 @@ const quiet = (fn) => { const log = console.log, warn = console.warn; console.lo
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 
 /* every fort built in the chunks round the origin of a world: [{ c, r, w, h }] (the wall's top-left corner and size, from the build log) */
-function build(seed, R = 12) {
+function build(seed, R = 14) {
     Object.assign(gameState.world, { isInterior: false, changes: {}, terrainOverrides: {}, levelPaths: {}, villageStairs: [], structureChunks: null });
     gameState.seed = seed;
     const lines = [], log = console.log;

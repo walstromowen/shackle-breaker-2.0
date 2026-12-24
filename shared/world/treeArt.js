@@ -1,6 +1,6 @@
 /* The trees drawn to the heroes' scale (tools/art/sources/plains_rollout, snow_rollout), each biome's in place of the old sheet of the same
    name: a list is several drawings of one tree, each cell always getting the same one. Such an object is drawn at its image's own size,
-   standing on the bottom of its cells and centred across them, with the standard cast shadow (MapRenderer, obj.art). */
+   standing on the bottom of its cells and centred across them, with its shade (MapRenderer.drawShades). */
 const PLAINS = {
     objOakTree1: ['p17OakTree1', 'p17OakTree1_2', 'p17OakTree1_3'],
     objPineTree: ['p17PineTree', 'p17PineTree_2', 'p17PineTree_3'],

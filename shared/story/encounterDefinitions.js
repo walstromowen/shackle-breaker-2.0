@@ -37,6 +37,7 @@ import { actTwo } from './encounters/story/actTwo.js';
 import { peculiarScarecrow } from './encounters/peculiarScarecrow.js';
 import { oldGravestone } from './encounters/oldGravestone.js';
 import { caveIn } from './encounters/caveIn.js';
+import { hermitsFire, icedPatrol, underTheIce, lampInTheDark, webbedChest, webbedChestWon } from './encounters/snowAndCaves.js';
 import { arrowTrap, pitTrap, swingingAxes } from './encounters/catacombTraps.js';
 import { catacombVaultDoor, infernusSentinel, infernusSentinelFallen } from './encounters/catacombDepths.js';
 import { sandKing, sandKingFallen } from './encounters/sandCastle.js';
@@ -66,6 +67,13 @@ export const encounterDefinitions = {
     [aftermath.id]: aftermath,
     [ironChest.id]: ironChest,
     [tracksInTheSnow.id]: tracksInTheSnow,
+    // met by chance in the snowy mountains and in the caves (biomeDefinitions.js encounters)
+    [hermitsFire.id]: hermitsFire,
+    [icedPatrol.id]: icedPatrol,
+    [underTheIce.id]: underTheIce,
+    [lampInTheDark.id]: lampInTheDark,
+    [webbedChest.id]: webbedChest,
+    [webbedChestWon.id]: webbedChestWon,
     [codeyCape.id]: codeyCape,
     [mysteriousAltar.id]: mysteriousAltar,
     [hoodedStranger.id]: hoodedStranger,   // the Shackled quest giver, in one village workshop

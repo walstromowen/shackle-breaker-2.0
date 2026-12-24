@@ -57,7 +57,7 @@ export class WorldMapRenderer {
             const w = def.width || 1, h = def.height || 1;
             if (w * h < 6) continue;
             const [col, row] = key.split(',').map(Number);
-            list.push({ x: col, y: row - (h - 1), w, h });   // a tall object stands on its row and rises above it
+            list.push({ x: col, y: row - (h - 1), w, h, castle: String(changes[key]).startsWith('CASTLE_') });   // a tall object stands on its row and rises above it
         }
         this._houses = { t: now, list };
         return list;
@@ -140,7 +140,6 @@ export class WorldMapRenderer {
 
         // the buildings, on the land the party has seen (the world's villages: not on a cave's or a house's map)
         if (wm && explored && !state.interior) {
-            ctx.fillStyle = this.painter.cfg.buildings || '#7a5a3c';
             ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
             ctx.lineWidth = 1;
             for (const b of this._buildings()) {
@@ -148,6 +147,7 @@ export class WorldMapRenderer {
                 if (!explored.has(b.x + (b.w >> 1), b.y + (b.h >> 1))) continue;
                 const x0 = Math.round(sx(b.x)), y0 = Math.round(sy(b.y));
                 const w = Math.max(2, Math.round(sx(b.x + b.w)) - x0), h = Math.max(2, Math.round(sy(b.y + b.h)) - y0);
+                ctx.fillStyle = (b.castle && this.painter._pal('CASTLE_GROUNDS').building) || this.painter.cfg.buildings || '#7a5a3c';
                 ctx.fillRect(x0, y0, w, h);
                 if (w >= 8) ctx.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
             }

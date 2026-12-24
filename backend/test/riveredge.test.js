@@ -1,12 +1,12 @@
-// backend/test/riveredge.test.js: `npm test`. A river's water is one style (the river biome's) along its whole length, but its edge belongs to the land it touches:
-// a river cell planned beside a snowy bank gets that bank's pack for its bed and shore wash, a cell beside a desert bank the desert's, and open water keeps no bank pack.
+// backend/test/riveredge.test.js: `npm test`. A river or a lake is the water of the land it lies in: each cell is planned with its own biome's sheets, and one near
+// a border has the biomes about it to fade between, so a river between two lands is washed by each one's own water on its own bank.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 
 const noop = () => {};
-const makeCtx = () => new Proxy({ getTransform: () => ({ a: 1 }), createPattern: () => ({}), createLinearGradient: () => ({ addColorStop: noop }), createRadialGradient: () => ({ addColorStop: noop }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), measureText: (s) => ({ width: String(s).length * 10 }) }, { get: (t, k) => (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
+const makeCtx = () => new Proxy({ getTransform: () => ({ a: 1 }), createPattern: () => ({}), createLinearGradient: () => ({ addColorStop: noop }), createRadialGradient: () => ({ addColorStop: noop }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : noop), set: () => true });
 globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; this._ctx = makeCtx(); } getContext() { return this._ctx; } };
+globalThis.document = globalThis.document || { createElement: () => new OffscreenCanvas(32, 32) };
 
 const { gameState } = await import('../../shared/core/gameState.js');
 const { WorldManager } = await import('../../shared/world/worldManager.js');
@@ -15,62 +15,28 @@ const { BlobTerrainRenderer } = await import('../../frontend/src/screens/overwor
 
 const quiet = (fn) => { const log = console.log; console.log = noop; try { return fn(); } finally { console.log = log; } };
 
-const build = () => quiet(() => {
-    gameState.seed = 5;
-    gameState.world.isInterior = false;
-    gameState.world.changes = {};
-    gameState.world.terrainOverrides = {};
-    const wm = new WorldManager();
-    const r = new BlobTerrainRenderer({ get: () => ({}) }, CONFIG);
-    r._sync(wm);
-    return { wm, r };
-});
-
-test('a river cell beside a bank takes that bank\'s pack for its bed, while its own water stays the river\'s', () => {
-    const { wm, r } = build();
-    const T = wm.terrain, river = T.getRiverBiome().blobTileset;
-    const seen = {};
+test('water is its own biome\'s, and fades into the other\'s across a border', () => {
+    const { wm, r } = quiet(() => {
+        Object.assign(gameState, { seed: 5 });
+        Object.assign(gameState.world, { isInterior: false, changes: {}, terrainOverrides: {} });
+        const wm = new WorldManager(), r = new BlobTerrainRenderer({ get: () => ({}) }, CONFIG);
+        r._sync(wm);
+        return { wm, r };
+    });
+    let water = 0, border = 0;
     quiet(() => {
-        for (let row = -125; row < -95; row++) for (let col = -50; col < -10; col++) {
-            if (!r._isRiverWater(col, row)) continue;
-            const p = r.plan(col, row);
-            assert.equal(p.pack, river, 'the water is always drawn in the river\'s style');
-            const bank = r._bankPack(col, row);
-            assert.equal(p.groundPack, bank);
-            if (bank) seen[wm.getBiomeAt(col, row).id] = (seen[wm.getBiomeAt(col, row).id] || 0) + 1;
+        for (let row = -200; row < 200 && border < 60; row += 2) for (let col = -200; col < 200 && border < 60; col += 2) {
+            if (wm.getTileAt(col, row) !== CONFIG.TILE_TYPES.LAYER_0) continue;
+            const own = wm.getBiomeAt(col, row);
+            if (own.blobTileset.water === false) continue;
+            water++;
+            assert.equal(r.plan(col, row).pack, own.blobTileset, `${col},${row}`);
+            assert.ok(r.plan(col, row).water);
+            const mix = r._weightsAt(col, row);
+            if (!mix) continue;
+            border++;
+            assert.ok(mix.some((m) => m.pack === own.blobTileset) && mix.length > 1);
         }
     });
-    const banks = new Set();
-    quiet(() => {
-        for (let row = -125; row < -95; row++) for (let col = -50; col < -10; col++) {
-            if (!r._isRiverWater(col, row)) continue;
-            const g = r.plan(col, row).groundPack;
-            if (g) banks.add(g);
-        }
-    });
-    assert.ok(banks.size >= 2, 'this stretch of river runs between two biomes, so both of their packs show up as banks');
-    assert.ok([...banks].some((b) => b.riverShoreAnim), 'the snowy bank has its own shore sheet');
-});
-
-test('open water, with no bank beside it, has no bank pack', () => {
-    const { r } = build();
-    let open = 0;
-    quiet(() => {
-        for (let row = -125; row < -95; row++) for (let col = -50; col < -10; col++) {
-            if (!r._isRiverWater(col, row)) continue;
-            const hasBank = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => (dx || dy) && !r._isRiverWater(col + dx, row + dy) && r._wm.getTileAt(col + dx, row + dy) !== CONFIG.TILE_TYPES.LAYER_0));
-            if (!hasBank) { open++; assert.equal(r.plan(col, row).groundPack, null); }
-        }
-    });
-    assert.ok(open > 0);
-});
-
-test('the snowy river shore sheet keeps the river\'s water and the snowy bank (no orange fringe)', async () => {
-    const dir = new URL('../../frontend/src/assets/tilesets/', import.meta.url).pathname;
-    assert.ok(fs.existsSync(dir + 'snowy_mountains/river_shore_blob47_anim.png'));
-    const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
-    assert.match(main, /snowyMountainsRiverShore:\s+'\.\/assets\/tilesets\/snowy_mountains\/river_shore_blob47_anim\.png'/);
-    const { BIOME_DEFINITIONS } = await import('../../shared/world/biomeDefinitions.js');
-    const snowy = Object.values(BIOME_DEFINITIONS).find((b) => b.blobTileset && b.blobTileset.riverShoreAnim);
-    assert.equal(snowy.blobTileset.riverShoreAnim, 'snowyMountainsRiverShore');
+    assert.ok(water >= 100 && border >= 60, `${water} cells of water, ${border} of them on a border`);
 });

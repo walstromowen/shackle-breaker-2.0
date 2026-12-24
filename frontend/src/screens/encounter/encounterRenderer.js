@@ -257,13 +257,14 @@ export class EncounterRenderer {
         // LEFT & RIGHT COLUMNS: PARTY & IMAGES
         // ========================================================
         if (colsAlpha > 0) {
-            const imageY = 210;
-            let currentY = imageY;
+            // the figure and the picture stand halfway down their columns, on the ground of the place behind them, not up in its sky
             const targetAreaSize = 256;
+            const imageY = Math.round((CANVAS_HEIGHT - targetAreaSize) / 2);
+            let currentY = imageY;
 
             // Party Members
             party.slice(0, 3).forEach((member, index) => {
-                const nameY = currentY - 108;
+                const nameY = 102 + index * 768;
                 this.drawPartyMember(ctx, ui, member, 0, currentY, leftW, nameY, UITheme.fonts.body, targetAreaSize, index === 0 ? transition : null, colsAlpha);
                 currentY += 768;
 
@@ -279,7 +280,7 @@ export class EncounterRenderer {
             ctx.globalAlpha = colsAlpha;
             ctx.shadowColor = '#000';
             ctx.shadowBlur = 10;
-            ui.drawText(`Currency: ${currency}`, leftW / 2, currentY, UITheme.fonts.mono, UITheme.colors.textHighlight, "center", "middle");
+            ui.drawText(`Currency: ${currency}`, leftW / 2, 978, UITheme.fonts.mono, UITheme.colors.textHighlight, "center", "middle");
 
             // The right column is the picture only: the name of each stage ("The Hollow", "Warm Iron", "Victory") used to be written above it and changed with every
             // stage, which was too harsh. The stages still have their displayText in the data; it is just not shown.

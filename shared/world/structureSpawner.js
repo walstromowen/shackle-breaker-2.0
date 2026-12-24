@@ -422,21 +422,19 @@ export class StructureSpawner {
             /* on a cliff level a dirt tile would be a pit, so a path there is only drawn as dirt (gameState.world.levelPaths, see isLevelPath); other tiles are left as they are.
                Asked before anything is written: painting a neighbour changes what a cell reads as. */
             const onCliff = prefab.terrain.map((line, r) => line.map((tileId, c) => tileId !== null && isPlateau(this.getTileAt(originCol + c, originRow + r))));
-            let paths = false;
             for (let r = 0; r < prefab.height; r++) {
                 for (let c = 0; c < prefab.width; c++) {
                     const tileId = prefab.terrain[r][c];
                     if (tileId === null) continue;
                     const key = this._s(originCol + c, originRow + r);
                     if (onCliff[r][c]) {
-                        if (tileId === 1) { gameState.world.levelPaths[key] = 1; paths = true; }
+                        if (tileId === 1) { gameState.world.levelPaths[key] = 1; this.terrain.touch(originCol + c, originRow + r); }
                         continue;
                     }
                     gameState.world.terrainOverrides[key] = tileId;
                     this.terrain.invalidateTile(key);
                 }
             }
-            if (paths) this.terrain.overrideVersion = (this.terrain.overrideVersion || 0) + 1;
         }
     }
     /* Can a structure of w x h cells stand with its top-left corner at (col, row)? Every cell is free (nothing written there yet), on one level, and
