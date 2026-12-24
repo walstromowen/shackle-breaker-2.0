@@ -119,7 +119,7 @@ test('the walls are raised in the terrain, and walked: flights up from the yard,
     }
 });
 
-test('its towers and gatehouse, its tents and the horde\'s banners and braziers; every tent door reached', () => {
+test('its towers and gatehouse, its tents and the horde\'s banners and standing torches; every tent door reached', () => {
     const { O } = W;
     for (const site of W.sites) {
         const { plan, ox, oy } = O._data(site);
@@ -127,7 +127,7 @@ test('its towers and gatehouse, its tents and the horde\'s banners and braziers;
             .filter(([c, r]) => O.siteAt(c, r) === site);
         for (const p of ['L', 'M', 'R']) assert.equal(ids(new RegExp(`^OUTPOST_GATE_${p}$`)).length, 1, `${site.id}: the gatehouse's ${p}`);
         assert.ok(ids(/^OUTPOST_TOWER_\d$/).length >= 4, `${site.id}: a tower over each outer corner`);
-        assert.ok(ids(/^OUTPOST_BANNER$/).length >= 3 && ids(/^OUTPOST_BRAZIER$/).length >= 2, `${site.id}: banners and braziers`);
+        assert.ok(ids(/^OUTPOST_BANNER$/).length >= 3 && ids(/^STANDING_TORCH$/).length >= 2, `${site.id}: banners and torches`);
         const seen = walkable(site, [ox + plan.gate.col + 2, oy + plan.h + 4]);
         const doors = ids(/^OUTPOST_(COMMAND_)?TENT_DOOR$/);
         assert.ok(doors.length >= 3, `${site.id}: the command tent and soldiers' tents (${doors.length} doors)`);
@@ -141,7 +141,7 @@ test('its towers and gatehouse, its tents and the horde\'s banners and braziers;
     assert.ok(!D.OUTPOST_GATE_M.isSolid, 'the gateway is the way in');
     const main = read('frontend/src/main.js');
     for (const k of ['outpostCliffWall', 'outpostCliffFloor', 'outpostCliffFront', 'outpostCliffStairs', 'objOutpostTower', 'objOutpostGatehouse', 'objOutpostTent',
-        'objOutpostCommandTent', 'objOutpostBanner', 'objOutpostBrazier', 'frostbittenWarriorSprite']) {
+        'objOutpostCommandTent', 'objOutpostBanner', 'objStandingTorch', 'frostbittenWarriorSprite']) {
         const m = main.match(new RegExp(`${k}: '\\./([^']+)'`));
         assert.ok(m && fs.existsSync(new URL(`../../frontend/src/${m[1]}`, import.meta.url)), `${k} registered and there`);
     }
@@ -177,8 +177,9 @@ test('a world saved with a snowy fort: the outpost built in its place clears wha
     assert.notEqual(gameState.world.changes[wm._s(ox + 3, oy + plan.h - 6)], 'SNOW_FORT_TENT', `the fort's tent at ${stale} is gone`);
 });
 
-test('the outposts\' and the desert forts\' camps are at the player\'s scale, and the same: braziers a tile wide, tents and war machines alike', () => {
-    assert.ok(D.OUTPOST_BRAZIER.width === 1 && D.OUTPOST_BRAZIER.height <= 2, 'a brazier: a tile wide');
+test('the outposts\' and the desert forts\' camps are at the player\'s scale, and the same: torches a tile wide, tents and war machines alike', () => {
+    assert.ok(D.STANDING_TORCH.width === 1 && D.STANDING_TORCH.height <= 2, 'a torch: a tile wide');
+    assert.equal(D.OUTPOST_BRAZIER.sheet, D.STANDING_TORCH.sheet, 'a brazier an older save still has is drawn as a torch');
     assert.ok(D.OUTPOST_BANNER.height <= 3);
     for (const [a, b] of [['OUTPOST_TENT', 'FORT_TENT'], ['OUTPOST_COMMAND_TENT', 'FORT_CRAFT_TENT']]) {
         assert.deepEqual([D[a].width, D[a].height], [D[b].width, D[b].height], `${a} is ${b}'s size`);

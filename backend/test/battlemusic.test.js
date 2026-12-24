@@ -58,3 +58,16 @@ test('a choice with its own music carries it into the fight it starts (Charge th
     assert.equal(started[0].bgm, plains, `the battle music (${plains}), not the stage's theme`);
     assert.notEqual(started[0].bgm, 'aDisturbingSightBgm');
 });
+
+test('every place has music for the day, the night and a fight, each a file that is there; the mountains, the March and the catacombs have their own', async () => {
+    const fs = await import('node:fs');
+    const { BIOME_DEFINITIONS: B } = await import('../../shared/world/biomeDefinitions.js');
+    const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
+    for (const [id, b] of Object.entries(B)) for (const when of ['day', 'night', 'battle']) {
+        const m = main.match(new RegExp(`\\b${b.music[when]}: '\\./([^']+)'`));
+        assert.ok(m && fs.existsSync(new URL(`../../frontend/src/${m[1]}`, import.meta.url)), `${id}, ${when}: ${b.music[when]}`);
+    }
+    for (const [id, track] of [['SNOWY_MOUNTAINS', 'snowyMountainsBgm'], ['CAPITAL_BLIGHT', 'blightedMarchBgm'], ['CATACOMBS_INTERIOR', 'catacombsBgm']]) {
+        assert.deepEqual([B[id].music.day, B[id].music.night], [track, track], id);
+    }
+});

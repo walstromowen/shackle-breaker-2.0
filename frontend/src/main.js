@@ -68,7 +68,7 @@ ui_icons: './assets/icons/ui_icons.png',
     castleWaterAnim: './assets/tilesets/castle_ruins_exterior/water_blob47_anim.png',
     castleWaterInterior: './assets/tilesets/castle_ruins_exterior/water_interior_anim.png',
     // the Panzerian war outposts: black basalt and iron, the castle's tile set's shapes (biome OUTPOST_GROUNDS), and their towers, gatehouse,
-    // tents, banners and braziers (PixelLab; tools/art/outpostArt.py)
+    // tents and banners (PixelLab; tools/art/outpostArt.py)
     outpostPrimaryFloor: './assets/tilesets/outpost_exterior/primary_floor_blob47.png',
     outpostSecondaryFloor: './assets/tilesets/outpost_exterior/secondary_floor_blob47.png',
     outpostSecondaryOnLevel: './assets/tilesets/outpost_exterior/secondary_floor_on_level.png',
@@ -85,7 +85,6 @@ ui_icons: './assets/icons/ui_icons.png',
     objOutpostTent: './assets/mapObjects/objOutpostTent.png',
     objOutpostCommandTent: './assets/mapObjects/objOutpostCommandTent.png',
     objOutpostBanner: './assets/mapObjects/objOutpostBanner.png',
-    objOutpostBrazier: './assets/mapObjects/objOutpostBrazier.png',
     objCastleTower: './assets/tilesets/castle_ruins_exterior/castle_tower_obj.png',       // (tools/art/castleObjects.py)
     objCastleKeep: './assets/tilesets/castle_ruins_exterior/castle_keep_obj.png',
     objCastleGatehouse: './assets/tilesets/castle_ruins_exterior/castle_gatehouse_obj.png',
@@ -840,12 +839,13 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     desertBgmNight: './assets/audio/music/desert_overworld_night.mp3',
 
     snowyMountainsBattleBgm: './assets/audio/music/snowy_mountains_battle_1.mp3',
-    snowyMountainsBgmDay: './assets/audio/music/snowy_mountains_overworld_day.mp3',
-    snowyMountainsBgmNight: './assets/audio/music/snowy_mountains_overworld_night.mp3',
+    snowyMountainsBgm: './assets/audio/music/snowy_mountains_overworld.mp3',   // Frozen Wasteland, at every hour
+    blightedMarchBgm: './assets/audio/music/blighted_march.mp3',   // Sunken Imperial Majesty, at every hour
     castleGroundsBgm: './assets/audio/music/abandoned_town.mp3',   // the castle grounds, at every hour
 
     caveBattleBgm: './assets/audio/music/cave_battle_1.mp3',
     caveBgm: './assets/audio/music/cave_bgm.mp3',
+    catacombsBgm: './assets/audio/music/catacombs.mp3',
 
     weatherFog: './assets/audio/sfx/weather_fog.wav',
     weatherRain: './assets/audio/sfx/weather_rain.wav',

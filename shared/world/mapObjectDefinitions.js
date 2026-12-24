@@ -624,7 +624,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
         hitbox: { xOffset: 0, yOffset: 0, w: 5, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'skirmish', triggerRadius: 4 } },
     /* THE PANZERIAN WAR OUTPOST's camp (structures.js PANZERIAN_OUTPOST; art tools/art/outpostArt.py, PixelLab): the soldiers' war tents of black
        canvas and hide on iron poles (the same feet and doorways as the desert fort's, the rooms inside pitched on snow), the command tent at the head
-       of the yard (the workshop inside), the horde's war banners and its iron braziers */
+       of the yard (the workshop inside), the horde's war banners; it is lit by standing torches */
     OUTPOST_TENT: { sheet: 'objOutpostTent', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true,
         hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 1 }, { xOffset: 0, yOffset: 0, w: 2, h: 1 }, { xOffset: 3, yOffset: 0, w: 2, h: 1 }] },
     OUTPOST_COMMAND_TENT: { sheet: 'objOutpostCommandTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 5,
@@ -634,8 +634,6 @@ export const MAP_OBJECTS_DEFINITIONS = {
     OUTPOST_COMMAND_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_WORKSHOP_SNOW', isRepeatable: true, walkIn: true } },
     OUTPOST_BANNER: { sheet: 'objOutpostBanner', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
-    OUTPOST_BRAZIER: { sheet: 'objOutpostBrazier', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
-        light: { hasLight: true, radius: 5, color: '255, 110, 40', maxAlpha: 0.75, flickerSpeed: 0.1, flickerAmp: 0.4 } },
     /* the war machines: ballistas (4 x 4), each aiming out over the wall nearest it (1 and 2 aim north, away from the viewer; S at the viewer; E
        and W side-on), and a trebuchet (5 x 6); solid across their bases */
     FORT_BALLISTA_1: { sheet: 'objFortBallista1', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
@@ -682,11 +680,14 @@ export const MAP_OBJECTS_DEFINITIONS = {
     HALLS_BOILER: { sheet: 'objHallsBoiler', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
         light: { hasLight: true, radius: 3, color: '255, 120, 40', maxAlpha: 0.55, flickerSpeed: 0.1, flickerAmp: 0.35 } },
     HALLS_GEARS: { sheet: 'objHallsGears', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
-    // a brazier of the Panzerian halls (the outpost's wears snow)
+    // a brazier of the Panzerian halls
     HALLS_BRAZIER: { sheet: 'objHallsBrazier', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         light: { hasLight: true, radius: 5.5, color: '255, 120, 40', tint: 0.8, maxAlpha: 0.9, glow: 0.07, flickerSpeed: 0.12, flickerAmp: 0.4 } },
     HALLS_TIGER: { sheet: 'objHallsTiger', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
 };
+
+// older saves: an outpost's iron braziers are standing torches now
+MAP_OBJECTS_DEFINITIONS.OUTPOST_BRAZIER = MAP_OBJECTS_DEFINITIONS.STANDING_TORCH;
 
 /* THE SHADE THINGS STAND IN (MapRenderer.drawShades), given to everything that stands on the ground: a tree in leaf the pool under its boughs
    ('crown'), a piece of a run (a fence, a fort's wall) a straight strip ('strip'), the rest a pool round their foot ('pool').

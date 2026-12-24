@@ -219,7 +219,7 @@ export const BIOME_DEFINITIONS = {
         },
         minimap: { grass: '#e6eef3', dirt: '#3c3f47', water: '#4a86b5', rock: '#2a2c33', stair: '#e0a030' },
         allowedWeather: ['fog', 'blizzard'],
-        music: { day: 'snowyMountainsBgmDay', night: 'snowyMountainsBgmNight', battle: 'snowyMountainsBattleBgm' },
+        music: { day: 'snowyMountainsBgm', night: 'snowyMountainsBgm', battle: 'snowyMountainsBattleBgm' },
         battleBackgrounds: { day: 'snowyMountainsBattleDayBg', dusk: 'snowyMountainsBattleDuskBg', night: 'snowyMountainsBattleNightBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
@@ -329,7 +329,7 @@ export const BIOME_DEFINITIONS = {
         },
         minimap: { grass: '#e6eef3', dirt: '#9fa9b0', water: '#4a86b5', rock: '#8c969f', stair: '#e0a030' } /* colours of the minimap (see MinimapRenderer): ground, dirt, water, the rock that the cliff levels turn into, and the walkable part of a stair */,
         allowedWeather: ['fog', 'blizzard'],
-        music: { day: 'snowyMountainsBgmDay', night: 'snowyMountainsBgmNight', battle: 'snowyMountainsBattleBgm' } /* the battle track is the snowy one; the overworld night track is still a placeholder (its line is commented out in main.js) */,
+        music: { day: 'snowyMountainsBgm', night: 'snowyMountainsBgm', battle: 'snowyMountainsBattleBgm' } /* Frozen Wasteland, at every hour */,
         battleBackgrounds: { day: 'snowyMountainsBattleDayBg', dusk: 'snowyMountainsBattleDuskBg', night: 'snowyMountainsBattleNightBg' },
         shapeElevation: (noise, hill = 0, c = 1) => {
             /* Snowy mountains: frozen lakes keep their shape on the low ground; everywhere else the ground is nearly flat and the massif field
@@ -458,7 +458,7 @@ export const BIOME_DEFINITIONS = {
         },
         ambientLight: { r: 8, g: 6, b: 10, a: 0.68 },   // gloomy: darker than a house, the lanterns the only warmth
         allowedWeather: [],
-        music: { day: 'snowyMountainsBgmDay', night: 'snowyMountainsBgmNight', battle: 'snowyMountainsBattleBgm' },
+        music: { day: 'snowyMountainsBgm', night: 'snowyMountainsBgm', battle: 'snowyMountainsBattleBgm' },
         battleBackgrounds: { day: 'tentInteriorSnowBattleBg', dusk: 'tentInteriorSnowBattleBg', night: 'tentInteriorSnowBattleBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
@@ -667,7 +667,7 @@ export const BIOME_DEFINITIONS = {
         ambientLight: { r: 0, g: 0, b: 0, a: 1 },
         lightScale: 0.9 /* the dark here swallows light: carried lights (the player's, the party's) reach 90% as far (LightingRenderer) */,
         allowedWeather: [],
-        music: { day: 'caveBgm', night: 'caveBgm', battle: 'caveBattleBgm' },
+        music: { day: 'catacombsBgm', night: 'catacombsBgm', battle: 'caveBattleBgm' },
         battleBackgrounds: { day: 'catacombsBattleBg', dusk: 'catacombsBattleBg', night: 'catacombsBattleBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
@@ -729,6 +729,7 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
     },
     allowedWeather: ['thunderstorm'],
     permanentWeather: 'thunderstorm' /* a storm that never ends (TimeSystem.permanentWeatherFor) */,
+    music: { ...BIOME_DEFINITIONS.PLAINS.music, day: 'blightedMarchBgm', night: 'blightedMarchBgm' } /* Sunken Imperial Majesty, at every hour */,
     minimap: { grass: '#615b46', dirt: '#4e433e', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' },
     structures: { rate: 0, pools: [] },
     mapObjects: {

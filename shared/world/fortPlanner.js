@@ -207,8 +207,8 @@ export class FortPlanner {
         const away = (x, y, gap) => { for (let dy = -gap; dy <= gap; dy++) for (let dx = -gap; dx <= gap; dx++) if (solid.has(k(x + dx, y + dy)) || path.has(k(x + dx, y + dy))) return false; return true; };
         const scatter = (id, n, foot, gap) => { let placed = 0; for (const [, x, y] of yard) { if (placed >= n) break; if (foot.every(([dx, dy]) => away(x + dx, y + dy, gap)) && put(x, y, id, foot)) placed++; } };
         if (!plan) scatter('CAMPFIRE', 1, [[0, 0]], 2);
-        else {   // an outpost's yard: the horde's war banners and iron braziers about it
-            scatter(P.brazier, spec.braziers, rect(1, 1), 1);
+        else {   // an outpost's yard: the horde's war banners and standing torches about it
+            scatter(P.torch, spec.torches, rect(1, 1), 1);
             scatter(P.banner, spec.banners, rect(2, 1), 1);
         }
         // the war machines: a trebuchet, then ballistas, on open ground with room round them (their pictures rise above their bases: nothing put there)

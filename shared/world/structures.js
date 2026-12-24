@@ -586,7 +586,7 @@ STRUCTURES.DESERT_FORT = {
    seed): its walls raised in the terrain three cells deep, black basalt bound in iron with spiked battlements, walked all round (stone flights up
    from the yard onto the north wall), watchtowers over its corners and along its sides, its gatehouse in the south wall. Inside, the horde's war camp
    (fortPlanner._fortLayout in its outpost mode): the command tent at the head of the yard (the workshop inside: TENT_WORKSHOP_SNOW), the soldiers'
-   tents (TENT_INTERIOR_SNOW), war banners and braziers, the war machines and stores, a war chest; and its garrison, hostile: frozen warriors and
+   tents (TENT_INTERIOR_SNOW), war banners and standing torches, the war machines and stores, a war chest; and its garrison, hostile: frozen warriors and
    frozen trappers walking the yard, sentries on the wall-walk. Its outline irregular: a notch cut from some of its corners, so it stands as an L, a
    T or a stepped shape. */
 STRUCTURES.PANZERIAN_OUTPOST = {
@@ -596,7 +596,7 @@ STRUCTURES.PANZERIAN_OUTPOST = {
     pieces: {
         ...STRUCTURES.DESERT_FORT.pieces,
         wall: null, gate: null, tower: null,   // (the terrain's walls, the outpost's own towers and gatehouse: outpostSites.js)
-        banner: 'OUTPOST_BANNER', brazier: 'OUTPOST_BRAZIER',
+        banner: 'OUTPOST_BANNER',   // (its standing torches: DESERT_FORT's `torch`)
     },
     sizes: [[42, 34], [40, 33], [38, 32], [36, 30]],
     irregular: { chance: 0.5, min: 7 },
@@ -604,7 +604,7 @@ STRUCTURES.PANZERIAN_OUTPOST = {
     tent: { id: 'OUTPOST_TENT', door: 'OUTPOST_TENT_DOOR', w: 5, h: 4, solid: [0, 4] },   // (at the player's scale, as the desert fort's)
     tents: 4,
     banners: 6,                                   // war banners about the yard
-    braziers: 4,                                  // and iron braziers burning
+    torches: 4,                                   // and standing torches burning
     chest: 'WOODEN_CHEST',
     patrol: 'FROSTBITTEN_WARRIOR_PATROL',         // the garrison in the yard: frozen warriors and frozen trappers, by turns
     patrolKinds: ['FROSTBITTEN_WARRIOR_PATROL', 'FROZEN_TRAPPER_PATROL'],
