@@ -625,6 +625,9 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     plainsBattleDayBg: './assets/backgrounds/plains_battle_day_bg.png',
     plainsBattleDuskBg: './assets/backgrounds/plains_battle_dusk_bg.png',
     plainsBattleNightBg: './assets/backgrounds/plains_battle_night_bg.png',
+    blightedMarchBattleDayBg: './assets/backgrounds/blighted_march_battle_day_bg.png',
+    blightedMarchBattleDuskBg: './assets/backgrounds/blighted_march_battle_dusk_bg.png',
+    blightedMarchBattleNightBg: './assets/backgrounds/blighted_march_battle_night_bg.png',
     desertBattleDayBg: './assets/backgrounds/desert_battle_day_bg.png',
     desertBattleDuskBg: './assets/backgrounds/desert_battle_dusk_bg.png',
     desertBattleNightBg: './assets/backgrounds/desert_battle_night_bg.png',
@@ -638,6 +641,8 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     castleGroundsBattleNightBg: './assets/backgrounds/castle_grounds_battle_night_bg.png',
     houseInteriorBg: './assets/backgrounds/house_interior_battle_bg.png',
     caveBattleBg: './assets/backgrounds/cave_battle_bg.png', // one background for every hour: it is always dark down there
+    sandCastleBattleBg: './assets/backgrounds/sand_castle_battle_bg.png',
+    panzerianHallsBattleBg: './assets/backgrounds/panzerian_halls_battle_bg.png',
     shackle_breaker_theme_1: './assets/audio/music/Shackle_Breaker_Theme_1.mp3',
     shackledMarchBgm: './assets/audio/music/shackled_march.mp3',
     prologueMarch: './assets/audio/sfx/encounters/story/prologue/prologue_march.wav',

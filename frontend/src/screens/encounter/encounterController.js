@@ -1490,7 +1490,7 @@ export class EncounterController extends BaseController {
       currency: gameState.party?.currency || 0,
       skipMessageAnimation: this.skipMessageAnimation,
       textTimer: this.textTimer,
-      backgroundId: (this.model.getCurrentStage && this.model.getCurrentStage()?.background) || this.placeBackground,   // (a stage may name its own)
+      backgroundId: (this.model.getCurrentStage && this.model.getCurrentStage()?.background) || this.model.background || this.placeBackground,   // (a stage, or the whole encounter, may name its own)
       stageTone: (this.model.getCurrentStage && this.model.getCurrentStage()?.tone) || this.model.tone || null,
       stageEffect: ((this.actionPhase === 'none' || (this.actionPhase === 'gains' && !this.gainsEnd)) && this.model.getCurrentStage && this.model.getCurrentStage()?.effect) || null,
       hasDoneIntro: this.hasDoneIntro,

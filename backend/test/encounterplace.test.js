@@ -25,15 +25,17 @@ test('every biome has a painting for every hour, and every stage that names its 
     for (const [id, b] of Object.entries(BIOME_DEFINITIONS))
         for (const t of ['day', 'dusk', 'night']) assert.match(main, new RegExp(`\\b${b.battleBackgrounds?.[t]}:`), `${id} by ${t}`);
     let named = 0;
-    for (const d of Object.values(encounterDefinitions))
+    for (const d of Object.values(encounterDefinitions)) {
+        if (d.background) assert.match(main, new RegExp(`\\b${d.background}:`));
         for (const s of Object.values(d.stages || {})) if (s && s.background) { named++; assert.match(main, new RegExp(`\\b${s.background}:`)); }
+    }
     assert.ok(named >= 2);
 });
 
 test('every place is painted at 1920 x 1080, two screen pixels to each of its own (as the fighters are drawn), from a small palette', () => {
     const keys = new Set(['poachersNightmareBg']);
     for (const b of Object.values(BIOME_DEFINITIONS)) for (const k of Object.values(b.battleBackgrounds || {})) keys.add(k);
-    assert.ok(keys.size >= 14);
+    assert.ok(keys.size >= 20);
     for (const k of keys) {
         const path = main.match(new RegExp(`\\b${k}: '\\./([^']+)'`))[1];
         const png = fs.readFileSync(new URL(`../../frontend/src/${path}`, import.meta.url));
@@ -57,4 +59,21 @@ test('a picture that runs out of its cell fades on the cut side only; one cut ou
     for (const [x, y] of [[0, 0], [127, 0], [0, 127], [127, 127], [64, 0], [0, 64]]) assert.ok(fadeAt(scene, x, y, n) < 0.02);
     // a foot or a sword's tip at the edge is no cut
     assert.equal(cutSides((x, y) => (y > 120 && x > 40 && x < 60 ? 255 : 0), n).bottom, false);
+});
+
+test('the Sand Castle and the Panzerian halls each have a painting of their own, at every hour', () => {
+    for (const [id, key] of [['SAND_CASTLE_INTERIOR', 'sandCastleBattleBg'], ['PANZERIAN_HALLS_INTERIOR', 'panzerianHallsBattleBg']]) {
+        assert.deepEqual([...new Set(Object.values(BIOME_DEFINITIONS[id].battleBackgrounds))], [key]);
+    }
+});
+
+test('the Blighted March has its own paintings, and the prologue is played in it by night, at every stage', async () => {
+    const { EncounterModel } = await import('../../shared/story/encounterModel.js');
+    const march = BIOME_DEFINITIONS.CAPITAL_BLIGHT.battleBackgrounds;
+    assert.notEqual(march.day, BIOME_DEFINITIONS.PLAINS.battleBackgrounds.day);
+    assert.equal(new Set(Object.values(march)).size, 3);
+    const prologue = encounterDefinitions.prologue;
+    assert.equal(new EncounterModel(prologue).background, march.night);
+    assert.ok(Object.values(prologue.stages).every(s => !s.background));
+    assert.equal(new EncounterModel(encounterDefinitions.treasure_chest).background, null);
 });
