@@ -425,7 +425,7 @@ export const BIOME_DEFINITIONS = {
         ambientLight: { r: 8, g: 6, b: 10, a: 0.68 },   // gloomy: darker than a house, the lanterns the only warmth
         allowedWeather: [],
         music: { day: 'desertBgmDay', night: 'desertBgmNight', battle: 'desertBattleBgm' },
-        battleBackgrounds: { day: 'houseInteriorBg', dusk: 'houseInteriorBg', night: 'houseInteriorBg' },
+        battleBackgrounds: { day: 'tentInteriorBattleBg', dusk: 'tentInteriorBattleBg', night: 'tentInteriorBattleBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [], _WALLS: [] },
@@ -453,7 +453,7 @@ export const BIOME_DEFINITIONS = {
         ambientLight: { r: 8, g: 6, b: 10, a: 0.68 },   // gloomy: darker than a house, the lanterns the only warmth
         allowedWeather: [],
         music: { day: 'snowyMountainsBgmDay', night: 'snowyMountainsBgmNight', battle: 'snowyMountainsBattleBgm' },
-        battleBackgrounds: { day: 'houseInteriorBg', dusk: 'houseInteriorBg', night: 'houseInteriorBg' },
+        battleBackgrounds: { day: 'tentInteriorBattleBg', dusk: 'tentInteriorBattleBg', night: 'tentInteriorBattleBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [], _WALLS: [] },
@@ -586,7 +586,7 @@ export const BIOME_DEFINITIONS = {
         ambientLight: { r: 0, g: 0, b: 0, a: 1 },
         allowedWeather: [],
         music: { day: 'caveBgm', night: 'caveBgm', battle: 'caveBattleBgm' },
-        battleBackgrounds: { day: 'caveBattleBg', dusk: 'caveBattleBg', night: 'caveBattleBg' },
+        battleBackgrounds: { day: 'desertCaveBattleBg', dusk: 'desertCaveBattleBg', night: 'desertCaveBattleBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [] },

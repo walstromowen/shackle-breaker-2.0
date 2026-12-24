@@ -645,6 +645,8 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     panzerianHallsBattleBg: './assets/backgrounds/panzerian_halls_battle_bg.png',
     catacombsBattleBg: './assets/backgrounds/catacombs_battle_bg.png',
     iceCaveBattleBg: './assets/backgrounds/ice_cave_battle_bg.png',
+    desertCaveBattleBg: './assets/backgrounds/desert_cave_battle_bg.png',
+    tentInteriorBattleBg: './assets/backgrounds/tent_interior_battle_bg.png', // the desert forts' tents and the outposts'
     castleInteriorBattleBg: './assets/backgrounds/castle_interior_battle_bg.png', // a ruined castle's keep and armory
     shackle_breaker_theme_1: './assets/audio/music/Shackle_Breaker_Theme_1.mp3',
     shackledMarchBgm: './assets/audio/music/shackled_march.mp3',
