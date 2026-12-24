@@ -64,7 +64,7 @@ test('a picture that runs out of its cell fades on the cut side only; one cut ou
 test('the Sand Castle, the Panzerian halls, the catacombs, the ice caves, a ruined castle\'s rooms, the desert caves and the tents each have a painting of their own, at every hour', () => {
     for (const [id, key] of [['SAND_CASTLE_INTERIOR', 'sandCastleBattleBg'], ['PANZERIAN_HALLS_INTERIOR', 'panzerianHallsBattleBg'], ['CATACOMBS_INTERIOR', 'catacombsBattleBg'],
         ['ICE_CAVE_INTERIOR', 'iceCaveBattleBg'], ['CASTLE_INTERIOR', 'castleInteriorBattleBg'], ['DESERT_CAVE_INTERIOR', 'desertCaveBattleBg'],
-        ['TENT_INTERIOR', 'tentInteriorBattleBg'], ['TENT_INTERIOR_SNOW', 'tentInteriorBattleBg']]) {
+        ['TENT_INTERIOR', 'tentInteriorBattleBg'], ['TENT_INTERIOR_SNOW', 'tentInteriorSnowBattleBg']]) {
         assert.deepEqual([...new Set(Object.values(BIOME_DEFINITIONS[id].battleBackgrounds))], [key]);
     }
 });

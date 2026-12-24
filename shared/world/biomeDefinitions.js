@@ -453,7 +453,7 @@ export const BIOME_DEFINITIONS = {
         ambientLight: { r: 8, g: 6, b: 10, a: 0.68 },   // gloomy: darker than a house, the lanterns the only warmth
         allowedWeather: [],
         music: { day: 'snowyMountainsBgmDay', night: 'snowyMountainsBgmNight', battle: 'snowyMountainsBattleBgm' },
-        battleBackgrounds: { day: 'tentInteriorBattleBg', dusk: 'tentInteriorBattleBg', night: 'tentInteriorBattleBg' },
+        battleBackgrounds: { day: 'tentInteriorSnowBattleBg', dusk: 'tentInteriorSnowBattleBg', night: 'tentInteriorSnowBattleBg' },
         shapeElevation: (noise) => noise,
         structures: { rate: 0, pools: [] },
         mapObjects: { [CONFIG.TILE_TYPES.LAYER_2]: [], _WALLS: [] },
