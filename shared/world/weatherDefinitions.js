@@ -1,6 +1,6 @@
 /* Weather. In a fight it announces itself (battleMessage) and puts its status on everyone (appliedStatusId), put back each round on anyone who lost it
    (battleState.js reapplyWeather), then stays for the whole fight: its look
-   (frontend/src/screens/battle/battleWeather.js, by id: the backdrop tinted, the weather falling or blowing across the field) and `battleAmbience`, the
+   (frontend/src/ui/battleWeather.js, by id: the backdrop tinted, the weather falling or blowing across the field) and `battleAmbience`, the
    sound looped under the fight (audioEffect if none). Clear skies have none of it. */
 export const WeatherDefinitions = {
     CLEAR: {
@@ -30,6 +30,17 @@ export const WeatherDefinitions = {
         durationRange: [4, 10],
         appliedStatusId: 'wet',
         battleMessage: "Thunder rolls overhead as a storm breaks!"
+    },
+    /* A dry thunderstorm (the Sea of Glass, where it never ends): the storm's dark sky, lightning and thunder over a hard cold wind, and not a drop of
+       rain, so nobody is wet in a fight in it. There its lightning also strikes the ground about the party (frontend groundLightning.js). */
+    DRY_THUNDERSTORM: {
+        id: 'dry_thunderstorm',
+        name: 'Dry Thunderstorm',
+        visualEffect: 'none',
+        audioEffect: 'battlefieldWind',
+        battleAmbience: 'battlefieldWind',
+        durationRange: [4, 10],
+        battleMessage: "Lightning splits a sky with no rain in it!"
     },
     FOG: {
         id: 'fog',

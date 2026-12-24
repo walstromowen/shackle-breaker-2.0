@@ -25,6 +25,7 @@ export const prologue = {
     id: "prologue",
     title: "Shackled",
     background: "blightedMarchBattleNightBg",   // the Blighted March by night, whatever the hour and place of the new world
+    weather: "thunderstorm",                    // and the March's storm, which never ends
     initialStage: "iron",
     stages: {
         iron: {

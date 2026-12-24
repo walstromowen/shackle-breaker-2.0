@@ -7,7 +7,7 @@ import { WeatherDefinitions as W } from '../../shared/world/weatherDefinitions.j
 import { WeatherFactory } from '../../shared/world/weatherFactory.js';
 
 test('every weather but clear skies has a look for the whole fight and a sound to loop under it', async () => {
-    const { BATTLE_WEATHER } = await import('../../frontend/src/screens/battle/battleWeather.js');
+    const { BATTLE_WEATHER } = await import('../../frontend/src/ui/battleWeather.js');
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
     for (const def of Object.values(W)) {
         if (def.id === 'clear') continue;

@@ -1491,6 +1491,7 @@ export class EncounterController extends BaseController {
       skipMessageAnimation: this.skipMessageAnimation,
       textTimer: this.textTimer,
       backgroundId: (this.model.getCurrentStage && this.model.getCurrentStage()?.background) || this.model.background || this.placeBackground,   // (a stage, or the whole encounter, may name its own)
+      weather: this.model.weather ? { id: this.model.weather } : null,   // (drawn over the place: encounterRenderer.js)
       stageTone: (this.model.getCurrentStage && this.model.getCurrentStage()?.tone) || this.model.tone || null,
       stageEffect: ((this.actionPhase === 'none' || (this.actionPhase === 'gains' && !this.gainsEnd)) && this.model.getCurrentStage && this.model.getCurrentStage()?.effect) || null,
       hasDoneIntro: this.hasDoneIntro,

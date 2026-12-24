@@ -9,7 +9,7 @@ import { BattleDebuggerRenderer } from './battleDebuggerRenderer.js';
 import { debugOverlay } from '../../ui/debugOverlay.js';
 import { ParticleSystem } from '../../ui/particles/particleSystem.js';
 import { drawSmoke } from '../../ui/particles/smoke.js';
-import { BattleWeather } from './battleWeather.js';
+import { BattleWeather } from '../../ui/battleWeather.js';
 
 export class BattleRenderer {
     constructor(ctx, config, loader) {

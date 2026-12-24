@@ -19,7 +19,7 @@ const KINDS = { ICE_CAVE: 'ICE_CAVE_INTERIOR', DESERT_CAVE: 'DESERT_CAVE_INTERIO
 test('a cave mouth opens into the cave of its biome: ice in the snow, sandstone in the desert, the plain cave elsewhere', () => {
     const warp = MAP_OBJECTS_DEFINITIONS.CAVE_ENTRANCE.interaction;
     assert.equal(warp.roomType, 'CAVE');
-    assert.deepEqual(warp.roomTypes, { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE' });
+    assert.deepEqual(warp.roomTypes, { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE', SEA_OF_GLASS: 'DESERT_CAVE' });
     assert.match(read('frontend/src/engine/sceneManager.js'), /w\.interiorType = \(data\.roomTypes && !w\.interiorStack\.length && data\.roomTypes\[w\.interiorBiome\]\) \|\| data\.roomType/);
 });
 

@@ -88,7 +88,7 @@ test('a thunderstorm is its own weather: rain with lightning, rolled on the plai
     assert.ok(TimeSystem.allowedWeatherFor('PLAINS').has('THUNDERSTORM'));
     assert.ok(!TimeSystem.allowedWeatherFor('DESERT').has('THUNDERSTORM'));
     // in a fight: no one-off animation, its look for the whole fight (frontend battleWeather.js) has the lightning
-    const { BATTLE_WEATHER } = await import('../../frontend/src/screens/battle/battleWeather.js');
+    const { BATTLE_WEATHER } = await import('../../frontend/src/ui/battleWeather.js');
     assert.ok(BATTLE_WEATHER.thunderstorm.lightning && !t.animationId);
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
     const { THUNDER_KEYS, thunderFor } = await import('../../frontend/src/engine/thunder.js');

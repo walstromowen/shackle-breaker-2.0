@@ -16,6 +16,10 @@ const WEATHER_WEIGHTS = {
     SNOWY_MOUNTAINS: { CLEAR: 55, FOG: 20, BLIZZARD: 25 },
 };
 
+/* A biome with `permanentWeather` (the Blighted March's thunderstorm, the Sea of Glass's dry one) has that weather always: the least time (hours) it is
+   ever left with, more than its fade-out, so it never thins either. */
+const PERMANENT_HOLD = 2;
+
 export class TimeSystem {
     /* Multiplayer (engine/multiplayerSession.js): a guest follows the host's weather instead of rolling their own. sharedWeather is the host's
        outdoor weather as last heard: { id, timeRemaining }. */
@@ -197,6 +201,13 @@ export class TimeSystem {
         return allowed;
     }
 
+    /** The one weather a biome always has (its `permanentWeather`), upper case, or null for a biome whose weather changes. */
+    static permanentWeatherFor(biomeId) {
+        const biome = biomeId ? biomeFactory.getBiome(biomeId) : null;
+        const key = biome && biome.permanentWeather ? String(biome.permanentWeather).toUpperCase() : null;
+        return key && WeatherDefinitions[key] ? key : null;
+    }
+
     /**
      * Replace the current weather with a new one AND tell the audio about it. Every change of weather goes through here, so the rain / fog / sand loop
      * always matches the weather (before, only a freshly rolled weather touched the audio: a weather cleared because the biome changed left its loop playing,
@@ -221,6 +232,12 @@ export class TimeSystem {
      */
     static syncBiomeWeather(biomeId) {
         if (biomeId) gameState.world.currentBiome = biomeId;
+        // a land with a weather of its own has it always, for everyone who stands in it (a multiplayer guest too, whatever the host's sky)
+        const always = TimeSystem.permanentWeatherFor(gameState.world.currentBiome);
+        if (always) { TimeSystem._holdWeather(always); return false; }
+        if (TimeSystem.permanentWeatherFor(gameState.world.weatherBiome) && gameState.world.weatherBiome !== gameState.world.currentBiome) {
+            TimeSystem._leaveHeldWeather();
+        }
         // a multiplayer guest out in the open has the host's weather, whatever the biome (everyone in the world sees the same sky); indoors it
         // clears like anyone's
         if (TimeSystem.followsWeather && !gameState.world.isInterior) {
@@ -267,6 +284,30 @@ export class TimeSystem {
         console.log(`[Weather] Clearing skies. ${id} invalid in ${biome || 'an unknown biome'}.`);
         TimeSystem.setWeather('CLEAR');
         return true;
+    }
+
+    /** The weather of a land that always has it: put up on the way in (what the sky was doing outside is remembered), and never let run out. */
+    static _holdWeather(key) {
+        const w = gameState.world, from = w.weatherBiome;
+        if (from && from !== w.currentBiome && !TimeSystem.permanentWeatherFor(from)) TimeSystem._rememberWeather(from);
+        w.weatherBiome = w.currentBiome;
+        if (!w.currentWeather || String(w.currentWeather.id).toUpperCase() !== key) {
+            TimeSystem.setWeather(key);
+            // stepping out of a house or a cave there, the storm was overhead all along: at full strength at once
+            if (from && /_INTERIOR$/.test(from)) w.currentWeather.timeRemaining = Math.max(PERMANENT_HOLD, w.currentWeather.totalDuration - 1);
+        }
+        w.currentWeather.timeRemaining = Math.max(w.currentWeather.timeRemaining, PERMANENT_HOLD);
+    }
+
+    /** Out of such a land its weather stays behind: the sky is what the biome walked into was left with, or clear (a guest's is the host's). */
+    static _leaveHeldWeather() {
+        const w = gameState.world, biome = w.currentBiome;
+        w.weatherBiome = biome;
+        if (TimeSystem.followsWeather && !w.isInterior && TimeSystem.sharedWeather) return;   // (the host's sky goes up just after)
+        const back = TimeSystem._recallWeather(biome);
+        const keep = back && TimeSystem.allowedWeatherFor(biome).has(back.id) ? back : null;
+        TimeSystem.setWeather(keep ? keep.id : 'CLEAR');
+        if (keep) w.currentWeather.timeRemaining = Math.min(keep.timeRemaining, w.currentWeather.totalDuration);
     }
 
     /** Minutes since the world began (day 1, 00:00): what the remembered weathers are timed against. */

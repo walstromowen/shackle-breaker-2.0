@@ -179,7 +179,8 @@ export const BIOME_DEFINITIONS = {
             stairRects: { C: [[0, 0, 64, 96], [64, 0, 64, 96]] } /* the castle's own stone flights (kind 'C') */,
         },
         minimap: { grass: '#5b9448', dirt: '#77706a', water: '#3b73a6', rock: '#a29b8e', stair: '#f2e27a' },
-        allowedWeather: ['rain', 'thunderstorm', 'fog'],
+        allowedWeather: ['thunderstorm'],
+        permanentWeather: 'thunderstorm' /* the Blighted March's, round it */,
         music: { day: 'castleGroundsBgm', night: 'castleGroundsBgm', battle: 'plainsBattleBgm' } /* Abandoned Town, at every hour */,
         battleBackgrounds: { day: 'castleGroundsBattleDayBg', dusk: 'castleGroundsBattleDuskBg', night: 'castleGroundsBattleNightBg' } /* its courtyard */,
         shapeElevation: (noise) => noise,
@@ -694,7 +695,7 @@ export const BIOME_DEFINITIONS = {
 /* The blight round the capital (the ruined castle, world/castleSites.js): the plains land round a castle, out to a ragged edge (TerrainGenerator.getBiomeAt),
    and its great plateau. The land itself is the plains' (the terrain reads it as plains: no border strip or river where it meets them); its grass is
    withered (tools/art/blightTileset.py), dead trees stand thick, withered tufts cover the ground, and nothing green or living is met there. No village is
-   built in it; the plains' graveyards and old battlefields are. Its sounds, weather and fights are the plains'. */
+   built in it; the plains' graveyards and old battlefields are. Its sounds and fights are the plains'; over it a thunderstorm never ends. */
 BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
     ...BIOME_DEFINITIONS.PLAINS,
     id: 'CAPITAL_BLIGHT',
@@ -707,6 +708,8 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
         cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffExt: 'blightCliffExt', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
         litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'blightLitter' },
     },
+    allowedWeather: ['thunderstorm'],
+    permanentWeather: 'thunderstorm' /* a storm that never ends (TimeSystem.permanentWeatherFor) */,
     minimap: { grass: '#7a7458', dirt: '#857462', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' },
     structures: { rate: 0, pools: [] },
     mapObjects: {
@@ -724,6 +727,44 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
         _ANYWHERE: OBELISKS,
         [CONFIG.TILE_TYPES.LAYER_1]: BIOME_DEFINITIONS.PLAINS.mapObjects[CONFIG.TILE_TYPES.LAYER_1],
     },
+};
+
+/* The Sea of Glass (world/glassSites.js): rare ragged stretches where desert meets snow, cold grey sand and dark rock under a dry thunderstorm that never
+   ends, caked with the glass its lightning makes of the sand. A skin over the land it lies on (the terrain reads that land as the desert's and the
+   mountains', so nothing changes shape); every lake, river and dry strip in it is a sheet of fused glass (its dirt). Its tile set is the desert's,
+   recoloured (tools/art/glassTileset.py). Nobody has ever built here: no village, fort or graveyard. */
+BIOME_DEFINITIONS.SEA_OF_GLASS = {
+    ...BIOME_DEFINITIONS.DESERT,
+    id: 'SEA_OF_GLASS',
+    name: 'The Sea of Glass',
+    blobTileset: {
+        ...BIOME_DEFINITIONS.DESERT.blobTileset,
+        groundTex: { primary: 'glassMatSand', secondary: 'glassMatGlass', softEdge: 1 },
+        primaryFloor: 'glassPrimaryFloor', secondaryFloor: 'glassSecondaryFloor', secondaryOnLevel: 'glassSecondaryOnLevel',
+        cliffFloor: 'glassCliffFloor', cliffWall: 'glassCliffWall', cliffExt: 'glassCliffExt', cliffShadow: 'desertCliffShadow', cliffStairs: 'glassCliffStairs',
+    },
+    minimap: { grass: '#77787f', dirt: '#4f8f97', water: '#4f8f97', rock: '#2c3a44', stair: '#c9e8e6' },
+    allowedWeather: ['dry_thunderstorm'],
+    permanentWeather: 'dry_thunderstorm' /* and its lightning strikes the ground (frontend groundLightning.js) */,
+    groundLightning: true,
+    battleBackgrounds: { day: 'seaOfGlassBattleBg', dusk: 'seaOfGlassBattleBg', night: 'seaOfGlassBattleBg' } /* the storm's dark, at every hour */,
+    structures: { rate: 0, pools: [] },
+    landmarks: null,
+    mapObjects: {
+        _ANYWHERE: [...OBELISKS] /* (no great skeletons: the first one the party meets is Kagerou's, and he sits in the desert) */,
+        [CONFIG.TILE_TYPES.LAYER_2]: [
+            { chance: 0.022, pool: ['GLASS_SPIKES_1', 'GLASS_SPIKES_2'] } /* jagged spikes of glass, 2.2% of the ground */,
+            { chance: 0.016, pool: ['FULGURITE_1', 'FULGURITE_2'] } /* branching tubes of glass where lightning went into the sand, 1.6% */,
+            { chance: 0.014, pool: ['SCORCHED_BOULDER_1', 'SCORCHED_BOULDER_2'] },
+            { chance: 0.05, pool: ['GLASS_SHARDS_1', 'GLASS_SHARDS_2', 'GLASS_SHARDS_3'] } /* splinters lying about, 5% */,
+            { chance: 0.244, rangeStart: 0.24, id: 'BONES_IN_GLASS' } /* 0.4% */,
+            { chance: 0.1, id: 'CAVE_ENTRANCE' } /* keep LAST (see the plains) */,
+        ],
+        [CONFIG.TILE_TYPES.LAYER_3]: [{ chance: 0.01, pool: ['GLASS_SHARDS_1', 'GLASS_SHARDS_2', 'GLASS_SHARDS_3'] }],
+        [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.018, pool: ['GLASS_SPIKES_1', 'GLASS_SPIKES_2'] }, { chance: 0.02, pool: ['GLASS_SHARDS_1', 'GLASS_SHARDS_2', 'GLASS_SHARDS_3'] }],
+    },
+    encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,
+    battles: { rate: 0.01, tables: { day: 'sea_of_glass_battles_day', dusk: 'sea_of_glass_battles_day', night: 'sea_of_glass_battles_night', bloodMoon: 'sea_of_glass_battles_blood_moon' } },
 };
 
 /* The tops of the cliff levels (LAYER_3 and up) spawn exactly the map objects the ground level (LAYER_2) does, in every biome: the `_WALLS` category the

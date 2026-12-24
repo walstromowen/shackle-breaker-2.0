@@ -1,4 +1,4 @@
-// frontend/src/screens/battle/battleWeather.js: the weather of a fight, for as long as it lasts (state.weather, shared/world/weatherDefinitions.js).
+// frontend/src/ui/battleWeather.js: the weather of a fight, for as long as it lasts (state.weather, shared/world/weatherDefinitions.js).
 //
 // The weather's own battle animation (weatherRain, weatherFog...) plays once, when it announces itself at the start (battleQueue). This is what
 // stays after it: the background dimmed or tinted (`bgFilter`, drawn on the backdrop) under a wash of colour (`tint`), and the weather itself falling
@@ -6,11 +6,11 @@
 // lightning now and then, a flash over everything and the thunder after it; fog thickens the smoke that drifts over every field. Its sound is the
 // ambience channel's (SceneManager.resolveTargetAmbience: the weather's battleAmbience, looped for the whole fight).
 // Light graphics (engine/graphics.js) keeps a third of the particles and no lightning flash over the screen.
-import { ParticleSystem } from '../../ui/particles/particleSystem.js';
-import { drawSmoke } from '../../ui/particles/smoke.js';
-import { graphics } from '../../engine/graphics.js';
-import { thunderFor, playThunder } from '../../engine/thunder.js';
-import { burst } from '../../../../shared/battle/animation/animationKit.js';
+import { ParticleSystem } from './particles/particleSystem.js';
+import { drawSmoke } from './particles/smoke.js';
+import { graphics } from '../engine/graphics.js';
+import { thunderFor, playThunder } from '../engine/thunder.js';
+import { burst } from '../../../shared/battle/animation/animationKit.js';
 
 
 /* Each weather's look. `emit` returns the bursts to spawn this frame for the screen size: [{ x, y, count, config }] built from kit bursts. */
@@ -33,6 +33,16 @@ export const BATTLE_WEATHER = {
         ],
         splash: { rate: 70, color: '#dff0ff' },
         lightning: { every: [6, 14] },   // (its thunder: engine/thunder.js, close by)
+    },
+    // the Sea of Glass: no rain, only the dark, a little grit on the wind and the lightning, which comes oftener
+    dry_thunderstorm: {
+        bgFilter: 'brightness(108%)',
+        tint: 'rgba(14, 18, 40, 0.08)',
+        rate: 26,
+        emit: (w, h, n) => [
+            { x: w + 30, y: h * 0.55, count: n, config: burst(0, { glow: false, shape: 'streak', length: 26, rotation: 1.571, color: '#a9adb8', scale: 0.5, alpha: 0.45, angle: 177, cone: 6, minSpeed: 900, maxSpeed: 1300, minLife: 1.4, maxLife: 2.2, area: [40, h * 0.9] }).config },
+        ],
+        lightning: { every: [5, 11] },
     },
     blizzard: {
         bgFilter: 'brightness(112%) saturate(40%) hue-rotate(195deg) contrast(92%)',

@@ -403,6 +403,13 @@ export class LightingRenderer {
             finalG = Math.floor((finalG * (1 - intensity)) + (stormG * intensity));
             finalB = Math.floor((finalB * (1 - intensity)) + (stormB * intensity));
             finalA = Math.max(finalA, stormMaxAlpha * intensity);
+        } else if (activeWeather && String(activeWeather.id).toLowerCase() === 'dry_thunderstorm') {
+            // the Sea of Glass: a bruised, rainless dark, not so deep that the glass and the sand run together
+            const intensity = activeWeather.intensity ?? 1.0;
+            finalR = Math.floor((finalR * (1 - intensity)) + (20 * intensity));
+            finalG = Math.floor((finalG * (1 - intensity)) + (24 * intensity));
+            finalB = Math.floor((finalB * (1 - intensity)) + (42 * intensity));
+            finalA = Math.max(finalA, 0.55 * intensity);
         } else if (activeWeather && activeWeather.visualEffect === 'particle_blizzard') {
             // a blizzard greys the day into a cold blue-grey dusk (lighter than a rain storm: the snow itself is bright)
             const intensity = activeWeather.intensity || 1.0;

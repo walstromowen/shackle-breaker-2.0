@@ -28,6 +28,7 @@ import { hallsOf, pullHallsSwitch, pushHallsBlock } from '../../../../shared/wor
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
 import { iconSheetFor, pushItemToast } from '../../ui/toasts.js';
 import { makeNotice, noticeView } from '../../ui/notice.js';
+import { groundLightning } from './groundLightning.js';
 import { headStatusText } from '../../ui/headLabel.js';
 import { walkStep } from '../../../../shared/characters/walkRecovery.js';
 
@@ -374,6 +375,7 @@ export class OverworldController extends BaseController {
         if (this.worldManager.prepareAhead) this.worldManager.prepareAhead(gameState.player.col, gameState.player.row, AHEAD_BUDGET_MS);
         this.revealSurroundings();   // the world map grows as the party walks
         this.validateBiomeWeather(); // every frame: the weather must fit the biome the player stands in even when no step ends (a warp, standing still)
+        this.updateGroundLightning(dt);
         this.checkEnvironmentMusic();
         this.markClaimedObjects();   // (before the wanderers move: one in another player's fight stands still)
         if (this.worldManager.tickWanderers) this.worldManager.tickWanderers();   // an Arc Knight walking his beat (story/encounters/story/arcKnight.js)
@@ -1271,6 +1273,15 @@ export class OverworldController extends BaseController {
     devBattleSetup() {
         const biome = this.worldManager.getBiomeAt(gameState.player.col, gameState.player.row);
         return { background: biome.getBattleBackground(gameState.world.time / 60), weather: gameState.world.currentWeather };
+    }
+
+    /* The Sea of Glass: lightning strikes the ground about the party (groundLightning.js). Not while something else has the player's attention. */
+    updateGroundLightning(dt) {
+        const { col, row } = gameState.player, wm = this.worldManager;
+        const here = !gameState.world.isInterior && wm.getBiomeAt(col, row);
+        const active = !!(here && here.groundLightning) && !this.isLocked;
+        const lost = groundLightning.update(dt, active, col, row, (c, r) => { const b = wm.getBiomeAt(c, r); return !!b && b.groundLightning && !wm.isCliffFace(c, r); });
+        if (lost > 0) this.showNotice(`Lightning strikes beside you! The party loses ${lost} health. Step away from the glow.`, 'warning', 3500);
     }
 
     /* Keeps gameState.world.currentBiome and the weather in step with where the player stands. The rules live in TimeSystem.syncBiomeWeather:

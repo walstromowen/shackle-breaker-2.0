@@ -358,7 +358,7 @@ class MultiplayerSession {
                         TimeSystem.sharedWeather = { id: String(data.weather.id).toUpperCase(), timeRemaining: Number(data.weather.timeRemaining) };
                         TimeSystem.syncBiomeWeather();
                         const cur = gameState.world.currentWeather;
-                        if (cur && !gameState.world.isInterior && Number.isFinite(TimeSystem.sharedWeather.timeRemaining)) cur.timeRemaining = TimeSystem.sharedWeather.timeRemaining;
+                        if (cur && !gameState.world.isInterior && !TimeSystem.permanentWeatherFor(gameState.world.currentBiome) && Number.isFinite(TimeSystem.sharedWeather.timeRemaining)) cur.timeRemaining = TimeSystem.sharedWeather.timeRemaining;
                     }
                 }
                 break;
@@ -477,7 +477,7 @@ class MultiplayerSession {
         if (this.role === 'host') {
             // the world's weather is the host's outside; a change goes out at once, not at the next tick of the clock
             const cw = gameState.world.currentWeather;
-            if (!gameState.world.isInterior && cw) this._outdoorWeather = { id: String(cw.id).toUpperCase(), timeRemaining: cw.timeRemaining };
+            if (!gameState.world.isInterior && cw && !TimeSystem.permanentWeatherFor(gameState.world.currentBiome)) this._outdoorWeather = { id: String(cw.id).toUpperCase(), timeRemaining: cw.timeRemaining };
             this._t.time += dt;
             if (this._t.time >= TIME_EVERY || (this._outdoorWeather && this._outdoorWeather.id !== this._sentWeatherId)) { this._t.time = 0; this._sendTime(); }
         } else {

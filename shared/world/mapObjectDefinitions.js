@@ -167,6 +167,18 @@ export const MAP_OBJECTS_DEFINITIONS = {
     BOULDER_2: { sheet: 'objBoulder2', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     SNOWY_BOULDER_1: { sheet: 'objSnowyBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     SNOWY_BOULDER_2: { sheet: 'objSnowyBoulder2', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    // --- THE SEA OF GLASS (biome SEA_OF_GLASS, tools/art/glassTileset.py): spikes of glass, the branching tubes lightning melts into sand, splinters,
+    // boulders scorched and glazed by it, and bones under a skin of glass (their bone can still be broken out) ---
+    GLASS_SPIKES_1: { sheet: 'objGlassSpikes1', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    GLASS_SPIKES_2: { sheet: 'objGlassSpikes2', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    FULGURITE_1: { sheet: 'objFulgurite1', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    FULGURITE_2: { sheet: 'objFulgurite2', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    GLASS_SHARDS_1: { sheet: 'objGlassShards1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    GLASS_SHARDS_2: { sheet: 'objGlassShards2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    GLASS_SHARDS_3: { sheet: 'objGlassShards3', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    SCORCHED_BOULDER_1: { sheet: 'objScorchedBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    SCORCHED_BOULDER_2: { sheet: 'objScorchedBoulder2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    BONES_IN_GLASS: { sheet: 'objBonesInGlass', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'bone', amount: 1 } },
     /* ORE DEPOSITS: solid rock with a vein in it. Mined with a pickaxe (it must be equipped, like an axe for a tree): the deposit gives `amount` of `itemId` and is gone. `duration` = seconds of swinging. */
     COAL_DEPOSIT: { sheet: 'objCoalDeposit', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'coal', amount: 4, duration: 2 } }, // caves
     IRON_ORE_DEPOSIT: { sheet: { default: 'objIronOreDeposit', SNOWY_MOUNTAINS: 'objIronOreDepositSnow', ICE_CAVE_INTERIOR: 'objIronOreDepositSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'iron_ore', amount: 1, duration: 3 } }, // deep caves, high in the snowy mountains
@@ -433,9 +445,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // in the snowy mountains opens into an ice cave, one in the desert into a sandstone cave (interiorDefinitions.js).
     // ==========================================
     CAVE_ENTRANCE: {
-        sheet: { default: 'objCaveEntrance', DESERT: 'objCaveEntranceDesert', SNOWY_MOUNTAINS: 'objCaveEntranceSnow' },
+        sheet: { default: 'objCaveEntrance', DESERT: 'objCaveEntranceDesert', SNOWY_MOUNTAINS: 'objCaveEntranceSnow', SEA_OF_GLASS: 'objCaveEntranceGlass' },
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
-        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE', SEA_OF_GLASS: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
     },
     /* The hidden staircase: what the mysterious altar gives way to once Darius the Groveler is beaten (the act_two encounter, or searching any altar in act 2:
        REPLACE_OBJECT). The altar's 3 x 3 cells; the stairwell runs down the middle column and its top step (the middle of the bottom row) leads into the
@@ -698,7 +710,7 @@ export const RESPAWN_DAYS = {
     STICK: SCRAP_DAYS, FLINT_ROCK: SCRAP_DAYS, SMALL_ROCKS_1: SCRAP_DAYS, SMALL_ROCKS_2: SCRAP_DAYS, SMALL_ROCKS_3: SCRAP_DAYS,
     SAND_DUNE_1: SCRAP_DAYS, SAND_DUNE_2: SCRAP_DAYS, SAND_DUNE_3: SCRAP_DAYS,
     // rock you mine (iron ore deposits are left out on purpose: they stay a finite, hard-won resource)
-    BOULDER_1: ROCK_DAYS, BOULDER_2: ROCK_DAYS, SNOWY_BOULDER_1: ROCK_DAYS, SNOWY_BOULDER_2: ROCK_DAYS,
+    BOULDER_1: ROCK_DAYS, BOULDER_2: ROCK_DAYS, SNOWY_BOULDER_1: ROCK_DAYS, SNOWY_BOULDER_2: ROCK_DAYS, SCORCHED_BOULDER_1: ROCK_DAYS, SCORCHED_BOULDER_2: ROCK_DAYS,
     COAL_DEPOSIT: ROCK_DAYS, COPPER_ORE_DEPOSIT: ROCK_DAYS, TIN_ORE_DEPOSIT: ROCK_DAYS, SALT_DEPOSIT: ROCK_DAYS
 };
 /* Containers you search (barrel, crate, wardrobe, sacks) refill after this many days. Left empty: searched containers stay searched. Add e.g. BARREL: 30 to refill them. */

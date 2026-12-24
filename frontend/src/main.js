@@ -21,6 +21,8 @@ ui_icons: './assets/icons/ui_icons.png',
     plainsMatDirt:       './assets/tilesets/plains/material/dirt.png',
     desertMatSand:       './assets/tilesets/desert/material/sand.png',
     desertMatPan:        './assets/tilesets/desert/material/pan.png',
+    glassMatSand:        './assets/tilesets/sea_of_glass/material/sand.png',   // the Sea of Glass (tools/art/glassTileset.py)
+    glassMatGlass:       './assets/tilesets/sea_of_glass/material/glass.png',
     snowMatSnow:         './assets/tilesets/snowy_mountains/material/snow.png',
     snowMatFrozen:       './assets/tilesets/snowy_mountains/material/frozen.png',
     caveMatStone:        './assets/tilesets/cave_interior/material/stone.png',
@@ -89,6 +91,13 @@ ui_icons: './assets/icons/ui_icons.png',
 
 
     /* desert */
+    glassPrimaryFloor:      './assets/tilesets/sea_of_glass/primary_floor_blob47.png',
+    glassSecondaryFloor:    './assets/tilesets/sea_of_glass/secondary_floor_blob47.png',
+    glassSecondaryOnLevel:  './assets/tilesets/sea_of_glass/secondary_floor_on_level.png',
+    glassCliffFloor:        './assets/tilesets/sea_of_glass/cliff_blob47_floor.png',
+    glassCliffWall:         './assets/tilesets/sea_of_glass/cliff_blob47_wall.png',
+    glassCliffExt:          './assets/tilesets/sea_of_glass/cliff_blob47_ext.png',
+    glassCliffStairs:       './assets/tilesets/sea_of_glass/cliff_stairs.png',
     desertPrimaryFloor:     './assets/tilesets/desert/primary_floor_blob47.png',
     desertSecondaryFloor:   './assets/tilesets/desert/secondary_floor_blob47.png',
     desertSecondaryOnLevel: './assets/tilesets/desert/secondary_floor_on_level.png',
@@ -277,6 +286,12 @@ ui_icons: './assets/icons/ui_icons.png',
     objCraftingHouseRight: './assets/mapObjects/objCraftingHouseRight.png',
     objWoodenFence: './assets/mapObjects/objWoodenFence.png',                 // 32 frames: the post joined to each neighbouring fence (shared/world/fenceConnections.js)
     objWoodenFenceFallen: './assets/mapObjects/objWoodenFenceFallen.png',
+    // the Sea of Glass (tools/art/glassTileset.py)
+    objGlassSpikes1: './assets/mapObjects/objGlassSpikes1.png', objGlassSpikes2: './assets/mapObjects/objGlassSpikes2.png',
+    objFulgurite1: './assets/mapObjects/objFulgurite1.png', objFulgurite2: './assets/mapObjects/objFulgurite2.png',
+    objGlassShards1: './assets/mapObjects/objGlassShards1.png', objGlassShards2: './assets/mapObjects/objGlassShards2.png', objGlassShards3: './assets/mapObjects/objGlassShards3.png',
+    objScorchedBoulder1: './assets/mapObjects/objScorchedBoulder1.png', objScorchedBoulder2: './assets/mapObjects/objScorchedBoulder2.png',
+    objBonesInGlass: './assets/mapObjects/objBonesInGlass.png', objCaveEntranceGlass: './assets/mapObjects/objCaveEntranceGlass.png',
     objBoulder1: './assets/mapObjects/objBoulder1.png',
     objBoulder2: './assets/mapObjects/objBoulder2.png',
     objSnowyBoulder1: './assets/mapObjects/objSnowyBoulder1.png',
@@ -645,6 +660,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     panzerianHallsBattleBg: './assets/backgrounds/panzerian_halls_battle_bg.png',
     catacombsBattleBg: './assets/backgrounds/catacombs_battle_bg.png',
     iceCaveBattleBg: './assets/backgrounds/ice_cave_battle_bg.png',
+    seaOfGlassBattleBg: './assets/backgrounds/sea_of_glass_battle_bg.png',
     desertCaveBattleBg: './assets/backgrounds/desert_cave_battle_bg.png',
     tentInteriorBattleBg: './assets/backgrounds/tent_interior_battle_bg.png', // the desert forts' tents
     tentInteriorSnowBattleBg: './assets/backgrounds/tent_interior_snow_battle_bg.png', // the Panzerian outposts'

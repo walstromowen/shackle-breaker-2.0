@@ -17,6 +17,7 @@ import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { TONES, fxShake, fxFlash } from '../../ui/encounterFx.js';
 import { NARRATION, STAGE_START_TIMER, narrationPlan, decisionAlpha } from '../../ui/narration.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
+import { BattleWeather } from '../../ui/battleWeather.js';
 import { softCell } from '../../ui/softEdges.js';
 
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
@@ -216,6 +217,7 @@ export class EncounterRenderer {
 
             // the place itself (the biome at this hour), seen through the columns: clearly at the sides, faintly behind the words
             const place = this._drawPlace(ctx, state.backgroundId, colsAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
+            if (place) this._drawWeather(ctx, state, colsAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
             const shade = (hex, a) => (place ? this.getAlphaColor(hex, a) : hex);
             const bgLeftRight = createColumnGradient(0, leftW, shade(UITheme.colors.bgScale[0], PLACE_SHADE.side[0]), shade('#050505', PLACE_SHADE.side[1]));
             const bgCenter = createColumnGradient(leftW, centerW, shade(UITheme.colors.bgScale[1], PLACE_SHADE.center[0]), shade('#0a0a0a', PLACE_SHADE.center[1]));
@@ -869,6 +871,19 @@ export class EncounterRenderer {
 
     /** Embers over the whole screen (shared with the title screen and the character creator: ui/particles/embers.js). */
     /** The painting of the place over the whole screen; when a stage brings another one it fades over. False when there is none (or it is not loaded): the columns are plain. */
+    /* the weather the encounter names (the prologue's storm), over the place and under the columns' shade */
+    _drawWeather(ctx, state, alpha, w, h) {
+        const now = Date.now(), dt = Math.min(0.1, (now - (this._weatherAt || now)) / 1000);
+        this._weatherAt = now;
+        if (!state.weather && !this.weather) return;
+        this.weather = this.weather || new BattleWeather(ctx, this.loader);
+        this.weather.ctx = ctx;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        this.weather.drawBehind(state, w, h);
+        this.weather.updateAndDrawFront(state, dt, w, h);
+        ctx.restore();
+    }
     _drawPlace(ctx, id, alpha, w, h) {
         const get = (key) => (key && this.loader && this.loader.get ? this.loader.get(key) : null);
         const p = this._place, now = Date.now();

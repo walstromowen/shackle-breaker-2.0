@@ -38,6 +38,7 @@ export class StructureSpawner {
         const key = `${cx},${cy}`;
         if (this._structureSpawnedChunks.has(key)) return false;
         this._structureSpawnedChunks.add(key);
+        if (this.terrain && this.terrain.glass) this.terrain.glass.settle(cx * this.CHUNK_SIZE, cy * this.CHUNK_SIZE);   // (a Sea of Glass seen stays where it is)
         const record = this._structureRecord();
         if (record.chunks[key]) return false;
         record.chunks[key] = 1;

@@ -5,6 +5,7 @@ export class EncounterModel {
         this.title = definition.title || "Unknown Encounter";
         this.imageSheet = definition.imageSheet || null;
         this.tone = definition.tone || null;               // a default tone for every stage (a stage's own tone wins)
+        this.weather = definition.weather || null;         // a sky of its own over that place (battleWeather.js BATTLE_WEATHER id), drawn behind the words
         this.background = definition.background || null;   // the place behind every stage, wherever it is played (a stage's own background wins)
         this.ambience = definition.ambience || null;       // a looping bed that starts with the encounter (a stage's own ambience wins)
         this.stages = definition.stages;

@@ -4,7 +4,7 @@ import { thunderFor, playThunder } from '../../engine/thunder.js';
 
 /* A thunderstorm's lightning: a strike every GAP seconds (random in the range); how far off it struck (0 = overhead .. 1 = on the horizon) sets how bright
    the flash is, and how long until the thunder (about 3 s at the farthest) and how it sounds (engine/thunder.js). */
-const LIGHTNING = { GAP: [10, 35], FIRST: [3, 10] };
+const LIGHTNING = { GAP: [10, 35], DRY_GAP: [7, 20], FIRST: [3, 10] };   // (DRY_GAP: the Sea of Glass's storm)
 
 export class WeatherRenderer {
     constructor(canvas, ctx, config) {
@@ -413,16 +413,17 @@ export class WeatherRenderer {
         const st = this._lightning || (this._lightning = { next: null, thunder: [] });
         for (const th of st.thunder) th.in -= dt;
         while (st.thunder.length && st.thunder[0].in <= 0) playThunder(st.thunder.shift());
-        const storm = stateId === 'THUNDERSTORM';
+        const dry = stateId === 'DRY_THUNDERSTORM';
+        const storm = dry || stateId === 'THUNDERSTORM';
         if (!storm) { st.next = null; return; }
         const rnd = (r) => r[0] + Math.random() * (r[1] - r[0]);
         if (st.next === null) st.next = rnd(LIGHTNING.FIRST);
-        const strength = gameState.world.isInterior ? 1 : this.renderIntensity;
+        const strength = gameState.world.isInterior ? 1 : dry ? (gameState.world.currentWeather.intensity ?? 1) : this.renderIntensity;   // (a dry storm draws nothing of its own to fade in)
         if (strength < 0.5) return;
         st.next -= dt;
         if (st.next > 0) return;
-        st.next = rnd(LIGHTNING.GAP);
-        const distance = Math.random(), x = 0.15 + Math.random() * 0.7;
+        st.next = rnd(dry ? LIGHTNING.DRY_GAP : LIGHTNING.GAP);
+        const distance = dry ? 0.3 + Math.random() * 0.7 : Math.random(), x = 0.15 + Math.random() * 0.7;
         const indoors = !!gameState.world.isInterior;
         if (!indoors) events.emit('LIGHTNING_STRIKE', { distance, x });
         // its thunder (engine/thunder.js): one of three recordings for the distance, panned to where it struck, echoing; sometimes a second peal

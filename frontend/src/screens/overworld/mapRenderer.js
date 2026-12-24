@@ -3,6 +3,7 @@ import { gameState } from '../../../../shared/core/gameState.js';
 import { BlobTerrainRenderer } from './blobTerrainRenderer.js';
 import { fenceFrame } from '../../../../shared/world/fenceConnections.js';
 import { PartyFollowers } from './partyFollowers.js';
+import { groundLightning } from './groundLightning.js';
 import { drawHeadLabel } from '../../ui/headLabel.js';
 import { events } from '../../../../shared/core/eventBus.js';
 
@@ -73,6 +74,8 @@ export class MapRenderer {
         const bounds = this.updateViewBounds(renderCamera);
         /* Pass 1: Flat Terrain & Ground Objects */
         this.renderTerrainPass(worldManager, renderCamera, bounds, totalTime);
+        const bolts = !gameState.world.isInterior;   // (the Sea of Glass: groundLightning.js)
+        if (bolts) groundLightning.drawGround(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);
         /* Pass 2: Vertical/Sorted Elements (Entities, Trees, Walls) */
         this.renderSortedPass(worldManager, renderCamera, bounds, entities, totalTime, interpolationFactor);
         /* ==========================================  Pass 2.5: WEATHER (Rendered before lighting so it gets tinted!)  ========================================== */
@@ -81,10 +84,11 @@ export class MapRenderer {
         }
         /* ==========================================  Pass 3: LIGHTING  ========================================== */
         if (lightingRenderer && ambientData) {
-            const lightObjects = worldManager.getLightObjects(camera, this.canvas.width, this.canvas.height);
+            const lightObjects = worldManager.getLightObjects(camera, this.canvas.width, this.canvas.height).concat(bolts ? groundLightning.lights() : []);
             lightingRenderer.render(this.ctx, ambientData, renderCamera, entities, lightObjects, worldManager, interpolationFactor);
         }
         /* Pass 4: lightning */
+        if (bolts) groundLightning.drawBolts(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);
         if (lightning && !gameState.world.isInterior) this.drawLightning();
         /* Pass 5: the labels over heads */
         this.drawHeadLabels();

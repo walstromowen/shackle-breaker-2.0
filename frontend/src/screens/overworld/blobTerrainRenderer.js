@@ -547,7 +547,7 @@ export class BlobTerrainRenderer {
         const lum = (a, i) => a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11;
         // the full grass and dirt tiles' mean colour (as shares of r, g, b) and light: an edge pixel is grass or dirt by which its hue is nearer
         const kinds = this._groundKinds(imgs);   // (both sheets are loaded: _images)
-        if (gt.soft && op[0] === SLOT.secondary) return this._softTile(tp, sx, sy, rp, rx, ry, kinds, gt, ox, oy, c, r);
+        if (gt.soft && op[0] === SLOT.secondary) return this._softTile(tp, sx, sy, rp, rx, ry, kinds, gt, ox, oy, c, r, img.src || '');
         cv = document.createElement('canvas');
         cv.width = cv.height = T;
         const g = cv.getContext('2d'), out = g.createImageData(T, T), d = out.data;
@@ -595,7 +595,7 @@ export class BlobTerrainRenderer {
        outside are the ground), read over this cell and the eight about it (their own dirt tiles, so the fade runs on across the tiles' edges
        without a seam; a cell of water or void carries this one's edge on), blurred twice; each pixel the two textures mixed by it, opaque
        wherever any dirt reaches (the ground texture there is the one under it, so it joins). Cached by the nine tiles and the place. */
-    _softTile(tp, sx, sy, rp, rx, ry, kinds, gt, ox, oy, c, r) {
+    _softTile(tp, sx, sy, rp, rx, ry, kinds, gt, ox, oy, c, r, src = '') {
         const T = BLOB_TILE_PX, R = gt.soft, P = gt.p, S = gt.s, E = 2 * R, M = E + 2 * R, W = T + 2 * M;   // (E: the shrink, as far as the blur reaches)
         // the dirt tile of each of the nine cells: [sx, sy] on the sheet, 'g' for plain ground (no dirt), null for neither (water, void)
         const nine = [];
@@ -605,7 +605,7 @@ export class BlobTerrainRenderer {
             const sec = g.find((o) => o[0] === SLOT.secondary);
             nine.push(sec ? [sec[1] * T, sec[2] * T] : g.some((o) => o[0] === SLOT.primary) ? 'g' : null);
         }
-        const key = `soft|${tp.d.length}|${nine.map((n) => (n ? n.join ? n.join(',') : n : '-')).join(';')}|${ox},${oy}`;
+        const key = `soft|${src}|${nine.map((n) => (n ? n.join ? n.join(',') : n : '-')).join(';')}|${ox},${oy}`;
         const have = this._texTiles.get(key);
         if (have) return have;
         const masks = tp.softMasks || (tp.softMasks = new Map());   // (kept with the sheet's pixels)

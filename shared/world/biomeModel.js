@@ -19,6 +19,8 @@ export class BiomeModel {
         this.blobTileset = definition.blobTileset || null; // generated blob-47 tilesets (see blobTerrainRenderer.js)
         this.objectSheetId = definition.objectSheetId;
         this.allowedWeather = definition.allowedWeather || [];
+        this.permanentWeather = definition.permanentWeather || null; // the one weather it always has (TimeSystem.permanentWeatherFor)
+        this.groundLightning = !!definition.groundLightning; // lightning strikes the ground there (frontend groundLightning.js)
         this.ambientLight = definition.ambientLight || null; // natural darkness { r, g, b, a } of the biome, see MapRenderer.naturalAmbient
         this.battleBackgrounds = definition.battleBackgrounds || { day: null, dusk: null, night: null };
         this.music = definition.music || { day: null, night: null, battle: null };

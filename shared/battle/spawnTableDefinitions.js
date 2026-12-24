@@ -204,6 +204,148 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
+    // SEA OF GLASS BATTLES: the storm's own swarms before all else, and what wanders in from the desert on one side and the mountains on the other
+    // ==========================================
+    "sea_of_glass_battles_day": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "wildlife",
+                weight: 50,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 3, maxSize: 5 }
+                },
+                members: [
+                    { id: 'THUNDER_LOCUST', weight: 100, modifiers: { levelOffset: { chance: 0.35, min: 1, max: 3 } } }
+                ]
+            },
+            {
+                factionId: "shifting_sands",
+                weight: 30,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 1, maxSize: 4 },
+                    nightmare: { minSize: 1, maxSize: 5 }
+                },
+                members: [
+                    { id: 'CALCIFIED_CRUSADER', weight: 60, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } },
+                    { id: 'MIRAGEWRIGHT', weight: 40, minAct: 2, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 20,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 1, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SCORCHED_VAGRANT', weight: 60 },
+                    { id: 'FROSTBITTEN_WARRIOR', weight: 40, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+    "sea_of_glass_battles_night": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "cursedwildlife",
+                weight: 50,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 3, maxSize: 5 }
+                },
+                members: [
+                    { id: 'THUNDER_LOCUST', weight: 100, modifiers: { levelOffset: { chance: 0.45, min: 1, max: 3 } } }
+                ]
+            },
+            {
+                factionId: "shifting_sands",
+                weight: 30,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 1, maxSize: 4 },
+                    nightmare: { minSize: 1, maxSize: 5 }
+                },
+                members: [
+                    { id: 'CALCIFIED_CRUSADER', weight: 60, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } },
+                    { id: 'MIRAGEWRIGHT', weight: 40, minAct: 2, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 20,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 1, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SCORCHED_VAGRANT', weight: 50 },
+                    { id: 'FROSTBITTEN_WARRIOR', weight: 50, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 3 } } }
+                ]
+            }
+        ]
+    },
+    "sea_of_glass_battles_blood_moon": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "cursedwildlife",
+                weight: 45,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 3 },
+                    normal: { minSize: 2, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 3, maxSize: 5 }
+                },
+                members: [
+                    { id: 'THUNDER_LOCUST', weight: 100, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } }
+                ]
+            },
+            {
+                factionId: "shifting_sands",
+                weight: 30,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 3 },
+                    normal: { minSize: 2, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 3, maxSize: 5 }
+                },
+                members: [
+                    { id: 'CALCIFIED_CRUSADER', weight: 55, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 3 } } },
+                    { id: 'MIRAGEWRIGHT', weight: 45, modifiers: { levelOffset: { chance: 0.6, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 3 },
+                    normal: { minSize: 2, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 3, maxSize: 5 }
+                },
+                members: [
+                    { id: 'SCORCHED_VAGRANT', weight: 50 },
+                    { id: 'FROSTBITTEN_WARRIOR', weight: 50, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 3 } } }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
     // CAVE BATTLES (same table at every hour)
     // ==========================================
     "cave_battles": {

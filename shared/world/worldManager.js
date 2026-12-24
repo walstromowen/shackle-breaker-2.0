@@ -847,7 +847,7 @@ export class WorldManager {
             for (const [c, r] of cands) {
                 if (!this._isCaveMouth(c, r)) continue;
                 const biome = this.getBiomeAt(c, r);
-                if (!biome || biome.id === 'SNOWY_MOUNTAINS' || biome.id === 'DESERT') continue;   // their caves are ice and sand, with no altar
+                if (!biome || biome.id === 'SNOWY_MOUNTAINS' || biome.id === 'DESERT' || biome.id === 'SEA_OF_GLASS') continue;   // their caves are ice and sand, with no altar
                 // (a cave is known by its mouth's anchor cell: the walk-in warp carries the object's own col / row, overworldController.js)
                 const id = `${c}_${r}`;
                 if (Object.keys(changes).some(k => k.startsWith(`INT_${id}_`) && changes[k] === 'CATACOMBS_STAIRS')) continue;   // its altar spent

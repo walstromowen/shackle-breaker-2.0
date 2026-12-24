@@ -3,6 +3,7 @@ import { gameState } from '../core/gameState.js';
 import { biomeFactory } from './biomeFactory.js';
 import { BIOME_DEFINITIONS, isPlateau } from './biomeDefinitions.js';
 import { SiteSet } from './outpostSites.js';
+import { GlassSites } from './glassSites.js';
 import { RouteNetwork } from './routeNetwork.js';
 export class TerrainGenerator {
     constructor(seed) {
@@ -10,6 +11,7 @@ export class TerrainGenerator {
         /* The ruined castles on the plains' great plateaus (castleSites.js): where one stands its plan sets the level of every cell exactly (the
            slope limit and the sliver clean-up leave them alone), and its stairs are the terrain's. */
         this.castles = new SiteSet(this);   // (and the Panzerian outposts: outpostSites.js)
+        this.glass = new GlassSites(this);     // the Seas of Glass (glassSites.js): a skin over desert and snow
         this.offsetX = (this.seed % 10000) * 13.7;
         this.offsetY = (this.seed % 10000) * 19.3;
         this.TILES = CONFIG.TILE_TYPES;
@@ -128,6 +130,7 @@ export class TerrainGenerator {
         if (base) return biomeFactory.getBiome(base);
         const b = this._naturalBiomeAt(col, row);
         if (b.id === 'PLAINS' && this._blightAt(col, row)) return biomeFactory.getBiome('CAPITAL_BLIGHT');
+        if (b.id !== 'PLAINS' && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
         return b;
     }
     /* The blight round a capital (a ruined castle): its plains out to a ragged edge about BLIGHT cells from the castle box's middle (BLIGHT_RAG either way). */
@@ -150,11 +153,13 @@ export class TerrainGenerator {
         }
         return false;
     }
-    /* the biome a cell's land is shaped as: a biome that is only a skin over another (`terrainAs`: the capital's blight over the plains) counts as that one,
-       so no border strip or river runs where they meet */
+    /* the biome a cell's land is shaped as. The blight and the Sea of Glass are only skins (`terrainAs`) over the plains, the desert and the snow: the
+       land under them is the natural biome's, level for level, so no border strip or river runs where they begin */
     _landBiomeAt(col, row) {
-        const b = this.getBiomeAt(col, row), d = BIOME_DEFINITIONS[b.id];
-        return d && d.terrainAs ? biomeFactory.getBiome(d.terrainAs) : b;
+        const base = this.castles && this.castles.baseBiomeAt(col, row);
+        if (!base) return this._naturalBiomeAt(col, row);
+        const d = BIOME_DEFINITIONS[base];
+        return biomeFactory.getBiome((d && d.terrainAs) || base);
     }
     _naturalBiomeAt(col, row) {
         const key = this._s(col, row);
@@ -406,12 +411,12 @@ export class TerrainGenerator {
     /* The strip sizes of the cell's biome: [column width, column jitter, row height, row jitter]. A biome can set `straight: { colW, colA, rowW, rowA }`
        in its definition to get longer straight cliffs (and so more room for stairs) than the default. */
     _straightDims(col, row) {
-        const b = this.getBiomeAt(col, row), d = b && BIOME_DEFINITIONS[b.id] && BIOME_DEFINITIONS[b.id].straight;
+        const b = this._landBiomeAt(col, row), d = b && BIOME_DEFINITIONS[b.id] && BIOME_DEFINITIONS[b.id].straight;
         return d ? [d.colW, d.colA, d.rowW, d.rowA] : [this.STRAIGHT_COL_W, this.STRAIGHT_COL_A, this.STRAIGHT_ROW_W, this.STRAIGHT_ROW_A];
     }
     _getStraightNoise(col, row) {
         const [dc, ca, dr, ra] = this._straightDims(col, row);
-        const bd0 = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
+        const bd0 = BIOME_DEFINITIONS[this._landBiomeAt(col, row).id];
         const noCan = !!(bd0 && bd0.gorge !== undefined);
         const qc = this._stripCentre(col, dc, ca, 11);
         const qr = this._stripCentre(row, dr, ra, 29);
@@ -467,7 +472,7 @@ export class TerrainGenerator {
         const natural = level;
         /* (a biome with routes keeps its own, curving outlines on its high ground: its cliffs follow the land, not a grid; the sliver clean-up still
            tidies them. Its clearings keep the straight cliffs, which is where its villages cut their stairs) */
-        const rb = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
+        const rb = BIOME_DEFINITIONS[this._landBiomeAt(col, row).id];
         if (this.straightCliffs && !(rb && rb.routes && this.openAt(col, row, rb.routes) <= 0.5)) {
             const sn = this._getStraightNoise(col, row);
             let hi = this.GLOBAL_ELEVATION_MAP.length - 1;
@@ -478,11 +483,11 @@ export class TerrainGenerator {
             /* Gorge: a biome with `gorge: d` has its canyon cut through the plateaus cell by cell (distance to the canyon line below d), down to the
                ground / dirt level the elevation noise itself gives there. Reading the canyon only at the strip centre (as the other biomes do) would
                leave gaps in it as soon as the strips are wider than the gorge. */
-            const gb = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
+            const gb = BIOME_DEFINITIONS[this._landBiomeAt(col, row).id];
             if (gb && gb.gorge !== undefined && !(gb.routes && this.openAt(col, row, gb.routes) <= 0.5) && this.getCanyonValue(col, row, gb.massifStretch, gb.hillField !== 'massif') < gb.gorge
                 && !(gb.features && gb.features.rings && this._ringField(col, row, gb.features.rings.chance)[0] > 0.8)) level = Math.min(natural, 2); /* (a donut's wall stays closed: no canyon through it) */
         }
-        const fb = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
+        const fb = BIOME_DEFINITIONS[this._landBiomeAt(col, row).id];
         if (fb && fb.features) level = this._applyFeatures(col, row, level, natural, fb.features);
         if (fb && fb.routes) level = this._applyRoutes(col, row, level, fb.routes);
         this._rawElevCache.set(key, level);
@@ -539,7 +544,7 @@ export class TerrainGenerator {
         const n = this.getBlendedElevationNoise(col, row);
         let level = this.GLOBAL_ELEVATION_MAP.length - 1;
         for (let i = 0; i < this.GLOBAL_ELEVATION_MAP.length; i++) if (n < this.GLOBAL_ELEVATION_MAP[i].threshold) { level = i; break; }
-        const b = BIOME_DEFINITIONS[this.getBiomeAt(col, row).id];
+        const b = BIOME_DEFINITIONS[this._landBiomeAt(col, row).id];
         if (b && b.routes && this.routes.at(col, row)[0] < 0) level = Math.min(level, 2);
         return level;
     }
@@ -557,6 +562,7 @@ export class TerrainGenerator {
             const overrides = gameState.world.terrainOverrides;
             if (overrides[key] === undefined && overrides[this._s(col, row + 1)] === undefined) level = wanted;
         }
+        if (level === 0 && this.getBiomeAt(col, row).id === 'SEA_OF_GLASS') level = 1;   // no water there: its lakes and rivers are sheets of fused glass
         const tile = this.GLOBAL_ELEVATION_MAP[level].tile;
         this._tileCache.set(key, tile);
         return tile;
@@ -604,7 +610,7 @@ export class TerrainGenerator {
     }
     _computeLevel(col, row) {
         let finalLevel = this._getRawElevationLevel(col, row);
-        const biome = this.getBiomeAt(col, row);
+        const biome = this._landBiomeAt(col, row);
         if (finalLevel > 2) {
             /* how many cells wide each step of a hill is at least (the biome can ask for wider terraces with `plateauWidth`; wider means a slower climb) */
             const bdef = biome && BIOME_DEFINITIONS[biome.id];
@@ -745,7 +751,7 @@ export class TerrainGenerator {
     _computeStairBlock(bx, by) {
         const B = this.STAIR_BLOCK;
         // a biome can ask for more (or fewer) stairs with `stairChance` in its definition: the snowy mountains have five levels to climb
-        const bd = this.getBiomeAt(bx * this.STAIR_BLOCK + (this.STAIR_BLOCK >> 1), by * this.STAIR_BLOCK + (this.STAIR_BLOCK >> 1));
+        const bd = this._landBiomeAt(bx * this.STAIR_BLOCK + (this.STAIR_BLOCK >> 1), by * this.STAIR_BLOCK + (this.STAIR_BLOCK >> 1));
         const chance = bd && BIOME_DEFINITIONS[bd.id] && BIOME_DEFINITIONS[bd.id].stairChance !== undefined ? BIOME_DEFINITIONS[bd.id].stairChance : this.STAIR_CHANCE;
         if (this._hash(bx, by, 41) >= chance) return [];
         const M = bd && BIOME_DEFINITIONS[bd.id] && BIOME_DEFINITIONS[bd.id].stairMargin !== undefined ? BIOME_DEFINITIONS[bd.id].stairMargin : this.STAIR_MARGIN;
