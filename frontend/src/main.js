@@ -838,9 +838,10 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     desertBgmDay: './assets/audio/music/desert_overworld_day.mp3',
     desertBgmNight: './assets/audio/music/desert_overworld_night.mp3',
 
-    snowyMountainsBattleBgm: './assets/audio/music/snowy_mountains_battle_1.mp3',
+    snowyMountainsBattleBgm: './assets/audio/music/snowy_mountains_battle.mp3',   // Blizzard Skirmish
     snowyMountainsBgm: './assets/audio/music/snowy_mountains_overworld.mp3',   // Frozen Wasteland, at every hour
     blightedMarchBgm: './assets/audio/music/blighted_march.mp3',   // Sunken Imperial Majesty, at every hour
+    capitalBattleBgm: './assets/audio/music/capital_battle.mp3',   // Imperial Fury: fights in the Blighted March and in the capital, its castles' halls too
     castleGroundsBgm: './assets/audio/music/abandoned_town.mp3',   // the castle grounds, at every hour
 
     caveBattleBgm: './assets/audio/music/cave_battle_1.mp3',

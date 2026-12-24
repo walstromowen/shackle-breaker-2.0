@@ -70,4 +70,5 @@ test('every place has music for the day, the night and a fight, each a file that
     for (const [id, track] of [['SNOWY_MOUNTAINS', 'snowyMountainsBgm'], ['CAPITAL_BLIGHT', 'blightedMarchBgm'], ['CATACOMBS_INTERIOR', 'catacombsBgm']]) {
         assert.deepEqual([B[id].music.day, B[id].music.night], [track, track], id);
     }
+    for (const id of ['CAPITAL_BLIGHT', 'CASTLE_GROUNDS', 'CASTLE_INTERIOR']) assert.equal(EncounterLogic.resolveBattleBgm('plainsBattleBgm', world(id)), 'capitalBattleBgm', id);
 });
