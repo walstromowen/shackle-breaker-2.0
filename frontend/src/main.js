@@ -393,6 +393,9 @@ ui_icons: './assets/icons/ui_icons.png',
     objHallsGauge: './assets/mapObjects/objHallsGauge.png',
     objHallsGaugeLit: './assets/mapObjects/objHallsGaugeLit.png',
     objMaulwurf: './assets/mapObjects/objMaulwurf.png',
+    objHallsForge: './assets/mapObjects/objHallsForge.png',   // (tools/art/hallsDigProps.py)
+    objHallsCistern: './assets/mapObjects/objHallsCistern.png',
+    objHallsTunnel: './assets/mapObjects/objHallsTunnel.png',
     objHallsBoiler: './assets/mapObjects/objHallsBoiler.png',
     objHallsGears: './assets/mapObjects/objHallsGears.png',
     objHallsTiger: './assets/mapObjects/objHallsTiger.png',
@@ -491,6 +494,7 @@ ui_icons: './assets/icons/ui_icons.png',
     hoodedStrangerSprite: './assets/sprites/hooded_stranger/hooded_stranger_sprite.png',
     nikoliBattle: './assets/sprites/nikoli/nikoli_battle.png',   // Nikoli in battle: front (rows 0-1) and back (rows 4-5), the back shared with his twin (tools/art/brothersBattleSheets.py)
     jaegerBattle: './assets/sprites/jaeger/jaeger_battle.png',   // Jaeger in battle: Nikoli's picture, serious and frost-flecked; the same back as Nikoli's (tools/art/brothersBattleSheets.py)
+    jaegerShackledBattle: './assets/sprites/jaeger/jaeger_shackled_battle.png',   // going shackled (tools/art/jaegerShackled.py)
     hoodedStrangerBattle: './assets/sprites/hooded_stranger/hooded_stranger_battle.png',   // beside the party against the Arc Knight (HOODED_STRANGER_ALLY; tools/art/strangerBattleSheet.py)   // the quest giver in a village workshop (one front frame; tools/art/overworldSheetFromFrame.py)
     snowLeopardSprite: './assets/sprites/snow_leopard/snow_leopard_sprite.png',
     artificerHeroPortrait: './assets/sprites/artificer_hero/artificer_hero_portrait.png',   // the Artificer look: battle sheet (rows 0-1 facing, 4-5 back; made with PixelLab)
@@ -536,6 +540,10 @@ ui_icons: './assets/icons/ui_icons.png',
     floatingSkullPortrait: './assets/sprites/floating_skull/floating_skull_portrait.png',
     fulguriteConstructPortrait: './assets/sprites/fulgurite_construct/fulgurite_construct_portrait.png',   // the Sea of Glass: 192 px frames (tools/art/fulguriteConstruct.py)
     glassGolemPortrait: './assets/sprites/glass_golem/glass_golem_portrait.png',   // the Sea of Glass: 192 px frames (tools/art/glassGolem.py)
+    tigerPortrait: './assets/sprites/tiger/tiger_portrait.png',   // the Panzerian halls' foes: 192 px frames (tools/art/hallsFoes.py)
+    beastHandlerPortrait: './assets/sprites/beast_handler/beast_handler_portrait.png',
+    warConstructPortrait: './assets/sprites/war_construct/war_construct_portrait.png',
+    slagFiendPortrait: './assets/sprites/slag_fiend/slag_fiend_portrait.png',
     shackledSpiritPortrait: './assets/sprites/shackled_spirit/shackled_spirit_portrait.png',
     ancientCultistPortrait: './assets/sprites/ancient_cultist/ancient_cultist_portrait.png',
     infernusSentinelPortrait: './assets/sprites/infernus_sentinel/infernus_sentinel_portrait.png',
@@ -900,6 +908,10 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     calcifiedCrusaderCry: './assets/audio/sfx/cries/calcified_crusader_cry.mp3',
     fulguriteConstructCry: './assets/audio/sfx/cries/fulgurite_construct_cry.mp3',
     glassGolemCry: './assets/audio/sfx/cries/glass_golem_cry.mp3',
+    tigerCry: './assets/audio/sfx/cries/tiger_cry.mp3',   // the Panzerian halls' foes (tools/voice/makeHallsCries.sh)
+    beastHandlerCry: './assets/audio/sfx/cries/beast_handler_cry.mp3',
+    warConstructCry: './assets/audio/sfx/cries/war_construct_cry.mp3',
+    slagFiendCry: './assets/audio/sfx/cries/slag_fiend_cry.mp3',
     thunderLocustCry: './assets/audio/sfx/cries/thunder_locust_cry.mp3',
     shadyMerchantCry: './assets/audio/sfx/cries/shady_merchant_cry.mp3',
     skeletalWarriorCry: './assets/audio/sfx/cries/skeletal_warrior_cry.mp3',

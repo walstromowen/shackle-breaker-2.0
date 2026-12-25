@@ -13,6 +13,9 @@
 //                       to the last (siegeGarrisonAt: their fights cannot be fled, and a patrol leaves the map only once it is beaten).
 //   outpost_yard        the last of the garrison down (WorldManager.noticeCampOutpost counts them: noteOutpostGarrison), the next step inside the
 //                       outpost's walls looses its war beast.
+//   jaeger_bridge       the Great Bridge of the Panzerian halls (generators/hallsGenerator.js), between the great gate and the hangar: Jaeger and two Arc
+//                       Knights stand across it, whichever way it is crossed, until they are beaten (jaeger_halls_won).
+//   outpost_return      "The Mole Wakes": back up in the outpost's yard with the Maulwurf found and Jaeger met: Nikoli goes down (nikoli_down).
 import { gameState } from '../core/gameState.js';
 import { QuestDefinitions } from './questDefinitions.js';
 import { hasWorldFlag } from './worldStory.js';
@@ -99,10 +102,25 @@ export function outpostYardDue(col = gameState.player && gameState.player.col, r
     return siegeOn() && hasWorldFlag('outpost_breached') && garrisonLeft === 0 && !(gameState.world && gameState.world.isInterior) && inOutpost(col, row);
 }
 
+// the rows of the Great Bridge they hold: well out over the lava, either end clear of them
+export const JAEGER_BRIDGE = { c0: -3, c1: 3, r0: -58, r1: -46 };
+/** True on a step onto the middle of the Great Bridge of the halls while Jaeger still stands across it. */
+export function jaegerBridgeDue(biomeId, col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
+    const B = JAEGER_BRIDGE;
+    return biomeId === 'PANZERIAN_HALLS_INTERIOR' && col >= B.c0 && col <= B.c1 && row >= B.r0 && row <= B.r1 && !hasWorldFlag('jaeger_halls_won');
+}
+/** True on a step inside the outpost's walls once the player has come back up from the Maulwurf for Nikoli. */
+export function outpostReturnDue(col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
+    return hasWorldFlag('maulwurf_found') && hasWorldFlag('jaeger_halls_won') && !hasWorldFlag('nikoli_down')
+        && !(gameState.world && gameState.world.isInterior) && inOutpost(col, row);
+}
+
 /** The story scene that springs on this step, if any: { id } (BiomeModel.getEncounter). */
 export function storyAmbush(biomeId) {
     if (krakenAmbushDue(biomeId)) return { id: 'dry_kraken_ambush' };
     if (outpostStormDue()) return { id: 'outpost_storm' };
     if (outpostYardDue()) return { id: 'outpost_yard' };
+    if (jaegerBridgeDue(biomeId)) return { id: 'jaeger_bridge' };
+    if (outpostReturnDue()) return { id: 'outpost_return' };
     return null;
 }

@@ -719,6 +719,16 @@ Codey sits with his back to the wall, facing the door. He gives you a short nod,
   > "Can you rework a temper?" (for a fee)
   > Leave.
 
+[below]
+Codey has found the one place in the hangar with a wall behind it and a view of the gateway. He looks at the drill, and makes a face.
+  > "Can you rework a temper?" (for a fee)
+  > Leave.
+
+[below_after]
+Codey sits at the mouth of the tunnel, facing down it, his knife across his knees. He makes room for you without turning round.
+  > "Can you rework a temper?" (for a fee)
+  > Leave.
+
 [taken]
 The tent flap hangs torn. Inside, frost has crept over everything: the anvil, the tools, the canvas walls. Someone fought here, and lost.
   > Continue.
@@ -850,6 +860,30 @@ You break the chains. The hooded man rises slowly, rubbing his wrists.
 STRANGER: "You came. ...I did not expect anyone to."
 [pause]
 STRANGER: "Thank you."
+  > Leave.
+
+
+===== JAEGER (jaeger_halls) =====
+
+[sits_j1]
+Jaeger sits against the Maulwurf's treads. His sword lies on the floor, well out of his own reach.
+JAEGER: "Still quiet. Go, while it is."
+  > Leave.
+
+[both]
+He does not look at you. He is looking at his brother.
+  > Leave.
+
+[guard_j1]
+Jaeger stands in the gateway with his back to you, facing the bridge. The greatsword is in his hands again, and his hands are steady.
+JAEGER: "Nothing comes over. Go and dig."
+  > Leave.
+
+[after_j1]
+There is ash on the bridge, in drifts, and black plate in it. Jaeger has not moved from the gateway.
+JAEGER: "It talks at night. I talk back."
+[pause]
+JAEGER: "I am very boring. It is losing interest."
   > Leave.
 
 
@@ -1721,6 +1755,133 @@ JAEGER: "Nikoli have nothing more to ask you."
 [again_told]
 He is buckling on his gauntlets.
 JAEGER: "Nikoli have what he come for. Go, my friend."
+  > Leave.
+
+
+===== NIKOLI (nikoli_halls) =====
+
+[face]
+Nikoli stands in front of his brother. Neither of them has said anything yet. You have never seen Nikoli be quiet for so long.
+  > Continue.
+
+[face_n1]
+NIKOLI: "You look terrible."
+  > Continue.
+
+[face_j1]
+JAEGER: "You look fat."
+  > Continue.
+
+[laugh]
+Something that is almost a laugh goes round the hangar, and dies there.
+  > Continue.
+
+[laugh_n1]
+NIKOLI: "Why, brother? The hunting. The Commander. All of it. Why?"
+  > Continue.
+
+[laugh_j1]
+JAEGER: "It never told me anything I was not already thinking. Only a little more of it. Every day, a little more."
+[pause]
+JAEGER: "You do not hear it come in."
+  > Continue.
+
+[gives]
+He reaches into his coat and holds out a lump of black iron, ribbed like a heart and still faintly warm. Nikoli takes it in both hands.
+  > Continue.
+
+[gives_j1]
+JAEGER: "It is on the stair already. I hear it. When it has me again I will kill you, and I will smile when I do it."
+[pause]
+JAEGER: "So finish it, brother. While it is me who asks."
+  > Continue.
+
+[grip]
+He turns the greatsword round and holds out the grip. Nikoli looks at it. Then Nikoli looks at you.
+  > "No. He lives."
+  > "Give him what he asks, Nikoli."
+  > "He's your brother. You choose."
+
+[spare_n1]
+NIKOLI: "You hear? You live. Is decided."
+  > Continue.
+
+[spare_j1]
+JAEGER: "It will come back."
+  > Continue.
+
+[spare_n2]
+NIKOLI: "Then stand on bridge, and when it comes, tell it no. You are most stubborn man in Panzeria. Nikoli has been second for whole life."
+  > Continue.
+
+[stands]
+Jaeger looks at the sword for a while. Then he turns it the right way round, and walks to the hangar's gateway, and plants himself in it with his back to you both.
+  > Continue.
+
+[need_n1]
+NIKOLI: "So. Heart we have. Now boiler want fire, and boiler want water. Not little fire from tinderbox. Living fire, from great forge in foundry. It burn since grandmother was small."
+  > Continue.
+
+[need_n2]
+NIKOLI: "Water is in old cistern, in clan halls. Everything else down here is lava or beer, and beer is gone."
+[pause]
+NIKOLI: "Nikoli look."
+  > "Fire and water."
+
+[mercy]
+Nikoli takes the sword. He puts his forehead against his brother's, as they must have done when they were boys, and says something in Panzerian too low for you to hear.
+  > Continue.
+
+[mercy_j1]
+JAEGER: "Da."
+[softly]
+JAEGER: "I remember."
+  > Continue.
+
+[mercy_2]
+It is quick. Afterwards Nikoli carries him to the edge himself, and gives him to the fire under the city, the way Panzerians do. Then there is only the greatsword, and he is gone.
+  > Continue.
+
+[mercy_n1]
+NIKOLI: "Take sword. Nikoli has one already."
+[pause]
+NIKOLI: "Nikoli has one just the same."
+  > Take it.
+
+[choose]
+Nikoli takes the sword. He holds it a long moment, and the point shakes. Then he lets it down.
+  > Continue.
+
+[choose_n1]
+NIKOLI: "Nikoli cannot. Nikoli is sorry, brother. You will have to live."
+  > Continue.
+
+[beast_n1]
+NIKOLI: "You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promise."
+  > Take it.
+
+[both_n1]
+NIKOLI: "Living fire, from great forge in foundry, west side. Water, from cistern in clan halls, east side. Nikoli stay and say nice things to machine."
+  > Leave.
+
+[fire_n1]
+NIKOLI: "Water, good! Now fire. Great forge, in foundry, west side. Do not touch with hand. Nikoli's uncle touch with hand."
+  > Leave.
+
+[water_n1]
+NIKOLI: "Good fire. Angry. Now water, or it eat its own boiler. Old cistern, in clan halls, east side."
+  > Leave.
+
+[ready_n1]
+NIKOLI: "Fire. Water. Heart. Come, to machine! Nikoli want witness."
+  > Leave.
+
+[awake_n1]
+NIKOLI: "She is awake and she is bored, and that is very bad in a drill. We go when you say. Climb in."
+  > Leave.
+
+[camp_n1]
+NIKOLI: "One bent drill, one tired Nikoli. Give him time, he fix one of them."
   > Leave.
 
 
@@ -2872,6 +3033,93 @@ SHOPKEEPER: "[terrified whisper] Shh. They listen through the eyes. I drew them 
       You leave. Through the door you hear him thanking the walls.
 
 
+===== THE DIG (dig_kennels) =====
+
+[wedge]
+Codey kicks the last of them out through the hole, and Mentoras wedges a plate across it with his shoulder. The Maulwurf has not slowed at all.
+  > Continue.
+
+[slows]
+Then it does. There is another sound in the rock ahead, under the drill's: iron on stone, patient, coming the other way.
+  > Continue.
+
+[slows_n1]
+NIKOLI: "Is ours! War constructs! They dig here since the war, and nobody tell them stop!"
+  > Continue.
+
+[lever_n1]
+NIKOLI: "Commander, hold this! No, other this!"
+  > Get in front of it.
+
+
+===== THE DIG (dig_engines) =====
+
+[drive]
+The Maulwurf goes over what is left of it with a lurch. Nobody sits down. The lamps have started to flicker, and the rock outside has changed.
+  > Continue.
+
+[blocks]
+It is not rock. It is dressed stone, block on block, blacker than anything Panzerian and a great deal older. The drill goes through a wall with figures cut in it: a crowd, kneeling, every one of them with his hands pressed over his ears.
+  > Continue.
+
+[blocks_m1]
+STRANGER: "Do not stop here."
+  > Continue.
+
+[walled]
+What comes in through the gap is not a beast, and it is not a machine. They were walled up in here a very long time ago, and they have not finished praying. Nikoli lets go of the levers.
+  > Drive them out.
+
+
+===== THE DIG (dig_deep) =====
+
+[tick]
+The boiler has to cool, Nikoli says, and for once nobody argues. The four of you sit on the iron floor in the red light of the gauges, and listen to the rock tick.
+  > Continue.
+
+[tick_n1]
+[gently]
+NIKOLI: "Commander. The boy. Jacob."
+[pause]
+NIKOLI: "Nikoli ask once. Then never again."
+  > Continue.
+
+[knife]
+Codey stops sharpening his knife.
+  > Continue.
+
+[knife_m1]
+[barely above a whisper]
+STRANGER: "The last thing I ever said to him was that he was not good enough."
+  > Continue.
+
+[coat]
+Nobody asks him anything else. After a while Nikoli gets up, puts his own coat round the Commander's shoulders, and goes back to the levers.
+  > Continue.
+
+[through]
+Near morning, if there is a morning down here, the drill stops screaming. There is nothing in front of it. It is turning in open air.
+  > Continue.
+
+[steps]
+The lamps reach out into a dark with no far wall. There are steps, each as tall as a man, going down. A long way below them something hums, on one low note, and the shackles on your wrists grow warm.
+  > Continue.
+
+[steps_m1]
+STRANGER: "This is the place. Under the capital. Under everything."
+  > Continue.
+
+[steps_n1]
+NIKOLI: "Drill is finished, Commander. Nikoli also."
+  > Continue.
+
+[steps_m2]
+STRANGER: "It took a night to dig, and it is an hour to walk. We go back to the hangar, and we rest, and we come down ready."
+[pause]
+STRANGER: "Nobody goes down those steps alone. That includes me."
+  > Walk back up the tunnel.
+
+
 ===== THE DRY KRAKEN (dry_kraken_ambush) =====
 
 [stillness]
@@ -2893,6 +3141,155 @@ One tentacle hangs half-severed, bleeding grey. Another is coiled tight around a
 [bound]
 He strains against the coil, and it only tightens. He cannot free himself.
   > Free him.
+
+
+===== THE GREAT BRIDGE (jaeger_bridge) =====
+
+[three]
+Three figures stand across the bridge, black against the fire below. The two on the outside wear plate that burns along its edges. Arc Knights. The king's own, who broke Panzeria's armies in the war.
+  > Continue.
+
+[between]
+The man between them is Panzerian.
+  > Continue.
+  > Continue.
+  > Continue.
+
+[known]
+You know him: the greatsword, the frost in his beard, Nikoli's own face. His eyes were not like that before. They are white from edge to edge.
+  > Continue.
+
+[known_j1]
+JAEGER: "You. Always you."
+[pause]
+JAEGER: "Good. I am tired of looking."
+  > Continue.
+
+[ask]
+The knights do not look at you. They do not look at anything.
+  > "Those things killed your people."
+  > "Since when does the king lend you his knights?"
+
+[war_j1]
+JAEGER: "Da. Nine hundred, in one morning. I counted them."
+[pause]
+JAEGER: "Now they stand where I stand, and stop when I stop. I also found it strange. At first."
+  > Continue.
+
+[whose]
+Something about that is wrong, and he seems to know it. His brow creases, like a man who has walked into a room and forgotten why.
+  > "Then who do they answer to?"
+
+[tilt]
+His lips move, and no sound comes out. Behind him both knights tilt their helms, at the same moment, the same way, as if they were listening too.
+  > Continue.
+
+[voice_j1]
+JAEGER: "One voice. The madman in his ditch. The soldiers in the sand. My garrison, over our heads. These two."
+[pause]
+JAEGER: "In all of them, one voice, and I thought it was mine."
+  > Continue.
+
+[voice_j2]
+JAEGER: "It says the machine stays asleep. It says you stay here."
+[pause]
+JAEGER: "I told it no, once. I do not remember what came after."
+  > Continue.
+
+[draw]
+Violet light crawls up through the cracks in his armour. The two knights draw, together, with a single sound.
+  > Draw your weapon.
+
+[king_j1]
+JAEGER: "They do not answer to king."
+[pause]
+JAEGER: "King does not answer to king."
+  > Continue.
+
+[unknown]
+You know the face. It is Nikoli's, to the last scar. But there is frost in this one's beard, and his eyes are white from edge to edge.
+  > Continue.
+
+[unknown_j1]
+JAEGER: "Not Nikoli. Look again."
+[pause]
+JAEGER: "Jaeger. I am his brother. I was."
+  > Continue.
+
+
+===== THE GREAT BRIDGE (jaeger_bridge_won) =====
+
+[out]
+Jaeger goes down on one knee. Behind him the fire on both knights goes out, in the same instant, like a breath let go. There is nothing in the black plate but ash.
+  > Continue.
+
+[eyes]
+The white drains out of his eyes. What is under it is dark, and very tired.
+  > Continue.
+
+[eyes_j1]
+JAEGER: "It is quiet."
+[pause]
+JAEGER: "You do not know what that is. Quiet."
+  > Continue.
+
+[eyes_j2]
+JAEGER: "My brother. He lives?"
+  > "He's above, holding your outpost."
+  > "Why should I tell you?"
+
+[lives_j1]
+JAEGER: "Holding it. Nikoli."
+[weary chuckle]
+JAEGER: "Then we are losing it."
+  > Continue.
+
+[heart_j1]
+JAEGER: "I took the heart out of the Maulwurf. It told me to. Then it told me to throw it in the fire, and I put it in my coat."
+[pause]
+JAEGER: "I think that was me. I would like that to have been me."
+  > Continue.
+
+[heart_j2]
+JAEGER: "I will sit with the machine. Bring Nikoli. It will wake for him, it is stupid also."
+[pause]
+JAEGER: "Bring him soon. Before it finds me again."
+  > Continue.
+
+[walks]
+He gets up by leaning on the greatsword, and goes ahead of you over the bridge, toward the hangar, one hand on the wall like an old man.
+  > Let him go.
+
+[refuse_j1]
+JAEGER: "...Good. That is right answer. Keep giving it."
+  > Continue.
+
+
+===== THE GREAT FORGE (great_forge) =====
+
+[burning]
+The great forge of the halls. Nobody has fed it in years, and it has never gone out. Somewhere in the back of it, something breathes.
+  > Leave.
+
+[reach]
+You reach in for a living coal, and the forge moves. What you took for slag heaped at its mouth has shoulders, and a hammer, and a beard.
+  > Continue.
+
+[master]
+He was the master here. The curse took him at his work and he would not leave it, so it kept him. The slag has cooled over him and the forge has closed round his back, until there is no saying where the man stops.
+  > Take the fire from him.
+  > Back away.
+
+
+===== THE GREAT FORGE (great_forge_won) =====
+
+[still]
+The hammer stops. In the quiet, all through the foundry, others stop with it: a long way off, one after another, until the last of them has put his hammer down.
+  > Continue.
+
+[coal]
+You lift out one coal with the master's own tongs. It is the colour of a sunset, and it does not dim.
+  > Take the living fire.
 
 
 ===== THE HERMIT'S FIRE (hermits_fire) =====
@@ -3488,6 +3885,22 @@ STRANGER: "Before the outpost's gate, when you are ready. We will be there."
 STRANGER: "Nikoli says the lock will open. Nikoli also says he is good at cards."
   > Leave.
 
+[below_m]
+STRANGER: "He has been down there an hour. I can hear him talking to it from up here. Go. Before it starts answering."
+  > Leave.
+
+[awake_m]
+STRANGER: "I have been in worse machines. I have been in worse company."
+[pause]
+STRANGER: "Not both at once."
+  > Leave.
+
+[dug_m]
+STRANGER: "You can hear it from here, if you stop talking."
+[pause]
+STRANGER: "So keep talking. All of you. Even Nikoli."
+  > Leave.
+
 
 ===== THE ICED PATROL (iced_patrol) =====
 
@@ -3595,6 +4008,107 @@ Its boiler is cold and its gauges are dead. On its flank the Panzerian tiger is 
 The Maulwurf sleeps on its treads, cold. It will take Nikoli's hands to wake it.
   > Leave.
 
+[plates]
+Nikoli has half the plates off already, and has laid them out on the floor in an order that only makes sense to Nikoli.
+  > Leave.
+
+[wake]
+Nikoli is inside the machine to the waist. He pours the water in, sets the coal beneath it, and holds out a hand behind him for the heart.
+  > Continue.
+
+[wake_n1]
+NIKOLI: "Now somebody say nice thing to it. Quick. Before gauge go in red."
+  > "Good mole."
+  > Kick it.
+
+[beat]
+For a moment there is nothing. Then, deep in the iron, one beat. Then another. The gauges jump, the stacks shriek from one end of the hangar to the other, and every lamp on the Maulwurf comes alight.
+  > Continue.
+
+[beat_n1]
+NIKOLI: "HA! Is alive! Grandmother, you see?"
+  > Continue.
+
+[come]
+They heard it in the yard. The echo has hardly died before Mentoras and Codey come running over the bridge, their packs on their backs, and Mentoras does not stop to look at the machine.
+  > Continue.
+
+[come_m1]
+STRANGER: "The outpost is gone. They came down out of the hills at first light. More than I could count."
+[pause]
+STRANGER: "All of them in step."
+  > Continue.
+  > Continue.
+
+[spared_m1]
+STRANGER: "Jaeger let us by. He said, Commander. He did not say anything else."
+[pause]
+STRANGER: "He is still standing there."
+  > Continue.
+
+[shut]
+Codey points at the hatch far above, and closes his hand. Then he points at the drill, and opens it.
+  > Continue.
+
+[shut_n1]
+NIKOLI: "Da. No more outpost. Only down."
+  > "Only down."
+
+[dead_m1]
+STRANGER: "Jaeger?"
+[pause]
+STRANGER: "...I see."
+[quietly]
+STRANGER: "I am sorry, Nikoli. He was the only one who ever made me check my maps twice."
+  > Continue.
+
+[board]
+The Maulwurf stands shaking on its treads, its drill turning slowly. Once it goes in there will be no stopping, and no rest, until it comes out.
+  > Climb aboard.
+  > Not yet.
+
+[dig]
+The drill bites, and the hangar goes away behind you in the noise. Nikoli drives with both feet against the wall. An hour in, the rock on the left begins to sound hollow.
+  > Continue.
+
+[dig_n1]
+NIKOLI: "Old kennels! Nikoli forget about old kennels!"
+  > Continue.
+
+[claws]
+The plates buckle inward. The claws come through first. Then a hook, on a long pole.
+  > Hold the breach.
+
+
+===== THE MAULWURF'S TUNNEL (maulwurf_tunnel) =====
+
+[mouth]
+The tunnel runs down into the north, straight as a rule, and warm air moves in it like breath. At the far end are the steps, and the hum. Not yet. Not until all of you are ready.
+  > Leave.
+
+
+===== THE OLD CISTERN (halls_cistern) =====
+
+[cold]
+A cistern of black stone, full to the lip. It is snowmelt, come down through a mile of mountain, and it is the only cold thing in the city.
+  > Leave.
+
+[kneels]
+A war construct kneels at the cistern with one fist in the water to the elbow. It has been cooling itself here since the war. You uncork the cask, and the slit in its helm lights.
+  > Continue.
+
+[order]
+Its orders were never taken back. The last of them must have been simple. Nobody drinks.
+  > Fight it.
+  > Back away.
+
+
+===== THE OLD CISTERN (halls_cistern_won) =====
+
+[folds]
+It folds down over the cistern's edge and the water closes on its boiler, and there is one great sigh of steam. You wait until it has finished. Then you fill the cask.
+  > Take the water.
+
 
 ===== THE OUTPOST (outpost_storm) =====
 
@@ -3667,6 +4181,63 @@ Codey crouches on the cobbles before the command tent and brushes the snow away.
 [taken_n2]
 NIKOLI: "Da. Is there. Way down to halls."
   > Continue.
+
+
+===== THE OUTPOST (outpost_return) =====
+
+[yard]
+You climb out of the hatch into the cold. The three of them are in the yard. Nikoli sees your face, and stops in the middle of a joke.
+  > "I found the Maulwurf."
+
+[yard_n1]
+NIKOLI: "Ha! Is big? Nikoli's grandmother say it is big like..."
+  > Continue.
+
+[tell]
+You tell him who else you found.
+  > Continue.
+
+[tell_n1]
+NIKOLI: "...Jaeger."
+  > "He had two Arc Knights with him."
+
+[tell_m1]
+STRANGER: "With him."
+[pause]
+STRANGER: "Those knights broke his army. He hated them more than he hated me, and he worked at that."
+  > Continue.
+
+[tell_m2]
+STRANGER: "He would have cut off his own hand before he stood beside one. Nobody ordered that. Not the king. Jaeger never took an order in his life."
+  > Continue.
+
+[hand]
+Codey holds up one hand, fingers spread, and touches them one by one: a madman, a soldier, a knight, a crown, the big man with the greatsword. Then he turns the hand over, and taps the palm.
+  > Continue.
+
+[hand_m1]
+STRANGER: "One hand."
+[pause]
+STRANGER: "...I had wondered."
+  > Continue.
+
+[hand_n1]
+NIKOLI: "Nikoli goes down. Machine need Nikoli."
+[pause]
+NIKOLI: "Brother also."
+  > Continue.
+
+[hand_m2]
+STRANGER: "We hold the yard until it wakes. How will we know?"
+  > Continue.
+
+[hand_n2]
+NIKOLI: "It will scream, Commander. Is Panzerian."
+  > Continue.
+
+[down]
+He is on the ladder before anyone can answer him. For once he is not grinning.
+  > Go down after him.
 
 
 ===== THE QUIET AFTER (shackled_betrayal_end) =====

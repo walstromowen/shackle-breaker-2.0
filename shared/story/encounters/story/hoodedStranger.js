@@ -122,6 +122,9 @@ function opening() {
         // then act IV: the outpost to take, and the hatch under it
         if (campSettled()) {
             if (!hasMilestone('council_held')) return councilOpening();
+            if (hasMilestone('dig_done')) return 'dug_m';
+            if (hasMilestone('maulwurf_awake')) return 'awake_m';
+            if (hasMilestone('nikoli_down')) return 'below_m';
             return hasMilestone('outpost_stormed') ? 'halls_m' : 'storm_m';
         }
         const o = heroesOutcome();
@@ -378,6 +381,10 @@ export const hoodedStranger = {
         ...COUNCIL_STAGES,
         storm_m: named("\"Before the outpost's gate, when you are ready. We will be there.\"", [leave("Leave.")]),
         halls_m: named("\"Nikoli says the lock will open. Nikoli also says he is good at cards.\"", [leave("Leave.")]),
+        // while the Maulwurf is woken, and after the dig (maulwurf.js)
+        below_m: named("\"He has been down there an hour. I can hear him talking to it from up here. Go. Before it starts answering.\"", [leave("Leave.")]),
+        awake_m: named("\"I have been in worse machines. I have been in worse company.\" [pause] \"Not both at once.\"", [leave("Leave.")]),
+        dug_m: named("\"You can hear it from here, if you stop talking.\" [pause] \"So keep talking. All of you. Even Nikoli.\"", [leave("Leave.")]),
         after_codey_2: named("\"He keeps watch at the door. So do I. Between the two of us and the voices, it is getting crowded in here.\"", next("after_codey_3")),
         after_codey_3: named("\"The voices are louder these days. One of them sounds like me. It is more optimistic. I do not trust it.\"", [leave("Leave.")])
     }

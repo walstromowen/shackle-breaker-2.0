@@ -676,6 +676,17 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // the Maulwurf: the Panzerians' digging construct, in the hangar
     MAULWURF: { sheet: 'objMaulwurf', spriteX: 0, spriteY: 0, width: 6, height: 5, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 6, h: 2 },
         interaction: { type: 'ENCOUNTER', id: 'maulwurf', isRepeatable: true } },
+    // where it stood, once it has dug its way out (hallsGenerator.js storyObjects)
+    MAULWURF_TUNNEL: { sheet: 'objHallsTunnel', spriteX: 0, spriteY: 0, width: 6, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 6, h: 2 },
+        interaction: { type: 'ENCOUNTER', id: 'maulwurf_tunnel', isRepeatable: true } },
+    // the great forge of the foundry and the old cistern of the clan halls: what the Maulwurf's boiler wants (story/encounters/story/maulwurf.js)
+    HALLS_FORGE: { sheet: 'objHallsForge', spriteX: 0, spriteY: 0, width: 4, height: 4, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 },
+        light: { hasLight: true, radius: 6, color: '255, 110, 35', tint: 0.8, maxAlpha: 0.9, glow: 0.07, flickerSpeed: 0.08, flickerAmp: 0.4 }, interaction: { type: 'ENCOUNTER', id: 'great_forge', isRepeatable: true } },
+    HALLS_CISTERN: { sheet: 'objHallsCistern', spriteX: 0, spriteY: 0, width: 4, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 },
+        interaction: { type: 'ENCOUNTER', id: 'halls_cistern', isRepeatable: true } },
+    // the brothers in the hangar (story/heroes.js hallsPeople)
+    JAEGER_HALLS: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'jaeger_halls', isRepeatable: true } },
+    NIKOLI_HALLS: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli_halls', isRepeatable: true } },
     // the city's furniture: an upright boiler, its firebox glowing; a machine of great gears; a tiger in basalt on its plinth
     HALLS_BOILER: { sheet: 'objHallsBoiler', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
         light: { hasLight: true, radius: 3, color: '255, 120, 40', maxAlpha: 0.55, flickerSpeed: 0.1, flickerAmp: 0.35 } },

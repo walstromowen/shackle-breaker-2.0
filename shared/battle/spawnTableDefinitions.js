@@ -601,13 +601,14 @@ export const SpawnTableDefinitions = {
         ]
     },
 
-    // The Panzerian halls (PANZERIAN_HALLS_INTERIOR): what came down into the sealed city after the Panzerians left it, and burns there
+    // The Panzerian halls (PANZERIAN_HALLS_INTERIOR): what the sealed city kept, its kennels, its engines and its smiths, and what has come down into it since
     "halls_battles": {
         type: "faction_pool",
         pools: [
+            // the kennels: tigers, and the men who kept them
             {
-                factionId: "shackled",
-                weight: 100,
+                factionId: "kennels",
+                weight: 36,
                 difficultySettings: {
                     easy: { minSize: 1, maxSize: 2 },
                     normal: { minSize: 1, maxSize: 3 },
@@ -615,9 +616,51 @@ export const SpawnTableDefinitions = {
                     nightmare: { minSize: 2, maxSize: 4 }
                 },
                 members: [
-                    { id: 'SCORCHED_VAGRANT', weight: 45, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } },
-                    { id: 'ANCIENT_CULTIST', weight: 30, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } },
-                    { id: 'EXECUTIONER', weight: 25, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                    { id: 'TIGER', weight: 62, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } },
+                    { id: 'BEAST_HANDLER', weight: 38, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                ]
+            },
+            // the forges: slow and heavy, never many
+            {
+                factionId: "forge",
+                weight: 26,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 2, maxSize: 3 }
+                },
+                members: [
+                    { id: 'SLAG_FIEND', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                ]
+            },
+            // the engines
+            {
+                factionId: "engines",
+                weight: 22,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 2, maxSize: 3 }
+                },
+                members: [
+                    { id: 'WAR_CONSTRUCT', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                ]
+            },
+            // the mad who have found their way down
+            {
+                factionId: "shackled",
+                weight: 16,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SCORCHED_VAGRANT', weight: 60, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } },
+                    { id: 'EXECUTIONER', weight: 40, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
                 ]
             }
         ]

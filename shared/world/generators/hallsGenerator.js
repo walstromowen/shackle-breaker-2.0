@@ -23,6 +23,9 @@
 //   CLAN HALLS   (south-east) a plate room whose plate raises the gate of a second slag yard, over whose channel lies VALVE 3.
 //   HANGAR       (north, behind the great gate) where the Maulwurf stands, the construct that can dig into the capital.
 //
+// For the waking of the Maulwurf (story/encounters/story/maulwurf.js) the foundry has its GREAT FORGE and the clan halls an OLD CISTERN (_storyPlaces: placed
+// last, on ground nothing else uses, so nothing built before them moves), and the story's people stand about the hangar (storyObjects).
+//
 // Each puzzle is made at random and kept only when a solver finds it can be solved in a fair number of pushes (solvePush for the plate rooms,
 // solveFill for the slag yards). The state of the city is the world's changes (world/hallsPuzzle.js): a slag yard or a plate room not yet solved is
 // set back when the halls are entered again (onEnter), and every puzzle room has a reset lever (HALLS_RESET) at its door. `this.halls` holds where
@@ -33,6 +36,7 @@ import { biomeFactory } from '../biomeFactory.js';
 import { gameState } from '../../core/gameState.js';
 import { ActSystem } from '../../story/actSystem.js';
 import { QuestModel } from '../../story/questModel.js';
+import { hallsPeople } from '../../story/heroes.js';
 import { resetHalls, HP } from '../hallsPuzzle.js';
 import { solvePush } from './sandCastleGenerator.js';
 
@@ -226,6 +230,7 @@ export class HallsGenerator {
         this._hangar(D.HANGAR);
         this._buildings(D);
         this._dressing(D);
+        this._storyPlaces(D);
         this._sealSlivers();
 
         // ash and cinders over the flagstones in drifts (the level's secondary floor, isSandAt)
@@ -393,6 +398,53 @@ export class HallsGenerator {
         for (const [dx, dy] of [[-8, 6], [8, 6], [-8, -6], [8, -6]]) this._decor(N.cx + dx, N.cy + dy, 'HALLS_BRAZIER');
         for (let c = N.x0 + 4; c <= N.x0 + 10; c++) this._decor(c, N.y1 - 3, this._hash(c, 2, 41) < 0.5 ? 'CRATE' : 'SACKS');
         this._decor(N.x1 - 5, N.y1 - 3, 'IRON_CHEST');
+    }
+
+    /* The great forge (foundry) and the old cistern (clan halls): each on the open ground nearest its quarter's middle that has room for it (four
+       cells wide, two deep, and the row before it to stand on), kept only where every way that matters can still be walked and it can be walked up
+       to. And where the story's people stand in the hangar, about the Maulwurf and in the gateway (`this.spots`). No die is rolled: a city already
+       played in stays as it was. */
+    _storyPlaces(D) {
+        const base = this._targets, front = [];
+        this._targets = () => [...base(), ...front];
+        const free = (c, r) => this._walkable(c, r) && this._free(c, r) && !this.keepClear.has(`${c},${r}`) && !this.decorCells.has(`${c},${r}`) && !this._inPuzzle(c, r);
+        const place = (d, id) => {
+            const at = [];
+            for (let r = d.y0 + 4; r <= d.y1 - 4; r++) for (let c = d.x0 + 3; c <= d.x1 - 6; c++) {
+                let ok = true;
+                for (let y = r - 1; ok && y <= r + 1; y++) for (let x = c; ok && x < c + 4; x++) ok = free(x, y);
+                if (ok) at.push([Math.hypot(c + 2 - d.cx, r - d.cy), c, r]);
+            }
+            at.sort((a, b) => a[0] - b[0]);
+            for (const [, c, r] of at) {
+                const cells = [];
+                for (let y = r - 1; y <= r; y++) for (let x = c; x < c + 4; x++) cells.push(`${x},${y}`);
+                cells.forEach((k) => this.decorCells.add(k));
+                front.push([c + 1, r + 1], [c + 2, r + 1]);
+                if (this._reachable(this._targets())) {
+                    this._put(c, r, id);
+                    cells.forEach((k) => this.keepClear.add(k));
+                    return { c, r };
+                }
+                front.length -= 2;
+                cells.forEach((k) => this.decorCells.delete(k));
+            }
+            return null;
+        };
+        this.forge = place(D.FOUNDRY, 'HALLS_FORGE');
+        this.cistern = place(D.CLAN, 'HALLS_CISTERN');
+        const M = this.maulwurf, taken = new Set();
+        const near = (c, r) => {
+            for (let k = 0; k < 9; k++) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
+                const x = c + dx, y = r + dy;
+                if (Math.max(Math.abs(dx), Math.abs(dy)) !== k || taken.has(`${x},${y}`) || !this._walkable(x, y) || !this._free(x, y) || this.decorCells.has(`${x},${y}`)) continue;
+                if (x >= M.c && x <= M.c + 5 && y >= M.r - 1 && y <= M.r + 1) continue;   // (the machine, and the way up to it)
+                taken.add(`${x},${y}`);
+                return [x, y];
+            }
+            return [c, r];
+        };
+        this.spots = { JAEGER: near(M.c - 1, M.r), NIKOLI: near(M.c + 6, M.r), MENTORAS: near(M.c - 2, M.r + 2), CODEY: near(M.c + 8, M.r + 2), GATEWAY: near(1, D.HANGAR.y1 - 4) };
     }
 
     /* The city's buildings. Each district but the hangar is a quarter packed tight: its ground cut again and again into lots by alleys (one or
@@ -773,6 +825,14 @@ export class HallsGenerator {
         if (!this._inside(col, row)) return null;
         if (col === this.doorCol - 1 && row === this.doorRow) return this.config.doorObject;
         return this.objects.get(`${col},${row}`) || null;
+    }
+    /** Who and what the story has in the hangar now: a Map "col,row" -> map object id (WorldManager._storyObjects), over what the city itself put
+     *  there. The dig done, the Maulwurf's tunnel is where the Maulwurf stood. */
+    storyObjects() {
+        const out = new Map();
+        for (const [spot, id] of Object.entries(hallsPeople())) out.set(this.spots[spot].join(','), id);
+        if (ActSystem.hasMilestone('dig_done')) out.set(`${this.maulwurf.c},${this.maulwurf.r}`, 'MAULWURF_TUNNEL');
+        return out;
     }
     getEntrySpawnPoint() { return { col: this.doorCol, row: this.doorRow + 1 }; }
     /** the castles are dressed basalt; the cavern's rim and its crags raw rock */

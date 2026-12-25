@@ -789,7 +789,37 @@ export const QuestDefinitions = {
             { id: "obj_gate", type: "milestone", targetId: "halls_gate_open", amount: 1, description: "Open the three valves of the great gate" },
             { id: "obj_find", type: "milestone", targetId: "maulwurf_found", amount: 1, description: "Find the Maulwurf in the hangar" }
         ],
-        rewards: { exp: 2000, currency: 500, items: [{ id: "healing_tonic", amount: 3 }] }
+        rewards: { exp: 2000, currency: 500, items: [{ id: "healing_tonic", amount: 3 }], quests: ["waking_the_maulwurf"] }
+    },
+    // The Maulwurf woken (story/encounters/story/maulwurf.js). Jaeger, beaten on the Great Bridge on the way to it, has its heart; Nikoli is fetched from
+    // the yard above (story/storyAmbush.js outpost_return), and faces his brother; then its fire, from the great forge, and its water, from the cistern.
+    // A save that found the Maulwurf before Jaeger stood on the bridge is given this step too (QuestSystem retireQuests), and meets him there.
+    "waking_the_maulwurf": {
+        id: "waking_the_maulwurf",
+        name: "The Mole Wakes",
+        autoComplete: true,
+        description: "The Maulwurf stands in the hangar, whole but cold, and it will take Nikoli to wake it. He is above, holding the outpost's yard with Mentoras and Codey. A machine like that needs three things: a living fire, water for its boiler, and a heart.",
+        objectives: [
+            { id: "obj_bridge", type: "milestone", targetId: "jaeger_halls_won", amount: 1, description: "Cross the Great Bridge between the hangar and the city" },
+            { id: "obj_nikoli", type: "milestone", targetId: "nikoli_down", amount: 1, description: "Fetch Nikoli from the outpost's yard" },
+            { id: "obj_heart", type: "milestone", targetId: "maulwurf_heart", amount: 1, description: "Get the Maulwurf's heart back: talk to Nikoli in the hangar" },
+            { id: "obj_fire", type: "milestone", targetId: "maulwurf_fire", amount: 1, description: "Take living fire from the great forge in the foundry (west)" },
+            { id: "obj_water", type: "milestone", targetId: "maulwurf_water", amount: 1, description: "Fetch water from the old cistern in the clan halls (south-east)" },
+            { id: "obj_wake", type: "milestone", targetId: "maulwurf_awake", amount: 1, description: "Wake the Maulwurf" }
+        ],
+        rewards: { exp: 2200, currency: 500, items: [{ id: "healing_tonic", amount: 3 }], quests: ["the_dig"] }
+    },
+    // The dig: from the Maulwurf (its stage `board`), three fights with no rest between them, then the quiet stop, and what is at the end of the tunnel
+    // (dig_done). A fight lost: it begins again from the Maulwurf. The chapter ends here for now (docs/story.md).
+    "the_dig": {
+        id: "the_dig",
+        name: "Only Down",
+        autoComplete: true,
+        description: "The outpost is lost, and everyone is down here now. The Maulwurf is awake, and it only knows how to do one thing. Climb aboard when you are ready. Once the drill goes in there will be no stopping, and no rest, until it comes out the other side.",
+        objectives: [
+            { id: "obj_dig", type: "milestone", targetId: "dig_done", amount: 1, description: "Ride the Maulwurf under the walls of Altus" }
+        ],
+        rewards: { exp: 3000, currency: 800, items: [{ id: "steel_ingot", amount: 3 }, { id: "kurtus_brew", amount: 2 }] }
     },
 
     "panzerian_war_beast": {
@@ -848,5 +878,6 @@ export const QuestDefinitions = {
 export const STORY_QUESTS = new Set([
     'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
+    'waking_the_maulwurf', 'the_dig',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
 ]);

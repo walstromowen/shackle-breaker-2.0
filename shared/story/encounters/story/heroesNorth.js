@@ -23,7 +23,7 @@
      outpost_taken    the outpost is theirs (outpost_stormed); Codey finds the iron hatch before the command tent (HALLS_HATCH).
      halls_hatch      the hatch: Nikoli at its lock (hatch_found); come back and it is open (hatch_open): the three hold the outpost above,
                       and send the player down alone. From then on the hatch is the way down (HALLS_HATCH_OPEN, into PANZERIAN_HALLS).
-     maulwurf         in the hangar of the halls, behind the great gate (generators/hallsGenerator.js): the Maulwurf, cold (maulwurf_found).
+     (what waits in the halls, and the Maulwurf: maulwurf.js)
 
    Nobody ever vanishes in front of the player: whoever leaves does it as the scene tells it (REMOVE_STORY_NPC takes them off this player's map only).
    Voiced (shared/story/voiceLines.js): the narrator, the Stranger, Nikoli and Jaeger (a stage id ending _m1 is Mentoras, _n1 Nikoli). The world's: their story belongs to the world being played (story/worldStory.js);
@@ -47,11 +47,14 @@ export const codey = {
     personal: false,   // the world's story: shared with the party near you, who vote
     tone: "cold",
     // the wrecked house is found once, for the world (mentoras_taken); after that Codey only points the way again
-    initialStage: () => (!movedNorth() ? 'standoff' : mentorasTaken() ? (has('mentoras_taken') ? 'taken_waiting' : 'taken') : 'idle'),
+    initialStage: () => (has('dig_done') ? 'below_after' : has('maulwurf_awake') ? 'below' : !movedNorth() ? 'standoff' : mentorasTaken() ? (has('mentoras_taken') ? 'taken_waiting' : 'taken') : 'idle'),
     stages: {
         // back from the kraken, in the desert tent, until the player hands in codey3 to the hooded man (hoodedStranger.js turnin_codey3)
         standoff: { displayText: "Codey", image: CODEY_IMG, text: "Codey stands across the tent from the hooded man, arms crossed. He does not take his eyes off him, not even for you.", decisions: atEase() },
         idle: { displayText: "Codey", image: CODEY_IMG, text: "Codey sits with his back to the wall, facing the door. He gives you a short nod, and goes back to watching it.", decisions: atEase() },
+        // in the halls, by the Maulwurf (maulwurf.js); after the dig, camped at the mouth of its tunnel
+        below: { displayText: "Codey", image: CODEY_IMG, text: "Codey has found the one place in the hangar with a wall behind it and a view of the gateway. He looks at the drill, and makes a face.", decisions: atEase() },
+        below_after: { displayText: "Codey", image: CODEY_IMG, text: "Codey sits at the mouth of the tunnel, facing down it, his knife across his knees. He makes room for you without turning round.", decisions: atEase() },
         taken: { displayText: "The Tent", image: CODEY_IMG, ambience: "none", sfx: "whispers", sfxVolume: 0.4,
             text: "The tent flap hangs torn. Inside, frost has crept over everything: the anvil, the tools, the canvas walls. Someone fought here, and lost.",
             decisions: next("taken_2") },
@@ -313,23 +316,5 @@ export const hallsHatch = {
         opened_m1: mentoras("\"The garrison's stragglers are still in the hills. We hold the outpost, or there is nothing to come back up to.\"", next("opened_n2")),
         opened_n2: nikoliSays("\"You go down first. Find the Maulwurf. Big machine, like mole, nose of drill. You find it, Nikoli come and make it wake.\"", end("\"I'll find it.\"", [{ type: "GRANT_MILESTONE", payload: { id: "hatch_open" } }])),
         waiting: hatchTold("The hatch stands open. A ladder goes down into the warm dark.", end())
-    }
-};
-
-/* The Maulwurf (MAULWURF, in the hangar of the Panzerian halls, behind the great gate). Found, it is cold: it will take Nikoli to wake it. */
-const MAULWURF_IMG = { sheet: "objMaulwurf", col: 0, row: 0 };
-const maulwurfTold = say(MAULWURF_IMG, "The Maulwurf");
-export const maulwurf = {
-    id: "maulwurf",
-    title: "The Maulwurf",
-    imageSheet: "objMaulwurf",
-    personal: false,
-    tone: "cold",
-    initialStage: () => (has('maulwurf_found') ? 'again' : 'found'),
-    stages: {
-        found: maulwurfTold("In the middle of the hangar, under a skin of soot, it waits: a great iron mole on its treads, its nose one long spiral drill, brass stacks rising from its back. The Maulwurf.", next("found_2")),
-        found_2: maulwurfTold("Its boiler is cold and its gauges are dead. On its flank the Panzerian tiger is cast in the iron, and under it, scratched deep by some hand long gone, one word: Altus.",
-            end("Go back up for Nikoli.", [{ type: "GRANT_MILESTONE", payload: { id: "maulwurf_found" } }])),
-        again: maulwurfTold("The Maulwurf sleeps on its treads, cold. It will take Nikoli's hands to wake it.", end())
     }
 };

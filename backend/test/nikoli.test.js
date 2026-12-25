@@ -156,7 +156,7 @@ test('the Stranger and Nikoli have not met: the Stranger never speaks of him, ho
     story({ milestones: ['darius_slain', 'nikoli_met', 'nikoli_told'], completed: ['shackled_stranger', 'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8'] });
     assert.equal(S.initialStage(), 'desert_meet_2', 'in act 2 he is in the desert, after someone else');
     // (act 4's council, around the fire with Nikoli himself, comes long after they have met: heroesNorth.js COUNCIL_STAGES)
-    const before = Object.fromEntries(Object.entries(S.stages).filter(([id]) => !/^(council_|storm_m$|halls_m$)/.test(id)));
+    const before = Object.fromEntries(Object.entries(S.stages).filter(([id]) => !/^(council_|storm_m$|halls_m$|below_m$|awake_m$|dug_m$)/.test(id)));
     assert.ok(!/Nikoli/.test(JSON.stringify(before)), 'not a word about him');
     // (the one Panzerian thing he speaks of is the outpost his camp stands by)
     const panz = Object.entries(before).filter(([, s]) => /Panzerian/.test(s.text)).map(([id]) => id);

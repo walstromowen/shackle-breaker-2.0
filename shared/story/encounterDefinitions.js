@@ -26,7 +26,9 @@ import { jaeger } from './encounters/story/jaeger.js';
 import { amputatorOsric, amputatorGarrick, amputatorGarrickFallen } from './encounters/story/amputators.js';
 import { kagerou } from './encounters/story/kagerou.js';
 import { arcKnight, arcKnightFallen, arcKnightPatrol } from './encounters/story/arcKnight.js';
-import { codey, strangerMark, pursuer, pursuerWon, outpostStorm, outpostBreach, outpostYard, outpostTaken, hallsHatch, maulwurf } from './encounters/story/heroesNorth.js';
+import { codey, strangerMark, pursuer, pursuerWon, outpostStorm, outpostBreach, outpostYard, outpostTaken, hallsHatch } from './encounters/story/heroesNorth.js';
+import { jaegerBridge, jaegerBridgeWon, outpostReturn, nikoliHalls, jaegerHalls, greatForge, greatForgeWon, hallsCistern, hallsCisternWon, maulwurf,
+    digKennels, digEngines, digDeep, maulwurfTunnel } from './encounters/story/maulwurf.js';
 import { outpostGarrisonDown } from './encounters/outpostGarrison.js';
 import { patrolDown } from './hunts.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
@@ -104,7 +106,21 @@ export const encounterDefinitions = {
     [outpostYard.id]: outpostYard,
     [outpostTaken.id]: outpostTaken,
     [hallsHatch.id]: hallsHatch,
+    // in the halls (story/encounters/story/maulwurf.js): Jaeger on the Great Bridge, the waking of the Maulwurf, the dig
+    [jaegerBridge.id]: jaegerBridge,
+    [jaegerBridgeWon.id]: jaegerBridgeWon,
+    [outpostReturn.id]: outpostReturn,
+    [nikoliHalls.id]: nikoliHalls,
+    [jaegerHalls.id]: jaegerHalls,
+    [greatForge.id]: greatForge,
+    [greatForgeWon.id]: greatForgeWon,
+    [hallsCistern.id]: hallsCistern,
+    [hallsCisternWon.id]: hallsCisternWon,
     [maulwurf.id]: maulwurf,
+    [digKennels.id]: digKennels,
+    [digEngines.id]: digEngines,
+    [digDeep.id]: digDeep,
+    [maulwurfTunnel.id]: maulwurfTunnel,
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,

@@ -46,6 +46,8 @@ export function retireQuests(state) {
         }
         if (!known('heroes_council')) QuestModel.startQuest(state, 'heroes_council');
     }
+    // the Maulwurf found in a save from before its waking was written: the next step
+    if (quests.completed.includes('the_maulwurf') && !known('waking_the_maulwurf')) QuestModel.startQuest(state, 'waking_the_maulwurf');
     // a step that now finishes by itself, done in a save from before (Darius dead, waiting to be handed in): finished now, and the next step given
     settleQuests(state);
 }

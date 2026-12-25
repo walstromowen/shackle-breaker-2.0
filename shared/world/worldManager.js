@@ -441,7 +441,7 @@ export class WorldManager {
     _storyObjects() {
         const out = new Map();
         const w = gameState.world;
-        if (w.isInterior) return out;
+        if (w.isInterior) return this.terrain && this.terrain.storyObjects ? this.terrain.storyObjects() : out;   // (the Panzerian halls' hangar)
         amputatorObjects(out);
         kagerouObjects(out);
         arcKnightObjects(out);
@@ -1321,7 +1321,7 @@ export class WorldManager {
     }
     /* The story characters as this player's story has them now: what changed since they were put down (met, told, act 2) is swapped in place. */
     refreshStoryObjects() {
-        if (gameState.world.isInterior) return;
+        if (gameState.world.isInterior && !(this.terrain && this.terrain.storyObjects)) return;
         const want = this._storyObjects();
         const had = this._storyPlaced || new Map();
         for (const [key, id] of [...had]) {
@@ -1330,10 +1330,12 @@ export class WorldManager {
             this._unplaceObject(c, r);
             had.delete(key);
         }
+        const inside = !!gameState.world.isInterior;
         for (const [key, id] of want) {
             if (had.get(key) === id) continue;
             const [c, r] = key.split(',').map(Number);
             if (id === null) { this._unplaceObject(c, r); had.set(key, null); continue; }   // (a cell kept empty: what the world put there goes)
+            if (inside) this._unplaceObject(c, r);   // (the Maulwurf gives way to its tunnel)
             this._placeStory(c, r, id);
         }
     }

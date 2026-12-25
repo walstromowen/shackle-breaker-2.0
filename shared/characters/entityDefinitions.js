@@ -1274,6 +1274,107 @@ export const ENTITY_DEFINITIONS = {
     // War beast of the Panzerians: a huge snow tiger driven mad, bound in plate.
     // Plate makes it very hard to cut or pierce, but it is weak to blunt force and
     // lightning (metal), and it is slow for its size.
+    // THE PANZERIAN HALLS: what the sealed city kept (biome PANZERIAN_HALLS_INTERIOR, spawn table halls_battles). Sheets: tools/art/hallsFoes.py, 192 px
+    // frames, facing the party; cries: tools/voice/makeHallsCries.sh.
+
+    // Tiger: no war beast, no plate: the stock the Panzerkamfers were bred from, left behind in the kennels and gone wild in the dark.
+    "TIGER": {
+        ...BEAST_TEMPLATE,
+        name: "Tiger",
+        naturalPackage: 'feline',   // characters/naturalPackages.js
+        level: 1,
+        frameSize: 192,
+        spritePortrait: "tigerPortrait",
+        crySound: "tigerCry",
+        deathSound: "tigerCry",
+        attributes: { ...BEAST_TEMPLATE.attributes, vigor: 11, strength: 12, dexterity: 13, intelligence: 3, attunement: 5 },
+        baseStats: {
+            ...BEAST_TEMPLATE.baseStats,
+            maxHp: 14, maxStamina: 18, speed: 8, critical: 0.12,
+            baseDefense: { ...BEAST_TEMPLATE.baseStats.baseDefense, slash: 3, fire: 3, water: 0, ice: -1 },
+            baseResistance: { fire: 0.15, ice: -0.15 },   // it has lived beside the lava all its life
+            baseAttack: { blunt: 5, slash: 6.5, pierce: 4.5 }
+        },
+        lootTableId: "tiger_drops",
+        abilities: [...BEAST_TEMPLATE.abilities, "claw", "pounce"],
+        tags: [...BEAST_TEMPLATE.tags, "FELINE", "PANZERIAN"]
+    },
+
+    // Beast Handler: he kept the kennels until the day he put the muzzle on himself. Alone he is one man with a goad; beside a tiger he is a good
+    // deal more, for he knows how to make it angry (Howl on one, Rally on all) and what his chain is for.
+    "BEAST_HANDLER": {
+        ...HUMANOID_TEMPLATE,
+        name: "Beast Handler",
+        level: 1,
+        frameSize: 192,
+        spritePortrait: "beastHandlerPortrait",
+        crySound: "beastHandlerCry",
+        deathSound: "beastHandlerCry",
+        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 12, strength: 12, dexterity: 12, intelligence: 7, attunement: 7 },
+        baseStats: {
+            ...HUMANOID_TEMPLATE.baseStats,
+            maxHp: 20, maxStamina: 22, maxInsight: 4, staminaRecovery: 2, speed: 6, critical: 0.08,
+            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 4, pierce: 3, blunt: 1, fire: 2 },   // bite sleeves and a coat of hide
+            baseResistance: { slash: 0.15, pierce: 0.1 },
+            baseAttack: { blunt: 1, slash: 1, pierce: 3 }
+        },
+        equipment: { ...HUMANOID_TEMPLATE.equipment, mainHand: "spear" },   // the goad
+        currencyReward: { min: 12, max: 30 },
+        lootTableId: "beast_handler_drops",
+        abilities: [...REGULAR_HUMANOID_ABILITIES, "howl", "rally", "intimidate"],
+        tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN", "TRAPPER"]
+    },
+
+    // War Construct: built to walk up to the walls of Altus and through them. Its orders are a long time old and nobody has given it new ones. Blades
+    // ring off it and fire is what it runs on; lightning goes straight through the works, and cold water on a hot boiler is the end of any engine.
+    "WAR_CONSTRUCT": {
+        ...BASE_ENTITY,
+        name: "War Construct",
+        level: 1,
+        frameSize: 192,
+        spritePortrait: "warConstructPortrait",
+        crySound: "warConstructCry",
+        deathSound: "warConstructCry",
+        statMultipliers: { hpPerVigor: 2.2, staminaPerDex: 2, insightPerAtt: 2 },
+        attributes: { vigor: 12, strength: 11, dexterity: 5, intelligence: 4, attunement: 5 },
+        baseStats: {
+            ...BASE_ENTITY.baseStats,
+            maxHp: 18, maxStamina: 30, maxInsight: 14, staminaRecovery: 5, insightRecovery: 3, speed: 3, critical: 0.05,
+            baseDefense: { blunt: 2, slash: 7, pierce: 5, fire: 5, ice: -1, water: -3, lightning: -4, earth: 2 },
+            baseResistance: { blunt: 0, slash: 0.35, pierce: 0.25, fire: 0.5, ice: -0.1, water: -0.3, lightning: -0.4 },
+            baseAttack: { blunt: 3.5, fire: 1.5, earth: 1 }
+        },
+        currencyReward: { min: 10, max: 24 },
+        lootTableId: "war_construct_drops",
+        abilities: [...BASE_ENTITY.abilities, "wild_swing", "guard_break", "flamethrower", "bolster"],
+        tags: ["CONSTRUCT", "ARMORED", "PANZERIAN", "ELITE"]
+    },
+
+    // Slag Fiend: a Panzerian blacksmith who went shackled at his work and would not leave it. The slag cooled on him, the forge closed round his back,
+    // and the curse made one thing of all three. He still hammers. Fire is his own; water and the cold crack him open.
+    "SLAG_FIEND": {
+        ...HUMANOID_TEMPLATE,
+        name: "Slag Fiend",
+        level: 1,
+        frameSize: 192,
+        spritePortrait: "slagFiendPortrait",
+        crySound: "slagFiendCry",
+        deathSound: "slagFiendCry",
+        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 14, strength: 13, dexterity: 4, intelligence: 6, attunement: 8 },
+        baseStats: {
+            ...HUMANOID_TEMPLATE.baseStats,
+            maxHp: 18, maxStamina: 22, maxInsight: 20, staminaRecovery: 3, insightRecovery: 2, speed: 4, critical: 0.06,
+            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, blunt: 1, slash: 4, pierce: 4, fire: 8, earth: 3, ice: -4, water: -5 },
+            baseResistance: { slash: 0.2, pierce: 0.2, fire: 0.75, earth: 0.2, ice: -0.35, water: -0.45 },
+            baseAttack: { blunt: 4, fire: 2.5 }
+        },
+        equipment: { ...HUMANOID_TEMPLATE.equipment },   // the anvil and the hammer are part of him
+        currencyReward: { min: 10, max: 26 },
+        lootTableId: "slag_fiend_drops",
+        abilities: [...REGULAR_HUMANOID_ABILITIES, "fire_punch", "wild_swing", "immolate"],
+        tags: ["HUMANOID", "MAGICAL", "CURSED", "PANZERIAN", "ELITE"]
+    },
+
     "PANZERKAMFER": {
         ...BEAST_TEMPLATE,
         name: "Panzerkamfer",
@@ -1444,6 +1545,58 @@ export const ENTITY_DEFINITIONS = {
         lootTableId: "boss_jaeger_drops",
         abilities: ["rest", "cleave", "guard_break", "leaping_slash", "ice_shard", "frigid_gale", "intimidate", "whirlwind_slash"],
         tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN", "BOSS", "ELITE"]
+    },
+
+    /* Jaeger going shackled, on the Great Bridge of the Panzerian halls (act 4, story/encounters/story/maulwurf.js): the voice has hold of him, and two Arc
+       Knights stand with him, who once broke his army. A mini boss: less of him than in act 3, but he does not come alone, and the frost has a darkness
+       in it now. When he falls the knights go out with him. Sheet: tools/art/jaegerShackled.py. */
+    "JAEGER_SHACKLED": {
+        ...HUMANOID_TEMPLATE,
+        name: "Jaeger",
+        properName: true,
+        level: 1,
+        spriteOverworld: "warlordHeroSprite",
+        spritePortrait: "jaegerShackledBattle",
+        crySound: "legionaryCry",
+        deathSound: "legionaryCry",
+        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 17, strength: 13, dexterity: 9, intelligence: 9, attunement: 12 },
+        baseStats: {
+            ...HUMANOID_TEMPLATE.baseStats,
+            maxHp: 60, maxStamina: 36, maxInsight: 30, speed: 5, critical: 0.08, corruption: 100, naturalCorruption: true,
+            maxHpMultiplier: 2.1,
+            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 4, pierce: 4, blunt: 2, ice: 7, dark: 4, fire: -1, light: -3 },
+            baseResistance: { ice: 0.55, dark: 0.4, slash: 0.15, pierce: 0.15, fire: -0.2, light: -0.25 },
+            baseAttack: { slash: 4, blunt: 1, ice: 3, dark: 2.5 }
+        },
+        equipment: { ...HUMANOID_TEMPLATE.equipment, mainHand: "panzerian_greatsword" },
+        currencyReward: { min: 250, max: 500 },
+        lootTableId: "boss_jaeger_drops",
+        abilities: ["rest", "whirlwind_slash", "guard_break", "ice_shard", "intimidate", "drain_life", "frigid_gale"],
+        tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN", "CURSED", "BOSS", "ELITE"]
+    },
+    // The two Arc Knights at his side: the same burning plate as ARC_KNIGHT, with only as much of the fire as they are lent, and it goes out with him
+    "ARC_KNIGHT_ESCORT": {
+        ...HUMANOID_TEMPLATE,
+        name: "Arc Knight",
+        level: 1,
+        spriteOverworld: "arcKnightSprite",
+        spritePortrait: "arcKnightPortrait",
+        crySound: "calcifiedCrusaderCry",
+        deathSound: "calcifiedCrusaderCry",
+        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 10, strength: 9, dexterity: 8, intelligence: 7, attunement: 9 },
+        baseStats: {
+            ...HUMANOID_TEMPLATE.baseStats,
+            maxHp: 22, maxStamina: 26, maxInsight: 20, speed: 4, critical: 0.06, corruption: 60,
+            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, blunt: 2, slash: 4, pierce: 3, fire: 6, arcane: 3, ice: -1, water: -1 },
+            baseResistance: { blunt: 0.05, slash: 0.2, pierce: 0.15, fire: 0.6, arcane: 0.2, ice: -0.2, water: -0.2 },
+            baseAttack: { slash: 2, fire: 2.5 }
+        },
+        equipment: { ...HUMANOID_TEMPLATE.equipment },   // no gear: the burning blade is part of it
+        currencyReward: { min: 30, max: 70 },
+        lootTableId: "arc_knight_escort_drops",
+        fallsWith: "JAEGER_SHACKLED",   // one breath holds them all up (battleQueue.queueDeath)
+        abilities: ["rest", "slash", "cleave", "fireball"],
+        tags: [...HUMANOID_TEMPLATE.tags, "CURSED", "ALTERIAN", "MAGICAL", "ARMORED", "ELITE"]
     },
 
     // Codey (Elsali), the Namuh nightblade (docs/story.md): with Mentoras in the snowy house in act 3 (story/heroes.js). Only ever met, never fought.

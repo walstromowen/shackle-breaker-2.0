@@ -775,6 +775,14 @@ export const LootTableDefinitions = {
             { id: "arc_knight_sabatons", dropRate: 0.05 },
         ]
     },
+    // the Arc Knights beside Jaeger in the Panzerian halls: mostly ash
+    "arc_knight_escort_drops": {
+        type: "independent",
+        items: [
+            { id: "iron_ingot", dropRate: 0.6, min: 1, max: 2 },
+            { id: "steel_ingot", dropRate: 0.25 },
+        ]
+    },
     "hollow_harvester_drops": {
         type: "independent",
         items: [
@@ -938,6 +946,50 @@ export const LootTableDefinitions = {
             { id: "salt", dropRate: 0.25 },
             { id: "insight_of_light", dropRate: 0.08 },
             { id: "insight_of_earth", dropRate: 0.06 },
+        ]
+    },
+    // The Panzerian halls' foes
+    "tiger_drops": {
+        type: "independent",
+        items: [
+            { id: "fur", dropRate: 0.6, min: 1, max: 3 },
+            { id: "leather", dropRate: 0.4, min: 1, max: 2 },
+            { id: "bone", dropRate: 0.25, min: 1, max: 2 },
+            { id: "healing_herb", dropRate: 0.06 },
+        ]
+    },
+    "beast_handler_drops": {
+        type: "independent",
+        items: [
+            { id: "leather", dropRate: 0.5, min: 1, max: 3 },
+            { id: "fur", dropRate: 0.3, min: 1, max: 2 },
+            { id: "spear", dropRate: 0.06 },
+            { id: "leather_bracers", dropRate: 0.05 },
+            { id: "healing_tonic", dropRate: 0.08 },
+            { id: "kurtus_brew", dropRate: 0.04 },
+            { id: "large_iron_key", dropRate: 0.05 },
+        ]
+    },
+    "war_construct_drops": {
+        type: "independent",
+        items: [
+            { id: "iron_ingot", dropRate: 0.6, min: 1, max: 3 },
+            { id: "bronze_ingot", dropRate: 0.35, min: 1, max: 2 },
+            { id: "coal", dropRate: 0.5, min: 1, max: 3 },
+            { id: "steel_ingot", dropRate: 0.12 },
+            { id: "panzerian_spring_inserts", dropRate: 0.02 },
+        ]
+    },
+    "slag_fiend_drops": {
+        type: "independent",
+        items: [
+            { id: "coal", dropRate: 0.6, min: 1, max: 3 },
+            { id: "iron_ingot", dropRate: 0.4, min: 1, max: 2 },
+            { id: "steel_ingot", dropRate: 0.15 },
+            { id: "warhammer", dropRate: 0.05 },
+            { id: "insight_of_fire", dropRate: 0.06 },
+            { id: "panzerian_gauntlets", dropRate: 0.015 },   // rare: the Panzerian Warriors' armour, still on the bench
+            { id: "panzerian_helm", dropRate: 0.015 },
         ]
     },
     "thunder_locust_drops": {

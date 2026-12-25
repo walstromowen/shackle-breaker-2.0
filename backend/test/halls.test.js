@@ -176,6 +176,6 @@ test('the way down and the end of it: the open hatch leads into the halls; the h
     assert.equal(M.initialStage(), 'found');
     const res = M.stages.found_2.decisions[0].outcomes[0].results;
     assert.ok(res.some((x) => x.type === 'GRANT_MILESTONE' && x.payload.id === 'maulwurf_found'));
-    gameState.milestones.push('maulwurf_found');
-    assert.equal(M.initialStage(), 'again');
+    ActSystem.grantMilestone('maulwurf_found');
+    assert.equal(M.initialStage(), 'again');   // (what comes after: maulwurf.test.js)
 });

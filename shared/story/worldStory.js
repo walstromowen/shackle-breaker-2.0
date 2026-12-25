@@ -21,6 +21,8 @@ export const WORLD_FLAGS = new Set([
     'nikoli_arrived',                    // "pursuer": Nikoli has tracked his brother to Mentoras's camp (story/heroes.js)
     'outpost_breached',                  // act IV: through the outpost's gate; its garrison to cut down (heroesNorth.js outpost_breach)
     'outpost_stormed', 'hatch_found',    // act IV: the outpost by the camp taken; the iron hatch to the halls under it found (heroesNorth.js)
+    'jaeger_halls_won',                  // act IV, in the halls (story/encounters/story/maulwurf.js): Jaeger beaten on the Great Bridge
+    'maulwurf_found', 'nikoli_down', 'maulwurf_heart', 'jaeger_spared', 'jaeger_dead', 'maulwurf_fire', 'maulwurf_water', 'maulwurf_awake', 'dig_done',
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
     'stranger_to_altar',                       // after the knight, the Stranger goes ahead to the altar he marked on the map (interiorFactory.js strangerAtAltar)
     'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)

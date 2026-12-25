@@ -14,6 +14,10 @@
 // None of the marks are shown: the screen gets shownText(text).
 // Quoted runs with no letters ("......") are silence.
 
+const THREE = [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI'], [/_j\d$/, 'JAEGER']];
+const HALLS_STORY = Object.fromEntries(['jaeger_bridge', 'jaeger_bridge_won', 'outpost_return', 'nikoli_halls', 'jaeger_halls', 'great_forge', 'great_forge_won',
+    'halls_cistern', 'halls_cistern_won', 'maulwurf', 'dig_kennels', 'dig_engines', 'dig_deep', 'maulwurf_tunnel'].map((id) => [id, THREE]));
+
 /* Which encounters are voiced (the generation script records only these, so a draft is never paid for), and who speaks the quoted words of
    each stage: a list of [stage id pattern, speaker]. Unquoted words are always the NARRATOR. */
 export const VOICED = {
@@ -29,7 +33,9 @@ export const VOICED = {
     pursuer_won: [[/./, 'STRANGER']],
     // act 4 (story/encounters/story/heroesNorth.js): _m1 stages are Mentoras, _n1 Nikoli; Codey signs, and the narrator tells it
     outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_breach: [[/_m\d$/, 'STRANGER']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
-    outpost_taken: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], halls_hatch: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], maulwurf: [],
+    outpost_taken: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], halls_hatch: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
+    // in the halls (story/encounters/story/maulwurf.js): _m1 Mentoras, _n1 Nikoli, _j1 Jaeger
+    ...HALLS_STORY,
     mirage_vortex: [],       // the narrator only
     dry_kraken_ambush: [],   // the narrator only: Codey speaks with his hands
     codey_freed: [],
@@ -73,6 +79,7 @@ export const SPEAKERS = {
     pursuer_won: [[/./, 'STRANGER']],
     outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_breach: [[/_m\d$/, 'STRANGER']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     outpost_taken: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], halls_hatch: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
+    ...HALLS_STORY,
     jaeger: [[/./, 'JAEGER']],
     a_disturbing_sight: [[/./, 'MADMAN']],
     madman_spots_you: [[/./, 'MADMAN']],

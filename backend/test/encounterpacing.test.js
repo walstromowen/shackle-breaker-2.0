@@ -54,6 +54,7 @@ test('no beat is chopped into crumbs: a bare "Continue." stage is never followed
     // as are the act 3 scenes where three of them speak in turn (Nikoli, Mentoras and Jaeger: story/heroes.js)
     const slowStage = (id, sid) => (id === 'mysterious_altar' && sid.startsWith('darius_')) || id === 'hooded_stranger' || id === 'jaeger'
         || (['nikoli', 'nikoli_after_battle', 'brothers_won'].includes(id) && /^(reunion|brothers|won)/.test(sid))
+        || (/^(jaeger_|outpost_return$|nikoli_halls$|maulwurf$|dig_)/.test(id) && /_[mnj]\d$/.test(sid))   // the halls' scenes (maulwurf.js), spoken in turn as well
         || (/^arc_knight/.test(id) && /_m\d$/.test(sid));   // the hooded man after the Arc Knight (one line at a time, as everywhere)
     for (const [id, enc] of Object.entries(encounterDefinitions)) {
         if (exempt.has(id)) continue;

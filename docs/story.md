@@ -132,5 +132,19 @@ fall, when the player breaks out of the king's chain line. This page is a living
   sand castle's, in steam and iron. A lever in the barracks raises the ward gate. Slag blocks pushed onto pressure plates raise gates. Slag pushed
   into the lava of a channel sinks and cools to a crust you can walk on, and two in the right column bridge it. Three valves (foundry, works, clan
   halls) send steam to three gauges at the great gate, and when all three are lit it opens. A reset lever stands at every puzzle room. In the
-  hangar the Maulwurf sleeps cold on its treads: "It will take Nikoli's hands to wake it." What comes after (waking it, the dig into the capital)
-  is still to be written.
+  hangar the Maulwurf sleeps cold on its treads: "It will take Nikoli's hands to wake it." What comes after is
+  below. Regular tigers, the beast handlers who still work them, war constructs nobody told to stop, and slag fiends (Panzerian smiths the curse
+  has grown into their own slag and forge) walk its streets.
+- **Jaeger on the Great Bridge** (encounters/story/maulwurf.js): between the great gate and the hangar he stands with an Arc Knight on either side,
+  his eyes white from edge to edge. The Arc Knights are the king's own, who broke Panzeria's armies, and the player can ask why they stand with
+  him: "They stop when I stop. I also found it strange. At first." One voice, in all of them, and he thought it was his. **SECRET: the voice is
+  Dolos, and it holds every side of this war; Jaeger is going shackled.** Nobody names it. Beaten, the knights go out with him like one breath, he
+  is himself for a while, and he has the Maulwurf's heart: told to burn it, he kept it.
+- **The Mole Wakes**: Nikoli is fetched down from the yard, and the brothers face each other. Jaeger asks Nikoli to finish it "while it is me who
+  asks"; the player decides (spared, he holds the hangar's gateway against the voice and everything else; or he is given to the fire). A living
+  coal from the great forge, whose master has grown into it, and water from the old cistern, which an old engine guards: "Nobody drinks." The
+  Maulwurf wakes, screaming; Mentoras and Codey come running down. The outpost is lost: "All of them in step."
+- **Only Down**: the dig. Three fights with no rest between them (the old kennels, a war construct still digging, and dressed black stone far
+  older than Panzeria, carved with a kneeling crowd covering their ears). Then the quiet stop: Nikoli asks about Jacob, once. "The last thing I
+  ever said to him was that he was not good enough." At the end of the tunnel the drill turns in open air: steps as tall as a man going down in
+  the dark, and one low hum under them. They go back to rest. The way down, and what hums there, is still to be written.
