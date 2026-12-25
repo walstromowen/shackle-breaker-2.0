@@ -170,6 +170,14 @@ export const TRAIT_DEFINITIONS = {
             onDeath: { ability: "acid_pool", battleMessage: "{actor}'s remains dissolve into a highly corrosive pool of acid!", animationId: "trait_activate" }
         }
     },
+    // the Fulgurite Construct's (nothing teaches it)
+    'unstable': {
+        name: "Unstable",
+        description: "Bursts into splinters upon death, and they do not care whom they hit.",
+        triggers: {
+            onDeath: { ability: "splinterburst", battleMessage: "{actor} cannot hold together any longer!", animationId: "trait_activate" }
+        }
+    },
     'iron_willed': {
         name: "Iron Willed",
         description: "Automatically casts Bolster at the start of battle.",

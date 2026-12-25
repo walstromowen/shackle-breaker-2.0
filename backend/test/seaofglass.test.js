@@ -46,10 +46,11 @@ test('it is one flat sheet of glass, over hills and water alike, with a little s
     assert.equal(BIOME_DEFINITIONS.SEA_OF_GLASS.blobTileset.groundTex.primary, 'glassMatGlass');
 });
 
-test('its mountains are few, inside its edge, clear of each other, drawn, and some have a cave', () => {
+test('its mountains are few, inside its edge, clear of each other, drawn, and none has a cave for now', () => {
     const t = world(), s = first(t), G = GLASS_SITES, crags = [];
     quiet(() => { for (let gy = -6; gy <= 6; gy++) for (let gx = -6; gx <= 6; gx++) { const m = t.glass._cragOf(Math.floor(s.x / G.SPACING) + gx, Math.floor(s.y / G.SPACING) + gy); if (m) crags.push(m); } });
     assert.ok(crags.length >= 5 && crags.length <= 40, `${crags.length} of them`);
+    assert.ok(crags.every((m) => G.CRAGS.includes(m.id)), 'no caves in the Sea of Glass');
     for (const id of [...G.CRAGS, G.CAVE_CRAG]) {
         const d = MAP_OBJECTS_DEFINITIONS[id];
         assert.ok(d && d.isSolid, id);
@@ -100,7 +101,7 @@ test('everything it is made of exists: objects, pictures, fights', () => {
         const table = SpawnTableDefinitions[id];
         assert.ok(table, id);
         for (const e of JSON.stringify(table).match(/"id":"[A-Z0-9_]+"/g) || []) assert.ok(ENTITY_DEFINITIONS[e.slice(6, -1)], e);
-        assert.deepEqual([...new Set(table.pools.flatMap((p) => p.members.map((m) => m.id)))].sort(), ['SHACKLED_SPIRIT', 'WOLF'], `${id}: wolves and shackled spirits, nothing else`);
+        assert.deepEqual([...new Set(table.pools.flatMap((p) => p.members.map((m) => m.id)))].sort(), ['FULGURITE_CONSTRUCT', 'SHACKLED_SPIRIT', 'WOLF'], `${id}: wolves, shackled spirits and fulgurite constructs, nothing else`);
     }
 });
 

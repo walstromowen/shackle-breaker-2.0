@@ -204,7 +204,7 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // SEA OF GLASS BATTLES: only wolves, in packs, and shackled spirits, never the two together. More spirits by night
+    // SEA OF GLASS BATTLES: wolves in packs, shackled spirits (more by night) and fulgurite constructs, each kind by itself
     // ==========================================
     "sea_of_glass_battles_day": {
         type: "faction_pool",
@@ -233,6 +233,19 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "construct",
+                weight: 45,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 2, maxSize: 3 }
+                },
+                members: [
+                    { id: 'FULGURITE_CONSTRUCT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
                 ]
             }
         ]
@@ -266,6 +279,19 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
+            },
+            {
+                factionId: "construct",
+                weight: 45,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 2, maxSize: 3 }
+                },
+                members: [
+                    { id: 'FULGURITE_CONSTRUCT', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                ]
             }
         ]
     },
@@ -297,6 +323,19 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "construct",
+                weight: 50,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'FULGURITE_CONSTRUCT', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
                 ]
             }
         ]

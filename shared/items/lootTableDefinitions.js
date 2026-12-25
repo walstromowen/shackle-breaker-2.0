@@ -918,6 +918,18 @@ export const LootTableDefinitions = {
             { id: "insight_of_ice", dropRate: 0.04 },
         ]
     },
+    "fulgurite_construct_drops": {
+        type: "independent",
+        items: [
+            { id: "sand", dropRate: 0.5, min: 1, max: 4 },
+            { id: "salt", dropRate: 0.2 },
+            { id: "coal", dropRate: 0.15, min: 1, max: 3 },
+            { id: "insight_of_lightning", dropRate: 0.10 },
+            { id: "insight_of_arcane", dropRate: 0.03 },
+            // rare: an elemental ring (itemDefinitions.js ELEMENTAL RINGS)
+            { id: "shocking_ring", dropRate: 0.04 },
+        ]
+    },
     "thunder_locust_drops": {
         type: "independent",
         items: [

@@ -188,7 +188,7 @@ export class AbilityModel {
         if (!def) return 'battle';
         if (def.context) return def.context;
         const scope = def.targeting && def.targeting.scope;
-        if (['enemy', 'all_enemies', 'random_enemy', 'space'].includes(scope)) return 'battle';
+        if (['enemy', 'all_enemies', 'random_enemy', 'random_any', 'space'].includes(scope)) return 'battle';
         if (def.behavior) return 'battle'; // charge_attack, flee_battle, switch_party
         if ((def.effects || []).some(e => e.type === 'summon' || e.type === 'switch_self')) return 'battle';
         return 'both';

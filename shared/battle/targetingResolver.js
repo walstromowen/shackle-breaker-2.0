@@ -118,6 +118,13 @@ export class TargetingResolver {
                 return randomTargets; 
             } 
             
+            // whoever it finds, on either side: the caster's friends and the caster too (the Fulgurite Construct's lightning)
+            case 'random_any': {
+                const anyone = allLiving.filter(isTargetValidForRandom);
+                if (anyone.length === 0) return [];
+                return Array.from({ length: hitCount }, () => anyone[Math.floor(rng() * anyone.length)]);
+            }
+
             case 'full_ally_party': { 
                 // Whole roster (field + bench). Field first so on-screen animations anchor on a visible unit.
                 const withBench = (field, roster) => [...field, ...(roster || []).filter(m => !field.includes(m))].filter(m => m && !m.isDead());

@@ -7,7 +7,8 @@
 
    Its land is its own: one flat sheet of fused glass, over the hills, lakes and rivers of the desert and the snow it took the place of (their cliffs step
    down to it at its edge), with a few drifts of sand (TerrainGenerator.getTileAt). Out of it stand its mountains (cragAt): few and far between, jagged
-   clusters of broken spires. They are map objects, not cliffs, so their outline can be as sharp as they are; one in five has a cave mouth.
+   clusters of broken spires. They are map objects, not cliffs, so their outline can be as sharp as they are. (One with a cave mouth
+   is drawn and works, but none is placed for now: CAVE.)
 
    Nothing is stored but which ones the party has come near (gameState.world.castlesBuilt['glass:rx,ry'] = 'x,y', StructureSpawner): a world saved
    before the Seas of Glass existed gets them only where nothing had been generated yet, and one that has been seen stays where it is. */
@@ -24,9 +25,9 @@ export const GLASS_SITES = {
     MIN_SHARE: 0.2,      // of the samples inside it: at least this much desert, and this much snow
     MAX_PLAINS: 0.08,
     SAND: 0.5,           // how high the noise must be for a drift of sand on the low ground
-    // its mountains: at most one in a square of SPACING cells, with chance CRAG_CHANCE, one of CRAGS (CAVE of them
-    // CAVE_CRAG, with a cave mouth), CLEAR cells inside its edge
-    SPACING: 26, CRAG_CHANCE: 0.62, CLEAR: 4, CAVE: 0.2,
+    // its mountains: at most one in a square of SPACING cells, with chance CRAG_CHANCE, one of CRAGS CLEAR cells
+    // inside its edge. CAVE of them would be CAVE_CRAG, with a cave mouth: 0, no caves in the Sea of Glass for now (0.2 brings back one in five)
+    SPACING: 26, CRAG_CHANCE: 0.62, CLEAR: 4, CAVE: 0,
     CRAGS: ['GLASS_CRAG_1', 'GLASS_CRAG_2', 'GLASS_CRAG_3', 'GLASS_CRAG_4'], CAVE_CRAG: 'GLASS_CRAG_CAVE',
 };
 const REACH = GLASS_SITES.RADIUS + GLASS_SITES.RAG;   // the farthest it can reach from its middle

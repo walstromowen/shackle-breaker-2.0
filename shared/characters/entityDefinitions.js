@@ -813,6 +813,35 @@ export const ENTITY_DEFINITIONS = {
         tags: ["UNDEAD", "MAGICAL", "SPIRIT", "GHOST", "SHADOW", "FLOATING"]
     },
 
+    // Fulgurite: what lightning leaves when it goes into sand, a crooked tube of glass. Here it has gone in so often, and so much of it, that some of it
+    // got up. Nobody made it and nothing drives it but the spark still caught in its chest, so nothing it does can be counted on: how hard it hits and
+    // with what, whom its lightning finds (its own side as well), what it turns into when it puts itself back together, and whether it bursts when it dies.
+    // Lightning is home to it and blades skid off; it is glass, though, and a hammer goes through it.
+    "FULGURITE_CONSTRUCT": {
+        ...BASE_ENTITY,
+        name: "Fulgurite Construct",
+        level: 1,
+        frameSize: 192,                  // tools/art/fulguriteConstruct.py: 64 frames, facing the party; it never settles into a pose
+        battlePortraitFramesFront: 64,
+        spritePortrait: "fulguriteConstructPortrait",
+        crySound: "fulguriteConstructCry",   // glass on glass, and an arc (tools/voice/makeFulguriteCry.sh)
+        deathSound: "fulguriteConstructCry",
+        traits: ["unstable"],
+        statMultipliers: { hpPerVigor: 3, staminaPerDex: 2, insightPerAtt: 2 },
+        attributes: { vigor: 9, strength: 10, dexterity: 10, intelligence: 8, attunement: 13 },
+        baseStats: {
+            ...BASE_ENTITY.baseStats,
+            maxHp: 12, maxStamina: 12, maxInsight: 14, staminaRecovery: 2, insightRecovery: 2, speed: 9, critical: 0.15,
+            baseDefense: { blunt: -4, slash: 3, pierce: 2, fire: 2, lightning: 8, earth: 2, wind: -1 },
+            baseResistance: { blunt: -0.4, slash: 0.3, pierce: 0.2, fire: 0.25, lightning: 0.85, earth: 0.25, wind: -0.2 },
+            baseAttack: { slash: 4, pierce: 4, blunt: 4, fire: 4, ice: 4, lightning: 4, water: 4, wind: 4, earth: 4, arcane: 4, light: 4, dark: 4 }
+        },
+        currencyReward: { min: 2, max: 14 },
+        lootTableId: "fulgurite_construct_drops",
+        abilities: [...BASE_ENTITY.abilities, "crooked_lash", "wild_discharge", "refraction", "reassemble"],
+        tags: ["CONSTRUCT", "MAGICAL", "GLASS", "DESERT"]
+    },
+
     // Skeleton mage of a forgotten order: wields both halves of the old rites. Dark: Spirit Reap (from the staff) and Raise Dead.
     // Light: Spite and Solar Beam (a two-turn charge). Brittle and slow on its feet, so it wants to be killed before the second cast;
     // light and blunt hurt it, the dark barely scratches it.

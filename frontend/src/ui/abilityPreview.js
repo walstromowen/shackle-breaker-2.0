@@ -28,7 +28,7 @@ export class AbilityPreview {
     /**
      * Full targeting description built from the scopes TargetingResolver actually uses:
      * self, enemy, ally, any, dead_ally, space, all_enemies, all_allies, full_ally_party,
-     * everyone, random_enemy, random_ally  (select: single | multiple | row).
+     * everyone, random_enemy, random_ally, random_any  (select: single | multiple | row).
      */
     static getTargetText(targeting) {
         if (!targeting) return 'None';
@@ -59,6 +59,7 @@ export class AbilityPreview {
             everyone:        'Everyone',
             random_enemy:    'Random Enemy',
             random_ally:     'Random Ally',
+            random_any:      'Anyone, at Random',
             space:           'Empty Space'
         };
         if (fixed[scope]) return fixed[scope];

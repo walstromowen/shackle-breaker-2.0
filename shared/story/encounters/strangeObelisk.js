@@ -11,9 +11,10 @@
 import { TRAIT_DEFINITIONS } from '../../abilities/traitDefinitions.js';
 import { SCAR_TRAITS } from '../../abilities/abilityTraits.js';
 
-/* every trait in traitDefinitions.js that is fully implemented. 'ghostly' is left out until its ability (become_ethereal) exists in abilityDefinitions.js. */
+/* every trait in traitDefinitions.js that is fully implemented. 'ghostly' is left out until its ability (become_ethereal) exists in abilityDefinitions.js,
+   and 'unstable' because it is the Fulgurite Construct's own. */
 const BAD_TRAITS = SCAR_TRAITS;
-const GOOD_TRAITS = Object.keys(TRAIT_DEFINITIONS).filter((id) => id !== 'ghostly' && !BAD_TRAITS.includes(id));
+const GOOD_TRAITS = Object.keys(TRAIT_DEFINITIONS).filter((id) => id !== 'ghostly' && id !== 'unstable' && !BAD_TRAITS.includes(id));
 
 const COMMON = 10;       // weight of each trait the stage favours (good traits after a success, bad traits after a failure)
 const RARE = 1;          // weight of each of the others: a small chance of the unexpected
