@@ -1896,25 +1896,9 @@ export const AbilityDefinitions = {
     },
 
     // =========================================================================
-    // THE FULGURITE CONSTRUCT'S OWN: nothing it does comes out the same twice (powerRange, damageTypes, randomStatus: AbilitySystem._rolled).
+    // THE FULGURITE CONSTRUCT'S OWN, beside the lightning anyone can learn: no two hits are as hard as each other (powerRange: AbilitySystem._rolled).
     // No weapon, spell or Insight teaches them.
     // =========================================================================
-    "crooked_lash": {
-        id: "crooked_lash",
-        name: "Crooked Lash",
-        description: "A limb goes out at some angle or other. It cuts, stabs or clubs, and may graze or cleave.",
-        range: "melee",
-        tags: ["physical", "contact", "chaotic"],
-        battleMessage: "{user} lashes out at {target}, all angles!",
-        icon: { col: 17, row: 16 },
-        animationId: "crooked_lash",
-        targeting: { scope: "enemy", select: "single" },
-        cost: { stamina: 8 },
-        accuracy: 0.85,
-        hitMessage: "{target} takes {damage} {type} damage",
-        critMessage: "{target} takes {damage} {type} damage (Critical)",
-        effects: [{ type: "damage", damageType: "slash", damageTypes: ["slash", "pierce", "blunt"], power: 1.3, powerRange: [0.3, 2.3] }]
-    },
     "wild_discharge": {
         id: "wild_discharge",
         name: "Wild Discharge",
@@ -1922,7 +1906,7 @@ export const AbilityDefinitions = {
         range: "ranged",
         tags: ["magical", "lightning", "multihit", "chaotic"],
         battleMessage: "Lightning bursts out of {user} and goes where it likes!",
-        icon: { col: 18, row: 16 },
+        icon: { col: 17, row: 16 },
         animationId: "wild_discharge",
         targeting: { scope: "random_any", select: "random", allowRepeats: true },
         multihit: { min: 2, max: 6, distinctChecks: true },
@@ -1932,45 +1916,6 @@ export const AbilityDefinitions = {
         effects: [{ type: "damage", damageType: "lightning", power: 1, powerRange: [0.4, 1.6] }],
         statusEffects: [{ id: "paralyzed", chance: 0.12, duration: 1 }]
     },
-    "refraction": {
-        id: "refraction",
-        name: "Refraction",
-        description: "Light goes into the glass and comes out as something else: one to four blasts at random enemies, each of a random element, and now and then a random affliction.",
-        range: "ranged",
-        tags: ["magical", "multihit", "chaotic"],
-        battleMessage: "The storm's light bends through {user} and comes out wrong!",
-        icon: { col: 19, row: 16 },
-        animationId: "refraction",
-        targeting: { scope: "random_enemy", select: "random", allowRepeats: true },
-        multihit: { min: 1, max: 4, distinctChecks: true },
-        cost: { insight: 12 },
-        accuracy: 0.9,
-        hitMessage: "{target} takes {damage} {type} damage",
-        critMessage: "{target} takes {damage} {type} damage (Critical)",
-        effects: [{ type: "damage", damageType: "arcane", damageTypes: ["fire", "ice", "lightning", "water", "wind", "earth", "arcane", "light", "dark"], power: 0.85, powerRange: [0.3, 1.4] }],
-        randomStatus: { chance: 0.2, pool: [
-            { id: "burn", duration: 3 }, { id: "wet", duration: 3 }, { id: "slowed", duration: 3 }, { id: "exposed", duration: 3 }, { id: "vulnerable", duration: 3 },
-            { id: "weakened", duration: 3 }, { id: "dimmed", duration: 3 }, { id: "suppressed", duration: 3 }, { id: "frozen", duration: 1 }, { id: "enraged", duration: 3 }
-        ] }
-    },
-    "reassemble": {
-        id: "reassemble",
-        name: "Reassemble",
-        description: "Falls apart and gets up as something else: mended a little or a lot, and changed at random, for better or worse.",
-        range: "self",
-        tags: ["support", "chaotic"],
-        battleMessage: "{user} comes apart, and puts itself back together some other way!",
-        icon: { col: 20, row: 16 },
-        animationId: "reassemble",
-        targeting: { scope: "self", select: "auto" },
-        cost: { stamina: 6, insight: 6 },
-        accuracy: 1.0,
-        effects: [{ type: "recover", resource: "hp", calculation: "percent", power: 0.12, powerRange: [0.02, 0.22] }],
-        randomStatus: { chance: 1, pool: [
-            { id: "fortified", duration: 3 }, { id: "evasive", duration: 3 }, { id: "enraged", duration: 3 }, { id: "attuned", duration: 3 }, { id: "thorns", duration: 2 },
-            { id: "vulnerable", duration: 3 }, { id: "exposed", duration: 3 }, { id: "slowed", duration: 3 }
-        ] }
-    },
     // What is left of it when it dies (the Unstable trait).
     "splinterburst": {
         id: "splinterburst",
@@ -1979,7 +1924,7 @@ export const AbilityDefinitions = {
         range: "ranged",
         tags: ["physical", "multihit", "chaotic"],
         battleMessage: "Splinters of glass fly in every direction!",
-        icon: { col: 21, row: 16 },
+        icon: { col: 18, row: 16 },
         animationId: "splinterburst",
         targeting: { scope: "random_any", select: "random", allowRepeats: true },
         multihit: { min: 1, max: 4, distinctChecks: true },

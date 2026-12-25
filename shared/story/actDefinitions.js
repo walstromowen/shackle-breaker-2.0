@@ -86,7 +86,8 @@ export const ACT_DEFINITIONS = {
             SCORCHED_VAGRANT: { abilities: ['inferno'] },
             DUNE_MAW:         { abilities: ['wrap'], traits: ['tough'] },
             THUNDER_LOCUST:   {},
-            FULGURITE_CONSTRUCT: { abilities: ['overload'] },
+            FULGURITE_CONSTRUCT: {},   // its lightning deepens with enemyInsightRanks
+            GLASS_GOLEM:      { abilities: ['earthquake'] },
             CALCIFIED_CRUSADER: { abilities: ['shield_bash', 'cleave'], traits: ['tough'] },
             // --- snowy mountains ---
             SNOW_LEOPARD:     { abilities: ['hit_and_run'] },

@@ -101,7 +101,7 @@ test('everything it is made of exists: objects, pictures, fights', () => {
         const table = SpawnTableDefinitions[id];
         assert.ok(table, id);
         for (const e of JSON.stringify(table).match(/"id":"[A-Z0-9_]+"/g) || []) assert.ok(ENTITY_DEFINITIONS[e.slice(6, -1)], e);
-        assert.deepEqual([...new Set(table.pools.flatMap((p) => p.members.map((m) => m.id)))].sort(), ['FULGURITE_CONSTRUCT', 'SHACKLED_SPIRIT', 'WOLF'], `${id}: wolves, shackled spirits and fulgurite constructs, nothing else`);
+        assert.deepEqual([...new Set(table.pools.flatMap((p) => p.members.map((m) => m.id)))].sort(), ['FULGURITE_CONSTRUCT', 'GLASS_GOLEM', 'SHACKLED_SPIRIT', 'WOLF'], `${id}: wolves, shackled spirits, fulgurite constructs and glass golems, nothing else`);
     }
 });
 

@@ -535,6 +535,7 @@ ui_icons: './assets/icons/ui_icons.png',
     skeletalWarriorPortrait: './assets/sprites/skeletal_warrior/skeletal_warrior_portrait.png',
     floatingSkullPortrait: './assets/sprites/floating_skull/floating_skull_portrait.png',
     fulguriteConstructPortrait: './assets/sprites/fulgurite_construct/fulgurite_construct_portrait.png',   // the Sea of Glass: 192 px frames (tools/art/fulguriteConstruct.py)
+    glassGolemPortrait: './assets/sprites/glass_golem/glass_golem_portrait.png',   // the Sea of Glass: 192 px frames (tools/art/glassGolem.py)
     shackledSpiritPortrait: './assets/sprites/shackled_spirit/shackled_spirit_portrait.png',
     ancientCultistPortrait: './assets/sprites/ancient_cultist/ancient_cultist_portrait.png',
     infernusSentinelPortrait: './assets/sprites/infernus_sentinel/infernus_sentinel_portrait.png',
@@ -799,7 +800,6 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     frostWardSfx: './assets/audio/sfx/abilities/insight/frost_ward.mp3',
     chainLightningSfx: './assets/audio/sfx/abilities/insight/chain_lightning.mp3',
     glassShatterSfx: './assets/audio/sfx/abilities/glass_shatter.mp3',
-    glassReformSfx: './assets/audio/sfx/abilities/glass_reform.mp3',
     lightningStrikeChargeSfx: './assets/audio/sfx/abilities/insight/lightning_strike_charge.mp3',
     lightningStrikeImpactSfx: './assets/audio/sfx/abilities/insight/lightning_strike_impact.mp3',
     immolateSfx: './assets/audio/sfx/abilities/insight/immolate.mp3',
@@ -899,6 +899,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     miragewrightCry: './assets/audio/sfx/cries/miragewright_cry.mp3',
     calcifiedCrusaderCry: './assets/audio/sfx/cries/calcified_crusader_cry.mp3',
     fulguriteConstructCry: './assets/audio/sfx/cries/fulgurite_construct_cry.mp3',
+    glassGolemCry: './assets/audio/sfx/cries/glass_golem_cry.mp3',
     thunderLocustCry: './assets/audio/sfx/cries/thunder_locust_cry.mp3',
     shadyMerchantCry: './assets/audio/sfx/cries/shady_merchant_cry.mp3',
     skeletalWarriorCry: './assets/audio/sfx/cries/skeletal_warrior_cry.mp3',

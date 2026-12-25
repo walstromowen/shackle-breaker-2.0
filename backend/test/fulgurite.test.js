@@ -1,11 +1,11 @@
-// backend/test/fulgurite.test.js: `npm test`. The Fulgurite Construct (the Sea of Glass): an enemy of which nothing can be counted on.
+// backend/test/fulgurite.test.js: `npm test`. The enemies made of the Sea of Glass: the Fulgurite Construct, of which nothing
+// can be counted on, and the Glass Golem, of which everything can.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { AbilitySystem } from '../../shared/abilities/abilitySystem.js';
 import { AbilityFactory } from '../../shared/abilities/abilityFactory.js';
 import { AbilityDefinitions as A } from '../../shared/abilities/abilityDefinitions.js';
-import { StatusEffectDefinitions as SD } from '../../shared/abilities/statusEffectDefinitions.js';
 import { TRAIT_DEFINITIONS } from '../../shared/abilities/traitDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../shared/characters/entityDefinitions.js';
 import { EntityFactory } from '../../shared/characters/entityFactory.js';
@@ -16,42 +16,45 @@ import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
 
 const log = console.log; console.log = () => {};
 test.after(() => { console.log = log; });
-const def = ENTITY_DEFINITIONS.FULGURITE_CONSTRUCT;
+const def = ENTITY_DEFINITIONS.FULGURITE_CONSTRUCT, golem = ENTITY_DEFINITIONS.GLASS_GOLEM;
 const fighter = (id, team, level = 8) => { const c = new CombatantModel(EntityFactory.create(id, { level })); c.team = team; return c; };
-const OWN = ['crooked_lash', 'wild_discharge', 'refraction', 'reassemble'];
 
-test('it is drawn, heard, and drops things that exist', () => {
+test('both are drawn, heard, and drop things that exist', () => {
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
-    for (const key of [def.spritePortrait, def.crySound, def.deathSound]) {
-        const m = main.match(new RegExp(`\\b${key}:\\s*'([^']+)'`));
-        assert.ok(m && fs.existsSync(new URL(`../../frontend/src/${m[1].replace('./', '')}`, import.meta.url)), key);
+    for (const [name, d] of [['fulgurite_construct', def], ['glass_golem', golem]]) {
+        for (const key of [d.spritePortrait, d.crySound, d.deathSound]) {
+            const m = main.match(new RegExp(`\\b${key}:\\s*'([^']+)'`));
+            assert.ok(m && fs.existsSync(new URL(`../../frontend/src/${m[1].replace('./', '')}`, import.meta.url)), key);
+        }
+        const png = fs.readFileSync(new URL(`../../frontend/src/assets/sprites/${name}/${name}_portrait.png`, import.meta.url));
+        assert.equal(png.readUInt32BE(16), 16 * d.frameSize);
+        assert.equal(png.readUInt32BE(20), Math.ceil(d.battlePortraitFramesFront / 16) * d.frameSize, 'a frame for each of its loop');
+        for (const i of LootTableDefinitions[d.lootTableId].items) assert.ok(ItemDefinitions[i.id], i.id);
     }
-    const png = fs.readFileSync(new URL('../../frontend/src/assets/sprites/fulgurite_construct/fulgurite_construct_portrait.png', import.meta.url));
-    assert.equal(png.readUInt32BE(16), 16 * def.frameSize);
-    assert.equal(png.readUInt32BE(20), Math.ceil(def.battlePortraitFramesFront / 16) * def.frameSize, 'a frame for each of its loop');
-    for (const i of LootTableDefinitions[def.lootTableId].items) assert.ok(ItemDefinitions[i.id], i.id);
-    for (const id of OWN) assert.ok(def.abilities.includes(id), id);
 });
 
-test('no blow of it is like the last: the force, the kind of harm and the affliction are rolled each time', () => {
-    const hits = { crooked_lash: new Set(), refraction: new Set() }, sizes = [], ills = new Set();
-    for (const id of Object.keys(hits)) for (let i = 0; i < 400; i++) {
-        const me = fighter('FULGURITE_CONSTRUCT', 'enemy'), foe = fighter('LEGIONARY', 'party', 20);
-        const r = AbilitySystem.execute(id, me, foe);
-        const m = r.message.match(/takes (\d+) (\w+) damage/);
-        if (!m) continue;
-        hits[id].add(m[2]);
-        if (id === 'crooked_lash') sizes.push(Number(m[1]));
-        for (const s of r.addedTags) ills.add(s);
+test('the construct attacks with lightning and nothing else: the Insight\'s spells and Wild Discharge, more of them as its Insight deepens', () => {
+    const attacks = (rank) => {
+        const e = EntityFactory.create('FULGURITE_CONSTRUCT', { level: 8, insights: { lightning: rank } });
+        return new CombatantModel(e).abilities.map((a) => a.id).filter((id) => id !== 'rest').sort();
+    };
+    assert.equal(def.insights.lightning, 3);
+    assert.deepEqual(attacks(3), ['chain_lightning', 'overload', 'shock', 'wild_discharge']);
+    assert.deepEqual(attacks(5), ['chain_lightning', 'lightning_strike', 'overload', 'shock', 'thunderstorm', 'wild_discharge']);
+    for (const id of attacks(5)) for (const e of A[id].effects) assert.equal(e.damageType, 'lightning', id);
+});
+
+test('its own two moves roll their force for every hit', () => {
+    const sizes = [];
+    for (let i = 0; i < 400; i++) {
+        const r = AbilitySystem.execute('wild_discharge', fighter('FULGURITE_CONSTRUCT', 'enemy'), fighter('LEGIONARY', 'party', 20));
+        const m = r.message.match(/takes (\d+) damage(?! \(Crit)/);
+        if (m) sizes.push(Number(m[1]));
     }
-    assert.deepEqual([...hits.crooked_lash].sort(), ['blunt', 'pierce', 'slash']);
-    assert.equal(hits.refraction.size, 9, `every element: ${[...hits.refraction]}`);
-    assert.ok(Math.max(...sizes) > 4 * Math.max(1, Math.min(...sizes)), `from ${Math.min(...sizes)} to ${Math.max(...sizes)}`);
-    assert.ok(ills.size >= 6, `${[...ills]}`);
-    for (const id of ['crooked_lash', 'wild_discharge', 'refraction', 'splinterburst']) for (const e of A[id].effects) {
+    assert.ok(Math.max(...sizes) > 2 * Math.max(1, Math.min(...sizes)), `from ${Math.min(...sizes)} to ${Math.max(...sizes)}`);
+    for (const id of ['wild_discharge', 'splinterburst']) for (const e of A[id].effects) {
         assert.ok(Math.abs((e.powerRange[0] + e.powerRange[1]) / 2 - e.power) < 1e-9, `${id}: its written power is the average`);
     }
-    for (const id of ['refraction', 'reassemble']) for (const s of A[id].randomStatus.pool) assert.ok(SD[s.id], s.id);
 });
 
 test('its lightning strikes anyone on the field, its own side and itself too', () => {
@@ -64,20 +67,6 @@ test('its lightning strikes anyone on the field, its own side and itself too', (
     assert.ok(me.stats.resistance['lightning'] > 0.7, 'what it does to itself it hardly feels');
 });
 
-test('reassembling mends it by some amount and changes it, for better or worse', () => {
-    const got = new Set(), healed = new Set();
-    for (let i = 0; i < 200; i++) {
-        const me = fighter('FULGURITE_CONSTRUCT', 'enemy', 20);
-        me.modifyResource('hp', -Math.floor(me.maxHp * 0.7));
-        const was = me.hp, r = AbilitySystem.execute('reassemble', me, me);
-        assert.ok(r.success);
-        healed.add(me.hp - was);
-        r.addedTags.forEach(t => got.add(t));
-    }
-    assert.equal(got.size, A.reassemble.randomStatus.pool.length, `${[...got]}`);
-    assert.ok(healed.size > 3, `${[...healed]}`);
-});
-
 test('it bursts when it dies, at anyone; glass does not bleed, and a hammer is the way in', () => {
     assert.ok(def.traits.includes('unstable'));
     assert.equal(TRAIT_DEFINITIONS.unstable.triggers.onDeath.ability, 'splinterburst');
@@ -87,4 +76,13 @@ test('it bursts when it dies, at anyone; glass does not bleed, and a hammer is t
     assert.ok(TargetingResolver.resolve(burst, me, me, { activeEnemies: [me], activeParty: [a] }, true).every(t => t === a));
     assert.ok(me.stats.resistance['blunt'] < 0);
     assert.ok(def.tags.includes('CONSTRUCT'));
+});
+
+test('the golem is slow, heavy and hard to cut; a hammer and the cold are the way in', () => {
+    const g = fighter('GLASS_GOLEM', 'enemy'), c = fighter('FULGURITE_CONSTRUCT', 'enemy');
+    assert.ok(g.maxHp > 1.25 * c.maxHp, `${g.maxHp} to ${c.maxHp}`);
+    assert.ok(g.stats.speed < c.stats.speed);
+    for (const t of ['slash', 'pierce', 'lightning']) assert.ok(g.stats.resistance[t] >= 0.4, t);
+    for (const t of ['blunt', 'ice']) assert.ok(g.stats.resistance[t] < 0, t);
+    for (const id of golem.abilities) assert.ok(A[id], id);
 });

@@ -930,6 +930,16 @@ export const LootTableDefinitions = {
             { id: "shocking_ring", dropRate: 0.04 },
         ]
     },
+    "glass_golem_drops": {
+        type: "independent",
+        items: [
+            { id: "sand", dropRate: 0.7, min: 2, max: 5 },
+            { id: "coal", dropRate: 0.25, min: 1, max: 3 },
+            { id: "salt", dropRate: 0.25 },
+            { id: "insight_of_light", dropRate: 0.08 },
+            { id: "insight_of_earth", dropRate: 0.06 },
+        ]
+    },
     "thunder_locust_drops": {
         type: "independent",
         items: [

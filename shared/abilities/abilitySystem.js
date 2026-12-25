@@ -168,9 +168,7 @@ export class AbilitySystem {
         // 2. Process Status Effects (Only if the attack didn't miss)
         // The wielder's enchanted weapons (items/enchantments.js) add their status chances to a damaging hit on an enemy: to the ability's own chance
         // of the same status (one roll), or as a roll of their own.
-        // `randomStatus: { chance, pool: [status, ...] }`: on that chance, one of the pool, whichever it turns out to be (Refraction, Reassemble)
-        const chaos = attackHit && def.randomStatus && rng() <= (def.randomStatus.chance ?? 1) ? [{ chance: 1, ...this._pick(def.randomStatus.pool) }] : [];
-        const statusList = this._withEnchantmentStatuses([...(Array.isArray(def.statusEffects) ? def.statusEffects : []), ...chaos], source, target, dealtDamage && attackHit);
+        const statusList = this._withEnchantmentStatuses(Array.isArray(def.statusEffects) ? def.statusEffects : [], source, target, dealtDamage && attackHit);
         if (attackHit && statusList.length) {
             for (const statusDef of statusList) {
                 if (statusDef.battleOnly && ctx.context === 'overworld') continue;   // e.g. the smoke bomb's evasion: only a fight has turns to spend it in
@@ -228,16 +226,12 @@ export class AbilitySystem {
         return result;
     }
 
-    static _pick(list) { return list[Math.floor(rng() * list.length)]; }
-
     /* An effect as the dice make it this time: `powerRange: [least, most]` rolls its power (its `power` is what it comes to on average, for whoever
-       reads the ability without using it) and `damageTypes: [...]` which kind of damage it does. Rolled again for every hit of a multihit. */
+       reads the ability without using it). Rolled again for every hit of a multihit. */
     static _rolled(effect) {
-        if (!effect.powerRange && !effect.damageTypes) return effect;
-        const out = { ...effect };
-        if (effect.powerRange) out.power = effect.powerRange[0] + rng() * (effect.powerRange[1] - effect.powerRange[0]);
-        if (effect.damageTypes) out.damageType = this._pick(effect.damageTypes);
-        return out;
+        if (!effect.powerRange) return effect;
+        const [least, most] = effect.powerRange;
+        return { ...effect, power: least + rng() * (most - least) };
     }
 
     /* The ability's statuses with the source's enchantment bonuses folded in (only on a damaging hit, only on someone of the other side). */
@@ -346,7 +340,7 @@ export class AbilitySystem {
             // a blow at stamina or insight says what it really took: no more than was there (Mind Siphon on a mind nearly empty)
             const told = targetResource === 'hp' ? calc.damage : Math.min(calc.damage, resourceBefore);
             const template = calc.crit ? (def.critMessage || "{target} takes {damage} damage (Critical)") : (def.hitMessage || "{target} takes {damage} damage");
-            calc.message = this._parseMessage(template, source, target, def, { damage: told, type: effect.damageType });
+            calc.message = this._parseMessage(template, source, target, def, { damage: told });
             if (shattered) calc.message = `${this._parseMessage(shattered.message || "{target}'s guard is broken!", source, target, def)} ${calc.message}`;
             
             if (targetResource !== 'hp') {
@@ -697,7 +691,6 @@ export class AbilitySystem {
             .replace(/{ability}/g, def?.name || "the action");
             
         if (extra.damage !== undefined) msg = msg.replace(/{damage}/g, extra.damage);
-        if (extra.type !== undefined) msg = msg.replace(/{type}/g, extra.type);
         if (extra.status !== undefined) msg = msg.replace(/{status}/g, extra.status);
         if (extra.amount !== undefined) msg = msg.replace(/{amount}/g, extra.amount);
         // HP is an abbreviation and stays in capitals; the other resources are ordinary words ("recovers 10 stamina")

@@ -75,7 +75,7 @@ test('the enemy casters hold no Insight: they know ranks, deeper each act, and t
         for (const item of Object.values(d.equipment || {})) assert.ok(!X.elementOfInsight(item), `${id} holds ${item}`);
     }
     const casters = Object.entries(E).filter(([, d]) => d.insights).map(([id]) => id).sort();
-    assert.deepEqual(casters, ['ANCIENT_CULTIST', 'MAGIC_ADDICT', 'MIRAGEWRIGHT', 'RIME_HERMIT', 'SCORCHED_VAGRANT']);   // (the Rime Hermit: the snow's caster)
+    assert.deepEqual(casters, ['ANCIENT_CULTIST', 'FULGURITE_CONSTRUCT', 'MAGIC_ADDICT', 'MIRAGEWRIGHT', 'RIME_HERMIT', 'SCORCHED_VAGRANT']);   // (the Rime Hermit: the snow's caster; the construct: the Sea of Glass's)
     const saved = gameState.milestones;
     try {
         const make = (milestones) => {

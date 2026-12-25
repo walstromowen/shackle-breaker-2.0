@@ -31,6 +31,7 @@ const NOTES = {
     FLOATING_SKULL: 'A skull kept aloft by a lingering spell.',
     SHACKLED_SPIRIT: 'A soul still bound. Steel passes mostly through it.',
     FULGURITE_CONSTRUCT: 'Lightning went into the sand and got up again. Even it does not know what it will do next.',
+    GLASS_GOLEM: 'Slabs of storm glass standing like a man. It is in no hurry.',
     ANCIENT_CULTIST: 'Dead long ago and still chanting.',
     DOG: 'Loyal once. Hungry now.',
     WOLF: 'Hunts in the cold and does not tire easily.',

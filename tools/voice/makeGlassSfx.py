@@ -1,5 +1,5 @@
-"""The Fulgurite Construct's glass (frontend/src/assets/audio/sfx/abilities/): glass_shatter.mp3, a plate of it bursting, and glass_reform.mp3, the same
-thing backwards, the pieces drawn in and closing. Made of sums of ringing shards and a crack of noise, no recording: the same files every time.
+"""The Sea of Glass creatures' own glass (frontend/src/assets/audio/sfx/abilities/): glass_shatter.mp3, a plate of it bursting. Made of sums of ringing
+shards and a crack of noise, no recording: the same file every time.
 
     python3 tools/voice/makeGlassSfx.py        (needs ffmpeg)
 """
@@ -44,4 +44,3 @@ def save(name, audio):
 
 if __name__ == '__main__':
     save('glass_shatter.mp3', shatter(1.1, 5))
-    save('glass_reform.mp3', shatter(0.9, 8)[::-1])

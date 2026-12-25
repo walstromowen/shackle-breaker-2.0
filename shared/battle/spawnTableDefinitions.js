@@ -204,7 +204,7 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // SEA OF GLASS BATTLES: wolves in packs, shackled spirits (more by night) and fulgurite constructs, each kind by itself
+    // SEA OF GLASS BATTLES: wolves in packs, shackled spirits (more by night), fulgurite constructs and glass golems, each kind by itself
     // ==========================================
     "sea_of_glass_battles_day": {
         type: "faction_pool",
@@ -246,6 +246,19 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'FULGURITE_CONSTRUCT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "golem",
+                weight: 28,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 1 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 1, maxSize: 2 }
+                },
+                members: [
+                    { id: 'GLASS_GOLEM', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
                 ]
             }
         ]
@@ -292,6 +305,19 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'FULGURITE_CONSTRUCT', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
+            },
+            {
+                factionId: "golem",
+                weight: 28,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 1 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 1, maxSize: 2 }
+                },
+                members: [
+                    { id: 'GLASS_GOLEM', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                ]
             }
         ]
     },
@@ -336,6 +362,19 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'FULGURITE_CONSTRUCT', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "golem",
+                weight: 32,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 1 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 1, maxSize: 2 }
+                },
+                members: [
+                    { id: 'GLASS_GOLEM', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
                 ]
             }
         ]

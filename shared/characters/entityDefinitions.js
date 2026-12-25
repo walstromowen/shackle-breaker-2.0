@@ -814,8 +814,8 @@ export const ENTITY_DEFINITIONS = {
     },
 
     // Fulgurite: what lightning leaves when it goes into sand, a crooked tube of glass. Here it has gone in so often, and so much of it, that some of it
-    // got up. Nobody made it and nothing drives it but the spark still caught in its chest, so nothing it does can be counted on: how hard it hits and
-    // with what, whom its lightning finds (its own side as well), what it turns into when it puts itself back together, and whether it bursts when it dies.
+    // got up. Nobody made it and nothing drives it but the spark still caught in its chest, so nothing it does can be counted on. It has lightning
+    // and nothing else: the Insight's own spells, and Wild Discharge, which finds anyone, its own side as well; and it bursts when it dies.
     // Lightning is home to it and blades skid off; it is glass, though, and a hammer goes through it.
     "FULGURITE_CONSTRUCT": {
         ...BASE_ENTITY,
@@ -831,15 +831,44 @@ export const ENTITY_DEFINITIONS = {
         attributes: { vigor: 9, strength: 10, dexterity: 10, intelligence: 8, attunement: 13 },
         baseStats: {
             ...BASE_ENTITY.baseStats,
-            maxHp: 12, maxStamina: 12, maxInsight: 14, staminaRecovery: 2, insightRecovery: 2, speed: 9, critical: 0.15,
+            maxHp: 12, maxStamina: 12, maxInsight: 20, staminaRecovery: 2, insightRecovery: 3, speed: 9, critical: 0.15,
             baseDefense: { blunt: -4, slash: 3, pierce: 2, fire: 2, lightning: 8, earth: 2, wind: -1 },
             baseResistance: { blunt: -0.4, slash: 0.3, pierce: 0.2, fire: 0.25, lightning: 0.85, earth: 0.25, wind: -0.2 },
-            baseAttack: { slash: 4, pierce: 4, blunt: 4, fire: 4, ice: 4, lightning: 4, water: 4, wind: 4, earth: 4, arcane: 4, light: 4, dark: 4 }
+            baseAttack: { pierce: 4, lightning: 2 }
         },
         currencyReward: { min: 2, max: 14 },
         lootTableId: "fulgurite_construct_drops",
-        abilities: [...BASE_ENTITY.abilities, "crooked_lash", "wild_discharge", "refraction", "reassemble"],
+        insights: { lightning: 3 },     // Shock, Overload, Chain Lightning; the acts teach it Lightning Strike and Thunderstorm (actDefinitions enemyInsightRanks)
+        insightAttack: false,           // its baseAttack already counts its magic
+        abilities: [...BASE_ENTITY.abilities, "wild_discharge"],
         tags: ["CONSTRUCT", "MAGICAL", "GLASS", "DESERT"]
+    },
+
+    // The same glass, and all the construct is not: slabs of it as thick as a wall, piled into the shape of a man, slow, patient and very heavy. It fights
+    // with its fists and the ground, and now and then lets out the light it has been holding. Blades and points find nothing to bite on and lightning
+    // runs off it; a hammer cracks it, and so does the cold, which glass that thick cannot take.
+    "GLASS_GOLEM": {
+        ...BASE_ENTITY,
+        name: "Glass Golem",
+        level: 1,
+        frameSize: 192,                  // tools/art/glassGolem.py: 32 frames, facing the party
+        battlePortraitFramesFront: 32,
+        spritePortrait: "glassGolemPortrait",
+        crySound: "glassGolemCry",           // slabs of glass grinding (tools/voice/makeGlassGolemCry.sh)
+        deathSound: "glassShatterSfx",       // and all of it coming down (tools/voice/makeGlassSfx.py)
+        statMultipliers: { hpPerVigor: 3, staminaPerDex: 2, insightPerAtt: 2 },
+        attributes: { vigor: 14, strength: 14, dexterity: 6, intelligence: 4, attunement: 10 },
+        baseStats: {
+            ...BASE_ENTITY.baseStats,
+            maxHp: 18, maxStamina: 26, maxInsight: 14, staminaRecovery: 5, insightRecovery: 2, speed: 3, critical: 0.05,
+            baseDefense: { blunt: -2, slash: 6, pierce: 6, fire: 2, ice: -3, lightning: 4, earth: 3, light: 5 },
+            baseResistance: { blunt: -0.25, slash: 0.4, pierce: 0.4, fire: 0.2, ice: -0.35, lightning: 0.5, earth: 0.25, light: 0.6 },
+            baseAttack: { blunt: 6, earth: 4, light: 8 }
+        },
+        currencyReward: { min: 6, max: 20 },
+        lootTableId: "glass_golem_drops",
+        abilities: [...BASE_ENTITY.abilities, "wild_swing", "guard_break", "radiance"],
+        tags: ["CONSTRUCT", "MAGICAL", "GLASS", "DESERT", "ELITE"]
     },
 
     // Skeleton mage of a forgotten order: wields both halves of the old rites. Dark: Spirit Reap (from the staff) and Raise Dead.

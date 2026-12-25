@@ -34,20 +34,7 @@ const restoring = ({ big, hex, pale, hue, sound, pitch }) => {
 };
 
 export const BattleAnimationDefinitions = {
-    // ---- the Fulgurite Construct's (abilityDefinitions: crooked_lash, wild_discharge, refraction, reassemble, splinterburst) ----
-    // Crooked Lash: it is suddenly there, and the claw comes in from two sides at once; chips of glass fly.
-    "crooked_lash": anim(1.0, {
-        seconds: true,
-        hit: 0.4,
-        audio: [sfx(0.05, 'clawSfx', { volume: 0.9, pitch: 1.35 }), sfx('hit', 'glassShatterSfx', { volume: 0.6, pitch: 1.2 })],
-        actor: lunge(0.1, 0.55, 150),
-        vfx: [
-            spawn(0.3, 'clawAnimation', { frames: 8, life: 0.3, move: 'swipe_diagonal_alt', scale: 2.2 }),
-            spawn('hit', 'slashAnimation', { frames: 8, life: 0.25, move: 'swipe_diagonal', scale: 1.7 }),
-            burst('hit', { count: 14, color: '#7fb9bd', shape: 'fleck', scale: 0.8, glow: false, minSpeed: 140, maxSpeed: 380, minLife: 0.3, maxLife: 0.6, gravity: 700 })
-        ],
-        target: { shake: shake('hit', 'hit+0.35', 38), flash: flash('hit', 'hit+0.25', 'brightness(230%)') }
-    }),
+    // ---- the Fulgurite Construct's (abilityDefinitions: wild_discharge, splinterburst) ----
     // Wild Discharge (one bolt of the two to six): no aim and no warning, the bolt jumps out of its chest and is there.
     "wild_discharge": anim(0.7, {
         seconds: true,
@@ -60,30 +47,6 @@ export const BattleAnimationDefinitions = {
             burst('hit', { count: 14, color: '#bfeefa', shape: 'streak', length: 55, scale: 0.6, minSpeed: 220, maxSpeed: 520, minLife: 0.15, maxLife: 0.3 })
         ],
         target: { shake: shake('hit', 'hit+0.4', 36), flash: flash('hit', 'hit+0.35', 'brightness(300%) drop-shadow(0 0 12px #9fe4f4)') }
-    }),
-    // Refraction (one blast of the one to four): the light splits into its colours on the way and lands as a spray of all of them.
-    "refraction": anim(0.95, {
-        seconds: true,
-        hit: 0.5,
-        audio: [sfx(0, 'lightShimmerSfx', { volume: 0.8, pitch: 1.4 }), sfx('hit', 'glassShatterSfx', { volume: 0.7, pitch: 1.2 })],
-        background: background(0, 0.95, 'current', 'brightness(70%) saturate(130%)'),
-        actor: { flash: flash(0, 0.4, 'brightness(230%) hue-rotate(60deg) saturate(200%)') },
-        vfx: [
-            ...['red', 'gold', 'green', 'blue', 'violet'].map((hue, i) => travel(0.04 * i, 'arcaneDartAnimation', { life: 0.45, frames: 8, scale: 1.1, offsetY: (i - 2) * 26, filter: tint(hue) })),
-            ...['#ff7a5a', '#ffd76a', '#8ae88a', '#7ab8ff', '#c89aff'].map((color) => burst('hit', { count: 5, color, scale: 0.7, minSpeed: 140, maxSpeed: 360, minLife: 0.25, maxLife: 0.45 }))
-        ],
-        target: { shake: shake('hit', 'hit+0.4', 32), flash: flash('hit', 'hit+0.4', 'brightness(230%) hue-rotate(180deg) saturate(250%)') }
-    }),
-    // Reassemble: it shakes itself to pieces, the pieces hang about it, and all at once they are back.
-    "reassemble": anim(1.7, {
-        seconds: true,
-        audio: [sfx(0.02, 'glassShatterSfx', { volume: 0.55, pitch: 0.85 }), sfx(0.35, 'glassReformSfx', { volume: 0.8 })],
-        actor: wobble(0, 0.95, 46, { flash: flash(0.95, 1.4, 'brightness(260%) drop-shadow(0 0 10px #9fe4f4)') }),
-        vfx: [
-            ...repeat(0.05, 6, 0.13, t => burst(t, { count: 6, color: '#cbbfa2', shape: 'fleck', scale: 1.0, glow: false, area: [120, 150], minSpeed: 60, maxSpeed: 220, minLife: 0.4, maxLife: 0.8, gravity: 120 })),
-            ...[0, 1.571, 3.142, 4.712].map(phase => orbit(0.3, { life: 0.8, turns: 1.3, radius: 120, squash: 0.6, phase, scale: 0.6, color: '#9fe4f4' })),
-            burst(1.0, { count: 16, color: '#dff6ff', shape: 'streak', length: 45, scale: 0.6, minSpeed: 200, maxSpeed: 420, minLife: 0.15, maxLife: 0.3 })
-        ]
     }),
     // Splinterburst (one of the one to four who are hit): glass from where it stood, and it does not come softly.
     "splinterburst": anim(0.7, {
