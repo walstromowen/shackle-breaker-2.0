@@ -105,6 +105,7 @@ export class TerrainGenerator {
         this.temperatureNoise = new PerlinNoise(this.seed + 12345);
         this.moistureNoise = new PerlinNoise(this.seed + 54321);
         this.map = this.land && WORLD_MAP.ON ? new WorldMap(this, PerlinNoise) : null;   // (worldMap.js: which land lies where)
+        if (this.map) [this.BLIGHT, this.BLIGHT_RAG] = WORLD_MAP.MARCH;
         this.ocean = this.land ? new Ocean(this, PerlinNoise) : null;   // (ocean.js: only where the land is planned, whose routes go on over it)
         this.plainsNoise = new PerlinNoise(this.seed + 31337);   // the third biome field (see getBiomeAt)
         /* Ragged biome borders: the position the three biome fields are read at is shaken by three layers of noise (see getBiomeAt): a slow layer
@@ -193,7 +194,7 @@ export class TerrainGenerator {
     }
     /* the land the climate makes of a cell, whatever water lies there */
     _climateAt(col, row, key = null) {
-        if (this.ocean && this.ocean.open(col, row) > 0) return biomeFactory.getBiome('PLAINS');   // (an island)
+        if (this.ocean && this.ocean.open(col, row) > 12) return biomeFactory.getBiome('PLAINS');   // (an island: none is nearer the shore)
         const BIOME_FREQ = 0.0028;   // biome regions are a few hundred cells across
         /* One smooth field per biome (cold = snowy mountains, dry = desert, plus plains); the biome of a cell is the field that is highest there.
            Cutting ONE field into thirds would make the middle biome a thin band that wraps around the other two (a ring); with a field each,

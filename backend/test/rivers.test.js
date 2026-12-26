@@ -84,7 +84,7 @@ test('no other rivers, no castle, outpost or Sea of Glass in the way of one, and
 test('the islands of the seas are plains', () => {
     let n = 0;
     for (const { T: t } of WORLDS) for (let y = -1000; y < 1000; y += 9) for (let x = -1000; x < 1000; x += 9) {
-        if (t.ocean.open(x, y) <= 0) continue;
+        if (t.ocean.open(x, y) <= 12) continue;   // (nearer in, it is the coast's own land)
         const id = t._naturalBiomeAt(x, y).id;
         if (id !== 'OCEAN') { n++; assert.equal(id, 'PLAINS', `${x},${y}`); }
     }

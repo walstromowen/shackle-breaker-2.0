@@ -38,7 +38,7 @@ export class Ocean {
     _n(noise, c, r, f, k = 0) { const g = this.gen; return noise.get(c * f + g.offsetX + k, r * f + g.offsetY + k); }
     /* the seas that can reach a cell: { x, y, r, long, cos, sin } */
     _near(c, r) {
-        if (this.gen.map) return this.gen.map.seas;
+        if (this.gen.map) return [];
         const R = OCEAN.REGION, rx = Math.floor(c / R), ry = Math.floor(r / R), k = rx * 65536 + ry;
         let out = this._seas.get(k);
         if (!out) {
@@ -86,7 +86,7 @@ export class Ocean {
         // gulfs and broad capes
         sea += 170 * this._n(this.noise, c, r, 0.0036) + 75 * this._n(this.noise, c, r, 0.0085, 40);
         if (sea < -150) return sea;
-        const s = Math.min(sea, Math.hypot(c, r) - O.START_CLEAR);
+        const map = this.gen.map, s = Math.min(sea, Math.hypot(c, r) - O.START_CLEAR, map ? map.shore(c, r) : Infinity);
         // the coast: broad bays and headlands, coves in those, and a ragged edge
         return s + 14 * this._n(this.fine, c, r, 0.021) + 5 * this._n(this.fine, c, r, 0.06, 90) + 2 * this._n(this.fine, c, r, 0.17, 180);
     }

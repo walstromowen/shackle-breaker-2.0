@@ -1,6 +1,6 @@
 // backend/test/worldmap.test.js: `npm test`. The world map (world/worldMap.js): every world has the capital in its middle, and from there on without end
 // snow to the north and the north-east, ocean to the east and the south-east, the Sea of Glass between it and the desert, desert to the south and the
-// south-west, and plains to the west and the north-west, where a lesser ocean lies in them.
+// south-west, and plains to the west and the north-west. One river loops from the ocean round the west of the capital and back to it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
@@ -19,20 +19,27 @@ test('the lands lie the same way round in every world, and each goes on without 
         assert.deepEqual(T.castles.castles.sitesIn(-2500, -2500, 2500, 2500).map((s) => s.id), ['capital'], 'one capital');
         assert.equal(T.castles.siteAt(m.x, m.y).id, 'capital', 'in the middle');
         for (const [deg, id] of [[0, 'OCEAN'], [45, 'OCEAN'], [90, 'DESERT'], [135, 'DESERT'], [180, 'PLAINS'], [225, 'PLAINS'], [270, 'SNOWY_MOUNTAINS'], [315, 'SNOWY_MOUNTAINS']])
-            for (const d of [deg === 225 ? 2000 : 1500, 2600, 5000, 20000]) {   // (the lesser ocean ends before the first)
+            for (const d of [1500, 2600, 5000, 20000]) {
                 const x = Math.round(d * Math.cos(deg * Math.PI / 180)), y = Math.round(d * Math.sin(deg * Math.PI / 180)), n = share(T, x, y, id);
                 assert.ok(n > (id === 'OCEAN' ? 0.5 : 0.8), `${seed}: ${id} ${d} cells out at ${deg} degrees: ${n}`);
             }
         // south of the capital, from the desert east: sand, glass, water, and nothing else
-        for (const y of [900, 1600, 4000, 20000]) {
+        for (const y of [1200, 1800, 4000, 20000]) {
             const seen = [];
             for (let x = 0; x < y + 1200; x += 6) { const id = T.getBiomeAt(m.x + x, m.y + y).id; if (!seen.length || seen.at(-1)[0] !== id) seen.push([id, x]); }
             const first = (id) => (seen.find((q) => q[0] === id) || [])[1];
             assert.equal(seen[0][0], 'DESERT');
             assert.ok(first('SEA_OF_GLASS') < first('OCEAN') - 120, `${seed}: glass between the desert and the ocean at ${y}: ${JSON.stringify(seen.slice(0, 6))}`);
         }
-        const q = T.map.seas[0];
-        assert.ok(q.x < m.x - 500 && q.y < m.y - 500 && share(T, q.x - m.x, q.y - m.y, 'OCEAN', 120) > 0.6, `${seed}: an ocean in the north-west`);
+        // the capital between the mountains and the ocean, the Blighted March all round it, and far more of the plains to the south than to the north
+        const next = (dx, dy, id) => { for (let d = 0; ; d += 4) if (T.getBiomeAt(m.x + dx * d, m.y + dy * d).id === id) return d; };
+        const [snow, sea, sand] = [next(0, -1, 'SNOWY_MOUNTAINS'), next(1, 0, 'OCEAN'), next(0, 1, 'DESERT')];
+        assert.ok(snow >= 320 && snow < 560 && sea >= 340 && sea < 720 && sand > snow + 120, `${seed}: snow ${snow}, sea ${sea}, desert ${sand}`);
+        for (let a = 0; a < 16; a++) {
+            const d = [220, 330].map((k) => T.getBiomeAt(m.x + Math.round(k * Math.cos(a * Math.PI / 8)), m.y + Math.round(k * Math.sin(a * Math.PI / 8))).id);
+            assert.equal(d[0], 'CAPITAL_BLIGHT', `${seed}: the March`);
+            assert.equal(d[1], 'PLAINS', `${seed}: its end`);
+        }
     }
 });
 
@@ -40,7 +47,7 @@ test('nothing big stands in a river: no town, lake, summit or mesa of bridges', 
     let near = 0;
     for (const seed of SEEDS.slice(0, 3)) {
         const T = world(seed).terrain, R = T.ocean.rivers;
-        for (let gy = -12; gy <= 12; gy++) for (let gx = -8; gx <= 12; gx++) {
+        for (let gy = -12; gy <= 12; gy++) for (let gx = -10; gx <= 14; gx++) {
             const n = T.land.node(gx, gy);
             if (!R.crosses(n.x - 20, n.y - 16, n.x + 20, n.y + 16)) continue;
             near++;
@@ -60,14 +67,14 @@ test('no two worlds are drawn alike', () => {
 test('a game begins in the plains, clear of the capital and the blight round it, and no river runs by the start, the capital or the Sea of Glass', () => {
     for (const seed of SEEDS) {
         const w = world(seed), T = w.terrain, m = T.map, sp = w.findSpawnPoint();
-        assert.ok(Math.hypot(sp.col - m.centre.x, sp.row - m.centre.y) > 330, 'away from the capital');
+        assert.ok(Math.hypot(sp.col - m.centre.x, sp.row - m.centre.y) > 460, 'away from the capital');
         assert.equal(T.getBiomeAt(sp.col, sp.row).id, 'PLAINS');
         let cells = 0;
         for (let r = -1000; r < 1200; r += 5) for (let c = -800; c < 1600; c += 5) {
             if (!T.ocean.river(c, r)) continue;
             cells++;
             assert.ok(Math.hypot(c, r) > 120, `${seed}: ${c},${r} by the start`);
-            assert.ok(Math.hypot(c - m.centre.x, r - m.centre.y) > 200, `${seed}: ${c},${r} by the capital`);
+            assert.ok(Math.hypot(c - m.centre.x, r - m.centre.y) > 300, `${seed}: ${c},${r} by the capital`);
             assert.ok(T.getBiomeAt(c, r).id !== 'SEA_OF_GLASS', `${seed}: ${c},${r} in the Sea of Glass`);
         }
         assert.ok(cells > 1200, `${seed}: ${cells} of river`);

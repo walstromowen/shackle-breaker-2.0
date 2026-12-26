@@ -112,7 +112,7 @@ export class GlassSites {
         let v = this._cells.get(k);
         if (v === undefined) {
             if (this._cells.size > 400000) this._cells.clear();
-            v = map ? map.glassAt(...this.terrain._ragged(col, row)) > 0 && this.terrain.ocean.open(col, row) < -WORLD_MAP.FRINGE[1] : this._inside(s, col, row);
+            v = map ? map.glassAt(...this.terrain._ragged(col, row)) > 0 && this.terrain.ocean.open(col, row) < -WORLD_MAP.FRINGE[1] && this.terrain.ocean.rivers.at(col, row) < -12 : this._inside(s, col, row);
             this._cells.set(k, v);
         }
         return v;
