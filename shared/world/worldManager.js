@@ -1434,6 +1434,7 @@ export class WorldManager {
         if (this._isCaveMouth(col, row)) return 'CAVE_ENTRANCE';
         if (this._nearCaveMouth(col, row)) return null;
         if (this._nearStair(col, row)) return null;
+        if (this._bridgeClear(col, row)) return null;
         const myTileId = this.getTileAt(col, row);
         if (this.isBlockedByFace(col, row) || this.isCliffFace(col, row) || this.isBiomeEdge(col, row)) return null;
         const tileMask = this.getSpecificMask(col, row, myTileId);
@@ -1724,7 +1725,44 @@ export class WorldManager {
         gameState.world.castleGatesOpened[site.id] = true;
         return true;
     }
-    canMove(fromCol, fromRow, toCol, toRow, direction) {
+    /* ---- natural bridges (bridgeSites.js) -------------------------------------------------------------------------------------
+       A pass is walked beneath its deck. `under` is whose level the walker is on there; a caller that does not say (a wanderer) never goes under. */
+    passAt(col, row) {
+        const b = this.terrain && this.terrain.castles && this.terrain.castles.bridges;
+        return b ? b.passAt(col, row) : null;
+    }
+    /* ground a natural bridge keeps bare (nothing grows there) */
+    _bridgeClear(col, row) {
+        const b = this.terrain && this.terrain.castles && this.terrain.castles.bridges;
+        return !!b && b.clearAt(col, row);
+    }
+    /* is the walker beneath the deck once they have stepped from one cell to the next? */
+    underAfter(fromCol, fromRow, toCol, toRow, under) {
+        const to = this.passAt(toCol, toRow);
+        if (!to) return false;
+        return this.passAt(fromCol, fromRow) === to ? !!under : this.getElevation(fromCol, fromRow) <= CONFIG.TILE_DEPTH[this.TILES.LAYER_2];
+    }
+    /* the level a walker stands on */
+    levelOf(col, row, under) {
+        return under && this.passAt(col, row) ? CONFIG.TILE_DEPTH[this.TILES.LAYER_2] : this.getElevation(col, row);
+    }
+    /* a step beneath a deck, into it or out of it: true / false, or null when it is none of these (the usual rules) */
+    _passMove(fromCol, fromRow, toCol, toRow, direction, under) {
+        if (under === undefined) return null;
+        const from = this.passAt(fromCol, fromRow), to = this.passAt(toCol, toRow);
+        const isUnder = !!from && under;
+        if (!isUnder && (!to || !this.underAfter(fromCol, fromRow, toCol, toRow, under))) return null;
+        if (from === to) return true;
+        // in and out only at its two ends, along the way it runs
+        const pass = isUnder ? from : to;
+        if ((direction === 'UP' || direction === 'DOWN') !== (pass.axis === 'NS')) return false;
+        if (to) return !from;
+        return this.getElevation(toCol, toRow) > 0 && this.getElevation(toCol, toRow) <= CONFIG.TILE_DEPTH[this.TILES.LAYER_2]
+            && !this.isBlockedByFace(toCol, toRow) && !this.getSolidObjectAt(toCol, toRow);
+    }
+    canMove(fromCol, fromRow, toCol, toRow, direction, under = undefined) {
+        const below = this._passMove(fromCol, fromRow, toCol, toRow, direction, under);
+        if (below !== null) return below;
         const gateKind = this.terrain.castles ? this.terrain.castles.gateKindAt(toCol, toRow) : null;
         if (gateKind && this.castleGatesShut(gateKind, toCol, toRow)) return false;   // a castle's gate, its portcullis down
         const fromElev = this.getElevation(fromCol, fromRow);
@@ -1842,7 +1880,7 @@ export class WorldManager {
             for (let c = col; c < col + w; c++) {
                 const key = this._s(c, r);
                 if (gameState.world.changes[key] !== undefined) return false;
-                if (this._nearStair(c, r) || this._onLakeIce(c, r)) return false;
+                if (this._nearStair(c, r) || this._onLakeIce(c, r) || this._bridgeClear(c, r)) return false;
                 if (c === col && r === row) continue;
                 if (this.getElevation(c, r) !== elev) return false;
                 if (this.isBlockedByFace(c, r)) return false;

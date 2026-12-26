@@ -1036,7 +1036,7 @@ export class BlobTerrainRenderer {
      * @param scale        GAME_SCALE * resScale
      * @param totalTime    seconds
      */
-    render(ctx, worldManager, bounds, camX, camY, scale, totalTime) {
+    render(ctx, worldManager, bounds, camX, camY, scale, totalTime, groundOnly = false) {
         this._sync(worldManager);
         const TILE = this.config.TILE_SIZE;
         const c0 = bounds.startCol,
@@ -1236,6 +1236,7 @@ export class BlobTerrainRenderer {
                 else paint(ctx, p.pack, px(c), py(r), pw(c), ph(r));
             }
         }
+        if (groundOnly) return;   // (the low ground beneath a natural bridge: bridgeRenderer.js)
         // cliff levels, lowest first
         for (let li = 0; li < this._levels; li++) {
             for (let pass = 0; pass < 3; pass++) {

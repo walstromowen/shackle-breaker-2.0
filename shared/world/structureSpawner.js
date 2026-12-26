@@ -5,6 +5,7 @@
 // worldManager.js copies them onto WorldManager.prototype, so `this` is the WorldManager.
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { STRUCTURES } from './structures.js';
+import { BRIDGE_SITES } from './bridgeSites.js';
 import { isPlateau } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
 import { drain } from './villagePlanner.js';
@@ -108,6 +109,8 @@ export class StructureSpawner {
         const maxLocalRow = Math.max(1, this.CHUNK_SIZE - checkHeight);
         const startX = Math.floor(this.pseudoRandom(cx * 401, cy * 503) * maxLocalCol);
         const startY = Math.floor(this.pseudoRandom(cx * 607, cy * 701) * maxLocalRow);
+        const bridges = this.terrain.castles && this.terrain.castles.bridges, V = BRIDGE_SITES.VILLAGE_CLEAR;
+        const nearBridge = (c, r) => !!bridges && bridges.near(c - V, r - V, c + checkWidth + V, r + checkHeight + V);
         let tried = 0;
         for (let rOffset = 0; rOffset < maxLocalRow; rOffset++) {
             for (let cOffset = 0; cOffset < maxLocalCol; cOffset++) {
@@ -115,7 +118,7 @@ export class StructureSpawner {
                 const localRow = (startY + rOffset) % maxLocalRow;
                 const originCol = startCol + localCol;
                 const originRow = startRow + localRow;
-                if (this._isStructureFootprintValid(originCol, originRow, checkWidth, checkHeight, biome.id)) {
+                if (!(isVillage && nearBridge(originCol, originRow)) && this._isStructureFootprintValid(originCol, originRow, checkWidth, checkHeight, biome.id)) {
                     if (isVillage) {
                         if (warm) yield* this._planBlueprintSteps(originCol, originRow, prefabOrBlueprint, cx, cy);
                         else this._planBlueprint(originCol, originRow, prefabOrBlueprint, cx, cy);

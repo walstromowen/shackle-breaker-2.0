@@ -535,14 +535,14 @@ export class OverworldController extends BaseController {
                 this.remoteFollowers.set(r.id, line);
             }
             line.entities.forEach((e, k) => { e.spriteKey = r.grouped ? null : (r.party[k] || null); });
-            line.sync(r.entity, dt, (c0, r0, c1, r1, dir) => this.worldManager.canMove(c0, r0, c1, r1, dir));
+            line.sync(r.entity, dt, (c0, r0, c1, r1, dir) => this.worldManager.canMove(c0, r0, c1, r1, dir, !!r.entity.under));
         }
         for (const id of [...this.remoteFollowers.keys()]) if (!seen.has(id)) this.remoteFollowers.delete(id);
     }
 
     /* The party members behind the player keep to its trail (PartyFollowers). They are only drawn: nothing in the world knows they are there. */
     syncFollowers(dt) {
-        this.followers.sync(this.player, dt, (c0, r0, c1, r1, dir) => this.worldManager.canMove(c0, r0, c1, r1, dir));
+        this.followers.sync(this.player, dt, (c0, r0, c1, r1, dir) => this.worldManager.canMove(c0, r0, c1, r1, dir, !!this.player.under));
         this._syncOtherPlayersFollowers(dt);
     }
 
@@ -870,6 +870,9 @@ export class OverworldController extends BaseController {
         this.player.destY = nextY;
         this.player.moveProgress = 0;
         this.player.isMoving = true;
+        // on top of a natural bridge or beneath it (WorldManager.underAfter): `under` where the player is, `underNext` where this step ends
+        const T = this.config.TILE_SIZE, cell = (v) => Math.floor(v / T);
+        this.player.underNext = !!this.worldManager.underAfter && this.worldManager.underAfter(cell(this.player.x), cell(this.player.y), cell(nextX), cell(nextY), !!this.player.under);
 
         const wasIdle = this.player.animState === 'idle';
         // sliding on ice: no steps, the standing pose held as the player glides (its clock stands still while moving)
@@ -912,6 +915,7 @@ export class OverworldController extends BaseController {
         gameState.player.col = Math.floor(this.player.x / this.config.TILE_SIZE);
         gameState.player.row = Math.floor(this.player.y / this.config.TILE_SIZE);
         gameState.player.direction = this.player.direction;
+        gameState.player.under = this.player.under = !!this.player.underNext;
         walkStep();   // walking slowly gives back stamina and insight (characters/walkRecovery.js)
 
         // the first snowy campfire the player comes upon becomes Nikoli's camp (WorldManager.noticeNikoliCampfire)
@@ -1179,7 +1183,7 @@ export class OverworldController extends BaseController {
         const wm = this.worldManager;
         if (!wm || !wm.getElevation || !obj) return true;
         const hb = obj.hitbox || { xOffset: 0, yOffset: 0 };
-        const mine = wm.getElevation(col, row), its = wm.getElevation(obj.col + (hb.xOffset || 0), obj.row + (hb.yOffset || 0));
+        const mine = wm.levelOf ? wm.levelOf(col, row, gameState.player.under) : wm.getElevation(col, row), its = wm.getElevation(obj.col + (hb.xOffset || 0), obj.row + (hb.yOffset || 0));
         if (mine === its) return true;
         return !!(wm._stairAt && wm._stairAt(col, row)) && Math.abs(mine - its) <= 1;
     }
@@ -1316,7 +1320,7 @@ export class OverworldController extends BaseController {
         const endCol = Math.floor(targetX / TILE_SIZE);
         const endRow = Math.floor(targetY / TILE_SIZE);
 
-        return this.worldManager.canMove(startCol, startRow, endCol, endRow, this.player.direction);
+        return this.worldManager.canMove(startCol, startRow, endCol, endRow, this.player.direction, !!this.player.under);
     }
 
     updateCamera() {
@@ -1484,6 +1488,7 @@ export class OverworldController extends BaseController {
         this.player.entering = null;
         gameState.player.col = col;
         gameState.player.row = row;
+        gameState.player.under = this.player.under = this.player.underNext = false;
         this.player.x = col * TILE_SIZE;
         this.player.y = row * TILE_SIZE;
         this.player.prevX = this.player.x;
@@ -1524,6 +1529,7 @@ export class OverworldController extends BaseController {
             y: startY,
             hitbox: { y: 0.5, h: 0.5 },
             direction: gameState.player.direction || "DOWN",
+            under: !!gameState.player.under, underNext: !!gameState.player.under,   // beneath a natural bridge
             isMoving: false,
             isRunning: false,
             animState: 'idle', // 'idle' | 'walk' | 'run': which set of rows of the sheet MapRenderer draws

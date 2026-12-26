@@ -338,6 +338,7 @@ export const SaveManager = {
                 col: gameState.player.col,
                 row: gameState.player.row,
                 direction: gameState.player.direction,
+                under: !!gameState.player.under,   // beneath a natural bridge, not on it (WorldManager.underAfter)
                 hotbar: gameState.player.hotbar || [],
                 buffs: gameState.player.buffs || {},
                 respawn: gameState.player.respawn || null   // the last rest out in the open (multiplayer: where a beaten party wakes)
@@ -472,6 +473,7 @@ export const SaveManager = {
             col: data.player.col,
             row: data.player.row,
             direction: data.player.direction || 'DOWN',
+            under: !!data.player.under,
             hotbar: data.player.hotbar || [],
             buffs: data.player.buffs || {},
             respawn: data.player.respawn || null

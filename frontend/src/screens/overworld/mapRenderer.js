@@ -1,6 +1,7 @@
 import { CONFIG } from '../../../../shared/core/constants.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { BlobTerrainRenderer } from './blobTerrainRenderer.js';
+import { BridgeRenderer } from './bridgeRenderer.js';
 import { fenceFrame } from '../../../../shared/world/fenceConnections.js';
 import { PartyFollowers } from './partyFollowers.js';
 import { groundLightning } from './groundLightning.js';
@@ -38,6 +39,7 @@ export class MapRenderer {
         this.renderList = [];
         this._cachedBounds = {};
         this.blobTerrain = new BlobTerrainRenderer(this.loader, this.config);
+        this.bridges = new BridgeRenderer(this.blobTerrain);
         /* Character sheet layout: 8 frames across, 12 rows down in three sets of four (idle rows 0-3, walk rows 4-7, run rows 8-11); inside a set the rows
            are South, East, North, West. CONFIG.CHARACTER_ANIM can override any of it. The controller only says WHICH animation plays (entity.animState) and
            how far through it the entity is (entity.animPhase while walking / running, entity.idleTimer while idle); the frame is worked out here. */
@@ -148,6 +150,8 @@ export class MapRenderer {
         const camY = camera.y;
         /* Ground, water, cliff levels and their faces are drawn from the biome's generated tilesets (see blobTerrainRenderer.js). */
         this.blobTerrain.render(this.ctx, worldManager, bounds, camX, camY, scale, totalTime);
+        this._passes = this.bridges.visible(worldManager, bounds);   // natural bridges
+        this.bridges.drawOpenings(this.ctx, worldManager, this._passes, camX, camY, scale);
         /* Ground objects (flowers, grass tufts, stairs, stools and chairs...) go on top of the terrain; rugs and doormats (underlay) first, so a rug
            never covers the chair standing on it, whichever cell either is anchored on. */
         const groundObjectsQueue = [];
@@ -222,6 +226,16 @@ export class MapRenderer {
             if (entity.entering && entity.entering.above) item.y += TILE_SIZE * scale;   // stepping through a door: in front of it
             item.type = 'ENTITY';
             item.data = entity;
+            // beneath a natural bridge: before its deck, in their own order
+            const pass = this.bridges.passOf(worldManager, entity);
+            if (pass) item.y = pass.top * TILE_SIZE * scale - 1 + (renderY / TILE_SIZE - pass.top) * 0.005;
+        }
+        for (const pass of this._passes || []) {
+            if (!this.renderList[renderIdx]) this.renderList[renderIdx] = {};
+            const item = this.renderList[renderIdx++];
+            item.y = pass.top * TILE_SIZE * scale - 0.5;
+            item.type = 'DECK';
+            item.data = pass;
         }
         // a castle's battlements (BlobTerrainRenderer.frontPieces): sorted by the bottom of their cell, just after whatever stands in that row,
         // so they hide the legs of whoever walks the wall behind them and are hidden by whoever stands south of the wall
@@ -242,6 +256,8 @@ export class MapRenderer {
                 this.drawObject(item.data, item.x, item.dy, totalTime, item.objectSheetId, item.part);
             } else if (item.type === 'ENTITY') {
                 this.drawEntity(item.data, camera, interpolationFactor);
+            } else if (item.type === 'DECK') {
+                this.bridges.drawDeck(this.ctx, worldManager, item.data, entities.find((e) => e.isPlayer), camX, camY, scale);
             } else if (item.type === 'FRONT') {
                 this.blobTerrain.drawFront(this.ctx, item.data, camX, camY, scale);
             }

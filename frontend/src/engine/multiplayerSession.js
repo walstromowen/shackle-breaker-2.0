@@ -446,6 +446,7 @@ class MultiplayerSession {
         r.col = d.col | 0; r.row = d.row | 0;
         r.dir = typeof d.dir === 'string' ? d.dir.toUpperCase() : 'DOWN';
         r.moving = !!d.moving; r.run = !!d.run;
+        r.entity.under = !!d.under;   // beneath a natural bridge
         if (r.map !== d.map) r.placed = false;   // through a door: they appear, they do not slide there
         r.map = String(d.map || 'world');
         r.sprite = typeof d.sprite === 'string' ? d.sprite : null;
@@ -498,11 +499,12 @@ class MultiplayerSession {
             dur = run ? (cfg.RUN_DURATION ?? cfg.WALK_DURATION * 0.55) : cfg.WALK_DURATION;
         }
         const party = followerSprites(), grouped = !!this.groupedProbe();
-        const sig = `${col},${row},${dir},${moving},${run},${mapKey()},${scene},${party.join('|')},${grouped}`;
+        const under = !!(p && (p.under || p.underNext));
+        const sig = `${col},${row},${dir},${moving},${run},${under},${mapKey()},${scene},${party.join('|')},${grouped}`;
         if (sig !== this._lastPos || this._t.pos >= POS_HEARTBEAT) {
             this._lastPos = sig;
             this._t.pos = 0;
-            multiplayer.relay({ k: 'pos', col, row, dir, moving, run, dur, map: mapKey(), sprite: leaderSprite(), party, grouped, scene });
+            multiplayer.relay({ k: 'pos', col, row, dir, moving, run, under, dur, map: mapKey(), sprite: leaderSprite(), party, grouped, scene });
         }
 
         // the others, walking towards the tile they last said they were on

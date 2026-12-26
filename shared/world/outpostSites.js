@@ -25,6 +25,7 @@ import { CASTLE_SITES, CastleSites } from './castleSites.js';
 import { STRUCTURES } from './structures.js';
 import { fortShape } from './fortPlanner.js';
 import { gameState } from '../core/gameState.js';
+import { BridgeSites } from './bridgeSites.js';
 
 export const OUTPOST_SITES = {
     REGION: 150,
@@ -356,9 +357,10 @@ export class SiteSet {
     constructor(terrain) {
         this.castles = new CastleSites(terrain);
         this.outposts = new OutpostSites(terrain);
+        this.bridges = new BridgeSites(terrain);   // the two-tall mesas with natural bridges: levels and stairs only (nothing is built there)
     }
     _of(site) { return site && site.kind === 'outpost' ? this.outposts : this.castles; }
-    levelAt(c, r) { const l = this.castles.levelAt(c, r); return l >= 0 ? l : this.outposts.levelAt(c, r); }
+    levelAt(c, r) { let l = this.castles.levelAt(c, r); if (l < 0) l = this.outposts.levelAt(c, r); return l >= 0 ? l : this.bridges.levelAt(c, r); }
     levelPathAt(c, r) { return this.castles.levelPathAt(c, r) || this.outposts.levelPathAt(c, r); }
     isCastleCell(c, r) { return this.castles.isCastleCell(c, r) || this.outposts.isCastleCell(c, r); }
     /* the biome a castle's or an outpost's own cells take, or null */
@@ -375,7 +377,7 @@ export class SiteSet {
     isGateCell(c, r) { return this.castles.isGateCell(c, r); }
     plainWallAt(c, r) { return this.castles.plainWallAt(c, r) || this.outposts.plainWallAt(c, r); }
     coverAt(c, r) { return this.castles.coverAt(c, r) || this.outposts.coverAt(c, r); }
-    stairAt(c, r) { return this.castles.stairAt(c, r) || this.outposts.stairAt(c, r); }
+    stairAt(c, r) { return this.castles.stairAt(c, r) || this.outposts.stairAt(c, r) || this.bridges.stairAt(c, r); }
     siteAt(c, r) { return this.castles.siteAt(c, r) || this.outposts.siteAt(c, r); }
     sitesIn(c0, r0, c1, r1) { return [...this.castles.sitesIn(c0, r0, c1, r1), ...this.outposts.sitesIn(c0, r0, c1, r1)]; }
     objects(site) { return this._of(site).objects(site); }

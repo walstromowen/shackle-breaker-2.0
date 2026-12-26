@@ -57,15 +57,15 @@ export class PartyFollowers {
      * Lay the trail out behind a player standing on (col, row) and facing `direction`: one tile back for each follower while the tiles are free, the player's own tile
      * after that. `canStep(fromCol, fromRow, toCol, toRow, direction)` says whether a character can walk from one tile to the next (WorldManager.canMove); without it every tile is free.
      */
-    layOut(col, row, direction, canStep = null) {
+    layOut(col, row, direction, canStep = null, under = false) {
         direction = String(direction || 'DOWN').toUpperCase();   // a saved game may hold it in lower case
         const [dx, dy] = DIRECTIONS[direction] || DIRECTIONS.DOWN;
-        const trail = [{ col, row }];
+        const trail = [{ col, row, under }];
         for (let k = 1; k <= this.count; k++) {
             const prev = trail[k - 1];
             const next = { col: prev.col - dx, row: prev.row - dy };
             const free = !canStep || canStep(next.col, next.row, prev.col, prev.row, direction);
-            trail.push(free ? next : { col: prev.col, row: prev.row });
+            trail.push({ ...(free ? next : { col: prev.col, row: prev.row }), under });
         }
         this.trail = trail;
         for (let k = 1; k <= this.count; k++) {
@@ -90,14 +90,14 @@ export class PartyFollowers {
         const row = Math.floor(Math.round(moving ? player.sourceY : player.y) / T);
 
         if (!this.trail) {
-            this.layOut(col, row, player.direction, canStep);
+            this.layOut(col, row, player.direction, canStep, !!player.under);
         } else if (this.trail[0].col !== col || this.trail[0].row !== row) {
             const head = this.trail[0];
             if (Math.abs(head.col - col) + Math.abs(head.row - row) === 1) {
-                this.trail.unshift({ col, row });                  // a step finished: the line moves up
+                this.trail.unshift({ col, row, under: !!player.under });                  // a step finished: the line moves up
                 if (this.trail.length > this.count + 1) this.trail.length = this.count + 1;
             } else {
-                this.layOut(col, row, player.direction, canStep);  // a jump: warp, door, loaded game
+                this.layOut(col, row, player.direction, canStep, !!player.under);  // a jump: warp, door, loaded game
             }
         }
 
@@ -105,6 +105,7 @@ export class PartyFollowers {
         for (let k = 1; k <= this.count; k++) {
             const e = this.entities[k - 1];
             const from = this.trail[k], to = this.trail[k - 1];
+            e.under = !!(from.under || (moving && to.under));   // beneath a natural bridge (MapRenderer)
             e.prevX = e.x;
             e.prevY = e.y;
             e.x = (from.col + (to.col - from.col) * t) * T;
