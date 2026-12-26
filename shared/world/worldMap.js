@@ -12,22 +12,23 @@
    With ON false the climate decides, as before there was a map (TerrainGenerator._climateAt, ocean.js, castleSites.js, glassSites.js). */
 export const WORLD_MAP = {
     ON: true,
-    START: [-480, 250],          // where a game begins (the middle of the world's own count of cells, 0,0), from the capital
-    SNOW: -390,                  // the mountains lie north of this..
-    SNOW_WEST: [-700, -390, 262],   // ..and east of this line
-    DESERT: 740,                 // the desert lies south of this..
-    DESERT_WEST: [-900, 740, 166],  // ..and of this line, further west
-    GLASS: 755,                  // the Sea of Glass lies south of this..
-    GLASS_WEST: [80, 755, 68],      // ..east of this line, and as far as the ocean
-    COAST: [[500, 0, 90], [500, -290, -25], [470, 820, 57]],   // the ocean lies beyond all three: east of the first, south of the second, north-east of the last
+    START: [-640, 390],          // where a game begins (the middle of the world's own count of cells, 0,0), from the capital
+    SNOW: -590,                  // the mountains lie north of this..
+    SNOW_WEST: [-860, -590, 262],   // ..and east of this line
+    DESERT: 970,                 // the desert lies south of this..
+    DESERT_WEST: [-1080, 970, 166],  // ..and of this line, further west
+    GLASS: 985,                  // the Sea of Glass lies south of this..
+    GLASS_WEST: [270, 985, 68],      // ..east of this line, and as far as the ocean
+    COAST: [[700, 0, 90], [700, -490, -25], [670, 1050, 57]],   // the ocean lies beyond all three: east of the first, south of the second, north-east of the last
     ROUND: 190,                  // how far its corners are rounded off
-    LOOP: [-1060, 130],          // the river: from the ocean along the mountains, round by here, and back along the desert..
-    MOUTHS: [[830, -200], [830, 600]],   // ..to the ocean, where it is bound for these
+    LOOP: [-1270, 210],          // the river: from the ocean along the mountains, round by here, and back along the desert..
+    MOUTHS: [[1030, -400], [1030, 830]],   // ..to the ocean, where it is bound for these
     FRINGE: [28, 22],            // cells of sand between the Sea of Glass and the lands round it, and the ocean, about
     JITTER: 45, TURN: 4,         // (of a border's place, and of its direction in degrees)
     WARP: [190, 0.0032], FAR_WARP: [420, 0.0011],   // how far the borders bend, and how much more far out
-    MARCH: [270, 45],            // the Blighted March: how far it reaches from the capital's middle, and how ragged its edge (elsewhere TerrainGenerator.BLIGHT)
-    CAPITAL_CLEAR: 335,          // nothing but plains, no river and no sea within so many cells of its middle
+    CAPITAL_BOX: 404,            // the square the capital and its plateau take (castleLayout.js CAPITAL)
+    MARCH: [440, 60],            // the Blighted March: how far it reaches from the capital's middle, and how ragged its edge (elsewhere TerrainGenerator.BLIGHT)
+    CAPITAL_CLEAR: 525,          // nothing but plains, no river and no sea within so many cells of its middle
     START_CLEAR: 170,            // nor of the start
 };
 
@@ -60,7 +61,7 @@ export class WorldMap {
     /* cells from the capital, bent: the borders are straight in these */
     _bent(px, py) {
         const [A, f] = WORLD_MAP.WARP, [B, e] = WORLD_MAP.FAR_WARP, g = this.gen, x = px - this.centre.x, y = py - this.centre.y;
-        const far = B * Math.max(0, Math.min(1, (Math.hypot(x, y) - 500) / 1200));
+        const far = B * Math.max(0, Math.min(1, (Math.hypot(x, y) - 800) / 1200));
         const bend = (n) => A * n.get(px * f + g.offsetX, py * f + g.offsetY) + (far ? far * n.get(px * e + g.offsetX + 700, py * e + g.offsetY + 700) : 0);
         return [x + bend(this.bendX), y + bend(this.bendY)];
     }

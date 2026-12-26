@@ -10,8 +10,10 @@ import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefini
 import { EntityFactory } from '../../shared/characters/entityFactory.js';
 import { createBattleState } from '../../shared/battle/battleState.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
+WORLD_MAP.ON = false;   // (the lands laid by the climate, mountains by the start)
 const quiet = (fn) => { const log = console.log, warn = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = log; console.warn = warn; } };
 const enc = encounterDefinitions.skirmish;
 const decision = (stageId, text) => enc.stages[stageId].decisions.find((d) => d.text.startsWith(text));

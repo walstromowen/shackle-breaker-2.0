@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gameState } from '../../shared/core/gameState.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
 import { STRUCTURES } from '../../shared/world/structures.js';
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefinitions.js';
@@ -14,6 +15,7 @@ import { planOutpost, OUTPOST_SITES } from '../../shared/world/outpostSites.js';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
 import { ENTITY_DEFINITIONS as E } from '../../shared/characters/entityDefinitions.js';
 
+WORLD_MAP.ON = false;   // (the lands laid by the climate, mountains by the start)
 const quiet = (fn) => { const log = console.log, warn = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = log; console.warn = warn; } };
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 

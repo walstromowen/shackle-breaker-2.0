@@ -472,6 +472,7 @@ export class SceneManager {
                     this.overworldController = new OverworldController(this.input, this.config, this.worldManager);
                     this.encounterController = new EncounterController(this.input, this.config, this.worldManager);
                     this.battleController = new BattleController(this.input, this.config, this.worldManager);
+                    if (!gameState.world.isInterior && this.worldManager.terrain && this.worldManager.terrain.castles) this.worldManager.terrain.castles.castles.prepare();   // (the capital's plan, a second's work, while the screen is dark)
                     this._prebuildWorld(gameState.player.col, gameState.player.row);
                 }
 

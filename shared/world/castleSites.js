@@ -20,7 +20,8 @@
      gateKindAt            'outer' / 'inner' on the way through one of its gates (WorldManager bars it while that gate is shut), else null
      plainWallAt           round a gatehouse: the walls' faces drawn from their plain variants only
 */
-import { planCastle, CASTLE } from './castleLayout.js';
+import { planCastle, CASTLE, CAPITAL } from './castleLayout.js';
+import { WORLD_MAP } from './worldMap.js';
 import { gameState } from '../core/gameState.js';
 
 export const CASTLE_SITES = {
@@ -40,6 +41,8 @@ export const CASTLE_SITES = {
     OPEN_ACT: 5,
     INNER_SHUT: false,   // true: every inner gate is shut until opened (WorldManager.openInnerGate, from an encounter at it). Open for now
 };
+/* the capital worked out last, kept for as long as the game runs: the overworld is made anew after every house and cave, the capital's plan takes a second */
+const CAPITAL_PLAN = { key: null, data: null };
 const NONE = -1, F_PATH = 1, F_CASTLE = 2, F_COVER = 4;
 
 function hash(seed, a, b, salt) {
@@ -108,9 +111,9 @@ export class CastleSites {
     }
     /* the site whose box holds (col, row), or null (planned on first use) */
     siteAt(col, row) {
+        if (this.terrain.map) return this.sitesIn(col, row, col, row)[0] || null;
         const L = this._last, B = CASTLE_SITES.BOX;
         if (L && col >= L.bx && col < L.bx + B && row >= L.by && row < L.by + B) return L;
-        if (this.terrain.map) return this.sitesIn(col, row, col, row)[0] || null;
         const R = CASTLE_SITES.REGION;
         const site = this._site(Math.floor(col / R), Math.floor(row / R));
         if (!site || col < site.bx || col >= site.bx + B || row < site.by || row >= site.by + B) return null;
@@ -121,7 +124,7 @@ export class CastleSites {
     sitesIn(c0, r0, c1, r1) {
         const R = CASTLE_SITES.REGION, B = CASTLE_SITES.BOX, out = [];
         if (this.terrain.map) {   // (the capital, and no other)
-            const { x, y } = this.terrain.map.centre, s = this._capital || (this._capital = { id: 'capital', seed: Math.floor(hash(this.seed, 0, 0, 4) * 2147483646) + 1, bx: x - (B >> 1), by: y - (B >> 1), data: null });
+            const { x, y } = this.terrain.map.centre, B = WORLD_MAP.CAPITAL_BOX, s = this._capital || (this._capital = { id: 'capital', seed: Math.floor(hash(this.seed, 0, 0, 4) * 2147483646) + 1, bx: x - (B >> 1), by: y - (B >> 1), box: B, data: null });
             return s.bx <= c1 && s.bx + B > c0 && s.by <= r1 && s.by + B > r0 ? [s] : out;
         }
         for (let ry = Math.floor(r0 / R); ry <= Math.floor(r1 / R); ry++)
@@ -132,11 +135,15 @@ export class CastleSites {
         return out;
     }
 
+    /* the capital's plan worked out beforehand (the game does while it loads), so nobody waits for it on the way there */
+    prepare() { const m = this.terrain.map; if (m) this._data(this.sitesIn(m.centre.x, m.centre.y, m.centre.x, m.centre.y)[0]); }
+
     // ---- the plan, laid on the world ----
     _data(site) {
         if (site.data) return site.data;
-        const C = CASTLE_SITES, B = C.BOX, s = site.seed;
-        const plan = planCastle(s);
+        const C = CASTLE_SITES, B = site.box || C.BOX, s = site.seed, key = site.box && [s, site.bx, site.by].join();
+        if (key && CAPITAL_PLAN.key === key) return (site.data = CAPITAL_PLAN.data);
+        const plan = planCastle(s, site.box ? CAPITAL : CASTLE);
         const ox = site.bx + Math.floor((B - plan.w) / 2), oy = site.by + Math.floor((B - plan.h) / 2);   // the plan's top-left, in the world
         const lvl = new Int8Array(B * B).fill(NONE), flag = new Uint8Array(B * B);
         const at = (x, y) => (y - site.by) * B + (x - site.bx);
@@ -254,13 +261,14 @@ export class CastleSites {
         const stairCells = new Map();
         for (const st of stairs) for (let y = st.oy; y < st.oy + st.h; y++) for (let x = st.ox; x < st.ox + st.w; x++) stairCells.set(x + ',' + y, st);
         site.data = { plan, ox, oy, lvl, flag, stairs, stairCells, gateCells, plain };
+        if (key) Object.assign(CAPITAL_PLAN, { key, data: site.data });
         return site.data;
     }
     _idx(col, row) {
         const site = this.siteAt(col, row);
         if (!site) return null;
         const d = this._data(site);
-        return { d, i: (row - site.by) * CASTLE_SITES.BOX + (col - site.bx) };
+        return { d, i: (row - site.by) * (site.box || CASTLE_SITES.BOX) + (col - site.bx) };
     }
     levelAt(col, row) { const q = this._idx(col, row); return q ? q.d.lvl[q.i] : NONE; }
     levelPathAt(col, row) { const q = this._idx(col, row); return !!q && (q.d.flag[q.i] & F_PATH) !== 0; }

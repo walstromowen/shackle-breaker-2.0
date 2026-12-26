@@ -124,6 +124,22 @@ export const CASTLE = {
     },
 };
 
+/* The capital of a world with a map (worldMap.js): the same castle on a far greater scale. A bailey some 180 cells across with a town of a thousand houses in
+   it, a citadel (the inner ward) as large as a whole castle elsewhere, the keep on a broad stepped platform in it, and a ring of wards built on all round. */
+export const CAPITAL = {
+    ...CASTLE,
+    SPREAD: [345, 325],       // the most the whole of it takes, so the wards close round the bailey instead of trailing off
+    WARDS: [9, 11],
+    KEEP: { w: [176, 184], h: [156, 164] },
+    INNER: { w: 100, h: 88, gate: 4 },
+    WARD: { w: [58, 80], h: [46, 64] },
+    POSTERNS: [4, 6],
+    KEEP_PLATFORM: { w: 32, h: 18, yard: 4, SKIRT: 8, SKIRT_FRONT: 9 },
+    MAX_DOORS: 14,
+    GRAVEYARD: { chance: 0.3, keep: 3, w: [7, 12], h: [6, 9], skip: 0.2 },
+    MARKET: { chance: 0.45, keep: 3, w: [12, 18], h: [11, 14], barrels: [12, 24] },
+};
+
 const GROUND = 2, COBBLE = 1, L1 = 3, L2 = 4, L3 = 5;
 
 export function planCastle(seed, cfg = CASTLE) {
@@ -135,7 +151,7 @@ export function planCastle(seed, cfg = CASTLE) {
     const keep = { x: 0, y: 0, w: between(cfg.KEEP.w), h: between(cfg.KEEP.h) };
     wards.push(keep);
     const want = between(cfg.WARDS);
-    for (let tries = 0; wards.length < want && tries < 200; tries++) {
+    for (let tries = 0; wards.length < want && tries < (cfg.SPREAD ? 2000 : 200); tries++) {
         const p = wards[Math.floor(rand() * wards.length)];
         const w = between(cfg.WARD.w), h = between(cfg.WARD.h);
         const side = Math.floor(rand() * 4);   // 0 north, 1 east, 2 south, 3 west
@@ -151,6 +167,8 @@ export function planCastle(seed, cfg = CASTLE) {
         const r = { x, y, w, h, parent: p, side };
         // not on top of another ward (beyond the shared wall)
         const clash = wards.some(o => o !== p && x < o.x + o.w - 3 && x + w > o.x + 3 && y < o.y + o.h - 3 && y + h > o.y + 3);
+        const all = [...wards, r], spread = (a, l) => Math.max(...all.map((o) => o[a] + o[l])) - Math.min(...all.map((o) => o[a])) + 2 * cfg.MARGIN + 2;
+        if (cfg.SPREAD && (spread('x', 'w') > cfg.SPREAD[0] || spread('y', 'h') > cfg.SPREAD[1])) continue;
         if (!clash) wards.push(r);
     }
     // the plan's extent, with a margin
@@ -239,7 +257,13 @@ export function planCastle(seed, cfg = CASTLE) {
     // the gate: on a south face, GATE_W wide, in the middle part of its run (room for a gate tower either side)
     let gate = null;
     const GW = cfg.GATE_W;
-    const gr = pickRun(r => r.dir === 'S' && r.x1 - r.x0 >= GW + 12);
+    const wide = r => r.dir === 'S' && r.x1 - r.x0 >= GW + 12;
+    let gr = null;
+    if (cfg.SPREAD) {   // (the capital's looks out over open country, never into a pocket between two wards: from the bailey itself if it can)
+        const open = r => { for (let y = r.y + 1; y < H; y++) for (let x = r.x0; x <= r.x1; x++) if (isIn(x, y)) return false; return true; };
+        gr = pickRun(r => wide(r) && open(r) && r.y === wards[0].y + wards[0].h - 1 && r.x0 >= wards[0].x && r.x1 < wards[0].x + wards[0].w) || pickRun(r => wide(r) && open(r));
+    }
+    gr = gr || pickRun(wide);
     const level = Array.from({ length: H }, (_, y) => wall[y].map(w => (w ? cfg.WALL_LEVEL : 0)));
     if (gr) {
         const gx = gr.x0 + 6 + Math.floor(rand() * Math.max(1, gr.x1 - gr.x0 - GW - 11));
@@ -592,6 +616,22 @@ export function planCastle(seed, cfg = CASTLE) {
                 delete: (x, y) => { const i = cellNo(x, y); open[i] = KIND[i] ? 1 : 0; },
                 has: (x, y) => kindOf(x, y) > 0 && open[cellNo(x, y)] === 0,
                 walk: (x, y) => x >= 0 && y >= 0 && x < W && y < H && open[cellNo(x, y)] === 1,
+                /* the cells x0..x1 x y0..y1 all open, and the open ground beside them all of a piece in the ring round them: filling them cuts nothing
+                   off for certain (if not, only reach() can tell) */
+                clear: (x0, y0, x1, y1) => {
+                    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!open[cellNo(x, y)]) return false;
+                    const ring = [];   // round it, clockwise: 0 shut, 1 a corner, 2 beside one of the cells
+                    const see = (x, y, v) => ring.push(x >= 0 && y >= 0 && x < W && y < H && open[cellNo(x, y)] ? v : 0);
+                    see(x0 - 1, y0 - 1, 1); for (let x = x0; x <= x1; x++) see(x, y0 - 1, 2);
+                    see(x1 + 1, y0 - 1, 1); for (let y = y0; y <= y1; y++) see(x1 + 1, y, 2);
+                    see(x1 + 1, y1 + 1, 1); for (let x = x1; x >= x0; x--) see(x, y1 + 1, 2);
+                    see(x0 - 1, y1 + 1, 1); for (let y = y1; y >= y0; y--) see(x0 - 1, y, 2);
+                    const from = ring.indexOf(0);
+                    if (from < 0) return true;
+                    let runs = 0, beside = false;
+                    for (let k = 1; k <= ring.length; k++) { const v = ring[(from + k) % ring.length]; if (v === 2) beside = true; else if (!v) { if (beside) runs++; beside = false; } }
+                    return runs === 1;
+                },
                 reach: (x, y) => {
                     let n = 0, top = 0;
                     const see = (i) => { if (open[i] && seen[i] !== turn) { seen[i] = turn; q[top++] = i; } };
@@ -603,7 +643,13 @@ export function planCastle(seed, cfg = CASTLE) {
             };
         };
         const yard = (x, y) => kindOf(x, y) > 0;
+        const yardOpen = new Int8Array(KIND.length);   // (asked again and again, and always the same: 1 yes, -1 no, 0 not asked yet)
         const openYard = (x, y) => {
+            if (!kindOf(x, y)) return false;
+            const i = cellNo(x, y);
+            return (yardOpen[i] || (yardOpen[i] = isOpenYard(x, y) ? 1 : -1)) > 0;
+        };
+        const isOpenYard = (x, y) => {
             const k = kindOf(x, y);
             if (!k || blocked.has(x + ',' + y)) return false;
             for (let dy = -SM; dy <= SM; dy++) for (let dx = -SM; dx <= SM; dx++) if (kindOf(x + dx, y + dy) !== k) return false;
@@ -642,8 +688,8 @@ export function planCastle(seed, cfg = CASTLE) {
             const k0 = kindOf(hx, bottom);
             for (let y = bottom - hh + 1; y <= bottom + lane; y++) for (let x = hx; x < hx + hw; x++) {
                 if (kindOf(x, y) !== k0) return false;                    // all of it on one level
-                if (taken.has(x + ',' + y)) return false;
-                if (y <= bottom ? !openYard(x, y) : (!yard(x, y) || blocked.has(x + ',' + y))) return false;
+                if (y <= bottom && !openYard(x, y)) return false;
+                if (taken.has(x + ',' + y) || (y > bottom && blocked.has(x + ',' + y))) return false;
             }
             return true;
         };
@@ -652,6 +698,7 @@ export function planCastle(seed, cfg = CASTLE) {
         const cutsNothing = (h, hx, bottom) => {
             const sx = hx, sy = bottom + 1;                      // the lane before it
             if (!hwalk(sx, sy)) return false;
+            if (hsolid.clear(hx, bottom - 1, hx + h.w - 1, bottom)) { for (let y = bottom - 1; y <= bottom; y++) for (let x = hx; x < hx + h.w; x++) hsolid.add(x, y); return true; }
             const before = hreach(sx, sy);
             const cells = [];
             for (let y = bottom - 1; y <= bottom; y++) for (let x = hx; x < hx + h.w; x++) cells.push([x, y]);
@@ -742,11 +789,11 @@ export function planCastle(seed, cfg = CASTLE) {
                 if (!walk(xx, yy) || keepOut.has(k) || blocked.has(k)) return false;
                 cells.push([xx, yy]);
             }
-            const before = reach([x, y]);
+            const sure = solid.clear(x, y - h + 1, x + w - 1, y), before = sure ? 0 : reach([x, y]);
             cells.forEach(([a, b]) => solid.add(a, b));
             const nb = cells.flatMap(([a, b]) => [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]).find(([a, b]) => walk(a, b));
             const k0 = kindOf(x, y);
-            const ok = nb && reach(nb) === before - cells.length && cells.every(([a, b]) => kindOf(a, b) === k0);
+            const ok = nb && (sure || reach(nb) === before - cells.length) && cells.every(([a, b]) => kindOf(a, b) === k0);
             if (!ok) { cells.forEach(([a, b]) => solid.delete(a, b)); return false; }
             props.push({ id, col: x, row: y }); return true;
         };

@@ -166,8 +166,9 @@ export class TerrainGenerator {
         return v;
     }
     _blightOf(cs, col, row) {
-        const B = 270, R = this.BLIGHT + this.BLIGHT_RAG;   // (CASTLE_SITES.BOX)
-        for (const site of cs.sitesIn(col - R - B, row - R - B, col + R, row + R)) {
+        const R = this.BLIGHT + this.BLIGHT_RAG;
+        for (const site of cs.sitesIn(col - R - 270, row - R - 270, col + R, row + R)) {
+            const B = site.box || 270;   // (CASTLE_SITES.BOX)
             const d = Math.hypot(col - (site.bx + B / 2), row - (site.by + B / 2));
             if (d > R) continue;
             const ang = Math.atan2(row - site.by - B / 2, col - site.bx - B / 2);
@@ -590,10 +591,11 @@ export class TerrainGenerator {
         /* and a capital (a ruined castle) stands in a broad clearing of its own: its great plateau rises from low ground, not out of a pit */
         const cs = this.castles && this.castles.castles;
         if (cs && t < 1) {
-            const B = 270;   // (CASTLE_SITES.BOX)
-            for (const site of cs.sitesIn(col - 200 - B, row - 200 - B, col + 200, row + 200)) {
+            const z = this.map ? WORLD_MAP.CAPITAL_BOX / 270 : 1, far = 200 * z;
+            for (const site of cs.sitesIn(col - far - 270, row - far - 270, col + far, row + far)) {
+                const B = site.box || 270;   // (CASTLE_SITES.BOX)
                 const d = Math.hypot(col - (site.bx + B / 2), row - (site.by + B / 2));
-                t = Math.max(t, 1 - Math.min(1, Math.max(0, (d - 150) / 60)));
+                t = Math.max(t, 1 - Math.min(1, Math.max(0, (d - 150 * z) / 60)));
             }
         }
         return t * t * (3 - 2 * t);
