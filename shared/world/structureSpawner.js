@@ -286,7 +286,8 @@ export class StructureSpawner {
         }
     }
     /* The objects of a prefab as they will be placed: the grid in the prefab, with
-         wear     { fenceBreak }              a share of the straight fence pieces gone (never a corner or the gate)
+         wear     { fence, gate }             what is left of an old fence (_wornFence)
+                  { fenceBreak }              or a kept one: a share of the straight pieces gone (never a corner or the gate)
          scatter  { chance, pool, rect? }     ground decoration on empty, non-dirt cells (inside `rect` = { x, y, w, h } when given)
        Both are decided per cell from the seed, so a yard looks the same every time it is generated. */
     _prefabObjects(originCol, originRow, prefab) {
@@ -304,6 +305,7 @@ export class StructureSpawner {
                 }
             }
         }
+        if (wear && wear.fence) this._wornFence(grid, prefab, rnd);
         if (prefab.graveyard) this._graveyardObjects(grid, prefab, rnd);
         if (prefab.battlefield) this._battlefieldObjects(grid, prefab, rnd);
         const sc = prefab.scatter;
@@ -319,6 +321,30 @@ export class StructureSpawner {
             }
         }
         return grid;
+    }
+    /* An old yard's fence as the years have left it (structures.js FENCE_WEAR): followed right round from its gate, it stands for a stretch, is gone for a
+       stretch, and so on back to the gate, corners and all, so nothing of it looks nibbled at. */
+    _wornFence(grid, prefab, rnd) {
+        const { fence: F, gate: [gx, gy] } = prefab.wear, is = (x, y) => /^WOODEN_FENCE_/.test(grid[y]?.[x] || '');
+        const ring = [], seen = new Set([gx + ',' + gy]);
+        for (let at = [gx, gy]; at;) {
+            const [x, y] = at;
+            at = [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]].find(([a, b]) => is(a, b) && !seen.has(a + ',' + b));
+            if (at) { ring.push(at); seen.add(at[0] + ',' + at[1]); }
+        }
+        let n = 0;
+        const roll = () => rnd(n++, 0, 21), between = ([a, b]) => a + Math.floor(roll() * (b - a + 1));
+        const ruined = roll() < F.ruined, keep = new Set(), end = ring.length - between(F.gate);
+        for (let i = between(F.gate), left = ruined ? 1 + Math.floor(roll() * 2) : 99; i < end && left > 0; left--) {
+            if (ruined) i += Math.floor(roll() * ring.length * 0.5);
+            for (const to = Math.min(end, i + between(F.stand)); i < to; i++) keep.add(i);
+            i += between(F.gap);
+        }
+        ring.forEach(([x, y], i) => {
+            if (keep.has(i)) return;
+            const lies = i > 2 && i < ring.length - 3 && (keep.has(i - 1) || keep.has(i + 1)) && roll() < F.fallen;
+            grid[y][x] = lies ? 'WOODEN_FENCE_FALLEN' : null;
+        });
     }
     /* A graveyard (a prefab with `graveyard`, see structures.js): `stones` gravestones at random cells of the box, one of them the OLD_GRAVESTONE with
        the chance `encounterChance`; then every free cell touching a stone may hold bones or small rocks, and a few diagonal ones a boulder (never one

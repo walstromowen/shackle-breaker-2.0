@@ -110,3 +110,17 @@ test('a world begun before the land was planned keeps its own, and new games get
         assert.ok(new WorldManager().terrain.land && LAND.CELL > 0);
     } finally { gameState.world.guided = was; }
 });
+
+test('the snow\'s woods are not ruled: trees stand off their row and column now and then, and never one on another', () => quiet(() => {
+    const row = [0, 0], col = [0, 0], own = new Map();
+    for (let r = -200; r < 200; r++) for (let c = -260; c < -20; c++) {
+        if (W.terrain.getBiomeAt(c, r).id !== 'SNOWY_MOUNTAINS' || P.thingAt(c, r, 'SNOWY_MOUNTAINS') !== 'SNOWY_PINE_TREE') continue;
+        row[r & 1]++; col[(c + (r >> 1)) & 1]++;
+        for (const x of [c, c + 1]) { assert.ok(!own.has(`${x},${r}`), `two trees at ${x},${r}`); own.set(`${x},${r}`, c); }
+        assert.deepEqual(P.boughAt(c, r), [c, r], 'and each is where the wood says it is');
+    }
+    const n = row[0] + row[1];
+    assert.ok(n > 500, `${n} trees`);
+    assert.ok(row[1] > n * 0.12 && row[1] < n * 0.35, `${row[1]} of ${n} stand back from their row`);
+    assert.ok(Math.min(...col) > n * 0.3, `${col} on either column`);
+}));

@@ -48,11 +48,12 @@ const KINDS = [
     { rock: { SUMMIT: 4, LAKE: 6, SPAN: 3, HOLLOW: 3, FIELD: 2 }, wood: { LAKE: 6, FIELD: 4, GROVE: 2, HOLLOW: 2, SPAN: 1 }, end: { HOLLOW: 4, SUMMIT: 2, GROVE: 2, LAKE: 1 } },
 ];
 const SPURS = { rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
+const STAND = { RUN: 7, GONE: 0.08, BACK: 0.22 };   // the snow's woods (_stem): the share of trees missing, and of those a cell behind their row
 const STREWN = /BOULDER|DEPOSIT|BONE_PILE|SKULL/;
 const CAVES = 0.6;   // of the side paths that arrive from the south: how many end at a cave (its mouth looks south)
 /* the desert has no water and no woods: what stands there instead */
 const DRY = { LAKE: 'BONES', MEADOW: 'RUIN', GROVE: 'RUIN', FIELD: 'BONES', GRAVE: 'GRAVE' };
-const RADIUS = { TOWN: 31, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14 };
+const RADIUS = { TOWN: 35, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14 };
 
 const ROOM = { TOWN: 0.8, SPAN: 0.92, SUMMIT: 0.94, RUIN: 0.85, GATE: 0.8, BONES: 0.75 };
 
@@ -551,11 +552,19 @@ export class LandPlan {
         const a = this._stem(c, r);
         return a && a[0] === c && a[1] === r ? TREE[biome] : null;
     }
-    /* A wood stands in rows, one in two, a tree to every two cells and each row half a tree along from the last. The anchor of the tree a cell of it belongs
-       to: its own row's, or, between two rows, that of the row in front, whose boughs hang over it. Null where there is no room for a whole tree. */
+    /* A wood stands in rows, one in two, but no row is ruled: every STAND.RUN cells of it hold three trees and one cell of open snow, in another place each
+       time (so the trees after it stand a cell along), no two rows' runs begin together, some trees stand a cell further back than their row, and now and
+       then one is missing. The anchor of the tree a cell of the wood belongs to: its own row's, or, between two rows, that of the row in front, whose
+       boughs hang over it. Null where no tree stands. */
     _stem(c, r) {
-        const y = r + (r & 1), x = c - ((c + (y >> 1)) & 1), wood = (cc) => { const [s, i] = this._cell(cc, y); return (s.mark[i] & 2) !== 0 && s.lv[i] === GROUND; };
-        return wood(x) && wood(x + 1) ? [x, y] : null;
+        const y = r + (r & 1), run = STAND.RUN, x0 = c + Math.floor(this._h(y, 7, 91) * run), b = Math.floor(x0 / run), k = x0 - b * run;
+        const open = Math.floor(this._h(b, y, 92) * (run + 1) / 2) * 2;   // where in the run the open cell is: before, between or after its trees
+        if (k === open) return null;
+        const x = c - ((k > open ? k - 1 : k) & 1), roll = this._h(x, y, 93);
+        if (roll < STAND.GONE) return null;
+        const back = roll < STAND.GONE + STAND.BACK ? 1 : 0, wood = (cc, rr) => { const [s, i] = this._cell(cc, rr); return (s.mark[i] & 2) !== 0 && s.lv[i] === GROUND; };
+        if (!wood(x, y - back) || !wood(x + 1, y - back) || (back && r === y)) return null;   // (before a tree that stands back the snow is open)
+        return [x, y - back];
     }
     /* The plains' woods are open ones, walked through anywhere: a tree or none to every 3 x 2 cells, close together in the copses and along the paths (so a
        path still reads as an avenue), few and far between elsewhere. What else grows on the plains grows between them. */

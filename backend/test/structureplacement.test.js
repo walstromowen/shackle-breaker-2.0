@@ -146,16 +146,22 @@ test('the look-ahead plans structures a little at a time, and a chunk that needs
     quiet(() => {
         freshWorld(16);
         const wm = new WorldManager();
+        // beside a village
+        let town = null;
+        for (let y = -3; y < 3 && !town; y++) for (let x = -3; x < 3 && !town; x++) { const n = wm.terrain.land.node(x, y); if (n.kind === 'TOWN' && n.biome !== 'DESERT') town = n; }
+        const px = Math.floor(town.x / wm.CHUNK_SIZE), py = Math.floor(town.y / wm.CHUNK_SIZE);
         // a tiny budget: the look-ahead stops part way through a structure's work
         let calls = 0;
-        while (calls++ < 20000 && !(wm._structureJob && Object.keys(gameState.world.changes).length > 0)) wm.prepareAhead(0, 0, 0.01);
+        while (calls++ < 20000 && !wm._structureJob) wm.prepareAhead(town.x, town.y, 0.01);
+        for (let i = 0; i < 5; i++) wm.prepareAhead(town.x, town.y, 0.01);
         assert.ok(wm._structureJob, 'a structure is half built');
         // a chunk generated now asks for its neighbours' structures: the job in progress is finished first
-        wm.generateChunk(0, 0, '0,0');
+        wm.generateChunk(px, py, `${px},${py}`);
         assert.equal(wm._structureJob, null, 'no job is left half done');
+        assert.ok(Object.keys(gameState.world.changes).length > 200, 'and the village stands');
         // and given time, every chunk around the player gets its turn, once
-        for (let i = 0; i < 4000 && wm._nextChunkAhead(0, 0); i++) wm.prepareAhead(0, 0, 5);
-        assert.equal(wm._nextChunkAhead(0, 0), null, 'every chunk around the player has had its turn');
+        for (let i = 0; i < 4000 && wm._nextChunkAhead(px, py); i++) wm.prepareAhead(town.x, town.y, 5);
+        assert.equal(wm._nextChunkAhead(px, py), null, 'every chunk around the player has had its turn');
     });
 });
 

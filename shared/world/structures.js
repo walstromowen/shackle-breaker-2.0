@@ -49,7 +49,7 @@ const GROUND_DECOR = [
    whole sprite sits inside the prefab, the fence is houseW + 2 wide, and the door is on column `doorCol` of the house's bottom row. Three free rows lie between the house
    and the front fence (the cell in front of the door, the footpath row, the prop row). Prop columns are written for the old 4-wide yard (2 = left of the door, 3 = the
    door's own column, 4 and 5 = right of it) and are moved to the matching places of a wider house.
-   `wear` and `scatter` are applied by the WorldManager per placed yard (broken fence pieces, flowers and rocks). */
+   `wear` and `scatter` are applied by the WorldManager per placed yard (what is left of the fence, flowers and rocks). */
 
 const GATES = {
     S: { side: 'S' },
@@ -61,7 +61,7 @@ const GATES = {
 
 /* COMPACT YARDS (every house): the fence is the edge of the yard, so a yard is only `houseW + 2` wide and `houseRow + 4` tall (two free rows in front of the house: the footpath row, with the gate of a side gate in it, and a row of props), and only has an empty column beside the fence where the
    footpath needs one (an alley running along the side) or where it keeps two neighbours one tile apart. The sprite's own top row is the empty row between a yard and the next one down a
-   north-south road. The gate is in the fence itself, so the road runs right along the fence (a street of tightly packed plots, not a village of fields). Margins per gate:
+   north-south road. The gate is in the fence itself, so the road runs right along the fence. `room` gives the yard more columns on one side of the house (every house but the workshop; `[left, right]`). Margins per gate:
         S  one column on the left     E, W  none     EN  one on the right (the alley)     WN  one on the left (the alley) */
 const COMPACT_MARGIN = {
     S: { l: 1, r: 0 },
@@ -71,19 +71,24 @@ const COMPACT_MARGIN = {
     WN: { l: 1, r: 0 },
 };
 
+/* What the years have left of a yard's fence (structureSpawner.js _wornFence): it stands in stretches of `stand` pieces with gaps of `gap` between them, up to
+   `gate` pieces gone either side of the gate; a share of the yards (`ruined`) keeps only a stretch or two. In a gap a piece may still lie where it fell. */
+const FENCE_WEAR = { stand: [3, 6], gap: [2, 5], gate: [1, 2], ruined: 0.3, fallen: 0.3 };
+
 function buildYard(spec, gate) {
     const g = GATES[gate];
     const m = spec.compact ? COMPACT_MARGIN[gate] : null;
     const hr = spec.houseRow ?? 2;                         // the row of the house's bottom edge (and of its door)
     const houseW = spec.houseW ?? 4;
-    const w = m ? houseW + 2 + m.l + m.r : spec.w;
+    const [roomL, roomR] = (m && spec.room) || [0, 0];
+    const w = m ? houseW + 2 + roomL + roomR + m.l + m.r : spec.w;
     const h = m ? hr + 4 : spec.h;
     const x1 = m ? m.l : 1, y1 = 1, x2 = m ? w - 1 - m.r : w - 2, y2 = m ? h - 1 : h - 2;
-    const hc = m ? m.l + 1 : 2;                            // the column of the house's left edge
+    const hc = m ? m.l + 1 + roomL : 2;                            // the column of the house's left edge
     const doorCol = m ? hc + (spec.doorIdx ?? 0) : (spec.doorCol ?? 3);
     const anchor = m ? [hc + (spec.doorIdx ?? (houseW >> 1)), hr + 1] : spec.anchor;
     const gr = m ? hr + 1 : spec.gateRow;
-    const shift = m ? m.l - 1 : 0;                         // props are written for a yard whose house starts on column 2
+    const shift = m ? m.l - 1 + roomL : 0;                         // props are written for a yard whose house starts on column 2
     const widen = houseW - 4;
     const propCell = ([x, y, id]) => [Math.min(Math.max(x <= 2 ? x + shift : x === 3 ? doorCol : x + widen + shift, x1 + 1), x2 - 1), y + (hr - (m ? 3 : 2)), id];
     const houseId = spec.houseByGate ? spec.houseByGate[gate] : spec.house;
@@ -146,8 +151,8 @@ function buildYard(spec, gate) {
         height: h,
         terrain,
         objects,
-        wear: { fenceBreak: spec.fenceBreak ?? 0.12 },
-        scatter: { chance: spec.scatterChance ?? 0.32, pool: spec.scatterPool || GROUND_DECOR, rect: m ? { x: x1 + 1, y: hr + 1, w: houseW, h: 3 } : spec.scatterRect },
+        wear: spec.tidy ? { fenceBreak: spec.fenceBreak ?? 0.12 } : { fence: FENCE_WEAR, gate: [gx, gy] },
+        scatter: { chance: spec.scatterChance ?? 0.32, pool: spec.scatterPool || GROUND_DECOR, rect: m ? { x: x1 + 1, y: hr + 1, w: houseW + roomL + roomR, h: 3 } : spec.scatterRect },
     };
 }
 
@@ -226,7 +231,7 @@ const HOUSE_SIZES = {
 
 function houseSpec(house, door, props) {
     const { w, h, doorIdx } = HOUSE_SIZES[house];
-    return { compact: true, houseW: w, houseH: h, houseRow: h - 1, doorIdx, house, door, props };
+    return { compact: true, room: w > 6 ? null : [0, 2], houseW: w, houseH: h, houseRow: h - 1, doorIdx, house, door, props };
 }
 
 /* a side-view house: which sprite it is depends on the gate (a plot west of the road has its gable towards the east); `swap` flips left and right so the two modules of a kind differ */
@@ -234,7 +239,7 @@ function sideSpec(base, props, swap = false) {
     const { w, h } = HOUSE_SIZES[`${base}_LEFT`];
     const [onE, onW] = swap ? ['LEFT', 'RIGHT'] : ['RIGHT', 'LEFT'];
     const byGate = { E: `${base}_${onE}`, EN: `${base}_${onE}`, W: `${base}_${onW}`, WN: `${base}_${onW}`, S: `${base}_${onE}` };
-    return { compact: true, houseW: w, houseH: h, houseRow: h - 1, houseByGate: byGate, door: null, props };
+    return { compact: true, room: swap ? [1, 0] : [0, 1], houseW: w, houseH: h, houseRow: h - 1, houseByGate: byGate, door: null, props };
 }
 
 const HOUSE_SPEC = houseSpec('ABANDONED_HOUSE_1', 'HOUSE_DOOR_WOODEN', [[2, 5, 'TREE_STUMP'], [5, 5, 'BARREL']]);
@@ -248,7 +253,8 @@ const STABLE_SPEC = houseSpec('STABLE', null, [[2, 5, 'SACKS'], [5, 5, 'BARREL']
 
 /* the workshop is a blacksmith house (ABANDONED_SMITHY): every blacksmith house holds every crafting station, and the Hooded Stranger lives in the
    first one the player walks into (InteriorFactory.claimStrangerHome). Each village has at least this one; the stone house is no longer built */
-const WORKSHOP = (door, props) => houseSpec('ABANDONED_SMITHY', door, props);
+// (its yard is kept: a close fence, whole but for a piece here and there, with one gate, where the Arc Knight comes to stand: worldManager.js strangerYardGate)
+const WORKSHOP = (door, props) => ({ ...houseSpec('ABANDONED_SMITHY', door, props), room: null, tidy: true });
 
 const CROP_FIELD = (herb) => ({
     w: 8, h: 8, anchor: [3, 2], gateRow: 5, scatterRect: { x: 2, y: 5, w: 4, h: 1 }, scatterPool: ['GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3'],
@@ -360,19 +366,19 @@ export const STRUCTURES = {
         },
 
         /* BUILDINGS (along every road, on both sides, gate facing the road) */
-        buildingDensity: 1,                       // chance a free spot along a road gets a building (1 = every free spot: the plots touch)
+        buildingDensity: 0.9,                     // chance a free spot along a road gets a building (1 = every free spot: the plots touch)
         buildingTries: 10,                        // when the module a spot rolled does not fit, up to this many others are tried, so the streets fill without gaps
         maxBuildings: 150,
         setback: 0,                               // extra grass between a yard and the road
         /* weight = how often it is picked; required = at least one per village (when there is room); max = cap per village */
         modules: [
             ...villageModules(''),
-            /* crop fields: a fenced field of one crop each, picked by walking over it: cotton, wheat or one of the three herbs. Common: about one plot in four */
-            { prefab: 'ABANDONED_CROP_FIELD_COTTON',        weight: 2.2 },
-            { prefab: 'ABANDONED_CROP_FIELD_WHEAT',         weight: 2.2 },
-            { prefab: 'ABANDONED_CROP_FIELD_HEALING',       weight: 1.6 },
-            { prefab: 'ABANDONED_CROP_FIELD_INVIGORATING',  weight: 1.6 },
-            { prefab: 'ABANDONED_CROP_FIELD_ILLUMINATING',  weight: 1.6 },
+            /* crop fields: a fenced field of one crop each, picked by walking over it: cotton, wheat or one of the three herbs. A few to a village */
+            { prefab: 'ABANDONED_CROP_FIELD_COTTON',        weight: 1.2, max: 2 },
+            { prefab: 'ABANDONED_CROP_FIELD_WHEAT',         weight: 1.2, max: 2 },
+            { prefab: 'ABANDONED_CROP_FIELD_HEALING',       weight: 0.8, max: 1 },
+            { prefab: 'ABANDONED_CROP_FIELD_INVIGORATING',  weight: 0.8, max: 1 },
+            { prefab: 'ABANDONED_CROP_FIELD_ILLUMINATING',  weight: 0.8, max: 1 },
 
             // The one required blacksmith house (every blacksmith house's interior holds every crafting station: ABANDONED_WORKSHOP in interiorDefinitions.js)
             { prefab: 'ABANDONED_WORKSHOP',   weight: 1.5, required: true, max: 1 },

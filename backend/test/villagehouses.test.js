@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefinitions.js';
 import { STRUCTURES } from '../../shared/world/structures.js';
+import { StructureSpawner } from '../../shared/world/structureSpawner.js';
 
 const mainJs = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
 const pngSize = (sheet) => {
@@ -99,7 +100,7 @@ test('every module of every village exists, the side houses stand only beside no
 
 test('the plains village is dense: every free spot is built on, a module that does not fit is replaced by another, and the streets fork off each other', () => {
     const v = STRUCTURES.ABANDONED_VILLAGE;
-    assert.equal(v.buildingDensity, 1);
+    assert.equal(v.buildingDensity, 0.9);
     assert.ok(v.buildingTries >= 2);
     assert.ok(v.sideStreets.depth >= 2);
     assert.ok(v.maxBuildings >= 100);
@@ -110,4 +111,23 @@ test('the two modules of a side house show different sprites on the same gate, a
     assert.notEqual(pick('ABANDONED_HOUSE_SIDE_1', 'E'), pick('ABANDONED_HOUSE_SIDE_2', 'E'));
     assert.notEqual(pick('ABANDONED_HOUSE_SIDE_1', 'E'), pick('ABANDONED_HOUSE_SIDE_1', 'W'));
     assert.match(pick('ABANDONED_SMITHY_SIDE_1', 'W'), /^ABANDONED_SMITHY_(LEFT|RIGHT)$/);
+});
+
+test('an old yard\'s fence stands in stretches with wide gaps and an open gateway; the workshop\'s is kept whole but for a piece or two', () => {
+    const wm = Object.create(StructureSpawner.prototype);
+    wm.pseudoRandom = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const isF = (id) => /^WOODEN_FENCE_[HVTB]/.test(id || '');
+    let stood = 0, whole = 0, lone = 0, yards = 0;
+    for (const p of Object.values(STRUCTURES.ABANDONED_HOUSE.variants)) for (let i = 0; i < 40; i++) {
+        const g = wm._prefabObjects(i * 31, i * 17, p), [gx, gy] = p.wear.gate, before = p.objects.flat().filter(isF).length, left = g.flat().filter(isF).length;
+        yards++; stood += left; whole += before;
+        assert.ok(left > 0 && left < before * 0.85, `${left} of ${before} pieces`);
+        let open = 0;   // the gateway: the gate and a cell at least on one side of it
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (/^WOODEN_FENCE/.test(p.objects[gy + dy]?.[gx + dx] || '') && !/^WOODEN_FENCE/.test(g[gy + dy][gx + dx] || '')) open++;
+        assert.equal(open, 2, 'the gateway is wide');
+        g.forEach((row, y) => row.forEach((id, x) => { if (isF(id) && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => isF(g[y + b]?.[x + a]))) lone++; }));
+    }
+    assert.ok(stood < whole * 0.65 && stood > whole * 0.25, `${stood} of ${whole} stand`);
+    assert.ok(lone < yards * 0.3, `${lone} posts alone in ${yards} yards`);
+    assert.ok(STRUCTURES.ABANDONED_WORKSHOP.variants.S.wear.fenceBreak && !STRUCTURES.ABANDONED_WORKSHOP.variants.S.wear.fence);
 });
