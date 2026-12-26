@@ -164,7 +164,8 @@ export class LandPlan {
         if (!room) return 'JUNCTION';
         const deg = [this.joined(gx, gy, 0), this.joined(gx, gy, 1), this.joined(gx - 1, gy, 0), north].filter(Boolean).length, odd = (gx + gy) & 1;
         let kind = this._pick(KINDS[odd][deg < 2 ? 'end' : rocky ? 'rock' : 'wood'], H);
-        if (room < 25 && ['TOWN', 'SPAN', 'SUMMIT', 'LAKE'].includes(kind)) kind = this._pick(odd ? { HOLLOW: 2, GROVE: 1 } : rocky ? { QUARRY: 2, GRAVE: 1 } : { GRAVE: 1, MEADOW: 1 }, this._h(gx, gy, 8));
+        const big = ['TOWN', 'SPAN', 'SUMMIT', 'LAKE'].includes(kind), rivers = big && this.gen.ocean && this.gen.ocean.rivers;   // (a river can pass between the points _whole looks at)
+        if (big && (room < 25 || (rivers && rivers.crosses(x - 24, y - 20, x + 24, y + 20)))) kind = this._pick(odd ? { HOLLOW: 2, GROVE: 1 } : rocky ? { QUARRY: 2, GRAVE: 1 } : { GRAVE: 1, MEADOW: 1 }, this._h(gx, gy, 8));
         return kind === 'HOLLOW' && north ? 'GROVE' : kind;   // (its cave looks south: no way comes in over it)
     }
     /* the place of a square: { x, y, kind, r (how far its open ground reaches), biome, lake?, ramps?, cave?, ... } */
