@@ -13,6 +13,7 @@ const world = (seed) => quiet(() => {
     gameState.seed = seed;
     return new WorldManager();
 });
+gameState.world.guided = false;   // (the land as it was before landPlan.js, which a world begun then keeps)
 const W = world(1000);
 const T = W.terrain;
 

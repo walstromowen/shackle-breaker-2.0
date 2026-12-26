@@ -12,6 +12,7 @@
    never a tunnel into a block of rock. PLANS: one span, two over the same canyon, and three mesas in a row.
 
    Which squares of the world hold one comes from the seed. Nothing is stored. */
+import { LAND } from './landPlan.js';
 export const BRIDGE_SITES = {
     ON: true,
     REGION: 170,
@@ -67,12 +68,21 @@ export class BridgeSites {
         this.terrain = terrain;
         this._regions = new Map();
     }
+    /* planned land (landPlan.js): a site is one of its places, one square of it a region, and bridges span its canyons too */
+    get land() { return this.terrain.land || null; }
+    get region() { return this.land ? LAND.CELL : BRIDGE_SITES.REGION; }
     /* the site of region (rx, ry), or null: { id, x, y (its box's corner), plan, passes, stairs } in world cells */
     _site(rx, ry) {
         const k = rx + ',' + ry;
         let site = this._regions.get(k);
         if (site !== undefined) return site;
         this._regions.set(k, null);
+        if (this.land) {   // (one of its places)
+            const n = this.land.node(rx, ry);
+            site = BRIDGE_SITES.ON && n.kind === 'SPAN' ? this._place(k, n.x - (W >> 1), n.y - (H >> 1)) : null;
+            this._regions.set(k, site);
+            return site;
+        }
         const B = BRIDGE_SITES, s = this.terrain.seed;
         site = null;
         if (B.ON && this.terrain.tallTerrain !== false && hash(s, rx, ry, 311) < B.CHANCE) {
@@ -111,12 +121,12 @@ export class BridgeSites {
         return true;
     }
     siteAt(c, r) {
-        const R = BRIDGE_SITES.REGION, site = this._site(Math.floor(c / R), Math.floor(r / R));
+        const R = this.region, site = this._site(Math.floor(c / R), Math.floor(r / R));
         return site && c >= site.x && c < site.x + W && r >= site.y && r < site.y + H ? site : null;
     }
     /* does a site reach into the box? */
     near(x0, y0, x1, y1) {
-        const R = BRIDGE_SITES.REGION;
+        const R = this.region;
         for (let ry = Math.floor(y0 / R); ry <= Math.floor(y1 / R); ry++) for (let rx = Math.floor(x0 / R); rx <= Math.floor(x1 / R); rx++) {
             const s = this._site(rx, ry);
             if (s && s.x <= x1 && s.x + W > x0 && s.y <= y1 && s.y + H > y0) return true;
@@ -134,18 +144,20 @@ export class BridgeSites {
     /* the pass the cell can be walked under in, or null */
     passAt(c, r) {
         const site = this.siteAt(c, r);
-        return (site && site.passes.find((p) => c >= p.c0 && c <= p.c1 && r >= p.r0 && r <= p.r1)) || null;
+        return ((site ? site.passes : this.land ? this.land.passesAt(c, r) : []).find((p) => c >= p.c0 && c <= p.c1 && r >= p.r0 && r <= p.r1)) || null;
     }
     /* kept bare (no tree, rock or ore): the decks with the ground at either end of them, the ground beneath and before it, and the way up */
     clearAt(c, r) {
         const site = this.siteAt(c, r);
-        if (!site) return false;
+        if (!site) return !!this.land && this.land.clearAt(c, r);
         if (site.passes.some((p) => c >= p.c0 - 2 && c <= p.c1 + 2 && r >= p.r0 - 4 && r <= p.r1 + 4)) return true;
         return site.stairs.some((s) => c >= s.ox && c < s.ox + s.w && r >= s.oy - 2 && r <= s.oy + s.h + 2);
     }
+    /* the path that runs on beneath a deck */
+    dirtUnder(c, r) { return !!this.land && this.land.dirtUnder(c, r); }
     /* the passes with a cell in the box */
     passesIn(c0, r0, c1, r1) {
-        const R = BRIDGE_SITES.REGION, out = [];
+        const R = this.region, out = this.land ? this.land.passesIn(c0, r0, c1, r1) : [];
         for (let ry = Math.floor(r0 / R); ry <= Math.floor(r1 / R); ry++) for (let rx = Math.floor(c0 / R); rx <= Math.floor(c1 / R); rx++) {
             const site = this._site(rx, ry);
             if (site) for (const p of site.passes) if (p.c0 <= c1 && p.c1 >= c0 && p.r0 <= r1 && p.r1 >= r0) out.push(p);

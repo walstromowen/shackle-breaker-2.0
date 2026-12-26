@@ -7,6 +7,7 @@ import { GlassSites } from './glassSites.js';
 import { FrozenLakes } from './frozenLakes.js';
 import { Bluffs } from './bluffs.js';
 import { RouteNetwork } from './routeNetwork.js';
+import { LandPlan } from './landPlan.js';
 const STAIR_ROOM = { least: 3, enough: 4, good: 7, apart: 12, twins: 16 };   // open cells before a stair at both ends (_stairRoom): never fewer than `least`; fewer than `enough` only with no other way up so high within `apart` cells; `good` is as many as it would like
 export class TerrainGenerator {
     constructor(seed) {
@@ -18,6 +19,8 @@ export class TerrainGenerator {
         this.frozen = new FrozenLakes(this);   // the snowy mountains' frozen lakes (frozenLakes.js)
         this.bluffs = new Bluffs(this);   // the two-tall cliffs the caves are cut into (bluffs.js)
         this.tallTerrain = !(gameState.world && gameState.world.tallTerrain === false);
+        /* places joined by routes (landPlan.js); null in a world begun before it, whose land is the noise's and the route network's */
+        this.land = gameState.world && gameState.world.guided === false ? null : new LandPlan(this, STAIR_MASK);
         this.offsetX = (this.seed % 10000) * 13.7;
         this.offsetY = (this.seed % 10000) * 19.3;
         this.TILES = CONFIG.TILE_TYPES;
@@ -462,6 +465,7 @@ export class TerrainGenerator {
     /* The level the seed alone gives the cell, whatever has been built or changed there (before the slope limit) */
     naturalLevelAt(col, row) {
         const cl = this.castles.levelAt(col, row);
+        if (cl < 0 && this.land) return this._inGlass(col, row) ? 2 : this.land.levelAt(col, row);
         return cl >= 0 ? cl : this._seedLevel(col, row, this._s(col, row));
     }
     _seedLevel(col, row, key) {
@@ -613,6 +617,11 @@ export class TerrainGenerator {
     _getLevel(col, row) {
         const key = this._s(col, row);
         let level = this._levelCache.get(key);
+        if (level === undefined && this.land) {   // (drawn cell by cell already: nothing to step down or tidy)
+            const built = gameState.world.terrainOverrides[key], cl = this.castles.levelAt(col, row);
+            level = cl >= 0 || built === undefined ? this.naturalLevelAt(col, row) : built;
+            this._levelCache.set(key, level);
+        }
         if (level === undefined) {
             level = this._smoothLevel(col, row, 4);
             // (what has been built stays as it was built)
@@ -623,6 +632,7 @@ export class TerrainGenerator {
     }
     /* The level of a cell before the sliver clean-up (the slope-limited level). */
     _baseLevel(col, row) {
+        if (this.land) return this._getLevel(col, row);
         const key = this._s(col, row);
         let level = this._baseCache.get(key);
         if (level === undefined) {
@@ -696,6 +706,7 @@ export class TerrainGenerator {
         if (vs) return vs;
         const cs = this.castles.stairAt(col, row);
         if (cs) return cs;
+        if (this.land) return this._inGlass(col, row) || this.castles.levelAt(col, row) >= 0 ? null : this.land.stairAt(col, row);
         const B = this.STAIR_BLOCK;
         const bx = Math.floor(col / B), by = Math.floor(row / B);
         const key = bx + ',' + by;

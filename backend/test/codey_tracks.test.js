@@ -50,7 +50,7 @@ test('from the fort\'s gate to the nearest sand cave, and the strip of his cape 
         gameState.party.inventory = [];
         gameState.quests = { active: {}, completed: [], trackedIds: [] };
         const wm = new WorldManager();
-        for (let cx = 2; cx <= 8; cx++) for (let cy = -5; cy <= 1; cy++) wm._ensureStructuresSpawned(cx, cy);
+        for (let cx = -2; cx <= 14; cx++) for (let cy = -9; cy <= 9; cy++) wm._ensureStructuresSpawned(cx, cy);
         const fort = lines.map((l) => l.match(/Building a (\d+) x (\d+) desert fort at (-?\d+), (-?\d+)/)).filter(Boolean)
             .map((m) => ({ w: +m[1], h: +m[2], c: +m[3], r: +m[4] }))[0];
         assert.ok(fort, 'a desert fort near the origin');

@@ -17,6 +17,7 @@ const { isPlateau } = await import('../../shared/world/biomeDefinitions.js');
 
 const quiet = async (fn) => { const log = console.log; console.log = noop; try { return await fn(); } finally { console.log = log; } };
 
+gameState.world.guided = false;   // (the land as it was before landPlan.js, which a world begun then keeps)
 /* the villages of a seed near the origin: { wm, plans } (a plan keeps its roads, with `elev`, and the stairs the village cut) */
 const generate = (seed, reach = 3) => {
     gameState.seed = seed;

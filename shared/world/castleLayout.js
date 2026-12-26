@@ -579,7 +579,29 @@ export function planCastle(seed, cfg = CASTLE) {
         }
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (wall[y][x] && tiles[y][x] !== WL && isIn(x, y)) block(x - 3, y - 3, x + 3, y + 3);   // gateways, breaches
         // a yard cell: 1 the bailey's or a ward's cobbles (on the ground), 2 the inner ward's terrace (on its level), 0 none
-        const kindOf = (x, y) => (!tiles[y] ? 0 : levelPaths.has(x + ',' + y) ? 2 : tiles[y][x] === COBBLE && isIn(x, y) && !inInner(x, y) ? 1 : 0);
+        // (worked out once for every cell, on a grid with a free edge all round: the floods below read it by the hundred thousand)
+        const GW2 = W + 2, cellNo = (x, y) => (y + 1) * GW2 + x + 1, KIND = new Uint8Array(GW2 * (H + 2));
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) KIND[cellNo(x, y)] = levelPaths.has(x + ',' + y) ? 2 : tiles[y][x] === COBBLE && isIn(x, y) && !inInner(x, y) ? 1 : 0;
+        const kindOf = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 0 : KIND[cellNo(x, y)]);
+        /* the yards with things standing on them: which cells are open, and how many are reached from one of them */
+        const ground = () => {
+            const open = Uint8Array.from(KIND, (k) => (k ? 1 : 0)), seen = new Uint32Array(open.length), q = new Int32Array(open.length);
+            let turn = 0;
+            return {
+                add: (x, y) => { open[cellNo(x, y)] = 0; },
+                delete: (x, y) => { const i = cellNo(x, y); open[i] = KIND[i] ? 1 : 0; },
+                has: (x, y) => kindOf(x, y) > 0 && open[cellNo(x, y)] === 0,
+                walk: (x, y) => x >= 0 && y >= 0 && x < W && y < H && open[cellNo(x, y)] === 1,
+                reach: (x, y) => {
+                    let n = 0, top = 0;
+                    const see = (i) => { if (open[i] && seen[i] !== turn) { seen[i] = turn; q[top++] = i; } };
+                    turn++;
+                    q[top++] = cellNo(x, y); seen[q[0]] = turn;
+                    while (top) { const i = q[--top]; n++; see(i + 1); see(i - 1); see(i + GW2); see(i - GW2); }
+                    return n;
+                },
+            };
+        };
         const yard = (x, y) => kindOf(x, y) > 0;
         const openYard = (x, y) => {
             const k = kindOf(x, y);
@@ -626,30 +648,16 @@ export function planCastle(seed, cfg = CASTLE) {
             return true;
         };
         // a house is only put down where its walls cut nothing off: the open ground round it shrinks by exactly the cells its walls stand on
-        const hsolid = new Set();
-        const hwalk = (x, y) => x >= 0 && y >= 0 && x < W && y < H && yard(x, y) && !hsolid.has(x + ',' + y);
-        const hreach = (sx, sy) => {
-            const seen = new Uint8Array(W * H), q = [sx, sy];
-            seen[sy * W + sx] = 1;
-            let n = 0;
-            while (q.length) {
-                const y = q.pop(), x = q.pop(); n++;
-                if (hwalk(x + 1, y) && !seen[y * W + x + 1]) { seen[y * W + x + 1] = 1; q.push(x + 1, y); }
-                if (hwalk(x - 1, y) && !seen[y * W + x - 1]) { seen[y * W + x - 1] = 1; q.push(x - 1, y); }
-                if (hwalk(x, y + 1) && !seen[(y + 1) * W + x]) { seen[(y + 1) * W + x] = 1; q.push(x, y + 1); }
-                if (hwalk(x, y - 1) && !seen[(y - 1) * W + x]) { seen[(y - 1) * W + x] = 1; q.push(x, y - 1); }
-            }
-            return n;
-        };
+        const hsolid = ground(), hwalk = hsolid.walk, hreach = hsolid.reach;
         const cutsNothing = (h, hx, bottom) => {
             const sx = hx, sy = bottom + 1;                      // the lane before it
             if (!hwalk(sx, sy)) return false;
             const before = hreach(sx, sy);
             const cells = [];
-            for (let y = bottom - 1; y <= bottom; y++) for (let x = hx; x < hx + h.w; x++) cells.push(x + ',' + y);
-            cells.forEach(k => hsolid.add(k));
+            for (let y = bottom - 1; y <= bottom; y++) for (let x = hx; x < hx + h.w; x++) cells.push([x, y]);
+            cells.forEach(([x, y]) => hsolid.add(x, y));
             if (hreach(sx, sy) === before - cells.length) return true;
-            cells.forEach(k => hsolid.delete(k));
+            cells.forEach(([x, y]) => hsolid.delete(x, y));
             return false;
         };
         const place = (h, hx, bottom, lane, alleys) => {
@@ -721,25 +729,11 @@ export function planCastle(seed, cfg = CASTLE) {
         // ---- the alleys' clutter: crates and barrels against the houses' walls, standing torches along the lanes, bones. A solid one is only
         // put down where it cuts nothing off: the open ground it stands in (its ward's, or the town's) shrinks by exactly the one cell ----
         const P = cfg.PROPS;
-        const solid = new Set();
-        for (const bd of buildings) for (let y = bd.row - 1; y <= bd.row; y++) for (let x = bd.col; x < bd.col + bd.w; x++) solid.add(x + ',' + y);
+        const solid = ground();
+        for (const bd of buildings) for (let y = bd.row - 1; y <= bd.row; y++) for (let x = bd.col; x < bd.col + bd.w; x++) solid.add(x, y);
         const keepOut = new Set();   // before every door, a tower's included, and on the stairs' feet: nothing at all
         for (const bd of buildings) if (bd.door) for (let dx = -1; dx <= 1; dx++) { keepOut.add((bd.door.col + dx) + ',' + (bd.row + 1)); keepOut.add((bd.door.col + dx) + ',' + (bd.row + 2)); }
-        const walk = (x, y) => yard(x, y) && !solid.has(x + ',' + y);
-        const reach = (start) => {
-            const seen = new Uint8Array(W * H), q = [start];
-            seen[start[1] * W + start[0]] = 1;
-            let n = 0;
-            while (q.length) {
-                const [x, y] = q.pop(); n++;
-                for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-                    const nx = x + dx, ny = y + dy;
-                    if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx] || !walk(nx, ny)) continue;
-                    seen[ny * W + nx] = 1; q.push([nx, ny]);
-                }
-            }
-            return n;
-        };
+        const walk = solid.walk, reach = ([x, y]) => solid.reach(x, y);
         // a solid thing on the cells (w x h, its cell the bottom-left) only where it cuts nothing off
         const tryPut = (id, x, y, w = 1, h = 1) => {
             const cells = [];
@@ -749,11 +743,11 @@ export function planCastle(seed, cfg = CASTLE) {
                 cells.push([xx, yy]);
             }
             const before = reach([x, y]);
-            cells.forEach(([a, b]) => solid.add(a + ',' + b));
+            cells.forEach(([a, b]) => solid.add(a, b));
             const nb = cells.flatMap(([a, b]) => [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]).find(([a, b]) => walk(a, b));
             const k0 = kindOf(x, y);
             const ok = nb && reach(nb) === before - cells.length && cells.every(([a, b]) => kindOf(a, b) === k0);
-            if (!ok) { cells.forEach(([a, b]) => solid.delete(a + ',' + b)); return false; }
+            if (!ok) { cells.forEach(([a, b]) => solid.delete(a, b)); return false; }
             props.push({ id, col: x, row: y }); return true;
         };
         {
@@ -842,7 +836,7 @@ export function planCastle(seed, cfg = CASTLE) {
                 const nGraves = Math.round(buildings.length / cfg.ALLEY_GRAVES.every);
                 for (let k = 0, tries = 0; k < nGraves && tries < nGraves * 30; tries++) {
                     const [x, y] = besideHouse();
-                    const byWall = solid.has(x + ',' + (y - 1)) || solid.has((x - 1) + ',' + y) || solid.has((x + 1) + ',' + y);
+                    const byWall = solid.has(x, y - 1) || solid.has(x - 1, y) || solid.has(x + 1, y);
                     if (byWall && tryPut('TOMBSTONE', x, y)) k++;
                 }
             }
@@ -851,7 +845,7 @@ export function planCastle(seed, cfg = CASTLE) {
             for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
                 const k = x + ',' + y;
                 if (!walk(x, y) || keepOut.has(k) || used.has(k) || blocked.has(k)) continue;
-                const nearHouse = solid.has(x + ',' + (y - 1)) || solid.has((x - 1) + ',' + y) || solid.has((x + 1) + ',' + y);
+                const nearHouse = solid.has(x, y - 1) || solid.has(x - 1, y) || solid.has(x + 1, y);
                 if (nearHouse && rand() < P.BONES * 3 || rand() < P.BONES * 0.2) props.push({ id: 'BONE_PILE', col: x, row: y });
             }
         }

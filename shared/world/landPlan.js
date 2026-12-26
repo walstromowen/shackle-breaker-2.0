@@ -1,0 +1,605 @@
+/* THE LAY OF THE LAND - places first, then the ways between them, then everything else.
+
+   The open world used to be shaped by noise, with paths cut through it afterwards, and most of it led nowhere. Here it is drawn the way a map made by hand
+   would be. The world is cut into CELL x CELL squares and each has one PLACE in it: a town, a lake, a mountain that is climbed to its top, a hollow with a cave,
+   a quarry, a grove, an old battlefield. Neighbouring places are joined by a ROUTE, with a beaten path all the way down its middle:
+
+     canyon   between sheer walls two levels tall, now and then under a natural bridge
+     forest   a way through a wood too thick to walk into
+     pass     a canyon that climbs a stair, runs along on high ground and comes down again
+     river    down to a lake, or up from one, the water beside the path
+
+   and from many routes a side path leads off to something small. Whatever lies between is WALL: rock where the land is rocky, a wood where it is not. So
+   wherever one stands there is a path, and every path arrives somewhere. The only brown on the ground is the path itself and the shores.
+
+   Every square is joined to the one east or south of it, whichever its hash says, and to some more: that alone joins all of them together.
+
+   Rock is laid in blocks BW x BH cells, so its walls run straight and nothing is too thin to draw; paths, shores and the edges of woods are cell by cell. A
+   wall two levels tall stands on a one-row step where it faces south (as a castle's does: the packs' cliffExtStep).
+
+   Everything comes from the seed and nothing is stored. A world begun before this (gameState.world.guided) keeps its own land. */
+import { CONFIG } from '../core/constants.js';
+
+export const LAND = {
+    CELL: 80,
+    EXTRA: 0.45,            // chance that a square is also joined to the neighbour its hash did not pick
+    SPUR: [0.85, 0.55],     // share of routes with a side path off their first half, and off their second
+    PASS: 0.4, ARCH: 0.7,   // of the canyons: how many climb, and how many of the rest that could go under a bridge do
+    RIVER: 0.6,             // of the routes that end at a lake
+    WALL: 4,                // the level of the rock right beside a way (the ground is 2)
+    TOP: { PLAINS: 5, DESERT: 5, SNOWY_MOUNTAINS: 7 },   // the highest the rock behind it goes
+    ROCKY: { PLAINS: 0.05, DESERT: 0.9, SNOWY_MOUNTAINS: 0.16 },   // how rocky a land is: added to a noise of about -0.5 .. 0.5; above 0 is rock, below it wood
+};
+const BW = 4, BH = 3, SHEET = 48, PAD = 12;   // (a sheet: the cells worked out at once. PAD: how far a stamp or a step reaches)
+const GROUND = 2;
+const TREE = { PLAINS: 'PINE_TREE', CAPITAL_BLIGHT: 'DEAD_TREE', SNOWY_MOUNTAINS: 'SNOWY_PINE_TREE' };
+const OPEN = { PLAINS: ['PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'OAK_TREE_1'], CAPITAL_BLIGHT: ['DEAD_TREE'] };   // lands whose woods are open: their trees
+const ORES = { PLAINS: ['COAL_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'COPPER_ORE_DEPOSIT'], DESERT: ['SALT_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'], SNOWY_MOUNTAINS: ['IRON_ORE_DEPOSIT', 'IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'] };
+const HERBS = ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB'], FLOWERS = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED'];
+const STRUCTURE = {
+    TOWN: { PLAINS: 'ABANDONED_VILLAGE', DESERT: 'DESERT_FORT', SNOWY_MOUNTAINS: 'ABANDONED_VILLAGE_SNOWY' },
+    GRAVE: { PLAINS: 'GRAVEYARD', DESERT: 'GRAVEYARD_DESERT', SNOWY_MOUNTAINS: 'GRAVEYARD_SNOWY' },
+    FIELD: { PLAINS: 'BATTLEFIELD', DESERT: 'GRAVEYARD_DESERT', SNOWY_MOUNTAINS: 'GRAVEYARD_SNOWY' },
+};
+/* How likely a place is what. The squares are dealt out like a chessboard's, so that two places side by side are never the same: a town's neighbours are
+   lakes, mountains, bridges and hollows. (An end is a place with one way in.) */
+const KINDS = [
+    { rock: { TOWN: 8, QUARRY: 4, GRAVE: 2 }, wood: { TOWN: 8, MEADOW: 3, GRAVE: 3 }, end: { QUARRY: 2, GRAVE: 2, TOWN: 1 } },
+    { rock: { SUMMIT: 4, LAKE: 6, SPAN: 3, HOLLOW: 3, FIELD: 2 }, wood: { LAKE: 6, FIELD: 4, GROVE: 2, HOLLOW: 2, SPAN: 1 }, end: { HOLLOW: 4, SUMMIT: 2, GROVE: 2, LAKE: 1 } },
+];
+const SPURS = { rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
+const STREWN = /BOULDER|DEPOSIT|BONE_PILE|SKULL/;
+const CAVES = 0.6;   // of the side paths that arrive from the south: how many end at a cave (its mouth looks south)
+/* the desert has no water and no woods: what stands there instead */
+const DRY = { LAKE: 'BONES', MEADOW: 'RUIN', GROVE: 'RUIN', FIELD: 'BONES', GRAVE: 'GRAVE' };
+const RADIUS = { TOWN: 31, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14 };
+
+const ROOM = { TOWN: 0.8, SPAN: 0.92, SUMMIT: 0.94, RUIN: 0.85, GATE: 0.8, BONES: 0.75 };
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const turnTo = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };   // from angle b to a, the short way
+const snap = (v, n) => Math.round(v / n) * n;
+/* a ramp: one level up by a stair. (x, y) is on the line between the two levels, `up` the way it climbs; the ground round it is laid exactly as the stair needs
+   it. { box: [c0, r0, c1, r1], high(c, r), stair } */
+function ramp(x, y, up, low) {
+    let box, high, s;
+    if (up === 'N') { const c = x - 1, r = y - 1; box = [c - 3, r - 4, c + 5, r + 5]; high = (cc, rr) => rr <= r; s = { kind: 'S', ox: c - 1, oy: r - 1, w: 5, h: 3, walk: [c, r - 1, 3, 3], carve: [c, r, 3, 1], dirs: ['UP', 'DOWN'] }; }
+    else if (up === 'S') { const c = x - 1, r = y; box = [c - 3, r - 5, c + 5, r + 5]; high = (cc, rr) => rr >= r; s = { kind: 'N', ox: c - 1, oy: r, w: 5, h: 2, walk: [c, r, 3, 2], carve: [c, r, 3, 1], dirs: ['UP', 'DOWN'] }; }
+    else if (up === 'W') { const c = x - 1; box = [c - 5, y - 4, c + 5, y + 4]; high = (cc) => cc <= c; s = { kind: 'E', ox: c - 2, oy: y - 2, w: 3, h: 4, walk: [c - 2, y, 3, 1], carve: [c - 2, y - 1, 3, 2], dirs: ['LEFT', 'RIGHT'] }; }
+    else { const c = x; box = [c - 5, y - 4, c + 5, y + 4]; high = (cc) => cc >= c; s = { kind: 'W', ox: c, oy: y - 2, w: 3, h: 4, walk: [c, y, 3, 1], carve: [c, y - 1, 3, 2], dirs: ['LEFT', 'RIGHT'] }; }
+    return { x, y, up, low, box, high, stair: s };
+}
+
+export class LandPlan {
+    /* `masks`: what each cell of a stair piece is, by kind (TerrainGenerator's) */
+    constructor(gen, masks) {
+        this.gen = gen;
+        this.masks = masks;
+        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map();
+    }
+    _h(a, b, salt) { return this.gen._hash(a, b, 7000 + salt); }
+    _pick(weights, roll) {
+        let sum = 0;
+        for (const k in weights) sum += weights[k];
+        let at = roll * sum;
+        for (const k in weights) if ((at -= weights[k]) < 0) return k;
+        return Object.keys(weights)[0];
+    }
+    _biome(c, r) { return this.gen._naturalBiomeAt(c, r).id; }
+    /* how rocky the land is at a cell: above 0 the walls are rock, below it woods */
+    rock(c, r) {
+        const g = this.gen;
+        return 0.75 * g.massifNoise.get(c * 0.0085 + g.offsetX, r * 0.0085 + g.offsetY) + 0.2 * g.massifDetailNoise.get(c * 0.03 + g.offsetX, r * 0.03 + g.offsetY) + (LAND.ROCKY[this._biome(c, r)] ?? 0);
+    }
+
+    // ---- places ----
+    /* does the square (gx, gy) reach the one east (0) or south (1) of it? */
+    joined(gx, gy, dir) { return (this._h(gx, gy, 1) < 0.5 ? 0 : 1) === dir || this._h(gx, gy, 2 + dir) < LAND.EXTRA; }
+    _spot(gx, gy) {
+        const key = gx + ',' + gy, C = LAND.CELL, m = 24;
+        let best = this._spots.get(key), room = -1;
+        if (best) return best;
+        // of a few spots the first with one land all round it, else the one with the most room
+        for (let t = 0; t < 7 && room < 25; t++) {
+            const x = snap(gx * C + m + this._h(gx, gy, 5 + t * 10) * (C - 2 * m), BW), y = snap(gy * C + m + this._h(gx, gy, 6 + t * 10) * (C - 2 * m), BH);
+            const k = this._whole(x, y, 25) ? 25 : this._whole(x, y, 14) ? 14 : 0;
+            if (k > room) { room = k; best = [x, y, k]; }
+        }
+        this._spots.set(key, best);
+        return best;
+    }
+    /* is it all one land for d cells round? */
+    _whole(x, y, d) {
+        const id = this._biome(x, y);
+        return [[-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, -d], [-d, d], [d, d]].every(([dx, dy]) => this._biome(x + dx, y + dy) === id);
+    }
+    _rollKind(gx, gy) {
+        const [x, y, room] = this._spot(gx, gy), north = this.joined(gx, gy - 1, 1), rocky = this.rock(x, y) > 0, H = this._h(gx, gy, 7);
+        if (!room) return 'JUNCTION';
+        const deg = [this.joined(gx, gy, 0), this.joined(gx, gy, 1), this.joined(gx - 1, gy, 0), north].filter(Boolean).length, odd = (gx + gy) & 1;
+        let kind = this._pick(KINDS[odd][deg < 2 ? 'end' : rocky ? 'rock' : 'wood'], H);
+        if (room < 25 && ['TOWN', 'SPAN', 'SUMMIT', 'LAKE'].includes(kind)) kind = this._pick(odd ? { HOLLOW: 2, GROVE: 1 } : rocky ? { QUARRY: 2, GRAVE: 1 } : { GRAVE: 1, MEADOW: 1 }, this._h(gx, gy, 8));
+        return kind === 'HOLLOW' && north ? 'GROVE' : kind;   // (its cave looks south: no way comes in over it)
+    }
+    /* the place of a square: { x, y, kind, r (how far its open ground reaches), biome, lake?, ramps?, cave?, ... } */
+    node(gx, gy) {
+        const key = gx + ',' + gy;
+        let n = this._nodes.get(key);
+        if (n) return n;
+        const gate = this._gateIn(gx, gy), [x, y] = gate || this._spot(gx, gy), biome = this._biome(x, y), H = (s) => this._h(gx, gy, s);
+        let kind = this._rollKind(gx, gy);
+        if (biome === 'DESERT') kind = kind === 'LAKE' && H(16) < 0.45 ? 'RUIN' : DRY[kind] || kind;
+        n = { gx, gy, x, y, kind, biome, rocky: this.rock(x, y) > 0, id: key };
+        // what a castle or an outpost stands on is no place of ours
+        const site = this.gen.castles.sitesIn(x - 34, y - 34, x + 34, y + 34).length > 0;
+        if (gate) n.kind = 'GATE';
+        else if (site && this._built(x, y, 14)) n.kind = 'NONE';
+        else if (site) n.kind = 'JUNCTION';   // (its box: nothing else is built there)
+        else if (this.gen.glass.has(x, y)) n.kind = 'NONE';
+        n.r = RADIUS[n.kind] || 0;
+        if (n.kind === 'LAKE') {
+            const a = 13 + H(11) * 10, b = 10 + H(12) * 4, t = (H(13) - 0.5) * 1.6;
+            n.lake = { x, y, a, b, ux: Math.cos(t), uy: Math.sin(t) };
+            n.r = 0;
+        } else if (n.kind === 'SUMMIT') this._summit(n, H);
+        else if (n.kind === 'HOLLOW') n.cave = this._cave(x, y - 6);
+        this._nodes.set(key, n);
+        return n;
+    }
+    /* the foot of a castle's or an outpost's stair, where the ways that lead to it arrive, if it lies in the square */
+    _gateIn(gx, gy) {
+        const C = LAND.CELL, x0 = gx * C, y0 = gy * C;
+        for (const site of this.gen.castles.sitesIn(x0, y0, x0 + C - 1, y0 + C - 1)) {
+            let low = null;
+            for (const s of this.gen.castles._data(site).stairs) if (s.kind === 'S' && (!low || s.oy > low.oy)) low = s;
+            if (!low) continue;
+            const x = low.ox + 2, y = low.oy + low.h + 5;
+            if (x >= x0 && x < x0 + C && y >= y0 && y < y0 + C) return [x, y];
+        }
+        return null;
+    }
+    /* is anything of a castle or an outpost within d cells? */
+    _built(x, y, d) {
+        const s = this.gen.castles;
+        for (const [dx, dy] of [[0, 0], [-d, 0], [d, 0], [0, -d], [0, d], [-d, -d], [d, -d], [-d, d], [d, d]]) if (s.castles.levelAt(x + dx, y + dy) >= 0 || s.outposts.levelAt(x + dx, y + dy) >= 0) return true;
+        return false;
+    }
+    /* a cave mouth cut into a knob of rock two levels tall: its anchor (WorldManager._isCaveMouth: every 4th column) with the ground before it */
+    _cave(x, y) { const a = snap(x - 1, 4); return { a, r: y, box: [a - 4, y - 9, a + 6, y + 2] }; }
+    /* a mountain of terraces, each climbed by a stair on another side, with something at the top */
+    _summit(n, H) {
+        const tiers = [24, 16, 8], start = Math.floor(H(14) * 4), turn = H(15) < 0.5 ? 1 : 3, S = ['S', 'E', 'N', 'W'];
+        n.tiers = tiers;
+        n.ramps = tiers.map((q, i) => {
+            const side = S[(start + turn * i) % 4], up = { S: 'N', N: 'S', E: 'W', W: 'E' }[side];
+            const qy = [24, 15, 9][i];   // (its edges lie on the blocks')
+            return ramp(n.x + (side === 'E' ? q : side === 'W' ? -q : 0), n.y + (side === 'S' ? qy : side === 'N' ? -qy : 0), up, GROUND + i);
+        });
+        n.turn = turn; n.start = start;
+    }
+    /* how far out from a summit's middle a cell is: square with its corners off, each corner by as much as it likes, its sides drawn in here and there
+       (never where a stair is cut: about the middle of each) */
+    _summitAt(n, c, r) {
+        const dx = Math.abs(c - n.x), dy = Math.abs(r - n.y), q = (c > n.x ? 1 : 0) + (r > n.y ? 2 : 0), corner = 0.62 + 0.24 * this._h(n.x, n.y, 90 + q);
+        const off = clamp((Math.min(dx, dy) - 5) / 4, 0, 1);
+        return Math.max(dx, dy, (dx + dy) * corner) + off * 5 * Math.max(0, this.gen.hillDetailNoise.get(c * 0.11 + n.x, r * 0.11 + n.y) + 0.15);
+    }
+    /* the stretches of the path round a summit's foot that are walked: from where each way arrives to the first stair, the short way round */
+    _arcs(n, edges) {
+        if (n.arcs) return n.arcs;
+        const st = n.ramps[0], a0 = Math.atan2(st.y - n.y, st.x - n.x);
+        n.arcs = [];
+        for (const e of edges) for (const [m, u] of [[e.from, 0], [e.to, 1]]) if (m === n) {
+            let k = u;
+            for (let i = 0; i <= 40; i++) { const t = u ? 1 - i / 40 : i / 40, p = e.at(t); if (Math.hypot(p[0] - n.x, p[1] - n.y) > 29) { k = t; break; } }
+            const p = e.at(k);
+            n.arcs.push([a0, turnTo(Math.atan2(p[1] - n.y, p[0] - n.x), a0)]);
+        }
+        return n.arcs;
+    }
+
+    // ---- routes ----
+    edge(gx, gy, dir) {
+        const key = gx + ',' + gy + ',' + dir;
+        let e = this._edges.get(key);
+        if (e !== undefined) return e;
+        this._edges.set(key, null);
+        if (!this.joined(gx, gy, dir)) return null;
+        const A = this.node(gx, gy), B = this.node(gx + (dir ? 0 : 1), gy + (dir ? 1 : 0)), g = this.gen;
+        const H = (s) => this._h(gx * 2 + dir, gy, 30 + s);
+        const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, bow = (H(1) - 0.5) * 0.7 * len, N = 14;
+        const pts = [];
+        for (let i = 0; i <= N; i++) {
+            const u = i / N, w = 4 * u * (1 - u), k = bow * w * 0.6 + 7 * Math.min(1, w * 1.6) * g.hillDetailNoise.get(u * 3.1 + gx * 5.3 + dir * 40, gy * 3.7 + 11.5);
+            pts.push([A.x + dx * u + nx * k, A.y + dy * u + ny * k]);
+        }
+        const at = (u) => { const t = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(t)), f = t - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; };
+        const mid = at(0.5), biome = this._biome(...mid), rocky = this.rock(...mid) > 0;
+        e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null, river: null };
+        const reach = (n) => (n.kind === 'LAKE' ? n.lake.a + 8 : n.r) / len;   // the share of the way that lies in the place itself
+        const ua = reach(A), ub = 1 - reach(B);
+        if ((A.kind === 'LAKE' || B.kind === 'LAKE') && H(3) < LAND.RIVER) {
+            // from the lake to within a little of the other end, where it springs from under the wall
+            e.kind = 'river'; e.hw += 3.4;
+            e.river = { side: H(4) < 0.5 ? 1 : -1, u0: A.kind === 'LAKE' ? 0 : ua + 0.06, u1: B.kind === 'LAKE' ? 1 : ub - 0.06, w: 1.5 + H(5) * 1.1 };
+        } else if (rocky && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
+            const r1 = this._climb(e, ua + 0.17, 1), r2 = this._climb(e, ub - 0.17, -1);
+            if (r1 && r2 && Math.hypot(r1.x - r2.x, r1.y - r2.y) > 16) { e.kind = 'pass'; e.hw = Math.max(e.hw, 7); e.ramps = [r1, r2]; e.u0 = ua + 0.17; e.u1 = ub - 0.17; }
+        } else if (rocky && H(7) < LAND.ARCH) e.arch = this._arch(e, ua, ub);
+        if (ub - ua > 0.35) for (const i of [0, 1]) if (H(8 + i * 20) < LAND.SPUR[i]) { const s = this._spur(e, (k) => H(k + i * 20), ua + (ub - ua) * (0.14 + 0.4 * i), ua + (ub - ua) * (0.46 + 0.4 * i)); if (s) { s.n.id += i; e.spurs.push(s); } }
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        for (const [x, y] of [...pts, ...e.spurs.flatMap((s) => s.pts)]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+        e.box = [x0 - 30, y0 - 30, x1 + 30, y1 + 30];
+        this._edges.set(key, e);
+        return e;
+    }
+    /* the way a route runs at u, as one of the four */
+    _dir(e, u) {
+        const a = e.at(u - 0.05), b = e.at(u + 0.05), dx = b[0] - a[0], dy = b[1] - a[1];
+        return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : dy > 0 ? 'S' : 'N';
+    }
+    /* where a pass climbs (sign 1) or comes down (-1): a ramp square across it */
+    _climb(e, u, sign) {
+        const back = { N: 'S', S: 'N', E: 'W', W: 'E' }, d = this._dir(e, u), p = e.at(u);
+        return ramp(snap(p[0], BW), snap(p[1], BH), sign > 0 ? d : back[d], GROUND);
+    }
+    /* a natural bridge over a stretch that runs north and south: { c0, c1 (the gap), r0 (the deck's first row), box } */
+    _arch(e, ua, ub) {
+        for (const u of [0.5, 0.42, 0.58, 0.35, 0.65]) {
+            if (u < ua + 0.12 || u > ub - 0.12) continue;
+            const p = e.at(u), a = e.at(u - 12 / e.len), b = e.at(u + 12 / e.len);
+            if (Math.abs(b[0] - a[0]) > 5 || Math.abs(b[1] - a[1]) < 16) continue;
+            const c0 = snap(p[0], BW) - 4, r0 = snap(p[1], BH) - 1;
+            if ([[-14, -10], [21, -10], [-14, 14], [21, 14]].some(([x, y]) => this._biome(c0 + x, r0 + y) !== e.biome)) continue;
+ return { id: 'arch:' + e.key, kind: 'arch', c0, c1: c0 + 7, r0, lip: r0 + 2, r1: r0 + 4, box: [c0 - 10, r0 - 9, c0 + 17, r0 + 12] };
+        }
+        return null;
+    }
+    /* a side path off a route and the small place it leads to */
+    _spur(e, H, ua, ub) {
+        const g = this.gen, u = ua + (ub - ua) * H(10), side = H(11) < 0.5 ? 1 : -1, L = 22 + H(12) * 8;
+        for (const [s, k] of [[side, L], [-side, L], [side, 18], [-side, 18]]) {
+            const p = e.at(u), a = e.at(u - 0.06), b = e.at(u + 0.06), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+            const x = snap(p[0] - ((b[1] - a[1]) / l) * k * s, BW), y = snap(p[1] + ((b[0] - a[0]) / l) * k * s, BH), biome = this._biome(x, y);
+            if (biome !== e.biome || !LAND.TOP[biome] || (e.arch && Math.hypot(p[0] - e.arch.c0 - 4, p[1] - e.arch.r0) < 20) || e.ramps.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < 14)) continue;
+            if ([[-9, 0], [9, 0], [0, -9], [0, 9]].some(([dx, dy]) => this._biome(x + dx, y + dy) !== biome) || g.glass.has(x, y) || g.castles.sitesIn(x - 14, y - 14, x + 14, y + 14).length) continue;
+            const kind = p[1] > y + 3 && H(15) < CAVES ? 'CAVE' : this._pick(SPURS[biome === 'DESERT' ? 'dry' : this.rock(x, y) > 0 ? 'rock' : 'wood'], H(13));
+            const n = { x, y, kind, biome, r: kind === 'GRAVE' ? 9 : 7.5, id: e.key + 's' };
+            if (kind === 'CAVE') n.cave = this._cave(x, y - 3);
+            const w = 4 * (H(14) - 0.5), pts = [];
+            for (let i = 0; i <= 5; i++) { const t = i / 5, q = 4 * t * (1 - t) * w; pts.push([p[0] + (x - p[0]) * t + ((b[0] - a[0]) / l) * q, p[1] + (y - p[1]) * t + ((b[1] - a[1]) / l) * q]); }
+            // (off a pass it leaves the high stretch at the high level)
+            return { pts, n, floor: e.kind === 'pass' && u > e.u0 && u < e.u1 ? GROUND + 1 : GROUND };
+        }
+        return null;
+    }
+    /* does no path run where a cave's rock or a bridge's bank would stand? (asked once for each) */
+    _clearOf(what, [x0, y0, x1, y1], key = 'a') {
+        const k = '_clear' + key;
+        if (what[k] === undefined) {
+            what[k] = true;
+            for (let y = y0; y <= y1; y += 2) for (let x = x0; x <= x1; x += 2) if (this._field(x, y, this._near(Math.floor(x / LAND.CELL), Math.floor(y / LAND.CELL))).path < 2) { what[k] = false; return false; }
+        }
+        return what[k];
+    }
+    /* everything a cell of the square (gx, gy) can be near */
+    _near(gx, gy) {
+        const key = gx + ',' + gy;
+        let a = this._around.get(key);
+        if (a) return a;
+        a = { nodes: [], edges: [] };
+        for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) {
+            if (Math.abs(x - gx) < 2 && Math.abs(y - gy) < 2) { const n = this.node(x, y); if (n.kind !== 'NONE') a.nodes.push(n); }
+            for (const d of [0, 1]) { const e = this.edge(x, y, d); if (e) a.edges.push(e); }
+        }
+        this._around.set(key, a);
+        return a;
+    }
+    /* How far a place's open ground reaches towards a cell: longer one way than the other, with bays and headlands, and never so little that what stands
+       there has no room (ROOM, a share of its radius) */
+    _reach(n, c, r, d) {
+        const g = this.gen, ux = (c - n.x) / (d || 1), uy = (r - n.y) / (d || 1), t = this._h(n.x, n.y, 80) * Math.PI, along = ux * Math.cos(t) + uy * Math.sin(t);
+        const lobes = g.hillNoise.get(ux * 1.7 + n.x * 0.37, uy * 1.7 + n.y * 0.37) + 0.5 * g.hillDetailNoise.get(ux * 3.4 + n.y * 0.21, uy * 3.4 + n.x * 0.21);
+        const bays = 9 * g.hillDetailNoise.get(c * 0.055 + g.offsetX + 60, r * 0.055 + g.offsetY + 60);
+        return Math.max(n.r * (ROOM[n.kind] || 0.62), Math.min(46, n.r * (0.82 + 0.42 * along * along + 0.75 * lobes) + bays));
+    }
+    /* What a cell is to the ways and places near it: { m: cells outside the nearest of them (below 0 inside), path: from the middle of the nearest path,
+       water: from the nearest shore (below 0 in it), floor: the level the way here runs at } */
+    _field(c, r, near) {
+        const g = this.gen;
+        const rough = g.hillDetailNoise.get(c * 0.13 + g.offsetX + 700, r * 0.13 + g.offsetY + 700), wob = g.routeWidthNoise.get(c * 0.045 + g.offsetX, r * 0.045 + g.offsetY);
+        let m = Infinity, path = Infinity, water = Infinity, floor = GROUND, way = Infinity;
+        for (const e of near.edges) {
+            const b = e.box;
+            if (c < b[0] || c > b[2] || r < b[1] || r > b[3]) continue;
+            let best = Infinity, bu = 0, bs = 0;
+            const line = (p) => {
+                best = Infinity;
+                for (let i = 0; i < p.length - 1; i++) {
+                    const ax = p[i][0], ay = p[i][1], ex = p[i + 1][0] - ax, ey = p[i + 1][1] - ay, L2 = ex * ex + ey * ey;
+                    const u = L2 ? clamp(((c - ax) * ex + (r - ay) * ey) / L2, 0, 1) : 0, dx = c - ax - u * ex, dy = r - ay - u * ey, d2 = dx * dx + dy * dy;
+                    if (d2 < best) { best = d2; bu = (i + u) / (p.length - 1); bs = ex * dy - ey * dx > 0 ? 1 : -1; }
+                }
+                best = Math.sqrt(best);
+            };
+            line(e.pts);
+            const em = Math.min(best - e.hw * (1 + 0.5 * wob) + 1.5 * rough, best - 3.9);
+            if (e.river) {
+                // the path keeps to one side of the way and the water to the other
+                const v = e.river, across = best * bs * v.side, d = Math.abs(across - 3.6) - v.w * (1 + 0.4 * rough);
+                if (bu > v.u0 && bu < v.u1) { if (d < water) water = d; } else if (d < 6) { const q = e.at(bu <= v.u0 ? v.u0 : v.u1), k = Math.hypot(c - q[0], r - q[1]) - v.w; if (Math.abs(across - 3.6) < 5 && k < water && k > 0) water = Math.max(d, k); }
+                const p = Math.abs(across + 3.4);
+                if (p < path) path = p;
+            } else if (best < path) path = best;
+            if (best < way) {
+                way = best;
+                floor = GROUND;
+                if (e.kind === 'pass' && best < e.hw + 14) {
+                    let up = bu > e.u0 && bu < e.u1;
+                    for (const q of e.ramps) if (Math.max(Math.abs(c - q.x), Math.abs(r - q.y)) < 13) up = q.high(c, r);
+                    if (up) floor = GROUND + 1;
+                }
+            }
+            if (em < m) m = em;
+            for (const s of e.spurs) {
+                line(s.pts);
+                const d = Math.hypot(c - s.n.x, r - s.n.y), sm = Math.min(best - 4.1, d - s.n.r + 1.2 * rough);
+                if (sm < m) m = sm;
+                if (Math.min(best, d - s.n.r) < way) { way = Math.min(best, d - s.n.r); floor = s.floor; }
+                if (best + 0.45 < path && d > (s.n.kind === 'GRAVE' || s.n.kind === 'BONES' ? 6 : 3)) path = best + 0.45;
+            }
+        }
+        for (const n of near.nodes) {
+            const d = Math.hypot(c - n.x, r - n.y);
+            if (d > 48) continue;
+            if (n.lake) {
+                const L = n.lake, dx = c - L.x, dy = r - L.y, la = dx * L.ux + dy * L.uy, lb = -dx * L.uy + dy * L.ux;
+                const ld = (Math.hypot(la / L.a, lb / L.b) - 1) * (L.a + L.b) / 2 + 2 * rough + 6 * g.hillDetailNoise.get(c * 0.06 + g.offsetX + 90, r * 0.06 + g.offsetY + 90);
+                if (ld < water) water = ld;
+                if (ld - 8.5 < m) m = ld - 8.5;
+                if (ld < 8.5) floor = GROUND;
+                const ring = Math.abs(ld - 4.6);
+                if (ld < 4.6) path = ring; else if (ring < path) path = ring;   // the path goes round it, not into it
+            } else {
+                const q = d - this._reach(n, c, r, d) + 1.6 * rough;
+                if (q < m) m = q;
+                if (q < 1) floor = GROUND;
+                const stop = n.kind === 'TOWN' ? (n.biome === 'DESERT' ? 23 : 11) : n.kind === 'RUIN' ? 13 : n.kind === 'BONES' ? 6 : n.kind === 'FIELD' ? 11 : n.kind === 'GRAVE' ? 7 : n.kind === 'QUARRY' ? 4 : 0;
+                if (d < stop) path = Infinity;
+                if (n.kind === 'SUMMIT') {
+                    const s = Math.hypot(c - n.x, r - n.y) * 0.5 + Math.max(Math.abs(c - n.x), Math.abs(r - n.y)) * 0.5, a = Math.atan2(r - n.y, c - n.x);
+                    if (s < 28) path = Infinity;
+                    if (Math.abs(s - 28) < path && this._arcs(n, near.edges).some(([a0, span]) => { const at = turnTo(a, a0); return span > 0 ? at > -0.06 && at < span + 0.06 : at < 0.06 && at > span - 0.06; })) path = Math.abs(s - 28);
+                    // and in to the foot of the first stair
+                    const st = n.ramps[0], lx = st.x - n.x, ly = st.y - n.y;
+                    if (s < 28.5 && (ly === 0 ? Math.abs(r - st.y) < 1.4 && (c - n.x) * Math.sign(lx) >= Math.abs(lx) - 1 : Math.abs(c - st.x) < 1.4 && (r - n.y) * Math.sign(ly) >= Math.abs(ly) - 1)) path = 0;
+                }
+                if (n.kind === 'SPAN' && Math.abs(c - n.x) < 24 && Math.abs(r - n.y) < 19) path = Infinity;
+            }
+        }
+        return { m, path, water, floor };
+    }
+
+    // ---- the land itself, a sheet at a time ----
+    _sheet(sx, sy) {
+        const key = sx * 65536 + sy;
+        let s = this._sheets.get(key);
+        if (s) return s;
+        const g = this.gen, x0 = sx * SHEET - PAD, y0 = sy * SHEET - PAD, W = SHEET + 2 * PAD;
+        const lv = new Int8Array(W * W).fill(GROUND), mark = new Uint8Array(W * W);   // mark: 1 path, 2 wood, 64 a path's verge, 32 wood beside a path, 4 kept bare, 8 path on a level
+        const C = LAND.CELL, nearAt = (c, r) => this._near(Math.floor(c / C), Math.floor(r / C));
+        const built = g.castles.sitesIn(x0 - 12, y0 - 12, x0 + W + 12, y0 + W + 12).length > 0;
+        const nodes = new Set(), edges = new Set();
+        for (const [c, r] of [[x0, y0], [x0 + W, y0], [x0, y0 + W], [x0 + W, y0 + W]]) { const a = nearAt(c, r); for (const n of a.nodes) nodes.add(n); for (const e of a.edges) edges.add(e); }
+        const own = built ? (c, r) => { const l = g.castles.castles.levelAt(c, r); return l >= 0 ? l : g.castles.outposts.levelAt(c, r); } : null;   // (a castle's or an outpost's cells are its own)
+        // the rock, block by block
+        for (let y = 0; y < W; y += BH) for (let x = 0; x < W; x += BW) {
+            const c = x0 + x + 2, r = y0 + y + 1;
+            const f = this._field(c, r, nearAt(c, r)), biome = this._biome(c, r);
+            let m = f.m;
+            if (built && m > 0 && this._built(c, r, 10)) { m = -1; f.floor = GROUND; }
+            if (m > 0 && this._riverNear(c, r)) { m = -1; f.floor = GROUND; }
+            // where two lands meet the ground lies low
+            const border = this._borderIn(c, r, 3) || this._borderIn(c, r, 5);
+            if (m > 0 && border) { m = -1; f.floor = GROUND; }
+            let level = f.floor;
+            const rock = this.rock(c, r);
+            if (m > 0 && (rock > 0 || f.floor > GROUND)) {
+                const deep = Math.min(m, rock * 90) - 9;
+                level = clamp(LAND.WALL + (f.floor > GROUND ? 1 : 0) + (deep > 0 ? 1 + Math.floor(deep / 8) : 0), LAND.WALL, Math.max(LAND.WALL, LAND.TOP[biome] || LAND.WALL));
+            }
+            for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) lv[(y + j) * W + x + i] = level;
+        }
+        const put = (c, r, v) => { const x = c - x0, y = r - y0; if (x >= 0 && y >= 0 && x < W && y < W) lv[y * W + x] = v; };
+        const get = (c, r) => { const x = c - x0, y = r - y0; return x >= 0 && y >= 0 && x < W && y < W ? lv[y * W + x] : -9; };
+        const note = (c, r, v) => { const x = c - x0, y = r - y0; if (x >= 0 && y >= 0 && x < W && y < W) mark[y * W + x] |= v; };
+        const touches = (b, pad = 0) => b[0] - pad < x0 + W && b[2] + pad >= x0 && b[1] - pad < y0 + W && b[3] + pad >= y0;
+        const fill = (b, fn) => { for (let r = Math.max(b[1], y0); r <= Math.min(b[3], y0 + W - 1); r++) for (let c = Math.max(b[0], x0); c <= Math.min(b[2], x0 + W - 1); c++) fn(c, r); };
+        // the places' own rock
+        const stairs = [], caves = [], passes = [];
+        const layRamp = (q) => {
+            if (!touches(q.box)) return;
+            fill(q.box, (c, r) => { put(c, r, q.high(c, r) ? q.low + 1 : q.low); });
+            const s = q.stair;
+            fill([s.ox - 1, s.oy - 3, s.ox + s.w, s.oy + s.h + 2], (c, r) => note(c, r, 4));
+            stairs.push({ ...s, id: 'l' + s.ox + ',' + s.oy, style: Math.floor(g._hash(s.ox, s.oy, 47) * 2), mask: this.masks[s.kind] });
+        };
+        for (const n of nodes) {
+            if (n.tiers && touches([n.x - 32, n.y - 32, n.x + 32, n.y + 32])) {
+                fill([n.x - 24, n.y - 24, n.x + 24, n.y + 24], (c, r) => {
+                    // (in the same blocks as the rest of the rock)
+                    const q = this._summitAt(n, Math.floor((c - n.x) / BW) * BW + n.x + 2, Math.floor((r - n.y) / BH) * BH + n.y + 1.5), t = n.tiers.filter((v) => q < v).length;
+                    if (t) put(c, r, GROUND + t);
+                });
+                n.ramps.forEach(layRamp);
+                // the path goes on from the head of each stair to the foot of the next, round the terrace between
+                fill([n.x - 22, n.y - 22, n.x + 22, n.y + 22], (c, r) => {
+                    const t = get(c, r) - GROUND;
+                    if (t < 1 || t > 2) return;
+                    const q = this._summitAt(n, c, r), mid = (n.tiers[t - 1] + n.tiers[t]) / 2;
+                    if (Math.abs(q - mid) > 0.9) return;
+                    const turn = Math.PI / 2, a = Math.atan2(r - n.y, c - n.x), side = [turn, 0, -turn, Math.PI], a0 = side[(n.start + n.turn * (t - 1)) % 4], a1 = side[(n.start + n.turn * t) % 4];
+                    const span = turnTo(a1, a0), at = turnTo(a, a0);
+                    if (span > 0 ? at > -0.12 && at < span + 0.12 : at < 0.12 && at > span - 0.12) note(c, r, 8);
+                });
+            }
+        }
+        const small = [...nodes, ...[...edges].flatMap((e) => e.spurs.map((s) => ({ ...s.n, floor: s.floor })))];
+        for (const n of small) if (n.cave && touches(n.cave.box, 3) && this._clearOf(n, n.cave.box)) {
+            const { a, r: y, box } = n.cave, f = n.floor || GROUND;
+            fill(box, (c, r) => { put(c, r, r <= y - 2 ? f + 2 : f); note(c, r, r > y - 2 ? 4 : 0); });
+            caves.push(a + ',' + y);
+        }
+        for (const e of edges) {
+            const q = e.arch;
+            if (q && touches(q.box) && this._clearOf(q, [q.c0 - 8, q.r0 - 6, q.c0 - 3, q.r0 + 9]) && this._clearOf(q, [q.c1 + 3, q.r0 - 6, q.c1 + 8, q.r0 + 9], 'b')) {
+                fill(q.box, (c, r) => put(c, r, c >= q.c0 && c <= q.c1 ? GROUND : LAND.WALL));
+                fill([q.c0 - 2, q.r0 - 4, q.c1 + 2, q.r0 + 8], (c, r) => note(c, r, 4));
+                fill([q.c0, q.r0, q.c1, q.r0 + 3], (c, r) => put(c, r, LAND.WALL));   // (its last row becomes the step)
+                passes.push(q);
+            }
+            e.ramps.forEach(layRamp);
+        }
+        if (own) for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const l = own(x0 + x, y0 + y); if (l >= 0) lv[y * W + x] = l; }
+        // a wall two levels tall that faces south stands on a one-row step (from the bottom up)
+        for (let y = W - 2; y >= 0; y--) for (let x = 0; x < W; x++) { const i = y * W + x; if (lv[i] > lv[i + W] + 1 && lv[i + W] >= GROUND) lv[i] = lv[i + W] + 1; }
+        // the ground, cell by cell: water, shores, the path, and the woods
+        for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+            const i = y * W + x, c = x0 + x, r = y0 + y, level = lv[i];
+            if (own && own(c, r) >= 0) { mark[i] = 0; continue; }
+            const low = level === GROUND;
+            if (!low && level !== GROUND + 1) continue;
+            const f = this._field(c, r, nearAt(c, r));
+            const under = passes.some((q) => c >= q.c0 && c <= q.c1 && r >= q.r0 && r <= q.r0 + 4);
+            const edgeOk = low && [-1, 0, 1].every((d) => lv[(y + d) * W + x] === undefined || lv[(y + d) * W + x] <= GROUND) && !(lv[i - 1] > GROUND) && !(lv[i + 1] > GROUND);
+            const bare = mark[i] & 4;
+            if (low && f.path < 1.35) mark[i] |= 1;
+            else if (!low && f.floor === GROUND + 1 && f.path < 1.35 && !under) mark[i] |= 8;
+            if (under && f.path < 1.35) mark[i] |= 16;
+            if (f.path < 3.2) mark[i] |= 64;
+            if (!low) continue;
+            const border = this._riverAt(c, r), wet = Math.min(f.water, border);
+            if (wet > 1.3 && !bare && (this._borderIn(c, r, 1) || this._borderIn(c, r, 2))) { lv[i] = 1; continue; }
+            if (wet < 0 && edgeOk && !bare && !(border < 0 && f.water >= 0 && f.path < 2.4)) { lv[i] = f.path < 1.35 && f.water > -99 && !(f.water < -4) && f.path < 1.35 ? 1 : 0; continue; }
+            if (wet < 1.3 && !bare) { lv[i] = 1; continue; }
+            if (mark[i] & 1) { lv[i] = 1; continue; }
+            if (f.m > 0.4 && !bare) mark[i] |= f.path < 11 ? 34 : 2;
+        }
+        s = { x0, y0, W, lv, mark, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
+        if (this._sheets.size > 400) this._sheets.clear();
+        this._sheets.set(key, s);
+        return s;
+    }
+    /* the river between two lands: how far (cells) from its water, Infinity for none */
+    _riverAt(c, r) {
+        const g = this.gen, half = g.getRiverHalfWidth(c, r);
+        if (!half || !this._borderIn(c, r, 5)) return Infinity;
+        for (let d = 1; d <= half + 1; d++) if (this._borderIn(c, r, d)) return d - half - 0.5;
+        return Infinity;
+    }
+    _riverNear(c, r) { return this.gen.getRiverHalfWidth(c, r) > 0 && (this._borderIn(c, r, 6) || this._borderIn(c, r, 9)); }
+    _borderIn(c, r, d) {
+        const id = this._biome(c, r);
+        return this._biome(c - d, r) !== id || this._biome(c + d, r) !== id || this._biome(c, r - d) !== id || this._biome(c, r + d) !== id;
+    }
+    _cell(c, r) {
+        const sx = Math.floor(c / SHEET), sy = Math.floor(r / SHEET), s = this._last && this._last[0] === sx && this._last[1] === sy ? this._last[2] : this._sheet(sx, sy);
+        this._last = [sx, sy, s];
+        return [s, (r - s.y0) * s.W + c - s.x0];
+    }
+    levelAt(c, r) { const [s, i] = this._cell(c, r); return s.lv[i]; }
+    /* the path where it runs on high ground (on the low ground it is dirt) */
+    pathAt(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 8) !== 0; }
+    /* on the path, high or low, or right beside it */
+    onPath(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 9) !== 0; }
+    stairAt(c, r) { const [s] = this._cell(c, r); return s.stairs.find((q) => c >= q.ox && c < q.ox + q.w && r >= q.oy && r < q.oy + q.h) || null; }
+    /* ---- what stands on it ---- */
+    /* the things the places of a sheet are there for: cell -> id */
+    _things(places, x0, y0, W) {
+        const out = new Map();
+        for (const n of places) {
+            if (n.x < x0 - 20 || n.x > x0 + W + 20 || n.y < y0 - 20 || n.y > y0 + W + 20) continue;
+            const H = (s) => this._h(n.x, n.y, 60 + s), set = (dx, dy, id) => out.set((n.x + dx) + ',' + (n.y + dy), id), ores = ORES[n.biome] || ORES.PLAINS;
+            const rocks = n.biome === 'SNOWY_MOUNTAINS' ? ['SNOWY_BOULDER_1', 'SNOWY_BOULDER_2'] : ['BOULDER_1', 'BOULDER_2'];
+            const ring = (count, from, to, pool, salt) => {   // `count` of a pool round the middle, none in front of it
+                for (let i = 0; i < count; i++) {
+                    const a = (i + 0.6 * H(salt + i)) / count * 2 * Math.PI, d = from + (to - from) * H(salt + 20 + i);
+                    set(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d * 0.85), pool[Math.floor(H(salt + 40 + i) * pool.length)]);
+                }
+            };
+            if (n.kind === 'QUARRY') { ring(9, 5, 10, ores, 100); ring(6, 7, 11, rocks, 200); }
+            else if (n.kind === 'ORE') { ring(4, 2, 5, ores, 100); ring(2, 4, 6, rocks, 200); }
+            else if (n.kind === 'CHEST') { set(0, -2, 'WOODEN_CHEST'); ring(3, 4, 6, rocks, 200); }
+            else if (n.kind === 'OBELISK') set(-1, 0, 'STRANGE_OBELISK');
+            else if (n.kind === 'CARRIAGE') set(-1, 1, n.biome === 'PLAINS' ? 'RUINED_CARRIAGE' : 'BONE_PILE');
+            else if (n.kind === 'HERBS') ring(7, 1, 5, HERBS, 100);
+            else if (n.kind === 'GROVE') { set(-1, 0, 'STRANGE_OBELISK'); ring(8, 3, 9, HERBS, 100); }
+            else if (n.kind === 'MEADOW') { ring(12, 4, 17, FLOWERS, 100); ring(5, 4, 16, HERBS, 200); }
+            else if (n.kind === 'SUMMIT') { set(0, -2, 'WOODEN_CHEST'); set(H(1) < 0.5 ? -4 : 4, -3, rocks[0]); }
+            else if (n.cave && n._cleara === false) { ring(4, 2, 5, ores, 100); }
+            else if (n.kind === 'BONES') ring(4, n.gx === undefined ? 6 : 8, n.gx === undefined ? 8 : 11, ['BONE_PILE', 'DESERT_SKULL'], 100);   // (round the great skeleton: siteNear)
+        }
+        return out;
+    }
+    /* what stands on a cell of the ground: an id, null for nothing, undefined where the land has no say */
+    thingAt(c, r, biome) {
+        const [s, i] = this._cell(c, r), id = s.things.get(c + ',' + r), mark = s.mark[i];
+        if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1) ? null : id;   // (none of a place's rocks and ore on the way into it)
+        if (mark & 8) return null;   // (the path over high ground is kept clear)
+        if (!(mark & 2) || !TREE[biome]) return undefined;
+        if (OPEN[biome]) return this._openWood(c, r, OPEN[biome]);
+        const a = this._stem(c, r);
+        return a && a[0] === c && a[1] === r ? TREE[biome] : null;
+    }
+    /* A wood stands in rows, one in two, a tree to every two cells and each row half a tree along from the last. The anchor of the tree a cell of it belongs
+       to: its own row's, or, between two rows, that of the row in front, whose boughs hang over it. Null where there is no room for a whole tree. */
+    _stem(c, r) {
+        const y = r + (r & 1), x = c - ((c + (y >> 1)) & 1), wood = (cc) => { const [s, i] = this._cell(cc, y); return (s.mark[i] & 2) !== 0 && s.lv[i] === GROUND; };
+        return wood(x) && wood(x + 1) ? [x, y] : null;
+    }
+    /* The plains' woods are open ones, walked through anywhere: a tree or none to every 3 x 2 cells, close together in the copses and along the paths (so a
+       path still reads as an avenue), few and far between elsewhere. What else grows on the plains grows between them. */
+    _openWood(c, r, trees) {
+        const g = this.gen, bx = Math.floor(c / 3), by = r >> 1, wood = (cc) => { const [s, i] = this._cell(cc, r); return (s.mark[i] & 2) !== 0 && s.lv[i] === GROUND; };
+        const [s, i] = this._cell(c, r), thick = clamp(0.2 + 1.5 * g.clearingNoise.get(c * 0.045 + g.offsetX + 30, r * 0.045 + g.offsetY + 30), 0.07, 0.62) + (s.mark[i] & 32 ? 0.16 : 0);
+        if (this._h(bx, by, 95) >= thick) return undefined;
+        const id = trees[Math.floor(this._h(bx, by, 96) * trees.length)], wide = id === 'PINE_TREE' ? 2 : 3;
+        const x = bx * 3 + (wide === 2 ? Math.floor(this._h(bx, by, 97) * 2) : 0), y = by * 2 + Math.floor(this._h(bx, by, 98) * 2);
+        if (r !== y || c < x || c >= x + wide || !wood(x) || !wood(x + wide - 1)) return undefined;
+        return c === x ? id : null;
+    }
+    /* a path and its verges: nothing solid is strewn there, so that the way ahead is seen */
+    byPath(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 64) !== 0; }
+    /* is the cell in a wood, whose trees are set here and nowhere else? */
+    woodAt(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 2) !== 0; }
+    boughAt(c, r) { const [s, i] = this._cell(c, r); return s.mark[i] & 2 && !OPEN[this.gen.getBiomeAt(c, r).id] ? this._stem(c, r) : null; }
+    /* the structure a place in the chunk asks for: { id, x, y } */
+    structureIn(cx, cy, size) {
+        const x0 = cx * size, y0 = cy * size, near = this._near(Math.floor((x0 + size / 2) / LAND.CELL), Math.floor((y0 + size / 2) / LAND.CELL));
+        const here = (n) => n.x >= x0 && n.x < x0 + size && n.y >= y0 && n.y < y0 + size;
+        for (const n of near.nodes) if (here(n) && STRUCTURE[n.kind]) return { id: STRUCTURE[n.kind][n.biome], x: n.x, y: n.y };
+        for (const e of near.edges) for (const s of e.spurs) if (here(s.n) && STRUCTURE[s.n.kind]) return { id: STRUCTURE[s.n.kind][s.n.biome], x: s.n.x, y: s.n.y };
+        return null;
+    }
+    /* the places of a kind that hold one big thing (the sand castle's ruins, the great skeletons' bones) with their middle in the box */
+    placesIn(kind, x0, y0, x1, y1) {
+        const C = LAND.CELL, out = [], here = (n) => { if (n.kind === kind && n.x >= x0 && n.x <= x1 && n.y >= y0 && n.y <= y1 && !out.includes(n)) out.push(n); };
+        for (let gy = Math.floor(y0 / C); gy <= Math.floor(y1 / C); gy++) for (let gx = Math.floor(x0 / C); gx <= Math.floor(x1 / C); gx++) {
+            const near = this._near(gx, gy);
+            near.nodes.forEach(here);
+            for (const e of near.edges) for (const s of e.spurs) here(s.n);
+        }
+        return out;
+    }
+    // ---- the bridges over its canyons (BridgeSites asks for them) ----
+    passesAt(c, r) { return this._cell(c, r)[0].passes; }
+    passesIn(c0, r0, c1, r1) {
+        const out = [];
+        for (let sy = Math.floor(r0 / SHEET); sy <= Math.floor(r1 / SHEET); sy++) for (let sx = Math.floor(c0 / SHEET); sx <= Math.floor(c1 / SHEET); sx++)
+            for (const p of this._sheet(sx, sy).passes) if (p.c0 <= c1 && p.c1 >= c0 && p.r0 <= r1 && p.r1 >= r0 && !out.includes(p)) out.push(p);
+        return out;
+    }
+    clearAt(c, r) { return this.passesAt(c, r).some((p) => c >= p.c0 - 2 && c <= p.c1 + 2 && r >= p.r0 - 4 && r <= p.r1 + 4); }
+    dirtUnder(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 16) !== 0; }
+    caveAt(a, r) { const [s] = this._cell(a, r); return s.caves.has(a + ',' + r); }
+}

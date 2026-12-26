@@ -43,7 +43,7 @@ const MASK_DIRECTIONS = [
    5 tiles north of it, a little before it scrolls into view, and he never pops in where the player can see. */
 export const NIKOLI_CAMP_SIGHT = { cols: 30 + 6, rows: 17 + 6 + 5 };
 /* Surgeon Garrick's graveyard (pickAmputatorQuarry): the nearest other small graveyard at least MIN cells from Osric's, looked for within CHUNKS chunks */
-export const GARRICK_GRAVEYARD = { MIN: 40, CHUNKS: 10 };
+export const GARRICK_GRAVEYARD = { MIN: 40, CHUNKS: 10, PLANNED: 18 };   // (PLANNED: how far to look where the land is planned (landPlan.js): fewer graveyards, each on a path)
 
 /* The Amputators (story/encounters/story/amputators.js): Senior Surgeon Osric on his seat among the graves (world.amputatorGraveyard), once claimed, for
    good; Surgeon Garrick where Osric sent you (world.amputatorQuarry), until he has been put to rest. */
@@ -164,6 +164,7 @@ function seededRng(...ints) {
     return () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+const LAND_SITES = { SAND_CASTLE: 'RUIN', GREAT_SKELETON: 'BONES' };   // the kinds of place (landPlan.js) they stand at
 export class WorldManager {
     constructor() {
         if (!gameState.seed) gameState.seed = Math.floor(Math.random() * 1000000);
@@ -749,7 +750,7 @@ export class WorldManager {
        a free cell beside its stones, or null. The chunks whose seeded roll gives a graveyard are looked at nearest first, and each one's structure is
        built now if the world has not built it yet (the same, once-only step the world takes when the player walks up to it), so its stones are where
        they will always be. */
-    _farGraveyardSpot(from, { min = GARRICK_GRAVEYARD.MIN, chunks = GARRICK_GRAVEYARD.CHUNKS } = {}) {
+    _farGraveyardSpot(from, { min = GARRICK_GRAVEYARD.MIN, chunks = this.terrain && this.terrain.land ? GARRICK_GRAVEYARD.PLANNED : GARRICK_GRAVEYARD.CHUNKS } = {}) {
         const CS = this.CHUNK_SIZE, fx = Math.floor(from[0] / CS), fy = Math.floor(from[1] / CS);
         const castles = this.terrain && this.terrain.castles;
         const cands = [];
@@ -757,12 +758,12 @@ export class WorldManager {
             const cx = fx + dx, cy = fy + dy;
             const d = Math.hypot(cx * CS + CS / 2 - from[0], cy * CS + CS / 2 - from[1]);
             if (d < min - CS || d > (chunks + 0.5) * CS) continue;
-            if (castles && castles.sitesIn(cx * CS, cy * CS, cx * CS + CS - 1, cy * CS + CS - 1).length) continue;
-            const id = this._chunkStructureId(cx, cy);
-            if (id && /^GRAVEYARD/.test(id)) cands.push({ cx, cy, d });
+            cands.push({ cx, cy, d });
         }
         cands.sort((a, b) => a.d - b.d);
-        for (const { cx, cy } of cands) {
+        for (const { cx, cy } of cands) {   // (each asked only once the nearer ones have none)
+            if (castles && castles.sitesIn(cx * CS, cy * CS, cx * CS + CS - 1, cy * CS + CS - 1).length) continue;
+            if (!/^GRAVEYARD/.test(this._chunkStructureId(cx, cy) || '')) continue;
             this._ensureStructuresSpawned(cx, cy);
             const stones = this._graveyardStonesIn(cx, cy);
             if (stones.length < 3) continue;   // its roll found no flat, free ground in the chunk
@@ -1410,6 +1411,7 @@ export class WorldManager {
         if (p && p[this._s(col, row)] === 1) return true;
         const castles = this.terrain.castles;   // a castle's cobbled yards, on the plateau's level and the inner ward's
         if (castles && castles.levelPathAt(col, row)) return true;
+        if (this.terrain.land && this.terrain.land.pathAt(col, row)) return true;   // a route over high ground (landPlan.js)
         // the sand blown in over the Sand Castle's flagstones (generators/sandCastleGenerator.js): drawn the same way, so its edges blend
         return !!(this.terrain.isSandAt && this.terrain.isSandAt(col, row));
     }
@@ -1440,6 +1442,14 @@ export class WorldManager {
         const tileMask = this.getSpecificMask(col, row, myTileId);
         if (tileMask !== 255) return null;
         const biome = this.getBiomeAt(col, row);
+        const land = this.terrain.land;   // what the lay of the land sets here: the things a place is there for, the woods, and nothing in the way of a path
+        if (land) {
+            const thing = land.thingAt(col, row, biome.id);
+            if (thing !== undefined) {
+                const d = thing && MAP_OBJECTS_DEFINITIONS[thing];
+                return d && this.isFootprintValid(col, row + Math.min(0, (d.hitbox && d.hitbox.yOffset) || 0), d.width || 1, (d.hitbox && d.hitbox.h) || 1) ? thing : null;
+            }
+        }
         const objRng = this.pseudoRandom(col + 100, row + 100);
         let spawnCategory = myTileId;
         if (isPlateau(myTileId)) {
@@ -1464,6 +1474,7 @@ export class WorldManager {
         if (anyRules && (myTileId === CONFIG.TILE_TYPES.LAYER_2 || isPlateau(myTileId))) {
             for (let i = 0; i < anyRules.length; i++) {
                 const rule = anyRules[i];
+                if (rule.region && land) continue;   // (a place of its own: LandPlan)
                 if (rule.region) {
                     // one picked cell per region, in its middle half: only that cell can hold it
                     const S = rule.region, m = Math.floor(S / 4), span = S - 2 * m;
@@ -1480,8 +1491,10 @@ export class WorldManager {
         }
         const spawnData = biome.getSpawnId(spawnCategory, objRng, false);
         if (!spawnData) return null;
+        if (land && /TREE/.test(spawnData.id) && land.woodAt(col, row)) return null;   // (a wood's trees are the land plan's)
         if (spawnData.id === 'CAVE_ENTRANCE') return null; // only _isCaveMouth places one, where a cliff face has room for it
         const def = MAP_OBJECTS_DEFINITIONS[spawnData.id] || {};
+        if (land && def.isSolid && !def.patrol && land.byPath(col, row)) return null;
         const w = def.w || def.width || 1;
         const h = def.h || def.height || 1;
         // an object that stands UP from its anchor (a hitbox with a negative yOffset: the ruined carriage, 2 x 3) is checked where it really stands,
@@ -1516,7 +1529,7 @@ export class WorldManager {
             if (!def || !def.clearance) continue;
             const S = rule.region, cl = def.clearance;
             // the clearance can reach into the next region's cells only from a site near the edge; the site is kept to the middle half, so its own region is enough
-            const at = this._regionSite(rule, i, Math.floor(col / S), Math.floor(row / S), biome.id);
+            const at = this.terrain.land ? this._landSiteNear(rule, col, row, biome.id) : this._regionSite(rule, i, Math.floor(col / S), Math.floor(row / S), biome.id);
             if (!at) continue;
             const [pc, pr] = at;
             if (col < pc - cl.left || col > pc + cl.right || row < pr - cl.up || row > pr + cl.down) continue;
@@ -1526,9 +1539,34 @@ export class WorldManager {
         }
         return undefined;
     }
+    /* the same where the land is planned (landPlan.js): the anchor in the middle of the place whose ground the cell lies on, or null */
+    _landSiteNear(rule, col, row, biomeId) {
+        const R = 13, key = `${rule.id}@${col >> 3},${row >> 3}`;   // (asked for every cell: the places near an 8 x 8 square are remembered)
+        this._landNear = this._landNear || new Map();
+        let near = this._landNear.get(key);
+        if (!near) this._landNear.set(key, (near = this.terrain.land.placesIn(LAND_SITES[rule.id], ((col >> 3) << 3) - R, ((row >> 3) << 3) - R, ((col >> 3) << 3) + 7 + R, ((row >> 3) << 3) + 7 + R)));
+        for (const n of near) if (Math.abs(col - n.x) <= R && Math.abs(row - n.y) <= R && n.biome === biomeId) return this._landSite(rule, n);
+        return null;
+    }
+    _landSite(rule, n) {
+        if (n.site === undefined) {
+            n.site = null;   // (asked again while its ground is looked at)
+            const def = MAP_OBJECTS_DEFINITIONS[rule.id], cl = def.clearance, top = Math.min(0, ...(def.hitboxes || [def.hitbox || { yOffset: 0 }]).map((h) => h.yOffset || 0));
+            const c0 = n.x - ((cl.right - cl.left) >> 1), r0 = n.y + ((cl.up - cl.down) >> 1);
+            for (const [dx, dy] of [[0, 0], [0, 2], [0, -2], [-3, 0], [3, 0], [0, 4], [0, -4], [-3, 3], [3, 3]]) {
+                const c = c0 + dx, r = r0 + dy;
+                if (this.getTileAt(c, r) === CONFIG.TILE_TYPES.LAYER_2 && this.isFootprintValid(c - cl.left, r + top, cl.left + cl.right + 1, cl.down - top + 1)) { n.site = [c, r]; break; }
+            }
+        }
+        return n.site;
+    }
     /* the anchor of a region's cleared site ([col, row]) or null: the cell `_ANYWHERE`'s region rules pick (or, where its ground is not level, the
        first of up to 24 others round it in the region's middle half that is), if the region's chance says so */
     _regionSite(rule, i, rx, ry, biomeId) {
+        if (this.terrain.land) {
+            const S = rule.region, n = this.terrain.land.placesIn(LAND_SITES[rule.id], rx * S, ry * S, rx * S + S - 1, ry * S + S - 1).find((p) => p.biome === biomeId && this._landSite(rule, p));
+            return n ? n.site : null;
+        }
         const key = `${rule.id}:${rx},${ry}`;
         if (!this._sites) this._sites = new Map();
         if (this._sites.has(key)) return this._sites.get(key);
@@ -1573,7 +1611,7 @@ export class WorldManager {
         const tile = this.getTileAt(col, row);
         const g = this.getElevation(col, row);
         const tall = this.terrain.tallTerrain !== false;
-        if (tall && !this.terrain.bluffs.caveAt(col, row)) return false;
+        if (tall && !(this.terrain.land || this.terrain.bluffs).caveAt(col, row)) return false;
         if (g < 2 || (tile !== L2 && !isPlateau(tile))) return false; // the ground, or the top of a lower cliff level (not dirt, water or void)
         for (let dc = 0; dc < 3; dc++) {
             const c = col + dc;
@@ -1706,7 +1744,11 @@ export class WorldManager {
         return obj && this._hiddenByWeather(obj) ? null : obj;
     }
     getSolidObjectAt(col, row) {
-        const obj = this.getObjectAt(col, row);
+        let obj = this.getObjectAt(col, row);
+        if (!obj && this.terrain.land) {   // a wood is shut: between two of its rows of trees, under the boughs of the one in front
+            const a = this.terrain.land.boughAt(col, row);
+            if (a) { obj = this.getObjectAt(a[0], a[1]); if (obj && obj.isGround) obj = null; }
+        }
         return obj && obj.isSolid !== false ? obj : null;
     }
     /* Whether a castle's gate is shut (its gatehouse showing the portcullis down, the way through barred). 'outer': every way into a castle, shut

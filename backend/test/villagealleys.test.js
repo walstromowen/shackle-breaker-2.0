@@ -13,7 +13,7 @@ const { STRUCTURES } = await import('../../shared/world/structures.js');
 
 const quiet = (fn) => { const log = console.log; console.log = noop; try { return fn(); } finally { console.log = log; } };
 
-const generate = (seed, reach = 4) => quiet(() => {
+const generate = (seed, reach = 9) => quiet(() => {
     gameState.seed = seed;
     gameState.world.isInterior = false;
     gameState.world.changes = {};

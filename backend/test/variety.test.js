@@ -201,7 +201,7 @@ test('every village keeps about three madmen in its streets, a disturbing sight 
             const wm = new WorldManager(); let plans = 0, prev = 0;
             const pave = wm._paveRoads.bind(wm); wm._paveRoads = (plan) => { pave(plan); plans++; };
             const madmen = () => Object.values(gameState.world.changes).filter(v => v === 'MADMAN_NPC').length;
-            for (let cy = -3; cy <= 3; cy++) for (let cx = -3; cx <= 3; cx++) {
+            for (let cy = -8; cy <= 8; cy++) for (let cx = -8; cx <= 8; cx++) {
                 const n0 = plans; wm._ensureStructuresSpawned(cx, cy);
                 if (plans > n0) { const now = madmen(); counts.push(now - prev); prev = now; }
             }

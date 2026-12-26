@@ -12,7 +12,7 @@ const { gameState, resetWorldForNewGame } = await import('../../shared/core/game
 const { WorldManager } = await import('../../shared/world/worldManager.js');
 
 const quiet = (fn) => { const log = console.log; console.log = noop; try { return fn(); } finally { console.log = log; } };
-const REACH = 4;   // chunks either side of the origin
+const REACH = 8;   // chunks either side of the origin
 
 const freshWorld = (seed) => {
     gameState.seed = seed;

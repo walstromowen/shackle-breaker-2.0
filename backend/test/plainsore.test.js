@@ -26,6 +26,7 @@ test('the plains list coal and copper as altitude rules, copper far rarer, and o
 
 test('in a generated world the upper plains terraces hold some coal and a little copper, and the ground holds none', () => {
     gameState.seed = 4242;
+    gameState.world.guided = false;   // (the land as it was before landPlan.js, which a world begun then keeps)
     gameState.world.isInterior = false;
     gameState.world.changes = {};
     const wm = new WorldManager();

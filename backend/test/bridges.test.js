@@ -51,7 +51,7 @@ test('every crossing is walked from end to end beneath, and its deck on top', ()
         // the deck: all but its last row where a face hangs from that
         for (let r = p.r0; r < p.lip; r++) assert.ok(seen.has(`${p.c0 + 1},${r},false`), `${p.kind} on top ${r - site.y}`);
     }
-    assert.ok(seen.has(`${site.x + 37},${site.y + 14},false`), 'the far mesa');
+    assert.ok([0, 1, 2, 3].some((d) => seen.has(`${site.x + 34 + d},${site.y + 14},false`)), 'the far mesa');
 });
 
 test('the two levels meet nowhere but by the stairs', () => {
@@ -136,7 +136,9 @@ test('a world begun before there were two-tall cliffs keeps its land', () => {
 });
 
 test('stairs lead out into the open, not up against another cliff, and no two climb the one edge side by side', () => {
-    const t = world().terrain;
+    gameState.world.guided = false;   // (stairs found in the land, not laid with it: landPlan.js)
+    const t = new WorldManager().terrain;
+    gameState.world.guided = true;
     let n = 0, tight = 0;
     for (let y = -4; y < 4; y++) for (let x = -4; x < 4; x++) {
         t.getStairAt(x * 32, y * 32);

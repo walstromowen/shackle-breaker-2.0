@@ -370,6 +370,7 @@ export const SaveManager = {
                 discoveredChunks: clone(world.discoveredChunks || []),
                 structureChunks: clone(world.structureChunks || {}),
                 castlesBuilt: clone(world.castlesBuilt || {}),   // the castles whose objects are written into the world (StructureSpawner._buildCastle)
+                guided: world.guided === true,   // whether its land is places joined by routes (landPlan.js)
                 tallTerrain: world.tallTerrain === true,   // whether it has cliffs two levels tall (bluffs.js, bridgeSites.js)
                 meadowBelt: world.meadowBelt === true,   // whether the plains run between desert and snow (TerrainGenerator.meadowBelt)
                 castleGatesOpened: clone(world.castleGatesOpened || {}),   // the castles whose inner gate has been opened
@@ -514,6 +515,7 @@ export const SaveManager = {
             // undefined in a save made before the record existed: WorldManager then works out which chunks already have their structure (see structureSpawner.js)
             structureChunks: data.world.structureChunks,
             castlesBuilt: data.world.castlesBuilt || {},
+            guided: data.world.guided === true,
             tallTerrain: data.world.tallTerrain === true,
             meadowBelt: data.world.meadowBelt === true,   // (a save made before they did keeps the land it was played on)
             castleGatesOpened: data.world.castleGatesOpened || {},

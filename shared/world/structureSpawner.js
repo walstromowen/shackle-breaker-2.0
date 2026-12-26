@@ -110,12 +110,23 @@ export class StructureSpawner {
         const startX = Math.floor(this.pseudoRandom(cx * 401, cy * 503) * maxLocalCol);
         const startY = Math.floor(this.pseudoRandom(cx * 607, cy * 701) * maxLocalRow);
         const bridges = this.terrain.castles && this.terrain.castles.bridges, V = BRIDGE_SITES.VILLAGE_CLEAR;
-        const nearBridge = (c, r) => !!bridges && bridges.near(c - V, r - V, c + checkWidth + V, r + checkHeight + V);
+        const nearBridge = (c, r) => !!bridges && !this.terrain.land && bridges.near(c - V, r - V, c + checkWidth + V, r + checkHeight + V);
         let tried = 0;
-        for (let rOffset = 0; rOffset < maxLocalRow; rOffset++) {
-            for (let cOffset = 0; cOffset < maxLocalCol; cOffset++) {
-                const localCol = (startX + cOffset) % maxLocalCol;
-                const localRow = (startY + rOffset) % maxLocalRow;
+        const place = this.terrain.land && this.terrain.land.structureIn(cx, cy, this.CHUNK_SIZE);
+        const order = [];   // (as near the middle of its place as there is room; a graveyard keeps to its chunk)
+        if (place) {
+            const mc = Math.round(place.x - checkWidth / 2) - startCol, mr = Math.round(place.y - checkHeight / 2) - startRow, D = 14;
+            for (let r = mr - D; r <= mr + D; r++) for (let c = mc - D; c <= mc + D; c++)
+                if (isVillage || (r >= 0 && c >= 0 && r < maxLocalRow && c < maxLocalCol)) order.push([c, r, Math.hypot(c - mc, r - mr)]);
+            order.sort((a, b) => a[2] - b[2]);
+            if (!order.length) return;
+        }
+        const wide = place ? order.length : maxLocalCol;
+        for (let rOffset = 0; rOffset < (place ? 1 : maxLocalRow); rOffset++) {
+            for (let cOffset = 0; cOffset < wide; cOffset++) {
+                const at = order[cOffset];
+                const localCol = at ? at[0] : (startX + cOffset) % maxLocalCol;
+                const localRow = at ? at[1] : (startY + rOffset) % maxLocalRow;
                 const originCol = startCol + localCol;
                 const originRow = startRow + localRow;
                 if (!(isVillage && nearBridge(originCol, originRow)) && this._isStructureFootprintValid(originCol, originRow, checkWidth, checkHeight, biome.id)) {
@@ -134,6 +145,7 @@ export class StructureSpawner {
     /* The structure a chunk's roll gives it, from the world's seed alone (a village, else perhaps a landmark: a graveyard), or null. Whether it then
        finds flat, free ground in the chunk is another matter (_spawnStructuresSteps). A chunk a castle reaches builds the castle instead. */
     _chunkStructureId(cx, cy) {
+        if (this.terrain && this.terrain.land) { const p = this.terrain.land.structureIn(cx, cy, this.CHUNK_SIZE); return p ? p.id : null; }   // (where a place asks for one: landPlan.js)
         const biome = this.getBiomeAt(cx * this.CHUNK_SIZE + Math.floor(this.CHUNK_SIZE / 2), cy * this.CHUNK_SIZE + Math.floor(this.CHUNK_SIZE / 2));
         /* a chunk with no village may get a landmark (a graveyard), on its own roll */
         return biome.getStructureId(this.pseudoRandom(cx * 137, cy * 193)) || biome.getLandmarkId(this.pseudoRandom(cx * 271 + 19, cy * 313 + 23)) || null;

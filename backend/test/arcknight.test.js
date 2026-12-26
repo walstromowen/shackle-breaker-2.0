@@ -151,7 +151,7 @@ test('a wanderer is where the clock has it on its round: the same on every playe
     quiet(() => {
         const make = () => {
             gameState.seed = 1000; gameState.milestones = [];
-            Object.assign(gameState.world, { changes: {}, isInterior: false, structureChunks: {}, strangerHome: null, amputatorGraveyard: null, amputatorQuarry: null, nikoliCampfire: null });
+            Object.assign(gameState.world, { changes: {}, terrainOverrides: {}, levelPaths: {}, villageStairs: [], isInterior: false, structureChunks: {}, strangerHome: null, amputatorGraveyard: null, amputatorQuarry: null, nikoliCampfire: null });
             const wm = new WorldManager();
             const sp = wm.findSpawnPoint();
             gameState.player.col = sp.col; gameState.player.row = sp.row;

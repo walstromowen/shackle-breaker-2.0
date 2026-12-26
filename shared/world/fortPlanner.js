@@ -57,6 +57,18 @@ export class FortPlanner {
         const C = this.CHUNK_SIZE;
         const x0 = cx * C, y0 = cy * C;
         let tried = 0;
+        const place = this.terrain.land && this.terrain.land.structureIn(cx, cy, C);
+        if (place) {   // (in the middle of its place, or as near it as there is room)
+            const near = [];
+            for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) near.push([dx, dy]);
+            near.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]);
+            for (const [w, h] of spec.sizes) for (const [dx, dy] of near) {
+                const c = place.x - (w >> 1) + dx, r = place.y - (h >> 1) + dy;
+                if (this._isStructureFootprintValid(c - 2, r - 1, w + 4, h + 3, biomeId) && !this._fortNear(c - 2, r - 1, w + 4, h + 3, spec.spacing)) return this._buildFort(c, r, w, h, spec, biomeId);
+                if (warm && ++tried % 16 === 0) yield;
+            }
+            return;
+        }
         for (const [w, h] of spec.sizes) {
             const sx = Math.floor(this.pseudoRandom(cx * 401 + w, cy * 503) * C), sy = Math.floor(this.pseudoRandom(cx * 607, cy * 701 + h) * C);
             for (let dr = 0; dr < C; dr++) {

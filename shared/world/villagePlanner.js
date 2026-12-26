@@ -1145,6 +1145,7 @@ export class VillagePlanner {
     /* would a dirt tile at (c, r) lower a cliff beside it? The terrain keeps a hill's slope gentle (terrainGenerator._computeLevel): a plateau cell can be at most
        2 + floor((d - 1) / plateauWidth) levels high with a dirt cell d cells away, so a cell of a higher level that close to the new dirt is cut down */
     _wouldClip(c, r) {
+        if (this.terrain.land) return false;   // (cliffs that stand as they were drawn)
         const bdef = BIOME_DEFINITIONS[this.getBiomeAt(c, r).id];
         const width = bdef && bdef.plateauWidth ? bdef.plateauWidth : 2;
         const reach = 2 * width + 2;

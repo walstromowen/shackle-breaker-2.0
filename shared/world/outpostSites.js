@@ -185,7 +185,7 @@ export class OutpostSites {
             }
             const built = gameState.world && gameState.world.castlesBuilt;
             if (site && bestL < F.MIN_BASE && !(built && built[site.id])) site = null;
-            if (site) site.base = Math.max(F.MIN_BASE, Math.min(F.MAX_BASE, bestL));
+            if (site) site.base = this.terrain.land ? F.MIN_BASE : Math.max(F.MIN_BASE, Math.min(F.MAX_BASE, bestL));   // (planned land is low all round it)
         }
         this._regions.set(key, site);
         return site;
@@ -300,7 +300,7 @@ export class OutpostSites {
         let L = base;
         for (let step = 0; L > 2 && lip + 4 < site.by + B; step++) {
             let below = 99;
-            for (let c = sc - 2; c <= sc + 4; c++) below = Math.min(below, this.terrain.noiseLevelAt(c, lip + 3));
+            for (let c = sc - 2; c <= sc + 4; c++) below = Math.min(below, this.terrain.land ? 2 : this.terrain.noiseLevelAt(c, lip + 3));
             if (below >= L) break;
             for (let r = lip - 1; r <= lip; r++) for (let c = sc - 2; c <= sc + 4; c++) set(c, r, L);   // (the edge straight where the flight is cut)
             stairs.push({ id: site.id + 's' + step, kind: 'S', ox: sc - 1, oy: lip - 1, w: 5, h: 3, walk: [sc, lip - 1, 3, 3], carve: [sc, lip, 3, 1],

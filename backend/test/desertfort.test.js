@@ -69,7 +69,7 @@ const towersOf = (w, h) => [[1, 2], [w - 1 - TW, 2], [1, h - 2], [w - 1 - TW, h 
 test('forts are built in the desert, whole: four towers, a gate, the crafting tent at the head of the yard, soldiers\' tents, a chest, legionaries (on watch, and dead), spike walls', () => {
     const { wm, forts } = world;
     const spec = STRUCTURES.DESERT_FORT;
-    assert.ok(forts.length >= 5, `${forts.length} forts`);
+    assert.ok(forts.length >= 3, `${forts.length} forts`);
     let machines = 0, rocks = 0;
     for (const { c, r, w, h } of forts) {
         const mid = w >> 1;
