@@ -85,7 +85,7 @@ export class Rivers {
     }
 
     /* the course of one: the stretches of it on land, each as points [x, y, half], and its pieces put where at() finds them */
-    _make({ a, b, box, side = 0, keep = [] }) {
+    _make({ a, b, box, off = null, keep = [] }) {
         const G = RIVERS.STEP, P = RIVERS.COST, sea = this.ocean, gen = this.gen;
         const gx0 = Math.floor(box[0] / G), gy0 = Math.floor(box[1] / G), W = Math.ceil(box[2] / G) - gx0 + 1, H = Math.ceil(box[3] / G) - gy0 + 1;
         const X = (i) => (gx0 + (i % W)) * G, Y = (i) => (gy0 + Math.floor(i / W)) * G, cell = (q) => (Math.round(q.y / G) - gy0) * W + Math.round(q.x / G) - gx0;
@@ -100,7 +100,7 @@ export class Rivers {
                 const id = landAt(x, y), border = [[G, 0], [0, G], [-G, 0], [0, -G]].some(([dx, dy]) => landAt(x + dx, y + dy) !== id);
                 v = o > -RIVERS.COAST ? P.COAST : (border ? P.BORDER : P.LAND) * (1 + 0.5 * Math.abs(sea._n(sea.fine, x, y, 0.013, 1140)));
                 if (Math.hypot(x, y) < RIVERS.START_CLEAR || keep.some((q) => Math.hypot(x - q.x, y - q.y) < q.r)) v = P.START;
-                else if (side && side * ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) < 0) v *= 4;   // (the way round the other side)
+                else if (off && off(x, y)) v *= 4;   // (the way round the other side)
             }
             return (costs[i] = v);
         };

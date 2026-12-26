@@ -12,6 +12,7 @@
 
    Nothing is stored but which ones the party has come near (gameState.world.castlesBuilt['glass:rx,ry'] = 'x,y', StructureSpawner): a world saved
    before the Seas of Glass existed gets them only where nothing had been generated yet, and one that has been seen stays where it is. */
+import { WORLD_MAP } from './worldMap.js';
 import { gameState } from '../core/gameState.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 
@@ -99,33 +100,30 @@ export class GlassSites {
     /* the site whose reach holds the cell, or null (each lies wholly inside its own region) */
     siteAt(col, row) {
         const map = this.terrain.map;
-        if (map) {   // (the one Sea of Glass)
-            const g = map.glass, reach = g.r + GLASS_SITES.RAG;
-            return Math.abs(col - g.x) <= reach && Math.abs(row - g.y) <= reach ? this._one || (this._one = { id: 'glass:map', x: g.x, y: g.y, r: g.r }) : null;
-        }
+        if (map) return null;   // (one without end, and always in the same place: has)
         const R = GLASS_SITES.REGION, s = this._site(Math.floor(col / R), Math.floor(row / R));
         return s && Math.abs(col - s.x) <= REACH && Math.abs(row - s.y) <= REACH ? s : null;
     }
     /* is the cell inside a Sea of Glass? (the caller has already seen that it is desert or snow) */
     has(col, row) {
-        const s = this.siteAt(col, row);
-        if (!s) return false;
+        const map = this.terrain.map, s = map ? null : this.siteAt(col, row);
+        if (!s && !map) return false;
         const k = col * 4194304 + row;
         let v = this._cells.get(k);
         if (v === undefined) {
             if (this._cells.size > 400000) this._cells.clear();
-            v = this._inside(s, col, row);
+            v = map ? map.glassAt(...this.terrain._ragged(col, row)) > 0 && this.terrain.ocean.open(col, row) < -WORLD_MAP.FRINGE[1] : this._inside(s, col, row);
             this._cells.set(k, v);
         }
         return v;
     }
     _inside(s, col, row) {
-        const G = GLASS_SITES, d = Math.hypot(col - s.x, row - s.y), radius = s.r || G.RADIUS;
-        if (d > radius + G.RAG) return false;
-        if (d < radius - G.RAG) return true;
+        const G = GLASS_SITES, d = Math.hypot(col - s.x, row - s.y);
+        if (d > REACH) return false;
+        if (d < G.RADIUS - G.RAG) return true;
         const a = Math.atan2(row - s.y, col - s.x), N = this.terrain.hillDetailNoise;
         const rag = N.get(Math.cos(a) * 1.7 + s.x * 0.01 + 150, Math.sin(a) * 1.7 + s.y * 0.01 + 150) * 1.1 + 0.5 * N.get(col * 0.06 + 180, row * 0.06 + 180);
-        return d < radius + G.RAG * Math.max(-1, Math.min(1, rag));
+        return d < G.RADIUS + G.RAG * Math.max(-1, Math.min(1, rag));
     }
     /* the crag of the square (gx, gy): { id, x, y } (its anchor, the left cell of its last row), or null */
     _cragOf(gx, gy) {

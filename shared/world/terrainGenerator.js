@@ -198,11 +198,7 @@ export class TerrainGenerator {
         /* One smooth field per biome (cold = snowy mountains, dry = desert, plus plains); the biome of a cell is the field that is highest there.
            Cutting ONE field into thirds would make the middle biome a thin band that wraps around the other two (a ring); with a field each,
            every biome grows as its own broad region and borders whichever biome happens to be next to it. */
-        let px = col, py = row;
-        for (const L of this.biomeEdge) {
-            px += L.amp * L.nx.get(col * L.freq + this.offsetX + L.dx, row * L.freq + this.offsetY + L.dx);
-            py += L.amp * L.ny.get(col * L.freq + this.offsetX + L.dx + 500, row * L.freq + this.offsetY + L.dx + 500);
-        }
+        const [px, py] = this._ragged(col, row);
         if (this.map) {
             const land = this.map.landAt(px, py);
             return biomeFactory.getBiome(land === 'SNOWY_MOUNTAINS' && this.ocean.thaws(col, row) ? 'PLAINS' : land);
@@ -215,6 +211,15 @@ export class TerrainGenerator {
         if (biome.id === 'SNOWY_MOUNTAINS' && this.ocean && this.ocean.thaws(col, row)) biome = biomeFactory.getBiome('PLAINS');   // (no snow along a coast)
         else if (key && this.meadowBelt && biome.id === 'PLAINS') this._meetCache.set(key, biomeFactory.determineBiome(snowy, plains, desert));
         return biome;
+    }
+    /* the cell the ragged edge of the biomes takes one from */
+    _ragged(col, row) {
+        let px = col, py = row;
+        for (const L of this.biomeEdge) {
+            px += L.amp * L.nx.get(col * L.freq + this.offsetX + L.dx, row * L.freq + this.offsetY + L.dx);
+            py += L.amp * L.ny.get(col * L.freq + this.offsetX + L.dx + 500, row * L.freq + this.offsetY + L.dx + 500);
+        }
+        return [px, py];
     }
     /* what a cell would be if nothing kept desert and snow apart: a Sea of Glass still lies where the two meet (GlassSites), over the plains between them */
     _wildBiomeAt(col, row) {

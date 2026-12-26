@@ -81,6 +81,7 @@ export class Ocean {
             const dx = c - q.x, dy = r - q.y, a = dx * q.cos + dy * q.sin, b = dy * q.cos - dx * q.sin;
             sea = Math.max(sea, q.r - Math.hypot(a / q.long, b * q.long));
         }
+        if (this.gen.map) sea = Math.max(sea, this.gen.map.oceanAt(c, r));   // (worldMap.js: the endless one)
         if (sea < -400) return sea;
         // gulfs and broad capes
         sea += 170 * this._n(this.noise, c, r, 0.0036) + 75 * this._n(this.noise, c, r, 0.0085, 40);
