@@ -1,5 +1,5 @@
-/* THE OCEAN - where the sea lies in a planned world (landPlan.js), biome OCEAN: a few hundred cells across, along the plains' and the desert's coasts, never
-   against snow and never near the start.
+/* THE OCEAN - where the sea lies in a planned world (landPlan.js), biome OCEAN: few and wide, one to a REGION of the world at most and one always
+   within reach of the start (never on it). The climate gives way to it: towards its coast the snow thaws (`thaw`), so it is never against snow.
 
    The whole of it is one field, `at(c, r)`: how many cells out from the land a cell is (below 0 on the land). From the land's last cell outwards: a beach of
    sand, the shallows (waded through like any ground), and then the deep, which nobody crosses. The shallows are LAYER_1 here, the deep LAYER_0, all sand
@@ -7,16 +7,18 @@
    of its own, and what is inside is the land its climate asks for, trees and all. Where the shore is sheer (`sheer`) there is no beach: the land
    runs on to the water and stands over it as a bluff, with the deep at its foot (LandPlan marks its cells). Sandbars lie in the shallows and in long winding lines further out.
 
-   The land plan's routes run on across it (LandPlan: every place can still be walked to): along those it is never more than shallow, with sand
-   breaking the surface here and there. Everything comes from the seed. */
+   A few of the land plan's routes run on across it (LandPlan: every place and every island can still be walked to): along those it is never more than
+   shallow, with sand breaking the surface here and there. The rest is open water. Everything comes from the seed. */
 export const OCEAN = {
     CELL: 80,          // (the land plan's squares: LAND.CELL)
-    FREQ: 0.0023, OVER: 0.15, // the field's noise, and how high it must be for sea: about a seventh of the world
+    REGION: 1500, CHANCE: 0.85,   // one to a square of so many cells, with that chance
+    SIZE: [300, 440], LONG: 1.35, // from its middle to its shore, about, and how much longer than wide it may be
     START_CLEAR: 210,
-    COLD: 0.05,        // how much warmer than snow a coast is
+    APART: 260,        // cells of land between the start's own sea and the next, at least
+    THAW: 62,          // no snow within so many cells of the shore, about: plains lie there
     BEACH: 5, SHELF: 10,       // cells of sand, and then of shallows, about
     BLUFF: 4,          // cells of the beach that are land where the shore is a bluff
-    ISLE: 0.42,        // of the squares far enough out: how many have an island
+    ISLE: 0.24,        // of the squares far enough out: how many have an island
     OFFSHORE: 20,      // how far out its middle is, more than its own size
 };
 export const DEPTH = { SAND: 2, SHALLOW: 1, DEEP: 0 };
@@ -26,16 +28,52 @@ export class Ocean {
         this.gen = gen;
         this.noise = new Noise(gen.seed + 60606);
         this.fine = new Noise(gen.seed + 70707);
-        this._isles = new Map(); this._at = new Map();
+        this._isles = new Map(); this._at = new Map(); this._seas = new Map();
     }
     _n(noise, c, r, f, k = 0) { const g = this.gen; return noise.get(c * f + g.offsetX + k, r * f + g.offsetY + k); }
+    /* the seas that can reach a cell: { x, y, r, long, cos, sin } */
+    _near(c, r) {
+        const R = OCEAN.REGION, rx = Math.floor(c / R), ry = Math.floor(r / R), k = rx * 65536 + ry;
+        let out = this._seas.get(k);
+        if (!out) {
+            const home = this._home();
+            out = [home];
+            for (let y = ry - 1; y <= ry + 1; y++) for (let x = rx - 1; x <= rx + 1; x++) {
+                if (this.gen._hash(x, y, 8700) >= OCEAN.CHANCE) continue;
+                const q = this._sea(x, y);
+                if (Math.hypot(q.x - home.x, q.y - home.y) > q.r + home.r + OCEAN.APART) out.push(q);
+            }
+            this._seas.set(k, out);
+        }
+        return out;
+    }
+    _sea(rx, ry) {
+        const H = (s) => this.gen._hash(rx, ry, 8700 + s), O = OCEAN, t = H(5) * Math.PI;
+        return { x: (rx + 0.3 + 0.4 * H(1)) * O.REGION, y: (ry + 0.3 + 0.4 * H(2)) * O.REGION, r: O.SIZE[0] + H(3) * (O.SIZE[1] - O.SIZE[0]), long: 1 + H(4) * (O.LONG - 1), cos: Math.cos(t), sin: Math.sin(t) };
+    }
+    /* the start's own: some way off, in any direction, one of its long sides towards it */
+    _home() {
+        const q = this._sea(99991, 7), t = this.gen._hash(99991, 7, 8706) * 2 * Math.PI, d = OCEAN.START_CLEAR + 40 + q.r / q.long;
+        return { ...q, x: d * Math.cos(t), y: d * Math.sin(t), cos: Math.cos(t + Math.PI / 2), sin: Math.sin(t + Math.PI / 2) };
+    }
+    /* does the sea nearby keep the snow off a cell? */
+    thaws(c, r) {
+        const s = this.open(c, r) + OCEAN.THAW;
+        return s > 24 || (s > -24 && s + 24 * this._n(this.fine, c, r, 0.017, 960) > 0);
+    }
     /* the open sea alone, without its islands */
     open(c, r) {
-        const O = OCEAN, g = this.gen, F = 0.0028;
-        const sea = (this._n(this.noise, c, r, O.FREQ) + 0.3 * this._n(this.noise, c, r, O.FREQ * 2.4, 40) - O.OVER) / (O.FREQ * 1.7);
-        if (sea < -60) return sea;
-        const snowy = this._n(g.temperatureNoise, c, r, F), warm = Math.max(this._n(g.plainsNoise, c, r, F) + 0.04, this._n(g.moistureNoise, c, r, F));
-        const s = Math.min(sea, (warm - snowy - O.COLD) / (F * 1.6), Math.hypot(c, r) - O.START_CLEAR);
+        const O = OCEAN;
+        let sea = -Infinity;
+        for (const q of this._near(c, r)) {
+            const dx = c - q.x, dy = r - q.y, a = dx * q.cos + dy * q.sin, b = dy * q.cos - dx * q.sin;
+            sea = Math.max(sea, q.r - Math.hypot(a / q.long, b * q.long));
+        }
+        if (sea < -400) return sea;
+        // gulfs and broad capes
+        sea += 170 * this._n(this.noise, c, r, 0.0036) + 75 * this._n(this.noise, c, r, 0.0085, 40);
+        if (sea < -150) return sea;
+        const s = Math.min(sea, Math.hypot(c, r) - O.START_CLEAR);
         // the coast: broad bays and headlands, coves in those, and a ragged edge
         return s + 14 * this._n(this.fine, c, r, 0.021) + 5 * this._n(this.fine, c, r, 0.06, 90) + 2 * this._n(this.fine, c, r, 0.17, 180);
     }
@@ -44,7 +82,7 @@ export class Ocean {
         const k = gx * 65536 + gy;
         let i = this._isles.get(k);
         if (i !== undefined) return i;
-        const H = (s) => this.gen._hash(gx, gy, 8800 + s), C = OCEAN.CELL, r = 9 + H(3) * H(4) * 26;
+        const H = (s) => this.gen._hash(gx, gy, 8800 + s), C = OCEAN.CELL, r = 11 + H(3) * H(4) * 40;
         const x = Math.round(gx * C + 16 + H(1) * (C - 32)), y = Math.round(gy * C + 16 + H(2) * (C - 32));
         i = H(0) < OCEAN.ISLE && this.open(x, y) > r + OCEAN.OFFSHORE ? { x, y, r, long: 1 + H(5) * 0.7, t: H(6) * Math.PI } : null;
         this._isles.set(k, i);

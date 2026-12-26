@@ -17,8 +17,8 @@ const quiet = (fn) => { const { log, warn } = console; console.log = console.war
 const W = quiet(() => { gameState.seed = 777; resetWorldForNewGame(); return new WorldManager(); }), T = W.terrain, { LAYER_0, LAYER_1, LAYER_2 } = W.TILES;
 const wet = (c, r) => { const t = W.getTileAt(c, r); return t === LAYER_0 || (t === LAYER_1 && T.getBiomeAt(c, r).id === 'OCEAN'); };
 const D8 = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT'], [-1, -1], [1, -1], [-1, 1], [1, 1]], D4 = D8.slice(0, 4);
-// the sea north of the start, a lake with land all about it, and a river
-const BOXES = { sea: [-140, -400, 160, -190], lake: [-380, -135, -325, -80], river: [110, -170, 175, -90] };
+// the sea north-west of the start, a lake with land all about it, and a river
+const BOXES = { sea: [-560, -420, -240, -210], lake: [-400, -319, -344, -263], river: [110, -170, 175, -90] };
 const each = ([x0, y0, x1, y1], fn) => quiet(() => { for (let r = y0; r < y1; r++) for (let c = x0; c < x1; c++) fn(c, r); });
 
 test('the sea, the lakes and the rivers have both kinds of edge, each in stretches', () => {

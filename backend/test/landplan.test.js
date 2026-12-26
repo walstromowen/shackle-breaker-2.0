@@ -44,8 +44,14 @@ test('places side by side are never two of the big kinds alike, and there is som
     for (const k of ['TOWN', 'LAKE', 'SUMMIT', 'SPAN', 'HOLLOW', 'QUARRY', 'GROVE', 'GRAVE', 'FIELD', 'RUIN', 'BONES']) assert.ok(kinds.has(k), k);
     const ways = new Set(routes(8).map((e) => e.kind));
     for (const k of ['canyon', 'forest', 'pass', 'river']) assert.ok(ways.has(k), k);
-    // every square is joined to one at least of the two after it: that alone joins them all
-    for (let y = -20; y < 20; y++) for (let x = -20; x < 20; x++) assert.ok(P.joined(x, y, 0) || P.joined(x, y, 1));
+    // every square is joined to one at least of the two after it: that alone joins them all. Only open sea that no way comes to has none
+    let still = 0;
+    for (let y = -20; y < 20; y++) for (let x = -20; x < 20; x++) {
+        if (P.joined(x, y, 0) || P.joined(x, y, 1)) continue;
+        still++;
+        assert.ok(P.node(x, y).kind === 'SHOAL' && P._openSea(x, y) && !P.joined(x - 1, y, 0) && !P.joined(x, y - 1, 1), `${x},${y}`);
+    }
+    assert.ok(still > 10, `${still}`);
 });
 
 test('a path runs the whole of its way, and nothing solid stands on it', () => quiet(() => {

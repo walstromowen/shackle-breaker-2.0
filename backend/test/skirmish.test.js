@@ -122,7 +122,7 @@ test('the skirmish stands before every outpost\'s gate, and starts when the part
     const wm = quiet(() => new WorldManager());
     const F = wm.terrain.castles.outposts;
     let forts = 0;
-    for (let ry = -2; ry <= 2; ry++) for (let rx = -2; rx <= 2; rx++) {
+    for (let ry = -6; ry <= 6; ry++) for (let rx = -6; rx <= 6 && forts < 3; rx++) {
         const site = F._site(rx, ry);
         if (!site) continue;
         forts++;

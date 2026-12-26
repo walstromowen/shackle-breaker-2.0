@@ -24,7 +24,7 @@ function world(seed) {
     const wm = quiet(() => new WorldManager());
     const O = wm.terrain.castles.outposts;
     const sites = [];
-    for (let ry = -3; ry <= 3; ry++) for (let rx = -3; rx <= 3; rx++) { const s = O._site(rx, ry); if (s) sites.push(s); }
+    for (let ry = -6; ry <= 6; ry++) for (let rx = -6; rx <= 6; rx++) { const s = O._site(rx, ry); if (s) sites.push(s); }
     for (const site of sites.slice(0, 3)) quiet(() => {
         for (let x = Math.floor(site.bx / 16) - 1; x <= Math.floor((site.bx + 64) / 16) + 1; x++) for (let y = Math.floor(site.by / 16) - 1; y <= Math.floor((site.by + 64) / 16) + 1; y++) wm._ensureStructuresSpawned(x, y);
     });

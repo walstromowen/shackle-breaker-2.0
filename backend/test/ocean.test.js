@@ -15,7 +15,7 @@ const quiet = (fn) => { const { log, warn } = console; console.log = console.war
 const world = (seed) => quiet(() => { gameState.seed = seed; resetWorldForNewGame(); return new WorldManager(); });
 const W = world(777), T = W.terrain, sea = T.ocean;
 const each = (x0, y0, x1, y1, step, fn) => { for (let r = y0; r < y1; r += step) for (let c = x0; c < x1; c += step) fn(c, r); };
-const BOX = [-180, -490, 260, -200];   // a sea north of this world's start
+const BOX = [-660, -240, -220, 50];   // part of the sea west of this world's start
 
 test('every world has a sea within reach of the start, never on it, and never against the snow', () => {
     for (const seed of [777, 36, 5, 22]) {
@@ -29,6 +29,26 @@ test('every world has a sea within reach of the start, never on it, and never ag
         });
         assert.ok(near > OCEAN.START_CLEAR - 30 && near < 500, `${seed}: ${near}`);
         assert.ok(n > all * 0.05 && n < all * 0.35, `${seed}: ${n} of ${all}`);
+    }
+});
+
+test('the oceans are few and wide', () => {
+    for (const seed of [777, 36, 5, 22]) {
+        const o = (seed === 777 ? T : world(seed).terrain).ocean, R = 1800, S = 20, N = (2 * R) / S, seen = new Uint8Array(N * N), wide = [];
+        for (let k = 0; k < N * N; k++) {
+            const q = [k];
+            let edge = false, n = 0;
+            while (q.length) {
+                const i = q.pop(), x = i % N, y = (i - x) / N;
+                if (seen[i] || o.open(x * S - R, y * S - R) <= 0) continue;
+                seen[i] = 1; n++;
+                if (!x || !y || x === N - 1 || y === N - 1) edge = true;
+                else q.push(i - 1, i + 1, i - N, i + N);
+            }
+            if (n && !edge) wide.push(n * S * S);
+        }
+        const big = wide.filter((a) => a > 150000).length, scraps = wide.filter((a) => a < 20000).length;   // (cells)
+        assert.ok(big >= 1 && wide.length <= 8 && scraps <= 2, `${seed}: ${wide}`);
     }
 });
 

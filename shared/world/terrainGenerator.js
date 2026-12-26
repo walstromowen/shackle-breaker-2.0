@@ -197,8 +197,9 @@ export class TerrainGenerator {
         const snowy = this.temperatureNoise.get(fx, fy);
         const desert = this.moistureNoise.get(fx, fy);
         const plains = this.plainsNoise.get(fx, fy);
-        const biome = biomeFactory.determineBiome(snowy, plains, desert, this.meadowBelt);
-        if (this.meadowBelt && biome.id === 'PLAINS') this._meetCache.set(key, biomeFactory.determineBiome(snowy, plains, desert));
+        let biome = biomeFactory.determineBiome(snowy, plains, desert, this.meadowBelt);
+        if (biome.id === 'SNOWY_MOUNTAINS' && this.ocean && this.ocean.thaws(col, row)) biome = biomeFactory.getBiome('PLAINS');   // (no snow along a coast)
+        else if (this.meadowBelt && biome.id === 'PLAINS') this._meetCache.set(key, biomeFactory.determineBiome(snowy, plains, desert));
         this._biomeCache.set(key, biome);
         return biome;
     }

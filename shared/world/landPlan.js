@@ -25,6 +25,7 @@ import { neck, nearPass } from './bridgeSites.js';
 export const LAND = {
     CELL: 80,
     EXTRA: 0.45,            // chance that a square is also joined to the neighbour its hash did not pick
+    CROSSING: 4,            // over open sea the ways run together into one in so many rows of squares
     SPUR: [0.85, 0.55],     // share of routes with a side path off their first half, and off their second
     PASS: 0.4, ARCH: 0.7,   // of the canyons: how many climb, and how many of the rest that could go under a bridge do
     RIVER: 0.6,             // of the routes that end at a lake
@@ -82,7 +83,7 @@ export class LandPlan {
     constructor(gen, masks) {
         this.gen = gen;
         this.masks = masks;
-        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map();
+        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map(); this._empty = new Map(); this._ways = new Map();
     }
     _h(a, b, salt) { return this.gen._hash(a, b, 7000 + salt); }
     _pick(weights, roll) {
@@ -103,9 +104,40 @@ export class LandPlan {
     // ---- places ----
     /* does the square (gx, gy) reach the one east (0) or south (1) of it? */
     joined(gx, gy, dir) {
-        if ((this._h(gx, gy, 1) < 0.5 ? 0 : 1) === dir) return true;
-        const sea = this.gen.ocean;   // (out at sea no more than it takes)
-        return this._h(gx, gy, 2 + dir) < LAND.EXTRA && !(sea && sea.square(gx, gy) && sea.square(gx + (dir ? 0 : 1), gy + dir));
+        if (this._onward(gx, gy) === dir) return this._crossed(gx, gy);
+        return this._h(gx, gy, 2 + dir) < LAND.EXTRA && !this._openSea(gx, gy) && !this._openSea(gx + (dir ? 0 : 1), gy + dir);
+    }
+    /* the one of the two every square is sure to reach, so that all of them hang together. Out at sea the ways run together into a few, and on land they keep off it if they can */
+    _onward(gx, gy) {
+        const way = this._h(gx, gy, 1) < 0.5 ? 0 : 1;
+        if (!this.gen.ocean) return way;
+        if (this._openSea(gx, gy)) return gy % LAND.CROSSING === 0 ? 0 : 1;
+        const [east, south] = [this._openSea(gx + 1, gy), this._openSea(gx, gy + 1)];
+        return east === south ? way : east ? 1 : 0;
+    }
+    /* a square with nothing in it but water */
+    _openSea(gx, gy) {
+        const sea = this.gen.ocean;
+        if (!sea) return false;
+        const key = gx + ',' + gy;
+        let v = this._empty.get(key);
+        if (v === undefined) {
+            v = sea.square(gx, gy) && !sea.isle(gx, gy) && !this._gateIn(gx, gy);
+            if (v) { const [x, y] = this._spot(gx, gy); v = this._biome(x, y) === SEA; }
+            this._empty.set(key, v);
+        }
+        return v;
+    }
+    /* does a way come through the square? (always, but for one of open sea that none leads into) */
+    _crossed(gx, gy) {
+        if (!this._openSea(gx, gy)) return true;
+        const key = gx + ',' + gy;
+        let v = this._ways.get(key);
+        if (v === undefined) {
+            v = (this._onward(gx - 1, gy) === 0 && this._crossed(gx - 1, gy)) || (this._onward(gx, gy - 1) === 1 && this._crossed(gx, gy - 1));
+            this._ways.set(key, v);
+        }
+        return v;
     }
     _spot(gx, gy) {
         const key = gx + ',' + gy, C = LAND.CELL, m = 24;
@@ -156,7 +188,7 @@ export class LandPlan {
         if (n.kind === 'ISLE') {   // (a clearing in its wood, or all of it bare sand)
             n.r = this.gen.ocean.isle(gx, gy).r * (biome === 'DESERT' ? 2 : 0.55);
             n.hold = this._pick(ISLES, H(17));
-        } else if (n.kind === 'SHOAL') n.bank = H(17) < 0.7 ? { a: 7 + H(18) * 9, b: 2.4 + H(19) * 2.4, t: H(20) * Math.PI } : null;
+        } else if (n.kind === 'SHOAL') n.bank = this._crossed(gx, gy) && H(17) < 0.7 ? { a: 7 + H(18) * 9, b: 2.4 + H(19) * 2.4, t: H(20) * Math.PI } : null;
         if (n.kind === 'LAKE') {
             const a = 13 + H(11) * 10, b = 10 + H(12) * 4, t = (H(13) - 0.5) * 1.6;
             n.lake = { x, y, a, b, ux: Math.cos(t), uy: Math.sin(t) };
