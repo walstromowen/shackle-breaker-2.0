@@ -6,6 +6,9 @@ import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js'
 import { WorldManager } from '../../shared/world/worldManager.js';
 import { RIVERS } from '../../shared/world/rivers.js';
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const quiet = (fn) => { const { log, warn } = console; console.log = console.warn = () => {}; try { return fn(); } finally { Object.assign(console, { log, warn }); } };
 /* a world and the courses of its rivers about the start: { wm, T, courses: [[x, y, half][]] } */

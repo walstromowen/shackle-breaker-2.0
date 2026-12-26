@@ -2,6 +2,9 @@
 // nobody crosses (LandPlan._bluffs, WorldManager.canMove, BlobTerrainRenderer._planBluff).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const noop = () => {};
 const makeCtx = () => new Proxy({ getTransform: () => ({ a: 1 }), createPattern: () => ({}), createLinearGradient: () => ({ addColorStop: noop }), createRadialGradient: () => ({ addColorStop: noop }), createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) }, { get: (t, k) => (k in t ? t[k] : noop), set: () => true });

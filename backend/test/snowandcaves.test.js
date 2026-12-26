@@ -12,6 +12,9 @@ import { MAP_OBJECTS_DEFINITIONS } from '../../shared/world/mapObjectDefinitions
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
 import { FROZEN_LAKES } from '../../shared/world/frozenLakes.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
 const quiet = (fn) => { const { log, warn } = console; console.log = console.warn = () => {}; try { return fn(); } finally { Object.assign(console, { log, warn }); } };

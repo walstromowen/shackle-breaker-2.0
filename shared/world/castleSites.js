@@ -110,6 +110,7 @@ export class CastleSites {
     siteAt(col, row) {
         const L = this._last, B = CASTLE_SITES.BOX;
         if (L && col >= L.bx && col < L.bx + B && row >= L.by && row < L.by + B) return L;
+        if (this.terrain.map) return this.sitesIn(col, row, col, row)[0] || null;
         const R = CASTLE_SITES.REGION;
         const site = this._site(Math.floor(col / R), Math.floor(row / R));
         if (!site || col < site.bx || col >= site.bx + B || row < site.by || row >= site.by + B) return null;
@@ -119,6 +120,10 @@ export class CastleSites {
     /* every site whose box meets the cells c0..c1 x r0..r1 */
     sitesIn(c0, r0, c1, r1) {
         const R = CASTLE_SITES.REGION, B = CASTLE_SITES.BOX, out = [];
+        if (this.terrain.map) {   // (the capital, and no other)
+            const { x, y } = this.terrain.map.centre, s = this._capital || (this._capital = { id: 'capital', seed: Math.floor(hash(this.seed, 0, 0, 4) * 2147483646) + 1, bx: x - (B >> 1), by: y - (B >> 1), data: null });
+            return s.bx <= c1 && s.bx + B > c0 && s.by <= r1 && s.by + B > r0 ? [s] : out;
+        }
         for (let ry = Math.floor(r0 / R); ry <= Math.floor(r1 / R); ry++)
             for (let rx = Math.floor(c0 / R); rx <= Math.floor(c1 / R); rx++) {
                 const s = this._site(rx, ry);

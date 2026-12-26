@@ -6,6 +6,9 @@ import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
 import { LAND } from '../../shared/world/landPlan.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const quiet = (fn) => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
 const world = (seed) => quiet(() => { gameState.seed = seed; resetWorldForNewGame(); return new WorldManager(); });

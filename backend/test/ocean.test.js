@@ -10,6 +10,9 @@ import { MAP_OBJECTS_DEFINITIONS } from '../../shared/world/mapObjectDefinitions
 import { SpawnTableDefinitions } from '../../shared/battle/spawnTableDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../shared/characters/entityDefinitions.js';
 import { SeaRenderer } from '../../frontend/src/screens/overworld/seaRenderer.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const quiet = (fn) => { const { log, warn } = console; console.log = console.warn = () => {}; try { return fn(); } finally { Object.assign(console, { log, warn }); } };
 const world = (seed) => quiet(() => { gameState.seed = seed; resetWorldForNewGame(); return new WorldManager(); });

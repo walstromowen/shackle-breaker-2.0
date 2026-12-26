@@ -98,6 +98,11 @@ export class GlassSites {
     }
     /* the site whose reach holds the cell, or null (each lies wholly inside its own region) */
     siteAt(col, row) {
+        const map = this.terrain.map;
+        if (map) {   // (the one Sea of Glass)
+            const g = map.glass, reach = g.r + GLASS_SITES.RAG;
+            return Math.abs(col - g.x) <= reach && Math.abs(row - g.y) <= reach ? this._one || (this._one = { id: 'glass:map', x: g.x, y: g.y, r: g.r }) : null;
+        }
         const R = GLASS_SITES.REGION, s = this._site(Math.floor(col / R), Math.floor(row / R));
         return s && Math.abs(col - s.x) <= REACH && Math.abs(row - s.y) <= REACH ? s : null;
     }
@@ -115,12 +120,12 @@ export class GlassSites {
         return v;
     }
     _inside(s, col, row) {
-        const G = GLASS_SITES, d = Math.hypot(col - s.x, row - s.y);
-        if (d > REACH) return false;
-        if (d < G.RADIUS - G.RAG) return true;
+        const G = GLASS_SITES, d = Math.hypot(col - s.x, row - s.y), radius = s.r || G.RADIUS;
+        if (d > radius + G.RAG) return false;
+        if (d < radius - G.RAG) return true;
         const a = Math.atan2(row - s.y, col - s.x), N = this.terrain.hillDetailNoise;
         const rag = N.get(Math.cos(a) * 1.7 + s.x * 0.01 + 150, Math.sin(a) * 1.7 + s.y * 0.01 + 150) * 1.1 + 0.5 * N.get(col * 0.06 + 180, row * 0.06 + 180);
-        return d < G.RADIUS + G.RAG * Math.max(-1, Math.min(1, rag));
+        return d < radius + G.RAG * Math.max(-1, Math.min(1, rag));
     }
     /* the crag of the square (gx, gy): { id, x, y } (its anchor, the left cell of its last row), or null */
     _cragOf(gx, gy) {

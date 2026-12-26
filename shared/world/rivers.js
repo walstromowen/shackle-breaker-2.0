@@ -15,6 +15,7 @@ export const RIVERS = {
     MOUTH: 5,            // and as much more where it meets the sea
     STEP: 12,            // the grid's
     MARGIN: 240,         // how far outside the box round its two seas' middles it may swing
+    WIND: [64, 7],       // how far from its straight way it winds over open land, about twice, and over how many steps that sets in
     START_CLEAR: 75,
     COST: { BORDER: 1, LAND: 3.4, COAST: 5, SEA: 0.6, START: 40 },
     COAST: 55,           // cells from the shore that count as coast
@@ -28,6 +29,7 @@ export class Rivers {
     }
     /* the pairs of seas whose river could come into a region: [{ key, a, b, box }] */
     _linksAbout(rx, ry) {
+        if (this.gen.map) return this.gen.map.rivers;
         const k = rx + ',' + ry;
         let out = this._links.get(k);
         if (out) return out;
@@ -83,7 +85,7 @@ export class Rivers {
     }
 
     /* the course of one: the stretches of it on land, each as points [x, y, half], and its pieces put where at() finds them */
-    _make({ key, a, b, box }) {
+    _make({ a, b, box, side = 0, keep = [] }) {
         const G = RIVERS.STEP, P = RIVERS.COST, sea = this.ocean, gen = this.gen;
         const gx0 = Math.floor(box[0] / G), gy0 = Math.floor(box[1] / G), W = Math.ceil(box[2] / G) - gx0 + 1, H = Math.ceil(box[3] / G) - gy0 + 1;
         const X = (i) => (gx0 + (i % W)) * G, Y = (i) => (gy0 + Math.floor(i / W)) * G, cell = (q) => (Math.round(q.y / G) - gy0) * W + Math.round(q.x / G) - gx0;
@@ -97,7 +99,8 @@ export class Rivers {
             else {
                 const id = landAt(x, y), border = [[G, 0], [0, G], [-G, 0], [0, -G]].some(([dx, dy]) => landAt(x + dx, y + dy) !== id);
                 v = o > -RIVERS.COAST ? P.COAST : (border ? P.BORDER : P.LAND) * (1 + 0.5 * Math.abs(sea._n(sea.fine, x, y, 0.013, 1140)));
-                if (Math.hypot(x, y) < RIVERS.START_CLEAR) v = P.START;
+                if (Math.hypot(x, y) < RIVERS.START_CLEAR || keep.some((q) => Math.hypot(x - q.x, y - q.y) < q.r)) v = P.START;
+                else if (side && side * ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) < 0) v *= 4;   // (the way round the other side)
             }
             return (costs[i] = v);
         };
@@ -143,7 +146,8 @@ export class Rivers {
         }
         return runs.map((run) => {
             // on to the very line where the two lands meet, where there is one
-            let pts = run.map((i) => {
+            const free = run.map(() => 0);   // (1 where it crosses a land instead: there it winds)
+            let pts = run.map((i, at) => {
                 const x = X(i), y = Y(i);
                 if (sea.open(x, y) > -RIVERS.COAST) return [x, y];
                 const id = landAt(x, y);
@@ -154,7 +158,15 @@ export class Rivers {
                     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (landAt(x + dx * m, y + dy * m) === id) lo = m; else hi = m; }
                     sx += dx * hi; sy += dy * hi; n++;
                 }
-                return n ? [x + sx / n, y + sy / n] : [x + 9 * sea._n(sea.fine, x, y, 0.02, 1200), y + 9 * sea._n(sea.fine, x, y, 0.02, 1260)];
+                if (n) return [x + sx / n, y + sy / n];
+                free[at] = 1;
+                return [x, y];
+            });
+            pts = pts.map(([x, y], i) => {
+                let w = 1;
+                for (let k = 1; k <= RIVERS.WIND[1]; k++) if (!free[i - k] || !free[i + k]) { w = free[i] ? (k - 1) / RIVERS.WIND[1] : 0; break; }
+                const A = w * RIVERS.WIND[0];
+                return w ? [x + A * sea._n(sea.fine, x, y, 0.0085, 1200), y + A * sea._n(sea.fine, x, y, 0.0085, 1260)] : [x, y];
             });
             // (its corners rounded off)
             pts = pts.map((p, i) => (i && i < pts.length - 1 ? [(pts[i - 1][0] + 2 * p[0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * p[1] + pts[i + 1][1]) / 4] : p));

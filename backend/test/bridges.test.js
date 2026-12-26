@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { gameState } from '../../shared/core/gameState.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
 import { BRIDGE_PLAN, BRIDGE_PLANS, BRIDGE_SITES } from '../../shared/world/bridgeSites.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
 let wm = null, site = null;

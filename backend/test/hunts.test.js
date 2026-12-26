@@ -13,6 +13,9 @@ import { huntOf, huntResults, noteDesertFortRect, desertFortRect } from '../../s
 import { WorldManager } from '../../shared/world/worldManager.js';
 import { isPatrol } from '../../shared/world/patrols.js';
 import { VOICED } from '../../shared/story/voiceLines.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 const quests = (active = [], completed = []) => {

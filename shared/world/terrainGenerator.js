@@ -9,6 +9,7 @@ import { Bluffs } from './bluffs.js';
 import { RouteNetwork } from './routeNetwork.js';
 import { LandPlan } from './landPlan.js';
 import { Ocean } from './ocean.js';
+import { WORLD_MAP, WorldMap } from './worldMap.js';
 const STAIR_ROOM = { least: 3, enough: 4, good: 7, apart: 12, twins: 16 };   // open cells before a stair at both ends (_stairRoom): never fewer than `least`; fewer than `enough` only with no other way up so high within `apart` cells; `good` is as many as it would like
 export class TerrainGenerator {
     constructor(seed) {
@@ -103,6 +104,7 @@ export class TerrainGenerator {
         this._straightNoiseCache = new Map();
         this.temperatureNoise = new PerlinNoise(this.seed + 12345);
         this.moistureNoise = new PerlinNoise(this.seed + 54321);
+        this.map = this.land && WORLD_MAP.ON ? new WorldMap(this, PerlinNoise) : null;   // (worldMap.js: which land lies where)
         this.ocean = this.land ? new Ocean(this, PerlinNoise) : null;   // (ocean.js: only where the land is planned, whose routes go on over it)
         this.plainsNoise = new PerlinNoise(this.seed + 31337);   // the third biome field (see getBiomeAt)
         /* Ragged biome borders: the position the three biome fields are read at is shaken by three layers of noise (see getBiomeAt): a slow layer
@@ -200,6 +202,10 @@ export class TerrainGenerator {
         for (const L of this.biomeEdge) {
             px += L.amp * L.nx.get(col * L.freq + this.offsetX + L.dx, row * L.freq + this.offsetY + L.dx);
             py += L.amp * L.ny.get(col * L.freq + this.offsetX + L.dx + 500, row * L.freq + this.offsetY + L.dx + 500);
+        }
+        if (this.map) {
+            const land = this.map.landAt(px, py);
+            return biomeFactory.getBiome(land === 'SNOWY_MOUNTAINS' && this.ocean.thaws(col, row) ? 'PLAINS' : land);
         }
         const fx = px * BIOME_FREQ + this.offsetX, fy = py * BIOME_FREQ + this.offsetY;
         const snowy = this.temperatureNoise.get(fx, fy);

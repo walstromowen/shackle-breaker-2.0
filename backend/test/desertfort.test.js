@@ -13,6 +13,9 @@ import { FENCE_BITS } from '../../shared/world/fenceConnections.js';
 import { InteriorFactory, WORKSHOPS } from '../../shared/world/interiorFactory.js';
 import { INTERIOR_DEFINITIONS } from '../../shared/world/interiorDefinitions.js';
 import { planOutpost } from '../../shared/world/outpostSites.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const quiet = (fn) => { const log = console.log, warn = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = log; console.warn = warn; } };
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');

@@ -11,6 +11,9 @@ import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js
 import { QuestDefinitions as Q } from '../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../shared/story/questModel.js';
 import { ItemDefinitions as I } from '../../shared/items/itemDefinitions.js';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const results = (d) => d.outcomes.flatMap(o => o.results);

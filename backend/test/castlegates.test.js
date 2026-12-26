@@ -2,6 +2,9 @@
 // now (act 5, the act that opens them, is not in the game yet); shut, a gatehouse shows its portcullis down and the way through it is barred.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { WORLD_MAP } from '../../shared/world/worldMap.js';
+
+WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
 
 const { gameState } = await import('../../shared/core/gameState.js');
 const { WorldManager } = await import('../../shared/world/worldManager.js');

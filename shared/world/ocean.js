@@ -38,6 +38,7 @@ export class Ocean {
     _n(noise, c, r, f, k = 0) { const g = this.gen; return noise.get(c * f + g.offsetX + k, r * f + g.offsetY + k); }
     /* the seas that can reach a cell: { x, y, r, long, cos, sin } */
     _near(c, r) {
+        if (this.gen.map) return this.gen.map.seas;
         const R = OCEAN.REGION, rx = Math.floor(c / R), ry = Math.floor(r / R), k = rx * 65536 + ry;
         let out = this._seas.get(k);
         if (!out) {
