@@ -11,6 +11,8 @@ import { LandPlan } from './landPlan.js';
 import { Ocean } from './ocean.js';
 import { WORLD_MAP, WorldMap } from './worldMap.js';
 const STAIR_ROOM = { least: 3, enough: 4, good: 7, apart: 12, twins: 16 };   // open cells before a stair at both ends (_stairRoom): never fewer than `least`; fewer than `enough` only with no other way up so high within `apart` cells; `good` is as many as it would like
+const POOL_LIGHT = { hasLight: true, radius: 6, color: '176, 206, 80', tint: 0.6, maxAlpha: 0.6, glow: 0.02, flickerSpeed: 0.02, flickerAmp: 0.6 };
+
 export class TerrainGenerator {
     constructor(seed) {
         this.seed = seed;
@@ -45,7 +47,7 @@ export class TerrainGenerator {
         /* the plains run between desert and snow (biomeFactory.determineBiome's belt); not in a world begun before they did, whose land stays as it is */
         this.meadowBelt = !(gameState.world && gameState.world.meadowBelt === false);
         this._rawElevCache = new Map();
-        this._blightCache = new Map();
+        this._poolCache = new Map(); this._blightCache = new Map();
         this._rawNum = new Map(); // the same raw levels under a numeric key (col * 2^22 + row): the slope limit reads thousands of them per cell
         this.elevationNoise = new PerlinNoise(this.seed);
         /* Hill field: a second, much lower-frequency noise that decides where the big hills / plateaus stand. A biome reads it as the second
@@ -148,9 +150,22 @@ export class TerrainGenerator {
         if (base) return biomeFactory.getBiome(base);
         const b = this._naturalBiomeAt(col, row);
         if (b.id === 'PLAINS' && this._blightAt(col, row)) return biomeFactory.getBiome('CAPITAL_BLIGHT');
+        if (b.id === 'CRATERS' && this._poolAt(col, row)) return biomeFactory.getBiome('CRATER_POOL');
         if (b.id === 'OCEAN') return this.ocean.river(col, row) ? biomeFactory.getBiome('RIVER') : b;
         if ((b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
         return b;
+    }
+    /* one of the Craters' pools, or the cells right about it: its water is drawn as the sea is, not from tiles (SeaRenderer) */
+    _poolAt(col, row) {
+        const k = col * 4194304 + row;
+        let v = this._poolCache.get(k);
+        if (v === undefined) {
+            v = false;
+            if (this.land && this.land.levelAt(col, row) < 2) for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1; dx++) if (this.land.levelAt(col + dx, row + dy) === 0) { v = true; break; }
+            if (this._poolCache.size > 60000) this._poolCache.clear();
+            this._poolCache.set(k, v);
+        }
+        return v;
     }
     /* is the cell a Sea of Glass's? */
     _inGlass(col, row) {
@@ -609,6 +624,26 @@ export class TerrainGenerator {
         const b = BIOME_DEFINITIONS[this._landBiomeAt(col, row).id];
         if (b && b.routes && this.routes.at(col, row)[0] < 0) level = Math.min(level, 2);
         return level;
+    }
+    /* the light the Craters' pools give off (LightingRenderer): points over the open water, one to 4 x 4 cells at most, in a box of cells */
+    lightsIn(c0, r0, c1, r1) {
+        const out = [];
+        if (!this.map) return out;
+        const { x, y, r } = this.map.craters, far = r * 1.3 + 60;
+        if (c1 < x - far || c0 > x + far || r1 < y - far || r0 > y + far) return out;
+        if (!this._glows || this._glows.size > 4000) this._glows = new Map();
+        for (let by = (r0 >> 2) - 2; by <= (r1 >> 2) + 2; by++) for (let bx = (c0 >> 2) - 2; bx <= (c1 >> 2) + 2; bx++) {
+            const k = bx * 65536 + by;
+            let g = this._glows.get(k);
+            if (g === undefined) {
+                const c = bx * 4 + 1 + Math.floor(this._hash(bx, by, 51) * 2), w = by * 4 + 1 + Math.floor(this._hash(bx, by, 52) * 2);
+                let wet = 0;
+                if (this.land.levelAt(c, w) === 0 && this._naturalBiomeAt(c, w).id === 'CRATERS') for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.land.levelAt(c + dx, w + dy) === 0) wet++;
+                this._glows.set(k, (g = wet >= 5 ? { x: c + 0.5, y: w + 0.5, light: POOL_LIGHT, fixed: true, level: 2 } : null));
+            }
+            if (g) out.push(g);
+        }
+        return out;
     }
     /* The tile of a cell: its plateau level, with one fix-up so no rock face is left without a grass top (see below). */
     getTileAt(col, row) {

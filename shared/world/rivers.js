@@ -16,6 +16,7 @@ export const RIVERS = {
     STEP: 12,            // the grid's
     MARGIN: 240,         // how far outside the box round its two seas' middles it may swing
     WIND: [64, 7],       // how far from its straight way it winds over open land, about twice, and over how many steps that sets in
+    BRANCH: [0.72, 13],  // one that branches off: how wide it is to the others, and how big the pool is that it rises in
     START_CLEAR: 75,
     COST: { BORDER: 1, LAND: 3.4, COAST: 5, SEA: 0.6, START: 40 },
     COAST: 55,           // cells from the shore that count as coast
@@ -29,7 +30,6 @@ export class Rivers {
     }
     /* the pairs of seas whose river could come into a region: [{ key, a, b, box }] */
     _linksAbout(rx, ry) {
-        if (this.gen.map) return this.gen.map.rivers;
         const k = rx + ',' + ry;
         let out = this._links.get(k);
         if (out) return out;
@@ -52,8 +52,9 @@ export class Rivers {
     }
     /* the pieces of rivers near a cell: [x0, y0, x1, y1, half0, half1][] or undefined */
     _about(c, r) {
+        if (this.gen.map && !this._mapped) this._makeMap();
         const bx = Math.floor(c / BUCKET), by = Math.floor(r / BUCKET), k = bx * 65536 + by;
-        if (!this._ready.has(k)) {
+        if (!this.gen.map && !this._ready.has(k)) {
             const R = this.ocean.region, x0 = bx * BUCKET, y0 = by * BUCKET;
             for (const q of this._linksAbout(Math.floor((x0 + BUCKET / 2) / R), Math.floor((y0 + BUCKET / 2) / R))) {
                 if (this._made.has(q.key) || q.box[0] > x0 + BUCKET + FAR || q.box[2] < x0 - FAR || q.box[1] > y0 + BUCKET + FAR || q.box[3] < y0 - FAR) continue;
@@ -62,6 +63,22 @@ export class Rivers {
             this._ready.add(k);
         }
         return this._buckets.get(k);
+    }
+    /* a map's rivers (worldMap.js), all at once: the great one, and those that branch off it, each from the nearest point of the river it leaves to a pool */
+    _makeMap() {
+        this._mapped = true;
+        const { rivers, branches } = this.gen.map, made = rivers.map((q) => this._make(q).flat());
+        for (const { of, near, to, keep } of branches) {
+            const old = made[of];
+            let a = null, d = Infinity;
+            for (const [x, y] of old) { const e = Math.hypot(x - near.x, y - near.y); if (e < d && this.ocean.open(x, y) < -120) { d = e; a = { x, y }; } }
+            if (!a) { made.push([]); continue; }
+            const G = RIVERS.STEP, M = 120, b = { x: Math.round(to.x / G) * G, y: Math.round(to.y / G) * G };
+            // (off and away from the river it leaves, and from every other)
+            const others = made.flat().filter((p, i) => i % 6 === 0 && Math.hypot(p[0] - a.x, p[1] - a.y) > 110);
+            const off = (x, y) => others.some((p) => Math.abs(p[0] - x) < 90 && Math.abs(p[1] - y) < 90);
+            made.push(this._make({ a, b, keep, off, branch: true, box: [Math.min(a.x, b.x) - M, Math.min(a.y, b.y) - M, Math.max(a.x, b.x) + M, Math.max(a.y, b.y) + M] }).flat());
+        }
     }
     /* cells in from the bank of the nearest river, below 0 outside; -FAR where none is near */
     at(c, r) {
@@ -85,7 +102,7 @@ export class Rivers {
     }
 
     /* the course of one: the stretches of it on land, each as points [x, y, half], and its pieces put where at() finds them */
-    _make({ a, b, box, off = null, keep = [] }) {
+    _make({ a, b, box, off = null, keep = [], branch = false }) {
         const G = RIVERS.STEP, P = RIVERS.COST, sea = this.ocean, gen = this.gen;
         const gx0 = Math.floor(box[0] / G), gy0 = Math.floor(box[1] / G), W = Math.ceil(box[2] / G) - gx0 + 1, H = Math.ceil(box[3] / G) - gy0 + 1;
         const X = (i) => (gx0 + (i % W)) * G, Y = (i) => (gy0 + Math.floor(i / W)) * G, cell = (q) => (Math.round(q.y / G) - gy0) * W + Math.round(q.x / G) - gx0;
@@ -98,7 +115,7 @@ export class Rivers {
             if (o > 0) v = P.SEA;
             else {
                 const id = landAt(x, y), border = [[G, 0], [0, G], [-G, 0], [0, -G]].some(([dx, dy]) => landAt(x + dx, y + dy) !== id);
-                v = o > -RIVERS.COAST ? P.COAST : (border ? P.BORDER : P.LAND) * (1 + 0.5 * Math.abs(sea._n(sea.fine, x, y, 0.013, 1140)));
+                v = o > -RIVERS.COAST ? P.COAST : (border && !branch ? P.BORDER : P.LAND) * (1 + (branch ? 1.1 : 0.5) * Math.abs(sea._n(sea.fine, x, y, 0.013, 1140)));
                 if (Math.hypot(x, y) < RIVERS.START_CLEAR || keep.some((q) => Math.hypot(x - q.x, y - q.y) < q.r)) v = P.START;
                 else if (off && off(x, y)) v *= 4;   // (the way round the other side)
             }
@@ -138,7 +155,7 @@ export class Rivers {
         // its stretches on land, each running on into the sea at both ends
         const runs = [], INTO = 3;
         for (let k = 0; k < way.length; k++) {
-            if (costs[way[k]] === Math.fround(P.SEA) || k === 0) continue;
+            if (costs[way[k]] === Math.fround(P.SEA) || (k === 0 && !branch)) continue;
             let e = k;
             while (e + 1 < way.length && costs[way[e + 1]] !== Math.fround(P.SEA)) e++;
             runs.push(way.slice(Math.max(0, k - INTO), Math.min(way.length, e + 1 + INTO)));
@@ -149,7 +166,9 @@ export class Rivers {
             const free = run.map(() => 0);   // (1 where it crosses a land instead: there it winds)
             let pts = run.map((i, at) => {
                 const x = X(i), y = Y(i);
+                if (branch && at === 0) return [a.x, a.y];   // (out of the middle of the river it leaves)
                 if (sea.open(x, y) > -RIVERS.COAST) return [x, y];
+                if (branch) { free[at] = 1; return [x, y]; }
                 const id = landAt(x, y);
                 let sx = 0, sy = 0, n = 0;
                 for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
@@ -172,7 +191,9 @@ export class Rivers {
             pts = pts.map((p, i) => (i && i < pts.length - 1 ? [(pts[i - 1][0] + 2 * p[0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * p[1] + pts[i + 1][1]) / 4] : p));
             for (let t = 0; t < 2; t++) pts = pts.flatMap((p, i) => (i === pts.length - 1 ? [p] : i === 0 ? [p, mix(p, pts[1], 0.75)] : [mix(p, pts[i + 1], 0.25), mix(p, pts[i + 1], 0.75)]));
             const [h0, h1] = RIVERS.HALF;
-            pts = pts.map(([x, y]) => [x, y, h0 + (h1 - h0) * (0.5 + 0.8 * sea._n(sea.fine, x, y, 0.009, 1320)) + RIVERS.MOUTH * Math.max(0, Math.min(1, 1 + sea.open(x, y) / 40))]);
+            const slim = (i) => (branch ? RIVERS.BRANCH[0] + (1 - RIVERS.BRANCH[0]) * Math.max(0, 1 - i / 14) : 1);
+            pts = pts.map(([x, y], i) => [x, y, slim(i) * (h0 + (h1 - h0) * (0.5 + 0.8 * sea._n(sea.fine, x, y, 0.009, 1320)) + RIVERS.MOUTH * Math.max(0, Math.min(1, 1 + sea.open(x, y) / 40)))]);
+            if (branch) { const [x, y] = pts.at(-1); pts.push([x, y, RIVERS.BRANCH[1]], [x + 9, y - 3, RIVERS.BRANCH[1] - 3]); }   // (its pool)
             for (let i = 0; i < pts.length - 1; i++) {
                 const p = pts[i], q = pts[i + 1], piece = [p[0], p[1], q[0], q[1], p[2], q[2]];
                 for (let y = Math.floor((Math.min(p[1], q[1]) - FAR) / BUCKET); y <= Math.floor((Math.max(p[1], q[1]) + FAR) / BUCKET); y++)

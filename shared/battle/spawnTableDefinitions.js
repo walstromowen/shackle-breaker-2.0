@@ -101,6 +101,127 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
+    // THE CRATERS: the mad who came for the stones and the ones the pools have rotted, spirits (more by night), slag that got up, and spiders out of the arches
+    // ==========================================
+    "craters_battles_day": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "shackled",
+                weight: 45,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'MAGIC_ADDICT', weight: 55, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'ROTTER', weight: 45, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "wildlife",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'CAVE_SPIDER', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "supernatural",
+                weight: 20,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "construct",
+                weight: 20,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 1 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 1, maxSize: 2 }
+                },
+                members: [
+                    { id: 'SLAG_FIEND', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    "craters_battles_night": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "shackled",
+                weight: 30,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'MAGIC_ADDICT', weight: 45, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'ROTTER', weight: 55, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "wildlife",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'CAVE_SPIDER', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "supernatural",
+                weight: 45,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "construct",
+                weight: 20,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 1 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 1, maxSize: 2 }
+                },
+                members: [
+                    { id: 'SLAG_FIEND', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
     // DESERT BATTLES - DAY
     // ==========================================
     "desert_battles_day": {

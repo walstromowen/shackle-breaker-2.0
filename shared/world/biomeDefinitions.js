@@ -797,6 +797,59 @@ BIOME_DEFINITIONS.SEA_OF_GLASS = {
     battles: { rate: 0.01, tables: { day: 'sea_of_glass_battles_day', dusk: 'sea_of_glass_battles_day', night: 'sea_of_glass_battles_night', bloodMoon: 'sea_of_glass_battles_blood_moon' } },
 };
 
+/* The Craters (world/worldMap.js; world/landPlan.js CRATER): where the stones came down. High burnt rock with bowls sunk in it, each round a pool gone sour,
+   and the canyons between them run under one natural arch after another, so that it is like a cave with the sky for a roof: its cliffs are the caves' own
+   (tools/art/craterTileset.py), it is dim at every hour, and its pools give off a light (TerrainGenerator.lightsIn). Nobody has built here. */
+BIOME_DEFINITIONS.CRATERS = {
+    ...BIOME_DEFINITIONS.PLAINS,
+    id: 'CRATERS',
+    name: 'The Craters',
+    blobTileset: {
+        groundTex: { primary: 'craterMatAsh', secondary: 'craterMatScorch' },
+        primaryFloor: 'craterPrimaryFloor', secondaryFloor: 'craterSecondaryFloor', secondaryOnLevel: 'craterSecondaryOnLevel',
+        cliffFloor: 'craterCliffFloor', cliffWall: 'craterCliffWall', cliffExt: 'craterCliffExt', cliffExtStep: 'craterCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'craterCliffStairs',
+        stackShadows: true,
+        waterAnim: 'craterWaterAnim', waterInterior: 'craterWaterInterior',
+    },
+    minimap: { grass: '#6e6860', dirt: '#4a4038', water: '#7c8e24', rock: '#3a2a28', stair: '#d8b89c' },
+    ambientLight: { r: 14, g: 20, b: 16, a: 0.36 },
+    allowedWeather: ['fog'],
+    music: { day: 'blightedMarchBgm', night: 'blightedMarchBgm', battle: 'caveBattleBgm' },
+    battleBackgrounds: { day: 'cratersBattleBg', dusk: 'cratersBattleBg', night: 'cratersBattleBg' },
+    structures: { rate: 0, pools: [] },
+    landmarks: null,
+    mapObjects: {
+        _ANYWHERE: OBELISKS,
+        [CONFIG.TILE_TYPES.LAYER_2]: [
+            { chance: 0.02, id: 'DEAD_TREE' } /* 2% of the ground, besides those round the pools */,
+            { chance: 0.05, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
+            { chance: 0.062, id: 'STICK' },
+            { chance: 0.115, rangeStart: 0.1, pool: ['CRATER_BOULDER_1', 'CRATER_BOULDER_2'] },
+            { chance: 0.206, rangeStart: 0.2, id: 'BONE_PILE' },
+            { chance: 0.302, rangeStart: 0.3, id: 'METEORITE_ROCK_2' } /* splinters of the stones: 0.2% */,
+            { chance: 0.31, rangeStart: 0.305, id: 'COAL_DEPOSIT' },
+            { chance: 0.1, id: 'CAVE_ENTRANCE' } /* keep LAST (see the plains) */,
+        ],
+        [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.02, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] }],
+    },
+    encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,
+    battles: { rate: 0.01, tables: { day: 'craters_battles_day', dusk: 'craters_battles_day', night: 'craters_battles_night', bloodMoon: 'craters_battles_night' } },
+};
+
+/* a pool in the Craters (TerrainGenerator._poolAt): the same land, with the acid drawn by SeaRenderer, its edge one wades in and its middle too deep */
+BIOME_DEFINITIONS.CRATER_POOL = {
+    ...BIOME_DEFINITIONS.CRATERS,
+    id: 'CRATER_POOL',
+    blobTileset: {
+        ...BIOME_DEFINITIONS.CRATERS.blobTileset,
+        groundTex: { primary: 'craterMatScorch', secondary: 'craterMatScorch' },
+        primaryFloor: 'craterSecondaryFloor',
+        sea: { shallow: 'craterPoolShallow', deep: 'craterPoolDeep', look: 'acid' },
+    },
+    minimap: { ...BIOME_DEFINITIONS.CRATERS.minimap, grass: '#4a4038', dirt: '#a8ac40', water: '#7c8e24' },
+    mapObjects: { _ANYWHERE: OBELISKS, _WALLS: [] },
+};
+
 /* The ocean (world/ocean.js): beaches, the shallows one wades through (its LAYER_1), the deep nobody crosses (LAYER_0), islands and sandbars. All its dry
    ground is beach sand; the water over it is drawn by SeaRenderer (`sea`), not from the tile sheets. An island's middle is the plains' or the desert's. */
 BIOME_DEFINITIONS.OCEAN = {

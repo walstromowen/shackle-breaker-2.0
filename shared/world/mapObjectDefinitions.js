@@ -35,9 +35,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
     TULIPS_RED: { sheet: 'objTulipsRed', spriteX: 3, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'plant_fibers', amount: 1 } },
     
     // --- UPDATED: SMALL ROCKS WITH PICKUP ---
-    SMALL_ROCKS_1: { sheet: { default: 'objSmallRocks1', DESERT: 'objSmallRocks1Desert', SNOWY_MOUNTAINS: 'objSmallRocks1Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks1Desert', ICE_CAVE_INTERIOR: 'objSmallRocks1Snow' }, spriteX: 4, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
-    SMALL_ROCKS_2: { sheet: { default: 'objSmallRocks2', DESERT: 'objSmallRocks2Desert', SNOWY_MOUNTAINS: 'objSmallRocks2Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks2Desert', ICE_CAVE_INTERIOR: 'objSmallRocks2Snow' }, spriteX: 5, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
-    SMALL_ROCKS_3: { sheet: { default: 'objSmallRocks3', DESERT: 'objSmallRocks3Desert', SNOWY_MOUNTAINS: 'objSmallRocks3Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks3Desert', ICE_CAVE_INTERIOR: 'objSmallRocks3Snow' }, spriteX: 10, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_1: { sheet: { default: 'objSmallRocks1', DESERT: 'objSmallRocks1Desert', SNOWY_MOUNTAINS: 'objSmallRocks1Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks1Desert', ICE_CAVE_INTERIOR: 'objSmallRocks1Snow', CRATERS: 'objSmallRocks1Crater' }, spriteX: 4, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_2: { sheet: { default: 'objSmallRocks2', DESERT: 'objSmallRocks2Desert', SNOWY_MOUNTAINS: 'objSmallRocks2Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks2Desert', ICE_CAVE_INTERIOR: 'objSmallRocks2Snow', CRATERS: 'objSmallRocks2Crater' }, spriteX: 5, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_3: { sheet: { default: 'objSmallRocks3', DESERT: 'objSmallRocks3Desert', SNOWY_MOUNTAINS: 'objSmallRocks3Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks3Desert', ICE_CAVE_INTERIOR: 'objSmallRocks3Snow', CRATERS: 'objSmallRocks3Crater' }, spriteX: 10, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
     /* FLINT: a dark nodule with a chalky tan rind. Walk over it (or face it and interact) to pick up 1 flint. Generates on the dirt (LAYER_1) of the plains and the snowy mountains, see biomeDefinitions. */
     FLINT_ROCK: { sheet: { default: 'objFlintRock', SNOWY_MOUNTAINS: 'objFlintRockSnow', ICE_CAVE_INTERIOR: 'objFlintRockSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'flint', amount: 1 } },
     STICK: { sheet: 'objStick', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'soft_wood', amount: 1, lootTableId: 'stick_wood' } /* a stick is soft wood, or hard wood one time in four (see LootTableDefinitions.stick_wood) */ },
@@ -169,6 +169,17 @@ export const MAP_OBJECTS_DEFINITIONS = {
     BOULDER_2: { sheet: 'objBoulder2', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     SNOWY_BOULDER_1: { sheet: 'objSnowyBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     SNOWY_BOULDER_2: { sheet: 'objSnowyBoulder2', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    // --- THE CRATERS (biome CRATERS, tools/art/craterTileset.py; landPlan.js puts them): the fallen stones, light still in their cracks, and spires of broken rock
+    METEORITE_ROCK_1: { sheet: 'objMeteoriteRock1', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
+        light: { hasLight: true, radius: 4, color: '150, 96, 235', tint: 0.8, maxAlpha: 0.75, flickerSpeed: 0.02, flickerAmp: 0.5 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'iron_ore', amount: 3, duration: 3.5 } },
+    METEORITE_ROCK_2: { sheet: 'objMeteoriteRock2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        light: { hasLight: true, radius: 2.6, color: '150, 96, 235', tint: 0.8, maxAlpha: 0.65, flickerSpeed: 0.02, flickerAmp: 0.4 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'iron_ore', amount: 1, duration: 2.5 } },
+    CRATER_BOULDER_1: { sheet: 'objCraterBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    CRATER_BOULDER_2: { sheet: 'objCraterBoulder2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    CRATER_CRAG_1: glassCrag('objCraterCrag1', 7, 9),
+    CRATER_CRAG_2: glassCrag('objCraterCrag2', 9, 8),
+    CRATER_CRAG_3: glassCrag('objCraterCrag3', 4, 7),
+    CRATER_CRAG_4: glassCrag('objCraterCrag4', 5, 5),
     // --- THE SEA OF GLASS (biome SEA_OF_GLASS, tools/art/glassTileset.py): spikes of glass, the branching tubes lightning melts into sand, splinters,
     // boulders scorched and glazed by it, and bones under a skin of glass (their bone can still be broken out) ---
     GLASS_SPIKES_1: { sheet: 'objGlassSpikes1', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
@@ -458,13 +469,13 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // in the snowy mountains opens into an ice cave, one in the desert into a sandstone cave (interiorDefinitions.js).
     // ==========================================
     CAVE_ENTRANCE: {
-        sheet: { default: 'objCaveEntrance', DESERT: 'objCaveEntranceDesert', SNOWY_MOUNTAINS: 'objCaveEntranceSnow', SEA_OF_GLASS: 'objCaveEntranceGlass' },
+        sheet: { default: 'objCaveEntrance', DESERT: 'objCaveEntranceDesert', SNOWY_MOUNTAINS: 'objCaveEntranceSnow', SEA_OF_GLASS: 'objCaveEntranceGlass', CRATERS: 'objCaveEntranceCrater' },
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE', SEA_OF_GLASS: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
     },
     // the same in a cliff two tall, all of it in the rock (bluffs.js; tools/art/caveMouthTall.py)
     CAVE_ENTRANCE_TALL: {
-        sheet: { default: 'objCaveEntranceTall', DESERT: 'objCaveEntranceDesertTall', SNOWY_MOUNTAINS: 'objCaveEntranceSnowTall', CAPITAL_BLIGHT: 'objCaveEntranceBlightTall' },
+        sheet: { default: 'objCaveEntranceTall', DESERT: 'objCaveEntranceDesertTall', SNOWY_MOUNTAINS: 'objCaveEntranceSnowTall', CAPITAL_BLIGHT: 'objCaveEntranceBlightTall', CRATERS: 'objCaveEntranceCraterTall' },
         spriteX: 0, spriteY: 0, width: 3, height: 4, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE', SEA_OF_GLASS: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
     },
@@ -739,7 +750,7 @@ export const RESPAWN_DAYS = {
     STICK: SCRAP_DAYS, FLINT_ROCK: SCRAP_DAYS, SMALL_ROCKS_1: SCRAP_DAYS, SMALL_ROCKS_2: SCRAP_DAYS, SMALL_ROCKS_3: SCRAP_DAYS,
     SAND_DUNE_1: SCRAP_DAYS, SAND_DUNE_2: SCRAP_DAYS, SAND_DUNE_3: SCRAP_DAYS,
     // rock you mine (iron ore deposits are left out on purpose: they stay a finite, hard-won resource)
-    BOULDER_1: ROCK_DAYS, BOULDER_2: ROCK_DAYS, SNOWY_BOULDER_1: ROCK_DAYS, SNOWY_BOULDER_2: ROCK_DAYS, SCORCHED_BOULDER_1: ROCK_DAYS, SCORCHED_BOULDER_2: ROCK_DAYS,
+    BOULDER_1: ROCK_DAYS, BOULDER_2: ROCK_DAYS, SNOWY_BOULDER_1: ROCK_DAYS, SNOWY_BOULDER_2: ROCK_DAYS, SCORCHED_BOULDER_1: ROCK_DAYS, SCORCHED_BOULDER_2: ROCK_DAYS, CRATER_BOULDER_1: ROCK_DAYS, CRATER_BOULDER_2: ROCK_DAYS,
     COAL_DEPOSIT: ROCK_DAYS, COPPER_ORE_DEPOSIT: ROCK_DAYS, TIN_ORE_DEPOSIT: ROCK_DAYS, SALT_DEPOSIT: ROCK_DAYS
 };
 /* Containers you search (barrel, crate, wardrobe, sacks) refill after this many days. Left empty: searched containers stay searched. Add e.g. BARREL: 30 to refill them. */

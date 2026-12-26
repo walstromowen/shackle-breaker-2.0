@@ -1521,6 +1521,10 @@ export class WorldManager {
         if (gameState.world.isInterior) return undefined;
         const biome = this.getBiomeAt(col, row);
         if (biome && biome.id === 'SEA_OF_GLASS' && this.terrain.glass) { const crag = this.terrain.glass.cragAt(col, row); if (crag !== undefined) return crag; }
+        if (biome && biome.id === 'CRATERS' && this.terrain.land) {
+            const crag = this.terrain.land.cragAt(col, row, (id) => [MAP_OBJECTS_DEFINITIONS[id].width, MAP_OBJECTS_DEFINITIONS[id].height]);
+            if (crag !== undefined) return crag;
+        }
         const rules = biome && biome.mapObjects && biome.mapObjects._ANYWHERE;
         if (!rules) return undefined;
         for (let i = 0; i < rules.length; i++) {

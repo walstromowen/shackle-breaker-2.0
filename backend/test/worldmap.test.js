@@ -11,7 +11,7 @@ const quiet = (fn) => { const log = console.log; console.log = () => {}; try { r
 const world = (seed) => quiet(() => { gameState.seed = seed; resetWorldForNewGame(); return new WorldManager(); });
 const SEEDS = [777, 36, 5, 1234, 24757, 91];
 /* the share of the cells about (x, y), from the capital, that are of the land */
-const share = (T, x, y, id, r = 60) => { let n = 0, k = 0; const m = T.map.centre; for (let j = -r; j <= r; j += 12) for (let i = -r; i <= r; i += 12) { n++; if (T.getBiomeAt(m.x + x + i, m.y + y + j).id === id) k++; } return k / n; };
+const share = (T, x, y, id, r = 60) => { let n = 0, k = 0; const m = T.map.centre; for (let j = -r; j <= r; j += 12) for (let i = -r; i <= r; i += 12) { n++; const b = T.getBiomeAt(m.x + x + i, m.y + y + j).id; if (b === id || (b === 'RIVER' && id !== 'OCEAN')) k++; } return k / n; };
 
 test('the lands lie the same way round in every world, and each goes on without end', () => {
     for (const seed of SEEDS) {
@@ -20,6 +20,7 @@ test('the lands lie the same way round in every world, and each goes on without 
         assert.equal(T.castles.siteAt(m.x, m.y).id, 'capital', 'in the middle');
         for (const [deg, id] of [[0, 'OCEAN'], [45, 'OCEAN'], [90, 'DESERT'], [135, 'DESERT'], [180, 'PLAINS'], [225, 'PLAINS'], [270, 'SNOWY_MOUNTAINS'], [315, 'SNOWY_MOUNTAINS']])
             for (const d of [1700, 2600, 5000, 20000]) {
+                if (deg === 180 && d === 1700) continue;   // (the Craters: craters.test.js)
                 const x = Math.round(d * Math.cos(deg * Math.PI / 180)), y = Math.round(d * Math.sin(deg * Math.PI / 180)), n = share(T, x, y, id);
                 assert.ok(n > (id === 'OCEAN' ? 0.5 : 0.8), `${seed}: ${id} ${d} cells out at ${deg} degrees: ${n}`);
             }

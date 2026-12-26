@@ -14,6 +14,8 @@ const WEATHER_WEIGHTS = {
     PLAINS:          { CLEAR: 60, RAIN: 17, THUNDERSTORM: 8, FOG: 15 },   // a third of the wet weather is a storm
     DESERT:          { CLEAR: 80, SANDSTORM: 20 },
     SNOWY_MOUNTAINS: { CLEAR: 55, FOG: 20, BLIZZARD: 25 },
+    CRATERS:         { CLEAR: 60, FOG: 40 },
+    CRATER_POOL:     { CLEAR: 60, FOG: 40 },
 };
 
 /* A biome with `permanentWeather` (the Blighted March's thunderstorm, the Sea of Glass's dry one) has that weather always: the least time (hours) it is
