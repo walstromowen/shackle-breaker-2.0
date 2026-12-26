@@ -7,6 +7,7 @@ import { GlassSites } from './glassSites.js';
 import { FrozenLakes } from './frozenLakes.js';
 import { Bluffs } from './bluffs.js';
 import { RouteNetwork } from './routeNetwork.js';
+const STAIR_ROOM = { least: 3, enough: 4, good: 7, apart: 12, twins: 16 };   // open cells before a stair at both ends (_stairRoom): never fewer than `least`; fewer than `enough` only with no other way up so high within `apart` cells; `good` is as many as it would like
 export class TerrainGenerator {
     constructor(seed) {
         this.seed = seed;
@@ -88,6 +89,7 @@ export class TerrainGenerator {
            enough for the piece (3 wide on a north / south edge, 2 tall on an east / west edge). */
         this.STAIR_BLOCK = 32; this.STAIR_CHANCE = 0.35; this.STAIR_MARGIN = 6;
         this._stairBlocks = new Map();
+        this._stairDrafts = new Map();   // (each block's stairs before its neighbours are asked: _stairsOfBlock)
         /* Straight cliffs: the plateau levels (3 and up) are read from the elevation noise sampled on a jittered grid, so their outlines run in
            long straight, axis-aligned stretches (a plateau edge is at least STRAIGHT_COL_W - STRAIGHT_COL_A cells long, a jog at least
            STRAIGHT_ROW_W - STRAIGHT_ROW_A cells). Water and the ground levels keep their natural, curving outline. */
@@ -699,7 +701,7 @@ export class TerrainGenerator {
         const key = bx + ',' + by;
         let list = this._stairBlocks.get(key);
         if (list === undefined) {
-            list = this._computeStairBlock(bx, by);
+            list = this._stairsOfBlock(bx, by);
             this._stairBlocks.set(key, list);
         }
         for (const st of list) {
@@ -790,7 +792,27 @@ export class TerrainGenerator {
         const B = this.STAIR_BLOCK, R = STAIR_REACH;
         const bx0 = Math.floor((c0 - R) / B), bx1 = Math.floor((c1 + R) / B);
         const by0 = Math.floor((r0 - R) / B), by1 = Math.floor((r1 + R) / B);
-        for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) this._stairBlocks.delete(bx + ',' + by);
+        for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) {
+            this._stairDrafts.delete(bx + ',' + by);
+            for (const [dx, dy] of [[0, 0], [1, 0], [0, 1]]) this._stairBlocks.delete((bx + dx) + ',' + (by + dy));   // (those that ask this one, too)
+        }
+    }
+    /* A block's stairs, without those that would stand beside one of the same kind on the same edge in the block west or north of it (within
+       STAIR_ROOM.twins cells): two of a kind side by side look put there, not grown. */
+    _stairsOfBlock(bx, by) {
+        const draft = (x, y) => {
+            const k = x + ',' + y;
+            let v = this._stairDrafts.get(k);
+            if (!v) this._stairDrafts.set(k, (v = this._computeStairBlock(x, y)));
+            return v;
+        };
+        const own = draft(bx, by);
+        if (!this.tallTerrain || !own.length) return own;
+        return own.filter((s) => {
+            const flat = s.kind === 'S' || s.kind === 'N';
+            return !draft(flat ? bx - 1 : bx, flat ? by : by - 1).some((o) => o.kind === s.kind
+                && (flat ? o.oy === s.oy && s.ox - o.ox < STAIR_ROOM.twins : o.ox === s.ox && s.oy - o.oy < STAIR_ROOM.twins));
+        });
     }
     _computeStairBlock(bx, by) {
         const B = this.STAIR_BLOCK;
@@ -820,6 +842,12 @@ export class TerrainGenerator {
                 }
             if (!ok || this._overlapsVillageStair(cd, 3)) continue;
             cd.score = this._hash(cd.ox, cd.oy, 43);
+            if (this.tallTerrain) {   // (a world begun before this keeps its stairs)
+                const room = this._stairRoom(cd);
+                if (room < STAIR_ROOM.least) continue;
+                if (room >= STAIR_ROOM.good) cd.score += 1;   // the ones that lead out into the open first
+                else if (room < STAIR_ROOM.enough) { cd.tight = true; cd.score -= 1; }
+            }
             good.push(cd);
         }
         if (!good.length) return [];
@@ -829,7 +857,8 @@ export class TerrainGenerator {
         const out = [];
         for (const cd of good) {
             if (out.length >= perBlock) break;
-            if (out.some((o) => cd.ox < o.ox + o.w + 2 && o.ox < cd.ox + cd.w + 2 && cd.oy < o.oy + o.h + 2 && o.oy < cd.oy + cd.h + 2)) continue;
+            if (cd.tight && out.some((o) => Math.hypot(o.ox - cd.ox, o.oy - cd.oy) < STAIR_ROOM.apart && this._stairTop(o) === this._stairTop(cd))) continue;
+            if (out.some((o) => this._stairsClash(o, cd))) continue;
             cd.style = Math.floor(this._hash(cd.ox, cd.oy, 47) * 2);
             cd.mask = STAIR_MASK[cd.kind];
             if (!cd.walk) cd.walk = [cd.ox, cd.oy, cd.w, cd.h];
@@ -837,6 +866,33 @@ export class TerrainGenerator {
             out.push(cd);
         }
         return out;
+    }
+    /* How many cells lie open straight ahead of a stair, at its foot or at its head, whichever has fewer: up to the next cliff, a drop or water (counted
+       up to STAIR_ROOM.good). A stair that climbs right up against another cliff's side, or comes down facing one, looks as if it led into the rock. */
+    _stairRoom(cd) {
+        const [wc, wr, ww, wh] = cd.walk || [cd.ox, cd.oy, cd.w, cd.h], up = cd.kind === 'S' || cd.kind === 'N', T = this.TILES;
+        const level = (c, r) => { const t = this.getTileAt(c, r); return t === T.LAYER_1 ? T.LAYER_2 : t; };   // (dirt and grass are one ground)
+        const ahead = (dc, dr) => {
+            const c0 = dc > 0 ? wc + ww : dc < 0 ? wc - 1 : wc, r0 = dr > 0 ? wr + wh : dr < 0 ? wr - 1 : wr, lv = level(c0, r0);
+            for (let n = 0; n < STAIR_ROOM.good; n++) for (let k = 0; k < (up ? ww : 1); k++) {
+                const c = c0 + dc * n + (up ? k : 0), r = r0 + dr * n;
+                // (nor under the face of a cliff to the north, nor on the lip of one to the south)
+                if (level(c, r) !== lv || level(c, r - 1) > lv || (isPlateau(lv) && level(c, r + 1) < lv)) return n;
+            }
+            return STAIR_ROOM.good;
+        };
+        return up ? Math.min(ahead(0, -1), ahead(0, 1)) : Math.min(ahead(-1, 0), ahead(1, 0));
+    }
+    /* the level a stair climbs to */
+    _stairTop(cd) {
+        let top = 0;
+        for (let r = cd.oy - 1; r <= cd.oy + cd.h; r++) for (let c = cd.ox - 1; c <= cd.ox + cd.w; c++) top = Math.max(top, this.getTileAt(c, r));
+        return top;
+    }
+    /* two stairs that are not both wanted: on top of each other, or side by side along the one edge */
+    _stairsClash(o, cd) {
+        if (cd.ox < o.ox + o.w + 2 && o.ox < cd.ox + cd.w + 2 && cd.oy < o.oy + o.h + 2 && o.oy < cd.oy + cd.h + 2) return true;
+        return this.tallTerrain && o.kind === cd.kind && (cd.kind === 'S' || cd.kind === 'N' ? o.oy === cd.oy : o.ox === cd.ox);
     }
     /* The stairs of a block in a biome with routes. The terraces that step down into a valley (within routes.wallZone cells of it) are its walls,
        and a wall is climbed only where the route network allows it: a block is a climb with chance routes.climb, and a climb is a switchback, one
@@ -848,7 +904,7 @@ export class TerrainGenerator {
         const isClimb = this._hash(bx, by, 51) < (rd.climb !== undefined ? rd.climb : 0.35);
         const out = [];
         const take = (cd) => {
-            if (out.some((o) => cd.ox < o.ox + o.w + 2 && o.ox < cd.ox + cd.w + 2 && cd.oy < o.oy + o.h + 2 && o.oy < cd.oy + cd.h + 2)) return false;
+            if (out.some((o) => this._stairsClash(o, cd))) return false;
             cd.style = Math.floor(this._hash(cd.ox, cd.oy, 47) * 2);
             cd.mask = STAIR_MASK[cd.kind];
             if (!cd.walk) cd.walk = [cd.ox, cd.oy, cd.w, cd.h];
@@ -867,6 +923,7 @@ export class TerrainGenerator {
         }
         for (const cd of good) {
             if (out.length >= perBlock) break;
+            if (cd.tight && out.some((o) => Math.hypot(o.ox - cd.ox, o.oy - cd.oy) < STAIR_ROOM.apart && this._stairTop(o) === this._stairTop(cd))) continue;
             if (!onWall(cd)) take(cd);
         }
         return out;

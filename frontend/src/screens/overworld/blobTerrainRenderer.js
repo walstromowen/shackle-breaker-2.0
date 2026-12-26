@@ -305,6 +305,10 @@ export class BlobTerrainRenderer {
             for (let dy = -1; dy <= 1 && !dirt; dy++)
                 for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && this._wm.getTileAt(col + dx, row + dy) === T.LAYER_0) dirt = true;
         }
+        if (lv > 0) {   // (a cave's floor goes on beneath a bridge: caveHeights.js)
+            const b = this._wm._bridges && this._wm._bridges();
+            if (!this._atop && b && b.dirtUnder && b.dirtUnder(col, row)) dirt = true;
+        }
         i = { lv, dirt, water: lv === 0 && id === T.LAYER_0 };
         this._infos.set(key, i);
         return i;
@@ -973,8 +977,9 @@ export class BlobTerrainRenderer {
         return this._stairMap;
     }
     /* A stair piece (rect of the pack's stair sheet) with the ground in it drawn from the ground texture at the place it covers (its top
-       left at world px wx, wy), in the shade the piece gives it; the steps, rails and rock as drawn. Cached by piece and place. */
-    _stairTile(sheet, rect, gt, wx, wy) {
+       left at world px wx, wy), in the shade the piece gives it; the steps, rails and rock as drawn. Cached by piece and place.
+       The high ground above and below the steps of a flight that climbs sideways (kinds E and W) is left out: what lies there shows, a path too. */
+    _stairTile(sheet, rect, gt, wx, wy, kind) {
         const map = this._stairGround(), tex = gt.p;
         const sp = this._pixelsOf(sheet);
         if (!map || map.w !== sp.w || map.h !== sp.h) return null;
@@ -1002,6 +1007,18 @@ export class BlobTerrainRenderer {
                     d[o + 2] = sp.d[s + 2];
                 }
                 d[o + 3] = sp.d[s + 3];
+            }
+        }
+        if (kind === 'E' || kind === 'W') {
+            const W = rect[2], H = rect[3], RIM = 12, x0 = kind === 'W' ? RIM : 0, x1 = kind === 'W' ? W : W - RIM;   // (the cliff's rim at the foot's side stays)
+            const flat = (x, y) => map.f[(rect[1] + y) * sp.w + rect[0] + x] > 0.97 && d[(y * W + x) * 4 + 3] > 0;
+            const todo = [];
+            for (let x = x0; x < x1; x++) todo.push([x, 0], [x, H - 1]);
+            while (todo.length) {
+                const [x, y] = todo.pop();
+                if (x < x0 || x >= x1 || y < 0 || y >= H || !flat(x, y)) continue;
+                d[(y * W + x) * 4 + 3] = 0;
+                todo.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
             }
         }
         g.putImageData(out, 0, 0);
@@ -1277,7 +1294,7 @@ export class BlobTerrainRenderer {
                     if (!sheet || !rect) continue;
                     const paint = (g, q, x, y, w, h) => {
                         const gt = q.groundTex && this._groundTex(q), sh = this._images(q)[SLOT.cliffStairs];
-                        const tile = gt && this._stairTile(sh, rect, gt, st.ox * T, st.oy * T);
+                        const tile = gt && this._stairTile(sh, rect, gt, st.ox * T, st.oy * T, st.kind);
                         if (tile) g.drawImage(tile, 0, 0, rect[2], rect[3], x, y, w, h);
                         else g.drawImage(sh, rect[0], rect[1], rect[2], rect[3], x, y, w, h);
                     };
@@ -1295,15 +1312,20 @@ export class BlobTerrainRenderer {
         // depth shade (caves): a pack with `depthShade: { from: N, step: a, max: m, color: 'r,g,b' }` darkens a cell by `step` per layer below LAYER_N,
         // so the ledges of a cave get darker the deeper they are (the floor in the middle is the darkest)
         for (let i = 0; i < cells.length; i += 3) {
-            const ds = cells[i + 2].pack.depthShade;
-            if (!ds) continue;
             const c = cells[i], r = cells[i + 1];
-            const lv = this.info(c, r).lv;
-            const a = Math.min(ds.max !== undefined ? ds.max : 0.6, (ds.from - (lv > 0 ? lv + 2 : 2)) * ds.step);
-            if (a <= 0) continue;
-            ctx.fillStyle = 'rgba(' + (ds.color || '0,0,8') + ',' + a + ')';
+            const tint = cells[i + 2].pack.depthShade && this.depthTint(cells[i + 2].pack, this.info(c, r).lv);
+            if (!tint) continue;
+            ctx.fillStyle = tint;
             ctx.fillRect(px(c), py(r), pw(c), ph(r));
         }
+    }
+
+    /** the depth shade over a cell of cliff level `lv` (0: the low ground), as a colour; null for none */
+    depthTint(pack, lv) {
+        const ds = pack.depthShade;
+        if (!ds) return null;
+        const a = Math.min(ds.max !== undefined ? ds.max : 0.6, (ds.from - (lv > 0 ? lv + 2 : 2)) * ds.step);
+        return a > 0 ? 'rgba(' + (ds.color || '0,0,8') + ',' + a + ')' : null;
     }
 
     /** The battlements to draw in front of things (packs with cliffFront), for the cells of `bounds` (and a row past it each way):
@@ -1413,10 +1435,26 @@ export class BlobTerrainRenderer {
         if (!f) {
             const natural = makeLevelDirt(pack.levelDirt, this._wm.seed), wm = this._wm;
             // the streets a village lays on a cliff level (WorldManager.isLevelPath) are dirt too
-            f = (x, y, li) => (wm.isLevelPath && wm.isLevelPath(x, y)) || natural(x, y, li);
+            // (none about a natural bridge: its deck is bare rock and plain ground)
+            const spans = wm._bridges && wm._bridges(), bare = (x, y) => !!spans && spans.passesIn(x - 2, y, x + 2, y).length > 0;
+            f = (x, y, li) => (wm.isLevelPath && wm.isLevelPath(x, y)) || (natural(x, y, li) && !bare(x, y));
             this._dirtFns.set(pack, f);
         }
         return f;
+    }
+
+    /* what is known of these cells is worked out anew */
+    _forget(c0, r0, c1, r1) {
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+            const key = c * 4194304 + r;
+            for (const m of [this._plans, this._infos, this._members, this._weights, this._ices, ...this._dirtAs.values()]) m.delete(key);
+            for (const m of this._patches.values()) for (let li = 0; li <= this._levels; li++) m.delete(key * 16 + li);
+        }
+    }
+    /* draw something as if there were nothing beneath the bridges near these cells: their decks' own ground (bridgeRenderer.js) */
+    atopBridges(c0, r0, c1, r1, draw) {
+        this._atop = true; this._forget(c0, r0, c1, r1);
+        try { draw(); } finally { this._atop = false; this._forget(c0, r0, c1, r1); }
     }
 
     // Drop cached plans when the world changes (new WorldManager / interior swap, or a structure rewrote tiles).
@@ -1427,11 +1465,7 @@ export class BlobTerrainRenderer {
         const box = worldManager === this._wm && version !== this._version && terrain.changesSince ? terrain.changesSince(this._version) : null;
         if (box && (box[2] - box[0] + 17) * (box[3] - box[1] + 17) < 20000) {
             this._version = version;
-            for (let r = box[1] - 8; r <= box[3] + 8; r++) for (let c = box[0] - 8; c <= box[2] + 8; c++) {
-                const key = c * 4194304 + r;
-                for (const m of [this._plans, this._infos, this._members, this._weights, this._ices, ...this._dirtAs.values()]) m.delete(key);
-                for (const m of this._patches.values()) for (let li = 0; li <= this._levels; li++) m.delete(key * 16 + li);
-            }
+            this._forget(box[0] - 8, box[1] - 8, box[2] + 8, box[3] + 8);
         }
         if (worldManager !== this._wm || version !== this._version || this._plans.size > 80000) {
             this._wm = worldManager;

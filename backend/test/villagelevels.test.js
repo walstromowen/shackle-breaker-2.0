@@ -119,20 +119,23 @@ test('a street on a cliff level is dirt only to the eye: never a dirt tile there
     for (const key of paths) { const [c, r] = key.split(',').map(Number); assert.ok(isPlateau(wm.getTileAt(c, r)), `${key} is on a cliff level`); assert.ok(wm.isLevelPath(c, r)); }
 });
 
-test('the streets go over several levels, and every street cell of a village is reached on foot from the hub through its stairs', () => {
-    const { wm } = world;
+test('the streets go over several levels, and every street cell of a village is reached on foot from the hub through its stairs', async () => {
     assert.ok(climbing.length >= 1, 'a village with stairs');
     let deepest = 0;
-    for (const plan of climbing) {
+    const high = await quiet(() => generate(22, 3));   // (a village over four levels; its stairs are in the world's list only while it is the world)
+    const check = ({ wm }, plans) => { for (const plan of plans) {
         const levels = new Set(plan.roads.map(r => (r.elev !== undefined ? r.elev : plan.baseElev)));
         deepest = Math.max(deepest, levels.size);
         const start = plan.roads[0].centres[0];
         const seen = walk(wm, start.c, start.r, boxOf(plan));
         let missed = 0, total = 0;
-        for (const road of plan.roads) for (const ctr of road.centres) { total++; if (!seen.has(ctr.c + ',' + ctr.r)) missed++; }
+        for (const road of plan.roads) for (const ctr of road.centres) { total++; if (!seen.has(ctr.c + ',' + ctr.r) && !wm.getSolidObjectAt(ctr.c, ctr.r)) missed++; }   // (a cell with something standing on it is walked round)
         assert.ok(missed <= total * 0.01, `${missed} of ${total} street cells are cut off from the hub`);
         for (const road of plan.roads) assert.ok(road.depth === undefined || road.depth <= STRUCTURES.ABANDONED_VILLAGE.levels.depth);
-    }
+    } };
+    check(high, high.plans.filter(p => p.stairs.length > 0));
+    const again = await quiet(() => generate(36));
+    check(again, again.plans.filter(p => p.stairs.length > 0));
     assert.ok(deepest >= 3, 'one village climbs at least three levels');
 });
 

@@ -1730,13 +1730,17 @@ export class WorldManager {
     }
     /* ---- natural bridges (bridgeSites.js) -------------------------------------------------------------------------------------
        A pass is walked beneath its deck. `under` is whose level the walker is on there; a caller that does not say (a wanderer) never goes under. */
+    _bridges() {
+        const t = this.terrain;
+        return (t && (t.bridges || (t.castles && t.castles.bridges))) || null;   // (a cave has its own: caveHeights.js)
+    }
     passAt(col, row) {
-        const b = this.terrain && this.terrain.castles && this.terrain.castles.bridges;
+        const b = this._bridges();
         return b ? b.passAt(col, row) : null;
     }
     /* ground a natural bridge keeps bare (nothing grows there) */
     _bridgeClear(col, row) {
-        const b = this.terrain && this.terrain.castles && this.terrain.castles.bridges;
+        const b = this._bridges();
         return !!b && b.clearAt(col, row);
     }
     /* is the walker beneath the deck once they have stepped from one cell to the next? */

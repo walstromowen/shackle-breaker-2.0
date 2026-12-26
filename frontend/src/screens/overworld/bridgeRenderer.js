@@ -14,6 +14,7 @@ const RIM = 10;               // how wide the rock along a cliff's side edge is
 const CROWN = 20;             // rock over the middle of the arch
 const ROUND = 26;             // the bend of the rock from the deck's edge down into the banks' own
 const BAND = 20, REACH = 14;  // the cliffs' shadow: how wide it lies beside them, and how far into the row past a face's foot
+const WORN_N = 13, WORN_S = 9; // how far the weather has eaten into the deck's far edge and its near one at the thinnest part
 const BOW = 32, BOW_N = 22;   // how far the shadow before the bridge, and the one behind it, runs down along the banks: bowed like the arch, not square
 const SHADE = 'rgba(18,12,2,0.306)';   // the flat shade of the cliffs' own shadows (their sheet's colour, read from it when it is there)
 const INK = '#1d1216';
@@ -23,21 +24,48 @@ function noise(i, salt) {
     h = Math.imul(h ^ (h >>> 13), 1274126177);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-/* the open side: per column of pixels of the gap (w wide), the row the opening begins at, or -1. h: rows from its crown to the foot. One round arch that
-   springs from the foot of the two banks, its edge broken a little */
+/* smooth noise, 0..1 */
+function soft(x, y, salt) {
+    const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+    const n = (a, b) => noise(Math.imul(a, 7919) + b, salt);
+    return (n(i, j) * (1 - u) + n(i + 1, j) * u) * (1 - v) + (n(i, j + 1) * (1 - u) + n(i + 1, j + 1) * u) * v;
+}
+const ease = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+/* where the opening is highest, as a share of the gap's width: about the middle */
+export const crownAt = (salt) => 0.46 + noise(salt, 51) * 0.08;
+/* the open side: per column of pixels of the gap (w wide), the row the opening begins at, or -1. h: rows from its crown to the foot. Not a built arch but
+   what the weather left: the edge is that of the blocks that have not come down yet, each hanging as low
+   as it likes, with its lower corners worn round */
 export function archProfile(w, h, salt) {
-    const out = new Int16Array(w).fill(-1), a = w / 2 - 1;
-    for (let x = 0; x < w; x++) {
-        const u = Math.abs(x + 0.5 - w / 2) / a;
-        if (u >= 1) continue;
-        const y = h * (1 - Math.pow(1 - Math.pow(u, 2.15), 1 / 2.15));
-        out[x] = Math.max(0, Math.min(h - 1, Math.round(y + noise((x / 6) | 0, salt) * 2 + noise((x / 3) | 0, salt + 7) - 1)));
+    const out = new Int16Array(w).fill(-1), top = w * crownAt(salt);
+    const pow = [2.1 + noise(salt, 52) * 0.35, 2.1 + noise(salt, 53) * 0.35];   // (both sides come down much alike)
+    for (let x = 1, k = 0; x < w - 1; k++) {
+        const n = Math.min(w - 1 - x, 7 + Math.floor(noise(k, salt + 54) * 14)), hang = (noise(k, salt + 55) - 0.4) * 11;
+        for (let i = 0; i < n; i++, x++) {
+            const side = x < top ? 0 : 1, u = Math.min(1, side ? (x + 0.5 - top) / (w - 1 - top) : (top - x - 0.5) / (top - 1)), p = pow[side];
+            const worn = Math.max(0, 2.5 - Math.min(i, n - 1 - i));   // (a block's corners)
+            const y = h * (1 - Math.pow(1 - Math.pow(u, p), 1 / p)) + (hang - worn * 1.2) * Math.min(1, (1 - u) * 5) + (soft(x / 12, 0, salt + 56) - 0.45) * 8 * Math.min(1, (1 - u) * 5);
+            out[x] = Math.max(0, Math.min(h - 1, Math.round(y)));
+        }
     }
     return out;
 }
-/* how far a bowed shadow has come down at x (0 in the middle of the lit ground lit0..lit1, `most` at its ends) */
-const bow = (x, lit0, lit1, most) => {
-    const u = Math.min(1, Math.abs(x + 0.5 - (lit0 + lit1) / 2) / ((lit1 - lit0) / 2));
+/* how far the deck's two edges are worn in, per column of the gap: { north, south } px. Nothing at the banks, most over the thinnest part */
+export function wornEdges(w, salt) {
+    const north = new Int16Array(w), south = new Int16Array(w), mid = w * crownAt(salt);
+    for (let x = 0; x < w; x++) {
+        const t = x < mid ? x / mid : (w - 1 - x) / (w - 1 - mid), side = Math.min(x, w - 1 - x);
+        const a = ease(t * 1.25), b = ease((side - 14) / 30);
+        north[x] = Math.round(a * (WORN_N - 3) + Math.min(1, side / 14) * (soft(x / 15, 3, salt + 61) * 6 - 1.5));
+        south[x] = Math.round(b * (WORN_S - 3 + (soft(x / 17, 5, salt + 62) - 0.3) * 7));
+        if (north[x] < 0) north[x] = 0;
+        if (south[x] < 0) south[x] = 0;
+    }
+    return { north, south };
+}
+/* how far a bowed shadow has come down at x (0 under the middle of the span, `mid`; `most` at the ends of the lit ground lit0..lit1) */
+const bow = (x, lit0, lit1, mid, most) => {
+    const u = Math.min(1, x < mid ? (mid - x - 0.5) / (mid - lit0) : (x + 0.5 - mid) / (lit1 - mid));
     return most * (1 - Math.sqrt(1 - u * u));
 };
 
@@ -46,7 +74,7 @@ export class BridgeRenderer {
         this.blob = blobTerrain;
         this._pieces = new Map();
     }
-    _bridges(wm) { return (wm && wm.terrain && wm.terrain.castles && wm.terrain.castles.bridges) || null; }
+    _bridges(wm) { return (wm && wm._bridges && wm._bridges()) || null; }
     /* the pass an entity is walking beneath, or null (in the middle of a step: either end of it) */
     passOf(wm, e) {
         if (!(e.under || e.underNext) || !this._bridges(wm)) return null;
@@ -78,25 +106,31 @@ export class BridgeRenderer {
     _piece(wm, pass) {
         const version = wm.terrain.overrideVersion || 0;
         const have = this._pieces.get(pass.id);
-        if (have && have.wm === wm && have.version === version) return have;
+        if (have && have.terrain === wm.terrain && have.version === version) return have;
         const pack = this.blob._pack(pass.c0, pass.r0);
         if (!pack || !this.blob._images(pack)) return null;
         const col = pass.c0 - 1, row = pass.r0, cols = pass.c1 - pass.c0 + 3, rows = pass.r1 - pass.r0 + 1;   // (with a cell of the bank on either side)
         const w = cols * T, h = rows * T, x0 = T, x1 = w - T, pw = x1 - x0, lip = (pass.lip - row) * T, foot = lip + 2 * T + FOOT, crown = lip + TOP + CROWN;
-        const salt = pass.c0 * 31 + pass.r0, arch = archProfile(pw, foot - crown, salt), tint = this._shadeOf(pack);
+        const salt = pass.c0 * 31 + pass.r0, arch = archProfile(pw, foot - crown, salt), tint = this._shadeOf(pack), worn = wornEdges(pw, salt);
         const draw = (g, r0, n, groundOnly) => this.blob.render(g, wm, { startCol: col - 2, endCol: col + cols + 2, startRow: r0 - 2, endRow: r0 + n + 2 }, col * T, r0 * T, 1, 0, groundOnly);
         const [deck, g] = this._canvas(w, h), [hole, hg] = this._canvas(w, h), [grass, eg] = this._canvas(w, h);
-        draw(g, row, rows); draw(eg, row, rows, true);
+        this.blob.atopBridges(col - 6, row - 6, col + cols + 6, row + rows + 6, () => { draw(g, row, rows); draw(eg, row, rows, true); });
+        // (a cave's depth shade, which the ground alone is drawn without)
+        const deep = (gg, lv, n) => { const t = this.blob.depthTint(pack, lv); if (t) { gg.fillStyle = t; gg.fillRect(0, 0, w, n); } };
+        deep(eg, this.blob.info(pass.c0, pass.r0).lv, h);
         this._bend(g, deck, grass, { x0, x1, lip, foot, salt });
+        this._weather(g, deck, grass, { x0, x1, lip, foot, salt, worn });
         hg.fillStyle = '#000';
         for (let x = 0; x < pw; x++) if (arch[x] >= 0) hg.fillRect(x0 + x, crown + arch[x], 1, h - crown - arch[x]);
+        for (let x = 0; x < pw; x++) hg.fillRect(x0 + x, 0, 1, worn.north[x]);   // (and what is gone of its far edge)
         g.globalCompositeOperation = 'destination-out'; g.drawImage(hole, 0, 0);
         g.globalCompositeOperation = 'source-over';
         // the rock turns away under the arch: darker along its edge, and a line round it
         for (let x = 0; x < pw; x++) {
             if (arch[x] < 0) continue;
             const l = x ? arch[x - 1] : -1, r = x < pw - 1 ? arch[x + 1] : -1, y = crown + arch[x], top = Math.min(foot, y + 1);
-            g.fillStyle = 'rgba(20,8,10,0.34)'; g.fillRect(x0 + x, y - 3, 1, 3);
+            const deep = 5 + Math.round(soft(x / 9, 1, salt + 57) * 7);
+            g.fillStyle = 'rgba(20,8,10,0.26)'; g.fillRect(x0 + x, y - deep, 1, deep); g.fillRect(x0 + x, y - 3, 1, 3);
             g.fillStyle = INK;
             g.fillRect(x0 + x, y, 1, 1);
             for (const o of [l, r]) if (o > arch[x]) g.fillRect(x0 + x, y, 1, Math.min(foot - y, o - arch[x])); else if (o < 0) g.fillRect(x0 + x, y, 1, foot - top);
@@ -106,17 +140,22 @@ export class BridgeRenderer {
         const up = 2, gh = h + 2 * up * T, [ground, fg] = this._canvas(w, gh), [keep, kg] = this._canvas(w, gh), [shade, sg] = this._canvas(w, gh);   // (one size, so that they are scaled alike and meet without a seam)
         sg.drawImage(hole, 0, up * T);
         sg.globalCompositeOperation = 'source-in'; sg.fillStyle = tint; sg.fillRect(0, 0, w, gh);
-        draw(fg, row - up, rows + 2 * up, true);
-        kg.drawImage(hole, 0, up * T); kg.fillRect(x0, 0, pw, up * T); kg.fillRect(x0, up * T + h, pw, up * T);
+        draw(fg, row - up, rows + 2 * up, true); deep(fg, 0, gh);
+        const lit0 = x0 + BAND, lit1 = x1 - BAND, mid = x0 + pw * crownAt(salt), south = up * T + h;
+        // where the banks go no further than the deck does (a cave's step back from it), the shadow ends as theirs do: a band along the foot, drawn up a
+        // little under the middle of the arch, and one along the far edge
+        const high = (r) => [pass.c0 - 1, pass.c1 + 1].every((c) => this.blob.info(c, r).lv > 0), onN = high(row - 1), onS = high(pass.r1 + 1);
+        const upN = onN ? up * T : BAND, upS = onS ? up * T : REACH;   // (and no more of the ground is drawn anew than it lies on: other cliffs' shadows are near)
+        kg.drawImage(hole, 0, up * T); kg.fillRect(x0, up * T - upN, pw, upN); kg.fillRect(x0, south, pw, upS);
         fg.globalCompositeOperation = 'destination-in'; fg.drawImage(keep, 0, 0);
         fg.globalCompositeOperation = 'source-over'; fg.fillStyle = tint;
-        const lit0 = x0 + BAND, lit1 = x1 - BAND, south = up * T + h;
         for (let x = x0; x < x1; x++) {
             const side = x < lit0 || x >= lit1;
-            const n = side ? 0 : Math.round(up * T - BAND - bow(x, lit0, lit1, BOW_N)), s = side ? up * T : Math.round(REACH + bow(x, lit0, lit1, BOW));
-            fg.fillRect(x, n, 1, up * T - n); fg.fillRect(x, south, 1, s);
+            const n = side ? 0 : Math.round(up * T - BAND - bow(x, lit0, lit1, mid, BOW_N)), s = side ? up * T : Math.round(REACH + bow(x, lit0, lit1, mid, BOW));
+            const n1 = onN ? n : Math.round(up * T - BAND + 6 - bow(x, x0, x1, mid, 6)), s1 = onS ? s : Math.round(REACH - 7 + bow(x, x0, x1, mid, 7));
+            fg.fillRect(x, n1, 1, up * T - n1); fg.fillRect(x, south, 1, s1);
         }
-        const piece = { wm, version, deck, shade, col, row, ground: { cv: ground, col, row: row - up } };   // (shade lies where the ground does)
+        const piece = { terrain: wm.terrain, version, deck, shade, col, row, ground: { cv: ground, col, row: row - up } };   // (shade lies where the ground does)
         if (this._pieces.size > 60) this._pieces.clear();
         this._pieces.set(pass.id, piece);
         return piece;
@@ -138,6 +177,75 @@ export class BridgeRenderer {
                 else if (dist > edge - 1.2) { if (y > lip + TOP + 5 && (k < 4 || rock(X(k), y))) put(X(k), y, from, X(k), y, 0.25); }
                 else if (y < lip + TOP + 14 && k < 4) put(X(k), y, from, X(k) + (east ? -T : T), Math.max(y, lip + TOP + 6));
             }
+        }
+        g.putImageData(img, 0, 0);
+    }
+    /* The deck itself: not the banks' turf carried across but the bare back of the rock, in the colours of the cliff below it: broad worn slabs with cracks
+       between them, what grows on the banks (or lies there) creeping in from both ends and holding on in the hollows. Then its two edges are worn in. */
+    _weather(g, deck, grass, { x0, x1, lip, foot, salt, worn }) {
+        const w = deck.width, h = deck.height, img = g.getImageData(0, 0, w, h), d = img.data, from = d.slice();
+        const over = grass.getContext('2d').getImageData(0, 0, w, h).data;
+        // the rock's colours, dark to light, from the face
+        const seen = [];
+        for (let y = lip + TOP + 14; y < foot - 4; y += 2) for (let x = x0 + 8; x < x1 - 8; x += 3) { const i = (y * w + x) * 4; seen.push([from[i], from[i + 1], from[i + 2]]); }
+        const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+        seen.sort((a, b) => lum(a) - lum(b));
+        // which pixels are the edges' stones: those of the face's own colours. What is neither they nor plain ground is the turf the cliff sheets hang over
+        // the stones (or a flower): it goes with the ground, or its line would be left round the bare rock
+        const hue = (a, b, c) => { const l = a * 0.3 + b * 0.59 + c * 0.11 + 8; return [(a - b) / l, (c - b) / l]; };
+        const mean = seen.reduce((m, c) => { const u = hue(...c); return [m[0] + u[0] / seen.length, m[1] + u[1] / seen.length]; }, [0, 0]), size = mean[0] ** 2 + mean[1] ** 2;
+        const isRock = new Uint8Array(w * h);
+        for (let i = 0; i < w * h; i++) {
+            const a = from[i * 4], b = from[i * 4 + 1], c = from[i * 4 + 2];
+            if (Math.abs(a - over[i * 4]) + Math.abs(b - over[i * 4 + 1]) + Math.abs(c - over[i * 4 + 2]) <= 30) continue;
+            const u = hue(a, b, c);   // (the darkest lines between the stones have no hue to speak of)
+            isRock[i] = lum([a, b, c]) < 28 || (u[0] * mean[0] + u[1] * mean[1]) / size > 0.5 ? 1 : 0;
+        }
+        const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? isRock[y * w + x] : 0);
+        const rock = (x, y) => at(x, y) && at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1) > 1;   // (no stray specks)
+        const tone = (q, k = 1) => seen[Math.floor(q * (seen.length - 1))].map((v) => Math.min(255, v * k));
+        const crack = tone(0.12), low = tone(0.5, 1.02), body = [tone(0.64, 1.08), tone(0.7, 1.08), tone(0.76, 1.09)], light = tone(0.88, 1.12);
+        const GX = 41, GY = 24;   // the slabs: long the way the bridge runs
+        const near = (x, y) => {
+            const ax = x + (soft(x / 12, y / 12, salt + 71) - 0.5) * 11, ay = y + (soft(x / 12, y / 12, salt + 72) - 0.5) * 9;
+            const ci = Math.floor(ax / GX), cj = Math.floor(ay / GY);
+            let f1 = 1e9, f2 = 1e9, id = 0;
+            for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 2; i <= ci + 2; i++) {
+                const k = Math.imul(i, 911) + j, px = (i + (j & 1) * 0.5 + 0.15 + noise(k, salt + 73) * 0.7) * GX, py = (j + 0.15 + noise(k, salt + 74) * 0.7) * GY;
+                const q = Math.hypot((ax - px) * 0.7, ay - py);
+                if (q < f1) { f2 = f1; f1 = q; id = k; } else if (q < f2) f2 = q;
+            }
+            return { gap: f2 - f1, id };
+        };
+        const open = (x, y) => near(x, y).gap < 1.3 && soft(x / 12, y / 9, salt + 75) > 0.42;   // a crack (some have closed)
+        // how bare the rock is: below 0 it is still covered
+        const bare = (x, y) => {
+            const in_ = Math.min(x - x0, x1 - 1 - x), n = soft(x / 15, y / 10, salt + 76) * 0.72 + soft(x / 4, y / 4, salt + 77) * 0.28;
+            return Math.min((in_ + 12) / 44, 0.21) + n - 0.62;
+        };
+        const set = (x, y, c, a = 1) => { const i = (y * w + x) * 4; for (let n = 0; n < 3; n++) d[i + n] = d[i + n] * (1 - a) + c[n] * a; };
+        for (let y = 4; y < lip + TOP + 10; y++) for (let x = Math.max(0, x0 - T); x < Math.min(w, x1 + T); x++) {
+            if (rock(x, y)) continue;   // (the stones along the edges)
+            const b = bare(x, y);
+            if (b < 0) {
+                if (x >= x0 && x < x1) { const i = (y * w + x) * 4; for (let n = 0; n < 3; n++) d[i + n] = over[i + n]; }   // (plain ground right up to the stones)
+                continue;
+            }
+            const { id } = near(x, y);
+            if (bare(x, y - 1) < 0) { set(x, y, crack, 0.7); continue; }    // (the turf's edge lies on it)
+            if (open(x, y) || rock(x, y - 1) || rock(x, y + 1)) { set(x, y, crack, open(x, y) ? 0.8 : 1); continue; }   // (and a line where the edges' stones begin)
+            const m = soft(x / 7, y / 4, salt + 78);
+            if (open(x, y - 1) || open(x - 1, y)) set(x, y, light);
+            else if (open(x, y + 1)) set(x, y, low);
+            else set(x, y, m > 0.84 ? light : m < 0.18 ? low : body[Math.floor(noise(id, salt + 79) * 3)]);
+        }
+        // the edges: every column of the far rim moves in, and of the face up
+        const now = d.slice();
+        const copy = (x, y, sy) => { const o = (y * w + x) * 4, i = (sy * w + x) * 4; for (let n = 0; n < 4; n++) d[o + n] = now[i + n]; };
+        for (let x = x0; x < x1; x++) {
+            const n = worn.north[x - x0], s = worn.south[x - x0];
+            for (let y = 0; y < RIM + 2; y++) if (y + n < h) copy(x, y + n, y);
+            for (let y = lip + 2 - s; y < foot - s; y++) copy(x, y, y + s);
         }
         g.putImageData(img, 0, 0);
     }

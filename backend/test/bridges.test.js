@@ -134,3 +134,19 @@ test('a world begun before there were two-tall cliffs keeps its land', () => {
         assert.ok(caves > 0);
     } finally { gameState.world.tallTerrain = true; }
 });
+
+test('stairs lead out into the open, not up against another cliff, and no two climb the one edge side by side', () => {
+    const t = world().terrain;
+    let n = 0, tight = 0;
+    for (let y = -4; y < 4; y++) for (let x = -4; x < 4; x++) {
+        t.getStairAt(x * 32, y * 32);
+        const all = t._stairBlocks.get(x + ',' + y) || [];
+        for (const s of all) {
+            const room = t._stairRoom(s);
+            assert.ok(room >= 3, `${s.kind} at ${s.ox},${s.oy} has ${room} cells before it`);
+            n++; if (room < 4) tight++;
+            for (const o of all) if (o !== s && o.kind === s.kind) assert.notEqual(s.kind === 'S' || s.kind === 'N' ? o.oy : o.ox, s.kind === 'S' || s.kind === 'N' ? s.oy : s.ox, `${s.kind} twins at ${s.ox},${s.oy}`);
+        }
+    }
+    assert.ok(n > 10 && tight * 4 < n, `${tight} of ${n} have little room`);
+});

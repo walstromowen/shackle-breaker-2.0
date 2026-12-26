@@ -8,6 +8,7 @@
 //   CORRIDORS flat passages on the top ledge that join the rooms.
 //   CANYONS   wide winding gorges between two rooms; their floor steps down (or up) along the way and they have ledges on both banks.
 //   CHUTES    narrow trenches cut into the rock from a top ledge: a dead end that drops two to four layers.
+//   HEIGHTS   here and there a cliff two levels tall, and natural bridges from one side of a cavern to the other (caveHeights.js).
 //   ENTRANCE  a gap in the south rim onto the nearest top ledge.
 //
 // The cave floor (LAYER_2 by default) carries moss (LAYER_1); every other layer between the floor and the rim is a walkable ledge.
@@ -35,8 +36,10 @@
 //                             ledges like any other, reached by the stairs the planner adds.
 
 import { CONFIG } from '../../core/constants.js';
+import { gameState } from '../../core/gameState.js';
 import { biomeFactory } from '../biomeFactory.js';
 import { buildIcePuzzle } from './icePuzzle.js';
+import { CavePasses, raiseHeights } from './caveHeights.js';
 import { FIRST_PLATEAU } from '../biomeDefinitions.js';
 
 /* The two ground layers below the first cliff (the cave floor, LAYER_1, and the first ledge, LAYER_2) are one ground to walk on, as
@@ -59,6 +62,8 @@ export class CaveGenerator {
     constructor(seed, type, config, interiorId) {
         this.type = type;
         this.config = config;
+        this.interiorId = interiorId;
+        this.bridges = new CavePasses();   // natural bridges (caveHeights.js), walked over and under
         this.TILES = CONFIG.TILE_TYPES;
 
         // Parse unique ID to guarantee this specific cave is always the same
@@ -335,6 +340,12 @@ export class CaveGenerator {
             if (this.puzzle) this._reach = this._reachable();
         }
 
+        // two-tall cliffs and natural bridges (a world begun before there were any keeps its caves as they are: things in them are remembered by cell)
+        if (gameState.world.tallTerrain !== false) {
+            raiseHeights(this);
+            this._reach = this._reachable();
+        }
+
         this._moss();
         this._scatter();
     }
@@ -535,6 +546,7 @@ export class CaveGenerator {
             if (e0 >= 0 && e1 >= 0) link(e0, e1);
             else link(at(s.anchors[0]), at(s.anchors[1]));
         }
+        for (const p of this.bridges.passes) { const mid = (p.c0 + p.c1) >> 1; link(at([mid, p.r0 - 1]), at([mid, p.r1 + 1])); }   // (the way beneath a bridge)
         const start = at([this.doorCol, this.doorRow + 1]);
         const seen = new Set();
         if (start >= 0) {
@@ -632,6 +644,7 @@ export class CaveGenerator {
         piece.mask = STAIR_MASK[piece.kind];
         piece.id = piece.ox + ',' + piece.oy;
         piece.anchors = [null, null];
+        piece.pad = plan.writes;
         piece.entries = [plan.hiE, plan.loE]; // the cells just outside the piece, on its two levels: what it really joins (the anchors are further out and can be changed by a later clean-up)
         this.stairs.push(piece);
         for (let rr = piece.oy; rr < piece.oy + piece.h; rr++)
@@ -805,7 +818,7 @@ export class CaveGenerator {
 
     /* a cell an object may stand on: open ground the player can reach, well inside an open area, away from the stairs and the doorway */
     _openCell(c, r) {
-        if (!this._walkable(c, r)) return false;
+        if (!this._walkable(c, r) || this.bridges.clearAt(c, r)) return false;
         const comp = this._reach.comp[this._idx(c, r)];
         if (comp < 0 || !this._reach.seen.has(comp)) return false;
         // every neighbour is open ground on the same level: a solid object here can never cut a narrow passage
@@ -820,7 +833,7 @@ export class CaveGenerator {
 
     /* A cell for something that is only drawn on the ground (bones...): any open ground the player can reach, off the stairs and away from the doorway. */
     _groundCell(c, r) {
-        if (!this._walkable(c, r)) return false;
+        if (!this._walkable(c, r) || this.bridges.passAt(c, r)) return false;
         const comp = this._reach.comp[this._idx(c, r)];
         if (comp < 0 || !this._reach.seen.has(comp)) return false;
         if (this._stairCells.has(KEY(c, r))) return false;
