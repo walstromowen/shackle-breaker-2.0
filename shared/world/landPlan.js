@@ -584,12 +584,12 @@ export class LandPlan {
         }
         const seen = new Uint8Array(W * W);
         for (const i of edge) if (is[i] && !seen[i]) {
-            const run = [i]; seen[i] = 1;
+            const run = [i]; seen[i] = 1;   // (side by side: cells that only touch at a corner are two)
             let cut = false;   // (one that leaves the sheet is as long as it likes)
             for (let k = 0; k < run.length; k++) {
                 const x = run[k] % W, y = (run[k] - x) / W;
                 if (x < 2 || y < 2 || x > W - 3 || y > W - 4) cut = true;
-                for (const d of D8) if (is[run[k] + d] && !seen[run[k] + d]) { seen[run[k] + d] = 1; run.push(run[k] + d); }
+                for (const d of [-W, 1, W, -1]) if (is[run[k] + d] && !seen[run[k] + d]) { seen[run[k] + d] = 1; run.push(run[k] + d); }
             }
             if (!cut && run.length < BLUFF_RUN) for (const k of run) is[k] = 0;
         }

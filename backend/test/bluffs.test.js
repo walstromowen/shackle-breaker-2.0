@@ -73,3 +73,24 @@ test('a bluff is drawn as rock over the water: no dirt on it, a face to the sout
     });
     assert.ok(faces > 5 && shaded > 20, `${faces} faces, ${shaded} shaded`);
 });
+
+test('where a bluff ends at a beach or a bank its rock runs down to it and its shadow narrows; a bluff is never cells that touch only at a corner', () => {
+    const R = quiet(() => { const r = new BlobTerrainRenderer({ get: () => ({}) }, CONFIG); r._sync(W); return r; });
+    let ends = 0, narrowed = 0;
+    for (const box of Object.values(BOXES)) each(box, (c, r) => {
+        const p = R.plan(c, r);
+        if (p.shadowOff && p.shadowOff.edges) { narrowed++; assert.ok(p.bluffShadow, `${c},${r}`); }
+        if (!T.bluffAt(c, r)) return;
+        assert.ok(D4.some(([dc, dr]) => T.bluffAt(c + dc, r + dr)), `alone at ${c},${r}`);
+        for (const [dc, dr] of D4) {   // water on that side, and past the next cell along it dry land that is no bluff
+            if (!wet(c + dc, r + dr)) continue;
+            for (const s of [-1, 1]) {
+                const x = c + (dc ? 0 : s), y = r + (dc ? s : 0);
+                if (wet(x, y) || T.bluffAt(x, y) || !D8.some(([a, b]) => wet(x + a, y + b))) continue;
+                ends++;
+                assert.ok(p.bluff && p.bluff.cell.runs && p.bluff.cell.runs.some((q) => q[1] || q[2]), `cut off square at ${c},${r}`);
+            }
+        }
+    });
+    assert.ok(ends > 10 && narrowed > ends, `${ends} ends, ${narrowed} cells of narrowing shadow`);
+});

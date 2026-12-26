@@ -110,16 +110,19 @@ export class SeaRenderer {
         cell.made |= 1 << f;
     }
 
-    /** the sea of some cells ([c, r, plan, ...], those whose pack is `pack`), put on the screen by put(canvas, sx, c, r) */
+    /** a cell's picture as it is shown now: [strip, x of its frame], or null */
+    shown(c, r) { const v = this.cells.get(c * 4194304 + r); return v ? [v.strip, v.last * T] : null; }
+
+    /** the sea of some cells ([c, r, plan, ...]: those whose pack has a sea, and the land right beside it, plan.shore: that sea), put on the screen by put(canvas, sx, c, r) */
     render(cells, totalTime, put) {
         const f = Math.floor(totalTime / SECONDS) % FRAMES, t0 = performance.now();
         for (let i = 0; i < cells.length; i += 3) {
-            const pack = cells[i + 2].pack;
-            if (!pack.sea) continue;
+            const sheets = cells[i + 2].pack.sea || cells[i + 2].shore;
+            if (!sheets) continue;
             const c = cells[i], r = cells[i + 1], key = c * 4194304 + r;
             let cell = this.cells.get(key);
             if (cell === null) continue;
-            const a = this.loader.get(pack.sea.shallow), b = this.loader.get(pack.sea.deep);
+            const a = this.loader.get(sheets.shallow), b = this.loader.get(sheets.deep);
             if (!a || !b || !(a.naturalWidth || a.width) || !(b.naturalWidth || b.width)) continue;
             if (cell === undefined) {
                 const field = this.field(c, r);

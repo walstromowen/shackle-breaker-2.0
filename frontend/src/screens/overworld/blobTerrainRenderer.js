@@ -263,7 +263,7 @@ const PACK_KEYS = [
     'cliffVoid',
 ];
 
-const D4 = [[0, -1], [1, 0], [0, 1], [-1, 0]], BANK = 7, RIM = 11;   // (BANK: px of a sloping shore's dirt in the cell of its water; RIM: px of grass over a south face in its own cell)
+const D4 = [[0, -1], [1, 0], [0, 1], [-1, 0]], BANK = 7, NOTCH = 6, FOOT = 22, SHADE = 20;   // px: of a sloping shore's dirt in the cell of its water; of the corner a cliff's back edge has rounded off; of a face, in the cell below it; of a cliff's shadow, out from its rock
 const WADE = 6;   // px of someone's legs hidden by the shallows of the sea
 
 export class BlobTerrainRenderer {
@@ -292,7 +292,7 @@ export class BlobTerrainRenderer {
         this._sheetPx = new WeakMap(); // image -> its pixels
         this._texTiles = new Map();  // a floor tile with its ground drawn from a texture, by tile and place (_texTile)
         this._sea = new SeaRenderer(loader, (c, r) => {
-            const i = this.info(c, r), sand = () => this.info(c - 1, r).sea === 0 || this.info(c + 1, r).sea === 0;   // (a beach runs on in under the end of a bluff's rock)
+            const i = this.info(c, r), sand = () => (i.sea ? [D4[1], D4[3]] : D4).some(([dx, dy]) => this.info(c + dx, r + dy).sea === 0);   // (a beach runs on in under the end of a bluff's rock)
             return i.sea ? (this.info(c, r - 1).bluff && sand() ? 0 : i.sea) : i.bluff && !sand() ? 2 : 0;
         }, (img) => this._pixelsOf(img));
         this._dirtFns = new Map(); // pack -> (col,row,level) -> bool, built from the pack's levelDirt settings and the world seed
@@ -359,8 +359,14 @@ export class BlobTerrainRenderer {
         const key = c * 4194304 + r;
         const have = this._weights.get(key);
         if (have !== undefined) return have;
-        if (this.info(c, r).sea) { this._weights.set(key, null); return null; }
         const D = FADE.CELLS, packs = [], near = [];
+        if (this.info(c, r).sea) {
+            // (the sea's own floor is sand, but for where it comes right up to land with no beach: there it is that land's)
+            const bare = OFFS8.some(([, dx, dy]) => { const i = this.info(c + dx, r + dy); return i.sea === undefined && i.lv === 0 && !i.bluff; });
+            if (!bare) { this._weights.set(key, null); return null; }
+            packs.push(this._pack(c, r));
+            near.push(0.5, 0.5, 0, 0);
+        }
         for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) {
             const q = this._member(c + dx, r + dy);
             if (!q) continue;
@@ -413,7 +419,7 @@ export class BlobTerrainRenderer {
         const i = this.info(x, y);
         if (q.water === false) return i.dirt && !i.water;
         const own = this._member(x, y);
-        if (own === q || !own || i.bluff) return i.dirt;
+        if (own === q || (!own && !i.sea) || i.bluff) return i.dirt;
         let m = this._dirtAs.get(q);
         if (!m) this._dirtAs.set(q, (m = new Map()));
         const key = x * 4194304 + y;
@@ -689,25 +695,45 @@ export class BlobTerrainRenderer {
        where water is, and its face hanging over the water below; the water about it has the cliff's shadow, and foam where a face stands in it (p.lap). */
     _planBluff(x, y, p, pack) {
         const at = (a, b) => this.info(a, b), wet = (a, b) => { const i = at(a, b); return i.water || i.sea > 0; };
-        // it ends where the shore beside it is a slope of dirt or sand; a last cell with the water only off its corner, and the slope beside it, has no rock at all
         const slope = (a, b) => { const i = at(a, b); return !i.bluff && !wet(a, b) && (i.sea === 0 || i.dirt) && OFFS8.some(([, dx, dy]) => wet(a + dx, b + dy)); };
-        const land = (a, b) => !wet(a, b) && !slope(a, b) && !(at(a, b).bluff && !D4.some(([dx, dy]) => wet(a + dx, b + dy)) && D4.some(([dx, dy]) => slope(a + dx, b + dy)));
-        if (at(x, y).bluff) {
-            if (!land(x, y)) return;
-            const bm = neighbourMask((a, b) => (b === y ? land(a, b) : !wet(a, b)), x, y), t = SHEET_POS[bm];
-            if (bm === 255) return;
-            const cell = [[SLOT.cliffWall, t[0], t[1], 0], [SLOT.cliffFloor, t[0], t[1], 0]];
-            // (beside a slope the rock's end has a side, but only as high up as its face: over that the grass runs on)
-            if (!(bm & S) && ((!(bm & E) && !wet(x + 1, y)) || (!(bm & W) && !wet(x - 1, y)))) {
-                const o = SHEET_POS[neighbourMask((a, b) => !wet(a, b), x, y)];
-                cell.top = [[SLOT.cliffWall, o[0], o[1], 0], [SLOT.cliffFloor, o[0], o[1], 0]];
+        // Where the shore goes on as a slope of dirt or sand the rock runs down to it over its last cells. ends(a, b): of each side with water, how near that is, one way
+        // along it and the other: [side, [cells to the end, cells it runs down over, whether the slope begins beside its foot, not beside its top] or null, ...]
+        const down = (a, b, [ox, oy], dx, dy) => {
+            for (let k = 0; k < 2; k++, a += dx, b += dy) {
+                if (!at(a, b).bluff || !wet(a + ox, b + oy) || wet(a + dx, b + dy)) return null;
+                if (slope(a + dx, b + dy) || slope(a + dx + ox, b + dy + oy)) return [k, at(a - dx, b - dy).bluff && wet(a - dx + ox, b - dy + oy) ? 2 : 1, !slope(a + dx, b + dy)];
             }
-            p.bluff = { cell, face: bm & S ? null : [[SLOT.cliffExt, t[0], t[1], 1]] };
+            return null;
+        };
+        const ends = (a, b) => D4.map((o, side) => (wet(a + o[0], b + o[1]) ? [side, down(a, b, o, -Math.abs(o[1]), -Math.abs(o[0])), down(a, b, o, Math.abs(o[1]), Math.abs(o[0]))] : null)).filter(Boolean);
+        if (at(x, y).bluff) {
+            // (a last cell with the water only off its corner, and the slope beside it, has no rock at all)
+            const sides = ends(x, y);
+            if (!sides.length && D4.some(([dx, dy]) => slope(x + dx, y + dy))) return;
+            const bm = neighbourMask((a, b) => !wet(a, b), x, y), t = SHEET_POS[bm];
+            if (bm === 255) return;
+            const cell = [[SLOT.cliffWall, t[0], t[1], 0], [SLOT.cliffFloor, t[0], t[1], 0]], face = bm & S ? null : [[SLOT.cliffExt, t[0], t[1], 1]];
+            if (sides.some((q) => q[1] || q[2])) {
+                cell.runs = sides;
+                cell.corners = [[1, -1], [1, 1], [-1, 1], [-1, -1]].filter(([dx, dy]) => wet(x + dx, y + dy) && !wet(x + dx, y) && !wet(x, y + dy));
+                if (face) {
+                    face.runs = sides.filter((q) => q[0] === 2);
+                    const [, one, two] = face.runs[0], low = one && one[2] && !one[0] ? -1 : two && two[2] && !two[0] ? 1 : 0;
+                    if (low && !wet(x + low, y + 1)) face.beside = low;   // (the shore begins beside its foot: over the rock, there, is that shore's ground)
+                }
+            }
+            p.bluff = { cell, face, back: wet(x, y - 1) ? [wet(x - 1, y), wet(x + 1, y)] : null };
             return;
         }
-        if (!wet(x, y)) return;
+        if (!wet(x, y)) {   // (land with no beach before it: the edge of the sea wanders over it a little)
+            const by = pack.sea ? null : OFFS8.find(([, dx, dy]) => at(x + dx, y + dy).sea > 0);
+            if (by && at(x, y).lv === 0) p.shore = this._pack(x + by[1], y + by[2]).sea;
+            return;
+        }
+        const above = at(x, y - 1).bluff && this.plan(x, y - 1).bluff;
+        if (above && above.face && above.face.beside) p.beside = above.face.beside;   // (the end of a bluff: the shore beside it runs on in under the water here)
         // (none over the dirt of a slope beside it, and none where a beach runs in under the rock)
-        if (at(x, y - 1).bluff && at(x - 1, y).sea !== 0 && at(x + 1, y).sea !== 0) p.lap = [slope(x - 1, y) ? BANK + 1 : 0, slope(x + 1, y) ? BANK + 1 : 0];
+        if (at(x, y - 1).bluff && at(x - 1, y).sea !== 0 && at(x + 1, y).sea !== 0 && !down(x, y - 1, D4[2], -1, 0) && !down(x, y - 1, D4[2], 1, 0)) p.lap = [slope(x - 1, y) ? BANK + 1 : 0, slope(x + 1, y) ? BANK + 1 : 0];
         if (!SHADOW_WIN || pack.shadows === false) return;
         // (its rock and the grass right behind that throw the shadow, never the slope of a shore beside it)
         const high = (a, b) => { const i = at(a, b); return i.bluff || (!i.water && !(i.sea >= 0) && !i.dirt && D4.some(([dx, dy]) => at(a + dx, b + dy).bluff)); };
@@ -716,7 +742,12 @@ export class BlobTerrainRenderer {
         const s = k && SHADOW_WIN_TABLE[k];
         if (s && [-2, -1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => at(x + dx, y + dy).bluff))) {
             p.bluffShadow = [SLOT.cliffShadow, s[0], s[1], 0];
-            if (at(x, y).water) p.bank = D4.map(([dx, dy]) => (slope(x + dx, y + dy) ? BANK : 0));   // (the strip of a sloping shore that lies in the water's cell is not shaded)
+            // not all of that is shaded: not the strip of a sloping shore that lies in the water's cell (bank), nor what is about the ends of the rock, towards which its shadow
+            // narrows. edges, near such an end: [side, the edge's cell from this one, its ends] of all the rock about
+            const bank = at(x, y).water ? D4.map(([dx, dy]) => (slope(x + dx, y + dy) ? BANK : 0)) : [0, 0, 0, 0], edges = [];
+            for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (at(x + a, y + b).bluff) for (const [side, one, two] of ends(x + a, y + b)) edges.push([side, a, b, one, two]);
+            const near = edges.some((q) => q[3] || q[4]);
+            if (near || bank.some(Boolean)) p.shadowOff = { bank, edges: near ? edges : null };
         }
     }
     // Cells within 1 of a level (shadows) or hanging faces (strip fix) - cheap pre-check so open ground does no level work.
@@ -1237,12 +1268,9 @@ export class BlobTerrainRenderer {
         };
         // the cell at a bluff's edge: its rock, its floor, and on that the dirt beside it fading out
         const paintBluff = (g, q, cell, c, r) => {
-            paintEdge(g, q, cell, c, r, 0, T);
-            if (cell.top) paintEdge(g, q, cell.top, c, r, 0, RIM);
-        };
-        const paintEdge = (g, q, [wall, floor], c, r, y0, y1) => {
-            const imgs = this._images(q), [m, mg] = canvas(T, T), share = softPatches(q) && this._patchShare(c, r, -1, q);
+            const [wall, floor] = cell, imgs = this._images(q), [m, mg] = canvas(T, T), share = softPatches(q) && this._patchShare(c, r, -1, q);
             draw(imgs, floor, c, r, q, [mg, 0, 0, T, T]);
+            const top = cell.runs && mg.getImageData(0, 0, T, T).data;
             if (share) {
                 const [d, dg] = canvas(T, T);
                 draw(imgs, [SLOT.secondary, F0[0], F0[1], 0, 1], c, r, q, [dg, 0, 0, T, T]);
@@ -1252,8 +1280,39 @@ export class BlobTerrainRenderer {
             }
             mg.globalCompositeOperation = 'destination-over';
             draw(imgs, wall, c, r, q, [mg, 0, 0, T, T]);
-            g.clearRect(0, y0, T, y1 - y0);
-            g.drawImage(m, 0, y0, T, y1 - y0, 0, y0, T, y1 - y0);
+            if (cell.runs) this._runDown(mg, c, r, cell.runs, cell.corners, top);
+            g.drawImage(m, 0, 0);
+        };
+        const groundTile = (c, r) => {   // a cell's ground as it is drawn
+            const p = this.plan(c, r);
+            if (!p.ground || !ready(p.pack)) return null;
+            const as = (g, q) => paintOps(g, q, this._groundAs(c, r, q), c, r, -1), cv = fade(p.ground, 1, 1, p.pack, c, r, as);
+            if (cv) return cv;
+            const [m, g] = canvas(T, T);
+            as(g, p.pack);
+            return m;
+        };
+        const groundBeside = (c, r, dx) => {   // the ground of the cell beside one, turned about so that it goes on from there without a seam
+            const ground = groundTile(c + dx, r);
+            if (!ground) return null;
+            const [o, g] = canvas(T, T);
+            g.translate(T, 0);
+            g.scale(-1, 1);
+            g.drawImage(ground, 0, 0);
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            return o;
+        };
+        const paintFace = (g, q, face, c, r) => {
+            const [m, mg] = canvas(T, T);
+            draw(this._images(q), face[0], c, r, q, [mg, 0, 0, T, T]);
+            if (face.runs) this._runDown(mg, c, r, face.runs, null, null);
+            const o = face.beside && groundBeside(c, r + 1, face.beside);
+            if (o) {
+                const og = o.getContext('2d');
+                this._runDown(og, c, r, face.runs, null, null, true);
+                g.drawImage(o, 0, 0);
+            }
+            g.drawImage(m, 0, 0);
         };
         // drawOps(key, imgs, ops, c, r, pack, li, as, allowed): ops of one cell (li: -1 the ground, or a cliff level), the biomes about it faded in;
         // as(q): the ops the biome of q has there instead
@@ -1284,6 +1343,11 @@ export class BlobTerrainRenderer {
                 imgs = this._images(p.pack);
             if (!imgs) continue;
             drawOps(p.ground, imgs, p.ground, c, r, p.pack, -1, (q) => this._groundAs(c, r, q));
+            if (p.beside) {
+                let own = this._mixed.get(p);
+                if (!own && (own = groundBeside(c, r, p.beside)) && ready(p.pack) && ready(this.plan(c + p.beside, r).pack)) this._mixed.set(p, own);
+                if (own) put(own, c, r);
+            }
             if (p.ice === undefined && p.pack.water !== false && this.info(c, r).lv === 0) p.ice = this._iceTile(c, r);
             if (p.ice) put(p.ice, c, r);
             const w = p.water;
@@ -1322,27 +1386,58 @@ export class BlobTerrainRenderer {
             }
         }
         this._sea.render(cells, totalTime, (cv, sx, c, r) => ctx.drawImage(cv, sx, 0, T, T, px(c), py(r), pw(c), ph(r)));
+        // underBack: the rock's back edge leaves a line open along the top of its cell, and its rounded corners a notch: the water behind it lies there, in its shadow
+        const underBack = (c, r, [left, right], imgs, pack) => {
+            const w = this.plan(c, r - 1).water, sea = !w && this._sea.shown(c, r - 1), kx = pw(c) / T, ky = ph(r) / T;
+            const mix = w && w.frames && this._mixed.get(w.frames[frame]);
+            const lay = (x, n, h) => {   // (the foot of the cell behind, once more)
+                const to = [px(c) + x * kx, py(r), n * kx, h * ky];
+                if (sea) ctx.drawImage(sea[0], sea[1] + x, T - h, n, h, ...to);
+                else if (mix) ctx.drawImage(mix, x, T - h, n, h, ...to);
+                else if (w && w.interior && w.field === undefined) ctx.drawImage(imgs[SLOT.waterInterior], (w.variant + ((frame + w.start) % WATER_FRAMES) * WATER_VARIANTS) * T + x, T - h, n, h, ...to);
+                else if (w && w.pos) ctx.drawImage(imgs[SLOT.waterAnim], (w.pos[0] + frame * BLOB_SHEET_COLS) * T + x, w.pos[1] * T + T - h, n, h, ...to);
+                else return;
+                if (this.plan(c, r - 1).bluffShadow) { ctx.fillStyle = this._shadeOf(pack); ctx.fillRect(...to); }
+            };
+            lay(left ? NOTCH : 0, T - (left ? NOTCH : 0) - (right ? NOTCH : 0), 1);
+            if (left) lay(0, NOTCH, NOTCH);
+            if (right) lay(T - NOTCH, NOTCH, NOTCH);
+        };
         // the bluffs over water: their shadow on it, their rock, and what laps at it
         for (let i = 0; i < cells.length; i += 3) {
             const p = cells[i + 2], imgs = p.bluffShadow && this._images(p.pack);
             if (!imgs) continue;
-            if (!p.bank || !p.bank.some(Boolean)) { draw(imgs, p.bluffShadow, cells[i], cells[i + 1], p.pack); continue; }
-            const c = cells[i], r = cells[i + 1], [n, e, s, w] = p.bank, kx = pw(c) / T, ky = ph(r) / T;
-            ctx.save();
-            ctx.beginPath();
-            ctx.rect(px(c) + w * kx, py(r) + n * ky, (T - w - e) * kx, (T - n - s) * ky);
-            ctx.clip();
-            draw(imgs, p.bluffShadow, c, r, p.pack);
-            ctx.restore();
+            if (!p.shadowOff) { draw(imgs, p.bluffShadow, cells[i], cells[i + 1], p.pack); continue; }
+            let own = this._mixed.get(p.bluffShadow);
+            if (!own) {
+                const [m, g] = canvas(T, T);
+                draw(imgs, p.bluffShadow, cells[i], cells[i + 1], p.pack, [g, 0, 0, T, T]);
+                this._shadeInk = this._shadeOf(p.pack, true);
+                this._trimShadow(g, p.shadowOff);
+                own = m;
+                if (ready(p.pack)) this._mixed.set(p.bluffShadow, own);
+            }
+            put(own, cells[i], cells[i + 1]);
         }
         for (let i = 0; i < cells.length; i += 3) {
             const c = cells[i], r = cells[i + 1], p = cells[i + 2], imgs = p.bluff && this._images(p.pack);
             if (!imgs) continue;
-            const { face, cell } = p.bluff;
+            const { face, cell, back } = p.bluff;
+            if (back) underBack(c, r, back, imgs, p.pack);
             if (face) {
-                const cv = fade(face, 1, 1, p.pack, c, r + 1, (g, q) => draw(this._images(q), face[0], c, r, q, [g, 0, 0, T, T]), rocky(p.pack));
+                const cv = fade(face, 1, 1, p.pack, c, r + 1, (g, q) => paintFace(g, q, face, c, r), rocky(p.pack));
                 if (cv) put(cv, c, r + 1);
-                else draw(imgs, face[0], c, r, p.pack);
+                else if (!face.runs) draw(imgs, face[0], c, r, p.pack);
+                else {
+                    let own = this._mixed.get(face.runs);
+                    if (!own) {
+                        const [m, g] = canvas(T, T);
+                        paintFace(g, p.pack, face, c, r);
+                        own = m;
+                        if (ready(p.pack)) this._mixed.set(face.runs, own);
+                    }
+                    put(own, c, r + 1);
+                }
             }
             const cv = fade(cell, 1, 1, p.pack, c, r, (g, q) => paintBluff(g, q, cell, c, r), rocky(p.pack));
             if (cv) { put(cv, c, r); continue; }
@@ -1430,6 +1525,82 @@ export class BlobTerrainRenderer {
         }
     }
 
+    /* the colour of the cliffs' shadows in a pack's sheet (flat: one colour and alpha all over) */
+    _shadeOf(pack, ink = false) {
+        const img = this.loader.get(pack.cliffShadow);
+        this._shades = this._shades || new Map();
+        let v = this._shades.get(img);
+        if (!v) {
+            v = [0, 0, 0, 0];
+            if (!img || !img.width) return ink ? v : 'rgba(0,0,0,0)';
+            const cv = document.createElement('canvas');
+            cv.width = img.width; cv.height = img.height;
+            const g = cv.getContext('2d');
+            g.drawImage(img, 0, 0);
+            const d = g.getImageData(0, 0, img.width, img.height).data;
+            for (let i = 3; i < d.length; i += 4) if (d[i]) { v = [d[i - 3], d[i - 2], d[i - 1], d[i]]; break; }
+            this._shades.set(img, v);
+        }
+        return ink ? v : `rgba(${v[0]},${v[1]},${v[2]},${(v[3] / 255).toFixed(3)})`;
+    }
+    /* the shadow of a bluff over water, less what _planBluff says is not shaded: about the ends of the rock each pixel is shaded by how near that is and how high it stands there */
+    _trimShadow(g, { bank, edges }) {
+        const T = BLOB_TILE_PX, img = g.getImageData(0, 0, T, T), d = img.data, ink = edges && this._shadeInk;
+        for (let y = 0, k = 0; y < T; y++) for (let x = 0; x < T; x++, k += 4) {
+            let on = d[k + 3] > 0;
+            if (edges) {
+                let whole = 0, by = -1, shaded = false;
+                for (const [side, a, b, one, two] of edges) {
+                    const v = side & 1, along = (v ? y - b * T : x - a * T) + 0.5, q = Math.max(0, Math.min(T, along)), out = (v ? x : y) + 0.5 - ((v ? a : b) + (side === 1 || side === 2 ? 1 : 0)) * T;
+                    const ua = one ? (one[0] * T + q) / (one[1] * T) : 1, ub = two ? (two[0] * T + T - q) / (two[1] * T) : 1, u = Math.min(1, ua, ub), low = u < 1 && (ua < ub ? one : two)[2];
+                    let off = side === 0 || side === 3 ? -out : out;
+                    if (off < -1) continue;   // (behind it)
+                    if (side === 2) off = Math.max(0, off - (low ? FOOT : FOOT * Math.min(1, 2.6 * u)) - 4 * u);
+                    const far = Math.hypot(along - q, off);
+                    if (far <= SHADE * Math.pow(u, 0.6) && u > 0) shaded = true;
+                    if (u === 1 && far <= 1.45 * SHADE && by !== side) { whole++; by = side; }
+                }
+                on = shaded || (on && whole > 1);   // (in the crook of two edges it is rounded off, as every cliff's is)
+            }
+            if (on && (y < bank[0] || x >= T - bank[1] || y >= T - bank[2] || x < bank[3])) on = false;
+            if (!on) d[k + 3] = 0;
+            else if (ink && !d[k + 3]) { d[k] = ink[0]; d[k + 1] = ink[1]; d[k + 2] = ink[2]; d[k + 3] = ink[3]; }
+        }
+        g.putImageData(img, 0, 0);
+    }
+    /* A bluff's rock where it runs down to a slope of shore: what stands over a line falling, roughly, from its full height to nothing is taken out of the tile on `g`, so
+       the ground (or the water at its foot) shows. runs: _planBluff's ends, corners: the corners where only the rock's inner corner shows, floor: the pixels of the tile's
+       grass, null for the face that hangs in the cell below; over: what is over the line there is kept, not what is under it. */
+    _runDown(g, c, r, runs, corners, floor, over = false) {
+        const T = BLOB_TILE_PX, img = g.getImageData(0, 0, T, T), d = img.data, keep = new Uint8Array(T * T);
+        // of each side, for each px along it: from where to where the rock reaches, in px down from the top of the bluff's own cell for a face, in from the water for the rest
+        const spans = runs.map(([side, a, b]) => Array.from({ length: T }, (_, i) => {
+            const ua = a ? (a[0] * T + i + 0.5) / (a[1] * T) : 1, ub = b ? (b[0] * T + T - i - 0.5) / (b[1] * T) : 1, u = Math.min(ua, ub), low = u < 1 && (ua < ub ? a : b)[2];
+            if (u >= 1) return side === 2 ? [7, 2 * T] : [0, 14];
+            const at = (side & 1 ? r : c) * T + i, line = side & 1 ? c : r;
+            // (stones: steps some 5 to 9 px long, each at a height of its own)
+            const rough = (7 * (valueNoise(Math.floor(at / 6 + 0.6 * valueNoise(at, line, 9, 6173)), line, 1, 6101) - 0.5) + 2 * (valueNoise(at, line, 2.5, 6131) - 0.5)) * Math.min(1, 5 * u, 5 * (1 - u));
+            if (side !== 2 && a && !a[0] && i < 9 && runs.some((q) => q[0] === 2)) return [0, 0];   // (no higher than its own face)
+            if (side !== 2) return [0, u < 0.07 ? 0 : 14 * Math.pow(u, 0.6) + 0.5 * rough];
+            // a face: its foot stays on the water, but where the shore it comes to lies a face's height further up it comes up to that at the very last
+            const foot = low || u > 0.38 ? 2 * T : T + 2 + FOOT * 2.6 * u, top = low ? T + FOOT : T + 1;
+            return [top - (top - 7) * Math.pow(u, 0.72) - rough, foot];
+        }));
+        for (let y = 0, k = 0; y < T; y++) for (let x = 0; x < T; x++, k++) {
+            for (let n = 0; n < runs.length && !keep[k]; n++) {
+                const side = runs[n][0], v = side === 0 ? y : side === 1 ? T - 1 - x : side === 2 ? (floor ? y : y + T) : x, [from, to] = spans[n][side & 1 ? y : x];
+                if (over ? v < from + 1 : v >= from && v < to) keep[k] = 1;
+            }
+            if (corners) for (const [dx, dy] of corners) if ((dx > 0 ? T - 1 - x : x) < 14 && (dy > 0 ? T - 1 - y : y) < 14) keep[k] = 1;
+        }
+        for (let y = 0, k = 0; y < T; y++) for (let x = 0; x < T; x++, k++) {
+            if (!keep[k]) { d[k * 4 + 3] = 0; continue; }
+            if (over || (floor && floor[k * 4 + 3] > 128)) continue;
+            // the rock's dark outline along the line
+            if ((x && !keep[k - 1]) || (x < T - 1 && !keep[k + 1]) || (y && !keep[k - T]) || (y < T - 1 && !keep[k + T])) { d[k * 4] = 44; d[k * 4 + 1] = 20; d[k * 4 + 2] = 22; }
+        }
+        g.putImageData(img, 0, 0);
+    }
     /* the water at the foot of a bluff's face: a soft line of foam under the rock, that swells and thins along it */
     _drawLap(ctx, c, r, [from, to], time, px, py, pw, ph) {
         const T = BLOB_TILE_PX, x0 = px(c), y0 = py(r), kx = pw(c) / T, ky = ph(r) / T, step = Math.floor(time / 0.24) * 0.35;
