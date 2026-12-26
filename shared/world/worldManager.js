@@ -1817,6 +1817,8 @@ export class WorldManager {
         const fromElev = this.getElevation(fromCol, fromRow);
         const toElev = this.getElevation(toCol, toRow);
         if (toElev === -999) return false;
+        const land = this.terrain.land;
+        if (land && land.bluffBars(fromCol, fromRow, toCol, toRow)) return false;   // up or down a bluff over water
         // terrain stairs / ramps (terrain.getStairAt): a move along the stair's axis that starts or ends on one of its cells is allowed
         const fromCell = this._stairCell(fromCol, fromRow);
         const toCell = this._stairCell(toCol, toRow);
@@ -1985,6 +1987,7 @@ export class WorldManager {
     isCliffFace(col, row) {
         const elev = this.getElevation(col, row);
         if (elev <= 0) return false;
+        if (this.terrain.land && this.terrain.land.bluffFace(col, row)) return true;   // (a bluff over water)
         const depth = this.getWallFaceDepth(this.getTileAt(col, row));
         for (let i = 1; i <= depth; i++) {
             if (this.getElevation(col, row + i) < elev) return true;

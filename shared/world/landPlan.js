@@ -52,6 +52,7 @@ const KINDS = [
 ];
 const SPURS = { rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
 const STAND = { RUN: 7, GONE: 0.08, BACK: 0.22 };   // the snow's woods (_stem): the share of trees missing, and of those a cell behind their row
+const BLUFF_RUN = 9;   // cells of a water's edge: no bluff is shorter
 const FLOOR = { STICK: 0.022, ROCK: 0.024 };   // of the cells between a wood's trees (_floor)
 const STREWN = /BOULDER|DEPOSIT|BONE_PILE|SKULL/;
 const CAVES = 0.6;   // of the side paths that arrive from the south: how many end at a cave (its mouth looks south)
@@ -436,7 +437,7 @@ export class LandPlan {
         let s = this._sheets.get(key);
         if (s) return s;
         const g = this.gen, x0 = sx * SHEET - PAD, y0 = sy * SHEET - PAD, W = SHEET + 2 * PAD;
-        const lv = new Int8Array(W * W).fill(GROUND), mark = new Uint8Array(W * W);   // mark: 1 path, 2 wood, 64 a path's verge, 32 wood beside a path, 4 kept bare, 8 path on a level
+        const lv = new Int8Array(W * W).fill(GROUND), mark = new Uint8Array(W * W);   // mark: 1 path, 2 wood, 128 a bluff over water, 64 a path's verge, 32 wood beside a path, 4 kept bare, 8 path on a level
         const C = LAND.CELL, nearAt = (c, r) => this._near(Math.floor(c / C), Math.floor(r / C));
         const built = g.castles.sitesIn(x0 - 12, y0 - 12, x0 + W + 12, y0 + W + 12).length > 0;
         const nodes = new Set(), edges = new Set();
@@ -521,6 +522,7 @@ export class LandPlan {
         // a wall two levels tall that faces south stands on a one-row step (from the bottom up)
         for (let y = W - 2; y >= 0; y--) for (let x = 0; x < W; x++) { const i = y * W + x; if (lv[i] > lv[i + W] + 1 && lv[i + W] >= GROUND) lv[i] = lv[i + W] + 1; }
         // the ground, cell by cell: water, shores, the path, and the woods
+        const wetAt = new Uint8Array(W * W), shore = new Uint8Array(W * W);   // water (the sea's shallows too); 1 where a shore would be a bluff, 2 the sea's own cells
         for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
             const i = y * W + x, c = x0 + x, r = y0 + y, level = lv[i];
             if (own && own(c, r) >= 0) { mark[i] = 0; continue; }
@@ -532,6 +534,8 @@ export class LandPlan {
                     const [dc, dr] = g.ocean.drift(c, r), way = this._field(c + dc, r + dr, nearAt(c, r)).path;
                     lv[i] = this._seaAt(c, r, nearAt(c, r), way);
                     mark[i] = way < 3.2 ? 64 : 0;
+                    if (lv[i] < GROUND) wetAt[i] = 1;
+                    shore[i] = 2;
                 }
                 continue;
             }
@@ -544,17 +548,66 @@ export class LandPlan {
             if (f.path < 3.2) mark[i] |= 64;
             if (!low) continue;
             const border = this._riverAt(c, r), wet = Math.min(f.water, border);
-            if (wet > 1.3 && !bare && !this._coast(c, r, 3) && (this._borderIn(c, r, 1) || this._borderIn(c, r, 2))) { lv[i] = 1; continue; }
-            if (wet < 0 && edgeOk && !bare && !(border < 0 && f.water >= 0 && f.path < 2.4)) { lv[i] = f.path < 1.35 && f.water > -99 && !(f.water < -4) && f.path < 1.35 ? 1 : 0; continue; }
-            if (wet < 1.3 && !bare) { lv[i] = 1; continue; }
+            const sheer = (wet < 3 || this._coast(c, r, 6)) && !bare && f.path > 3 && this._biome(c, r) !== 'SNOWY_MOUNTAINS' && g.ocean && g.ocean.sheer(c, r) > 0.5;   // (the snow's lakes are ice)
+            if (sheer) shore[i] = 1;
+            if (wet > 1.3 && !bare && !sheer && !this._coast(c, r, 3) && (this._borderIn(c, r, 1) || this._borderIn(c, r, 2))) { lv[i] = 1; continue; }
+            if (wet < 0 && edgeOk && !bare && !(border < 0 && f.water >= 0 && f.path < 2.4)) { lv[i] = f.path < 1.35 && f.water > -99 && !(f.water < -4) && f.path < 1.35 ? 1 : 0; wetAt[i] = lv[i] ? 0 : 1; continue; }
+            if (wet < 1.3 && !bare && !sheer) { lv[i] = 1; continue; }
             if (mark[i] & 1) { lv[i] = 1; continue; }
             if (f.m > 0.4 && !bare) mark[i] |= f.path < 11 ? 34 : 2;
         }
+        this._bluffs(lv, mark, wetAt, shore, W);
         s = { x0, y0, W, lv, mark, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
         if (this._sheets.size > 400) this._sheets.clear();
         this._sheets.set(key, s);
         return s;
     }
+    /* Where the grass runs out over water as a bluff (mark 128): the land's last cells there, all but those with no room below for their face, and no scrap of
+       one shorter than BLUFF_RUN. What is left of the water's edge is a shore of dirt. */
+    _bluffs(lv, mark, wetAt, shore, W) {
+        const D8 = [-W - 1, -W, -W + 1, -1, 1, W - 1, W, W + 1], edge = [], is = new Uint8Array(W * W);
+        // no spits and no notches one cell wide along it
+        for (let pass = 0; pass < 2; pass++) for (let y = 2; y < W - 2; y++) for (let x = 2; x < W - 2; x++) {
+            const i = y * W + x;
+            if (shore[i] === 2 || lv[i] > GROUND || mark[i] & 77) continue;
+            if (!wetAt[i] && shore[i] && lv[i] === GROUND && ((wetAt[i - W] && wetAt[i + W]) || (wetAt[i - 1] && wetAt[i + 1]))) { lv[i] = 0; wetAt[i] = 1; }
+            else if (wetAt[i] && ((shore[i - W] === 1 && !wetAt[i - W] && !wetAt[i + W]) || (shore[i - 1] === 1 && !wetAt[i - 1] && !wetAt[i + 1]))) { lv[i] = GROUND; wetAt[i] = 0; shore[i] = 1; }
+        }
+        for (let y = 1; y < W - 2; y++) for (let x = 1; x < W - 1; x++) {
+            const i = y * W + x;
+            if (wetAt[i] || shore[i] === 2 || lv[i] > GROUND || lv[i] < 1 || !D8.some((d) => wetAt[i + d])) continue;
+            edge.push(i);
+            // (a cell that only a corner of the water touches goes with the ones beside it)
+            const D4 = [i - W, i + 1, i + W, i - 1], corner = !D4.some((k) => wetAt[k]);
+            if (corner && !shore[i] && !(mark[i] & 5) && D4.some((k) => shore[k] === 1 && lv[k] === GROUND && D8.some((d) => wetAt[k + d]))) { lv[i] = GROUND; shore[i] = 1; }
+            if (shore[i] && lv[i] === GROUND && !(wetAt[i + W] && !wetAt[i + 2 * W])) is[i] = 1;
+        }
+        const seen = new Uint8Array(W * W);
+        for (const i of edge) if (is[i] && !seen[i]) {
+            const run = [i]; seen[i] = 1;
+            let cut = false;   // (one that leaves the sheet is as long as it likes)
+            for (let k = 0; k < run.length; k++) {
+                const x = run[k] % W, y = (run[k] - x) / W;
+                if (x < 2 || y < 2 || x > W - 3 || y > W - 4) cut = true;
+                for (const d of D8) if (is[run[k] + d] && !seen[run[k] + d]) { seen[run[k] + d] = 1; run.push(run[k] + d); }
+            }
+            if (!cut && run.length < BLUFF_RUN) for (const k of run) is[k] = 0;
+        }
+        for (const i of edge) { if (is[i]) mark[i] = (mark[i] & ~34) | 128; else if (!(mark[i] & 4)) lv[i] = 1; }
+        // behind it grass, not the bare strip that runs where two lands meet
+        const lies = new Uint8Array(W * W);
+        for (const i of edge) lies[i] = 1;
+        for (const i of edge) if (is[i]) for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+            const k = i + dy * W + dx;
+            if (k >= 0 && k < W * W && lv[k] === 1 && !lies[k] && !wetAt[k] && shore[k] !== 2 && !(mark[k] & 5)) lv[k] = GROUND;
+        }
+    }
+    /* a bluff over water: its last cell of land; `face`: the ones whose rock is seen, over water to the south (nobody stands on those) */
+    bluffAt(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 128) !== 0; }
+    bluffFace(c, r) { return this.bluffAt(c, r) && this._water(c, r + 1); }
+    _water(c, r) { const v = this.levelAt(c, r); return v === 0 || (v === 1 && this._biome(c, r) === SEA); }
+    /* is there a bluff's edge between two cells side by side? (over the sea's shallows, which are walked in) */
+    bluffBars(c, r, c1, r1) { return (this.bluffAt(c, r) && this._water(c1, r1)) || (this.bluffAt(c1, r1) && this._water(c, r)); }
     /* the river between two lands: how far (cells) from its water, Infinity for none */
     _riverAt(c, r) {
         const g = this.gen, half = g.getRiverHalfWidth(c, r);
@@ -613,6 +666,7 @@ export class LandPlan {
     thingAt(c, r, biome) {
         const [s, i] = this._cell(c, r), id = s.things.get(c + ',' + r), mark = s.mark[i];
         if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1) ? null : id;   // (none of a place's rocks and ore on the way into it)
+        if (mark & 128) return null;   // (nothing on a bluff's edge)
         if (mark & 8) return null;   // (the path over high ground is kept clear)
         if (!(mark & 2) || !TREE[biome]) return undefined;
         if (OPEN[biome]) { const t = this._openWood(c, r, OPEN[biome]); return t === undefined ? this._floor(c, r) : t; }

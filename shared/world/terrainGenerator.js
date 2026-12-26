@@ -614,6 +614,8 @@ export class TerrainGenerator {
         return gameState.world.terrainOverrides[this._s(col, row)] === undefined && this.castles.levelAt(col, row) < 0 ? this.frozen.lakeAt(col, row) : null;
     }
     /* Ice underfoot (WorldManager.isIce): a frozen lake */
+    /* a bluff over water (LandPlan): its last cell of land. (Not where something was built since.) */
+    bluffAt(col, row) { return !!this.land && this.land.bluffAt(col, row) && gameState.world.terrainOverrides[this._s(col, row)] === undefined; }
     isIce(col, row) {
         return this.getTileAt(col, row) === this.TILES.LAYER_1 && this._getLevel(col, row) === 0 && !!this._frozenAt(col, row);
     }
