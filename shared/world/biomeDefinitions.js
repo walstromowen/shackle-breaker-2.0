@@ -730,7 +730,7 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
         ...BIOME_DEFINITIONS.PLAINS.blobTileset,
         groundTex: { primary: 'blightMatGrass', secondary: 'blightMatAsh' } /* the plains' own ground, dead and dark (tools/art/blightGround.py) */,
         primaryFloor: 'blightPrimaryFloor', secondaryFloor: 'blightSecondaryFloor', secondaryOnLevel: 'blightSecondaryOnLevel',
-        cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffExt: 'blightCliffExt', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
+        cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffExt: 'blightCliffExt', cliffExtStep: 'blightCliffExtStep', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
         litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'blightLitter' },
     },
     allowedWeather: ['thunderstorm'],

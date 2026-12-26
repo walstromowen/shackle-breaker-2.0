@@ -24,7 +24,7 @@ def tile(ext, wall):
         y += back[y, x]
     return out
 
-for biome in ('plains', 'desert', 'snowy_mountains'):
+for biome in ('plains', 'desert', 'snowy_mountains', 'capital_blight'):
     ext, wall = (np.array(Image.open(f'{ROOT}{biome}/cliff_blob47_{k}.png').convert('RGBA')) for k in ('ext', 'wall'))
     out = np.zeros_like(ext)
     for cy in range(0, ext.shape[0], T):

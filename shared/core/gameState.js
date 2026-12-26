@@ -38,6 +38,7 @@ export const gameState = {
         structureChunks: {}, // chunks ('cx,cy') whose village / graveyard has been generated, so a reload never builds them again (structureSpawner.js)
         castlesBuilt: {},    // the ruined castles ('rx,ry' of their region) whose objects have been written into the world (castleSites.js)
         meadowBelt: true,    // the plains run between desert and snow (TerrainGenerator.meadowBelt); false in a world begun before they did
+        tallTerrain: true,   // cliffs two levels tall: bluffs over the caves and mesas with natural bridges (bluffs.js, bridgeSites.js); false in a world begun before them
         castleGatesOpened: {},   // the castles whose inner gate has been opened (WorldManager.openInnerGate; it is only shut when CASTLE_SITES.INNER_SHUT)
         currentWeather: null,
         biomeWeather: {},      // the weather each biome was left with (TimeSystem.syncBiomeWeather)
@@ -116,6 +117,7 @@ export function resetWorldForNewGame() {
     w.structureChunks = {};
     w.castlesBuilt = {};
     w.meadowBelt = true;
+    w.tallTerrain = true;
     w.castleGatesOpened = {};
     w.currentWeather = null;
     w.biomeWeather = {};

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState } from '../../shared/core/gameState.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
-import { BRIDGE_PLAN, BRIDGE_SITES } from '../../shared/world/bridgeSites.js';
+import { BRIDGE_PLAN, BRIDGE_PLANS, BRIDGE_SITES } from '../../shared/world/bridgeSites.js';
 
 const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
 let wm = null, site = null;
@@ -31,53 +31,51 @@ const walk = (c, r, under) => {
     }
     return seen;
 };
-const pass = (kind) => { world(); return site.passes.find((p) => p.kind === kind); };
 
 test('a bridge site stands two levels up with a two-tall south face', () => {
     world();
     assert.ok(site, 'the world has one');
     const { DECK, STEP, LOW } = BRIDGE_SITES, lv = (c, r) => wm.getElevation(c, r);
-    for (const p of site.passes.filter((q) => q.axis === 'NS')) for (let c = p.c0; c <= p.c1; c++) {
+    for (const p of site.passes) for (let c = p.c0; c <= p.c1; c++) {
         assert.deepEqual([lv(c, p.lip), lv(c, p.lip + 1), lv(c, p.lip + 2)], [DECK, STEP, LOW], p.kind);
-        assert.equal(lv(c, p.top - 1), LOW);
+        assert.equal(lv(c, p.r0 - 1), LOW);
     }
     for (const st of site.stairs) assert.equal(wm.terrain.getStairAt(st.walk[0], st.walk[1]).id, st.id);
 });
 
 test('every crossing is walked from end to end beneath, and its deck on top', () => {
-    const start = [site.x + 18, site.y + 28];   // the low ground south of the valley
+    const start = [site.x + 18, site.y + 29];   // the low ground south of the gap
     const seen = walk(...start, false);
     for (const p of site.passes) {
         for (let r = p.r0; r <= p.r1; r++) for (let c = p.c0; c <= p.c1; c++) assert.ok(seen.has(`${c},${r},true`), `${p.kind} beneath ${c - site.x},${r - site.y}`);
         // the deck: all but its last row where a face hangs from that
-        for (let r = p.top; r < p.lip; r++) assert.ok(seen.has(`${p.c0 + 1},${r},false`), `${p.kind} on top ${r - site.y}`);
+        for (let r = p.r0; r < p.lip; r++) assert.ok(seen.has(`${p.c0 + 1},${r},false`), `${p.kind} on top ${r - site.y}`);
     }
-    assert.ok(seen.has(`${site.x + 30},${site.y + 21},false`), 'the far mesa, over the arch and the lane');
+    assert.ok(seen.has(`${site.x + 37},${site.y + 14},false`), 'the far mesa');
 });
 
 test('the two levels meet nowhere but by the stairs', () => {
     // from beneath, without the stairs: never on the plateau
     const stairs = site.stairs; const keep = wm._stairCell; wm._stairCell = () => null;
     try {
-        const low = walk(site.x + 18, site.y + 28, false);
+        const low = walk(site.x + 18, site.y + 29, false);
         for (const k of low.keys()) {
             const [c, r, u] = k.split(',');
             assert.ok(u === 'true' || wm.getElevation(+c, +r) <= BRIDGE_SITES.LOW, `came up at ${c - site.x},${r - site.y}`);
         }
-        const top = walk(site.x + 12, site.y + 12, false);
+        const top = walk(site.x + 10, site.y + 11, false);
         for (const k of top.keys()) assert.ok(k.endsWith('false') && wm.getElevation(...k.split(',').slice(0, 2).map(Number)) === BRIDGE_SITES.DECK, k);
     } finally { wm._stairCell = keep; }
     assert.equal(stairs.length, 2);
 });
 
 test('a pass is entered at its ends only, and a walker who does not say where they are stays out', () => {
-    const t = pass('tunnel'), a = pass('arch'), l = pass('lane');
-    assert.equal(wm.canMove(t.c0, t.r1 + 1, t.c0, t.r1, 'UP', false), true);
-    assert.equal(wm.canMove(t.c0, t.r1 + 1, t.c0, t.r1, 'UP'), false, 'a wanderer');
-    assert.equal(wm.canMove(t.c0, t.r1, t.c0 - 1, t.r1, 'LEFT', true), false, 'through the rock');
+    const a = site.passes[0];
+    assert.equal(wm.canMove(a.c0, a.r1 + 1, a.c0, a.r1, 'UP', false), true);
+    assert.equal(wm.canMove(a.c0, a.r1 + 1, a.c0, a.r1, 'UP'), false, 'a wanderer');
+    assert.equal(wm.canMove(a.c0, a.r1, a.c0 - 1, a.r1, 'LEFT', true), false, 'through the rock');
     assert.equal(wm.canMove(a.c0, a.r0, a.c0 - 1, a.r0, 'LEFT', true), false, 'into the mesa from below');
     assert.equal(wm.canMove(a.c0, a.r0 + 1, a.c0 - 1, a.r0 + 1, 'LEFT', false), true, 'off the deck onto the mesa');
-    assert.equal(wm.canMove(l.c0, l.r0, l.c0, l.r0 - 1, 'UP', true), false, 'up the lane wall');
     assert.equal(wm.levelOf(a.c0, a.r0, true), BRIDGE_SITES.LOW);
     assert.equal(wm.levelOf(a.c0, a.r0, false), BRIDGE_SITES.DECK);
 });
@@ -88,11 +86,51 @@ test('no village is begun beside a mesa, and nothing grows on a crossing', () =>
     assert.equal(B.near(site.x - 5, site.y, site.x - 1, site.y + 3), false);
     assert.equal(B.near(site.x - 5, site.y, site.x, site.y + 3), true);
     assert.ok(V > 0);
-    for (const p of site.passes) for (let r = p.top; r <= p.r1; r++) for (let c = p.c0; c <= p.c1; c++) assert.equal(wm.getSolidObjectAt(c, r), null, p.kind);
+    for (const p of site.passes) for (let r = p.r0; r <= p.r1; r++) for (let c = p.c0; c <= p.c1; c++) assert.equal(wm.getSolidObjectAt(c, r), null, p.kind);
 });
 
 test('a save keeps whether the player is beneath a deck or on it', async () => {
     const fs = await import('node:fs');
     const saver = fs.readFileSync(new URL('../../frontend/src/engine/saveManager.js', import.meta.url), 'utf8');
     assert.ok(/under: !!gameState\.player\.under/.test(saver) && /under: !!data\.player\.under/.test(saver));
+});
+
+test('a bridge joins west to east over a gap that is open low ground north and south of it', () => {
+    const { DECK, STEP, LOW } = BRIDGE_SITES;
+    for (const plan of BRIDGE_PLANS) for (const p of plan.passes) {
+        const deck = (r) => plan.passes.some((q) => q.c0 <= p.c1 && q.c1 >= p.c0 && r >= q.r0 && r <= q.lip + 1);   // (a second bridge over the same gap)
+        for (let r = p.r0; r <= p.lip; r++) for (const c of [p.c0 - 1, p.c1 + 1]) assert.equal(plan.level[r][c], DECK, 'its two banks');
+        for (const r of [p.lip + 1, p.lip + 2]) for (const c of [p.c0 - 1, p.c1 + 1]) assert.ok(plan.level[r][c] >= STEP, 'rock beside its open side');
+        // (BridgeRenderer draws the ground two rows before and behind it, between the banks)
+        for (const r of [p.r0 - 2, p.r0 - 1, p.r1 + 1, p.r1 + 2]) for (const c of [p.c0 - 1, p.c1 + 1]) assert.ok(plan.level[r][c] >= STEP, `bank at row ${r}`);
+        for (const r of [p.r0 - 3, p.r0 - 2, p.r0 - 1, p.r1 + 1, p.r1 + 2, p.r1 + 3]) for (let c = p.c0; c <= p.c1; c++) assert.equal(plan.level[r][c], LOW, `nothing else throws its shadow at ${c},${r}`);
+        const mid = (p.c0 + p.c1 + 1) >> 1;
+        for (let r = 0; r < BRIDGE_PLAN.H; r++) if (!deck(r)) assert.equal(plan.level[r][mid], LOW, `row ${r}`);
+        for (let c = p.c0; c <= p.c1; c++) { assert.equal(plan.level[p.r0 - 1][c], LOW); assert.equal(plan.level[p.lip + 2][c], LOW); }
+    }
+});
+
+test('a cave is only ever cut into a cliff two tall', () => {
+    world();
+    let caves = 0;
+    for (let r = -200; r < 200; r++) for (let c = -200; c < 200; c += 4) {
+        if (!wm._isCaveMouth(c, r)) continue;
+        caves++;
+        assert.equal(wm.getObjectAt(c + 1, r).id, 'CAVE_ENTRANCE_TALL');
+        const g = wm.getElevation(c, r);
+        for (let d = -1; d < 4; d++) assert.deepEqual([1, 2, 3, 4].map((k) => wm.getElevation(c + d, r - k)), [g, g + 1, g + 2, g + 2], `${c + d},${r}`);
+        assert.equal(wm.canMove(c + 1, r + 1, c + 1, r, 'UP', false), true, 'and is walked into');
+    }
+    assert.ok(caves >= 5, `${caves} caves`);
+});
+
+test('a world begun before there were two-tall cliffs keeps its land', () => {
+    gameState.world.tallTerrain = false;
+    try {
+        const old = new WorldManager();
+        assert.equal(old.terrain.castles.bridges._site(Math.floor(site.x / BRIDGE_SITES.REGION), Math.floor(site.y / BRIDGE_SITES.REGION)), null);
+        let caves = 0;
+        for (let r = -120; r < 120; r++) for (let c = -120; c < 120; c += 4) if (old._isCaveMouth(c, r)) { caves++; assert.equal(old.getElevation(c + 1, r - 3), old.getElevation(c + 1, r) + 1); }
+        assert.ok(caves > 0);
+    } finally { gameState.world.tallTerrain = true; }
 });

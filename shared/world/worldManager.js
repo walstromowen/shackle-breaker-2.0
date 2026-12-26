@@ -1431,7 +1431,7 @@ export class WorldManager {
         const site = this._clearedSiteAt(col, row);
         if (site !== undefined) return site;
         if (this._onLakeIce(col, row)) return this.terrain.frozen.rockAt(col, row);
-        if (this._isCaveMouth(col, row)) return 'CAVE_ENTRANCE';
+        if (this._isCaveMouth(col, row)) return this.terrain.tallTerrain === false ? 'CAVE_ENTRANCE' : 'CAVE_ENTRANCE_TALL';
         if (this._nearCaveMouth(col, row)) return null;
         if (this._nearStair(col, row)) return null;
         if (this._bridgeClear(col, row)) return null;
@@ -1555,8 +1555,9 @@ export class WorldManager {
         return site;
     }
     /* Cave mouths: a CAVE_ENTRANCE (3 x 3 cells) is painted into a straight, south-facing cliff face. `col, row` is its anchor, the left cell of the ground row
-       in front of the face: the face is the row above, the plateau edge the row above that, and the doorway is the middle cell (col + 1, row). The biome decides
-       how often through a spawn rule at the end of its LAYER_2 list ({ chance: 0.5, id: 'CAVE_ENTRANCE' }: the share of fitting cliff faces that get a mouth).
+       in front of the face, and the doorway is the middle cell (col + 1, row). The face is two cells tall, so that the whole mouth is in the rock: only a bluff's
+       (bluffs.js) will do. Above the ground lie the foot of the face, the one-row step it runs down over and the bluff's last row. (A world begun before there
+       were bluffs keeps its caves, in faces one cell tall.) The biome decides how often through a spawn rule at the end of its LAYER_2 list ({ chance: 0.5, id: 'CAVE_ENTRANCE' }: the share of fitting cliff faces that get a mouth).
        Only every 4th column can be an anchor, so two mouths never overlap. */
     _isCaveMouth(col, row) {
         if (gameState.world.isInterior || (col & 3) !== 0) return false;
@@ -1571,16 +1572,18 @@ export class WorldManager {
         const L2 = this.TILES.LAYER_2;
         const tile = this.getTileAt(col, row);
         const g = this.getElevation(col, row);
+        const tall = this.terrain.tallTerrain !== false;
+        if (tall && !this.terrain.bluffs.caveAt(col, row)) return false;
         if (g < 2 || (tile !== L2 && !isPlateau(tile))) return false; // the ground, or the top of a lower cliff level (not dirt, water or void)
         for (let dc = 0; dc < 3; dc++) {
             const c = col + dc;
             // rows from the plateau down: plateau, plateau edge (the face hangs under it), face, ground in front, one more row of ground
-            if (this.getElevation(c, row - 1) !== g || this.getElevation(c, row - 2) !== g + 1 || this.getElevation(c, row - 3) !== g + 1 || this.getElevation(c, row + 1) !== g) return false;
+            if (this.getElevation(c, row - 1) !== g || this.getElevation(c, row - 2) !== g + 1 || this.getElevation(c, row - 3) !== (tall ? g + 2 : g + 1) || (tall && this.getElevation(c, row - 4) !== g + 2) || this.getElevation(c, row + 1) !== g) return false;
             if (this.getTileAt(c, row) !== tile || this.getTileAt(c, row - 1) !== tile || this.getTileAt(c, row + 1) !== tile) return false;
         }
         const biome = this.getBiomeAt(col, row);
         const rule = (biome.mapObjects && biome.mapObjects[L2] || []).find((r) => r.id === 'CAVE_ENTRANCE');
-        if (!rule || this.pseudoRandom(col * 3 + 7, row * 5 + 11) >= rule.chance) return false; // the biome's `chance` is the share of fitting cliff faces that get a mouth
+        if (!rule || !tall && this.pseudoRandom(col * 3 + 7, row * 5 + 11) >= rule.chance) return false; // the biome's `chance` is the share of fitting cliff faces that get a mouth
         for (let dc = 0; dc < 3; dc++) {
             const c = col + dc;
             if (this.getBiomeAt(c, row).id !== biome.id) return false;
@@ -1753,9 +1756,8 @@ export class WorldManager {
         const isUnder = !!from && under;
         if (!isUnder && (!to || !this.underAfter(fromCol, fromRow, toCol, toRow, under))) return null;
         if (from === to) return true;
-        // in and out only at its two ends, along the way it runs
-        const pass = isUnder ? from : to;
-        if ((direction === 'UP' || direction === 'DOWN') !== (pass.axis === 'NS')) return false;
+        // in and out only at its two ends, north and south
+        if (direction !== 'UP' && direction !== 'DOWN') return false;
         if (to) return !from;
         return this.getElevation(toCol, toRow) > 0 && this.getElevation(toCol, toRow) <= CONFIG.TILE_DEPTH[this.TILES.LAYER_2]
             && !this.isBlockedByFace(toCol, toRow) && !this.getSolidObjectAt(toCol, toRow);

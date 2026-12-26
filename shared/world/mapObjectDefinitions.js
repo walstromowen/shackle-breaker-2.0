@@ -462,6 +462,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE', SEA_OF_GLASS: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
     },
+    // the same in a cliff two tall, all of it in the rock (bluffs.js; tools/art/caveMouthTall.py)
+    CAVE_ENTRANCE_TALL: {
+        sheet: { default: 'objCaveEntranceTall', DESERT: 'objCaveEntranceDesertTall', SNOWY_MOUNTAINS: 'objCaveEntranceSnowTall', CAPITAL_BLIGHT: 'objCaveEntranceBlightTall' },
+        spriteX: 0, spriteY: 0, width: 3, height: 4, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE', SEA_OF_GLASS: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
+    },
     /* The hidden staircase: what the mysterious altar gives way to once Darius the Groveler is beaten (the act_two encounter, or searching any altar in act 2:
        REPLACE_OBJECT). The altar's 3 x 3 cells; the stairwell runs down the middle column and its top step (the middle of the bottom row) leads into the
        catacombs under the cave. walkIn: stepping onto it goes down. */

@@ -136,10 +136,9 @@ test('the streets go over several levels, and every street cell of a village is 
     assert.ok(deepest >= 3, 'one village climbs at least three levels');
 });
 
-test('yards on the upper levels have a door that can be reached, and a street never starts or ends inside a stair', () => {
-    const { wm } = world;
+test('yards on the upper levels have a door that can be reached, and a street never starts or ends inside a stair', async () => {
     let doors = 0, reached = 0;
-    for (const plan of climbing) {
+    const count = ({ wm, plans }) => { for (const plan of plans.filter(p => p.stairs.length > 0)) {
         const start = plan.roads[0].centres[0];
         const box = boxOf(plan);
         const seen = walk(wm, start.c, start.r, box);
@@ -151,7 +150,9 @@ test('yards on the upper levels have a door that can be reached, and a street ne
             if (seen.has(c + ',' + (r + 1)) || seen.has(c + ',' + (r + 2))) reached++;
         }
         for (const road of plan.roads) for (const ctr of road.centres) assert.equal(wm.terrain.getStairAt(ctr.c, ctr.r), null, 'no street centre inside a stair');
-    }
+    } };
+    count(world);
+    count(await quiet(() => generate(21)));   // (this makes the world anew: only the last test, which does too, may come after)
     assert.ok(doors >= 5 && reached >= doors * 0.9, `${reached} of ${doors} doors can be reached`);
 });
 

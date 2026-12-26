@@ -15,8 +15,7 @@
 //              above its cell, drawn not with the terrain but sorted with the map objects and characters (frontPieces / drawFront), so it
 //              hides the legs of whoever walks the wall behind it and is hidden by whoever stands in front of the wall. Not over a stair's cells.
 //   fullCliffFloor true: the cliff floor sheet has a tile for a cell walled in on every side (mask 255), used in place of the ground's tile
-//   stackShadows true: a level that stands on the last row of the level under it (a two-tall wall over its step) casts its shadow past that row
-//                    onto the ground, so the shadow is as long as the face is tall
+//   stackShadows true: for packs with walls two levels tall: a cell is shaded once, by all that stands higher than it, not by every level in turn
 //   cliffExtStep: a sheet like cliffExt with no foot, used where a level's face hangs over a one-row step of the level beneath, so the two faces
 //                    read as one taller wall
 //   hashVariants true: the cliff sheets' variants are picked by a hash of the cell (not on a 4 x 2 beat), so rare variants (a castle's cracked
@@ -589,18 +588,12 @@ export class BlobTerrainRenderer {
 
                 // shadow: raw (unreduced) neighbour mask + whether the cell itself is in the level. The cells a stair is cut out of count as NOT in
                 // the level here, so the shadow wraps round the cliff the stair makes (its notch walls and the ends of the cliff beside it).
-                // pack.stackShadows (a castle's walls, two levels tall over a narrow step): the step (a cell of a level beside the level above it) casts no
-                // shadow of its own; it is counted in the level above, so the two-tall face (its face running on down over the step's) throws one shadow,
-                // starting where the step's face ends on the ground, as a one-tall wall's starts under its own face (and no doubled bands beside it)
-                const stack = pack.stackShadows;
-                const above = stack && li + 1 < this._levels ? inLevel(li + 1) : null, lower = stack && li > 0 ? inLevel(li - 1) : null;
-                const near8 = (f, a, b) => f(a - 1, b - 1) || f(a, b - 1) || f(a + 1, b - 1) || f(a - 1, b) || f(a + 1, b) || f(a - 1, b + 1) || f(a, b + 1) || f(a + 1, b + 1);
-                // a step: a cell between the level above it and lower ground, both within a cell (the ledge at a wall's foot, not a yard beside it)
-                const notGet = (a, b) => !get(a, b), notLower = (a, b) => !lower(a, b);
-                const ownStep = (a, b) => above && !above(a, b) && near8(above, a, b) && near8(notGet, a, b);                // a step of this level
-                const lowerStep = (a, b) => lower && lower(a, b) && !get(a, b) && near8(get, a, b) && near8(notLower, a, b);   // a step of the level below
-                // (and a cell of the level above casts the shadow there, not this level too: one shadow on the ground, not two laid over each other)
-                const sh = (a, b) => !this._stairCarved(a, b) && ((get(a, b) && !ownStep(a, b) && !(above && above(a, b))) || lowerStep(a, b));
+                // pack.stackShadows (walls two levels tall: a castle's, a bluff's, a mesa's): the ground at a cell is shaded once, by all that stands higher than it
+                // together, whichever level that is on: a two-tall face and the step it runs down over throw one shadow, from the foot of the lower one, and a level
+                // beside lower ground than the one it stands on none of its own there (two bands laid over each other, or one begun a row too low)
+                const own = lv(x, y) - (this._stairCarved(x, y) ? 1 : 0);
+                const shaded = !pack.stackShadows || li === own || li === own - 1;   // (own - 1: under the cell's own broken rim)
+                const sh = (a, b) => get(a, b) && !this._stairCarved(a, b);
                 // pack.shadowErode (a cave): the overworld's rock hangs a whole cell below its last row (wall + ext), a cave's rock is one row tall (cliff_height 1). So the shadow
                 // is computed as if every level ended one row earlier: the sides and the south edge of the shadow then start right at the cave's rock, and the north side,
                 // which does not depend on the last row, stays exactly where the overworld puts it
@@ -624,7 +617,7 @@ export class BlobTerrainRenderer {
                         t = SHADOW_SPILL_TABLE[mu];
                     }
                 }
-                if (t && DRAW_CLIFF_SHADOWS && pack.shadows !== false) {
+                if (t && shaded && DRAW_CLIFF_SHADOWS && pack.shadows !== false) {
                     lp.shadow = [SLOT.cliffShadow, t[0], t[1], 0];
                     any = true;
                 }

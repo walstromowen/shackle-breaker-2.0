@@ -32,6 +32,7 @@ export function worldPart(data) {
             levelPaths: w.levelPaths || {},
             structureChunks: w.structureChunks,
             castlesBuilt: w.castlesBuilt || {},
+            tallTerrain: w.tallTerrain === true,   // (nor has it bluffs or mesas)
             meadowBelt: w.meadowBelt === true,   // (a world begun before the plains ran between desert and snow keeps its land)
             castleGatesOpened: w.castleGatesOpened || {},
             weather: w.weather || null,

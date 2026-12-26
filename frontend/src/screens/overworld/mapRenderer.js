@@ -228,12 +228,12 @@ export class MapRenderer {
             item.data = entity;
             // beneath a natural bridge: before its deck, in their own order
             const pass = this.bridges.passOf(worldManager, entity);
-            if (pass) item.y = pass.top * TILE_SIZE * scale - 1 + (renderY / TILE_SIZE - pass.top) * 0.005;
+            if (pass) item.y = pass.r0 * TILE_SIZE * scale - 1 + (renderY / TILE_SIZE - pass.r0) * 0.005;
         }
         for (const pass of this._passes || []) {
             if (!this.renderList[renderIdx]) this.renderList[renderIdx] = {};
             const item = this.renderList[renderIdx++];
-            item.y = pass.top * TILE_SIZE * scale - 0.5;
+            item.y = pass.r0 * TILE_SIZE * scale - 0.5;
             item.type = 'DECK';
             item.data = pass;
         }

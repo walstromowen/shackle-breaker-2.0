@@ -85,5 +85,5 @@ test('whatever stands on the ground stands in shade; what lies flat, and what is
     for (const id of ['OAK_TREE_1', 'PINE_TREE', 'SNOWY_PINE_TREE']) assert.equal(shade(id), 'crown', id);
     for (const id of ['BOULDER_1', 'BARREL', 'CRAFTING_HOUSE', 'WOODEN_CHEST', 'TULIPS_RED', 'SMALL_ROCKS_1', 'STOOL', 'FORT_TENT', 'COAL_DEPOSIT', 'GLASS_CRAG_1']) assert.equal(shade(id), 'pool', id);
     for (const id of ['WOODEN_FENCE_H', 'FORT_PALISADE_3', 'FORT_GATE']) assert.equal(shade(id), 'strip', id);
-    for (const id of ['RUG_LONG', 'DOORMAT', 'GRASS_COVERAGE_1', 'HOUSE_DOOR_WOODEN', 'CAVE_ENTRANCE', 'CASTLE_TOWER_0', 'TRAP_PIT', 'MADMAN_NPC']) assert.equal(shade(id), null, id);
+    for (const id of ['RUG_LONG', 'DOORMAT', 'GRASS_COVERAGE_1', 'HOUSE_DOOR_WOODEN', 'CAVE_ENTRANCE', 'CAVE_ENTRANCE_TALL', 'CASTLE_TOWER_0', 'TRAP_PIT', 'MADMAN_NPC']) assert.equal(shade(id), null, id);
 });

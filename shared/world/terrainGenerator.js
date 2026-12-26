@@ -5,6 +5,7 @@ import { BIOME_DEFINITIONS, isPlateau } from './biomeDefinitions.js';
 import { SiteSet } from './outpostSites.js';
 import { GlassSites } from './glassSites.js';
 import { FrozenLakes } from './frozenLakes.js';
+import { Bluffs } from './bluffs.js';
 import { RouteNetwork } from './routeNetwork.js';
 export class TerrainGenerator {
     constructor(seed) {
@@ -14,6 +15,8 @@ export class TerrainGenerator {
         this.castles = new SiteSet(this);   // (and the Panzerian outposts: outpostSites.js)
         this.glass = new GlassSites(this);     // the Seas of Glass (glassSites.js): over desert and snow
         this.frozen = new FrozenLakes(this);   // the snowy mountains' frozen lakes (frozenLakes.js)
+        this.bluffs = new Bluffs(this);   // the two-tall cliffs the caves are cut into (bluffs.js)
+        this.tallTerrain = !(gameState.world && gameState.world.tallTerrain === false);
         this.offsetX = (this.seed % 10000) * 13.7;
         this.offsetY = (this.seed % 10000) * 19.3;
         this.TILES = CONFIG.TILE_TYPES;
@@ -610,6 +613,8 @@ export class TerrainGenerator {
         let level = this._levelCache.get(key);
         if (level === undefined) {
             level = this._smoothLevel(col, row, 4);
+            // (what has been built stays as it was built)
+            if (level >= 3 && this.tallTerrain && gameState.world.terrainOverrides[key] === undefined && this.castles.levelAt(col, row) < 0 && this.bluffs.raised(col, row, level)) level++;
             this._levelCache.set(key, level);
         }
         return level;
