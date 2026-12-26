@@ -96,6 +96,7 @@ export class CastleSites {
         }
         if (plains < 81 * C.PLAINS_SHARE) return false;
         // a saved world that had structures planned here before castles stood in the plains keeps them
+        if (this.terrain.ocean && this.terrain.ocean.rivers.crosses(site.bx, site.by, site.bx + B, site.by + B, 6)) return false;   // (nor does a river run through it)
         const rec = gameState.world && gameState.world.structureChunks;
         if (rec && rec.chunks) {
             const CS = 16;

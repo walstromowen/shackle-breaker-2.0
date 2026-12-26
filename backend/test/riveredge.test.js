@@ -18,7 +18,7 @@ const quiet = (fn) => { const log = console.log; console.log = noop; try { retur
 test('water is its own biome\'s, and fades into the other\'s across a border', () => {
     const { wm, r } = quiet(() => {
         Object.assign(gameState, { seed: 5 });
-        Object.assign(gameState.world, { isInterior: false, changes: {}, terrainOverrides: {} });
+        Object.assign(gameState.world, { isInterior: false, changes: {}, terrainOverrides: {}, guided: false });   // (a world whose rivers are the borders' own: a planned one's are the sea's, rivers.js)
         const wm = new WorldManager(), r = new BlobTerrainRenderer({ get: () => ({}) }, CONFIG);
         r._sync(wm);
         return { wm, r };

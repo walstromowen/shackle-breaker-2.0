@@ -145,7 +145,8 @@ export class TerrainGenerator {
         if (base) return biomeFactory.getBiome(base);
         const b = this._naturalBiomeAt(col, row);
         if (b.id === 'PLAINS' && this._blightAt(col, row)) return biomeFactory.getBiome('CAPITAL_BLIGHT');
-        if (b.id !== 'OCEAN' && (b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
+        if (b.id === 'OCEAN') return this.ocean.river(col, row) ? biomeFactory.getBiome('RIVER') : b;
+        if ((b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
         return b;
     }
     /* is the cell a Sea of Glass's? */
@@ -184,6 +185,13 @@ export class TerrainGenerator {
         const key = this._s(col, row);
         if (this._biomeCache.has(key)) return this._biomeCache.get(key);
         if (this.ocean && this.ocean.has(col, row)) { const sea = biomeFactory.getBiome('OCEAN'); this._biomeCache.set(key, sea); return sea; }
+        const biome = this._climateAt(col, row, key);
+        this._biomeCache.set(key, biome);
+        return biome;
+    }
+    /* the land the climate makes of a cell, whatever water lies there */
+    _climateAt(col, row, key = null) {
+        if (this.ocean && this.ocean.open(col, row) > 0) return biomeFactory.getBiome('PLAINS');   // (an island)
         const BIOME_FREQ = 0.0028;   // biome regions are a few hundred cells across
         /* One smooth field per biome (cold = snowy mountains, dry = desert, plus plains); the biome of a cell is the field that is highest there.
            Cutting ONE field into thirds would make the middle biome a thin band that wraps around the other two (a ring); with a field each,
@@ -199,8 +207,7 @@ export class TerrainGenerator {
         const plains = this.plainsNoise.get(fx, fy);
         let biome = biomeFactory.determineBiome(snowy, plains, desert, this.meadowBelt);
         if (biome.id === 'SNOWY_MOUNTAINS' && this.ocean && this.ocean.thaws(col, row)) biome = biomeFactory.getBiome('PLAINS');   // (no snow along a coast)
-        else if (this.meadowBelt && biome.id === 'PLAINS') this._meetCache.set(key, biomeFactory.determineBiome(snowy, plains, desert));
-        this._biomeCache.set(key, biome);
+        else if (key && this.meadowBelt && biome.id === 'PLAINS') this._meetCache.set(key, biomeFactory.determineBiome(snowy, plains, desert));
         return biome;
     }
     /* what a cell would be if nothing kept desert and snow apart: a Sea of Glass still lies where the two meet (GlassSites), over the plains between them */
@@ -401,6 +408,7 @@ export class TerrainGenerator {
     }
     /* How many cells either side of a biome border the river is wide here: 0 (no river: the border stays a strip of dirt), 1 (a stream, 2 cells), 2 or 3 (4 or 6 cells). */
     getRiverHalfWidth(col, row) {
+        if (this.land) return 0;   // (a planned world's rivers: rivers.js)
         const m = this.riverNoise.get(col * this.RIVER_FREQ + this.offsetX, row * this.RIVER_FREQ + this.offsetY);
         if (m < this.RIVER_THRESHOLD) return 0;
         if (this.fordNoise.get(col * this.FORD_FREQ + this.offsetX, row * this.FORD_FREQ + this.offsetY) > this.FORD_THRESHOLD) return 0;

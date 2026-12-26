@@ -43,7 +43,7 @@ test('places side by side are never two of the big kinds alike, and there is som
     }
     for (const k of ['TOWN', 'LAKE', 'SUMMIT', 'SPAN', 'HOLLOW', 'QUARRY', 'GROVE', 'GRAVE', 'FIELD', 'RUIN', 'BONES']) assert.ok(kinds.has(k), k);
     const ways = new Set(routes(8).map((e) => e.kind));
-    for (const k of ['canyon', 'forest', 'pass', 'river']) assert.ok(ways.has(k), k);
+    for (const k of ['canyon', 'forest', 'pass']) assert.ok(ways.has(k), k);
     // every square is joined to one at least of the two after it: that alone joins them all. Only open sea that no way comes to has none
     let still = 0;
     for (let y = -20; y < 20; y++) for (let x = -20; x < 20; x++) {
@@ -57,7 +57,7 @@ test('places side by side are never two of the big kinds alike, and there is som
 test('a path runs the whole of its way, and nothing solid stands on it', () => quiet(() => {
     let walked = 0, gaps = 0;
     for (const e of routes(5)) {
-        if (e.kind === 'river' || e.from.kind === 'NONE' || e.to.kind === 'NONE' || (e.kind !== 'pass' && !['PLAINS', 'SNOWY_MOUNTAINS', 'DESERT'].includes(e.biome))) continue;
+        if (e.from.kind === 'NONE' || e.to.kind === 'NONE' || (e.kind !== 'pass' && !['PLAINS', 'SNOWY_MOUNTAINS', 'DESERT'].includes(e.biome))) continue;
         const ends = [e.from, e.to].map((n) => (n.lake ? n.lake.a + 14 : n.r + 14) / e.len);
         for (let u = ends[0]; u < 1 - ends[1]; u += 1.5 / e.len) {
             const [x, y] = e.at(u).map(Math.round);

@@ -360,15 +360,20 @@ export class BlobTerrainRenderer {
         const have = this._weights.get(key);
         if (have !== undefined) return have;
         const D = FADE.CELLS, packs = [], near = [];
-        if (this.info(c, r).sea) {
+        // (where a river's banks meet the sea's beach the one's ground fades into the other's, on under the water's edge: there its water counts too)
+        const sea = this.info(c, r).sea, own = sea === undefined ? null : this._pack(c, r), bed = (a, b) => { const q = this.info(a, b).sea === undefined ? null : this._pack(a, b); return q && q.sea ? q : null; };
+        let two = false;
+        if (own) for (let dy = -D; dy <= D && !two; dy++) for (let dx = -D; dx <= D; dx++) { const q = bed(c + dx, r + dy); if (q && q !== own) { two = true; break; } }
+        if (sea) {
             // (the sea's own floor is sand, but for where it comes right up to land with no beach: there it is that land's)
             const bare = OFFS8.some(([, dx, dy]) => { const i = this.info(c + dx, r + dy); return i.sea === undefined && i.lv === 0 && !i.bluff; });
-            if (!bare) { this._weights.set(key, null); return null; }
-            packs.push(this._pack(c, r));
+            if (!bare && !two) { this._weights.set(key, null); return null; }
+            two = !bare;
+            packs.push(own);
             near.push(0.5, 0.5, 0, 0);
         }
         for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) {
-            const q = this._member(c + dx, r + dy);
+            const q = (two && bed(c + dx, r + dy)) || (two && sea ? null : this._member(c + dx, r + dy));
             if (!q) continue;
             let k = packs.indexOf(q);
             if (k < 0) k = packs.push(q) - 1;
@@ -710,12 +715,14 @@ export class BlobTerrainRenderer {
             // (a last cell with the water only off its corner, and the slope beside it, has no rock at all)
             const sides = ends(x, y);
             if (!sides.length && D4.some(([dx, dy]) => slope(x + dx, y + dy))) return;
-            const bm = neighbourMask((a, b) => !wet(a, b), x, y), t = SHEET_POS[bm];
+            // (nor has a corner of one, off which the water lies, where a slope comes round it)
+            const round = (a, b) => a !== x && b !== y && !wet(a, y) && !wet(x, b) && (slope(a, y) || slope(x, b));
+            const bm = neighbourMask((a, b) => !wet(a, b) || round(a, b), x, y), t = SHEET_POS[bm];
             if (bm === 255) return;
             const cell = [[SLOT.cliffWall, t[0], t[1], 0], [SLOT.cliffFloor, t[0], t[1], 0]], face = bm & S ? null : [[SLOT.cliffExt, t[0], t[1], 1]];
             if (sides.some((q) => q[1] || q[2])) {
                 cell.runs = sides;
-                cell.corners = [[1, -1], [1, 1], [-1, 1], [-1, -1]].filter(([dx, dy]) => wet(x + dx, y + dy) && !wet(x + dx, y) && !wet(x, y + dy));
+                cell.corners = [[1, -1], [1, 1], [-1, 1], [-1, -1]].filter(([dx, dy]) => wet(x + dx, y + dy) && !wet(x + dx, y) && !wet(x, y + dy) && !round(x + dx, y + dy));
                 if (face) {
                     face.runs = sides.filter((q) => q[0] === 2);
                     const [, one, two] = face.runs[0], low = one && one[2] && !one[0] ? -1 : two && two[2] && !two[0] ? 1 : 0;

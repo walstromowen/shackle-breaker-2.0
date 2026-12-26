@@ -23,7 +23,7 @@ test('every world has a sea within reach of the start, never on it, and never ag
         let near = Infinity, n = 0, all = 0;
         each(-700, -700, 700, 700, 10, (c, r) => {
             all++;
-            if (t._naturalBiomeAt(c, r).id !== 'OCEAN') return;
+            if (t._naturalBiomeAt(c, r).id !== 'OCEAN' || t.ocean.river(c, r)) return;   // (rivers go where they like: rivers.test.js)
             n++; near = Math.min(near, Math.hypot(c, r));
             for (const [dc, dr] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) assert.notEqual(t._naturalBiomeAt(c + dc, r + dr).id, 'SNOWY_MOUNTAINS', `${seed}: ${c},${r}`);
         });

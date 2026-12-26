@@ -7,8 +7,7 @@
      canyon   between sheer walls two levels tall, now and then under a natural bridge
      forest   a way through a wood too thick to walk into
      pass     a canyon that climbs a stair, runs along on high ground and comes down again
-     river    down to a lake, or up from one, the water beside the path
-     shoals   over the sea (ocean.js): never deeper than one can wade, with sand breaking the surface
+     shoals   over the sea and through the rivers (ocean.js, rivers.js): never deeper than one can wade, with sand breaking the surface
 
    and from many routes a side path leads off to something small. Whatever lies between is WALL: rock where the land is rocky, a wood where it is not. So
    wherever one stands there is a path, and every path arrives somewhere. The only brown on the ground is the path itself and the shores.
@@ -28,7 +27,6 @@ export const LAND = {
     CROSSING: 4,            // over open sea the ways run together into one in so many rows of squares
     SPUR: [0.85, 0.55],     // share of routes with a side path off their first half, and off their second
     PASS: 0.4, ARCH: 0.7,   // of the canyons: how many climb, and how many of the rest that could go under a bridge do
-    RIVER: 0.6,             // of the routes that end at a lake
     WALL: 4,                // the level of the rock right beside a way (the ground is 2)
     TOP: { PLAINS: 5, DESERT: 5, SNOWY_MOUNTAINS: 7 },   // the highest the rock behind it goes
     ROCKY: { PLAINS: 0.05, DESERT: 0.9, SNOWY_MOUNTAINS: 0.16 },   // how rocky a land is: added to a noise of about -0.5 .. 0.5; above 0 is rock, below it wood
@@ -185,8 +183,8 @@ export class LandPlan {
         else if (site) n.kind = 'JUNCTION';   // (its box: nothing else is built there)
         else if (this.gen.glass.has(x, y)) n.kind = 'NONE';
         n.r = RADIUS[n.kind] || 0;
-        if (n.kind === 'ISLE') {   // (a clearing in its wood, or all of it bare sand)
-            n.r = this.gen.ocean.isle(gx, gy).r * (biome === 'DESERT' ? 2 : 0.55);
+        if (n.kind === 'ISLE') {   // (a clearing in its wood)
+            n.r = this.gen.ocean.isle(gx, gy).r * 0.55;
             n.hold = this._pick(ISLES, H(17));
         } else if (n.kind === 'SHOAL') n.bank = this._crossed(gx, gy) && H(17) < 0.7 ? { a: 7 + H(18) * 9, b: 2.4 + H(19) * 2.4, t: H(20) * Math.PI } : null;
         if (n.kind === 'LAKE') {
@@ -267,16 +265,12 @@ export class LandPlan {
         }
         const at = (u) => { const t = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(t)), f = t - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; };
         const mid = at(0.5), biome = this._biome(...mid), rocky = this.rock(...mid) > 0;
-        e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null, river: null };
+        e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null };
         // no climbing and no bridge on a way that touches the sea
         const sea = biome === SEA || [0, 0.1, 0.2, 0.35, 0.65, 0.8, 0.9, 1].some((u) => this._biome(...at(u)) === SEA);
         const reach = (n) => (n.kind === 'LAKE' ? n.lake.a + 8 : n.r) / len;   // the share of the way that lies in the place itself
         const ua = reach(A), ub = 1 - reach(B);
-        if (!sea && (A.kind === 'LAKE' || B.kind === 'LAKE') && H(3) < LAND.RIVER) {
-            // from the lake to within a little of the other end, where it springs from under the wall
-            e.kind = 'river'; e.hw += 3.4;
-            e.river = { side: H(4) < 0.5 ? 1 : -1, u0: A.kind === 'LAKE' ? 0 : ua + 0.06, u1: B.kind === 'LAKE' ? 1 : ub - 0.06, w: 1.5 + H(5) * 1.1 };
-        } else if (!sea && rocky && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
+        if (!sea && rocky && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
             const r1 = this._climb(e, ua + 0.17, 1), r2 = this._climb(e, ub - 0.17, -1);
             if (r1 && r2 && Math.hypot(r1.x - r2.x, r1.y - r2.y) > 16) { e.kind = 'pass'; e.hw = Math.max(e.hw, 7); e.ramps = [r1, r2]; e.u0 = ua + 0.17; e.u1 = ub - 0.17; }
         } else if (!sea && rocky && H(7) < LAND.ARCH) e.arch = this._arch(e, ua, ub) || this._neck(e, ua, ub);
@@ -386,25 +380,19 @@ export class LandPlan {
         for (const e of near.edges) {
             const b = e.box;
             if (c < b[0] || c > b[2] || r < b[1] || r > b[3]) continue;
-            let best = Infinity, bu = 0, bs = 0;
+            let best = Infinity, bu = 0;
             const line = (p) => {
                 best = Infinity;
                 for (let i = 0; i < p.length - 1; i++) {
                     const ax = p[i][0], ay = p[i][1], ex = p[i + 1][0] - ax, ey = p[i + 1][1] - ay, L2 = ex * ex + ey * ey;
                     const u = L2 ? clamp(((c - ax) * ex + (r - ay) * ey) / L2, 0, 1) : 0, dx = c - ax - u * ex, dy = r - ay - u * ey, d2 = dx * dx + dy * dy;
-                    if (d2 < best) { best = d2; bu = (i + u) / (p.length - 1); bs = ex * dy - ey * dx > 0 ? 1 : -1; }
+                    if (d2 < best) { best = d2; bu = (i + u) / (p.length - 1); }
                 }
                 best = Math.sqrt(best);
             };
             line(e.pts);
             const em = Math.min(best - e.hw * (1 + 0.5 * wob) + 1.5 * rough, best - 3.9);
-            if (e.river) {
-                // the path keeps to one side of the way and the water to the other
-                const v = e.river, across = best * bs * v.side, d = Math.abs(across - 3.6) - v.w * (1 + 0.4 * rough);
-                if (bu > v.u0 && bu < v.u1) { if (d < water) water = d; } else if (d < 6) { const q = e.at(bu <= v.u0 ? v.u0 : v.u1), k = Math.hypot(c - q[0], r - q[1]) - v.w; if (Math.abs(across - 3.6) < 5 && k < water && k > 0) water = Math.max(d, k); }
-                const p = Math.abs(across + 3.4);
-                if (p < path) path = p;
-            } else if (best < path) path = best;
+            if (best < path) path = best;
             if (best < way) {
                 way = best;
                 floor = GROUND;
@@ -481,7 +469,6 @@ export class LandPlan {
             const f = this._field(c, r, nearAt(c, r)), biome = this._biome(c, r);
             let m = f.m;
             if (built && m > 0 && this._built(c, r, 10)) { m = -1; f.floor = GROUND; }
-            if (m > 0 && this._riverNear(c, r)) { m = -1; f.floor = GROUND; }
             if (biome === SEA) { m = -1; f.floor = GROUND; }
             // where two lands meet the ground lies low
             const border = this._borderIn(c, r, 3) || this._borderIn(c, r, 5);
@@ -579,11 +566,11 @@ export class LandPlan {
             if (under && f.path < 1.35) mark[i] |= 16;
             if (f.path < 3.2) mark[i] |= 64;
             if (!low) continue;
-            const border = this._riverAt(c, r), wet = Math.min(f.water, border);
-            const sheer = (wet < 3 || this._coast(c, r, 6)) && !bare && f.path > 3 && this._biome(c, r) !== 'SNOWY_MOUNTAINS' && g.ocean && g.ocean.sheer(c, r) > 0.5;   // (the snow's lakes are ice)
+            const wet = f.water;
+            const sheer = ((wet < 3 && this._biome(c, r) !== 'SNOWY_MOUNTAINS') || this._coast(c, r, 6)) && !bare && f.path > 3 && g.ocean && g.ocean.sheer(c, r) > 0.5;   // (the snow's lakes are ice)
             if (sheer) shore[i] = 1;
             if (wet > 1.3 && !bare && !sheer && !this._coast(c, r, 3) && (this._borderIn(c, r, 1) || this._borderIn(c, r, 2))) { lv[i] = 1; continue; }
-            if (wet < 0 && edgeOk && !bare && !(border < 0 && f.water >= 0 && f.path < 2.4)) { lv[i] = f.path < 1.35 && f.water > -99 && !(f.water < -4) && f.path < 1.35 ? 1 : 0; wetAt[i] = lv[i] ? 0 : 1; continue; }
+            if (wet < 0 && edgeOk && !bare) { lv[i] = f.path < 1.35 && wet >= -4 ? 1 : 0; wetAt[i] = lv[i] ? 0 : 1; continue; }
             if (wet < 1.3 && !bare && !sheer) { lv[i] = 1; continue; }
             if (mark[i] & 1) { lv[i] = 1; continue; }
             if (f.m > 0.4 && !bare) mark[i] |= f.path < 11 ? 34 : 2;
@@ -602,7 +589,10 @@ export class LandPlan {
         for (let pass = 0; pass < 2; pass++) for (let y = 2; y < W - 2; y++) for (let x = 2; x < W - 2; x++) {
             const i = y * W + x;
             if (shore[i] === 2 || lv[i] > GROUND || mark[i] & 77) continue;
-            if (!wetAt[i] && shore[i] && lv[i] === GROUND && ((wetAt[i - W] && wetAt[i + W]) || (wetAt[i - 1] && wetAt[i + 1]))) { lv[i] = 0; wetAt[i] = 1; }
+            if (!wetAt[i] && shore[i] && lv[i] === GROUND && ((wetAt[i - W] && wetAt[i + W]) || (wetAt[i - 1] && wetAt[i + 1]))) {
+                if (shore[i - W] === 2 || shore[i + W] === 2 || shore[i - 1] === 2 || shore[i + 1] === 2) shore[i] = 0;   // (what is left of them at sea is no bluff: its water ends where its biome does)
+                else { lv[i] = 0; wetAt[i] = 1; }
+            }
             else if (wetAt[i] && ((shore[i - W] === 1 && !wetAt[i - W] && !wetAt[i + W]) || (shore[i - 1] === 1 && !wetAt[i - 1] && !wetAt[i + 1]))) { lv[i] = GROUND; wetAt[i] = 0; shore[i] = 1; }
         }
         for (let y = 1; y < W - 2; y++) for (let x = 1; x < W - 1; x++) {
@@ -612,7 +602,10 @@ export class LandPlan {
             // (a cell that only a corner of the water touches goes with the ones beside it)
             const D4 = [i - W, i + 1, i + W, i - 1], corner = !D4.some((k) => wetAt[k]);
             if (corner && !shore[i] && !(mark[i] & 5) && D4.some((k) => shore[k] === 1 && lv[k] === GROUND && D8.some((d) => wetAt[k + d]))) { lv[i] = GROUND; shore[i] = 1; }
-            if (shore[i] && lv[i] === GROUND && !(wetAt[i + W] && !wetAt[i + 2 * W])) is[i] = 1;
+            // (no rock over water a cell wide, nor on a side a cell long with a slope at both its ends)
+            const slope = (k) => !wetAt[k] && shore[k] !== 1, end = (d, a) => !wetAt[i + a] && (slope(i + a) || slope(i + a + d));
+            const inlet = [[-W, 1], [W, 1], [-1, W], [1, W]].some(([d, a]) => wetAt[i + d] && ((!wetAt[i + d - a] && !wetAt[i + d + a]) || (end(d, a) && end(d, -a))));
+            if (shore[i] && lv[i] === GROUND && !inlet && !(wetAt[i + W] && !wetAt[i + 2 * W])) is[i] = 1;
         }
         const seen = new Uint8Array(W * W);
         for (const i of edge) if (is[i] && !seen[i]) {
@@ -640,16 +633,8 @@ export class LandPlan {
     _water(c, r) { const v = this.levelAt(c, r); return v === 0 || (v === 1 && this._biome(c, r) === SEA); }
     /* is there a bluff's edge between two cells side by side? (over the sea's shallows, which are walked in) */
     bluffBars(c, r, c1, r1) { return (this.bluffAt(c, r) && this._water(c1, r1)) || (this.bluffAt(c1, r1) && this._water(c, r)); }
-    /* the river between two lands: how far (cells) from its water, Infinity for none */
-    _riverAt(c, r) {
-        const g = this.gen, half = g.getRiverHalfWidth(c, r);
-        if (!half || this._coast(c, r, 8) || !this._borderIn(c, r, 5)) return Infinity;
-        for (let d = 1; d <= half + 1; d++) if (this._borderIn(c, r, d)) return d - half - 0.5;
-        return Infinity;
-    }
-    /* is the sea within d cells? (none of the strips and rivers that run where two other lands meet) */
+    /* is the sea or a river within d cells? (none of the strips that run where two other lands meet) */
     _coast(c, r, d) { return !!this.gen.ocean && this.gen.ocean.at(c, r) > -d - 4; }
-    _riverNear(c, r) { return !this._coast(c, r, 8) && this.gen.getRiverHalfWidth(c, r) > 0 && (this._borderIn(c, r, 6) || this._borderIn(c, r, 9)); }
     _borderIn(c, r, d) {
         const id = this._biome(c, r);
         return this._biome(c - d, r) !== id || this._biome(c + d, r) !== id || this._biome(c, r - d) !== id || this._biome(c, r + d) !== id;

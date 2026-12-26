@@ -73,6 +73,7 @@ export class GlassSites {
         const G = GLASS_SITES;
         if (Math.hypot(x, y) < G.START_CLEAR + REACH) return false;
         if (this.terrain.ocean && this.terrain.ocean.open(x, y) > -REACH - 20) return false;   // (nor does the sea reach into one)
+        if (this.terrain.ocean && this.terrain.ocean.rivers.crosses(x - REACH, y - REACH, x + REACH, y + REACH)) return false;
         // where desert meets snow: samples over the disc
         let n = 0, desert = 0, snow = 0, plains = 0;
         for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {

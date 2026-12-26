@@ -1,5 +1,6 @@
 /* THE OCEAN - where the sea lies in a planned world (landPlan.js), biome OCEAN: few and wide, one to a REGION of the world at most and one always
-   within reach of the start (never on it). The climate gives way to it: towards its coast the snow thaws (`thaw`), so it is never against snow.
+   within reach of the start (never on it), and the rivers that run from one to the next (rivers.js). The climate gives way to it: no snow lies by its coast
+   (`thaws`), and its islands are all plains.
 
    The whole of it is one field, `at(c, r)`: how many cells out from the land a cell is (below 0 on the land). From the land's last cell outwards: a beach of
    sand, the shallows (waded through like any ground), and then the deep, which nobody crosses. The shallows are LAYER_1 here, the deep LAYER_0, all sand
@@ -9,6 +10,8 @@
 
    A few of the land plan's routes run on across it (LandPlan: every place and every island can still be walked to): along those it is never more than
    shallow, with sand breaking the surface here and there. The rest is open water. Everything comes from the seed. */
+import { Rivers } from './rivers.js';
+
 export const OCEAN = {
     CELL: 80,          // (the land plan's squares: LAND.CELL)
     REGION: 1500, CHANCE: 0.85,   // one to a square of so many cells, with that chance
@@ -29,6 +32,8 @@ export class Ocean {
         this.noise = new Noise(gen.seed + 60606);
         this.fine = new Noise(gen.seed + 70707);
         this._isles = new Map(); this._at = new Map(); this._seas = new Map();
+        this.region = OCEAN.REGION;
+        this.rivers = new Rivers(gen, this);
     }
     _n(noise, c, r, f, k = 0) { const g = this.gen; return noise.get(c * f + g.offsetX + k, r * f + g.offsetY + k); }
     /* the seas that can reach a cell: { x, y, r, long, cos, sin } */
@@ -39,22 +44,28 @@ export class Ocean {
             const home = this._home();
             out = [home];
             for (let y = ry - 1; y <= ry + 1; y++) for (let x = rx - 1; x <= rx + 1; x++) {
-                if (this.gen._hash(x, y, 8700) >= OCEAN.CHANCE) continue;
-                const q = this._sea(x, y);
-                if (Math.hypot(q.x - home.x, q.y - home.y) > q.r + home.r + OCEAN.APART) out.push(q);
+                const q = this.seaOf(x, y);
+                if (q) out.push(q);
             }
             this._seas.set(k, out);
         }
         return out;
     }
+    /* the sea of a region, or null */
+    seaOf(rx, ry) {
+        if (this.gen._hash(rx, ry, 8700) >= OCEAN.CHANCE) return null;
+        const q = this._sea(rx, ry), home = this._home();
+        return Math.hypot(q.x - home.x, q.y - home.y) > q.r + home.r + OCEAN.APART ? q : null;
+    }
     _sea(rx, ry) {
         const H = (s) => this.gen._hash(rx, ry, 8700 + s), O = OCEAN, t = H(5) * Math.PI;
-        return { x: (rx + 0.3 + 0.4 * H(1)) * O.REGION, y: (ry + 0.3 + 0.4 * H(2)) * O.REGION, r: O.SIZE[0] + H(3) * (O.SIZE[1] - O.SIZE[0]), long: 1 + H(4) * (O.LONG - 1), cos: Math.cos(t), sin: Math.sin(t) };
+        return { key: rx + ',' + ry, x: (rx + 0.3 + 0.4 * H(1)) * O.REGION, y: (ry + 0.3 + 0.4 * H(2)) * O.REGION, r: O.SIZE[0] + H(3) * (O.SIZE[1] - O.SIZE[0]), long: 1 + H(4) * (O.LONG - 1), cos: Math.cos(t), sin: Math.sin(t) };
     }
     /* the start's own: some way off, in any direction, one of its long sides towards it */
     _home() {
+        if (this._start) return this._start;
         const q = this._sea(99991, 7), t = this.gen._hash(99991, 7, 8706) * 2 * Math.PI, d = OCEAN.START_CLEAR + 40 + q.r / q.long;
-        return { ...q, x: d * Math.cos(t), y: d * Math.sin(t), cos: Math.cos(t + Math.PI / 2), sin: Math.sin(t + Math.PI / 2) };
+        return (this._start = { ...q, key: 'home', x: d * Math.cos(t), y: d * Math.sin(t), cos: Math.cos(t + Math.PI / 2), sin: Math.sin(t + Math.PI / 2) });
     }
     /* does the sea nearby keep the snow off a cell? */
     thaws(c, r) {
@@ -103,11 +114,21 @@ export class Ocean {
                 if (d < i.r + 60) s = Math.min(s, d - i.r + 7 * this._n(this.fine, c, r, 0.055, 300) + 2.5 * this._n(this.fine, c, r, 0.15, 360));
             }
         }
+        s = Math.max(s, this.rivers.at(c, r));
         if (this._at.size > 200000) this._at.clear();
         this._at.set(k, s);
         return s;
     }
-    has(c, r) { const s = this.at(c, r); return s > 0 && (s > OCEAN.BLUFF || this.sheer(c, r) <= 0.5); }
+    /* is a cell a river's, not the sea's? */
+    river(c, r) { return this.open(c, r) <= 0 && this.rivers.at(c, r) > 0; }
+    has(c, r) {
+        const own = this._wet(c, r);
+        if (Math.abs(this.at(c, r) - OCEAN.BLUFF) > 2 || this.sheer(c, r) <= 0.5) return own;
+        // (the edge of a bluff has no spits and no notches one cell wide)
+        const other = (dc, dr) => this._wet(c + dc, r + dr) !== own;
+        return (other(0, -1) && other(0, 1)) || (other(-1, 0) && other(1, 0)) ? !own : own;
+    }
+    _wet(c, r) { const s = this.at(c, r); return s > 0 && (s > OCEAN.BLUFF || this.sheer(c, r) <= 0.5); }
     /* what kind of a shore any water has here, the sea's, a lake's or a river's: 0 a slope of sand or dirt .. 1 a bluff (over 0.5). Stretches of each, some 20 to 50 cells long */
     sheer(c, r) {
         const f = this.fine, n = this._n(f, c, r, 0.024, 900) + 0.12 * this._n(f, c, r, 0.11, 960);
@@ -123,6 +144,11 @@ export class Ocean {
     /* What a cell of the sea is: DEPTH.*. `path`: cells from the middle of the nearest route across it; `bank`: from the edge of a sandbank set there */
     depthAt(c, r, path = Infinity, bank = Infinity) {
         const f = this.fine, O = OCEAN, rough = this._n(f, c, r, 0.13, 420);
+        const run = this.rivers.at(c, r);
+        if (run > 0 && run >= this.at(c, r)) {   // a river: narrow banks and narrower shallows, and all of it shallow where a path comes through
+            const steep = this.sheer(c, r), out = run - (steep > 0.5 ? O.BLUFF : 2 + 0.6 * rough);
+            return out <= 0 ? DEPTH.SAND : out < 1.6 * Math.max(0, 1 - 1.35 * steep) || path < 3.4 + 0.6 * rough ? DEPTH.SHALLOW : DEPTH.DEEP;
+        }
         const shelf = Math.max(4, O.SHELF * (1 + 1.5 * this._n(f, c, r, 0.018, 480))), at = this.at(c, r), sheer = at < 40 ? this.sheer(c, r) : 0;
         // out from the shore: its beach and its shelf, neither of them under a bluff
         const out = at - (sheer > 0.5 ? O.BLUFF : Math.max(3, O.BEACH + 5 * this._n(f, c, r, 0.035, 540)));

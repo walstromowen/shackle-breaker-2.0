@@ -216,6 +216,7 @@ export class OutpostSites {
             const b = this.terrain._naturalBiomeAt(site.bx + Math.round(i * (B - 1) / 6), site.by + Math.round(j * (B - 1) / 6));
             if (!b || b.id !== F.BIOME) return false;
         }
+        if (this.terrain.ocean && this.terrain.ocean.rivers.crosses(site.bx, site.by, site.bx + B, site.by + B, 6)) return false;   // (nor does a river run through it)
         const rec = gameState.world && gameState.world.structureChunks;
         if (rec && rec.chunks) {
             const CS = 16;

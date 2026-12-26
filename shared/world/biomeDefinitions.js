@@ -831,6 +831,31 @@ BIOME_DEFINITIONS.OCEAN = {
     battles: { rate: 0.008, tables: { day: 'ocean_battles_day', dusk: 'ocean_battles_day', night: 'ocean_battles_night', bloodMoon: 'ocean_battles_blood_moon' } },
 };
 
+/* A river (world/rivers.js) is an arm of the ocean between banks of the plains' dirt: its water, and the land's life, music and fights. */
+BIOME_DEFINITIONS.RIVER = {
+    ...BIOME_DEFINITIONS.PLAINS,
+    id: 'RIVER',
+    name: 'The River',
+    blobTileset: {
+        ...BIOME_DEFINITIONS.PLAINS.blobTileset,
+        groundTex: { primary: 'plainsMatDirt', secondary: 'plainsMatDirt' },
+        primaryFloor: 'plainsSecondaryFloor',
+        sea: BIOME_DEFINITIONS.OCEAN.blobTileset.sea,
+    },
+    minimap: { ...BIOME_DEFINITIONS.PLAINS.minimap, grass: '#8c6c47', dirt: '#5fa9ad', water: '#2a5a80' },
+    structures: { rate: 0, pools: [] },
+    landmarks: null,
+    mapObjects: {
+        _ANYWHERE: OBELISKS,
+        [CONFIG.TILE_TYPES.LAYER_2]: [
+            { chance: 0.03, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
+            { chance: 0.055, id: 'STICK' },
+        ],
+        [CONFIG.TILE_TYPES.LAYER_1]: [],
+        _WALLS: [],
+    },
+};
+
 /* The tops of the cliff levels (LAYER_3 and up) spawn exactly the map objects the ground level (LAYER_2) does, in every biome: the `_WALLS` category the
    world manager asks for on a plateau is the biome's LAYER_2 list. To give a biome different objects on its plateaus, write its own `_WALLS` list
    in its mapObjects and this loop leaves it alone. */
