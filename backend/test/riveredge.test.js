@@ -28,7 +28,7 @@ test('water is its own biome\'s, and fades into the other\'s across a border', (
         for (let row = -300; row < 300 && (border < 60 || water < 100); row += 2) for (let col = -300; col < 300 && (border < 60 || water < 100); col += 2) {
             if (wm.getTileAt(col, row) !== CONFIG.TILE_TYPES.LAYER_0) continue;
             const own = wm.getBiomeAt(col, row);
-            if (own.blobTileset.water === false) continue;
+            if (own.blobTileset.water === false || own.blobTileset.sea) continue;   // (the sea is drawn whole: seaRenderer.js)
             water++;
             assert.equal(r.plan(col, row).pack, own.blobTileset, `${col},${row}`);
             assert.ok(r.plan(col, row).water);

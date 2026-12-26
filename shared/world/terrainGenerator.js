@@ -8,6 +8,7 @@ import { FrozenLakes } from './frozenLakes.js';
 import { Bluffs } from './bluffs.js';
 import { RouteNetwork } from './routeNetwork.js';
 import { LandPlan } from './landPlan.js';
+import { Ocean } from './ocean.js';
 const STAIR_ROOM = { least: 3, enough: 4, good: 7, apart: 12, twins: 16 };   // open cells before a stair at both ends (_stairRoom): never fewer than `least`; fewer than `enough` only with no other way up so high within `apart` cells; `good` is as many as it would like
 export class TerrainGenerator {
     constructor(seed) {
@@ -102,6 +103,7 @@ export class TerrainGenerator {
         this._straightNoiseCache = new Map();
         this.temperatureNoise = new PerlinNoise(this.seed + 12345);
         this.moistureNoise = new PerlinNoise(this.seed + 54321);
+        this.ocean = this.land ? new Ocean(this, PerlinNoise) : null;   // (ocean.js: only where the land is planned, whose routes go on over it)
         this.plainsNoise = new PerlinNoise(this.seed + 31337);   // the third biome field (see getBiomeAt)
         /* Ragged biome borders: the position the three biome fields are read at is shaken by three layers of noise (see getBiomeAt): a slow layer
            that bends a border into wide bays and headlands, a middle one that cuts coves and spurs into those, and a quick one that breaks the edge
@@ -143,7 +145,7 @@ export class TerrainGenerator {
         if (base) return biomeFactory.getBiome(base);
         const b = this._naturalBiomeAt(col, row);
         if (b.id === 'PLAINS' && this._blightAt(col, row)) return biomeFactory.getBiome('CAPITAL_BLIGHT');
-        if ((b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
+        if (b.id !== 'OCEAN' && (b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
         return b;
     }
     /* is the cell a Sea of Glass's? */
@@ -181,6 +183,7 @@ export class TerrainGenerator {
     _naturalBiomeAt(col, row) {
         const key = this._s(col, row);
         if (this._biomeCache.has(key)) return this._biomeCache.get(key);
+        if (this.ocean && this.ocean.has(col, row)) { const sea = biomeFactory.getBiome('OCEAN'); this._biomeCache.set(key, sea); return sea; }
         const BIOME_FREQ = 0.0028;   // biome regions are a few hundred cells across
         /* One smooth field per biome (cold = snowy mountains, dry = desert, plus plains); the biome of a cell is the field that is highest there.
            Cutting ONE field into thirds would make the middle biome a thin band that wraps around the other two (a ring); with a field each,

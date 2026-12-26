@@ -8,6 +8,7 @@
      forest   a way through a wood too thick to walk into
      pass     a canyon that climbs a stair, runs along on high ground and comes down again
      river    down to a lake, or up from one, the water beside the path
+     shoals   over the sea (ocean.js): never deeper than one can wade, with sand breaking the surface
 
    and from many routes a side path leads off to something small. Whatever lies between is WALL: rock where the land is rocky, a wood where it is not. So
    wherever one stands there is a path, and every path arrives somewhere. The only brown on the ground is the path itself and the shores.
@@ -19,6 +20,7 @@
 
    Everything comes from the seed and nothing is stored. A world begun before this (gameState.world.guided) keeps its own land. */
 import { CONFIG } from '../core/constants.js';
+import { neck, nearPass } from './bridgeSites.js';
 
 export const LAND = {
     CELL: 80,
@@ -30,6 +32,7 @@ export const LAND = {
     TOP: { PLAINS: 5, DESERT: 5, SNOWY_MOUNTAINS: 7 },   // the highest the rock behind it goes
     ROCKY: { PLAINS: 0.05, DESERT: 0.9, SNOWY_MOUNTAINS: 0.16 },   // how rocky a land is: added to a noise of about -0.5 .. 0.5; above 0 is rock, below it wood
 };
+const SEA = 'OCEAN';
 const BW = 4, BH = 3, SHEET = 48, PAD = 12;   // (a sheet: the cells worked out at once. PAD: how far a stamp or a step reaches)
 const GROUND = 2;
 const TREE = { PLAINS: 'PINE_TREE', CAPITAL_BLIGHT: 'DEAD_TREE', SNOWY_MOUNTAINS: 'SNOWY_PINE_TREE' };
@@ -49,11 +52,13 @@ const KINDS = [
 ];
 const SPURS = { rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
 const STAND = { RUN: 7, GONE: 0.08, BACK: 0.22 };   // the snow's woods (_stem): the share of trees missing, and of those a cell behind their row
+const FLOOR = { STICK: 0.022, ROCK: 0.024 };   // of the cells between a wood's trees (_floor)
 const STREWN = /BOULDER|DEPOSIT|BONE_PILE|SKULL/;
 const CAVES = 0.6;   // of the side paths that arrive from the south: how many end at a cave (its mouth looks south)
 /* the desert has no water and no woods: what stands there instead */
 const DRY = { LAKE: 'BONES', MEADOW: 'RUIN', GROVE: 'RUIN', FIELD: 'BONES', GRAVE: 'GRAVE' };
-const RADIUS = { TOWN: 35, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14 };
+const RADIUS = { TOWN: 35, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14, ISLE: 0, SHOAL: 0 };
+const ISLES = { CHEST: 4, OBELISK: 1, HERBS: 2, BONES: 1, ORE: 2 };   // what an island in the sea has in its middle
 
 const ROOM = { TOWN: 0.8, SPAN: 0.92, SUMMIT: 0.94, RUIN: 0.85, GATE: 0.8, BONES: 0.75 };
 
@@ -90,16 +95,23 @@ export class LandPlan {
     /* how rocky the land is at a cell: above 0 the walls are rock, below it woods */
     rock(c, r) {
         const g = this.gen;
+        if (this._biome(c, r) === SEA) return -1;
         return 0.75 * g.massifNoise.get(c * 0.0085 + g.offsetX, r * 0.0085 + g.offsetY) + 0.2 * g.massifDetailNoise.get(c * 0.03 + g.offsetX, r * 0.03 + g.offsetY) + (LAND.ROCKY[this._biome(c, r)] ?? 0);
     }
 
     // ---- places ----
     /* does the square (gx, gy) reach the one east (0) or south (1) of it? */
-    joined(gx, gy, dir) { return (this._h(gx, gy, 1) < 0.5 ? 0 : 1) === dir || this._h(gx, gy, 2 + dir) < LAND.EXTRA; }
+    joined(gx, gy, dir) {
+        if ((this._h(gx, gy, 1) < 0.5 ? 0 : 1) === dir) return true;
+        const sea = this.gen.ocean;   // (out at sea no more than it takes)
+        return this._h(gx, gy, 2 + dir) < LAND.EXTRA && !(sea && sea.square(gx, gy) && sea.square(gx + (dir ? 0 : 1), gy + dir));
+    }
     _spot(gx, gy) {
         const key = gx + ',' + gy, C = LAND.CELL, m = 24;
         let best = this._spots.get(key), room = -1;
         if (best) return best;
+        const isle = this.gen.ocean && this.gen.ocean.isle(gx, gy);
+        if (isle) { this._spots.set(key, (best = [snap(isle.x, BW), snap(isle.y, BH), 25])); return best; }
         // of a few spots the first with one land all round it, else the one with the most room
         for (let t = 0; t < 7 && room < 25; t++) {
             const x = snap(gx * C + m + this._h(gx, gy, 5 + t * 10) * (C - 2 * m), BW), y = snap(gy * C + m + this._h(gx, gy, 6 + t * 10) * (C - 2 * m), BH);
@@ -116,6 +128,8 @@ export class LandPlan {
     }
     _rollKind(gx, gy) {
         const [x, y, room] = this._spot(gx, gy), north = this.joined(gx, gy - 1, 1), rocky = this.rock(x, y) > 0, H = this._h(gx, gy, 7);
+        if (this.gen.ocean && this.gen.ocean.isle(gx, gy)) return 'ISLE';
+        if (this._biome(x, y) === SEA) return 'SHOAL';
         if (!room) return 'JUNCTION';
         const deg = [this.joined(gx, gy, 0), this.joined(gx, gy, 1), this.joined(gx - 1, gy, 0), north].filter(Boolean).length, odd = (gx + gy) & 1;
         let kind = this._pick(KINDS[odd][deg < 2 ? 'end' : rocky ? 'rock' : 'wood'], H);
@@ -138,6 +152,10 @@ export class LandPlan {
         else if (site) n.kind = 'JUNCTION';   // (its box: nothing else is built there)
         else if (this.gen.glass.has(x, y)) n.kind = 'NONE';
         n.r = RADIUS[n.kind] || 0;
+        if (n.kind === 'ISLE') {   // (a clearing in its wood, or all of it bare sand)
+            n.r = this.gen.ocean.isle(gx, gy).r * (biome === 'DESERT' ? 2 : 0.55);
+            n.hold = this._pick(ISLES, H(17));
+        } else if (n.kind === 'SHOAL') n.bank = H(17) < 0.7 ? { a: 7 + H(18) * 9, b: 2.4 + H(19) * 2.4, t: H(20) * Math.PI } : null;
         if (n.kind === 'LAKE') {
             const a = 13 + H(11) * 10, b = 10 + H(12) * 4, t = (H(13) - 0.5) * 1.6;
             n.lake = { x, y, a, b, ux: Math.cos(t), uy: Math.sin(t) };
@@ -217,16 +235,18 @@ export class LandPlan {
         const at = (u) => { const t = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(t)), f = t - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; };
         const mid = at(0.5), biome = this._biome(...mid), rocky = this.rock(...mid) > 0;
         e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null, river: null };
+        // no climbing and no bridge on a way that touches the sea
+        const sea = biome === SEA || [0, 0.1, 0.2, 0.35, 0.65, 0.8, 0.9, 1].some((u) => this._biome(...at(u)) === SEA);
         const reach = (n) => (n.kind === 'LAKE' ? n.lake.a + 8 : n.r) / len;   // the share of the way that lies in the place itself
         const ua = reach(A), ub = 1 - reach(B);
-        if ((A.kind === 'LAKE' || B.kind === 'LAKE') && H(3) < LAND.RIVER) {
+        if (!sea && (A.kind === 'LAKE' || B.kind === 'LAKE') && H(3) < LAND.RIVER) {
             // from the lake to within a little of the other end, where it springs from under the wall
             e.kind = 'river'; e.hw += 3.4;
             e.river = { side: H(4) < 0.5 ? 1 : -1, u0: A.kind === 'LAKE' ? 0 : ua + 0.06, u1: B.kind === 'LAKE' ? 1 : ub - 0.06, w: 1.5 + H(5) * 1.1 };
-        } else if (rocky && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
+        } else if (!sea && rocky && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
             const r1 = this._climb(e, ua + 0.17, 1), r2 = this._climb(e, ub - 0.17, -1);
             if (r1 && r2 && Math.hypot(r1.x - r2.x, r1.y - r2.y) > 16) { e.kind = 'pass'; e.hw = Math.max(e.hw, 7); e.ramps = [r1, r2]; e.u0 = ua + 0.17; e.u1 = ub - 0.17; }
-        } else if (rocky && H(7) < LAND.ARCH) e.arch = this._arch(e, ua, ub);
+        } else if (!sea && rocky && H(7) < LAND.ARCH) e.arch = this._arch(e, ua, ub) || this._neck(e, ua, ub);
         if (ub - ua > 0.35) for (const i of [0, 1]) if (H(8 + i * 20) < LAND.SPUR[i]) { const s = this._spur(e, (k) => H(k + i * 20), ua + (ub - ua) * (0.14 + 0.4 * i), ua + (ub - ua) * (0.46 + 0.4 * i)); if (s) { s.n.id += i; e.spurs.push(s); } }
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const [x, y] of [...pts, ...e.spurs.flatMap((s) => s.pts)]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -253,6 +273,26 @@ export class LandPlan {
             const c0 = snap(p[0], BW) - 4, r0 = snap(p[1], BH) - 1;
             if ([[-14, -10], [21, -10], [-14, 14], [21, 14]].some(([x, y]) => this._biome(c0 + x, r0 + y) !== e.biome)) continue;
  return { id: 'arch:' + e.key, kind: 'arch', c0, c1: c0 + 7, r0, lip: r0 + 2, r1: r0 + 4, box: [c0 - 10, r0 - 9, c0 + 17, r0 + 12] };
+        }
+        return null;
+    }
+    /* and one over a stretch that runs west and east, from the wall north of the way to the one south of it */
+    _neck(e, ua, ub) {
+        const WIDE = 5, GAP = 8;   // its columns; rows from under the northern wall's last to the southern one's first
+        for (const u of [0.5, 0.42, 0.58, 0.35, 0.65]) {
+            if (u < ua + 0.12 || u > ub - 0.12) continue;
+            const p = e.at(u), c0 = Math.round(p[0]) - 2, x0 = c0 - 8, x1 = c0 + WIDE + 7;
+            // the path runs through between the two walls all the way past them, and does not double back
+            let w = Infinity, x = -Infinity, y0 = Infinity, y1 = -Infinity;
+            for (let i = -40; i <= 40; i++) {
+                const q = e.at(u + (i / 40) * 26 / e.len);
+                if (q[0] < x0 - 3 || q[0] > x1 + 3) continue;
+                w = Math.min(w, q[0]); x = Math.max(x, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]);
+            }
+            const edge = Math.round((y0 + y1) / 2) - 5, south = edge + GAP, box = [x0, edge - 8, x1, south + 8];
+            if (y0 < edge + 2.6 || y1 > south - 1 || w > x0 || x < x1) continue;
+            if ([[box[0] - 4, box[1] - 4], [box[2] + 4, box[1] - 4], [box[0] - 4, box[3] + 4], [box[2] + 4, box[3] + 4]].some(([a, b]) => this._biome(a, b) !== e.biome)) continue;
+            return neck(c0, c0 + WIDE - 1, edge, south, { id: 'neck:' + e.key, kind: 'neck', box });
         }
         return null;
     }
@@ -380,6 +420,15 @@ export class LandPlan {
         }
         return { m, path, water, floor };
     }
+    /* the level of a cell of the sea: sand, shallows or the deep (ocean.js), with the banks its places are */
+    _seaAt(c, r, near, path) {
+        let bank = Infinity;
+        for (const n of near.nodes) if (n.bank && Math.abs(c - n.x) < 30 && Math.abs(r - n.y) < 30) {
+            const { a, b, t } = n.bank, dx = c - n.x, dy = r - n.y, la = dx * Math.cos(t) + dy * Math.sin(t), lb = dy * Math.cos(t) - dx * Math.sin(t) + 0.02 * la * la;
+            bank = Math.min(bank, (Math.hypot(la / a, lb / b) - 1) * b + 2 * this.gen.hillDetailNoise.get(c * 0.11 + 33, r * 0.11 + 33));
+        }
+        return this.gen.ocean.depthAt(c, r, path, bank);
+    }
 
     // ---- the land itself, a sheet at a time ----
     _sheet(sx, sy) {
@@ -400,6 +449,7 @@ export class LandPlan {
             let m = f.m;
             if (built && m > 0 && this._built(c, r, 10)) { m = -1; f.floor = GROUND; }
             if (m > 0 && this._riverNear(c, r)) { m = -1; f.floor = GROUND; }
+            if (biome === SEA) { m = -1; f.floor = GROUND; }
             // where two lands meet the ground lies low
             const border = this._borderIn(c, r, 3) || this._borderIn(c, r, 5);
             if (m > 0 && border) { m = -1; f.floor = GROUND; }
@@ -453,7 +503,13 @@ export class LandPlan {
         }
         for (const e of edges) {
             const q = e.arch;
-            if (q && touches(q.box) && this._clearOf(q, [q.c0 - 8, q.r0 - 6, q.c0 - 3, q.r0 + 9]) && this._clearOf(q, [q.c1 + 3, q.r0 - 6, q.c1 + 8, q.r0 + 9], 'b')) {
+            if (q && q.dir) {
+                if (touches(q.box) && this._clearOf(q, [q.box[0], q.box[1], q.box[2], q.top - 1]) && this._clearOf(q, [q.box[0], q.r1 + 2, q.box[2], q.box[3]], 'b')) {
+                    fill(q.box, (c, r) => put(c, r, r > q.top && r <= q.r1 && (c < q.c0 || c > q.c1) ? GROUND : LAND.WALL));   // (the wall's last row becomes the step)
+                    fill([q.c0 - 4, q.r0, q.c1 + 4, q.r1], (c, r) => note(c, r, 4));
+                    passes.push(q);
+                }
+            } else if (q && touches(q.box) && this._clearOf(q, [q.c0 - 8, q.r0 - 6, q.c0 - 3, q.r0 + 9]) && this._clearOf(q, [q.c1 + 3, q.r0 - 6, q.c1 + 8, q.r0 + 9], 'b')) {
                 fill(q.box, (c, r) => put(c, r, c >= q.c0 && c <= q.c1 ? GROUND : LAND.WALL));
                 fill([q.c0 - 2, q.r0 - 4, q.c1 + 2, q.r0 + 8], (c, r) => note(c, r, 4));
                 fill([q.c0, q.r0, q.c1, q.r0 + 3], (c, r) => put(c, r, LAND.WALL));   // (its last row becomes the step)
@@ -471,7 +527,15 @@ export class LandPlan {
             const low = level === GROUND;
             if (!low && level !== GROUND + 1) continue;
             const f = this._field(c, r, nearAt(c, r));
-            const under = passes.some((q) => c >= q.c0 && c <= q.c1 && r >= q.r0 && r <= q.r0 + 4);
+            if (this._biome(c, r) === SEA) {
+                if (low) {
+                    const [dc, dr] = g.ocean.drift(c, r), way = this._field(c + dc, r + dr, nearAt(c, r)).path;
+                    lv[i] = this._seaAt(c, r, nearAt(c, r), way);
+                    mark[i] = way < 3.2 ? 64 : 0;
+                }
+                continue;
+            }
+            const under = passes.some((q) => c >= q.c0 && c <= q.c1 && r >= q.r0 && r <= q.r1);
             const edgeOk = low && [-1, 0, 1].every((d) => lv[(y + d) * W + x] === undefined || lv[(y + d) * W + x] <= GROUND) && !(lv[i - 1] > GROUND) && !(lv[i + 1] > GROUND);
             const bare = mark[i] & 4;
             if (low && f.path < 1.35) mark[i] |= 1;
@@ -480,7 +544,7 @@ export class LandPlan {
             if (f.path < 3.2) mark[i] |= 64;
             if (!low) continue;
             const border = this._riverAt(c, r), wet = Math.min(f.water, border);
-            if (wet > 1.3 && !bare && (this._borderIn(c, r, 1) || this._borderIn(c, r, 2))) { lv[i] = 1; continue; }
+            if (wet > 1.3 && !bare && !this._coast(c, r, 3) && (this._borderIn(c, r, 1) || this._borderIn(c, r, 2))) { lv[i] = 1; continue; }
             if (wet < 0 && edgeOk && !bare && !(border < 0 && f.water >= 0 && f.path < 2.4)) { lv[i] = f.path < 1.35 && f.water > -99 && !(f.water < -4) && f.path < 1.35 ? 1 : 0; continue; }
             if (wet < 1.3 && !bare) { lv[i] = 1; continue; }
             if (mark[i] & 1) { lv[i] = 1; continue; }
@@ -494,11 +558,13 @@ export class LandPlan {
     /* the river between two lands: how far (cells) from its water, Infinity for none */
     _riverAt(c, r) {
         const g = this.gen, half = g.getRiverHalfWidth(c, r);
-        if (!half || !this._borderIn(c, r, 5)) return Infinity;
+        if (!half || this._coast(c, r, 8) || !this._borderIn(c, r, 5)) return Infinity;
         for (let d = 1; d <= half + 1; d++) if (this._borderIn(c, r, d)) return d - half - 0.5;
         return Infinity;
     }
-    _riverNear(c, r) { return this.gen.getRiverHalfWidth(c, r) > 0 && (this._borderIn(c, r, 6) || this._borderIn(c, r, 9)); }
+    /* is the sea within d cells? (none of the strips and rivers that run where two other lands meet) */
+    _coast(c, r, d) { return !!this.gen.ocean && this.gen.ocean.at(c, r) > -d - 4; }
+    _riverNear(c, r) { return !this._coast(c, r, 8) && this.gen.getRiverHalfWidth(c, r) > 0 && (this._borderIn(c, r, 6) || this._borderIn(c, r, 9)); }
     _borderIn(c, r, d) {
         const id = this._biome(c, r);
         return this._biome(c - d, r) !== id || this._biome(c + d, r) !== id || this._biome(c, r - d) !== id || this._biome(c, r + d) !== id;
@@ -528,17 +594,18 @@ export class LandPlan {
                     set(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d * 0.85), pool[Math.floor(H(salt + 40 + i) * pool.length)]);
                 }
             };
-            if (n.kind === 'QUARRY') { ring(9, 5, 10, ores, 100); ring(6, 7, 11, rocks, 200); }
-            else if (n.kind === 'ORE') { ring(4, 2, 5, ores, 100); ring(2, 4, 6, rocks, 200); }
-            else if (n.kind === 'CHEST') { set(0, -2, 'WOODEN_CHEST'); ring(3, 4, 6, rocks, 200); }
-            else if (n.kind === 'OBELISK') set(-1, 0, 'STRANGE_OBELISK');
-            else if (n.kind === 'CARRIAGE') set(-1, 1, n.biome === 'PLAINS' ? 'RUINED_CARRIAGE' : 'BONE_PILE');
-            else if (n.kind === 'HERBS') ring(7, 1, 5, HERBS, 100);
-            else if (n.kind === 'GROVE') { set(-1, 0, 'STRANGE_OBELISK'); ring(8, 3, 9, HERBS, 100); }
-            else if (n.kind === 'MEADOW') { ring(12, 4, 17, FLOWERS, 100); ring(5, 4, 16, HERBS, 200); }
-            else if (n.kind === 'SUMMIT') { set(0, -2, 'WOODEN_CHEST'); set(H(1) < 0.5 ? -4 : 4, -3, rocks[0]); }
+            const kind = n.hold || n.kind;
+            if (kind === 'QUARRY') { ring(9, 5, 10, ores, 100); ring(6, 7, 11, rocks, 200); }
+            else if (kind === 'ORE') { ring(4, 2, 5, ores, 100); ring(2, 4, 6, rocks, 200); }
+            else if (kind === 'CHEST') { set(0, -2, 'WOODEN_CHEST'); ring(3, 4, 6, rocks, 200); }
+            else if (kind === 'OBELISK') set(-1, 0, 'STRANGE_OBELISK');
+            else if (kind === 'CARRIAGE') set(-1, 1, n.biome === 'PLAINS' ? 'RUINED_CARRIAGE' : 'BONE_PILE');
+            else if (kind === 'HERBS') ring(7, 1, 5, HERBS, 100);
+            else if (kind === 'GROVE') { set(-1, 0, 'STRANGE_OBELISK'); ring(8, 3, 9, HERBS, 100); }
+            else if (kind === 'MEADOW') { ring(12, 4, 17, FLOWERS, 100); ring(5, 4, 16, HERBS, 200); }
+            else if (kind === 'SUMMIT') { set(0, -2, 'WOODEN_CHEST'); set(H(1) < 0.5 ? -4 : 4, -3, rocks[0]); }
             else if (n.cave && n._cleara === false) { ring(4, 2, 5, ores, 100); }
-            else if (n.kind === 'BONES') ring(4, n.gx === undefined ? 6 : 8, n.gx === undefined ? 8 : 11, ['BONE_PILE', 'DESERT_SKULL'], 100);   // (round the great skeleton: siteNear)
+            else if (kind === 'BONES') ring(4, n.gx === undefined ? 6 : 8, n.gx === undefined ? 8 : 11, ['BONE_PILE', 'DESERT_SKULL'], 100);   // (round the great skeleton: siteNear)
         }
         return out;
     }
@@ -548,9 +615,14 @@ export class LandPlan {
         if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1) ? null : id;   // (none of a place's rocks and ore on the way into it)
         if (mark & 8) return null;   // (the path over high ground is kept clear)
         if (!(mark & 2) || !TREE[biome]) return undefined;
-        if (OPEN[biome]) return this._openWood(c, r, OPEN[biome]);
+        if (OPEN[biome]) { const t = this._openWood(c, r, OPEN[biome]); return t === undefined ? this._floor(c, r) : t; }
         const a = this._stem(c, r);
-        return a && a[0] === c && a[1] === r ? TREE[biome] : null;
+        return a ? (a[0] === c && a[1] === r ? TREE[biome] : null) : this._floor(c, r) || null;
+    }
+    /* what lies on a wood's floor between its trees: sticks they have dropped, and stones, more of both in some parts than in others */
+    _floor(c, r) {
+        const g = this.gen, much = 1 + 1.6 * g.clearingNoise.get(c * 0.09 + g.offsetX + 60, r * 0.09 + g.offsetY + 60), roll = this._h(c, r, 99) / Math.max(0.25, much);
+        return roll < FLOOR.STICK ? 'STICK' : roll < FLOOR.STICK + FLOOR.ROCK ? 'SMALL_ROCKS_' + (1 + Math.floor(this._h(c, r, 100) * 3)) : undefined;
     }
     /* A wood stands in rows, one in two, but no row is ruled: every STAND.RUN cells of it hold three trees and one cell of open snow, in another place each
        time (so the trees after it stand a cell along), no two rows' runs begin together, some trees stand a cell further back than their row, and now and
@@ -608,7 +680,7 @@ export class LandPlan {
             for (const p of this._sheet(sx, sy).passes) if (p.c0 <= c1 && p.c1 >= c0 && p.r0 <= r1 && p.r1 >= r0 && !out.includes(p)) out.push(p);
         return out;
     }
-    clearAt(c, r) { return this.passesAt(c, r).some((p) => c >= p.c0 - 2 && c <= p.c1 + 2 && r >= p.r0 - 4 && r <= p.r1 + 4); }
+    clearAt(c, r) { return this.passesAt(c, r).some((p) => nearPass(p, c, r)); }
     dirtUnder(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 16) !== 0; }
     caveAt(a, r) { const [s] = this._cell(a, r); return s.caves.has(a + ',' + r); }
 }

@@ -22,6 +22,7 @@
 //                    stones) turn up anywhere along a wall
 //   plainVariants n: with hashVariants, where terrain.plainWallAt(col, row) only the first n variants (the plain ones) are drawn
 //   (terrain.coversFront(col, row), if the terrain has it: true where something stands over a wall's battlements, a castle's tower)
+//   sea        { shallow, deep }: wave sheets. The pack's LAYER_1 and LAYER_0 are not tiles of dirt and water but a sea over its one ground (SeaRenderer)
 //   stairRects { kind: [[x, y, w, h], ...] }: the pack's own stair pieces (a castle's stone flights, kind 'C'), in place of STAIR_RECTS
 //   groundTex  { primary, secondary }: image keys of seamless world-space ground textures (512 x 512, stored before a lift of x 1.3 + 8:
 //              tools/art/sources/*_rollout/ground.py). The floor tiles' own grass and dirt are drawn from them, each pixel from the place in the
@@ -41,6 +42,7 @@
 //
 // Everything about a cell depends only on its neighbourhood, so it is planned once and cached; only water changes per frame.
 
+import { SeaRenderer } from './seaRenderer.js';
 import {
     BLOB_TILE_PX,
     BLOB_SHEET_COLS,
@@ -261,6 +263,8 @@ const PACK_KEYS = [
     'cliffVoid',
 ];
 
+const WADE = 6;   // px of someone's legs hidden by the shallows of the sea
+
 export class BlobTerrainRenderer {
     /** @param loader  your AssetLoader (loader.get(key) -> image)   @param config  your CONFIG (needs TILE_TYPES) */
     constructor(loader, config) {
@@ -286,6 +290,7 @@ export class BlobTerrainRenderer {
         this._gtCache = new Map();  // pack -> its ground textures, lifted (groundTex)
         this._sheetPx = new WeakMap(); // image -> its pixels
         this._texTiles = new Map();  // a floor tile with its ground drawn from a texture, by tile and place (_texTile)
+        this._sea = new SeaRenderer(loader, (c, r) => this.info(c, r).sea || 0, (img) => this._pixelsOf(img));
         this._dirtFns = new Map(); // pack -> (col,row,level) -> bool, built from the pack's levelDirt settings and the world seed
     }
 
@@ -296,11 +301,18 @@ export class BlobTerrainRenderer {
         const key = col * 4194304 + row;
         let i = this._infos.get(key);
         if (i) return i;
-        const id = this._wm.getTileAt(col, row),
-            T = this.TILES;
+        // (a bridge that is not to be there: the canyon beside it runs on under it, withoutBridge)
+        const gone = this._gone && col >= this._gone.c0 && col <= this._gone.c1 && row >= this._gone.top && row <= this._gone.r1;
+        const T = this.TILES,
+            id = !gone ? this._wm.getTileAt(col, row) : row >= this._gone.r0 && this._wm._bridges().dirtUnder(col, row) ? T.LAYER_1 : this._wm.getTileAt(this._gone.c0 - 1, row);
         const lv = this._lvById.get(id) || 0;
+        if (lv === 0 && (this._pack(col, row) || {}).sea) {
+            i = { lv, dirt: false, water: false, sea: id === T.LAYER_0 ? 2 : id === T.LAYER_1 ? 1 : 0 };
+            this._infos.set(key, i);
+            return i;
+        }
         // Ground that meets water (any of the 8 neighbours) is always the secondary floor, whatever the terrain says.
-        let dirt = lv === 0 && (id === T.LAYER_0 || id === T.LAYER_1);
+        let dirt = lv === 0 && !this._plain && (id === T.LAYER_0 || id === T.LAYER_1);
         if (lv === 0 && !dirt && (this._pack(col, row) || {}).water !== false) {
             for (let dy = -1; dy <= 1 && !dirt; dy++)
                 for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && this._wm.getTileAt(col + dx, row + dy) === T.LAYER_0) dirt = true;
@@ -734,7 +746,7 @@ export class BlobTerrainRenderer {
     _texTile(imgs, op, sx, gt, c, r) {
         const T = BLOB_TILE_PX, img = imgs[op[0]], sy = op[2] * T;
         const ox = ((c * T) % gt.p.w + gt.p.w) % gt.p.w, oy = ((r * T) % gt.p.h + gt.p.h) % gt.p.h;
-        const key = `${img.src || ''}|${op[0]}|${sx},${sy}|${ox},${oy}${op[4] ? '|whole' : ''}`;   // (op[4]: the whole tile, no soft edge)
+        const key = `${img.src || ''}|${op[0]}|${sx},${sy}|${ox},${oy}${op[4] ? '|whole' : ''}|${gt.pack.groundTex.primary}`;   // (op[4]: the whole tile, no soft edge)
         let cv = this._texTiles.get(key);
         if (cv) return cv;
         if (this._texTiles.size > 8000) this._texTiles.clear();
@@ -1246,6 +1258,7 @@ export class BlobTerrainRenderer {
                 else paint(ctx, p.pack, px(c), py(r), pw(c), ph(r));
             }
         }
+        this._sea.render(cells, totalTime, (cv, sx, c, r) => ctx.drawImage(cv, sx, 0, T, T, px(c), py(r), pw(c), ph(r)));
         if (groundOnly) return;   // (the low ground beneath a natural bridge: bridgeRenderer.js)
         // cliff levels, lowest first
         for (let li = 0; li < this._levels; li++) {
@@ -1368,7 +1381,7 @@ export class BlobTerrainRenderer {
         if (p && p.litterKind !== undefined) return p.litterKind;
         const here = this.info(c, r);
         let kind = null;
-        if (!here.water && !(here.lv > 0 && (pack.levelTop === 'void' || (pack.voidFromLayer !== undefined && here.lv + 2 >= pack.voidFromLayer)))) {
+        if (!here.water && !here.sea && !(here.lv > 0 && (pack.levelTop === 'void' || (pack.voidFromLayer !== undefined && here.lv + 2 >= pack.voidFromLayer)))) {
             const lv = here.lv;
             const dirtFn = lv > 0 ? this._dirtFn(pack) : null;
             const dirtAt = (x, y) => (lv === 0 ? this.info(x, y).dirt : dirtFn(x, y, lv - 1));
@@ -1379,7 +1392,7 @@ export class BlobTerrainRenderer {
                 for (let dx = -1; dx <= 1 && whole; dx++) {
                     if (!dx && !dy) continue;
                     const n = this.info(c + dx, r + dy);
-                    if (n.water || n.lv !== lv || this._pack(c + dx, r + dy) !== pack || dirtAt(c + dx, r + dy) !== d) whole = false;
+                    if (n.water || n.sea || n.lv !== lv || this._pack(c + dx, r + dy) !== pack || dirtAt(c + dx, r + dy) !== d) whole = false;
                 }
             }
             if (whole) kind = d ? 'dirt' : 'grass';
@@ -1447,14 +1460,30 @@ export class BlobTerrainRenderer {
     _forget(c0, r0, c1, r1) {
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
             const key = c * 4194304 + r;
+            this._sea.forget(c, r);
             for (const m of [this._plans, this._infos, this._members, this._weights, this._ices, ...this._dirtAs.values()]) m.delete(key);
             for (const m of this._patches.values()) for (let li = 0; li <= this._levels; li++) m.delete(key * 16 + li);
         }
     }
-    /* draw something as if there were nothing beneath the bridges near these cells: their decks' own ground (bridgeRenderer.js) */
-    atopBridges(c0, r0, c1, r1, draw) {
-        this._atop = true; this._forget(c0, r0, c1, r1);
-        try { draw(); } finally { this._atop = false; this._forget(c0, r0, c1, r1); }
+    /* draw something as if there were nothing beneath the bridges near these cells: their decks' own ground (bridgeRenderer.js); `plain`: and no path either */
+    atopBridges(c0, r0, c1, r1, draw, plain = false) {
+        this._atop = true; this._plain = plain; this._forget(c0, r0, c1, r1);
+        try { draw(); } finally { this._atop = this._plain = false; this._forget(c0, r0, c1, r1); }
+    }
+
+    /* draw something as if a bridge that runs north and south were not there */
+    withoutBridge(pass, draw) {
+        const box = [pass.c0 - 6, pass.top - 6, pass.c1 + 6, pass.r1 + 6];
+        this._gone = pass; this._forget(...box);
+        try { draw(); } finally { this._gone = null; this._forget(...box); }
+    }
+
+    /* how deep someone stands in the shallows of the sea whose tile's top left is at (x, y), in cells: 0 on dry land to WADE px; a step takes them in or out gradually */
+    wading(x, y) {
+        if (!this._wm) return 0;
+        const c = Math.floor(x), r = Math.floor(y), u = x - c, v = y - r, at = (i, j) => (this.info(i, j).sea ? 1 : 0);
+        const wet = (at(c, r) * (1 - u) + (u ? at(c + 1, r) * u : 0)) * (1 - v) + (v ? (at(c, r + 1) * (1 - u) + (u ? at(c + 1, r + 1) * u : 0)) * v : 0);
+        return Math.round(WADE * Math.max(0, wet - 0.25) / 0.75);
     }
 
     // Drop cached plans when the world changes (new WorldManager / interior swap, or a structure rewrote tiles).
@@ -1472,6 +1501,7 @@ export class BlobTerrainRenderer {
             this._version = version;
             this._plans.clear();
             this._infos.clear();
+            this._sea.forget();
             this._members.clear();
             this._weights.clear();
             this._dirtAs.clear();

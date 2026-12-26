@@ -228,12 +228,12 @@ export class MapRenderer {
             item.data = entity;
             // beneath a natural bridge: before its deck, in their own order
             const pass = this.bridges.passOf(worldManager, entity);
-            if (pass) item.y = pass.r0 * TILE_SIZE * scale - 1 + (renderY / TILE_SIZE - pass.r0) * 0.005;
+            if (pass) item.y = (pass.top ?? pass.r0) * TILE_SIZE * scale - 1 + (renderY / TILE_SIZE - pass.r0) * 0.005;
         }
         for (const pass of this._passes || []) {
             if (!this.renderList[renderIdx]) this.renderList[renderIdx] = {};
             const item = this.renderList[renderIdx++];
-            item.y = pass.r0 * TILE_SIZE * scale - 0.5;
+            item.y = (pass.top ?? pass.r0) * TILE_SIZE * scale - 0.5;
             item.type = 'DECK';
             item.data = pass;
         }
@@ -618,10 +618,33 @@ export class MapRenderer {
             entity._screenRect = null;
             return;
         }
-        this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
+        const wade = this.blobTerrain.wading(renderX / TILE_SIZE, renderY / TILE_SIZE);   // art px of them under the water
+        if (wade > 0) {
+            const seen = FH - feetPad - wade, line = tileBottom - Math.floor(2 * dH / FH);
+            this.ctx.drawImage(sprite, sx, sy, FW, seen, dx - offX, line - Math.floor(seen * dH / FH), dW, Math.floor(seen * dH / FH));
+            this.drawRipples(dx + Math.floor(TILE_SIZE * scale / 2), line, scale, wade, state !== 'idle');
+        } else this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
         entity._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
         // another player: their name, and what they are busy with, so friends can find each other on the map
         if (entity.label) this.addHeadLabel({ name: entity.label, status: entity.busy }, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));
+    }
+
+    /* the water about the legs of someone wading: a line of foam, and rings going out from it, quicker on the move */
+    drawRipples(cx, y, scale, wade, moving) {
+        const g = this.ctx, px = Math.max(1, Math.floor(scale)), k = Math.min(1, wade / 6), t = performance.now() / (moving ? 520 : 1300);
+        const row = (w, dy, a, gap = 0) => {
+            g.fillStyle = `rgba(226,242,236,${a * k})`;
+            if (!gap) { g.fillRect(cx - Math.round(w / 2) * px, y + dy * px, Math.round(w / 2) * 2 * px, px); return; }
+            g.fillRect(cx - Math.round(w / 2) * px, y + dy * px, Math.round((w - gap) / 2) * px, px);
+            g.fillRect(cx + Math.round(gap / 2) * px, y + dy * px, Math.round((w - gap) / 2) * px, px);
+        };
+        row(12, -1, 0.75);
+        for (let i = 0; i < 2; i++) {
+            const u = (t + i / 2) % 1, w = 14 + 12 * u, a = 0.55 * (1 - u);
+            row(w, -1, a, w - 4);                       // its sides, and its front, bowed down
+            row(w - 3, Math.round(3 * u), a, w - 9);
+            row(w - 8, 1 + Math.round(3 * u), a);
+        }
     }
 
     updateViewBounds(camera) {

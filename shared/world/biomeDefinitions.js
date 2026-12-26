@@ -797,6 +797,40 @@ BIOME_DEFINITIONS.SEA_OF_GLASS = {
     battles: { rate: 0.01, tables: { day: 'sea_of_glass_battles_day', dusk: 'sea_of_glass_battles_day', night: 'sea_of_glass_battles_night', bloodMoon: 'sea_of_glass_battles_blood_moon' } },
 };
 
+/* The ocean (world/ocean.js): beaches, the shallows one wades through (its LAYER_1), the deep nobody crosses (LAYER_0), islands and sandbars. All its dry
+   ground is beach sand; the water over it is drawn by SeaRenderer (`sea`), not from the tile sheets. An island's middle is the plains' or the desert's. */
+BIOME_DEFINITIONS.OCEAN = {
+    ...BIOME_DEFINITIONS.DESERT,
+    id: 'OCEAN',
+    name: 'The Ocean',
+    blobTileset: {
+        ...BIOME_DEFINITIONS.DESERT.blobTileset,
+        groundTex: { primary: 'oceanMatSand', secondary: 'oceanMatSand', softEdge: 2 },
+        primaryFloor: 'oceanPrimaryFloor', secondaryFloor: 'oceanPrimaryFloor',
+        sea: { shallow: 'oceanShallowWaves', deep: 'oceanDeepWaves' },
+    },
+    minimap: { grass: '#d8c896', dirt: '#5fa9ad', water: '#2a5a80', rock: '#9a7648', stair: '#c4562e' },
+    allowedWeather: ['rain', 'thunderstorm', 'fog'],
+    music: BIOME_DEFINITIONS.PLAINS.music,
+    battleBackgrounds: { day: 'oceanBattleDayBg', dusk: 'oceanBattleDuskBg', night: 'oceanBattleNightBg' },
+    structures: { rate: 0, pools: [] },
+    landmarks: null,
+    mapObjects: {
+        _ANYWHERE: OBELISKS,
+        [CONFIG.TILE_TYPES.LAYER_2]: [
+            { chance: 0.012, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
+            { chance: 0.022, id: 'STICK' } /* driftwood, 1% */,
+            { chance: 0.107, rangeStart: 0.1, pool: ['BOULDER_1', 'BOULDER_2'] },
+            { chance: 0.2035, rangeStart: 0.2, id: 'SALT_DEPOSIT' } /* salt, left where pools have dried: 0.35% (the desert's 0.2%) */,
+            { chance: 0.303, rangeStart: 0.3, id: 'BONE_PILE' },
+        ],
+        [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.004, pool: ['BOULDER_1', 'BOULDER_2'] }] /* rocks standing in the shallows */,
+        _WALLS: [],
+    },
+    encounters: { rate: 0.0033, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as on the plains) */,
+    battles: { rate: 0.008, tables: { day: 'ocean_battles_day', dusk: 'ocean_battles_day', night: 'ocean_battles_night', bloodMoon: 'ocean_battles_blood_moon' } },
+};
+
 /* The tops of the cliff levels (LAYER_3 and up) spawn exactly the map objects the ground level (LAYER_2) does, in every biome: the `_WALLS` category the
    world manager asks for on a plateau is the biome's LAYER_2 list. To give a biome different objects on its plateaus, write its own `_WALLS` list
    in its mapObjects and this loop leaves it alone. */

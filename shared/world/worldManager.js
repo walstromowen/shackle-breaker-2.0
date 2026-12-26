@@ -1802,8 +1802,9 @@ export class WorldManager {
         const isUnder = !!from && under;
         if (!isUnder && (!to || !this.underAfter(fromCol, fromRow, toCol, toRow, under))) return null;
         if (from === to) return true;
-        // in and out only at its two ends, north and south
-        if (direction !== 'UP' && direction !== 'DOWN') return false;
+        // in and out only at its two ends: north and south, or under a deck that runs that way itself, west and east
+        const along = direction === 'LEFT' || direction === 'RIGHT';
+        if (along !== ((to || from).dir === 'NS')) return false;
         if (to) return !from;
         return this.getElevation(toCol, toRow) > 0 && this.getElevation(toCol, toRow) <= CONFIG.TILE_DEPTH[this.TILES.LAYER_2]
             && !this.isBlockedByFace(toCol, toRow) && !this.getSolidObjectAt(toCol, toRow);

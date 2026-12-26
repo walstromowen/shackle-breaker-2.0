@@ -8,8 +8,10 @@
    on a one-row step of the level between (as a castle's walls do: the packs' cliffExtStep), so below a deck's last row lie the step's row and the
    row its foot hangs into. Those two belong to the pass: they are its open side.
 
-   A bridge only ever joins a mesa on its west to one on its east, over a gap that is open low ground north and south of it all the way out of the site:
-   never a tunnel into a block of rock. PLANS: one span, two over the same canyon, and three mesas in a row.
+   A bridge joins a mesa on its west to one on its east, over a gap that is open low ground north and south of it all the way out of the site, or
+   (`dir: 'NS'`) one on its north to one on its south, over a gap open to its west and east: never a tunnel into a block of rock. The second kind has no
+   open side to be seen from the south: it is a neck of rock seen from above, and what is walked beneath it, from west to east, starts below the northern
+   mesa's two-tall face. PLANS: one span, two over the same canyon, three mesas in a row, a span to the south, and one of each.
 
    Which squares of the world hold one comes from the seed. Nothing is stored. */
 import { LAND } from './landPlan.js';
@@ -27,8 +29,9 @@ const W = 42, H = 31;
 
 const SPAN = 3;                // rows of a deck (the last is its lip, where nobody walks)
 
-/* `draw(rect)` lays the mesas out; spans: [c0, c1, top] a deck over the columns of the gap c0..c1 */
-function buildPlan(draw, spans) {
+/* `draw(rect)` lays the mesas out; spans: [c0, c1, top] a deck over the columns of the gap c0..c1; necks: [c0, c1, edge, south] one from the row under
+   the northern mesa's last, `edge`, to the row before the southern one's first, `south` */
+function buildPlan(draw, spans, necks = []) {
     const { LOW, STEP, DECK } = BRIDGE_SITES;
     const g = Array.from({ length: H }, () => new Array(W).fill(LOW));
     const rect = (v, x0, x1, y0, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) g[y][x] = v; };
@@ -37,15 +40,19 @@ function buildPlan(draw, spans) {
     rect(STEP, 1, 9, 21, 26); rect(LOW, 1, 1, 21, 22);
     draw((...a) => rect(DECK, ...a), (...a) => rect(LOW, ...a));
     for (const [c0, c1, top] of spans) rect(DECK, c0, c1, top, top + SPAN - 1);
+    for (const [c0, c1, edge, south] of necks) rect(DECK, c0, c1, edge, south - 1);
     for (let x = 0; x < W; x++) for (let y = H - 2; y >= 0; y--) if (g[y][x] === DECK && g[y + 1][x] === LOW) g[y + 1][x] = STEP;
     const stair = (ox, oy) => ({ kind: 'S', ox, oy, w: 5, h: 3, walk: [ox + 1, oy, 3, 3], carve: [ox + 1, oy + 1, 3, 1], dirs: ['UP', 'DOWN'], mask: ['FWWWF', 'RWWWR', 'RWWWR'], style: 0 });
     return {
         level: g,
         stairs: [stair(4, 19), stair(3, 25)],
         // c0..c1 x r0..r1: the cells walked beneath (north to south); r0: the deck's first row, lip: its last; the open side is lip, lip + 1 and lip + 2 = r1
-        passes: spans.map(([c0, c1, top], i) => ({ kind: 'span' + i, c0, c1, r0: top, lip: top + SPAN - 1, r1: top + SPAN + 1 })),
+        passes: [...spans.map(([c0, c1, top], i) => ({ kind: 'span' + i, c0, c1, r0: top, lip: top + SPAN - 1, r1: top + SPAN + 1 })), ...necks.map(([c0, c1, edge, south], i) => neck(c0, c1, edge, south, { kind: 'neck' + i }))],
     };
 }
+/* the pass under a north-south deck: walked from its west to its east. `edge`: the row under the northern mesa's last (its face runs down there, and its foot
+   hangs into the next: r0 is the one after), `south`: the southern mesa's first */
+export const neck = (c0, c1, edge, south, more) => ({ ...more, dir: 'NS', c0, c1, top: edge, r0: edge + 2, r1: south - 1, lip: south - 1 });
 export const BRIDGE_PLANS = [
     // one span
     buildPlan((up, down) => { up(23, 38, 5, 24); down(23, 25, 5, 6); up(29, 34, 3, 4); down(37, 38, 5, 8); down(32, 38, 23, 24); down(15, 15, 5, 7); }, [[16, 22, 11]]),
@@ -53,8 +60,15 @@ export const BRIDGE_PLANS = [
     buildPlan((up, down) => { up(22, 38, 3, 26); down(22, 27, 3, 4); down(36, 38, 3, 8); down(30, 38, 25, 26); down(37, 38, 21, 24); up(14, 17, 15, 24); up(9, 13, 3, 4); }, [[16, 21, 7], [18, 21, 18]]),
     // three mesas in a row
     buildPlan((up, down) => { up(21, 27, 7, 18); down(21, 21, 7, 7); down(26, 27, 18, 18); up(34, 39, 6, 22); down(38, 39, 6, 9); down(34, 35, 21, 22); }, [[16, 20, 10], [28, 33, 12]]),
+    // round the head of a canyon and over it to the south
+    buildPlan((up, down) => { up(16, 38, 3, 10); down(16, 19, 3, 4); down(36, 38, 3, 5); up(23, 38, 19, 27); down(23, 24, 25, 27); down(36, 38, 26, 27); }, [], [[29, 33, 11, 19]]),
+    // one of each: east, and then south
+    buildPlan((up, down) => { up(23, 38, 3, 11); up(23, 25, 12, 12); down(35, 38, 3, 4); up(22, 38, 19, 27); down(22, 25, 26, 27); down(37, 38, 19, 21); }, [[16, 22, 7]], [[28, 32, 12, 19]]),
 ];
 export const BRIDGE_PLAN = { W, H };
+
+/* the ground about a deck that is kept bare: its ends, and the way in and out beneath it */
+export const nearPass = (p, c, r) => { const w = p.dir ? 4 : 2; return c >= p.c0 - w && c <= p.c1 + w && r >= p.r0 - 4 && r <= p.r1 + 4; };
 
 function hash(seed, a, b, salt) {
     let h = (seed | 0) ^ Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(salt | 0, 2147483647);
@@ -99,7 +113,7 @@ export class BridgeSites {
         const id = 'bridge:' + k, plan = BRIDGE_PLANS[Math.floor(hash(this.terrain.seed, x, y, 312) * BRIDGE_PLANS.length)];
         return {
             id, x, y, plan,
-            passes: plan.passes.map((p) => ({ ...p, id: id + ':' + p.kind, c0: p.c0 + x, c1: p.c1 + x, r0: p.r0 + y, r1: p.r1 + y, lip: p.lip + y })),
+            passes: plan.passes.map((p) => ({ ...p, id: id + ':' + p.kind, c0: p.c0 + x, c1: p.c1 + x, r0: p.r0 + y, r1: p.r1 + y, lip: p.lip + y, ...(p.dir && { top: p.top + y }) })),
             stairs: plan.stairs.map((st, i) => ({ ...st, id: id + ':s' + i, ox: st.ox + x, oy: st.oy + y, walk: [st.walk[0] + x, st.walk[1] + y, 3, 3], carve: [st.carve[0] + x, st.carve[1] + y, 3, 1] })),
         };
     }
@@ -150,7 +164,7 @@ export class BridgeSites {
     clearAt(c, r) {
         const site = this.siteAt(c, r);
         if (!site) return !!this.land && this.land.clearAt(c, r);
-        if (site.passes.some((p) => c >= p.c0 - 2 && c <= p.c1 + 2 && r >= p.r0 - 4 && r <= p.r1 + 4)) return true;
+        if (site.passes.some((p) => nearPass(p, c, r))) return true;
         return site.stairs.some((s) => c >= s.ox && c < s.ox + s.w && r >= s.oy - 2 && r <= s.oy + s.h + 2);
     }
     /* the path that runs on beneath a deck */

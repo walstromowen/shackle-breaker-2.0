@@ -24,7 +24,7 @@ test('the plains have floor litter on their grass and dirt, and the sheet holds 
 
 test('litter only lies on whole ground, picked by the cell\'s place, under everything else', () => {
     const src = fs.readFileSync(new URL('../../frontend/src/screens/overworld/blobTerrainRenderer.js', import.meta.url), 'utf8');
-    assert.match(src, /n\.water \|\| n\.lv !== lv \|\| this\._pack\(c \+ dx, r \+ dy\) !== pack \|\| dirtAt\(c \+ dx, r \+ dy\) !== d/, 'eight neighbours of its level, ground and biome');
+    assert.match(src, /n\.water \|\| n\.sea \|\| n\.lv !== lv \|\| this\._pack\(c \+ dx, r \+ dy\) !== pack \|\| dirtAt\(c \+ dx, r \+ dy\) !== d/, 'eight neighbours of its level, ground and biome');
     assert.match(src, /terrain\.getStairAt\(c, r\)/, 'never on a stair');
     assert.ok(!/Math\.random/.test(src.slice(src.indexOf('_drawLitter('), src.indexOf('_stairCarved('))), 'no dice: the same litter every frame');
 });

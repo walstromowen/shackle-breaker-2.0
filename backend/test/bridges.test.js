@@ -36,17 +36,52 @@ test('a bridge site stands two levels up with a two-tall south face', () => {
     world();
     assert.ok(site, 'the world has one');
     const { DECK, STEP, LOW } = BRIDGE_SITES, lv = (c, r) => wm.getElevation(c, r);
-    for (const p of site.passes) for (let c = p.c0; c <= p.c1; c++) {
+    for (const p of site.passes) if (!p.dir) for (let c = p.c0; c <= p.c1; c++) {
         assert.deepEqual([lv(c, p.lip), lv(c, p.lip + 1), lv(c, p.lip + 2)], [DECK, STEP, LOW], p.kind);
         assert.equal(lv(c, p.r0 - 1), LOW);
     }
     for (const st of site.stairs) assert.equal(wm.terrain.getStairAt(st.walk[0], st.walk[1]).id, st.id);
 });
 
+/* the site laid out as a plan: the first one near the start with a pass like that */
+const siteWith = (test) => {
+    const B = world().terrain.castles.bridges;
+    for (let d = 0; d < 14; d++) for (let y = -d; y <= d; y++) for (let x = -d; x <= d; x++) if (Math.max(Math.abs(x), Math.abs(y)) === d) { const s = B._site(x, y); if (s && s.passes.some(test)) return s; }
+    return null;
+};
+
+test('a bridge that runs north and south is walked beneath from west to east, and over its deck', () => {
+    world();
+    const { DECK, STEP, LOW } = BRIDGE_SITES, keep = site, lv = (c, r) => wm.getElevation(c, r);
+    site = siteWith((p) => p.dir === 'NS');
+    try {
+        assert.ok(site, 'there is one');
+        for (const p of site.passes.filter((q) => q.dir === 'NS')) {
+            assert.equal(p.r0, p.top + 2);
+            for (let c = p.c0; c <= p.c1; c++) for (let r = p.top; r <= p.r1; r++) assert.equal(lv(c, r), DECK, `the deck at ${c - site.x},${r - site.y}`);
+            // west and east of it: the northern bank's two-tall face, then low ground up to the southern bank
+            for (const c of [p.c0 - 1, p.c1 + 1]) {
+                assert.deepEqual([lv(c, p.top - 1), lv(c, p.top), lv(c, p.top + 1), lv(c, p.r1 + 1)], [DECK, STEP, LOW, DECK]);
+                for (let r = p.r0; r <= p.r1; r++) assert.equal(lv(c, r), LOW);
+            }
+            const mid = p.r0 + 2, low = walk(p.c0 - 1, mid, false), top = walk(p.c0 + 1, p.top - 1, false);
+            for (let r = p.r0; r <= p.r1; r++) for (let c = p.c0; c <= p.c1; c++) {
+                assert.ok(low.has(`${c},${r},true`), `beneath ${c - site.x},${r - site.y}`);
+                assert.ok(top.has(`${c},${r},false`), `on top ${c - site.x},${r - site.y}`);
+                assert.equal(wm.getSolidObjectAt(c, r), null);
+            }
+            assert.ok(low.has(`${p.c1 + 1},${mid},false`), 'and out on the other side');
+            assert.equal(top.get(`${p.c0 + 1},${p.r1 + 1},false`), `${p.c0 + 1},${p.r1},false`, 'onto the southern bank');
+            assert.equal(wm.canMove(p.c0, p.r1, p.c0, p.r1 + 1, 'DOWN', true), false, 'not into the rock from beneath');
+            assert.equal(wm.canMove(p.c0, mid, p.c0 - 1, mid, 'LEFT', false), false, 'nor off the side of the deck');
+        }
+    } finally { site = keep; }
+});
+
 test('every crossing is walked from end to end beneath, and its deck on top', () => {
     const start = [site.x + 18, site.y + 29];   // the low ground south of the gap
     const seen = walk(...start, false);
-    for (const p of site.passes) {
+    for (const p of site.passes.filter((q) => !q.dir)) {
         for (let r = p.r0; r <= p.r1; r++) for (let c = p.c0; c <= p.c1; c++) assert.ok(seen.has(`${c},${r},true`), `${p.kind} beneath ${c - site.x},${r - site.y}`);
         // the deck: all but its last row where a face hangs from that
         for (let r = p.r0; r < p.lip; r++) assert.ok(seen.has(`${p.c0 + 1},${r},false`), `${p.kind} on top ${r - site.y}`);
@@ -70,7 +105,7 @@ test('the two levels meet nowhere but by the stairs', () => {
 });
 
 test('a pass is entered at its ends only, and a walker who does not say where they are stays out', () => {
-    const a = site.passes[0];
+    const a = site.passes.find((p) => !p.dir);
     assert.equal(wm.canMove(a.c0, a.r1 + 1, a.c0, a.r1, 'UP', false), true);
     assert.equal(wm.canMove(a.c0, a.r1 + 1, a.c0, a.r1, 'UP'), false, 'a wanderer');
     assert.equal(wm.canMove(a.c0, a.r1, a.c0 - 1, a.r1, 'LEFT', true), false, 'through the rock');
@@ -97,7 +132,7 @@ test('a save keeps whether the player is beneath a deck or on it', async () => {
 
 test('a bridge joins west to east over a gap that is open low ground north and south of it', () => {
     const { DECK, STEP, LOW } = BRIDGE_SITES;
-    for (const plan of BRIDGE_PLANS) for (const p of plan.passes) {
+    for (const plan of BRIDGE_PLANS) for (const p of plan.passes.filter((q) => !q.dir)) {
         const deck = (r) => plan.passes.some((q) => q.c0 <= p.c1 && q.c1 >= p.c0 && r >= q.r0 && r <= q.lip + 1);   // (a second bridge over the same gap)
         for (let r = p.r0; r <= p.lip; r++) for (const c of [p.c0 - 1, p.c1 + 1]) assert.equal(plan.level[r][c], DECK, 'its two banks');
         for (const r of [p.lip + 1, p.lip + 2]) for (const c of [p.c0 - 1, p.c1 + 1]) assert.ok(plan.level[r][c] >= STEP, 'rock beside its open side');

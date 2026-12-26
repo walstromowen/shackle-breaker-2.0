@@ -55,7 +55,7 @@ test('a path runs the whole of its way, and nothing solid stands on it', () => q
         const ends = [e.from, e.to].map((n) => (n.lake ? n.lake.a + 14 : n.r + 14) / e.len);
         for (let u = ends[0]; u < 1 - ends[1]; u += 1.5 / e.len) {
             const [x, y] = e.at(u).map(Math.round);
-            if (W.terrain.castles.levelAt(x, y) >= 0 || W.passAt(x, y) || W._stairCell(x, y)) continue;
+            if (W.terrain.castles.levelAt(x, y) >= 0 || W.passAt(x, y) || W._stairCell(x, y) || W.terrain.getBiomeAt(x, y).id === 'OCEAN') continue;   // (over the sea: ocean.test.js)
             walked++;
             if (W.getTileAt(x, y) !== W.TILES.LAYER_1 && W.getTileAt(x, y) !== W.TILES.LAYER_0 && !W.isLevelPath(x, y)) { gaps++; continue; }
             const o = gameState.world.changes[`${x},${y}`] === undefined && W.getSolidObjectAt(x, y);
@@ -123,4 +123,20 @@ test('the snow\'s woods are not ruled: trees stand off their row and column now 
     assert.ok(n > 500, `${n} trees`);
     assert.ok(row[1] > n * 0.12 && row[1] < n * 0.35, `${row[1]} of ${n} stand back from their row`);
     assert.ok(Math.min(...col) > n * 0.3, `${col} on either column`);
+}));
+
+test('sticks and small rocks lie about between the trees of the woods, now and then', () => quiet(() => {
+    const seen = { PLAINS: [0, 0, 0], SNOWY_MOUNTAINS: [0, 0, 0] };
+    for (let r = -300; r < 200; r += 2) for (let c = -300; c < 200; c += 2) {
+        const b = W.terrain.getBiomeAt(c, r).id;
+        if (!seen[b] || W.getTileAt(c, r) !== W.TILES.LAYER_2 || !P.woodAt(c, r)) continue;
+        const id = P.thingAt(c, r, b);
+        seen[b][0]++;
+        if (id === 'STICK') seen[b][1]++;
+        if (/^SMALL_ROCKS_[123]$/.test(id || '')) seen[b][2]++;
+    }
+    for (const [b, [n, sticks, rocks]] of Object.entries(seen)) {
+        assert.ok(n > 1500, `${b}: ${n} cells of wood`);
+        for (const k of [sticks, rocks]) assert.ok(k > n * 0.005 && k < n * 0.045, `${b}: ${sticks} sticks and ${rocks} rocks on ${n} cells`);
+    }
 }));

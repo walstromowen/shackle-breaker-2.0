@@ -69,6 +69,52 @@ const bow = (x, lit0, lit1, mid, most) => {
     return most * (1 - Math.sqrt(1 - u * u));
 };
 
+/* The bare back of a bridge: broad worn slabs, GX x GY px or so, with cracks between them, in the colours of its rock (`seen`, dark to light).
+   (x, y, under turf's edge, beside the edge's stones) -> [colour, alpha] */
+function slabbed(seen, salt, GX, GY) {
+    const tone = (q, k = 1) => seen[Math.floor(q * (seen.length - 1))].map((v) => Math.min(255, v * k));
+    const crack = tone(0.12), low = tone(0.5, 1.02), body = [tone(0.64, 1.08), tone(0.7, 1.08), tone(0.76, 1.09)], light = tone(0.88, 1.12);
+    const near = (x, y) => {
+        const ax = x + (soft(x / 12, y / 12, salt + 71) - 0.5) * 11, ay = y + (soft(x / 12, y / 12, salt + 72) - 0.5) * 9;
+        const ci = Math.floor(ax / GX), cj = Math.floor(ay / GY);
+        let f1 = 1e9, f2 = 1e9, id = 0;
+        for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 2; i <= ci + 2; i++) {
+            const k = Math.imul(i, 911) + j, px = (i + (j & 1) * 0.5 + 0.15 + noise(k, salt + 73) * 0.7) * GX, py = (j + 0.15 + noise(k, salt + 74) * 0.7) * GY;
+            const q = Math.hypot((ax - px) * (GX > GY ? 0.7 : 1), (ay - py) * (GX > GY ? 1 : 0.7));
+            if (q < f1) { f2 = f1; f1 = q; id = k; } else if (q < f2) f2 = q;
+        }
+        return { gap: f2 - f1, id };
+    };
+    const open = (x, y) => near(x, y).gap < 1.3 && soft(x / 12, y / 9, salt + 75) > 0.42;   // a crack (some have closed)
+    return (x, y, turf, edge) => {
+        const { id } = near(x, y);
+        if (turf) return [crack, 0.7];    // (the turf's edge lies on it)
+        if (open(x, y) || edge) return [crack, open(x, y) ? 0.8 : 1];   // (and a line where the edges' stones begin)
+        const m = soft(x / 7, y / 4, salt + 78);
+        if (open(x, y - 1) || open(x - 1, y)) return [light];
+        if (open(x, y + 1)) return [low];
+        return [m > 0.84 ? light : m < 0.18 ? low : body[Math.floor(noise(id, salt + 79) * 3)]];
+    };
+}
+const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+/* Seen from above, a neck of rock from one cliff to another (a pass with dir 'NS'), `w` px wide and `h` long between the northern cliff's edge and the
+   southern one's: how far inside its edge a pixel is (below 0 outside; x and y from the corner of the straight strip). It is worn to a waist, a little
+   further on one side than on the other, and spreads where it runs into the cliffs */
+const FLARE = 24, WAIST = 13;
+export function neckAt(w, h, salt) {
+    const mid = 0.42 + noise(salt, 81) * 0.16, most = [WAIST - 3 + noise(salt, 82) * 5, WAIST - 3 + noise(salt, 83) * 5];
+    const worn = [0, 1].map((side) => Float32Array.from({ length: h }, (_, y) => {
+        const t = (y + 0.5) / h, a = ease((t < mid ? t / mid : (1 - t) / (1 - mid)) * 1.15);
+        return a * most[side] + Math.min(1, Math.min(y, h - y) / 26) * (soft(y / 13, 3, salt + 84 + side) - 0.5) * 9;
+    }));
+    const one = (k, y, side) => {   // k: px in from the strip's own edge
+        const q = Math.max(0, Math.min(h - 1, y)), d = k - worn[side][q];
+        const end = Math.min(y, h - 1 - y) + 0.5, R = FLARE + (soft(k / 9, y / 9, salt + 86) - 0.5) * 5;   // from the nearer cliff's edge
+        return d <= -R ? -1e3 : end >= R ? d : Math.hypot(d + R, R - end) - R;
+    };
+    return (x, y) => Math.min(one(x + 0.5, y, 0), one(w - x - 0.5, y, 1));
+}
+
 export class BridgeRenderer {
     constructor(blobTerrain) {
         this.blob = blobTerrain;
@@ -103,10 +149,78 @@ export class BridgeRenderer {
     }
     /* { deck, shade, col, row, ground }: the deck as it lies over a walker and the shade beneath it (their top-left cell), and the ground seen beneath, before
        and behind it ({ cv, col, row }), with its shadow there. Null while the pictures load. */
-    _piece(wm, pass) {
-        const version = wm.terrain.overrideVersion || 0;
+    _piece(wm, pass) { return pass.dir === 'NS' ? this._neckPiece(wm, pass) : this._spanPiece(wm, pass); }
+    _kept(wm, pass) {
         const have = this._pieces.get(pass.id);
-        if (have && have.terrain === wm.terrain && have.version === version) return have;
+        return have && have.terrain === wm.terrain && have.version === (wm.terrain.overrideVersion || 0) ? have : null;
+    }
+    _keep(wm, pass, piece) {
+        if (this._pieces.size > 60) this._pieces.clear();
+        this._pieces.set(pass.id, Object.assign(piece, { terrain: wm.terrain, version: wm.terrain.overrideVersion || 0 }));
+        return piece;
+    }
+    /* A bridge that runs north and south has no open side to look into: it is a neck of rock over the canyon, seen from above. The ground and the wall behind
+       it are drawn as if it were not there, with its shadow either side, and over them the deck in its own shape (neckAt): the slabs of its back,
+       and round its edge the same broken stones as along the cliffs'. */
+    _neckPiece(wm, pass) {
+        const have = this._kept(wm, pass);
+        if (have) return have;
+        const pack = this.blob._pack(pass.c0, pass.r0);
+        if (!pack || !this.blob._images(pack)) return null;
+        const col = pass.c0 - 2, row = pass.top - 2, cols = pass.c1 - pass.c0 + 5, rows = pass.r1 - row + 2, w = cols * T, h = rows * T;
+        const salt = pass.c0 * 31 + pass.r0, tint = this._shadeOf(pack), x0 = 2 * T, pw = w - 2 * x0, y0 = T + TOP + RIM + 3, ph = (rows - 1) * T - y0, inside = neckAt(pw, ph, salt);
+        const draw = (g, groundOnly) => this.blob.render(g, wm, { startCol: col - 2, endCol: col + cols + 2, startRow: row - 2, endRow: row + rows + 2 }, col * T, row * T, 1, 0, groundOnly);
+        const pixels = (paint) => { const [cv, g] = this._canvas(w, h); paint(g); return [cv, g, g.getImageData(0, 0, w, h)]; };
+        const [, , was] = pixels((g) => draw(g)), [, , turf] = pixels((g) => this.blob.atopBridges(col - 6, row - 6, col + cols + 6, row + rows + 6, () => draw(g, true), true));
+        let floor;
+        const [ground, gg, bare] = pixels((g) => this.blob.withoutBridge(pass, () => { draw(g); floor = pixels((f) => draw(f, true))[2].data; }));
+        const [deck, dg] = this._canvas(w, h), [shade, sg] = this._canvas(w, h), out = dg.createImageData(w, h), D = was.data, O = out.data, B = bare.data;
+        // the rock's colours, from the wall behind the bridge
+        const seen = [];
+        for (let y = 2 * T + 14; y < 3 * T + 20; y += 2) for (let x = x0; x < w - x0; x += 3) { const i = (y * w + x) * 4; seen.push([B[i], B[i + 1], B[i + 2]]); }
+        seen.sort((a, b) => lum(a) - lum(b));
+        const slabs = slabbed(seen, salt, 24, 34);
+        const bank = (y) => Math.min(y - y0, h - T - y);
+        const cover = (x, y) => 0.62 * ease((bank(y) + 24) / 52) - 0.46 + soft(x / 17, y / 17, salt + 76) * 0.78 + soft(x / 5, y / 5, salt + 77) * 0.22 - 0.62;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+            const k = inside(x - x0, y - y0), i = (y * w + x) * 4;
+            if (k < 0) continue;
+            const on = bank(y) < 0;
+            if (on && k > RIM + 18 && (x < x0 || x >= w - x0)) continue;   // (well up on a cliff the cliff's own picture will do)
+            let c = null, a = 1;
+            if (k < RIM) {
+                // the edge's stones: those of the straight strip's own edge, there
+                const east = x > w / 2, sy = 3 * T + ((y + (on ? 7 : 0)) % ((rows - 5) * T)), s = (sy * w + (east ? w - x0 - 1 - Math.floor(k) : x0 + Math.floor(k))) * 4;
+                c = [D[s], D[s + 1], D[s + 2]];
+            } else if (cover(x, y) >= 0) [c, a = 1] = slabs(x, y, cover(x, y - 1) < 0, k < RIM + 1.2);
+            for (let n = 0; n < 3; n++) O[i + n] = c ? turf.data[i + n] * (1 - a) + c[n] * a : turf.data[i + n];
+            O[i + 3] = 255;
+        }
+        // (its northern end lies among those who walk there, not over them: with the ground)
+        const [bankCv, bg] = this._canvas(w, h);
+        bg.putImageData(out, 0, 0, 0, 0, w, T);
+        dg.putImageData(out, 0, 0, 0, T, w, h - T);
+        // its shadow: under it, and out to either side, less far out under the middle, where the rock is thinnest and highest. What lies in a cliff's shadow
+        // already is no darker for it
+        const tc = tint.match(/[\d.]+/g).map(Number), sh = sg.createImageData(w, h);
+        for (let y = 2 * T; y < h - T; y++) {
+            const u = Math.abs((y - y0) / ph - 0.5) * 2, reach = BAND * (0.42 + 0.58 * u * u);
+            for (let x = 0; x < w; x++) {
+                const k = inside(x - x0, y - y0), i = (y * w + x) * 4;
+                if (k < -reach || y < 3 * T + FOOT) continue;
+                if (k >= 0) { sh.data.set([tc[0], tc[1], tc[2], tc[3] * 255], i); continue; }
+                if (Math.abs(B[i] - floor[i]) + Math.abs(B[i + 1] - floor[i + 1]) + Math.abs(B[i + 2] - floor[i + 2]) > 6) continue;
+                for (let n = 0; n < 3; n++) B[i + n] = B[i + n] * (1 - tc[3]) + tc[n] * tc[3];
+            }
+        }
+        sg.putImageData(sh, 0, 0);
+        for (let i = 0; i < B.length; i += 4) { const y = Math.floor(i / 4 / w), x = (i / 4) % w; if (y < y0 || y >= h - T || x < T || x >= w - T) B[i + 3] = 0; }
+        gg.putImageData(bare, 0, 0);
+        return this._keep(wm, pass, { deck, bank: bankCv, shade, col, row, ground: { cv: ground, col, row } });
+    }
+    _spanPiece(wm, pass) {
+        const have = this._kept(wm, pass);
+        if (have) return have;
         const pack = this.blob._pack(pass.c0, pass.r0);
         if (!pack || !this.blob._images(pack)) return null;
         const col = pass.c0 - 1, row = pass.r0, cols = pass.c1 - pass.c0 + 3, rows = pass.r1 - pass.r0 + 1;   // (with a cell of the bank on either side)
@@ -155,10 +269,7 @@ export class BridgeRenderer {
             const n1 = onN ? n : Math.round(up * T - BAND + 6 - bow(x, x0, x1, mid, 6)), s1 = onS ? s : Math.round(REACH - 7 + bow(x, x0, x1, mid, 7));
             fg.fillRect(x, n1, 1, up * T - n1); fg.fillRect(x, south, 1, s1);
         }
-        const piece = { terrain: wm.terrain, version, deck, shade, col, row, ground: { cv: ground, col, row: row - up } };   // (shade lies where the ground does)
-        if (this._pieces.size > 60) this._pieces.clear();
-        this._pieces.set(pass.id, piece);
-        return piece;
+        return this._keep(wm, pass, { deck, shade, col, row, ground: { cv: ground, col, row: row - up } });   // (shade lies where the ground does)
     }
     /* Where the deck's edge meets a bank's, the cliff sheets put a square corner with a seam down it. Here the rock bends round it instead: the face runs on
        over the seam into the bank's own rim, and the grass comes round the corner in a curve. */
@@ -188,7 +299,6 @@ export class BridgeRenderer {
         // the rock's colours, dark to light, from the face
         const seen = [];
         for (let y = lip + TOP + 14; y < foot - 4; y += 2) for (let x = x0 + 8; x < x1 - 8; x += 3) { const i = (y * w + x) * 4; seen.push([from[i], from[i + 1], from[i + 2]]); }
-        const lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
         seen.sort((a, b) => lum(a) - lum(b));
         // which pixels are the edges' stones: those of the face's own colours. What is neither they nor plain ground is the turf the cliff sheets hang over
         // the stones (or a flower): it goes with the ground, or its line would be left round the bare rock
@@ -203,21 +313,7 @@ export class BridgeRenderer {
         }
         const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? isRock[y * w + x] : 0);
         const rock = (x, y) => at(x, y) && at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1) > 1;   // (no stray specks)
-        const tone = (q, k = 1) => seen[Math.floor(q * (seen.length - 1))].map((v) => Math.min(255, v * k));
-        const crack = tone(0.12), low = tone(0.5, 1.02), body = [tone(0.64, 1.08), tone(0.7, 1.08), tone(0.76, 1.09)], light = tone(0.88, 1.12);
-        const GX = 41, GY = 24;   // the slabs: long the way the bridge runs
-        const near = (x, y) => {
-            const ax = x + (soft(x / 12, y / 12, salt + 71) - 0.5) * 11, ay = y + (soft(x / 12, y / 12, salt + 72) - 0.5) * 9;
-            const ci = Math.floor(ax / GX), cj = Math.floor(ay / GY);
-            let f1 = 1e9, f2 = 1e9, id = 0;
-            for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 2; i <= ci + 2; i++) {
-                const k = Math.imul(i, 911) + j, px = (i + (j & 1) * 0.5 + 0.15 + noise(k, salt + 73) * 0.7) * GX, py = (j + 0.15 + noise(k, salt + 74) * 0.7) * GY;
-                const q = Math.hypot((ax - px) * 0.7, ay - py);
-                if (q < f1) { f2 = f1; f1 = q; id = k; } else if (q < f2) f2 = q;
-            }
-            return { gap: f2 - f1, id };
-        };
-        const open = (x, y) => near(x, y).gap < 1.3 && soft(x / 12, y / 9, salt + 75) > 0.42;   // a crack (some have closed)
+        const slabs = slabbed(seen, salt, 41, 24);   // (long the way the bridge runs)
         // how bare the rock is: below 0 it is still covered
         const bare = (x, y) => {
             const in_ = Math.min(x - x0, x1 - 1 - x), n = soft(x / 15, y / 10, salt + 76) * 0.72 + soft(x / 4, y / 4, salt + 77) * 0.28;
@@ -231,13 +327,7 @@ export class BridgeRenderer {
                 if (x >= x0 && x < x1) { const i = (y * w + x) * 4; for (let n = 0; n < 3; n++) d[i + n] = over[i + n]; }   // (plain ground right up to the stones)
                 continue;
             }
-            const { id } = near(x, y);
-            if (bare(x, y - 1) < 0) { set(x, y, crack, 0.7); continue; }    // (the turf's edge lies on it)
-            if (open(x, y) || rock(x, y - 1) || rock(x, y + 1)) { set(x, y, crack, open(x, y) ? 0.8 : 1); continue; }   // (and a line where the edges' stones begin)
-            const m = soft(x / 7, y / 4, salt + 78);
-            if (open(x, y - 1) || open(x - 1, y)) set(x, y, light);
-            else if (open(x, y + 1)) set(x, y, low);
-            else set(x, y, m > 0.84 ? light : m < 0.18 ? low : body[Math.floor(noise(id, salt + 79) * 3)]);
+            set(x, y, ...slabs(x, y, bare(x, y - 1) < 0, rock(x, y - 1) || rock(x, y + 1)));
         }
         // the edges: every column of the far rim moves in, and of the face up
         const now = d.slice();
@@ -263,8 +353,9 @@ export class BridgeRenderer {
         for (const pass of passes) {
             const p = this._piece(wm, pass);
             if (!p) continue;
-            this._put(ctx, p.deck, p, camX, camY, scale);   // (its bent corners, which must be there too when the deck over the player is seen through)
+            if (!pass.dir) this._put(ctx, p.deck, p, camX, camY, scale);   // (its bent corners, which must be there too when the deck over the player is seen through)
             this._put(ctx, p.ground.cv, p.ground, camX, camY, scale);
+            if (p.bank) this._put(ctx, p.bank, p, camX, camY, scale);
         }
     }
     /* `player`: the player's entity: the deck over them turns to glass, and back */

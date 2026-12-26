@@ -381,6 +381,150 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
+    // OCEAN BATTLES: the drowned rotters of the coast, soldiers the salt has set hard, maws in the beach by day and spirits over the water by night
+    // ==========================================
+    "ocean_battles_day": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "shackled",
+                weight: 45,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 1, maxSize: 4 },
+                    nightmare: { minSize: 1, maxSize: 5 }
+                },
+                members: [
+                    { id: 'ROTTER', weight: 60 },
+                    { id: 'MAD_MAN', weight: 30, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'LEGIONARY', weight: 25, modifiers: { levelOffset: { chance: 0.3, min: -1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shifting_sands",
+                weight: 30,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'CALCIFIED_CRUSADER', weight: 100, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "wildlife",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'DUNE_MAW', weight: 100 }
+                ]
+            }
+        ]
+    },
+
+    "ocean_battles_night": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "supernatural",
+                weight: 35,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 40,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 1, maxSize: 4 },
+                    nightmare: { minSize: 1, maxSize: 5 }
+                },
+                members: [
+                    { id: 'ROTTER', weight: 60 },
+                    { id: 'MAD_MAN', weight: 30, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'LEGIONARY', weight: 25, modifiers: { levelOffset: { chance: 0.3, min: -1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shifting_sands",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'CALCIFIED_CRUSADER', weight: 100, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    "ocean_battles_blood_moon": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "supernatural",
+                weight: 45,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 40,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 2, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 3, maxSize: 5 }
+                },
+                members: [
+                    { id: 'ROTTER', weight: 60 },
+                    { id: 'MAD_MAN', weight: 30, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'LEGIONARY', weight: 25, modifiers: { levelOffset: { chance: 0.3, min: -1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shifting_sands",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'CALCIFIED_CRUSADER', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
     // CAVE BATTLES (same table at every hour)
     // ==========================================
     "cave_battles": {

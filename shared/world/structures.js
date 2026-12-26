@@ -407,6 +407,7 @@ export const STRUCTURES = {
                     { id: 'SNOWY_TREE_STUMP', weight: 1 },
                 ],
                 DESERT: [],                           // the desert grows no trees
+                OCEAN: [],                            // nor does a beach
             },
         },
 
@@ -467,6 +468,7 @@ export const STRUCTURES = {
             biomes: {
                 SNOWY_MOUNTAINS: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SNOWY_TREE_STUMP', 'BARREL', 'CRATE'],
                 DESERT: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'BARREL', 'CRATE'],
+                OCEAN: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'BARREL', 'CRATE'],
             },
         },
     },
@@ -495,7 +497,7 @@ export const STRUCTURES = {
    The snowy mountains get their own village: the same roads, yards, workshop and scarecrows (it is copied from ABANDONED_VILLAGE, so every number
    above, the scarecrow rate included, applies), dressed for the ground it stands on. No grass is laid (the snow stays as it is), the plaza and the
    yards are strewn with stones and sticks, snowy pines and stumps stand along the roads. The houses use the same sprites as the plains village.
-   Biome ids a road can run into: PLAINS, DESERT and SNOWY_MOUNTAINS; it lists all three in `trees` and `streetProps`, so a street that leaves its own
+   Biome ids a road can run into: PLAINS, DESERT, SNOWY_MOUNTAINS and OCEAN; it lists them all in `trees` and `streetProps`, so a street that leaves its own
    biome is dressed like the village it came from in that biome. (The desert has no village: it has its forts, DESERT_FORT below.)
    ============================================================================================================= */
 
@@ -701,11 +703,11 @@ STRUCTURES.ABANDONED_VILLAGE_SNOWY = {
     trees: {
         ...PLAINS_VILLAGE.trees,
         pool: SNOWY_TREES,
-        biomes: { PLAINS: PLAINS_VILLAGE.trees.pool, SNOWY_MOUNTAINS: SNOWY_TREES, DESERT: [] },
+        biomes: { PLAINS: PLAINS_VILLAGE.trees.pool, SNOWY_MOUNTAINS: SNOWY_TREES, DESERT: [], OCEAN: [] },
     },
     streetProps: {
         ...PLAINS_VILLAGE.streetProps,
         pool: SNOWY_PROPS,
-        biomes: { PLAINS: PLAINS_VILLAGE.streetProps.pool, SNOWY_MOUNTAINS: SNOWY_PROPS, DESERT: PLAINS_VILLAGE.streetProps.biomes.DESERT },
+        biomes: { PLAINS: PLAINS_VILLAGE.streetProps.pool, SNOWY_MOUNTAINS: SNOWY_PROPS, DESERT: PLAINS_VILLAGE.streetProps.biomes.DESERT, OCEAN: PLAINS_VILLAGE.streetProps.biomes.OCEAN },
     },
 };
