@@ -153,6 +153,7 @@ export class TerrainGenerator {
         if (b.id === 'CRATERS' && this._poolAt(col, row)) return biomeFactory.getBiome('CRATER_POOL');
         if (b.id === 'OCEAN') return this.ocean.river(col, row) ? biomeFactory.getBiome('RIVER') : b;
         if ((b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
+        if (b.id === 'NAMUH_WASTES' && this.land && this.land.ravineAt(col, row)) return biomeFactory.getBiome('NAMUH_RAVINE');
         return b;
     }
     /* one of the Craters' pools, or the cells right about it: its water is drawn as the sea is, not from tiles (SeaRenderer) */

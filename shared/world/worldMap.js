@@ -1,6 +1,6 @@
 /* THE WORLD MAP - which land lies where, the same in every world, and each without end in its own direction: the capital in the middle of the plains, the
    snowy mountains close to the north of it and on to the north-east, the ocean close to the east and on to the south-east, the desert a long way to the south
-   and the south-west, the Sea of Glass between the desert and the ocean, the plains on to the west, and the Craters, where the stones fell, on to the
+   and the south-west, the Namuh Wastes between the desert and the ocean with the Seas of Glass lying in them, the plains on to the west, and the Craters, where the stones fell, on to the
    north-west, all along the mountains. A game begins in the plains south-west of the capital. One river loops round all that from the ocean to the ocean, mostly along the borders, and
    lesser ones branch off it, each to a pool of its own.
 
@@ -18,8 +18,9 @@ export const WORLD_MAP = {
     SNOW_WEST: [-860, -590, 262],   // ..and east of this line
     DESERT: 970,                 // the desert lies south of this..
     DESERT_WEST: [-1080, 970, 166],  // ..and of this line, further west
-    GLASS: 985,                  // the Sea of Glass lies south of this..
-    GLASS_WEST: [270, 985, 68],      // ..east of this line, and as far as the ocean
+    WASTES_WEST: [130, 970, 76],     // ..and the Namuh Wastes east of this one, as far as the ocean
+    // the Seas of Glass in the Wastes: the first, about where it lies and how far it reaches; the others by a noise of this scale, above so much; none nearer the Wastes' edge than so many cells
+    GLASS: [600, 1500, 215], GLASSES: [0.0021, 0.2, 420], GLASS_EDGE: 45,
     COAST: [[700, 0, 90], [700, -490, -25], [670, 1050, 57]],   // the ocean lies beyond all three: east of the first, south of the second, north-east of the last
     ROUND: 190,                  // how far its corners are rounded off
     LOOP: [-1270, 210],          // the river: from the ocean along the mountains, round by here, and back along the desert..
@@ -34,7 +35,7 @@ export const WORLD_MAP = {
     CRATERS: [-1080, -330, 195],      // the Craters lie north of this line..
     CRATERS_EAST: [-1080, -330, 308], // ..and of this one, up to the mountains
     GREATEST: [-1580, -800],     // the greatest crater, where the brightest stone came down
-    FRINGE: [28, 22],            // cells of sand between the Sea of Glass and the lands round it, and the ocean, about
+    FRINGE: 22,                  // cells between a Sea of Glass and the ocean, about
     JITTER: 45, TURN: 4,         // (of a border's place, and of its direction in degrees)
     WARP: [190, 0.0032], FAR_WARP: [420, 0.0011],   // how far the borders bend, and how much more far out
     CAPITAL_BOX: 404,            // the square the capital and its plateau take (castleLayout.js CAPITAL)
@@ -53,8 +54,8 @@ export class WorldMap {
         this.centre = { x: Math.round(-(sx * Math.cos(turn) - sy * Math.sin(turn))), y: Math.round(-(sx * Math.sin(turn) + sy * Math.cos(turn))) };
         // a border's own shift, and a line as a side: cells to the right of its direction, looking along it (y runs south)
         const at = (v, i) => v + h(i, 1) * W.JITTER, line = ([x, y, a], i) => { const t = (a + h(i, 2) * W.TURN) * rad; return { x, y, c: Math.cos(t), s: Math.sin(t) }; };
-        this.snow = at(W.SNOW, 1); this.desert = at(W.DESERT, 2); this.glass = this.desert + (W.GLASS - W.DESERT);
-        this.snowWest = line(W.SNOW_WEST, 3); this.desertWest = line([W.DESERT_WEST[0], this.desert, W.DESERT_WEST[2]], 4); this.glassWest = line(W.GLASS_WEST, 5);
+        this.snow = at(W.SNOW, 1); this.desert = at(W.DESERT, 2);
+        this.snowWest = line(W.SNOW_WEST, 3); this.desertWest = line([W.DESERT_WEST[0], this.desert, W.DESERT_WEST[2]], 4); this.wastesWest = line([W.WASTES_WEST[0], this.desert, W.WASTES_WEST[2]], 5);
         this.coast = W.COAST.map((l, i) => line(l, 6 + i));
         this.coastShift = h(9, 1) * W.JITTER;
         // the Craters, from their near corner; and the square of the land plan (LandPlan) that has the greatest of them
@@ -82,21 +83,23 @@ export class WorldMap {
         const bend = (n) => A * n.get(px * f + g.offsetX, py * f + g.offsetY) + (far ? far * n.get(px * e + g.offsetX + 700, py * e + g.offsetY + 700) : 0);
         return [x + bend(this.bendX), y + bend(this.bendY)];
     }
-    /* the land of a cell; (px, py): the cell as the ragged edges of the biomes have moved it. What the Sea of Glass lies on is desert */
+    /* the land of a cell; (px, py): the cell as the ragged edges of the biomes have moved it. What a Sea of Glass lies on is the Wastes */
     landAt(px, py) {
         if (Math.hypot(px - this.centre.x, py - this.centre.y) < WORLD_MAP.CAPITAL_CLEAR) return 'PLAINS';
         const [x, y] = this._bent(px, py);
         if (y < this.snow && right(this.snowWest, x, y) > 0) return 'SNOWY_MOUNTAINS';
         if (right(this.cratersSouth, x, y) > 0 && right(this.cratersEast, x, y) < 0) return 'CRATERS';
+        if (y > this.desert && right(this.wastesWest, x, y) < 0) return 'NAMUH_WASTES';
         if (y > this.desert && (x > WORLD_MAP.DESERT_WEST[0] || right(this.desertWest, x, y) < 0)) return 'DESERT';
         return 'PLAINS';
     }
     /* could any of the Craters lie in a box? (quick, and may say so where there are none) */
     cratersIn(c0, r0) { return c0 < this.centre.x + WORLD_MAP.CRATERS[0] + 1000 && r0 < this.centre.y + WORLD_MAP.CRATERS[1] + 800; }
-    /* cells into the Sea of Glass from the lands round it, below 0 outside (the ocean apart) */
+    /* cells into a Sea of Glass, about, below 0 outside (the ocean apart) */
     glassAt(px, py) {
-        const [x, y] = this._bent(px, py);
-        return Math.min(y - this.glass, -right(this.glassWest, x, y)) - WORLD_MAP.FRINGE[0];
+        const [x, y] = this._bent(px, py), { GLASS: [gx, gy, r], GLASSES: [f, least, cells], GLASS_EDGE } = WORLD_MAP;
+        const inside = Math.min(y - this.desert, -right(this.wastesWest, x, y)) - GLASS_EDGE;
+        return inside < 0 ? inside : Math.min(inside, Math.max(r - Math.hypot(x - gx, y - gy), cells * (this.bendX.get(px * f + 300, py * f + 300) - least)));
     }
     /* the sea keeps off the capital: cells from where it may begin */
     shore(c, r) { return Math.hypot(c - this.centre.x, r - this.centre.y) - WORLD_MAP.CAPITAL_CLEAR - 25; }

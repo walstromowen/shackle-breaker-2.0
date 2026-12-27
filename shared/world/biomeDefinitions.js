@@ -850,6 +850,52 @@ BIOME_DEFINITIONS.CRATER_POOL = {
     mapObjects: { _ANYWHERE: OBELISKS, _WALLS: [] },
 };
 
+/* The Namuh Wastes (world/worldMap.js; world/landPlan.js RAVINE): the land between the desert and the ocean, where nothing has stood upright since but dead
+   trees. Flat, open and dim at every hour, and split by ravines with no bottom to be seen (NAMUH_RAVINE), which are crossed only where the ground still
+   spans them. The Seas of Glass lie in it. Its art: tools/art/wastesTileset.py. Nobody has built here. */
+BIOME_DEFINITIONS.NAMUH_WASTES = {
+    ...BIOME_DEFINITIONS.PLAINS,
+    id: 'NAMUH_WASTES',
+    name: 'The Namuh Wastes',
+    blobTileset: {
+        groundTex: { primary: 'wastesMatGround', secondary: 'wastesMatPan' },
+        primaryFloor: 'wastesPrimaryFloor', secondaryFloor: 'wastesSecondaryFloor', secondaryOnLevel: 'wastesSecondaryOnLevel',
+        cliffFloor: 'wastesCliffFloor', cliffWall: 'wastesCliffWall', cliffExt: 'wastesCliffExt', cliffExtStep: 'wastesCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'wastesCliffStairs',
+        stackShadows: true,
+        waterAnim: 'plainsWaterAnim', waterInterior: 'plainsWaterInterior',
+        litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'wastesLitter' },
+    },
+    minimap: { grass: '#57506a', dirt: '#3e384c', water: '#3b73a6', rock: '#2a2436', stair: '#c8bce0' },
+    ambientLight: { r: 12, g: 8, b: 30, a: 0.4 },
+    allowedWeather: ['fog'],
+    music: { day: 'blightedMarchBgm', night: 'blightedMarchBgm', battle: 'capitalBattleBgm' },
+    battleBackgrounds: { day: 'namuhWastesBattleBg', dusk: 'namuhWastesBattleBg', night: 'namuhWastesBattleBg' },
+    structures: { rate: 0, pools: [] },
+    landmarks: null,
+    mapObjects: {
+        _ANYWHERE: OBELISKS,
+        [CONFIG.TILE_TYPES.LAYER_2]: [
+            { chance: 0.022, id: 'DEAD_TREE' } /* 2.2% of the ground: far apart, but never out of sight */,
+            { chance: 0.034, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
+            { chance: 0.05, id: 'STICK' },
+            { chance: 0.108, rangeStart: 0.1, pool: ['WASTES_BOULDER_1', 'WASTES_BOULDER_2'] },
+            { chance: 0.204, rangeStart: 0.2, id: 'BONE_PILE' },
+        ],
+        [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.012, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] }],
+    },
+    encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,
+    battles: { rate: 0.01, tables: { day: 'namuh_wastes_battles_day', dusk: 'namuh_wastes_battles_night', night: 'namuh_wastes_battles_night', bloodMoon: 'namuh_wastes_battles_night' } },
+};
+
+/* a ravine in the Wastes (LandPlan.ravineAt): the same land, fallen away; SeaRenderer draws the rock going down into the dark (`look: 'chasm'`), and nobody crosses it */
+BIOME_DEFINITIONS.NAMUH_RAVINE = {
+    ...BIOME_DEFINITIONS.NAMUH_WASTES,
+    id: 'NAMUH_RAVINE',
+    blobTileset: { ...BIOME_DEFINITIONS.NAMUH_WASTES.blobTileset, sea: { shallow: 'wastesRavineWall', deep: 'wastesRavineWall', look: 'chasm' } },
+    minimap: { ...BIOME_DEFINITIONS.NAMUH_WASTES.minimap, grass: '#120e1a', dirt: '#120e1a', water: '#120e1a' },
+    mapObjects: { _ANYWHERE: OBELISKS, _WALLS: [] },
+};
+
 /* The ocean (world/ocean.js): beaches, the shallows one wades through (its LAYER_1), the deep nobody crosses (LAYER_0), islands and sandbars. All its dry
    ground is beach sand; the water over it is drawn by SeaRenderer (`sea`), not from the tile sheets. An island's middle is the plains' or the desert's. */
 BIOME_DEFINITIONS.OCEAN = {

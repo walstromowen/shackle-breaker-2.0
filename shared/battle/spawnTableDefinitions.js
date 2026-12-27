@@ -222,6 +222,114 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
+    // THE NAMUH WASTES: spirits, the shackled who have wandered in, wolves by day and the harvesters by night, and the grim stag among its dead trees
+    // ==========================================
+    "namuh_wastes_battles_day": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "shackled",
+                weight: 35,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'ROTTER', weight: 60, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'MAGIC_ADDICT', weight: 40, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "supernatural",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "wildlife",
+                weight: 25,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "stag",
+                weight: 15,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 1 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 1, maxSize: 2 }
+                },
+                members: [
+                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    "namuh_wastes_battles_night": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "supernatural",
+                weight: 50,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "shackled",
+                weight: 35,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'ROTTER', weight: 50, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'HOLLOW_HARVESTER', weight: 60, minAct: 2, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "stag",
+                weight: 15,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 1 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 1, maxSize: 2 }
+                },
+                members: [
+                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
     // DESERT BATTLES - DAY
     // ==========================================
     "desert_battles_day": {

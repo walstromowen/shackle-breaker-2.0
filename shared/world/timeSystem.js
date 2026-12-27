@@ -16,6 +16,8 @@ const WEATHER_WEIGHTS = {
     SNOWY_MOUNTAINS: { CLEAR: 55, FOG: 20, BLIZZARD: 25 },
     CRATERS:         { CLEAR: 60, FOG: 40 },
     CRATER_POOL:     { CLEAR: 60, FOG: 40 },
+    NAMUH_WASTES:    { CLEAR: 65, FOG: 35 },
+    NAMUH_RAVINE:    { CLEAR: 65, FOG: 35 },
 };
 
 /* A biome with `permanentWeather` (the Blighted March's thunderstorm, the Sea of Glass's dry one) has that weather always: the least time (hours) it is

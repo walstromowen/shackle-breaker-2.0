@@ -294,7 +294,7 @@ export class BlobTerrainRenderer {
         this._sea = new SeaRenderer(loader, (c, r) => {
             const i = this.info(c, r), sand = () => (i.sea ? [D4[1], D4[3]] : D4).some(([dx, dy]) => this.info(c + dx, r + dy).sea === 0);   // (a beach runs on in under the end of a bluff's rock)
             return i.sea ? (this.info(c, r - 1).bluff && sand() ? 0 : i.sea) : i.bluff && !sand() ? 2 : 0;
-        }, (img) => this._pixelsOf(img));
+        }, (img) => this._pixelsOf(img), (c, r) => { const t = this._wm.terrain; return !!(t && t.land && t.land.spanAt(c, r)); });
         this._dirtFns = new Map(); // pack -> (col,row,level) -> bool, built from the pack's levelDirt settings and the world seed
     }
 

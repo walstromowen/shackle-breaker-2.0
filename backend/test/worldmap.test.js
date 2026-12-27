@@ -24,13 +24,13 @@ test('the lands lie the same way round in every world, and each goes on without 
                 const x = Math.round(d * Math.cos(deg * Math.PI / 180)), y = Math.round(d * Math.sin(deg * Math.PI / 180)), n = share(T, x, y, id);
                 assert.ok(n > (id === 'OCEAN' ? 0.5 : 0.8), `${seed}: ${id} ${d} cells out at ${deg} degrees: ${n}`);
             }
-        // south of the capital, from the desert east: sand, glass, water, and nothing else
+        // south of the capital, from the desert east: sand, the Namuh Wastes (wastes.test.js), water, and nothing else
         for (const y of [1500, 2200, 4000, 20000]) {
             const seen = [];
             for (let x = 0; x < y + 1200; x += 6) { const id = T.getBiomeAt(m.x + x, m.y + y).id; if (!seen.length || seen.at(-1)[0] !== id) seen.push([id, x]); }
             const first = (id) => (seen.find((q) => q[0] === id) || [])[1];
             assert.equal(seen[0][0], 'DESERT');
-            assert.ok(first('SEA_OF_GLASS') < first('OCEAN') - 120, `${seed}: glass between the desert and the ocean at ${y}: ${JSON.stringify(seen.slice(0, 6))}`);
+            assert.ok(first('NAMUH_WASTES') < first('OCEAN') - 120, `${seed}: the Wastes between the desert and the ocean at ${y}: ${JSON.stringify(seen.slice(0, 6))}`);
         }
         // the capital between the mountains and the ocean, the Blighted March all round it, and far more of the plains to the south than to the north
         const next = (dx, dy, id) => { for (let d = 0; ; d += 4) if (T.getBiomeAt(m.x + dx * d, m.y + dy * d).id === id) return d; };

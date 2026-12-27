@@ -11,4 +11,8 @@ const SNOWY_MOUNTAINS = {
     objPineTreeSnow: ['n17PineTreeSnow', 'n17PineTreeSnow_2', 'n17PineTreeSnow_3'],
     objTreeStumpSnow: 'n17TreeStumpSnow',
 };
-export const TREE_ART = { PLAINS, SNOWY_MOUNTAINS };
+const NAMUH_WASTES = {
+    objDeadTree: ['wastesDeadTree', 'wastesDeadTree_2', 'wastesDeadTree_3'],
+    objTreeStump: 'wastesTreeStump',
+};
+export const TREE_ART = { PLAINS, SNOWY_MOUNTAINS, NAMUH_WASTES };

@@ -5,13 +5,20 @@
 // never show the grid. From it come the colour (turquoise over the sand, down to a cold blue, in dithered steps), the wash that runs up the beach and
 // back, leaving it wet, the breakers behind it, and what moves on the water (the two wave sheets, tools/art/oceanTileset.py).
 //
+// A ravine (`look: 'chasm'`, the Namuh Wastes) has the same curved edge and no water: under its far brink the rock goes down, ever darker, into nothing
+// (_paintChasm). It is one still picture a cell.
+//
 // A cell is a strip of FRAMES pictures, made one by one as they come to be shown and within BUDGET ms a frame; until its next is made it keeps its last.
 const T = 32, FRAMES = 12, SECONDS = 0.17, SHEET = 256, BUDGET = 4, KEEP = 1400;
 // the water's colour by depth, 0 at the shore to 1; its foam; whether waves roll in. `sea.look` names one: the sea's own, or the acid of the Craters' pools
 const LOOKS = {
     sea: { ramp: [[0, 158, 198, 176], [0.14, 118, 182, 172], [0.34, 80, 158, 166], [0.54, 54, 126, 152], [0.76, 38, 94, 132], [1, 29, 72, 110]], foam: [232, 240, 232], rolls: true },
     acid: { ramp: [[0, 190, 188, 96], [0.14, 168, 176, 62], [0.34, 138, 156, 40], [0.54, 112, 134, 30], [0.76, 90, 112, 26], [1, 74, 94, 24]], foam: [214, 226, 138], rolls: false },
+    chasm: { ramp: [[0, 8, 6, 14], [1, 8, 6, 14]], foam: [0, 0, 0], rolls: false, still: true },
 };
+// how far down, in px, the rock of a ravine is seen; how thick a natural bridge over one is, at its ends and in its middle; what is at the bottom, and
+// the mist that hangs there
+const CHASM = { DOWN: 190, SPAN: [44, 17], DARK: [9, 7, 15], MIST: [58, 48, 86], LIP: [150, 140, 176], ROWS: 6 };
 const STEPS = 11;
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5);
 
@@ -32,15 +39,17 @@ for (const look of Object.values(LOOKS)) look.rgb = Array.from({ length: STEPS +
 });
 
 export class SeaRenderer {
-    /** @param depthOf  (col, row) -> 0 land or sand, 1 shallow, 2 deep   @param pixelsOf  (image) -> { w, h, d } */
-    constructor(loader, depthOf, pixelsOf) {
+    /** @param depthOf  (col, row) -> 0 land or sand, 1 shallow, 2 deep   @param pixelsOf  (image) -> { w, h, d }   @param spanAt  (col, row) -> is it a natural bridge over a ravine? */
+    constructor(loader, depthOf, pixelsOf, spanAt = () => false) {
         this.loader = loader;
         this.depthOf = depthOf;
         this.pixelsOf = pixelsOf;
+        this.spanAt = spanAt;
+        this.edges = new Map();   // a ravine's cell -> how much of it has fallen away, by pixel (null: none), while pictures are made
         this.cells = new Map();   // cell -> { strip, made: bit per frame, last } or null where there is only dry sand
         this.open = new Map();    // open water, shallow or deep all about, is the same every SHEET px: those cells share theirs
     }
-    forget(col = null, row) { if (col === null) this.cells.clear(); else this.cells.delete(col * 4194304 + row); }
+    forget(col = null, row) { this.edges.clear(); if (col === null) this.cells.clear(); else this.cells.delete(col * 4194304 + row); }
 
     /* wet (0 sand .. 1 water) and deep (0 .. 1) at every pixel of a cell; null where it is dry all over */
     field(col, row) {
@@ -70,6 +79,71 @@ export class SeaRenderer {
         return { wet, deep };
     }
 
+    /* A ravine's cell. Each column of pixels looks up for the brink it hangs under: below that the wall, by how far down it is, till it is lost in the dark. Under a
+       natural bridge it is only as thick as the bridge, thinnest over the middle of the gap, with nothing beneath. */
+    _paintChasm(cell, col, row, wall) {
+        const at = (c, r) => {
+            const k = c * 4194304 + r;
+            let v = this.edges.get(k);
+            if (v === undefined) { const f = this.field(c, r); if (this.edges.size > 3000) this.edges.clear(); this.edges.set(k, (v = f ? f.wet : null)); }
+            return v;
+        };
+        const { DOWN, SPAN, DARK, MIST, LIP, ROWS } = CHASM, up = [], img = cell.g.createImageData(T, T), o = img.data, wet = cell.field.wet;
+        for (let k = ROWS; k >= 1; k--) up.push(at(col, row - k));
+        const left = at(col - 1, row), right = at(col + 1, row), open = (x, y) => (x < 0 ? !!left && left[y * T + x + T] >= 0.5 : x >= T ? !!right && right[y * T + x - T] >= 0.5 : wet[y * T + x] >= 0.5);
+        // (the mist by blocks of 4 x 4 px: it is far too soft to tell)
+        const haze = new Float32Array(64);
+        for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) { const X = col * T + i * 4 + 2, Y = row * T + j * 4 + 2; haze[j * 8 + i] = 3 * Math.max(0, Math.min(1, 0.5 + 0.9 * noise(X, Y * 1.6, 150, 11) + 0.4 * noise(X, Y * 1.8, 52, 12))); }
+        const sides = !(cell.field.all && left && right && !left.some((v) => v < 0.5) && !right.some((v) => v < 0.5));
+        for (let x = 0; x < T; x++) {
+            let brink = null;   // the row the column last fell away at, from this cell's top
+            for (let y = -ROWS * T; y < T; y++) {
+                const f = y < 0 ? up[Math.floor(y / T) + ROWS] : wet, w = f ? f[(((y % T) + T) % T) * T + x] : 0, p = (y * T + x) * 4;
+                if (w < 0.5) {
+                    brink = null;
+                    if (y >= 0 && w > 0.4) { const lit = w > 0.455; o[p] = lit ? LIP[0] : 16; o[p + 1] = lit ? LIP[1] : 13; o[p + 2] = lit ? LIP[2] : 24; o[p + 3] = lit ? 105 : 70; }   // (the ground's edge: worn pale, a dark line behind it)
+                    continue;
+                }
+                if (brink === null) brink = y;
+                if (y < 0) continue;
+                const X = col * T + x, down = y - brink, far = brink === -ROWS * T;   // (no brink near: all dark)
+                let see = far ? 0 : 1 - down / DOWN;
+                if (see > 0) {
+                    const under = row + Math.floor((brink - 2) / T), span = this._span(col, under);
+                    if (span) {
+                        // (at its ends it stands on the ravine's own walls)
+                        const a = X + 0.5 - span[0] * T, wide = (span[1] - span[0] + 1) * T, u = a / wide, mid = 4 * u * (1 - u), foot = Math.max(0, 1 - Math.min(a, wide - a) / Math.min(76, wide * 0.4));
+                        const thick = SPAN[0] + (SPAN[1] - SPAN[0]) * mid + 150 * Math.pow(foot, 2.4) + 4 * noise(X, 0, 19, 8) + 2.5 * noise(X, 0, 5, 9);
+                        see = down < thick ? Math.min(see, 0.35 + (thick - down) / 22) : 0;
+                    }
+                }
+                const m = Math.max(0, Math.floor(haze[(y >> 2) * 8 + (x >> 2)] * 2 + 0.5 + 0.9 * BAYER[(y & 3) * 4 + (x & 3)])) / 12;
+                let r = DARK[0] + (MIST[0] - DARK[0]) * m, g = DARK[1] + (MIST[1] - DARK[1]) * m, b = DARK[2] + (MIST[2] - DARK[2]) * m;
+                if (see > 0) {
+                    const q = Math.floor((Math.pow(see, 1.5) + 0.05 * BAYER[(y & 3) * 4 + (x & 3)]) * 14 + 0.5) / 14, sy = Math.min(down, wall.h - 1), j = (sy * wall.w + (((X % wall.w) + wall.w) % wall.w)) * 4, k = Math.max(0, Math.min(1, q));
+                    r += (wall.d[j] - r) * k; g += (wall.d[j + 1] - g) * k; b += (wall.d[j + 2] - b) * k;
+                    if (down < 2) { r += 26; g += 24; b += 32; }
+                }
+                // (the brinks at its sides and in front of it: a few px of their rock, seen from above)
+                const rim = !sides ? 0 : !open(x - 2, y) || !open(x + 2, y) ? 0.55 : !open(x - 5, y) || !open(x + 5, y) ? 0.26 : 0;
+                if (rim && down > 2) { r += (74 - r) * rim; g += (66 - g) * rim; b += (94 - b) * rim; }
+                o[p] = r; o[p + 1] = g; o[p + 2] = b; o[p + 3] = 255;
+            }
+        }
+        cell.g.putImageData(img, 0, 0);
+        cell.made = -1;
+    }
+    /* the natural bridge a cell is of: its first and last column there, or null */
+    _span(c, r) {
+        // (one there: with the ravine behind it too. r is the row its near edge is in, more or less)
+        const over = (x, y) => { let k = y; while (k > y - 12 && this.spanAt(x, k)) k--; return k < y && this.depthOf(x, k) > 0; }, near = (x, y) => (over(x, y) ? y : over(x, y - 1) ? y - 1 : over(x, y + 1) ? y + 1 : null);
+        let a = c, b = c;
+        const y0 = near(c, r);
+        if (y0 === null) return null;
+        for (let y = y0; a > c - 60; a--) { y = near(a - 1, y); if (y === null) break; }
+        for (let y = y0; b < c + 60; b++) { y = near(b + 1, y); if (y === null) break; }
+        return [a, b];
+    }
     /* frame f of a cell painted on its strip */
     _paint(cell, col, row, f, shallow, deepSheet) {
         const { wet, deep } = cell.field, { rgb, foam, rolls } = cell.look;
@@ -131,18 +205,19 @@ export class SeaRenderer {
             if (cell === undefined) {
                 const field = this.field(c, r);
                 if (!field) { this.cells.set(key, null); continue; }
-                const same = field.all && `${sheets.look || ''}${field.all}${c & 7},${r & 7}`;
+                const still = LOOKS[sheets.look || 'sea'].still, same = !still && field.all && `${sheets.look || ''}${field.all}${c & 7},${r & 7}`;
                 cell = same && this.open.get(same);
                 if (cell) this.cells.set(key, cell);
                 else {
                     const strip = document.createElement('canvas');
-                    strip.width = T * FRAMES; strip.height = T;
+                    strip.width = still ? T : T * FRAMES; strip.height = T;
                     cell = { field, look: LOOKS[sheets.look || 'sea'], strip, g: strip.getContext('2d'), made: 0, last: 0 };
                     this.cells.set(key, cell);
                     if (same) this.open.set(same, cell);
                 }
                 if (this.cells.size > KEEP * 2) for (const k of this.cells.keys()) { this.cells.delete(k); if (this.cells.size <= KEEP) break; }
             }
+            if (cell.look.still) { if (!cell.made) this._paintChasm(cell, c, r, this.pixelsOf(a)); put(cell.strip, 0, c, r); continue; }
             if (!(cell.made & (1 << f)) && (!cell.made || performance.now() - t0 < BUDGET)) this._paint(cell, c, r, f, this.pixelsOf(a), this.pixelsOf(b));
             if (cell.made & (1 << f)) cell.last = f;
             put(cell.strip, cell.last * T, c, r);
