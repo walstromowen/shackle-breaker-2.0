@@ -1,4 +1,4 @@
-// backend/test/maulwurf.test.js: `npm test`. Act IV in the Panzerian halls (story/encounters/story/maulwurf.js): the enemies of the halls, Jaeger and
+// backend/test/maulwurf.test.js: `npm test`. The end of act III, in the Panzerian halls (story/encounters/story/maulwurf.js): the enemies of the halls, Jaeger and
 // his two Arc Knights on the Great Bridge, the waking of the Maulwurf (its heart, its fire, its water), and the dig.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -150,7 +150,7 @@ test('fire and water are only taken when the boiler wants them, and then the Mau
     assert.equal(E.codey.initialStage(), 'below');
 });
 
-test('the dig is three fights with no way out and no rest between, and ends at the steps', () => {
+test('the dig is three fights with no way out and no rest between, and ends in the rift (or, in a world with no Namuh, at the steps)', () => {
     let at = ['maulwurf', 'claws'], fights = 0;
     const next = { dig_kennels: 'lever_n1', dig_engines: 'walled' };
     while (at) {
@@ -163,6 +163,7 @@ test('the dig is three fights with no way out and no rest between, and ends at t
         if (!at) assert.equal(id, 'dig_deep');
     }
     assert.equal(fights, 3);
+    assert.ok(results(E.dig_deep.stages.fall).some((r) => r.type === 'TRAVEL' && r.payload.to === 'NAMUH_WRECK'));
     assert.ok(results(E.dig_deep.stages.steps_m2).some((r) => r.payload && r.payload.id === 'dig_done'));
 });
 

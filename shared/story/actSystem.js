@@ -47,18 +47,24 @@ export const ActSystem = {
 
     /** The act's settings with everything it does not set taken from the acts before it (lighting and enemies are merged one level deep). */
     getActDefinition(state = gameState) {
-        return this.getDefinitionOf(this.getAct(state));
+        return this.getDefinitionOf(this.getAct(state), state);
     },
 
-    getDefinitionOf(act) {
+    /** (`state`: an act's `later` counts too, once its milestone has been granted there; in an act that is over it always does) */
+    getDefinitionOf(act, state = null) {
         const merged = {};
-        for (const n of ACT_NUMBERS) {
-            if (n > act) break;
-            const def = ACT_DEFINITIONS[n];
+        const add = (def) => {
             for (const [key, value] of Object.entries(def)) {
+                if (key === 'later') continue;
                 if ((key === 'lighting' || key === 'enemies') && value && typeof value === 'object') merged[key] = { ...(merged[key] || {}), ...value };
                 else merged[key] = value;
             }
+        };
+        for (const n of ACT_NUMBERS) {
+            if (n > act) break;
+            const def = ACT_DEFINITIONS[n], { later } = def;
+            add(def);
+            if (later && (n < act || (state && this.hasMilestone(later.milestone, state)))) { const { milestone, ...rest } = later; add(rest); }
         }
         return merged;
     },

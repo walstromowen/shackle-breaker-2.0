@@ -29,6 +29,7 @@ import { arcKnight, arcKnightFallen, arcKnightPatrol } from './encounters/story/
 import { codey, strangerMark, pursuer, pursuerWon, outpostStorm, outpostBreach, outpostYard, outpostTaken, hallsHatch } from './encounters/story/heroesNorth.js';
 import { jaegerBridge, jaegerBridgeWon, outpostReturn, nikoliHalls, jaegerHalls, greatForge, greatForgeWon, hallsCistern, hallsCisternWon, maulwurf,
     digKennels, digEngines, digDeep, maulwurfTunnel } from './encounters/story/maulwurf.js';
+import * as namuhAct from './encounters/story/namuh.js';
 import { outpostGarrisonDown } from './encounters/outpostGarrison.js';
 import { patrolDown } from './hunts.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
@@ -97,7 +98,7 @@ export const encounterDefinitions = {
     [strangerMark.id]: strangerMark,
     [pursuer.id]: pursuer,
     [pursuerWon.id]: pursuerWon,
-    // act 4: the way below (story/encounters/story/heroesNorth.js): the outpost stormed, the hatch to the Panzerian halls (the council is the
+    // act III: the way below (story/encounters/story/heroesNorth.js): the outpost stormed, the hatch to the Panzerian halls (the council is the
     // Hooded Stranger's own: hoodedStranger.js)
     [outpostStorm.id]: outpostStorm,
     [outpostBreach.id]: outpostBreach,                   // through the gate: the siege of the garrison (encounters/outpostGarrison.js)
@@ -121,6 +122,7 @@ export const encounterDefinitions = {
     [digEngines.id]: digEngines,
     [digDeep.id]: digDeep,
     [maulwurfTunnel.id]: maulwurfTunnel,
+    ...Object.fromEntries(Object.values(namuhAct).filter((e) => e && e.stages).map((e) => [e.id, e])),   // act IV, in Namuh (story/encounters/story/namuh.js)
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,

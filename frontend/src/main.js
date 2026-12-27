@@ -479,7 +479,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objCaveExitIce: './assets/mapObjects/objCaveExitIce.png',
     objCaveExitDesert: './assets/mapObjects/objCaveExitDesert.png',
     objCatacombsStairs: './assets/mapObjects/objCatacombsStairs.png',   // the hidden staircase under the mysterious altar
-    objHallsHatch: './assets/mapObjects/objHallsHatch.png',   // act 4: the hatch into the Panzerian halls, in the yard of the outpost by Mentoras's camp
+    objHallsHatch: './assets/mapObjects/objHallsHatch.png',   // act III: the hatch into the Panzerian halls, in the yard of the outpost by Mentoras's camp
     objHallsHatchOpen: './assets/mapObjects/objHallsHatchOpen.png',   // the same, open: the way down
     // the Panzerian halls (generators/hallsGenerator.js; PixelLab props and painted pieces: tools/art/hallsProps.py)
     objHallsExit: './assets/mapObjects/objHallsExit.png',
@@ -496,6 +496,15 @@ ui_icons: './assets/icons/ui_icons.png',
     objHallsForge: './assets/mapObjects/objHallsForge.png',   // (tools/art/hallsDigProps.py)
     objHallsCistern: './assets/mapObjects/objHallsCistern.png',
     objHallsTunnel: './assets/mapObjects/objHallsTunnel.png',
+    // Namuh, act IV (tools/art/namuhAct.py)
+    objMaulwurfWreck: './assets/mapObjects/objMaulwurfWreck.png',
+    objGlassHands: './assets/mapObjects/objGlassHands.png',
+    objGlassHandsOpen: './assets/mapObjects/objGlassHandsOpen.png',
+    objNamuhHouse1: './assets/mapObjects/objNamuhHouse1.png',
+    objNamuhHouse2: './assets/mapObjects/objNamuhHouse2.png',
+    objNamuhWell: './assets/mapObjects/objNamuhWell.png',
+    objNamuhWellLit: './assets/mapObjects/objNamuhWellLit.png',
+    objNamuhSlate: './assets/mapObjects/objNamuhSlate.png',
     objHallsBoiler: './assets/mapObjects/objHallsBoiler.png',
     objHallsGears: './assets/mapObjects/objHallsGears.png',
     objHallsTiger: './assets/mapObjects/objHallsTiger.png',
@@ -595,6 +604,15 @@ ui_icons: './assets/icons/ui_icons.png',
     nikoliBattle: './assets/sprites/nikoli/nikoli_battle.png',   // Nikoli in battle: front (rows 0-1) and back (rows 4-5), the back shared with his twin (tools/art/brothersBattleSheets.py)
     jaegerBattle: './assets/sprites/jaeger/jaeger_battle.png',   // Jaeger in battle: Nikoli's picture, serious and frost-flecked; the same back as Nikoli's (tools/art/brothersBattleSheets.py)
     jaegerShackledBattle: './assets/sprites/jaeger/jaeger_shackled_battle.png',   // going shackled (tools/art/jaegerShackled.py)
+    namuhScenes: './assets/sprites/namuh/namuh_scenes.png',
+    namuhDimmedSprite: './assets/sprites/namuh/namuh_dimmed_sprite.png',
+    namuhDimmedBattle: './assets/sprites/namuh/namuh_dimmed_battle.png',
+    namuhDimmedBladeBattle: './assets/sprites/namuh/namuh_dimmed_blade_battle.png',
+    namuhWardenSprite: './assets/sprites/namuh/namuh_warden_sprite.png',
+    namuhWardenBattle: './assets/sprites/namuh/namuh_warden_battle.png',
+    namuhElderSprite: './assets/sprites/namuh/namuh_elder_sprite.png',
+    namuhElderBattle: './assets/sprites/namuh/namuh_elder_battle.png',
+    namuhChildSprite: './assets/sprites/namuh/namuh_child_sprite.png',
     hoodedStrangerBattle: './assets/sprites/hooded_stranger/hooded_stranger_battle.png',   // beside the party against the Arc Knight (HOODED_STRANGER_ALLY; tools/art/strangerBattleSheet.py)   // the quest giver in a village workshop (one front frame; tools/art/overworldSheetFromFrame.py)
     snowLeopardSprite: './assets/sprites/snow_leopard/snow_leopard_sprite.png',
     artificerHeroPortrait: './assets/sprites/artificer_hero/artificer_hero_portrait.png',   // the Artificer look: battle sheet (rows 0-1 facing, 4-5 back; made with PixelLab)

@@ -362,7 +362,8 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeKrakenSand) this.worldManager.noticeKrakenSand();
         // act 3: Mentoras's camp outside a Panzerian outpost (claimed once, then pinned)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeMentorasCamp) this.worldManager.noticeMentorasCamp();
-        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeCampOutpost) this.worldManager.noticeCampOutpost();   // act 4: the outpost to storm, its hatch
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeCampOutpost) this.worldManager.noticeCampOutpost();   // the outpost to storm, its hatch
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeNamuh) this.worldManager.noticeNamuh();   // act IV: where the next of it is
 
         const targetBGM = this.resolveTargetBGM(sceneName, sceneContext);
         if (targetBGM !== null) {
@@ -508,6 +509,10 @@ export class SceneManager {
                         }
                     }
                     
+                    // a story that carries the party off (TRAVEL: act IV, namuh.js): out of whatever they are in, and down at the place, where they
+                    // wake from now on when they are beaten
+                    if (data && data.travel) this._travelTo(data.travel);
+
                     // --- FIX: Check for the map object destruction payload ---
                     if (data && data.col !== undefined && data.row !== undefined) {
                         console.log(`[SceneManager] Removing object at ${data.col}, ${data.row} after encounter.`);
@@ -1527,6 +1532,15 @@ export class SceneManager {
         if (!gameState.world.isInterior) this._prebuildWorld(spot.col, spot.row);
         const where = gameState.world.isInterior ? 'in this interior' : 'on the overworld';
         return { ok: true, message: `Teleported to ${spot.col}, ${spot.row} ${where}${spot.col !== col || spot.row !== row ? ` (the nearest free tile to ${col}, ${row})` : ''}.` };
+    }
+
+    _travelTo(to) {
+        if (gameState.world.isInterior && !this._leaveInterior()) return;
+        const at = this.worldManager.travelSpot(to);
+        if (!at) { console.warn(`[SceneManager] nowhere to travel to: ${to}`); return; }
+        this.overworldController.warpTo(at[0], at[1]);
+        gameState.player.respawn = { col: at[0], row: at[1] };
+        this._prebuildWorld(at[0], at[1]);
     }
 
     /* Out of a deeper interior (the catacombs) into the one it was entered from (the cave): its seed, type and id come off the stack. Returns the stack entry. */

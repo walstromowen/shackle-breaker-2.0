@@ -19,6 +19,7 @@ import { SCAR_TRAITS } from '../../../../shared/abilities/abilityTraits.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { EncounterGains } from './encounterGains.js';
+import { worldHasNamuh } from '../../../../shared/world/worldMap.js';
 import { QuestDefinitions, STORY_QUESTS } from '../../../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { Covenants, COVENANTS } from '../../../../shared/story/covenants.js';
@@ -124,6 +125,11 @@ export class EncounterLogic {
                     return !!(gameState.quests?.active && gameState.quests.active[cond.id]);
                 case "quest_not_completed":
                     return !(Array.isArray(gameState.quests?.completed) && gameState.quests.completed.includes(cond.id));
+                // (act IV: does the world being played have a Namuh at all? story/encounters/story/maulwurf.js dig_deep)
+                case "world_has_namuh":
+                    return worldHasNamuh();
+                case "world_lacks_namuh":
+                    return !worldHasNamuh();
                 case "lacks_milestone":
                     return !ActSystem.hasMilestone(cond.id);
                 // the place a story picked in the world (world[cond.key], "col,row": the Stranger's grave; or a list of them: the graves marked with it)
@@ -354,6 +360,11 @@ export class EncounterLogic {
                 case "CHANGE_ENCOUNTER":
                     response.modelChanged = true;
                     response.newModel = EncounterFactory.create(payload.encounterId, model.context, payload.stageId);
+                    break;
+                // the encounter ends, and the party is somewhere else (WorldManager.travelSpot, SceneManager._travelTo)
+                case "TRAVEL":
+                    response.shouldEndEncounter = true;
+                    response.endEncounterPayload = { travel: payload.to };
                     break;
                 case "END_ENCOUNTER":
                     response.shouldEndEncounter = true;

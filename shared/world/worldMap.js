@@ -2,7 +2,7 @@
    snowy mountains close to the north of it and on to the north-east, the ocean close to the east and on to the south-east, the plains on to the west and all round to the south of where a game begins, and the Craters,
    where the stones fell, on to the north-west, all along the mountains. Three lands share the south, and meet at a point below the capital: the Marionette Forest
    long and broad across the top of it, from the western plains to the ocean and right up against the Blighted March; the desert to the south-west; and the Namuh
-   Wastes to the south and the south-east as far as the ocean, walled off from the other two by the Glass Glacier, one sheer wall of glass all along their edge (LandPlan GLACIER). The
+   Wastes to the south and the south-east as far as the ocean, walled in on every side, against the other two and against the ocean, by the Glass Glacier, one sheer wall of glass with no way through it (LandPlan GLACIER). The
    Blighted March lies all round the capital, north to the mountains and east to the ocean. A game begins in the plains south-west of the capital. One river loops round all that from the ocean to the ocean, mostly along the borders, and
    lesser ones branch off it, each to a pool of its own.
 
@@ -13,15 +13,17 @@
    direction (0 east, 90 south).
 
    With ON false the climate decides, as before there was a map (TerrainGenerator._climateAt, ocean.js, castleSites.js, glassSites.js). */
+import { gameState } from '../core/gameState.js';
+
 export const WORLD_MAP = {
     ON: true,
     START: [-640, 390],          // where a game begins (the middle of the world's own count of cells, 0,0), from the capital
     SNOW: -590,                  // the mountains lie north of this..
     SNOW_WEST: [-860, -590, 262],   // ..and east of this line
-    DESERT: 1260,                // the desert lies south of this (where the forest does not reach over it)..
-    DESERT_WEST: [-1080, 1260, 163],  // ..and of this line, further west
-    WASTES_WEST: [20, 1260, 121],     // ..and the Namuh Wastes south-east of this one, as far as the ocean
-    GLASS: [230, 60, 0.0038],    // the Glass Glacier, all along the Wastes' border with the forest and the desert, from the ocean on without end: how broad, how much more or less, and that noise's scale
+    DESERT: 1650,                // the desert lies south of this (where the forest does not reach over it)..
+    DESERT_WEST: [-1080, 1650, 163],  // ..and of this line, further west
+    WASTES_WEST: [20, 1650, 121],     // ..and the Namuh Wastes south-east of this one, as far as the ocean
+    GLASS: [230, 60, 0.0038],    // the Glass Glacier, all along the Wastes' border with the forest and the desert and all along their coast, without end: how broad, how much more or less, and that noise's scale
     COAST: [[700, 0, 90], [700, -490, -25], [670, 1050, 57]],   // the ocean lies beyond all three: east of the first, south of the second, north-east of the last
     ROUND: 190,                  // how far its corners are rounded off
     LOOP: [-1270, 210],          // the river: from the ocean along the mountains, round by here, and back along the desert..
@@ -30,25 +32,27 @@ export const WORLD_MAP = {
     BRANCHES: [
         [0, [-300, -620], [-480, -1250]], [0, [330, -600], [600, -1160]],          // up into the mountains
         [0, [-1230, 80], [-2080, 60]], [4, [-1600, 100], [-1880, 560]],            // out over the western plains, and one off that
-        [1, [-1080, 720], [-1540, 1700]], [1, [-420, 860], [-760, 1960]],          // down into the desert
-        [0, [-1020, -240], [-860, -40]], [1, [240, 760], [330, 1380]],             // in, towards the capital; and deep into the forest
+        [1, [-1080, 720], [-1540, 2100]], [1, [-420, 860], [-760, 2320]],          // down into the desert
+        [0, [-1020, -240], [-860, -40]], [1, [240, 760], [330, 1700]],             // in, towards the capital; and deep into the forest
     ].map(([of, near, to]) => ({ of, near, to })),
     CRATERS: [-1080, -330, 195],      // the Craters lie north of this line..
     CRATERS_EAST: [-1080, -330, 308], // ..and of this one, up to the mountains
     GREATEST: [-1580, -800],     // the greatest crater, where the brightest stone came down
     // the Marionette Forest: its corners, the last four the point it comes down to, where the desert and the Wastes meet; how far its edge wanders from them, at two
     // scales; and how near the capital's middle it comes (it takes the March's southern edge)
-    FOREST: [[-1560, 960], [-1120, 800], [-640, 720], [-400, 470], [-230, 300], [330, 300], [560, 380], [1300, 420], [1300, 1400], [820, 1420], [60, 1900], [-640, 1560], [-1240, 1360]],
-    FOREST_EDGE: [[85, 0.0042], [24, 0.015]], FOREST_NEAR: 440,
-    FRINGE: 3,                   // cells between the Glass Glacier and the ocean, about
+    FOREST: [[-1560, 1240], [-1120, 1040], [-700, 860], [-420, 640], [-230, 480], [330, 480], [560, 530], [1600, 560], [1600, 1930], [900, 1950], [60, 2300], [-640, 1950], [-1240, 1740]],
+    FOREST_EDGE: [[85, 0.0042], [24, 0.015]], FOREST_NEAR: 560,
     JITTER: 45, TURN: 4,         // (of a border's place, and of its direction in degrees)
     WARP: [190, 0.0032], FAR_WARP: [420, 0.0011],   // how far the borders bend, and how much more far out
     CAPITAL_BOX: 404,            // the square the capital and its plateau take (castleLayout.js CAPITAL)
-    MARCH: [440, 60],            // the Blighted March: how far it reaches from the capital's middle, and how ragged its edge (elsewhere TerrainGenerator.BLIGHT)..
+    MARCH: [560, 60],            // the Blighted March: how far it reaches from the capital's middle, and how ragged its edge (elsewhere TerrainGenerator.BLIGHT)..
     MARCH_NORTH: 1050,           // ..but to the north and the east all the plains there are, as far as the mountains, the ocean, and so far up the coast between them
     CAPITAL_CLEAR: 525,          // nothing but plains, no river and no sea within so many cells of its middle
     START_CLEAR: 170,            // nor of the start
 };
+
+/** Is there a Namuh in the world being played? (none in one begun before its land was planned: no Glass Glacier, no act IV) */
+export const worldHasNamuh = () => WORLD_MAP.ON && !(gameState.world && gameState.world.guided === false);
 
 export class WorldMap {
     constructor(gen, Noise) {
@@ -130,9 +134,10 @@ export class WorldMap {
     }
     /* could any of the Craters lie in a box? (quick, and may say so where there are none) */
     cratersIn(c0, r0) { return c0 < this.centre.x + WORLD_MAP.CRATERS[0] + 1000 && r0 < this.centre.y + WORLD_MAP.CRATERS[1] + 800; }
-    /* cells into the Glass Glacier, about, below 0 outside (the ocean apart): the outer edge of the Wastes, where they are not the ocean's */
+    /* cells into the Glass Glacier, about, below 0 outside: the outer edge of the Wastes, all the way round, along the ocean too */
     glassAt(px, py) {
-        const [x, y] = this._bent(px, py), [wide, more, f] = WORLD_MAP.GLASS, inside = Math.min(y - this.desert, this._wastes(px, py, x, y), -this.forestAt(px, py));
+        const [x, y] = this._bent(px, py), [wide, more, f] = WORLD_MAP.GLASS, land = Math.min(y - this.desert, this._wastes(px, py, x, y), -this.forestAt(px, py));
+        const sea = land <= 0 ? 0 : Math.max(1, -this.gen.ocean.open(px, py)), inside = Math.min(land, sea, Math.max(1, -this.oceanAt(px, py) - 110));   // (no thinner behind a gulf than elsewhere)
         return inside <= 0 || inside > wide + more ? -1 : Math.min(inside, wide + more * this.bendX.get(px * f + 300, py * f + 300) - inside);
     }
     /* the sea keeps off the capital: cells from where it may begin */

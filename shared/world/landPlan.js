@@ -66,10 +66,10 @@ const WASTES = 'NAMUH_WASTES';
 const MIRE = { RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.34, 0.3], HOLDS: { PUPPETS: 4, CHEST: 2, BONES: 2, HERBS: 2, OBELISK: 1 } };
 const FOREST = 'MARIONETTE_FOREST', LEVEL = new Set([WASTES, FOREST]);   // (the lands with no rock in them)
 /* THE GLASS GLACIER (worldMap.js: the band of glass between the Namuh Wastes and everything else): one wall, sheer from the ground to the top level (TOP), that
-   nobody climbs. There are a few ways through, gorges: one column of squares in every GORGE is left its ways north and south, and no other way enters it. HW: how
-   broad a gorge is, half; FOOT: how far from the glass's own edge the wall stands. Where it faces south its last FACE rows are the face itself (level TOP - 1, sheerAt),
+   nobody climbs, and no way leads through it: Namuh is shut. But there are hollows in it (POCKET: how many of the squares that have room for one), each at the end of one way in, from the land
+   outside or from the Wastes, never from both (_pocket: ROOM cells of glass, at least, between one and the other side). FOOT: how far from the glass's own edge the wall stands. Where it faces south its last FACE rows are the face itself (level TOP - 1, sheerAt),
    drawn as one tall sheet of glass (BlobTerrainRenderer: a pack's `sheer`): no part of it is less deep than that and a little more. */
-export const GLACIER = { TOP: 7, GORGE: 6, HW: [6, 3], FOOT: 4, FACE: 9 };
+export const GLACIER = { TOP: 7, FOOT: 4, FACE: 9, POCKET: 0.7, ROOM: 54, HOLDS: { CHEST: 3, ORE: 2, BONES: 2, HANDS: 3 } };
 const SPURS = { mire: { PUPPETS: 3, CHEST: 3, BONES: 2, HERBS: 2, OBELISK: 1 }, waste: { CHEST: 3, BONES: 3, ORE: 2, OBELISK: 1 }, crater: { ORE: 4, CHEST: 2, BONES: 2, OBELISK: 1 }, rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
 const STAND = { RUN: 7, GONE: 0.08, BACK: 0.22 };   // the snow's woods (_stem): the share of trees missing, and of those a cell behind their row
 const BLUFF_RUN = 9;   // cells of a water's edge: no bluff is shorter
@@ -79,7 +79,7 @@ const CRATER_ROCKS = ['CRATER_BOULDER_1', 'CRATER_BOULDER_2'];
 const CAVES = 0.6;   // of the side paths that arrive from the south: how many end at a cave (its mouth looks south)
 /* the desert has no water and no woods: what stands there instead */
 const DRY = { LAKE: 'BONES', MEADOW: 'RUIN', GROVE: 'RUIN', FIELD: 'BONES', GRAVE: 'GRAVE' };
-const RADIUS = { TOWN: 35, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14, ISLE: 0, SHOAL: 0, WASTE: 12, MIRE: 12 };
+const RADIUS = { TOWN: 35, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14, ISLE: 0, SHOAL: 0, WASTE: 12, MIRE: 12, POCKET: 12 };
 const ISLES = { CHEST: 4, OBELISK: 1, HERBS: 2, BONES: 1, ORE: 2 };   // what an island in the sea has in its middle
 
 const ROOM = { TOWN: 0.8, SPAN: 0.92, SUMMIT: 0.94, RUIN: 0.85, GATE: 0.8, BONES: 0.75 };
@@ -103,7 +103,7 @@ export class LandPlan {
     constructor(gen, masks) {
         this.gen = gen;
         this.masks = masks;
-        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map(); this._empty = new Map(); this._ways = new Map(); this._ices = new Map();
+        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map(); this._empty = new Map(); this._ways = new Map(); this._ices = new Map(); this._pockets = new Map();
     }
     _h(a, b, salt) { return this.gen._hash(a, b, 7000 + salt); }
     _pick(weights, roll) {
@@ -126,15 +126,46 @@ export class LandPlan {
         if (v === undefined) { const [x, y] = this._spot(gx, gy); this._ices.set(key, (v = this.glacier(x, y))); }
         return v;
     }
-    /* what the glacier says of the way from a square to the one east (0) or south (1) of it: true or false, undefined where it is not near. A gorge's column runs
-       on through it; along its foot, on both sides, every square is joined to the next, so that whatever came up against it goes on to a gorge */
+    /* what the glacier says of the way from a square to the one east (0) or south (1) of it: true or false, undefined where it is not near. None
+       enters it but the one way into each of its hollows, and none runs between the land outside and the Wastes; along its foot, on either side, every square is joined to the next, so that nothing is cut off there */
     _byGlacier(gx, gy, dir) {
         if (!this.gen.map || (gy + 2) * LAND.CELL < this.gen.map.centre.y + 600) return undefined;   // (quick: it lies far to the south)
         const a = this._iced(gx, gy), b = this._iced(gx + (dir ? 0 : 1), gy + dir);
-        if (a || b) return dir === 1 && gx === Math.floor(gx / GLACIER.GORGE) * GLACIER.GORGE + 1 + Math.floor(this._h(Math.floor(gx / GLACIER.GORGE), 5, 9) * (GLACIER.GORGE - 2));
+        if (a || b) { const p = a !== b && this._pocket(a ? gx : gx + (dir ? 0 : 1), a ? gy : gy + dir); return !!p && p.gx === (a ? gx + (dir ? 0 : 1) : gx) && p.gy === (a ? gy + dir : gy); }
+        const within = (x, y) => this._biome(...this._spot(x, y)) === WASTES;
+        if (within(gx, gy) !== within(gx + (dir ? 0 : 1), gy + dir)) return false;
         for (let y = gy - 1; y <= gy + 1 + dir; y++) for (let x = gx - 1; x <= gx + 2 - dir; x++) if (this._iced(x, y)) return !this._openSea(gx, gy) && !this._openSea(gx + (dir ? 0 : 1), gy + dir) || undefined;
         return undefined;
     }
+    /* the side of the glacier a square beside it lies on: 'IN' the Wastes, 'OUT' the lands outside, null for the glacier itself and for the sea */
+    _side(gx, gy) {
+        if (this._iced(gx, gy) || this._openSea(gx, gy)) return null;
+        const id = this._biome(...this._spot(gx, gy));
+        return id === WASTES ? 'IN' : id === SEA ? null : 'OUT';
+    }
+    /* A hollow in the glacier in the square (gx, gy), or null: the square its one way comes from, { gx, gy, side }. It has glass all round it, and none that opens to
+       the other side lies within two squares of it */
+    _pocket(gx, gy) {
+        if (!this._iced(gx, gy)) return null;
+        const key = gx + ',' + gy;
+        let p = this._pockets.get(key);
+        if (p !== undefined) return p;
+        this._pockets.set(key, null);
+        p = this._pocketOf(gx, gy);
+        if (p && p.side === 'IN') for (let y = gy - 2; y <= gy + 2 && p; y++) for (let x = gx - 2; x <= gx + 2; x++) { const q = x === gx && y === gy ? null : this._iced(x, y) && this._pocketOf(x, y); if (q && q.side === 'OUT') { p = null; break; } }
+        this._pockets.set(key, p);
+        return p;
+    }
+    _pocketOf(gx, gy) {
+        if (this._h(gx, gy, 20) >= GLACIER.POCKET) return null;
+        const doors = [[0, -1], [-1, 0], [1, 0], [0, 1]].map(([dx, dy]) => ({ gx: gx + dx, gy: gy + dy, side: this._side(gx + dx, gy + dy) })).filter((d) => d.side);
+        const out = doors.filter((d) => d.side === 'OUT'), from = out.length ? out : doors, d = from[Math.floor(this._h(gx, gy, 21) * from.length)];
+        if (!d) return null;
+        const [x, y] = this._spot(gx, gy), R = GLACIER.ROOM, far = (c, r) => !this.glacier(c, r) && (this._biome(c, r) === WASTES) !== (d.side === 'IN');   // (the other side, or the sea's)
+        if ([...Array(16).keys()].some((i) => [R / 2, R].some((q) => far(Math.round(x + q * Math.cos(i * Math.PI / 8)), Math.round(y + q * Math.sin(i * Math.PI / 8)))))) return null;
+        return d;
+    }
+
     /* how rocky the land is at a cell: above 0 the walls are rock, below it woods */
     rock(c, r) {
         const g = this.gen;
@@ -239,7 +270,7 @@ export class LandPlan {
         if (gate) n.kind = 'GATE';
         else if (site && this._built(x, y, 14)) n.kind = 'NONE';
         else if (site) n.kind = 'JUNCTION';   // (its box: nothing else is built there)
-        else if (this.gen.glass.has(x, y)) n.kind = 'NONE';
+        else if (this.gen.glass.has(x, y)) { n.kind = this._pocket(gx, gy) ? 'POCKET' : 'NONE'; n.hold = this._pick(GLACIER.HOLDS, H(17)); }
         n.r = RADIUS[n.kind] || 0;
         if (n.kind === 'ISLE') {   // (a clearing in its wood)
             n.r = this.gen.ocean.isle(gx, gy).r * 0.55;
@@ -329,8 +360,8 @@ export class LandPlan {
             pts.push([A.x + dx * u + nx * k, A.y + dy * u + ny * k]);
         }
         const at = (u) => { const t = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(t)), f = t - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; };
-        const mid = at(0.5), biome = this._biome(...mid), rocky = this.rock(...mid) > 0, gorge = [0.1, 0.3, 0.5, 0.7, 0.9].some((u) => this.glacier(...at(u)));
-        e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: gorge ? GLACIER.HW[0] + H(2) * GLACIER.HW[1] : (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null };
+        const mid = at(0.5), biome = this._biome(...mid), rocky = this.rock(...mid) > 0, iced = [0.1, 0.3, 0.5, 0.7, 0.9].some((u) => this.glacier(...at(u)));
+        e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null };
         // no climbing and no bridge on a way that touches the sea
         const sea = biome === SEA || [0, 0.1, 0.2, 0.35, 0.65, 0.8, 0.9, 1].some((u) => this._biome(...at(u)) === SEA);
         const reach = (n) => (n.kind === 'LAKE' ? n.lake.a + 8 : n.r) / len;   // the share of the way that lies in the place itself
@@ -339,11 +370,11 @@ export class LandPlan {
             const all = [];
             for (const u of [0.5, 0.38, 0.62, 0.28, 0.72]) for (const q of [this._arch(e, ua - 0.06, ub + 0.06, [u]) || this._neck(e, ua - 0.06, ub + 0.06, [u])]) if (q && all.every((p) => q.box[0] > p.box[2] - 6 || q.box[2] < p.box[0] + 6 || q.box[1] > p.box[3] - 6 || q.box[3] < p.box[1] + 6)) all.push(q);
             e.arch = all[0] || null; e.arches = all;
-        } else if (!sea && rocky && !gorge && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
+        } else if (!sea && rocky && !iced && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
             const r1 = this._climb(e, ua + 0.17, 1), r2 = this._climb(e, ub - 0.17, -1);
             if (r1 && r2 && Math.hypot(r1.x - r2.x, r1.y - r2.y) > 16) { e.kind = 'pass'; e.hw = Math.max(e.hw, 7); e.ramps = [r1, r2]; e.u0 = ua + 0.17; e.u1 = ub - 0.17; }
-        } else if (!sea && rocky && !gorge && H(7) < LAND.ARCH) e.arch = this._arch(e, ua, ub) || this._neck(e, ua, ub);
-        if (ub - ua > 0.35) for (const i of [0, 1]) if (H(8 + i * 20) < LAND.SPUR[i]) { const s = this._spur(e, (k) => H(k + i * 20), ua + (ub - ua) * (0.14 + 0.4 * i), ua + (ub - ua) * (0.46 + 0.4 * i)); if (s) { s.n.id += i; e.spurs.push(s); } }
+        } else if (!sea && rocky && !iced && H(7) < LAND.ARCH) e.arch = this._arch(e, ua, ub) || this._neck(e, ua, ub);
+        if (ub - ua > 0.35) for (const i of [0, 1]) if (H(8 + i * 20) < LAND.SPUR[i]) { const s = this._spur(e, (k) => H(k + i * 20), ua + (ub - ua) * (0.14 + 0.4 * i), ua + (ub - ua) * (0.46 + 0.4 * i)); if (s && !(iced && !this._iceWall(s.n.x, s.n.y))) { s.n.id += i; e.spurs.push(s); } }
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const [x, y] of [...pts, ...e.spurs.flatMap((s) => s.pts)]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
         e.box = [x0 - 30, y0 - 30, x1 + 30, y1 + 30];
@@ -546,7 +577,7 @@ export class LandPlan {
             if (m > 0 && border) { m = -1; f.floor = GROUND; }
             let level = f.floor;
             const rock = this.rock(c, r);
-            if (this.glacier(c, r)) { if (m > 0 && this._iceWall(c, r)) level = GLACIER.TOP; }
+            if (this.glacier(c, r)) { if (m > 0 && this._iceWall(c, r) && [0, 1, 2, 3].every((i) => [0, 1, 2].every((j) => this.glacier(x0 + x + i, y0 + y + j)))) level = GLACIER.TOP; }
             else if (m > 0 && (rock > 0 || f.floor > GROUND || f.rim < CRATER.RIM)) {
                 const deep = Math.min(m, rock * 90) - 9;
                 level = clamp(LAND.WALL + (f.floor > GROUND ? 1 : 0) + (deep > 0 ? 1 + Math.floor(deep / 8) : 0), LAND.WALL, Math.max(LAND.WALL, LAND.TOP[biome] || LAND.WALL));
@@ -807,6 +838,7 @@ export class LandPlan {
             if (kind === 'QUARRY') { ring(9, 5, 10, ores, 100); ring(6, 7, 11, rocks, 200); }
             else if (kind === 'ORE') { ring(4, 2, 5, ores, 100); ring(2, 4, 6, rocks, 200); }
             else if (kind === 'CHEST') { set(0, -2, 'WOODEN_CHEST'); ring(3, 4, 6, rocks, 200); }
+            else if (kind === 'HANDS') { set(-1, -2, 'GLASS_HANDS'); ring(4, 4, 8, rocks, 200); }
             else if (kind === 'OBELISK') set(-1, 0, 'STRANGE_OBELISK');
             else if (kind === 'CARRIAGE') set(-1, 1, n.biome === 'PLAINS' ? 'RUINED_CARRIAGE' : 'BONE_PILE');
             else if (kind === 'HERBS') ring(7, 1, 5, HERBS, 100);

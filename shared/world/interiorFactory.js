@@ -22,7 +22,7 @@ const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerat
      jaegerCatacomb        where Jaeger waits, posing as Nikoli: the first catacombs the player walks into (an interior id); he stands in its hoard until met
      strangerSnowHome      (old saves only: the snowy house act 3 used before Mentoras's camp; nobody lives there now)
      mentorasCamp          act 3: Mentoras's camp, a crafting tent with a campfire outside a Panzerian outpost's walls, "col,row" of its door
-     outpostHatch          act 4: the hatch into the Panzerian halls in that outpost's yard, "col,row" of its anchor (WorldManager.noticeCampOutpost)
+     outpostHatch          act III: the hatch into the Panzerian halls in that outpost's yard, "col,row" of its anchor (WorldManager.noticeCampOutpost)
                            (WorldManager.noticeMentorasCamp); Mentoras, Codey and, unless he was killed, Nikoli (story/heroes.js)
      amputatorGraveyard    Senior Surgeon Osric's seat: the cell he sits on, in the first small graveyard the player comes near in act 1 ("col,row", WorldManager)
      amputatorQuarry       where Surgeon Garrick is, picked when Osric's quest starts ("col,row", WorldManager.pickAmputatorQuarry)

@@ -144,10 +144,10 @@ function fight(players, strategy) {
                 if (i >= 0) s.targetIndex = i;
             }
             key('Enter');
-        } else bc.update(0.4);
+        } else { bc.update(0.4); if (s.rewards) bc.update(5), key('Enter'); }   // (the summary at the end waits for the player)
     }
     off && off(); offSwap && offSwap();
-    const party = bc.state.partyRoster || [];
+    const party = (bc.state && bc.state.partyRoster) || [];
     const alive = party.filter(p => !p.isDead()).length;
     const hpLeft = party.reduce((t, p) => t + Math.max(0, p.hp), 0) / party.reduce((t, p) => t + p.maxHp, 0);
     const cut = foes.slice(1).filter(t => t.hp <= 0).length;

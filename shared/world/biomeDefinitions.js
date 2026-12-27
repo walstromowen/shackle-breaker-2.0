@@ -764,7 +764,7 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
 /* The Glass Glacier (world/glassSites.js): rare ragged stretches where desert meets snow, cold grey sand and dark rock under a dry thunderstorm that never
    ends, caked with the glass its lightning makes of the sand. A skin over the land it lies on (the terrain reads that land as the desert's and the
    mountains', so nothing changes shape); every lake, river and dry strip in it is a sheet of fused glass (its dirt). Its tile set is the desert's,
-   recoloured (tools/art/glassTileset.py). On the world map it is no flat sheet but a wall, as high as the land goes, round the Namuh Wastes, with a few gorges
+   recoloured (tools/art/glassTileset.py). On the world map it is no flat sheet but a wall, as high as the land goes, all round the Namuh Wastes, with no way
    through it (landPlan.js GLACIER), its face one picture (`sheer`). Nobody has ever built here: no village, fort or graveyard. */
 BIOME_DEFINITIONS.SEA_OF_GLASS = {
     ...BIOME_DEFINITIONS.DESERT,

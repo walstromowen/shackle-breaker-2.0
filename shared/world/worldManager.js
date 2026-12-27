@@ -1,9 +1,9 @@
 import { CONFIG, BITMASK } from '../core/constants.js';
-import { movedNorth, heroesOutcome, has as storyHas } from '../story/heroes.js';
+import { movedNorth, heroesOutcome, namuhPeople, has as storyHas } from '../story/heroes.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { isPlateau, layerIndex } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
-import { miragewrightDead, krakenSpot, noteOutpostGate, noteOutpostRect, noteOutpostGarrison, siegeOn } from '../story/storyAmbush.js';
+import { miragewrightDead, krakenSpot, noteOutpostGate, noteOutpostRect, noteOutpostGarrison, noteNamuh, siegeOn } from '../story/storyAmbush.js';
 import { isPatrol } from './patrols.js';
 import { noteDesertFortRect } from '../story/hunts.js';
 import { mapObjectFactory } from './mapObjectsFactory.js';
@@ -25,6 +25,7 @@ import { ActSystem } from '../story/actSystem.js';
 import { QuestModel } from '../story/questModel.js';
 import { CASTLE_SITES } from './castleSites.js';
 import { OUTPOST_SITES } from './outpostSites.js';
+import { namuhPlaces, NAMUH_LABEL } from './namuhSites.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
 
@@ -129,7 +130,7 @@ function mentorasCampObjects(out) {
     out.set(`${c + CAMP.FIRE[0]},${r + CAMP.FIRE[1]}`, 'CAMPFIRE');
 }
 
-/* The hatch into the Panzerian halls (act 4, world.outpostHatch: its anchor, "col,row"; WorldManager.noticeCampOutpost): in the yard of the outpost
+/* The hatch into the Panzerian halls (act III, world.outpostHatch: its anchor, "col,row"; WorldManager.noticeCampOutpost): in the yard of the outpost
    by Mentoras's camp, from the council on (stepped onto: halls_hatch, which keeps it shut until the outpost is taken). */
 /* "Meet Me in the Dark" (quest shackled_altar, then Darius): the hooded man waits outside the cave he marked (world.strangerAltarCave, its mouth's
    anchor "col_row"), just in front of its mouth and to the right of the doorway, until Darius is dead (InteriorFactory.strangerAtAltar); then
@@ -162,6 +163,19 @@ function seededRng(...ints) {
     let h = 2166136261 >>> 0;
     for (const n of ints) { h ^= (n | 0); h = Math.imul(h, 16777619) >>> 0; }
     return () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/* Act IV, in Namuh (world/namuhSites.js): the wreck, the village, the hollow and the slab in the glacier, and whoever stands there (story/heroes.js
+   namuhPeople), from the moment the dig has ended there. */
+function namuhObjects(out, terrain) {
+    if (!storyHas('namuh_reached')) return;
+    const places = namuhPlaces(terrain);
+    if (!places) return;
+    const who = namuhPeople(), lit = storyHas('namuh_well_lit'), open = storyHas('glacier_open'), key = ([c, r]) => `${c},${r}`;
+    for (const p of Object.values(places)) for (const [k, id] of p.objects) out.set(k, id === 'NAMUH_WELL' && lit ? 'NAMUH_WELL_LIT' : id === 'NAMUH_GATE' && open ? 'NAMUH_GATE_OPEN' : id);
+    for (const [k, p] of Object.entries(places)) who[k].forEach((id, i) => { if (id) out.set(key(p.stand[i]), id); });
+    if (who.dimmed) for (const at of places.village.dimmed) out.set(key(at), 'NAMUH_DIMMED_STILL');
+    if (who.warden) out.set(key(places.gate.warden), 'NAMUH_WARDEN_STILL');
 }
 
 const LAND_SITES = { SAND_CASTLE: 'RUIN', GREAT_SKELETON: 'BONES' };   // the kinds of place (landPlan.js) they stand at
@@ -451,6 +465,7 @@ export class WorldManager {
         codeyTrackObjects(out, this._codeyTracks);
         mentorasCampObjects(out);
         hallsHatchObjects(out);
+        namuhObjects(out, this.terrain);
         if (!w.nikoliCampfire) return out;
         // the story's flags belong to the world (story/worldStory.js): everyone in it sees the same scene
         const ms = { includes: (id) => storyHas(id) };
@@ -1142,6 +1157,29 @@ export class WorldManager {
         else if (hatch && !storyHas('halls_entered')) pin(hatch[0], hatch[1], CAMP.HATCH_LABEL);
         if (stormed && !this._garrisonCleared) { this._garrisonCleared = true; this._clearGarrison(site); }
         return { gate, hatch: hatch && hatch.every(Number.isFinite) ? hatch : null };
+    }
+    /** Act IV: Namuh's places told to story/storyAmbush.js (their scenes spring on coming near), and the next of them pinned on the map, in gold; once
+     *  the way through the Glass Glacier is open, its slab on the forest's side keeps the pin. Called on every return to the overworld (SceneManager). */
+    noticeNamuh() {
+        if (gameState.world.isInterior) return null;
+        const p = storyHas('namuh_reached') ? namuhPlaces(this.terrain) : null;
+        if (!p) { noteNamuh(null); return null; }
+        noteNamuh({ village: p.village.well, hollow: p.hollow.fire, gate: p.gate.slab, outside: p.outside.slab });
+        const at = storyHas('namuh_left') ? p.outside.slab : storyHas('namuh_told') ? p.gate.slab : storyHas('namuh_well_lit') ? p.hollow.fire : storyHas('namuh_found') ? p.village.well
+            : storyHas('namuh_mourned') ? p.hollow.fire : storyHas('namuh_woken') ? p.village.well : null;
+        const pins = getMarkers().filter((m) => !m.map && m.label === NAMUH_LABEL);
+        for (const m of pins) if (!at || m.col !== at[0] || m.row !== at[1]) removeMarker(m.id);
+        if (at && !getMarkers().some((m) => !m.map && m.col === at[0] && m.row === at[1])) { const m = addMarker(at[0], at[1], { color: 'gold' }); if (m) m.label = NAMUH_LABEL; }
+        return p;
+    }
+    /** Where a story's TRAVEL puts the party down (EncounterLogic, SceneManager): 'NAMUH_WRECK', or 'NAMUH_GATE', the other side of the slab in the
+     *  Glass Glacier from where they stand. [col, row] on the overworld, or null. */
+    travelSpot(to, from = gameState.player) {
+        const p = namuhPlaces(this.terrain);
+        if (!p) return null;
+        if (to === 'NAMUH_WRECK') return p.wreck.land;
+        const far = (s) => Math.hypot(from.col - s.x, from.row - s.y);
+        return to === 'NAMUH_GATE' ? (far(p.gate) < far(p.outside) ? p.outside : p.gate).land : null;
     }
     /** The patrols of the camp's outpost still on the map (its garrison, those whose home is inside its walls): the map objects, every chunk of
      *  the outpost made first so none is missed (a patrol beaten in the siege is gone from the world's changes for good). */

@@ -19,6 +19,8 @@ const npcBody = (entityId, facing = 'DOWN') => {
     return { character: { entity: entityId, sheet: entity.spriteOverworld, facing, row: IDLE_ROW_OF[facing] }, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } };
 };
 
+const SLAB = { spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } };
+const NAMUH_HOUSE = { spriteX: 0, spriteY: 0, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } };
 const glassCrag = (sheet, w, h) => ({ sheet, spriteX: 0, spriteY: 0, width: w, height: h, isSolid: true, isGround: false, isAnchor: true, blocksLight: 3,
     hitboxes: [{ xOffset: 0, yOffset: -1, w, h: 2 }], clearance: { left: 1, right: w, up: h - 1, down: 1 } });
 export const MAP_OBJECTS_DEFINITIONS = {
@@ -497,7 +499,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: true, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CATACOMBS', isRepeatable: true, walkIn: true }
     },
-    /* The hatch into the Panzerian halls (act 4): a round iron hatch with a tiger on its lid, set flat in the yard of the outpost by Mentoras's camp
+    /* The hatch into the Panzerian halls (act III): a round iron hatch with a tiger on its lid, set flat in the yard of the outpost by Mentoras's camp
        (a story object: WorldManager.noticeCampOutpost, hallsHatchObjects). 2 x 2, walked onto (halls_hatch: shut until the outpost is taken). */
     HALLS_HATCH: {
         sheet: 'objHallsHatch',
@@ -714,6 +716,30 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // the brothers in the hangar (story/heroes.js hallsPeople)
     JAEGER_HALLS: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'jaeger_halls', isRepeatable: true } },
     NIKOLI_HALLS: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli_halls', isRepeatable: true } },
+    // ---- act IV, in Namuh (world/namuhSites.js, story/encounters/story/namuh.js; art: tools/art/namuhAct.py) ----
+    // a slab at the foot of the Glass Glacier with the prints of many hands in it: in its hollows (landPlan.js GLACIER.HOLDS), and the one that opens
+    GLASS_HANDS: { sheet: 'objGlassHands', ...SLAB, interaction: { type: 'ENCOUNTER', id: 'glass_hands', isRepeatable: true } },
+    NAMUH_GATE: { sheet: 'objGlassHands', ...SLAB, interaction: { type: 'ENCOUNTER', id: 'namuh_gate', isRepeatable: true } },
+    NAMUH_GATE_OPEN: { sheet: 'objGlassHandsOpen', ...SLAB, interaction: { type: 'ENCOUNTER', id: 'namuh_gate', isRepeatable: true },
+        light: { hasLight: true, radius: 6, color: '190, 236, 255', maxAlpha: 0.8, flickerSpeed: 0.02, flickerAmp: 0.15 } },
+    MAULWURF_WRECK: { sheet: 'objMaulwurfWreck', spriteX: 0, spriteY: 0, width: 6, height: 5, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 6, h: 2 },
+        interaction: { type: 'ENCOUNTER', id: 'maulwurf_wreck', isRepeatable: true } },
+    NAMUH_HOUSE_1: { sheet: 'objNamuhHouse1', ...NAMUH_HOUSE, interaction: { type: 'ENCOUNTER', id: 'namuh_cottage', isRepeatable: true } },
+    NAMUH_HOUSE_2: { sheet: 'objNamuhHouse2', ...NAMUH_HOUSE, interaction: { type: 'ENCOUNTER', id: 'namuh_cottage', isRepeatable: true } },
+    NAMUH_HOUSE_HEARTH: { sheet: 'objNamuhHouse1', ...NAMUH_HOUSE, interaction: { type: 'ENCOUNTER', id: 'namuh_hearth', isRepeatable: true } },
+    NAMUH_SLATE: { sheet: 'objNamuhSlate', spriteX: 0, spriteY: 0, width: 4, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 4, h: 1 },
+        interaction: { type: 'ENCOUNTER', id: 'namuh_slate', isRepeatable: true } },
+    NAMUH_WELL: { sheet: 'objNamuhWell', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
+        interaction: { type: 'ENCOUNTER', id: 'namuh_well', isRepeatable: true } },
+    NAMUH_WELL_LIT: { sheet: 'objNamuhWellLit', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
+        light: { hasLight: true, radius: 9, color: '190, 168, 255', maxAlpha: 0.85, flickerSpeed: 0.02, flickerAmp: 0.15 }, interaction: { type: 'ENCOUNTER', id: 'namuh_well', isRepeatable: true } },
+    NAMUH_DIMMED_STILL: { ...npcBody('NAMUH_DIMMED'), interaction: { type: 'ENCOUNTER', id: 'namuh_dimmed', isRepeatable: true } },
+    NAMUH_ELDER: { ...npcBody('NAMUH_ELDER'), interaction: { type: 'ENCOUNTER', id: 'namuh_elder', isRepeatable: true } },
+    NAMUH_CHILD: { ...npcBody('NAMUH_CHILD'), interaction: { type: 'ENCOUNTER', id: 'namuh_child', isRepeatable: true } },
+    NAMUH_WARDEN_STILL: { ...npcBody('NAMUH_WARDEN'), interaction: { type: 'ENCOUNTER', id: 'namuh_warden_after', isRepeatable: true } },
+    MENTORAS_NAMUH: { ...npcBody('HOODED_STRANGER'), interaction: { type: 'ENCOUNTER', id: 'mentoras_namuh', isRepeatable: true } },
+    NIKOLI_NAMUH: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli_namuh', isRepeatable: true } },
+    CODEY_NAMUH: { ...npcBody('CODEY'), interaction: { type: 'ENCOUNTER', id: 'codey_namuh', isRepeatable: true } },
     // the city's furniture: an upright boiler, its firebox glowing; a machine of great gears; a tiger in basalt on its plinth
     HALLS_BOILER: { sheet: 'objHallsBoiler', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
         light: { hasLight: true, radius: 3, color: '255, 120, 40', maxAlpha: 0.55, flickerSpeed: 0.1, flickerAmp: 0.35 } },

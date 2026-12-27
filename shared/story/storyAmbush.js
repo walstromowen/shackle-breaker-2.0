@@ -6,7 +6,7 @@
 //                       (WorldManager.noticeKrakenSand, kept on the quest as `krakenAt`). Once the rest of the quest is done (the level) and the
 //                       Dry Kraken is not, stepping onto that sand wakes it (story/encounters/story/codey.js). It holds Codey. A lost fight leaves
 //                       it waiting there for the next visit.
-//   outpost_storm       "Storm the Outpost" (act 4): walking up to the gate of the Panzerian outpost by Mentoras's camp (WorldManager.noticeCampOutpost
+//   outpost_storm       "Storm the Outpost" (act III): walking up to the gate of the Panzerian outpost by Mentoras's camp (WorldManager.noticeCampOutpost
 //                       notes where it is: noteOutpostGate) while the quest is under way and the outpost not yet taken. It springs as the player
 //                       comes within OUTPOST_REACH of the gate, once each time they come: turned away ("Not yet."), it waits until they come again.
 //                       Won at the gate (outpost_breach: outpost_breached), the siege is on: the outpost's garrison, its patrols, must be cut down
@@ -16,6 +16,7 @@
 //   jaeger_bridge       the Great Bridge of the Panzerian halls (generators/hallsGenerator.js), between the great gate and the hangar: Jaeger and two Arc
 //                       Knights stand across it, whichever way it is crossed, until they are beaten (jaeger_halls_won).
 //   outpost_return      "The Mole Wakes": back up in the outpost's yard with the Maulwurf found and Jaeger met: Nikoli goes down (nikoli_down).
+//   namuh_arrival, namuh_village, namuh_hollow, namuh_warden, namuh_out   act IV, in Namuh: by the wreck, and on coming near each of its places in turn
 import { gameState } from '../core/gameState.js';
 import { QuestDefinitions } from './questDefinitions.js';
 import { hasWorldFlag } from './worldStory.js';
@@ -115,6 +116,22 @@ export function outpostReturnDue(col = gameState.player && gameState.player.col,
         && !(gameState.world && gameState.world.isInterior) && inOutpost(col, row);
 }
 
+/* ---- act IV, in Namuh (encounters/story/namuh.js): its places, noted by WorldManager.noticeNamuh ---- */
+let namuh = null;
+/** { village, hollow, gate, outside }: [col, row] each, or null (not in this world, or not reached yet). */
+export function noteNamuh(places) { namuh = places || null; }
+export const NAMUH_REACH = { village: 9, hollow: 6, gate: 5, outside: 6 };
+/** The scene of Namuh that springs on this step, or null. */
+export function namuhDue(biomeId, col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
+    if (!hasWorldFlag('namuh_reached') || hasWorldFlag('namuh_left') || (gameState.world && gameState.world.isInterior)) return null;
+    if (!hasWorldFlag('namuh_woken')) return biomeId === 'NAMUH_WASTES' ? 'namuh_arrival' : null;
+    const at = (key) => !!(namuh && namuh[key]) && Math.abs(col - namuh[key][0]) <= NAMUH_REACH[key] && Math.abs(row - namuh[key][1]) <= NAMUH_REACH[key];
+    if (hasWorldFlag('glacier_open')) return at('outside') ? 'namuh_out' : null;
+    if (!hasWorldFlag('namuh_village_seen')) return at('village') ? 'namuh_village' : null;
+    if (hasWorldFlag('namuh_told')) return at('gate') ? 'namuh_warden' : null;
+    return hasWorldFlag('namuh_mourned') && !hasWorldFlag('namuh_found') && at('hollow') ? 'namuh_hollow' : null;
+}
+
 /** The story scene that springs on this step, if any: { id } (BiomeModel.getEncounter). */
 export function storyAmbush(biomeId) {
     if (krakenAmbushDue(biomeId)) return { id: 'dry_kraken_ambush' };
@@ -122,5 +139,7 @@ export function storyAmbush(biomeId) {
     if (outpostYardDue()) return { id: 'outpost_yard' };
     if (jaegerBridgeDue(biomeId)) return { id: 'jaeger_bridge' };
     if (outpostReturnDue()) return { id: 'outpost_return' };
+    const inNamuh = namuhDue(biomeId);
+    if (inNamuh) return { id: inNamuh };
     return null;
 }

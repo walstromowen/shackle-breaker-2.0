@@ -734,11 +734,11 @@ export const QuestDefinitions = {
     },
 
     // ========================================================
-    // ACT IV: THE WAY BELOW (story/encounters/story/heroesNorth.js). The three heroes together at last; the plan: take the artifact back where it was
+    // ACT III, STILL: THE WAY BELOW (story/encounters/story/heroesNorth.js). The three heroes together at last; the plan: take the artifact back where it was
     // found, to a rift in the ruins under the capital; the way in: under the mountains, through the Panzerian halls.
     // ========================================================
     // Given when what waited in the camp is over (the reunion, Jaeger beaten at the door, or Mentoras freed); handed in by talking to him there,
-    // which plays the council (heroes_council) and begins act IV.
+    // which plays the council (heroes_council) and begins act III's second half.
     "heroes_council": {
         id: "heroes_council",
         name: "Around the Fire",
@@ -809,8 +809,8 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 2200, currency: 500, items: [{ id: "healing_tonic", amount: 3 }], quests: ["the_dig"] }
     },
-    // The dig: from the Maulwurf (its stage `board`), three fights with no rest between them, then the quiet stop, and what is at the end of the tunnel
-    // (dig_done). A fight lost: it begins again from the Maulwurf. The chapter ends here for now (docs/story.md).
+    // The dig: from the Maulwurf (its stage `board`), three fights with no rest between them, then the quiet stop, and the rift at the end of it
+    // (dig_done), which starts the_wrong_side. A fight lost: it begins again from the Maulwurf.
     "the_dig": {
         id: "the_dig",
         name: "Only Down",
@@ -820,6 +820,59 @@ export const QuestDefinitions = {
             { id: "obj_dig", type: "milestone", targetId: "dig_done", amount: 1, description: "Ride the Maulwurf under the walls of Altus" }
         ],
         rewards: { exp: 3000, currency: 800, items: [{ id: "steel_ingot", amount: 3 }, { id: "kurtus_brew", amount: 2 }] }
+    },
+
+    // ---- ACT IV, Namuh (story/encounters/story/namuh.js, world/namuhSites.js) ----
+    // Given as the Maulwurf falls through the rift (maulwurf.js TO_NAMUH). A save that finished the dig when it still ended at the steps is given it on
+    // loading (QuestSystem retireQuests), and follows the tunnel.
+    "the_wrong_side": {
+        id: "the_wrong_side",
+        name: "The Wrong Side",
+        autoComplete: true,
+        description: "The dig never came up under the capital. It broke into the rift from the side, and the rift has let go of you somewhere else: a grey land with no sun in it, shut in all the way round by a wall of glass. Codey says that it is home.",
+        objectives: [
+            { id: "obj_reach", type: "milestone", targetId: "namuh_reached", amount: 1, description: "Follow the Maulwurf's tunnel to its end" },
+            { id: "obj_woken", type: "milestone", targetId: "namuh_woken", amount: 1, description: "Find out where you are" },
+            { id: "obj_village", type: "milestone", targetId: "namuh_village_seen", amount: 1, description: "Follow the path from the wreck" }
+        ],
+        rewards: { exp: 1200, currency: 0, items: [{ id: "healing_tonic", amount: 3 }], quests: ["no_one_raises_a_voice"] }
+    },
+    "no_one_raises_a_voice": {
+        id: "no_one_raises_a_voice",
+        name: "No One Raises a Voice",
+        autoComplete: true,
+        description: "A village of the Namuh. Nothing in it is burned or broken, and the people in it do not move. Somebody should know what happened here. Look at the first house, at the wall of the school, and then at the well.",
+        objectives: [
+            { id: "obj_hearth", type: "milestone", targetId: "namuh_hearth_seen", amount: 1, description: "Go into the first house, on the west side" },
+            { id: "obj_slate", type: "milestone", targetId: "namuh_slate_seen", amount: 1, description: "Read the school's wall" },
+            { id: "obj_mourned", type: "milestone", targetId: "namuh_mourned", amount: 1, description: "Look into the well" }
+        ],
+        rewards: { exp: 1800, currency: 0, items: [{ id: "healing_tonic", amount: 2 }], quests: ["the_ones_who_stayed"] }
+    },
+    "the_ones_who_stayed": {
+        id: "the_ones_who_stayed",
+        name: "The Ones Who Stayed",
+        autoComplete: true,
+        description: "When it was bad, people went on along the path, past the last house. If there is anyone left in Namuh, that is where they are.",
+        objectives: [
+            { id: "obj_found", type: "milestone", targetId: "namuh_found", amount: 1, description: "Follow the path out of the village" },
+            { id: "obj_well", type: "milestone", targetId: "namuh_well_lit", amount: 1, description: "Take the elder's lamp to the village well" },
+            { id: "obj_told", type: "milestone", targetId: "namuh_told", amount: 1, description: "Go back to the elder" }
+        ],
+        rewards: { exp: 2400, currency: 0, items: [{ id: "kurtus_brew", amount: 2 }], quests: ["hands_on_the_glass"] }
+    },
+    // The Warden of the Glass, and the way through the glacier, open to everyone from then on (glacier_open). The act ends on the other side (namuh_left)
+    // for now (docs/story.md).
+    "hands_on_the_glass": {
+        id: "hands_on_the_glass",
+        name: "Hands on the Glass",
+        autoComplete: true,
+        description: "The Namuh made the wall themselves, with their hands, to keep in what was left. It opens to a hand held up and open, from either side, if the one who keeps it lets it. He taught Codey his letters. He has not taken his hands off the glass since the first night.",
+        objectives: [
+            { id: "obj_warden", type: "milestone", targetId: "glacier_open", amount: 1, description: "Go to the Warden, at the foot of the Glass Glacier in the north" },
+            { id: "obj_left", type: "milestone", targetId: "namuh_left", amount: 1, description: "Go through the glass" }
+        ],
+        rewards: { exp: 4000, currency: 1000, items: [{ id: "steel_ingot", amount: 3 }, { id: "healing_tonic", amount: 3 }] }
     },
 
     "panzerian_war_beast": {
@@ -878,6 +931,6 @@ export const QuestDefinitions = {
 export const STORY_QUESTS = new Set([
     'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
-    'waking_the_maulwurf', 'the_dig',
+    'waking_the_maulwurf', 'the_dig', 'the_wrong_side', 'no_one_raises_a_voice', 'the_ones_who_stayed', 'hands_on_the_glass',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
 ]);

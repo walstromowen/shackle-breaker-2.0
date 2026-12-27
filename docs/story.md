@@ -24,7 +24,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
   - *Likely link, to confirm:* the "great catastrophe from a time long past" the Namuh know of is the fall of Infernus.
   - *Open question:* how the artifact came back to the surface (the meteor shower) after Infernus fell with it.
 - **On the game's world map** (shared/world/realms.js) there are six: the **Altus Kingdom** (the Altus Plains, the Blighted March and the Marionette
-  Forest), the **Shifting Sands** (the desert), **Panzeria** (the snowy mountains), **Namuh** (the Namuh Wastes, behind the Glass Glacier, a sheer wall of glass), **Infernus** (the Craters) and the **Milky Sea** (the ocean).
+  Forest), the **Shifting Sands** (the desert), **Panzeria** (the snowy mountains), **Namuh** (the Namuh Wastes, shut in on every side, against the land and the sea, by the Glass Glacier, a sheer wall of glass nobody can cross), **Infernus** (the Craters) and the **Milky Sea** (the ocean).
 - **The Shackle Breakers**: runaways from the king's prisons, bound in magical chains. Rumoured to be a myth. The player is one.
 - **The shackled, and the curse**: the curse of this world is **madness**, and the word for it is **"shackled"**. Before the fall, those who
   showed signs of madness were put in shackles (the king's chain lines); so a man who has gone fully mad is said to be **shackled**, chains or no
@@ -119,8 +119,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
 - The catacombs (act 2) end in a dark round hall where an **Infernus Sentinel** stands (one in every catacomb, so never "the"): a living stone statue of a cosmic knight, cracks in its armour
   open onto a moving night sky. It guards the doorway down to Infernus. What the game says so far is short and cryptic: waking, *"Again the light. Again the fall."*; broken, *"Below, they remember."* That Infernus were the Alterians' own ancestors, driven mad by the same
   artifact, is **not stated yet**: keep it for when the story goes down there.
-- The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder; the desert, and the search for Codey); act 3 begins when the Dry Kraken dies and the heroes go north; act 4 begins at the council around the fire at Mentoras's camp (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
-- **Act 4, the way below** (story/encounters/story/heroesNorth.js, hoodedStranger.js): once the camp's story is settled (the reunion, the brothers,
+- The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder; the desert, and the search for Codey); act 3 begins when the Dry Kraken dies and the heroes go north; from the council around the fire at Mentoras's camp the world is a step harder, still in act 3; act 4 begins when the dig ends in Namuh (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
+- **Act 3, second half: the way below** (story/encounters/story/heroesNorth.js, hoodedStranger.js): once the camp's story is settled (the reunion, the brothers,
   or Mentoras freed from Jaeger, in which case Nikoli has tracked Jaeger to the camp and arrives first), the three heroes sit around the fire
   (quest "Around the Fire"). They plan to take the stone back through the rift; Nikoli lets slip who was on the expedition ("And the boy. Jacob.")
   and Mentoras goes quiet. Little more is said of it yet. The way under the capital is under the Panzerian outpost by the camp: "Storm the
@@ -148,5 +148,28 @@ fall, when the player breaks out of the king's chain line. This page is a living
   Maulwurf wakes, screaming; Mentoras and Codey come running down. The outpost is lost: "All of them in step."
 - **Only Down**: the dig. Three fights with no rest between them (the old kennels, a war construct still digging, and dressed black stone far
   older than Panzeria, carved with a kneeling crowd covering their ears). Then the quiet stop: Nikoli asks about Jacob, once. "The last thing I
-  ever said to him was that he was not good enough." At the end of the tunnel the drill turns in open air: steps as tall as a man going down in
-  the dark, and one low hum under them. They go back to rest. The way down, and what hums there, is still to be written.
+  ever said to him was that he was not good enough." At the end of the
+  tunnel the drill turns in open air: a ledge of black dressed stone, steps as tall as a man, one low hum. They never reach the steps. The
+  Maulwurf has broken into the rift from the side; the ledge goes, the levers do nothing, and the four of them fall "in a direction that has no
+  name", past the violet that streams up toward Altus. (A world begun before there was a world map has no Namuh: there they stop at the steps.)
+- **Act 4, Namuh** (encounters/story/namuh.js, world/namuhSites.js; quests "The Wrong Side", "No One Raises a Voice", "The Ones Who Stayed",
+  "Hands on the Glass"). Nobody can walk into Namuh, or sail to it: the **Glass Glacier** closes it on every side, coast and all. Its hollows can
+  be explored from outside, and in some there are prints of open hands in the glass, small ones too, but none leads through.
+  - *The Wrong Side*: they wake beside the wreck, in the grey. Codey puts his hand on the ground and signs: home.
+  - *No One Raises a Voice*: a swept village, everyone in it standing still: **the Dimmed**, who let their own light go to give it back to the
+    land, and in whom something else now listens. Over a hearth is a board with seven open hands: the seven the Namuh sent to Altus to ask what was
+    happening to them. "We thought they were surrendering. We gave them bread, and we shut the gate." (Mentoras was there.) On the school's wall
+    are the signs Codey taught them all, the last of them *evening*: Namuh had no sun, but one long everlasting evening, and drew its light
+    from wells. Every spell and every festival light in Altus was that evening. At the well the Dimmed turn round, all at once, all the same way.
+  - *The Ones Who Stayed*: eleven left in a hollow, an old woman and children who have never seen the evening. Codey's own name is **Elsali**. They
+    asked, then asked with pictures, then sent their nightblades, "and that, you could read". Asked what speaks to the Dimmed, the elder covers
+    her ears and points down: "Before. It was before." **SECRET, only hinted: Dolos, and Infernus.** She gives them the last thread of the evening;
+    let down into the well (past what sits in it) it lights one small village. Then Mentoras tells her that he carried the stone up the stairs.
+    She turns his hands over, opens them and lifts them, empty: now he knows how to ask.
+  - *Hands on the Glass*: the Namuh made the wall themselves, everyone who could stand, by putting their hands to the sand and letting it burn, to
+    hold in what was left, and shut out those still outside, Codey among them. It opens to an open hand held up, from either side, if its keeper
+    lets it. **The Warden**, the elder's brother, who taught Codey his letters, has not taken his hands off it since the first night, and has gone
+    shackled there. Beaten, he begs to be let back to it; the player has them all put their hands up in his place (he sleeps, and lives), or lets
+    him rest (he dies). The slab stays open, both ways, for good.
+  - Outside, under the thunder, Mentoras: "It was never ours to put an end to. We are giving it back." The Maulwurf, the tunnel and the stair are gone, so
+    they need another way under the capital, and "there is one more man in it who went down those stairs with me". **Still to be written.**

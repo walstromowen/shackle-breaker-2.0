@@ -22,7 +22,7 @@ const HALLS_STORY = Object.fromEntries(['jaeger_bridge', 'jaeger_bridge_won', 'o
    each stage: a list of [stage id pattern, speaker]. Unquoted words are always the NARRATOR. */
 export const VOICED = {
     prologue: [[/^mad_|^road_ask$/, 'MADMAN']],   // the madman chained ahead of you; the rest is the narrator
-    hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act IV's council: Nikoli speaks in its council_*_n1 stages)
+    hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act III's council: Nikoli speaks in its council_*_n1 stages)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     act_two: [[/^long_dark$|^truth$/, 'DARIUS']],
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // act 3: _m1 / _m2 stages are Mentoras, _j1 / _j2 Jaeger
@@ -31,7 +31,7 @@ export const VOICED = {
     codey: [], stranger_mark: [],   // the narrator only
     pursuer: [[/^captive_3$|^freed/, 'STRANGER'], [/./, 'JAEGER']],
     pursuer_won: [[/./, 'STRANGER']],
-    // act 4 (story/encounters/story/heroesNorth.js): _m1 stages are Mentoras, _n1 Nikoli; Codey signs, and the narrator tells it
+    // act III (story/encounters/story/heroesNorth.js): _m1 stages are Mentoras, _n1 Nikoli; Codey signs, and the narrator tells it
     outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_breach: [[/_m\d$/, 'STRANGER']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     outpost_taken: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], halls_hatch: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     // in the halls (story/encounters/story/maulwurf.js): _m1 Mentoras, _n1 Nikoli, _j1 Jaeger
@@ -69,7 +69,7 @@ export const VOICED = {
 /* Who speaks the quoted words of a stage (also used by tools/dialogueScript.mjs for the script's NAME: tags) */
 export const SPEAKERS = {
     prologue: [[/^mad_|^road_ask$/, 'MADMAN']],
-    hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act IV's council: Nikoli speaks in its council_*_n1 stages)
+    hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act III's council: Nikoli speaks in its council_*_n1 stages)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     act_two: [[/^long_dark$|^truth$/, 'DARIUS']],     // his own words: in the vision of his life, and as he dies
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],

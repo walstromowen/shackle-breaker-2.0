@@ -1,4 +1,4 @@
-// backend/test/act4.test.js: `npm test`. Act IV, the way below: around the fire at Mentoras's camp the three heroes plan to take the stone back to
+// backend/test/act4.test.js: `npm test`. Act III's second half, the way below: around the fire at Mentoras's camp the three heroes plan to take the stone back to
 // the rift it came out of, under the capital (the council: hooded_stranger's council_* stages, heroesNorth.js COUNCIL_STAGES); the way down is
 // under the Panzerian outpost by the camp, so it is stormed (outpost_storm, outpost_yard, outpost_taken: the player's fights alone, the three busy
 // with the rest of the garrison), and in its yard is a hatch into the Panzerian halls (halls_hatch), shut until Nikoli has worked out its lock.
@@ -77,8 +77,9 @@ test('the council: the stone must go back to the rift under the capital; the exp
     assert.match(text('council_quiet_m1'), /quietly/);
     assert.match(text('council_plan_m3'), /under/i, 'they go under the capital');
     assert.match(text('council_halls_n2'), /Maulwurf/);
-    // the end of it: act IV, and the outpost to storm
-    assert.equal(ActSystem.getAct(), 4, 'the council opens act IV');
+    // the end of it: the act's second half, and the outpost to storm
+    assert.equal(ActSystem.getAct(), 3);
+    assert.equal(ActSystem.getEnemyLevelOffset(), 2, 'the council makes the world a step harder');
     assert.ok(done('heroes_council') && on('storm_outpost'));
     assert.equal(S.initialStage(), 'storm_m', 'afterwards he waits for the storming');
     for (const id of seen) assert.ok(S.stages[id].text.length <= 230, `${id}: short`);

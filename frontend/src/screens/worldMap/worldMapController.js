@@ -3,6 +3,8 @@ import { events } from '../../../../shared/core/eventBus.js';
 import { ExploredMap, BLOCK } from '../../../../shared/world/exploredMap.js';
 import { layerIndex } from '../../../../shared/world/biomeDefinitions.js';
 import { gameState } from '../../../../shared/core/gameState.js';
+import { inNamuh } from '../../../../shared/world/namuhSites.js';
+import { ActSystem } from '../../../../shared/story/actSystem.js';
 import { allWaypoints, findWaypoint, planFastTravel, chargeFastTravel, waypointName, renameWaypoint } from '../../../../shared/world/waypoints.js';
 import { markersOn, findMarker, addMarker, removeMarker, cycleMarkerColor, markerColor, renameMarker, MARKER_MAX, MAP_NAME_MAX, MAP_NAME_KEY_PATTERN } from '../../../../shared/world/mapMarkers.js';
 import { TextEntry } from '../../../../shared/core/textEntry.js';
@@ -335,7 +337,11 @@ export class WorldMapController extends BaseController {
     travelPlan() {
         const wp = this.selectedWaypoint();
         if (!wp) return null;
-        return planFastTravel({ col: gameState.player.col, row: gameState.player.row }, wp, gameState.party.currency || 0);
+        const from = { col: gameState.player.col, row: gameState.player.row }, land = this.worldManager && this.worldManager.terrain;
+        const plan = planFastTravel(from, wp, gameState.party.currency || 0);
+        // (nobody goes into Namuh, or out of it, before the Glass Glacier opens: story/encounters/story/namuh.js)
+        plan.walled = !gameState.world.isInterior && !ActSystem.hasMilestone('glacier_open') && inNamuh(land, from.col, from.row) !== inNamuh(land, wp.col, wp.row);
+        return plan;
     }
 
     /* Pay and go: the scene manager puts the party down beside the banner and moves the clock (CHANGE_SCENE's fastTravel). */
@@ -344,6 +350,7 @@ export class WorldMapController extends BaseController {
         const plan = this.travelPlan();
         if (!wp || !plan) { this.playErrorSound(); this.say('Pick a waypoint first.', 'error'); return false; }
         if (plan.tiles < 3) { this.playErrorSound(); this.say('You are already there.', 'error'); return false; }
+        if (plan.walled) { this.playErrorSound(); this.say('The Glass Glacier stands between. There is no way through it.', 'error'); return false; }
         if (!plan.affordable) { this.playErrorSound(); this.say(`Not enough currency: the trip costs ${plan.cost}.`, 'error'); return false; }
         if (!chargeFastTravel(plan)) { this.playErrorSound(); return false; }
         this.playConfirmSound();

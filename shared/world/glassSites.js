@@ -14,7 +14,6 @@
 
    Nothing is stored but which ones the party has come near (gameState.world.castlesBuilt['glass:rx,ry'] = 'x,y', StructureSpawner): a world saved
    before the Seas of Glass existed gets them only where nothing had been generated yet, and one that has been seen stays where it is. */
-import { WORLD_MAP } from './worldMap.js';
 import { GLACIER } from './landPlan.js';
 import { gameState } from '../core/gameState.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
@@ -120,11 +119,12 @@ export class GlassSites {
         }
         return v;
     }
-    /* (its edge is ragged, but no cell inside it is left out) */
+    /* (its edge is ragged, but no cell inside it is left out, and it has no notches a few cells wide) */
     _ofMap(col, row) {
+        if (row < this.terrain.map.desert - 200) return false;   // (it lies in the south alone)
         const T = this.terrain, raw = (c, r) => T.map.glassAt(...T._ragged(c, r)) > 0;
-        const v = raw(col, row) || (T.map.glassAt(col, row) > 0 && [2, 4].some((d) => (raw(col - d, row) && raw(col + d, row)) || (raw(col, row - d) && raw(col, row + d))));
-        return v && T.ocean.open(col, row) < -WORLD_MAP.FRINGE && T.ocean.rivers.at(col, row) < -12;
+        const v = raw(col, row) || [2, 3, 4].some((d) => (raw(col - d, row) && raw(col + d, row)) || (raw(col, row - d) && raw(col, row + d)));
+        return v && T.ocean.open(col, row) <= 12 && T.ocean.rivers.at(col, row) < -12 && !T.ocean.has(col, row);   // (down to the beach, or to the edge of a bluff)
     }
     _inside(s, col, row) {
         const G = GLASS_SITES, d = Math.hypot(col - s.x, row - s.y);
@@ -151,7 +151,7 @@ export class GlassSites {
         this._crags.set(key, p);
         return p;
     }
-    /* (on the Glass Glacier only up on its top, not in a gorge and not over its edge) */
+    /* (on the Glass Glacier only up on its top, not at its foot and not over its edge) */
     _stands(x0, y0, x1, y1) {
         const land = this.terrain.map && this.terrain.land;
         if (land) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (land.levelAt(x, y) !== GLACIER.TOP) return false;

@@ -4,8 +4,9 @@
  *             wakes on that milestone, arc_knight_slain, story/dolos.js WAKES_ON, not on an act.)
  *   Act II    Darius is dead (darius_slain, story/encounters/story/actTwo.js "A Dark Truth"): the desert, and the search for Codey
  *   Act III   the Dry Kraken is dead (kraken_slain, story/encounters/story/codey.js): the heroes go north
- *   Act IV    the three heroes have talked it through around the fire (council_held, story/encounters/story/heroesNorth.js "Around the Fire"):
- *             the artifact must go back where it came from, below the capital, and this act is the search for a way in
+ *             and dig for a way in below the capital; from the council around the fire (council_held, story/encounters/story/heroesNorth.js) the
+ *             world is a step harder (`later`)
+ *   Act IV    the dig breaks into the rift, and throws them out in Namuh (namuh_reached, story/encounters/story/maulwurf.js dig_deep; namuh.js)
  *   (the blood moon: no act has it; it is kept below, BLOOD_MOON, for a later act)
  * The quests keep their own pace: the acts only say how hard the world is around them.
  *
@@ -34,6 +35,7 @@
  *   enemies         extra abilities and traits for specific enemies:  { MAD_MAN: { abilities: ['reckless_charge'], traits: ['quick'] } }
  *                   (an enemy made with its own abilities keeps them: these are added)
  *   nightByDay      the chance that an ambush by day (in any biome) comes from the biome's night table instead: the night's enemies abroad in daylight
+ *   later           { milestone, ...any of these fields }: from that milestone on, still in the same act, these count instead
  *   enemyBoosts     every enemy of every fight may come stronger (bosses excepted, they are made as they are):
  *                     traitChance  the chance of one more trait, picked from `traits`
  *                     gearChance   the chance that its gear is better: each piece it carries 1 to gearLevels levels higher (up to the item's most)
@@ -117,23 +119,35 @@ export const ACT_DEFINITIONS = {
             THUNDER_LOCUST:   { traits: ['quick'] },
             SNOW_LEOPARD:     { abilities: ['hit_and_run'], traits: ['quick'] },
             FROZEN_TRAPPER:   { traits: ['quick'] }
+        },
+        // Mentoras, Nikoli and Codey have made their plan (heroesNorth.js heroes_council): the outpost, the halls and the dig. A level more; the madmen
+        // are as quick as their frenzy, and any enemy may be
+        later: {
+            milestone: 'council_held',
+            enemyLevelOffset: 2,
+            enemyBoosts: {
+                traitChance: 0.35,
+                traits: [...ACT_II_TRAITS, 'nimble', 'quick'],
+                gearChance: 0.4,
+                gearLevels: 2
+            },
+            enemies: {
+                MAD_MAN:      { abilities: ['reckless_charge'], traits: ['quick'] }
+            }
         }
     },
 
-    // Act IV begins when Mentoras, Nikoli and Codey have made their plan (heroesNorth.js heroes_council): the way below the capital. A level more again.
+    // Act IV begins where the dig ends: in Namuh (maulwurf.js dig_deep, namuh.js). The enemies' levels stay as the council left them: nothing can be
+    // bought in Namuh, and nobody walks out of it to rest. More of them carry better gear.
     4: {
         name: 'Act IV',
-        milestone: 'council_held',
+        milestone: 'namuh_reached',
         enemyLevelOffset: 2,
-        // the last act: the madmen are as quick as their frenzy, and any enemy may be
         enemyBoosts: {
-            traitChance: 0.35,
+            traitChance: 0.4,
             traits: [...ACT_II_TRAITS, 'nimble', 'quick'],
-            gearChance: 0.4,
+            gearChance: 0.45,
             gearLevels: 2
-        },
-        enemies: {
-            MAD_MAN:          { abilities: ['reckless_charge'], traits: ['quick'] }
         }
     }
 };

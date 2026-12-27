@@ -32,15 +32,20 @@ test('the act comes from the milestones, and an old save (no list) is act 1', ()
     assert.equal(ActSystem.getAct({ milestones: ['something_else'] }), 1);
 });
 
-test('the acts: I until Darius dies (the voices start inside it, at the Arc Knight), II at Darius, III at the Kraken, IV at the council; no blood moon in any of them yet', () => {
+test('the acts: I until Darius dies (the voices start inside it, at the Arc Knight), II at Darius, III at the Kraken, a step harder from the council on, IV in Namuh; no blood moon in any of them yet', () => {
     const at = (...ms) => ActSystem.getAct({ milestones: ms });
     assert.equal(at('arc_knight_slain'), 1, 'the Arc Knight wakes the voices, but it is still act I');
     assert.equal(at('arc_knight_slain', 'darius_slain'), 2);
     assert.equal(at('arc_knight_slain', 'darius_slain', 'kraken_slain'), 3);
-    assert.equal(at('arc_knight_slain', 'darius_slain', 'kraken_slain', 'council_held'), 4, 'the council around the fire opens act IV');
+    assert.equal(at('arc_knight_slain', 'darius_slain', 'kraken_slain', 'council_held'), 3, 'the council around the fire: still act III');
+    assert.equal(at('arc_knight_slain', 'darius_slain', 'kraken_slain', 'council_held', 'namuh_reached'), 4, 'the dig ends in Namuh: act IV');
     assert.deepEqual(Object.keys(ACT_DEFINITIONS).map(Number), [1, 2, 3, 4], 'four acts');
-    assert.equal(ACT_DEFINITIONS[4].milestone, 'council_held');
-    assert.equal(ActSystem.getEnemyLevelOffset({ milestones: ['darius_slain', 'kraken_slain', 'council_held'] }), 2, 'act IV: harder again');
+    assert.equal(ACT_DEFINITIONS[4].milestone, 'namuh_reached');
+    assert.equal(ACT_DEFINITIONS[3].later.milestone, 'council_held');
+    assert.equal(ActSystem.getEnemyLevelOffset({ milestones: ['darius_slain', 'kraken_slain'] }), 1);
+    assert.equal(ActSystem.getEnemyLevelOffset({ milestones: ['darius_slain', 'kraken_slain', 'council_held'] }), 2, 'from the council on: harder again');
+    assert.equal(ActSystem.getEnemyLevelOffset({ milestones: ['darius_slain', 'kraken_slain', 'council_held', 'namuh_reached'] }), 2);
+    assert.ok(ActSystem.getActDefinition({ milestones: ['darius_slain', 'kraken_slain', 'council_held', 'namuh_reached'] }).enemies.MAD_MAN.traits.includes('quick'), 'and what came with it stays');
     const two = ACT_DEFINITIONS[2];
     assert.equal(two.milestone, 'darius_slain');
     assert.equal(ACT_DEFINITIONS[3].milestone, 'kraken_slain');

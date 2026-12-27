@@ -4,6 +4,7 @@
 // NOTE: the event bus is the frontend one (the same instance BattleController / TurnManager emit on). This file used to import
 // '../core/eventBus.js', which is not where the bus lives, so the listeners never reached the events the battle emits.
 import { events } from '../core/eventBus.js';
+import { worldHasNamuh } from '../world/worldMap.js';
 import { gameState } from '../core/gameState.js';
 import { QuestModel } from './questModel.js';
 import { QuestDefinitions } from './questDefinitions.js';
@@ -34,7 +35,7 @@ export function retireQuests(state) {
     // the magic addicts (shackled3) now start the search for the stone themselves: a save that handed them in to the Stranger before, and was not
     // given the stone yet, starts it
     if (quests.completed.includes('shackled3') && !quests.active.shackled7 && !quests.completed.includes('shackled7')) QuestModel.startQuest(state, 'shackled7');
-    // act 4's council: a save whose camp story was already over before the council existed (the reunion, the brothers or Mentoras freed) is given it
+    // act III's council: a save whose camp story was already over before the council existed (the reunion, the brothers or Mentoras freed) is given it
     const known = (id) => !!quests.active[id] || quests.completed.includes(id);
     if (state === gameState && campSettled() && !storyHas('council_held') && !known('heroes_council')) {
         for (const id of ['mentoras_camp', 'the_pursuer']) {
@@ -48,6 +49,8 @@ export function retireQuests(state) {
     }
     // the Maulwurf found in a save from before its waking was written: the next step
     if (quests.completed.includes('the_maulwurf') && !known('waking_the_maulwurf')) QuestModel.startQuest(state, 'waking_the_maulwurf');
+    // the dig finished when it still ended at the steps: act IV begins at the end of its tunnel (maulwurf_tunnel)
+    if (state === gameState && quests.completed.includes('the_dig') && !known('the_wrong_side') && worldHasNamuh()) QuestModel.startQuest(state, 'the_wrong_side');
     // a step that now finishes by itself, done in a save from before (Darius dead, waiting to be handed in): finished now, and the next step given
     settleQuests(state);
 }

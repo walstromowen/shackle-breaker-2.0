@@ -8,12 +8,12 @@
      pursuer          "pursuer": in the hoard of the catacombs, Jaeger and his prisoner; the fight (a boss, no escape), then pursuer_won.
      pursuer_won      Jaeger flees into the dark; the chains broken; Mentoras's thanks. He never blames the player: he does not know.
 
-   Act IV, "The Way Below" (story/actDefinitions.js 4, quests heroes_council, storm_outpost, halls_below):
+   Act III, "The Way Below" (the second half of the act: story/actDefinitions.js 3 `later`, quests heroes_council, storm_outpost, halls_below):
      COUNCIL_STAGES   "Around the Fire", in the Hooded Stranger's own conversation (hoodedStranger.js): the three of them at last (in "pursuer", Nikoli has just come in out of the snow on his brother's trail).
                       The artifact must go back where it was found: a rift in the ruins under the capital. Nikoli lets slip who went down there
                       with Mentoras (the king, Darius, and his son Jacob), and Mentoras goes quiet: nothing more of it is said. The capital is
                       shut, so they go under it: through the Panzerian halls under the mountains, where the Maulwurf, the Panzerians' digging
-                      construct, was left. The way down is under the outpost by the camp. Ends with council_held: act IV.
+                      construct, was left. The way down is under the outpost by the camp. Ends with council_held: the world a step harder.
      outpost_storm    before the outpost's gate (story/storyAmbush.js, WorldManager.noticeCampOutpost): the gate's sentries; the three heroes
                       hold the walls and never join the player's fights. Won: outpost_breach.
      outpost_breach   through the gate (outpost_breached): the siege is on. The garrison inside the walls, its patrols, must be cut down to the
@@ -131,7 +131,7 @@ export const pursuerWon = {
     }
 };
 
-/* ==== Act IV: "The Way Below" ==== */
+/* ==== Act III: "The Way Below" ==== */
 
 // a stage spoken by one of them, or told: _m stages are Mentoras's words, _n Nikoli's (voiceLines.js SPEAKERS), the rest the narrator's
 const say = (img, name) => (text, decisions, extra = {}) => ({ displayText: name, image: img, text, decisions, ...extra });
@@ -206,7 +206,7 @@ export const COUNCIL_STAGES = {
         outcomes: [{ weight: 100, results: [
             { type: "COMPLETE_QUEST", payload: { questId: "heroes_council", force: true } },
             { type: "GRANT_MILESTONE", payload: { id: "nikoli_arrived" } },
-            { type: "GRANT_MILESTONE", payload: { id: "council_held" } },   // act IV (story/actDefinitions.js)
+            { type: "GRANT_MILESTONE", payload: { id: "council_held" } },   // the act's second half (story/actDefinitions.js 3 `later`)
             { type: "START_QUEST", payload: { questId: "storm_outpost" } },
             { type: "END_ENCOUNTER", payload: null }
         ] }]

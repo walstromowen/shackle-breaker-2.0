@@ -366,7 +366,7 @@ export const SaveManager = {
                 kagerouBones: world.kagerouBones || null,               // Kagerou's seat before his great bones in the desert, "col,row" (WorldManager)
                 codeyCave: world.codeyCave || null,                     // the sand cave Codey's tracks lead to, its mouth's anchor (WorldManager.noticeCodeyTracks)
                 mentorasCamp: world.mentorasCamp || null,               // act 3: Mentoras's camp, its tent door "col,row" (WorldManager.noticeMentorasCamp)
-                outpostHatch: world.outpostHatch || null,               // act 4: the hatch into the halls in that outpost's yard (WorldManager.noticeCampOutpost)
+                outpostHatch: world.outpostHatch || null,               // act III: the hatch into the halls in that outpost's yard (WorldManager.noticeCampOutpost)
                 discoveredChunks: clone(world.discoveredChunks || []),
                 structureChunks: clone(world.structureChunks || {}),
                 castlesBuilt: clone(world.castlesBuilt || {}),   // the castles whose objects are written into the world (StructureSpawner._buildCastle)

@@ -195,7 +195,7 @@ test('a readied enemy: the trait that blunts the party\'s damage, armour against
     assert.deepEqual((early.state || early).traits, before, 'no trait in act II');
     // act IV: the trait against the party's damage, and Tough against a party far ahead
     gameState.milestones = [];
-    quiet(() => { for (const m of ['darius_slain', 'kraken_slain', 'council_held']) ActSystem.grantMilestone(m); });
+    quiet(() => { for (const m of ['darius_slain', 'kraken_slain', 'council_held', 'namuh_reached']) ActSystem.grantMilestone(m); });
     assert.equal(ActSystem.getAct(), 4);
     const foe = quiet(() => EntityFactory.create('LEGIONARY', 10));
     const st = foe.state || foe;

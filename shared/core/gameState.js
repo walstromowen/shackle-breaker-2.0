@@ -114,7 +114,7 @@ export function resetWorldForNewGame() {
     w.kagerouBones = null;         // nor has Kagerou sat down by his great bones in the desert
     w.codeyCave = null;            // nor the sand cave Codey's tracks lead to
     w.mentorasCamp = null;         // nor Mentoras's camp by a Panzerian outpost (act 3)
-    w.outpostHatch = null;         // nor the hatch into the Panzerian halls in that outpost's yard (act 4)
+    w.outpostHatch = null;         // nor the hatch into the Panzerian halls in that outpost's yard (act III)
     w.structureChunks = {};
     w.castlesBuilt = {};
     w.meadowBelt = true;

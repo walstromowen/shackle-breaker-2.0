@@ -53,11 +53,11 @@ test('it lies south of the Blighted March, begins where that ends, and is great'
         const T = world(seed).terrain, m = T.map.centre;
         for (const x of [-120, -40, 40, 120]) {
             const seen = [];
-            for (let y = 330; y < 1000; y++) { const id = T.getBiomeAt(m.x + x, m.y + y).id.replace('MARIONETTE_BOG', 'MARIONETTE_FOREST'); if (seen.at(-1) !== id) seen.push(id); }
+            for (let y = 330; y < 1000; y++) { const id = T.getBiomeAt(m.x + x, m.y + y).id.replace('MARIONETTE_BOG', 'MARIONETTE_FOREST'); if (id !== 'RIVER' && seen.at(-1) !== id) seen.push(id); }
             assert.deepEqual(seen.slice(0, 2), ['CAPITAL_BLIGHT', 'MARIONETTE_FOREST'], `${seed}: ${x}: ${seen}`);
         }
         let n = 0, north = 0;
-        for (let y = -900; y < 1500; y += 10) for (let x = -900; x < 900; x += 10) if (swamp(T._naturalBiomeAt(m.x + x, m.y + y).id)) { n++; if (y < 200) north++; }
+        for (let y = -900; y < 1900; y += 10) for (let x = -900; x < 900; x += 10) if (swamp(T._naturalBiomeAt(m.x + x, m.y + y).id)) { n++; if (y < 200) north++; }
         assert.equal(north, 0);
         assert.ok(n * 100 > 1100000, `${seed}: ${n * 100} cells of it`);
         assert.equal(T.getBiomeAt(0, 0).id, 'PLAINS', 'a game does not begin in it');
@@ -70,7 +70,7 @@ test('it always rains there', () => {
 
 test('flat, muddy and wet: mud and bogs, no cliffs, and trees everywhere, many with a man hung from them', () => {
     for (const seed of SEEDS) {
-        const w = world(seed), T = w.terrain, m = T.map.centre, x0 = m.x - 80, y0 = m.y + 540, n = {}, k = { mud: 0, bog: 0, deep: 0, all: 0 };
+        const w = world(seed), T = w.terrain, m = T.map.centre, x0 = m.x - 80, y0 = m.y + 860, n = {}, k = { mud: 0, bog: 0, deep: 0, all: 0 };
         quiet(() => { for (let r = y0; r < y0 + 160; r++) for (let c = x0; c < x0 + 160; c++) {
             const id = T.getBiomeAt(c, r).id, l = T._getLevel(c, r);
             if (!swamp(id)) continue;
@@ -88,7 +88,7 @@ test('flat, muddy and wet: mud and bogs, no cliffs, and trees everywhere, many w
 
 test('its places can be walked to from one another, and it from the start', () => {
     for (const seed of [777, 1234]) {
-        const w = world(seed), T = w.terrain, m = T.map.centre, sp = w.findSpawnPoint(), gx = Math.floor((m.x - 200) / 80), gy = Math.floor((m.y + 520) / 80), ways = [];
+        const w = world(seed), T = w.terrain, m = T.map.centre, sp = w.findSpawnPoint(), gx = Math.floor((m.x - 200) / 80), gy = Math.floor((m.y + 860) / 80), ways = [];
         for (let y = gy; y < gy + 3; y++) for (let x = gx; x < gx + 5; x++) for (const d of [0, 1]) { const e = T.land.edge(x, y, d); if (e && e.from.kind === 'MIRE' && e.to.kind === 'MIRE') ways.push(e); }
         assert.ok(ways.length > 6, `${seed}: ${ways.length}`);
         for (const e of ways) assert.ok(quiet(() => walks(w, [e.from.x + 3, e.from.y + 3], [e.to.x, e.to.y], 8, 60000)), `${seed}: ${e.key} ${e.from.x},${e.from.y} to ${e.to.x},${e.to.y}`);

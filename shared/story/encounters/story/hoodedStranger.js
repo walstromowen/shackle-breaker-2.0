@@ -119,7 +119,7 @@ function opening() {
     // act 3, in his camp's tent by the Panzerian outpost (story/heroes.js)
     if (movedNorth()) {
         // what waited in the camp is over: the three of them together, and the council (story/encounters/story/heroesNorth.js heroes_council),
-        // then act IV: the outpost to take, and the hatch under it
+        // then act III: the outpost to take, and the hatch under it
         if (campSettled()) {
             if (!hasMilestone('council_held')) return councilOpening();
             if (hasMilestone('dig_done')) return 'dug_m';
@@ -377,7 +377,7 @@ export const hoodedStranger = {
         // act 3: with Nikoli there ("friends", "brothers"); back from the catacombs ("pursuer")
         friends_m: named("\"He cheats at cards. In three languages.\"", [leave("Leave.")]),
         rescued_m: named("\"Codey has forgiven me for being caught. I have not.\"", [leave("Leave.")]),
-        // ==== act IV: the council around the fire (heroesNorth.js COUNCIL_STAGES, where Nikoli speaks too), then the outpost ====
+        // ==== act III: the council around the fire (heroesNorth.js COUNCIL_STAGES, where Nikoli speaks too), then the outpost ====
         ...COUNCIL_STAGES,
         storm_m: named("\"Before the outpost's gate, when you are ready. We will be there.\"", [leave("Leave.")]),
         halls_m: named("\"Nikoli says the lock will open. Nikoli also says he is good at cards.\"", [leave("Leave.")]),

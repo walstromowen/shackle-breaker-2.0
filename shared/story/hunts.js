@@ -7,7 +7,7 @@
      desert_fort   act 2, "Unwelcome Company" (stranger_fort): every patrol whose home is inside the walls of the desert fort the hooded man waits in
                    (WorldManager.noticeDesertFort notes where it is, counts them on every return to the overworld, and grants
                    desert_fort_cleared once none is left).
-     outpost       act IV, "Storm the Outpost": the garrison inside the outpost's walls (story/storyAmbush.js siegeGarrisonAt), whose encounters
+     outpost       act III, "Storm the Outpost": the garrison inside the outpost's walls (story/storyAmbush.js siegeGarrisonAt), whose encounters
                    have siege stages of their own (encounters/outpostGarrison.js).
 
    huntResults (EncounterController, before a choice's results are applied) changes a hunted patrol's fight: the stage that takes the patrol off

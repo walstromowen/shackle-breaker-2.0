@@ -1,4 +1,4 @@
-/* The siege of the outpost by Mentoras's camp ("Storm the Outpost", act IV: story/encounters/story/heroesNorth.js). While it is on, every patrol whose
+/* The siege of the outpost by Mentoras's camp ("Storm the Outpost", act III: story/encounters/story/heroesNorth.js). While it is on, every patrol whose
    home is inside the outpost's walls (story/storyAmbush.js siegeGarrisonAt: its frozen warriors and frozen trappers) is part of the garrison that
    has to be cut down to the last before its war beast comes (outpost_yard). So their scenes change:
 

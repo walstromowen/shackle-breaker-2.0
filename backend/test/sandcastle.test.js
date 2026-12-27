@@ -55,7 +55,7 @@ test('in the world: a castle stands on level desert with its door, nothing grows
         const wm = quiet(() => new WorldManager());
         const rules = BIOME_DEFINITIONS.DESERT.mapObjects._ANYWHERE, i = rules.findIndex((r) => r.id === 'SAND_CASTLE'), rule = rules[i];
         let site = null, desert = 0, found = 0;
-        for (let rx = -8; rx <= 8; rx++) for (let ry = -8; ry <= 8; ry++) {
+        for (let rx = -8; rx <= 8; rx++) for (let ry = -8; ry <= 24; ry++) {
             if (wm.getBiomeAt(rx * rule.region + rule.region / 2, ry * rule.region + rule.region / 2).id !== 'DESERT') continue;
             desert++;
             const at = wm._regionSite(rule, i, rx, ry, 'DESERT');

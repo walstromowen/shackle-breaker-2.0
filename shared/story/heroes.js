@@ -16,7 +16,7 @@
 // Mentoras's camp: a crafting tent with a campfire outside the walls of the Panzerian outpost nearest the desert tent (world.mentorasCamp,
 // WorldManager.noticeMentorasCamp), the desert workshop left empty but for a mark scratched into its anvil. Nobody ever vanishes in front of the player: they are simply somewhere else the next time.
 //
-// Act IV: once what waited in the camp is over (campSettled), the three of them, Mentoras, Nikoli and Codey, are there together whatever the
+// Act III's second half: once what waited in the camp is over (campSettled), the three of them, Mentoras, Nikoli and Codey, are there together whatever the
 // outcome, and Mentoras calls the council (heroesNorth.js heroes_council, council_held).
 import { ActSystem } from './actSystem.js';
 
@@ -46,7 +46,7 @@ export function campSettled() {
 /** Who stands in the tent of Mentoras's camp (map object ids, in the order they are placed), or [] when it is not theirs yet. Nikoli is there
  *  in every outcome; in "pursuer" (never told) only once Mentoras is freed: he followed his brother's trail there. */
 export function snowHouseResidents() {
-    if (!movedNorth() || has('maulwurf_awake')) return [];   // (act IV: the outpost given up, they are all in the halls: hallsPeople)
+    if (!movedNorth() || has('maulwurf_awake')) return [];   // (act III: the outpost given up, they are all in the halls: hallsPeople)
     if (has('nikoli_down')) return ['HOODED_STRANGER_NPC', 'CODEY_NPC'];
     const o = heroesOutcome();
     if (o === 'pursuer') return has('pursuer_done') ? ['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC'] : ['CODEY_NPC_WOUNDED'];
@@ -54,14 +54,29 @@ export function snowHouseResidents() {
     return [has('friends_met') ? 'NIKOLI_NPC' : 'NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'];
 }
 
-/** Act IV, in the hangar of the Panzerian halls (story/encounters/story/maulwurf.js; generators/hallsGenerator.js `spots`): { spot: map object id }.
+/** In the hangar of the Panzerian halls (story/encounters/story/maulwurf.js; generators/hallsGenerator.js `spots`): { spot: map object id }.
  *  Jaeger, beaten on the bridge, waits by the machine, and, spared, holds the gateway; Nikoli comes down to it; Mentoras and Codey once it wakes. */
 export function hallsPeople() {
-    const out = {};
+    const out = {}, gone = has('namuh_reached');   // (through the rift, in the Maulwurf: namuhPeople)
     if (has('jaeger_spared')) out.GATEWAY = 'JAEGER_HALLS';
     else if (has('jaeger_halls_won') && !has('jaeger_dead')) out.JAEGER = 'JAEGER_HALLS';
-    if (has('nikoli_down')) out.NIKOLI = 'NIKOLI_HALLS';
-    if (has('maulwurf_awake')) { out.MENTORAS = 'HOODED_STRANGER_NPC'; out.CODEY = 'CODEY_NPC'; }
+    if (has('nikoli_down') && !gone) out.NIKOLI = 'NIKOLI_HALLS';
+    if (has('maulwurf_awake') && !gone) { out.MENTORAS = 'HOODED_STRANGER_NPC'; out.CODEY = 'CODEY_NPC'; }
+    return out;
+}
+
+/** Act IV, in Namuh (story/encounters/story/namuh.js): who stands at each of its places (world/namuhSites.js), in the order of its `stand` cells;
+ *  `dimmed`: the ones in the village who do not move; `warden`: the man at the wall. */
+export function namuhPeople() {
+    const out = { wreck: [], village: [], hollow: [], gate: [], outside: [], dimmed: !has('namuh_mourned'), warden: !has('glacier_open') };
+    const M = 'MENTORAS_NAMUH', N = 'NIKOLI_NAMUH', C = 'CODEY_NAMUH', stayed = ['NAMUH_ELDER', 'NAMUH_CHILD'];
+    if (!has('namuh_reached')) return out;
+    if (has('glacier_open')) { out.outside = [M, N, C]; out.village = stayed; if (has('warden_spared')) out.gate = ['NAMUH_WARDEN_STILL']; }
+    else if (has('namuh_told')) { out.gate = [M, N, C]; out.hollow = stayed; }
+    else if (has('namuh_found')) { out.hollow = [...stayed, C, M, ...(has('namuh_well_lit') ? [N] : [])]; if (!has('namuh_well_lit')) out.wreck = [null, N]; }
+    else if (has('namuh_village_seen')) { out.wreck = [null, N]; out.village = [C, M]; }
+    else if (has('namuh_woken')) { out.wreck = [M, N]; out.village = [C]; }
+    else out.wreck = [M, N, C];
     return out;
 }
 

@@ -393,7 +393,9 @@ export const SpawnTableDefinitions = {
                     nightmare: { minSize: 2, maxSize: 4 }
                 },
                 members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                    { id: 'SHACKLED_SPIRIT', weight: 55, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'NAMUH_DIMMED', weight: 25 },
+                    { id: 'NAMUH_DIMMED_BLADE', weight: 20 }
                 ]
             },
             {
