@@ -161,7 +161,7 @@ export class TerrainGenerator {
         let v = this._poolCache.get(k);
         if (v === undefined) {
             v = false;
-            if (this.land && this.land.levelAt(col, row) < 2) for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1; dx++) if (this.land.levelAt(col + dx, row + dy) === 0) { v = true; break; }
+            if (this.land && this.land.nearLake(col, row) && this.land.levelAt(col, row) < 2) for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1; dx++) if (this.land.levelAt(col + dx, row + dy) === 0) { v = true; break; }
             if (this._poolCache.size > 60000) this._poolCache.clear();
             this._poolCache.set(k, v);
         }
@@ -628,9 +628,7 @@ export class TerrainGenerator {
     /* the light the Craters' pools give off (LightingRenderer): points over the open water, one to 4 x 4 cells at most, in a box of cells */
     lightsIn(c0, r0, c1, r1) {
         const out = [];
-        if (!this.map) return out;
-        const { x, y, r } = this.map.craters, far = r * 1.3 + 60;
-        if (c1 < x - far || c0 > x + far || r1 < y - far || r0 > y + far) return out;
+        if (!this.map || !this.map.cratersIn(c0, r0)) return out;
         if (!this._glows || this._glows.size > 4000) this._glows = new Map();
         for (let by = (r0 >> 2) - 2; by <= (r1 >> 2) + 2; by++) for (let bx = (c0 >> 2) - 2; bx <= (c1 >> 2) + 2; bx++) {
             const k = bx * 65536 + by;
@@ -638,7 +636,7 @@ export class TerrainGenerator {
             if (g === undefined) {
                 const c = bx * 4 + 1 + Math.floor(this._hash(bx, by, 51) * 2), w = by * 4 + 1 + Math.floor(this._hash(bx, by, 52) * 2);
                 let wet = 0;
-                if (this.land.levelAt(c, w) === 0 && this._naturalBiomeAt(c, w).id === 'CRATERS') for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.land.levelAt(c + dx, w + dy) === 0) wet++;
+                if (this._naturalBiomeAt(c, w).id === 'CRATERS' && this.land.levelAt(c, w) === 0) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (this.land.levelAt(c + dx, w + dy) === 0) wet++;
                 this._glows.set(k, (g = wet >= 5 ? { x: c + 0.5, y: w + 0.5, light: POOL_LIGHT, fixed: true, level: 2 } : null));
             }
             if (g) out.push(g);

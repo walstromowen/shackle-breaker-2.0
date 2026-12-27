@@ -37,11 +37,11 @@ function walks(w, [x0, y0], [tx, ty], R, most = 250000) {
     return false;
 }
 
-test('the Craters lie in the plains west of the river, with one great crater in the middle, many lesser ones, arches over the ways between, and no towns', () => {
+test('the Craters go on to the north-west without end, along the mountains, with one great crater in the middle, many lesser ones, arches over the ways between, and no towns', () => {
     for (const seed of SEEDS) {
-        const T = world(seed).terrain, K = T.map.craters, [gx, gy] = T.map.great, great = T.land.node(gx, gy);
+        const T = world(seed).terrain, m = T.map.centre, [gx, gy] = T.map.great, great = T.land.node(gx, gy);
         assert.equal(great.kind, 'CRATER');
-        assert.ok(Math.hypot(great.x - K.x, great.y - K.y) < 90 && great.r >= 55, `${seed}: ${great.x},${great.y} r ${great.r}`);
+        assert.ok(great.r >= 55, `${seed}: ${great.x},${great.y} r ${great.r}`);
         const kinds = {};
         let pools = 0;
         for (let y = gy - 6; y <= gy + 6; y++) for (let x = gx - 6; x <= gx + 6; x++) {
@@ -54,9 +54,12 @@ test('the Craters lie in the plains west of the river, with one great crater in 
         assert.ok(pools > kinds.CRATER * 0.7, `${seed}: ${pools} pools`);
         const r = 240, passes = T.land.passesIn(great.x - r, great.y - r, great.x + r, great.y + r);
         assert.ok(passes.length > 20, `${seed}: ${passes.length} arches`);
-        let cells = 0, all = 0;
-        for (let y = -390; y <= 390; y += 30) for (let x = -390; x <= 390; x += 30) if (Math.hypot(x, y) < 300) { all++; if (/^CRATER/.test(T.getBiomeAt(K.x + x, K.y + y).id)) cells++; }
-        assert.ok(cells > all * 0.95, `${seed}: ${cells} of ${all}`);
+        // west from the mountains there is nothing between them and the Craters, however far north
+        for (const y of [-900, -1300, -2000, -4000, -20000]) {
+            const seen = [];
+            for (let x = 0; x > y - 1800; x -= 8) { const id = T.getBiomeAt(m.x + x, m.y + y).id.replace('CRATER_POOL', 'CRATERS'); if (id !== 'RIVER' && seen.at(-1) !== id) seen.push(id); }
+            assert.deepEqual(seen.filter((id, i) => seen.indexOf(id) === i).slice(0, 2), ['SNOWY_MOUNTAINS', 'CRATERS'], `${seed}: ${y}: ${seen}`);
+        }
         // the pools light what is about them, and nothing else does
         const glow = T.lightsIn(great.x - 30, great.y - 17, great.x + 30, great.y + 17);
         assert.ok(glow.length > 5 && glow.length < 200 && glow.every((g) => T.land.levelAt(g.x | 0, g.y | 0) === 0 || g.x < 0 || g.y < 0));
@@ -108,7 +111,10 @@ test('rivers branch off the main one, each joined to it, and keep off the start,
             }
             assert.ok(far > Math.min(180, 0.6 * Math.hypot(near.x - to.x, near.y - to.y)), `${seed}: ${far | 0} long, to ${to.x | 0},${to.y | 0}`);
         }
-        for (const [p, r] of [[{ x: 0, y: 0 }, 120], [m.centre, 500], [m.craters, m.craters.r * 0.8]]) for (let y = -r; y <= r; y += 5) for (let x = -r; x <= r; x += 5) if (Math.hypot(x, y) < r) assert.ok(!T.ocean.river(Math.round(p.x + x), Math.round(p.y + y)), `${seed}: by ${p.x},${p.y}`);
+        for (const [p, r] of [[{ x: 0, y: 0 }, 120], [m.centre, 500]]) for (let y = -r; y <= r; y += 5) for (let x = -r; x <= r; x += 5) if (Math.hypot(x, y) < r) assert.ok(!T.ocean.river(Math.round(p.x + x), Math.round(p.y + y)), `${seed}: by ${p.x},${p.y}`);
+        let wet = 0;
+        for (let y = -2000; y < 0; y += 8) for (let x = -2600; x < -300; x += 8) if (T.ocean.river(x, y) && [[60, 0], [-60, 0], [0, 60], [0, -60]].every(([dx, dy]) => T._climateAt(x + dx, y + dy).id === 'CRATERS')) wet++;
+        assert.equal(wet, 0, `${seed}: none through the Craters`);
         assert.ok(R);
     }
 });

@@ -670,6 +670,14 @@ export class LandPlan {
         this._last = [sx, sy, s];
         return [s, (r - s.y0) * s.W + c - s.x0];
     }
+    /* could a cell be water of a place's lake, or right beside it? (quick: the ground itself is not worked out for it) */
+    nearLake(c, r) {
+        for (let gy = Math.floor((r - 45) / LAND.CELL); gy <= Math.floor((r + 45) / LAND.CELL); gy++) for (let gx = Math.floor((c - 45) / LAND.CELL); gx <= Math.floor((c + 45) / LAND.CELL); gx++) {
+            const { lake } = this.node(gx, gy);
+            if (lake && Math.hypot(c - lake.x, r - lake.y) < 1.2 * Math.max(lake.a, lake.b) + 12) return true;
+        }
+        return false;
+    }
     levelAt(c, r) { const [s, i] = this._cell(c, r); return s.lv[i]; }
     /* the path where it runs on high ground (on the low ground it is dirt) */
     pathAt(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 8) !== 0; }

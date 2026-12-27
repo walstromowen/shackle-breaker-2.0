@@ -1,8 +1,8 @@
 /* THE WORLD MAP - which land lies where, the same in every world, and each without end in its own direction: the capital in the middle of the plains, the
    snowy mountains close to the north of it and on to the north-east, the ocean close to the east and on to the south-east, the desert a long way to the south
-   and the south-west, the Sea of Glass between the desert and the ocean, and the plains on to the west and the north-west. A game begins in the plains
-   south-west of the capital. One river loops round all that from the ocean to the ocean, mostly along the borders, and
-   lesser ones branch off it, each to a pool of its own. West of its loop the plains are broken by the Craters, where the stones fell, the greatest of them first.
+   and the south-west, the Sea of Glass between the desert and the ocean, the plains on to the west, and the Craters, where the stones fell, on to the
+   north-west, all along the mountains. A game begins in the plains south-west of the capital. One river loops round all that from the ocean to the ocean, mostly along the borders, and
+   lesser ones branch off it, each to a pool of its own.
 
    The seed still draws the rest: it shifts every border by up to its JITTER and bends and frays it (WARP, and the biomes' own edges), so no two worlds have the
    same coastlines, mountains, paths or towns.
@@ -27,11 +27,13 @@ export const WORLD_MAP = {
     // the rivers that branch off: [which river (0 and 1 the two halves of the loop, 2.. these, in order), about where it leaves it, where its pool is]
     BRANCHES: [
         [0, [-300, -620], [-480, -1250]], [0, [330, -600], [600, -1160]],          // up into the mountains
-        [0, [-1000, -260], [-1900, -560]], [4, [-1500, -430], [-1720, -1080]],     // out over the western plains, and one off that
+        [0, [-1230, 80], [-2080, 60]], [4, [-1600, 100], [-1880, 560]],            // out over the western plains, and one off that
         [1, [-930, 900], [-1420, 1480]], [1, [-250, 930], [-400, 1560]],           // down into the desert
         [0, [-1020, -240], [-860, -40]], [1, [-560, 870], [-240, 660]],            // and in, towards the capital
     ].map(([of, near, to]) => ({ of, near, to })),
-    CRATERS: [-1890, 330, 420],  // the Craters: their middle, and how far they reach
+    CRATERS: [-1080, -330, 195],      // the Craters lie north of this line..
+    CRATERS_EAST: [-1080, -330, 308], // ..and of this one, up to the mountains
+    GREATEST: [-1580, -800],     // the greatest crater, where the brightest stone came down
     FRINGE: [28, 22],            // cells of sand between the Sea of Glass and the lands round it, and the ocean, about
     JITTER: 45, TURN: 4,         // (of a border's place, and of its direction in degrees)
     WARP: [190, 0.0032], FAR_WARP: [420, 0.0011],   // how far the borders bend, and how much more far out
@@ -55,11 +57,12 @@ export class WorldMap {
         this.snowWest = line(W.SNOW_WEST, 3); this.desertWest = line([W.DESERT_WEST[0], this.desert, W.DESERT_WEST[2]], 4); this.glassWest = line(W.GLASS_WEST, 5);
         this.coast = W.COAST.map((l, i) => line(l, 6 + i));
         this.coastShift = h(9, 1) * W.JITTER;
-        // the Craters, and the square of the land plan (LandPlan) that has the greatest of them, where the brightest stone came down
-        this.craters = { x: this.centre.x + W.CRATERS[0] + 60 * h(60, 1), y: this.centre.y + W.CRATERS[1] + 60 * h(60, 2), r: W.CRATERS[2] };
-        this.great = [Math.floor(this.craters.x / 80), Math.floor(this.craters.y / 80)];
+        // the Craters, from their near corner; and the square of the land plan (LandPlan) that has the greatest of them
+        const cx = at(W.CRATERS[0], 60), cy = at(W.CRATERS[1], 61);
+        this.cratersSouth = line([cx, cy, W.CRATERS[2]], 60); this.cratersEast = line([cx, cy, W.CRATERS_EAST[2]], 61);
+        this.great = W.GREATEST.map((v, i) => Math.floor((v + 60 * h(62, 1 + i) + (i ? this.centre.y : this.centre.x)) / 80));
         // the river, in two halves: each from its turn in the west to the ocean, one round either side of the capital
-        const c = this.centre, keep = [{ ...c, r: W.CAPITAL_CLEAR + 15 }, { x: 0, y: 0, r: W.START_CLEAR }, { ...this.craters, r: W.CRATERS[2] + 60 }], M = 320, G = 12;
+        const c = this.centre, keep = [{ ...c, r: W.CAPITAL_CLEAR + 15 }, { x: 0, y: 0, r: W.START_CLEAR }], M = 320, G = 12;
         const a = { x: Math.round((c.x + W.LOOP[0] + 70 * h(50, 1)) / G) * G, y: Math.round((c.y + W.LOOP[1] + 90 * h(50, 2)) / G) * G };
         this.rivers = W.MOUTHS.map(([mx, my], i) => {
             const b = { x: c.x + mx, y: c.y + my }, side = i ? 1 : -1;
@@ -82,12 +85,14 @@ export class WorldMap {
     /* the land of a cell; (px, py): the cell as the ragged edges of the biomes have moved it. What the Sea of Glass lies on is desert */
     landAt(px, py) {
         if (Math.hypot(px - this.centre.x, py - this.centre.y) < WORLD_MAP.CAPITAL_CLEAR) return 'PLAINS';
-        if (Math.hypot(px - this.craters.x, py - this.craters.y) < this.craters.r * (1 + 0.22 * this.bendX.get(px * 0.006 + 40, py * 0.006 + 40))) return 'CRATERS';
         const [x, y] = this._bent(px, py);
         if (y < this.snow && right(this.snowWest, x, y) > 0) return 'SNOWY_MOUNTAINS';
+        if (right(this.cratersSouth, x, y) > 0 && right(this.cratersEast, x, y) < 0) return 'CRATERS';
         if (y > this.desert && (x > WORLD_MAP.DESERT_WEST[0] || right(this.desertWest, x, y) < 0)) return 'DESERT';
         return 'PLAINS';
     }
+    /* could any of the Craters lie in a box? (quick, and may say so where there are none) */
+    cratersIn(c0, r0) { return c0 < this.centre.x + WORLD_MAP.CRATERS[0] + 1000 && r0 < this.centre.y + WORLD_MAP.CRATERS[1] + 800; }
     /* cells into the Sea of Glass from the lands round it, below 0 outside (the ocean apart) */
     glassAt(px, py) {
         const [x, y] = this._bent(px, py);

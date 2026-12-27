@@ -116,6 +116,7 @@ export class Rivers {
             else {
                 const id = landAt(x, y), border = [[G, 0], [0, G], [-G, 0], [0, -G]].some(([dx, dy]) => landAt(x + dx, y + dy) !== id);
                 v = o > -RIVERS.COAST ? P.COAST : (border && !branch ? P.BORDER : P.LAND) * (1 + (branch ? 1.1 : 0.5) * Math.abs(sea._n(sea.fine, x, y, 0.013, 1140)));
+                if (id === 'CRATERS' && !border) v *= 4;   // (their pools are their own: a river goes round them)
                 if (Math.hypot(x, y) < RIVERS.START_CLEAR || keep.some((q) => Math.hypot(x - q.x, y - q.y) < q.r)) v = P.START;
                 else if (off && off(x, y)) v *= 4;   // (the way round the other side)
             }

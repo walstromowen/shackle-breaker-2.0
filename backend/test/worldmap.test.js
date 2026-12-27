@@ -1,6 +1,6 @@
 // backend/test/worldmap.test.js: `npm test`. The world map (world/worldMap.js): every world has the capital in its middle, and from there on without end
-// snow to the north and the north-east, ocean to the east and the south-east, the Sea of Glass between it and the desert, desert to the south and the
-// south-west, and plains to the west and the north-west. One river loops from the ocean round the west of the capital and back to it.
+// snow to the north and the north-east, the Craters to the north-west, ocean to the east and the south-east, the Sea of Glass between it and the desert, desert to the south and the
+// south-west, and plains to the west. One river loops from the ocean round the west of the capital and back to it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
@@ -11,16 +11,16 @@ const quiet = (fn) => { const log = console.log; console.log = () => {}; try { r
 const world = (seed) => quiet(() => { gameState.seed = seed; resetWorldForNewGame(); return new WorldManager(); });
 const SEEDS = [777, 36, 5, 1234, 24757, 91];
 /* the share of the cells about (x, y), from the capital, that are of the land */
-const share = (T, x, y, id, r = 60) => { let n = 0, k = 0; const m = T.map.centre; for (let j = -r; j <= r; j += 12) for (let i = -r; i <= r; i += 12) { n++; const b = T.getBiomeAt(m.x + x + i, m.y + y + j).id; if (b === id || (b === 'RIVER' && id !== 'OCEAN')) k++; } return k / n; };
+const share = (T, x, y, id, r = 60) => { let n = 0, k = 0; const m = T.map.centre; for (let j = -r; j <= r; j += 12) for (let i = -r; i <= r; i += 12) { n++; const b = T.getBiomeAt(m.x + x + i, m.y + y + j).id; if (b === id || (b === 'CRATER_POOL' && id === 'CRATERS') || (b === 'RIVER' && id !== 'OCEAN')) k++; } return k / n; };
 
 test('the lands lie the same way round in every world, and each goes on without end', () => {
     for (const seed of SEEDS) {
         const T = world(seed).terrain, m = T.map.centre;
         assert.deepEqual(T.castles.castles.sitesIn(-2500, -2500, 2500, 2500).map((s) => s.id), ['capital'], 'one capital');
         assert.equal(T.castles.siteAt(m.x, m.y).id, 'capital', 'in the middle');
-        for (const [deg, id] of [[0, 'OCEAN'], [45, 'OCEAN'], [90, 'DESERT'], [135, 'DESERT'], [180, 'PLAINS'], [225, 'PLAINS'], [270, 'SNOWY_MOUNTAINS'], [315, 'SNOWY_MOUNTAINS']])
+        for (const [deg, id] of [[0, 'OCEAN'], [45, 'OCEAN'], [90, 'DESERT'], [135, 'DESERT'], [180, 'PLAINS'], [225, 'CRATERS'], [270, 'SNOWY_MOUNTAINS'], [315, 'SNOWY_MOUNTAINS']])
             for (const d of [1700, 2600, 5000, 20000]) {
-                if (deg === 180 && d === 1700) continue;   // (the Craters: craters.test.js)
+                if (deg === 225 && d === 1700) continue;   // (the mountains or the Craters: where they meet is not far off)
                 const x = Math.round(d * Math.cos(deg * Math.PI / 180)), y = Math.round(d * Math.sin(deg * Math.PI / 180)), n = share(T, x, y, id);
                 assert.ok(n > (id === 'OCEAN' ? 0.5 : 0.8), `${seed}: ${id} ${d} cells out at ${deg} degrees: ${n}`);
             }
