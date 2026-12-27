@@ -149,10 +149,11 @@ export class TerrainGenerator {
         const base = this.castles && this.castles.baseBiomeAt(col, row);   // (a Panzerian outpost's flat ground: the snowy mountains)
         if (base) return biomeFactory.getBiome(base);
         const b = this._naturalBiomeAt(col, row);
-        if (b.id === 'PLAINS' && this._blightAt(col, row)) return biomeFactory.getBiome('CAPITAL_BLIGHT');
+        if (b.id === 'PLAINS' && (this._blightAt(col, row) || (this.map && this.map.marchAt(col, row)))) return biomeFactory.getBiome('CAPITAL_BLIGHT');
         if (b.id === 'CRATERS' && this._poolAt(col, row)) return biomeFactory.getBiome('CRATER_POOL');
         if (b.id === 'OCEAN') return this.ocean.river(col, row) ? biomeFactory.getBiome('RIVER') : b;
         if ((b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
+        if (b.id === 'MARIONETTE_FOREST' && this.land && this.land.bogAt(col, row)) return biomeFactory.getBiome('MARIONETTE_BOG');
         if (b.id === 'NAMUH_WASTES' && this.land && this.land.ravineAt(col, row)) return biomeFactory.getBiome('NAMUH_RAVINE');
         return b;
     }

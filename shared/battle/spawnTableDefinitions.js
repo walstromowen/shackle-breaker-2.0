@@ -222,6 +222,103 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
+    // THE MARIONETTE FOREST: men who came down out of the trees, or were let down; spiders, wolves, and by night the spirits that were left hanging
+    "marionette_forest_battles_day": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "shackled",
+                weight: 55,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'MAD_MAN', weight: 45, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'ROTTER', weight: 35, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'MAGIC_ADDICT', weight: 20, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "wildlife",
+                weight: 30,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'CAVE_SPIDER', weight: 60, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'WOLF', weight: 40, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "supernatural",
+                weight: 15,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    "marionette_forest_battles_night": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "shackled",
+                weight: 50,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'ROTTER', weight: 45, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'MAD_MAN', weight: 30, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
+                    { id: 'HOLLOW_HARVESTER', weight: 45, minAct: 2, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "supernatural",
+                weight: 35,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "wildlife",
+                weight: 15,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'CAVE_SPIDER', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
     // THE NAMUH WASTES: spirits, the shackled who have wandered in, wolves by day and the harvesters by night, and the grim stag among its dead trees
     // ==========================================
     "namuh_wastes_battles_day": {

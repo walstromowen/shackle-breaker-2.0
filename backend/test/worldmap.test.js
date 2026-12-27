@@ -39,7 +39,8 @@ test('the lands lie the same way round in every world, and each goes on without 
         for (let a = 0; a < 16; a++) {
             const d = [360, 515].map((k) => T.getBiomeAt(m.x + Math.round(k * Math.cos(a * Math.PI / 8)), m.y + Math.round(k * Math.sin(a * Math.PI / 8))).id);
             assert.equal(d[0], 'CAPITAL_BLIGHT', `${seed}: the March`);
-            assert.equal(d[1], 'PLAINS', `${seed}: its end`);
+            if (a !== 4) assert.ok(d[1] === 'PLAINS' || (a > 0 && a < 8 && /^MARIONETTE_/.test(d[1])), `${seed}: its end: ${d[1]}`);
+            else assert.ok(/^MARIONETTE_/.test(d[1]), `${seed}: the Marionette Forest to the south of it (marionette.test.js): ${d[1]}`);
         }
     }
 });

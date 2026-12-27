@@ -28,15 +28,15 @@ export const LAND = {
     SPUR: [0.85, 0.55],     // share of routes with a side path off their first half, and off their second
     PASS: 0.4, ARCH: 0.7,   // of the canyons: how many climb, and how many of the rest that could go under a bridge do
     WALL: 4,                // the level of the rock right beside a way (the ground is 2)
-    TOP: { PLAINS: 5, DESERT: 5, SNOWY_MOUNTAINS: 7, CRATERS: 6, NAMUH_WASTES: 4 },   // the highest the rock behind it goes
+    TOP: { PLAINS: 5, DESERT: 5, SNOWY_MOUNTAINS: 7, CRATERS: 6, NAMUH_WASTES: 4, MARIONETTE_FOREST: 4 },   // the highest the rock behind it goes
     ROCKY: { PLAINS: 0.05, DESERT: 0.9, SNOWY_MOUNTAINS: 0.16, CRATERS: 1.3 },   // how rocky a land is: added to a noise of about -0.5 .. 0.5; above 0 is rock, below it wood
 };
 const SEA = 'OCEAN';
 const BW = 4, BH = 3, SHEET = 48, PAD = 12;   // (a sheet: the cells worked out at once. PAD: how far a stamp or a step reaches)
 const GROUND = 2;
-const TREE = { PLAINS: 'PINE_TREE', CAPITAL_BLIGHT: 'DEAD_TREE', NAMUH_WASTES: 'DEAD_TREE', SNOWY_MOUNTAINS: 'SNOWY_PINE_TREE' };
-const OPEN = { PLAINS: ['PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'OAK_TREE_1'], CAPITAL_BLIGHT: ['DEAD_TREE'], NAMUH_WASTES: ['DEAD_TREE'] };   // lands whose woods are open: their trees
-const ORES = { PLAINS: ['COAL_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'COPPER_ORE_DEPOSIT'], DESERT: ['SALT_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'], SNOWY_MOUNTAINS: ['IRON_ORE_DEPOSIT', 'IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], NAMUH_WASTES: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], CRATERS: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'] };
+const TREE = { PLAINS: 'PINE_TREE', CAPITAL_BLIGHT: 'DEAD_TREE', NAMUH_WASTES: 'DEAD_TREE', MARIONETTE_FOREST: 'OAK_TREE_1', SNOWY_MOUNTAINS: 'SNOWY_PINE_TREE' };
+const OPEN = { PLAINS: ['PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'OAK_TREE_1'], CAPITAL_BLIGHT: ['DEAD_TREE'], NAMUH_WASTES: ['DEAD_TREE'], MARIONETTE_FOREST: ['OAK_TREE_1', 'OAK_TREE_1', 'OAK_TREE_1', 'OAK_TREE_1', 'OAK_TREE_1', 'PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'DEAD_TREE', 'DEAD_TREE', 'MARIONETTE_TREE'] };   // lands whose woods are open: their trees
+const ORES = { PLAINS: ['COAL_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'COPPER_ORE_DEPOSIT'], DESERT: ['SALT_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'], SNOWY_MOUNTAINS: ['IRON_ORE_DEPOSIT', 'IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], NAMUH_WASTES: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], MARIONETTE_FOREST: ['IRON_ORE_DEPOSIT'], CRATERS: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'] };
 const HERBS = ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB'], FLOWERS = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED'];
 const STRUCTURE = {
     TOWN: { PLAINS: 'ABANDONED_VILLAGE', DESERT: 'DESERT_FORT', SNOWY_MOUNTAINS: 'ABANDONED_VILLAGE_SNOWY' },
@@ -59,16 +59,22 @@ const CRATER = { r: [21, 30], GREAT: 60, POOL: [0.3, 0.46], RIM: 11, KINDS: [{ C
    (level 0), drawn by SeaRenderer. */
 const RAVINE = { RUN: 0.007, STEEP: 0.0085, HALF: [11, 12], SPAN: 3.1, HOLDS: { CHEST: 2, RING: 3, BONES: 3, OBELISK: 1, ORE: 2 } };
 const WASTES = 'NAMUH_WASTES';
-const SPURS = { waste: { CHEST: 3, BONES: 3, ORE: 2, OBELISK: 1 }, crater: { ORE: 4, CHEST: 2, BONES: 2, OBELISK: 1 }, rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
+/* THE MARIONETTE FOREST (worldMap.js): a swamp, flat, thick with trees, its ways churned to mud. Where a slow noise is over WET lies a bog, waded through, and over
+   DEEP nobody can stand in it (the biome MARIONETTE_BOG, drawn by SeaRenderer); about one, over MUD, the ground is mud, and in patches everywhere (SPLASH). THICK:
+   how thick its trees stand at the least, and how much thicker than elsewhere. A path is MUDDY cells wide either way
+   and is never under water. From every so many of its trees a man hangs by chains (MARIONETTE_TREE), and they stand in a ring about some of its places. */
+const MIRE = { RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.34, 0.3], HOLDS: { PUPPETS: 4, CHEST: 2, BONES: 2, HERBS: 2, OBELISK: 1 } };
+const FOREST = 'MARIONETTE_FOREST', LEVEL = new Set([WASTES, FOREST]);   // (the lands with no rock in them)
+const SPURS = { mire: { PUPPETS: 3, CHEST: 3, BONES: 2, HERBS: 2, OBELISK: 1 }, waste: { CHEST: 3, BONES: 3, ORE: 2, OBELISK: 1 }, crater: { ORE: 4, CHEST: 2, BONES: 2, OBELISK: 1 }, rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
 const STAND = { RUN: 7, GONE: 0.08, BACK: 0.22 };   // the snow's woods (_stem): the share of trees missing, and of those a cell behind their row
 const BLUFF_RUN = 9;   // cells of a water's edge: no bluff is shorter
 const FLOOR = { STICK: 0.022, ROCK: 0.024 };   // of the cells between a wood's trees (_floor)
-const STREWN = /BOULDER|DEPOSIT|BONE_PILE|SKULL|DEAD_TREE|METEORITE/;
+const STREWN = /MARIONETTE_TREE|BOULDER|DEPOSIT|BONE_PILE|SKULL|DEAD_TREE|METEORITE/;
 const CRATER_ROCKS = ['CRATER_BOULDER_1', 'CRATER_BOULDER_2'];
 const CAVES = 0.6;   // of the side paths that arrive from the south: how many end at a cave (its mouth looks south)
 /* the desert has no water and no woods: what stands there instead */
 const DRY = { LAKE: 'BONES', MEADOW: 'RUIN', GROVE: 'RUIN', FIELD: 'BONES', GRAVE: 'GRAVE' };
-const RADIUS = { TOWN: 35, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14, ISLE: 0, SHOAL: 0, WASTE: 12 };
+const RADIUS = { TOWN: 35, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14, ISLE: 0, SHOAL: 0, WASTE: 12, MIRE: 12 };
 const ISLES = { CHEST: 4, OBELISK: 1, HERBS: 2, BONES: 1, ORE: 2 };   // what an island in the sea has in its middle
 
 const ROOM = { TOWN: 0.8, SPAN: 0.92, SUMMIT: 0.94, RUIN: 0.85, GATE: 0.8, BONES: 0.75 };
@@ -106,7 +112,7 @@ export class LandPlan {
     /* how rocky the land is at a cell: above 0 the walls are rock, below it woods */
     rock(c, r) {
         const g = this.gen;
-        if (this._biome(c, r) === SEA || this._biome(c, r) === WASTES) return -1;
+        if (this._biome(c, r) === SEA || LEVEL.has(this._biome(c, r))) return -1;
         return 0.75 * g.massifNoise.get(c * 0.0085 + g.offsetX, r * 0.0085 + g.offsetY) + 0.2 * g.massifDetailNoise.get(c * 0.03 + g.offsetX, r * 0.03 + g.offsetY) + (LAND.ROCKY[this._biome(c, r)] ?? 0);
     }
 
@@ -178,6 +184,7 @@ export class LandPlan {
         if (this._great(gx, gy)) return 'CRATER';
         if (!room) return 'JUNCTION';
         if (this._biome(x, y) === WASTES) return 'WASTE';
+        if (this._biome(x, y) === FOREST) return 'MIRE';
         if (this._biome(x, y) === 'CRATERS') {
             const kind = room < 25 ? 'QUARRY' : this._pick(CRATER.KINDS[(gx + gy) & 1], H), [bx, by] = this.gen.map.great;
             if (Math.max(Math.abs(gx - bx), Math.abs(gy - by)) < 2) return 'JUNCTION';   // (room for the greatest's rim)
@@ -210,6 +217,7 @@ export class LandPlan {
             n.hold = this._pick(ISLES, H(17));
         } else if (n.kind === 'SHOAL') n.bank = this._crossed(gx, gy) && H(17) < 0.7 ? { a: 7 + H(18) * 9, b: 2.4 + H(19) * 2.4, t: H(20) * Math.PI } : null;
         if (n.kind === 'WASTE') n.hold = this._pick(RAVINE.HOLDS, H(17));
+        if (n.kind === 'MIRE') n.hold = this._pick(MIRE.HOLDS, H(17));
         if (n.kind === 'LAKE') {
             const a = 13 + H(11) * 10, b = 10 + H(12) * 4, t = (H(13) - 0.5) * 1.6;
             n.lake = { x, y, a, b, ux: Math.cos(t), uy: Math.sin(t) };
@@ -363,7 +371,7 @@ export class LandPlan {
             const x = snap(p[0] - ((b[1] - a[1]) / l) * k * s, BW), y = snap(p[1] + ((b[0] - a[0]) / l) * k * s, BH), biome = this._biome(x, y);
             if (biome !== e.biome || !LAND.TOP[biome] || (e.arches || [e.arch]).some((q) => q && Math.hypot(p[0] - q.c0 - 4, p[1] - q.r0) < 20) || e.ramps.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < 14)) continue;
             if ([[-9, 0], [9, 0], [0, -9], [0, 9]].some(([dx, dy]) => this._biome(x + dx, y + dy) !== biome) || g.glass.has(x, y) || (biome === WASTES && this._ravine(x, y) < 14) || g.castles.sitesIn(x - 14, y - 14, x + 14, y + 14).length) continue;
-            const kind = biome !== WASTES && p[1] > y + 3 && H(15) < CAVES ? 'CAVE' : this._pick(SPURS[biome === 'DESERT' ? 'dry' : biome === 'CRATERS' ? 'crater' : biome === WASTES ? 'waste' : this.rock(x, y) > 0 ? 'rock' : 'wood'], H(13));
+            const kind = !LEVEL.has(biome) && p[1] > y + 3 && H(15) < CAVES ? 'CAVE' : this._pick(SPURS[biome === 'DESERT' ? 'dry' : biome === 'CRATERS' ? 'crater' : biome === WASTES ? 'waste' : biome === FOREST ? 'mire' : this.rock(x, y) > 0 ? 'rock' : 'wood'], H(13));
             const n = { x, y, kind, biome, r: kind === 'GRAVE' ? 9 : 7.5, id: e.key + 's' };
             if (kind === 'CAVE') n.cave = this._cave(x, y - 3);
             const w = 4 * (H(14) - 0.5), pts = [];
@@ -575,7 +583,7 @@ export class LandPlan {
         // a wall two levels tall that faces south stands on a one-row step (from the bottom up)
         for (let y = W - 2; y >= 0; y--) for (let x = 0; x < W; x++) { const i = y * W + x; if (lv[i] > lv[i + W] + 1 && lv[i + W] >= GROUND) lv[i] = lv[i + W] + 1; }
         // the ground, cell by cell: water, shores, the path, and the woods
-        const span = new Uint8Array(W * W);   // (1: a natural bridge over a ravine)
+        const span = new Uint8Array(W * W), bog = new Uint8Array(W * W);   // (1: a natural bridge over a ravine; a cell of a bog)
         let deep = false;
         const wetAt = new Uint8Array(W * W), shore = new Uint8Array(W * W);   // water (the sea's shallows too); 1 where a shore would be a bluff, 2 the sea's own cells
         for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
@@ -596,8 +604,8 @@ export class LandPlan {
             }
             const under = passes.some((q) => c >= q.c0 && c <= q.c1 && r >= q.r0 && r <= q.r1);
             const edgeOk = low && [-1, 0, 1].every((d) => lv[(y + d) * W + x] === undefined || lv[(y + d) * W + x] <= GROUND) && !(lv[i - 1] > GROUND) && !(lv[i + 1] > GROUND);
-            const bare = mark[i] & 4;
-            if (low && f.path < 1.35) mark[i] |= 1;
+            const bare = mark[i] & 4, swamp = this._biome(c, r) === FOREST;
+            if (low && f.path < (swamp ? MIRE.MUDDY + 0.8 * g.hillDetailNoise.get(c * 0.2 + 70, r * 0.2 + 70) : 1.35)) mark[i] |= 1;
             else if (!low && f.floor === GROUND + 1 && f.path < 1.35 && !under) mark[i] |= 8;
             if (under && f.path < 1.35) mark[i] |= 16;
             if (f.path < 3.2) mark[i] |= 64;
@@ -606,6 +614,12 @@ export class LandPlan {
                 if (f.path < RAVINE.SPAN + 0.9 * g.hillDetailNoise.get(c * 0.17 + 20, r * 0.17 + 20)) { span[i] = 1; mark[i] |= 4; }
                 else { lv[i] = 0; mark[i] = 0; deep = true; continue; }
             }
+            if (swamp && !bare && !(mark[i] & 1)) {
+                // (drier towards a path and about a place)
+                const n = this._mire(c, r) - 0.6 * Math.max(0, 1 - f.path / 6) - small.reduce((m, q) => Math.max(m, 1 - Math.hypot(c - q.x, r - q.y) / ((q.r || 9) + 5)), 0);
+                if (n > MIRE.WET && this._chasm(c, r)) { lv[i] = n > MIRE.DEEP ? 0 : 1; mark[i] = 0; bog[i] = 1; continue; }
+                if (n + 0.3 * g.hillDetailNoise.get(c * 0.13 + 670, r * 0.17 + 670) > MIRE.MUD || g.hillDetailNoise.get(c * 0.09 + 690, r * 0.12 + 690) > MIRE.SPLASH) { lv[i] = 1; continue; }
+            }
             const wet = f.water;
             const sheer = ((wet < 3 && this._biome(c, r) !== 'SNOWY_MOUNTAINS') || this._coast(c, r, 6)) && !bare && f.path > 3 && g.ocean && g.ocean.sheer(c, r) > 0.5;   // (the snow's lakes are ice)
             if (sheer) shore[i] = 1;
@@ -613,11 +627,11 @@ export class LandPlan {
             if (wet < 0 && edgeOk && !bare) { lv[i] = f.path < 1.35 && wet >= -4 ? 1 : 0; wetAt[i] = lv[i] ? 0 : 1; continue; }
             if (wet < 1.3 && !bare && !sheer) { lv[i] = 1; continue; }
             if (mark[i] & 1) { lv[i] = 1; continue; }
-            if (f.m > 0.4 && !bare) mark[i] |= f.path < 11 ? 34 : 2;
+            if ((f.m > 0.4 || (swamp && f.path > 3.4)) && !bare) mark[i] |= f.path < 11 ? 34 : 2;
         }
         if (deep) this._brinks(lv, mark, span, wetAt, W);
         this._bluffs(lv, mark, wetAt, shore, W);
-        s = { x0, y0, W, lv, mark, span, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
+        s = { x0, y0, W, lv, mark, span, bog, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
         if (this._sheets.size > 400) this._sheets.clear();
         this._sheets.set(key, s);
         return s;
@@ -630,7 +644,10 @@ export class LandPlan {
         const half = a + b * g.hillNoise.get(c * f * 0.7 + ox + 400, r * f * 0.7 + oy + 400);   // (it narrows, closes and opens again as it runs)
         return Math.abs(n) / slope - half + 2.6 * N.get(c * 0.075 + 310, r * 0.075 + 310) + 1.1 * N.get(c * 0.19 + 340, r * 0.19 + 340);
     }
-    /* may the ground fall away here? (well inside the Wastes, clear of the glass, the sea, the rivers and all that is built) */
+    /* how wet the swamp would be at a cell: MIRE */
+    _mire(c, r) { const N = this.gen.hillDetailNoise, f = MIRE.RUN; return N.get(c * f + 610, r * f * 1.3 + 610) + 0.3 * N.get(c * f * 3.1 + 640, r * f * 3.1 + 640); }
+    bogAt(c, r) { const [s, i] = this._cell(c, r); return s.bog[i] === 1; }
+    /* may the ground fall away here, or lie under a bog? (well inside its land, clear of the glass, the sea, the rivers and all that is built) */
     _chasm(c, r) {
         const g = this.gen;
         return !this._borderIn(c, r, 6) && !this._coast(c, r, 9) && ![[-6, 0], [6, 0], [0, -6], [0, 6]].some(([x, y]) => g.glass.has(c + x, r + y)) && !this._built(c, r, 8);
@@ -731,7 +748,7 @@ export class LandPlan {
         for (const n of places) {
             if (n.x < x0 - 20 || n.x > x0 + W + 20 || n.y < y0 - 20 || n.y > y0 + W + 20) continue;
             const H = (s) => this._h(n.x, n.y, 60 + s), set = (dx, dy, id) => out.set((n.x + dx) + ',' + (n.y + dy), id), ores = ORES[n.biome] || ORES.PLAINS;
-            const rocks = n.biome === 'CRATERS' ? CRATER_ROCKS : n.biome === WASTES ? ['WASTES_BOULDER_1', 'WASTES_BOULDER_2'] : n.biome === 'SNOWY_MOUNTAINS' ? ['SNOWY_BOULDER_1', 'SNOWY_BOULDER_2'] : ['BOULDER_1', 'BOULDER_2'];
+            const rocks = n.biome === 'CRATERS' ? CRATER_ROCKS : n.biome === WASTES ? ['WASTES_BOULDER_1', 'WASTES_BOULDER_2'] : n.biome === FOREST ? ['SWAMP_BOULDER_1', 'SWAMP_BOULDER_2'] : n.biome === 'SNOWY_MOUNTAINS' ? ['SNOWY_BOULDER_1', 'SNOWY_BOULDER_2'] : ['BOULDER_1', 'BOULDER_2'];
             const ring = (count, from, to, pool, salt) => {   // `count` of a pool round the middle, none in front of it
                 for (let i = 0; i < count; i++) {
                     const a = (i + 0.6 * H(salt + i)) / count * 2 * Math.PI, d = from + (to - from) * H(salt + 20 + i);
@@ -756,6 +773,7 @@ export class LandPlan {
                 ring(Math.round(6 * many), inner + 2, n.r - 2, CRATER_ROCKS, 400);
             } else if (kind === 'BONES' && n.biome === 'CRATERS') ring(5, 2, 6, ['BONE_PILE'], 100);
             else if (kind === 'BONES' && n.biome === WASTES) { ring(6, 2, 7, ['BONE_PILE'], 100); set(-1, -2, 'DEAD_TREE'); }
+            else if (kind === 'PUPPETS') ring(n.gx === undefined ? 4 : 7, n.gx === undefined ? 5 : 7, n.gx === undefined ? 6 : 10, ['MARIONETTE_TREE'], 100);
             else if (kind === 'RING') { ring(7, 8, 10, ['DEAD_TREE'], 100); set(-1, 0, H(2) < 0.3 ? 'STRANGE_OBELISK' : 'BONE_PILE'); }
             else if (kind === 'BONES') ring(4, n.gx === undefined ? 6 : 8, n.gx === undefined ? 8 : 11, ['BONE_PILE', 'DESERT_SKULL'], 100);   // (round the great skeleton: siteNear)
         }
@@ -764,7 +782,7 @@ export class LandPlan {
     /* what stands on a cell of the ground: an id, null for nothing, undefined where the land has no say */
     thingAt(c, r, biome) {
         const [s, i] = this._cell(c, r), id = s.things.get(c + ',' + r), mark = s.mark[i];
-        if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1 || (id === 'DEAD_TREE' && (s.lv[i + 1] !== GROUND || s.mark[i + 2] & 1))) ? null : id;   // (none of a place's rocks and ore on the way into it)
+        if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1 || (/_TREE$/.test(id) && (s.lv[i + 1] !== GROUND || s.mark[i + 2] & 1))) ? null : id;   // (none of a place's rocks and ore on the way into it)
         if (mark & 128) return null;   // (nothing on a bluff's edge)
         if (mark & 8) return null;   // (the path over high ground is kept clear)
         if (!(mark & 2) || !TREE[biome]) return undefined;
@@ -816,10 +834,10 @@ export class LandPlan {
     /* The plains' woods are open ones, walked through anywhere: a tree or none to every 3 x 2 cells, close together in the copses and along the paths (so a
        path still reads as an avenue), few and far between elsewhere. What else grows on the plains grows between them. */
     _openWood(c, r, trees) {
-        const g = this.gen, by = r >> 1, off = trees === OPEN[WASTES] ? Math.floor(this._h(by, 3, 94) * 3) : 0, bx = Math.floor((c + off) / 3),   // (out there no two rows' trees stand in line)
+        const g = this.gen, by = r >> 1, off = trees === OPEN[WASTES] || trees === OPEN[FOREST] ? Math.floor(this._h(by, 3, 94) * 3) : 0, bx = Math.floor((c + off) / 3),   // (out there no two rows' trees stand in line)
              wood = (cc) => { const [s, i] = this._cell(cc, r); return (s.mark[i] & 2) !== 0 && s.lv[i] === GROUND; };
         const [s, i] = this._cell(c, r), thick = clamp(0.2 + 1.5 * g.clearingNoise.get(c * 0.045 + g.offsetX + 30, r * 0.045 + g.offsetY + 30), 0.07, 0.62) + (s.mark[i] & 32 ? 0.16 : 0);
-        if (this._h(bx, by, 95) >= thick) return undefined;
+        if (this._h(bx, by, 95) >= (trees === OPEN[FOREST] ? Math.max(MIRE.THICK[0], thick + MIRE.THICK[1]) : thick)) return undefined;
         const id = trees[Math.floor(this._h(bx, by, 96) * trees.length)], wide = id === 'PINE_TREE' ? 2 : 3;
         const x = bx * 3 - off + (wide === 2 ? Math.floor(this._h(bx, by, 97) * 2) : 0), y = by * 2 + Math.floor(this._h(bx, by, 98) * 2);
         if (r !== y || c < x || c >= x + wide || !wood(x) || !wood(x + wide - 1)) return undefined;

@@ -1,6 +1,7 @@
 /* THE WORLD MAP - which land lies where, the same in every world, and each without end in its own direction: the capital in the middle of the plains, the
    snowy mountains close to the north of it and on to the north-east, the ocean close to the east and on to the south-east, the desert a long way to the south
-   and the south-west, the Namuh Wastes between the desert and the ocean with the Seas of Glass lying in them, the plains on to the west, and the Craters, where the stones fell, on to the
+   and the south-west, the Namuh Wastes between the desert and the ocean with the Seas of Glass lying in them, the plains on to the west, the Marionette Forest in the
+   plains south of the capital, right up against the Blighted March, and the Craters, where the stones fell, on to the
    north-west, all along the mountains. A game begins in the plains south-west of the capital. One river loops round all that from the ocean to the ocean, mostly along the borders, and
    lesser ones branch off it, each to a pool of its own.
 
@@ -35,6 +36,8 @@ export const WORLD_MAP = {
     CRATERS: [-1080, -330, 195],      // the Craters lie north of this line..
     CRATERS_EAST: [-1080, -330, 308], // ..and of this one, up to the mountains
     GREATEST: [-1580, -800],     // the greatest crater, where the brightest stone came down
+    // the Marionette Forest: the middle of it and how far it reaches either way; and how near the capital's middle it comes (it takes the March's southern edge)
+    FOREST: [30, 630, 500, 260], FOREST_NEAR: 440,
     FRINGE: 22,                  // cells between a Sea of Glass and the ocean, about
     JITTER: 45, TURN: 4,         // (of a border's place, and of its direction in degrees)
     WARP: [190, 0.0032], FAR_WARP: [420, 0.0011],   // how far the borders bend, and how much more far out
@@ -85,6 +88,7 @@ export class WorldMap {
     }
     /* the land of a cell; (px, py): the cell as the ragged edges of the biomes have moved it. What a Sea of Glass lies on is the Wastes */
     landAt(px, py) {
+        if (this.forestAt(px, py) > 0) return 'MARIONETTE_FOREST';
         if (Math.hypot(px - this.centre.x, py - this.centre.y) < WORLD_MAP.CAPITAL_CLEAR) return 'PLAINS';
         const [x, y] = this._bent(px, py);
         if (y < this.snow && right(this.snowWest, x, y) > 0) return 'SNOWY_MOUNTAINS';
@@ -92,6 +96,19 @@ export class WorldMap {
         if (y > this.desert && right(this.wastesWest, x, y) < 0) return 'NAMUH_WASTES';
         if (y > this.desert && (x > WORLD_MAP.DESERT_WEST[0] || right(this.desertWest, x, y) < 0)) return 'DESERT';
         return 'PLAINS';
+    }
+    /* how far into the Marionette Forest a cell is, below 0 outside: 1 in its middle */
+    forestAt(px, py) {
+        const { FOREST: [fx, fy, a, b], FOREST_NEAR, START_CLEAR } = WORLD_MAP, dx = px - this.centre.x, dy = py - this.centre.y;
+        if (dy < 200 || Math.abs(dx - fx) > a * 1.5 || Math.abs(dy - fy) > b * 1.5) return -1;
+        if (Math.hypot(dx, dy) < FOREST_NEAR || Math.hypot(px, py) < START_CLEAR) return -1;
+        const N = this.bendX, w = 0.42 * N.get(px * 0.0042 + 40, py * 0.0042 + 40) + 0.12 * N.get(px * 0.015 + 80, py * 0.015 + 80);
+        return 1 + w - Math.hypot((dx - fx) / a, (dy - fy) / b);
+    }
+    /* plains between the March and the forest: the March's, so that the one begins where the other ends */
+    marchAt(c, r) {
+        const dx = c - this.centre.x, dy = r - this.centre.y, d = Math.hypot(dx, dy), out = WORLD_MAP.FOREST_NEAR + 30;
+        return dy > 200 && d < out && this.forestAt(this.centre.x + dx * out / d, this.centre.y + dy * out / d) > 0;
     }
     /* could any of the Craters lie in a box? (quick, and may say so where there are none) */
     cratersIn(c0, r0) { return c0 < this.centre.x + WORLD_MAP.CRATERS[0] + 1000 && r0 < this.centre.y + WORLD_MAP.CRATERS[1] + 800; }

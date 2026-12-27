@@ -35,9 +35,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
     TULIPS_RED: { sheet: 'objTulipsRed', spriteX: 3, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'plant_fibers', amount: 1 } },
     
     // --- UPDATED: SMALL ROCKS WITH PICKUP ---
-    SMALL_ROCKS_1: { sheet: { default: 'objSmallRocks1', DESERT: 'objSmallRocks1Desert', SNOWY_MOUNTAINS: 'objSmallRocks1Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks1Desert', ICE_CAVE_INTERIOR: 'objSmallRocks1Snow', CRATERS: 'objSmallRocks1Crater', NAMUH_WASTES: 'objSmallRocks1Wastes' }, spriteX: 4, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
-    SMALL_ROCKS_2: { sheet: { default: 'objSmallRocks2', DESERT: 'objSmallRocks2Desert', SNOWY_MOUNTAINS: 'objSmallRocks2Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks2Desert', ICE_CAVE_INTERIOR: 'objSmallRocks2Snow', CRATERS: 'objSmallRocks2Crater', NAMUH_WASTES: 'objSmallRocks2Wastes' }, spriteX: 5, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
-    SMALL_ROCKS_3: { sheet: { default: 'objSmallRocks3', DESERT: 'objSmallRocks3Desert', SNOWY_MOUNTAINS: 'objSmallRocks3Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks3Desert', ICE_CAVE_INTERIOR: 'objSmallRocks3Snow', CRATERS: 'objSmallRocks3Crater', NAMUH_WASTES: 'objSmallRocks3Wastes' }, spriteX: 10, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_1: { sheet: { default: 'objSmallRocks1', DESERT: 'objSmallRocks1Desert', SNOWY_MOUNTAINS: 'objSmallRocks1Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks1Desert', ICE_CAVE_INTERIOR: 'objSmallRocks1Snow', CRATERS: 'objSmallRocks1Crater', NAMUH_WASTES: 'objSmallRocks1Wastes', MARIONETTE_FOREST: 'objSmallRocks1Swamp' }, spriteX: 4, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_2: { sheet: { default: 'objSmallRocks2', DESERT: 'objSmallRocks2Desert', SNOWY_MOUNTAINS: 'objSmallRocks2Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks2Desert', ICE_CAVE_INTERIOR: 'objSmallRocks2Snow', CRATERS: 'objSmallRocks2Crater', NAMUH_WASTES: 'objSmallRocks2Wastes', MARIONETTE_FOREST: 'objSmallRocks2Swamp' }, spriteX: 5, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
+    SMALL_ROCKS_3: { sheet: { default: 'objSmallRocks3', DESERT: 'objSmallRocks3Desert', SNOWY_MOUNTAINS: 'objSmallRocks3Snow', DESERT_CAVE_INTERIOR: 'objSmallRocks3Desert', ICE_CAVE_INTERIOR: 'objSmallRocks3Snow', CRATERS: 'objSmallRocks3Crater', NAMUH_WASTES: 'objSmallRocks3Wastes', MARIONETTE_FOREST: 'objSmallRocks3Swamp' }, spriteX: 10, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'stone', amount: 1 } },
     /* FLINT: a dark nodule with a chalky tan rind. Walk over it (or face it and interact) to pick up 1 flint. Generates on the dirt (LAYER_1) of the plains and the snowy mountains, see biomeDefinitions. */
     FLINT_ROCK: { sheet: { default: 'objFlintRock', SNOWY_MOUNTAINS: 'objFlintRockSnow', ICE_CAVE_INTERIOR: 'objFlintRockSnow' }, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'flint', amount: 1 } },
     STICK: { sheet: 'objStick', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'soft_wood', amount: 1, lootTableId: 'stick_wood' } /* a stick is soft wood, or hard wood one time in four (see LootTableDefinitions.stick_wood) */ },
@@ -178,6 +178,14 @@ export const MAP_OBJECTS_DEFINITIONS = {
     CRATER_BOULDER_2: { sheet: 'objCraterBoulder2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     WASTES_BOULDER_1: { sheet: 'objWastesBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     WASTES_BOULDER_2: { sheet: 'objWastesBoulder2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    SWAMP_BOULDER_1: { sheet: 'objSwampBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    SWAMP_BOULDER_2: { sheet: 'objSwampBoulder2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
+    // the Marionette Forest's (tools/art/marionetteTileset.py): a tree from which one man or two hang by chains, and are made to move (which of the five drawings: treeArt.js; each
+    // keeps its own time: `offbeat`). Nobody cuts it down. And reeds about the bogs.
+    MARIONETTE_TREE: { sheet: 'objMarionette_1', spriteX: 0, spriteY: 0, width: 3, height: 3, frames: 16, speed: 0.15, offbeat: true, rootBand: 24, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: 0, w: 1, h: 1 } },
+    SWAMP_REEDS_1: { sheet: 'objSwampReeds1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    SWAMP_REEDS_2: { sheet: 'objSwampReeds2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    SWAMP_REEDS_3: { sheet: 'objSwampReeds3', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
     CRATER_CRAG_1: glassCrag('objCraterCrag1', 7, 9),
     CRATER_CRAG_2: glassCrag('objCraterCrag2', 9, 8),
     CRATER_CRAG_3: glassCrag('objCraterCrag3', 4, 7),
@@ -723,7 +731,7 @@ MAP_OBJECTS_DEFINITIONS.OUTPOST_BRAZIER = MAP_OBJECTS_DEFINITIONS.STANDING_TORCH
    ('crown'), a piece of a run (a fence, a fort's wall) a straight strip ('strip'), the rest a pool round their foot ('pool').
    None: what is part of the terrain or of a wall (doors, gates, cave mouths, stairs, a castle's and an outpost's own towers), and what lies flat (rugs,
    tracks, tufts of grass, plates, traps), so an object that is ground (isGround) only has one if it is named here. A person or a beast has its own. */
-const CROWNS = ['PINE_TREE', 'SNOWY_PINE_TREE', 'OAK_TREE_1', 'DEAD_TREE'];
+const CROWNS = ['MARIONETTE_TREE', 'PINE_TREE', 'SNOWY_PINE_TREE', 'OAK_TREE_1', 'DEAD_TREE'];
 const STRIPS = /^(WOODEN_FENCE_[HVTB]|FORT_PALISADE_|FORT_GATE$|FORT_BARRICADE_)/;
 const NO_SHADE = /DOOR|EXIT|_ENTRANCE|GATEWAY|CATACOMB|^CASTLE_(TOWER_|KEEP|GATEHOUSE)|^OUTPOST_(TOWER_|GATE_)|^BOSS_LEVER|^FIREPLACE$/;
 const LOW = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'FLINT_ROCK', 'DESERT_SKULL', 'BONE_PILE', 'HEALING_HERB', 'ALOE_PLANT',
@@ -752,7 +760,7 @@ export const RESPAWN_DAYS = {
     STICK: SCRAP_DAYS, FLINT_ROCK: SCRAP_DAYS, SMALL_ROCKS_1: SCRAP_DAYS, SMALL_ROCKS_2: SCRAP_DAYS, SMALL_ROCKS_3: SCRAP_DAYS,
     SAND_DUNE_1: SCRAP_DAYS, SAND_DUNE_2: SCRAP_DAYS, SAND_DUNE_3: SCRAP_DAYS,
     // rock you mine (iron ore deposits are left out on purpose: they stay a finite, hard-won resource)
-    BOULDER_1: ROCK_DAYS, BOULDER_2: ROCK_DAYS, SNOWY_BOULDER_1: ROCK_DAYS, SNOWY_BOULDER_2: ROCK_DAYS, SCORCHED_BOULDER_1: ROCK_DAYS, SCORCHED_BOULDER_2: ROCK_DAYS, CRATER_BOULDER_1: ROCK_DAYS, CRATER_BOULDER_2: ROCK_DAYS, WASTES_BOULDER_1: ROCK_DAYS, WASTES_BOULDER_2: ROCK_DAYS,
+    BOULDER_1: ROCK_DAYS, BOULDER_2: ROCK_DAYS, SNOWY_BOULDER_1: ROCK_DAYS, SNOWY_BOULDER_2: ROCK_DAYS, SCORCHED_BOULDER_1: ROCK_DAYS, SCORCHED_BOULDER_2: ROCK_DAYS, CRATER_BOULDER_1: ROCK_DAYS, CRATER_BOULDER_2: ROCK_DAYS, WASTES_BOULDER_1: ROCK_DAYS, WASTES_BOULDER_2: ROCK_DAYS, SWAMP_BOULDER_1: ROCK_DAYS, SWAMP_BOULDER_2: ROCK_DAYS,
     COAL_DEPOSIT: ROCK_DAYS, COPPER_ORE_DEPOSIT: ROCK_DAYS, TIN_ORE_DEPOSIT: ROCK_DAYS, SALT_DEPOSIT: ROCK_DAYS
 };
 /* Containers you search (barrel, crate, wardrobe, sacks) refill after this many days. Left empty: searched containers stay searched. Add e.g. BARREL: 30 to refill them. */

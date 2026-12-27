@@ -20,7 +20,7 @@ const WEATHER_WEIGHTS = {
     NAMUH_RAVINE:    { CLEAR: 65, FOG: 35 },
 };
 
-/* A biome with `permanentWeather` (the Blighted March's thunderstorm, the Sea of Glass's dry one) has that weather always: the least time (hours) it is
+/* A biome with `permanentWeather` (the Blighted March's thunderstorm, the Sea of Glass's dry one, the Marionette Forest's rain) has that weather always: the least time (hours) it is
    ever left with, more than its fade-out, so it never thins either. */
 const PERMANENT_HOLD = 2;
 

@@ -29,7 +29,8 @@ const counting = (wm) => {
     return () => n;
 };
 
-// objects that only belong in one biome
+// objects that only belong in one biome (the plains' trees grow in the Marionette Forest too, drawn in its own way: treeArt.js)
+const SWAMP_TOO = /^(PINE_TREE|OAK_TREE_1|TREE_STUMP)$/;
 const HOME = {};
 for (const id of ['PINE_TREE', 'OAK_TREE_1', 'TREE_STUMP', 'GRASS_COVERAGE_1', 'GRASS_COVERAGE_2', 'GRASS_COVERAGE_3', 'TULIPS_WHITE', 'TULIPS_RED']) HOME[id] = 'PLAINS';
 for (const id of ['SMALL_CACTUS_1', 'MEDIUM_CACTUS_1', 'SAND_DUNE_1', 'SAND_DUNE_2', 'SAND_DUNE_3', 'DESERT_SKULL']) HOME[id] = 'DESERT';
@@ -53,7 +54,7 @@ test('villages and graveyards stay off water and cliff faces, and dress each bio
                 else if (wm.isCliffFace(c, r)) out.push(`${id} on a cliff face at ${key}`);
                 else if (wm.isBlockedByFace(c, r)) out.push(`${id} under a cliff face at ${key}`);
                 const biome = wm.getBiomeAt(c, r).id;
-                if (HOME[id] && HOME[id] !== biome) out.push(`${id} (a ${HOME[id]} object) in ${biome} at ${key}`);
+                if (HOME[id] && HOME[id] !== biome && !(biome === 'MARIONETTE_FOREST' && SWAMP_TOO.test(id))) out.push(`${id} (a ${HOME[id]} object) in ${biome} at ${key}`);
             }
             return out;
         });

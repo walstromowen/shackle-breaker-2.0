@@ -15,4 +15,12 @@ const NAMUH_WASTES = {
     objDeadTree: ['wastesDeadTree', 'wastesDeadTree_2', 'wastesDeadTree_3'],
     objTreeStump: 'wastesTreeStump',
 };
-export const TREE_ART = { PLAINS, SNOWY_MOUNTAINS, NAMUH_WASTES };
+/* the Marionette Forest's (tools/art/marionetteTileset.py): MARIONETTE_TREE is any of the five that men hang from, each FRAMES pictures side by side */
+const MARIONETTE_FOREST = {
+    objOakTree1: ['swampOakTree1', 'swampOakTree1_2', 'swampOakTree1_3'],
+    objPineTree: ['swampPineTree', 'swampPineTree_2', 'swampPineTree_3'],
+    objDeadTree: ['swampDeadTree', 'swampDeadTree_2', 'swampDeadTree_3'],
+    objTreeStump: 'swampTreeStump',
+    objMarionette_1: ['objMarionette_1', 'objMarionette_2', 'objMarionette_3', 'objMarionette_4', 'objMarionette_5'],
+};
+export const TREE_ART = { PLAINS, SNOWY_MOUNTAINS, NAMUH_WASTES, MARIONETTE_FOREST };

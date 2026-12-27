@@ -16,6 +16,7 @@ export class MapObjectModel {
         if (definition.rootBand) this.rootBand = definition.rootBand;   // a tree's lowest art px, its roots: drawn under whoever walks beside it (MapRenderer.renderSortedPass)
         this.spriteDy = definition.spriteDy || 0;   // drawn this many pixels lower than its cell's bottom edge (a castle tower's foot hangs into the row below)
         this.speed = definition.speed || 0.2;
+        if (definition.offbeat) this.offbeat = true;   // two of them do not move in step (MapRenderer)
         this.sheet = sheet; // resolved loader key (string), never the per-biome map
         this.character = definition.character || null; // an NPC drawn from a character sheet's idle row: { sheet, facing } (see MapRenderer.drawCharacterObject)
         this.castleGate = definition.castleGate || null; // a castle's gatehouse ('outer' / 'inner'): shown closed (frame 1) while that gate is shut (WorldManager.castleGatesShut)

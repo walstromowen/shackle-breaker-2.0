@@ -10,10 +10,12 @@
 //
 // A cell is a strip of FRAMES pictures, made one by one as they come to be shown and within BUDGET ms a frame; until its next is made it keeps its last.
 const T = 32, FRAMES = 12, SECONDS = 0.17, SHEET = 256, BUDGET = 4, KEEP = 1400;
-// the water's colour by depth, 0 at the shore to 1; its foam; whether waves roll in. `sea.look` names one: the sea's own, or the acid of the Craters' pools
+// the water's colour by depth, 0 at the shore to 1; its foam; whether waves roll in. `sea.look` names one: the sea's own, the acid of the Craters' pools,
+// or the still brown water of the Marionette Forest's bogs
 const LOOKS = {
     sea: { ramp: [[0, 158, 198, 176], [0.14, 118, 182, 172], [0.34, 80, 158, 166], [0.54, 54, 126, 152], [0.76, 38, 94, 132], [1, 29, 72, 110]], foam: [232, 240, 232], rolls: true },
     acid: { ramp: [[0, 190, 188, 96], [0.14, 168, 176, 62], [0.34, 138, 156, 40], [0.54, 112, 134, 30], [0.76, 90, 112, 26], [1, 74, 94, 24]], foam: [214, 226, 138], rolls: false },
+    bog: { ramp: [[0, 74, 66, 48], [0.14, 64, 60, 43], [0.34, 53, 53, 38], [0.54, 43, 46, 34], [0.76, 34, 38, 29], [1, 26, 30, 24]], foam: [112, 112, 80], rolls: false },
     chasm: { ramp: [[0, 8, 6, 14], [1, 8, 6, 14]], foam: [0, 0, 0], rolls: false, still: true },
 };
 // how far down, in px, the rock of a ravine is seen; how thick a natural bridge over one is, at its ends and in its middle; what is at the bottom, and

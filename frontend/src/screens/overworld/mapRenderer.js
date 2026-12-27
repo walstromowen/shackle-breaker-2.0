@@ -293,7 +293,7 @@ export class MapRenderer {
                 frameOffset = 0;
             } else {
                 const speed = obj.speed || 0.2;
-                frameOffset = ((totalTime / speed) | 0) % obj.frames;
+                frameOffset = ((totalTime / speed + (obj.offbeat ? ((obj.col * 7 + obj.row * 13) % obj.frames + obj.frames) % obj.frames : 0)) | 0) % obj.frames;
             }
         }
         // frames sit side by side in the object's own image, one object width apart

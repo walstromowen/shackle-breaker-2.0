@@ -53,7 +53,7 @@ const OBELISKS = [{ id: 'STRANGE_OBELISK', region: 48, chance: 0.1 }];
 export const BIOME_DEFINITIONS = {
     PLAINS: {
         id: 'PLAINS',
-        name: 'The Plains' /* shown on the overworld's status plaque */,
+        name: 'The Altus Plains' /* shown on the overworld's status plaque */,
         plateauWidth: 4 /* as in the snowy mountains: every step of a hill is at least 4 cells wide (default 2) */,
         hillField: 'massif' /* broad domes (see TerrainGenerator.getMassifValue) instead of the ridge-and-ring hill field */,
         stairChance: 1.0 /* chance that a 32 x 32 block gets stairs (the default is 0.35) ... */,
@@ -308,7 +308,7 @@ export const BIOME_DEFINITIONS = {
     },
     SNOWY_MOUNTAINS: {
         id: 'SNOWY_MOUNTAINS',
-        name: 'Snowy Mountains' /* shown on the overworld's status plaque */,
+        name: 'Panzeria' /* shown on the overworld's status plaque */,
         plateauWidth: 4 /* every step of a mountain is at least 4 cells wide (default 2): a ledge can be walked and a stair fits on it */,
         hillField: 'massif' /* broad domes (see TerrainGenerator.getMassifValue) instead of the ridge-and-ring hill field */,
         stairChance: 1.0 /* chance that a 32 x 32 block gets stairs (the default is 0.35) ... */,
@@ -894,6 +894,57 @@ BIOME_DEFINITIONS.NAMUH_RAVINE = {
     blobTileset: { ...BIOME_DEFINITIONS.NAMUH_WASTES.blobTileset, sea: { shallow: 'wastesRavineWall', deep: 'wastesRavineWall', look: 'chasm' } },
     minimap: { ...BIOME_DEFINITIONS.NAMUH_WASTES.minimap, grass: '#120e1a', dirt: '#120e1a', water: '#120e1a' },
     mapObjects: { _ANYWHERE: OBELISKS, _WALLS: [] },
+};
+
+/* The Marionette Forest (world/worldMap.js; world/landPlan.js MIRE): the swamp under the Blighted March, where it never stops raining. Thick with trees, its paths
+   churned to mud, bogs between them (MARIONETTE_BOG); and from the trees men hang in chains, and something works them like puppets (MARIONETTE_TREE). Its art:
+   tools/art/marionetteTileset.py. Nobody has built here. */
+BIOME_DEFINITIONS.MARIONETTE_FOREST = {
+    ...BIOME_DEFINITIONS.PLAINS,
+    id: 'MARIONETTE_FOREST',
+    name: 'The Marionette Forest',
+    blobTileset: {
+        groundTex: { primary: 'swampMatMoss', secondary: 'swampMatMud' },
+        primaryFloor: 'swampPrimaryFloor', secondaryFloor: 'swampSecondaryFloor', secondaryOnLevel: 'swampSecondaryOnLevel',
+        cliffFloor: 'swampCliffFloor', cliffWall: 'swampCliffWall', cliffExt: 'swampCliffExt', cliffExtStep: 'swampCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'swampCliffStairs',
+        stackShadows: true,
+        waterAnim: 'plainsWaterAnim', waterInterior: 'plainsWaterInterior',
+        litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'swampLitter' },
+    },
+    minimap: { grass: '#36402a', dirt: '#4e3a2c', water: '#3b73a6', rock: '#22281f', stair: '#c8c8a0' },
+    ambientLight: { r: 8, g: 16, b: 14, a: 0.24 },
+    allowedWeather: ['rain'],
+    permanentWeather: 'rain' /* it never stops (TimeSystem.permanentWeatherFor) */,
+    music: { day: 'blightedMarchBgm', night: 'blightedMarchBgm', battle: 'capitalBattleBgm' },
+    battleBackgrounds: { day: 'marionetteForestBattleBg', dusk: 'marionetteForestBattleBg', night: 'marionetteForestBattleBg' },
+    structures: { rate: 0, pools: [] },
+    landmarks: null,
+    mapObjects: {
+        _ANYWHERE: OBELISKS,
+        [CONFIG.TILE_TYPES.LAYER_2]: [
+            { chance: 0.012, id: 'DEAD_TREE' } /* (nearly all its trees are LandPlan's) */,
+            { chance: 0.024, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
+            { chance: 0.056, id: 'STICK' },
+            { chance: 0.105, rangeStart: 0.1, pool: ['SWAMP_BOULDER_1', 'SWAMP_BOULDER_2'] },
+            { chance: 0.203, rangeStart: 0.2, id: 'BONE_PILE' },
+            { chance: 0.36, rangeStart: 0.3, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] },
+        ],
+        [CONFIG.TILE_TYPES.LAYER_1]: [
+            { chance: 0.05, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] },
+            { chance: 0.06, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
+        ],
+    },
+    encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,
+    battles: { rate: 0.01, tables: { day: 'marionette_forest_battles_day', dusk: 'marionette_forest_battles_night', night: 'marionette_forest_battles_night', bloodMoon: 'marionette_forest_battles_night' } },
+};
+
+/* a bog in it (LandPlan.bogAt): the same land under still brown water (SeaRenderer, `look: 'bog'`), waded through at its edges, too deep in its middle */
+BIOME_DEFINITIONS.MARIONETTE_BOG = {
+    ...BIOME_DEFINITIONS.MARIONETTE_FOREST,
+    id: 'MARIONETTE_BOG',
+    blobTileset: { ...BIOME_DEFINITIONS.MARIONETTE_FOREST.blobTileset, groundTex: { primary: 'swampMatMud', secondary: 'swampMatMud' }, primaryFloor: 'swampSecondaryFloor', sea: { shallow: 'swampBogShallow', deep: 'swampBogDeep', look: 'bog' } },
+    minimap: { ...BIOME_DEFINITIONS.MARIONETTE_FOREST.minimap, grass: '#4e3a2c', dirt: '#4a4a32', water: '#2c3324' },
+    mapObjects: { _ANYWHERE: OBELISKS, _WALLS: [], [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.09, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] }] },
 };
 
 /* The ocean (world/ocean.js): beaches, the shallows one wades through (its LAYER_1), the deep nobody crosses (LAYER_0), islands and sandbars. All its dry
