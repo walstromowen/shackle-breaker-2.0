@@ -75,7 +75,7 @@ test('every scene holds together: its stages exist and are reached, its pictures
 });
 
 test('the people and the things of Namuh are drawn, heard and written of, and drop what exists', () => {
-    for (const id of ['NAMUH_DIMMED', 'NAMUH_DIMMED_BLADE', 'NAMUH_WARDEN', 'NAMUH_ELDER', 'NAMUH_CHILD', 'CODEY_ALLY']) {
+    for (const id of ['NAMUH_SHADOW', 'NAMUH_SHADOW_THIRST', 'NAMUH_WARDEN', 'NAMUH_ELDER', 'NAMUH_CHILD', 'CODEY_ALLY']) {
         const d = FOES[id];
         for (const key of [d.spriteOverworld, d.spritePortrait, d.crySound, d.deathSound]) assert.ok(asset(key), `${id}: ${key}`);
         for (const a of d.abilities || []) assert.ok(AbilityDefinitions[a], `${id}: ${a}`);
@@ -126,15 +126,18 @@ test('from the wreck to the other side of the glass: each scene springs where an
     assert.equal(first(E.namuh_well), 'not_yet');
     play('namuh_hearth'); play('namuh_slate');
     assert.equal(first(E.namuh_well), 'rope');
-    assert.ok(namuhPeople().dimmed);
+    const lie = () => p.village.burnt.map((c) => w._storyObjects().get(c.join())).filter(Boolean).length;
+    assert.ok(p.village.burnt.length >= 2 && lie() === p.village.burnt.length);
     play('namuh_well');
-    assert.ok(!namuhPeople().dimmed && gameState.quests.active.the_ones_who_stayed);
+    assert.equal(lie(), 0, 'they have got up');
+    assert.ok(gameState.quests.active.the_ones_who_stayed);
     assert.deepEqual(pin(), [p.hollow.fire]);
     assert.equal(step(p.hollow.fire), 'namuh_hollow');
     play('namuh_hollow');
     assert.deepEqual([first(E.namuh_elder), first(E.namuh_well)], ['waits', 'lamp']);
     play('namuh_well');
     assert.equal(first(E.namuh_well), 'lit');
+    assert.equal(lie(), p.village.burnt.length, 'and are back');
     assert.equal(w._storyObjects().get(p.village.well.join()), 'NAMUH_WELL_LIT');
     assert.equal(step(p.gate.slab), null, 'not before she has told of it');
     play('namuh_elder');

@@ -66,9 +66,9 @@ export function hallsPeople() {
 }
 
 /** Act IV, in Namuh (story/encounters/story/namuh.js): who stands at each of its places (world/namuhSites.js), in the order of its `stand` cells;
- *  `dimmed`: the ones in the village who do not move; `warden`: the man at the wall. */
+ *  `burnt`: do the shadows lie on the village's ground (they get up at the well, and are back once it is lit); `warden`: the man at the wall. */
 export function namuhPeople() {
-    const out = { wreck: [], village: [], hollow: [], gate: [], outside: [], dimmed: !has('namuh_mourned'), warden: !has('glacier_open') };
+    const out = { wreck: [], village: [], hollow: [], gate: [], outside: [], burnt: !has('namuh_mourned') || has('namuh_well_lit'), warden: !has('glacier_open') };
     const M = 'MENTORAS_NAMUH', N = 'NIKOLI_NAMUH', C = 'CODEY_NAMUH', stayed = ['NAMUH_ELDER', 'NAMUH_CHILD'];
     if (!has('namuh_reached')) return out;
     if (has('glacier_open')) { out.outside = [M, N, C]; out.village = stayed; if (has('warden_spared')) out.gate = ['NAMUH_WARDEN_STILL']; }

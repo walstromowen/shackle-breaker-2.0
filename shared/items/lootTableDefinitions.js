@@ -980,8 +980,8 @@ export const LootTableDefinitions = {
             { id: "panzerian_spring_inserts", dropRate: 0.02 },
         ]
     },
-    // Namuh (act IV): the Dimmed carry little; the Warden, what the wall was made with
-    "namuh_dimmed_drops": {
+    // Namuh (act IV): the Lost Shadows carry little; the Warden, what the wall is made of
+    "namuh_shadow_drops": {
         type: "independent",
         items: [
             { id: "shortsword", dropRate: 0.04 },

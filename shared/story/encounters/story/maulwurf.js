@@ -245,7 +245,7 @@ export const digDeep = story("dig_deep", "The Dig", "objMaulwurf", "tick", {
     slip: machine("Then the note under you changes. The lamps swing, all of them, the same way, and it is not down. The ledge the Maulwurf stands on is black dressed stone, and it is no longer there.", next("slip_n1"), { effect: "shake", sfx: "whispers", sfxVolume: 0.6 }),
     slip_n1: nikoliSays("\"Commander! Levers do nothing! Nikoli pulls, and she goes sideways!\"", next("slip_m1"), { effect: "shake" }),
     slip_m1: mentoras("\"It is the rift! Hold on to something! Codey, hold on to...\"", next("fall")),
-    fall: machine("You fall for a long time in a direction that has no name. There is violet on every side, thin as smoke, and all of it is streaming the other way, past you, up toward Altus. Somebody has hold of your hand. Then there is ground.",
+    fall: machine("You fall for a long time in a direction that has no name. There is violet on every side, thin as smoke, and all of it is streaming the other way, past you, up. Somebody has hold of your hand. Then there is ground.",
         [act("Hold on.", [grant("dig_done"), ...TO_NAMUH])], { effect: "shake", sfx: "cinematicBoom", sfxVolume: 0.6 }),
     // (a world from before there was a map, which has no Namuh in it)
     steps_n1: nikoliSays("\"Drill is finished, Commander. Nikoli also.\"", next("steps_m2")),

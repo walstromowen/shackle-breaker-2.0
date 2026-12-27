@@ -172,9 +172,8 @@ function namuhObjects(out, terrain) {
     const places = namuhPlaces(terrain);
     if (!places) return;
     const who = namuhPeople(), lit = storyHas('namuh_well_lit'), open = storyHas('glacier_open'), key = ([c, r]) => `${c},${r}`;
-    for (const p of Object.values(places)) for (const [k, id] of p.objects) out.set(k, id === 'NAMUH_WELL' && lit ? 'NAMUH_WELL_LIT' : id === 'NAMUH_GATE' && open ? 'NAMUH_GATE_OPEN' : id);
+    for (const p of Object.values(places)) for (const [k, id] of p.objects) out.set(k, /^NAMUH_SHADOW_/.test(id) && !who.burnt ? null : id === 'NAMUH_WELL' && lit ? 'NAMUH_WELL_LIT' : id === 'NAMUH_GATE' && open ? 'NAMUH_GATE_OPEN' : id);
     for (const [k, p] of Object.entries(places)) who[k].forEach((id, i) => { if (id) out.set(key(p.stand[i]), id); });
-    if (who.dimmed) for (const at of places.village.dimmed) out.set(key(at), 'NAMUH_DIMMED_STILL');
     if (who.warden) out.set(key(places.gate.warden), 'NAMUH_WARDEN_STILL');
 }
 

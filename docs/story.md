@@ -15,13 +15,19 @@ fall, when the player breaks out of the king's chain line. This page is a living
   (milky white; pink like a pearl at sunset). **Panzerians** are big, tundra-born master engineers: armor with blades, wrist crossbows, spring
   boots, gauntlets; swords forged with the Panzerian salt geysers. Few of them are left. Their symbol is a pouncing tiger. Tensions with Altus grow
   over the artifact.
-- **The Namuh** ("human" backwards): a people from **another plane**, who appeared at the start of the war. Nocturnal; they speak in sign language
-  and the smallest body language. The artifact drains their realm to power the magic of Altus. **Most of them are good**: they want to destroy the
-  artifact before it frees Dolos, to prevent a great catastrophe they know of from a time long past. Their elite are the **nightblades**.
+- **The Namuh** ("human" backwards): the people of Namuh, the grey land in the south that the Glass Glacier shuts in. Nobody in Altus had heard of
+  them before the war. Nocturnal; they speak in sign language and the smallest body language. **The tragedy of Namuh**: in a different age the
+  **artifact corrupted their land** and turned its people into **literal shadows**, burnt on the walls and the ground where they stood. Some of them
+  gained the power to turn into a shadow and back: it is called **casting your shadow**. Those few, the last living Namuh, are the **nightblades**,
+  Codey among them. When Altus dug the artifact up they were sent to stop the kingdom from using it any further, and from suffering the fate of
+  Namuh. **Most of them are good.**
+  - *Added for the game, to confirm:* they were glad of the artifact for a lifetime before that one morning; the same light fused the sand at the
+    land's edge into the **Glass Glacier**; it left a tear in the air, and was gone; a shadow does not grow old, which is how Codey can come from
+    another age and be about as old as Jacob; in the dark a shadow forgets its shape, and then whose it was (the **Lost Shadows**, fought there).
 - **The Infernus Kingdom**: an ancient kingdom **below the Altus Kingdom**, of the **ancestors of the Alterians**. Long before the book, it had the
   artifact too: its people went mad with it and the kingdom was destroyed. Altus is repeating its history without knowing it. The catacombs under the
   mysterious altar lead down toward it, and an **Infernus Sentinel** guards each doorway (see below).
-  - *Likely link, to confirm:* the "great catastrophe from a time long past" the Namuh know of is the fall of Infernus.
+  - *Open question:* which had the artifact first, Namuh or Infernus, and how it went from the one to the other.
   - *Open question:* how the artifact came back to the surface (the meteor shower) after Infernus fell with it.
 - **On the game's world map** (shared/world/realms.js) there are six: the **Altus Kingdom** (the Altus Plains, the Blighted March and the Marionette
   Forest), the **Shifting Sands** (the desert), **Panzeria** (the snowy mountains), **Namuh** (the Namuh Wastes, shut in on every side, against the land and the sea, by the Glass Glacier, a sheer wall of glass nobody can cross), **Infernus** (the Craters) and the **Milky Sea** (the ocean).
@@ -51,9 +57,10 @@ fall, when the player breaks out of the king's chain line. This page is a living
   construct, the **Maulwurf** ("mole" in Alterian), can dig up into the capital.
 - **The other stones kept falling all through the war**, one here, one there, year after year. (Not all on one night.)
 - **Magic** came with the artifact. It is like a science, neither good nor bad: the energy for a spell must come **from the caster or from someone
-  else**. The artifact draws it from the Namuh's realm; in the game, what a character learns of it (each Insight read) and the cruelty of their choices take a piece of them (corruption, the shackles). Casting itself costs nothing of it.
+  else**. In the game, what a character learns of it (each Insight read) and the cruelty of their choices take a piece of them (corruption, the shackles). Casting itself costs nothing of it.
 - Those who use the artifact's power go wild-eyed and laugh without end. People who never use it are mocked as **"lightweights"**.
-- **SECRET: Dolos**, an ancient being, is bound inside the artifact and slowly working his way out. He corrupts the king.
+- **SECRET: Dolos**, an ancient being **from another world**, is trapped inside the artifact and slowly working his way out. He subtly manipulates the king, and
+  he pulled the strings of the war (below).
 
 ## People
 
@@ -101,7 +108,9 @@ fall, when the player breaks out of the king's chain line. This page is a living
 1. The artifact comes after a meteor shower. An expedition (Mentoras, the king, Darius, Jacob) finds it in the ruins under the capital, before a
    rift, and brings it home; Jacob dies to its dark power.
 2. Years of plenty and festivity in Altus; magic spreads; the first madness. Tensions with Panzeria over the artifact (the book's chapters 1 and 2).
-3. The war. The Namuh appear and, with Panzeria, attack the capital ("the battle beneath no banner") to destroy the artifact. Mentoras and a
+3. The war. The nightblades are sent to Altus to stop it from using the artifact. The Panzerian army comes to the same meeting, at the same time, to demand equal
+   use of it. **No side truly wants to fight.** Dolos, through the king, sees to it that they do, and the meeting ends in a battle ("the battle beneath no
+   banner"): the war between the ancient allies Altus and Panzeria, and the newly discovered Namuh. Mentoras and a
    nightblade fight to a standstill; the king breaks it up with the artifact's magic and binds the nightblade and a Panzerian general in magical
    chains. Mentoras scolds the king and tries to destroy the artifact; the king stops him and sends him to prison with them.
 4. The king sends Jaeger after Gwen and her younger son; they escape to the rangers.
@@ -151,25 +160,23 @@ fall, when the player breaks out of the king's chain line. This page is a living
   ever said to him was that he was not good enough." At the end of the
   tunnel the drill turns in open air: a ledge of black dressed stone, steps as tall as a man, one low hum. They never reach the steps. The
   Maulwurf has broken into the rift from the side; the ledge goes, the levers do nothing, and the four of them fall "in a direction that has no
-  name", past the violet that streams up toward Altus. (A world begun before there was a world map has no Namuh: there they stop at the steps.)
+  name", past violet that streams up the other way. (A world begun before there was a world map has no Namuh: there they stop at the steps.)
 - **Act 4, Namuh** (encounters/story/namuh.js, world/namuhSites.js; quests "The Wrong Side", "No One Raises a Voice", "The Ones Who Stayed",
   "Hands on the Glass"). Nobody can walk into Namuh, or sail to it: the **Glass Glacier** closes it on every side, coast and all. Its hollows can
-  be explored from outside, and in some there are prints of open hands in the glass, small ones too, but none leads through.
+  be explored from outside, and in some there are the shadows of open hands in the glass, small ones too, but none leads through.
   - *The Wrong Side*: they wake beside the wreck, in the grey. Codey puts his hand on the ground and signs: home.
-  - *No One Raises a Voice*: a swept village, everyone in it standing still: **the Dimmed**, who let their own light go to give it back to the
-    land, and in whom something else now listens. Over a hearth is a board with seven open hands: the seven the Namuh sent to Altus to ask what was
-    happening to them. "We thought they were surrendering. We gave them bread, and we shut the gate." (Mentoras was there.) On the school's wall
-    are the signs Codey taught them all, the last of them *evening*: Namuh had no sun, but one long everlasting evening, and drew its light
-    from wells. Every spell and every festival light in Altus was that evening. At the well the Dimmed turn round, all at once, all the same way.
-  - *The Ones Who Stayed*: eleven left in a hollow, an old woman and children who have never seen the evening. Codey's own name is **Elsali**. They
-    asked, then asked with pictures, then sent their nightblades, "and that, you could read". Asked what speaks to the Dimmed, the elder covers
-    her ears and points down: "Before. It was before." **SECRET, only hinted: Dolos, and Infernus.** She gives them the last thread of the evening;
-    let down into the well (past what sits in it) it lights one small village. Then Mentoras tells her that he carried the stone up the stairs.
-    She turns his hands over, opens them and lifts them, empty: now he knows how to ask.
-  - *Hands on the Glass*: the Namuh made the wall themselves, everyone who could stand, by putting their hands to the sand and letting it burn, to
-    hold in what was left, and shut out those still outside, Codey among them. It opens to an open hand held up, from either side, if its keeper
-    lets it. **The Warden**, the elder's brother, who taught Codey his letters, has not taken his hands off it since the first night, and has gone
-    shackled there. Beaten, he begs to be let back to it; the player has them all put their hands up in his place (he sleeps, and lives), or lets
-    him rest (he dies). The slab stays open, both ways, for good.
-  - Outside, under the thunder, Mentoras: "It was never ours to put an end to. We are giving it back." The Maulwurf, the tunnel and the stair are gone, so
+  - *No One Raises a Voice*: a village with nobody in it but their shadows, burnt on the walls and the ground. In the first house, the empty pegs of
+    the nightblades' cloaks, and a painted board: they were sent to Altus with open hands. "We thought they were surrendering." On the school's wall a
+    teacher's shadow is teaching three small ones the sign for *light*. At the well Codey **casts his shadow**, and then others come off the walls.
+  - *The Ones Who Stayed*: an old woman, too old to be sent, keeps a fire up for ten shadows too young to have learned to cast. Codey's own name is
+    **Elsali**. She tells of the lifetime they had the "star", and of the morning it opened. **SECRET, only hinted:** "It is not empty. It was never
+    empty." Her lamp, hung in the village well (past what sits in the dark there), gives the shadows their edges back. Then Mentoras tells her who dug
+    the artifact up, and he and Nikoli tell of **the meeting**: nobody packed for war; the king gave the order; "it was his voice, and they were not his
+    words. He looked as surprised as I was." The elder: "It never shouts. It finds one man, and tells him what he is already afraid of."
+  - *Hands on the Glass*: only a shadow goes through the glass; that is how the nightblades left. The shadows of all who ran for the edge that morning
+    are in it still, and if they push, it opens. **The Warden**, the elder's brother, who taught Codey to cast, has held it shut since the nightblades
+    left, so that nobody should come in and want what did this, and has gone shackled there. Beaten, he begs to be let back to it; the player has them
+    all show him their open hands (he sleeps, and lives), or lets him rest (he becomes a shadow). The glass stays open, both ways, for good.
+  - Outside, under the thunder, Mentoras: "They had that stone a lifetime before it opened. We have not had our morning yet." It must go all the way back,
+    through the front of the rift. The Maulwurf, the tunnel and the stair are gone, so
     they need another way under the capital, and "there is one more man in it who went down those stairs with me". **Still to be written.**

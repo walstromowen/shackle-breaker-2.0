@@ -1631,19 +1631,19 @@ export const ENTITY_DEFINITIONS = {
             baseAttack: { slash: 3, pierce: 2, dark: 1 }
         },
         equipment: { ...HUMANOID_TEMPLATE.equipment, mainHand: "dagger", torso: "leather_armor" },
-        abilities: [...REGULAR_HUMANOID_ABILITIES, "quick_stab", "hit_and_run"],
+        abilities: [...REGULAR_HUMANOID_ABILITIES, "quick_stab", "hit_and_run", "hide"],   // (hide: he casts his shadow)
         tags: [...HUMANOID_TEMPLATE.tags, "SOLDIER", "NAMUH"]
     },
 
     /* ---- Namuh (act IV: story/encounters/story/namuh.js; art, from the nightblades' and the Shadow Caster's sheets: tools/art/namuhAct.py) ----
-       The Dimmed: Namuh who gave their light away, or had it taken, and were left standing. What moves them now is what moves everyone who has gone
-       shackled. A nightblade's hands remember the blade: quick, and brittle. The light hurts them; there is nothing in them for the dark to take. */
-    "NAMUH_DIMMED": {
+       The Lost Shadows: what the light left of the Namuh, off the walls it burnt them on. In the dark they have forgotten whose they were, and what moves
+       them now is what moves everyone who has gone shackled. A nightblade's hands remember the blade: quick, and brittle. The light hurts them. */
+    "NAMUH_SHADOW": {
         ...HUMANOID_TEMPLATE,
-        name: "Dimmed",
+        name: "Lost Shadow",
         level: 1,
-        spriteOverworld: "namuhDimmedSprite",
-        spritePortrait: "namuhDimmedBattle",
+        spriteOverworld: "namuhShadowSprite",
+        spritePortrait: "namuhShadowBattle",
         crySound: "unsheathSwordSfx",       // (the Namuh have no cry)
         deathSound: "unsheathSwordSfx",
         attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 8, strength: 10, dexterity: 17, intelligence: 6, attunement: 9 },
@@ -1656,16 +1656,16 @@ export const ENTITY_DEFINITIONS = {
         },
         equipment: { ...HUMANOID_TEMPLATE.equipment, mainHand: "shortsword" },
         currencyReward: { min: 4, max: 14 },
-        lootTableId: "namuh_dimmed_drops",
-        abilities: ["rest", "slash", "quick_stab", "hit_and_run"],
+        lootTableId: "namuh_shadow_drops",
+        abilities: ["rest", "slash", "quick_stab", "hit_and_run", "hide"],
         tags: [...HUMANOID_TEMPLATE.tags, "NAMUH", "CURSED", "SHADOW"]
     },
-    "NAMUH_DIMMED_BLADE": {   // the other half of a pair: she drinks what she cannot make any more
+    "NAMUH_SHADOW_THIRST": {   // the other half of a pair: no shape left of its own, so it takes some of yours
         ...HUMANOID_TEMPLATE,
-        name: "Dimmed Blade",
+        name: "Thirsting Shadow",
         level: 1,
-        spriteOverworld: "namuhDimmedSprite",
-        spritePortrait: "namuhDimmedBladeBattle",
+        spriteOverworld: "namuhShadowSprite",
+        spritePortrait: "namuhShadowThirstBattle",
         crySound: "unsheathSwordSfx",
         deathSound: "unsheathSwordSfx",
         attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 8, strength: 8, dexterity: 13, intelligence: 9, attunement: 12 },
@@ -1678,11 +1678,11 @@ export const ENTITY_DEFINITIONS = {
         },
         equipment: { ...HUMANOID_TEMPLATE.equipment, mainHand: "shortsword" },
         currencyReward: { min: 4, max: 14 },
-        lootTableId: "namuh_dimmed_drops",
+        lootTableId: "namuh_shadow_drops",
         abilities: ["rest", "slash", "spirit_reap", "drain_life"],
         tags: [...HUMANOID_TEMPLATE.tags, "NAMUH", "CURSED", "SHADOW", "MAGICAL"]
     },
-    // The Warden of the Glass: the last of those who raised the Glass Glacier, and Codey's teacher once. He has kept his hands on it since, and what
+    // The Warden of the Glass: Codey's teacher once. He holds the Glass Glacier shut behind the nightblades it let out. He has kept his hands on it since, and what
     // was behind his eyes went into the wall. Glass and light, as the wall is; a hammer goes through both. (Tuned with tools/krakenSim.mjs.)
     "NAMUH_WARDEN": {
         ...HUMANOID_TEMPLATE,

@@ -20,6 +20,7 @@ const npcBody = (entityId, facing = 'DOWN') => {
 };
 
 const SLAB = { spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } };
+const NAMUH_BURNT = { spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: false, isGround: true, underlay: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'namuh_shadow', isRepeatable: true } };
 const NAMUH_HOUSE = { spriteX: 0, spriteY: 0, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } };
 const glassCrag = (sheet, w, h) => ({ sheet, spriteX: 0, spriteY: 0, width: w, height: h, isSolid: true, isGround: false, isAnchor: true, blocksLight: 3,
     hitboxes: [{ xOffset: 0, yOffset: -1, w, h: 2 }], clearance: { left: 1, right: w, up: h - 1, down: 1 } });
@@ -717,15 +718,17 @@ export const MAP_OBJECTS_DEFINITIONS = {
     JAEGER_HALLS: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'jaeger_halls', isRepeatable: true } },
     NIKOLI_HALLS: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli_halls', isRepeatable: true } },
     // ---- act IV, in Namuh (world/namuhSites.js, story/encounters/story/namuh.js; art: tools/art/namuhAct.py) ----
-    // a slab at the foot of the Glass Glacier with the prints of many hands in it: in its hollows (landPlan.js GLACIER.HOLDS), and the one that opens
+    // a slab at the foot of the Glass Glacier with the shadows of many hands on it, burnt from within: in its hollows (landPlan.js GLACIER.HOLDS), and the one that opens
     GLASS_HANDS: { sheet: 'objGlassHands', ...SLAB, interaction: { type: 'ENCOUNTER', id: 'glass_hands', isRepeatable: true } },
     NAMUH_GATE: { sheet: 'objGlassHands', ...SLAB, interaction: { type: 'ENCOUNTER', id: 'namuh_gate', isRepeatable: true } },
     NAMUH_GATE_OPEN: { sheet: 'objGlassHandsOpen', ...SLAB, interaction: { type: 'ENCOUNTER', id: 'namuh_gate', isRepeatable: true },
         light: { hasLight: true, radius: 6, color: '190, 236, 255', maxAlpha: 0.8, flickerSpeed: 0.02, flickerAmp: 0.15 } },
     MAULWURF_WRECK: { sheet: 'objMaulwurfWreck', spriteX: 0, spriteY: 0, width: 6, height: 5, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 6, h: 2 },
         interaction: { type: 'ENCOUNTER', id: 'maulwurf_wreck', isRepeatable: true } },
-    NAMUH_HOUSE_1: { sheet: 'objNamuhHouse1', ...NAMUH_HOUSE, interaction: { type: 'ENCOUNTER', id: 'namuh_cottage', isRepeatable: true } },
+    // the cottages, each with somebody's shadow burnt on its wall; and the shadows on the ground, two tiles by three, their feet in the row they stand on
+    NAMUH_HOUSE_1: { sheet: 'objNamuhHouse3', ...NAMUH_HOUSE, interaction: { type: 'ENCOUNTER', id: 'namuh_cottage', isRepeatable: true } },
     NAMUH_HOUSE_2: { sheet: 'objNamuhHouse2', ...NAMUH_HOUSE, interaction: { type: 'ENCOUNTER', id: 'namuh_cottage', isRepeatable: true } },
+    NAMUH_HOUSE_3: { sheet: 'objNamuhHouse4', ...NAMUH_HOUSE, interaction: { type: 'ENCOUNTER', id: 'namuh_cottage', isRepeatable: true } },
     NAMUH_HOUSE_HEARTH: { sheet: 'objNamuhHouse1', ...NAMUH_HOUSE, interaction: { type: 'ENCOUNTER', id: 'namuh_hearth', isRepeatable: true } },
     NAMUH_SLATE: { sheet: 'objNamuhSlate', spriteX: 0, spriteY: 0, width: 4, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 4, h: 1 },
         interaction: { type: 'ENCOUNTER', id: 'namuh_slate', isRepeatable: true } },
@@ -733,7 +736,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
         interaction: { type: 'ENCOUNTER', id: 'namuh_well', isRepeatable: true } },
     NAMUH_WELL_LIT: { sheet: 'objNamuhWellLit', spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
         light: { hasLight: true, radius: 9, color: '190, 168, 255', maxAlpha: 0.85, flickerSpeed: 0.02, flickerAmp: 0.15 }, interaction: { type: 'ENCOUNTER', id: 'namuh_well', isRepeatable: true } },
-    NAMUH_DIMMED_STILL: { ...npcBody('NAMUH_DIMMED'), interaction: { type: 'ENCOUNTER', id: 'namuh_dimmed', isRepeatable: true } },
+    NAMUH_SHADOW_1: { sheet: 'objNamuhShadow1', ...NAMUH_BURNT },
+    NAMUH_SHADOW_2: { sheet: 'objNamuhShadow2', ...NAMUH_BURNT },
+    NAMUH_SHADOW_3: { sheet: 'objNamuhShadow3', ...NAMUH_BURNT },
     NAMUH_ELDER: { ...npcBody('NAMUH_ELDER'), interaction: { type: 'ENCOUNTER', id: 'namuh_elder', isRepeatable: true } },
     NAMUH_CHILD: { ...npcBody('NAMUH_CHILD'), interaction: { type: 'ENCOUNTER', id: 'namuh_child', isRepeatable: true } },
     NAMUH_WARDEN_STILL: { ...npcBody('NAMUH_WARDEN'), interaction: { type: 'ENCOUNTER', id: 'namuh_warden_after', isRepeatable: true } },

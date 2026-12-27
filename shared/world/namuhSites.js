@@ -4,7 +4,7 @@
    They are squares of the land plan (landPlan.js, kind WASTE), one after the other along its own ways, so the beaten path leads from each to the next:
 
      wreck    where the Maulwurf comes down, five squares in from the glacier
-     village  a village of the Namuh, two squares on: cottages, a well, a school's wall
+     village  a village of the Namuh, two squares on: cottages, a well, a school's wall, and shadows on the ground (`burnt`) with nobody to throw them
      hollow   where the last of them hide, the next one
      gate     the foot of the Glass Glacier, and the slab in it that opens (GLASS_HANDS); `outside` is the same slab on the forest's side of the wall
 
@@ -143,9 +143,9 @@ function villageAt(terrain, n) {
     L.clear(12, 9);
     const well = L.near('NAMUH_WELL', 2, 1, 6), slate = well && L.near('NAMUH_SLATE', 5, -4), hearth = slate && L.near('NAMUH_HOUSE_HEARTH', -11, -3);
     if (!hearth) return null;
-    const houses = [[-3, -8], [12, 1], [-12, 7], [7, 10], [-3, 12], [14, 9], [15, -7]].map(([x, y], i) => L.near(i & 1 ? 'NAMUH_HOUSE_1' : 'NAMUH_HOUSE_2', x, y, 5)).filter(Boolean);
-    const dimmed = [[-3, 2], [5, 4], [-1, -2]].map(([x, y]) => L.person(well[0] + x, well[1] + y)), stand = [L.person(well[0] - 2, well[1] + 1), L.person(well[0] + 3, well[1] + 1)];
-    return houses.length >= 2 && [...dimmed, ...stand].every(Boolean) ? { x: n.x, y: n.y, objects: L.objects, stand, dimmed, well, slate, hearth, houses, land: L.person(well[0], well[1] + 4) } : null;
+    const houses = [[-3, -8], [12, 1], [-12, 7], [7, 10], [-3, 12], [14, 9], [15, -7]].map(([x, y], i) => L.near(`NAMUH_HOUSE_${[2, 1, 3][i % 3]}`, x, y, 5)).filter(Boolean);
+    const burnt = [[-5, 3], [5, 5], [-5, -3], [1, 9]].map(([x, y], i) => L.near(`NAMUH_SHADOW_${i % 3 + 1}`, x + 2, y + 1, 5)).filter(Boolean), stand = [L.person(well[0] - 2, well[1] + 1), L.person(well[0] + 3, well[1] + 1)];
+    return houses.length >= 2 && burnt.length >= 2 && stand.every(Boolean) ? { x: n.x, y: n.y, objects: L.objects, stand, burnt, well, slate, hearth, houses, land: L.person(well[0], well[1] + 4) } : null;
 }
 function hollowAt(terrain, n) {
     const L = new Layout(terrain, n.x, n.y);

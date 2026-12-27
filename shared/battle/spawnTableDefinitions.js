@@ -394,8 +394,8 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'SHACKLED_SPIRIT', weight: 55, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'NAMUH_DIMMED', weight: 25 },
-                    { id: 'NAMUH_DIMMED_BLADE', weight: 20 }
+                    { id: 'NAMUH_SHADOW', weight: 25 },
+                    { id: 'NAMUH_SHADOW_THIRST', weight: 20 }
                 ]
             },
             {

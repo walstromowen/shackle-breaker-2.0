@@ -841,7 +841,7 @@ export const QuestDefinitions = {
         id: "no_one_raises_a_voice",
         name: "No One Raises a Voice",
         autoComplete: true,
-        description: "A village of the Namuh. Nothing in it is burned or broken, and the people in it do not move. Somebody should know what happened here. Look at the first house, at the wall of the school, and then at the well.",
+        description: "A village of the Namuh, with nobody in it. Their shadows are on the walls and on the ground, where they stood. Somebody should know what happened here. Look at the first house, at the wall of the school, and then at the well.",
         objectives: [
             { id: "obj_hearth", type: "milestone", targetId: "namuh_hearth_seen", amount: 1, description: "Go into the first house, on the west side" },
             { id: "obj_slate", type: "milestone", targetId: "namuh_slate_seen", amount: 1, description: "Read the school's wall" },
@@ -853,7 +853,7 @@ export const QuestDefinitions = {
         id: "the_ones_who_stayed",
         name: "The Ones Who Stayed",
         autoComplete: true,
-        description: "When it was bad, people went on along the path, past the last house. If there is anyone left in Namuh, that is where they are.",
+        description: "Not everyone could be sent to Altus. Some were too old, and some were too small. If there is anyone left in Namuh, they are along the path, past the last house.",
         objectives: [
             { id: "obj_found", type: "milestone", targetId: "namuh_found", amount: 1, description: "Follow the path out of the village" },
             { id: "obj_well", type: "milestone", targetId: "namuh_well_lit", amount: 1, description: "Take the elder's lamp to the village well" },
@@ -867,7 +867,7 @@ export const QuestDefinitions = {
         id: "hands_on_the_glass",
         name: "Hands on the Glass",
         autoComplete: true,
-        description: "The Namuh made the wall themselves, with their hands, to keep in what was left. It opens to a hand held up and open, from either side, if the one who keeps it lets it. He taught Codey his letters. He has not taken his hands off the glass since the first night.",
+        description: "The glass is where the light stopped. Only a shadow goes through it, and the shadows of everyone who ran for the edge that morning are in it still. If they push, it opens. The elder's brother holds it shut. He taught Codey to cast, and he has not taken his hands off the glass since the nightblades left.",
         objectives: [
             { id: "obj_warden", type: "milestone", targetId: "glacier_open", amount: 1, description: "Go to the Warden, at the foot of the Glass Glacier in the north" },
             { id: "obj_left", type: "milestone", targetId: "namuh_left", amount: 1, description: "Go through the glass" }
