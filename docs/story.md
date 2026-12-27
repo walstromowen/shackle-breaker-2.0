@@ -30,7 +30,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
 - **The Infernus Kingdom**: an ancient kingdom **below the Altus Kingdom**, of the **ancestors of the Alterians**. Long before the book, in the same past age as the tragedy of Namuh, it had the
   artifact too. It embraced it, and the Namuh paid for that first; then its own people went mad with it, and the kingdom was destroyed. Altus is repeating its history without knowing it. The catacombs under the
   mysterious altar lead down toward it, and an **Infernus Sentinel** guards each doorway (see below).
-  - *Open question:* how the artifact came back to the surface (the meteor shower) after Infernus fell with it.
+  - **How the artifact came back**: it lay where Infernus had left it until **about 10 years before the game**, when an expedition from Altus went down into
+    the ruins and brought it up (see "The stones, the artifact and magic").
 - **On the game's world map** (shared/world/realms.js) there are six: the **Altus Kingdom** (the Altus Plains, the Blighted March and the Marionette
   Forest), the **Shifting Sands** (the desert), **Panzeria** (the snowy mountains), **Namuh** (the Namuh Wastes, shut in on every side, against the land and the sea, by the Glass Glacier, a sheer wall of glass nobody can cross), **Infernus** (the Craters) and the **Milky Sea** (the ocean).
 - **The Shackle Breakers**: runaways from the king's prisons, bound in magical chains. Rumoured to be a myth. The player is one.
@@ -50,15 +51,17 @@ fall, when the player breaks out of the king's chain line. This page is a living
 
 ## The stones, the artifact and magic
 
-- **The artifact** is the first and **brightest** stone. It came **before the war**, found after a meteor shower some 3 to 5 years before the story
-  opens. The king called it a gift and built a palace and a shrine to it.
-- **Where it was found**: not where it fell from the sky. The expedition (Mentoras, the king, Governor Darius and Jacob) found it in **ruins under
-  the capital, older than Altus**, lying before a **spatial rift**. Destroying it means taking it **back through the rift it came out of** (Codey's
+- **The artifact** is the first and **brightest** stone. It fell in an age long past (most people think it came down in their own time, like the
+  others) and was found **before the war, about 10 years before the game** (about 5 before the book opens). The king called it a gift and built a palace and a shrine to it.
+- **Where it was found: the expedition into Infernus.** Mentoras, his son **Jacob** and the king went down (with Governor Darius, in the book) into what is
+  left of Infernus, **ruins under the capital, older than Altus**. **The dead rose against them.** At that time magic was unheard of outside legends, and
+  the undead were an utter shock to everyone. After the battle they found the artifact, lying before a **spatial rift**, and **it absorbed Jacob**. Not long before,
+  Mentoras had told him he was not good enough: his last words to his son, and his deepest regret. Destroying it means taking it **back through the rift it came out of** (Codey's
   idea; Mentoras once tried to break it, and "it did not break. I did."). The way down: the capital is shut and the king sealed its stair, so the
   heroes go under it, through the **Panzerian halls** (stone pillars, rivers of lava, a steam-and-iron Panzerian city), where a Panzerian digging
   construct, the **Maulwurf** ("mole" in Alterian), can dig up into the capital.
 - **The other stones kept falling all through the war**, one here, one there, year after year. (Not all on one night.)
-- **Magic** came with the artifact. It is like a science, neither good nor bad: the energy for a spell must come **from the caster or from someone
+- **Magic** came with the artifact; before it, magic was only a legend. It is like a science, neither good nor bad: the energy for a spell must come **from the caster or from someone
   else**. In the game, what a character learns of it (each Insight read) and the cruelty of their choices take a piece of them (corruption, the shackles). Casting itself costs nothing of it.
 - Those who use the artifact's power go wild-eyed and laugh without end. People who never use it are mocked as **"lightweights"**.
 - **SECRET: Dolos**, an ancient being **from another world**, is trapped inside the artifact and slowly working his way out. He subtly manipulates the king, and
@@ -75,8 +78,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
 - **Gwen Mentoras**: his wife. Joyful, wise, a hunter and healer, later a ranger; bow and arrows. After the Namuh attack she flees with their
   younger son to the rangers and searches for Cornelius.
 - **The Mentoras sons**: two. **Jacob** is the elder; the **younger son** has no name yet (he flees with Gwen to the rangers).
-- **Jacob Mentoras**: their elder son, dead five years when the book opens. On the expedition that brought the artifact back, the artifact's dark power
-  raised the dead and killed him. Mentoras's last words to him were harsh: "Not good enough."
+- **Jacob Mentoras**: their elder son, dead five years when the book opens. On the expedition that brought the artifact back (about 10 years before the game),
+  the artifact **absorbed** him, after the battle with the undead. Mentoras's last words to him were harsh: "Not good enough."
   - **SECRET: Dolos is Jacob** (revealed at the end).
 - **The king**: called **Saul** in the book's chapters and **Belshazzar Altus** in the outline (the game never names him yet). Kind at first, slowly
   corrupted by the artifact and Dolos. Uses its magic (lights and quells fire). Turns on Mentoras after the attack on the capital; goes mad; the
@@ -107,8 +110,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
 
 ## The story, in order
 
-1. The artifact comes after a meteor shower. An expedition (Mentoras, the king, Darius, Jacob) finds it in the ruins under the capital, before a
-   rift, and brings it home; Jacob dies to its dark power.
+1. About 10 years before the game, an expedition (Mentoras, Jacob, the king, Darius) goes down into the ruins of Infernus under the capital, fights the
+   undead there, and finds the artifact before a rift. It absorbs Jacob. They bring it home, and magic with it.
 2. Years of plenty and festivity in Altus; magic spreads; the first madness. Tensions with Panzeria over the artifact (the book's chapters 1 and 2).
 3. The war. The nightblades are sent to Altus to stop it from using the artifact. The Panzerian army comes to the same meeting, at the same time, to demand equal
    use of it. **No side truly wants to fight.** Dolos, through the king, sees to it that they do, and the meeting ends in a battle ("the battle beneath no
@@ -134,7 +137,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
 - **Act 3, second half: the way below** (story/encounters/story/heroesNorth.js, hoodedStranger.js): once the camp's story is settled (the reunion, the brothers,
   or Mentoras freed from Jaeger, in which case Nikoli has tracked Jaeger to the camp and arrives first), the three heroes sit around the fire
   (quest "Around the Fire"). They plan to take the stone back through the rift; Nikoli lets slip who was on the expedition ("And the boy. Jacob.")
-  and Mentoras goes quiet. Little more is said of it yet. The way under the capital is under the Panzerian outpost by the camp: "Storm the
+  and Mentoras goes quiet. He tells of Infernus, ten years ago, and of the dead getting up, but not what became of his son. The way under the capital is under the Panzerian outpost by the camp: "Storm the
   Outpost" (the gate's sentries, then its war beast, a Panzerkamfer; the player fights alone, the three are busy with the rest of the garrison),
   then "The Halls Below": a hatch in the yard. Nikoli picks it; he and Mentoras stay up top to hold the yard ("You go down first. Find the
   Maulwurf."), and the player goes down alone.
@@ -172,8 +175,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
     teacher's shadow is teaching three small ones the sign for *enough*: the Namuh said no to the artifact. "Somebody else said yes." At the well Codey **casts his shadow**, and then others come off the walls.
   - *The Ones Who Stayed*: an old woman, too old to be sent, keeps a fire up for ten shadows too young to have learned to cast. Codey's own name is
     **Elsali**. She tells how they sent the "star" away, how Infernus kept it, and of the morning Namuh paid. **SECRET, only hinted:** "It is not empty. It was never
-    empty." Her lamp, hung in the village well (past what sits in the dark there), gives the shadows their edges back. Then Mentoras tells her who dug
-    the artifact up, and he and Nikoli tell of **the meeting**: nobody packed for war; the king gave the order; "it was his voice, and they were not his
+    empty." Her lamp, hung in the village well (past what sits in the dark there), gives the shadows their edges back. Then Mentoras tells her of
+    the expedition, all of it for the first time: the dead, what he said to his son, and how the stone "drank him in". He and Nikoli tell of **the meeting**: nobody packed for war; the king gave the order; "it was his voice, and they were not his
     words. He looked as surprised as I was." The elder: "It never shouts. It finds one man, and tells him what he is already afraid of."
   - *Hands on the Glass*: only a shadow goes through the glass; that is how the nightblades left. The shadows of all who ran for the edge that morning
     are in it still, and if they push, it opens. **The Warden**, the elder's brother, who taught Codey to cast, has held it shut since the nightblades

@@ -146,7 +146,7 @@ const either = (id, yes, no) => [
 
 /* "Around the Fire": part of the Hooded Stranger's own conversation (hoodedStranger.js opens on it once what waited in the camp is over:
    story/heroes.js campSettled), so a party goes through it as one. Its stages are council_*; voiceLines.js reads a stage id ending _n1 as Nikoli's.
-   Only what is needed is said: the expedition is named, and who was on it, and Mentoras goes quiet at his son's name; how Jacob died, and what
+   Only what is needed is said: the expedition is named, and who was on it, and Mentoras goes quiet at his son's name; what became of Jacob, and what
    the voices are, are not said (docs/story.md). */
 /** The council's first stage ("pursuer": Nikoli has just come in out of the snow, on his brother's trail: told once, for the world). */
 export const councilOpening = () => (heroesOutcome() === 'pursuer' && !has('nikoli_arrived') ? (has('nikoli_met') ? 'council_arrived' : 'council_arrived_u') : 'council_sit_m1');
@@ -174,11 +174,12 @@ export const COUNCIL_STAGES = {
         next("council_codey_m1")),
     council_codey_m1: mentoras("\"He says it does not belong here. His people know who pays for it. He says put it back where it came from.\"", next("council_codey_n1")),
     council_codey_n1: nikoliSays("\"Where it come from? Sky. Is falling star, da? Everybody know.\"", next("council_codey_m2")),
-    council_codey_m2: mentoras("\"It fell.\" [pause] \"It did not land where you think.\"", next("council_lore")),
+    council_codey_m2: mentoras("\"It fell.\" [pause] \"Not in our time. It was here long before there was an Altus for it to fall on.\"", next("council_lore")),
 
     // ---- the expedition: who went down, and the name he will not talk about ----
     council_lore: told("Mentoras is quiet for a while. When he speaks again it is to the fire, not to any of you.", next("council_lore_m1")),
-    council_lore_m1: mentoras("\"There are ruins under the capital. Older than the keep. Older than Altus. The night the stars fell, the light went down into them, and the king sent us down after it.\"", next("council_lore_m2")),
+    council_lore_m1: mentoras("\"There are ruins under the capital. Older than the keep. Older than Altus. The old maps call them Infernus. Ten years ago the king went down to see what was left of it, and I went with him.\"", next("council_dead_m1")),
+    council_dead_m1: mentoras("\"The world was simpler then. The dead stayed where you put them.\" [pause] \"Down there they got up off the floor. None of us had a word for it. We fought them because they were in front of us.\"", next("council_lore_m2")),
     council_lore_m2: mentoras("\"Deep under, there was a tear in the air. A rift. It hummed, the way the stone hums now. And the stone was lying before it, as if something had set it down.\"", next("council_lore_n1")),
     council_lore_n1: nikoliSays("\"Nikoli remember. King's expedition. Commander, king himself, Governor Darius. And the boy. Jacob.\"", next("council_quiet")),
     council_quiet: told("Mentoras says nothing. The fire pops. Codey looks at him, and then away.", next("council_quiet_n1"), { ambience: "fireCrackle" }),
