@@ -48,7 +48,7 @@ test('the snowy mountains are Panzeria and the plains the Altus Plains; the biom
     assert.equal(BIOME_DEFINITIONS.MARIONETTE_BOG.name, 'The Marionette Forest');
 });
 
-test('it lies south of the Blighted March and begins where that ends, with plains on its other sides', () => {
+test('it lies south of the Blighted March, begins where that ends, and is great', () => {
     for (const seed of SEEDS) {
         const T = world(seed).terrain, m = T.map.centre;
         for (const x of [-120, -40, 40, 120]) {
@@ -59,7 +59,7 @@ test('it lies south of the Blighted March and begins where that ends, with plain
         let n = 0, north = 0;
         for (let y = -900; y < 1100; y += 10) for (let x = -900; x < 900; x += 10) if (swamp(T.getBiomeAt(m.x + x, m.y + y).id)) { n++; if (y < 200) north++; }
         assert.equal(north, 0);
-        assert.ok(n * 100 > 200000, `${seed}: ${n * 100} cells of it`);
+        assert.ok(n * 100 > 700000, `${seed}: ${n * 100} cells of it`);
         assert.equal(T.getBiomeAt(0, 0).id, 'PLAINS', 'a game does not begin in it');
     }
 });

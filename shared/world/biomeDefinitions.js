@@ -952,7 +952,7 @@ BIOME_DEFINITIONS.MARIONETTE_BOG = {
 BIOME_DEFINITIONS.OCEAN = {
     ...BIOME_DEFINITIONS.DESERT,
     id: 'OCEAN',
-    name: 'The Ocean',
+    name: 'The Milky Sea',
     blobTileset: {
         ...BIOME_DEFINITIONS.DESERT.blobTileset,
         groundTex: { primary: 'oceanMatSand', secondary: 'oceanMatSand', softEdge: 2 },

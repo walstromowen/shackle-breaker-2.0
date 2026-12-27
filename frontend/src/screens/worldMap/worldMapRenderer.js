@@ -6,6 +6,7 @@ import { BLOCK } from '../../../../shared/world/exploredMap.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
 import { formatDuration, ORIGINS, waypointOrigin } from '../../../../shared/world/waypoints.js';
+import { realmOf, realmSpots, realmLabels } from '../../../../shared/world/realms.js';
 import { VIEW } from './worldMapController.js';
 import { multiplayerSession } from '../../engine/multiplayerSession.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
@@ -32,6 +33,7 @@ export class WorldMapRenderer {
         this.painter.cfg.maxChunks = Infinity;
         this._wm = null;
         this._masked = new Map();   // "cx,cy" -> { cv, ver (the painted version it was made from), xv (the explored version) }
+        this._realms = null;        // { explored, version, known, spots, at } the continents' names (see _continents)
         this._houses = null;        // { t, list } the buildings the world has placed, as { x, y, w, h } in tiles (see _buildings)
     }
 
@@ -42,6 +44,7 @@ export class WorldMapRenderer {
         this.painter._inside = false;
         this._masked.clear();
         this._houses = null;
+        this._realms = null;
     }
 
     /* Every building the world has placed (the village houses, smithies, workshops): a solid object of 6 or more tiles that does nothing when touched, the minimap's own rule. They are
@@ -153,6 +156,7 @@ export class WorldMapRenderer {
             }
         }
 
+        if (wm && explored && !state.interior) this._continents(ctx, wm, explored, sx, sy, scale, { left, right, top, bottom });
         this._banners(ctx, state);
         this._pins(ctx, state, scale);
         this._graves(ctx, sx, sy, scale);
@@ -185,6 +189,38 @@ export class WorldMapRenderer {
         const keys = hint.split('  ·  '), half = Math.ceil(keys.length / 2);
         const lines = ctx.measureText(hint).width > 630 && keys.length > 1 ? [keys.slice(0, half), keys.slice(half)].map(k => k.join('  ·  ')) : [hint];
         lines.forEach((line, i) => ui.drawStyled('hint', line, 684, H - 48 - 28 + (i - (lines.length - 1) / 2) * 30, { maxWidth: 630 }));
+    }
+
+    /* The continents' names (world/realms.js) across what the party has seen of them, in wide capitals as on an old chart: plain from far off, gone close to. A
+       name keeps to the land in view and glides after it; where two would run into each other the one less seen is left out. */
+    _continents(ctx, wm, explored, sx, sy, scale, view) {
+        const alpha = Math.min(0.78, (8 - scale) / 4);
+        if (alpha <= 0 || !wm.terrain || !explored.regions) return;
+        let q = this._realms;
+        if (!q || q.explored !== explored || q.version !== explored.version) {
+            const known = q && q.explored === explored ? q.known : new Map();
+            q = this._realms = { explored, version: explored.version, known, spots: realmSpots(wm.terrain, explored, known), at: new Map() };
+        }
+        const placed = [];
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+        const list = realmLabels(q.spots, view);
+        for (const realm of [...q.at.keys()]) if (!list.some((l) => l.realm === realm)) q.at.delete(realm);   // (out of view: next time it is simply there)
+        for (const { realm, col, row, half } of list) {
+            const at = q.at.get(realm) || { col, row, half };
+            for (const [k, v] of [['col', col], ['row', row], ['half', half]]) at[k] += (v - at[k]) * 0.12;
+            q.at.set(realm, at);
+            const px = Math.round(Math.max(32, Math.min(62, at.half * scale * 0.16))), x = sx(at.col), y = sy(at.row);
+            ctx.font = `600 ${px}px "Cormorant Garamond", "Cormorant", Georgia, serif`;
+            if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(px * 0.24)}px`;
+            const text = realm.name.toUpperCase(), w = ctx.measureText(text).width / 2 + 12, h = px / 2 + 6;
+            if (placed.some((p) => Math.abs(p.x - x) < p.w + w && Math.abs(p.y - y) < p.h + h)) continue;
+            placed.push({ x, y, w, h });
+            ctx.lineWidth = Math.max(5, px * 0.14); ctx.strokeStyle = 'rgba(10, 9, 8, 0.8)'; ctx.fillStyle = '#f2e6c8';
+            ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
+        }
+        ctx.restore();
     }
 
     /* The waypoint banners: the banner sprite of the origin that planted it (its first frame) standing on its tile at any zoom; the picked one is bigger and ringed. */
@@ -377,8 +413,9 @@ export class WorldMapRenderer {
         if (!explored || !explored.has(col, row)) return `Unexplored  ·  ${place}`;
         const biome = wm && wm.getBiomeAt ? wm.getBiomeAt(col, row) : null;
         const id = biome && biome.id;
-        const name = id ? String(id).toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) : 'Explored';
-        return `${name}  ·  ${place}`;
+        const name = id ? biome.name || String(id).toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) : 'Explored';
+        const realm = id && !state.interior ? realmOf(id) : null;   // its continent, unless it goes by the same name
+        return `${name}${realm && !name.endsWith(realm.name) ? `, ${realm.name}` : ''}  ·  ${place}`;
     }
 
     /* A faint line every 64 tiles, so panning shows movement even over unknown ground. */

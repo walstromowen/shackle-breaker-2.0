@@ -40,17 +40,40 @@ function walks(w, [x0, y0], [tx, ty], R, most = 250000) {
 /* cells of a square of the Wastes, every `step` cells: how many of each biome, how many bridge cells */
 const count = (T, x0, y0, n, step = 3) => { const k = { bridge: 0 }; for (let y = 0; y < n; y += step) for (let x = 0; x < n; x += step) { const id = T.getBiomeAt(x0 + x, y0 + y).id; k[id] = (k[id] || 0) + 1; if (T.land.spanAt(x0 + x, y0 + y)) k.bridge++; } return k; };
 
-test('the Wastes lie between the desert and the ocean, without end, and every Sea of Glass lies in them', () => {
+test('the Wastes lie between the desert and the ocean, without end, and the Sea of Glass between them and the desert', () => {
     for (const seed of SEEDS) {
         const T = world(seed).terrain, m = T.map.centre;
-        let glass = 0;
         for (const y of [1700, 2100, 2600, 9000]) {
             const seen = [];
-            for (let x = -300; x < y * 0.75 + 2200; x += y > 5000 ? 24 : 8) { const id = T.getBiomeAt(m.x + x, m.y + y).id.replace('NAMUH_RAVINE', 'NAMUH_WASTES'); if (id === 'SEA_OF_GLASS') glass++; if (seen.at(-1) !== id) seen.push(id); }
-            assert.deepEqual(seen.filter((id, i) => id !== 'SEA_OF_GLASS' && seen.indexOf(id) === i).slice(0, 3), ['DESERT', 'NAMUH_WASTES', 'OCEAN'], `${seed}: ${y}: ${seen.slice(0, 8)}`);
-            seen.forEach((id, i) => { if (id === 'SEA_OF_GLASS') assert.ok(seen[i - 1] === 'NAMUH_WASTES' && seen[i + 1] === 'NAMUH_WASTES', `${seed}: ${y}: ${seen.slice(i - 1, i + 2)}`); });
+            for (let x = -Math.round(y * 1.1) - 300; x < y * 0.75 + 2200; x += y > 5000 ? 24 : 8) { const id = T.getBiomeAt(m.x + x, m.y + y).id.replace('NAMUH_RAVINE', 'NAMUH_WASTES'); if (seen.at(-1) !== id) seen.push(id); }
+            assert.deepEqual(seen.filter((id, i) => seen.indexOf(id) === i).slice(0, 4), ['DESERT', 'SEA_OF_GLASS', 'NAMUH_WASTES', 'OCEAN'], `${seed}: ${y}: ${seen.slice(0, 8)}`);
         }
-        assert.ok(glass > 40, `${seed}: ${glass}`);
+    }
+});
+
+test('the Sea of Glass is one, and walls the Wastes off: there is no way into them from the forest or the desert but over it', () => {
+    for (const seed of SEEDS) {
+        const T = world(seed).terrain, m = T.map.centre, P = 10, x0 = m.x - 2100, y0 = m.y + 850, W = 400, H = 250, land = new Uint8Array(W * H);   // 1 glass, 2 the Wastes, 3 what lies outside, 0 water
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+            const c = x0 + i * P, r = y0 + j * P, id = T._naturalBiomeAt(c, r).id;
+            land[j * W + i] = id === 'OCEAN' ? 0 : id !== 'NAMUH_WASTES' ? 3 : T.glass.has(c, r) ? 1 : 2;
+        }
+        const parts = [], done = new Uint8Array(W * H);
+        for (let k = 0; k < W * H; k++) {
+            const i = k % W, j = (k - i) / W;
+            if (land[k] === 2) for (const n of [i ? k - 1 : k, i < W - 1 ? k + 1 : k, j ? k - W : k, j < H - 1 ? k + W : k]) assert.ok(land[n] !== 3, `${seed}: the Wastes open at ${x0 + i * P},${y0 + j * P}`);
+            if (land[k] !== 1 || done[k]) continue;
+            let n = 0;
+            for (const q = [k]; q.length;) {
+                const a = q.pop(), x = a % W;
+                if (a < 0 || a >= W * H || done[a] || land[a] !== 1) continue;
+                done[a] = 1; n++;
+                if (x) q.push(a - 1); if (x < W - 1) q.push(a + 1); q.push(a - W, a + W);
+            }
+            parts.push(n);
+        }
+        parts.sort((a, b) => b - a);
+        assert.ok(parts[0] > 3000 && (parts[1] || 0) < 12, `${seed}: ${parts}`);   // (in squares of 10 x 10 cells)
     }
 });
 
