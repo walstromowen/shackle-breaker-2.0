@@ -107,7 +107,7 @@ test('in the world: great skeletons lie in the desert, and the first one the pla
         const wm = quiet(() => new WorldManager());
         const rules = BIOME_DEFINITIONS.DESERT.mapObjects._ANYWHERE, i = rules.findIndex((r) => r.id === 'GREAT_SKELETON'), rule = rules[i];
         let site = null, desert = 0, found = 0;
-        for (let rx = -8; rx <= 8; rx++) for (let ry = -8; ry <= 8; ry++) {
+        for (let rx = -8; rx <= 8; rx++) for (let ry = -8; ry <= 16; ry++) {
             if (wm.getBiomeAt(rx * rule.region + rule.region / 2, ry * rule.region + rule.region / 2).id !== 'DESERT') continue;
             desert++;
             const at = wm._regionSite(rule, i, rx, ry, 'DESERT');

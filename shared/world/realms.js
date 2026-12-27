@@ -1,7 +1,8 @@
 /* THE CONTINENTS, as the world map names them, and the lands (biomes) each is made of. A river belongs to none: it runs between them.
    Where they lie is worldMap.js's business; a world without its map (an old save) has them wherever their biomes are. */
 export const REALMS = {
-    ALTUS: { name: 'Altus Kingdom', lands: ['PLAINS', 'CAPITAL_BLIGHT', 'CASTLE_GROUNDS', 'DESERT', 'MARIONETTE_FOREST', 'MARIONETTE_BOG'] },
+    ALTUS: { name: 'Altus Kingdom', lands: ['PLAINS', 'CAPITAL_BLIGHT', 'CASTLE_GROUNDS', 'MARIONETTE_FOREST', 'MARIONETTE_BOG'] },
+    SHIFTING_SANDS: { name: 'Shifting Sands', lands: ['DESERT'] },
     PANZERIA: { name: 'Panzeria', lands: ['SNOWY_MOUNTAINS', 'OUTPOST_GROUNDS'] },
     NAMUH: { name: 'Namuh', lands: ['NAMUH_WASTES', 'NAMUH_RAVINE', 'SEA_OF_GLASS'] },
     INFERNUS: { name: 'Infernus', lands: ['CRATERS', 'CRATER_POOL'] },

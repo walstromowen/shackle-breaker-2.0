@@ -65,6 +65,11 @@ const WASTES = 'NAMUH_WASTES';
    and is never under water. From every so many of its trees a man hangs by chains (MARIONETTE_TREE), and they stand in a ring about some of its places. */
 const MIRE = { RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.34, 0.3], HOLDS: { PUPPETS: 4, CHEST: 2, BONES: 2, HERBS: 2, OBELISK: 1 } };
 const FOREST = 'MARIONETTE_FOREST', LEVEL = new Set([WASTES, FOREST]);   // (the lands with no rock in them)
+/* THE GLASS GLACIER (worldMap.js: the band of glass between the Namuh Wastes and everything else): one wall, sheer from the ground to the top level (TOP), that
+   nobody climbs. There are a few ways through, gorges: one column of squares in every GORGE is left its ways north and south, and no other way enters it. HW: how
+   broad a gorge is, half; FOOT: how far from the glass's own edge the wall stands. Where it faces south its last FACE rows are the face itself (level TOP - 1, sheerAt),
+   drawn as one tall sheet of glass (BlobTerrainRenderer: a pack's `sheer`): no part of it is less deep than that and a little more. */
+export const GLACIER = { TOP: 7, GORGE: 6, HW: [6, 3], FOOT: 4, FACE: 9 };
 const SPURS = { mire: { PUPPETS: 3, CHEST: 3, BONES: 2, HERBS: 2, OBELISK: 1 }, waste: { CHEST: 3, BONES: 3, ORE: 2, OBELISK: 1 }, crater: { ORE: 4, CHEST: 2, BONES: 2, OBELISK: 1 }, rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
 const STAND = { RUN: 7, GONE: 0.08, BACK: 0.22 };   // the snow's woods (_stem): the share of trees missing, and of those a cell behind their row
 const BLUFF_RUN = 9;   // cells of a water's edge: no bluff is shorter
@@ -98,7 +103,7 @@ export class LandPlan {
     constructor(gen, masks) {
         this.gen = gen;
         this.masks = masks;
-        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map(); this._empty = new Map(); this._ways = new Map();
+        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map(); this._empty = new Map(); this._ways = new Map(); this._ices = new Map();
     }
     _h(a, b, salt) { return this.gen._hash(a, b, 7000 + salt); }
     _pick(weights, roll) {
@@ -109,9 +114,31 @@ export class LandPlan {
         return Object.keys(weights)[0];
     }
     _biome(c, r) { return this.gen._naturalBiomeAt(c, r).id; }
+    /* is the cell the Glass Glacier's? (only the world map has one: elsewhere the glass is a flat sheet, GlassSites) */
+    glacier(c, r) { return !!this.gen.map && this.gen.glass.has(c, r); }
+    /* and far enough in for the wall to stand there */
+    _iceWall(c, r) { const d = GLACIER.FOOT; return this.glacier(c, r) && this.glacier(c - d, r) && this.glacier(c + d, r) && this.glacier(c, r - d) && this.glacier(c, r + d); }
+    /* is the place of a square in the glacier? */
+    _iced(gx, gy) {
+        if (!this.gen.map) return false;
+        const key = gx + ',' + gy;
+        let v = this._ices.get(key);
+        if (v === undefined) { const [x, y] = this._spot(gx, gy); this._ices.set(key, (v = this.glacier(x, y))); }
+        return v;
+    }
+    /* what the glacier says of the way from a square to the one east (0) or south (1) of it: true or false, undefined where it is not near. A gorge's column runs
+       on through it; along its foot, on both sides, every square is joined to the next, so that whatever came up against it goes on to a gorge */
+    _byGlacier(gx, gy, dir) {
+        if (!this.gen.map || (gy + 2) * LAND.CELL < this.gen.map.centre.y + 600) return undefined;   // (quick: it lies far to the south)
+        const a = this._iced(gx, gy), b = this._iced(gx + (dir ? 0 : 1), gy + dir);
+        if (a || b) return dir === 1 && gx === Math.floor(gx / GLACIER.GORGE) * GLACIER.GORGE + 1 + Math.floor(this._h(Math.floor(gx / GLACIER.GORGE), 5, 9) * (GLACIER.GORGE - 2));
+        for (let y = gy - 1; y <= gy + 1 + dir; y++) for (let x = gx - 1; x <= gx + 2 - dir; x++) if (this._iced(x, y)) return !this._openSea(gx, gy) && !this._openSea(gx + (dir ? 0 : 1), gy + dir) || undefined;
+        return undefined;
+    }
     /* how rocky the land is at a cell: above 0 the walls are rock, below it woods */
     rock(c, r) {
         const g = this.gen;
+        if (this.glacier(c, r)) return 1;
         if (this._biome(c, r) === SEA || LEVEL.has(this._biome(c, r))) return -1;
         return 0.75 * g.massifNoise.get(c * 0.0085 + g.offsetX, r * 0.0085 + g.offsetY) + 0.2 * g.massifDetailNoise.get(c * 0.03 + g.offsetX, r * 0.03 + g.offsetY) + (LAND.ROCKY[this._biome(c, r)] ?? 0);
     }
@@ -119,6 +146,8 @@ export class LandPlan {
     // ---- places ----
     /* does the square (gx, gy) reach the one east (0) or south (1) of it? */
     joined(gx, gy, dir) {
+        const ice = this._byGlacier(gx, gy, dir);
+        if (ice !== undefined) return ice;
         if (this._onward(gx, gy) === dir) return this._crossed(gx, gy);
         return this._h(gx, gy, 2 + dir) < LAND.EXTRA && !this._openSea(gx, gy) && !this._openSea(gx + (dir ? 0 : 1), gy + dir);
     }
@@ -300,8 +329,8 @@ export class LandPlan {
             pts.push([A.x + dx * u + nx * k, A.y + dy * u + ny * k]);
         }
         const at = (u) => { const t = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(t)), f = t - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; };
-        const mid = at(0.5), biome = this._biome(...mid), rocky = this.rock(...mid) > 0;
-        e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null };
+        const mid = at(0.5), biome = this._biome(...mid), rocky = this.rock(...mid) > 0, gorge = [0.1, 0.3, 0.5, 0.7, 0.9].some((u) => this.glacier(...at(u)));
+        e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: gorge ? GLACIER.HW[0] + H(2) * GLACIER.HW[1] : (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null };
         // no climbing and no bridge on a way that touches the sea
         const sea = biome === SEA || [0, 0.1, 0.2, 0.35, 0.65, 0.8, 0.9, 1].some((u) => this._biome(...at(u)) === SEA);
         const reach = (n) => (n.kind === 'LAKE' ? n.lake.a + 8 : n.r) / len;   // the share of the way that lies in the place itself
@@ -310,10 +339,10 @@ export class LandPlan {
             const all = [];
             for (const u of [0.5, 0.38, 0.62, 0.28, 0.72]) for (const q of [this._arch(e, ua - 0.06, ub + 0.06, [u]) || this._neck(e, ua - 0.06, ub + 0.06, [u])]) if (q && all.every((p) => q.box[0] > p.box[2] - 6 || q.box[2] < p.box[0] + 6 || q.box[1] > p.box[3] - 6 || q.box[3] < p.box[1] + 6)) all.push(q);
             e.arch = all[0] || null; e.arches = all;
-        } else if (!sea && rocky && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
+        } else if (!sea && rocky && !gorge && ub - ua > 0.5 && len > 60 && H(6) < LAND.PASS) {
             const r1 = this._climb(e, ua + 0.17, 1), r2 = this._climb(e, ub - 0.17, -1);
             if (r1 && r2 && Math.hypot(r1.x - r2.x, r1.y - r2.y) > 16) { e.kind = 'pass'; e.hw = Math.max(e.hw, 7); e.ramps = [r1, r2]; e.u0 = ua + 0.17; e.u1 = ub - 0.17; }
-        } else if (!sea && rocky && H(7) < LAND.ARCH) e.arch = this._arch(e, ua, ub) || this._neck(e, ua, ub);
+        } else if (!sea && rocky && !gorge && H(7) < LAND.ARCH) e.arch = this._arch(e, ua, ub) || this._neck(e, ua, ub);
         if (ub - ua > 0.35) for (const i of [0, 1]) if (H(8 + i * 20) < LAND.SPUR[i]) { const s = this._spur(e, (k) => H(k + i * 20), ua + (ub - ua) * (0.14 + 0.4 * i), ua + (ub - ua) * (0.46 + 0.4 * i)); if (s) { s.n.id += i; e.spurs.push(s); } }
         let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
         for (const [x, y] of [...pts, ...e.spurs.flatMap((s) => s.pts)]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
@@ -517,12 +546,29 @@ export class LandPlan {
             if (m > 0 && border) { m = -1; f.floor = GROUND; }
             let level = f.floor;
             const rock = this.rock(c, r);
-            if (m > 0 && (rock > 0 || f.floor > GROUND || f.rim < CRATER.RIM)) {
+            if (this.glacier(c, r)) { if (m > 0 && this._iceWall(c, r)) level = GLACIER.TOP; }
+            else if (m > 0 && (rock > 0 || f.floor > GROUND || f.rim < CRATER.RIM)) {
                 const deep = Math.min(m, rock * 90) - 9;
                 level = clamp(LAND.WALL + (f.floor > GROUND ? 1 : 0) + (deep > 0 ? 1 + Math.floor(deep / 8) : 0), LAND.WALL, Math.max(LAND.WALL, LAND.TOP[biome] || LAND.WALL));
                 if (f.rim < CRATER.RIM) level = Math.max(level, LAND.WALL + 1);
             }
             for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) lv[(y + j) * W + x + i] = level;
+        }
+        // the glacier's face: no wall too thin for it, and on each its own rows counted from the top
+        let face = null;
+        if (g.map && lv.includes(GLACIER.TOP)) {
+            const ice = lv.map((v, i) => (v === GLACIER.TOP && this._biome(x0 + i % W, y0 + Math.floor(i / W)) === WASTES ? 1 : 0)), F = GLACIER.FACE, thin = [];
+            for (let x = 0; x < W; x++) for (let y = 0, from = 0; y <= W; y++) {
+                if (y < W && ice[y * W + x]) continue;
+                if (y > from && from > 0 && y < W && y - from < F + BH) for (let k = from; k < y; k++) thin.push(k * W + x);
+                from = y + 1;
+            }
+            for (const i of thin) { lv[i] = GROUND; ice[i] = 0; }
+            face = new Int8Array(W * W).fill(-1);
+            for (let x = 0; x < W; x++) for (let y = W - 2; y >= 0; y--) {
+                const i = y * W + x;
+                if (ice[i] && !ice[i + W]) for (let k = 0; k < F && y - k >= 0; k++) { face[i - k * W] = F - 1 - k; lv[i - k * W] = GLACIER.TOP - 1; }
+            }
         }
         const put = (c, r, v) => { const x = c - x0, y = r - y0; if (x >= 0 && y >= 0 && x < W && y < W) lv[y * W + x] = v; };
         const get = (c, r) => { const x = c - x0, y = r - y0; return x >= 0 && y >= 0 && x < W && y < W ? lv[y * W + x] : -9; };
@@ -581,7 +627,7 @@ export class LandPlan {
         }
         if (own) for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const l = own(x0 + x, y0 + y); if (l >= 0) lv[y * W + x] = l; }
         // a wall two levels tall that faces south stands on a one-row step (from the bottom up)
-        for (let y = W - 2; y >= 0; y--) for (let x = 0; x < W; x++) { const i = y * W + x; if (lv[i] > lv[i + W] + 1 && lv[i + W] >= GROUND) lv[i] = lv[i + W] + 1; }
+        for (let y = W - 2; y >= 0; y--) for (let x = 0; x < W; x++) { const i = y * W + x; if (lv[i] > lv[i + W] + 1 && lv[i + W] >= GROUND && !(face && (face[i] >= 0 || (lv[i] === GLACIER.TOP && this._biome(x0 + x, y0 + y) === WASTES)))) lv[i] = lv[i + W] + 1; }
         // the ground, cell by cell: water, shores, the path, and the woods
         const span = new Uint8Array(W * W), bog = new Uint8Array(W * W);   // (1: a natural bridge over a ravine; a cell of a bog)
         let deep = false;
@@ -631,7 +677,7 @@ export class LandPlan {
         }
         if (deep) this._brinks(lv, mark, span, wetAt, W);
         this._bluffs(lv, mark, wetAt, shore, W);
-        s = { x0, y0, W, lv, mark, span, bog, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
+        s = { x0, y0, W, lv, face, mark, span, bog, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
         if (this._sheets.size > 400) this._sheets.clear();
         this._sheets.set(key, s);
         return s;
@@ -735,6 +781,8 @@ export class LandPlan {
         }
         return false;
     }
+    /* the row of the glacier's south face a cell is, from the top (0 .. GLACIER.FACE - 1), or -1 */
+    sheerAt(c, r) { const [s, i] = this._cell(c, r); return s.face ? s.face[i] : -1; }
     levelAt(c, r) { const [s, i] = this._cell(c, r); return s.lv[i]; }
     /* the path where it runs on high ground (on the low ground it is dirt) */
     pathAt(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 8) !== 0; }
@@ -782,6 +830,7 @@ export class LandPlan {
     /* what stands on a cell of the ground: an id, null for nothing, undefined where the land has no say */
     thingAt(c, r, biome) {
         const [s, i] = this._cell(c, r), id = s.things.get(c + ',' + r), mark = s.mark[i];
+        if (s.face && s.face[i] >= 0) return null;   // (nothing grows on a sheer wall)
         if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1 || (/_TREE$/.test(id) && (s.lv[i + 1] !== GROUND || s.mark[i + 2] & 1))) ? null : id;   // (none of a place's rocks and ore on the way into it)
         if (mark & 128) return null;   // (nothing on a bluff's edge)
         if (mark & 8) return null;   // (the path over high ground is kept clear)

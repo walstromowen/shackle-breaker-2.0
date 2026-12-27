@@ -34,7 +34,7 @@ export const BATTLE_WEATHER = {
         splash: { rate: 70, color: '#dff0ff' },
         lightning: { every: [6, 14] },   // (its thunder: engine/thunder.js, close by)
     },
-    // the Sea of Glass: no rain, only the dark, a little grit on the wind and the lightning, which comes oftener
+    // the Glass Glacier: no rain, only the dark, a little grit on the wind and the lightning, which comes oftener
     dry_thunderstorm: {
         bgFilter: 'brightness(108%)',
         tint: 'rgba(14, 18, 40, 0.08)',

@@ -1,4 +1,4 @@
-// frontend/src/screens/overworld/groundLightning.js: lightning that strikes the ground about the party (a biome with `groundLightning`: the Sea of Glass).
+// frontend/src/screens/overworld/groundLightning.js: lightning that strikes the ground about the party (a biome with `groundLightning`: the Glass Glacier).
 //
 // Every GAP seconds a cell within reach is picked, one time in AIMED the very cell the player stands on. The sand there glows for WARN seconds, brighter and
 // brighter; then the bolt comes down, with its flash and its thunder close by. Whoever still stands on the cell or next to it is burnt: every member of

@@ -4,7 +4,7 @@ import { thunderFor, playThunder } from '../../engine/thunder.js';
 
 /* A thunderstorm's lightning: a strike every GAP seconds (random in the range); how far off it struck (0 = overhead .. 1 = on the horizon) sets how bright
    the flash is, and how long until the thunder (about 3 s at the farthest) and how it sounds (engine/thunder.js). */
-const LIGHTNING = { GAP: [10, 35], DRY_GAP: [7, 20], FIRST: [3, 10] };   // (DRY_GAP: the Sea of Glass's storm)
+const LIGHTNING = { GAP: [10, 35], DRY_GAP: [7, 20], FIRST: [3, 10] };   // (DRY_GAP: the Glass Glacier's storm)
 
 export class WeatherRenderer {
     constructor(canvas, ctx, config) {

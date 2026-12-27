@@ -33,7 +33,8 @@ ui_icons: './assets/icons/ui_icons.png',
     wastesMatPan:        './assets/tilesets/namuh_wastes/material/pan.png',
     swampMatMoss:        './assets/tilesets/marionette_forest/material/moss.png',   // the Marionette Forest (tools/art/marionetteTileset.py)
     swampMatMud:         './assets/tilesets/marionette_forest/material/mud.png',
-    glassMatSand:        './assets/tilesets/sea_of_glass/material/sand.png',   // the Sea of Glass (tools/art/glassTileset.py)
+    glassMatSand:        './assets/tilesets/sea_of_glass/material/sand.png',   // the Glass Glacier (tools/art/glassTileset.py)
+    glassWall:           './assets/tilesets/sea_of_glass/material/wall.png',   // the Glass Glacier's face
     glassMatGlass:       './assets/tilesets/sea_of_glass/material/glass.png',
     snowMatSnow:         './assets/tilesets/snowy_mountains/material/snow.png',
     snowMatFrozen:       './assets/tilesets/snowy_mountains/material/frozen.png',
@@ -371,7 +372,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objSmallRocks1Wastes: './assets/mapObjects/objSmallRocks1Wastes.png',
     objSmallRocks2Wastes: './assets/mapObjects/objSmallRocks2Wastes.png',
     objSmallRocks3Wastes: './assets/mapObjects/objSmallRocks3Wastes.png',
-    // the Sea of Glass (tools/art/glassTileset.py)
+    // the Glass Glacier (tools/art/glassTileset.py)
     objGlassSpikes1: './assets/mapObjects/objGlassSpikes1.png', objGlassSpikes2: './assets/mapObjects/objGlassSpikes2.png',
     objFulgurite1: './assets/mapObjects/objFulgurite1.png', objFulgurite2: './assets/mapObjects/objFulgurite2.png',
     objGlassShards1: './assets/mapObjects/objGlassShards1.png', objGlassShards2: './assets/mapObjects/objGlassShards2.png', objGlassShards3: './assets/mapObjects/objGlassShards3.png',
@@ -637,8 +638,8 @@ ui_icons: './assets/icons/ui_icons.png',
     abductorPortrait: './assets/sprites/abductor/abductor_portrait.png',
     skeletalWarriorPortrait: './assets/sprites/skeletal_warrior/skeletal_warrior_portrait.png',
     floatingSkullPortrait: './assets/sprites/floating_skull/floating_skull_portrait.png',
-    fulguriteConstructPortrait: './assets/sprites/fulgurite_construct/fulgurite_construct_portrait.png',   // the Sea of Glass: 192 px frames (tools/art/fulguriteConstruct.py)
-    glassGolemPortrait: './assets/sprites/glass_golem/glass_golem_portrait.png',   // the Sea of Glass: 192 px frames (tools/art/glassGolem.py)
+    fulguriteConstructPortrait: './assets/sprites/fulgurite_construct/fulgurite_construct_portrait.png',   // the Glass Glacier: 192 px frames (tools/art/fulguriteConstruct.py)
+    glassGolemPortrait: './assets/sprites/glass_golem/glass_golem_portrait.png',   // the Glass Glacier: 192 px frames (tools/art/glassGolem.py)
     tigerPortrait: './assets/sprites/tiger/tiger_portrait.png',   // the Panzerian halls' foes: 192 px frames (tools/art/hallsFoes.py)
     beastHandlerPortrait: './assets/sprites/beast_handler/beast_handler_portrait.png',
     warConstructPortrait: './assets/sprites/war_construct/war_construct_portrait.png',

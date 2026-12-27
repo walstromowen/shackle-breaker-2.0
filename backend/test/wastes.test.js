@@ -1,10 +1,11 @@
-// backend/test/wastes.test.js: `npm test`. The Namuh Wastes (biomes NAMUH_WASTES, NAMUH_RAVINE: world/worldMap.js, world/landPlan.js RAVINE), with the Seas of Glass in them.
+// backend/test/wastes.test.js: `npm test`. The Namuh Wastes (biomes NAMUH_WASTES, NAMUH_RAVINE: world/worldMap.js, world/landPlan.js RAVINE), with the Glass Glacier in them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
 import { WORLD_MAP } from '../../shared/world/worldMap.js';
+import { GLACIER } from '../../shared/world/landPlan.js';
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../shared/world/mapObjectDefinitions.js';
 import { SpawnTableDefinitions } from '../../shared/battle/spawnTableDefinitions.js';
@@ -40,20 +41,20 @@ function walks(w, [x0, y0], [tx, ty], R, most = 250000) {
 /* cells of a square of the Wastes, every `step` cells: how many of each biome, how many bridge cells */
 const count = (T, x0, y0, n, step = 3) => { const k = { bridge: 0 }; for (let y = 0; y < n; y += step) for (let x = 0; x < n; x += step) { const id = T.getBiomeAt(x0 + x, y0 + y).id; k[id] = (k[id] || 0) + 1; if (T.land.spanAt(x0 + x, y0 + y)) k.bridge++; } return k; };
 
-test('the Wastes lie between the desert and the ocean, without end, and the Sea of Glass between them and the desert', () => {
+test('the Wastes lie between the desert and the ocean, without end, and the Glass Glacier between them and the desert', () => {
     for (const seed of SEEDS) {
         const T = world(seed).terrain, m = T.map.centre;
-        for (const y of [1700, 2100, 2600, 9000]) {
+        for (const y of [2150, 2500, 3000, 9000]) {
             const seen = [];
-            for (let x = -Math.round(y * 1.1) - 300; x < y * 0.75 + 2200; x += y > 5000 ? 24 : 8) { const id = T.getBiomeAt(m.x + x, m.y + y).id.replace('NAMUH_RAVINE', 'NAMUH_WASTES'); if (seen.at(-1) !== id) seen.push(id); }
+            for (let x = -Math.round(y * 1.1) - 300; x < y * 0.75 + 2200; x += y > 5000 ? 24 : 8) { const land = T._naturalBiomeAt(m.x + x, m.y + y).id, id = land === 'NAMUH_WASTES' && T.glass.has(m.x + x, m.y + y) ? 'SEA_OF_GLASS' : land; if (seen.at(-1) !== id) seen.push(id); }
             assert.deepEqual(seen.filter((id, i) => seen.indexOf(id) === i).slice(0, 4), ['DESERT', 'SEA_OF_GLASS', 'NAMUH_WASTES', 'OCEAN'], `${seed}: ${y}: ${seen.slice(0, 8)}`);
         }
     }
 });
 
-test('the Sea of Glass is one, and walls the Wastes off: there is no way into them from the forest or the desert but over it', () => {
+test('the Glass Glacier is one, and walls the Wastes off: there is no way into them from the forest or the desert but over it', () => {
     for (const seed of SEEDS) {
-        const T = world(seed).terrain, m = T.map.centre, P = 10, x0 = m.x - 2100, y0 = m.y + 850, W = 400, H = 250, land = new Uint8Array(W * H);   // 1 glass, 2 the Wastes, 3 what lies outside, 0 water
+        const T = world(seed).terrain, m = T.map.centre, P = 10, x0 = m.x - 2100, y0 = m.y + 1200, W = 400, H = 250, land = new Uint8Array(W * H);   // 1 glass, 2 the Wastes, 3 what lies outside, 0 water
         for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
             const c = x0 + i * P, r = y0 + j * P, id = T._naturalBiomeAt(c, r).id;
             land[j * W + i] = id === 'OCEAN' ? 0 : id !== 'NAMUH_WASTES' ? 3 : T.glass.has(c, r) ? 1 : 2;
@@ -74,6 +75,48 @@ test('the Sea of Glass is one, and walls the Wastes off: there is no way into th
         }
         parts.sort((a, b) => b - a);
         assert.ok(parts[0] > 3000 && (parts[1] || 0) < 12, `${seed}: ${parts}`);   // (in squares of 10 x 10 cells)
+    }
+});
+
+/* the gorges through the glacier: [the place at the northern end of each, the one at its southern end], both outside it */
+function gorges(T) {
+    const L = T.land, m = T.map.centre, out = [];
+    for (let gx = Math.floor((m.x - 1000) / 80); gx < (m.x + 900) / 80; gx++) for (let gy = Math.floor((m.y + 1200) / 80); gy < (m.y + 2700) / 80; gy++) {
+        if (L._iced(gx, gy) || !L._iced(gx, gy + 1) || !L.edge(gx, gy, 1)) continue;
+        let y = gy + 1;
+        while (L._iced(gx, y)) y++;
+        if (L.edge(gx, y - 1, 1)) out.push([L.node(gx, gy), L.node(gx, y)]);
+    }
+    return out;
+}
+
+test('the Glass Glacier is a wall: sheer from the ground to the top of the world, with a face nine cells high, and nobody gets up on it', () => {
+    for (const seed of SEEDS) {
+        const w = world(seed), T = w.terrain, m = T.map.centre, k = { top: 0, face: 0, low: 0 };
+        let x0 = m.x + 160, y0 = m.y + 1200;
+        while (!T.glass.has(x0 + 80, y0)) y0 += 20;
+        for (let r = y0 - 40; r < y0 + 360; r++) for (let c = x0; c < x0 + 160; c++) {
+            if (!T.glass.has(c, r)) { if (T._naturalBiomeAt(c, r).id === 'NAMUH_WASTES') assert.ok(T._getLevel(c, r) <= 2); continue; }
+            const l = T._getLevel(c, r), f = T.sheerAt(c, r);
+            k[f >= 0 ? 'face' : l === GLACIER.TOP ? 'top' : 'low']++;
+            assert.ok(l === GLACIER.TOP || l <= 2 || (f >= 0 && l === GLACIER.TOP - 1), `${seed}: ${c},${r}: level ${l}`);
+            if (f >= 0) assert.equal(T.sheerAt(c, r + 1), f === GLACIER.FACE - 1 ? -1 : f + 1, `${seed}: ${c},${r}`);
+            if (f === GLACIER.FACE - 1) assert.ok(T._getLevel(c, r + 1) <= 2);
+            if (l === GLACIER.TOP) assert.ok(T._getLevel(c, r + 1) > 2, 'it ends to the south in its face');
+            if (l > 2) for (const [dx, dy, dir] of STEPS) if (T._getLevel(c - dx, r - dy) <= 2) assert.ok(!w.canMove(c - dx, r - dy, c, r, dir), `${seed}: up at ${c},${r}`);
+        }
+        assert.ok(k.top > 0.55 * (k.top + k.face + k.low) && k.face > 1000, `${seed}: ${JSON.stringify(k)}`);
+    }
+});
+
+test('a few gorges lead through it, and what comes up against it anywhere can go along it to the next', () => {
+    for (const seed of SEEDS) {
+        const w = world(seed), T = w.terrain, G = gorges(T);
+        assert.ok(G.length >= 3 && G.length <= 7, `${seed}: ${G.length} gorges`);
+        if (seed !== 777 && seed !== 5) continue;
+        const [a, b] = G[1];
+        assert.ok(quiet(() => walks(w, [a.x + 2, a.y + 2], [b.x, b.y], 10, 60000)), `${seed}: from ${a.x},${a.y} to ${b.x},${b.y}`);
+        assert.ok(quiet(() => walks(w, [a.x + 2, a.y + 2], [G[2][0].x, G[2][0].y], 10, 250000)), `${seed}: along it to ${G[2][0].x},${G[2][0].y}`);
     }
 });
 
@@ -102,7 +145,7 @@ test('every place in the Wastes can be walked to from the one beside it, over th
     }
 });
 
-test('one can walk from the start into the Wastes, and on to a Sea of Glass', () => {
+test('one can walk from the start into the Wastes, and on to the Glass Glacier', () => {
     for (const seed of [777, 1234]) {
         const w = world(seed), T = w.terrain, sp = w.findSpawnPoint(), m = T.map.centre;
         let n = null, g = null;
@@ -115,7 +158,7 @@ test('one can walk from the start into the Wastes, and on to a Sea of Glass', ()
 
 test('dead trees stand all over it, none in a ravine', () => {
     const w = world(777), T = w.terrain, n = {};
-    quiet(() => { for (let r = 1300; r < 1420; r++) for (let c = 1100; c < 1280; c++) { const o = w.getObjectAt(c, r); if (o && o.id) { n[o.id] = (n[o.id] || 0) + 1; assert.ok(T.getBiomeAt(c, r).id !== 'NAMUH_RAVINE', `${o.id} at ${c},${r}`); } } });
+    quiet(() => { for (let r = 1900; r < 2020; r++) for (let c = 1100; c < 1280; c++) { const o = w.getObjectAt(c, r); if (o && o.id) { n[o.id] = (n[o.id] || 0) + 1; assert.ok(T.getBiomeAt(c, r).id !== 'NAMUH_RAVINE', `${o.id} at ${c},${r}`); } } });
     assert.ok(n.DEAD_TREE > 150, JSON.stringify(n));
 });
 

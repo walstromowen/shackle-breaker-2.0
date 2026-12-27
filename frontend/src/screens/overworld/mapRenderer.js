@@ -79,7 +79,7 @@ export class MapRenderer {
         const bounds = this.updateViewBounds(renderCamera);
         /* Pass 1: Flat Terrain & Ground Objects */
         this.renderTerrainPass(worldManager, renderCamera, bounds, totalTime);
-        const bolts = !gameState.world.isInterior;   // (the Sea of Glass: groundLightning.js)
+        const bolts = !gameState.world.isInterior;   // (the Glass Glacier: groundLightning.js)
         if (bolts) groundLightning.drawGround(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);
         /* Pass 2: Vertical/Sorted Elements (Entities, Trees, Walls) */
         this.renderSortedPass(worldManager, renderCamera, bounds, entities, totalTime, interpolationFactor);

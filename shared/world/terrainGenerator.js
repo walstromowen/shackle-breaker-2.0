@@ -507,7 +507,7 @@ export class TerrainGenerator {
     /* The level the seed alone gives the cell, whatever has been built or changed there (before the slope limit) */
     naturalLevelAt(col, row) {
         const cl = this.castles.levelAt(col, row);
-        if (cl < 0 && this.land) return this._inGlass(col, row) ? 2 : this.land.levelAt(col, row);
+        if (cl < 0 && this.land) return !this.map && this._inGlass(col, row) ? 2 : this.land.levelAt(col, row);   // (with a map it is the Glass Glacier: LandPlan)
         return cl >= 0 ? cl : this._seedLevel(col, row, this._s(col, row));
     }
     _seedLevel(col, row, key) {
@@ -673,6 +673,12 @@ export class TerrainGenerator {
     }
     /* Ice underfoot (WorldManager.isIce): a frozen lake */
     /* a bluff over water (LandPlan): its last cell of land. (Not where something was built since.) */
+    /* the row of the Glass Glacier's south face a cell is, from the top; -1 where it is none (LandPlan) */
+    sheerAt(col, row) { return this.land && this.map ? this.land.sheerAt(col, row) : -1; }
+    /* could the glacier stand within five cells? (quick) */
+    nearSheer(col, row) {
+        return !!this.land && !!this.map && row > this.map.centre.y + 700 && [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [4, 4], [-4, 4], [4, -4], [-4, -4]].some(([x, y]) => this.glass.has(col + x, row + y));
+    }
     bluffAt(col, row) { return !!this.land && this.land.bluffAt(col, row) && gameState.world.terrainOverrides[this._s(col, row)] === undefined; }
     isIce(col, row) {
         return this.getTileAt(col, row) === this.TILES.LAYER_1 && this._getLevel(col, row) === 0 && !!this._frozenAt(col, row);
@@ -769,7 +775,7 @@ export class TerrainGenerator {
         if (vs) return vs;
         const cs = this.castles.stairAt(col, row);
         if (cs) return cs;
-        if (this.land) return this._inGlass(col, row) || this.castles.levelAt(col, row) >= 0 ? null : this.land.stairAt(col, row);
+        if (this.land) return (!this.map && this._inGlass(col, row)) || this.castles.levelAt(col, row) >= 0 ? null : this.land.stairAt(col, row);
         const B = this.STAIR_BLOCK;
         const bx = Math.floor(col / B), by = Math.floor(row / B);
         const key = bx + ',' + by;

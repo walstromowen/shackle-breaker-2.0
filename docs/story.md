@@ -23,8 +23,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
   mysterious altar lead down toward it, and an **Infernus Sentinel** guards each doorway (see below).
   - *Likely link, to confirm:* the "great catastrophe from a time long past" the Namuh know of is the fall of Infernus.
   - *Open question:* how the artifact came back to the surface (the meteor shower) after Infernus fell with it.
-- **On the game's world map** (shared/world/realms.js) there are five: the **Altus Kingdom** (the Altus Plains, the Blighted March, the Marionette Forest and the
-  desert), **Panzeria** (the snowy mountains), **Namuh** (the Namuh Wastes and the Seas of Glass), **Infernus** (the Craters) and the **Milky Sea** (the ocean).
+- **On the game's world map** (shared/world/realms.js) there are six: the **Altus Kingdom** (the Altus Plains, the Blighted March and the Marionette
+  Forest), the **Shifting Sands** (the desert), **Panzeria** (the snowy mountains), **Namuh** (the Namuh Wastes, behind the Glass Glacier, a sheer wall of glass), **Infernus** (the Craters) and the **Milky Sea** (the ocean).
 - **The Shackle Breakers**: runaways from the king's prisons, bound in magical chains. Rumoured to be a myth. The player is one.
 - **The shackled, and the curse**: the curse of this world is **madness**, and the word for it is **"shackled"**. Before the fall, those who
   showed signs of madness were put in shackles (the king's chain lines); so a man who has gone fully mad is said to be **shackled**, chains or no

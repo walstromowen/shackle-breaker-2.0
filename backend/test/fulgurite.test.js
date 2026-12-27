@@ -1,4 +1,4 @@
-// backend/test/fulgurite.test.js: `npm test`. The enemies made of the Sea of Glass: the Fulgurite Construct, of which nothing
+// backend/test/fulgurite.test.js: `npm test`. The enemies made of the Glass Glacier: the Fulgurite Construct, of which nothing
 // can be counted on, and the Glass Golem, of which everything can.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

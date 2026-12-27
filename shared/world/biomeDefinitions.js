@@ -231,7 +231,7 @@ export const BIOME_DEFINITIONS = {
     },
     DESERT: {
         id: 'DESERT',
-        name: 'The Desert' /* shown on the overworld's status plaque */,
+        name: 'The Shifting Sands' /* shown on the overworld's status plaque */,
         plateauWidth: 4 /* as in the snowy mountains: every step is at least 4 cells wide, so the canyon walls come in broad terraces (default 2) */,
         hillField: 'massif' /* broad domes (see TerrainGenerator.getMassifValue) instead of the ridge-and-ring hill field */,
         massifStretch: [2.2, 1.0] /* the domes (and the canyon line) are stretched along x: the mesas are long, east-west */,
@@ -761,19 +761,22 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
     },
 };
 
-/* The Sea of Glass (world/glassSites.js): rare ragged stretches where desert meets snow, cold grey sand and dark rock under a dry thunderstorm that never
+/* The Glass Glacier (world/glassSites.js): rare ragged stretches where desert meets snow, cold grey sand and dark rock under a dry thunderstorm that never
    ends, caked with the glass its lightning makes of the sand. A skin over the land it lies on (the terrain reads that land as the desert's and the
    mountains', so nothing changes shape); every lake, river and dry strip in it is a sheet of fused glass (its dirt). Its tile set is the desert's,
-   recoloured (tools/art/glassTileset.py). Nobody has ever built here: no village, fort or graveyard. */
+   recoloured (tools/art/glassTileset.py). On the world map it is no flat sheet but a wall, as high as the land goes, round the Namuh Wastes, with a few gorges
+   through it (landPlan.js GLACIER), its face one picture (`sheer`). Nobody has ever built here: no village, fort or graveyard. */
 BIOME_DEFINITIONS.SEA_OF_GLASS = {
     ...BIOME_DEFINITIONS.DESERT,
     id: 'SEA_OF_GLASS',
-    name: 'The Sea of Glass',
+    name: 'The Glass Glacier',
     blobTileset: {
         ...BIOME_DEFINITIONS.DESERT.blobTileset,
         groundTex: { primary: 'glassMatGlass', secondary: 'glassMatSand', softEdge: 1 } /* glass at every height; sand only in patches */,
         primaryFloor: 'glassPrimaryFloor', secondaryFloor: 'glassSecondaryFloor', secondaryOnLevel: 'glassSecondaryOnLevel',
-        cliffFloor: 'glassCliffFloor', cliffWall: 'glassCliffWall', cliffExt: 'glassCliffExt', cliffShadow: 'desertCliffShadow', cliffStairs: 'glassCliffStairs',
+        cliffFloor: 'glassCliffFloor', cliffWall: 'glassCliffWall', cliffExt: 'glassCliffExt', cliffExtStep: 'glassCliffExt', cliffShadow: 'desertCliffShadow', cliffStairs: 'glassCliffStairs',
+        stackShadows: true,
+        sheer: { tex: 'glassWall', gloom: '3,10,18', top: 'rgba(196,240,244,0.16)' } /* the Glass Glacier's walls: BlobTerrainRenderer */,
     },
     minimap: { grass: '#4f8f97', dirt: '#85868d', water: '#4f8f97', rock: '#2c3a44', stair: '#c9e8e6' },
     allowedWeather: ['dry_thunderstorm'],
@@ -852,7 +855,7 @@ BIOME_DEFINITIONS.CRATER_POOL = {
 
 /* The Namuh Wastes (world/worldMap.js; world/landPlan.js RAVINE): the land between the desert and the ocean, where nothing has stood upright since but dead
    trees. Flat, open and dim at every hour, and split by ravines with no bottom to be seen (NAMUH_RAVINE), which are crossed only where the ground still
-   spans them. The Seas of Glass lie in it. Its art: tools/art/wastesTileset.py. Nobody has built here. */
+   spans them. The Glass Glacier walls it off. Its art: tools/art/wastesTileset.py. Nobody has built here. */
 BIOME_DEFINITIONS.NAMUH_WASTES = {
     ...BIOME_DEFINITIONS.PLAINS,
     id: 'NAMUH_WASTES',

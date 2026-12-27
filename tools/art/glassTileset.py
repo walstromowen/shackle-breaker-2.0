@@ -99,6 +99,75 @@ def glass(seed=9):
     for _ in range(13): crack(rng.random() * N, rng.random() * N, rng.random() * 6.28, int(rng.integers(20, 54)), 1)
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
+# ---- the Glass Glacier's face
+def wall(rows=9, seed=21):
+    """the sheer face of the Glass Glacier (BlobTerrainRenderer `sheer`), 512 px round and rows + 2 cells tall: the row of its lip, its own rows, and its foot, whose
+    lower edge is broken and stands in splinters. Great upright columns of glass, side by side, each with a lit face and a dark one and broken off slanting here and
+    there; pale where the sky comes through at the top, near black at the bottom"""
+    W, H = 512, (rows + 2) * 32
+    rng = np.random.default_rng(seed)
+    pal = np.array([(9, 20, 30), (14, 31, 43), (21, 46, 59), (30, 64, 77), (42, 85, 97), (58, 110, 120), (80, 139, 146), (112, 171, 174), (154, 206, 206), (206, 240, 236)], float)
+    y, x = np.mgrid[0:H, 0:W].astype(float)
+    # where the columns meet: lines that lean a little and jog
+    cuts, at = [], 0
+    while at < W - 16: cuts.append(at); at += int(rng.choice([15, 20, 27, 36, 48, 62], p=[.14, .2, .24, .2, .14, .08]))
+    n = len(cuts)
+    lean = rng.uniform(-0.03, 0.03, n)
+    jog = [np.concatenate([np.full(k, q) for k, q in zip(rng.integers(26, 90, 16), rng.integers(-3, 4, 16))])[:H] for _ in range(n)]
+    lines = np.stack([cuts[i] + lean[i] * y[:, 0] + jog[i] for i in range(n)])                         # n x H
+    tone = np.zeros((H, W)); seam = np.zeros((H, W), bool); lit = np.zeros((H, W), bool)
+    for i in range(n):
+        l, r = lines[i][:, None], (lines[i + 1] if i < n - 1 else lines[0] + W)[:, None]
+        for off in (-W, 0, W):
+            X = x + off
+            m = (X >= l) & (X < r)
+            u = (X - l) / np.maximum(r - l, 1)
+            ridge = rng.uniform(0.3, 0.62); base = rng.uniform(-0.9, 0.9) if off == -W else base
+            if off == -W: keep = (ridge, rng.uniform(0.7, 1.5), [(rng.uniform(0.08, 0.95) * H, rng.choice([-1, 1]) * rng.uniform(0.4, 1.1), rng.uniform(-1.1, 1.1)) for _ in range(rng.integers(1, 4))])
+            ridge, step, breaks = keep
+            t = base + np.where(u < ridge, step * 0.6, -step * 0.6)
+            for hb, sl, dt in breaks:                                                                 # broken off along a slanting plane: another tone from there down
+                d = y - (hb + sl * (X - l))
+                t = np.where(d > 0, t + dt, t)
+                lit |= m & (np.abs(d) < 0.8) & (dt < 0.4)
+            tone = np.where(m, t, tone)
+            seam |= m & (X - l < 1)
+            lit |= m & (X - l >= 1) & (X - l < 2.2) & (base > -0.2)
+    v = y / H
+    flow = wrap_noise(64, np.random.default_rng(seed + 1))[:H % N or N, :W] if H <= N else 0
+    lvl = 6.7 - 5.0 * v ** 0.85 + tone + (flow - 0.5) * 1.3 + (rng.random((H, W)) - 0.5) * 0.18
+    # reflections of the sky: long slanting bands, across everything, fading out on the way down
+    band = (x + 0.55 * y) % 256
+    lvl += np.where((band < 34) | ((band > 44) & (band < 53)), 0.8, 0) * np.clip(1.25 - 1.3 * v, 0, 1)
+    lvl += np.where(((x + 0.55 * y + 90) % 512) < 14, 0.9, 0) * np.clip(1.1 - v, 0, 1)
+    lvl[:34] += np.linspace(1.6, 0, 34)[:, None]                                                       # the light in its edge
+    lvl = np.clip(lvl, 0, 8.4)
+    out = pal[np.clip(np.round(lvl).astype(int), 0, 9)].copy()
+    lum = np.clip(np.round(lvl).astype(int), 0, 9)
+    out[lit] = pal[np.clip(lum[lit] + 2, 0, 9)]; out[seam] = pal[np.clip(lum[seam] - 2, 0, 9)]
+    def crack(cy, cx, a, k, more):
+        a0 = a
+        for _ in range(k):
+            a = a * 0.94 + a0 * 0.06 + rng.normal(0, 0.08) + (rng.random() < 0.14) * rng.normal(0, 0.6); cy += np.sin(a); cx += np.cos(a)
+            if not 0 <= cy < H - 1: return
+            q = lum[int(cy), int(cx) % W]; out[int(cy), int(cx) % W] = pal[min(9, q + 3)]
+            if more and rng.random() < 0.07: crack(cy, cx, a + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1), int(rng.integers(8, 26)), False)
+    for _ in range(9): crack(rng.uniform(0.02, 0.8) * H, rng.random() * W, np.pi / 2 + rng.normal(0, 0.5), int(rng.integers(30, 90)), True)
+    alpha = np.full((H, W), 255.0)
+    # its foot: broken off uneven, with splinters heaped against it
+    foot = H - 9 - np.repeat(rng.integers(0, 5, W // 4), 4)
+    alpha[y >= foot[None, :]] = 0
+    im = Image.fromarray(np.concatenate([out, alpha[..., None]], -1).round().astype(np.uint8))
+    a = np.asarray(im).copy(); a[(y >= foot[None, :] - 2) & (y < foot[None, :])] = (*pal[0].astype(int), 255); im = Image.fromarray(a)
+    wide = Image.new('RGBA', (W + 64, H)); wide.paste(im, (32, 0)); px0 = np.asarray(im)
+    heap = Image.new('RGBA', (W + 64, H)); spots = sorted((int(rng.integers(-8, 5)), int(rng.integers(0, W))) for _ in range(58))
+    for dy, cx in spots:
+        w, h, le = int(rng.integers(5, 12)), int(rng.integers(6, 27)), int(rng.integers(-5, 6)); dull = 0.9 if rng.random() < 0.6 else 0.3
+        for o in (-W, 0, W):
+            if -20 < cx + o < W + 20: one = Image.new('RGBA', heap.size); shard(one, cx + o + 32, H - 10 + dy, w, h, le, dull=dull); heap.alpha_composite(outline(one))
+    wide.alpha_composite(heap)
+    return wide.crop((32, 0, W + 32, H))
+
 # ---- the objects
 EDGE = (12, 20, 28, 255)
 LIT, MID, DARK, GLEAM = (150, 205, 206, 255), (84, 145, 152, 255), (44, 84, 98, 255), (232, 252, 248, 255)
@@ -180,11 +249,27 @@ def in_glass(im):
     pool.alpha_composite(Image.fromarray(a.astype(np.uint8))); d = ImageDraw.Draw(pool); d.line([(8, 20), (13, 15)], fill=GLEAM); d.line([(20, 25), (24, 21)], fill=LIT)
     return pool
 
+def bevel(wall, floor):
+    """the rim of high glass, seen from above: no stones, but a cut edge, bright where the top breaks off and darker the further down its side"""
+    a, f = np.asarray(wall).copy(), np.asarray(floor)[..., 3] > 128
+    stops = [(206, 240, 236), (178, 224, 222), (138, 192, 194), (112, 171, 174), (84, 143, 150), (66, 119, 129), (50, 97, 108), (38, 78, 91), (27, 58, 72), (18, 40, 53), (10, 22, 32)]
+    for ty in range(0, a.shape[0], 32):
+        for tx in range(0, a.shape[1], 32):
+            t, fl = a[ty:ty + 32, tx:tx + 32], f[ty:ty + 32, tx:tx + 32]
+            if not fl.any(): continue
+            fy, fx = np.nonzero(fl)
+            for y, x in zip(*np.nonzero((t[..., 3] > 0) & ~fl)):
+                d = np.sqrt(((fy - y) ** 2 + (fx - x) ** 2).min())
+                facet = ((x * 3 + y * 2 + tx) // 23) % 3 - 1                               # (cut a little unevenly)
+                t[y, x, :3] = stops[int(np.clip(round(d - 1 + 0.8 * facet * (d > 1.5)), 0, 10))]
+    return Image.fromarray(a)
+
 def main():
     os.makedirs(f'{OUT}/material', exist_ok=True)
     for f in ['primary_floor_blob47', 'secondary_floor_blob47', 'secondary_floor_on_level', 'cliff_blob47_floor', 'cliff_blob47_wall', 'cliff_blob47_ext', 'cliff_stairs']:
         recolour(Image.open(f'{SRC}/{f}.png')).save(f'{OUT}/{f}.png', optimize=True)
-    sand().save(f'{OUT}/material/sand.png', optimize=True); glass().save(f'{OUT}/material/glass.png', optimize=True)
+    bevel(Image.open(f'{OUT}/cliff_blob47_wall.png').convert('RGBA'), Image.open(f'{OUT}/cliff_blob47_floor.png').convert('RGBA')).save(f'{OUT}/cliff_blob47_wall.png', optimize=True)
+    sand().save(f'{OUT}/material/sand.png', optimize=True); wall().save(f'{OUT}/material/wall.png', optimize=True); glass().save(f'{OUT}/material/glass.png', optimize=True)
     o = {'objGlassSpikes1': spikes(0), 'objGlassSpikes2': spikes(1), 'objFulgurite1': fulgurite(4), 'objFulgurite2': fulgurite(11),
          **{f'objGlassShards{i}': splinters(i * 7) for i in (1, 2, 3)},
          **{f'objScorchedBoulder{i}': scorch(Image.open(f'{OBJ}/objBoulder{i}.png'), i) for i in (1, 2)},

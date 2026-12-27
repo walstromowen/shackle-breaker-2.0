@@ -10,9 +10,12 @@
    clusters of broken spires. They are map objects, not cliffs, so their outline can be as sharp as they are. (One with a cave mouth
    is drawn and works, but none is placed for now: CAVE.)
 
+   On the world map (worldMap.js) there is one instead, without end: the Glass Glacier, a sheer wall (landPlan.js GLACIER). Its mountains stand on top of it.
+
    Nothing is stored but which ones the party has come near (gameState.world.castlesBuilt['glass:rx,ry'] = 'x,y', StructureSpawner): a world saved
    before the Seas of Glass existed gets them only where nothing had been generated yet, and one that has been seen stays where it is. */
 import { WORLD_MAP } from './worldMap.js';
+import { GLACIER } from './landPlan.js';
 import { gameState } from '../core/gameState.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 
@@ -112,10 +115,16 @@ export class GlassSites {
         let v = this._cells.get(k);
         if (v === undefined) {
             if (this._cells.size > 400000) this._cells.clear();
-            v = map ? map.glassAt(...this.terrain._ragged(col, row)) > 0 && this.terrain.ocean.open(col, row) < -WORLD_MAP.FRINGE && this.terrain.ocean.rivers.at(col, row) < -12 : this._inside(s, col, row);
+            v = map ? this._ofMap(col, row) : this._inside(s, col, row);
             this._cells.set(k, v);
         }
         return v;
+    }
+    /* (its edge is ragged, but no cell inside it is left out) */
+    _ofMap(col, row) {
+        const T = this.terrain, raw = (c, r) => T.map.glassAt(...T._ragged(c, r)) > 0;
+        const v = raw(col, row) || (T.map.glassAt(col, row) > 0 && [2, 4].some((d) => (raw(col - d, row) && raw(col + d, row)) || (raw(col, row - d) && raw(col, row + d))));
+        return v && T.ocean.open(col, row) < -WORLD_MAP.FRINGE && T.ocean.rivers.at(col, row) < -12;
     }
     _inside(s, col, row) {
         const G = GLASS_SITES, d = Math.hypot(col - s.x, row - s.y);
@@ -137,10 +146,16 @@ export class GlassSites {
             // its whole ground inside its square and the Sea of Glass, CLEAR cells from the edge
             const x = gx * G.SPACING + cl.left + Math.floor(h(203) * (G.SPACING - cl.left - cl.right)), y = gy * G.SPACING + cl.up + Math.floor(h(204) * (G.SPACING - cl.up - cl.down));
             const inside = [-cl.left - G.CLEAR, cl.right + G.CLEAR].every((dx) => [-cl.up - G.CLEAR, 0, cl.down + G.CLEAR].every((dy) => this.has(x + dx, y + dy)));
-            if (inside) p = { id, x, y };
+            if (inside && this._stands(x - cl.left, y - cl.up, x + cl.right, y + cl.down)) p = { id, x, y };
         }
         this._crags.set(key, p);
         return p;
+    }
+    /* (on the Glass Glacier only up on its top, not in a gorge and not over its edge) */
+    _stands(x0, y0, x1, y1) {
+        const land = this.terrain.map && this.terrain.land;
+        if (land) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (land.levelAt(x, y) !== GLACIER.TOP) return false;
+        return true;
     }
     /* what a crag has to say about a cell of the Sea of Glass: its object's id on its anchor, its cave mouth's on that cell, null on the rest of the ground
        it keeps clear; undefined where there is none (WorldManager._clearedSiteAt) */

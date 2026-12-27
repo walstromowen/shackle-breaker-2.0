@@ -23,6 +23,9 @@
 //   plainVariants n: with hashVariants, where terrain.plainWallAt(col, row) only the first n variants (the plain ones) are drawn
 //   (terrain.coversFront(col, row), if the terrain has it: true where something stands over a wall's battlements, a castle's tower)
 //   sea        { shallow, deep }: wave sheets. The pack's LAYER_1 and LAYER_0 are not tiles of dirt and water but a sea over its one ground (SeaRenderer)
+//   sheer      { tex, gloom, top }: the pack's high ground is one wall, as high as the levels go, and where it faces south its last rows are its face
+//              (terrain.sheerAt: which row from the top): drawn from `tex`, one picture 512 px round, a row for its lip, one for each of its own and one for its
+//              foot. gloom: 'r,g,b' of the dark that lies about its foot; top: a colour laid over the ground on it
 //   stairRects { kind: [[x, y, w, h], ...] }: the pack's own stair pieces (a castle's stone flights, kind 'C'), in place of STAIR_RECTS
 //   groundTex  { primary, secondary }: image keys of seamless world-space ground textures (512 x 512, stored before a lift of x 1.3 + 8:
 //              tools/art/sources/*_rollout/ground.py). The floor tiles' own grass and dirt are drawn from them, each pixel from the place in the
@@ -614,8 +617,10 @@ export class BlobTerrainRenderer {
 
         // ---------- cliff levels ----------
         if (lv(x, y) > 0 || this._nearLevel(x, y)) {
-            const levels = [];
+            const levels = [], top = this._levels - 1, sheer = pack.sheer && lv(x, y) >= top ? this._wm.terrain.sheerAt(x, y) : -1;
             for (let li = 0; li < this._levels; li++) {
+                if (pack.sheer && lv(x, y) >= top && li !== (sheer < 0 ? top : top - 1)) { levels.push(null); continue; }   // (one wall: nothing to see of the levels in it)
+                if (sheer >= 0) { levels.push({ shadow: null, cell: null, fix: null, strip: false, face: { row: sheer, west: !lv(x - 1, y), east: !lv(x + 1, y), foot: !lv(x, y + 1) } }); continue; }
                 const voidTop = voidAt(li);
                 const get = inLevel(li);
                 const lp = { shadow: null, cell: null, fix: null, strip: false };
@@ -666,10 +671,11 @@ export class BlobTerrainRenderer {
                     const open = bm !== 255;
                     if (open) {
                         cell.push([SLOT.cliffWall, tp[0], tp[1], 0]);
+                        if (pack.sheer && li === top && !(bm & S)) cell[0].lip = true;
                         // the face hangs into the cell below; over a one-row step of the level beneath (pack.cliffExtStep), with no foot: it runs on down
                         // over the step's face, one taller wall
                         const onStep = pack.cliffExtStep && li > 0 && inLevel(li - 1)(x, y + 1) && !inLevel(li - 1)(x, y + 2);
-                        if (!(bm & S)) cell.push([onStep ? SLOT.cliffExtStep : SLOT.cliffExt, tp[0], tp[1], 1]);
+                        if (!(bm & S) && !cell[0].lip) cell.push([onStep ? SLOT.cliffExtStep : SLOT.cliffExt, tp[0], tp[1], 1]);
                     }
                     if (pack.cliffFront && open && !(bm & S)) lp.front = tp;   // the battlements over this south face (frontPieces)
                     if (voidTop) cell.unshift(open && pack.cliffVoid ? [SLOT.cliffVoid, tp[0], tp[1], 0] : [SLOT.void, 0, 0, 0]);
@@ -1217,6 +1223,10 @@ export class BlobTerrainRenderer {
                 else ctx.drawImage(tt, 0, 0, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r + op[3]), pw(c), ph(r + op[3]));
                 return;
             }
+            if (op.lip) {   // (the rock under the lip of a sheer wall is the wall's own)
+                const lip = this._sheerTile(pack, c, { row: -1 }, 0);
+                if (lip) { if (to) to[0].drawImage(lip, to[1], to[2], to[3], to[4]); else put(lip, c, r); return; }
+            }
             if (to) to[0].drawImage(img, sx, op[2] * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, to[1], to[2], to[3], to[4]);
             else ctx.drawImage(img, sx, op[2] * BLOB_TILE_PX, BLOB_TILE_PX, BLOB_TILE_PX, px(c), py(r + op[3]), pw(c), ph(r + op[3]));
         };
@@ -1459,6 +1469,12 @@ export class BlobTerrainRenderer {
         }
         for (let i = 0; i < cells.length; i += 3) if (cells[i + 2].lap) this._drawLap(ctx, cells[i], cells[i + 1], cells[i + 2].lap, totalTime, px, py, pw, ph);
         if (groundOnly) return;   // (the low ground beneath a natural bridge: bridgeRenderer.js)
+        // the dark at the foot of a sheer wall
+        for (let i = 0; i < cells.length; i += 3) {
+            const c = cells[i], r = cells[i + 1], p = cells[i + 2], t = this._wm.terrain;
+            if (p.gloom === undefined) p.gloom = !this.info(c, r).lv && t && t.nearSheer && t.nearSheer(c, r) ? this._gloomTile(c, r) : null;
+            if (p.gloom) put(p.gloom, c, r);
+        }
         // cliff levels, lowest first
         for (let li = 0; li < this._levels; li++) {
             for (let pass = 0; pass < 3; pass++) {
@@ -1474,6 +1490,10 @@ export class BlobTerrainRenderer {
                     if (pass === 0) {
                         if (lp.shadow) draw(imgs, lp.shadow, c, r, p.pack);
                     } else if (pass === 1) {
+                        if (lp.face) {
+                            for (const down of lp.face.foot ? [1, 0] : [0]) { const t = this._sheerTile(p.pack, c, lp.face, down); if (t) put(t, c, r + down); }
+                            continue;
+                        }
                         if (!lp.cell) continue;
                         // the face hanging into the cell below, then the cell itself (rock, floor and the patch of dirt on it, as one)
                         const face = lp.cell.find((op) => op[3] === 1);
@@ -1487,6 +1507,12 @@ export class BlobTerrainRenderer {
                     }
                 }
             }
+        }
+
+        // the light on the top of a sheer wall
+        for (let i = 0; i < cells.length; i += 3) {
+            const c = cells[i], r = cells[i + 1], s = cells[i + 2].pack.sheer;
+            if (s && s.top && this.info(c, r).lv === this._levels) { ctx.fillStyle = s.top; ctx.fillRect(px(c), py(r), pw(c), ph(r)); }
         }
 
         // stairs / ramps: whole pieces (2-3 cells wide, 2 tall) drawn over the cliff tiles they are cut into. TerrainGenerator.getStairAt says where.
@@ -1532,6 +1558,54 @@ export class BlobTerrainRenderer {
         }
     }
 
+    /* a cell of a sheer wall's face (pack.sheer), or (down) of its foot, which hangs over the cell below: its ends are drawn with a dark line and a bright one */
+    _sheerTile(pack, c, { row, west, east }, down) {
+        const T = BLOB_TILE_PX, img = this.loader.get(pack.sheer.tex);
+        if (!img || !img.width) return null;
+        const n = img.width / T, at = ((c % n) + n) % n, key = pack.sheer.tex + at + ',' + (row + down) + (west ? 'w' : '') + (east ? 'e' : '');
+        this._sheers = this._sheers || new Map();
+        let cv = this._sheers.get(key);
+        if (cv) return cv;
+        cv = document.createElement('canvas');
+        cv.width = cv.height = T;
+        const g = cv.getContext('2d');
+        g.drawImage(img, at * T, (row + down + 1) * T, T, T, 0, 0, T, T);
+        g.globalCompositeOperation = 'source-atop';
+        for (const [on, x, dir] of [[west, 0, 1], [east, T - 1, -1]]) if (on) {
+            g.fillStyle = 'rgba(6,14,22,0.95)'; g.fillRect(x, 0, 1, T);
+            g.fillStyle = dir > 0 ? 'rgba(190,232,230,0.55)' : 'rgba(6,14,22,0.45)'; g.fillRect(dir > 0 ? 1 : T - 4, 0, dir > 0 ? 2 : 3, T);
+        }
+        this._sheers.set(key, cv);
+        return cv;
+    }
+    /* the dark about the foot of a sheer wall, over a cell of the low ground: deepest right beside it, gone FAR cells off. Null where there is none */
+    _gloomTile(c, r) {
+        const T = BLOB_TILE_PX, FAR = 4.5, N = 9, near = [];
+        let gloom = null;
+        for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const q = this._pack(c + x, r + y); if (q && q.sheer && this.info(c + x, r + y).lv) { near.push([x, y]); gloom = q.sheer.gloom; } }
+        if (!near.length) return null;
+        const v = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => {
+            let d = FAR;
+            for (const [a, b] of near) d = Math.min(d, Math.hypot(Math.max(a - x, x - a - 1, 0), Math.max(b - y, y - b - 1.8, 0)));
+            return Math.round(N * Math.pow(1 - d / FAR, 1.4));
+        });
+        if (!v.some(Boolean)) return null;
+        const key = v.join();
+        this._glooms = this._glooms || new Map();
+        let cv = this._glooms.get(key);
+        if (cv) return cv;
+        cv = document.createElement('canvas');
+        cv.width = cv.height = T;
+        const g = cv.getContext('2d'), img = g.createImageData(T, T), [R, G, B] = gloom.split(',').map(Number);
+        for (let y = 0, k = 0; y < T; y++) for (let x = 0; x < T; x++, k += 4) {
+            const u = (x + 0.5) / T, w = (y + 0.5) / T;
+            img.data[k] = R; img.data[k + 1] = G; img.data[k + 2] = B;
+            img.data[k + 3] = 150 / N * ((v[0] * (1 - u) + v[1] * u) * (1 - w) + (v[2] * (1 - u) + v[3] * u) * w);
+        }
+        g.putImageData(img, 0, 0);
+        this._glooms.set(key, cv);
+        return cv;
+    }
     /* the colour of the cliffs' shadows in a pack's sheet (flat: one colour and alpha all over) */
     _shadeOf(pack, ink = false) {
         const img = this.loader.get(pack.cliffShadow);

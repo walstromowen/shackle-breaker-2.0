@@ -1283,7 +1283,7 @@ export class OverworldController extends BaseController {
         return { background: biome.getBattleBackground(gameState.world.time / 60), weather: gameState.world.currentWeather };
     }
 
-    /* The Sea of Glass: lightning strikes the ground about the party (groundLightning.js). Not while something else has the player's attention. */
+    /* The Glass Glacier: lightning strikes the ground about the party (groundLightning.js). Not while something else has the player's attention. */
     updateGroundLightning(dt) {
         const { col, row } = gameState.player, wm = this.worldManager;
         const here = !gameState.world.isInterior && wm.getBiomeAt(col, row);

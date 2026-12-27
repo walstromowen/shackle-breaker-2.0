@@ -31,7 +31,7 @@ export const WeatherDefinitions = {
         appliedStatusId: 'wet',
         battleMessage: "Thunder rolls overhead as a storm breaks!"
     },
-    /* A dry thunderstorm (the Sea of Glass, where it never ends): the storm's dark sky, lightning and thunder over a hard cold wind, and not a drop of
+    /* A dry thunderstorm (the Glass Glacier, where it never ends): the storm's dark sky, lightning and thunder over a hard cold wind, and not a drop of
        rain, so nobody is wet in a fight in it. There its lightning also strikes the ground about the party (frontend groundLightning.js). */
     DRY_THUNDERSTORM: {
         id: 'dry_thunderstorm',
