@@ -1,7 +1,7 @@
 """What stands in Namuh in act IV (story/encounters/story/namuh.js, world/namuhSites.js), all of it made from pictures the game already has:
 
 Namuh burned in one breath of light, and what was left of its people is their shadows, on the walls and the ground where they stood (docs/story.md). The
-light came from the south: they lie on the walls that face it, and on the ground they are thrown north, all of them the same way.
+light came through the air in the south of the land: they lie on the walls that face it, and on the ground they are thrown north, all of them the same way.
 
   mapObjects/  objNamuhHouse1, 2, 3, 4          the plains' cottages, in ash and slate, each with somebody's shadow burnt on its wall
                objNamuhShadow1, 2, 3            shadows on the ground, with nobody at their feet, in the pale patch the light left round them

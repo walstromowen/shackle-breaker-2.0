@@ -2,7 +2,7 @@
    snowy mountains close to the north of it and on to the north-east, the ocean close to the east and on to the south-east, the plains on to the west and all round to the south of where a game begins, and the Craters,
    where the stones fell, on to the north-west, all along the mountains. Three lands share the south, and meet at a point below the capital: the Marionette Forest
    long and broad across the top of it, from the western plains to the ocean and right up against the Blighted March; the desert to the south-west; and the Namuh
-   Wastes to the south and the south-east as far as the ocean, walled in on every side, against the other two and against the ocean, by the Glass Glacier (the sand at the land's edge, fused when Namuh burned: docs/story.md), one sheer wall of glass with no way through it (LandPlan GLACIER). The
+   Wastes to the south and the south-east as far as the ocean, walled in on every side, against the other two and against the ocean, by the Glass Glacier (the sand at the land's edge, fused when Infernus's use of the artifact burned Namuh: docs/story.md), one sheer wall of glass with no way through it (LandPlan GLACIER). The
    Blighted March lies all round the capital, north to the mountains and east to the ocean. A game begins in the plains south-west of the capital. One river loops round all that from the ocean to the ocean, mostly along the borders, and
    lesser ones branch off it, each to a pool of its own.
 

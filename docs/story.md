@@ -17,17 +17,19 @@ fall, when the player breaks out of the king's chain line. This page is a living
   over the artifact.
 - **The Namuh** ("human" backwards): the people of Namuh, the grey land in the south that the Glass Glacier shuts in. Nobody in Altus had heard of
   them before the war. Nocturnal; they speak in sign language and the smallest body language. **The tragedy of Namuh**: in a different age the
-  **artifact corrupted their land** and turned its people into **literal shadows**, burnt on the walls and the ground where they stood. Some of them
+  artifact came to two lands. **The Namuh rejected it; Infernus embraced it, and the Namuh suffered at the hands of Infernus's use of it**: it corrupted
+  their land and turned its people into **literal shadows**, burnt on the walls and the ground where they stood. Some of them
   gained the power to turn into a shadow and back: it is called **casting your shadow**. Those few, the last living Namuh, are the **nightblades**,
   Codey among them. When Altus dug the artifact up they were sent to stop the kingdom from using it any further, and from suffering the fate of
   Namuh. **Most of them are good.**
-  - *Added for the game, to confirm:* they were glad of the artifact for a lifetime before that one morning; the same light fused the sand at the
-    land's edge into the **Glass Glacier**; it left a tear in the air, and was gone; a shadow does not grow old, which is how Codey can come from
-    another age and be about as old as Jacob; in the dark a shadow forgets its shape, and then whose it was (the **Lost Shadows**, fought there).
-- **The Infernus Kingdom**: an ancient kingdom **below the Altus Kingdom**, of the **ancestors of the Alterians**. Long before the book, it had the
-  artifact too: its people went mad with it and the kingdom was destroyed. Altus is repeating its history without knowing it. The catacombs under the
+  - *Added for the game, to confirm:* the way it happened: what Infernus asked of the artifact had to be paid for by somebody (as all magic must), and one
+    morning it reached through the air and took it from Namuh; the same light fused the sand at the land's edge into the **Glass Glacier**; a shadow does
+    not grow old, which is how Codey can come from another age and be about as old as Jacob; in the dark a shadow forgets its shape, and then whose it
+    was (the **Lost Shadows**, fought there). The Namuh sign of a raised open hand means **enough**: their answer to the artifact, and what they came to
+    tell Altus, who took it for surrender.
+- **The Infernus Kingdom**: an ancient kingdom **below the Altus Kingdom**, of the **ancestors of the Alterians**. Long before the book, in the same past age as the tragedy of Namuh, it had the
+  artifact too. It embraced it, and the Namuh paid for that first; then its own people went mad with it, and the kingdom was destroyed. Altus is repeating its history without knowing it. The catacombs under the
   mysterious altar lead down toward it, and an **Infernus Sentinel** guards each doorway (see below).
-  - *Open question:* which had the artifact first, Namuh or Infernus, and how it went from the one to the other.
   - *Open question:* how the artifact came back to the surface (the meteor shower) after Infernus fell with it.
 - **On the game's world map** (shared/world/realms.js) there are six: the **Altus Kingdom** (the Altus Plains, the Blighted March and the Marionette
   Forest), the **Shifting Sands** (the desert), **Panzeria** (the snowy mountains), **Namuh** (the Namuh Wastes, shut in on every side, against the land and the sea, by the Glass Glacier, a sheer wall of glass nobody can cross), **Infernus** (the Craters) and the **Milky Sea** (the ocean).
@@ -167,9 +169,9 @@ fall, when the player breaks out of the king's chain line. This page is a living
   - *The Wrong Side*: they wake beside the wreck, in the grey. Codey puts his hand on the ground and signs: home.
   - *No One Raises a Voice*: a village with nobody in it but their shadows, burnt on the walls and the ground. In the first house, the empty pegs of
     the nightblades' cloaks, and a painted board: they were sent to Altus with open hands. "We thought they were surrendering." On the school's wall a
-    teacher's shadow is teaching three small ones the sign for *light*. At the well Codey **casts his shadow**, and then others come off the walls.
+    teacher's shadow is teaching three small ones the sign for *enough*: the Namuh said no to the artifact. "Somebody else said yes." At the well Codey **casts his shadow**, and then others come off the walls.
   - *The Ones Who Stayed*: an old woman, too old to be sent, keeps a fire up for ten shadows too young to have learned to cast. Codey's own name is
-    **Elsali**. She tells of the lifetime they had the "star", and of the morning it opened. **SECRET, only hinted:** "It is not empty. It was never
+    **Elsali**. She tells how they sent the "star" away, how Infernus kept it, and of the morning Namuh paid. **SECRET, only hinted:** "It is not empty. It was never
     empty." Her lamp, hung in the village well (past what sits in the dark there), gives the shadows their edges back. Then Mentoras tells her who dug
     the artifact up, and he and Nikoli tell of **the meeting**: nobody packed for war; the king gave the order; "it was his voice, and they were not his
     words. He looked as surprised as I was." The elder: "It never shouts. It finds one man, and tells him what he is already afraid of."
@@ -177,6 +179,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
     are in it still, and if they push, it opens. **The Warden**, the elder's brother, who taught Codey to cast, has held it shut since the nightblades
     left, so that nobody should come in and want what did this, and has gone shackled there. Beaten, he begs to be let back to it; the player has them
     all show him their open hands (he sleeps, and lives), or lets him rest (he becomes a shadow). The glass stays open, both ways, for good.
-  - Outside, under the thunder, Mentoras: "They had that stone a lifetime before it opened. We have not had our morning yet." It must go all the way back,
+  - Outside, under the thunder, Mentoras: "They are the only people I ever heard of who said no to it. And they paid for the ones who said
+    yes. We are not the Namuh in this. We are Infernus." It must go all the way back,
     through the front of the rift. The Maulwurf, the tunnel and the stair are gone, so
     they need another way under the capital, and "there is one more man in it who went down those stairs with me". **Still to be written.**

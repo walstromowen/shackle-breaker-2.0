@@ -172,7 +172,7 @@ export const COUNCIL_STAGES = {
     council_fire_m2: mentoras("\"I tried to break it once.\" [pause] \"It did not break. I did.\"", next("council_codey")),
     council_codey: codeySigns("Codey has been listening. He raises his hands, presses them together, then draws them slowly apart, like tearing cloth. One hand pushes something small through the gap. The gap closes.",
         next("council_codey_m1")),
-    council_codey_m1: mentoras("\"He says it does not belong here. His people know what comes of keeping it. He says put it back where it came from.\"", next("council_codey_n1")),
+    council_codey_m1: mentoras("\"He says it does not belong here. His people know who pays for it. He says put it back where it came from.\"", next("council_codey_n1")),
     council_codey_n1: nikoliSays("\"Where it come from? Sky. Is falling star, da? Everybody know.\"", next("council_codey_m2")),
     council_codey_m2: mentoras("\"It fell.\" [pause] \"It did not land where you think.\"", next("council_lore")),
 

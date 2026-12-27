@@ -15,13 +15,16 @@
      namuh_out          outside, on the forest's side: the end of the act (namuh_left)
      glass_hands        the same hands in the glacier's hollows, for whoever finds them from outside long before
 
-   The tragedy (docs/story.md), told in pieces: in another age the artifact fell in Namuh. They were glad of it, for a lifetime, and then one morning it
-   opened: one breath of light, the sand at the land's edge fused into the Glass Glacier, and of the people nothing left but their shadows, burnt where
-   they had stood. A few, Codey among them, found the way back out of theirs: it is called casting your shadow. When Altus dug the artifact up, those
-   few, the nightblades, were sent to stop it before Altus had such a morning too. Panzeria came the same day to ask for its share. Nobody at that
-   meeting wanted a war; the king gave an order that was not his, and there was one.
-   Hinted at, and no more: that there is somebody in the artifact ("it was never empty"), and that he spoke through the king. He is not named. How the
-   artifact came from Namuh to the ruins under Altus is left open but for the tear in the air it went out by.
+   The tragedy (docs/story.md), told in pieces: in another age the artifact came to two lands. Namuh would not have it. Infernus embraced it, and what
+   Infernus asked of it had to be paid for by somebody: one morning it was Namuh. One breath of light, the sand at the land's edge fused into the Glass
+   Glacier, and of the people nothing left but their shadows, burnt where they had stood. Infernus came to its own end after. A few of the Namuh, Codey
+   among them, found the way back out of their shadows: it is called casting your shadow. When Altus dug the artifact up, those few, the nightblades,
+   were sent to stop it before it happened again. Panzeria came the same day to ask for its share. Nobody at that meeting wanted a war; the king gave an
+   order that was not his, and there was one.
+   The sign that runs through it, a hand held up, open: enough. It is what the Namuh told the artifact, and what they came to tell Altus, who took it
+   for surrender.
+   Hinted at, and no more: that there is somebody in the artifact ("it was never empty"), and that he spoke through the king. He is not named. Not told
+   either: that the people of Infernus were the Alterians' own ancestors.
    The Namuh sign; what they sign is written without quotes, as the narrator reads it. */
 import { has } from '../../heroes.js';
 import { gameState } from '../../../core/gameState.js';
@@ -126,12 +129,13 @@ export const namuhHearth = story("namuh_hearth", "The First House", "objNamuhHou
 export const namuhSlate = story("namuh_slate", "The School's Wall", "objNamuhSlate", () => (has("namuh_slate_seen") ? "again" : "rows"), {
     rows: say(SLATE_IMG, "The School's Wall")("Hands, cut into the stone in rows, each in another shape. In front of them is the shadow of a teacher with one arm up, and before her three small ones, with theirs up too.", next("reads")),
     reads: codeySigns("Codey puts his finger on the first and makes it. He goes along the row: water, bread, mother, stay close. You find that you know some of them. You had thought they were his.", next("last")),
-    last: codeySigns("The last row stops short. The sign that should come next was never cut. She is making it, with her hand up, and the children are making it after her: a fist, held high, just coming open.", next("last_m1")),
-    last_m1: mentoras("\"Light. That is the sign for light.\" [pause] \"A star had come down, and they were teaching the children the word for it.\" [barely above a whisper] \"We had lessons about it too. There was a song.\"", [
-        act("\"And then?\"", [go("opened")])
+    last: codeySigns("The last row stops short. The sign that should come next was never cut. She is making it, with her hand up, and the children are making it after her: one hand, held up high, and open.", next("last_m1")),
+    last_m1: mentoras("\"Enough. That is the sign for enough.\" [pause] \"The stone came here, too. It would have given them anything they liked. They were teaching the children how to answer it.\"", [
+        act("\"They said no?\"", [go("said_no")])
     ]),
-    opened: codeySigns("Codey holds up his fist. He opens it, all at once, the whole hand. Then he lets it drop, and for a moment he looks where the light would have come from.", end("Leave the wall.", [grant("namuh_slate_seen")])),
-    again: say(SLATE_IMG, "The School's Wall")("Water. Bread. Mother. Stay close. And four hands in the air, for light.", end())
+    said_no: codeySigns("Codey nods. He holds up his own hand, open, as she does. Then he turns, and points with it, over the school and the wall of glass and a long way off. Somebody else, he signs, said yes.", next("said_no_m1")),
+    said_no_m1: mentoras("[quietly] \"So that is what you were all holding up, at our gate.\"", end("Leave the wall.", [grant("namuh_slate_seen")])),
+    again: say(SLATE_IMG, "The School's Wall")("Water. Bread. Mother. Stay close. And four hands in the air: enough.", end())
 });
 
 /* ---- the well ---- */
@@ -183,14 +187,15 @@ export const namuhHollow = story("namuh_hollow", "The Ones Who Stayed", "namuhEl
     elder: elderSigns("An old woman comes out of the tent, and she has a face, and it is wet. She takes Codey's in both hands and turns it to the fire. She signs a name. It is a long one, and it is not Codey.", next("elder_m1")),
     elder_m1: mentoras("\"Elsali.\" [pause] \"All these years. I never asked him if he had one.\"", next("few")),
     few: elderSigns("Everyone who could still cast was sent to you, she signs. I was too old to go, and these are too young to have learned. So I keep the fire up. We cannot do without a light, to be thrown by. She thinks that is quite funny.", next("tells")),
-    tells: elderSigns("You have had the star a few years, she signs. We had it a lifetime, in another age. It gave us whatever we asked. It was the brightest thing anybody had ever seen, and we built a house for it.", next("tells_2")),
-    tells_2: elderSigns("Then one morning it opened. It was one breath long, and it made no sound. The sand at the edge of the land stood up and was glass. Everybody was where they had been standing, and there was nobody standing there.", next("tells_3")),
-    tells_3: elderSigns("When we could see again it was gone, and there was a tear in the air where it had lain. A few of us found the way back to our hands. A shadow does not grow old. We waited. We hoped it had come down somewhere with nobody in it.", [
-        act("\"It came down on us.\"", [go("felt")]),
-        act("\"Why did it do that?\"", [go("ears")])
+    tells: elderSigns("The star came to us, she signs, in another age. It was the brightest thing anybody had ever seen, and we could have whatever we asked of it. We asked it to go away. She holds up one hand, open. We had enough.", next("tells_2")),
+    tells_2: elderSigns("So it was Infernus that had it. That was another land, and they were glad of it, and built it a house. They asked, and it gave. All of it had to be paid for by somebody. They did not like to ask who.", next("tells_3")),
+    tells_3: elderSigns("One morning they asked for more than there was, and it reached through the air and took ours. It was one breath long, and it made no sound. The sand at the edge of the land stood up and was glass. Everybody was where they had been standing, and there was nobody standing there.", next("tells_4")),
+    tells_4: elderSigns("It had Infernus too, in the end. There was nobody left to pay but them. A few of us found the way back to our hands, and a shadow does not grow old. We waited. We hoped that nobody would ever pick it up again.", [
+        act("\"We picked it up.\"", [go("felt")]),
+        act("\"Why did they not stop?\"", [go("ears")])
     ]),
     felt: elderSigns("I know, she signs. We felt it, the day you lifted it. So we sent you all the hands we had left. She looks at Codey, and past him, down the path, in case there should be any more of them coming. There are not.", next("lamp")),
-    ears: elderSigns("She looks round at the dark before she answers, and makes the signs small, against her chest, where only you can see them. It is not empty, she signs. The star. It was never empty. She will not say any more about it.", next("lamp")),
+    ears: elderSigns("She looks round at the dark before she answers, and makes the signs small, against her chest, where only you can see them. It is not empty, she signs. The star. It was never empty, and it does not like to be put down. She will not say any more about it.", next("lamp")),
     lamp: elderSigns("She lights a lamp at the fire, and it burns violet. In the village they have had none since the oil ran out, she signs. In the dark a shadow forgets its shape, and then it forgets whose it was. Hang this in the well, and it shows on every wall.", next("lamp_2")),
     lamp_2: elderSigns("But there is something down there that likes the dark. She pats Codey's cheek. Nightblades are for that.", next("lamp_c")),
     lamp_c: childSigns("The child leans in to the lamp. She gets darker, and sharper, until you can see that she has plaits, and that one has come undone. She looks down at herself, all over, delighted.", end("Take the lamp.", [grant("namuh_found")]))
@@ -209,12 +214,13 @@ export const namuhElder = story("namuh_elder", "The Elder", "namuhElderSprite",
     say_m2: mentoras("\"Three peoples, and not one of them wanted it. Then the king gave the order. I was standing beside him. It was his voice, and they were not his words.\" [barely above a whisper] \"He looked as surprised as I was.\"", next("say_m3")),
     say_m3: mentoras("\"After that there were swords out, and it did not matter who had been right. By dark we were burying Panzerians, and they were burying us. And we had known your people for one morning.\"", next("say")),
     say: elderSigns("Codey signs it all. It takes him a while, and he does not make it kinder. At the order his hands stop. I was there, he signs, for himself. I drew too. I did not know why.", next("say_2")),
-    say_2: elderSigns("It did that here, the elder signs. It never shouts. It finds one man, and tells him what he is already afraid of. She looks at the fire for some time. You all thought that it was you.", next("hands")),
+    say_2: elderSigns("It did that in Infernus, the elder signs. It never shouts. It finds one man, and tells him what he is already afraid of. She looks at the fire for some time. You all thought that it was you.", next("hands")),
     hands: elderSigns("She goes up to Mentoras. She takes hold of his wrists, and turns his hands over, and looks at the palms for a long time. Then she lifts them up, and opens the fingers, and holds them there. Empty.", next("hands_n1")),
-    hands_n1: nikoliSays("[gently] \"Commander. Nikoli thinks she says, this is what they look like when you put it down.\"", next("wall")),
+    hands_n1: nikoliSays("[gently] \"Commander. Nikoli thinks she says, this is the one from the school.\"", next("hands_m1")),
+    hands_m1: mentoras("[barely above a whisper] \"I know what it says.\"", next("wall")),
     wall: elderSigns("You want to get out, she signs. The glass is where the light stopped. Nothing with a body goes through it, but a shadow does, and that is how our nightblades came to you. She looks at you, and at Nikoli for rather longer. You are very solid.", next("wall_2")),
     wall_2: elderSigns("But there are others in it. When the light came, some ran for the edge, and that is as far as they got. They have stood there ever since with their hands against it. If they all push, it opens.", next("teacher")),
-    teacher: elderSigns("My brother keeps them. He taught Elsali to cast. When the last nightblade had gone through he put his hands on the glass and held it shut behind them, so that nobody should ever come in here, and see what the star could do, and want it.", next("teacher_2")),
+    teacher: elderSigns("My brother keeps them. He taught Elsali to cast. When the last nightblade had gone through he put his hands on the glass and held it shut behind them, so that nobody should ever reach in here again and take what was left.", next("teacher_2")),
     teacher_2: elderSigns("I do not think he can hear us any longer, she signs. Her hands stop in the air for a moment. I think he can hear something.", end("\"We'll go to him.\"", [grant("namuh_told")])),
     go: elderSigns("Follow the path north, she signs, to the foot of it. He will be standing where he always stands. Be kind if you can. Be quick if you cannot.", end()),
     after: elderSigns("He is resting, she signs, and points. There is a new one on the wall of the school, a tall one, with its hands down. We took his place at the glass, all of us, an hour each. It is not so heavy. He never told anybody that you could take turns.", end()),
@@ -227,7 +233,7 @@ export const namuhWarden = story("namuh_warden", "Hands on the Glass", "namuhWar
     foot: say(GLASS_IMG, "The Glass Glacier")("The foot of the wall. It goes up until your neck hurts. There are people in the glass, or their shadows, thousands of them, with their hands up against the inside. In front of them stands one man, with both of his on the outside.", next("foot_n1"), { bgm: "none" }),
     foot_n1: nikoliSays("[barely above a whisper] \"All this time. On his feet.\"", next("calls")),
     calls: codeySigns("Codey goes up beside him, where a pupil would stand. He signs his name, the long one. He signs what was on the wall of the school, all of it, in order, like a boy who has been asked to.", next("calls_2")),
-    calls_2: warden("At water, the man's fingers move on the glass. At bread they move again. He is making the signs with him. At light he stops.", next("tilt")),
+    calls_2: warden("At water, the man's fingers move on the glass. At bread they move again. He is making the signs with him. At enough he stops.", next("tilt")),
     tilt: warden("His head tilts, as if somebody had spoken behind him. Up the whole height of the glacier the glass goes white, and the shadows in it all turn their faces away.", next("tilt_m1"), { sfx: "whispers", sfxVolume: 0.6 }),
     tilt_m1: mentoras("\"Codey! Get back from him!\"", next("turns")),
     turns: wardenTaken("He turns round. There are no eyes in the hood, only the glass, going back and back. Whatever is looking out of it at you, it is not an old man.",
@@ -235,7 +241,7 @@ export const namuhWarden = story("namuh_warden", "Hands on the Glass", "namuhWar
 });
 export const namuhWardenWon = story("namuh_warden_won", "Hands on the Glass", "namuhWardenSprite", "down", {
     down: warden("He goes down on his knees. The white runs out of the wall. What is under the hood is only an old man after all, thin as a rake, and he is trying to get back up. He is trying to get his hands on the glass.", next("down_c"), { bgm: "none", ambience: "none" }),
-    down_c: codeySigns("Codey has him by the wrists. The old man signs with his fingertips, because it is all he can move. Let me. If I let go, somebody will come in. They will see what it did, and they will want it. Codey looks round at you.", [
+    down_c: codeySigns("Codey has him by the wrists. The old man signs with his fingertips, because it is all he can move. Let me. If I let go, somebody will come for the rest of them. Codey looks round at you.", [
         act("\"Somebody did come in. Show him our hands.\"", [go("holds")]),
         act("\"He has asked for enough. Let him rest.\"", [go("rest")])
     ]),
@@ -243,7 +249,7 @@ export const namuhWardenWon = story("namuh_warden_won", "Hands on the Glass", "n
     holds_2: warden("The old man looks at the four hands, and at what is in them, which is nothing. You see him count them. Then he lets out a breath he has been holding since the last of them left, and leans his head on Codey's shoulder, and is asleep before it gets there.",
         [act("Continue.", [GOOD, grant("warden_spared"), grant("glacier_open"), go("opens")])]),
     rest: codeySigns("Codey nods. He sits down on the ground with him, as you sit with someone at bedtime, and goes through the wall of the school again, all the way, slowly. Water. Bread. Mother. Stay close.", next("rest_2")),
-    rest_2: codeySigns("At light the old man holds up his fist, and opens it. Then there is only his shadow, lying across Codey's knees. Codey sits very still, so as not to spill it.", [act("Continue.", [grant("warden_dead"), grant("glacier_open"), go("opens")])]),
+    rest_2: codeySigns("At the last one the old man holds up his hand, open. Then there is only his shadow, lying across Codey's knees. Codey sits very still, so as not to spill it.", [act("Continue.", [grant("warden_dead"), grant("glacier_open"), go("opens")])]),
     opens: say(OPEN_IMG, "The Glass Glacier")("In the glass the shadows put their shoulders to it. Then they step aside, one, and then all of them, as people do at a door. Where they stood it has gone clear. There is something green on the other side.", next("opens_m1"), { sfx: "glassGolemCry", sfxVolume: 0.35 }),
     opens_m1: mentoras("\"They all ran this way, and not one of them got out.\" [pause] \"And they hold the door for us.\"", end("Go up to the glass."))
 });
@@ -261,8 +267,8 @@ export const namuhOut = story("namuh_out", "The Other Side", "objGlassHandsOpen"
     air: say(OPEN_IMG, "The Other Side")("It is like walking through a held breath. Then there is wind, and it smells of leaves, and everyone stops where they are.", next("air_n1"), { bgm: "none" }),
     air_n1: nikoliSays("\"Ha! Thunder! You hear? Something here makes a noise!\" [pause] \"Nikoli forgives it everything.\"", next("looks")),
     looks: codeySigns("Codey has turned back. From here it is only a wall again, green and enormous, and nobody walking under it would ever think there was somebody on the other side. He puts his palm on it, and he takes it away.", next("looks_m1")),
-    looks_m1: mentoras("\"I have been telling myself that the worst of it was over. The war, the madness. That we were only tidying up.\" [pause] \"They had that stone a lifetime before it opened. We have not had our morning yet.\"", next("looks_m2")),
-    looks_m2: mentoras("\"So it goes back. Not to them. All the way back, through the front of that rift, to wherever it was before it fell on anybody.\"", next("road_n1")),
+    looks_m1: mentoras("\"They are the only people I ever heard of who said no to it. And they paid for the ones who said yes.\" [pause] \"I kept thinking, in there, that we could be next. We are not the Namuh in this. We are Infernus.\"", next("looks_m2")),
+    looks_m2: mentoras("\"So it goes back. Not in there. They said no. All the way back, through the front of that rift, to wherever it was before anybody was asked.\"", next("road_n1")),
     road_n1: nikoliSays("\"With what, Commander? Drill is in there. Stair is gone. Hole is gone.\"", next("road_m1")),
     road_m1: mentoras("\"Then we find another way under that city. There is one more man in it who went down those stairs with me.\"", next("road")),
     road: codeySigns("Codey holds up his hand, open. He looks at each of you until you have done the same. Then he starts north.", end("Go with him.", [grant("namuh_left")]))
