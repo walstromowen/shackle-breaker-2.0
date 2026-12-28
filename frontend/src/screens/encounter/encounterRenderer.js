@@ -1,9 +1,9 @@
 // ui/overworld/encounter/encounterRenderer.js
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { STAGE_FONT } from '../../ui/titleStage.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { gameState } from "../../../../shared/core/gameState.js";
-import { DIFFICULTY_MODIFIERS } from '../../../../shared/core/constants.js';
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
 import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
 import { ATTRIBUTES, choiceLabel, drawStatIcon, drawVital, statName } from '../../ui/statDisplay.js';
@@ -21,10 +21,22 @@ import { BattleWeather } from '../../ui/battleWeather.js';
 import { softCell } from '../../ui/softEdges.js';
 
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
-const NARRATION_SIZES = [44, 40, 36, 32];   // largest first: the text takes the biggest one that fits the viewport
+const NARRATION_SIZES = [42, 38, 35, 32];   // largest first: the text takes the biggest one that fits the viewport
 
-// how dark the columns lie over the painting of the place, top and bottom of the screen: the words must stay easy to read
-const PLACE_SHADE = { side: [0.42, 0.6], center: [0.72, 0.84] };
+// Where everything is on the 1920 x 1080 canvas. The place fills the screen; the hero (left) and what they met (right) stand on the line at the top of
+// a dark glass, facing each other; on the glass the story is told on the left, the choices hang on the right, and the attributes run along the foot.
+const BAND_Y = 574;
+const TITLE = { y: 104, w: 880, line: 62, font: '600 66px "Cormorant Garamond", Georgia, serif' };
+const PLATE = { x: 64, y: 32, w: 348 };                                            // the hero's name, vitals and purse
+const FIGURE = { size: 384, y: 192, heroX: 560, subjectX: 1400 };                  // both figures at three times their pixels
+const STORY = { x: 96, y: 616, w: 840, h: 344 };
+const CHOICES = { x: 1000, y: 612, w: 824, h: 352, line: 38, pad: 12, font: '400 30px "Barlow", system-ui, sans-serif' };
+const FOOT = { x: 64, y: 982, cell: 216 };
+
+const TITLE_FADE = 2.0, SCENE_START = 0.6, SCENE_FADE = 1.8;                       // seconds; SCENE_START + SCENE_FADE <= NARRATION.TEXT_START
+const ROLL_PHASES = ['wait_for_roll', 'rolling', 'hold_base', 'apply_mod', 'result'];
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const ease = (p) => p * p * (3 - 2 * p);
 const PLACE_FADE_MS = 1200;
 
 export class EncounterRenderer {
@@ -34,6 +46,7 @@ export class EncounterRenderer {
         this.hotspots = [];
         // Store displayed values for smooth vital bar animations
         this.animatedVitals = {};
+        this._glow = {};           // how lit each choice is (0 to 1)
         this._place = { id: null, from: null, at: 0 };   // the painting behind the scene, and the one it is fading from
     }
 
@@ -59,141 +72,44 @@ export class EncounterRenderer {
         return this.animatedVitals[key];
     }
 
-    // Helper to inject alpha into hex/rgb strings so UI components that reset globalAlpha will still fade
-    getAlphaColor(color, alpha) {
-        if (!color || typeof color !== 'string') return color;
-        const c = color.trim().toLowerCase();
-
-        if (c.startsWith('#')) {
-            let r = 0, g = 0, b = 0;
-            if (c.length === 4 || c.length === 5) {
-                r = parseInt(c[1] + c[1], 16);
-                g = parseInt(c[2] + c[2], 16);
-                b = parseInt(c[3] + c[3], 16);
-                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-            } else if (c.length === 7 || c.length === 9) {
-                r = parseInt(c.substring(1, 3), 16);
-                g = parseInt(c.substring(3, 5), 16);
-                b = parseInt(c.substring(5, 7), 16);
-                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-            }
-            return color;
-        }
-
-        if (c.startsWith('rgb')) {
-            const nums = c.match(/\d+(\.\d+)?/g);
-            if (nums && nums.length >= 3) {
-                return `rgba(${nums[0]}, ${nums[1]}, ${nums[2]}, ${alpha})`;
-            }
-        }
-
-        const namedColors = {
-            'white': '255, 255, 255', 'black': '0, 0, 0', 'red': '255, 0, 0',
-            'green': '0, 128, 0', 'blue': '0, 0, 255', 'yellow': '255, 255, 0',
-            'gray': '128, 128, 128', 'grey': '128, 128, 128', 'transparent': '0, 0, 0'
-        };
-
-        if (namedColors[c]) {
-            return `rgba(${namedColors[c]}, ${alpha})`;
-        }
-
-        return color;
-    }
-
-    drawCenteredWrappedText(ctx, ui, text, x, y, maxWidth, lineHeight, font, color, useShadow = false) {
-        if (!text) return;
-        if (useShadow) {
-            ctx.shadowColor = '#000000';
-            ctx.shadowBlur = 10;
-            ctx.shadowOffsetY = 5;
-        }
-        ctx.font = font;
-        const words = text.split(' ');
-        let lines = [];
-        let currentLine = words[0];
-
-        for (let i = 1; i < words.length; i++) {
-            const word = words[i];
-            const width = ctx.measureText(currentLine + " " + word).width;
-            if (width < maxWidth) {
-                currentLine += " " + word;
-            } else {
-                lines.push(currentLine);
-                currentLine = word;
-            }
-        }
-        lines.push(currentLine);
-
-        let startY = y - ((lines.length - 1) * lineHeight) / 2;
-        lines.forEach(line => {
-            ui.drawText(line, x, startY, font, color, "center", "middle");
-            startY += lineHeight;
-        });
-
-        if (useShadow) {
-            ctx.shadowColor = 'transparent';
-            ctx.shadowBlur = 0;
-            ctx.shadowOffsetY = 0;
-        }
-    }
-
     render(ctx, state) {
         this.hotspots = [];
-        let scrollBounds = {};
-        const attrCells = {}; // attribute -> its cell in the bar at the bottom, so hovering it can say what it does (drawn last)
+        const scrollBounds = {};
+        const attrCells = {};   // attribute -> its cell along the foot, so hovering it can say what it does (drawn last)
 
         if (!state || !state.text) return;
 
         const {
-            imageInfo, transition, text, title, stageName, encounter, decisions,
-            rewards, gains = null, gainsAge = 0, ui: uiState, party = [], currency = 0, skipMessageAnimation,
-            textTimer = 0, stageTone = null, stageEffect = null, hasDoneIntro = false, canSkip = false, holdProgress = 0, hintPulse = 0, prologueSkip = null, actionPhase, rollData, hoveredElement, scrollOffsets, onLayoutUpdate
+            imageInfo, transition, text, title, encounter, decisions, gains = null, gainsAge = 0, party = [], currency = 0, skipMessageAnimation,
+            textTimer = 0, stageTone = null, stageEffect = null, hasDoneIntro = false, canSkip = false, holdProgress = 0, hintPulse = 0, prologueSkip = null,
+            actionPhase, hoveredElement, scrollOffsets, onLayoutUpdate
         } = state;
 
         const { CANVAS_WIDTH, CANVAS_HEIGHT } = this.config;
         const ui = new CanvasUI(ctx);
+        const now = Date.now() / 1000;
+        const dt = Math.min(0.1, now - (this._drawnAt || now));
+        this._drawnAt = now;
 
         // The one lit element: what the mouse is over, or the keyboard cursor (DECISION_n / BTN_ROLL)
         const focusId = hoveredElement ? hoveredElement.id : null;
+        const rolling = ROLL_PHASES.includes(actionPhase);
 
-        const leftW = Math.floor(CANVAS_WIDTH * 0.24);
-        const centerW = Math.floor(CANVAS_WIDTH * 0.52);
-        const rightW = CANVAS_WIDTH - leftW - centerW;
-        const h = CANVAS_HEIGHT;
-        const centerX = leftW;
+        // --- Timing: the title, then the place and its figures, then the words. Only the very first screen of an encounter plays it. ---
+        const played = skipMessageAnimation || hasDoneIntro;
+        const titleAlpha = played ? 1 : ease(clamp01(textTimer / TITLE_FADE));
+        const sceneAlpha = played ? 1 : ease(clamp01((textTimer - SCENE_START) / SCENE_FADE));   // (finished before NARRATION.TEXT_START)
+        const hasChoices = !!(decisions && decisions.length);
+        const choicesAlpha = !hasChoices ? 0 : skipMessageAnimation ? 1 : decisionAlpha(textTimer, text, 0);
+        // the glass behind the choices comes with them, and goes with them without a jump
+        const was = this._choiceGlass || 0;
+        const glass = this._choiceGlass = choicesAlpha > was ? choicesAlpha : was + (choicesAlpha - was) * Math.min(1, dt * 8);
 
-        // ========================================================
-        // TIMING & INTRO SEQUENCE CALCULATIONS
-        // ========================================================
-        const timeElapsed = textTimer;
-        let titleAlpha = 0, colsAlpha = 0, decisionsAlpha = 0;
-
-        const PHASE_TITLE_FADE = 2.0;
-        const PHASE_COLS_FADE = 1.8;
-        const T_TITLE_START = 0;
-        const T_COLS_START = 0.6;                            // the side pictures fade in under the title; the words begin as they finish (T_COLS_START + PHASE_COLS_FADE <= TEXT_START)
-        const T_TEXT_START = NARRATION.TEXT_START;          // same clock as the controller (ui/narration.js)
-
-        const ease = p => p * p * (3 - 2 * p);
-
-        if (skipMessageAnimation || hasDoneIntro) {
-            // Only the very first screen of an encounter plays the title / columns intro; later stages start in the dark
-            titleAlpha = 1.0;
-            colsAlpha = 1.0;
-        } else {
-            titleAlpha = ease(Math.max(0, Math.min(1, (timeElapsed - T_TITLE_START) / PHASE_TITLE_FADE)));
-            colsAlpha = ease(Math.max(0, Math.min(1, (timeElapsed - T_COLS_START) / PHASE_COLS_FADE)));
-        }
-        // The first choice's fade also gates the divider and the reward block
-        decisionsAlpha = skipMessageAnimation ? 1.0 : decisionAlpha(timeElapsed, text, 0);
-
-        ui.clearScreen(CANVAS_WIDTH, CANVAS_HEIGHT);
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
         // A stage's tone colors its fresh words and the embers; a stage's effect plays as it opens (stage fields: see story/encounters/story/prologue.js)
         const tone = TONES[stageTone] || TONES.warm;
-        const tint = tone.word;
         const stageAge = textTimer - STAGE_START_TIMER;
         ctx.save();
         if (stageEffect) {
@@ -201,254 +117,51 @@ export class EncounterRenderer {
             if (jolt.x || jolt.y) ctx.translate(jolt.x, jolt.y);
         }
 
-        // ========================================================
-        // BACKGROUND COLUMNS
-        // ========================================================
-        if (colsAlpha > 0) {
+        const narration = this.layoutNarration(ctx, text, STORY.w, STORY.h);
+        // what a choice earned lies in a bar across the foot: a long text moves up out of its way
+        const lift = gains ? Math.max(0, STORY.y + Math.min(narration.totalHeight, STORY.h) + 24 - (CANVAS_HEIGHT - REWARDS_BAR_H)) * ease(clamp01(gainsAge / 0.3)) : 0;
+
+        // --- The place, with its weather, and the two figures facing each other on it ---
+        if (sceneAlpha > 0) {
+            if (this._drawPlace(ctx, state.backgroundId, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT)) this._drawWeather(ctx, state, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
             ctx.save();
-            ctx.globalAlpha = colsAlpha;
-
-            const createColumnGradient = (x, width, colorTop, colorBottom) => {
-                const grad = ctx.createLinearGradient(x, 0, x, h);
-                grad.addColorStop(0, colorTop);
-                grad.addColorStop(1, colorBottom);
-                return grad;
-            };
-
-            // the place itself (the biome at this hour), seen through the columns: clearly at the sides, faintly behind the words
-            const place = this._drawPlace(ctx, state.backgroundId, colsAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
-            if (place) this._drawWeather(ctx, state, colsAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
-            const shade = (hex, a) => (place ? this.getAlphaColor(hex, a) : hex);
-            const bgLeftRight = createColumnGradient(0, leftW, shade(UITheme.colors.bgScale[0], PLACE_SHADE.side[0]), shade('#050505', PLACE_SHADE.side[1]));
-            const bgCenter = createColumnGradient(leftW, centerW, shade(UITheme.colors.bgScale[1], PLACE_SHADE.center[0]), shade('#0a0a0a', PLACE_SHADE.center[1]));
-
-            ctx.fillStyle = bgLeftRight;
-            ctx.fillRect(0, 0, leftW, h);
-
-            ctx.fillStyle = bgCenter;
-            ctx.fillRect(leftW, 0, centerW, h);
-
-            ctx.fillStyle = bgLeftRight;
-            ctx.fillRect(leftW + centerW, 0, rightW, h);
-
-            ui.drawLine(leftW, 0, leftW, h, this.getAlphaColor(UITheme.colors.border, colsAlpha), 2);
-            ui.drawLine(leftW + centerW, 0, leftW + centerW, h, this.getAlphaColor(UITheme.colors.border, colsAlpha), 2);
+            ctx.globalAlpha = sceneAlpha;
+            drawSmoke(ctx, now, CANVAS_WIDTH, CANVAS_HEIGHT, 0.6 * sceneAlpha, true);
+            this.drawShade(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, now);
             ctx.restore();
-
-            // Smoke drifts over the columns, behind the picture and the words
-            drawSmoke(ctx, Date.now() / 1000, CANVAS_WIDTH, CANVAS_HEIGHT, 0.85 * colsAlpha, true);
-        }
-
-        // ========================================================
-        // TITLE RENDERING
-        // ========================================================
-        if (titleAlpha > 0) {
             ctx.save();
-            ctx.globalAlpha = titleAlpha;
-            const encounterTitle = title || (encounter && encounter.title) || "Unknown Encounter";
-            this.drawCenteredWrappedText(
-                ctx, ui, encounterTitle, centerX + (centerW / 2), 96,
-                centerW - 96, 67, UITheme.fonts.header, UITheme.colors.textMain, true
-            );
+            ctx.translate(0, -lift);
+            if (party[0]) this.drawHero(ctx, party[0], transition, sceneAlpha);
+            this.drawSubject(ctx, ui, imageInfo, transition, sceneAlpha);
             ctx.restore();
         }
 
-        // ========================================================
-        // LEFT & RIGHT COLUMNS: PARTY & IMAGES
-        // ========================================================
-        if (colsAlpha > 0) {
-            // the figure and the picture stand halfway down their columns, on the ground of the place behind them, not up in its sky
-            const targetAreaSize = 256;
-            const imageY = Math.round((CANVAS_HEIGHT - targetAreaSize) / 2);
-            let currentY = imageY;
+        // Embers fill the whole screen, from the first frame of the scene
+        const emberAlpha = played ? 1 : ease(clamp01(textTimer / 0.35));
+        if (emberAlpha > 0) this.drawEmbers(ctx, now, 0, CANVAS_WIDTH, CANVAS_HEIGHT, emberAlpha, tone.ember);
 
-            // Party Members
-            party.slice(0, 3).forEach((member, index) => {
-                const nameY = 102 + index * 768;
-                this.drawPartyMember(ctx, ui, member, 0, currentY, leftW, nameY, UITheme.fonts.body, targetAreaSize, index === 0 ? transition : null, colsAlpha);
-                currentY += 768;
-
-                if (index < party.length - 1 && index < 2) {
-                    ctx.save();
-                    ctx.globalAlpha = colsAlpha;
-                    ui.drawLineWithGothicFlourish(leftW * 0.2, currentY - 84, leftW * 0.6, this.getAlphaColor(UITheme.colors.borderHighlight, colsAlpha));
-                    ctx.restore();
-                }
-            });
-
-            ctx.save();
-            ctx.globalAlpha = colsAlpha;
-            ctx.shadowColor = '#000';
-            ctx.shadowBlur = 10;
-            ui.drawText(`Currency: ${currency}`, leftW / 2, 978, UITheme.fonts.mono, UITheme.colors.textHighlight, "center", "middle");
-
-            // The right column is the picture only: the name of each stage ("The Hollow", "Warm Iron", "Victory") used to be written above it and changed with every
-            // stage, which was too harsh. The stages still have their displayText in the data; it is just not shown.
-            const rightColX = leftW + centerW;
-            ctx.shadowColor = 'transparent';
-            ctx.shadowBlur = 0;
-
-            // the picture stands in the place itself, with no box behind it
-            ctx.restore();
-
-            const drawImageDef = (info, alpha) => {
-                if (!info || !info.sheet || !this.loader) return;
-                const sheetImg = this.loader.get(info.sheet);
-                if (!sheetImg) return;
-
-                // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn in the same frame
-                const nativeRes = info.size || 128;
-                const col = info.col || 0;
-                const drawSize = 128 * 2;
-                const imgX = rightColX + (rightW / 2) - (drawSize / 2);
-                const imgY = imageY + (targetAreaSize / 2) - (drawSize / 2);
-
-                ctx.save();
-                ctx.globalAlpha = alpha * colsAlpha;
-                ctx.imageSmoothingEnabled = false;
-                const soft = softCell(sheetImg, col * nativeRes, (info.row || 0) * nativeRes, nativeRes);   // (a picture cut off at its edge fades out there)
-                if (soft) ctx.drawImage(soft, imgX, imgY, drawSize, drawSize);
-                else ui.drawSprite(sheetImg, col * nativeRes, (info.row || 0) * nativeRes, nativeRes, nativeRes, imgX, imgY, drawSize, drawSize);
-                ctx.imageSmoothingEnabled = true;
-                ctx.restore();
-            };
-
-            const isSameImage = (img1, img2) => {
-                if (!img1 && !img2) return true;
-                if (!img1 || !img2) return false;
-                return img1.sheet === img2.sheet && img1.col === img2.col && img1.row === img2.row;
-            };
-
-            const transActive = transition && transition.active;
-            const imageChanged = !isSameImage(imageInfo, transition?.previousImageInfo);
-
-            if (transActive && transition.previousImageInfo && imageChanged) {
-                const p = transition.progress;
-                const smoothP = p * p * (3 - 2 * p);
-                drawImageDef(transition.previousImageInfo, 1.0 - smoothP);
-                drawImageDef(imageInfo, smoothP);
-            } else if (imageInfo && imageInfo.sheet) {
-                drawImageDef(imageInfo, 1.0);
-            } else {
-                ctx.save();
-                ctx.globalAlpha = colsAlpha;
-                ui.drawText("No Image defined", rightColX + (rightW / 2), imageY + (targetAreaSize / 2) + 20, UITheme.fonts.italic, UITheme.colors.textMuted, "center", "middle");
-                ctx.restore();
-            }
+        if (sceneAlpha > 0) {
+            this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha, glass, lift);
+            if (party[0]) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha);
         }
+        if (titleAlpha > 0) this.drawTitle(ctx, ui, title || (encounter && encounter.title) || 'Unknown Encounter', CANVAS_WIDTH / 2, titleAlpha);
 
-        // ========================================================
-        // TEXT MESSAGES (CENTER COLUMN)
-        // ========================================================
-        const textViewportY = 170;
-        const textViewportH = Math.floor(CANVAS_HEIGHT * 0.35);
-        const dividerY = textViewportY + textViewportH + 32;
-        const decisionViewportY = dividerY + 48;
-        const attributeBarHeight = 120;
-        const attributeBarY = CANVAS_HEIGHT - attributeBarHeight;
-        const decisionViewportH = attributeBarY - decisionViewportY - 24;
-
-        const skipPromptX = CANVAS_WIDTH - 48;
-        const skipPromptY = CANVAS_HEIGHT - 48;
-
-        // The vignette closes in around the words, and breathes
-        if (colsAlpha > 0) {
-            const now = Date.now() / 1000;
-            const breath = 0.5 + 0.5 * Math.sin(now * 0.7);
-            const vx = centerX + centerW / 2, vy = textViewportY + textViewportH / 2;
-            const vig = ctx.createRadialGradient(vx, vy, 260, vx, vy, 1180);
-            vig.addColorStop(0, 'rgba(0,0,0,0)');
-            vig.addColorStop(1, `rgba(0,0,0,${(0.5 + 0.12 * breath).toFixed(3)})`);
+        // --- The words ---
+        if (textTimer >= NARRATION.TEXT_START || skipMessageAnimation) {
             ctx.save();
-            ctx.globalAlpha = colsAlpha;
-            ctx.fillStyle = vig;
-            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+            ctx.translate(0, -lift);
+            scrollBounds.text = this.drawNarration(ctx, ui, narration, { text, textTimer, skip: skipMessageAnimation, tint: tone.word, offset: scrollOffsets?.text || 0, focusId, now });
             ctx.restore();
         }
 
-        // Embers fill the whole screen, rising through the party and image columns as well as the text. They are there from the first frame of the scene.
-        {
-            const emberAlpha = (skipMessageAnimation || hasDoneIntro) ? 1 : ease(Math.max(0, Math.min(1, timeElapsed / 0.35)));
-            if (emberAlpha > 0) this.drawEmbers(ctx, Date.now() / 1000, 0, CANVAS_WIDTH, CANVAS_HEIGHT, emberAlpha, tone.ember);
-        }
+        // --- The choices ---
+        if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party });
 
-        if (timeElapsed >= T_TEXT_START || skipMessageAnimation) {
-            const narrationLayout = this.layoutNarration(ctx, text, centerW - 192, textViewportH);
-            const { lines, lineHeight, totalHeight, font } = narrationLayout;
-            const textMaxScroll = Math.max(0, totalHeight - textViewportH);
-            const textScrollOffset = Math.max(0, Math.min(scrollOffsets?.text || 0, textMaxScroll));
-
-            scrollBounds.text = {
-                bounds: { x: centerX + 64, y: textViewportY, w: centerW - 128, h: textViewportH },
-                maxScroll: textMaxScroll,
-                viewportH: textViewportH
-            };
-
-            const plan = narrationPlan(text);
-            const wordT = timeElapsed - T_TEXT_START;
-            const now = Date.now() / 1000;
-            const textLeftX = centerX + 96;                  // the narration is left-aligned, matching layoutNarration's width of centerW - 192
-            // A short text sits in the middle of the viewport, like the opening of a story; a long one starts at the top and scrolls
-            const startY = textViewportY + Math.max(0, (textViewportH - totalHeight) / 2) - textScrollOffset;
-
-            ui.startClip(centerX + 64, textViewportY - 16, centerW - 128, textViewportH + 32);
-            ctx.font = font;
-            ctx.textBaseline = 'top';
-            ctx.textAlign = 'left';
-
-            lines.forEach((line) => {
-                const y = startY + line.y;
-                if (y + lineHeight < textViewportY - 16 || y > textViewportY + textViewportH + 16) return;
-                let x = textLeftX;
-                line.words.forEach((w) => {
-                    const a = skipMessageAnimation ? 1 : Math.max(0, Math.min(1, (wordT - plan.starts[w.index]) / NARRATION.WORD_FADE));
-                    if (a > 0) {
-                        const e = ease(a);
-                        // ember glow: a word is warm as it arrives and cools to bone
-                        const glow = skipMessageAnimation ? 0 : Math.max(0, 1 - (wordT - plan.starts[w.index]) / NARRATION.EMBER_GLOW);
-                        const g = glow * glow;
-                        const r = Math.round(BONE[0] + (tint[0] - BONE[0]) * g);
-                        const gr = Math.round(BONE[1] + (tint[1] - BONE[1]) * g);
-                        const b = Math.round(BONE[2] + (tint[2] - BONE[2]) * g);
-                        ctx.save();
-                        ctx.globalAlpha = e;
-                        ctx.shadowColor = g > 0.02 ? `rgba(${tint[0]},${tint[1]},${tint[2]},${(0.85 * g).toFixed(3)})` : 'rgba(0,0,0,0.9)';
-                        ctx.shadowBlur = g > 0.02 ? 6 + 20 * g : 8;
-                        ctx.fillStyle = `rgb(${r},${gr},${b})`;
-                        ctx.fillText(w.text, x, y + (1 - e) * NARRATION.WORD_RISE);
-                        ctx.restore();
-                    }
-                    x += w.width + line.spaceW;
-                });
-            });
-            ui.endClip();
-
-            if (textMaxScroll > 0) {
-                const trackW = UITheme.scrollbar.width;
-                const trackX = centerX + centerW - 8 - trackW;
-                const scrollAlpha = skipMessageAnimation ? 1.0 : Math.max(0, Math.min(1, (timeElapsed - T_TEXT_START) / 0.5));
-                if (scrollAlpha > 0) {
-                    ctx.save();
-                    ctx.globalAlpha = scrollAlpha;
-                    const thumb = ui.drawScrollbar(trackX, textViewportY, trackW, textViewportH, textScrollOffset, textMaxScroll, textViewportH,
-                        ui.flags('SCROLL_THUMB_TEXT', focusId));
-                    ctx.restore();
-
-                    if (thumb) {
-                        this.hotspots.push({
-                            id: 'SCROLL_THUMB_TEXT',
-                            x: trackX - 10, y: thumb.y, w: trackW + 20, h: thumb.h,
-                            zIndex: 10
-                        });
-                    }
-                }
-            }
-        }
+        // --- The foot: the hero's attributes, and the way to skip ---
+        if (sceneAlpha > 0 && party[0]) this.drawAttributes(ctx, ui, party[0], sceneAlpha, attrCells);
 
         // Skipping is a deliberate act: hold the button / Enter / Space. (The skill-check popup has its own prompt.)
-        if (canSkip && !['rolling', 'hold_base', 'apply_mod', 'wait_for_roll', 'result'].includes(actionPhase)) {
-            this.drawHoldPrompt(ctx, skipPromptX, skipPromptY, 'right', holdProgress, hintPulse, 1);
-        }
+        if (canSkip && !rolling) this.drawHoldPrompt(ctx, CANVAS_WIDTH - 64, FOOT.y + 58, 'right', holdProgress, hintPulse, 1);
 
         // The prologue can be skipped as a whole: hold this button (or Escape). Top right, out of the way of the words.
         if (prologueSkip) {
@@ -457,332 +170,13 @@ export class EncounterRenderer {
             ctx.font = UITheme.fonts.italic;
             const totalW = 30 + 14 + ctx.measureText(label).width;
             ctx.restore();
-            const px = CANVAS_WIDTH - 48, py = 84;
+            const px = CANVAS_WIDTH - 64, py = 84;
             this.hotspots.push({ id: 'BTN_SKIP_PROLOGUE', x: px - totalW - 16, y: py - 40, w: totalW + 32, h: 56 });
             const over = focusId === 'BTN_SKIP_PROLOGUE';
             this.drawHoldPrompt(ctx, px, py, 'right', prologueSkip.progress, Math.max(prologueSkip.pulse, over ? 0.9 : 0), 1, label);
         }
 
-        // ========================================================
-        // DECISIONS (CENTER COLUMN, BOTTOM)
-        // ========================================================
-        const hasDecisionContent = (decisions && decisions.length > 0) || rewards;
-
-        if (decisionsAlpha > 0 && hasDecisionContent) {
-            ctx.save();
-            ctx.globalAlpha = decisionsAlpha;
-
-            ui.drawLineWithGothicFlourish(centerX + (centerW * 0.1), dividerY, centerW * 0.8, this.getAlphaColor(UITheme.colors.borderHighlight, decisionsAlpha));
-
-            if (rewards) {
-                this.drawRewards(ctx, ui, rewards, centerX + 120, decisionViewportY);
-
-                const alpha = (Math.sin(Date.now() / 150) + 1) / 2;
-                ctx.globalAlpha = decisionsAlpha * (0.4 + (alpha * 0.6));
-                ctx.fillStyle = UITheme.colors.textHighlight;
-                ctx.font = UITheme.fonts.italic;
-                ctx.textAlign = "right";
-                ctx.fillText("[Left Click / Enter] to Continue", skipPromptX, skipPromptY);
-                ctx.globalAlpha = decisionsAlpha;
-            } else if (decisions && decisions.length > 0) {
-                const btnX = centerX + 144;
-                const btnW = centerW - 288;
-                const lineHeight = 50;
-                let totalHeight = 0;
-
-                const decisionLayoutData = decisions.map((opt) => {
-                    const { attribute, text: label } = choiceLabel(opt.text);
-                    const lines = ui.getWrappedLines(label, btnW, UITheme.fonts.body);
-                    const dh = lines.length * lineHeight;
-                    const blockHeight = dh + 24;
-                    totalHeight += blockHeight;
-                    return { lines, attribute, label, decisionHeight: dh, blockHeight };
-                });
-
-                const maxScroll = Math.max(0, totalHeight - decisionViewportH);
-                const scrollOffset = Math.max(0, Math.min(scrollOffsets?.decisions || 0, maxScroll));
-
-                scrollBounds.decisions = {
-                    bounds: { x: btnX - 48, y: decisionViewportY, w: btnW + 96, h: decisionViewportH },
-                    maxScroll: maxScroll,
-                    viewportH: decisionViewportH
-                };
-
-                ui.startClip(btnX - 60, decisionViewportY - 24, btnW + 120, decisionViewportH + 48);
-
-                let renderY = decisionViewportY - scrollOffset;
-                decisions.forEach((opt, index) => {
-                    const hitId = `DECISION_${index}`;
-                    const { attribute, label, decisionHeight, blockHeight } = decisionLayoutData[index];
-
-                    // The choices surface one after another; one can be picked only once it is clearly there
-                    const optAlpha = skipMessageAnimation ? 1.0 : decisionAlpha(timeElapsed, text, index);
-                    const optRise = (1 - optAlpha) * 14;
-
-                    if (renderY + blockHeight > decisionViewportY && renderY < decisionViewportY + decisionViewportH) {
-                        if (optAlpha >= NARRATION.DECISION_READY) {
-                            this.hotspots.push({
-                                id: hitId,
-                                x: btnX - 36,
-                                y: renderY - 8,
-                                w: btnW + 72,
-                                h: decisionHeight + 16,
-
-                                clickSfx: UI_SFX.step
-                            });
-                        }
-                    }
-
-                    if (optAlpha > 0) {
-                        ctx.save();
-                        ctx.globalAlpha = optAlpha;
-                        ctx.translate(0, optRise);
-                        // The shared state look (gold wash, a fine edge and an accent bar)
-                        const flags = optAlpha >= NARRATION.DECISION_READY ? ui.flags(hitId, focusId) : ui.flags(hitId, null);
-                        ui.drawStateBox(btnX - 36, renderY - 8, btnW + 72, decisionHeight + 16, flags, { inset: true });
-
-                        const textColor = ui.stateTextColor(flags, UITheme.colors.textMuted);
-                        if (attribute) drawStatIcon(ui, this.loader, attribute, btnX - 34, renderY + 14, 28);   // (in the margin, so every choice's words start in one line)
-                        ui.drawWrappedText(label, btnX, renderY, btnW, lineHeight, UITheme.fonts.body, textColor);
-                        ctx.restore();
-                    }
-
-                    renderY += blockHeight;
-                });
-                ui.endClip();
-
-                if (maxScroll > 0) {
-                    const trackW = UITheme.scrollbar.width;
-                    const trackX = centerX + centerW - 8 - trackW;
-
-                    const thumb = ui.drawScrollbar(trackX, decisionViewportY, trackW, decisionViewportH, scrollOffset, maxScroll, decisionViewportH,
-                        ui.flags('SCROLL_THUMB_DECISIONS', focusId));
-
-                    if (thumb && (decisionsAlpha > 0.8 || skipMessageAnimation)) {
-                        this.hotspots.push({
-                            id: 'SCROLL_THUMB_DECISIONS',
-                            x: trackX - 10, y: thumb.y, w: trackW + 20, h: thumb.h,
-                            zIndex: 10
-                        });
-                    }
-                }
-            }
-            ctx.restore();
-        }
-
-        // ========================================================
-        // BOTTOM ATTRIBUTES
-        // ========================================================
-        if (colsAlpha > 0) {
-            ctx.save();
-            ctx.globalAlpha = colsAlpha;
-
-            if (party && party.length > 0) {
-                // what each attribute adds to a roll (shared/story/encounterRolls.js)
-                const getModStr = (val) => formatModifier(rollModifier(val, gameState.difficulty || 'normal'));
-
-                const attrs = party[0].attributes || {};
-                const sectionW = centerW / ATTRIBUTES.length;
-                ui.drawLineWithGothicFlourish(centerX + (centerW * 0.1), attributeBarY, centerW * 0.8, this.getAlphaColor(UITheme.colors.borderHighlight, colsAlpha));
-
-                // each attribute: its icon, its name over its value, and what it adds to a roll beside it
-                ATTRIBUTES.forEach((id, i) => {
-                    const val = attrs[id] || 0, x = centerX + i * sectionW, y = attributeBarY + 24;
-                    attrCells[id] = { x, y, w: sectionW, h: 72 };
-                    const textX = x + 62;
-                    drawStatIcon(ui, this.loader, id, x + 14, y + 35, 38);
-                    ui.drawText(statName(id), textX, y + 27, UITheme.fonts.cardSmall, UITheme.colors.textMuted);
-                    ui.drawText(`${val}`, textX, y + 58, UITheme.fonts.statValue, UITheme.colors.textMain);
-                    ctx.font = UITheme.fonts.statValue;
-                    ui.drawText(getModStr(val), textX + ctx.measureText(`${val}`).width + 14, y + 58, UITheme.fonts.cardSmall, UITheme.colors.textHighlight);
-                });
-            } else {
-                ui.drawLineWithGothicFlourish(centerX + (centerW * 0.2), attributeBarY, centerW * 0.6, this.getAlphaColor(UITheme.colors.borderHighlight, colsAlpha));
-            }
-            ctx.restore();
-        }
-
-        // ========================================================
-        // SKILL CHECK OVERLAY
-        // ========================================================
-        const popupPhases = ['wait_for_roll', 'rolling', 'hold_base', 'apply_mod', 'result'];
-        if (popupPhases.includes(actionPhase)) {
-            const { displayVal, mod, dc, isSuccess } = rollData;
-            ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
-            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-            const popupW = 960;
-            const popupH = 672;
-            const popupX = (CANVAS_WIDTH / 2) - (popupW / 2);
-            const popupY = (CANVAS_HEIGHT / 2) - (popupH / 2);
-
-            const popupGrad = ctx.createLinearGradient(popupX, popupY, popupX, popupY + popupH);
-            popupGrad.addColorStop(0, UITheme.colors.bgScale[2] || '#1a1a1a');
-            popupGrad.addColorStop(1, '#050505');
-
-            ctx.fillStyle = popupGrad;
-            ctx.fillRect(popupX, popupY, popupW, popupH);
-            ui.drawPanel(popupX, popupY, popupW, popupH, "transparent");
-
-            ctx.shadowColor = '#000';
-            ctx.shadowBlur = 14;
-            ctx.shadowOffsetY = 5;
-            ui.drawText("Skill Check", CANVAS_WIDTH / 2, popupY + 96, UITheme.fonts.header, UITheme.colors.textHighlight, "center");
-            ctx.shadowBlur = 0;
-            ctx.shadowOffsetY = 0;
-
-            ui.drawLineWithGothicFlourish(popupX + 96, popupY + 144, popupW - 192, UITheme.colors.borderHighlight);
-
-            const isNeutralPhase = ['wait_for_roll', 'rolling', 'hold_base', 'apply_mod'].includes(actionPhase);
-            const diceColor = isNeutralPhase ? UITheme.colors.textHighlight : (isSuccess ? UITheme.colors.success : UITheme.colors.failure);
-
-            const diceAreaY = popupY + 336;
-            const diceCenterX = CANVAS_WIDTH / 2;
-            const leftModX = diceCenterX - 264;
-            const rightThreshX = diceCenterX + 264;
-
-            let modPulseScale = 1.0;
-            let rollerPulseScale = 1.0;
-            let resultPulseScale = 1.0;
-            let modGlowIntensity = 0;
-            let rollerGlowIntensity = 0;
-            let resultGlowIntensity = 0;
-
-            let renderedRollerVal = displayVal;
-
-            if (actionPhase === 'apply_mod') {
-                const phaseDuration = 2.5;
-                let progress = 1.0 - (state.rollTimer / phaseDuration);
-                progress = Math.min(Math.max(progress, 0), 1);
-                let modProgress = Math.min(progress / 0.5, 1.0);
-                modPulseScale = 1.0 + Math.sin(modProgress * Math.PI) * 0.2;
-                modGlowIntensity = Math.sin(modProgress * Math.PI);
-                renderedRollerVal = (modProgress < 1.0) ? rollData.d20 : rollData.total;
-
-                if (progress > 0.5) {
-                    let rollerProgress = Math.min((progress - 0.5) / 0.5, 1.0);
-                    rollerPulseScale = 1.0 + Math.sin(rollerProgress * Math.PI) * 0.2;
-                    rollerGlowIntensity = Math.sin(rollerProgress * Math.PI);
-                }
-            } else if (actionPhase === 'result') {
-                const phaseDuration = 3.5;
-                let progress = 1.0 - (state.rollTimer / phaseDuration);
-                progress = Math.min(Math.max(progress, 0), 1);
-                let p2 = Math.min(progress * 1.25, 1.0);
-                let decay = 1.0 - p2;
-                let pulseWave = Math.abs(Math.sin(p2 * Math.PI * 3));
-                resultPulseScale = 1.0 + (pulseWave * 0.25 * decay);
-                resultGlowIntensity = pulseWave * decay;
-                renderedRollerVal = rollData.total;
-            }
-
-            const modStr = mod >= 0 ? `+${mod}` : `${mod}`;
-            const activeModColor = mod >= 0 ? (UITheme.colors.success || '#00ff00') : (UITheme.colors.failure || '#ff0000');
-
-            // --- 1. MODIFIER (Left side) ---
-            ctx.save();
-            ctx.translate(leftModX, diceAreaY);
-            if (actionPhase === 'apply_mod') ctx.scale(modPulseScale, modPulseScale);
-            ui.drawText("Modifier", 0, -72, UITheme.fonts.small || "34px sans-serif", UITheme.colors.textMuted, "center", "middle");
-            if (actionPhase === 'apply_mod' && modGlowIntensity > 0) {
-                ctx.shadowColor = activeModColor;
-                ctx.shadowBlur = 36 * modGlowIntensity;
-            }
-            const finalModColor = actionPhase === 'apply_mod' ? activeModColor : UITheme.colors.textMain;
-            ui.drawText(modStr, 0, 24, UITheme.fonts.title, finalModColor, "center", "middle");
-            ctx.restore();
-
-            // --- 2. ROLLER / DICE (Center side) ---
-            ctx.save();
-            ctx.translate(diceCenterX, diceAreaY);
-            if (actionPhase === 'apply_mod') ctx.scale(rollerPulseScale, rollerPulseScale);
-            else if (actionPhase === 'result') ctx.scale(resultPulseScale, resultPulseScale);
-
-            const diamondSize = 108;
-            if (actionPhase === 'result') {
-                ctx.shadowColor = isSuccess ? (UITheme.colors.success || '#00ff00') : (UITheme.colors.failure || '#ff0000');
-                ctx.shadowBlur = 30 + (50 * resultGlowIntensity);
-            } else if (actionPhase === 'apply_mod' && rollerGlowIntensity > 0) {
-                ctx.shadowColor = isSuccess ? (UITheme.colors.success || '#00ff00') : (UITheme.colors.failure || '#ff0000');
-                ctx.shadowBlur = 60 * rollerGlowIntensity;
-            }
-
-            ctx.fillStyle = '#0a0a0a';
-            ctx.beginPath();
-            ctx.moveTo(0, -diamondSize);
-            ctx.lineTo(diamondSize, 0);
-            ctx.lineTo(0, diamondSize);
-            ctx.lineTo(-diamondSize, 0);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.strokeStyle = diceColor;
-            ctx.lineWidth = 5;
-            ctx.stroke();
-
-            ctx.strokeStyle = "rgba(255,255,255,0.15)";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(0, -diamondSize + 14);
-            ctx.lineTo(diamondSize - 14, 0);
-            ctx.lineTo(0, diamondSize - 14);
-            ctx.lineTo(-diamondSize + 14, 0);
-            ctx.closePath();
-            ctx.stroke();
-            ctx.shadowBlur = 0;
-
-            ctx.font = "bold 96px monospace";
-            ctx.fillStyle = diceColor;
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(renderedRollerVal.toString(), 0, 0);
-            ctx.restore();
-
-            // --- 3. THRESHOLD (Right side) ---
-            ctx.save();
-            ctx.translate(rightThreshX, diceAreaY);
-            ui.drawText("Threshold", 0, -72, UITheme.fonts.small || "34px sans-serif", UITheme.colors.textMuted, "center", "middle");
-            ui.drawText(dc.toString(), 0, 24, UITheme.fonts.title, UITheme.colors.textMain, "center", "middle");
-            ctx.restore();
-
-            if (actionPhase === 'wait_for_roll') {
-                const btnW = 384;
-                const btnH = 96;
-                const btnX = (CANVAS_WIDTH / 2) - (btnW / 2);
-                const btnY = popupY + 528;
-                const rollId = "BTN_ROLL";
-                const rollFlags = ui.flags(rollId, focusId);
-
-                this.hotspots.push({
-                    id: rollId, x: btnX, y: btnY, w: btnW, h: btnH
-                });
-
-                ui.drawPanel(btnX, btnY, btnW, btnH, UITheme.colors.bgScale[3]);
-                ui.drawStateBox(btnX, btnY, btnW, btnH, rollFlags);
-
-                const alpha = (Math.sin(Date.now() / 200) + 1) / 2;
-                ctx.globalAlpha = 0.6 + (alpha * 0.4);
-                ctx.shadowColor = UITheme.colors.textHighlight;
-                ctx.shadowBlur = rollFlags.highlighted ? 30 : 19;
-                ui.drawText("ROLL", CANVAS_WIDTH / 2, btnY + 62, UITheme.fonts.bold, UITheme.colors.textHighlight, "center");
-                ctx.globalAlpha = 1.0;
-                ctx.shadowBlur = 0;
-            } else if (actionPhase === 'result') {
-                const resultText = isSuccess ? "SUCCESS!" : "FAILED";
-                ctx.shadowColor = diceColor;
-                ctx.shadowBlur = 24 + (24 * resultGlowIntensity);
-                ctx.save();
-                ctx.translate(CANVAS_WIDTH / 2, popupY + 588);
-                const textBump = 1.0 + (resultGlowIntensity * 0.08);
-                ctx.scale(textBump, textBump);
-                ui.drawText(resultText, 0, 0, UITheme.fonts.header, diceColor, "center");
-                ctx.restore();
-                ctx.shadowBlur = 0;
-            } else if (['rolling', 'hold_base', 'apply_mod'].includes(actionPhase)) {
-                this.drawHoldPrompt(ctx, CANVAS_WIDTH / 2, popupY + 588, 'center', holdProgress, hintPulse, 1);
-            }
-        }
-        ctx.restore();
+        if (rolling) this.drawRoll(ctx, ui, state, focusId, CANVAS_WIDTH, CANVAS_HEIGHT);
 
         // the colour wash of the stage's effect (a flash, a blast, a glow)
         const wash = stageEffect ? fxFlash(stageEffect, stageAge) : null;
@@ -792,8 +186,8 @@ export class EncounterRenderer {
         }
         ctx.restore();   // (the stage's jolt)
 
-        // What the attribute under the mouse does (the bar is passive, so the keyboard has nothing to select here)
-        if (colsAlpha > 0.9 && !gains && !popupPhases.includes(actionPhase) && state.mouse && !state.isUsingKeyboard) {
+        // What the attribute under the mouse does (the row is passive, so the keyboard has nothing to select here)
+        if (sceneAlpha > 0.9 && !gains && !rolling && state.mouse && !state.isUsingKeyboard) {
             const hit = Object.keys(attrCells).find(k => {
                 const r = attrCells[k];
                 return state.mouse.x >= r.x && state.mouse.x <= r.x + r.w && state.mouse.y >= r.y && state.mouse.y <= r.y + r.h;
@@ -801,9 +195,9 @@ export class EncounterRenderer {
             if (hit) drawStatTooltip(ui, hit, attrCells[hit], { placement: 'above', ...helpOptionsFor(party[0], gameState.difficulty || 'normal') });
         }
 
-        // toasts raised elsewhere (ui/toasts.js) float up the right-hand column
+        // toasts raised elsewhere (ui/toasts.js) float up on the right, over the scene
         const toasts = gameState.ui?.toasts;
-        if (toasts && toasts.length > 0) drawToasts(ctx, ui, this.loader, toasts, CANVAS_HEIGHT - 150, CANVAS_WIDTH - 24);
+        if (toasts && toasts.length > 0) drawToasts(ctx, ui, this.loader, toasts, BAND_Y - 24, CANVAS_WIDTH - 24);
 
         // what the choice earned, all of it at once, in the same bar as a battle's
         if (gains) {
@@ -812,15 +206,434 @@ export class EncounterRenderer {
             this.tooltips.ui = ui;
             ctx.save();
             ctx.globalAlpha = ease(Math.min(1, gainsAge / 0.3));
-            ui.drawRect(0, y, CANVAS_WIDTH, REWARDS_BAR_H, '#0b0b0d', true);   // (the attributes and the purse are under it)
+            ui.drawRect(0, y, CANVAS_WIDTH, REWARDS_BAR_H, '#0b0b0d', true);   // (the attributes are under it)
             drawMessageBar(ui, 0, y, CANVAS_WIDTH, REWARDS_BAR_H);
             drawRewardsBar(ui, this.loader, gains, { x: 0, y, w: CANVAS_WIDTH, h: REWARDS_BAR_H }, this.hotspots, focusId, this.tooltips);
             ctx.restore();
         }
 
-        if (onLayoutUpdate) {
-            onLayoutUpdate(this.hotspots, scrollBounds);
+        if (onLayoutUpdate) onLayoutUpdate(this.hotspots, scrollBounds);
+    }
+
+    /** The painting darkens toward the top (the title) and the edges, and breathes. */
+    drawShade(ctx, w, h, now) {
+        const top = ctx.createLinearGradient(0, 0, 0, 300);
+        top.addColorStop(0, 'rgba(4, 5, 8, 0.78)');
+        top.addColorStop(0.5, 'rgba(4, 5, 8, 0.38)');
+        top.addColorStop(1, 'rgba(4, 5, 8, 0)');
+        ctx.fillStyle = top;
+        ctx.fillRect(0, 0, w, 300);
+        const breath = 0.5 + 0.5 * Math.sin(now * 0.7);
+        const vig = ctx.createRadialGradient(w / 2, 400, 420, w / 2, 400, 1240);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, `rgba(0, 0, 0, ${(0.5 + 0.1 * breath).toFixed(3)})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+    }
+
+    /** The dark glass the words lie on: it rises out of the ground at the figures' feet. Its right half fills in with the choices. */
+    drawBand(ctx, ui, w, h, alpha, choices, lift) {
+        const y = BAND_Y - lift;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const rise = ctx.createLinearGradient(0, y - 110, 0, h);
+        const at = (py) => clamp01((py - (y - 110)) / (h - (y - 110)));
+        rise.addColorStop(0, 'rgba(8, 10, 14, 0)');
+        rise.addColorStop(at(y), 'rgba(8, 10, 14, 0.62)');
+        rise.addColorStop(at(y + 60), 'rgba(8, 10, 14, 0.74)');
+        rise.addColorStop(1, 'rgba(6, 7, 10, 0.88)');
+        ctx.fillStyle = rise;
+        ctx.fillRect(0, y - 110, w, h - y + 110);
+
+        // the line they stand on, with the brass diamond in the middle
+        ui.drawRule(64, y, w - 128, UITheme.colors.textHighlight);
+        this.drawDiamond(ctx, w / 2, y + 1, 6, 0.9);
+
+        // between the story and the choices
+        if (choices > 0.01) {
+            ctx.globalAlpha = alpha * choices;
+            const line = ctx.createLinearGradient(0, CHOICES.y - 24, 0, CHOICES.y + CHOICES.h + 12);
+            line.addColorStop(0, 'rgba(194, 161, 79, 0)');
+            line.addColorStop(0.2, 'rgba(194, 161, 79, 0.5)');
+            line.addColorStop(0.8, 'rgba(194, 161, 79, 0.5)');
+            line.addColorStop(1, 'rgba(194, 161, 79, 0)');
+            ctx.fillStyle = line;
+            ctx.fillRect(CHOICES.x, CHOICES.y - 24, 1.5, CHOICES.h + 36);
         }
+        ctx.restore();
+    }
+
+    drawDiamond(ctx, x, y, r, alpha = 1) {
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        ctx.fillStyle = UITheme.colors.states.highlightText;
+        ctx.shadowColor = UITheme.colors.states.highlightGlow;
+        ctx.shadowBlur = 14;
+        ctx.translate(x, y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-r, -r, r * 2, r * 2);
+        ctx.restore();
+    }
+
+    drawTitle(ctx, ui, title, x, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 3;
+        const lines = ui.getWrappedLines(title, TITLE.w, TITLE.font);
+        lines.forEach((line, i) => ui.drawText(line, x, TITLE.y + i * TITLE.line, TITLE.font, UITheme.colors.textMain, 'center', 'alphabetic', TITLE.w));
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ui.drawRule(x - 260, TITLE.y + (lines.length - 1) * TITLE.line + 34, 520, UITheme.colors.textHighlight);
+        ctx.restore();
+    }
+
+    /** The story, word by word (ui/narration.js), on the left of the glass. Returns what the mouse wheel scrolls. */
+    drawNarration(ctx, ui, layout, { text, textTimer, skip, tint, offset, focusId, now }) {
+        const { lines, lineHeight, totalHeight, font } = layout;
+        const maxScroll = Math.max(0, totalHeight - STORY.h);
+        const scroll = Math.max(0, Math.min(offset, maxScroll));
+        const plan = narrationPlan(text);
+        const wordT = textTimer - NARRATION.TEXT_START;
+        const startY = STORY.y - scroll;
+
+        ui.startClip(STORY.x - 24, STORY.y - 16, STORY.w + 48, STORY.h + 32);
+        ctx.font = font;
+        ctx.textBaseline = 'top';
+        ctx.textAlign = 'left';
+        lines.forEach((line) => {
+            const y = startY + line.y;
+            if (y + lineHeight < STORY.y - 16 || y > STORY.y + STORY.h + 16) return;
+            let x = STORY.x;
+            line.words.forEach((w) => {
+                const age = wordT - plan.starts[w.index];
+                const a = skip ? 1 : clamp01(age / NARRATION.WORD_FADE);
+                if (a > 0) {
+                    const e = ease(a);
+                    // ember glow: a word is warm as it arrives and cools to bone
+                    const glow = skip ? 0 : Math.max(0, 1 - age / NARRATION.EMBER_GLOW);
+                    const g = glow * glow;
+                    const mix = (i) => Math.round(BONE[i] + (tint[i] - BONE[i]) * g);
+                    ctx.save();
+                    ctx.globalAlpha = e;
+                    ctx.shadowColor = g > 0.02 ? `rgba(${tint[0]},${tint[1]},${tint[2]},${(0.85 * g).toFixed(3)})` : 'rgba(0,0,0,0.9)';
+                    ctx.shadowBlur = g > 0.02 ? 6 + 20 * g : 8;
+                    ctx.fillStyle = `rgb(${mix(0)},${mix(1)},${mix(2)})`;
+                    ctx.fillText(w.text, x, y + (1 - e) * NARRATION.WORD_RISE);
+                    ctx.restore();
+                }
+                x += w.width + line.spaceW;
+            });
+        });
+        ui.endClip();
+
+        const alpha = skip ? 1 : clamp01(wordT / 0.5);
+        if (maxScroll > 0 && alpha > 0) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            this.drawScroller(ui, 'SCROLL_THUMB_TEXT', STORY.x - 48, STORY, scroll, maxScroll, focusId, true);
+            ctx.restore();
+        }
+        return { bounds: { x: STORY.x - 32, y: STORY.y, w: STORY.w + 64, h: STORY.h }, maxScroll, viewportH: STORY.h };
+    }
+
+    drawScroller(ui, id, x, box, scroll, maxScroll, focusId, live) {
+        const w = UITheme.scrollbar.width;
+        const thumb = ui.drawScrollbar(x, box.y, w, box.h, scroll, maxScroll, box.h, ui.flags(id, focusId));
+        if (thumb && live) this.hotspots.push({ id, x: x - 10, y: thumb.y, w: w + 20, h: thumb.h, zIndex: 10 });
+    }
+
+    /**
+     * The choices hang from the line beside the story, like the words of the title screen's menu: the lit one slides out, turns to gold and gets
+     * the brass diamond. One that rolls the dice shows its attribute's picture, the name in gold, and what the hero adds to the roll at the end.
+     */
+    drawChoices(ctx, ui, decisions, { text, textTimer, skip, offset, focusId, dt, party }) {
+        const C = UITheme.colors, attrs = (party[0] && party[0].attributes) || {};
+        const labels = decisions.map(d => choiceLabel(d.text));
+        const textX = CHOICES.x + (labels.some(l => l.attribute) ? 86 : 42);
+        const textW = CHOICES.x + CHOICES.w - 84 - textX;
+        const wrapped = labels.map(l => ui.getWrappedLines(l.text, textW, CHOICES.font));
+        // many choices stand closer together, so that they fit without scrolling where they can
+        const words = wrapped.reduce((n, lines) => n + Math.max(1, lines.length) * CHOICES.line, 0);
+        const pad = Math.max(5, Math.min(CHOICES.pad, Math.floor((CHOICES.h - words) / (2 * labels.length))));
+        const rows = labels.map(({ attribute }, i) => ({ attribute, lines: wrapped[i], h: Math.max(1, wrapped[i].length) * CHOICES.line + pad * 2 }));
+        const total = rows.reduce((n, r) => n + r.h, 0);
+        const maxScroll = Math.max(0, total - CHOICES.h);
+        const scroll = Math.max(0, Math.min(offset, maxScroll));
+
+        ui.startClip(CHOICES.x - 24, CHOICES.y - 8, CHOICES.w + 48, CHOICES.h + 16);
+        let y = CHOICES.y - scroll;
+        rows.forEach((row, index) => {
+            const id = `DECISION_${index}`, top = y;
+            y += row.h;
+            // The choices surface one after another; one can be picked only once it is clearly there
+            const alpha = skip ? 1 : decisionAlpha(textTimer, text, index);
+            const ready = alpha >= NARRATION.DECISION_READY;
+            const on = this._glow[id] || 0;
+            const k = this._glow[id] = on + ((ready && focusId === id ? 1 : 0) - on) * Math.min(1, dt * 14);
+            if (alpha <= 0 || top + row.h <= CHOICES.y || top >= CHOICES.y + CHOICES.h) return;
+            if (ready) this.hotspots.push({ id, x: CHOICES.x, y: top + 2, w: CHOICES.w, h: row.h - 4, clickSfx: UI_SFX.step });
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(0, (1 - alpha) * 14);
+            if (k > 0.01) {
+                const wash = ctx.createLinearGradient(CHOICES.x, 0, CHOICES.x + CHOICES.w, 0);
+                wash.addColorStop(0, `rgba(201, 166, 79, ${0.22 * k})`);
+                wash.addColorStop(1, 'rgba(201, 166, 79, 0)');
+                ctx.fillStyle = wash;
+                ctx.fillRect(CHOICES.x, top + 2, CHOICES.w, row.h - 4);
+                this.drawDiamond(ctx, CHOICES.x + 0.75, top + row.h / 2, 6, k);
+            }
+            const slide = 10 * k, first = top + pad + CHOICES.line / 2;
+            const color = ready ? ui.stateTextColor(ui.flags(id, focusId), C.textMain) : C.textMain;
+            if (row.attribute) drawStatIcon(ui, this.loader, row.attribute, CHOICES.x + 36 + slide, first, 34);
+            row.lines.forEach((line, i) => {
+                const ly = first + i * CHOICES.line + 1;
+                ui.drawText(line, textX + slide, ly, CHOICES.font, color, 'left', 'middle');
+                if (row.attribute && i === 0) ui.drawText(`${statName(row.attribute)}:`, textX + slide, ly, CHOICES.font, C.textHighlight, 'left', 'middle');
+            });
+            if (row.attribute) {
+                ui.drawText(formatModifier(rollModifier(attrs[row.attribute] || 0, gameState.difficulty || 'normal')), CHOICES.x + CHOICES.w - 24, first + 1,
+                    UITheme.fonts.statValue, C.textHighlight, 'right', 'middle');
+            }
+            if (index < rows.length - 1) ui.drawRule(textX, top + row.h, CHOICES.x + CHOICES.w - textX, C.border, 'left');
+            ctx.restore();
+        });
+        ui.endClip();
+
+        if (maxScroll > 0) {
+            const alpha = skip ? 1 : decisionAlpha(textTimer, text, 0);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            this.drawScroller(ui, 'SCROLL_THUMB_DECISIONS', CHOICES.x + CHOICES.w + 20, CHOICES, scroll, maxScroll, focusId, alpha > 0.8);
+            ctx.restore();
+        }
+        return { bounds: { x: CHOICES.x, y: CHOICES.y, w: CHOICES.w + 48, h: CHOICES.h }, maxScroll, viewportH: CHOICES.h };
+    }
+
+    /** Along the foot, each attribute: its icon, its name over its value, and what it adds to a roll beside it. */
+    drawAttributes(ctx, ui, member, alpha, cells) {
+        const attrs = member.attributes || {};
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ui.drawRule(FOOT.x, FOOT.y, 1792, UITheme.colors.border);
+        ATTRIBUTES.forEach((id, i) => {
+            const val = attrs[id] || 0, x = FOOT.x + i * FOOT.cell, textX = x + 54;
+            cells[id] = { x, y: FOOT.y + 8, w: FOOT.cell - 8, h: 80 };
+            drawStatIcon(ui, this.loader, id, x, FOOT.y + 48, 40);
+            ui.drawText(statName(id), textX, FOOT.y + 40, UITheme.fonts.cardSmall, UITheme.colors.textMuted);
+            ui.drawText(`${val}`, textX, FOOT.y + 70, UITheme.fonts.statValue, UITheme.colors.textMain);
+            ctx.font = UITheme.fonts.statValue;
+            ui.drawText(formatModifier(rollModifier(val, gameState.difficulty || 'normal')), textX + ctx.measureText(`${val}`).width + 12, FOOT.y + 70, UITheme.fonts.cardSmall, UITheme.colors.textHighlight);
+        });
+        ctx.restore();
+    }
+
+    /** The skill check: the scene dims and the dice come forward, with what is added to them on one side and what has to be reached on the other. */
+    drawRoll(ctx, ui, state, focusId, W, H) {
+        const { actionPhase, rollData, rollTimer, rollAttribute, holdProgress = 0, hintPulse = 0 } = state;
+        const { displayVal, mod, dc, isSuccess } = rollData;
+        const C = UITheme.colors, w = 900, h = 600, x = (W - w) / 2, y = (H - h) / 2, cx = W / 2, cy = y + 330;
+        ctx.save();
+        ctx.fillStyle = 'rgba(3, 4, 7, 0.66)';
+        ctx.fillRect(-20, -20, W + 40, H + 40);
+        ui.panelPath(x, y, w, h);
+        ctx.fillStyle = 'rgba(8, 10, 14, 0.965)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(226, 218, 200, 0.22)';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+
+        ui.drawText('SKILL CHECK', cx, y + 58, STAGE_FONT.kicker, C.textHighlight, 'center', 'alphabetic', undefined, 3);
+        const name = rollAttribute ? statName(rollAttribute) : 'Fate';
+        ui.drawText(name, cx, y + 122, STAGE_FONT.heading.replace('76px', '60px'), C.textMain, 'center');
+        ui.drawRule(x + 120, y + 150, w - 240, C.textHighlight);
+
+        // how far this phase is, and what swells in it: the modifier first, then the dice it is added to; the result beats three times and settles
+        let modSwell = 0, diceSwell = 0, beat = 0, shown = displayVal;
+        if (actionPhase === 'apply_mod') {
+            const p = clamp01(1 - rollTimer / 2.5), first = Math.min(p / 0.5, 1);
+            modSwell = Math.sin(first * Math.PI);
+            if (p > 0.5) diceSwell = Math.sin((p - 0.5) / 0.5 * Math.PI);
+            shown = first < 1 ? rollData.d20 : rollData.total;
+        } else if (actionPhase === 'result') {
+            const p = Math.min(clamp01(1 - rollTimer / 3.5) * 1.25, 1);
+            beat = Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p);
+            shown = rollData.total;
+        }
+        const done = actionPhase === 'result';
+        const verdict = isSuccess ? C.success : C.failure;
+        const color = done ? verdict : C.textHighlight;
+
+        const side = (label, value, sx, valueColor, swell = 0) => {
+            ctx.save();
+            ctx.translate(sx, cy);
+            ctx.scale(1 + swell * 0.2, 1 + swell * 0.2);
+            ui.drawText(label.toUpperCase(), 0, -52, STAGE_FONT.kicker, C.textMuted, 'center', 'alphabetic', undefined, 2);
+            if (swell > 0) { ctx.shadowColor = valueColor; ctx.shadowBlur = 36 * swell; }
+            ui.drawText(value, 0, 36, UITheme.fonts.display.replace('104px', '80px'), valueColor, 'center');
+            ctx.restore();
+        };
+        side('Modifier', mod >= 0 ? `+${mod}` : `${mod}`, cx - 290, actionPhase === 'apply_mod' ? (mod >= 0 ? C.success : C.failure) : C.textMain, modSwell);
+        side('Threshold', `${dc}`, cx + 290, C.textMain);
+
+        // the d20, seen face on
+        ctx.save();
+        ctx.translate(cx, cy);
+        const swell = 1 + diceSwell * 0.2 + beat * 0.25;
+        ctx.scale(swell, swell);
+        if (done) { ctx.shadowColor = verdict; ctx.shadowBlur = 30 + 50 * beat; }
+        else if (diceSwell > 0) { ctx.shadowColor = verdict; ctx.shadowBlur = 60 * diceSwell; }
+        const R = 124, r = 84;
+        const hex = Array.from({ length: 6 }, (_, i) => [R * Math.sin(i * Math.PI / 3), -R * Math.cos(i * Math.PI / 3)]);
+        const tri = Array.from({ length: 3 }, (_, i) => [r * Math.sin(i * 2 * Math.PI / 3), -r * Math.cos(i * 2 * Math.PI / 3)]);
+        ctx.beginPath();
+        hex.forEach(([px, py]) => ctx.lineTo(px, py));
+        ctx.closePath();
+        const body = ctx.createLinearGradient(0, -R, 0, R);
+        body.addColorStop(0, '#1d1b1a');
+        body.addColorStop(1, '#0a0a0c');
+        ctx.fillStyle = body;
+        ctx.fill();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 0.3;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        tri.forEach(([px, py], i) => {
+            const [nx, ny] = tri[(i + 1) % 3];
+            ctx.moveTo(px, py); ctx.lineTo(nx, ny);
+            for (const j of [i * 2 + 5, i * 2, i * 2 + 1]) { ctx.moveTo(px, py); ctx.lineTo(...hex[j % 6]); }
+        });
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ui.drawText(`${shown}`, 0, 4, UITheme.fonts.display.replace('104px', '88px'), color, 'center', 'middle');
+        ctx.restore();
+
+        if (actionPhase === 'wait_for_roll') {
+            const b = { x: cx - 160, y: y + h - 104, w: 320, h: 68 };
+            this.hotspots.push({ id: 'BTN_ROLL', ...b });
+            ui.drawButton(b.x, b.y, b.w, b.h, 'Roll', ui.flags('BTN_ROLL', focusId));
+        } else if (done) {
+            ctx.save();
+            ctx.translate(cx, y + h - 56);
+            ctx.scale(1 + beat * 0.08, 1 + beat * 0.08);
+            ctx.shadowColor = verdict;
+            ctx.shadowBlur = 24 + 24 * beat;
+            ui.drawText(isSuccess ? 'Success' : 'Failed', 0, 0, UITheme.fonts.header, verdict, 'center');
+            ctx.restore();
+        } else {
+            this.drawHoldPrompt(ctx, cx, y + h - 56, 'center', holdProgress, hintPulse, 1);
+        }
+        ctx.restore();
+    }
+
+    /** The encounter's picture on the right, facing the hero; it fades over when a stage brings another. */
+    drawSubject(ctx, ui, imageInfo, transition, baseAlpha) {
+        const draw = (info, alpha) => {
+            const sheet = info && info.sheet && this.loader ? this.loader.get(info.sheet) : null;
+            if (!sheet || alpha <= 0) return;
+            // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn in the same frame
+            const n = info.size || 128, sx = (info.col || 0) * n, sy = (info.row || 0) * n;
+            const x = FIGURE.subjectX - FIGURE.size / 2;
+            ctx.save();
+            ctx.globalAlpha = alpha * baseAlpha;
+            ctx.imageSmoothingEnabled = false;
+            const soft = softCell(sheet, sx, sy, n);   // (a picture cut off at its edge fades out there)
+            if (soft) ctx.drawImage(soft, x, FIGURE.y, FIGURE.size, FIGURE.size);
+            else ui.drawSprite(sheet, sx, sy, n, n, x, FIGURE.y, FIGURE.size, FIGURE.size);
+            ctx.restore();
+        };
+        const before = transition && transition.active ? transition.previousImageInfo : null;
+        const same = before && imageInfo && before.sheet === imageInfo.sheet && before.col === imageInfo.col && before.row === imageInfo.row;
+        if (before && !same) {
+            const p = ease(transition.progress);
+            draw(before, 1 - p);
+            draw(imageInfo, p);
+        } else draw(imageInfo, 1);
+    }
+
+    /** Who was shown before, while one hero gives way to another (or falls); null otherwise. */
+    outgoing(member, transition) {
+        const prev = transition && transition.active ? transition.previousPartyMember : null;
+        return prev && (prev.name !== member.name || (prev.hp > 0 && member.hp <= 0)) ? prev : null;
+    }
+
+    /** The hero on the left. The art faces left, as it does in battle, where the party is seen from behind: here it is mirrored to face the scene. */
+    drawHero(ctx, member, transition, baseAlpha) {
+        const draw = (who, alpha) => {
+            const sheet = who && this.loader ? this.loader.get(who.spritePortrait) : null;
+            if (!sheet || alpha <= 0) return;
+            const size = FIGURE.size;
+            ctx.save();
+            ctx.globalAlpha = alpha * baseAlpha;
+            ctx.imageSmoothingEnabled = false;
+            ctx.translate(FIGURE.heroX + size / 2, FIGURE.y);
+            ctx.scale(-1, 1);
+            if (isCursed(who)) drawCursedPortrait(ctx, sheet, 0, 0, 128, 128, 0, 0, size, size, alpha * baseAlpha);
+            else ctx.drawImage(sheet, 0, 0, 128, 128, 0, 0, size, size);
+            ctx.restore();
+        };
+        const prev = this.outgoing(member, transition);
+        const p = prev ? ease(transition.progress) : 1;
+        if (prev) draw(prev, 1 - p);
+        draw(member, p);
+    }
+
+    /** Top left: the hero's name, their vitals, the purse, and what they are suffering from. */
+    drawHeroPlate(ctx, ui, member, transition, currency, alpha) {
+        const C = UITheme.colors, { x, y, w } = PLATE;
+        const prev = this.outgoing(member, transition);
+        const who = prev && transition.progress < 0.5 ? prev : member;
+        const effects = who.statusEffects || [];
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // a shade out of the corner, without an edge
+        ctx.save();
+        ctx.scale(w + 230, y + (effects.length ? 390 : 350));
+        const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        shade.addColorStop(0, 'rgba(8, 10, 14, 0.86)');
+        shade.addColorStop(0.6, 'rgba(8, 10, 14, 0.66)');
+        shade.addColorStop(1, 'rgba(8, 10, 14, 0)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, 1, 1);
+        ctx.restore();
+
+        ui.drawText(who.name, x, y + 52, STAGE_FONT.title, who.hp <= 0 ? C.hp : C.textMain, 'left', 'alphabetic', w);
+        ui.drawRule(x, y + 68, w, C.textHighlight, 'left');
+        const key = who.name || 'active_char';
+        [['hp', who.hp, who.maxHp], ['stamina', who.stamina, who.maxStamina], ['insight', who.insight || 0, who.maxInsight || 100]]
+            .forEach(([id, now, max], i) => drawVital(ui, this.loader, id, this.getAnimatedValue(`${key}_${id}`, now), max, x, y + 88 + i * 32, w, { color: C.textMain }));
+        ui.drawText('Currency', x, y + 200, UITheme.fonts.cardSmall, C.textMuted);
+        ui.drawText(`${currency}`, x + w, y + 200, UITheme.fonts.statValue, C.textHighlight, 'right');
+        this.drawStatusEffects(ctx, ui, effects, x, y + 220, w);
+        ctx.restore();
+    }
+
+    drawStatusEffects(ctx, ui, effects, x, y, w) {
+        const sheet = this.loader.get('statusEffects'), cell = 64, size = 32, step = size + 8;   // (one cell of the status_effects sheet, the same the Party and Summary screens use)
+        effects.slice(0, Math.floor((w + 8) / step)).forEach((effect, i) => {
+            const at = x + i * step;
+            StatusTips.track(effect, at, y, size);   // what it does, on hover (ui/statusTooltip.js)
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(at, y, size, size);
+            ui.drawRect(at, y, size, size, UITheme.colors.border, false);
+            if (sheet && effect.icon && effect.icon.col !== undefined) ctx.drawImage(sheet, effect.icon.col * cell, effect.icon.row * cell, cell, cell, at, y, size, size);
+            else ui.drawText(effect.name ? effect.name.charAt(0) : '?', at + size / 2, y + size / 2 + 2, UITheme.fonts.cardSmall, UITheme.colors.textMain, 'center', 'middle');
+            if (effect.stacks > 1) {
+                ctx.save();
+                ctx.shadowColor = '#000';
+                ctx.shadowBlur = 5;
+                ui.drawText(`${effect.stacks}`, at + size + 2, y + size + 2, UITheme.fonts.cardMono, '#ffffff', 'right');
+                ctx.restore();
+            }
+        });
     }
 
     /**
@@ -870,9 +683,8 @@ export class EncounterRenderer {
         return best;
     }
 
-    /** Embers over the whole screen (shared with the title screen and the character creator: ui/particles/embers.js). */
-    /** The painting of the place over the whole screen; when a stage brings another one it fades over. False when there is none (or it is not loaded): the columns are plain. */
-    /* the weather the encounter names (the prologue's storm), over the place and under the columns' shade */
+    /** The painting of the place over the whole screen; when a stage brings another one it fades over. False when there is none (or it is not loaded): the screen is plain. */
+    /* the weather the encounter names (the prologue's storm), over the place and under the shade */
     _drawWeather(ctx, state, alpha, w, h) {
         const now = Date.now(), dt = Math.min(0.1, (now - (this._weatherAt || now)) / 1000);
         this._weatherAt = now;
@@ -901,6 +713,7 @@ export class EncounterRenderer {
         return true;
     }
 
+    /** Embers over the whole screen (shared with the title screen and the character creator: ui/particles/embers.js). */
     drawEmbers(ctx, now, x0, width, height, alpha, tint) {
         drawEmbers(ctx, now, x0, width, height, alpha, tint);
     }
@@ -932,171 +745,5 @@ export class EncounterRenderer {
         ctx.textAlign = 'left';
         ctx.fillText(label, left + ringR * 2 + gap, y);
         ctx.restore();
-    }
-
-    drawRewards(ctx, ui, rewards, x, y) {
-        let currentY = y;
-        const lineHeight = 67;
-
-        ctx.shadowColor = '#000';
-        ctx.shadowBlur = 10;
-        ui.drawText("Rewards Found", x, currentY, UITheme.fonts.header, UITheme.colors.textHighlight);
-        ctx.shadowColor = 'transparent';
-        ctx.shadowBlur = 0;
-        currentY += lineHeight + 12;
-
-        if (rewards.xp) {
-            ui.drawText(`+ ${rewards.xp} XP`, x + 36, currentY, UITheme.fonts.body, UITheme.colors.success || UITheme.colors.textMain);
-            currentY += lineHeight;
-        }
-
-        if (rewards.currency) {
-            ui.drawText(`+ ${rewards.currency} Currency`, x + 36, currentY, UITheme.fonts.body, UITheme.colors.textHighlight);
-            currentY += lineHeight;
-        }
-
-        if (rewards.items && rewards.items.length > 0) {
-            currentY += 24;
-            ui.drawText("Items Acquired:", x + 36, currentY, UITheme.fonts.body, UITheme.colors.textMain);
-            currentY += lineHeight;
-            rewards.items.forEach(item => {
-                const qtyStr = item.quantity && item.quantity > 1 ? ` (x${item.quantity})` : "";
-                ui.drawText(`- ${item.name}${qtyStr}`, x + 84, currentY, UITheme.fonts.body, UITheme.colors.textMuted);
-                currentY += lineHeight;
-            });
-        }
-    }
-
-    drawStatusEffects(ctx, ui, member, pX, pY, pSize, alpha) {
-        if (!member.statusEffects || member.statusEffects.length === 0) return;
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        const sheetKey = 'statusEffects';
-        const srcSize = 64;   // one cell of the status_effects sheet (the same value the Party and Summary screens use)
-        const drawSize = 32;
-        const spacing = 5;
-        const sheet = this.loader.get ? this.loader.get(sheetKey) : (this.loader.getAsset ? this.loader.getAsset(sheetKey) : null);
-        let drawX = pX + 5;
-        let drawY = pY + pSize - drawSize - 5;
-
-        member.statusEffects.forEach(effect => {
-            StatusTips.track(effect, drawX, drawY, drawSize);   // what it does, on hover (ui/statusTooltip.js)
-            // Background Box
-            ctx.fillStyle = this.getAlphaColor('rgba(0, 0, 0, 0.8)', alpha);
-            ctx.fillRect(drawX, drawY, drawSize, drawSize);
-            // Border Box
-            ui.drawRect(drawX, drawY, drawSize, drawSize, this.getAlphaColor(UITheme.colors.border, alpha), false);
-
-            if (sheet && effect.icon && effect.icon.col !== undefined) {
-                ctx.drawImage(
-                    sheet,
-                    effect.icon.col * srcSize,
-                    effect.icon.row * srcSize,
-                    srcSize,
-                    srcSize,
-                    drawX,
-                    drawY,
-                    drawSize,
-                    drawSize
-                );
-            } else {
-                // Fallback text if no sheet/icon mapped
-                const char = effect.name ? effect.name.charAt(0) : '?';
-                ui.drawText(char, drawX + (drawSize / 2), drawY + (drawSize / 2) + 2, UITheme.fonts.cardSmall || UITheme.fonts.small || "12px sans-serif", this.getAlphaColor(UITheme.colors.textMain, alpha), "center", "middle");
-            }
-
-            // Stack Counter
-            if (effect.stacks && effect.stacks > 1) {
-                ctx.fillStyle = this.getAlphaColor('rgba(0, 0, 0, 0.9)', alpha);
-                ctx.beginPath();
-                ctx.arc(drawX + drawSize, drawY + drawSize, 14, 0, Math.PI * 2);
-                ctx.fill();
-                ui.drawText(effect.stacks.toString(), drawX + drawSize, drawY + drawSize + 2, UITheme.fonts.cardMono || UITheme.fonts.mono, this.getAlphaColor("white", alpha), "center", "middle");
-            }
-
-            drawX += (drawSize + spacing);
-            // Protect against drawing outside portrait bounds
-            if (drawX + drawSize > pX + pSize) return;
-        });
-        ctx.restore();
-    }
-
-    drawPartyMember(ctx, ui, member, x, y, colWidth, nameY, font, targetAreaSize, transition = null, baseAlpha = 1.0) {
-        const nativeRes = 128;
-        const imgScale = 2;
-        const drawSize = nativeRes * imgScale;
-        const pY = y;
-
-        const transActive = transition && transition.active;
-        const prevMember = transActive ? transition.previousPartyMember : null;
-        const isDying = prevMember && prevMember.hp > 0 && member.hp <= 0;
-        const characterChanged = prevMember && (prevMember.name !== member.name || isDying);
-        const displayName = (characterChanged && transition.progress < 0.5) ? prevMember.name : member.name;
-        const displayColor = (characterChanged && transition.progress < 0.5) ? (prevMember.hp <= 0 ? UITheme.colors.hp : UITheme.colors.textMain) : (member.hp <= 0 ? UITheme.colors.hp : UITheme.colors.textMain);
-
-        ctx.save();
-        ctx.globalAlpha = baseAlpha;
-        this.drawCenteredWrappedText(ctx, ui, displayName, x + (colWidth / 2), nameY, colWidth - 48, 58, UITheme.fonts.header, displayColor, true);
-
-        ctx.restore();
-
-        const drawCharSprite = (charData, alpha) => {
-            if (!charData || !this.loader) return;
-            const sheet = this.loader.get(charData.spritePortrait);
-            if (!sheet) return;
-
-            const imgX = x + (colWidth / 2) - (drawSize / 2);
-            const imgY = pY + (targetAreaSize / 2) - (drawSize / 2);
-
-            ctx.save();
-            ctx.globalAlpha = alpha * baseAlpha;
-            ctx.imageSmoothingEnabled = false;
-            // the party stands on the left, so the portrait is mirrored to face right, toward the scene in the middle (the art faces left, as it
-            // does in battle where the party is seen from behind); the status icons drawn over it below are not mirrored
-            ctx.translate(imgX + drawSize, imgY);
-            ctx.scale(-1, 1);
-            if (isCursed(charData)) drawCursedPortrait(ctx, sheet, 0, 0, nativeRes, nativeRes, 0, 0, drawSize, drawSize, alpha * baseAlpha);
-            else ctx.drawImage(sheet, 0, 0, nativeRes, nativeRes, 0, 0, drawSize, drawSize);
-            ctx.imageSmoothingEnabled = true;
-            ctx.restore();
-
-            // Render Status Effects directly overlaid onto the portrait
-            this.drawStatusEffects(ctx, ui, charData, imgX, imgY, drawSize, alpha * baseAlpha);
-        };
-
-        // Helper to draw all three vitals beneath the portrait with smooth interpolation animations
-    const drawVitals = (charData, alpha) => {
-      if (!charData) return;
-
-      const vitalsY = pY + targetAreaSize + 32;
-      const totalW = colWidth * 0.75;
-      const vX = x + (colWidth / 2) - (totalW / 2);
-
-      const charKey = charData.name || "active_char";
-
-      // Animate HP, Stamina, and Insight from previous to target values
-      const animatedHp = this.getAnimatedValue(`${charKey}_hp`, charData.hp);
-      const animatedStamina = this.getAnimatedValue(`${charKey}_stamina`, charData.stamina);
-      const animatedInsight = this.getAnimatedValue(`${charKey}_insight`, charData.insight || 0);
-
-      ctx.save();
-      ctx.globalAlpha = alpha * baseAlpha;
-      [['hp', animatedHp, charData.maxHp], ['stamina', animatedStamina, charData.maxStamina], ['insight', animatedInsight, charData.maxInsight || 100]]
-        .forEach(([id, cur, max], i) => drawVital(ui, this.loader, id, cur, max, vX, vitalsY + i * 32, totalW, { color: UITheme.colors.textMain }));   // (light labels: a bright place may lie behind them)
-      ctx.restore();
-    };
-
-    if (transActive && prevMember && characterChanged) {
-      const p = transition.progress;
-      const smoothP = p * p * (3 - 2 * p);
-
-      drawCharSprite(prevMember, 1.0 - smoothP);
-      drawCharSprite(member, smoothP);
-
-      drawVitals(p < 0.5 ? prevMember : member, 1.0);
-    } else {
-      drawCharSprite(member, 1.0);
-      drawVitals(member, 1.0);
-    }
     }
 }

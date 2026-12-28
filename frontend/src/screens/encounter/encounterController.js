@@ -1502,6 +1502,7 @@ export class EncounterController extends BaseController {
       actionPhase: this.actionPhase,
       rollTimer: this.rollTimer,
       rollData: this.rollData,
+      rollAttribute: this.pendingDecision && this.pendingDecision.attribute !== 'none' ? this.pendingDecision.attribute : null,
       mouse: this.mouse,
       hoveredElement: virtualHoverId ? { id: virtualHoverId } : null,
       isUsingKeyboard: this.inputMode === 'keyboard',
