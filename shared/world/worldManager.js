@@ -335,7 +335,7 @@ export class WorldManager {
     }
     prune(cameraX, cameraY) {
         const TILE_SIZE = CONFIG.TILE_SIZE;
-        const SAFE_DISTANCE = 2500;
+        const SAFE_DISTANCE = 3200;   // (further than the corners of what is kept generated about the player: StructureSpawner PREGEN_RADIUS)
         const distSq = SAFE_DISTANCE * SAFE_DISTANCE;
         for (const [chunkKey, chunk] of this.chunks) {
             const chunkPixelX = (chunk.cx * this.CHUNK_SIZE + this.CHUNK_SIZE / 2) * TILE_SIZE;

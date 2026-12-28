@@ -287,6 +287,8 @@ export const LocalSaveStore = createLocalSaveStore();
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 let store = LocalSaveStore;
+const SAVE_WAIT_MS = 30000;
+let autosaveDue = 0;   // an autosave waits for a quiet moment: until then at the latest (0: none does)
 let lastAutosaveAt = 0;
 
 export const SaveManager = {
@@ -347,7 +349,7 @@ export const SaveManager = {
                 time: world.time,
                 day: world.day,
                 currentBiome: world.currentBiome || null,
-                changes: clone(world.changes || {}),
+                changes: { ...(world.changes || {}) },   // (tens of thousands of plain ids: one flat copy, not a round trip through text)
                 terrainOverrides: clone(world.terrainOverrides || {}),
                 villageStairs: clone(world.villageStairs || []),
                 levelPaths: clone(world.levelPaths || {}),
@@ -567,7 +569,20 @@ export const SaveManager = {
     /** Autosave, at most once every `minGapMs` (a burst of scene changes does not rewrite the save each time). */
     async autosave(minGapMs = 0) {
         if (Date.now() - lastAutosaveAt < minGapMs) return false;
+        autosaveDue = 0;
         return this.saveToSlot(AUTOSAVE_SLOT);
+    },
+
+    /** Autosave as soon as the world has a quiet moment: at once, or, while `isBusy()` (a village is being planned ahead of the party, which a save would have to
+     *  finish on the spot: a freeze), when that is done, SAVE_WAIT_MS at the latest (see tickAutosave). */
+    autosaveSoon(minGapMs = 0) {
+        if (!this.isBusy || !this.isBusy()) return this.autosave(minGapMs);
+        if (!autosaveDue) autosaveDue = Date.now() + SAVE_WAIT_MS;
+        return Promise.resolve(false);
+    },
+    /** Called every frame out on the map: the autosave that was waiting for a quiet moment. */
+    tickAutosave() {
+        if (autosaveDue && (!this.isBusy || !this.isBusy() || Date.now() > autosaveDue)) this.autosave();
     },
 
     /** A suggestion for the name box: "Leader - Day 4". */

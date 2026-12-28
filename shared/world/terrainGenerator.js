@@ -122,7 +122,27 @@ export class TerrainGenerator {
     _s(col, row) {
         return `${col},${row}`;
     }
+    /* What the land in the box (cells) is planned from, worked out in small steps before anything asks for it: the castles and outposts that reach into it, its places and
+       ways, its ground (landPlan.js) */
+    *warmSteps(c0, r0, c1, r1) {
+        const { castles, outposts } = this.castles || {};
+        if (castles && !castles.ready && castles.sitesIn(c0, r0, c1, r1).length) { castles.prepare(); yield; }
+        if (outposts) for (let r = r0; r < r1 + 75; r += 75) for (let c = c0; c < c1 + 75; c += 75) {
+            const site = outposts.siteAt(Math.min(c, c1), Math.min(r, r1));
+            if (site && !site.data && !site.building) outposts._data(site);
+            yield;
+        }
+        if (this.land) yield* this.land.warmSteps(c0, r0, c1, r1);
+    }
     clearCacheForKeys(keys) {
+        // (a whole square of cells, a chunk: every cell round it once, not once for each of its cells)
+        let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+        const at = keys.map((key) => { const i = key.indexOf(','), c = +key.slice(0, i), r = +key.slice(i + 1); if (c < x0) x0 = c; if (c > x1) x1 = c; if (r < y0) y0 = r; if (r > y1) y1 = r; return c * 4194304 + r; });
+        if (keys.length > 60 && (x1 - x0 + 1) * (y1 - y0 + 1) === keys.length) {
+            for (let c = x0 - 5; c <= x1 + 5; c++) for (let r = y0 - 7; r <= y1 + 5; r++) this._forgetTile(this._s(c, r));
+            keys.forEach((key, i) => { this._biomeCache.delete(key); this._rawElevCache.delete(key); this._rawNum.delete(at[i]); });
+            return;
+        }
         for (const key of keys) {
             this._dropTile(key);
             this._biomeCache.delete(key);
@@ -136,13 +156,15 @@ export class TerrainGenerator {
         // a cell's level now also depends on the cells up to 4 away (the sliver clean-up, see _smoothLevel), and its tile on the 2 cells below it
         for (let dc = -5; dc <= 5; dc++) {
             for (let dr = -7; dr <= 5; dr++) {
-                const k = this._s(col + dc, row + dr);
-                this._tileCache.delete(k);
-                this._levelCache.delete(k);
-                this._baseCache.delete(k);
-                for (let q = 1; q <= 4; q++) this._smoothCache.delete(q + ':' + k);
+                this._forgetTile(this._s(col + dc, row + dr));
             }
         }
+    }
+    _forgetTile(k) {
+        this._tileCache.delete(k);
+        this._levelCache.delete(k);
+        this._baseCache.delete(k);
+        if (this._smoothCache.size) for (let q = 1; q <= 4; q++) this._smoothCache.delete(q + ':' + k);
     }
     getBiomeAt(col, row) {
         // a castle's plateau and the ring round its foot are the capital's blight whatever lies beside them (castleSites.js picks mostly-plains ground for them)

@@ -10,13 +10,18 @@ import { isPlateau } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
 import { drain } from './villagePlanner.js';
 
-// How far ahead the world plans structures: every chunk within AHEAD_RADIUS chunks of the player (a chunk is generated when it comes near the view,
-// and asks for the structures of the chunks up to 2 away, so this keeps the planning a couple of chunks ahead of that).
-const AHEAD_RADIUS = 5;
+// How far ahead the world plans structures while the player walks: first every chunk within NEAR_RADIUS chunks (a chunk is generated when it comes near the
+// view, and asks for the structures of the chunks up to 2 away), then, once the chunks about the view are generated, those within AHEAD_RADIUS.
+const NEAR_RADIUS = 5;
+const AHEAD_RADIUS = 7;
+// and how far a loading screen does (it may take its time: what is built there never has to be built on the way)
+const LOAD_RADIUS = 10;
+// chunks between two structures that cannot get in each other's way: a plan this near a running one waits for it (_ensureStructuresSpawned)
+const APART = 8;
 // The chunks a loading screen generates around the player (prebuildSteps), and the look-ahead keeps generated as the player walks: what the
 // view and its margin ask for, and a little more (chunks further than about 5 away are unloaded again, WorldManager.prune).
-const PREBUILD_RADIUS = 2;
-const PREGEN_RADIUS = 2;
+const PREBUILD_RADIUS = 3;
+const PREGEN_RADIUS = 3;
 // The terrain a structure job works out before it plans (cells round the chunk's centre): a village's roads and yards reach far, a graveyard does not.
 const WARM_VILLAGE = 56;
 const WARM_PREFAB = 12;
@@ -28,9 +33,11 @@ export class StructureSpawner {
        copy beside it.
        Planning a village is the heaviest thing the world does (half a second to a second), so it is normally done ahead of the player, a few
        milliseconds per frame (prepareAhead). Anything that needs a chunk's structure NOW (a chunk being generated) first finishes the job that is
-       running, so the world is never read half-built, and otherwise does the work at once as before. */
+       running if that is near it, so the world is never read half-built, and otherwise does the work at once as before. A job further off runs on (what it writes
+       into a chunk that is there already is put in place there, _writePrefabToGlobalState). */
     _ensureStructuresSpawned(cx, cy) {
-        if (this._structureJob) this._finishStructureJob();
+        const at = this._structureJob && (this._structureJobAt || [cx, cy]), off = at ? Math.max(Math.abs(at[0] - cx), Math.abs(at[1] - cy)) : 0;
+        if (at && (off === 0 || (off <= APART && !this._structureSpawnedChunks.has(`${cx},${cy}`)))) this._finishStructureJob();
         if (!this._claimStructureChunk(cx, cy)) return;
         drain(this._spawnStructuresSteps(cx, cy, false));
     }
@@ -83,6 +90,7 @@ export class StructureSpawner {
         const centerRow = startRow + Math.floor(this.CHUNK_SIZE / 2);
         /* a chunk a castle's plateau reaches (castleSites.js): the castle is written into the world (once), and nothing else is built there */
         const castles = this.terrain && this.terrain.castles;
+        if (warm && this.terrain.land) yield* this.terrain.warmSteps(startCol - 12, startRow - 12, startCol + this.CHUNK_SIZE + 12, startRow + this.CHUNK_SIZE + 12);
         if (castles) {
             const sites = castles.sitesIn(startCol, startRow, startCol + this.CHUNK_SIZE - 1, startRow + this.CHUNK_SIZE - 1);
             if (sites.length) {
@@ -102,6 +110,7 @@ export class StructureSpawner {
             return;
         }
         const isVillage = prefabOrBlueprint.type === 'BLUEPRINT';
+        if (isVillage && warm && this.terrain.land) yield* this.terrain.warmSteps(startCol - 90, startRow - 90, startCol + 106, startRow + 106);
         if (warm) yield* this._warmTerrainSteps(centerCol, centerRow, isVillage ? WARM_VILLAGE : WARM_PREFAB);
         const checkWidth = isVillage ? STRUCTURES[prefabOrBlueprint.centerPrefab].width : prefabOrBlueprint.width;
         const checkHeight = isVillage ? STRUCTURES[prefabOrBlueprint.centerPrefab].height : prefabOrBlueprint.height;
@@ -185,7 +194,7 @@ export class StructureSpawner {
     *_warmTerrainSteps(col, row, radius) {
         const t = this.terrain;
         for (let r = row - radius; r <= row + radius; r++) {
-            for (let c = col - radius; c <= col + radius; c++) t.getTileAt(c, r);
+            for (let c = col - radius; c <= col + radius; c++) { t.getTileAt(c, r); if ((c - col + radius) % 24 === 23) yield; }
             yield;
         }
         if (!t.getStairAt) return;
@@ -198,29 +207,51 @@ export class StructureSpawner {
     // ------------------------------------------------------------------ ahead of the player
 
     /**
-     * Called every overworld frame with where the player stands: spends up to `budgetMs` on the structures of the chunks around them (nearest first,
-     * up to AHEAD_RADIUS chunks away), so a village is planned bit by bit before the player gets near it instead of all at once when they do.
+     * Called every overworld frame with where the player stands: spends up to `budgetMs` on the world around them, so a village is planned bit by bit before
+     * the player gets near it instead of all at once when they do. In this order, nearest first: the structures within NEAR_RADIUS chunks, the chunks within
+     * PREGEN_RADIUS generated (so walking into a new row of chunks finds them ready), the structures within AHEAD_RADIUS.
      */
     prepareAhead(col, row, budgetMs = 4) {
         if (gameState.world.isInterior || !this.GENERATE_MAP_OBJECTS) return;
         const deadline = performance.now() + budgetMs;
         const pcx = Math.floor(col / this.CHUNK_SIZE), pcy = Math.floor(row / this.CHUNK_SIZE);
         while (performance.now() < deadline) {
-            if (!this._structureJob) {
-                const next = this._nextChunkAhead(pcx, pcy);
-                if (!next) break;
-                if (!this._claimStructureChunk(next.cx, next.cy)) continue;
-                this._structureJob = this._spawnStructuresSteps(next.cx, next.cy, true);
+            // the running plan first, unless it is a far one and a chunk about the view is waiting for nothing else
+            const at = this._structureJob && this._structureJobAt, far = !!at && Math.max(Math.abs(at[0] - pcx), Math.abs(at[1] - pcy)) > NEAR_RADIUS;
+            if (this._structureJob && (!far || this._nextChunkAhead(pcx, pcy, NEAR_RADIUS))) { this._stepStructureJob(); continue; }
+            if (!this._structureJob && this._startStructureJob(pcx, pcy, NEAR_RADIUS)) continue;
+            if (this._chunkJob || !this._pregenDone(pcx, pcy)) {
+                if (!this._chunkJob) { const c = this._nextChunkToGenerate(pcx, pcy); this._chunkJob = this._generateChunkSteps(c.cx, c.cy); }
+                if (this._chunkJob.next().done) this._chunkJob = null;
+                continue;
             }
-            if (this._structureJob.next().done) this._structureJob = null;
+            if (this._structureJob) { this._stepStructureJob(); continue; }
+            if (!this._startStructureJob(pcx, pcy, AHEAD_RADIUS)) break;
         }
-        /* every structure around is planned: the time left goes on generating the chunks just beyond the view, nearest first, so walking into a
-           new row of chunks finds them ready (a chunk is one piece of work, so one is only started with a couple of milliseconds left) */
-        while (!this._structureJob && deadline - performance.now() > 2) {
-            const chunk = this._nextChunkToGenerate(pcx, pcy);
-            if (!chunk) break;
-            this.generateChunk(chunk.cx, chunk.cy, `${chunk.cx},${chunk.cy}`);
+    }
+    _stepStructureJob() { if (this._structureJob.next().done) this._structureJob = null; }
+    /* begin the plan of the nearest chunk within `radius` that has not had its turn; false when all have */
+    _startStructureJob(pcx, pcy, radius) {
+        for (;;) {
+            const next = this._nextChunkAhead(pcx, pcy, radius);
+            if (!next) return false;
+            if (!this._claimStructureChunk(next.cx, next.cy)) continue;
+            this._structureJobAt = [next.cx, next.cy];
+            this._structureJob = this._spawnStructuresSteps(next.cx, next.cy, true);
+            return true;
         }
+    }
+    _pregenDone(pcx, pcy) { return !this._nextChunkToGenerate(pcx, pcy); }
+    /* generateChunk with the land under it worked out first, a little at a time (nothing in the world changes until the last step) */
+    *_generateChunkSteps(cx, cy) {
+        const S = this.CHUNK_SIZE, x0 = cx * S, y0 = cy * S, key = `${cx},${cy}`;
+        if (this.terrain.land) yield* this.terrain.warmSteps(x0 - 14, y0 - 14, x0 + S + 14, y0 + S + 14);
+        for (let r = y0 - 2; r < y0 + S + 2; r++) {
+            for (let c = x0 - 2; c < x0 + S + 2; c++) { this.getBiomeAt(c, r); this.getTileAt(c, r); }
+            yield;
+        }
+        if (!this.chunks.has(key)) for (let r = y0; r < y0 + S; r++) { for (let c = x0; c < x0 + S; c++) this._getRawProceduralId(c, r); yield; }
+        if (!this.chunks.has(key)) this.generateChunk(cx, cy, key);
     }
     /* the nearest chunk within PREGEN_RADIUS of the player's that is not generated yet, or null */
     _nextChunkToGenerate(pcx, pcy) {
@@ -234,10 +265,10 @@ export class StructureSpawner {
         }
         return null;
     }
-    /* the nearest chunk within AHEAD_RADIUS whose structure has not been rolled yet, or null */
-    _nextChunkAhead(pcx, pcy) {
+    /* the nearest chunk within `radius` whose structure has not been rolled yet, or null */
+    _nextChunkAhead(pcx, pcy, radius) {
         const record = this._structureRecord();
-        for (let d = 0; d <= AHEAD_RADIUS; d++) {
+        for (let d = 0; d <= radius; d++) {
             for (let dy = -d; dy <= d; dy++) {
                 for (let dx = -d; dx <= d; dx++) {
                     if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
@@ -250,8 +281,9 @@ export class StructureSpawner {
     }
     /* Finish the structure being planned ahead (before a save, or before the overworld is left for a house or a cave). */
     finishPendingWork() { this._finishStructureJob(); }
+    hasPendingWork() { return !!this._structureJob; }
     /* Forget it unfinished: only when this world is being thrown away (a new game, a loaded save). */
-    dropPendingWork() { this._structureJob = null; }
+    dropPendingWork() { this._structureJob = this._chunkJob = null; }
     _finishStructureJob() {
         const job = this._structureJob;
         this._structureJob = null;
@@ -259,18 +291,20 @@ export class StructureSpawner {
     }
     /**
      * The world around (col, row) built ahead, in steps (for a loading screen: run it a few milliseconds a frame). Every structure within
-     * AHEAD_RADIUS chunks, then the chunks within PREBUILD_RADIUS generated. Yields { done, total } as it goes.
+     * LOAD_RADIUS chunks and the land they stand on, then the chunks within PREBUILD_RADIUS generated. Yields { done, total } as it goes.
      */
     *prebuildSteps(col, row) {
         if (gameState.world.isInterior || !this.GENERATE_MAP_OBJECTS) return;
         this._finishStructureJob();
         const pcx = Math.floor(col / this.CHUNK_SIZE), pcy = Math.floor(row / this.CHUNK_SIZE);
         const todo = [];
-        for (let d = 0; d <= AHEAD_RADIUS; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === d) todo.push([pcx + dx, pcy + dy]);
+        for (let d = 0; d <= LOAD_RADIUS; d++) for (let dy = -d; dy <= d; dy++) for (let dx = -d; dx <= d; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === d) todo.push([pcx + dx, pcy + dy]);
         const chunks = [];
         for (let dy = -PREBUILD_RADIUS; dy <= PREBUILD_RADIUS; dy++) for (let dx = -PREBUILD_RADIUS; dx <= PREBUILD_RADIUS; dx++) chunks.push([pcx + dx, pcy + dy]);
         const total = todo.length + chunks.length;
         let done = 0;
+        yield { done, total };
+        if (this.terrain.castles && !this.terrain.castles.castles.ready) { this.terrain.castles.castles.prepare(); yield { done, total }; }   // (the capital's plan)
         for (const [cx, cy] of todo) {
             if (this._claimStructureChunk(cx, cy)) {
                 for (const _ of this._spawnStructuresSteps(cx, cy, true)) yield { done, total };
@@ -280,7 +314,7 @@ export class StructureSpawner {
         }
         for (const [cx, cy] of chunks) {
             const key = `${cx},${cy}`;
-            if (!this.chunks.has(key)) this.generateChunk(cx, cy, key);
+            if (!this.chunks.has(key)) for (const _ of this._generateChunkSteps(cx, cy)) yield { done, total };
             done++;
             yield { done, total };
         }

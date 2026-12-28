@@ -32,6 +32,7 @@ export const LAND = {
     ROCKY: { PLAINS: 0.05, DESERT: 0.9, SNOWY_MOUNTAINS: 0.16, CRATERS: 1.3 },   // how rocky a land is: added to a noise of about -0.5 .. 0.5; above 0 is rock, below it wood
 };
 const SEA = 'OCEAN';
+const KEPT = 700;   // sheets remembered
 const BW = 4, BH = 3, SHEET = 48, PAD = 12;   // (a sheet: the cells worked out at once. PAD: how far a stamp or a step reaches)
 const GROUND = 2;
 const TREE = { PLAINS: 'PINE_TREE', CAPITAL_BLIGHT: 'DEAD_TREE', NAMUH_WASTES: 'DEAD_TREE', MARIONETTE_FOREST: 'OAK_TREE_1', SNOWY_MOUNTAINS: 'SNOWY_PINE_TREE' };
@@ -555,9 +556,29 @@ export class LandPlan {
 
     // ---- the land itself, a sheet at a time ----
     _sheet(sx, sy) {
+        const key = sx * 65536 + sy, have = this._sheets.get(key);
+        if (have) return have;
+        const steps = this._sheetSteps(sx, sy);
+        for (;;) { const s = steps.next(); if (s.done) return s.value; }
+    }
+    /* The sheets that reach into the box (cells) worked out before anything asks for them, a few milliseconds a step (StructureSpawner: on the loading screen and ahead
+       of the player), with the places and ways about them */
+    *warmSteps(c0, r0, c1, r1) {
+        const C = LAND.CELL;
+        for (let gy = Math.floor(r0 / C); gy <= Math.floor(r1 / C); gy++) for (let gx = Math.floor(c0 / C); gx <= Math.floor(c1 / C); gx++) if (!this._around.has(gx + ',' + gy)) {
+            for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) if (!this._nodes.has(x + ',' + y)) { this.node(x, y); yield; }
+            this._near(gx, gy);
+            yield;
+        }
+        for (let sy = Math.floor(r0 / SHEET); sy <= Math.floor(r1 / SHEET); sy++) for (let sx = Math.floor(c0 / SHEET); sx <= Math.floor(c1 / SHEET); sx++) {
+            const key = sx * 65536 + sy, have = this._sheets.get(key);
+            if (have) { this._sheets.delete(key); this._sheets.set(key, have); }   // (in use: kept longest)
+            else yield* this._sheetSteps(sx, sy);
+        }
+    }
+    /* one sheet, in steps; it is kept only once it is whole */
+    *_sheetSteps(sx, sy) {
         const key = sx * 65536 + sy;
-        let s = this._sheets.get(key);
-        if (s) return s;
         const g = this.gen, x0 = sx * SHEET - PAD, y0 = sy * SHEET - PAD, W = SHEET + 2 * PAD;
         const lv = new Int8Array(W * W).fill(GROUND), mark = new Uint8Array(W * W);   // mark: 1 path, 2 wood, 128 a bluff over water, 64 a path's verge, 32 wood beside a path, 4 kept bare, 8 path on a level
         const C = LAND.CELL, nearAt = (c, r) => this._near(Math.floor(c / C), Math.floor(r / C));
@@ -584,7 +605,9 @@ export class LandPlan {
                 if (f.rim < CRATER.RIM) level = Math.max(level, LAND.WALL + 1);
             }
             for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) lv[(y + j) * W + x + i] = level;
+            if (x + BW >= W && y % (4 * BH) === 0) yield;
         }
+        yield;
         // the glacier's face: no wall too thin for it, and on each its own rows counted from the top
         let face = null;
         if (g.map && lv.includes(GLACIER.TOP)) {
@@ -659,12 +682,14 @@ export class LandPlan {
         if (own) for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const l = own(x0 + x, y0 + y); if (l >= 0) lv[y * W + x] = l; }
         // a wall two levels tall that faces south stands on a one-row step (from the bottom up)
         for (let y = W - 2; y >= 0; y--) for (let x = 0; x < W; x++) { const i = y * W + x; if (lv[i] > lv[i + W] + 1 && lv[i + W] >= GROUND && !(face && (face[i] >= 0 || (lv[i] === GLACIER.TOP && this._biome(x0 + x, y0 + y) === WASTES)))) lv[i] = lv[i + W] + 1; }
+        yield;
         // the ground, cell by cell: water, shores, the path, and the woods
         const span = new Uint8Array(W * W), bog = new Uint8Array(W * W);   // (1: a natural bridge over a ravine; a cell of a bog)
         let deep = false;
         const wetAt = new Uint8Array(W * W), shore = new Uint8Array(W * W);   // water (the sea's shallows too); 1 where a shore would be a bluff, 2 the sea's own cells
         for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
             const i = y * W + x, c = x0 + x, r = y0 + y, level = lv[i];
+            if (x === 0 && y % 8 === 7) yield;
             if (own && own(c, r) >= 0) { mark[i] = 0; continue; }
             const low = level === GROUND;
             if (!low && level !== GROUND + 1) continue;
@@ -706,10 +731,11 @@ export class LandPlan {
             if (mark[i] & 1) { lv[i] = 1; continue; }
             if ((f.m > 0.4 || (swamp && f.path > 3.4)) && !bare) mark[i] |= f.path < 11 ? 34 : 2;
         }
+        yield;
         if (deep) this._brinks(lv, mark, span, wetAt, W);
         this._bluffs(lv, mark, wetAt, shore, W);
-        s = { x0, y0, W, lv, face, mark, span, bog, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
-        if (this._sheets.size > 400) this._sheets.clear();
+        const s = { x0, y0, W, lv, face, mark, span, bog, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
+        for (const k of this._sheets.keys()) { if (this._sheets.size < KEPT) break; this._sheets.delete(k); }   // (the ones longest unused, never all at once)
         this._sheets.set(key, s);
         return s;
     }

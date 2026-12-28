@@ -125,7 +125,7 @@ class MultiplayerSession {
     }
 
     _hostSaveSoon(minGapMs) {
-        if (this.env && this.env.getScene() === 'overworld') SaveManager.autosave(minGapMs);
+        if (this.env && this.env.getScene() === 'overworld') SaveManager.autosaveSoon(minGapMs);
     }
 
     /** A shared encounter let `minutes` pass on its players' clocks (EncounterLogic ADVANCE_TIME): the host moves the world's clock with
@@ -483,7 +483,7 @@ class MultiplayerSession {
             if (this._t.time >= TIME_EVERY || (this._outdoorWeather && this._outdoorWeather.id !== this._sentWeatherId)) { this._t.time = 0; this._sendTime(); }
         } else {
             this._t.save += dt;
-            if (this._t.save >= GUEST_SAVE_EVERY) { this._t.save = 0; if (scene === 'overworld') SaveManager.autosave(); }
+            if (this._t.save >= GUEST_SAVE_EVERY) { this._t.save = 0; if (scene === 'overworld') SaveManager.autosaveSoon(); }
         }
 
         // where this player is

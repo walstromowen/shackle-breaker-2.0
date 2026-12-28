@@ -39,8 +39,9 @@ const PROMPT = { w: 640, optH: 58, gap: 10, pad: 36 };
 const TORCH_GUTTER_MINUTES = 30;
 /* The colour is mixed in this many steps (not smoothly), so LightingRenderer's colour cache only ever holds a handful of entries. */
 const TORCH_COLOR_STEPS = 8;
-// milliseconds per logic step (60 a second) the world may spend planning the structures ahead of the party (WorldManager.prepareAhead)
-const AHEAD_BUDGET_MS = 6;
+// milliseconds per logic step (60 a second) the world may spend planning what lies ahead of the party (WorldManager.prepareAhead), and per picture drawn: a slow
+// computer runs several steps for each, and must not be made slower still
+const AHEAD_BUDGET_MS = 6, AHEAD_FRAME_MS = 9;
 
 /* Keyboard shortcuts of the game menu (ui/menuTabs.js). The number keys 1-9 and 0 belong to the hotbar (InventorySystem.HOTBAR_KEYS), so the menu uses letters.
    Esc (or the Menu button) opens it on Party; a letter opens it on that tab. Change a key here and the Menu button's badge follows. */
@@ -372,7 +373,12 @@ export class OverworldController extends BaseController {
             this.worldManager.expireRespawns();
         }
         // villages and graveyards ahead of the party are planned a few milliseconds a frame, so walking up to one never freezes the game
-        if (this.worldManager.prepareAhead) this.worldManager.prepareAhead(gameState.player.col, gameState.player.row, AHEAD_BUDGET_MS);
+        const spare = AHEAD_FRAME_MS - (this._aheadSpent || 0);
+        if (this.worldManager.prepareAhead && spare > 1) {
+            const from = performance.now();
+            this.worldManager.prepareAhead(gameState.player.col, gameState.player.row, Math.min(AHEAD_BUDGET_MS, spare));
+            this._aheadSpent = (this._aheadSpent || 0) + performance.now() - from;
+        }
         this.revealSurroundings();   // the world map grows as the party walks
         this.validateBiomeWeather(); // every frame: the weather must fit the biome the player stands in even when no step ends (a warp, standing still)
         this.updateGroundLightning(dt);

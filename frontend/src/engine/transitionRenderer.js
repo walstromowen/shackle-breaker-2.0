@@ -1,7 +1,7 @@
 import { drawLoadingScreen, pickSplash } from '../ui/loadingScreen.js';
 
 // milliseconds a frame a loading screen spends on its work (setWork): the rest of the frame keeps the screen and its progress bar moving
-const WORK_BUDGET_MS = 14;
+const WORK_BUDGET_MS = 24;
 // a loading screen stays up at least this long (seconds), so its lore can be read even when the work is quick
 const LOADING_MIN_SHOWN = 1.4;
 

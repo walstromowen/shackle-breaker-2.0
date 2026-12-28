@@ -120,6 +120,8 @@ export class SceneManager {
             if (this.worldManager && !gameState.world.isInterior && this.worldManager.finishPendingWork) this.worldManager.finishPendingWork();
         };
 
+        SaveManager.isBusy = () => !!this.worldManager && !gameState.world.isInterior && !!this.worldManager.hasPendingWork && this.worldManager.hasPendingWork();
+
         // multiplayer: the shared world needs the current map, the player on it and the screen that is up (engine/multiplayerSession.js)
         multiplayerSession.attach({
             config: this.config,
@@ -342,7 +344,7 @@ export class SceneManager {
 
         // Every arrival on the overworld (a new game, after a battle, an encounter, a shop, the menus) is a safe moment to save.
         // Saves from inside a house or cave too (SaveManager keeps the way back out), so loading returns to the same room.
-        if (sceneName === 'overworld') SaveManager.autosave();
+        if (sceneName === 'overworld') SaveManager.autosaveSoon();
         if (sceneName === 'overworld') this._showDolosSign();
         // story characters on the map follow the player's story: after meeting Nikoli the cats are gone and he turns to face you (WorldManager)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.refreshStoryObjects) this.worldManager.refreshStoryObjects();
@@ -1386,8 +1388,9 @@ export class SceneManager {
         this._autosaveTimer = (this._autosaveTimer || 0) + dt;
         if (this._autosaveTimer >= 60) {
             this._autosaveTimer = 0;
-            if (this.currentScene === 'overworld' && this.overworldController && !this.overworldController.isLocked) SaveManager.autosave();
+            if (this.currentScene === 'overworld' && this.overworldController && !this.overworldController.isLocked) SaveManager.autosaveSoon();
         }
+        if (this.currentScene === 'overworld') SaveManager.tickAutosave();
 
         if (['overworld', 'encounter', 'battle'].includes(this.currentScene)) {
             if (this.currentScene === 'overworld') {
@@ -1597,6 +1600,7 @@ export class SceneManager {
 
     renderOverworld(interpolation, totalTime) {
         const state = this.overworldController.getState();
+        this.overworldController._aheadSpent = 0;   // (a new picture: the world may be planned ahead again)
         const ambientColor = this.timeSystem.getCurrentColorData();
 
         this.mapRenderer.renderMap(

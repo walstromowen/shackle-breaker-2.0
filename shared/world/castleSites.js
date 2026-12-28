@@ -136,6 +136,7 @@ export class CastleSites {
     }
 
     /* the capital's plan worked out beforehand (the game does while it loads), so nobody waits for it on the way there */
+    get ready() { const m = this.terrain.map; return !m || !!this.sitesIn(m.centre.x, m.centre.y, m.centre.x, m.centre.y)[0].data; }
     prepare() { const m = this.terrain.map; if (m) this._data(this.sitesIn(m.centre.x, m.centre.y, m.centre.x, m.centre.y)[0]); }
 
     // ---- the plan, laid on the world ----
