@@ -22,6 +22,7 @@ import { tipStore } from '../../ui/tutorialOverlay.js';
 import { TIP_SCENES } from '../../ui/tutorialData.js';
 import { graphics, GRAPHICS_MODES } from '../../engine/graphics.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { PANEL, wordBox } from '../../ui/titleStage.js';
 
 const CHANNEL_ORDER = ['master', 'music', 'sfx', 'ambient', 'voice'];
 const TABS = ['sound', 'display', 'controls'];
@@ -35,15 +36,16 @@ export class SettingsController extends BaseController {
 
         this.extraBindings = { KeyQ: 'PREV_TAB', KeyE: 'NEXT_TAB' };
 
+        // the tabs are words down the left (ui/titleStage.js); what the open one holds is on the glass on the right (panel*: its box)
         this.layout = {
-            panelX: 160, panelY: 48, panelW: 1600, panelH: 888,
-            tabsY: 214, tabW: 300, tabH: 64,
-            rowsY: 324, rowH: 92,       // five sliders (master, music, sfx, ambient, voice) clear of the Test / Reset buttons below
-            labelX: 120, trackX: 480, trackW: 820, valueX: 1350,
-            // Controls: the pages in two columns on the left (12 of them did not fit in one), the card on the right
-            pagesX: 56, pagesY: 316, pageW: 210, pageH: 50, pageGap: 8, pageCols: 2,
-            cardX: 540, cardY: 306, cardW: 1004,
-            btnH: 76
+            panelX: PANEL.x, panelY: PANEL.y, panelW: PANEL.w, panelH: PANEL.h, pad: PANEL.pad,
+            tabsY: 330, tabH: 78,
+            rowsY: 176, rowH: 112,       // five sliders (master, music, sfx, ambient, voice) clear of the Test / Reset buttons below
+            trackX: 420, trackW: 620,
+            modesY: 176, modeH: 172, modeGap: 24,
+            pagesY: 160, pageW: 248, pageH: 50, pageGap: 6,     // Controls: the pages down the panel's left side, the card beside them
+            cardX: 356, cardY: 160, cardW: 836,
+            btnW: 280, btnH: 64
         };
 
         this.active = false;
@@ -77,18 +79,17 @@ export class SettingsController extends BaseController {
     getKeyboardFocusId() { return this.kbFocus; }
     setFocusFromPointer(hitboxId) { this.kbFocus = hitboxId; }
 
-    _focusOrder() {
-        const tabs = TABS.map(t => `tab_${t}`);
-        if (this.tab === 'controls') {
-            return [...tabs, ...TIP_SCENES.map((_, i) => `page_${i}`), 'btn_tips', 'btn_done'];
-        }
-        if (this.tab === 'display') return [...tabs, ...GRAPHICS_MODES.map(m => `gfx_${m}`), 'btn_done'];
-        return [...tabs, ...CHANNEL_ORDER.map(c => `slider_${c}`), 'btn_test', 'btn_reset', 'btn_done'];
+    /** What the open tab holds, as rows of ids: the arrows move over them as they stand on the panel. */
+    _contentRows() {
+        if (this.tab === 'controls') return [...TIP_SCENES.map((_, i) => [`page_${i}`]), ['btn_tips']];
+        if (this.tab === 'display') return [GRAPHICS_MODES.map(m => `gfx_${m}`)];
+        return [...CHANNEL_ORDER.map(c => [`slider_${c}`]), ['btn_test', 'btn_reset']];
     }
 
-    _buttonIds() {
-        if (this.tab === 'display') return [...GRAPHICS_MODES.map(m => `gfx_${m}`), 'btn_done'];
-        return this.tab === 'controls' ? ['btn_tips', 'btn_done'] : ['btn_test', 'btn_reset', 'btn_done'];
+    /** Where the cursor lands when it goes from the tabs into the panel: the page or mode that is on, or the first row. */
+    _contentStart() {
+        if (this.tab === 'controls') return `page_${this.page}`;
+        return this.tab === 'display' ? `gfx_${graphics.mode}` : 'slider_master';
     }
 
     // ========================================================
@@ -120,7 +121,7 @@ export class SettingsController extends BaseController {
     _trackBox(channel) {
         const L = this.layout;
         const index = CHANNEL_ORDER.indexOf(channel);
-        return { x: L.panelX + L.trackX, y: L.rowsY + index * L.rowH, w: L.trackW, h: 64 };
+        return { x: L.panelX + L.trackX, y: L.rowsY + index * L.rowH + 12, w: L.trackW, h: 64 };
     }
 
     /** Where the pointer is right now (this.mouse only catches up a frame later, which matters for a tap that arrives with no prior move). */
@@ -227,49 +228,35 @@ export class SettingsController extends BaseController {
             return;
         }
 
-        const order = this._focusOrder();
-        let index = order.indexOf(this.kbFocus);
-        if (index < 0) index = 0;
-        const focused = order[index];
-        const channel = this._channelOf(focused);
+        const move = (id) => { if (id && id !== this.kbFocus) { this._moveFocus(id); this.playNavSound(); } };
+        const rows = this._contentRows();
+        const row = rows.findIndex(r => r.includes(this.kbFocus));
+        const channel = this._channelOf(this.kbFocus);
 
-        // the Controls pages are a grid (layout.pageCols wide): the arrows move across and down it; off its top, bottom or a side, the usual order
-        const pageAt = focused.startsWith('page_') ? parseInt(focused.slice('page_'.length), 10) : -1;
-        if (pageAt >= 0 && ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(intent)) {
-            const cols = this.layout.pageCols || 1;
-            const step = { UP: -cols, DOWN: cols, LEFT: -1, RIGHT: 1 }[intent];
-            const sameRow = intent === 'LEFT' || intent === 'RIGHT' ? Math.floor((pageAt + step) / cols) === Math.floor(pageAt / cols) : true;
-            const to = pageAt + step;
-            if (sameRow && to >= 0 && to < TIP_SCENES.length) { this._moveFocus(`page_${to}`); this.playNavSound(); return; }
-            if (intent === 'DOWN') { this._moveFocus('btn_tips'); this.playNavSound(); return; }
-            if (intent === 'LEFT' || intent === 'RIGHT') return;
+        // the column on the left: the tabs, then Back. Right (or Enter) goes into the panel
+        if (row < 0) {
+            const column = [...TABS.map(t => `tab_${t}`), 'btn_done'];
+            const at = Math.max(0, column.indexOf(this.kbFocus));
+            if (intent === 'UP' || intent === 'DOWN') move(column[(at + (intent === 'DOWN' ? 1 : column.length - 1)) % column.length]);
+            else if (column[at] === 'btn_done') { if (intent === 'CONFIRM') this.onClick('btn_done'); }
+            else if (intent === 'RIGHT' || intent === 'CONFIRM') move(this._contentStart());
+            return;
         }
 
-        if (intent === 'UP' || intent === 'DOWN') {
-            index = (index + (intent === 'DOWN' ? 1 : order.length - 1)) % order.length;
-            this._moveFocus(order[index]);
-            this.playNavSound();
-        } else if ((intent === 'LEFT' || intent === 'RIGHT') && channel) {
+        // the panel: off its top or left side, back to the open tab; off its foot, to Back
+        const col = rows[row].indexOf(this.kbFocus);
+        if (intent === 'UP') move(row === 0 ? `tab_${this.tab}` : rows[row - 1][Math.min(col, rows[row - 1].length - 1)]);
+        else if (intent === 'DOWN') move(row === rows.length - 1 ? 'btn_done' : rows[row + 1][0]);
+        else if ((intent === 'LEFT' || intent === 'RIGHT') && channel) {
             const next = audioManager.getVolume(channel) + (intent === 'RIGHT' ? STEP : -STEP);
             audioManager.setVolume(channel, Math.round(Math.max(0, Math.min(1, next)) * 100) / 100);
             this.claimSfx();
             this._preview(channel);
-        } else if ((intent === 'LEFT' || intent === 'RIGHT') && focused.startsWith('tab_')) {
-            // on a tab the sideways keys switch tabs (the cursor stays on the tab)
-            const at = TABS.indexOf(focused.slice('tab_'.length));
-            const n = Math.max(0, Math.min(TABS.length - 1, at + (intent === 'RIGHT' ? 1 : -1)));
-            if (n !== at) { this._moveFocus(`tab_${TABS[n]}`); this.playNavSound(); }
-        } else if (intent === 'LEFT' || intent === 'RIGHT') {
-            // on the buttons the sideways keys move between them
-            const buttons = this._buttonIds();
-            const at = buttons.indexOf(focused);
-            if (at >= 0) {
-                const n = Math.max(0, Math.min(buttons.length - 1, at + (intent === 'RIGHT' ? 1 : -1)));
-                if (n !== at) { this.kbFocus = buttons[n]; this.playNavSound(); }
-            }
-        } else if (intent === 'CONFIRM') {
+        } else if (intent === 'LEFT') move(col === 0 ? `tab_${this.tab}` : rows[row][col - 1]);
+        else if (intent === 'RIGHT') move(rows[row][col + 1]);
+        else if (intent === 'CONFIRM') {
             if (channel) { this.claimSfx(); this._preview(channel); }
-            else this.onClick(focused);
+            else this.onClick(this.kbFocus);
         }
     }
 
@@ -296,22 +283,21 @@ export class SettingsController extends BaseController {
         const L = this.layout;
         const hitboxes = [];
 
-        // tabs, centred under the title
-        const tabsW = TABS.length * L.tabW;
-        const tabsX = L.panelX + (L.panelW - tabsW) / 2;
+        // the tabs: words down the left
         const tabs = TABS.map((id, i) => {
-            const box = { id: `tab_${id}`, tab: id, label: TAB_LABELS[id], x: tabsX + i * L.tabW, y: L.tabsY, w: L.tabW, h: L.tabH };
+            const box = { id: `tab_${id}`, tab: id, label: TAB_LABELS[id], ...wordBox(i, L.tabsY, L.tabH) };
             hitboxes.push({ id: box.id, x: box.x, y: box.y, w: box.w, h: box.h, zIndex: 10 });
             return box;
         });
+        const x0 = L.panelX + L.pad, innerW = L.panelW - L.pad * 2;
 
         let channels = [];
         let pages = [];
         let modes = [];
         if (this.tab === 'display') {
-            const mw = 300, gap = 24, mx = L.panelX + (L.panelW - (mw * 3 + gap * 2)) / 2;
+            const mw = (innerW - L.modeGap * (GRAPHICS_MODES.length - 1)) / GRAPHICS_MODES.length;
             modes = GRAPHICS_MODES.map((mode, i) => {
-                const box = { id: `gfx_${mode}`, mode, x: mx + i * (mw + gap), y: L.rowsY + 60, w: mw, h: 64 };
+                const box = { id: `gfx_${mode}`, mode, x: x0 + i * (mw + L.modeGap), y: L.modesY, w: mw, h: L.modeH };
                 hitboxes.push({ id: box.id, x: box.x, y: box.y, w: box.w, h: box.h, zIndex: 10 });
                 return box;
             });
@@ -331,22 +317,21 @@ export class SettingsController extends BaseController {
             pages = TIP_SCENES.map((sceneId, i) => {
                 const box = {
                     id: `page_${i}`, sceneId, index: i,
-                    x: L.panelX + L.pagesX + (i % L.pageCols) * (L.pageW + L.pageGap), y: L.pagesY + Math.floor(i / L.pageCols) * (L.pageH + L.pageGap), w: L.pageW, h: L.pageH
+                    x: x0, y: L.pagesY + i * (L.pageH + L.pageGap), w: L.pageW, h: L.pageH
                 };
                 hitboxes.push({ id: box.id, x: box.x, y: box.y, w: box.w, h: box.h, zIndex: 10 });
                 return box;
             });
         }
 
-        const footerY = L.panelY + L.panelH - 64 - L.btnH;
-        const pageRows = Math.ceil(TIP_SCENES.length / L.pageCols);
+        const footerY = L.panelY + L.panelH - 36 - L.btnH;
         const buttons = this.tab === 'display' ? [] : this.tab === 'sound'
             ? [
-                { id: 'btn_test',  label: 'Test Sound', x: L.panelX + 64,            y: footerY, w: 330, h: L.btnH },
-                { id: 'btn_reset', label: 'Reset',      x: L.panelX + 64 + 330 + 24, y: footerY, w: 330, h: L.btnH }
+                { id: 'btn_test',  label: 'Test Sound', x: x0,               y: footerY, w: L.btnW, h: L.btnH },
+                { id: 'btn_reset', label: 'Reset',      x: x0 + L.btnW + 24, y: footerY, w: L.btnW, h: L.btnH }
             ]
             : [
-                { id: 'btn_tips',  label: this.tipsReset ? 'Tips Reset' : 'Replay Tips', x: L.panelX + L.pagesX, y: L.pagesY + pageRows * (L.pageH + L.pageGap) + 24, w: L.pageW * L.pageCols + L.pageGap, h: 64 }
+                { id: 'btn_tips',  label: this.tipsReset ? 'Tips Reset' : 'Replay Tips', x: x0, y: footerY, w: L.pageW, h: L.btnH }
             ];
         buttons.push({ id: 'btn_done', label: 'Back', ...UITheme.backButtonBox() });   // the standard Back corner, as on every screen
         buttons.forEach(b => hitboxes.push({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, zIndex: 10 }));

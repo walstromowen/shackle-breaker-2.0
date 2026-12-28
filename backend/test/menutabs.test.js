@@ -97,7 +97,7 @@ test('the tab row takes the arrow keys / WASD: Up from the top of a screen reach
 
 test('every menu tab has the smoke background and panels from y 88 to 936', async () => {
     // the System tab draws the title art only when opened from the title screen
-    assert.match(src('screens/saves/savesRenderer.js'), /state\.mode === 'title' && \(this\.loader/);
+    assert.match(src('screens/saves/savesRenderer.js'), /if \(state\.mode === 'title'\) \{\s*drawTitleStage\([^\n]*\n[^\n]*\n\s*\} else \{\s*ui\.clearScreen/);
     MenuHub.active = true;
     try {
         const { WorkshopRenderer } = await import('../../frontend/src/screens/workshop/workshopRenderer.js').catch(() => ({}));

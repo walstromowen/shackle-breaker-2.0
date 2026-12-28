@@ -53,7 +53,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
 
 - **The artifact** is the first and **brightest** stone. It fell in an age long past (most people think it came down in their own time, like the
   others) and was found **before the war, about 10 years before the game** (about 5 before the book opens). The king called it a gift and built a palace and a shrine to it.
-- **Where it was found: the expedition into Infernus.** Mentoras, his son **Jacob** and the king went down (with Governor Darius, in the book) into what is
+- **Where it was found: the expedition into Infernus.** Mentoras, his son **Jacob**, the king and Governor Darius went down into what is
   left of Infernus, **ruins under the capital, older than Altus**. **The dead rose against them.** At that time magic was unheard of outside legends, and
   the undead were an utter shock to everyone. After the battle they found the artifact, lying before a **spatial rift**, and **it absorbed Jacob**. Not long before,
   Mentoras had told him he was not good enough: his last words to his son, and his deepest regret. Destroying it means taking it **back through the rift it came out of** (Codey's

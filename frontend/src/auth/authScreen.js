@@ -14,41 +14,48 @@ const ALLOW_OFFLINE_PLAY = true;
 
 const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;   // keep in step with backend/src/util/validate.js
 
+// The title screen's look (ui/titleStage.js): no card, but a column down the left on a shade that fades into the painting, so the heroes and the
+// painted name stay in view. Sizes are in em of a base that follows the window's height, as the game's canvas does. On a narrow window the column
+// goes to the middle, over a darker painting.
 const CSS = `
-#sbauth { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px;
-  font-family: 'Barlow', system-ui, sans-serif; color: #e2dac8; background: #040508 url('./assets/screens/title_bg.png')   /* the same picture as the title screen */ center / cover no-repeat;
+#sbauth { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: flex-start; padding: 16px 16px 16px 5.4vw; overflow: auto;
+  font-family: 'Barlow', system-ui, sans-serif; font-size: clamp(15px, 1.95vh, 24px); color: #e2dac8; background: #040508 url('./assets/screens/title_bg.png')   /* the same picture as the title screen */ center / cover no-repeat;
   transition: opacity .35s ease; }
-#sbauth::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(4,5,8,.18) 0%, rgba(4,5,8,.62) 100%); }
+#sbauth::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(4,5,8,.94) 0%, rgba(4,5,8,.78) 24%, rgba(4,5,8,0) 52%); pointer-events: none; z-index: 1; }   /* over the smoke, under the words */
 #sbauth.sbauth-leaving { opacity: 0; pointer-events: none; }
-.sbauth-smoke { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; mix-blend-mode: screen; }
+.sbauth-smoke { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; mix-blend-mode: screen; }
 #sbauth * { box-sizing: border-box; }
-.sbauth-card { position: relative; width: min(100%, 420px); padding: 36px 34px 28px; background: linear-gradient(180deg, rgba(19,22,29,.94), rgba(10,12,16,.96)); border: 1px solid rgba(194,161,79,.38);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-  box-shadow: 0 18px 60px rgba(0,0,0,.8); }
-.sbauth-title { margin: 0; text-align: center; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 40px; line-height: 1.1; white-space: nowrap; font-weight: 600; letter-spacing: .01em; color: #e2dac8; }
-.sbauth-sub { margin: 6px 0 20px; text-align: center; font-size: 14px; font-style: italic; color: #948f86; }
-.sbauth-rule { height: 1px; margin: 0 0 20px; border: 0; background: linear-gradient(90deg, transparent, #c2a14f, transparent); opacity: .6; }
-.sbauth-tabs { display: flex; margin-bottom: 20px; border: 1px solid #2a2d34; }
-.sbauth-tab { flex: 1; padding: 10px 6px; font: inherit; font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: #948f86; background: transparent; border: 0; cursor: pointer; transition: color .15s, background .15s; }
-.sbauth-tab + .sbauth-tab { border-left: 1px solid #2a2d34; }
-.sbauth-tab[aria-selected="true"] { color: #e2dac8; background: linear-gradient(90deg, rgba(226,218,200,.09), rgba(226,218,200,.01)); box-shadow: inset 3px 0 0 #e2dac8; }
-.sbauth-tab:hover { color: #d4b35c; }
-.sbauth-field { display: block; margin-bottom: 14px; }
+.sbauth-card { position: relative; z-index: 2; width: min(100%, 23em); margin: auto 0; }
+.sbauth-title { margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 3.3em; line-height: 1.05; white-space: nowrap; font-weight: 600; color: #e2dac8; text-shadow: 0 2px 16px rgba(0,0,0,.95); }
+.sbauth-rule { height: 1.5px; margin: .9em 0 .8em; border: 0; background: linear-gradient(90deg, rgba(194,161,79,.75), rgba(194,161,79,0)); }
+.sbauth-sub { margin: 0 0 1.6em; font-size: 1.1em; color: #a39d92; }
+.sbauth-tabs { display: flex; gap: 1.6em; margin-bottom: 1.5em; }
+.sbauth-tab { position: relative; padding: 0 0 .45em; font: 600 1.05em 'Barlow', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #948f86; background: none; border: 0; cursor: pointer; transition: color .15s; }
+.sbauth-tab::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #d4b35c; box-shadow: 0 0 12px rgba(212,179,92,.6); transform: scaleX(0); transform-origin: left; transition: transform .2s ease; }
+.sbauth-tab[aria-selected="true"] { color: #e2dac8; }
+.sbauth-tab[aria-selected="true"]::after { transform: none; }
+.sbauth-tab:hover, .sbauth-tab:focus-visible { color: #d4b35c; outline: none; }
+.sbauth-field { display: block; margin-bottom: 1.15em; }
 .sbauth-field[hidden] { display: none; }
-.sbauth-label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 500; letter-spacing: .02em; color: #948f86; }
-.sbauth-input { width: 100%; padding: 10px 12px; font: inherit; font-size: 17px; color: #e2dac8; background: rgba(4,5,8,.7); border: 1px solid #2a2d34; outline: none; transition: border-color .15s, box-shadow .15s; }
-.sbauth-input:focus { border-color: #c2a14f; box-shadow: 0 0 0 1px rgba(194,161,79,.3); }
-.sbauth-show { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; font-size: 13px; color: #948f86; cursor: pointer; user-select: none; }
-.sbauth-show input { accent-color: #c2a14f; }
-.sbauth-error { min-height: 20px; margin: 0 0 10px; font-size: 14px; color: #e57373; }
-.sbauth-info { min-height: 18px; margin: 0 0 10px; font-size: 13px; font-style: italic; color: #948f86; }
-.sbauth-submit { width: 100%; padding: 12px; font: inherit; font-size: 18px; font-weight: 500; letter-spacing: .02em; color: #e2dac8; background: linear-gradient(180deg, rgba(201,166,79,.14), rgba(201,166,79,.04));
-  border: 1px solid rgba(194,161,79,.6); cursor: pointer; transition: color .15s, background .15s; }
-.sbauth-submit:hover:not(:disabled) { background: linear-gradient(180deg, rgba(201,166,79,.24), rgba(201,166,79,.08)); color: #d4b35c; }
+.sbauth-label { display: block; margin-bottom: .3em; font-size: .9em; font-weight: 500; color: #a39d92; }
+.sbauth-input { width: 100%; padding: .5em .6em; font: inherit; font-size: 1.2em; color: #e2dac8; background: linear-gradient(90deg, rgba(255,246,225,.07), rgba(255,246,225,.02)); border: 0; border-bottom: 1.5px solid rgba(226,218,200,.28); border-radius: 4px 4px 0 0; outline: none; transition: border-color .15s, box-shadow .15s, background .15s; }
+.sbauth-input:focus { border-bottom-color: #d4b35c; background: linear-gradient(90deg, rgba(201,166,79,.18), rgba(201,166,79,.03)); box-shadow: 0 6px 14px -8px rgba(212,179,92,.7); }
+.sbauth-show { display: inline-flex; align-items: center; gap: .5em; margin: 0 0 .6em; font-size: .95em; color: #a39d92; cursor: pointer; user-select: none; }
+.sbauth-show input { width: 1.05em; height: 1.05em; accent-color: #c2a14f; }
+.sbauth-error { min-height: 1.4em; margin: 0 0 .7em; color: #e57373; }
+.sbauth-info { margin: 0 0 .6em; font-size: .95em; color: #a39d92; }
+.sbauth-info:empty { margin: 0; }
+.sbauth-submit { width: 100%; padding: .75em; font: 600 1.15em 'Barlow', system-ui, sans-serif; letter-spacing: .14em; color: #e2dac8; background: linear-gradient(180deg, rgba(74,62,32,.92), rgba(38,32,18,.92));
+  border: 1px solid rgba(194,161,79,.6); border-radius: 5px; cursor: pointer; transition: color .15s, background .15s, box-shadow .15s; }
+.sbauth-submit:hover:not(:disabled), .sbauth-submit:focus-visible { background: linear-gradient(180deg, rgba(104,86,42,.95), rgba(56,46,24,.95)); color: #e8c566; box-shadow: 0 0 18px rgba(212,179,92,.25); outline: none; }
 .sbauth-submit:disabled { opacity: .55; cursor: default; }
-.sbauth-offline { display: block; width: 100%; margin-top: 14px; padding: 6px; font: inherit; font-size: 13px; color: #948f86; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.sbauth-offline:hover { color: #e2dac8; }
-.sbauth-server { margin-top: 12px; text-align: center; font-size: 12px; color: #5f5b51; }
+.sbauth-offline { display: block; margin-top: 1.1em; padding: .3em 0; font: inherit; color: #b8b1a3; background: none; border: 0; cursor: pointer; transition: color .15s; }
+.sbauth-offline:hover, .sbauth-offline:focus-visible { color: #d4b35c; outline: none; }
+.sbauth-server { margin-top: .5em; min-height: 1.3em; font-size: .85em; color: #7d776b; }
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  #sbauth { justify-content: center; padding: 16px; }
+  #sbauth::before { background: rgba(4,5,8,.78); }
+}
 `;
 
 const el = (tag, props = {}, children = []) => {
@@ -87,7 +94,7 @@ function startSmoke(root) {
 
 export const AuthScreen = {
     /**
-     * For a player who is already logged in from an earlier visit: a small "Welcome back" card. It also gives the browser the click it needs
+     * For a player who is already logged in from an earlier visit: a small "Welcome back" column. It also gives the browser the click it needs
      * before it lets the game play sound. Resolves 'continue' or 'switch' (the caller then logs out and shows the full screen).
      */
     welcomeBack(user) {
@@ -98,10 +105,9 @@ export const AuthScreen = {
             const who = el('strong', { text: user.username });
             const root = el('div', { id: 'sbauth' }, [
                 el('div', { class: 'sbauth-card' }, [
-                    el('h1', { class: 'sbauth-title', text: 'Shackle Breaker' }),
-                    el('p', { class: 'sbauth-sub', text: 'Welcome back' }),
+                    el('h1', { class: 'sbauth-title', text: 'Welcome back' }),
                     el('hr', { class: 'sbauth-rule' }),
-                    el('p', { class: 'sbauth-info', style: 'font-size:17px;font-style:normal;color:#e2dac8;text-align:center;margin-bottom:18px' }, ['Signed in as ', who]),
+                    el('p', { class: 'sbauth-sub' }, ['Signed in as ', who]),
                     go,
                     switchAccount
                 ])
@@ -161,14 +167,14 @@ export const AuthScreen = {
             ]);
 
             const offlineButton = ALLOW_OFFLINE_PLAY
-                ? el('button', { class: 'sbauth-offline', type: 'button', text: 'Play offline (saves stay on this device)' })
+                ? el('button', { class: 'sbauth-offline', type: 'button', text: 'Play offline (saves stay on this device)  \u203a' })
                 : null;
 
             const root = el('div', { id: 'sbauth' }, [
                 el('div', { class: 'sbauth-card' }, [
-                    el('h1', { class: 'sbauth-title', text: 'Shackle Breaker' }),
-                    el('p', { class: 'sbauth-sub', text: 'Sign in to keep your journey safe' }),
+                    el('h1', { class: 'sbauth-title', text: 'Welcome' }),
                     el('hr', { class: 'sbauth-rule' }),
+                    el('p', { class: 'sbauth-sub', text: 'Sign in to keep your journey safe.' }),
                     el('div', { class: 'sbauth-tabs', role: 'tablist' }, [tabLogin, tabRegister]),
                     form,
                     offlineButton,

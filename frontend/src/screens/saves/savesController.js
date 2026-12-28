@@ -16,6 +16,7 @@ import { UITheme } from '../../ui/UITheme.js';
 import {
     SaveManager, AUTOSAVE_SLOT, BACKUP_SLOT, MAX_MANUAL_SAVES, MAX_SAVE_NAME, SAVE_NAME_KEY_PATTERN, isManualSlot
 } from '../../engine/saveManager.js';
+import { PANEL, COLUMN, wordBox } from '../../ui/titleStage.js';
 import { menuTop } from '../../ui/menuTabs.js';
 
 const NEW_ROW = 'row_new';          // the "+ New Save" row at the top of the Save tab
@@ -28,9 +29,10 @@ export class SavesController extends BaseController {
         this.screenWidth = 1920;
         this.screenHeight = 1080;
         this.layout = {
-            p: 48, panelY: 48, panelH: 888,
-            leftW: 1004, rightW: 788, gap: 32,
-            tabH: 64, rowH: 108, btnH: 76
+            // the save under the cursor and its buttons stand in the left column (ui/titleStage.js); the list is on the glass on the right
+            panelX: PANEL.x, panelY: PANEL.y, panelW: PANEL.w, panelH: PANEL.h, pad: 36,
+            colX: COLUMN.x, colW: 480, detailY: 0,
+            tabH: 70, rowH: 112, btnH: 68
         };
 
         this.scrollManager = new ScrollManager();
@@ -392,38 +394,35 @@ export class SavesController extends BaseController {
     // ========================================================
     getState() {
         const L = this.layout;
-        // below the game menu's tabs while it is open; the panels' bottom edge stays where it is
-        L.panelY = Math.max(48, menuTop() + 8);
-        L.panelH = 936 - L.panelY;
+        // below the game menu's tabs while it is open; the panel's bottom edge stays where it is
+        L.panelY = Math.max(PANEL.y, menuTop() + 8);
+        L.panelH = PANEL.y + PANEL.h - L.panelY;
         const hitboxes = [];
-        const leftX = L.p;
-        const rightX = L.p + L.leftW + L.gap;
         const canSaveTab = this.mode === 'game';
 
-        // tabs
-        const tabW = (L.leftW - 48 - 16) / (canSaveTab ? 2 : 1);
-        const tabY = L.panelY + 24;
-        if (canSaveTab) hitboxes.push({ id: 'tab_save', x: leftX + 24, y: tabY, w: tabW, h: L.tabH, zIndex: 10 });
-        hitboxes.push({ id: 'tab_load', x: leftX + 24 + (canSaveTab ? tabW + 16 : 0), y: tabY, w: tabW, h: L.tabH, zIndex: 10 });
+        // in a game, Save Game / Load Game are words at the top of the left column; from the title there is only loading, and its name is the heading
+        L.tabY = L.panelY + 20;
+        L.detailY = canSaveTab ? L.tabY + L.tabH * 2 + 88 : 290;
+        if (canSaveTab) ['tab_save', 'tab_load'].forEach((id, i) => hitboxes.push({ id, ...wordBox(i, L.tabY, L.tabH), zIndex: 10 }));
 
         // list
-        const footerY = L.panelY + L.panelH + 20;        // the bottom row, under the panels: Back sits in the standard bottom-left corner
-        const listY = tabY + L.tabH + 40;
-        const listH = L.panelY + L.panelH - 24 - listY;
+        const listX = L.panelX + L.pad, rowW = L.panelW - L.pad * 2 - 28;   // room for the scrollbar
+        const listY = L.panelY + 100;
+        const listH = L.panelY + L.panelH - 28 - listY;
         const offset = this.scrollManager.getOffset('saveList');
         this.rows.forEach((row, i) => {
             const y = listY + i * L.rowH - offset;
             if (y + L.rowH > listY - 4 && y < listY + listH + 4) {
-                hitboxes.push({ id: row.id, x: leftX + 24, y, w: L.leftW - 48 - 28, h: L.rowH - 8, zIndex: 10 });
+                hitboxes.push({ id: row.id, x: listX, y, w: rowW, h: L.rowH - 12, zIndex: 10 });
             }
         });
         const totalH = this.rows.length * L.rowH;
         const zone = this.scrollManager.zones.get('saveList');
         zone.viewportH = listH;
         zone.maxScroll = Math.max(0, totalH - listH);
-        zone.bounds = { x: leftX, y: listY, w: L.leftW, h: listH };
+        zone.bounds = { x: L.panelX, y: listY, w: L.panelW, h: listH };
 
-        // footer buttons (left panel)
+        // the bottom row: Back in the standard bottom-left corner
         hitboxes.push({ id: 'btn_back', ...UITheme.backButtonBox(), zIndex: 10 });   // the standard Back corner, as on every screen
         if (this.mode === 'game') {
             const back = UITheme.backButtonBox();   // level with Back, to its right
@@ -431,7 +430,7 @@ export class SavesController extends BaseController {
             hitboxes.push({ id: 'btn_quit_title', x: back.x + back.w + 24 + 220 + 24, y: back.y, w: 300, h: back.h, zIndex: 10 });
         }
 
-        // right panel: the row shown (the hovered row previews in mouse mode, like the journal), its buttons and the name box
+        // the left column: the row shown (the hovered row previews in mouse mode, like the journal), its buttons and the name box
         let shownId = this.selectedId;
         if (this.inputMode === 'mouse' && this.hoveredHitboxId && this.hoveredHitboxId.startsWith('row_')) shownId = this.hoveredHitboxId;
         const shown = this._rowById(shownId);
@@ -440,21 +439,20 @@ export class SavesController extends BaseController {
         const buttons = [];
         let nameBox = null;
         if (selected) {
-            const btnW = 280, btnH = UITheme.buttonH;
-            const btnY = L.panelY + L.panelH - 24 - btnH;
+            const btnH = L.btnH;
+            const btnY = L.panelY + L.panelH - btnH;
             const canDelete = selected.slot && selected.slot !== AUTOSAVE_SLOT;
             const primaryLabel = this.tab === 'load' ? 'Load'
                 : selected.type === 'new' ? 'Save'
                 : (this.pending && this.pending.type === 'overwrite' && this.pending.slot === selected.slot ? 'Really Overwrite?' : 'Overwrite');
-            const rowW = canDelete ? btnW * 2 + 24 : btnW;
-            const startX = rightX + (L.rightW - rowW) / 2;
-            buttons.push({ id: 'btn_primary', x: startX, y: btnY, w: btnW, h: btnH, label: primaryLabel });
+            const delW = 200, btnW = canDelete ? L.colW - delW - 16 : L.colW;
+            buttons.push({ id: 'btn_primary', x: L.colX, y: btnY, w: btnW, h: btnH, label: primaryLabel });
             if (canDelete) {
                 const deleteLabel = this.pending && this.pending.type === 'delete' && this.pending.slot === selected.slot ? 'Really Delete?' : 'Delete';
-                buttons.push({ id: 'btn_delete', x: startX + btnW + 24, y: btnY, w: btnW, h: btnH, label: deleteLabel });
+                buttons.push({ id: 'btn_delete', x: L.colX + btnW + 16, y: btnY, w: delW, h: btnH, label: deleteLabel });
             }
             if (this.tab === 'save' && selected.type === 'new') {
-                nameBox = { id: 'input_name', x: rightX + 48, y: btnY - 24 - 68 - 24, w: L.rightW - 96, h: 68 };
+                nameBox = { id: 'input_name', x: L.colX, y: btnY - 24 - 68, w: L.colW, h: 68 };
                 hitboxes.push({ ...nameBox, zIndex: 10 });
             }
             buttons.forEach(b => hitboxes.push({ id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, zIndex: 10 }));
@@ -465,13 +463,13 @@ export class SavesController extends BaseController {
         if (zone.maxScroll > 0) {
             const thumbH = Math.max(36, Math.min(listH, listH * (listH / totalH)));
             const thumbY = listY + (listH - thumbH) * Math.max(0, Math.min(1, offset / zone.maxScroll));
-            hitboxes.push({ id: 'SCROLL_THUMB_SAVES', x: leftX + L.leftW - 24 - 14, y: thumbY, w: 14, h: thumbH, zIndex: 11 });
+            hitboxes.push({ id: 'SCROLL_THUMB_SAVES', x: L.panelX + L.panelW - 24 - 14, y: thumbY, w: 14, h: thumbH, zIndex: 11 });
         }
 
         this.updateHitboxes(hitboxes);
 
         return {
-            layout: { ...L, leftX, rightX, tabY, listY, listH, footerY },
+            layout: { ...L, listY, listH },
             mode: this.mode,
             tab: this.tab,
             canSaveNow: this._canSaveNow(),

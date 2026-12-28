@@ -20,6 +20,7 @@ import { AuthService } from '../../auth/authService.js';
 import { multiplayer } from '../../engine/multiplayerClient.js';
 import { multiplayerSession } from '../../engine/multiplayerSession.js';
 import { TextEntry } from '../../../../shared/core/textEntry.js';
+import { PANEL, wordBox } from '../../ui/titleStage.js';
 import { UITheme } from '../../ui/UITheme.js';
 
 export const CODE_LENGTH = 5;
@@ -28,7 +29,7 @@ const PICK_ROWS = 5;
 export class MultiplayerController extends BaseController {
     constructor(input) {
         super(input);
-        this.layout = { panelX: 410, panelY: 60, panelW: 1100, panelH: 880, btnW: 420, btnH: 68 };
+        this.layout = { panelX: PANEL.x, panelY: PANEL.y, panelW: PANEL.w, panelH: PANEL.h, pad: PANEL.pad, wordsY: 344, wordH: 78, btnW: 360, btnH: 72 };
         this.view = 'menu';
         this.active = false;
         this.saves = null;          // [{ slot, summary }] once listed
@@ -339,7 +340,9 @@ export class MultiplayerController extends BaseController {
             this.kbFocus = this._focusOrder()[0];
         }
         const L = this.layout;
-        const cx = L.panelX + L.panelW / 2;
+        const x0 = L.panelX + L.pad, innerW = L.panelW - L.pad * 2;
+        // the button that goes on: bottom right of the glass, as Begin is in the character creator
+        const goOn = { x: L.panelX + L.panelW - L.pad - L.btnW, y: L.panelY + L.panelH - 40 - L.btnH };
         const hitboxes = [];
         const buttons = [];
         const add = (id, label, x, y, w = L.btnW, h = L.btnH, extra = {}) => {
@@ -352,12 +355,16 @@ export class MultiplayerController extends BaseController {
         const state = { layout: L, view: this.view, focusId: this.getFocusId(), message: this.message, status: multiplayer.status, buttons };
 
         if (this.view === 'menu') {
-            add('btn_host', 'Host a World', cx - L.btnW / 2, L.panelY + 330);
-            add('btn_join', 'Join a World', cx - L.btnW / 2, L.panelY + 330 + L.btnH + 24);
+            // words down the left, like the title's menu
+            state.words = [['btn_host', 'Host a World'], ['btn_join', 'Join a World']].map(([id, text], i) => {
+                hitboxes.push({ id, ...wordBox(i, L.wordsY, L.wordH), zIndex: 10 });
+                return { id, text };
+            });
             add('btn_back', 'Back', back.x, back.y, back.w, back.h);
         } else if (this.view === 'pick') {
-            const rowW = 860, rowH = 84, rowX = cx - rowW / 2, top = L.panelY + 346;
-            add('btn_new_world', 'New World', rowX, L.panelY + 250, rowW, 72);
+            const rowW = innerW, rowH = 92, rowX = x0, top = L.panelY + 216;
+            state.newWorld = { id: 'btn_new_world', x: rowX, y: L.panelY + 96, w: rowW, h: 100 };
+            hitboxes.push({ ...state.newWorld, zIndex: 10 });
             state.rows = (this.saves || []).slice(this.pickOffset, this.pickOffset + PICK_ROWS).map((row, i) => {
                 const index = this.pickOffset + i;
                 const s = row.summary || {};
@@ -374,10 +381,10 @@ export class MultiplayerController extends BaseController {
             if (this.saves && this.pickOffset + PICK_ROWS < this.saves.length) add('btn_next', 'Older', rowX + rowW - 200, pagerY, 200, 56);
             add('btn_back', 'Back', back.x, back.y, back.w, back.h);
         } else if (this.view === 'join') {
-            const boxW = 520, boxH = 110;
-            state.input = { id: 'input_code', x: cx - boxW / 2, y: L.panelY + 340, w: boxW, h: boxH, value: this.code.value, length: CODE_LENGTH, editing: this.kbFocus === 'input_code' };
+            const boxW = 620, boxH = 150;
+            state.input = { id: 'input_code', x: x0, y: L.panelY + 200, w: boxW, h: boxH, value: this.code.value, length: CODE_LENGTH, editing: this.kbFocus === 'input_code' };
             hitboxes.push({ id: 'input_code', x: state.input.x, y: state.input.y, w: boxW, h: boxH, zIndex: 10 });
-            add('btn_do_join', this.waitingFor === 'join' ? 'Joining…' : 'Join', cx - L.btnW / 2, L.panelY + 500, L.btnW, L.btnH, { disabled: this.code.value.length !== CODE_LENGTH || !!this.waitingFor });
+            add('btn_do_join', this.waitingFor === 'join' ? 'Joining…' : 'Join', x0, L.panelY + 390, L.btnW, L.btnH, { disabled: this.code.value.length !== CODE_LENGTH || !!this.waitingFor });
             add('btn_back', 'Back', back.x, back.y, back.w, back.h);
         } else {
             const room = multiplayer.room;
@@ -385,21 +392,20 @@ export class MultiplayerController extends BaseController {
             state.youId = multiplayer.you?.id || null;
             state.isHost = multiplayer.isHost;
             state.startedAsGuest = this.startedAsGuest;
-            const slotW = 900, slotH = 96, slotX = cx - slotW / 2, top = L.panelY + 380;
+            const slotW = innerW, slotH = 104, slotX = x0, top = L.panelY + 376;
             state.slots = [];
             for (let i = 0; i < (room ? room.maxPlayers : 3); i++) {
                 const p = room ? room.players[i] : null;
                 const slot = { x: slotX, y: top + i * (slotH + 12), w: slotW, h: slotH, player: p || null };
-                if (p && state.isHost && !p.isHost) slot.kick = add(`kick_${p.id}`, 'Remove', slotX + slotW - 200, slot.y + (slotH - 56) / 2, 180, 56);
+                if (p && state.isHost && !p.isHost) slot.kick = add(`kick_${p.id}`, 'Remove', slotX + slotW - 204, slot.y + (slotH - 56) / 2, 180, 56);
                 state.slots.push(slot);
             }
-            const footY = top + 3 * (slotH + 12) + 30;
             if (state.isHost) {
                 const waiting = room && room.players.some(p => !p.isHost && !p.ready);
-                add('btn_start', room && room.state === 'playing' ? 'Enter the World' : 'Start', cx - L.btnW / 2, footY, L.btnW, L.btnH, { dim: waiting });
+                add('btn_start', room && room.state === 'playing' ? 'Enter the World' : 'Start', goOn.x, goOn.y, L.btnW, L.btnH, { dim: waiting });
             } else {
                 const me = this._me();
-                add('btn_ready', me && me.ready ? 'Not Ready' : 'Ready', cx - L.btnW / 2, footY);
+                add('btn_ready', me && me.ready ? 'Not Ready' : 'Ready', goOn.x, goOn.y);
             }
             add('btn_leave', state.isHost ? 'Close World' : 'Leave', back.x, back.y, back.w, back.h);
         }

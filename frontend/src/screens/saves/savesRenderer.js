@@ -1,5 +1,6 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { GLASS, STAGE_FONT, drawTitleStage, drawStageHeading, drawStageWords, drawStageCard, drawKicker } from '../../ui/titleStage.js';
 import { AUTOSAVE_SLOT, BACKUP_SLOT } from '../../engine/saveManager.js';
 
 const C = UITheme.colors;
@@ -21,44 +22,45 @@ export function titleOfEntry(entry) {
     return s.name ? `${s.name}'s save` : 'Saved game';
 }
 
-/** One line about the game inside: "Shackle Breaker  -  Lv 3  -  Day 4  -  2 in party". */
+/** One line about the game inside: "Shackle Breaker  \u00b7  Level 3  \u00b7  Day 4  \u00b7  Party of 2". */
 function describe(summary) {
     const s = summary || {};
     const parts = [];
     if (s.name) parts.push(s.name);
-    if (s.level != null) parts.push(`Lv ${s.level}`);
+    if (s.level != null) parts.push(`Level ${s.level}`);
     if (s.day != null) parts.push(`Day ${s.day}`);
-    if (s.partySize != null) parts.push(s.partySize === 1 ? 'alone' : `${s.partySize} in party`);
-    return parts.join('  -  ');
+    if (s.partySize != null) parts.push(s.partySize === 1 ? 'Alone' : `Party of ${s.partySize}`);
+    return parts.join('  \u00b7  ');
 }
 
 export class SavesRenderer {
     constructor(config, loader) {
         this.config = config;
         this.loader = loader;
+        this.glow = {};   // how lit Save Game / Load Game are (ui/titleStage.js)
     }
 
     render(ctx, state) {
         const ui = new CanvasUI(ctx);
-        const w = ctx.canvas.width;
-        const h = ctx.canvas.height;
+        // The screen is drawn in 1920 x 1080 units whatever the pixel density, so these are not canvas.width
+        const w = this.config?.CANVAS_WIDTH || 1920, h = this.config?.CANVAS_HEIGHT || 1080;
         const L = state.layout;
         const focus = state.focusId;
 
-        // Background: from the title, the title art dimmed so the panels read well; in a game (the menu's System tab) the smoke every
-        // other menu screen has
-        const bg = state.mode === 'title' && (this.loader.getImage ? this.loader.getImage('title_bg') : this.loader.get('title_bg'));
-        if (bg) {
-            ctx.drawImage(bg, 0, 0, w, h);
-            ui.drawRect(0, 0, w, h, 'rgba(4, 4, 7, 0.86)', true);
+        // Background: from the title, the title's painting; in a game (the menu's System tab) the smoke every other menu screen has
+        if (state.mode === 'title') {
+            drawTitleStage(ctx, ui, this.loader, { width: w, height: h, dim: 0.45 });
+            drawStageHeading(ui, 'Load Game');
         } else {
             ui.clearScreen(w, h);
+            drawStageWords(ui, [
+                { id: 'tab_save', text: 'Save Game', selected: state.tab === 'save', disabled: !state.canSaveNow },
+                { id: 'tab_load', text: 'Load Game', selected: state.tab === 'load' }
+            ], focus, this.glow, { y: L.tabY, rowH: L.tabH });
+            if (!state.canSaveNow) ui.drawText('You can\'t save right now.', L.colX + 38, L.tabY + L.tabH * 2 + 28, STAGE_FONT.small, C.textMuted);
         }
 
-        ui.drawPanel(L.leftX, L.panelY, L.leftW, L.panelH, C.bgScale[0]);
-        ui.drawPanel(L.rightX, L.panelY, L.rightW, L.panelH, C.bgScale[1]);
-
-        this._renderTabs(ui, state, focus);
+        ui.drawPanel(L.panelX, L.panelY, L.panelW, L.panelH, GLASS);
         this._renderList(ui, state, focus);
         this._renderFooter(ui, state, focus);
         this._renderDetails(ui, state, focus);
@@ -67,62 +69,36 @@ export class SavesRenderer {
     // ------------------------------------------------------------------------------------------------------------------
     _box(state, id) { return state.hitboxes.find(b => b.id === id); }
 
-    _renderTabs(ui, state, focus) {
-        const L = state.layout;
-        const tabs = [];
-        if (state.mode === 'game') tabs.push(['tab_save', 'save', 'Save Game']);
-        tabs.push(['tab_load', 'load', 'Load Game']);
-
-        for (const [id, key, label] of tabs) {
-            const b = this._box(state, id);
-            if (!b) continue;
-            const disabled = id === 'tab_save' && !state.canSaveNow;
-            ui.drawTab(b.x, b.y, b.w, b.h, label,
-                ui.flags(id, focus, { selected: state.tab === key, disabled }));
-        }
-
-        ui.drawLineWithGothicFlourish(L.leftX + L.leftW / 4, L.tabY + L.tabH + 18, L.leftW / 2, C.borderHighlight);
-
-        if (state.mode === 'game' && !state.canSaveNow) {
-            ui.drawStyled('hint', 'You can\'t save right now.', L.leftX + L.leftW / 2, L.tabY + L.tabH + 52,
-                { baseline: 'middle' });
-        }
-    }
-
     _renderList(ui, state, focus) {
         const L = state.layout;
-        const x = L.leftX + 24;
-        const listW = L.leftW - 48 - 28;      // room for the scrollbar
+        const x = L.panelX + L.pad, listW = L.panelW - L.pad * 2;
+        drawKicker(ui, state.tab === 'save' ? 'Where to save' : 'Your saves', x, L.panelY + 56, listW);
+        if (!state.loading) ui.drawText(`${state.manualCount} of ${state.maxManual} slots used`, x + listW, L.panelY + 56, STAGE_FONT.small, C.textMuted, 'right');
 
-        ui.startClip(x - 6, L.listY - 6, listW + 12, L.listH + 12);
-
-        if (state.loading) {
-            ui.drawStyled('hint', 'Loading saves...', x + listW / 2, L.listY + 60, { baseline: 'middle' });
-        } else if (state.rows.length === 0) {
-            ui.drawStyled('empty', state.tab === 'load' ? 'No saved games yet' : 'Nothing to save over yet', x + listW / 2, L.listY + 60,
-                { baseline: 'middle' });
-        }
+        ui.startClip(x - 6, L.listY - 4, listW + 12, L.listH + 8);
+        const empty = state.loading ? 'Loading saves...' : state.rows.length ? '' : state.tab === 'load' ? 'No saved games yet' : 'Nothing to save over yet';
+        if (empty) ui.drawText(empty, x, L.listY + 40, STAGE_FONT.row, C.textMuted);
 
         for (const row of state.rows) {
             const box = this._box(state, row.id);
             if (!box) continue;
 
             const flags = ui.flags(row.id, focus, { selected: row.id === state.selectedId });
-            ui.drawStateBox(box.x, box.y, box.w, box.h, flags, { inset: true });
-            const titleColor = ui.stateTextColor(flags, C.textMain);
+            drawStageCard(ui, box, flags);
+            const titleColor = ui.stateTextColor(flags, C.textMain), tx = box.x + 28, right = box.x + box.w - 28;
 
             if (row.type === 'new') {
-                ui.drawStyled('body', '+  New Save', box.x + 28, box.y + 46, { color: ui.stateTextColor(flags, C.textHighlight) });
-                ui.drawStyled('label', `${state.manualCount} of ${state.maxManual} slots used`, box.x + 28, box.y + 84);
+                ui.drawText('+', tx, box.y + box.h / 2 + 1, STAGE_FONT.title, ui.stateTextColor(flags, C.textHighlight), 'left', 'middle');
+                ui.drawText('New Save', tx + 44, box.y + box.h / 2 + 1, STAGE_FONT.card, ui.stateTextColor(flags, C.textHighlight), 'left', 'middle');
                 continue;
             }
 
             const entry = row.entry;
-            ui.drawStyled('body', titleOfEntry(entry), box.x + 28, box.y + 46, { color: titleColor, maxWidth: box.w - 330 });
-            ui.drawStyled('label', describe(entry.summary), box.x + 28, box.y + 84, { maxWidth: box.w - 330 });
-            ui.drawStyled('label', when(entry.savedAt), box.x + box.w - 28, box.y + 46, { align: 'right' });
+            ui.drawText(titleOfEntry(entry), tx, box.y + 46, STAGE_FONT.card, titleColor, 'left', 'alphabetic', box.w - 330);
+            ui.drawText(describe(entry.summary), tx, box.y + 78, STAGE_FONT.small, C.textMuted, 'left', 'alphabetic', box.w - 330);
+            ui.drawText(when(entry.savedAt), right, box.y + 44, STAGE_FONT.small, C.textMuted, 'right');
             const tag = row.type === 'auto' ? 'Auto' : row.type === 'previous' ? 'Backup' : '';
-            if (tag) ui.drawStyled('cardHeading', tag.toUpperCase(), box.x + box.w - 28, box.y + 84, { align: 'right' });
+            if (tag) ui.drawText(tag.toUpperCase(), right, box.y + 77, '600 18px "Barlow", system-ui, sans-serif', C.textHighlight, 'right', 'alphabetic', undefined, 2);
         }
 
         ui.endClip();
@@ -131,7 +107,7 @@ export class SavesRenderer {
         if (state.totalH > L.listH) {
             const maxScroll = state.totalH - L.listH;
             const dragging = focus === 'SCROLL_THUMB_SAVES';
-            ui.drawScrollbar(L.leftX + L.leftW - 24 - 14, L.listY, 14, L.listH, state.scrollOffset, maxScroll, L.listH, { highlighted: dragging });
+            ui.drawScrollbar(L.panelX + L.panelW - 24 - 14, L.listY, 14, L.listH, state.scrollOffset, maxScroll, L.listH, { highlighted: dragging });
         }
     }
 
@@ -144,25 +120,25 @@ export class SavesRenderer {
         if (quit) ui.drawButton(quit.x, quit.y, quit.w, quit.h, 'Quit to Title', ui.flags('btn_quit_title', focus, { disabled: state.busy }), { font: F.medium });
     }
 
+    /** The left column: the save under the cursor, what is in it, and what can be done with it. */
     _renderDetails(ui, state, focus) {
         const L = state.layout;
-        const cx = L.rightX + L.rightW / 2;
+        const x = L.colX, w = L.colW, right = x + w;
         const shown = state.shown;
-        let y = L.panelY + 84;
+        let y = L.detailY;
+        const paragraph = (text, at) => ui.getWrappedLines(text, w, STAGE_FONT.text).forEach((line, i) => ui.drawText(line, x, at + i * 36, STAGE_FONT.text, C.textMuted));
 
         if (!shown) {
-            ui.drawStyled('hint', state.tab === 'load' ? 'Pick a save to load.' : 'Pick New Save, or a save to write over.', cx, L.panelY + L.panelH / 2 - 60,
-                { baseline: 'middle' });
+            if (!state.loading) paragraph(state.tab === 'load' ? (state.rows.length ? 'Pick a save to load.' : 'Your journey is saved as you play. Start a new game, and it will be here.') : 'Pick New Save, or a save to write over.', y);
         } else if (shown.type === 'new') {
-            ui.drawStyled('title', 'New Save', cx, y, { maxWidth: L.rightW - 64 });
-            ui.drawLineWithGothicFlourish(cx - 150, y + 28, 300, C.borderHighlight);
-            ui.drawStyledWrapped('description', 'Give this moment a name, then save. You can keep as many as the list allows, and loading one never touches the others.',
-                L.rightX + 48, y + 90, L.rightW - 96, 40);
+            ui.drawText('New Save', x, y, STAGE_FONT.title, C.textMain);
+            ui.drawRule(x, y + 22, w, C.borderHighlight, 'left');
+            paragraph('Give this moment a name, then save. You can keep as many as the list allows, and loading one never touches the others.', y + 68);
         } else {
             const entry = shown.entry;
             const s = entry.summary || {};
-            ui.drawStyled('title', titleOfEntry(entry), cx, y, { maxWidth: L.rightW - 64 });
-            ui.drawLineWithGothicFlourish(cx - 150, y + 28, 300, C.borderHighlight);
+            ui.drawText(titleOfEntry(entry), x, y, STAGE_FONT.title, C.textMain, 'left', 'alphabetic', w);
+            ui.drawRule(x, y + 22, w, C.borderHighlight, 'left');
 
             const lines = [
                 ['Leader', s.name || '-'],
@@ -172,23 +148,23 @@ export class SavesRenderer {
                 ['Difficulty', cap(s.difficulty) || '-'],
                 ['Saved', when(entry.savedAt) || '-']
             ];
-            let ly = y + 100;
+            let ly = y + 70;
             for (const [label, value] of lines) {
-                ui.drawStyled('label', label, L.rightX + 64, ly);
-                ui.drawStyled('body', String(value), L.rightX + L.rightW - 64, ly, { align: 'right', maxWidth: L.rightW - 300 });
-                ly += 50;
+                ui.drawText(label, x, ly, STAGE_FONT.text, C.textMuted);
+                ui.drawText(String(value), right, ly, STAGE_FONT.text, C.textMain, 'right', 'alphabetic', w - 150);
+                ly += 44;
             }
 
             const note = shown.type === 'auto' ? 'Saved for you as you play.'
                 : shown.type === 'previous' ? 'What the autosave held before you last started a new game or loaded another save.'
                 : '';
-            if (note) ui.drawStyledWrapped('description', note, L.rightX + 64, ly + 20, L.rightW - 128, 38);
+            if (note && !state.notice) paragraph(note, ly + 16);
         }
 
         // the name box (New Save)
         const nb = state.nameBox;
         if (nb) {
-            ui.drawStyled('label', 'Save name', nb.x, nb.y - 14);
+            ui.drawText('Save name', nb.x, nb.y - 14, STAGE_FONT.small, C.textMuted);
             ui.drawPanel(nb.x, nb.y, nb.w, nb.h, state.isEditingName ? 'rgba(0, 0, 0, 0.8)' : 'rgba(0, 0, 0, 0.4)');
             ui.drawStateBox(nb.x, nb.y, nb.w, nb.h, ui.flags('input_name', state.isEditingName ? 'input_name' : focus));
 
@@ -207,8 +183,10 @@ export class SavesRenderer {
 
         // a one-line message above the buttons
         if (state.notice) {
-            const my = (nb ? nb.y - 56 : L.panelY + L.panelH - 24 - 84 - 40);
-            ui.drawStyledWrapped('notice', state.notice.text, L.rightX + 48, my, L.rightW - 96, 40, { kind: state.notice.kind });
+            const my = (nb ? nb.y - 56 : L.panelY + L.panelH - L.btnH) - 28;
+            const color = { error: C.error, success: C.success }[state.notice.kind] || C.textHighlight;
+            const lines = ui.getWrappedLines(state.notice.text, w, STAGE_FONT.text);
+            lines.forEach((line, i) => ui.drawText(line, x, my - (lines.length - 1 - i) * 34, STAGE_FONT.text, color));
         }
 
         // buttons

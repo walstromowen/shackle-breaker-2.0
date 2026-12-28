@@ -1,11 +1,9 @@
 import { UITheme } from '../../ui/UITheme.js';
 import { CanvasUI } from '../../ui/canvasUI.js';
-import { drawEmbers } from '../../ui/particles/embers.js';
-import { drawSmoke } from '../../ui/particles/smoke.js';
+import { COLUMN, drawTitleStage, drawStageWords, wordBox } from '../../ui/titleStage.js';
 import { drawGraphicsNotice } from '../../ui/graphicsNotice.js';
 
-/* The menu's column: its line, the room of a word (the whole of it can be clicked), and the lettering */
-const MENU = { x: 104, w: 520, rowH: 78, font: '600 50px "Cormorant Garamond", Georgia, serif' };
+const ROW_H = 78;   // a word of the menu (the column itself is ui/titleStage.js)
 /* Where the eyes are in title_bg.png, in screen units */
 const EYES = { x: [921, 1001], y: 150, r: 92 };
 
@@ -23,91 +21,25 @@ export class TitleRenderer {
         const width = (this.config && this.config.CANVAS_WIDTH) || 1920;
         const height = (this.config && this.config.CANVAS_HEIGHT) || 1080;
 
-        // 1. Draw Fullscreen Background Image
-        const bgImage = this.loader.getImage ? this.loader.getImage('title_bg') : this.loader.get('title_bg');
-        if (bgImage) {
-            ctx.drawImage(bgImage, 0, 0, width, height);
-        } else {
-            ui.clearScreen(width, height, false);   // the smoke is drawn just below
-        }
-
-        // Wisps of smoke drift through the clouds and along the ground, behind the menu
-        drawSmoke(ctx, Date.now() / 1000, width, height);
-
-        // Embers rise over the whole screen, behind the menu
-        drawEmbers(ctx, Date.now() / 1000, 0, width, height, 1, undefined, 110, 1.7);   // thicker and bigger: the painted background is busy
+        // 1. The painting, its smoke and embers, and the shade the menu stands on
+        drawTitleStage(ctx, ui, this.loader, { width, height });
 
         // The helmed figure's eyes smoulder: a slow, uneven glow over the painted ones
         this._drawEyes(ctx, Date.now() / 1000);
 
-        // 2. The menu: a column of words down the left, on a shade that fades into the painting, so the heroes in the middle and the name
-        // under them stay in full view. Nothing is boxed: the word the cursor is on slides out, turns to gold and gets a mark and a glow.
-        const shade = ctx.createLinearGradient(0, 0, 820, 0);
-        shade.addColorStop(0, 'rgba(4, 5, 8, 0.90)');
-        shade.addColorStop(0.45, 'rgba(4, 5, 8, 0.62)');
-        shade.addColorStop(1, 'rgba(4, 5, 8, 0)');
-        ctx.fillStyle = shade;
-        ctx.fillRect(0, 0, 820, height);
-
-        const hitboxes = [];
-        const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-        const dt = Math.min(0.1, (now - (this.lastDraw || now)) / 1000);
-        this.lastDraw = now;
+        // 2. The menu: a column of words down the left, so the heroes in the middle and the name under them stay in full view
         const n = state.menuItems.length;
-        const startY = Math.round(height * 0.46 - (n * MENU.rowH) / 2);
-
-        // the hairline the words hang from
-        const line = ctx.createLinearGradient(0, startY - 40, 0, startY + n * MENU.rowH + 40);
-        line.addColorStop(0, 'rgba(194, 161, 79, 0)');
-        line.addColorStop(0.5, 'rgba(194, 161, 79, 0.45)');
-        line.addColorStop(1, 'rgba(194, 161, 79, 0)');
-        ctx.fillStyle = line;
-        ctx.fillRect(MENU.x, startY - 40, 1.5, n * MENU.rowH + 80);
-
-        state.menuItems.forEach((item, index) => {
-            const y = startY + index * MENU.rowH, cy = y + MENU.rowH / 2;
-            const flags = ui.flags(item.id, state.hoveredId, { disabled: !!item.disabled });
-            const lit = state.hoveredId === item.id;
-            // 0 at rest, 1 with the cursor on it: eased, so moving down the menu flows
-            const was = this.glow[item.id] || 0;
-            const k = this.glow[item.id] = was + ((lit ? 1 : 0) - was) * Math.min(1, dt * 14);
-
-            hitboxes.push({ id: item.id, x: MENU.x - 24, y, w: MENU.w, h: MENU.rowH, zIndex: 10 });
-
-            ctx.save();
-            if (k > 0.01) {
-                const wash = ctx.createLinearGradient(MENU.x, 0, MENU.x + MENU.w - 24, 0);
-                wash.addColorStop(0, `rgba(201, 166, 79, ${0.20 * k})`);
-                wash.addColorStop(1, 'rgba(201, 166, 79, 0)');
-                ctx.fillStyle = wash;
-                ctx.fillRect(MENU.x, y + 6, MENU.w - 24, MENU.rowH - 12);
-                // the mark on the line: a small brass diamond
-                ctx.fillStyle = UITheme.colors.states.highlightText;
-                ctx.shadowColor = UITheme.colors.states.highlightGlow;
-                ctx.shadowBlur = 14;
-                ctx.globalAlpha = k;
-                ctx.translate(MENU.x + 0.75, cy);
-                ctx.rotate(Math.PI / 4);
-                ctx.fillRect(-6, -6, 12, 12);
-            }
-            ctx.restore();
-
-            ctx.save();
-            ctx.globalAlpha *= item.disabled ? 0.42 : 1;
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-            ctx.shadowBlur = 12;
-            ctx.shadowOffsetY = 2;
-            ui.drawText(item.text, MENU.x + 38 + 14 * k, cy + 2, MENU.font, item.disabled ? UITheme.colors.textMain : ui.stateTextColor(flags, UITheme.colors.textMain), 'left', 'middle', undefined, 1);
-            ctx.restore();
-        });
+        const startY = Math.round(height * 0.46 - (n * ROW_H) / 2);
+        drawStageWords(ui, state.menuItems, state.hoveredId, this.glow, { y: startY, rowH: ROW_H });
+        const hitboxes = state.menuItems.map((item, index) => ({ id: item.id, ...wordBox(index, startY, ROW_H), zIndex: 10 }));
 
         // A short status line under the menu (e.g. "No saved game yet.")
         if (state.message) {
-            ui.drawStyled('notice', state.message, MENU.x + 38, startY + n * MENU.rowH + 46, { kind: 'error', baseline: 'middle', font: UITheme.fonts.small });
+            ui.drawStyled('notice', state.message, COLUMN.x + 38, startY + n * ROW_H + 46, { kind: 'error', baseline: 'middle', font: UITheme.fonts.small });
         }
 
         // Who is playing (bottom-left corner)
-        if (state.accountLabel) this._drawAccountLabel(ui, state.accountLabel, MENU.x, height - 48);
+        if (state.accountLabel) this._drawAccountLabel(ui, state.accountLabel, COLUMN.x, height - 48);
 
         // The graphics notice, in front of everything: while it is up, only its buttons can be clicked (ui/graphicsNotice.js)
         if (state.gpuNotice) {
