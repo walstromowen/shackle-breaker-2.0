@@ -2,7 +2,7 @@ import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { drawNotice } from '../../ui/notice.js';
 import { StatCalculator } from '../../../../shared/characters/statCalculator.js';
-import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
+import { hotbarDef } from '../../../../shared/abilities/fieldAbilities.js';
 
 // Sub-Components
 import { InsightPanel } from './components/insightPanel.js';
@@ -254,7 +254,7 @@ export class CharacterSummaryRenderer {
     if (!heldItem || !heldItem.item) return;
 
     const item = heldItem.item;
-    const def = ItemDefinitions[item.defId];
+    const def = hotbarDef(item.defId);
     if (!def) return;
 
     const iconSize = 64; // Sprite sheet cell size (upgraded from 32)

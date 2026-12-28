@@ -2012,6 +2012,13 @@ export class WorldManager {
     isIce(col, row) {
         return !!(this.terrain && this.terrain.isIce && this.terrain.isIce(col, row));
     }
+    /* The shallows of the sea, a river, a bog or a crater's pool: walked through, legs in the water (BlobTerrainRenderer.wading draws it) */
+    isWater(col, row) {
+        const biome = this.getBiomeAt(col, row), T = this.TILES;
+        if (!(biome && biome.blobTileset && biome.blobTileset.sea) || this.isIce(col, row)) return false;
+        const id = this.getTileAt(col, row);
+        return id === T.LAYER_1 || id === T.LAYER_0;
+    }
     /* the ice of a frozen lake outdoors (frozenLakes.js): nothing is put down there */
     _onLakeIce(col, row) {
         return !!(this.terrain && this.terrain.frozen) && this.terrain.isIce(col, row);

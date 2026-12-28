@@ -10,6 +10,7 @@ import { PARTY_PULL_RADIUS } from '../../../../shared/core/multiplayerParty.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { drawToasts } from '../../ui/toasts.js';
 import { drawNotice } from '../../ui/notice.js';
+import { drawStatIcon } from '../../ui/statDisplay.js';
 
 // The hotbar: slot size, gap and the margin under it (the status plaque sits to its right, on the same line)
 const HOTBAR = { SIZE: 104, GAP: 8, MARGIN: 24 };
@@ -35,7 +36,7 @@ export class OverworldUIRenderer {
             hoveredHitboxId, menuToggleHitbox, 
             trackedQuests, toasts, facedObject, camera,
             isHarvesting, harvestTimer, harvestDuration, harvestTarget,
-            hotbar, notice, skillPointReady, questReady, worldInfo
+            hotbar, stamina, notice, skillPointReady, questReady, worldInfo
         } = state || {};
 
         const ui = new CanvasUI(ctx);
@@ -78,7 +79,7 @@ export class OverworldUIRenderer {
         }
 
         if (hotbar && hotbar.length > 0) {
-            this.drawHotbar(ctx, ui, hotbar, hoveredHitboxId, notice);
+            this.drawHotbar(ctx, ui, hotbar, hoveredHitboxId, notice, stamina);
         }
 
         if (state && state.mpMessages && state.mpMessages.length) this.drawMultiplayerMessages(ctx, ui, state.mpMessages);
@@ -125,7 +126,7 @@ export class OverworldUIRenderer {
 
     // --- HOTBAR: a row of slots at the bottom centre of the screen (keys 1-9 and 0, or click) ---
     // The slots' hitboxes belong to the controller; they are placed here, from the real canvas size, every frame, so what is drawn is what is clicked.
-    drawHotbar(ctx, ui, slots, hoveredId, notice) {
+    drawHotbar(ctx, ui, slots, hoveredId, notice, stamina = null) {
         // The item sheets are 64 px cells, so the icon is drawn 1:1 (ICON = 64) on whole pixels, centred in a slot with a margin round it.
         // (It used to be squeezed into 44 px, which made it soft, and the key / count text was larger than the boxes it sat in.)
         const { SIZE, GAP, MARGIN } = HOTBAR, ICON = 64;
@@ -142,7 +143,7 @@ export class OverworldUIRenderer {
             if (flags.highlighted) hovered = slot;
 
             const y = baseY;
-            const out = slot.defId && slot.qty <= 0;
+            const out = slot.defId && !slot.ready;   // none left, or the tool for it is not carried
             ui.drawPanel(x, y, SIZE, SIZE, slot.defId ? "rgba(25, 23, 20, 0.6)" : "rgba(25, 23, 20, 0.35)");
             // The shared state look (slots sit close together, so the brackets are drawn inside)
             ui.drawStateBox(x, y, SIZE, SIZE, flags, { inset: true });
@@ -158,16 +159,25 @@ export class OverworldUIRenderer {
                     ctx.globalAlpha = 1;
                 }
 
-                // the count, bottom right, with a dark edge so it reads on top of any icon
-                ctx.font = UITheme.fonts.small;
-                ctx.textAlign = "right";
-                ctx.textBaseline = "alphabetic";
-                ctx.lineJoin = "round";
-                ctx.lineWidth = 5;
-                ctx.strokeStyle = "rgba(0, 0, 0, 0.9)";
-                ctx.strokeText(String(slot.qty), x + SIZE - 8, y + SIZE - 8);
-                ctx.fillStyle = out ? UITheme.colors.error : UITheme.colors.textHighlight;
-                ctx.fillText(String(slot.qty), x + SIZE - 8, y + SIZE - 8);
+                // resting: the slot is shaded, less and less of it like a clock's hand going round, and counts the seconds
+                if (slot.cooldown > 0) {
+                    const cx = x + SIZE / 2, cy = y + SIZE / 2;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(x + 2, y + 2, SIZE - 4, SIZE - 4);
+                    ctx.clip();
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    ctx.arc(cx, cy, SIZE, -Math.PI / 2 + (1 - slot.cooldownShare) * Math.PI * 2, Math.PI * 1.5);
+                    ctx.closePath();
+                    ctx.fillStyle = "rgba(6, 7, 10, 0.74)";
+                    ctx.fill();
+                    ctx.restore();
+                    this.drawEdgedText(ctx, String(Math.ceil(slot.cooldown)), cx, cy + 13, UITheme.fonts.medium, UITheme.colors.textMain, "center");
+                }
+
+                // the count, bottom right, with a dark edge so it reads on top of any icon (an ability that uses nothing up has none)
+                if (slot.qty !== null) this.drawEdgedText(ctx, String(slot.qty), x + SIZE - 8, y + SIZE - 8, UITheme.fonts.small, out ? UITheme.colors.error : UITheme.colors.textHighlight, "right");
             }
 
             // key badge, top left
@@ -189,6 +199,10 @@ export class OverworldUIRenderer {
         // (each plate sits on the one below it, with the same gap: drawMessageBox returns where it was drawn)
         const cx = ctx.canvas.width / 2;
         let stackY = baseY - 14;
+        if (stamina) {
+            this.drawStamina(ctx, ui, stamina, cx, stackY - 12);
+            stackY -= 34;
+        }
         if (notice) {
             const box = drawNotice(ui, notice, cx, stackY);
             stackY = box.y - UITheme.messageBox.gap;
@@ -196,6 +210,40 @@ export class OverworldUIRenderer {
         if (hovered && hovered.defId) {
             ui.drawMessageBox(hovered.name, cx, stackY, { kind: 'info', icon: false, bottom: true });
         }
+    }
+
+    drawEdgedText(ctx, text, x, y, font, color, align) {
+        ctx.font = font;
+        ctx.textAlign = align;
+        ctx.textBaseline = "alphabetic";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.9)";
+        ctx.strokeText(text, x, y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+    }
+
+    /* The leader's stamina, a slim bar over the hotbar while it is being spent or coming back. Out of breath it is red until the party can run again. */
+    drawStamina(ctx, ui, s, cx, y) {
+        const w = 420, h = 10, x = Math.round(cx - w / 2), share = s.max > 0 ? Math.max(0, Math.min(1, s.current / s.max)) : 0;
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+        const glass = ctx.createLinearGradient(x - 90, 0, x + w + 90, 0);
+        glass.addColorStop(0, "rgba(8, 10, 14, 0)");
+        glass.addColorStop(0.2, "rgba(8, 10, 14, 0.72)");
+        glass.addColorStop(0.8, "rgba(8, 10, 14, 0.72)");
+        glass.addColorStop(1, "rgba(8, 10, 14, 0)");
+        ctx.fillStyle = glass;
+        ctx.fillRect(x - 90, y - 11, w + 180, h + 22);
+        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = s.winded ? UITheme.colors.failure : UITheme.colors.stm;
+        ctx.fillRect(x, y, Math.round(w * share), h);
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.falling ? 0.75 : 0.35})`;   // its leading edge, brighter while it is being spent
+        if (share > 0) ctx.fillRect(x + Math.round(w * share) - 2, y, 2, h);
+        drawStatIcon(ui, this.loader, 'stamina', x - 34, y + h / 2, 24);
+        ctx.restore();
     }
 
     // --- NEW: Draw a floating progress bar above the object being harvested ---

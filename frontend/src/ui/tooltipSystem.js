@@ -3,6 +3,7 @@ import { STATS, drawDamageTable, drawStatIcon, statName, typeName } from './stat
 import { TRAIT_DEFINITIONS } from '../../../shared/abilities/traitDefinitions.js';
 import { Formatting } from '../../../shared/core/formatting.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
+import { fieldAbilityOf } from '../../../shared/abilities/fieldAbilities.js';
 import { AbilityDefinitions } from '../../../shared/abilities/abilityDefinitions.js';
 import { requirementsOf, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../../../shared/items/weaponRequirements.js';
 import { StatCalculator } from '../../../shared/characters/statCalculator.js';
@@ -57,7 +58,9 @@ export class TooltipSystem {
       const item = state.filteredInventory[hovered.index];
       if (item) content = this._getItemContent(item, undefined, state.member);
     } else if (hovered.type === 'hotbar') {
-      if (hovered.defId) content = this._getItemContent({ defId: hovered.defId }, undefined, state.member);
+      const field = fieldAbilityOf(hovered.defId);
+      if (field) content = this._getFieldAbilityContent(field, state.member);
+      else if (hovered.defId) content = this._getItemContent({ defId: hovered.defId }, undefined, state.member);
     } else if (hovered.type === 'slot') {
       const equip = (state.member.state && state.member.state.equipment) ? state.member.state.equipment : state.member.equipment;
       const item = equip ? equip[hovered.slotId] : null;
@@ -70,6 +73,16 @@ export class TooltipSystem {
       const anchorY = hovered.y;
       this._drawTooltip(content, anchorX, anchorY, hovered);
     }
+  }
+
+  /* A field ability (shared/abilities/fieldAbilities.js): what it does, what it needs, and what it costs the leader */
+  _getFieldAbilityContent(ab, member) {
+    const lines = [{ text: ab.description, font: UITheme.fonts.cardItalic, color: UITheme.colors.textMuted }];
+    if (ab.needs) lines.push({ text: ab.needs, color: UITheme.colors.textMain });
+    lines.push({ type: 'spacer' });
+    if (ab.stamina) lines.push({ text: `Stamina: ${Math.round(ab.stamina * 100)}% of the leader's maximum`, color: UITheme.colors.stm });
+    lines.push({ text: `Cooldown: ${ab.cooldown} seconds`, color: UITheme.colors.textMain });
+    return { title: ab.name, type: 'Field Ability', color: UITheme.colors.borderHighlight, roomy: true, lines };
   }
 
   _chunkArray(arr, size) {

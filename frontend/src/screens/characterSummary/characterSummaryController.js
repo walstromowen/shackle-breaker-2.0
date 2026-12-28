@@ -8,6 +8,7 @@ import { ScrollManager } from '../../ui/scrollManager.js';
 import { ContextMenuManager } from '../../ui/contextMenuManager.js';
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
+import { fieldAbilityOf, fieldEntry, hotbarDef, hotbarEntry } from '../../../../shared/abilities/fieldAbilities.js';
 import { canSalvage, salvageYield, describeYield } from '../../../../shared/items/salvage.js';
 import { variantName } from '../../../../shared/items/dropVariants.js';
 import { AbilitySystem } from '../../../../shared/abilities/abilitySystem.js';
@@ -265,6 +266,10 @@ export class CharacterSummaryController extends BaseController {
             this._clickHotbarSlot(hitboxId);
             return;
         }
+        if (hitboxId.startsWith('FIELD_')) {
+            this._clickFieldAbility(hitboxId);
+            return;
+        }
 
         let item = null;
         let source = '';
@@ -323,6 +328,26 @@ export class CharacterSummaryController extends BaseController {
         this.contextMenuManager.open(menuX, menuY, options, { item: stack || { defId }, source: 'hotbar', sourceKey: slot });
         this.playConfirmSound();
         if (this.contextMenuManager.menu) this.contextMenuManager.menu.selectedIndex = -1;
+    }
+
+    /* A field ability: on to the hotbar, to another slot of it, or off it. */
+    _clickFieldAbility(hitboxId) {
+        if (this.logic.readOnly || typeof this.config.onItemSelected === 'function') return;
+        const item = { defId: fieldEntry(hitboxId.slice(6)) };
+        const hit = this.lastRenderedHitboxes && this.lastRenderedHitboxes.find(h => h.id === hitboxId);
+        const menuX = hit ? Math.floor(hit.x - 8 - 312) : this.mouse.x, menuY = hit ? Math.floor(hit.y) : this.mouse.y;
+        this.contextMenuManager.open(menuX, menuY, this._hotbarOptions(item), { item, source: 'field', sourceKey: null });
+        this.playConfirmSound();
+        if (this.contextMenuManager.menu) this.contextMenuManager.menu.selectedIndex = -1;
+    }
+
+    _hotbarOptions(item) {
+        const slot = InventorySystem.hotbarSlotOf(item.defId);
+        const options = [];
+        if (slot === -1) options.push({ label: 'Add to Hotbar', actionId: 'HOTBAR_ADD' });
+        options.push({ label: slot === -1 ? 'Hotbar Slot...' : `Move on Hotbar (${InventorySystem.HOTBAR_LABELS[slot]})...`, actionId: 'HOTBAR_PICK' });
+        if (slot !== -1) options.push({ label: 'Remove from Hotbar', actionId: 'HOTBAR_CLEAR' });
+        return options;
     }
 
     onRightClick(hitboxId) {
@@ -398,6 +423,10 @@ export class CharacterSummaryController extends BaseController {
                     this.handleItemDropped.bind(this)
                 );
             }
+        } else if (hitboxId.startsWith('FIELD_')) {
+            if (this.logic.readOnly) return;
+            const id = hitboxId.slice(6);
+            this.dragAndDropManager.startDrag({ defId: fieldEntry(id) }, 'field', id, this.mouse.x, this.mouse.y, this.handleItemDropped.bind(this));
         } else if (hitboxId.startsWith('HOTBAR_')) {
             const slot = parseInt(hitboxId.split('_')[1], 10);
             const defId = InventorySystem.getHotbar()[slot];
@@ -448,12 +477,7 @@ export class CharacterSummaryController extends BaseController {
             }
 
             // Hotbar: a consumable whose ability works in the overworld can be put on the hotbar (keys 1-9 and 0 on the overworld screen), by this menu or by dragging it onto the bar.
-            if (this._canHotbar(item)) {
-                const slot = InventorySystem.hotbarSlotOf(item.defId);
-                if (slot === -1) options.push({ label: 'Add to Hotbar', actionId: 'HOTBAR_ADD' });
-                options.push({ label: slot === -1 ? 'Hotbar Slot...' : `Move on Hotbar (${InventorySystem.HOTBAR_LABELS[slot]})...`, actionId: 'HOTBAR_PICK' });
-                if (slot !== -1) options.push({ label: 'Remove from Hotbar', actionId: 'HOTBAR_CLEAR' });
-            }
+            if (this._canHotbar(item)) options.push(...this._hotbarOptions(item));
 
             if (!this.logic.readOnly) {
                 if (source === 'equipment') {
@@ -623,12 +647,12 @@ export class CharacterSummaryController extends BaseController {
 
     showNotice(text, kind = 'info', ms = 3000) { this.notice = makeNotice(text, kind, ms); }
 
-    /* Can this item go on the hotbar? A consumable whose useAbility works in the overworld, or a harvesting tool (an axe, a pickaxe...: on
-       the hotbar it works, it need not be equipped). */
+    /* Can this go on the hotbar? A field ability, a tool or a torch (which put their ability there: abilities/fieldAbilities.js), or a consumable
+       whose useAbility works in the overworld. */
     _canHotbar(item) {
         if (!item || !item.defId) return false;
+        if (fieldAbilityOf(hotbarEntry(item.defId))) return true;
         const def = ItemDefinitions[item.defId];
-        if (def && Array.isArray(def.harvestTool) && def.harvestTool.length && !def.noHotbar) return true;
         const abilityId = item.useAbility || (def && def.useAbility);
         if (!abilityId || (def && def.noHotbar)) return false;
         const consumable = item.usable || item.type === 'consumable' || (def && (def.usable || def.type === 'consumable'));
@@ -643,7 +667,7 @@ export class CharacterSummaryController extends BaseController {
 
     _setHotbarSlot(slot, defId) {
         InventorySystem.setHotbarSlot(slot, defId);
-        const name = (ItemDefinitions[defId] && ItemDefinitions[defId].name) || 'Item';
+        const def = hotbarDef(hotbarEntry(defId)), name = (def && def.name) || 'Item';
         this.showNotice(`${name} is on hotbar ${InventorySystem.HOTBAR_LABELS[slot]}.`, 'success');
         this.playConfirmSound();
     }
@@ -1024,8 +1048,15 @@ export class CharacterSummaryController extends BaseController {
             index: i,
             key: InventorySystem.HOTBAR_LABELS[i],
             defId: bar[i] || null,
-            qty: bar[i] ? InventorySystem.countItem(bar[i]) : 0
+            qty: this._hotbarCount(bar[i])
         }));
+    }
+
+    /* How many are left of what is in a slot; null for a field ability that uses nothing up. */
+    _hotbarCount(entry) {
+        const ab = fieldAbilityOf(entry);
+        if (ab) return ab.item ? InventorySystem.countItem(ab.item) : null;
+        return entry ? InventorySystem.countItem(entry) : 0;
     }
 
     getFocusedItem() {
@@ -1152,6 +1183,7 @@ export class CharacterSummaryController extends BaseController {
             this._dropOnHotbar(item, parseInt(dropTargetId.split('_')[1], 10));
             return;
         }
+        if (sourceId === 'field') return;   // (dropped anywhere else, a field ability goes back where it is kept)
 
         if (!dropTargetId || dropTargetId.startsWith('INV_') || dropTargetId === 'SCROLLBAR_INV') {
             if (sourceId === 'equipment') {

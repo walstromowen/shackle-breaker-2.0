@@ -20,7 +20,8 @@ export const TIPS = {
             { keys: ['Space'], text: 'Talk to, open or use whatever is in front of you (Enter works too)' },
             { keys: ['Esc'], text: 'Open the menu (or click the Menu button); Tab / Shift+Tab switch between its screens' },
             { keys: ['P', 'C', 'J', 'M', 'B', 'O'], text: 'Shortcuts: Party, Character, Journal, world Map (M), crafting Bag, System (save / load / quit)' },
-            { keys: ['1', '-', '9', '0'], text: 'Use the item in that hotbar slot' }
+            { keys: ['Shift'], text: 'Hold to run. Running and wading spend Stamina; walking and standing still restore it' },
+            { keys: ['1', '-', '9', '0'], text: 'Use the item or field ability in that hotbar slot (set them on the Character screen)' }
         ]
     },
 

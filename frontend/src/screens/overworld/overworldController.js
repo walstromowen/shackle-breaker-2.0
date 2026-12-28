@@ -31,6 +31,8 @@ import { makeNotice, noticeView } from '../../ui/notice.js';
 import { groundLightning } from './groundLightning.js';
 import { headStatusText } from '../../ui/headLabel.js';
 import { walkStep } from '../../../../shared/characters/walkRecovery.js';
+import { tickTravel, staminaShare, travelRate, TRAVEL_STAMINA } from '../../../../shared/characters/travelStamina.js';
+import { fieldAbilityOf, fieldEntry, fieldAbilityForTool, hotbarDef } from '../../../../shared/abilities/fieldAbilities.js';
 
 /* Multiplayer: the question box (another player's request, or what to do with the player in front of you), centred on the screen */
 const PROMPT = { w: 640, optH: 58, gap: 10, pad: 36 };
@@ -235,30 +237,28 @@ export class OverworldController extends BaseController {
         return hurt ? [hurt] : members.slice(0, 1);
     }
 
-    /* Use the item in a hotbar slot. Returns true when it worked (and one item was spent). */
+    /* Use what is in a hotbar slot, an item or a field ability. Returns true when it worked. */
     useHotbarSlot(index) {
         if (this.isLocked || this.isHarvesting) return false;
-        const defId = InventorySystem.getHotbar()[index];
-        if (!defId) return false;
+        const entry = InventorySystem.getHotbar()[index];
+        if (!entry) return false;
+        const field = fieldAbilityOf(entry);
+        return field ? this.useFieldAbility(field) : this._useConsumable(entry, index);
+    }
 
+    /* The slot refuses: why, over the hotbar, a red flash and the error sound. (index -1: used without its slot, with Space) */
+    _hotbarFail(index, text) {
+        this.showNotice(text, 'error');
+        if (index >= 0) this.hotbarFlash = { index, at: performance.now(), ok: false };
+        this.playErrorSound();
+        return false;
+    }
+
+    /* Uses up one of an item, with the item's own ability. */
+    _useConsumable(defId, index) {
         const def = ItemDefinitions[defId];
         const abilityId = def && def.useAbility;
-        const fail = (text) => {
-            this.showNotice(text, 'error');
-            this.hotbarFlash = { index, at: performance.now(), ok: false };
-            this.playErrorSound();
-            return false;
-        };
-
-        // a harvesting tool: its key works the thing in front of the player that needs it (a tree for the axe, a rock for the pickaxe)
-        const tools = def ? this.getHarvestTools(defId) : [];
-        if (tools.length && !abilityId) {
-            if (!this._carries(defId)) return fail(`You have no ${def.name}.`);
-            const faced = this.getFacedObject();
-            const it = faced && faced.interaction;
-            if (it && it.type === 'HARVEST' && tools.includes(it.tool)) { this.startHarvest(faced); return true; }
-            return fail(`Face something to use the ${def.name} on.`);
-        }
+        const fail = (text) => this._hotbarFail(index, text);
 
         if (!def || !abilityId) return fail('Nothing happens.');
         if (!InventorySystem.hasItem(defId)) return fail(`You have no ${def.name}.`);
@@ -288,6 +288,72 @@ export class OverworldController extends BaseController {
         return true;
     }
 
+    // ---------------------------------------------------------------- field abilities (shared/abilities/fieldAbilities.js)
+    /* Cut Tree, Mine, Light Torch, Forage: from their slot, or with Space on what they work. Returns true when it did something. */
+    useFieldAbility(ab, target = null) {
+        const index = InventorySystem.hotbarSlotOf(fieldEntry(ab.id));
+        const fail = (text) => this._hotbarFail(index, text);
+        const wait = this.fieldCooldown(ab.id);
+        if (wait > 0) return fail(`${ab.name} is ready again in ${Math.ceil(wait)} s.`);
+        if (ab.tool && !this._carriedTool(ab.tool)) return fail(ab.noTool);
+        if (ab.item && !InventorySystem.hasItem(ab.item)) return fail(ab.noTool);
+        const lead = PartyManager.getPlayer();
+        if (ab.stamina && lead && lead.stamina < this.fieldCost(ab)) return fail(`${lead.name} is too tired for that. Walk or stand still a while.`);
+
+        if (ab.does === 'item') {
+            if (!this._useConsumable(ab.item, index)) return false;
+            this._spendField(ab);
+            return true;
+        }
+        if (this.player.isMoving && ab.does === 'harvest') return false;   // (a step on the way: it is not in front of them yet)
+        if (ab.does === 'harvest') {
+            const obj = target || this.getFacedObject(), it = obj && obj.interaction;
+            if (!it || it.type !== 'HARVEST' || it.tool !== ab.tool) return fail(ab.nothing);
+            this.beginHarvest(obj, ab);
+            return true;
+        }
+        if (ab.does === 'gather') {
+            const found = this._pickupsWithin(ab.reach);
+            if (!found.length) return fail(ab.nothing);
+            for (const obj of found) this.processPickup(obj);
+            this._spendField(ab);
+            return true;
+        }
+        return fail('Nothing happens.');
+    }
+
+    /* What it takes of the leader's stamina, in points. */
+    fieldCost(ab) {
+        const lead = PartyManager.getPlayer();
+        return ab.stamina && lead ? Math.max(1, Math.round((lead.maxStamina || 0) * ab.stamina)) : 0;
+    }
+
+    /* Done: the leader pays, and the ability rests. */
+    _spendField(ab) {
+        const lead = PartyManager.getPlayer(), cost = this.fieldCost(ab);
+        if (cost && lead && lead.modifyResource) lead.modifyResource('stamina', -cost);
+        (this.fieldCooldowns ||= {})[ab.id] = ab.cooldown;
+        const index = InventorySystem.hotbarSlotOf(fieldEntry(ab.id));
+        if (index >= 0) this.hotbarFlash = { index, at: performance.now(), ok: true };
+    }
+
+    /* Seconds until an ability can be used again (0: now). */
+    fieldCooldown(id) { return (this.fieldCooldowns && this.fieldCooldowns[id]) || 0; }
+
+    _tickFieldCooldowns(dt) {
+        const c = this.fieldCooldowns;
+        if (c) for (const id of Object.keys(c)) if ((c[id] -= dt) <= 0) delete c[id];
+    }
+
+    /* The loose things lying within `reach` tiles that can be picked up, nearest first: only on the player's own level, not up on a cliff. */
+    _pickupsWithin(reach) {
+        const { col, row } = gameState.player, wm = this.worldManager;
+        const level = (c, r) => (wm.getElevation ? wm.getElevation(c, r) : 0), mine = level(col, row);
+        const far = (o) => Math.max(Math.abs(o.col - col), Math.abs(o.row - row));
+        return wm.getActiveObjects().filter(o => o.interaction?.type === 'PICKUP' && !o.isFading && far(o) <= reach && level(o.col, o.row) === mine)
+            .sort((a, b) => far(a) - far(b));
+    }
+
     showNotice(text, kind = 'info', ms = 3000) { this.notice = makeNotice(text, kind, ms); }
 
     /* One entry per hotbar slot for the HUD. */
@@ -296,10 +362,12 @@ export class OverworldController extends BaseController {
         const bar = InventorySystem.getHotbar();
         return InventorySystem.HOTBAR_KEYS.map((_, i) => {
             const defId = bar[i];
-            const def = defId ? ItemDefinitions[defId] : null;
-            // (a tool in someone's hands still counts as carried: it works from the hotbar all the same)
-            let qty = def ? InventorySystem.countItem(defId) : 0;
-            if (def && !qty && this.getHarvestTools(defId).length && this._carries(defId)) qty = 1;
+            const def = hotbarDef(defId);
+            const field = fieldAbilityOf(defId);
+            // how many are left: of an item, or of what an ability uses up; null: nothing to count (`ready` then says if the tool is there)
+            const counted = field ? field.item : defId;
+            const qty = def && counted ? InventorySystem.countItem(counted) : def ? null : 0;
+            const wait = field ? this.fieldCooldown(field.id) : 0;
             const flashAge = this.hotbarFlash && this.hotbarFlash.index === i ? now - this.hotbarFlash.at : Infinity;
             return {
                 index: i,
@@ -308,6 +376,8 @@ export class OverworldController extends BaseController {
                 defId: def ? defId : null,
                 name: def ? def.name : '',
                 qty,
+                ready: !def ? false : field && field.tool ? !!this._carriedTool(field.tool) : qty === null || qty > 0,
+                cooldown: wait, cooldownShare: field ? Math.min(1, wait / field.cooldown) : 0,
                 icon: def ? { sheet: this.iconSheetFor(def), col: (def.icon && def.icon.col) || 0, row: (def.icon && def.icon.row) || 0 } : null,
                 flash: flashAge < 300 ? 1 - flashAge / 300 : 0,
                 flashOk: !!(this.hotbarFlash && this.hotbarFlash.ok)
@@ -420,6 +490,7 @@ export class OverworldController extends BaseController {
 
         this.updateCharacterAnimation(dt);
         this._updateApproach(dt);
+        this._tickFieldCooldowns(dt);
 
         // --- NEW: Process active harvesting sequence ---
         if (this.isHarvesting && this.harvestTarget) {
@@ -432,6 +503,7 @@ export class OverworldController extends BaseController {
         }
 
         if (this.isLocked) { this.syncFollowers(dt); return; }
+        this._updateStamina(dt);
 
         this.player.prevX = this.player.x;
         this.player.prevY = this.player.y;
@@ -620,7 +692,8 @@ export class OverworldController extends BaseController {
     }
 
    // --- NEW: Helper to check if party leader has required tool ---
-    /* A harvesting tool is used from the hotbar: one on it (and carried) works, it need not be equipped. One the leader has in hand works too. */
+    /* A tree or a rock is worked with its field ability (Cut Tree, Mine) on the hotbar and the tool for it carried by anyone. A tool the leader has
+       in hand works without the slot. */
     hasRequiredTool(requiredTool) {
         if (!requiredTool) return true; // Always true if no tool is required
         if (this.hotbarToolFor(requiredTool)) return true;
@@ -631,18 +704,18 @@ export class OverworldController extends BaseController {
         return !!eq && (checkTool(eq.mainHand) || checkTool(eq.twoHand) || checkTool(eq.offHand));
     }
 
-    /** The item id of a tool of this kind ('axe', 'pickaxe'...) that is on the hotbar and carried, or null. */
+    /** The item id of the tool of this kind ('axe', 'pickaxe') that is carried while the ability that uses it is on the hotbar, or null. */
     hotbarToolFor(requiredTool) {
-        for (const defId of InventorySystem.getHotbar()) {
-            if (defId && this.getHarvestTools(defId).includes(requiredTool) && this._carries(defId)) return defId;
-        }
-        return null;
+        const ab = fieldAbilityForTool(requiredTool);
+        return ab && InventorySystem.hotbarSlotOf(fieldEntry(ab.id)) !== -1 ? this._carriedTool(requiredTool) : null;
     }
 
-    /** In the bag, or in someone's hands. */
-    _carries(defId) {
-        if (InventorySystem.hasItem(defId)) return true;
-        return (gameState.party.members || []).some(m => m && m.equipment && Object.values(m.equipment).some(it => it && (it.defId === defId || it === defId)));
+    /** The item id of a tool of this kind in the bag or in someone's hands, or null. */
+    _carriedTool(tool) {
+        const idOf = (it) => (typeof it === 'string' ? it : it.defId || it.id);
+        const worn = (gameState.party.members || []).flatMap(m => (m && m.equipment ? Object.values(m.equipment) : []));
+        const it = [...(gameState.party.inventory || []), ...worn].find(i => i && this.getHarvestTools(i).includes(tool));
+        return it ? idOf(it) : null;
     }
 
     /* The tools an equipped item works as ('axe', 'pickaxe', 'sickle'...). Reads the item's own harvestTool first, and if the item model does not expose it
@@ -658,17 +731,17 @@ export class OverworldController extends BaseController {
     }
 
     // --- NEW: HARVESTING LOGIC ---
+    /* Space on a tree or a rock: the field ability that works it, if it is to hand (the same check as the prompt in getState). */
     startHarvest(targetObj) {
-        const requiredTool = targetObj.interaction.tool;
-        // the tool must be on the hotbar (or in the leader's hands): the same check as the prompt in getState
-        const hasTool = this.hasRequiredTool(requiredTool);
+        const requiredTool = targetObj.interaction.tool, ab = fieldAbilityForTool(requiredTool);
+        if (ab && this.hasRequiredTool(requiredTool)) { this.useFieldAbility(ab, targetObj); return; }
+        if (!ab && !requiredTool) { this.beginHarvest(targetObj); return; }
+        this._hotbarFail(-1, ab && this._carriedTool(requiredTool) ? `Put ${ab.name} on your hotbar first (Character screen).`
+            : `You need ${/^[aeiou]/i.test(requiredTool) ? 'an' : 'a'} ${requiredTool} for that.`);
+    }
 
-        if (!hasTool) {
-            this.showNotice(`You need ${/^[aeiou]/i.test(requiredTool) ? 'an' : 'a'} ${requiredTool} on your hotbar.`, 'error');
-            this.playErrorSound();
-            return;
-        }
-
+    beginHarvest(targetObj, ability = null) {
+        this.harvestAbility = ability;
         // Lock player and start harvesting timer
         this.isHarvesting = true;
         this.isLocked = true;
@@ -686,6 +759,8 @@ export class OverworldController extends BaseController {
         this.isLocked = false;
         const obj = this.harvestTarget;
         this.harvestTarget = null;
+        if (this.harvestAbility) this._spendField(this.harvestAbility);
+        this.harvestAbility = null;
         if (!obj) return;
 
         const itemId = obj.interaction.itemId;
@@ -842,9 +917,31 @@ export class OverworldController extends BaseController {
         return true;
     }
 
-    /* Holding shift runs (Input.run). Read once per tile (in startMove), so a step is never half walk, half run. */
+    /* Holding shift runs (Input.run), while the party has the breath for it. Read once per tile (in startMove), so a step is never half walk, half run. */
     isRunHeld() {
-        return !!this.input.run;
+        return !!this.input.run && !this._winded;
+    }
+
+    /* Running and wading cost stamina, walking and standing give it back (shared/characters/travelStamina.js). Spent, the party walks until the
+       leader has some of it back. */
+    _updateStamina(dt) {
+        const p = this.player, how = { moving: p.isMoving, running: p.isRunning, wading: p.inWater, sliding: p.sliding };
+        tickTravel(dt, how);
+        const share = staminaShare();
+        if (!this._winded && share <= 0) {
+            this._winded = true;
+            if (this.input.run) this.showNotice('Out of breath. Walk or stand still to get it back.', 'info');
+        } else if (this._winded && share >= TRAVEL_STAMINA.SECOND_WIND) this._winded = false;
+        // the bar over the hotbar: up while it is not full, and a moment longer
+        this._staminaShown = share < 1 ? 1.2 : Math.max(0, (this._staminaShown || 0) - dt);
+        this._staminaRate = travelRate(how);
+    }
+
+    /* For the HUD: the leader's stamina, or null when there is nothing to show. */
+    getStaminaInfo() {
+        const lead = PartyManager.getPlayer();
+        if (!lead || !(this._staminaShown > 0)) return null;
+        return { current: lead.stamina, max: lead.maxStamina, alpha: Math.min(1, this._staminaShown / 0.6), winded: !!this._winded, falling: this._staminaRate < 0 };
     }
 
     /* Seconds one tile takes: CONFIG.WALK_DURATION on foot, CONFIG.RUN_DURATION when running (default: a little over half the walking time). */
@@ -883,6 +980,7 @@ export class OverworldController extends BaseController {
         const wasIdle = this.player.animState === 'idle';
         // sliding on ice: no steps, the standing pose held as the player glides (its clock stands still while moving)
         this.player.isRunning = !this.player.sliding && this.isRunHeld();
+        this.player.inWater = !this.player.sliding && !!this.worldManager.isWater && this.worldManager.isWater(cell(nextX), cell(nextY));
         this.player.animState = this.player.sliding ? 'idle' : this.player.isRunning ? 'run' : 'walk';
         if (wasIdle) this.player.animPhase = 0; // a fresh start; a chained step keeps the cycle going
     }
@@ -922,7 +1020,7 @@ export class OverworldController extends BaseController {
         gameState.player.row = Math.floor(this.player.y / this.config.TILE_SIZE);
         gameState.player.direction = this.player.direction;
         gameState.player.under = this.player.under = !!this.player.underNext;
-        walkStep();   // walking slowly gives back stamina and insight (characters/walkRecovery.js)
+        walkStep();   // walking slowly gives back insight (characters/walkRecovery.js)
 
         // the first snowy campfire the player comes upon becomes Nikoli's camp (WorldManager.noticeNikoliCampfire)
         if (this.worldManager.noticeNikoliCampfire) this.worldManager.noticeNikoliCampfire(gameState.player.col, gameState.player.row);
@@ -1439,6 +1537,7 @@ export class OverworldController extends BaseController {
             mpParty: this._partyPlaque(),                       // multiplayer: the party of players this one is in, and how to leave it
             facedObject: displayFacedObject, // Passes null if they lack the tool!
             hotbar: this.getHotbarInfo(),
+            stamina: this.getStaminaInfo(),
             notice: noticeView(this.notice),
             buffs: buffInfo, // running world buffs, for a HUD
             torch: buffInfo.find(b => b.hasLight) || null, // the first light buff (the old name for it)
