@@ -6,37 +6,33 @@ import { UI_SFX } from '../../ui/uiSfx.js';
 import { gameState } from "../../../../shared/core/gameState.js";
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
 import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
-import { ATTRIBUTES, STATS, choiceLabel, drawStatIcon, statName } from '../../ui/statDisplay.js';
+import { ATTRIBUTES, choiceLabel, drawStatIcon, drawVital, statName } from '../../ui/statDisplay.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { drawToasts } from '../../ui/toasts.js';
 import { drawEmbers } from '../../ui/particles/embers.js';
 import { drawSmoke } from '../../ui/particles/smoke.js';
-import { drawStatTooltip, statAt } from '../../ui/statTooltip.js';
-import { drawAbilityCard, layoutAbilityCard } from '../../ui/abilityCard.js';
-import { AbilityDefinitions } from '../../../../shared/abilities/abilityDefinitions.js';
+import { drawStatTooltip } from '../../ui/statTooltip.js';
 import { helpOptionsFor } from '../../../../shared/characters/statDescriptions.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { TONES, fxShake, fxFlash } from '../../ui/encounterFx.js';
 import { NARRATION, STAGE_START_TIMER, narrationPlan, decisionAlpha } from '../../ui/narration.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
 import { BattleWeather } from '../../ui/battleWeather.js';
-import { figureBox, softCell } from '../../ui/softEdges.js';
+import { softCell } from '../../ui/softEdges.js';
 
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
 const NARRATION_SIZES = [42, 38, 35, 32];   // largest first: the text takes the biggest one that fits the viewport
 
 // Where everything is on the 1920 x 1080 canvas. The place fills the screen; the hero (left) and what they met (right) stand on the line at the top of
 // a dark glass, facing each other; on the glass the story is told on the left, the choices hang on the right, and the attributes run along the foot.
-// Every figure and icon is drawn at its own size, one pixel of the art to one of the screen: a figure is 128 px, an icon 64. Never enlarged, never shrunk.
-const ICON = 64;
-const BAND_Y = 512;
+const BAND_Y = 574;
 const TITLE = { y: 104, w: 880, line: 62, font: '600 66px "Cormorant Garamond", Georgia, serif' };
-const PLATE = { x: 64, y: 32, w: 372 };                                            // the hero's name, vitals and purse
-const FIGURE = { size: 128, ground: 470, heroX: 830, subjectX: 1090 };             // where the two stand: their feet, their middles
-/* a shared encounter: the other players' characters behind the hero, a step further off; `x` their middles, in the order filled */
-const COMPANION = { size: 128, y: 330, x: [690, 550, 410, 270], bar: 92 };
-const STORY = { x: 96, y: 554, w: 840, h: 406 };
-const CHOICES = { x: 1000, y: 546, w: 824, h: 426, line: 38, pad: 12, row: 68, font: '400 30px "Barlow", system-ui, sans-serif' };
+const PLATE = { x: 64, y: 32, w: 348 };                                            // the hero's name, vitals and purse
+const FIGURE = { size: 384, y: 192, heroX: 560, subjectX: 1400 };                  // both figures at three times their pixels
+/* a shared encounter: the other players' characters behind the hero, at twice their pixels, a step further off; `x` their middles, in the order filled */
+const COMPANION = { size: 256, y: 310, x: [330, 800, 130, 985], bar: 116 };
+const STORY = { x: 96, y: 616, w: 840, h: 344 };
+const CHOICES = { x: 1000, y: 612, w: 824, h: 352, line: 38, pad: 12, font: '400 30px "Barlow", system-ui, sans-serif' };
 const FOOT = { x: 64, y: 982, cell: 216 };
 
 const TITLE_FADE = 2.0, SCENE_START = 0.6, SCENE_FADE = 1.8;                       // seconds; SCENE_START + SCENE_FADE <= NARRATION.TEXT_START
@@ -82,7 +78,6 @@ export class EncounterRenderer {
         this.hotspots = [];
         const scrollBounds = {};
         const attrCells = {};   // attribute -> its cell along the foot, so hovering it can say what it does (drawn last)
-        const wayCells = {};    // a choice's item or ability -> its picture, whose card is shown on hover
 
         if (!state || !state.text) return;
 
@@ -163,7 +158,7 @@ export class EncounterRenderer {
         }
 
         // --- The choices ---
-        if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party, wayCells });
+        if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party });
 
         // --- The foot: the hero's attributes, and the way to skip ---
         if (sceneAlpha > 0 && party[0]) this.drawAttributes(ctx, ui, party[0], sceneAlpha, attrCells);
@@ -196,8 +191,10 @@ export class EncounterRenderer {
 
         // What the attribute under the mouse does (the row is passive, so the keyboard has nothing to select here)
         if (sceneAlpha > 0.9 && !gains && !rolling && state.mouse && !state.isUsingKeyboard) {
-            const hit = statAt(attrCells, state.mouse), way = statAt(wayCells, state.mouse);
-            if (way) this.drawWayCard(ui, wayCells[way], party[0], CANVAS_WIDTH, CANVAS_HEIGHT);
+            const hit = Object.keys(attrCells).find(k => {
+                const r = attrCells[k];
+                return state.mouse.x >= r.x && state.mouse.x <= r.x + r.w && state.mouse.y >= r.y && state.mouse.y <= r.y + r.h;
+            });
             if (hit) drawStatTooltip(ui, hit, attrCells[hit], { placement: 'above', ...helpOptionsFor(party[0], gameState.difficulty || 'normal') });
         }
 
@@ -208,37 +205,19 @@ export class EncounterRenderer {
         // what the choice earned, all of it at once, in the same bar as a battle's
         if (gains) {
             const y = CANVAS_HEIGHT - REWARDS_BAR_H;
+            this.tooltips = this.tooltips || new TooltipSystem(ui, this.loader);   // the cards of the items
+            this.tooltips.ui = ui;
             ctx.save();
             ctx.globalAlpha = ease(Math.min(1, gainsAge / 0.3));
             ui.drawRect(0, y, CANVAS_WIDTH, REWARDS_BAR_H, '#0b0b0d', true);   // (the attributes are under it)
             drawMessageBar(ui, 0, y, CANVAS_WIDTH, REWARDS_BAR_H);
-            drawRewardsBar(ui, this.loader, gains, { x: 0, y, w: CANVAS_WIDTH, h: REWARDS_BAR_H }, this.hotspots, focusId, this.itemCards(ui));
+            drawRewardsBar(ui, this.loader, gains, { x: 0, y, w: CANVAS_WIDTH, h: REWARDS_BAR_H }, this.hotspots, focusId, this.tooltips);
             ctx.restore();
         }
 
         if (state.defeatAlpha > 0) drawCinematicBanner(ui, 'PARTY SLAIN', UITheme.colors.targetRed || '#cc0000', state.defeatAlpha, this.config);
 
         if (onLayoutUpdate) onLayoutUpdate(this.hotspots, scrollBounds);
-    }
-
-    /** The cards of the items (ui/tooltipSystem.js), the same as in the bag. */
-    itemCards(ui) {
-        this.tooltips = this.tooltips || new TooltipSystem(ui, this.loader);
-        this.tooltips.ui = ui;
-        return this.tooltips;
-    }
-
-    /** The card of what a choice is made with, over its picture `r`: an item's, or an ability's with what it costs `member`. */
-    drawWayCard(ui, r, member, W, H) {
-        const id = r.picture.id, ability = String(id).startsWith('ability:') ? AbilityDefinitions[id.slice(8)] : null;
-        if (!ability) {
-            this.itemCards(ui).render({ loader: this.loader, hoveredHitboxId: id, filteredInventory: [{ defId: id }], member }, [{ ...r, id, type: 'inventory', index: 0, cardAbove: r.y - 10 }]);
-            return;
-        }
-        const opts = { member, places: true, name: ability.name }, lay = layoutAbilityCard(ui, ability, 480, opts);
-        const x = Math.max(24, Math.min(W - 24 - lay.cardW, r.x + (r.w - lay.cardW) / 2)), y = Math.max(24, Math.min(H - 24 - lay.h, r.y - 10 - lay.h));
-        ui.drawRect(x, y, lay.cardW, lay.h, UITheme.colors.bgScale[0], true);   // (opaque: the card lies over the scene)
-        drawAbilityCard(ui, this.loader, ability, { ...opts, x, y, w: 480 });
     }
 
     /** The painting darkens toward the top (the title) and the edges, and breathes. */
@@ -262,7 +241,7 @@ export class EncounterRenderer {
         const y = BAND_Y - lift;
         ctx.save();
         ctx.globalAlpha = alpha;
-        drawGlassBand(ui, y, h - y, w, { rise: 40 });   // (the figures stand just above it, clear of the dark)
+        drawGlassBand(ui, y, h - y, w, { rise: 110 });   // (the figures stand on its line)
 
         // between the story and the choices
         if (choices > 0.01) {
@@ -352,18 +331,16 @@ export class EncounterRenderer {
      * The choices hang from the line beside the story, like the words of the title screen's menu: the lit one slides out, turns to gold and gets
      * the brass diamond. One that rolls the dice shows its attribute's picture, the name in gold, and what the hero adds to the roll at the end.
      */
-    drawChoices(ctx, ui, decisions, { text, textTimer, skip, offset, focusId, dt, party, wayCells = {} }) {
+    drawChoices(ctx, ui, decisions, { text, textTimer, skip, offset, focusId, dt, party }) {
         const C = UITheme.colors, attrs = (party[0] && party[0].attributes) || {};
         const labels = decisions.map(d => choiceLabel(d.text, d.way));
-        const textX = CHOICES.x + (labels.some(l => l.attribute || l.lead) ? 36 + ICON + 14 : 42);
+        const textX = CHOICES.x + (labels.some(l => l.attribute || l.lead) ? 86 : 42);
         const textW = CHOICES.x + CHOICES.w - 84 - textX;
         const wrapped = labels.map(l => ui.getWrappedLines(l.text, textW - (l.attribute && l.lead ? 62 : 0), CHOICES.font));   // (a roll that costs something: two numbers)
         // many choices stand closer together, so that they fit without scrolling where they can
-        // (one with a picture is always tall enough for it)
-        const tall = (i, pad) => Math.max(labels[i].attribute || decisions[i].way?.picture ? Math.min(CHOICES.row, ICON + pad) : 0, Math.max(1, wrapped[i].length) * CHOICES.line + pad * 2);
-        let pad = CHOICES.pad;
-        while (pad > 1 && labels.reduce((n, l, i) => n + tall(i, pad), 0) > CHOICES.h) pad--;
-        const rows = labels.map(({ attribute, lead }, i) => ({ attribute, lead: lead || (attribute && `${statName(attribute)}:`), way: decisions[i].way, lines: wrapped[i], h: tall(i, pad) }));
+        const words = wrapped.reduce((n, lines) => n + Math.max(1, lines.length) * CHOICES.line, 0);
+        const pad = Math.max(5, Math.min(CHOICES.pad, Math.floor((CHOICES.h - words) / (2 * labels.length))));
+        const rows = labels.map(({ attribute, lead }, i) => ({ attribute, lead: lead || (attribute && `${statName(attribute)}:`), way: decisions[i].way, lines: wrapped[i], h: Math.max(1, wrapped[i].length) * CHOICES.line + pad * 2 }));
         const total = rows.reduce((n, r) => n + r.h, 0);
         const maxScroll = Math.max(0, total - CHOICES.h);
         const scroll = Math.max(0, Math.min(offset, maxScroll));
@@ -392,26 +369,22 @@ export class EncounterRenderer {
                 ctx.fillRect(CHOICES.x, top + 2, CHOICES.w, row.h - 4);
                 drawDiamond(ctx, CHOICES.x + 0.75, top + row.h / 2, 6, k);
             }
-            const slide = 10 * k, middle = top + row.h / 2, first = middle - (row.lines.length - 1) * CHOICES.line / 2;
+            const slide = 10 * k, first = top + pad + CHOICES.line / 2;
             const color = ready ? ui.stateTextColor(ui.flags(id, focusId), C.textMain) : C.textMain;
-            const ix = Math.round(CHOICES.x + 34 + slide), iy = Math.round(middle - ICON / 2);
-            if (row.way?.picture) {
-                ctx.imageSmoothingEnabled = false;
-                ui.drawItemIcon(this.loader, row.way.picture, ix, iy, ICON);
-                if (ready && iy + ICON / 2 > CHOICES.y && iy + ICON / 2 < CHOICES.y + CHOICES.h) wayCells[id] = { x: ix, y: iy, w: ICON, h: ICON, picture: row.way.picture };
-            } else if (row.attribute) drawStatIcon(ui, this.loader, row.attribute, ix, iy + ICON / 2, ICON);
+            if (row.way?.picture) ui.drawItemIcon(this.loader, row.way.picture, Math.round(CHOICES.x + 34 + slide), Math.round(first - 19), 38);
+            else if (row.attribute) drawStatIcon(ui, this.loader, row.attribute, CHOICES.x + 36 + slide, first, 34);
             row.lines.forEach((line, i) => {
                 const ly = first + i * CHOICES.line + 1;
                 ui.drawText(line, textX + slide, ly, CHOICES.font, color, 'left', 'middle');
                 if (row.lead && i === 0) ui.drawText(row.lead, textX + slide, ly, CHOICES.font, C.textHighlight, 'left', 'middle');
             });
             if (row.attribute) {
-                ui.drawText(formatModifier(rollModifier(attrs[row.attribute] || 0, gameState.difficulty || 'normal')), CHOICES.x + CHOICES.w - 24, middle + 1,
+                ui.drawText(formatModifier(rollModifier(attrs[row.attribute] || 0, gameState.difficulty || 'normal')), CHOICES.x + CHOICES.w - 24, first + 1,
                     UITheme.fonts.statValue, C.textHighlight, 'right', 'middle');
             }
             if (row.way) {   // what it costs them, or how many are left
                 const { cost = {}, left } = row.way, [n, color] = cost.insight ? [cost.insight, C.ins] : cost.stamina ? [cost.stamina, C.stm] : [null, C.textMuted];
-                if (n || left) ui.drawText(n ? `-${n}` : `x${left}`, CHOICES.x + CHOICES.w - (row.attribute ? 86 : 24), middle + 1, UITheme.fonts.statValue, color, 'right', 'middle');
+                if (n || left) ui.drawText(n ? `-${n}` : `x${left}`, CHOICES.x + CHOICES.w - (row.attribute ? 86 : 24), first + 1, UITheme.fonts.statValue, color, 'right', 'middle');
             }
             if (index < rows.length - 1) ui.drawRule(textX, top + row.h, CHOICES.x + CHOICES.w - textX, C.border, 'left');
             ctx.restore();
@@ -435,9 +408,9 @@ export class EncounterRenderer {
         ctx.globalAlpha = alpha;
         ui.drawRule(FOOT.x, FOOT.y, 1792, UITheme.colors.border);
         ATTRIBUTES.forEach((id, i) => {
-            const val = attrs[id] || 0, x = FOOT.x + i * FOOT.cell, textX = x + ICON + 12;
+            const val = attrs[id] || 0, x = FOOT.x + i * FOOT.cell, textX = x + 54;
             cells[id] = { x, y: FOOT.y + 8, w: FOOT.cell - 8, h: 80 };
-            drawStatIcon(ui, this.loader, id, x, FOOT.y + 49, ICON);
+            drawStatIcon(ui, this.loader, id, x, FOOT.y + 48, 40);
             ui.drawText(statName(id), textX, FOOT.y + 40, UITheme.fonts.cardSmall, UITheme.colors.textMuted);
             ui.drawText(`${val}`, textX, FOOT.y + 70, UITheme.fonts.statValue, UITheme.colors.textMain);
             ctx.font = UITheme.fonts.statValue;
@@ -553,16 +526,15 @@ export class EncounterRenderer {
         const draw = (info, alpha) => {
             const sheet = info && info.sheet && this.loader ? this.loader.get(info.sheet) : null;
             if (!sheet || alpha <= 0) return;
-            // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 })
+            // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn in the same frame
             const n = info.size || 128, sx = (info.col || 0) * n, sy = (info.row || 0) * n;
-            const x = Math.round(FIGURE.subjectX - n / 2), foot = figureBox(sheet, sx, sy, n).foot, y = FIGURE.ground - foot;
+            const x = FIGURE.subjectX - FIGURE.size / 2;
             ctx.save();
             ctx.globalAlpha = alpha * baseAlpha;
             ctx.imageSmoothingEnabled = false;
             const soft = softCell(sheet, sx, sy, n);   // (a picture cut off at its edge fades out there)
-            if (!soft) this.drawFootShadow(ctx, FIGURE.subjectX, FIGURE.ground, n);
-            if (soft) ctx.drawImage(soft, x, y);
-            else ctx.drawImage(sheet, sx, sy, n, n, x, y, n, n);
+            if (soft) ctx.drawImage(soft, x, FIGURE.y, FIGURE.size, FIGURE.size);
+            else ui.drawSprite(sheet, sx, sy, n, n, x, FIGURE.y, FIGURE.size, FIGURE.size);
             ctx.restore();
         };
         const before = transition && transition.active ? transition.previousImageInfo : null;
@@ -572,19 +544,6 @@ export class EncounterRenderer {
             draw(before, 1 - p);
             draw(imageInfo, p);
         } else draw(imageInfo, 1);
-    }
-
-    /** The soft shadow under a figure `n` px wide whose feet are at (cx, ground): it stands on the painting, not over it. */
-    drawFootShadow(ctx, cx, ground, n) {
-        ctx.save();
-        ctx.translate(cx, ground - 5);
-        ctx.scale(1, 0.2);
-        const g = ctx.createRadialGradient(0, 0, 4, 0, 0, n * 0.46);
-        g.addColorStop(0, 'rgba(0, 0, 0, 0.6)');
-        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(-n / 2, -n / 2, n, n);
-        ctx.restore();
     }
 
     /** Who was shown before, while one hero gives way to another (or falls); null otherwise. */
@@ -602,8 +561,7 @@ export class EncounterRenderer {
             ctx.save();
             ctx.globalAlpha = alpha * baseAlpha;
             ctx.imageSmoothingEnabled = false;
-            this.drawFootShadow(ctx, FIGURE.heroX, FIGURE.ground, size);
-            ctx.translate(FIGURE.heroX + size / 2, FIGURE.ground - figureBox(sheet, 0, 0, size).foot);
+            ctx.translate(FIGURE.heroX + size / 2, FIGURE.y);
             ctx.scale(-1, 1);
             if (isCursed(who)) drawCursedPortrait(ctx, sheet, 0, 0, 128, 128, 0, 0, size, size, alpha * baseAlpha);
             else ctx.drawImage(sheet, 0, 0, 128, 128, 0, 0, size, size);
@@ -626,9 +584,7 @@ export class EncounterRenderer {
             if (sheet) {
                 ctx.save();
                 ctx.imageSmoothingEnabled = false;
-                const ground = S.y + S.size;
-                this.drawFootShadow(ctx, x, ground, S.size);
-                ctx.translate(x + S.size / 2, ground - figureBox(sheet, 0, 0, S.size).foot);
+                ctx.translate(x + S.size / 2, S.y);
                 ctx.scale(-1, 1);
                 if (isCursed(m)) drawCursedPortrait(ctx, sheet, 0, 0, 128, 128, 0, 0, S.size, S.size, ctx.globalAlpha);
                 else ctx.drawImage(sheet, 0, 0, 128, 128, 0, 0, S.size, S.size);
@@ -637,13 +593,13 @@ export class EncounterRenderer {
             ctx.globalAlpha = alpha * baseAlpha;
             ctx.shadowColor = '#000';
             ctx.shadowBlur = 6;
-            ui.drawText(who.owner, x, S.y - 18, UITheme.fonts.cardSmall, down ? C.hp : C.textMain, 'center', 'alphabetic', 130);
+            ui.drawText(who.owner, x, S.y - 6, UITheme.fonts.cardSmall, down ? C.hp : C.textMain, 'center', 'alphabetic', 180);
             ctx.shadowBlur = 0;
             const left = x - S.bar / 2, full = Math.max(0, Math.min(1, m.hp / (m.maxHp || 1)));
             ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-            ctx.fillRect(left - 1, S.y - 10, S.bar + 2, 7);
+            ctx.fillRect(left - 1, S.y + 3, S.bar + 2, 7);
             ctx.fillStyle = C.hp;
-            ctx.fillRect(left, S.y - 9, Math.round(S.bar * full), 5);
+            ctx.fillRect(left, S.y + 4, Math.round(S.bar * full), 5);
             ctx.restore();
         });
         this._companionAlpha = now;
@@ -659,7 +615,7 @@ export class EncounterRenderer {
         ctx.globalAlpha = alpha;
         // a shade out of the corner, without an edge
         ctx.save();
-        ctx.scale(w + 230, y + (effects.length ? 420 : 350));
+        ctx.scale(w + 230, y + (effects.length ? 390 : 350));
         const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
         shade.addColorStop(0, 'rgba(8, 10, 14, 0.86)');
         shade.addColorStop(0.6, 'rgba(8, 10, 14, 0.66)');
@@ -672,35 +628,28 @@ export class EncounterRenderer {
         ui.drawRule(x, y + 68, w, C.textHighlight, 'left');
         const key = who.name || 'active_char';
         [['hp', who.hp, who.maxHp], ['stamina', who.stamina, who.maxStamina], ['insight', who.insight || 0, who.maxInsight || 100]]
-            .forEach(([id, now, max], i) => {   // three side by side: the picture, a bar under it, the numbers under that
-                const cw = (w - 24) / 3, cx = x + i * (cw + 12), shown = this.getAnimatedValue(`${key}_${id}`, now), s = STATS[id];
-                drawStatIcon(ui, this.loader, id, Math.round(cx + (cw - ICON) / 2), y + 80 + ICON / 2, ICON);
-                ui.drawBar(cx, y + 150, cw, 9, shown, max, s.color, s.dim);
-                const f = ui.fitFraction(shown, max, cw, UITheme.fonts.cardMono);
-                ui.drawText(f.text, cx + cw / 2, y + 184, f.font, C.textMain, 'center');
-            });
-        ui.drawText('Currency', x, y + 220, UITheme.fonts.cardSmall, C.textMuted);
-        ui.drawText(`${currency}`, x + w, y + 220, UITheme.fonts.statValue, C.textHighlight, 'right');
-        this.drawStatusEffects(ctx, ui, effects, x, y + 236, 428);
+            .forEach(([id, now, max], i) => drawVital(ui, this.loader, id, this.getAnimatedValue(`${key}_${id}`, now), max, x, y + 88 + i * 32, w, { color: C.textMain }));
+        ui.drawText('Currency', x, y + 200, UITheme.fonts.cardSmall, C.textMuted);
+        ui.drawText(`${currency}`, x + w, y + 200, UITheme.fonts.statValue, C.textHighlight, 'right');
+        this.drawStatusEffects(ctx, ui, effects, x, y + 220, w);
         ctx.restore();
     }
 
     drawStatusEffects(ctx, ui, effects, x, y, w) {
-        const sheet = this.loader.get('statusEffects'), cell = 64, size = ICON, step = size + 8;   // (one cell of the status_effects sheet, the same the Party and Summary screens use)
+        const sheet = this.loader.get('statusEffects'), cell = 64, size = 32, step = size + 8;   // (one cell of the status_effects sheet, the same the Party and Summary screens use)
         effects.slice(0, Math.floor((w + 8) / step)).forEach((effect, i) => {
             const at = x + i * step;
             StatusTips.track(effect, at, y, size);   // what it does, on hover (ui/statusTooltip.js)
             ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
             ctx.fillRect(at, y, size, size);
             ui.drawRect(at, y, size, size, UITheme.colors.border, false);
-            ctx.imageSmoothingEnabled = false;
             if (sheet && effect.icon && effect.icon.col !== undefined) ctx.drawImage(sheet, effect.icon.col * cell, effect.icon.row * cell, cell, cell, at, y, size, size);
             else ui.drawText(effect.name ? effect.name.charAt(0) : '?', at + size / 2, y + size / 2 + 2, UITheme.fonts.cardSmall, UITheme.colors.textMain, 'center', 'middle');
             if (effect.stacks > 1) {
                 ctx.save();
                 ctx.shadowColor = '#000';
                 ctx.shadowBlur = 5;
-                ui.drawText(`${effect.stacks}`, at + size - 4, y + size - 5, UITheme.fonts.cardMono, '#ffffff', 'right');
+                ui.drawText(`${effect.stacks}`, at + size + 2, y + size + 2, UITheme.fonts.cardMono, '#ffffff', 'right');
                 ctx.restore();
             }
         });

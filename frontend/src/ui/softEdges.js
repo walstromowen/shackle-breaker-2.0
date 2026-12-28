@@ -68,35 +68,3 @@ export function softCell(img, sx, sy, n) {
     cells.set(key, out);
     return out;
 }
-
-const _box = new WeakMap();   // image -> Map("sx,sy,n" -> its figure's place)
-
-/** Where the figure in the cell (sx, sy, n x n) of img is: { top, foot, headX }, its first row, the row under its last, and the middle of its top 24 rows.
-    Worked out once per cell. */
-export function figureBox(img, sx, sy, n) {
-    let cells = _box.get(img);
-    if (!cells) _box.set(img, cells = new Map());
-    const key = `${sx},${sy},${n}`;
-    if (cells.has(key)) return cells.get(key);
-    const box = { top: 0, foot: n, headX: n / 2 };
-    try {
-        const c = document.createElement('canvas'); c.width = c.height = n;
-        const g = c.getContext('2d', { willReadFrequently: true });
-        g.drawImage(img, sx, sy, n, n, 0, 0, n, n);
-        const d = g.getImageData(0, 0, n, n).data;
-        Object.assign(box, boxOf((x, y) => d[(y * n + x) * 4 + 3], n));
-    } catch (e) { /* (an image that cannot be read: the whole cell) */ }
-    cells.set(key, box);
-    return box;
-}
-
-export function boxOf(alphaAt, n) {
-    let top = -1, foot = n, count = 0, sum = 0;
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-        if (alphaAt(x, y) <= 128) continue;
-        if (top < 0) top = y;
-        foot = y + 1;
-        if (y < top + 24) { sum += x; count++; }
-    }
-    return top < 0 ? {} : { top, foot, headX: Math.round(sum / count) };
-}

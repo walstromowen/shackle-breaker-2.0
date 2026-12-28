@@ -1,24 +1,22 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
-import { ATTRIBUTES, drawStatIcon, formatStat, statName, typeName } from '../../ui/statDisplay.js';
+import { ATTRIBUTES, drawStatGrid, drawStatRow } from '../../ui/statDisplay.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { drawEmbers } from '../../ui/particles/embers.js';
-import { drawStatTooltip, statAt } from '../../ui/statTooltip.js';
-import { TooltipSystem } from '../../ui/tooltipSystem.js';
-import { figureBox } from '../../ui/softEdges.js';
+import { drawStatTooltip } from '../../ui/statTooltip.js';
 import { portraitFrame } from '../../ui/animatedPortrait.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 
-/* The character creator is a stage: the character stands in the land their origin comes from (with their companion beside them, once one
+/* The character creator is a stage: the character stands full size in the land their origin comes from (with their companion beside them, once one
    is chosen), their name over them. Down the left, the choices; on the right, what the one under the cursor means, and the numbers it all adds
    up to. The panels are dark glass, so the painting runs behind the whole screen. */
 
 /* The walking figure in the details of LOOK, SEX and COMPANION plays the South-facing animation of the overworld sprite sheet.
    The sheet layout is the one MapRenderer uses: frames of CONFIG.CHARACTER_FRAME (w x h) in a row of 8, and rows in three sets of four
    (idle 0-3, walk 4-7, run 8-11), each set in the order South, East, North, West.
-   fps 10 plays a walk cycle in 0.8 s, the same pace as walking in the overworld. */
-const PREVIEW_ANIM = { state: 'walk', fps: 10 };
+   fps 10 plays a walk cycle in 0.8 s, the same pace as walking in the overworld; scale is a whole-number zoom, so the pixels stay square. */
+const PREVIEW_ANIM = { state: 'walk', fps: 10, scale: 2 };
 
 /* The land behind the stage, by origin: the paintings the battles there are fought in front of (key in main.js) */
 const HOMELAND = { LANG_ALTERIAN: 'castleGroundsBattleDuskBg', LANG_PANZERIAN: 'snowyMountainsBattleNightBg', LANG_NAMUH: 'namuhWastesBattleBg' };
@@ -26,10 +24,8 @@ const HOMELAND = { LANG_ALTERIAN: 'castleGroundsBattleDuskBg', LANG_PANZERIAN: '
 const M = 48;                                            // the margin round the screen
 const PANEL = { y: 48, w: 540, h: 888, pad: 36 };        // both side panels; the corner under the left one belongs to the Back button
 const ROW_H = 62, HEAD_H = 54;                           // a choice, and the heading over a group of them
-/* Every figure and icon is drawn at its own size, one pixel of the art to one of the screen: never enlarged, never shrunk */
-const STAGE = { ground: 700, size: 128 };                // where the feet are, and the size of a figure
-const ICON = 64;
-const STATS_H = 300;                                     // the numbers at the foot of the right panel
+const STAGE = { ground: 880, scale: 4 };                 // where the feet are, and the zoom of the 128 px figures (whole, so the pixels stay square)
+const STATS_H = 338;                                     // the numbers at the foot of the right panel
 const GLASS = 'rgba(8, 10, 14, 0.80)';
 
 const FONT = {
@@ -40,9 +36,6 @@ const FONT = {
     under: '500 25px "Barlow", system-ui, sans-serif',
     detailTitle: '600 50px "Cormorant Garamond", Georgia, serif',
     text: '400 25px "Barlow", system-ui, sans-serif',
-    stat: '400 17px "Barlow", system-ui, sans-serif',
-    number: '600 24px "Barlow", system-ui, sans-serif',
-    extra: '500 20px "Barlow", system-ui, sans-serif',
     keys: '400 22px "Barlow", system-ui, sans-serif'
 };
 
@@ -64,6 +57,7 @@ export class CharacterCreatorRenderer {
             frames: ca.frames || 8,
             row: (firstRow[PREVIEW_ANIM.state] ?? 0) + south,
             fps: PREVIEW_ANIM.fps,
+            scale: PREVIEW_ANIM.scale,
         };
     }
 
@@ -83,21 +77,19 @@ export class CharacterCreatorRenderer {
         drawEmbers(ctx, now / 1000, 0, W, H, 0.8, undefined, 70, 1.3);   // behind the panels: nothing drifts over what is read
         this._drawName(ui, W, controllerState, focusId, now);
         this._drawChoices(ui, controllerState, focusId, now);
-        const { attrRects, itemRects, scrollBounds } = this._drawDetails(ui, W, controllerState, focusId, now);
+        const { attrRects, scrollBounds } = this._drawDetails(ui, W, controllerState, focusId, now);
         this._drawFoot(ui, W, H, focusId);
 
-        // What the number or the item under the mouse is (the keyboard has no cursor on these rows, so a parked pointer is ignored then)
+        // What the attribute under the mouse does (the keyboard has no cursor on these rows, so a parked pointer is ignored then)
         const mouse = controllerState.mouse;
         if (mouse && controllerState.inputMode !== 'keyboard') {
-            const hit = statAt(attrRects, mouse), item = statAt(itemRects, mouse);
+            const hit = Object.keys(attrRects).find(k => {
+                const r = attrRects[k];
+                return mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h;
+            });
             // beside the panel, over the stage: the numbers themselves stay in view
             if (hit) drawStatTooltip(ui, hit, attrRects[hit], { at: { x: W - M - PANEL.w - 24 - 500, y: 360 }, width: 500,
-                rollAttributes: controllerState.previewStats?.attributes || null, difficulty: data.DIFFICULTIES?.[selections.difficultyIdx]?.id || 'normal' });
-            if (item) {
-                const tips = this.tooltips = this.tooltips || new TooltipSystem(ui, this.loader), r = itemRects[item];   // the same card as in the bag
-                tips.ui = ui;
-                tips.render({ loader: this.loader, hoveredHitboxId: item, filteredInventory: [{ defId: r.defId }], member: controllerState.previewEntity }, [{ x: W - M - PANEL.w - 8, y: r.y, w: PANEL.w, h: r.h, id: item, type: 'inventory', index: 0 }]);   // (beside the panel, the icons and numbers stay in view)
-            }
+                rollAttributes: data.BACKGROUNDS?.[selections.backgroundIdx]?.attributes || null, difficulty: data.DIFFICULTIES?.[selections.difficultyIdx]?.id || 'normal' });
         }
 
         if (controllerState.waiting) this._drawWaiting(ui, W, H, controllerState.waiting);
@@ -169,17 +161,17 @@ export class CharacterCreatorRenderer {
         const fade = 0.25 + 0.75 * Math.min(1, (now - this.figure.at) / 220);
         const cx = W / 2;
         // the companion a step behind and to the left: every figure faces that way, so its head is clear of the hero
-        if (mate) this._drawFigure(ui, mate.spritePortrait, cx - 58, STAGE.ground - 10, fade);
-        this._drawFigure(ui, look.spritePortrait, mate ? cx + 58 : cx, STAGE.ground, fade);
+        if (mate) this._drawFigure(ui, mate.spritePortrait, cx - 116, STAGE.ground - 34, fade);
+        this._drawFigure(ui, look.spritePortrait, mate ? cx + 142 : cx, STAGE.ground, fade);
     }
 
     /** One figure standing with its feet at (cx, ground), playing the idle loop it has in battle (ui/animatedPortrait.js). */
     _drawFigure(ui, portraitKey, cx, ground, alpha) {
-        const ctx = ui.ctx, sheet = this.loader.get(portraitKey), size = STAGE.size;
+        const ctx = ui.ctx, sheet = this.loader.get(portraitKey), size = 128 * STAGE.scale;
         ctx.save();
-        ctx.translate(cx, ground - 4);
+        ctx.translate(cx, ground - 14);
         ctx.scale(1, 0.17);
-        const g = ctx.createRadialGradient(0, 0, 5, 0, 0, size * 0.46);
+        const g = ctx.createRadialGradient(0, 0, 20, 0, 0, size * 0.46);
         g.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
         g.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = g;
@@ -191,8 +183,8 @@ export class CharacterCreatorRenderer {
         const fr = portraitFrame(sheet, { key: portraitKey });
         ctx.save();
         ctx.globalAlpha *= alpha;
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(sheet, fr.sx, fr.sy, fr.size, fr.size, Math.round(cx - fr.size / 2), ground - figureBox(sheet, 0, 0, fr.size).foot, fr.size, fr.size);
+        ctx.imageSmoothingEnabled = false; // Keeps pixel art crisp when scaled
+        ctx.drawImage(sheet, fr.sx, fr.sy, fr.size, fr.size, Math.round(cx - size / 2), ground - size, size, size);
         ctx.restore();
     }
 
@@ -364,8 +356,7 @@ export class CharacterCreatorRenderer {
 
         const statsTop = bottom - STATS_H;
         let foot = statsTop - 20;                      // where the words must end: over the pictures, when there are any
-        const itemRects = {};
-        if (items.length) foot = this._drawItems(ui, items, innerX, foot, innerW, itemRects, controllerState) - 18;
+        if (items.length) foot = this._drawItems(ui, items, innerX, foot, innerW) - 18;
         else {
             const step = controllerState.currentStep, look = step === 'companion' ? this._companionLook(controllerState) : step === 'appearance' || step === 'sex' ? this._look(controllerState) : null;
             if (look) foot = this._drawWalker(ui, look.spriteOverworld, innerX, foot, innerW, now) - 18;
@@ -396,46 +387,22 @@ export class CharacterCreatorRenderer {
         if (stats) {
             const total = (v) => (v && typeof v === 'object' ? v.total || 0 : v || 0);
             ui.drawRect(innerX, statsTop, innerW, 1, 'rgba(226, 218, 200, 0.12)', true);
-            const attrs = stats.attributes || stats, bonus = stats.bonus || {}, cell = innerW / 5;
-            const rows = [
-                [['maxHp', 'HP'], ['maxStamina', 'STM'], ['maxInsight', 'INS'], ['speed', 'Speed'], ['critChance', 'Crit']],
-                ATTRIBUTES.map(id => [id, statName(id)])
-            ];
-            rows.forEach((row, r) => row.forEach(([id, name], i) => {
-                const x0 = innerX + i * cell, cx = Math.round(x0 + cell / 2), y = statsTop + 10 + r * 126;
-                attrRects[id] = { x: x0, y, w: cell, h: 122 };
-                drawStatIcon(ui, this.loader, id, cx - ICON / 2, y + ICON / 2, ICON);
-                ui.drawText(name, cx, y + 82, FONT.stat, UITheme.colors.textMuted, 'center', 'alphabetic', cell - 4);
-                this._drawStatNumber(ui, id, total(stats[id] ?? attrs[id]), bonus[id] || 0, cx, y + 110);
-            }));
+            drawStatGrid(ui, this.loader, [
+                { id: 'hp', value: total(stats.maxHp || stats.hp) }, { id: 'stamina', value: total(stats.maxStamina || stats.stamina) },
+                { id: 'insight', value: total(stats.maxInsight || stats.insight) }
+            ], innerX, statsTop + 46, innerW, { cols: 3, gap: 32 });
 
-            // what the trait or the magic adds that none of these numbers shows
-            const extras = (stats.extras || []).map(e => ({ value: e.value, text: e.kind === 'combat' ? statName(e.type) : `${typeName(e.type)} ${e.kind}`, shown: e.kind === 'combat' ? formatStat(e.type, Math.abs(e.value)) : e.kind === 'resistance' ? `${Math.round(Math.abs(e.value) * 100)}%` : Math.abs(e.value) }));
-            if (extras.length) {
-                const ctx = ui.ctx, gap = 22, wide = (t) => { ctx.font = FONT.extra; return ctx.measureText(t).width; };
-                const parts = extras.map(e => ({ name: `${e.text} `, num: `${e.value > 0 ? '+' : '\u2212'}${e.shown}`, good: e.value > 0 }));
-                let px = innerX + (innerW - parts.reduce((n, p) => n + wide(p.name) + wide(p.num), 0) - gap * (parts.length - 1)) / 2;
-                for (const p of parts) {
-                    ui.drawText(p.name, px, statsTop + 280, FONT.extra, UITheme.colors.textMuted, 'left');
-                    px += wide(p.name);
-                    ui.drawText(p.num, px, statsTop + 280, FONT.extra, p.good ? UITheme.colors.success : UITheme.colors.failure, 'left');
-                    px += wide(p.num) + gap;
-                }
-            }
+            const attrs = stats.attributes || stats, ROW = 50;
+            ATTRIBUTES.forEach((id, i) => {
+                const rowY = statsTop + 100 + i * ROW, value = total(attrs[id]);
+                attrRects[id] = { x: innerX - 12, y: rowY - 30, w: innerW + 24, h: ROW };
+                drawStatRow(ui, this.loader, id, value, innerX, rowY, innerW, { icon: 30 });
+                // how much of it there is, against 20: enough to tell two backgrounds apart at a glance
+                ui.drawRect(innerX + 40, rowY + 11, innerW - 40, 3, 'rgba(226, 218, 200, 0.09)', true);
+                ui.drawRect(innerX + 40, rowY + 11, (innerW - 40) * Math.min(1, value / 20), 3, UITheme.colors.borderHighlight, true);
+            });
         }
-        return { attrRects, itemRects, scrollBounds };
-    }
-
-    /** A number with what is added to it beside it: "7 +2", the 7 the background's own and the +2 (gold; a loss red) the trait's, the gear's or the magic's. */
-    _drawStatNumber(ui, id, total, bonus, cx, y) {
-        const ctx = ui.ctx, C = UITheme.colors, own = formatStat(id, total - bonus), more = bonus ? `${bonus > 0 ? '+' : '\u2212'}${formatStat(id, Math.abs(bonus))}` : '';
-        ctx.save();
-        ctx.font = FONT.number;
-        const w1 = ctx.measureText(own).width, w2 = more ? ctx.measureText(more).width + 6 : 0;
-        ctx.restore();
-        const x = cx - (w1 + w2) / 2;
-        ui.drawText(own, x, y, FONT.number, C.textMain, 'left');
-        if (more) ui.drawText(more, x + w1 + 6, y, FONT.number, bonus > 0 ? C.success : C.failure, 'left');
+        return { attrRects, scrollBounds };
     }
 
     /** What the right panel is about: the row's name, the value's, and the things that come with it ({ def, qty }) */
@@ -465,18 +432,15 @@ export class CharacterCreatorRenderer {
         }
     }
 
-    /** The things that come with a choice, as icons with their counts, ending at y = bottom. Returns where they start. `rects` gets each one's place. */
-    _drawItems(ui, items, x, bottom, w, rects, { mouse, inputMode }) {
-        const size = ICON, gap = 3, perRow = Math.floor((w + gap) / (size + gap)), rows = Math.ceil(items.length / perRow);
+    /** The things that come with a choice, as icons with their counts, ending at y = bottom. Returns where they start. */
+    _drawItems(ui, items, x, bottom, w) {
+        const size = 44, gap = 8, perRow = Math.floor((w + gap) / (size + gap)), rows = Math.ceil(items.length / perRow);
         const top = bottom - rows * (size + gap) + gap;
         items.forEach(({ def, qty }, i) => {
             const ix = x + (i % perRow) * (size + gap), iy = top + Math.floor(i / perRow) * (size + gap);
             ui.drawRect(ix, iy, size, size, 'rgba(0, 0, 0, 0.45)', true);
-            ui.ctx.imageSmoothingEnabled = false;
-            ui.drawItemIcon(this.loader, def, ix, iy, size);
-            const r = rects[`ITEM_${i}`] = { x: ix, y: iy, w: size, h: size, defId: def.id };
-            const on = inputMode !== 'keyboard' && !!statAt({ r }, mouse);
-            ui.drawRect(ix + 0.5, iy + 0.5, size - 1, size - 1, on ? UITheme.colors.states.highlightBorder : 'rgba(226, 218, 200, 0.14)', false);
+            ui.drawItemIcon(this.loader, def, ix + 4, iy + 4, size - 8);
+            ui.drawRect(ix + 0.5, iy + 0.5, size - 1, size - 1, 'rgba(226, 218, 200, 0.14)', false);
             if (qty > 1) {
                 ui.ctx.save();
                 ui.ctx.shadowColor = '#000';
@@ -490,15 +454,15 @@ export class CharacterCreatorRenderer {
 
     /** The figure as it walks the world, on a plate ending at y = bottom. Returns where the plate starts. */
     _drawWalker(ui, sheetKey, x, bottom, w, now) {
-        const sheet = this.loader.get(sheetKey), { frameW, frameH, frames, row, fps } = this.sprite;
+        const sheet = this.loader.get(sheetKey), { frameW, frameH, frames, row, fps, scale } = this.sprite;
         if (!sheet) return bottom;
-        const h = frameH + 16, top = bottom - h;
+        const h = frameH * scale, top = bottom - h;
         ui.drawPanel(x, top, w, h, 'rgba(0, 0, 0, 0.35)');
-        ui.drawText('In the world', x + 20, top + h / 2 + 7, '400 21px "Barlow", system-ui, sans-serif', UITheme.colors.textMuted, 'left');
+        ui.drawText('In the world', x + 20, top + 34, '400 21px "Barlow", system-ui, sans-serif', UITheme.colors.textMuted, 'left');
         const f = Math.floor((now / 1000) * fps) % frames, ctx = ui.ctx;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(sheet, f * frameW, row * frameH, frameW, frameH, Math.round(x + w / 2 - frameW / 2), Math.round(top + 8), frameW, frameH);
+        ctx.drawImage(sheet, f * frameW, row * frameH, frameW, frameH, Math.round(x + w / 2 - (frameW * scale) / 2), top, frameW * scale, h);
         ctx.restore();
         return top;
     }
