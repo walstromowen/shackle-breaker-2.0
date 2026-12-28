@@ -56,15 +56,14 @@ export function abilityCostLabel(ab, member, derivedStats) {
     return { text: 'Free', color: UITheme.colors.textMuted };
 }
 
-/** What the card lists. With `opts.places`: also what the ability does on the map and in encounters (shared/abilities/abilityUses.js); one that is
+/** What the card lists. With `opts.places`: also what the ability does on the map (shared/abilities/abilityUses.js); one that is
  *  not for a fight has no accuracy, range or targets to show. */
 function cardChips(ab, opts) {
     const fight = AbilityPreview.getStatChips(ab, opts.member || null, opts.derivedStats || null);
     const use = opts.places && useOf(ab);
     if (!use) return fight;
     const chips = placesOf(ab).battle ? fight : [];
-    if (use.does) chips.push({ label: 'Map:', value: `${use.field} Every ${use.cooldown} s.`, tone: 'accent' });
-    if (use.encounter) chips.push({ label: 'Encounters:', value: use.encounter, tone: 'accent' });
+    chips.push({ label: 'Map:', value: `${use.field} Every ${use.cooldown} s.`, tone: 'accent' });
     return chips;
 }
 

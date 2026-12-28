@@ -16,9 +16,7 @@
                            the thing below notices you first (the spirit).
                            Or leave the dead in peace.
           buried_things -> take the bundle (two rolls of old_grave_loot)
-          sealed_coffin -> [STR 11] pry the lid: success three rolls of loot; failure 60% skeletons, 40% a spirit. [STR 6] smash it in, for whoever can break
-                           rock: the same loot, or the skeletons.
-                           Or leave it sealed.
+          sealed_coffin -> [STR 11] pry the lid: success three rolls of loot; failure 60% skeletons, 40% a spirit. Or leave it sealed.
           bones_rise    -> fight the skeletons (spawn table grave_skeletons), or [DEX 13] scramble out: a success escapes with nothing,
                            a failure and they drag you back into the fight
           spirit_rises  -> [ATT 14] speak to it: a success lets it rest (one roll of the grave goods, less corruption); a failure, the fight.
@@ -28,7 +26,7 @@
    under the others, grave goods or a skeleton.
    Whatever comes out of the ground, the grave is open: the object is destroyed on the button that hands out the loot or starts the fight. Leaving it be,
    leaving the coffin sealed, or a careful dig that only filled your head with noise keeps the stone standing for another try. */
-import { toStage, ableCheck } from './stageKit.js';
+import { toStage } from './stageKit.js';
 
 const HUMANOID = { type: "has_tag", tag: "HUMANOID" };
 // the grave the Hooded Stranger buried his stone under (world.strangerGrave): only there, and only while his quest asks for it
@@ -206,7 +204,6 @@ export const oldGravestone = {
                         { weight: 40, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "spirit_rises" } }] }
                     ]
                 },
-                ableCheck("break", "STR", "strength", 6, "Smash the lid in.", toStage("coffin_opened"), toStage("bones_rise"), { conditions: [HUMANOID] }),
                 {
                     text: "Leave it sealed.",
                     customActionText: "You push the earth back over the lid and step away from the stone.",

@@ -275,7 +275,7 @@ export class OverworldController extends BaseController {
     }
 
     // ---------------------------------------------------------------- abilities on the map (shared/abilities/abilityUses.js)
-    /* An ability with a use on the map (Cut Tree, a Cleave, a Gust...), from its slot, or with Space on what it works. Whoever of the party knows it
+    /* An ability with a use on the map (Cut Tree, Mine, Torchlight, Hide...), from its slot, or with Space on what it works. Whoever of the party knows it
        does it and pays its cost, the same as in a fight. Returns true when it did something. */
     useFieldAbility(ab, target = null) {
         const use = useOf(ab), index = InventorySystem.hotbarSlotOf(fieldEntry(ab.id));
@@ -703,8 +703,7 @@ export class OverworldController extends BaseController {
     }
 
    // --- NEW: Helper to check if party leader has required tool ---
-    /* A tree or a rock is worked by an ability for it on the hotbar (Cut Tree, a Cleave; Mine, an Earthquake), its tool carried by anyone if it takes
-       one. A tool the leader has in hand works without the slot. */
+    /* A tree or a rock is worked by its own ability on the hotbar (Cut Tree, Mine), the tool carried by anyone. A tool the leader has in hand works without the slot. */
     hasRequiredTool(requiredTool) {
         return !requiredTool || !!this.harvestAbilityFor(requiredTool);
     }
@@ -751,7 +750,7 @@ export class OverworldController extends BaseController {
         this.isHarvesting = true;
         this.isLocked = true;
         this.harvestTarget = targetObj;
-        this.harvestDuration = (targetObj.interaction.duration || 1.5) * (ability && !ability.common ? 0.5 : 1);   // (a blow or a spell is quicker than the tool)
+        this.harvestDuration = (targetObj.interaction.duration || 1.5);
         this.harvestTimer = 0;
 
         // Make the character face the object during animation

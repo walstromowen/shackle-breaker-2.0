@@ -250,13 +250,43 @@ export const aftermath = {
             text: "You approach a wounded warrior, still breathing but bleeding badly.",
             decisions: [
                 {
-                    text: "[{by}] Treat the warrior.",
-                    needs: "heal",
+                    text: "[Healing Herb] Treat the warrior.",
                     corruption: -2,   // a kind act: corruption goes down (whatever he does with it)
                     type: "skill_check",
                     attribute: "none",
                     threshold: 8,
                     conditions: [
+                        { type: "has_item", itemId: "healing_herb", qty: 1 },
+                        { type: "has_tag", tag: "HUMANOID" }
+                    ],
+                    successOutcomes: [
+                        {
+                            weight: 100,
+                            results: [
+                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
+                                { type: "MODIFY_CORRUPTION", payload: { amount: -5, target: "active_character" } },
+                                { type: "ADVANCE_STAGE", payload: { stageId: "battle_survivor" } }
+                            ]
+                        }
+                    ],
+                    failureOutcomes: [
+                        {
+                            weight: 100,
+                            results: [
+                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
+                                { type: "ADVANCE_STAGE", payload: { stageId: "warrior_betrayal_ambush" } }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    text: "[Mending Tide] [ATN] Close his wounds.",
+                    corruption: -2,   // a kind act: corruption goes down (whatever he does with it)
+                    type: "skill_check",
+                    attribute: "attunement",
+                    threshold: 8,
+                    conditions: [
+                        { type: "has_ability", abilityId: "mending_tide" },
                         { type: "has_tag", tag: "HUMANOID" }
                     ],
                     successOutcomes: [

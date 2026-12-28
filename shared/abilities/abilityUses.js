@@ -1,48 +1,36 @@
-// shared/abilities/abilityUses.js: one list of abilities (abilityDefinitions.js), used in three places. What an ability does in a FIGHT is its own
-// `effects`. What it is good for outside one is its `use`: a Cleave cuts, a Fireball burns, a Gust sweeps. This file says what each use does:
-//   on the MAP        from the hotbar (OverworldController.useFieldAbility): fell a tree, light the way, heal the party...
-//   in an ENCOUNTER   a choice with `needs: 'fire'` is open to whoever can do that, by a spell, a tool or something in the bag (waysTo)
-// It costs the same wherever it is used: the ability's own `cost`, scaled to the user as in a fight (AbilityModel.scaleCost).
+// shared/abilities/abilityUses.js: abilities on the MAP. There is one list of abilities (abilityDefinitions.js); most are for a fight only. One with a
+// `use` also goes on the hotbar (OverworldController.useFieldAbility):
+//   everyone's own (`common: true`): Cut Tree, Mine, Forage, Torchlight. `needs` says what they take: { tool: 'axe' } carried by anyone, or
+//                 { item: 'torch' } used up. Trees and rocks are worked by Cut Tree and Mine alone: no attack does it.
+//   a character's: the few whose nature it is. Healing heals, Hide hides, Radiance lights, a Gust sweeps.
+// It costs the same as in a fight: the ability's own `cost`, scaled to the user (AbilityModel.scaleCost).
+// Encounters do not use this: each writes its own choices, some with the condition `has_ability` or `has_item` (story/encounterDefinitions.js).
 //
-// To give an ability a second life: write `use: 'cut'` in its definition. A new use is an entry here (and a `does` in OverworldController).
-// An ability with `common: true` is everyone's (Cut Tree, Mine, Torchlight, Forage); `needs` says what it takes: { tool: 'axe' } carried by
-// anyone, or { item: 'torch' } used up.
+// To give an ability a use on the map: write `use: 'heal'` in its definition. A new use is an entry here (and a `does` in OverworldController).
 import { AbilityDefinitions } from './abilityDefinitions.js';
 import { AbilityModel } from './abilityModel.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
 import { gameState } from '../core/gameState.js';
 
 //   does: 'harvest' works the thing in front that asks for `tool` | 'gather' picks up all within `reach` tiles | 'kindle' a light for `hours`
-//         'cast' the ability's own effects | 'hide' unseen for `seconds`   (none: it has no use on the map)
-//   cooldown: seconds until that ability can be used on the map again.   field / encounter: what the player is told it does in each place
+//         'cast' the ability's own effects | 'hide' unseen for `seconds`
+//   cooldown: seconds until that ability can be used on the map again.   field: what the player is told it does
 export const USES = {
-    cut: { name: 'Cut', does: 'harvest', tool: 'axe', cooldown: 6, nothing: 'Face a tree to cut it down.',
-        field: 'Fells the tree in front of you.', encounter: 'Cuts through what is in the way.' },
-    break: { name: 'Break', does: 'harvest', tool: 'pickaxe', cooldown: 6, nothing: 'Face a boulder or an ore deposit to break it.',
-        field: 'Breaks the boulder or ore in front of you.', encounter: 'Breaks open what is shut or blocked.' },
-    fire: { name: 'Fire', does: 'kindle', hours: 4, cooldown: 10, light: { radius: 6, color: '255, 130, 40', maxAlpha: 0.7, flickerAmp: 0.5, flickerSpeed: 0.12 },
-        field: 'Lights your way for four hours.', encounter: 'Burns, thaws and lights.' },
-    light: { name: 'Light', does: 'kindle', hours: 8, cooldown: 10, light: { radius: 8, color: '255, 240, 200', maxAlpha: 0.8 },
-        field: 'Lights your way for eight hours.', encounter: 'Lights what is dark.' },
-    heal: { name: 'Heal', does: 'cast', cooldown: 30, field: 'Works as it does in battle.', encounter: 'Tends wounds.' },
-    wind: { name: 'Wind', does: 'gather', reach: 5, cooldown: 15, nothing: 'There is nothing here to sweep in.',
-        field: 'Sweeps in everything loose within five tiles.', encounter: 'Turns the wind.' },
-    gather: { name: 'Gather', does: 'gather', reach: 3, cooldown: 15, nothing: 'There is nothing to gather here.',
-        field: 'Gathers everything loose within three tiles.' },
-    hide: { name: 'Hide', does: 'hide', seconds: 12, cooldown: 45, field: 'Patrols do not see you for 12 seconds.' },
-    freeze: { name: 'Freeze', encounter: 'Freezes water and loose ground.' },
-    scare: { name: 'Scare', encounter: 'Drives off man and beast.' }
+    chop: { does: 'harvest', tool: 'axe', cooldown: 6, nothing: 'Face a tree to cut it down.', field: 'Fells the tree in front of you.' },
+    mine: { does: 'harvest', tool: 'pickaxe', cooldown: 6, nothing: 'Face a boulder or an ore deposit to mine it.', field: 'Breaks the boulder or ore in front of you.' },
+    light: { does: 'kindle', hours: 8, cooldown: 10, light: { radius: 8, color: '255, 240, 200', maxAlpha: 0.8 }, field: 'Lights your way for eight hours.' },
+    heal: { does: 'cast', cooldown: 30, field: 'Heals as it does in battle.' },
+    wind: { does: 'gather', reach: 5, cooldown: 15, nothing: 'There is nothing here to sweep in.', field: 'Sweeps in everything loose within five tiles.' },
+    gather: { does: 'gather', reach: 3, cooldown: 15, nothing: 'There is nothing to gather here.', field: 'Gathers everything loose within three tiles.' },
+    hide: { does: 'hide', seconds: 12, cooldown: 45, field: 'Patrols do not see you for 12 seconds.' }
 };
 
 export const useOf = (def) => (def && USES[def.use]) || null;
 /** The abilities everyone has. */
 export const COMMON_ABILITIES = Object.values(AbilityDefinitions).filter(d => d.common);
 
-/** Where an ability can be used: { battle, field, encounter }. */
-export function placesOf(def) {
-    const use = useOf(def);
-    return { battle: !!def && AbilityModel.contextOf(def) !== 'overworld', field: !!(use && use.does), encounter: !!(use && use.encounter) };
-}
+/** Where an ability can be used: { battle, field }. */
+export const placesOf = (def) => ({ battle: !!def && AbilityModel.contextOf(def) !== 'overworld', field: !!useOf(def) });
 
 // ---------------------------------------------------------------- who can do it, and what it takes
 const living = () => (gameState.party?.members || []).filter(m => m && m.hp > 0 && !m.shackled);
@@ -79,25 +67,20 @@ const inBag = (id) => (gameState.party?.inventory || []).some(i => i && i.defId 
 /** Is what a common ability needs there (its tool, one of its item)? */
 export const hasNeeds = (def) => !def.needs || (def.needs.tool ? !!carriedTool(def.needs.tool) : inBag(def.needs.item));
 
-/**
- * The ways `who` (the character an encounter is about) can do `use` (one, or a list of them), the best first: what they can do themselves (the
- * cheapest first), then with a tool the party carries, then by using something up. Each: { label, picture, def, cost } or { label, picture, item, left }.
- */
-export function waysTo(use, who) {
-    const uses = [].concat(use), fits = (def) => !!def && uses.includes(def.use);
-    if (!who) return [];
-    const price = (def) => { const c = costOf(def, who); return POOLS.reduce((n, r) => n + (c[r] || 0), 0); };
-    const own = (who.abilities || []).map(a => AbilityDefinitions[a.id]).filter(d => fits(d) && !d.common && !shortOf(d, who)).sort((a, b) => price(a) - price(b));
-    const tools = COMMON_ABILITIES.filter(d => fits(d) && d.needs?.tool && hasNeeds(d) && !shortOf(d, who));
-    const items = [...new Set((gameState.party?.inventory || []).map(i => i && i.defId))].map(id => ItemDefinitions[id])
-        .filter(it => it && fits(AbilityDefinitions[it.useAbility]) && inBag(it.id)).sort((a, b) => (a.value || 0) - (b.value || 0));
-    const left = (id) => gameState.party.inventory.reduce((n, i) => n + (i && i.defId === id ? i.qty ?? 1 : 0), 0);
-    return [...own.map(def => ({ label: def.name, picture: pictureOf(def), def, cost: costOf(def, who) })),
-        ...tools.map(def => ({ def, cost: costOf(def, who), tool: ItemDefinitions[carriedTool(def.needs.tool)] })).map(w => ({ label: w.tool.name, picture: w.tool, def: w.def, cost: w.cost })),
-        ...items.map(it => ({ label: it.name, picture: it, item: it.id, left: left(it.id) }))];
+// ---------------------------------------------------------------- in an encounter: the choices with `has_ability` or `has_item` (story/encounters)
+const conditionOf = (decision, type) => (decision?.conditions || []).find(c => c.type === type) || null;
+/** The ability a choice is made with (its `has_ability` condition), or null. */
+export const abilityOfChoice = (decision) => AbilityDefinitions[conditionOf(decision, 'has_ability')?.abilityId] || null;
+/** Can `who` use it now: it is one of theirs, and they can pay for it? */
+export const canUse = (who, def) => !!who && !!def && knows(who, def) && !shortOf(def, who);
+/** What a choice is made with, to be shown beside it: { label, picture, cost } for an ability, { label, picture, left } for an item it names, or null. */
+export function wayOf(decision, who) {
+    const def = abilityOfChoice(decision);
+    if (def) return { label: def.name, picture: pictureOf(def), cost: who ? costOf(def, who) : {} };
+    const item = ItemDefinitions[conditionOf(decision, 'has_item')?.itemId];
+    if (!item || !String(decision.text).startsWith(`[${item.name}]`)) return null;
+    return { label: item.name, picture: item, left: (gameState.party?.inventory || []).reduce((n, i) => n + (i && i.defId === item.id ? i.qty ?? 1 : 0), 0) };
 }
-/** The way a choice with `needs` will be done: the first of waysTo, or only a name (another player's screen, which sees no way of its own). */
-export const wayFor = (use, who) => waysTo(use, who)[0] || { label: [].concat(use).map(u => USES[u]?.name || u)[0], picture: null };
 
 // ---------------------------------------------------------------- on the hotbar (gameState.player.hotbar): 'ability:<id>', beside items by their own ids
 const PREFIX = 'ability:';

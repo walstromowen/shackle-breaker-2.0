@@ -1,12 +1,12 @@
-// backend/test/fieldabilities.test.js: `npm test`. One list of abilities, by their `use` (shared/abilities/abilityUses.js):
-// on the overworld hotbar (a tool or a torch goes on it as its ability; each costs what it costs in a fight, rests, and refuses with a reason) and as
-// the choices of encounters.
+// backend/test/fieldabilities.test.js: `npm test`. Abilities with a use on the map (shared/abilities/abilityUses.js), on the overworld hotbar: a tool or
+// a torch goes on it as its ability; each costs what it costs in a fight, rests, and refuses with a reason. And the choices of encounters that are
+// made with an ability (`has_ability`).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState } from '../../shared/core/gameState.js';
 import { InventorySystem } from '../../shared/items/inventorySystem.js';
 import { EntityFactory } from '../../shared/characters/entityFactory.js';
-import { USES, COMMON_ABILITIES, useOf, placesOf, costOf, waysTo, fieldEntry, hotbarDef } from '../../shared/abilities/abilityUses.js';
+import { USES, COMMON_ABILITIES, useOf, placesOf, costOf, wayOf, fieldEntry, hotbarDef } from '../../shared/abilities/abilityUses.js';
 import { AbilityDefinitions } from '../../shared/abilities/abilityDefinitions.js';
 import { AbilityFactory } from '../../shared/abilities/abilityFactory.js';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
@@ -38,9 +38,10 @@ test('every tool a map object asks for has its ability, and each ability has a p
     for (const ab of Object.values(AbilityDefinitions).filter(d => d.use)) {
         const use = useOf(ab);
         assert.ok(use, `${ab.id}: ${ab.use}`);
-        assert.ok(use.does ? use.field && use.cooldown > 0 : use.encounter, ab.use);
-        if (placesOf(ab).field) assert.equal(hotbarDef(fieldEntry(ab.id)).name, ab.name);
+        assert.ok(use.does && use.field && use.cooldown > 0, ab.use);
+        assert.equal(hotbarDef(fieldEntry(ab.id)).name, ab.name);
         if (!ab.common) assert.ok(placesOf(ab).battle, ab.id);
+        if (use.does === 'harvest') assert.ok(ab.common, `${ab.id}: trees and rocks are worked by Cut Tree and Mine alone`);
     }
     for (const u of Object.keys(USES)) assert.ok(Object.values(AbilityDefinitions).some(d => d.use === u), `${u}: someone can do it`);
 });
@@ -145,22 +146,20 @@ test('the character screen puts a field ability on the hotbar', () => {
 
 const learn = (who, ...ids) => who.addAbilities(AbilityFactory.createAbilities(ids));
 
-test("a character's own skill does it too: whoever knows it, at its cost in a fight", () => {
+test("a few of a character's own abilities work on the map: whoever knows it does it, at its cost in a fight", () => {
     const ow = field(tree), hero = gameState.party.members[0], mage = EntityFactory.create('HUMANOID', { name: 'Corin', level: 5 });
     gameState.party.members.push(mage);
-    InventorySystem.setHotbarSlot(0, 'ability:cleave');
-    assert.equal(ow.getHotbarInfo()[0].ready, false);
-    assert.equal(ow.useHotbarSlot(0), false);
-    assert.match(last(ow), /Nobody in the party knows Cleave/);
-    learn(mage, 'cleave', 'gust', 'mending_tide', 'hide', 'fireball');
-    assert.ok(ow.hasRequiredTool('axe'), 'no axe needed');
-    ow.startHarvest(tree);
-    assert.equal(ow.harvestDuration, 0.5, 'quicker than the axe');
-    ow.completeHarvest();
-    assert.equal(hero.stamina, hero.maxStamina);
-    assert.equal(mage.stamina, mage.maxStamina - costOf(AbilityDefinitions.cleave, mage).stamina);
-
     InventorySystem.setHotbarSlot(1, 'ability:mending_tide');
+    assert.equal(ow.getHotbarInfo()[1].ready, false);
+    assert.equal(ow.useHotbarSlot(1), false);
+    assert.match(last(ow), /Nobody in the party knows Mending Tide/);
+    learn(mage, 'cleave', 'whirlwind_slash', 'earthquake', 'gust', 'mending_tide', 'hide', 'fireball');
+
+    // no attack fells a tree: it has no place on the hotbar at all
+    for (const id of ['cleave', 'whirlwind_slash', 'earthquake', 'fireball']) assert.equal(hotbarDef(fieldEntry(id)), null, id);
+    InventorySystem.setHotbarSlot(0, 'ability:cleave');
+    assert.equal(ow.hasRequiredTool('axe'), false);
+
     mage.insight = mage.maxInsight;
     hero.hp = 1;
     assert.equal(ow.useHotbarSlot(1), true, last(ow));
@@ -170,10 +169,6 @@ test("a character's own skill does it too: whoever knows it, at its cost in a fi
     InventorySystem.setHotbarSlot(2, 'ability:gust');
     assert.equal(ow.useHotbarSlot(2), false);
     assert.match(last(ow), /Corin has too little insight/);
-    mage.insight = mage.maxInsight;
-    InventorySystem.setHotbarSlot(3, 'ability:fireball');
-    assert.equal(ow.useHotbarSlot(3), true, last(ow));
-    assert.ok(AbilitySystem.getWorldBuffs().some(b => b.light));
 
     InventorySystem.setHotbarSlot(4, 'ability:hide');
     mage.stamina = mage.maxStamina;
@@ -185,39 +180,38 @@ test("a character's own skill does it too: whoever knows it, at its cost in a fi
     assert.equal(ow.seesPlayer(guard, 'ahead'), true);
 });
 
-test('an encounter asks for a use: a skill first, then a tool, then what is in the bag, and it costs that', () => {
+test('an encounter choice made with an ability: only for who knows it and can pay, and it costs them that', () => {
     field();
-    const hero = gameState.party.members[0], label = (use) => waysTo(use, hero).map(w => w.label);
-    const burn = encounterDefinitions.webbed_chest.stages.discovery.decisions.find(d => d.needs === 'fire');
-    const pay = () => EncounterLogic.resolveResults([{ type: 'USE_ABILITY', payload: { use: burn.needs } }], { context: {} }, null);
-    assert.equal(EncounterLogic.checkConditions(burn, {}), false);
-    InventorySystem.addItem('torch', 2);
-    assert.equal(EncounterLogic.checkConditions(burn, {}), true);
-    pay();
-    assert.equal(InventorySystem.countItem('torch'), 1);
-    learn(hero, 'fireball');
+    const hero = gameState.party.members[0], choices = encounterDefinitions.webbed_chest.stages.discovery.decisions;
+    const burn = choices.find(d => /^\[Fireball\]/.test(d.text)), torch = choices.find(d => /^\[Torch\]/.test(d.text));
     hero.insight = hero.maxInsight;
-    assert.deepEqual(label('fire'), ['Fireball', 'Torch']);
-    pay();
-    assert.equal(InventorySystem.countItem('torch'), 1);
-    assert.equal(hero.insight, hero.maxInsight - costOf(AbilityDefinitions.fireball, hero).insight);
-    hero.insight = 0;
-    assert.deepEqual(label('fire'), ['Torch'], 'too tired for the spell: the torch');
-    InventorySystem.addItem('pickaxe', 1);
-    assert.deepEqual(label('break'), ['Pickaxe']);
-    InventorySystem.addItem('healing_herb', 1);
-    assert.deepEqual(label('heal'), ['Healing Herb']);
-    assert.deepEqual(label('scare'), []);
+    assert.equal(EncounterLogic.checkConditions(burn, {}), false, 'not known');
+    assert.equal(EncounterLogic.checkConditions(torch, {}), false, 'none carried');
+    InventorySystem.addItem('torch', 2);
+    assert.equal(EncounterLogic.checkConditions(torch, {}), true);
+    assert.deepEqual([wayOf(torch, hero).label, wayOf(torch, hero).left], ['Torch', 2]);
+    learn(hero, 'fireball');
+    assert.equal(EncounterLogic.checkConditions(burn, {}), true);
+    const cost = costOf(AbilityDefinitions.fireball, hero).insight;
+    assert.deepEqual([wayOf(burn, hero).label, wayOf(burn, hero).cost.insight], ['Fireball', cost]);
+    EncounterLogic.resolveResults([{ type: 'USE_ABILITY', payload: { abilityId: 'fireball' } }], { context: {} }, null);
+    assert.equal(hero.insight, hero.maxInsight - cost);
+    hero.insight = cost - 1;
+    assert.equal(EncounterLogic.checkConditions(burn, {}), false, 'too little insight for it');
+    assert.equal(wayOf(choices[0], hero), null, 'a plain check is made with nothing');
 });
 
-test('every choice that asks for a use asks for one that encounters know, and says how it is done', () => {
+test('every encounter choice made with an ability names it, and is a roll on an attribute', () => {
     let n = 0;
     for (const [id, e] of Object.entries(encounterDefinitions)) for (const [sid, stage] of Object.entries(e.stages || {})) for (const d of stage.decisions || []) {
-        assert.equal(/\{by\}/.test(d.text || ''), !!d.needs, `${id}/${sid}: ${d.text}`);
-        if (!d.needs) continue;
+        const cond = (d.conditions || []).find(c => c.type === 'has_ability');
+        if (!cond) continue;
         n++;
-        for (const u of [].concat(d.needs)) assert.ok(USES[u]?.encounter, `${id}/${sid}: ${u}`);
-        for (const o of [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])]) for (const r of o.results) if (r.type === 'ADVANCE_STAGE') assert.ok(e.stages[r.payload.stageId], `${id}: ${r.payload.stageId}`);
+        const at = `${id}/${sid}: ${d.text}`, def = AbilityDefinitions[cond.abilityId];
+        assert.ok(def && placesOf(def).battle, at);
+        assert.ok(new RegExp(`^\\[${def.name}\\] \\[(VIG|STR|DEX|INT|ATN|ATT)\\] `).test(d.text), at);
+        assert.ok(d.type === 'skill_check' && d.attribute !== 'none' && d.threshold > 0, at);
+        for (const o of [...d.successOutcomes, ...d.failureOutcomes]) for (const r of o.results) if (r.type === 'ADVANCE_STAGE') assert.ok(e.stages[r.payload.stageId], `${at}: ${r.payload.stageId}`);
     }
-    assert.ok(n > 10);
+    assert.ok(n >= 9);
 });

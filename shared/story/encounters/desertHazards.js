@@ -11,7 +11,7 @@
                throws you, or brings the locusts), and so is leaving its eye without the fight [DEX 12] (a miss and it throws you).
 
    Art: assets/icons/encounters/quicksand.png and cyclone.png (one 128 px picture each, placeholders: tools/art/desertHazards.py). */
-import { toStage, END, able, ableCheck } from './stageKit.js';
+import { toStage, END, byAbility } from './stageKit.js';
 const end = (text, results = []) => [{ text, outcomes: [{ weight: 100, results: [...results, END] }] }];
 const IMG = { col: 0, row: 0 };
 
@@ -49,8 +49,10 @@ export const quicksand = {
                 conditions: [{ type: "has_item", itemId: "escape_rope", qty: 1 }],
                 outcomes: toStage("roped")
             },
-            able("freeze", "Freeze the sand solid, and climb out.", toStage("frozen"))
+            byAbility("ice_shard", "INT", "intelligence", 8, "Freeze the sand around you, and climb out.", toStage("frozen"), toStage("deeper"))
         ], { effect: "shake" }),
+        frozen: qs("Frost runs out from your hands and the sand stops, all at once, hard as a floor. You break your legs out of it and climb onto firm ground while it holds.",
+            end("Move on, carefully.")),
         hauled: qs("You drag one leg free, then the other, and haul yourself out onto firm ground, gasping. Your legs shake for a long while afterwards.",
             end("Move on, carefully.", [{ type: "MODIFY_VITALS", payload: { stamina: -20, isPercentageOfMax: true } }])),
         crawled: qs("Flat on your belly, you inch toward firm ground a hand's width at a time. It takes forever. It works.",
@@ -60,8 +62,6 @@ export const quicksand = {
                 { type: "MODIFY_CURRENCY", payload: { amount: 60 } },
                 { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "desert", rolls: 1 } }
             ])),
-        frozen: qs("Frost runs out from your hands and the sand stops, all at once, hard as a floor. You break your legs out of it and climb onto firm ground while it holds.",
-            end("Move on, carefully.")),
         roped: qs("The rope bites around a jutting rock. Hand over hand, you pull yourself free. The sand keeps the rope.",
             end("Move on, carefully.", [{ type: "REMOVE_ITEM", payload: { itemId: "escape_rope", qty: 1 } }])),
         deeper: qs("You thrash, and the sand closes over your waist, then your chest. By the time you claw your way out onto firm ground you are bruised, spent, and coughing sand.",
@@ -94,7 +94,7 @@ export const cyclone = {
                 successOutcomes: toStage("seized"),
                 failureOutcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "thrown" } }] }, { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "swarm" } }] }]
             },
-            ableCheck("wind", "ATT", "attunement", 8, "Turn your own wind on it, and open a way in.", toStage("eye"), toStage("thrown")),
+            byAbility("gust", "ATN", "attunement", 8, "Turn your own wind on it, and open a way in.", toStage("eye"), toStage("thrown")),
             {
                 text: "[DEX] Time the gusts and dash through its eye.",
                 type: "skill_check", attribute: "dexterity", threshold: 14,

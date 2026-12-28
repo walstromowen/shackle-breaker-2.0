@@ -1,6 +1,6 @@
 /**
  * shared/abilities/abilityDefinitions.js
- * CENTRAL REGISTRY FOR ABILITIES: what each does in a fight, and by its `use` on the map and in encounters (abilityUses.js)
+ * CENTRAL REGISTRY FOR ABILITIES: what each does in a fight, and by its `use` on the map (abilityUses.js)
  * Organized by Damage Type and Utility Function
  */
 
@@ -53,7 +53,7 @@ export const AbilityDefinitions = {
         effects: [{ type: "damage", damageType: "blunt", power: 1.0, statScaling: { attacker: "defense", target: "defense" } }]
     },
     "reckless_charge": {
-        id: "reckless_charge", use: "break",
+        id: "reckless_charge",
         name: "Reckless Charge",
         description: "A massive slam that hurts the user due to impact.",
         range: "melee",
@@ -68,7 +68,7 @@ export const AbilityDefinitions = {
     },
     // A blow meant for a raised guard: against a Fortified target it shatters the guard (the status is gone) and lands far harder.
     "guard_break": {
-        id: "guard_break", use: "break",
+        id: "guard_break",
         name: "Guard Break",
         description: "A crushing blow aimed at the guard. Against a Fortified target it shatters the guard and deals heavy bonus damage.",
         range: "melee",
@@ -97,7 +97,7 @@ export const AbilityDefinitions = {
         effects: [{ type: "damage", damageType: "blunt", power: 1.85 }]
     },
     "fire_punch": {
-        id: "fire_punch", use: "fire",
+        id: "fire_punch",
         name: "Fire Punch",
         description: "A heavy physical strike cloaked in flames. Has a chance to burn the target.",
         range: "melee",
@@ -191,7 +191,7 @@ export const AbilityDefinitions = {
     },
     // A spin with the blade held out: every enemy on the field takes a cut of middling weight.
     "whirlwind_slash": {
-        id: "whirlwind_slash", use: "cut",
+        id: "whirlwind_slash",
         name: "Whirlwind Slash",
         description: "Spin with the blade held wide, cutting every enemy on the field.",
         range: "melee",
@@ -240,7 +240,7 @@ export const AbilityDefinitions = {
     },
     // A leap and a falling cut: the hardest single slash there is, at a heavy price in stamina, and the landing leaves the wielder open (Vulnerable).
     "leaping_slash": {
-        id: "leaping_slash", use: "cut",
+        id: "leaping_slash",
         name: "Leaping Slash",
         description: "Leap high and bring the blade down with your whole weight. Hits very hard and costs a lot of stamina, but the landing leaves you Vulnerable.",
         range: "melee",
@@ -256,7 +256,7 @@ export const AbilityDefinitions = {
         selfStatusEffects: [{ id: "vulnerable", chance: 1.0, duration: 2 }]
     },
     "cleave": {
-        id: "cleave", use: "cut",
+        id: "cleave",
         name: "Cleave",
         description: "Swing wide to strike two enemies at once.",
         range: "melee",
@@ -333,7 +333,7 @@ export const AbilityDefinitions = {
     },
     // The Infernus Sentinels' (boss) cry: Intimidate on the whole enemy party at once.
     "mass_fear": {
-        id: "mass_fear", use: "scare",
+        id: "mass_fear",
         name: "Mass Fear",
         description: "A dread that falls on every enemy at once, weakening each of their slash, blunt and pierce attacks by 20% for 3 turns (more if they are already weakened).",
         range: "ranged",
@@ -348,7 +348,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "weakened", chance: 1.0, duration: 3 }]
     },
     "intimidate": {
-        id: "intimidate", use: "scare",
+        id: "intimidate",
         name: "Intimidate",
         description: "A terrifying display that lowers a single target's attack power by 20% for 5 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
         range: "ranged",
@@ -363,7 +363,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "weakened", chance: 1.0, duration: 5 }]
     },
     "howl": {
-        id: "howl", use: "scare",
+        id: "howl",
         name: "Howl",
         description: "A primal howl that awakens a target's fighting spirit, raising their attack power by 20% for 5 turns. Using it again raises it a level (35%, then 50%) and resets the turns.",
         range: "ranged",
@@ -651,7 +651,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "evasive", chance: 1.0, duration: 3 }]   // a group buff lasts 3 turns
     },
     "tempest": {
-        id: "tempest", use: "wind",
+        id: "tempest",
         name: "Tempest",
         description: "Loose a howling storm on every enemy. Has a chance to slow each of them.",
         range: "ranged",
@@ -718,7 +718,7 @@ export const AbilityDefinitions = {
     },
     // ICE
     "glacial_spike": {
-        id: "glacial_spike", use: "freeze",
+        id: "glacial_spike",
         name: "Glacial Spike",
         description: "Drive a great spike of ice into one enemy. Slow to form and heavy, with a good chance to freeze.",
         range: "ranged",
@@ -749,7 +749,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "fortified", chance: 1.0, duration: 3 }]
     },
     "blizzard": {
-        id: "blizzard", use: "freeze",
+        id: "blizzard",
         name: "Blizzard",
         description: "Bury every enemy in a howling blizzard. It slows them all, with a chance to freeze each.",
         range: "ranged",
@@ -894,7 +894,7 @@ export const AbilityDefinitions = {
     // 6. MAGICAL - FIRE
     // =========================================================================
     "fireball": {
-        id: "fireball", use: "fire",
+        id: "fireball",
         name: "Fireball",
         description: "Hurl a glob of volatile flame. Deals high damage with a chance to burn.",
         range: "ranged",
@@ -910,7 +910,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "burn", chance: 0.3, duration: 3 }]
     },
     "meteor_shower": {
-        id: "meteor_shower", use: "fire",
+        id: "meteor_shower",
         name: "Meteor Shower",
         description: "Calls down fiery meteors from the sky, striking random enemies 3 to 5 times.",
         range: "ranged",
@@ -927,7 +927,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "burn", chance: 0.25, duration: 3 }]
     },
     "inferno": {
-        id: "inferno", use: "fire",
+        id: "inferno",
         name: "Inferno",
         description: "Unleashes a devastating firestorm on all active targets. The intense heat damages the caster as well.",
         range: "ranged",
@@ -942,7 +942,7 @@ export const AbilityDefinitions = {
         effects: [{ type: "damage", damageType: "fire", power: 1.6, recoil: 0.30 }]   // was 2.5
     },
     "flamethrower": {
-        id: "flamethrower", use: "fire",
+        id: "flamethrower",
         name: "Flamethrower",
         description: "Spews a continuous stream of fire at two enemies.",
         range: "ranged",
@@ -958,7 +958,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "burn", chance: 0.35, duration: 3 }]
     },
     "immolate": {
-        id: "immolate", use: "fire",
+        id: "immolate",
         name: "Immolate",
         description: "Wrap one enemy in a roaring column of fire. Heavy damage, and it is sure to burn.",
         range: "ranged",
@@ -1013,7 +1013,7 @@ export const AbilityDefinitions = {
     // 8. MAGICAL - ICE
     // =========================================================================
     "ice_shard": {
-        id: "ice_shard", use: "freeze",
+        id: "ice_shard",
         name: "Ice Shard",
         description: "Hurls a jagged shard of ice. Deals damage and has a chance to freeze the target.",
         range: "ranged",
@@ -1029,7 +1029,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "frozen", chance: 0.25, duration: 2 }]
     },
     "frigid_gale": {
-        id: "frigid_gale", use: "freeze",
+        id: "frigid_gale",
         name: "Frigid Gale",
         description: "A blast of freezing wind that strikes up to two enemies and slows them.",
         range: "ranged",
@@ -1085,7 +1085,7 @@ export const AbilityDefinitions = {
     // 10. MAGICAL - EARTH
     // =========================================================================
     "earthquake": {
-        id: "earthquake", use: "break",
+        id: "earthquake",
         name: "Earthquake",
         description: "Shake the ground to damage the entire enemy party.",
         range: "ranged",
@@ -1149,7 +1149,7 @@ export const AbilityDefinitions = {
     },
     // The Infernus Sentinels' (boss) blow: a stone fist that crushes (blunt) and grinds (earth) into the target's magic, sapping their insight into its own.
     "sapping_slam": {
-        id: "sapping_slam", use: "break",
+        id: "sapping_slam",
         name: "Sapping Slam",
         description: "A crushing blow of living stone. Deals blunt damage, then grinds earth into the target's magic, draining their insight; half of what it drains becomes its own stamina.",
         range: "melee",
@@ -1167,7 +1167,7 @@ export const AbilityDefinitions = {
         ]
     },
     "boulder_throw": {
-        id: "boulder_throw", use: "break",
+        id: "boulder_throw",
         name: "Boulder Throw",
         description: "Hurls a massive rock at the target. Medium accuracy, but has a high chance to knock the target over.",
         range: "ranged",
@@ -1209,7 +1209,7 @@ export const AbilityDefinitions = {
         effects: [{ type: "damage", damageType: "wind", power: 1.8 }]
     },
     "hurricane": {
-        id: "hurricane", use: "wind",
+        id: "hurricane",
         name: "Hurricane",
         description: "Raise a hurricane over the whole enemy line. Heavy wind damage to every enemy, with a good chance to knock each off its feet.",
         range: "ranged",
@@ -1384,7 +1384,7 @@ export const AbilityDefinitions = {
         ]
     },
     "item_bandage": {
-        id: "item_bandage", use: "heal",
+        id: "item_bandage",
         name: "Bandage",
         description: "Bind a wound, stop it bleeding and restore a little health.",
         range: "ranged",
@@ -1463,7 +1463,7 @@ export const AbilityDefinitions = {
         statusEffects: [{ id: "enraged", chance: 1.0, duration: 10, battleOnly: true }]
     },
     "minor_heal": {
-        id: "minor_heal", use: "heal",
+        id: "minor_heal",
         name: "Minor Heal",
         description: "Restores a tenth of the user's health.",
         range: "ranged",
@@ -1505,7 +1505,7 @@ export const AbilityDefinitions = {
         effects: [{ type: "recover", resource: "insight", calculation: "percent", power: 0.1 }]
     },
     "moderate_heal": {
-        id: "moderate_heal", use: "heal",
+        id: "moderate_heal",
         name: "Moderate Heal",
         description: "Restores half of the user's health.",
         range: "ranged",
@@ -1775,7 +1775,7 @@ export const AbilityDefinitions = {
     },
     // What everyone can do on the map (`common`), and what it takes (`needs`): abilities/abilityUses.js
     "cut_tree": {
-        id: "cut_tree", use: "cut", common: true, needs: { tool: "axe" },
+        id: "cut_tree", use: "chop", common: true, needs: { tool: "axe" },
         name: "Cut Tree",
         icon: { col: 19, row: 16 },   // tools/art/fieldAbilityIcons.py
         description: "Fell a tree for its wood. Needs an axe in the bag or in hand.",
@@ -1788,7 +1788,7 @@ export const AbilityDefinitions = {
         effects: []
     },
     "mine": {
-        id: "mine", use: "break", common: true, needs: { tool: "pickaxe" },
+        id: "mine", use: "mine", common: true, needs: { tool: "pickaxe" },
         name: "Mine",
         icon: { col: 20, row: 16 },   // tools/art/fieldAbilityIcons.py
         description: "Break a boulder or an ore deposit. Needs a pickaxe in the bag or in hand.",
@@ -1814,7 +1814,7 @@ export const AbilityDefinitions = {
         effects: []
     },
     "torchlight": {
-        id: "torchlight", use: "fire", common: true, needs: { item: "torch" },
+        id: "torchlight", use: "light", common: true, needs: { item: "torch" },
         name: "Torchlight",
         icon: { col: 15, row: 15 },   // tools/art/missingAbilityIcons.py
         description: "Light a torch. It throws a wide, warm orange light around you for 8 hours.",

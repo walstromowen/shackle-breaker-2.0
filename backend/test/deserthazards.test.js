@@ -34,7 +34,8 @@ test('the desert\'s pool: quicksand any time, the cyclone only in a sandstorm', 
 
 test('quicksand: four ways out; struggling wrong drags you deeper; lying still can turn up a buried pack; the rope is spent', () => {
     const q = E.quicksand;
-    assert.deepEqual(q.stages.sinking.decisions.filter(d => d.type === 'skill_check').map(d => d.attribute), ['strength', 'dexterity', 'intelligence']);
+    const spell = (d) => (d.conditions || []).some(c => c.type === 'has_ability');   // (Ice Shard: a fifth, for who knows it)
+    assert.deepEqual(q.stages.sinking.decisions.filter(d => d.type === 'skill_check' && !spell(d)).map(d => d.attribute), ['strength', 'dexterity', 'intelligence']);
     for (const d of q.stages.sinking.decisions.filter(d => d.type === 'skill_check')) assert.equal(d.failureOutcomes[0].results[0].payload.stageId, 'deeper');
     assert.ok(results('quicksand', 'deeper').some(r => r.type === 'MODIFY_VITALS' && r.payload.hp < 0));
     assert.ok(results('quicksand', 'floated').some(r => r.type === 'ROLL_LOOT_TABLE'));

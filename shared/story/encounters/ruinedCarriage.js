@@ -24,7 +24,7 @@
    Draught (eases corruption) and more; or two or three rolls of ruined_carriage_valuables (lootTableDefinitions.js); or the ring. The journal does not:
    the quest is a bonus on top of whatever the party takes.
    Art: assets/icons/encounters/ruined_carriage.png registered as `encounter_ruined_carriage` (one 128 px picture). */
-import { toStage, END, able } from './stageKit.js';
+import { toStage, END } from './stageKit.js';
 
 const TITLE = "Ruined Carriage";
 const IMG = { col: 0, row: 0 };
@@ -83,10 +83,6 @@ const stages = {
             successOutcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "strongbox_open" } }] }],
             failureOutcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "strongbox_noise" } }] }]
         },
-        able("break", "Smash the strongbox open.", [   // (it opens more often than not, and it is heard)
-            { weight: 2, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "strongbox_open" } }] },
-            { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "strongbox_noise" } }] }
-        ]),
         // a dead man by the wheel, on some carriages: his ring stuck fast, or loose on a shrunken finger
         { text: "Search the dead man slumped against the front wheel.", offerGroup: body("stuck"), unlessKept: RING_SNAPPED, outcomes: toStage("body") },
         // his ring snapped a finger last time: only his coat is left to search, if it holds a journal

@@ -1,5 +1,3 @@
-import { toStage, able } from './stageKit.js';
-
 export const aDisturbingSight = {
     id: "a_disturbing_sight",
     title: "A Disturbing Sight",
@@ -332,7 +330,6 @@ export const aDisturbingSight = {
                         }
                     ]
                 },
-                able("scare", "Frighten him off.", toStage("fleeing_shadows")),
                 {
                     text: "[ATN] Manipulate him into giving items.",
                     corruption: 3,   // magic used or a cruel act: corruption goes up

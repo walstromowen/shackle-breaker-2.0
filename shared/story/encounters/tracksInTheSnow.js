@@ -269,13 +269,59 @@ export const tracksInTheSnow = {
             text: "You see a snow leopard lying in the snow ahead. It appears to be injured.",
             decisions: [
                 {
-                    text: "[{by}] Tend the Snow Leopard's wounds.",
-                    needs: "heal",
+                    text: "[Healing Herb] Tend the Snow Leopard's wounds.",
                     corruption: -3,   // a kind act: corruption goes down
                     type: "skill_check",
                     attribute: "none",
                     threshold: 5,
                     conditions: [
+                        { type: "has_item", itemId: "healing_herb", qty: 1 },
+                        { type: "has_tag", tag: "HUMANOID" }
+                    ],
+                    successOutcomes: [
+                        {
+                            weight: 1,
+                            results: [
+                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
+                                { type: "MODIFY_CORRUPTION", payload: { amount: -5, target: "active_character" } },
+                                { type: "ADVANCE_STAGE", payload: { stageId: "leopard_nuzzle" } }
+                            ]
+                        }
+                    ],
+                    failureOutcomes: [
+                        {
+                            weight: 1,
+                            results: [
+                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
+                                { type: "MODIFY_CORRUPTION", payload: { amount: -5, target: "active_character" } },
+                                { type: "ADVANCE_STAGE", payload: { stageId: "leopard_trappers" } }
+                            ]
+                        },
+                        {
+                            weight: 1,
+                            results: [
+                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
+                                { type: "MODIFY_CORRUPTION", payload: { amount: -2, target: "active_character" } },
+                                { type: "ADVANCE_STAGE", payload: { stageId: "leopard_wild" } }
+                            ]
+                        },
+                        {
+                            weight: 1,
+                            results: [
+                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
+                                { type: "ADVANCE_STAGE", payload: { stageId: "leopard_pack_ambush" } }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    text: "[Mending Tide] [ATN] Let the water find the wound, from where you stand.",
+                    corruption: -3,   // a kind act: corruption goes down
+                    type: "skill_check",
+                    attribute: "attunement",
+                    threshold: 5,
+                    conditions: [
+                        { type: "has_ability", abilityId: "mending_tide" },
                         { type: "has_tag", tag: "HUMANOID" }
                     ],
                     successOutcomes: [

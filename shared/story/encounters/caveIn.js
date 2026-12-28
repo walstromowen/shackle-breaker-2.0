@@ -8,14 +8,13 @@
                  rocks_fall:  rocks drop on the digger (a quarter of their max HP) and the dig can be tried again
                  spider_nest: the dig breaks into a nest; the spiders (the `spider_nest` table, three to five on Normal) attack, and when the fight is won the rubble
                               is still there (afterVictory plays this encounter again)
-   Whoever can break rock (a pickaxe, an Earthquake: `able`) gets through without the check, with the same finds as a success.
    Every find or ambush is announced on its own stage first and the effect is handed out on the button after it.
 
    Art: assets/icons/encounters/cave_in.png registered as `encounter_cave_in`, a 4 x 4 grid of 128 px cells (placeholder sketches to be painted over):
      (0,0) the rubble       (1,0) found something  (2,0) path cleared     (3,0) exhausted
      (0,1) rocks fall       (1,1) spider nest
 */
-import { toStage, able } from './stageKit.js';
+import { toStage, byAbility } from './stageKit.js';
 const weighted = (...entries) => entries.map(([weight, stageId]) => ({ weight, results: [{ type: "ADVANCE_STAGE", payload: { stageId } }] }));
 
 export const caveIn = {
@@ -37,7 +36,7 @@ export const caveIn = {
                     successOutcomes: weighted([1, "found_something"], [2, "path_cleared"]),
                     failureOutcomes: weighted([1, "exhausted"], [2, "rocks_fall"], [1, "spider_nest"])
                 },
-                able("break", "Break a way through.", weighted([1, "found_something"], [2, "path_cleared"])),
+                byAbility("earthquake", "STR", "strength", 8, "Shake the rubble loose.", weighted([1, "found_something"], [2, "path_cleared"]), toStage("rocks_fall")),
                 {
                     text: "Switch party member.",
                     type: "switch_character",

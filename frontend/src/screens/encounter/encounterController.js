@@ -5,7 +5,7 @@ import { EncounterFactory } from "../../../../shared/story/encounterFactory.js";
 import { gameState } from "../../../../shared/core/gameState.js";
 import { events } from "../../../../shared/core/eventBus.js";
 import { PartyManager } from "../../../../shared/characters/partyManager.js";
-import { wayFor } from "../../../../shared/abilities/abilityUses.js";
+import { abilityOfChoice, wayOf } from "../../../../shared/abilities/abilityUses.js";
 import { EncounterLogic } from './encounterLogic.js';
 import { LootTableFactory } from "../../../../shared/items/lootTableFactory.js";
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
@@ -1290,7 +1290,8 @@ export class EncounterController extends BaseController {
       if (decision.corruption && resultsArray) {
         resultsArray = [{ type: 'MODIFY_CORRUPTION', payload: { amount: decision.corruption, target: 'active_character' } }, ...resultsArray];
       }
-      if (decision.needs) resultsArray = [{ type: 'USE_ABILITY', payload: { use: decision.needs } }, ...resultsArray];
+      const made = abilityOfChoice(decision);   // it costs what it costs in a fight, whichever way the roll fell
+      if (made) resultsArray = [{ type: 'USE_ABILITY', payload: { abilityId: made.id } }, ...resultsArray];
       // A choice with its own music (Charge the stranger: the battle music starts the moment it is picked) carries that track into the fight
       // it starts, unbroken, instead of the stage's theme coming back for the battle
       const choiceBgm = decision.bgm || (selectedOutcome && selectedOutcome.bgm);
@@ -1645,8 +1646,7 @@ export class EncounterController extends BaseController {
     const raw = this.model.getAvailableDecisions() || [];
     displayDecisions = displayDecisions.map(decision => {
       let text = this._fillNames(decision.text, actorName);
-      const way = decision.needs ? wayFor(decision.needs, EncounterLogic.rollerEntity()) : null;   // "[Fireball] Burn the web."
-      if (way) text = text.replace('{by}', way.label);
+      const way = wayOf(decision, EncounterLogic.rollerEntity());   // the ability or the item it is made with: its picture, and what it costs or how many are left
       // a shared encounter: who has voted for what
       if (this.mp) {
         const i = raw.indexOf(decision);

@@ -115,7 +115,7 @@ const CHOICE_TAGS = { VIG: 'vigor', STR: 'strength', DEX: 'dexterity', INT: 'int
 
 /** An encounter's choice as it is shown: "[DEX] Pick the lock." -> { attribute: 'dexterity', text: "Dexterity: Pick the lock." }. Other tags stay as written. */
 export function choiceLabel(text, way = null) {
-    // done by an ability, a tool or an item (`way`, abilities/abilityUses.js): "[Fireball] Burn the web." -> { lead: 'Fireball:', text: 'Fireball: Burn the web.' }
+    // made with an ability or an item (`way`, abilities/abilityUses.js): "[Fireball] Burn the web." -> { lead: 'Fireball:', text: 'Fireball: Burn the web.' }
     if (way) {
         const rest = choiceLabel(String(text).replace(`[${way.label}] `, '')), name = rest.attribute && `${statName(rest.attribute)}: `;
         const lead = name ? `${way.label} (${statName(rest.attribute)}):` : `${way.label}:`;

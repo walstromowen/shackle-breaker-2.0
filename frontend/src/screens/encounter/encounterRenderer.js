@@ -332,8 +332,8 @@ export class EncounterRenderer {
         const C = UITheme.colors, attrs = (party[0] && party[0].attributes) || {};
         const labels = decisions.map(d => choiceLabel(d.text, d.way));
         const textX = CHOICES.x + (labels.some(l => l.attribute || l.lead) ? 86 : 42);
-        const textW = CHOICES.x + CHOICES.w - (labels.some(l => l.attribute && l.lead) ? 146 : 84) - textX;
-        const wrapped = labels.map(l => ui.getWrappedLines(l.text, textW, CHOICES.font));
+        const textW = CHOICES.x + CHOICES.w - 84 - textX;
+        const wrapped = labels.map(l => ui.getWrappedLines(l.text, textW - (l.attribute && l.lead ? 62 : 0), CHOICES.font));   // (a roll that costs something: two numbers)
         // many choices stand closer together, so that they fit without scrolling where they can
         const words = wrapped.reduce((n, lines) => n + Math.max(1, lines.length) * CHOICES.line, 0);
         const pad = Math.max(5, Math.min(CHOICES.pad, Math.floor((CHOICES.h - words) / (2 * labels.length))));
