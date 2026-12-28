@@ -25,6 +25,9 @@ const UI_TRAITS = ALLOWED_TRAITS.map(key => ({
 export const BACKGROUND_LEVEL_BASE = 49;
 export const backgroundLevel = (bg) => Math.max(1, Object.values((bg && bg.attributes) || {}).reduce((a, b) => a + b, 0) - BACKGROUND_LEVEL_BASE);
 
+/* the numbers the screen shows, each with what is added to it (_previewBonuses) */
+const BONUS_STATS = ['maxHp', 'maxStamina', 'maxInsight', 'vigor', 'strength', 'dexterity', 'intelligence', 'attunement'];
+
 export const CREATION_DATA = {
     BACKGROUNDS: [
         {
@@ -286,6 +289,8 @@ export class CharacterCreatorLogic {
             try {
                 const tempEntity = this._createPreviewEntity();
                 this.cachedStats = tempEntity ? StatCalculator.calculateDetailed(tempEntity) : null;
+                this.previewEntity = tempEntity;
+                if (this.cachedStats) Object.assign(this.cachedStats, this._previewBonuses(this.cachedStats));
             } catch (e) {
                 console.error("Preview Calculation CRASHED:", e);
                 this.cachedStats = null;
@@ -293,6 +298,28 @@ export class CharacterCreatorLogic {
             this.isDirty = false;
         }
         return this.cachedStats;
+    }
+
+    /** What the trait, the gear and the magic known add to the bare background: { bonus: { strength: 2, maxHp: 20 ... } (what each is over the
+     *  background's own number, counting what an attribute's bonus brings with it), extras: [{ kind: 'attack', type: 'blunt', value: 3 }] (what no
+     *  number on the screen shows: any change of speed and critical chance, and the trait's and the magic's own of the rest) }. */
+    _previewBonuses(now) {
+        const o = this._buildPlayerOverrides(), create = (over) => StatCalculator.calculateDetailed(EntityFactory.create('HUMANOID', { ...o, ...over }));
+        const bare = create({ equipment: {}, traits: [], insights: {} });
+        const of = (s, id) => (s[id] && typeof s[id] === 'object' ? s[id].total : s[id] ?? s.attributes[id]) || 0;
+        const bonus = {}, over = (id) => +(of(now, id) - of(bare, id)).toFixed(2);
+        for (const id of BONUS_STATS) if (over(id)) bonus[id] = over(id);
+
+        const sums = new Map(), add = (kind, type, value) => { if (value) { const k = `${kind}:${type}`; sums.set(k, (sums.get(k) || 0) + value); } };
+        const own = TRAIT_DEFINITIONS[o.traits[0]]?.stats || {};
+        for (const kind of ['attack', 'defense', 'resistance']) for (const [type, v] of Object.entries(own[kind] || {})) add(kind, type, v);
+        for (const id of ['speed', 'critChance']) add('combat', id, over(id));
+        for (const [stat, v] of Object.entries(own.combat || {})) if (stat !== 'speed' && stat !== 'critChance' && !BONUS_STATS.includes(stat)) add('combat', stat, v);
+        if (Object.keys(o.insights).length) {
+            const known = create({ equipment: {}, traits: [] });
+            for (const [type, v] of Object.entries(known.attack)) add('attack', type, v - (bare.attack[type] || 0));
+        }
+        return { bonus, extras: [...sums].filter(([, v]) => v).map(([k, value]) => ({ kind: k.split(':')[0], type: k.split(':')[1], value })) };
     }
 
     _buildPlayerOverrides() {

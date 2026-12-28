@@ -97,7 +97,7 @@ export function drawChange(ui, now, next, nowText, nextText, x, y, align = 'righ
 /**
  * One stat on the baseline y, across w: its icon, its name, its value at the right end.
  * opts: next (the value after a previewed change), base (the value without gear: gold above it, red below), text / nextText (the values
- *       already written out), color, name, icon (its size, 24; 0 for none)
+ *       already written out), bonus (how much of the value is added by a trait or gear: "7 +2" instead of 9), color, name, icon (its size, 24; 0 for none)
  * Returns the rectangle it takes, to hit-test.
  */
 export function drawStatRow(ui, loader, id, value, x, y, w, opts = {}) {
@@ -105,7 +105,12 @@ export function drawStatRow(ui, loader, id, value, x, y, w, opts = {}) {
     if (size) drawStatIcon(ui, loader, id, x, y - 9, size);
     const now = opts.text ?? formatStat(id, value), next = opts.nextText ?? (opts.next === undefined ? undefined : formatStat(id, opts.next));
     const color = opts.color || (opts.base === undefined || value === opts.base ? C.textMain : value > opts.base ? C.success : C.failure);
-    const used = drawChange(ui, value, opts.next, now, next, x + w, y, 'right', color);
+    let used;
+    if (opts.bonus) {
+        const more = `${opts.bonus > 0 ? '+' : '\u2212'}${formatStat(id, Math.abs(opts.bonus))}`, w2 = textWidth(ui, more, F.value);
+        ui.drawText(more, x + w, y, F.value, opts.bonus > 0 ? C.success : C.failure, 'right');
+        used = w2 + 7 + drawChange(ui, value, undefined, formatStat(id, value - opts.bonus), undefined, x + w - w2 - 7, y, 'right', opts.color || C.textMain);
+    } else used = drawChange(ui, value, opts.next, now, next, x + w, y, 'right', color);
     const tx = x + (size ? size + 10 : 0), name = opts.name || statName(id);
     ui.drawText(name, tx, y, fit(ui, name, F.label, x + w - used - 10 - tx), C.textMuted, 'left');
     return { x: x - 8, y: y - 25, w: w + 16, h: 34 };

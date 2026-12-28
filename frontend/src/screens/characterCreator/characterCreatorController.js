@@ -37,6 +37,7 @@ export class CharacterCreatorController extends BaseController {
             locked: Object.fromEntries(this.logic.lockedSteps().map(k => [k, this.logic.hostSetting(k)])),   // a joining player: the host's world settings, shown, not changed
             waiting: this.logic.waitingForOthers(),
             previewStats: this.logic.getPreviewStats(),
+            previewEntity: this.logic.previewEntity || null,   // (who an item's card is read for: its requirements)
             mouse: this.mouse,
             inputMode: this.inputMode,
             // The one lit element: what the mouse is over, or the keyboard cursor

@@ -11,7 +11,9 @@ import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { drawToasts } from '../../ui/toasts.js';
 import { drawEmbers } from '../../ui/particles/embers.js';
 import { drawSmoke } from '../../ui/particles/smoke.js';
-import { drawStatTooltip } from '../../ui/statTooltip.js';
+import { drawStatTooltip, statAt } from '../../ui/statTooltip.js';
+import { drawAbilityCard, layoutAbilityCard } from '../../ui/abilityCard.js';
+import { AbilityDefinitions } from '../../../../shared/abilities/abilityDefinitions.js';
 import { helpOptionsFor } from '../../../../shared/characters/statDescriptions.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { TONES, fxShake, fxFlash } from '../../ui/encounterFx.js';
@@ -78,6 +80,7 @@ export class EncounterRenderer {
         this.hotspots = [];
         const scrollBounds = {};
         const attrCells = {};   // attribute -> its cell along the foot, so hovering it can say what it does (drawn last)
+        const wayCells = {};    // a choice's item or ability -> its picture, whose card is shown on hover
 
         if (!state || !state.text) return;
 
@@ -158,7 +161,7 @@ export class EncounterRenderer {
         }
 
         // --- The choices ---
-        if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party });
+        if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party, wayCells });
 
         // --- The foot: the hero's attributes, and the way to skip ---
         if (sceneAlpha > 0 && party[0]) this.drawAttributes(ctx, ui, party[0], sceneAlpha, attrCells);
@@ -191,10 +194,8 @@ export class EncounterRenderer {
 
         // What the attribute under the mouse does (the row is passive, so the keyboard has nothing to select here)
         if (sceneAlpha > 0.9 && !gains && !rolling && state.mouse && !state.isUsingKeyboard) {
-            const hit = Object.keys(attrCells).find(k => {
-                const r = attrCells[k];
-                return state.mouse.x >= r.x && state.mouse.x <= r.x + r.w && state.mouse.y >= r.y && state.mouse.y <= r.y + r.h;
-            });
+            const hit = statAt(attrCells, state.mouse), way = statAt(wayCells, state.mouse);
+            if (way) this.drawWayCard(ui, wayCells[way], party[0], CANVAS_WIDTH, CANVAS_HEIGHT);
             if (hit) drawStatTooltip(ui, hit, attrCells[hit], { placement: 'above', ...helpOptionsFor(party[0], gameState.difficulty || 'normal') });
         }
 
@@ -205,19 +206,37 @@ export class EncounterRenderer {
         // what the choice earned, all of it at once, in the same bar as a battle's
         if (gains) {
             const y = CANVAS_HEIGHT - REWARDS_BAR_H;
-            this.tooltips = this.tooltips || new TooltipSystem(ui, this.loader);   // the cards of the items
-            this.tooltips.ui = ui;
             ctx.save();
             ctx.globalAlpha = ease(Math.min(1, gainsAge / 0.3));
             ui.drawRect(0, y, CANVAS_WIDTH, REWARDS_BAR_H, '#0b0b0d', true);   // (the attributes are under it)
             drawMessageBar(ui, 0, y, CANVAS_WIDTH, REWARDS_BAR_H);
-            drawRewardsBar(ui, this.loader, gains, { x: 0, y, w: CANVAS_WIDTH, h: REWARDS_BAR_H }, this.hotspots, focusId, this.tooltips);
+            drawRewardsBar(ui, this.loader, gains, { x: 0, y, w: CANVAS_WIDTH, h: REWARDS_BAR_H }, this.hotspots, focusId, this.itemCards(ui));
             ctx.restore();
         }
 
         if (state.defeatAlpha > 0) drawCinematicBanner(ui, 'PARTY SLAIN', UITheme.colors.targetRed || '#cc0000', state.defeatAlpha, this.config);
 
         if (onLayoutUpdate) onLayoutUpdate(this.hotspots, scrollBounds);
+    }
+
+    /** The cards of the items (ui/tooltipSystem.js), the same as in the bag. */
+    itemCards(ui) {
+        this.tooltips = this.tooltips || new TooltipSystem(ui, this.loader);
+        this.tooltips.ui = ui;
+        return this.tooltips;
+    }
+
+    /** The card of what a choice is made with, over its picture `r`: an item's, or an ability's with what it costs `member`. */
+    drawWayCard(ui, r, member, W, H) {
+        const id = r.picture.id, ability = String(id).startsWith('ability:') ? AbilityDefinitions[id.slice(8)] : null;
+        if (!ability) {
+            this.itemCards(ui).render({ loader: this.loader, hoveredHitboxId: id, filteredInventory: [{ defId: id }], member }, [{ ...r, id, type: 'inventory', index: 0, cardAbove: r.y - 10 }]);
+            return;
+        }
+        const opts = { member, places: true, name: ability.name }, lay = layoutAbilityCard(ui, ability, 480, opts);
+        const x = Math.max(24, Math.min(W - 24 - lay.cardW, r.x + (r.w - lay.cardW) / 2)), y = Math.max(24, Math.min(H - 24 - lay.h, r.y - 10 - lay.h));
+        ui.drawRect(x, y, lay.cardW, lay.h, UITheme.colors.bgScale[0], true);   // (opaque: the card lies over the scene)
+        drawAbilityCard(ui, this.loader, ability, { ...opts, x, y, w: 480 });
     }
 
     /** The painting darkens toward the top (the title) and the edges, and breathes. */
@@ -331,7 +350,7 @@ export class EncounterRenderer {
      * The choices hang from the line beside the story, like the words of the title screen's menu: the lit one slides out, turns to gold and gets
      * the brass diamond. One that rolls the dice shows its attribute's picture, the name in gold, and what the hero adds to the roll at the end.
      */
-    drawChoices(ctx, ui, decisions, { text, textTimer, skip, offset, focusId, dt, party }) {
+    drawChoices(ctx, ui, decisions, { text, textTimer, skip, offset, focusId, dt, party, wayCells = {} }) {
         const C = UITheme.colors, attrs = (party[0] && party[0].attributes) || {};
         const labels = decisions.map(d => choiceLabel(d.text, d.way));
         const textX = CHOICES.x + (labels.some(l => l.attribute || l.lead) ? 86 : 42);
@@ -371,8 +390,11 @@ export class EncounterRenderer {
             }
             const slide = 10 * k, first = top + pad + CHOICES.line / 2;
             const color = ready ? ui.stateTextColor(ui.flags(id, focusId), C.textMain) : C.textMain;
-            if (row.way?.picture) ui.drawItemIcon(this.loader, row.way.picture, Math.round(CHOICES.x + 34 + slide), Math.round(first - 19), 38);
-            else if (row.attribute) drawStatIcon(ui, this.loader, row.attribute, CHOICES.x + 36 + slide, first, 34);
+            if (row.way?.picture) {
+                const r = { x: Math.round(CHOICES.x + 34 + slide), y: Math.round(first - 19), w: 38, h: 38, picture: row.way.picture };
+                ui.drawItemIcon(this.loader, r.picture, r.x, r.y, r.w);
+                if (ready && r.y + 19 > CHOICES.y && r.y + 19 < CHOICES.y + CHOICES.h) wayCells[id] = r;   // (not one scrolled out of view)
+            } else if (row.attribute) drawStatIcon(ui, this.loader, row.attribute, CHOICES.x + 36 + slide, first, 34);
             row.lines.forEach((line, i) => {
                 const ly = first + i * CHOICES.line + 1;
                 ui.drawText(line, textX + slide, ly, CHOICES.font, color, 'left', 'middle');

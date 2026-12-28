@@ -1,9 +1,10 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
-import { ATTRIBUTES, drawStatGrid, drawStatRow } from '../../ui/statDisplay.js';
+import { ATTRIBUTES, drawStatGrid, drawStatRow, formatStat, statName, typeName } from '../../ui/statDisplay.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { drawEmbers } from '../../ui/particles/embers.js';
-import { drawStatTooltip } from '../../ui/statTooltip.js';
+import { drawStatTooltip, statAt } from '../../ui/statTooltip.js';
+import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { portraitFrame } from '../../ui/animatedPortrait.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
@@ -36,6 +37,7 @@ const FONT = {
     under: '500 25px "Barlow", system-ui, sans-serif',
     detailTitle: '600 50px "Cormorant Garamond", Georgia, serif',
     text: '400 25px "Barlow", system-ui, sans-serif',
+    extra: '500 20px "Barlow", system-ui, sans-serif',
     keys: '400 22px "Barlow", system-ui, sans-serif'
 };
 
@@ -77,19 +79,22 @@ export class CharacterCreatorRenderer {
         drawEmbers(ctx, now / 1000, 0, W, H, 0.8, undefined, 70, 1.3);   // behind the panels: nothing drifts over what is read
         this._drawName(ui, W, controllerState, focusId, now);
         this._drawChoices(ui, controllerState, focusId, now);
-        const { attrRects, scrollBounds } = this._drawDetails(ui, W, controllerState, focusId, now);
+        const { attrRects, itemRects, scrollBounds } = this._drawDetails(ui, W, controllerState, focusId, now);
         this._drawFoot(ui, W, H, focusId);
 
-        // What the attribute under the mouse does (the keyboard has no cursor on these rows, so a parked pointer is ignored then)
+        // What the attribute or the item under the mouse is (the keyboard has no cursor on these rows, so a parked pointer is ignored then)
         const mouse = controllerState.mouse;
         if (mouse && controllerState.inputMode !== 'keyboard') {
-            const hit = Object.keys(attrRects).find(k => {
-                const r = attrRects[k];
-                return mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h;
-            });
+            const hit = statAt(attrRects, mouse), item = statAt(itemRects, mouse);
             // beside the panel, over the stage: the numbers themselves stay in view
             if (hit) drawStatTooltip(ui, hit, attrRects[hit], { at: { x: W - M - PANEL.w - 24 - 500, y: 360 }, width: 500,
-                rollAttributes: data.BACKGROUNDS?.[selections.backgroundIdx]?.attributes || null, difficulty: data.DIFFICULTIES?.[selections.difficultyIdx]?.id || 'normal' });
+                rollAttributes: controllerState.previewStats?.attributes || null, difficulty: data.DIFFICULTIES?.[selections.difficultyIdx]?.id || 'normal' });
+            if (item) {
+                const tips = this.tooltips = this.tooltips || new TooltipSystem(ui, this.loader), r = itemRects[item];   // the same card as in the bag
+                tips.ui = ui;
+                tips.render({ loader: this.loader, hoveredHitboxId: item, filteredInventory: [{ defId: r.defId }], member: controllerState.previewEntity },
+                    [{ x: W - M - PANEL.w - 8, y: r.y, w: PANEL.w, h: r.h, id: item, type: 'inventory', index: 0 }]);   // (beside the panel: the icons and numbers stay in view)
+            }
         }
 
         if (controllerState.waiting) this._drawWaiting(ui, W, H, controllerState.waiting);
@@ -356,7 +361,8 @@ export class CharacterCreatorRenderer {
 
         const statsTop = bottom - STATS_H;
         let foot = statsTop - 20;                      // where the words must end: over the pictures, when there are any
-        if (items.length) foot = this._drawItems(ui, items, innerX, foot, innerW) - 18;
+        const itemRects = {};
+        if (items.length) foot = this._drawItems(ui, items, innerX, foot, innerW, itemRects, controllerState) - 18;
         else {
             const step = controllerState.currentStep, look = step === 'companion' ? this._companionLook(controllerState) : step === 'appearance' || step === 'sex' ? this._look(controllerState) : null;
             if (look) foot = this._drawWalker(ui, look.spriteOverworld, innerX, foot, innerW, now) - 18;
@@ -387,22 +393,43 @@ export class CharacterCreatorRenderer {
         if (stats) {
             const total = (v) => (v && typeof v === 'object' ? v.total || 0 : v || 0);
             ui.drawRect(innerX, statsTop, innerW, 1, 'rgba(226, 218, 200, 0.12)', true);
+            const bonus = stats.bonus || {};   // what the trait, the gear and the magic add to each ("7 +2")
             drawStatGrid(ui, this.loader, [
-                { id: 'hp', value: total(stats.maxHp || stats.hp) }, { id: 'stamina', value: total(stats.maxStamina || stats.stamina) },
-                { id: 'insight', value: total(stats.maxInsight || stats.insight) }
-            ], innerX, statsTop + 46, innerW, { cols: 3, gap: 32 });
+                { id: 'hp', value: total(stats.maxHp || stats.hp), bonus: bonus.maxHp }, { id: 'stamina', value: total(stats.maxStamina || stats.stamina), bonus: bonus.maxStamina },
+                { id: 'insight', value: total(stats.maxInsight || stats.insight), bonus: bonus.maxInsight }
+            ], innerX, statsTop + 44, innerW, { cols: 3, gap: 16 });
 
-            const attrs = stats.attributes || stats, ROW = 50;
+            const attrs = stats.attributes || stats, ROW = 47;
             ATTRIBUTES.forEach((id, i) => {
-                const rowY = statsTop + 100 + i * ROW, value = total(attrs[id]);
+                const rowY = statsTop + 94 + i * ROW, value = total(attrs[id]);
                 attrRects[id] = { x: innerX - 12, y: rowY - 30, w: innerW + 24, h: ROW };
-                drawStatRow(ui, this.loader, id, value, innerX, rowY, innerW, { icon: 30 });
+                drawStatRow(ui, this.loader, id, value, innerX, rowY, innerW, { icon: 30, bonus: bonus[id] });
                 // how much of it there is, against 20: enough to tell two backgrounds apart at a glance
                 ui.drawRect(innerX + 40, rowY + 11, innerW - 40, 3, 'rgba(226, 218, 200, 0.09)', true);
                 ui.drawRect(innerX + 40, rowY + 11, (innerW - 40) * Math.min(1, value / 20), 3, UITheme.colors.borderHighlight, true);
             });
+            this._drawExtras(ui, stats.extras || [], innerX, statsTop + 322, innerW);
         }
-        return { attrRects, scrollBounds };
+        return { attrRects, itemRects, scrollBounds };
+    }
+
+    /** What the trait or the magic adds that none of the numbers shows, on one line: "Blunt attack +3   Slash defense -2" (gold; a loss red). */
+    _drawExtras(ui, extras, x, y, w) {
+        const ctx = ui.ctx, C = UITheme.colors, gap = 22, wide = (t) => ctx.measureText(t).width;
+        const parts = extras.map(({ kind, type, value }) => {
+            const much = Math.abs(value), num = kind === 'combat' ? formatStat(type, much) : kind === 'resistance' ? `${Math.round(much * 100)}%` : much;
+            return { name: `${kind === 'combat' ? statName(type) : `${typeName(type)} ${kind}`} `, num: `${value > 0 ? '+' : '\u2212'}${num}`, color: value > 0 ? C.success : C.failure };
+        });
+        ctx.save();
+        ctx.font = FONT.extra;
+        const widths = parts.map(p => [wide(p.name), wide(p.num)]);
+        ctx.restore();
+        let px = x + (w - widths.reduce((n, [a, b]) => n + a + b, 0) - gap * (parts.length - 1)) / 2;
+        parts.forEach((p, i) => {
+            ui.drawText(p.name, px, y, FONT.extra, C.textMuted, 'left');
+            ui.drawText(p.num, px + widths[i][0], y, FONT.extra, p.color, 'left');
+            px += widths[i][0] + widths[i][1] + gap;
+        });
     }
 
     /** What the right panel is about: the row's name, the value's, and the things that come with it ({ def, qty }) */
@@ -432,15 +459,16 @@ export class CharacterCreatorRenderer {
         }
     }
 
-    /** The things that come with a choice, as icons with their counts, ending at y = bottom. Returns where they start. */
-    _drawItems(ui, items, x, bottom, w) {
+    /** The things that come with a choice, as icons with their counts, ending at y = bottom. Returns where they start. `rects` gets each one's place. */
+    _drawItems(ui, items, x, bottom, w, rects, { mouse, inputMode }) {
         const size = 44, gap = 8, perRow = Math.floor((w + gap) / (size + gap)), rows = Math.ceil(items.length / perRow);
         const top = bottom - rows * (size + gap) + gap;
         items.forEach(({ def, qty }, i) => {
             const ix = x + (i % perRow) * (size + gap), iy = top + Math.floor(i / perRow) * (size + gap);
             ui.drawRect(ix, iy, size, size, 'rgba(0, 0, 0, 0.45)', true);
             ui.drawItemIcon(this.loader, def, ix + 4, iy + 4, size - 8);
-            ui.drawRect(ix + 0.5, iy + 0.5, size - 1, size - 1, 'rgba(226, 218, 200, 0.14)', false);
+            const r = rects[`ITEM_${i}`] = { x: ix, y: iy, w: size, h: size, defId: def.id }, on = inputMode !== 'keyboard' && !!statAt({ r }, mouse);
+            ui.drawRect(ix + 0.5, iy + 0.5, size - 1, size - 1, on ? UITheme.colors.states.highlightBorder : 'rgba(226, 218, 200, 0.14)', false);
             if (qty > 1) {
                 ui.ctx.save();
                 ui.ctx.shadowColor = '#000';
