@@ -26,6 +26,7 @@ import { Covenants, COVENANTS } from '../../../../shared/story/covenants.js';
 import { addMarker, getMarkers, removeMarker } from '../../../../shared/world/mapMarkers.js';
 import { notePatrolFallen } from '../../../../shared/world/patrols.js';
 import { equippedAmmo, spendAmmo } from '../../../../shared/items/ammo.js';
+import { waysTo, payCost } from '../../../../shared/abilities/abilityUses.js';
 
 /* the arrows in the bag (the items with `ammo`: hunting, broadhead, bodkin, fire, venom, frost), cheapest first */
 const ARROW_IDS = Object.keys(ItemDefinitions).filter(id => ItemDefinitions[id].ammo);
@@ -88,6 +89,8 @@ export class EncounterLogic {
     }
 
     static checkConditions(decision, context = {}) {
+        // `needs: 'fire'`: only for whoever can do that, by an ability, a tool or something in the bag (abilities/abilityUses.js)
+        if (decision && decision.needs && !waysTo(decision.needs, EncounterLogic.rollerEntity()).length) return false;
         if (!decision || !decision.conditions) return true;
         return decision.conditions.every(cond => {
             switch (cond.type) {
@@ -284,7 +287,7 @@ export class EncounterLogic {
         const ds = (stage && stage.decisions) || [];
         if (ds.length !== 1) return [];
         const d = ds[0];
-        if (d.type === 'skill_check' || (d.conditions && d.conditions.length) || (d.outcomes || []).length !== 1) return [];
+        if (d.type === 'skill_check' || d.needs || (d.conditions && d.conditions.length) || (d.outcomes || []).length !== 1) return [];
         return (d.outcomes[0].results || []).filter(r => EncounterLogic.ENTRY_RESULTS.has(r.type));
     }
 
@@ -544,6 +547,13 @@ export class EncounterLogic {
                 case "REMOVE_ITEM":
                     InventorySystem.removeItem(payload.itemId, payload.qty || 1);
                     break;
+                // a choice with `needs` was taken: it costs what the way it was done costs (the character their stamina or insight, or the bag its item)
+                case "USE_ABILITY": {
+                    const way = waysTo(payload.use, EncounterLogic.rollerEntity())[0], who = EncounterLogic.activeMember();
+                    if (way && way.def && who) payCost(way.def, who);
+                    if (way && way.item && (!EncounterLogic.shared || EncounterLogic.shared.isLeader)) InventorySystem.removeItem(way.item, 1);
+                    break;
+                }
                 // an arrow shot (has_arrow): from the ammo slot of whoever shot, else the first arrows found in the bag
                 case "SPEND_ARROW": {
                     if (spendAmmo(EncounterLogic.activeMember())) break;

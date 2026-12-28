@@ -2,7 +2,7 @@
 import { gameState } from '../core/gameState.js';
 import { ItemModel } from './itemModel.js';
 import { ItemDefinitions } from './itemDefinitions.js';
-import { hotbarEntry } from '../abilities/fieldAbilities.js';
+import { hotbarEntry } from '../abilities/abilityUses.js';
 
 // ---> NEW: Import Quest systems
 import { QuestModel } from '../story/questModel.js';
@@ -134,7 +134,7 @@ export const InventorySystem = {
     },
 
     // =========================================================================
-    // HOTBAR: consumables and field abilities (abilities/fieldAbilities.js) the player can use straight from the overworld (keys 1-9 and 0, or a
+    // HOTBAR: consumables and abilities with a use on the map (abilities/abilityUses.js) the player can use straight from the overworld (keys 1-9 and 0, or a
     // click). A tool or a torch goes on it as the ability it is for ('ability:cut_tree'). Stored as item DEFINITION ids in gameState.player.hotbar (plain data, so a save keeps it); the count shown
     // is however many of that item the party carries, so a slot survives running out and fills again on pickup.
     // =========================================================================

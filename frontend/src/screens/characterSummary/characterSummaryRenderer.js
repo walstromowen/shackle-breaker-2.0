@@ -2,7 +2,7 @@ import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { drawNotice } from '../../ui/notice.js';
 import { StatCalculator } from '../../../../shared/characters/statCalculator.js';
-import { hotbarDef } from '../../../../shared/abilities/fieldAbilities.js';
+import { hotbarDef } from '../../../../shared/abilities/abilityUses.js';
 
 // Sub-Components
 import { InsightPanel } from './components/insightPanel.js';

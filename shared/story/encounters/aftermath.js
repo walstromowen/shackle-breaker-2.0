@@ -250,20 +250,19 @@ export const aftermath = {
             text: "You approach a wounded warrior, still breathing but bleeding badly.",
             decisions: [
                 {
-                    text: "[Healing Herb] Treat the warrior.",
+                    text: "[{by}] Treat the warrior.",
+                    needs: "heal",
                     corruption: -2,   // a kind act: corruption goes down (whatever he does with it)
                     type: "skill_check",
                     attribute: "none",
                     threshold: 8,
                     conditions: [
-                        { type: "has_item", itemId: "healing_herb", qty: 1 },
                         { type: "has_tag", tag: "HUMANOID" }
                     ],
                     successOutcomes: [
                         {
                             weight: 100,
                             results: [
-                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
                                 { type: "MODIFY_CORRUPTION", payload: { amount: -5, target: "active_character" } },
                                 { type: "ADVANCE_STAGE", payload: { stageId: "battle_survivor" } }
                             ]
@@ -273,7 +272,6 @@ export const aftermath = {
                         {
                             weight: 100,
                             results: [
-                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
                                 { type: "ADVANCE_STAGE", payload: { stageId: "warrior_betrayal_ambush" } }
                             ]
                         }

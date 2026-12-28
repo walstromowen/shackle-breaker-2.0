@@ -3,7 +3,7 @@ import { STATS, drawDamageTable, drawStatIcon, statName, typeName } from './stat
 import { TRAIT_DEFINITIONS } from '../../../shared/abilities/traitDefinitions.js';
 import { Formatting } from '../../../shared/core/formatting.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
-import { fieldAbilityOf } from '../../../shared/abilities/fieldAbilities.js';
+import { fieldAbilityOf, useOf, userOf, costOf } from '../../../shared/abilities/abilityUses.js';
 import { AbilityDefinitions } from '../../../shared/abilities/abilityDefinitions.js';
 import { requirementsOf, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../../../shared/items/weaponRequirements.js';
 import { StatCalculator } from '../../../shared/characters/statCalculator.js';
@@ -75,14 +75,16 @@ export class TooltipSystem {
     }
   }
 
-  /* A field ability (shared/abilities/fieldAbilities.js): what it does, what it needs, and what it costs the leader */
+  /* An ability on the hotbar (shared/abilities/abilityUses.js): what it does on the map, who does it, and what it costs them */
   _getFieldAbilityContent(ab, member) {
-    const lines = [{ text: ab.description, font: UITheme.fonts.cardItalic, color: UITheme.colors.textMuted }];
-    if (ab.needs) lines.push({ text: ab.needs, color: UITheme.colors.textMain });
-    lines.push({ type: 'spacer' });
-    if (ab.stamina) lines.push({ text: `Stamina: ${Math.round(ab.stamina * 100)}% of the leader's maximum`, color: UITheme.colors.stm });
-    lines.push({ text: `Cooldown: ${ab.cooldown} seconds`, color: UITheme.colors.textMain });
-    return { title: ab.name, type: 'Field Ability', color: UITheme.colors.borderHighlight, roomy: true, lines };
+    const use = useOf(ab), who = userOf(ab), cost = costOf(ab, who || member);
+    const lines = [{ text: ab.description, font: UITheme.fonts.cardItalic, color: UITheme.colors.textMuted }, { type: 'spacer' }];
+    lines.push({ text: use.field, color: UITheme.colors.textMain });
+    if (!ab.common) lines.push(who ? { text: `Used by ${who.name}`, color: UITheme.colors.textMain } : { text: 'Nobody in the party knows it now', color: UITheme.colors.failure });
+    if (cost.stamina) lines.push({ text: `Stamina: ${cost.stamina}`, color: UITheme.colors.stm });
+    if (cost.insight) lines.push({ text: `Insight: ${cost.insight}`, color: UITheme.colors.ins });
+    lines.push({ text: `Cooldown: ${use.cooldown} seconds`, color: UITheme.colors.textMain });
+    return { title: ab.name, type: 'Ability', color: UITheme.colors.borderHighlight, roomy: true, lines };
   }
 
   _chunkArray(arr, size) {

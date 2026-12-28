@@ -10,7 +10,7 @@ import { CharacterSummaryController } from '../../frontend/src/screens/character
 const ow = Object.create(OverworldController.prototype);
 const reset = () => {
     gameState.party.inventory = [];
-    gameState.party.members = [{ name: 'Hero', equipment: {} }];
+    gameState.party.members = [{ name: 'Hero', hp: 10, stamina: 30, maxStamina: 30, equipment: {} }];
     gameState.player.hotbar = [];
 };
 
@@ -21,7 +21,7 @@ test('an axe on the hotbar chops, it need not be equipped; a pickaxe does not st
     assert.equal(ow.hasRequiredTool('axe'), false, 'in the bag but not on the hotbar');
     InventorySystem.setHotbarSlot(0, 'handaxe');
     assert.equal(ow.hasRequiredTool('axe'), true, 'on the hotbar');
-    assert.equal(ow.hotbarToolFor('axe'), 'handaxe');
+    assert.equal(ow.harvestAbilityFor('axe').id, 'cut_tree');
     assert.equal(ow.hasRequiredTool('pickaxe'), false, 'the wrong kind of tool');
     InventorySystem.addItem('pickaxe', 1);
     InventorySystem.setHotbarSlot(1, 'pickaxe');

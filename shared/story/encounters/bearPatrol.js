@@ -9,6 +9,8 @@
      driven_off  it leaves, and the map loses it.
 
    The narrator only: a bear says nothing (voiceLines.js). */
+import { toStage, able } from './stageKit.js';
+
 const TITLE = "A Grizzly";
 const IMG = { col: 0, row: 0 };   // the Bear's own battle sheet, its first frame
 const end = (results = []) => [{ weight: 100, results: [...results, { type: "END_ENCOUNTER", payload: null }] }];
@@ -43,6 +45,7 @@ export const bearPatrol = {
                     successOutcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "driven_off" } }] }],
                     failureOutcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "charge" } }] }]
                 },
+                able("scare", "Drive it off.", toStage("driven_off")),
                 { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] }
             ], { sfx: "bearCry", sfxVolume: 0.55, bgm: "apexPredatorBgm" }),
         charge: stage("It drops onto all fours and comes at you, faster than anything so big has any right to move.",

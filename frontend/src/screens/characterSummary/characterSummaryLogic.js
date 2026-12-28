@@ -1,3 +1,4 @@
+import { COMMON_ABILITIES } from '../../../../shared/abilities/abilityUses.js';
 import { StatCalculator } from '../../../../shared/characters/statCalculator.js';
 import { ranksOf, spellsAt } from '../../../../shared/abilities/insights.js';
 import { canWear } from '../../../../shared/items/equipRules.js';
@@ -257,6 +258,9 @@ export class CharacterSummaryLogic {
             }
         });
         
+        // what everyone can do on the map (Cut Tree, Mine, Torchlight, Forage: abilities/abilityUses.js); not looked up in a fight
+        if (!this.readOnly) for (const { id, name } of COMMON_ABILITIES) abilityMap.set(id, { id, name, source: 'Everyone', isEquipment: false });
+
         return Array.from(abilityMap.values());
     }
 

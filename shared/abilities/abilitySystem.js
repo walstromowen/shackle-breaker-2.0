@@ -480,6 +480,12 @@ export class AbilitySystem {
         return { success: true, message: this._fillTemplate(effect.message || '{name} lasts {hours} hours.', { name, hours }) };
     }
 
+    /** A light carried for `hours`, by an ability used on the map (abilityUses.js 'kindle'): as a world buff's, one of these at a time. */
+    static kindle(id, name, { hours, light }) {
+        return this._world_world_buff({ id: 'kindled', name, hours, light, refreshBelow: 0.5, stillActive: 'Your light still burns well.',
+            message: '{name} lights the way for {hours} hours.' }, null, null, { id, name });
+    }
+
     /* { type: 'exit_interior', message?, notInside? }
        Takes the player from inside a cave / house back to the entrance they came in by (the same place walking out of it would). Outside, it does nothing and
        the item is kept. The actual move is the scene manager's job: this only checks that it makes sense and sends { type: 'exit_interior' } on. */

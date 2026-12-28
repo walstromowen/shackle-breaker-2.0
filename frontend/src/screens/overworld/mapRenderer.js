@@ -255,7 +255,10 @@ export class MapRenderer {
             if (item.type === 'OBJECT') {
                 this.drawObject(item.data, item.x, item.dy, totalTime, item.objectSheetId, item.part);
             } else if (item.type === 'ENTITY') {
+                const { alpha } = item.data, whole = this.ctx.globalAlpha;   // (hidden: half seen, OverworldController.hiddenFor)
+                if (alpha !== undefined) this.ctx.globalAlpha = whole * alpha;
                 this.drawEntity(item.data, camera, interpolationFactor);
+                this.ctx.globalAlpha = whole;
             } else if (item.type === 'DECK') {
                 this.bridges.drawDeck(this.ctx, worldManager, item.data, entities.find((e) => e.isPlayer), camX, camY, scale);
             } else if (item.type === 'FRONT') {

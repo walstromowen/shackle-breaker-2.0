@@ -114,7 +114,13 @@ export function drawStatRow(ui, loader, id, value, x, y, w, opts = {}) {
 const CHOICE_TAGS = { VIG: 'vigor', STR: 'strength', DEX: 'dexterity', INT: 'intelligence', ATN: 'attunement', ATT: 'attunement' };
 
 /** An encounter's choice as it is shown: "[DEX] Pick the lock." -> { attribute: 'dexterity', text: "Dexterity: Pick the lock." }. Other tags stay as written. */
-export function choiceLabel(text) {
+export function choiceLabel(text, way = null) {
+    // done by an ability, a tool or an item (`way`, abilities/abilityUses.js): "[Fireball] Burn the web." -> { lead: 'Fireball:', text: 'Fireball: Burn the web.' }
+    if (way) {
+        const rest = choiceLabel(String(text).replace(`[${way.label}] `, '')), name = rest.attribute && `${statName(rest.attribute)}: `;
+        const lead = name ? `${way.label} (${statName(rest.attribute)}):` : `${way.label}:`;
+        return { attribute: rest.attribute, lead, text: `${lead} ${name ? rest.text.slice(name.length) : rest.text}` };
+    }
     const m = /^\[([A-Z]{3})\]\s*/.exec(text || ''), attribute = m ? CHOICE_TAGS[m[1]] || null : null;
     return attribute ? { attribute, text: `${statName(attribute)}: ${text.slice(m[0].length)}` } : { attribute: null, text };
 }

@@ -5,6 +5,7 @@ import { EncounterFactory } from "../../../../shared/story/encounterFactory.js";
 import { gameState } from "../../../../shared/core/gameState.js";
 import { events } from "../../../../shared/core/eventBus.js";
 import { PartyManager } from "../../../../shared/characters/partyManager.js";
+import { wayFor } from "../../../../shared/abilities/abilityUses.js";
 import { EncounterLogic } from './encounterLogic.js';
 import { LootTableFactory } from "../../../../shared/items/lootTableFactory.js";
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
@@ -1289,6 +1290,7 @@ export class EncounterController extends BaseController {
       if (decision.corruption && resultsArray) {
         resultsArray = [{ type: 'MODIFY_CORRUPTION', payload: { amount: decision.corruption, target: 'active_character' } }, ...resultsArray];
       }
+      if (decision.needs) resultsArray = [{ type: 'USE_ABILITY', payload: { use: decision.needs } }, ...resultsArray];
       // A choice with its own music (Charge the stranger: the battle music starts the moment it is picked) carries that track into the fight
       // it starts, unbroken, instead of the stage's theme coming back for the battle
       const choiceBgm = decision.bgm || (selectedOutcome && selectedOutcome.bgm);
@@ -1643,6 +1645,8 @@ export class EncounterController extends BaseController {
     const raw = this.model.getAvailableDecisions() || [];
     displayDecisions = displayDecisions.map(decision => {
       let text = this._fillNames(decision.text, actorName);
+      const way = decision.needs ? wayFor(decision.needs, EncounterLogic.rollerEntity()) : null;   // "[Fireball] Burn the web."
+      if (way) text = text.replace('{by}', way.label);
       // a shared encounter: who has voted for what
       if (this.mp) {
         const i = raw.indexOf(decision);
@@ -1657,7 +1661,7 @@ export class EncounterController extends BaseController {
         if (voters && voters.length) text += `   [${voters.join(', ')}]`;
         else if (LEADER_OWN.has(decision.type) && this.mp.isLeader) text += '   (yours alone)';
       }
-      return { ...decision, text };
+      return { ...decision, text, way };
     });
     
     if (this.actionPhase !== 'none' && this.actionPhase !== 'ending_delay' && this.actionPhase !== 'reward_delay' && this.actionPhase !== 'gains') {

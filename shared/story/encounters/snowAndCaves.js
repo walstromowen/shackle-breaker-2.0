@@ -9,7 +9,7 @@
 
    Each has a way through for the strong, the quick and the clever, a kind choice or a cruel one where there is one to make (`corruption`), and a fight
    only when it goes wrong or is asked for. Finds are one roll of the place's own loot table. */
-import { toStage, END } from './stageKit.js';
+import { toStage, END, able } from './stageKit.js';
 
 const HERMIT = { sheet: "rimeHermitPortrait", col: 0, row: 0 }, FIRE = { sheet: "encounter_bonfire", col: 0, row: 0 }, ASHES = { sheet: "encounter_bonfire", col: 1, row: 0 };
 const WARRIOR = { sheet: "frostbittenWarriorPortrait", col: 0, row: 0 }, WARRIOR_BACK = { sheet: "frostbittenWarriorPortrait", col: 0, row: 4 };
@@ -125,7 +125,8 @@ export const icedPatrol = {
             decisions: [
                 check("DEX", "Chip the pack out of the ice.", "dexterity", 12, "pack_out", "a_crack"),
                 check("STR", "Break the ice off him.", "strength", 13, "broken_free", "a_crack"),
-                { text: "[Torch] Thaw him out.", corruption: -2, conditions: [{ type: "has_item", itemId: "torch", qty: 1 }], outcomes: [{ weight: 100, results: [spend("torch"), { type: "ADVANCE_STAGE", payload: { stageId: "broken_free" } }] }] },
+                able("fire", "Thaw him out.", toStage("broken_free"), { corruption: -2 }),
+                able("break", "Shatter the ice around him.", toStage("broken_free")),
                 { text: "Let him stand his watch.", outcomes: toStage("left_standing") },
                 SWITCH
             ]
@@ -241,7 +242,7 @@ export const lampInTheDark = {
             image: cave(0, 0),
             text: "Someone is counting in the dark ahead. \"Four hundred and nine. Four hundred and ten.\" The tunnel ends in a fall of rock, and a man sits against it holding up a lamp with no flame in it.",
             decisions: [
-                { text: "[Torch] Light his lamp for him.", corruption: -3, conditions: [{ type: "has_item", itemId: "torch", qty: 1 }], outcomes: [{ weight: 100, results: [spend("torch"), { type: "ADVANCE_STAGE", payload: { stageId: "lamp_lit" } }] }] },
+                able(["fire", "light"], "Light his lamp for him.", toStage("lamp_lit"), { corruption: -3 }),
                 check("ATN", "Speak to him gently.", "attunement", 11, "he_listens", "lamp_out"),
                 check("DEX", "Slip his satchel away while he counts.", "dexterity", 13, "satchel", "lamp_out", { corruption: 2 }),
                 { text: "Go back the way you came.", outcomes: toStage("count_goes_on") },
@@ -301,7 +302,8 @@ export const webbedChest = {
             decisions: [
                 check("DEX", "Cut it free, thread by thread.", "dexterity", 13, "cut_free", "the_owner"),
                 check("INT", "Work out which thread is the alarm.", "intelligence", 12, "cut_free", "the_owner"),
-                { text: "[Torch] Burn the web.", conditions: [{ type: "has_item", itemId: "torch", qty: 1 }], outcomes: [{ weight: 100, results: [spend("torch"), { type: "ADVANCE_STAGE", payload: { stageId: "burned" } }] }] },
+                able("fire", "Burn the web.", toStage("burned")),
+                able("cut", "Cut every thread at one stroke.", toStage("cut_free")),
                 { text: "It is not worth it.", outcomes: toStage("left_it") },
                 SWITCH
             ]

@@ -34,6 +34,8 @@ test('an encounter\'s attribute tag is shown as the attribute\'s icon and full n
     assert.deepEqual(choiceLabel('[DEX] Pick the lock.'), { attribute: 'dexterity', text: 'Dexterity: Pick the lock.' });
     assert.deepEqual(choiceLabel('[ATT] Speak.'), choiceLabel('[ATN] Speak.'));
     assert.deepEqual(choiceLabel('[Renounce] "Done."'), { attribute: null, text: '[Renounce] "Done."' });
+    assert.deepEqual(choiceLabel('[Fireball] Burn the web.', { label: 'Fireball' }), { attribute: null, lead: 'Fireball:', text: 'Fireball: Burn the web.' });
+    assert.equal(choiceLabel('[Healing Herb] [ATT] Treat the wound.', { label: 'Healing Herb' }).text, 'Healing Herb (Attunement): Treat the wound.');
     assert.deepEqual(choiceLabel('Leave.'), { attribute: null, text: 'Leave.' });
 });
 

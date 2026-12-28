@@ -33,14 +33,15 @@ export const woundedMutt = {
             text: "Hearing your gentle tone, the dog stands up.",
             decisions: [
                 {
-                    text: "[Healing Herb] [ATT] Treat the wound.",
+                    text: "[{by}] [ATT] Treat the wound.",
+                    needs: "heal",
                     corruption: -3,   // a kind act: corruption goes down
                     type: "skill_check",
                     attribute: "attunement",
                     threshold: 5,
-                    conditions: [{ type: "has_item", itemId: "healing_herb", qty: 1 }, { type: "context_flag_not_set", flagId: "failed_mutt_herb" }],
-                    successOutcomes: [{ weight: 100, results: [{ type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } }, { type: "ADVANCE_STAGE", payload: { stageId: "success_tame" } }] }],
-                    failureOutcomes: [{ weight: 100, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_mutt_herb" } }, { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } }, { type: "ADVANCE_STAGE", payload: { stageId: "startled_mutt" } }] }]
+                    conditions: [{ type: "context_flag_not_set", flagId: "failed_mutt_herb" }],
+                    successOutcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "success_tame" } }] }],
+                    failureOutcomes: [{ weight: 100, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_mutt_herb" } }, { type: "ADVANCE_STAGE", payload: { stageId: "startled_mutt" } }] }]
                 },
                 {
                     text: "[DEX] Clean the wound barehanded.",

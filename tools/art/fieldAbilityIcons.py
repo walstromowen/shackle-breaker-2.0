@@ -1,6 +1,6 @@
 """
 tools/art/fieldAbilityIcons.py
-The pictures of the field abilities (shared/abilities/fieldAbilities.js), put together from the item icons already in the game: the tool in front
+The pictures of what everyone can do on the map (Cut Tree, Mine, Forage: shared/abilities/abilityDefinitions.js), put together from the item icons already in the game: the tool in front
 of what it is for (an axe over a log, a pickaxe over a rock, a hand's worth of herbs over plant fibres). Light Torch keeps the torch's own picture.
 Each goes to a fixed cell of frontend/src/assets/icons/abilities.png, so running this again changes nothing else.
 

@@ -1,5 +1,6 @@
 import { UITheme } from './UITheme.js';
 import { AbilityPreview } from './abilityPreview.js';
+import { useOf, placesOf } from '../../../shared/abilities/abilityUses.js';
 
 /*
  * The ability card: one picture of a skill, wherever it is listed (the character summary's Skills view, an item's skills, the workshop).
@@ -55,12 +56,24 @@ export function abilityCostLabel(ab, member, derivedStats) {
     return { text: 'Free', color: UITheme.colors.textMuted };
 }
 
+/** What the card lists. With `opts.places`: also what the ability does on the map and in encounters (shared/abilities/abilityUses.js); one that is
+ *  not for a fight has no accuracy, range or targets to show. */
+function cardChips(ab, opts) {
+    const fight = AbilityPreview.getStatChips(ab, opts.member || null, opts.derivedStats || null);
+    const use = opts.places && useOf(ab);
+    if (!use) return fight;
+    const chips = placesOf(ab).battle ? fight : [];
+    if (use.does) chips.push({ label: 'Map:', value: `${use.field} Every ${use.cooldown} s.`, tone: 'accent' });
+    if (use.encounter) chips.push({ label: 'Encounters:', value: use.encounter, tone: 'accent' });
+    return chips;
+}
+
 /** Sizes the card without drawing it (so a list can know where the next card starts, or how far it scrolls). */
 export function layoutAbilityCard(ui, ab, w, opts = {}) {
     const P = ABILITY_CARD;
     const cardW = AbilityPreview.getCardWidth(w);
     const innerW = cardW - P.pad * 2;
-    const chips = AbilityPreview.getStatChips(ab, opts.member || null, opts.derivedStats || null);
+    const chips = cardChips(ab, opts);
     // "what it does" (damage, healing: the chips drawn in the type's colour) go one to a line; the plain numbers share a grid
     const effects = chips.filter(c => c.tone === 'accent');
     const stats = chips.filter(c => c.tone !== 'accent');
@@ -104,7 +117,7 @@ export function drawAbilityCard(ui, loader, ab, opts) {
     const { cardW, innerW, effects, effectLines, labelW, stats, cols, descLines, h } = lay;
     const x = opts.center ? opts.x + Math.floor((opts.w - cardW) / 2) : opts.x;
     const y = opts.y;
-    const theme = abilityTheme(ab);
+    const theme = opts.places && !placesOf(ab).battle ? { ...abilityTheme(ab), label: 'Map' } : abilityTheme(ab);
     const color = theme.color;
     const left = x + P.pad;
     const right = x + cardW - P.pad;

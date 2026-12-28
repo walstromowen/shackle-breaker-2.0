@@ -330,14 +330,14 @@ export class EncounterRenderer {
      */
     drawChoices(ctx, ui, decisions, { text, textTimer, skip, offset, focusId, dt, party }) {
         const C = UITheme.colors, attrs = (party[0] && party[0].attributes) || {};
-        const labels = decisions.map(d => choiceLabel(d.text));
-        const textX = CHOICES.x + (labels.some(l => l.attribute) ? 86 : 42);
-        const textW = CHOICES.x + CHOICES.w - 84 - textX;
+        const labels = decisions.map(d => choiceLabel(d.text, d.way));
+        const textX = CHOICES.x + (labels.some(l => l.attribute || l.lead) ? 86 : 42);
+        const textW = CHOICES.x + CHOICES.w - (labels.some(l => l.attribute && l.lead) ? 146 : 84) - textX;
         const wrapped = labels.map(l => ui.getWrappedLines(l.text, textW, CHOICES.font));
         // many choices stand closer together, so that they fit without scrolling where they can
         const words = wrapped.reduce((n, lines) => n + Math.max(1, lines.length) * CHOICES.line, 0);
         const pad = Math.max(5, Math.min(CHOICES.pad, Math.floor((CHOICES.h - words) / (2 * labels.length))));
-        const rows = labels.map(({ attribute }, i) => ({ attribute, lines: wrapped[i], h: Math.max(1, wrapped[i].length) * CHOICES.line + pad * 2 }));
+        const rows = labels.map(({ attribute, lead }, i) => ({ attribute, lead: lead || (attribute && `${statName(attribute)}:`), way: decisions[i].way, lines: wrapped[i], h: Math.max(1, wrapped[i].length) * CHOICES.line + pad * 2 }));
         const total = rows.reduce((n, r) => n + r.h, 0);
         const maxScroll = Math.max(0, total - CHOICES.h);
         const scroll = Math.max(0, Math.min(offset, maxScroll));
@@ -368,15 +368,20 @@ export class EncounterRenderer {
             }
             const slide = 10 * k, first = top + pad + CHOICES.line / 2;
             const color = ready ? ui.stateTextColor(ui.flags(id, focusId), C.textMain) : C.textMain;
-            if (row.attribute) drawStatIcon(ui, this.loader, row.attribute, CHOICES.x + 36 + slide, first, 34);
+            if (row.way?.picture) ui.drawItemIcon(this.loader, row.way.picture, Math.round(CHOICES.x + 34 + slide), Math.round(first - 19), 38);
+            else if (row.attribute) drawStatIcon(ui, this.loader, row.attribute, CHOICES.x + 36 + slide, first, 34);
             row.lines.forEach((line, i) => {
                 const ly = first + i * CHOICES.line + 1;
                 ui.drawText(line, textX + slide, ly, CHOICES.font, color, 'left', 'middle');
-                if (row.attribute && i === 0) ui.drawText(`${statName(row.attribute)}:`, textX + slide, ly, CHOICES.font, C.textHighlight, 'left', 'middle');
+                if (row.lead && i === 0) ui.drawText(row.lead, textX + slide, ly, CHOICES.font, C.textHighlight, 'left', 'middle');
             });
             if (row.attribute) {
                 ui.drawText(formatModifier(rollModifier(attrs[row.attribute] || 0, gameState.difficulty || 'normal')), CHOICES.x + CHOICES.w - 24, first + 1,
                     UITheme.fonts.statValue, C.textHighlight, 'right', 'middle');
+            }
+            if (row.way) {   // what it costs them, or how many are left
+                const { cost = {}, left } = row.way, [n, color] = cost.insight ? [cost.insight, C.ins] : cost.stamina ? [cost.stamina, C.stm] : [null, C.textMuted];
+                if (n || left) ui.drawText(n ? `-${n}` : `x${left}`, CHOICES.x + CHOICES.w - (row.attribute ? 86 : 24), first + 1, UITheme.fonts.statValue, color, 'right', 'middle');
             }
             if (index < rows.length - 1) ui.drawRule(textX, top + row.h, CHOICES.x + CHOICES.w - textX, C.border, 'left');
             ctx.restore();

@@ -8,10 +8,11 @@ import { ScrollManager } from '../../ui/scrollManager.js';
 import { ContextMenuManager } from '../../ui/contextMenuManager.js';
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
-import { fieldAbilityOf, fieldEntry, hotbarDef, hotbarEntry } from '../../../../shared/abilities/fieldAbilities.js';
+import { fieldAbilityOf, fieldEntry, hotbarDef, hotbarEntry, placesOf } from '../../../../shared/abilities/abilityUses.js';
 import { canSalvage, salvageYield, describeYield } from '../../../../shared/items/salvage.js';
 import { variantName } from '../../../../shared/items/dropVariants.js';
 import { AbilitySystem } from '../../../../shared/abilities/abilitySystem.js';
+import { AbilityDefinitions } from '../../../../shared/abilities/abilityDefinitions.js';
 import { ItemUpgradeSystem } from '../../../../shared/items/itemUpgradeSystem.js';
 import { CharacterSummaryLogic } from './characterSummaryLogic.js';
 import { BAG_TABS, filterBag, bagTabs } from '../../ui/bagPanel.js';
@@ -51,6 +52,7 @@ export class CharacterSummaryController extends BaseController {
         this.COLS = 4;          // the bag grid's columns (the renderer's, see updateHitboxes)
         this.bagTab = 'all';    // the bag's open tab (ui/bagPanel.js BAG_TABS)
         this.detailsScrollOffset = 0;
+        this.skillFilter = 'all';   // the Skills tab: 'all' | 'battle' | 'field'
         this.inventoryScrollOffset = 0;
         this.wasMouseDown = false;
         
@@ -266,8 +268,12 @@ export class CharacterSummaryController extends BaseController {
             this._clickHotbarSlot(hitboxId);
             return;
         }
-        if (hitboxId.startsWith('FIELD_')) {
-            this._clickFieldAbility(hitboxId);
+        if (hitboxId.startsWith('ABILITY_')) {
+            this._clickSkill(hitboxId);
+            return;
+        }
+        if (hitboxId.startsWith('SKILLS_')) {
+            this._setSkillFilter(hitboxId.slice(7));
             return;
         }
 
@@ -330,13 +336,27 @@ export class CharacterSummaryController extends BaseController {
         if (this.contextMenuManager.menu) this.contextMenuManager.menu.selectedIndex = -1;
     }
 
-    /* A field ability: on to the hotbar, to another slot of it, or off it. */
-    _clickFieldAbility(hitboxId) {
-        if (this.logic.readOnly || typeof this.config.onItemSelected === 'function') return;
-        const item = { defId: fieldEntry(hitboxId.slice(6)) };
-        const hit = this.lastRenderedHitboxes && this.lastRenderedHitboxes.find(h => h.id === hitboxId);
-        const menuX = hit ? Math.floor(hit.x - 8 - 312) : this.mouse.x, menuY = hit ? Math.floor(hit.y) : this.mouse.y;
-        this.contextMenuManager.open(menuX, menuY, this._hotbarOptions(item), { item, source: 'field', sourceKey: null });
+    /* Show only the skills for one place: the Skills tab's All / Battle / Map. */
+    _setSkillFilter(place) {
+        if (place === this.skillFilter) return;
+        this.skillFilter = place;
+        this.detailsScrollOffset = 0;
+        this.scrollManager.setOffset('details', 0, true);
+        this.playConfirmSound();
+    }
+
+    /* The skill in a slot of the Skills tab, as it goes on the hotbar; null when it has no use on the map. */
+    _skillOf(hitboxId) {
+        const hit = !this.logic.readOnly && typeof this.config.onItemSelected !== 'function' && (this.lastRenderedHitboxes || []).find(h => h.id === hitboxId);
+        return hit && fieldAbilityOf(fieldEntry(hit.abilityId)) ? { defId: fieldEntry(hit.abilityId), hit } : null;
+    }
+
+    /* A skill with a use on the map: on to the hotbar, to another slot of it, or off it. */
+    _clickSkill(hitboxId) {
+        const item = this._skillOf(hitboxId);
+        if (!item) return;
+        const { hit, defId } = item;
+        this.contextMenuManager.open(Math.floor(hit.x + hit.w + 8), Math.floor(hit.y), this._hotbarOptions({ defId }), { item: { defId }, source: 'field', sourceKey: null });
         this.playConfirmSound();
         if (this.contextMenuManager.menu) this.contextMenuManager.menu.selectedIndex = -1;
     }
@@ -423,10 +443,9 @@ export class CharacterSummaryController extends BaseController {
                     this.handleItemDropped.bind(this)
                 );
             }
-        } else if (hitboxId.startsWith('FIELD_')) {
-            if (this.logic.readOnly) return;
-            const id = hitboxId.slice(6);
-            this.dragAndDropManager.startDrag({ defId: fieldEntry(id) }, 'field', id, this.mouse.x, this.mouse.y, this.handleItemDropped.bind(this));
+        } else if (hitboxId.startsWith('ABILITY_')) {
+            const skill = this._skillOf(hitboxId);
+            if (skill) this.dragAndDropManager.startDrag({ defId: skill.defId }, 'field', skill.defId, this.mouse.x, this.mouse.y, this.handleItemDropped.bind(this));
         } else if (hitboxId.startsWith('HOTBAR_')) {
             const slot = parseInt(hitboxId.split('_')[1], 10);
             const defId = InventorySystem.getHotbar()[slot];
@@ -647,7 +666,7 @@ export class CharacterSummaryController extends BaseController {
 
     showNotice(text, kind = 'info', ms = 3000) { this.notice = makeNotice(text, kind, ms); }
 
-    /* Can this go on the hotbar? A field ability, a tool or a torch (which put their ability there: abilities/fieldAbilities.js), or a consumable
+    /* Can this go on the hotbar? An ability with a use on the map, a tool or a torch (which put their ability there: abilities/abilityUses.js), or a consumable
        whose useAbility works in the overworld. */
     _canHotbar(item) {
         if (!item || !item.defId) return false;
@@ -1052,10 +1071,10 @@ export class CharacterSummaryController extends BaseController {
         }));
     }
 
-    /* How many are left of what is in a slot; null for a field ability that uses nothing up. */
+    /* How many are left of what is in a slot; null for an ability that uses nothing up. */
     _hotbarCount(entry) {
         const ab = fieldAbilityOf(entry);
-        if (ab) return ab.item ? InventorySystem.countItem(ab.item) : null;
+        if (ab) return ab.needs?.item ? InventorySystem.countItem(ab.needs.item) : null;
         return entry ? InventorySystem.countItem(entry) : 0;
     }
 
@@ -1106,7 +1125,8 @@ export class CharacterSummaryController extends BaseController {
             readOnly: this.logic.readOnly,
             member: this.currentMember,
             derivedStats: this.logic.getDerivedStats(),
-            abilities: this.logic.compileAbilities(),
+            abilities: this.logic.compileAbilities().filter(a => this.skillFilter === 'all' || placesOf(AbilityDefinitions[a.id])[this.skillFilter]),
+            skillFilter: this.skillFilter,
             slots: this.activeSlots,
             selectedSlotIndex: viewSelectedSlot,
             isChoosingItem: (this.state === 'INVENTORY'),
@@ -1183,7 +1203,7 @@ export class CharacterSummaryController extends BaseController {
             this._dropOnHotbar(item, parseInt(dropTargetId.split('_')[1], 10));
             return;
         }
-        if (sourceId === 'field') return;   // (dropped anywhere else, a field ability goes back where it is kept)
+        if (sourceId === 'field') return;   // (dropped anywhere else, a skill goes back where it is kept)
 
         if (!dropTargetId || dropTargetId.startsWith('INV_') || dropTargetId === 'SCROLLBAR_INV') {
             if (sourceId === 'equipment') {

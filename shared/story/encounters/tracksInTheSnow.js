@@ -269,20 +269,19 @@ export const tracksInTheSnow = {
             text: "You see a snow leopard lying in the snow ahead. It appears to be injured.",
             decisions: [
                 {
-                    text: "[Healing Herb] Tend the Snow Leopard's wounds.",
+                    text: "[{by}] Tend the Snow Leopard's wounds.",
+                    needs: "heal",
                     corruption: -3,   // a kind act: corruption goes down
                     type: "skill_check",
                     attribute: "none",
                     threshold: 5,
                     conditions: [
-                        { type: "has_item", itemId: "healing_herb", qty: 1 },
                         { type: "has_tag", tag: "HUMANOID" }
                     ],
                     successOutcomes: [
                         {
                             weight: 1,
                             results: [
-                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
                                 { type: "MODIFY_CORRUPTION", payload: { amount: -5, target: "active_character" } },
                                 { type: "ADVANCE_STAGE", payload: { stageId: "leopard_nuzzle" } }
                             ]
@@ -292,7 +291,6 @@ export const tracksInTheSnow = {
                         {
                             weight: 1,
                             results: [
-                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
                                 { type: "MODIFY_CORRUPTION", payload: { amount: -5, target: "active_character" } },
                                 { type: "ADVANCE_STAGE", payload: { stageId: "leopard_trappers" } }
                             ]
@@ -300,7 +298,6 @@ export const tracksInTheSnow = {
                         {
                             weight: 1,
                             results: [
-                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
                                 { type: "MODIFY_CORRUPTION", payload: { amount: -2, target: "active_character" } },
                                 { type: "ADVANCE_STAGE", payload: { stageId: "leopard_wild" } }
                             ]
@@ -308,7 +305,6 @@ export const tracksInTheSnow = {
                         {
                             weight: 1,
                             results: [
-                                { type: "REMOVE_ITEM", payload: { itemId: "healing_herb", qty: 1 } },
                                 { type: "ADVANCE_STAGE", payload: { stageId: "leopard_pack_ambush" } }
                             ]
                         }
