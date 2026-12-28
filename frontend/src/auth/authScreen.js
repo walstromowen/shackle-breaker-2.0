@@ -19,8 +19,9 @@ const USERNAME_RE = /^[A-Za-z0-9_]{3,20}$/;   // keep in step with backend/src/u
 // goes to the middle, over a darker painting.
 const CSS = `
 #sbauth { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: flex-start; padding: 16px 16px 16px 5.4vw; overflow: auto;
-  font-family: 'Barlow', system-ui, sans-serif; font-size: clamp(15px, 1.95vh, 24px); color: #e2dac8; background: #040508 url('./assets/screens/title_bg.png')   /* the same picture as the title screen */ center / cover no-repeat;
-  transition: opacity .35s ease; }
+  font-family: 'Barlow', system-ui, sans-serif; font-size: clamp(15px, 1.95vh, 24px); color: #e2dac8; background: #040508 url('./assets/screens/title_bg.webp')   /* the same picture as the title screen */ center / cover no-repeat;
+  transition: opacity .35s ease; animation: sbauth-in .7s ease-out; }
+@keyframes sbauth-in { from { opacity: 0; } }
 #sbauth::before { content: ''; position: fixed; inset: 0; background: linear-gradient(90deg, rgba(4,5,8,.94) 0%, rgba(4,5,8,.78) 24%, rgba(4,5,8,0) 52%); pointer-events: none; z-index: 1; }   /* over the smoke, under the words */
 #sbauth.sbauth-leaving { opacity: 0; pointer-events: none; }
 .sbauth-smoke { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; mix-blend-mode: screen; }

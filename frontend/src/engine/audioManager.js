@@ -358,29 +358,30 @@ class AudioManager {
         }
         this.currentVoice = null;
 
-        const buffer = this.loader.get(key);
-        if (!buffer) {
-            console.warn(`[AudioManager] Missing Music buffer: ${key}`);
-            return;
-        }
-
-        const source = this.ctx.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-
         const localGain = this.ctx.createGain();
         localGain.gain.value = 0; // Start at 0 for fade in
-
-        source.connect(localGain);
         localGain.connect(this.musicGain);
-        source.start(0);
 
-        // Fade in
-        localGain.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + fadeTime);
-
-        const voice = { id: key, source, gain: localGain, stopping: false, stopTimeout: null };
+        const voice = { id: key, source: null, gain: localGain, stopping: false, stopTimeout: null };
         this.musicVoices.add(voice);
         this.currentVoice = voice;
+
+        // The track is decoded now (AssetLoader.getMusic: a moment, unless it was played lately), and sounds as soon as it is, if it is still wanted by then
+        this.loader.getMusic(key).then((buffer) => {
+            if (!this.musicVoices.has(voice)) return;
+            if (!buffer || voice.stopping) {
+                if (!buffer) console.warn(`[AudioManager] Missing Music buffer: ${key}`);
+                if (voice.stopTimeout) clearTimeout(voice.stopTimeout);
+                this._finishVoice(voice);
+                return;
+            }
+            voice.source = this.ctx.createBufferSource();
+            voice.source.buffer = buffer;
+            voice.source.loop = true;
+            voice.source.connect(localGain);
+            voice.source.start(0);
+            this._fadeIn(voice, fadeTime);
+        });
     }
 
     stopMusic(fadeTime = 1.0) {
@@ -408,8 +409,10 @@ class AudioManager {
             voice.stopTimeout = null;
         }
         voice.stopping = false;
+        this._fadeIn(voice, fadeTime);
+    }
 
-        const { gain } = voice;
+    _fadeIn({ gain }, fadeTime) {
         gain.gain.cancelScheduledValues(this.ctx.currentTime);
         gain.gain.setValueAtTime(gain.gain.value, this.ctx.currentTime);
         gain.gain.linearRampToValueAtTime(1.0, this.ctx.currentTime + fadeTime);

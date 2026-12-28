@@ -12,7 +12,7 @@ import { runAuthGate } from './auth/authGate.js';
 const assetLoader = new AssetLoader();
 
 const ASSET_MANIFEST = {
-title_bg: './assets/screens/title_bg.png',
+title_bg: './assets/screens/title_bg.webp',   // (made from title_bg.png, which is 18 times its size)
 shackle_breaker_theme_1: './assets/audio/music/Shackle_Breaker_Theme_1.mp3',
 ui_icons: './assets/icons/ui_icons.png',
 
@@ -1079,11 +1079,17 @@ const loadFonts = () => Promise.race([
     new Promise(resolve => setTimeout(resolve, 5000))
 ]).catch(err => console.warn('[main] Fonts could not be loaded:', err));
 
+// what the login screen is made of: loaded alone, before the rest, and waited for
+const LOGIN_ASSETS = ['title_bg'];
+const LOGIN_WAIT_MS = 12000;   // (at most: a player on a very slow line logs in over a dark page rather than wait any longer)
+
 async function initialize() {
     const fontsReady = loadFonts();
     // 0. Log in / create an account BEFORE the game starts (no boot screen, no canvas yet). The assets download in the background meanwhile,
     //    so by the time the player is through the login the boot screen usually has nothing left to wait for.
-    const assetsReady = assetLoader.loadAll(ASSET_MANIFEST).catch(err => console.error('[main] Asset loading failed:', err));
+    const assetsReady = assetLoader.loadAll(ASSET_MANIFEST, LOGIN_ASSETS).catch(err => console.error('[main] Asset loading failed:', err));
+    await Promise.race([Promise.all([fontsReady, assetLoader.firstReady]), new Promise(resolve => setTimeout(resolve, LOGIN_WAIT_MS))]);
+    document.getElementById('starting')?.remove();
     await runAuthGate();
 
     await fontsReady;

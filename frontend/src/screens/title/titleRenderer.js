@@ -4,7 +4,7 @@ import { COLUMN, drawTitleStage, drawStageWords, wordBox } from '../../ui/titleS
 import { drawGraphicsNotice } from '../../ui/graphicsNotice.js';
 
 const ROW_H = 78;   // a word of the menu (the column itself is ui/titleStage.js)
-/* Where the eyes are in title_bg.png, in screen units */
+/* Where the eyes are in title_bg.webp, in screen units */
 const EYES = { x: [921, 1001], y: 150, r: 92 };
 
 export class TitleRenderer {

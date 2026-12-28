@@ -27,7 +27,7 @@ body{
     justify-content: center;
     align-items: center;
     overflow: hidden;
-    background: radial-gradient(var(--color-1), var(--color-1));
+    background: #040508;
 }
 
 #canvas-container {
@@ -50,4 +50,8 @@ body{
     image-rendering: pixelated;
     image-rendering: crisp-edges;
 
-}
+}
+
+/* the moment before the login screen: a thin gold line that breathes */
+#starting { position: fixed; left: 50%; top: 50%; width: 220px; height: 2px; margin-left: -110px; background: linear-gradient(90deg, transparent, #c9a64f, transparent); animation: starting 1.6s ease-in-out infinite; }
+@keyframes starting { 0%, 100% { opacity: .15; transform: scaleX(.3); } 50% { opacity: .9; transform: scaleX(1); } }
