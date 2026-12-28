@@ -98,7 +98,7 @@ export class OverworldController extends BaseController {
 
         this.menuToggleHitbox = {
             id: 'btn_menu_toggle', x: MENU_X, y: MENU_Y, w: BTN_SIZE, h: BTN_SIZE,
-            spriteCol: 0, spriteRow: 0, label: 'Menu', shortcut: keyLabel(MENU_KEYS.toggle), zIndex: 100
+            icon: 'menu', label: 'Menu', shortcut: keyLabel(MENU_KEYS.toggle), zIndex: 100
         };
 
 

@@ -11,7 +11,7 @@
  *   drawSection     a heading with its rule
  */
 import { UITheme } from './UITheme.js';
-import { STAT_ICONS, TYPE_ICONS, HEADER_ICONS, ATTRIBUTE_ICONS, drawCellIcon } from './statIcons.js';
+import { drawInterfaceIcon } from './statIcons.js';
 
 const C = UITheme.colors;
 const F = { label: UITheme.fonts.statLabel, value: UITheme.fonts.statValue, head: UITheme.fonts.statHead };
@@ -22,18 +22,18 @@ const fraction = (v) => `${Math.round((+v || 0) * 100)}%`;   // a share of one (
 
 /** Every stat by id: the name it goes by, its picture, and how its number is written. */
 export const STATS = {
-    vigor: { name: 'Vigor', icon: ATTRIBUTE_ICONS.vigor }, strength: { name: 'Strength', icon: ATTRIBUTE_ICONS.strength },
-    dexterity: { name: 'Dexterity', icon: ATTRIBUTE_ICONS.dexterity }, intelligence: { name: 'Intelligence', icon: ATTRIBUTE_ICONS.intelligence },
-    attunement: { name: 'Attunement', icon: ATTRIBUTE_ICONS.attunement },
-    hp: { name: 'HP', icon: STAT_ICONS.hp, color: C.hp, dim: C.hpDim }, stamina: { name: 'STM', icon: STAT_ICONS.stamina, color: C.stm, dim: C.stmDim },
-    insight: { name: 'INS', icon: STAT_ICONS.insight, color: C.ins, dim: C.insDim }, xp: { name: 'XP', color: C.xp, dim: C.xpDim },
-    maxHp: { name: 'Max HP', icon: STAT_ICONS.hp }, maxStamina: { name: 'Max STM', icon: STAT_ICONS.stamina }, maxInsight: { name: 'Max INS', icon: STAT_ICONS.insight },
-    speed: { name: 'Speed', icon: STAT_ICONS.speed },
-    accuracy: { name: 'Accuracy', icon: STAT_ICONS.accuracy, format: percent }, evasion: { name: 'Evasion', icon: STAT_ICONS.evasion, format: percent },
-    critChance: { name: 'Crit chance', icon: STAT_ICONS.critical, format: fraction }, critMultiplier: { name: 'Crit damage', icon: STAT_ICONS.critical, format: fraction },
-    hpRecovery: { name: 'HP recovery', icon: STAT_ICONS.hp }, staminaRecovery: { name: 'STM recovery', icon: STAT_ICONS.stamina },
-    insightRecovery: { name: 'INS recovery', icon: STAT_ICONS.insight },
-    corruption: { name: 'Corruption', icon: TYPE_ICONS.dark, format: percent }
+    vigor: { name: 'Vigor', icon: 'vigor' }, strength: { name: 'Strength', icon: 'strength' },
+    dexterity: { name: 'Dexterity', icon: 'dexterity' }, intelligence: { name: 'Intelligence', icon: 'intelligence' },
+    attunement: { name: 'Attunement', icon: 'attunement' },
+    hp: { name: 'HP', icon: 'hp', color: C.hp, dim: C.hpDim }, stamina: { name: 'STM', icon: 'stamina', color: C.stm, dim: C.stmDim },
+    insight: { name: 'INS', icon: 'insight', color: C.ins, dim: C.insDim }, xp: { name: 'XP', color: C.xp, dim: C.xpDim },
+    maxHp: { name: 'Max HP', icon: 'hp' }, maxStamina: { name: 'Max STM', icon: 'stamina' }, maxInsight: { name: 'Max INS', icon: 'insight' },
+    speed: { name: 'Speed', icon: 'speed' },
+    accuracy: { name: 'Accuracy', icon: 'accuracy', format: percent }, evasion: { name: 'Evasion', icon: 'evasion', format: percent },
+    critChance: { name: 'Crit chance', icon: 'critical', format: fraction }, critMultiplier: { name: 'Crit damage', icon: 'critical', format: fraction },
+    hpRecovery: { name: 'HP recovery', icon: 'hp' }, staminaRecovery: { name: 'STM recovery', icon: 'stamina' },
+    insightRecovery: { name: 'INS recovery', icon: 'insight' },
+    corruption: { name: 'Corruption', icon: 'dark', format: percent }
 };
 STATS.critical = STATS.critChance;   // (the bestiary's name for it)
 
@@ -62,7 +62,7 @@ function fit(ui, text, font, room) {
     return font.replace(m[0], `${Math.floor(parseFloat(m[1]) * Math.max(0.7, room / w) * 10) / 10}px`);
 }
 
-/** A stat's picture, `size` px square with its middle at cy. XP has none on the sheets: it is the gold star the gains bar uses. */
+/** A stat's picture, `size` px square with its middle at cy. XP has none on the sheet: it is the gold star the gains bar uses. */
 export function drawStatIcon(ui, loader, id, x, cy, size) {
     if (id === 'xp') {
         const ctx = ui.ctx, r = size * 0.42, cx = x + size / 2;
@@ -75,8 +75,7 @@ export function drawStatIcon(ui, loader, id, x, cy, size) {
         ctx.restore();
         return;
     }
-    const icon = STATS[id] ? STATS[id].icon : TYPE_ICONS[id];
-    if (icon) drawCellIcon(ui, loader, icon, x, cy - size / 2, size);
+    drawInterfaceIcon(ui.ctx, loader, STATS[id] ? STATS[id].icon : id, x, cy - size / 2, size);
 }
 
 /** `now`, or "now > next" when next is another number: gold when it rises, red when it falls. x is the left, middle or right of the whole. */
@@ -201,15 +200,15 @@ export function drawDamageTable(ui, loader, rows, x, y, w, opts = {}) {
     const cols = COLUMNS.map(([key, label, long], i) => ({ key, label, long, cx: x + w * at[i] })).filter(c => !only || only.includes(c.key));
     ui.drawText('TYPE', x, y, F.head, C.textMuted, 'left', 'alphabetic', undefined, 1.5);
     for (const c of cols) {
-        const tw = textWidth(ui, c.label, F.head), left = c.cx - (tw + 26) / 2;
-        if (loader) drawCellIcon(ui, loader, HEADER_ICONS[c.key], left, y - 19, 22);
-        ui.drawText(c.label, left + 26, y, F.head, C[c.long], 'left');
+        const tw = textWidth(ui, c.label, F.head), left = c.cx - (tw + 30) / 2;
+        drawInterfaceIcon(ui.ctx, loader, c.key, left, y - 20, 24);
+        ui.drawText(c.label, left + 30, y, F.head, C[c.long], 'left');
     }
     ui.drawRule(x, y + 12, w, C.borderHighlight, 'left');
     let cy = y + 12 + rowH;
     rows.forEach((r, i) => {
         drawStatIcon(ui, loader, r.type, x, cy - 9, 24);
-        ui.drawText(typeName(r.type), x + 34, cy, F.label, C.textMuted, 'left');
+        ui.drawText(typeName(r.type), x + 34, cy, F.label, C.types[r.type] || C.textMuted, 'left');
         for (const c of cols) {
             const v = r[c.key], unit = c.key === 'res' ? '%' : '';
             const next = r.next ? r.next[c.key] : undefined;

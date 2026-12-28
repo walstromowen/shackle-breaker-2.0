@@ -1,25 +1,36 @@
 // frontend/src/ui/statIcons.js
-/* The pictures beside stat numbers (drawn by ui/statDisplay.js): [sheet, [col, row]] of 64 px cells. */
-export const TYPE_ICONS = {
-    blunt: ['abilities', [0, 1]], slash: ['abilities', [0, 0]], pierce: ['abilities', [0, 2]], fire: ['statusEffects', [3, 0]],
-    ice: ['statusEffects', [2, 0]], lightning: ['statusEffects', [6, 0]], water: ['statusEffects', [5, 0]], earth: ['abilities', [2, 6]],
-    wind: ['abilities', [0, 14]], light: ['abilities', [3, 10]], dark: ['abilities', [1, 11]], arcane: ['abilities', [7, 9]]
-};
-export const STAT_ICONS = {
-    hp: ['abilities', [5, 8], 'HP'], stamina: ['abilities', [6, 8], 'STM'], insight: ['abilities', [7, 8], 'INS'],
-    speed: ['statusEffects', [3, 1], 'SPD'], accuracy: ['abilities', [5, 9], 'ACC'], evasion: ['abilities', [1, 13], 'EVA'],
-    critical: ['abilities', [1, 5], 'CRT']
-};
+/* The pictures beside attributes, stats and damage types (drawn by ui/statDisplay.js), and the menu's badges (ui/menuTabs.js, ui/rewardsBar.js, the overworld's
+   menu button). They are on the ui_icons sheet, one to the middle of each 64 px cell, drawn by the artist at the size they are shown at and never resized: a size
+   asked for picks the row made for it. The sheet is put together by tools/art/interfaceIcons.py, which has the same rows. */
+const ATTRIBUTES = ['vigor', 'strength', 'dexterity', 'intelligence', 'attunement'];
+export const DAMAGE_ICONS = ['blunt', 'slash', 'pierce', 'fire', 'ice', 'lightning', 'water', 'earth', 'wind', 'light', 'dark', 'arcane'];
+const ROWS = [
+    { size: 64, names: ['menu'] },
+    { size: 40, names: ['party', 'character', 'journal', 'crafting', 'system', 'map', 'levelup'] },
+    { size: 28, names: ['levelup', 'journal'] },
+    { size: 24, names: [...ATTRIBUTES, 'hp', 'stamina', 'insight', 'speed', 'accuracy', 'evasion', 'critical', 'atk', 'def', 'res'] },
+    { size: 24, names: DAMAGE_ICONS },
+    { size: 32, names: ATTRIBUTES },
+    { size: 40, names: ATTRIBUTES }
+];
 
-/* a golden heart, a fist, a bow, an open book, a star in its orbit */
-export const ATTRIBUTE_ICONS = {
-    vigor: ['statusEffects', [10, 0]], strength: ['abilities', [0, 12]], dexterity: ['abilities', [9, 2]],
-    intelligence: ['abilities', [9, 15]], attunement: ['statusEffects', [6, 1]]
-};
+/** Where an icon is on the sheet, { col, row, size }: the one drawn for the size nearest `size`; null when there is no such icon. */
+export function iconCell(name, size) {
+    let best = null;
+    ROWS.forEach((r, row) => {
+        const col = r.names.indexOf(name);
+        if (col >= 0 && (!best || Math.abs(r.size - size) < Math.abs(best.size - size))) best = { col, row, size: r.size };
+    });
+    return best;
+}
 
-export const HEADER_ICONS = { atk: ['abilities', [2, 0]], def: ['abilities', [3, 1]], res: ['abilities', [5, 4]] };
+/** Draws an interface icon in the middle of the `size` px square at (x, y), pixel for pixel; nothing when the sheet is not loaded. */
+export function drawInterfaceIcon(ctx, loader, name, x, y, size) {
+    const img = loader && loader.get && loader.get('ui_icons'), cell = iconCell(name, size);
+    if (img && cell) ctx.drawImage(img, cell.col * 64, cell.row * 64, 64, 64, Math.round(x + size / 2) - 32, Math.round(y + size / 2) - 32, 64, 64);
+}
 
-/** Draws one 64 px cell of an icon sheet at `size`; nothing when the sheet is not loaded. */
+/** Draws one 64 px cell of an item, ability or status sheet at `size`; nothing when the sheet is not loaded. */
 export function drawCellIcon(ui, loader, [key, [col, row]], x, y, size) {
     const img = loader && loader.get(key);
     if (!img) return;

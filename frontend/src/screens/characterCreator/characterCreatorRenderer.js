@@ -418,7 +418,7 @@ export class CharacterCreatorRenderer {
         const ctx = ui.ctx, C = UITheme.colors, gap = 22, wide = (t) => ctx.measureText(t).width;
         const parts = extras.map(({ kind, type, value }) => {
             const much = Math.abs(value), num = kind === 'combat' ? formatStat(type, much) : kind === 'resistance' ? `${Math.round(much * 100)}%` : much;
-            return { name: `${kind === 'combat' ? statName(type) : `${typeName(type)} ${kind}`} `, num: `${value > 0 ? '+' : '\u2212'}${num}`, color: value > 0 ? C.success : C.failure };
+            return { name: `${kind === 'combat' ? statName(type) : `${typeName(type)} ${kind}`} `, num: `${value > 0 ? '+' : '\u2212'}${num}`, color: value > 0 ? C.success : C.failure, of: C.types[type] || C.textMuted };
         });
         ctx.save();
         ctx.font = FONT.extra;
@@ -426,7 +426,7 @@ export class CharacterCreatorRenderer {
         ctx.restore();
         let px = x + (w - widths.reduce((n, [a, b]) => n + a + b, 0) - gap * (parts.length - 1)) / 2;
         parts.forEach((p, i) => {
-            ui.drawText(p.name, px, y, FONT.extra, C.textMuted, 'left');
+            ui.drawText(p.name, px, y, FONT.extra, p.of, 'left');
             ui.drawText(p.num, px + widths[i][0], y, FONT.extra, p.color, 'left');
             px += widths[i][0] + widths[i][1] + gap;
         });

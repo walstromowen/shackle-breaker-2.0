@@ -4,6 +4,7 @@
 // until the player goes on (BattleController._advance, EncounterController._dismissGains).
 import { UITheme } from './UITheme.js';
 import { drawGlassBand } from './titleStage.js';
+import { drawInterfaceIcon } from './statIcons.js';
 import { portraitFrame } from './animatedPortrait.js';
 import { isCursed, drawCursedPortrait } from './curseOverlay.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
@@ -15,7 +16,6 @@ export const REWARDS_SHARED_SECONDS = 8;    // how long it stays by itself when 
 const PAD_X = 48, TOP = 18, BODY_H = 180, GAP = 36;
 const LEFT_W = 236, ITEMS_W = 560, PROMPT_H = 34;
 const F = { name: UITheme.fonts.cardTitle, small: UITheme.fonts.cardSmall, note: UITheme.fonts.cardItalic };
-const LEVEL_ICON = { col: 7, row: 0 }, QUEST_ICON = { col: 3, row: 0 };   // the Level Up and Journal tabs', on the ui_icons sheet
 
 const traitName = (id) => TRAIT_DEFINITIONS[id]?.name || id.replace(/_/g, ' ');
 
@@ -122,8 +122,7 @@ function drawMember(ui, loader, m, x, y, w, h) {
     const ly = big ? y + 54 : y + 22, lx = big ? tx + icon + (icon && 4) : tx + tw - levelW;
     ui.drawText(cut(ctx, m.combatant.name, F.name, big ? tw : tw - levelW - icon - 12), tx, y + 23, F.name, C.textMain);
     ui.drawText(level, lx, ly, F.small, rose ? C.textHighlight : C.textMuted);
-    const ui_icons = rose && loader && loader.get && loader.get('ui_icons');
-    if (ui_icons) ctx.drawImage(ui_icons, LEVEL_ICON.col * 64, LEVEL_ICON.row * 64, 64, 64, lx - icon - 2, ly - 23, 28, 28);
+    if (rose) drawInterfaceIcon(ctx, loader, 'levelup', lx - icon - 2, ly - 23, 28);
 
     // the XP bar: what was there before the fight dim, what the fight gave bright (all of it, past a level up)
     let gain = m.fallen ? 'Fallen' : m.xp ? `+${m.xp} XP` : '', gainW = width(ctx, gain, F.small);
@@ -186,12 +185,11 @@ function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
         }
         hits.push({ id, x: ix, y: iy, w: size, h: size, item: it.item || { defId: it.id } });
     });
-    const sheet = loader && loader.get && loader.get('ui_icons');
     const under = y + (items.length ? Math.ceil(items.length / perRow(size)) * (size + gap) : s.kind === 'victory' ? 36 : 0);
     notes.forEach((n, i) => {
         const ny = under + i * 32 + 24;
-        const quest = n.quest && sheet;
-        if (quest) ctx.drawImage(sheet, QUEST_ICON.col * 64, QUEST_ICON.row * 64, 64, 64, x, ny - 23, 28, 28);
+        const quest = !!n.quest;
+        if (quest) drawInterfaceIcon(ctx, loader, 'journal', x, ny - 23, 28);
         ui.drawText(cut(ctx, n.text, F.small, w - (quest ? 38 : 0)), x + (quest ? 38 : 0), ny, F.small, n.quest ? C.textHighlight : C.textMuted);
     });
 }

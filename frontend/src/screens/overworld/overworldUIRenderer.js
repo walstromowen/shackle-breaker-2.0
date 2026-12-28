@@ -10,6 +10,7 @@ import { PARTY_PULL_RADIUS } from '../../../../shared/core/multiplayerParty.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { drawToasts } from '../../ui/toasts.js';
 import { drawNotice } from '../../ui/notice.js';
+import { drawInterfaceIcon } from '../../ui/statIcons.js';
 import { drawStatIcon } from '../../ui/statDisplay.js';
 
 // The hotbar: slot size, gap and the margin under it (the status plaque sits to its right, on the same line)
@@ -584,19 +585,7 @@ export class OverworldUIRenderer {
         ui.drawStateBox(btn.x, drawY, btn.w, btn.h, flags, { inset: true });
 
         const centerX = btn.x + (btn.w / 2);
-        const uiSheet = this.loader.get('ui_icons');
-        if (uiSheet && btn.spriteCol !== undefined && btn.spriteRow !== undefined) {
-            const iconSize = 64;
-            const dstX = centerX - (iconSize / 2);
-            const dstY = drawY + 8;
-            const srcX = btn.spriteCol * iconSize;
-            const srcY = btn.spriteRow * iconSize;
-            ctx.drawImage(
-                uiSheet,
-                srcX, srcY, iconSize, iconSize,
-                dstX, dstY, iconSize, iconSize
-            );
-        }
+        if (btn.icon) drawInterfaceIcon(ctx, this.loader, btn.icon, centerX - 32, drawY + 8, 64);
 
         const textY = drawY + btn.h - 18;
         ui.drawStyled('badge', btn.label, centerX, textY, { color: textColor });

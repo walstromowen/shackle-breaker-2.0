@@ -49,25 +49,25 @@ export const UITheme = {
     targetRed: "#9e1a1a",
     hpGlow: "rgba(140, 28, 28, 0.2)",
 
-    // --- Damage / Element Types ---
+    // --- Damage / Element Types: each in the colour of its icon (ui/statIcons.js) ---
     types: {
-      blunt: '#B0BEC5',
-      slash: '#CFD8DC',
-      pierce: '#ECEFF1',
-      fire: '#EF5350',
-      ice: '#4DD0E1',
-      lightning: '#FFEE58',
-      water: '#42A5F5',
-      earth: '#8D6E63',
-      wind: '#81C784',
-      light: '#FFF59D',
-      dark: '#AB47BC',
-      arcane: '#EC407A',
-      healing: '#81C784', 
-      physical: '#CFD8DC', 
-      magical: '#EC407A'
+      blunt: '#8fa3b3',
+      slash: '#bdd0da',
+      pierce: '#e4ebee',
+      fire: '#ff7a2e',
+      ice: '#93ece6',
+      lightning: '#ffd93b',
+      water: '#46b2f5',
+      earth: '#bd8a62',
+      wind: '#8fd6aa',
+      light: '#fff0be',
+      dark: '#ab6cf2',
+      arcane: '#f23fae',
+      healing: '#8fd6aa',
+      physical: '#bdd0da',
+      magical: '#f23fae'
     },
-    
+
     // Ability Costs & Scrolling
     scrollTrack: "rgba(226, 218, 200, 0.05)",
     scrollThumb: "#cfc7b4",

@@ -5,15 +5,17 @@
 // going back to the world. The scene manager draws the row and adds its hitboxes after the screen has drawn (like the shared Back button);
 // the screens only keep the space above MENU_BAR.bottom free while the menu is open (menuTop()).
 import { UITheme } from './UITheme.js';
+import { drawInterfaceIcon } from './statIcons.js';
 
+/* (each tab's badge is the interface icon of its id) */
 export const MENU_TABS = [
-    { id: 'party',     label: 'Party',     scene: 'party',             icon: { col: 1, row: 0 } },
-    { id: 'character', label: 'Character', scene: 'character_summary', icon: { col: 2, row: 0 } },
-    { id: 'levelup',   label: 'Level Up',  scene: 'level_up',          icon: { col: 7, row: 0 } },   // open even with no points to spend
-    { id: 'journal',   label: 'Journal',   scene: 'journal',           icon: { col: 3, row: 0 } },
-    { id: 'map',       label: 'Map',       scene: 'world_map',         icon: { col: 6, row: 0 } },
-    { id: 'crafting',  label: 'Crafting',  scene: 'workshop',          icon: { col: 4, row: 0 } },
-    { id: 'system',    label: 'System',    scene: 'saves',             icon: { col: 5, row: 0 } }
+    { id: 'party',     label: 'Party',     scene: 'party' },
+    { id: 'character', label: 'Character', scene: 'character_summary' },
+    { id: 'levelup',   label: 'Level Up',  scene: 'level_up' },   // open even with no points to spend
+    { id: 'journal',   label: 'Journal',   scene: 'journal' },
+    { id: 'map',       label: 'Map',       scene: 'world_map' },
+    { id: 'crafting',  label: 'Crafting',  scene: 'workshop' },
+    { id: 'system',    label: 'System',    scene: 'saves' }
 ];
 
 /* The row of tabs along the top of the screen. A menu screen keeps everything below `bottom` while the menu is open. */
@@ -87,10 +89,10 @@ export function pulseLevel(ms) {
 /**
  * Draws the row: the open screen's tab selected, the one under the mouse highlighted, a tab that cannot be opened here dimmed, and a
  * slow gold glow behind a tab with something waiting (a skill point to spend, a quest to hand in).
- * @param ui CanvasUI   @param iconSheet the ui_icons sheet (64 px cells) or null
+ * @param ui CanvasUI   @param loader where the badges come from (statIcons.js), or null
  * @param opts { active, focusId, disabled: Set of tab ids, pulse: Set of tab ids, now: ms }
  */
-export function drawMenuTabs(ui, iconSheet, opts = {}) {
+export function drawMenuTabs(ui, loader, opts = {}) {
     const ctx = ui.ctx;
     const { active = null, focusId = null, disabled = new Set(), pulse = new Set() } = opts;
     const now = opts.now ?? performance.now();
@@ -116,10 +118,7 @@ export function drawMenuTabs(ui, iconSheet, opts = {}) {
         // the icon and label, at full size, centred together in the tab
         const groupW = icon + ICON_GAP + widthOf[r.id];
         const gx = Math.round(r.x + (r.w - groupW) / 2);
-        if (iconSheet) {
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(iconSheet, r.icon.col * 64, r.icon.row * 64, 64, 64, gx, r.y + (r.h - icon) / 2, icon, icon);
-        }
+        drawInterfaceIcon(ctx, loader, r.id, gx, r.y + (r.h - icon) / 2, icon);
         const color = r.id === active ? UITheme.colors.textHighlight : ui.stateTextColor(flags, UITheme.colors.textMain);
         ui.drawText(r.label.toUpperCase(), gx + icon + ICON_GAP, r.y + r.h / 2 + 10, MENU_FONT, color, 'left', 'alphabetic');
         ctx.restore();

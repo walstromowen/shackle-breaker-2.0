@@ -1235,7 +1235,7 @@ export class SceneManager {
         if (this._menuRow && controller.inputMode === 'mouse') this._menuRow = null;   // the mouse took over
         controller.focusParked = !!this._menuRow;   // while the row has the keyboard the screen shows no cursor (or card) of its own
         const focusId = this._menuRow ? `menutab_${this._menuRow}` : (controller.getFocusId ? controller.getFocusId() : controller.hoveredHitboxId);
-        const rects = drawMenuTabs(new CanvasUI(this.ctx), this.loader.get('ui_icons'), { active: tab, focusId, disabled: this._menuDisabled(), pulse });
+        const rects = drawMenuTabs(new CanvasUI(this.ctx), this.loader, { active: tab, focusId, disabled: this._menuDisabled(), pulse });
         const list = controller.getHitboxes ? controller.getHitboxes() : null;
         if (Array.isArray(list)) {
             for (let i = list.length - 1; i >= 0; i--) if (typeof list[i].id === 'string' && list[i].id.startsWith('menutab_')) list.splice(i, 1);

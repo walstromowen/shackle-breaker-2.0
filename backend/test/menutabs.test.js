@@ -1,14 +1,16 @@
 // The game menu: the overworld's Menu button (or Esc) opens Party, and a row of tabs on every menu screen reaches the others.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { iconCell } from '../../frontend/src/ui/statIcons.js';
 import fs from 'node:fs';
-import { MENU_TABS, MENU_BAR, MENU_EDGES, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects, menuTabNeed, pulseLevel, PULSE_SECONDS } from '../../frontend/src/ui/menuTabs.js';
+import { MENU_TABS, MENU_ICON, MENU_BAR, MENU_EDGES, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects, menuTabNeed, pulseLevel, PULSE_SECONDS } from '../../frontend/src/ui/menuTabs.js';
 
 const src = (p) => fs.readFileSync(new URL('../../frontend/src/' + p, import.meta.url), 'utf8');
 
 test('seven tabs, in one row across the top of a 1920-wide screen, each with its own icon', () => {
     assert.deepEqual(MENU_TABS.map(t => t.id), ['party', 'character', 'levelup', 'journal', 'map', 'crafting', 'system']);
-    assert.equal(new Set(MENU_TABS.map(t => `${t.icon.col},${t.icon.row}`)).size, MENU_TABS.length, 'no two tabs share an icon');
+    assert.ok(MENU_TABS.every(t => iconCell(t.id, MENU_ICON)?.size === MENU_ICON), 'drawn for the size the tab shows it at');
+    assert.equal(new Set(MENU_TABS.map(t => { const c = iconCell(t.id, MENU_ICON); return `${c.col},${c.row}`; })).size, MENU_TABS.length, 'no two tabs share an icon');
     for (const tab of MENU_TABS) {
         const rects = menuTabRects(1920, tab.id);
         const [left, right] = MENU_EDGES[tab.id];
@@ -78,9 +80,6 @@ test('the Level Up tab: its own icon on the sheet, opens with or without points,
     assert.match(lu, /KeyQ: 'PREV_MEMBER', KeyE: 'NEXT_MEMBER'/);
     assert.match(lu, /if \(this\.fromMenuTab\) events\.emit\('CHANGE_SCENE', \{ scene: 'overworld' \}\)/);
     assert.match(src('screens/levelUp/levelUpRenderer.js'), /menuTop\(\)/);
-    // the icon (column 7 of the ui icon sheet) is drawn, not an empty cell
-    const png = fs.readFileSync(new URL('../../frontend/src/assets/icons/ui_icons.png', import.meta.url));
-    assert.ok(png.length > 2000);
 });
 
 test('the tab row takes the arrow keys / WASD: Up from the top of a screen reaches it, Left / Right pick, Enter opens, Down goes back', () => {
