@@ -11,6 +11,7 @@
  *                                            autosave (SaveManager.guestSink), every 20 seconds and when the guest leaves
  *   host -> all     time { time, day }       the clock, every 5 seconds: everyone sees the same hour
  *   any -> all      change { key, value }    a change to the map (WorldManager worldSync): an object taken, a chest searched
+ *   any -> all      changes { list }         several of them, that waited for the connection's pace (multiplayerClient._hold): [[key, value], ...]
  *   any -> all      pos { col, row, dir, moving, run, map, sprite, scene }   where a player is, for drawing them
  *   guest -> host   stranger_claim { id }    a guest walked into a workshop before the Hooded Stranger had one: the host keeps the first claim
  *   host -> all     stranger_home { id }     the Hooded Stranger's workshop, as the host's world has it (there is only one, for everyone)
@@ -37,6 +38,7 @@ const GUEST_SAVE_EVERY = 20;   // seconds between a guest's saves to the host
 const JOIN_RETRY = 3;          // seconds between a guest's join requests while the host has not answered
 const JOIN_GIVE_UP = 45;
 const MESSAGE_SECONDS = 5;
+const LATE_NOTICE_MS = 30000;  // how long a dead connection can go unnoticed (the server finds it on its second ping, 10 seconds apart: lobbyServer.js)
 
 /** The tile key of the map a player is on: the overworld, or one house / cave. */
 const mapKey = () => (gameState.world.isInterior ? `INT_${gameState.world.interiorId}` : 'world');
@@ -60,6 +62,9 @@ class MultiplayerSession {
         this._known = new Map();     // playerId -> connected, to tell joins and leaves apart in room updates
         this._t = { time: 0, pos: 0, save: 0, join: 0, joinFor: 0 };
         this._lastPos = '';
+        this._sent = [];             // the last changes to the map made here: [{ key, at }] (_resendChanges)
+        this._lostAt = new Map();    // playerId -> when their connection dropped
+        this._offlineAt = null;      // when my own did
         this._hostWhenLoaded = false;
         this._wired = false;
         this.groupedProbe = () => false;   // set by engine/multiplayerSocial.js: is this player in a party of players (then only the lead character walks)
@@ -76,6 +81,7 @@ class MultiplayerSession {
         multiplayer.on('relay', (msg) => this._onRelay(msg.from, msg.data || {}));
         multiplayer.on('room', (room) => this._onRoom(room));
         multiplayer.on('closed', ({ reason }) => this._onClosed(reason));
+        multiplayer.on('status', (status) => { if (status === 'offline' && this.active && this._offlineAt === null) this._offlineAt = performance.now(); });
         events.on('CHANGE_SCENE', ({ scene, data } = {}) => {
             if (scene === 'title' && this.role) this.end(null);
             if (scene === 'overworld' && this._hostWhenLoaded && multiplayer.room && multiplayer.isHost) { this._hostWhenLoaded = false; this._startHosting(); }
@@ -96,7 +102,7 @@ class MultiplayerSession {
         this.role = 'host';
         this.remotes.clear();
         this._remember(multiplayer.room);
-        worldSync.onLocalChange = (key, value) => multiplayer.relay({ k: 'change', key, value });
+        worldSync.onLocalChange = (key, value) => this._localChange(key, value);
         // the host picks the Hooded Stranger's workshop for the whole world, and tells everyone
         InteriorFactory.onStrangerHome = (id) => { if (this.role === 'host') multiplayer.relay({ k: 'stranger_home', id }); };
         // and the other story homes (Nikoli's campfire, the Stranger's act 2 workshop) the same way
@@ -267,7 +273,7 @@ class MultiplayerSession {
         this.remotes.clear();
         this._remember(multiplayer.room);
         SaveManager.guestSink = async (snapshot) => multiplayer.relay({ k: 'player_save', data: playerPart(snapshot.data) });
-        worldSync.onLocalChange = (key, value) => multiplayer.relay({ k: 'change', key, value });
+        worldSync.onLocalChange = (key, value) => this._localChange(key, value);
         // a guest never decides where the Hooded Stranger lives: a workshop it walks into first is only a claim, which the host answers
         InteriorFactory.onStrangerHome = (id) => {
             const host = this.role === 'guest' && multiplayer.room && multiplayer.room.players.find(p => p.isHost);
@@ -307,6 +313,7 @@ class MultiplayerSession {
         worldSync.onLocalChange = null;
         worldSync.ownsWorld = true;   // back in a world of one's own
         this.remotes.clear();
+        this._sent = []; this._lostAt.clear(); this._offlineAt = null;
         this._known.clear();
         this.messages = [];
         multiplayer.leave();
@@ -362,13 +369,10 @@ class MultiplayerSession {
                     }
                 }
                 break;
-            case 'change': {
-                if (!this.active) break;
-                const wm = this.env && this.env.getWorldManager();
-                if (wm && wm.applyRemoteChange) wm.applyRemoteChange(data.key, data.value === null ? null : data.value);
-                else if (typeof data.key === 'string') gameState.world.changes[data.key] = data.value;
+            case 'change': this._applyChange(data.key, data.value); break;
+            case 'changes':   // several that had to wait their turn (multiplayerClient._hold)
+                if (Array.isArray(data.list)) for (const c of data.list) if (Array.isArray(c)) this._applyChange(c[0], c[1]);
                 break;
-            }
             case 'pos': if (this.active) this._onPos(from, data); break;
             case 'stranger_claim':   // the host keeps the first claim and tells everyone the answer (the claimant takes it if it lost)
                 if (this.role === 'host') {
@@ -391,6 +395,28 @@ class MultiplayerSession {
         }
     }
 
+    /* A change I made to the map: to everyone, and kept a while for whoever is out of the world just now (_resendChanges). */
+    _localChange(key, value) {
+        this._sent.push({ key, at: performance.now() });
+        if (this._sent.length > 1000) this._sent.shift();
+        multiplayer.relay({ k: 'change', key, value });
+    }
+
+    /* A connection came back (`to`'s, or my own: to everyone): the changes I made since it was lost never got through. A little before that too, as a dead
+       connection is noticed late. As the map is now, so an older change never undoes a newer one. */
+    _resendChanges(since, to) {
+        const now = gameState.world.changes || {};
+        const keys = [...new Set(this._sent.filter(c => c.at >= since - LATE_NOTICE_MS).map(c => c.key))];
+        for (let i = 0; i < keys.length; i += 400) multiplayer.relay({ k: 'changes', list: keys.slice(i, i + 400).map(k => [k, now[k] === undefined ? '__deleted__' : now[k]]) }, to);
+    }
+
+    _applyChange(key, value) {
+        if (!this.active) return;
+        const wm = this.env && this.env.getWorldManager();
+        if (wm && wm.applyRemoteChange) wm.applyRemoteChange(key, value);
+        else if (typeof key === 'string') { if (value === undefined || value === '__deleted__') delete gameState.world.changes[key]; else gameState.world.changes[key] = value; }
+    }
+
     _onRoom(room) {
         if (room && this.makingNewWorld) this._checkBegin();   // someone left while the others waited: begin without them
         if (!this.active || !room) return;
@@ -401,6 +427,8 @@ class MultiplayerSession {
             const was = this._known.get(p.id);
             const r = this.remotes.get(p.id);
             if (r) r.gone = p.connected === false;   // dropped: off every map until they are back (or gone for good)
+            if (was && !p.connected) this._lostAt.set(p.id, performance.now());
+            if (was === false && p.connected) { this._resendChanges(this._lostAt.get(p.id) ?? 0, p.id); this._lostAt.delete(p.id); }
             if (was === undefined) this._say(`${p.username} joined the world.`);
             else if (was && !p.connected) this._say(`${p.username} lost their connection.`);
             else if (!was && p.connected) this._say(`${p.username} is back.`);
@@ -413,6 +441,7 @@ class MultiplayerSession {
             this.remotes.delete(id);
             if (this.role === 'host') this._hostSaveSoon(0);   // their last save is in: write it down
         }
+        if (this._offlineAt !== null && multiplayer.status === 'online') { this._resendChanges(this._offlineAt); this._offlineAt = null; }
         this._remember(room);
         this._lastPos = '';   // a newcomer needs to see where everyone is
     }

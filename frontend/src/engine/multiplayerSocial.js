@@ -63,6 +63,7 @@ const REQUEST_SECONDS = 20;
 const CLAIM_MS = 10 * 60 * 1000;   // a claim nobody let go of (a player who dropped out mid-fight) runs out after this
 const CHAT_MAX = 200;
 const AFTER_FIGHT_WAIT_MS = 12000;   // (longer than the summary of the fight can stay up on the leader's screen: ui/rewardsBar.js REWARDS_SHARED_SECONDS) how long a won fight's players wait for its leader's encounter (the end of Darius) before playing it alone   // characters in one chat line
+const BACK_TRIES = 200;            // a player back after a drop asks to be let in again this often, 1.5 s apart, while the others are busy (_notBack)
 const MAX_GROUP = 3;
 const PARTY_SEND_EVERY = 4;   // seconds between a player's character updates to the rest of their party (only when they changed)
 export { PARTY_PULL_RADIUS };
@@ -91,6 +92,10 @@ class MultiplayerSocial {
         this.myClaim = null;         // the key of the map object my own encounter is about, until I am back on the map
         this.joining = null;         // { jid, to, what, auto, until }: my ask to join someone's encounter or fight (askToJoin)
         this.afterBattle = null;     // the encounter another player leads after the fight I am in (_afterFight)
+        this._online = new Map();    // the other players in the world -> connected, as the last room update said (_onRoom)
+        this._lost = false;          // my own connection dropped, and I am not back yet
+        this.catchingUp = false;     // back after a drop, not yet let into what I was in (_askBack): nothing there is settled here meanwhile
+        this._startingMp = null;     // a shared fight whose screen is still fading in: what comes for it waits in its `early`
         this._t = { party: 0 };
         this._lastPartyJson = '';
         this._wired = false;
@@ -102,6 +107,7 @@ class MultiplayerSocial {
         multiplayer.on('relay', (msg) => this._onRelay(msg.from, msg.data || {}));
         multiplayer.on('room', (room) => this._onRoom(room));
         multiplayer.on('closed', () => this.reset());
+        multiplayer.on('status', (status) => { if (status === 'offline') this._onLost(); });
         // a story quest I start is started for my party too (story/questDefinitions.js STORY_QUESTS): we go through the story together
         events.on('QUEST_STARTED', ({ questId }) => {
             if (!STORY_QUESTS.has(questId) || this._sharingQuest === questId || !multiplayerSession.active) return;
@@ -124,6 +130,7 @@ class MultiplayerSocial {
         this.groups.clear(); this.groupParties.clear(); this.groupWaypoints.clear();
         this.claims.clear(); this.myClaim = null;
         this.joining = null;
+        this._online.clear(); this._lost = false; this.catchingUp = false; this._startingMp = null;
         if (this.afterBattle) clearTimeout(this.afterBattle.timer);
         this.afterBattle = null;
     }
@@ -194,8 +201,11 @@ class MultiplayerSocial {
     _setGroup(leader, members) {
         if (members && members.length) this.groups.set(leader, members); else this.groups.delete(leader);
         // nobody is in two parties
-        for (const [l, m] of this.groups) if (l !== leader) this.groups.set(l, m.filter(id => !(members || []).includes(id) && id !== leader));
+        for (const [l, m] of [...this.groups]) if (l !== leader) this._keepGroup(l, m.filter(id => !(members || []).includes(id) && id !== leader));
     }
+
+    /* A party with nobody left in it but its leader is no party (they can be invited again). */
+    _keepGroup(leader, members) { if (members.length) this.groups.set(leader, members); else this.groups.delete(leader); }
 
     /** The leader adds a player to their party (an invite of theirs or of a member's that was accepted). False when it is full. */
     _addToGroup(id) {
@@ -221,7 +231,7 @@ class MultiplayerSocial {
             this._say('You broke up the party.');
         } else {
             this._send({ k: 'grp_leave' }, g.leader);
-            this.groups.set(g.leader, g.members.filter(id => id !== this.me));
+            this._keepGroup(g.leader, g.members.filter(id => id !== this.me));
             this.groupParties.clear();
             this._say(`You left ${this.nameOf(g.leader)}'s party.`);
         }
@@ -565,6 +575,14 @@ class MultiplayerSocial {
         return true;
     }
 
+    /* Something for a shared fight whose screen is still fading in here: kept until it is set up (BattleController._setupShared), or it would be lost. */
+    _waitsForScreen(d, from) {
+        const mp = this._startingMp;
+        if (!mp || mp.bid !== d.bid) return false;
+        mp.early.push({ ...d, from });
+        return true;
+    }
+
     _beginBattle(spec) {
         const me = this.me;
         this.prompt = null;
@@ -587,6 +605,14 @@ class MultiplayerSocial {
                 const turned = gameState.party.members[b.idx];
                 if (turned && CorruptionSystem.isShackled(turned)) { CorruptionSystem.turnAgainstParty(turned); this._say(`${turned.name} has turned on the party!`); }
             }
+            // back in the fight I dropped out of: my characters as they are in it by now
+            if (spec.resume && spec.resume.back) for (const e of spec.lineup) {
+                const m = e.owner === me ? gameState.party.members[e.idx] : null;
+                if (!m) continue;
+                const now = hydrateEntity(e.data);
+                m.state.statusEffects = now.state.statusEffects;
+                m.hp = now.hp; m.stamina = now.stamina; m.insight = now.insight;
+            }
             partyEntities = spec.lineup.map(e => (e.owner === me ? gameState.party.members[e.idx] : hydrateEntity(e.data))).filter(Boolean);
             partyMeta = spec.lineup.map(e => ({ netId: `${e.owner}#${e.idx}`, owner: e.owner }));
             enemies = spec.enemies.map(hydrateEntity);
@@ -598,18 +624,20 @@ class MultiplayerSocial {
         const players = spec.players.slice();
         this.battle = { bid: spec.bid, kind: spec.kind, players };
         // a won fight with an encounter after it that another player leads (_afterFight)
+        const kept = spec.resume && spec.resume.back ? this.afterBattle : null;   // (the same fight again, after a drop)
         clearTimeout(this.afterBattle && this.afterBattle.timer);
-        this.afterBattle = spec.kind === 'party' && spec.afterVictory && spec.afterVictory.encounterId && spec.authority !== me
+        this.afterBattle = kept ? { ...kept, from: spec.authority, timer: null } : spec.kind === 'party' && spec.afterVictory && spec.afterVictory.encounterId && spec.authority !== me
             ? { from: spec.authority, encounterId: spec.afterVictory.encounterId, stash: null, ended: false, timer: null } : null;
         const mp = {
             bid: spec.bid, kind: spec.kind, seed: spec.seed, me, authority: spec.authority, players, names: spec.names,
             partyMeta, enemyMeta, opponent, opponentName: opponent ? spec.names[opponent] : null,
             share: spec.kind === 'party' ? { players, me } : null,
-            early: this.early.get(spec.bid) || [],
+            early: (this.early.get(spec.bid) || []).slice(),
             bgm: spec.bgm || null,
             resume: spec.resume || null,   // let into it in progress (bt_join): as it stood at the start of a round
         };
         this.early.delete(spec.bid);
+        this._startingMp = mp;
         events.emit('MP_START_BATTLE', { enemies, context: { mp, partyEntities, allies, ...(Number.isInteger(spec.allySlots) ? { allySlots: spec.allySlots } : {}), backgroundId: spec.background || undefined, weather: weatherFromSpec(spec.weather), noEscape: !!spec.noEscape }, bgm: spec.bgm || null, afterVictory: spec.afterVictory || null });
     }
 
@@ -770,6 +798,7 @@ class MultiplayerSocial {
         const e = this.encounterState && this.encounterState();
         // the prologue of a world started together: everyone comes in, no question asked (I may be playing it alone, as its leader)
         // (and a player already in my encounter who fell behind: the one after a fight, whose screen was still on the fight)
+        if (d.auto && d.back) return this._onBackRequest(from, d);
         if (d.auto) {
             if (shared && shared.kind === 'enc' && (shared.mp.open || shared.mp.players.includes(from))) return this._forwardJoin(shared, from, d);
             return no('over');
@@ -804,14 +833,15 @@ class MultiplayerSocial {
 
     _forwardJoin(shared, from, d) {
         const members = Array.isArray(d.members) ? d.members.slice(0, 8) : [];
-        if (shared.leader === this.me) shared.ctrl.admitPlayer(from, members, d.jid);
-        else this._send({ k: 'join_fwd', jid: d.jid, n: from, members, what: shared.kind }, shared.leader);
+        if (shared.leader === this.me) shared.ctrl.admitPlayer(from, members, d.jid, !!d.back);
+        else this._send({ k: 'join_fwd', jid: d.jid, n: from, members, what: shared.kind, back: !!d.back }, shared.leader);
     }
 
     _joinRefused(d) {
         const j = this.joining;
         if (!j || j.jid !== d.jid) return;
         this.joining = null;
+        if (j.back) { this._notBack(j, d.why); return; }
         if (j.after) { this._retryAfter(j.after); return; }
         if (j.auto) { this._retryPrologue(j); return; }
         const why = { declined: 'did not let you in', over: 'is not in an encounter or a fight any more', busy: 'is busy', full: 'has no room for you' }[d.why] || 'could not let you in';
@@ -967,7 +997,7 @@ class MultiplayerSocial {
                 if (typeof d.n !== 'string' || typeof d.jid !== 'string') break;
                 const shared = this._myShared();
                 if (!shared || shared.leader !== this.me || !shared.mp.players.includes(from)) { this._send({ k: 'join_no', jid: d.jid, why: 'over' }, d.n); break; }
-                shared.ctrl.admitPlayer(d.n, Array.isArray(d.members) ? d.members.slice(0, 8) : [], d.jid);
+                shared.ctrl.admitPlayer(d.n, Array.isArray(d.members) ? d.members.slice(0, 8) : [], d.jid, !!d.back);
                 break;
             }
             case 'join_no': this._joinRefused(d); break;
@@ -975,9 +1005,12 @@ class MultiplayerSocial {
                 const j = this.joining;
                 if (!j || j.jid !== d.jid || !d.mp || !multiplayerSession.active) break;
                 this.joining = null;
+                this.catchingUp = false;
+                // back after a drop with nothing missed: it goes on as it is
+                if (j.back) { const e = this._myShared(); if (e && e.kind === 'enc' && e.ctrl.sameAs(d.mp)) break; }
                 // (busy since I asked: a fight, a trade, or another encounter; the solo prologue I asked from is the one it replaces)
                 const solo = this.encounterState && this.encounterState();
-                const replacing = (j.auto && this._scene() === 'encounter' && solo && !solo.mp && solo._encounterId === d.encounterId) || !!j.after;
+                const replacing = (j.auto && this._scene() === 'encounter' && solo && !solo.mp && solo._encounterId === d.encounterId) || !!j.after || (!!j.back && this._scene() === 'encounter');
                 if (this.battle || this.trade || (this._scene() !== 'overworld' && !replacing && PULL_BLOCKING_SCENES.has(this._scene()))) {
                     for (const id of d.mp.players || []) if (id !== this.me) this._send({ k: 'enc_decline', eid: d.mp.eid }, id);
                     break;
@@ -995,31 +1028,108 @@ class MultiplayerSocial {
                 const j = this.joining;
                 if (!j || j.jid !== d.jid || !d.spec || !multiplayerSession.active) break;
                 this.joining = null;
-                if (this._busy()) { this._send({ k: 'bt_decline', bid: d.spec.bid }, d.spec.authority); break; }
-                this._say(`You join ${this.nameOf(j.to)}'s fight.`);
+                this.catchingUp = false;
+                const back = !!j.back && !!this.battle && this.battle.bid === d.spec.bid;   // (the fight I dropped out of)
+                if (this._busy() && !back) { this._send({ k: 'bt_decline', bid: d.spec.bid }, d.spec.authority); break; }
+                if (!back) this._say(`You join ${this.nameOf(j.to)}'s fight.`);
                 this._beginBattle(d.spec);
                 break;
             }
             case 'bt_add':
+                if (this._waitsForScreen(d, from)) break;
                 if (this.battle && this.battle.bid === d.bid) events.emit('MP_BATTLE_ADD', { ...d, from });
                 break;
             case 'bt_dec':
+                if (this._waitsForScreen(d, from)) break;
                 if (this.battle && this.battle.bid === d.bid) events.emit('MP_BATTLE_DECISION', { ...d, from });
                 else { const list = this.early.get(d.bid) || []; list.push({ ...d, from }); this.early.set(d.bid, list); }
                 break;
             case 'bt_sync':
+                if (this._waitsForScreen(d, from)) break;
                 if (this.battle && this.battle.bid === d.bid) events.emit('MP_BATTLE_SYNC', d);
                 break;
         }
     }
 
+    // ================================================================ A CONNECTION THAT DROPS AND COMES BACK
+    /* The server keeps a dropped player's place for half a minute, but what was sent meanwhile is lost to them. So: the others go on without them at
+       once (MP_PLAYER_AWAY: their fighters hold their ground, another player leads what they led; a duel is called off), and a player who comes back
+       is let into the encounter or fight they were in as it is now, the way a newcomer is (join_rq with `back`: what they were in, `at`). If it is over,
+       or nobody is left in it, they finish theirs alone (backAlone). */
+    _onLost() {
+        if (!multiplayer.wanted || !multiplayer.room || !multiplayerSession.active) return;   // (left on purpose)
+        this._lost = true;
+        if (this.trade) this._closeTrade('Your connection dropped, so the trade was called off.');
+        if (this.battle && this.battle.kind === 'duel') { const b = this.battleCtrl && this.battleCtrl(); if (b && b.callOffDuel) b.callOffDuel('Your connection dropped, so the duel was called off.'); }
+    }
+
+    _cameBack() {
+        const shared = this._myShared();
+        if (!shared) return;
+        const others = this.partyHere(shared.mp.players.filter(id => id !== this.me));
+        const to = others.includes(shared.leader) ? shared.leader : others[0];
+        if (!to) { shared.ctrl.backAlone(); return; }
+        const back = { at: shared.mp.eid || shared.mp.bid, tries: 0 };
+        this._askBack(to, shared.kind, back);
+        this._say('Reconnected. Catching up with the others…');
+    }
+
+    _askBack(to, what, back) {
+        const jid = newId();
+        this.catchingUp = true;
+        this.joining = { jid, to, what, auto: true, back, until: performance.now() + (what === 'bt' ? 90000 : 8000) };   // (a fight lets them in at the start of a round)
+        this._send({ k: 'join_rq', jid, what, auto: true, back: true, at: back.at, members: this._myLeads() }, to);
+    }
+
+    /* Not let back in: again in a moment for as long as the others are in the middle of something (a roll, a page they are reading), else it is mine
+       alone from here. */
+    _notBack(j, why) {
+        this.catchingUp = false;
+        const mine = this._myShared();
+        if (!mine || (mine.mp.eid || mine.mp.bid) !== j.back.at) return;
+        if (why === 'busy' && j.back.tries < BACK_TRIES) {
+            this.catchingUp = true;
+            if (j.back.tries % 4 === 3) this._say(`Waiting for ${this.nameOf(j.to)} to finish their choice…`);
+            setTimeout(() => {
+                if (this._myShared() && !this.joining && this.catchingUp) this._askBack(j.to, j.what, { ...j.back, tries: j.back.tries + 1 });
+                else if (!this.joining) this.catchingUp = false;
+            }, 1500);
+            return;
+        }
+        mine.ctrl.backAlone();
+    }
+
+    /** Someone who was in the encounter or fight I am in (`d.at`) dropped out of the world and is back. */
+    _onBackRequest(from, d) {
+        const no = (why) => this._send({ k: 'join_no', jid: d.jid, why }, from);
+        let shared = this._myShared();
+        const e = this.encounterState && this.encounterState();
+        // it was only the two of us, and it became mine alone when they dropped: shared again, led by me
+        if (!shared && this._scene() === 'encounter' && e && e.model && !e.mp && d.at && e.lastSharedId === d.at) {
+            if (!e.makeShared()) return no('busy');
+            shared = this._myShared();
+        } else if (!shared || (shared.mp.eid || shared.mp.bid) !== d.at) return no('over');
+        // they led it, and I had not seen them drop: somebody else does now
+        if (shared.leader === from) { events.emit('MP_PLAYER_AWAY', { id: from }); shared = this._myShared(); }
+        if (!shared) return no('busy');
+        this._forwardJoin(shared, from, d);
+    }
+
     _onRoom(room) {
         if (!room) return;
         const here = new Set(room.players.map(p => p.id));
+        const online = new Map(room.players.filter(p => p.id !== this.me).map(p => [p.id, p.connected !== false]));
+        for (const [id, was] of this._online) {
+            if (!was || online.get(id)) continue;
+            if (this.trade && this.trade.partner === id && here.has(id)) this._closeTrade(`${this.trade.partnerName} lost their connection, so the trade was called off.`);
+            events.emit('MP_PLAYER_AWAY', { id });
+        }
+        this._online = online;
+        if (this._lost && multiplayer.status === 'online') { this._lost = false; this._cameBack(); }
         // a player who left is out of every party, and out of any trade with me
         for (const [leader, members] of [...this.groups]) {
             if (!here.has(leader)) { this.groups.delete(leader); continue; }
-            this.groups.set(leader, members.filter(id => here.has(id)));
+            this._keepGroup(leader, members.filter(id => here.has(id)));
         }
         for (const id of [...this.groupParties.keys()]) if (!here.has(id)) this.groupParties.delete(id);
         for (const id of [...this.groupWaypoints.keys()]) if (!here.has(id)) this.groupWaypoints.delete(id);
@@ -1048,7 +1158,8 @@ class MultiplayerSocial {
         if (this.joining && now > this.joining.until) {
             const j = this.joining;
             this.joining = null;
-            if (j.after) this._retryAfter({ ...j.after, tries: 99 });
+            if (j.back) this._notBack(j, 'timeout');
+            else if (j.after) this._retryAfter({ ...j.after, tries: 99 });
             else if (j.auto) this._retryPrologue(j);
             else this._say(`${this.nameOf(j.to)} did not answer.`);
         }

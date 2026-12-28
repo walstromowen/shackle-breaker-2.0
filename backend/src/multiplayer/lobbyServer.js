@@ -10,7 +10,7 @@ import { Lobby } from './lobby.js';
 export const MP_PATH = '/api/mp';
 export const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;   // the host sends a joining guest the whole world (a save is at most 3 MB, with room to spare)
 const HELLO_TIMEOUT_MS = 10000;
-const PING_EVERY_MS = 25000;         // keeps the connection open through proxies, and finds dead ones
+const PING_EVERY_MS = 10000;         // keeps the connection open through proxies, and finds dead ones (the others wait for a player until then)
 const SWEEP_EVERY_MS = 5000;
 export const RATE = { perSecond: 60, burst: 120 };   // messages a connection may send (the game paces itself at 25 a second: multiplayerClient.js SEND_RATE)
 

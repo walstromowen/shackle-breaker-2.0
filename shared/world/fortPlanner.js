@@ -350,7 +350,7 @@ export class FortPlanner {
         const changes = gameState.world.changes;
         const write = (c, r, id) => {
             const key = this._s(c, r);
-            if (this.objects.has(key)) this.modifyWorld(c, r, null);
+            if (this.objects.has(key)) this._writeGenerated(c, r, null);
             changes[key] = id;
             if (id) this._placeObject(c, r, id);
         };
@@ -398,7 +398,7 @@ export class FortPlanner {
         }
         for (const [x, y, id] of writes) {
             const c = c0 + x, r = r0 + y, key = this._s(c, r);
-            if (this.objects.has(key)) this.modifyWorld(c, r, null);
+            if (this.objects.has(key)) this._writeGenerated(c, r, null);
             changes[key] = id;
             if (id) this._placeObject(c, r, id);
         }

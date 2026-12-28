@@ -29,6 +29,7 @@ import { rollActStock } from '../../../../shared/items/actStock.js';
    too); when everyone has voted, or VOTE_SECONDS after the first vote, the most votes win and a tie goes the leader's way. The leader
    announces the choice and every screen plays it. "Switch party member" and shops are the leader's own (they are not voted on). */
 const VOTE_SECONDS = 20;
+const COMPANIONS_MAX = 4;   // a shared encounter: how many of the line-up stand behind the one it is about (_companions)
 const OPTS_RESEND = 1;   // seconds: how often the leader repeats what can be chosen (_leaderTick)
 const LEADER_OWN = new Set();   // decisions one player makes alone in a shared encounter: none now, switching and shops are voted on too
 
@@ -42,6 +43,7 @@ const PROLOGUE_HOLD = 1.2;     // seconds the "skip the prologue" button (or Esc
 export class EncounterController extends BaseController {
   constructor(input, config, worldManager) {
     super(input);
+    events.on('MP_PLAYER_AWAY', ({ id }) => { if (this.mp && id === this.mp.leader) this._dropPlayer(id); });   // the leader's connection dropped: the next player leads
     events.on('MP_ENCOUNTER', (d) => this._onRemote(d));   // a shared encounter's votes and choices (engine/multiplayerSocial.js)
     this.config = config;
     this.worldManager = worldManager;
@@ -210,6 +212,7 @@ export class EncounterController extends BaseController {
 
   update(dt) {
     if (super.update) super.update(dt);
+    if (this.mp && this.actionPhase === 'none') this._shareHealth();
     if (this.mp && this.mp.isLeader) this._leaderTick(dt);
     // the leader is gone from the world (dropped out): the next player leads (_dropPlayer)
     else if (this.mp && multiplayerSocial.partyHere([this.mp.leader]).length === 0) this._dropPlayer(this.mp.leader);
@@ -390,23 +393,40 @@ export class EncounterController extends BaseController {
     return Math.max(0, t < IN ? t / IN : t < IN + HOLD ? 1 : 1 - (t - IN - HOLD) / DEFEAT_BANNER.OUT);
   }
 
-  /** A shared encounter: how my characters in the line-up are doing, to the others when it changes (their copies of them take it over). */
+  /** A shared encounter: how my characters in the line-up are doing (health, stamina and insight: what a choice made with an ability costs is
+   *  judged by the leader's copy of them), to the others when it changes (their copies of them take it over). */
   _shareHealth() {
     const mp = this.mp;
     if (!mp || !mp.lineup) return;
-    const hp = {};
-    for (const e of mp.lineup) if (e.owner === mp.me) hp[e.idx] = e.entity.hp;
-    const key = JSON.stringify(hp);
+    const hp = {}, stamina = {}, insight = {};
+    for (const e of mp.lineup) if (e.owner === mp.me) { hp[e.idx] = e.entity.hp; stamina[e.idx] = e.entity.stamina; insight[e.idx] = e.entity.insight; }
+    const key = JSON.stringify([hp, stamina, insight]);
     if (key === this._hpSent) return;
     this._hpSent = key;
-    multiplayerSocial.sendEncounter(mp, { k: 'enc_hp', hp });
+    multiplayerSocial.sendEncounter(mp, { k: 'enc_hp', hp, stamina, insight });
   }
 
   _onHealth(d) {
     for (const e of this.mp.lineup || []) {
-      const hp = d.hp && d.hp[e.idx];
-      if (e.owner === d.from && typeof hp === 'number') e.entity.hp = hp;
+      if (e.owner !== d.from) continue;
+      for (const stat of ['hp', 'stamina', 'insight']) {
+        const now = d[stat] && d[stat][e.idx];
+        if (typeof now === 'number') e.entity[stat] = now;
+      }
     }
+  }
+
+  /** A shared encounter: the rest of the line-up, who stand behind the one it is about: the first standing character of every other player,
+   *  then whoever is left, as many as there is room for. [{ id, entity, owner }], owner the player's name. */
+  _companions() {
+    const mp = this.mp;
+    if (!mp || !mp.lineup || mp.players.length < 2) return [];
+    const shown = this._shownMembers()[0];
+    const rest = mp.lineup.filter((e, k) => k !== mp.active && e.entity !== shown);
+    const activeOwner = mp.lineup[mp.active]?.owner;
+    const first = mp.players.filter(id => id !== activeOwner).map(id => rest.find(e => e.owner === id && e.entity.hp > 0) || rest.find(e => e.owner === id)).filter(Boolean);
+    return [...first, ...rest.filter(e => !first.includes(e))].slice(0, COMPANIONS_MAX)
+      .map(e => ({ id: `${e.owner}#${e.idx}`, entity: e.entity, owner: multiplayerSocial.nameOf(e.owner) }));
   }
 
   /** The leader of a shared encounter, between choices: a character at 0 HP does not choose. The next one standing steps forward on every
@@ -568,6 +588,7 @@ export class EncounterController extends BaseController {
   _leaderTick(dt) {
     const mp = this.mp;
     if (!this.model) return;
+    if (multiplayerSocial.catchingUp) return;   // back after a drop, catching up: another player may lead by now
     // players let in, between choices (admitPlayer)
     if (mp.admits.length && this.actionPhase === 'none') for (const a of mp.admits.splice(0)) this._admitNow(a);
     if (!this.mp) return;
@@ -710,14 +731,15 @@ export class EncounterController extends BaseController {
 
   _admitNow(a) {
     const mp = this.mp;
-    const entries = mp.players.includes(a.id) ? [] : multiplayerSocial.joinEntries(a.id, a.members);
+    // (someone back after a drop may still have the character it is about in the line-up: not twice)
+    const entries = mp.players.includes(a.id) ? [] : multiplayerSocial.joinEntries(a.id, a.members).filter(e => !mp.lineup.some(x => x.owner === e.owner && x.idx === e.idx));
     if (!mp.players.includes(a.id)) {
       // the others first (the newcomer is told everything below): one more player, and their characters at the back of the line-up
       multiplayerSocial.sendEncounter(mp, { k: 'enc_add', id: a.id, entries });
       this._addPlayer(a.id, entries);
     }
     multiplayerSocial.declined.delete(a.id);
-    const lineup = mp.lineup.map(e => ({ owner: e.owner, idx: e.idx, data: e.owner === mp.me ? serializeEntity(e.entity) : (e.data || serializeEntity(e.entity)) }));
+    const lineup = mp.lineup.map(e => ({ owner: e.owner, idx: e.idx, data: serializeEntity(e.entity) }));   // (as they are now, not as they came in)
     multiplayerSocial._send({ k: 'enc_join', jid: a.jid, encounterId: this._encounterId, context: this.model.context || {}, bgm: mp.bgm || null,
       mp: { eid: mp.eid, seed: mp.seed, players: mp.players, leader: mp.me, lineup, stage: this.model.currentStageId, step: mp.step, active: mp.active, open: !!mp.open } }, a.id);
     mp.optsSentKey = null;   // the choices go out again, to them too
@@ -743,6 +765,8 @@ export class EncounterController extends BaseController {
   _onRemote(d) {
     const mp = this.mp;
     if (!mp || !d || d.eid !== mp.eid) return;
+    // only its leader moves it on (one who dropped out and is back may still think it is them)
+    if ((d.k === 'enc_go' || d.k === 'enc_opts' || d.k === 'enc_tally') && d.from !== mp.leader) return;
     if (d.k === 'enc_add') { if (d.from === mp.leader && typeof d.id === 'string' && d.id !== mp.me) { this._addPlayer(d.id, Array.isArray(d.entries) ? d.entries : []); multiplayerSocial._say(`${multiplayerSocial.nameOf(d.id)} joins the encounter.`); } return; }
     if (d.k === 'enc_decline') this._dropPlayer(d.from);
     else if (d.k === 'enc_hp') this._onHealth(d);
@@ -777,8 +801,22 @@ export class EncounterController extends BaseController {
     }
   }
 
+  /** Back after a drop, and nobody is left in this encounter to come back to: it goes on as my own. */
+  backAlone() {
+    if (!this.mp) return;
+    this._leaveSharedKeepingStage();
+    multiplayerSocial._say('The others have moved on: you go on alone.');
+  }
+
+  /** Is the shared encounter on my screen just where `mp` (enc_join) says it is? Then nothing was missed. */
+  sameAs(mp) {
+    const m = this.mp;
+    return !!(m && this.model && this.actionPhase === 'none' && m.eid === mp.eid && m.leader === mp.leader && m.step === mp.step && m.active === mp.active && this.model.currentStageId === mp.stage);
+  }
+
   /** Alone in what was a shared encounter: it goes on as my own, from the stage it is on. */
   _leaveSharedKeepingStage() {
+    this.lastSharedId = this.mp ? this.mp.eid : null;   // (the one who dropped may be back: multiplayerSocial._onBackRequest)
     PartyManager.ensureLivingLeader();   // (my first member may have fallen while someone else's character led)
     this.mp = null;
     multiplayerSocial.encounterPlayers = null;
@@ -1598,6 +1636,7 @@ export class EncounterController extends BaseController {
       decisions: [],
       ui: { selectedDecisionIndex: this.selectedIndex, introAlpha: currentIntroAlpha },
       party: this._shownMembers(),
+      companions: this._companions(),
       currency: gameState.party?.currency || 0,
       skipMessageAnimation: this.skipMessageAnimation,
       textTimer: this.textTimer,

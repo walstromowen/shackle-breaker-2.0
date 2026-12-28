@@ -184,7 +184,7 @@ export class StructureSpawner {
         for (const o of this.terrain.castles.objects(site)) {
             if (!MAP_OBJECTS_DEFINITIONS[o.id]) continue;
             const key = this._s(o.col, o.row);
-            if (this.objects.has(key)) this.modifyWorld(o.col, o.row, null);
+            if (this.objects.has(key)) this._writeGenerated(o.col, o.row, null);
             world.changes[key] = o.id;
             this._placeObject(o.col, o.row, o.id);
         }
@@ -485,7 +485,7 @@ export class StructureSpawner {
                 const key = this._s(originCol + c, originRow + r);
                 const explicitObjId = cells[r][c];
                 if (this.objects.has(key)) {
-                    this.modifyWorld(originCol + c, originRow + r, null);
+                    this._writeGenerated(originCol + c, originRow + r, null);
                 }
                 gameState.world.changes[key] = explicitObjId;
                 if (explicitObjId) {

@@ -1756,9 +1756,14 @@ export class WorldManager {
     }
 
     modifyWorld(col, row, newValue, explicitMapId = null) {
+        this._writeGenerated(col, row, newValue, explicitMapId);
+        reportChange(this._s(col, row, explicitMapId), newValue === undefined ? '__deleted__' : newValue);
+    }
+    /** What the world's own building writes (a village, a fort, a castle): the same as modifyWorld, but not sent to the other players, whose browsers
+     *  build the very same thing from the same seed. (Sent, one village was some 6,700 messages, and it emptied cells of the others' own copy.) */
+    _writeGenerated(col, row, newValue, explicitMapId = null) {
         const key = this._s(col, row, explicitMapId);
         gameState.world.changes[key] = newValue;
-        reportChange(key, newValue === undefined ? '__deleted__' : newValue);
         if (this.objects.has(key)) {
             const oldObj = this.objects.get(key);
             let activeHitboxes = [];

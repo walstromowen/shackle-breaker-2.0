@@ -1451,11 +1451,13 @@ export class SceneManager {
                 this.renderOverworld(interpolation, totalTime);
                 const encState = this.encounterController.getState();
                 this.encounterRenderer.render(this.ctx, encState);
+                this._drawMultiplayerMessages();
                 break;
             case 'battle':
                 this.renderOverworld(interpolation, totalTime);
                 const batState = this.battleController.getState();
                 this.battleRenderer.render(batState);
+                this._drawMultiplayerMessages();
                 break;
             case 'character_summary':
                 if (this.characterSummaryController) {
@@ -1596,6 +1598,12 @@ export class SceneManager {
             list.push({ id: 'btn_back', ...box, zIndex: 1000, sharedBack: true });
         }
         new CanvasUI(this.ctx).drawBackButton(controller.getFocusId ? controller.getFocusId() : null, box);
+    }
+
+    /* "Bob lost their connection." and the like, over an encounter or a fight as over the map. */
+    _drawMultiplayerMessages() {
+        const messages = multiplayerSession.active ? multiplayerSession.visibleMessages() : [];
+        if (messages.length) this.overworldUIRenderer.drawMultiplayerMessages(this.ctx, new CanvasUI(this.ctx), messages, 128);   // (under the title)
     }
 
     renderOverworld(interpolation, totalTime) {

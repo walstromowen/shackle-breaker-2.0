@@ -29,6 +29,8 @@ const BAND_Y = 574;
 const TITLE = { y: 104, w: 880, line: 62, font: '600 66px "Cormorant Garamond", Georgia, serif' };
 const PLATE = { x: 64, y: 32, w: 348 };                                            // the hero's name, vitals and purse
 const FIGURE = { size: 384, y: 192, heroX: 560, subjectX: 1400 };                  // both figures at three times their pixels
+/* a shared encounter: the other players' characters behind the hero, at twice their pixels, a step further off; `x` their middles, in the order filled */
+const COMPANION = { size: 256, y: 310, x: [330, 800, 130, 985], bar: 116 };
 const STORY = { x: 96, y: 616, w: 840, h: 344 };
 const CHOICES = { x: 1000, y: 612, w: 824, h: 352, line: 38, pad: 12, font: '400 30px "Barlow", system-ui, sans-serif' };
 const FOOT = { x: 64, y: 982, cell: 216 };
@@ -131,6 +133,7 @@ export class EncounterRenderer {
             ctx.restore();
             ctx.save();
             ctx.translate(0, -lift);
+            this.drawCompanions(ctx, ui, state.companions || [], sceneAlpha, dt);
             if (party[0]) this.drawHero(ctx, party[0], transition, sceneAlpha);
             this.drawSubject(ctx, ui, imageInfo, transition, sceneAlpha);
             ctx.restore();
@@ -568,6 +571,38 @@ export class EncounterRenderer {
         const p = prev ? ease(transition.progress) : 1;
         if (prev) draw(prev, 1 - p);
         draw(member, p);
+    }
+
+    /** A shared encounter: the rest of the players' line-up standing behind the hero, each with their player's name and their health. The fallen are dim. */
+    drawCompanions(ctx, ui, companions, baseAlpha, dt) {
+        const C = UITheme.colors, S = COMPANION, seen = this._companionAlpha || {}, now = {};
+        companions.slice(0, S.x.length).forEach((who, i) => {
+            const alpha = now[who.id] = Math.min(1, (seen[who.id] || 0) + dt * 2.5);   // (one who steps back comes in softly)
+            const m = who.entity, sheet = this.loader ? this.loader.get(m.spritePortrait) : null, down = m.hp <= 0, x = S.x[i];
+            ctx.save();
+            ctx.globalAlpha = alpha * baseAlpha * (down ? 0.4 : 1);
+            if (sheet) {
+                ctx.save();
+                ctx.imageSmoothingEnabled = false;
+                ctx.translate(x + S.size / 2, S.y);
+                ctx.scale(-1, 1);
+                if (isCursed(m)) drawCursedPortrait(ctx, sheet, 0, 0, 128, 128, 0, 0, S.size, S.size, ctx.globalAlpha);
+                else ctx.drawImage(sheet, 0, 0, 128, 128, 0, 0, S.size, S.size);
+                ctx.restore();
+            }
+            ctx.globalAlpha = alpha * baseAlpha;
+            ctx.shadowColor = '#000';
+            ctx.shadowBlur = 6;
+            ui.drawText(who.owner, x, S.y - 6, UITheme.fonts.cardSmall, down ? C.hp : C.textMain, 'center', 'alphabetic', 180);
+            ctx.shadowBlur = 0;
+            const left = x - S.bar / 2, full = Math.max(0, Math.min(1, m.hp / (m.maxHp || 1)));
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(left - 1, S.y + 3, S.bar + 2, 7);
+            ctx.fillStyle = C.hp;
+            ctx.fillRect(left, S.y + 4, Math.round(S.bar * full), 5);
+            ctx.restore();
+        });
+        this._companionAlpha = now;
     }
 
     /** Top left: the hero's name, their vitals, the purse, and what they are suffering from. */

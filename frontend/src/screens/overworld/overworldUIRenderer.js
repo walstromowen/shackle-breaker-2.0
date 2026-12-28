@@ -102,9 +102,9 @@ export class OverworldUIRenderer {
     }
 
     /* Multiplayer: "Ann joined the world." and the like, top centre, fading out after a few seconds (engine/multiplayerSession.js). */
-    drawMultiplayerMessages(ctx, ui, messages) {
+    drawMultiplayerMessages(ctx, ui, messages, top = 76) {   // (76: under the party plaque)
         const cx = ctx.canvas.width / 2;
-        let y = 76;   // under the party plaque
+        let y = top;
         ctx.save();
         for (const m of messages) {
             ctx.globalAlpha = Math.max(0, Math.min(1, m.alpha));

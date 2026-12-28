@@ -58,6 +58,7 @@ export class BattleController extends BaseController {
         // a player of this shared fight was busy elsewhere (or has left): stop waiting for their fighters' picks
         events.on('MP_BATTLE_DECLINE', () => this._tryResolveShared());
         events.on('MP_BATTLE_ADD', (d) => this._onRemoteAdd(d));   // a player let into the fight: their characters join the line-up
+        events.on('MP_PLAYER_AWAY', ({ id }) => this._onAway(id));   // a player's connection dropped (multiplayerSocial._onRoom)
 
         // Statuses announce themselves on the event bus (combatantModel.js); the ledger keeps them for the trait checks after a win
         events.on('ON_STATUS_APPLIED', (data) => {
@@ -515,7 +516,7 @@ export class BattleController extends BaseController {
         if (this._awaitReinforce && this.state?.active) {
             const w = this._awaitReinforce;
             w.t += dt;
-            if (w.t >= 1) { w.t = 0; if (!multiplayerSocial.partyHere(this.state.mp.players).includes(w.owner)) this._applyReinforce(null); }
+            if (w.t >= 1) { w.t = 0; if (this.state.mp.away.has(w.owner) || !multiplayerSocial.partyHere(this.state.mp.players).includes(w.owner)) this._applyReinforce(null); }
             return;
         }
         if (!this.state?.active || this.state.isPausedForUI) return;
@@ -625,18 +626,47 @@ export class BattleController extends BaseController {
     }
 
     /** The duel's opponent is gone: end it at once, with nothing gained or lost (multiplayerSocial.battleEnded restores the party). */
-    _callOffDuel() {
+    _callOffDuel(why = null) {
         const mp = this.state.mp;
         this.state.active = false;
         unseedRandom();
-        multiplayerSocial._say(`${(mp.names || {})[mp.opponent] || 'Your opponent'} left, so the duel was called off.`);
+        multiplayerSocial._say(why || `${(mp.names || {})[mp.opponent] || 'Your opponent'} left, so the duel was called off.`);
         events.emit('BATTLE_ENDED', { victory: false, fled: false, mp: { kind: mp.kind, bid: mp.bid, opponent: mp.opponent || null } });
+    }
+
+    /** My own connection dropped in the middle of a duel (multiplayerSocial._onLost): it is called off on both screens. */
+    callOffDuel(why) { if (this.state?.active && this.state.mp && this.state.mp.kind === 'duel') this._callOffDuel(why); }
+
+    /** Another player dropped out of the world. Their opponent's duel is called off; in a party's fight their fighters hold their ground until they are let
+     *  back in (_admitWaiting), and if theirs was the lead browser the next player's is, on every screen alike. */
+    _onAway(id) {
+        const s = this.state;
+        if (!s || !s.active || !s.mp || !s.mp.players.includes(id)) return;
+        if (s.mp.kind === 'duel') { this._callOffDuel(); return; }
+        s.mp.away.add(id);
+        s.mp.admits = s.mp.admits.filter(a => a.id !== id);
+        if (s.mp.authority === id) {
+            const here = new Set(multiplayerSocial.partyHere(s.mp.players));
+            s.mp.authority = s.mp.players.find(p => !s.mp.away.has(p) && (p === s.mp.me || here.has(p))) || s.mp.me;
+        }
+        this._tryResolveShared();
+    }
+
+    /** Back after a drop, with nobody left in this fight to come back to: it is mine alone to finish. */
+    backAlone() {
+        const s = this.state;
+        if (!s || !s.active || !s.mp || s.mp.kind !== 'party') return;
+        for (const id of s.mp.players) if (id !== s.mp.me) s.mp.away.add(id);
+        s.mp.authority = s.mp.me;
+        multiplayerSocial._say('The others have moved on: you finish this fight alone.');
+        this._tryResolveShared();
     }
 
     endBattle() {
         const victory = commitBattleResults(this.state);
         this.state.active = false;
         const mp = this.state.mp;
+        if (mp && mp.admits) for (const a of mp.admits.splice(0)) multiplayerSocial._send({ k: 'join_no', jid: a.jid, why: 'over' }, a.id);   // (still waiting to be let in)
         unseedRandom();
         events.emit('BATTLE_ENDED', { victory, fled: !!this.state.fled, mp: mp ? { kind: mp.kind, bid: mp.bid, opponent: mp.opponent || null, authority: mp.authority, me: mp.me, players: (mp.players || []).slice() } : null });
     }
@@ -644,14 +674,16 @@ export class BattleController extends BaseController {
     // ================================================================ SHARED (MULTIPLAYER) FIGHTS
     _setupShared(mp) {
         const s = this.state;
-        s.mp = { ...mp, round: 0, decisions: new Map(), syncs: new Map(), adds: new Map(), admits: [] };
+        s.mp = { ...mp, round: 0, decisions: new Map(), syncs: new Map(), adds: new Map(), admits: [], away: new Set() };   // (away: dropped out of the world, not yet let back in: _onAway)
+        multiplayerSocial._startingMp = null;
         multiplayerSocial.battleCtrl = () => this;   // (a player who walks up can ask to join it: admitPlayer)
         const tag = (c, meta) => { if (c && meta) { c.netId = meta.netId; c.netOwner = meta.owner || null; c.isPlayerCharacter = !!meta.owner; } };
         s.partyRoster.forEach((c, i) => tag(c, mp.partyMeta[i]));
         s.enemyRoster.forEach((c, i) => tag(c, (mp.enemyMeta || [])[i]));
         this.byNet = new Map([...s.partyRoster, ...s.enemyRoster].filter(c => c.netId).map(c => [c.netId, c]));
         multiplayerSocial.battleState = () => this.state;   // a look at the shared fight (the debug overlay, tests)
-        for (const d of mp.early || []) this._onRemoteDecision(d);   // picks that arrived before this screen was ready
+        // what arrived before this screen was ready
+        for (const d of mp.early || []) if (d.k === 'bt_sync') this._onRemoteSync(d); else if (d.k === 'bt_add') this._onRemoteAdd(d); else this._onRemoteDecision(d);
     }
 
     // (an ally who only joined for this fight, Nikoli, is nobody's: enemyAI.queueAllyActions picks for them)
@@ -667,7 +699,9 @@ export class BattleController extends BaseController {
         const field = s.mp.kind === 'duel' ? [...s.activeParty, ...s.activeEnemies] : s.activeParty;
         // (a fighter whose player is not in the fight, busy elsewhere or gone, has nobody to pick for it: it holds its ground)
         const here = new Set(multiplayerSocial.partyHere(s.mp.players));
-        return field.filter(c => c && !c.isDead() && !this._noPick(c) && c.netOwner && c.netOwner !== s.mp.me && (s.mp.kind === 'duel' || here.has(c.netOwner)));   // (a charging fighter's turn is its release)
+        // (one who dropped out after picking: the pick stands, on every screen that has it, as they all do)
+        const waits = (c) => s.mp.kind === 'duel' || (here.has(c.netOwner) && !s.mp.away.has(c.netOwner)) || s.mp.decisions.has(`${s.mp.round}:${c.netId}`);
+        return field.filter(c => c && !c.isDead() && !this._noPick(c) && c.netOwner && c.netOwner !== s.mp.me && waits(c));   // (a charging fighter's turn is its release)
     }
 
     _beginSharedRound() {
@@ -676,7 +710,7 @@ export class BattleController extends BaseController {
         if (s.mp.authority === s.mp.me) {
             const vitals = {};
             for (const c of this.byNet.values()) vitals[c.netId] = [c.hp, c.stamina, c.insight];
-            multiplayerSocial.sendBattleSync(s.mp, { round: s.mp.round, vitals });
+            multiplayerSocial.sendBattleSync(s.mp, { round: s.mp.round, vitals, lead: s.mp.me });
             if (s.mp.admits.length) this._admitWaiting();
         } else {
             if (s.mp.syncs.has(s.mp.round)) this._applySync(s.mp.syncs.get(s.mp.round));
@@ -686,9 +720,17 @@ export class BattleController extends BaseController {
 
     // ---------------------------------------------------------------- a player let into the fight in progress (multiplayerSocial: join)
     /** The authority: a player asked to join and was let in. They come in at the start of a round (_beginSharedRound). */
-    admitPlayer(id, members, jid) {
+    admitPlayer(id, members, jid, back = false) {
         const s = this.state;
         if (!s || !s.mp || s.mp.kind !== 'party' || s.mp.authority !== s.mp.me || !id || id === s.mp.me) return;
+        if (back && s.mp.players.includes(id)) {   // one of its players, back after a drop: the fight as it is now, at the start of the next round
+            if (!s.active) { multiplayerSocial._send({ k: 'join_no', jid, why: 'over' }, id); return; }
+            s.mp.away.add(id);
+            s.mp.admits = s.mp.admits.filter(a => a.id !== id);
+            s.mp.admits.push({ id, members, jid, waited: 0, back: true });
+            this._tryResolveShared();
+            return;
+        }
         if (s.mp.players.includes(id)) { multiplayerSocial._send({ k: 'join_no', jid, why: 'in' }, id); return; }
         s.mp.admits.push({ id, members, jid, waited: 0 });
         s.message = `${multiplayerSocial.nameOf(id)} will join at the start of the next round.`;
@@ -709,7 +751,15 @@ export class BattleController extends BaseController {
             return;
         }
         for (const a of s.mp.admits.splice(0)) {
-            if (s.mp.players.includes(a.id) || !multiplayerSocial.partyHere([a.id]).length) continue;
+            if (!multiplayerSocial.partyHere([a.id]).length) continue;
+            if (a.back) {
+                const add = { bid: s.mp.bid, round: s.mp.round, id: a.id, back: true, entries: [] };
+                multiplayerSocial.sendBattleAdd(s.mp, add);
+                this._addFighters(add);
+                multiplayerSocial._send({ k: 'bt_join', jid: a.jid, spec: this._resumeSpec(true) }, a.id);
+                continue;
+            }
+            if (s.mp.players.includes(a.id)) continue;
             const entries = multiplayerSocial.joinEntries(a.id, a.members);
             if (!entries.length) { multiplayerSocial._send({ k: 'join_no', jid: a.jid, why: 'full' }, a.id); continue; }
             // their lead takes an empty place on the field, if there is one (never in the middle of the allies'); the rest wait at the back
@@ -726,7 +776,15 @@ export class BattleController extends BaseController {
     /** Every screen: one more player in the fight, their characters at the back of the line-up (and their lead on the field, given a place). */
     _addFighters(d) {
         const s = this.state;
-        if (!s || !s.mp || s.mp.players.includes(d.id)) return;
+        if (!s || !s.mp) return;
+        if (d.back && s.mp.players.includes(d.id)) {   // back after a drop: their fighters are theirs to play again, from this round
+            if (d.id === s.mp.me) return;
+            s.mp.away.delete(d.id);
+            s.message = `${multiplayerSocial.nameOf(d.id)} is back in the fight!`;
+            for (const p of this._myPicks || []) if (p.round === s.mp.round && p.d) multiplayerSocial.sendBattleDecision(s.mp, p.d, d.id);
+            return;
+        }
+        if (s.mp.players.includes(d.id)) return;
         s.mp.players.push(d.id);
         s.mp.names = { ...(s.mp.names || {}), [d.id]: d.name || multiplayerSocial.nameOf(d.id) };
         if (multiplayerSocial.battle && multiplayerSocial.battle.bid === s.mp.bid && !multiplayerSocial.battle.players.includes(d.id)) multiplayerSocial.battle.players.push(d.id);
@@ -752,7 +810,7 @@ export class BattleController extends BaseController {
     }
 
     /** The authority: the fight as it stands at the start of this round, for a newcomer's screen (multiplayerSocial._beginBattle with `resume`). */
-    _resumeSpec() {
+    _resumeSpec(back = false) {
         const s = this.state, mp = s.mp;
         const party = s.partyRoster.filter(c => c && !c.isAlly);
         const allies = s.partyRoster.filter(c => c && c.isAlly);
@@ -767,7 +825,7 @@ export class BattleController extends BaseController {
             background: s.backgroundId || null, weather: s.weather && s.weather.id ? { id: String(s.weather.id), intensity: s.weather.intensity } : null,
             bgm: mp.bgm || null, noEscape: !!s.noEscape, afterVictory: null,
             resume: {
-                round: mp.round, rng: getRandomState(),
+                back, away: [...mp.away], round: mp.round, rng: getRandomState(),
                 fighters: [...s.partyRoster, ...s.enemyRoster].filter(Boolean).map(fighter),
                 activeParty: s.activeParty.map(c => (c ? c.netId : null)), activeEnemies: s.activeEnemies.map(c => (c ? c.netId : null)),
             },
@@ -787,12 +845,15 @@ export class BattleController extends BaseController {
         s.mp.round = (r.round || 1) - 1;
         setRandomState(r.rng);
         this._startActionPhase();
-        s.message = 'You join the fight. Your characters wait at the back of the line-up until they are called in.';
+        for (const id of r.away || []) if (id !== s.mp.me) s.mp.away.add(id);
+        s.message = r.back ? 'You are back in the fight.' : 'You join the fight. Your characters wait at the back of the line-up until they are called in.';
     }
 
     _onRemoteAdd(d) {
         const s = this.state;
-        if (!s || !s.mp || !d || d.bid !== s.mp.bid || s.mp.authority === s.mp.me || d.from !== s.mp.authority || typeof d.id !== 'string') return;
+        if (!s || !s.mp || !d || d.bid !== s.mp.bid || s.mp.authority === s.mp.me || typeof d.id !== 'string') return;
+        if (d.back && s.mp.players.includes(d.from)) s.mp.authority = d.from;
+        if (d.from !== s.mp.authority) return;
         // at the start of its round (as the authority did), never in the middle of one still playing out
         if (d.round === s.mp.round && s.phase !== PHASE.RESOLVE && s.phase !== PHASE.INTRO) this._addFighters(d);
         else if (d.round > s.mp.round) s.mp.adds.set(d.round, d);
@@ -901,6 +962,7 @@ export class BattleController extends BaseController {
     _onRemoteSync(d) {
         const s = this.state;
         if (!s || !s.mp || !d || d.bid !== s.mp.bid || s.mp.authority === s.mp.me) return;
+        if (d.lead && s.mp.players.includes(d.lead)) s.mp.authority = d.lead;   // (it changes hands when its player drops out: _onAway)
         if (d.round === s.mp.round && s.phase !== PHASE.RESOLVE && s.phase !== PHASE.INTRO) this._applySync(d);
         else if (d.round > s.mp.round) s.mp.syncs.set(d.round, d);
     }

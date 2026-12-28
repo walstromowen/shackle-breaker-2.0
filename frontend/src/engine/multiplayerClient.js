@@ -170,6 +170,13 @@ class MultiplayerClient {
     /** Over the pace: kept to send shortly. Only the newest of the same kind of update waits: a newer position or trade offer replaces an
      *  older one still waiting (it says everything the older one did). */
     _hold(msg) {
+        // changes to the map waiting together go as one message (`changes`), in order: however many there are, they never crowd out the rest
+        const c = msg.t === 'relay' && msg.data && msg.data.k === 'change' ? msg.data : null;
+        if (c) {
+            const waiting = this._backlog.find(m => m.t === 'relay' && m.data && m.data.k === 'changes' && m.to === msg.to && m.data.list.length < MAX_CHANGES);
+            if (waiting) { waiting.data.list.push([c.key, c.value]); this._scheduleFlush(); return; }
+            msg = { ...msg, data: { k: 'changes', list: [[c.key, c.value]] } };
+        }
         const k = coalesceKey(msg);
         if (k) {
             const i = this._backlog.findIndex(m => coalesceKey(m) === k);
@@ -213,7 +220,8 @@ class MultiplayerClient {
 /* The pace this client sends at: under the server's limit (40 a second, bursts of 80) with room to spare. */
 const SEND_RATE = { perSecond: 25, burst: 50 };
 const MAX_SEND_BYTES = 7.5 * 1024 * 1024;   // the server closes a connection whose message is over 8 MB (lobbyServer.js MAX_MESSAGE_BYTES)
-const MAX_BACKLOG = 200;
+const MAX_BACKLOG = 1000;
+const MAX_CHANGES = 500;   // changes to the map in one `changes` message
 /** Updates where only the newest matters (a newer one says everything an older one did): where this player is, and their trade offer. */
 function coalesceKey(msg) {
     const d = msg && msg.t === 'relay' && msg.data;

@@ -138,7 +138,7 @@ export class VillagePlanner {
         doors.sort();
         const key = doors[Math.floor(this.pseudoRandom(plan.salt * 7 + doors.length, plan.salt * 13 + 5) * doors.length) % doors.length];
         const [c, r] = key.split(',').map(Number);
-        if (this.objects.has(key)) this.modifyWorld(c, r, null);
+        if (this.objects.has(key)) this._writeGenerated(c, r, null);
         gameState.world.changes[key] = 'SHOPKEEPER_HOUSE_DOOR';
         this._placeObject(c, r, 'SHOPKEEPER_HOUSE_DOOR');
     }
@@ -832,9 +832,9 @@ export class VillagePlanner {
                 const r = horizontal ? cs[i].r + sgn : cs[i].r;
                 const key = this._s(c, r);
                 if (plan.roadOwner.has(key) || plan.hubTiles.has(key) || plan.buildingTiles.has(key)) continue;
-                if (gameState.world.changes[key] !== undefined || this._collisionMap.has(key)) continue;     // not on a scarecrow's second tile either
+                if (gameState.world.changes[key] !== undefined || this._builtOn(key)) continue;     // not on a scarecrow's second tile either
                 if (this.getElevation(c, r) !== this._roadElev(plan, road) || this.isBlockedByFace(c, r) || this.isCliffFace(c, r) || this._nearStair(c, r)) continue;
-                this.modifyWorld(c, r, tc.id);
+                this._writeGenerated(c, r, tc.id);
                 this._placeObject(c, r, tc.id);
                 last = i;
             }
@@ -862,11 +862,11 @@ export class VillagePlanner {
                 for (let dc = 0; dc < w && free; dc++) {
                     const key = this._s(c + dc, r);
                     if (plan.roadOwner.has(key) || plan.hubTiles.has(key) || plan.buildingTiles.has(key) || plan.buildingTiles.has(this._s(c + dc, r - 1))) free = false;
-                    else if (gameState.world.changes[key] !== undefined || this._collisionMap.has(key)) free = false;
+                    else if (gameState.world.changes[key] !== undefined || this._builtOn(key)) free = false;
                     else if (this.getElevation(c + dc, r) !== this._roadElev(plan, road) || this.isBlockedByFace(c + dc, r) || this.isCliffFace(c + dc, r) || this._nearStair(c + dc, r)) free = false;
                 }
                 if (!free) continue;
-                this.modifyWorld(c, r, sc.id);
+                this._writeGenerated(c, r, sc.id);
                 this._placeObject(c, r, sc.id);
                 last = i;
                 placed++;
@@ -894,11 +894,11 @@ export class VillagePlanner {
                 const r = horizontal ? cs[i].r + sgn : cs[i].r;
                 const key = this._s(c, r);
                 if (plan.roadOwner.has(key) || plan.hubTiles.has(key) || plan.buildingTiles.has(key)) continue;
-                if (gameState.world.changes[key] !== undefined || this._collisionMap.has(key)) continue;
+                if (gameState.world.changes[key] !== undefined || this._builtOn(key)) continue;
                 if (this.getElevation(c, r) !== this._roadElev(plan, road) || this.isBlockedByFace(c, r) || this.isCliffFace(c, r) || this._nearStair(c, r)) continue;
                 const id = gc.encounterId && MAP_OBJECTS_DEFINITIONS[gc.encounterId] && this.pseudoRandom(c * 131 + 3, r * 137 + plan.salt) < (gc.encounterChance ?? 0)
                     ? gc.encounterId : gc.id;
-                this.modifyWorld(c, r, id);
+                this._writeGenerated(c, r, id);
                 this._placeObject(c, r, id);
                 last = i;
                 placed++;
@@ -926,9 +926,9 @@ export class VillagePlanner {
                 const r = horizontal ? cs[i].r + sgn : cs[i].r;
                 const key = this._s(c, r);
                 if (plan.roadOwner.has(key) || plan.hubTiles.has(key) || plan.buildingTiles.has(key)) continue;
-                if (gameState.world.changes[key] !== undefined || this._collisionMap.has(key)) continue;
+                if (gameState.world.changes[key] !== undefined || this._builtOn(key)) continue;
                 if (this.getElevation(c, r) !== this._roadElev(plan, road) || this.isBlockedByFace(c, r) || this.isCliffFace(c, r) || this._nearStair(c, r)) continue;
-                this.modifyWorld(c, r, mc.id);
+                this._writeGenerated(c, r, mc.id);
                 this._placeObject(c, r, mc.id);
                 last = i;
                 placed++;
@@ -950,13 +950,20 @@ export class VillagePlanner {
                 const { c, r } = cs[i];
                 const key = this._s(c, r);
                 // (after the paving: the road's cells were cleared to null by it, which is open road, not something standing there)
-                if (plan.buildingTiles.has(key) || gameState.world.changes[key] || this._collisionMap.has(key)) continue;
+                if (plan.buildingTiles.has(key) || gameState.world.changes[key] || this._builtOn(key)) continue;
                 if (this.getElevation(c, r) !== this._roadElev(plan, road) || this.isBlockedByFace(c, r) || this.isCliffFace(c, r) || this._nearStair(c, r)) continue;
-                this.modifyWorld(c, r, pc.id);
+                this._writeGenerated(c, r, pc.id);
                 this._placeObject(c, r, pc.id);
                 return;
             }
         }
+    }
+    /* Does something this world's building put down cover the cell (a scarecrow's second tile)? What grows there by itself does not count: it is only
+       there where this browser has the ground loaded, and every player's browser has to plan the very same village. */
+    _builtOn(key) {
+        const o = this._collisionMap.get(key);
+        const [c, r] = o ? o._home || [o.col, o.row] : [];   // (a madman may have walked a step since)
+        return !!o && !!gameState.world.changes[this._s(c, r)];
     }
     _planStreetProps(plan, bp) {
         this._planStreetScarecrows(plan, bp);
@@ -978,14 +985,14 @@ export class VillagePlanner {
                     const r = horizontal ? cs[i].r + sgn : cs[i].r;
                     const key = this._s(c, r);
                     if (plan.roadOwner.has(key) || plan.hubTiles.has(key) || plan.buildingTiles.has(key)) continue;
-                    if (gameState.world.changes[key] !== undefined || this._collisionMap.has(key)) continue;     // not on a scarecrow's second tile either
+                    if (gameState.world.changes[key] !== undefined || this._builtOn(key)) continue;     // not on a scarecrow's second tile either
                     if (this.getElevation(c, r) !== this._roadElev(plan, road) || this.isBlockedByFace(c, r) || this.isCliffFace(c, r) || this._nearStair(c, r)) continue;
                     /* the dressing follows the biome of the cell: `streetProps.biomes[biomeId]` replaces `pool` there (an empty list = nothing) */
                     const pool = this._biomePool(sp, this.getBiomeAt(c, r).id);
                     if (pool.length === 0) continue;
                     const id = pool[Math.floor(this.pseudoRandom(c * 73 + 1, r * 79 + 2) * pool.length)];
                     if (!MAP_OBJECTS_DEFINITIONS[id]) continue;
-                    this.modifyWorld(c, r, id);
+                    this._writeGenerated(c, r, id);
                     this._placeObject(c, r, id);
                 }
             }
@@ -1083,7 +1090,7 @@ export class VillagePlanner {
                     for (let x = 0; x < w; x++) {
                         const j = (r + y - y0) * W + (c + x - x0);
                         const key = this._s(c + x, r + y);
-                        if (dRoad[j] < clearRoad || dBld[j] < clearBuilding || taken[j] || this._collisionMap.has(key) || gameState.world.changes[key] !== undefined) { ok = false; break; }
+                        if (dRoad[j] < clearRoad || dBld[j] < clearBuilding || taken[j] || this._builtOn(key) || gameState.world.changes[key] !== undefined) { ok = false; break; }
                         if (this._clearedSiteAt(c + x, r + y) !== undefined) { ok = false; break; }   // the sand castle's ground
                         /* the whole footprint stays in one biome (isFootprintValid below keeps the other cells off the biome border, the anchor is checked here) */
                         if ((x || y) && this.getBiomeAt(c + x, r + y).id !== biomeId) { ok = false; break; }
@@ -1105,10 +1112,10 @@ export class VillagePlanner {
                 for (let y = 0; y < h; y++) {
                     for (let x = 0; x < w; x++) {
                         if (x === 0 && y === 0) continue;
-                        this.modifyWorld(c + x, r + y, null);
+                        this._writeGenerated(c + x, r + y, null);
                     }
                 }
-                this.modifyWorld(c, r, pick.id);
+                this._writeGenerated(c, r, pick.id);
                 this._placeObject(c, r, pick.id);
                 planted++;
             }
@@ -1221,7 +1228,7 @@ export class VillagePlanner {
                     this.terrain.invalidateTile(key);
                 }
             }
-            this.modifyWorld(c, r, null);
+            this._writeGenerated(c, r, null);
         }
         /* a verge round the roads: no random tree or rock grows right up to the dirt (structures and anything already decided are left alone) */
         if (cfg.verge > 0) {
@@ -1234,7 +1241,7 @@ export class VillagePlanner {
                         if (isRoad.has(k) || plan.hubTiles.has(k) || plan.buildingTiles.has(k)) continue;
                         if (gameState.world.changes[k] !== undefined) continue;
                         if (this._clearedSiteAt(c + dx, r + dy) !== undefined) continue;   // the sand castle's ground is the castle's
-                        this.modifyWorld(c + dx, r + dy, null);
+                        this._writeGenerated(c + dx, r + dy, null);
                     }
                 }
             }
