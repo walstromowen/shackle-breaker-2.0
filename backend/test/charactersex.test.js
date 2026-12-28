@@ -45,3 +45,19 @@ test('the creator draws a SEX row with its value, and no separate button', () =>
     assert.match(r, /key === 'sex'\) valStr = data\.SEXES/);
     assert.doesNotMatch(r, /BTN_SEX/);
 });
+
+test('changing any row counts as a change, so every row ticks', () => {
+    const logic = new CharacterCreatorLogic();
+    for (const step of ['background', 'origin', 'appearance', 'sex', 'keepsake', 'companion', 'trait', 'difficulty']) {
+        logic.setRowByStep(step);
+        assert.equal(logic.modifyValue(1), true, step);
+    }
+});
+
+test('the stage behind the character: every origin has a land, and its painting is loaded', () => {
+    const r = read('frontend/src/screens/characterCreator/characterCreatorRenderer.js'), main = read('frontend/src/main.js');
+    for (const o of CREATION_DATA.ORIGINS) {
+        const key = new RegExp(`${o.tag}: '(\\w+)'`).exec(r)?.[1];
+        assert.ok(key && main.includes(`${key}: './assets/backgrounds/`), `${o.label}: ${key}`);
+    }
+});

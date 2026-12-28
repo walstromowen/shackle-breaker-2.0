@@ -1,24 +1,51 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
-import { ATTRIBUTES, drawStatGrid, drawStatRow, drawRowLine } from '../../ui/statDisplay.js';
+import { ATTRIBUTES, drawStatGrid, drawStatRow } from '../../ui/statDisplay.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { drawEmbers } from '../../ui/particles/embers.js';
 import { drawStatTooltip } from '../../ui/statTooltip.js';
 import { portraitFrame } from '../../ui/animatedPortrait.js';
+import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
+import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 
-/* The LOOK preview next to the portrait plays the character's South-facing animation from the overworld sprite sheet.
+/* The character creator is a stage: the character stands full size in the land their origin comes from (with their companion beside them, once one
+   is chosen), their name over them. Down the left, the choices; on the right, what the one under the cursor means, and the numbers it all adds
+   up to. The panels are dark glass, so the painting runs behind the whole screen. */
+
+/* The walking figure in the details of LOOK, SEX and COMPANION plays the South-facing animation of the overworld sprite sheet.
    The sheet layout is the one MapRenderer uses: frames of CONFIG.CHARACTER_FRAME (w x h) in a row of 8, and rows in three sets of four
    (idle 0-3, walk 4-7, run 8-11), each set in the order South, East, North, West.
-   state  which set to play: 'walk', 'idle' or 'run'
-   fps    frames per second: 10 plays a walk cycle in 0.8 s, the same pace as walking in the overworld (use about 6 for 'idle')
-   scale  whole-number zoom of the frame; 2 matches the portrait (128 -> 256) so the pixels of both stay the same size */
+   fps 10 plays a walk cycle in 0.8 s, the same pace as walking in the overworld; scale is a whole-number zoom, so the pixels stay square. */
 const PREVIEW_ANIM = { state: 'walk', fps: 10, scale: 2 };
+
+/* The land behind the stage, by origin: the paintings the battles there are fought in front of (key in main.js) */
+const HOMELAND = { LANG_ALTERIAN: 'castleGroundsBattleDuskBg', LANG_PANZERIAN: 'snowyMountainsBattleNightBg', LANG_NAMUH: 'namuhWastesBattleBg' };
+
+const M = 48;                                            // the margin round the screen
+const PANEL = { y: 48, w: 540, h: 888, pad: 36 };        // both side panels; the corner under the left one belongs to the Back button
+const ROW_H = 62, HEAD_H = 54;                           // a choice, and the heading over a group of them
+const STAGE = { ground: 880, scale: 4 };                 // where the feet are, and the zoom of the 128 px figures (whole, so the pixels stay square)
+const STATS_H = 338;                                     // the numbers at the foot of the right panel
+const GLASS = 'rgba(8, 10, 14, 0.80)';
+
+const FONT = {
+    kicker: '600 21px "Barlow", system-ui, sans-serif',
+    rowLabel: '500 21px "Barlow", system-ui, sans-serif',
+    rowValue: '500 28px "Barlow", system-ui, sans-serif',
+    name: '600 72px "Cormorant Garamond", Georgia, serif',
+    under: '500 25px "Barlow", system-ui, sans-serif',
+    detailTitle: '600 50px "Cormorant Garamond", Georgia, serif',
+    text: '400 25px "Barlow", system-ui, sans-serif',
+    keys: '400 22px "Barlow", system-ui, sans-serif'
+};
 
 export class CharacterCreatorRenderer {
     constructor(config, assetLoader) {
         this.config = config;
         this.loader = assetLoader;
         this.hotspots = [];
+        this.land = { key: null, from: null, at: 0 };    // the painting on show, the one it is fading in over, and since when
+        this.figure = { key: null, at: 0 };              // the look on the stage, and since when (a new one fades in)
 
         const frame = config.CHARACTER_FRAME || {};
         const ca = config.CHARACTER_ANIM || {}; // optional overrides, read the same way MapRenderer reads them
@@ -39,177 +66,175 @@ export class CharacterCreatorRenderer {
         if (!controllerState || !controllerState.data || !controllerState.selections) return;
 
         const ui = new CanvasUI(ctx);
-        const { CANVAS_WIDTH, CANVAS_HEIGHT } = this.config;
-        const { selections, data, currentStep, isEditingName, isEditingSeed, previewStats, hoveredElement } = controllerState;
-
-        ui.clearScreen(CANVAS_WIDTH, CANVAS_HEIGHT);
-
+        const { CANVAS_WIDTH: W, CANVAS_HEIGHT: H } = this.config;
+        const { data, selections } = controllerState;
         // The one lit element: what the mouse is over, or the keyboard cursor (the controller reports a single focus id)
-        const focusId = hoveredElement ? hoveredElement.id : null;
+        const focusId = controllerState.hoveredElement ? controllerState.hoveredElement.id : null;
+        const now = Date.now();
 
-        // --- GLOBAL LAYOUT (Scaled 2.4x for 1920x1080) ---
-        const p = 48;
-        const startY = 48;
-        const panelHeight = CANVAS_HEIGHT - startY - 144;   // the bottom-left corner under the panels belongs to the Back button
+        this._drawLand(ui, W, H, data.ORIGINS?.[selections.originIdx]?.tag, now);
+        this._drawStage(ui, W, controllerState, now);
+        drawEmbers(ctx, now / 1000, 0, W, H, 0.8, undefined, 70, 1.3);   // behind the panels: nothing drifts over what is read
+        this._drawName(ui, W, controllerState, focusId, now);
+        this._drawChoices(ui, controllerState, focusId, now);
+        const { attrRects, scrollBounds } = this._drawDetails(ui, W, controllerState, focusId, now);
+        this._drawFoot(ui, W, H, focusId);
 
-        const colW = CANVAS_WIDTH * 0.3;
-        const midW = CANVAS_WIDTH - (colW * 2) - (p * 4);
-
-        const TITLE_OFFSET_Y = 50;
-        const TITLE_Y = startY + TITLE_OFFSET_Y;
-        const CONTENT_START_Y = TITLE_Y + 74;
-
-        // ========================================================
-        // 1. LEFT COLUMN (Identity & Stats)
-        // ========================================================
-        ui.drawPanel(p, startY, colW, panelHeight, UITheme.colors.bgScale[0]);
-
-        const leftCenterX = p + colW / 2;
-        let curY = CONTENT_START_Y;
-
-        // A. Title & Flourish
-        ui.drawStyled('columnLabel', 'Identity', leftCenterX, TITLE_Y);
-        ui.drawLineWithGothicFlourish(leftCenterX - 120, TITLE_Y + 29, 240, UITheme.colors.borderHighlight);
-
-        // B. Identity Input (Name only)
-        const inputW = colW - 96;
-        const inputX = p + 48;
-        const inputH = 77;
-
-        // --- NAME INPUT ---
-        this.hotspots.push({
-            id: "INPUT_NAME", x: inputX, y: curY, w: inputW, h: inputH
-        });
-
-        // A box being typed into stays lit even if the mouse wanders off it
-        const nameBg = isEditingName ? "rgba(0, 0, 0, 0.8)" : "rgba(0, 0, 0, 0.4)";
-        ui.drawPanel(inputX, curY, inputW, inputH, nameBg);
-        ui.drawStateBox(inputX, curY, inputW, inputH, ui.flags("INPUT_NAME", isEditingName ? "INPUT_NAME" : focusId));
-
-        let nameStr = selections.name;
-        let nameColor = UITheme.colors.textMain;
-        if (isEditingName) {
-            if (Math.floor(Date.now() / 500) % 2 === 0) nameStr += "|";
-        } else if (!nameStr) {
-            nameStr = "Enter Name...";
-            nameColor = UITheme.colors.textMuted;
+        // What the attribute under the mouse does (the keyboard has no cursor on these rows, so a parked pointer is ignored then)
+        const mouse = controllerState.mouse;
+        if (mouse && controllerState.inputMode !== 'keyboard') {
+            const hit = Object.keys(attrRects).find(k => {
+                const r = attrRects[k];
+                return mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h;
+            });
+            // beside the panel, over the stage: the numbers themselves stay in view
+            if (hit) drawStatTooltip(ui, hit, attrRects[hit], { at: { x: W - M - PANEL.w - 24 - 500, y: 360 }, width: 500,
+                rollAttributes: data.BACKGROUNDS?.[selections.backgroundIdx]?.attributes || null, difficulty: data.DIFFICULTIES?.[selections.difficultyIdx]?.id || 'normal' });
         }
+
+        if (controllerState.waiting) this._drawWaiting(ui, W, H, controllerState.waiting);
+
+        if (controllerState.onLayoutUpdate) {
+            controllerState.onLayoutUpdate(this.hotspots, scrollBounds);
+        }
+    }
+
+    // ========================================================
+    // THE STAGE
+    // ========================================================
+
+    /** The painting of the origin's land over the whole screen, cross-fading when the origin changes, darkened toward the panels. */
+    _drawLand(ui, W, H, tag, now) {
+        const ctx = ui.ctx, key = HOMELAND[tag] || HOMELAND.LANG_ALTERIAN, land = this.land;
+        if (land.key !== key) { land.from = land.key; land.key = key; land.at = land.from ? now : 0; }
+        const k = Math.min(1, (now - land.at) / 600);
+        const paint = (id, alpha) => {
+            const img = id && this.loader.get(id);
+            if (!img) return false;
+            ctx.save();
+            ctx.globalAlpha *= alpha;
+            ctx.drawImage(img, 0, 0, W, H);
+            ctx.restore();
+            return true;
+        };
+        if (k < 1) paint(land.from, 1);
+        if (!paint(land.key, k) && k >= 1) ui.clearScreen(W, H);
 
         ctx.save();
+        ctx.fillStyle = 'rgba(4, 5, 8, 0.30)';
+        ctx.fillRect(0, 0, W, H);
+        for (const [x0, x1] of [[0, 760], [W, W - 760]]) {
+            const g = ctx.createLinearGradient(x0, 0, x1, 0);
+            g.addColorStop(0, 'rgba(4, 5, 8, 0.75)');
+            g.addColorStop(1, 'rgba(4, 5, 8, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(Math.min(x0, x1), 0, 760, H);
+        }
+        for (const [y0, y1, a] of [[0, 300, 0.72], [H, H - 260, 0.85]]) {   // under the name, and under the keys at the foot
+            const g = ctx.createLinearGradient(0, y0, 0, y1);
+            g.addColorStop(0, `rgba(4, 5, 8, ${a})`);
+            g.addColorStop(1, 'rgba(4, 5, 8, 0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0));
+        }
+        ctx.restore();
+    }
+
+    /** The look in the chosen sex (its female sprites when the SEX row says Female) */
+    _look({ data, selections }) {
+        const app = data.APPEARANCES?.[selections.appearanceIdx || 0];
+        return app && ((data.SEXES?.[selections.sexIdx || 0]?.id === 'female' && app.female) || app);
+    }
+
+    /** The chosen companion's sprites, or null for none */
+    _companionLook({ data, selections }) {
+        const c = data.COMPANIONS?.[selections.companionIdx];
+        return c && c.speciesId ? c.appearance || ENTITY_DEFINITIONS[c.speciesId] || null : null;
+    }
+
+    _drawStage(ui, W, state, now) {
+        const look = this._look(state);
+        if (!look) return;
+        const mate = this._companionLook(state);
+        const key = `${look.spritePortrait}|${mate ? mate.spritePortrait : ''}`;
+        if (this.figure.key !== key) this.figure = { key, at: this.figure.key ? now : 0 };
+        const fade = 0.25 + 0.75 * Math.min(1, (now - this.figure.at) / 220);
+        const cx = W / 2;
+        // the companion a step behind and to the left: every figure faces that way, so its head is clear of the hero
+        if (mate) this._drawFigure(ui, mate.spritePortrait, cx - 116, STAGE.ground - 34, fade);
+        this._drawFigure(ui, look.spritePortrait, mate ? cx + 142 : cx, STAGE.ground, fade);
+    }
+
+    /** One figure standing with its feet at (cx, ground), playing the idle loop it has in battle (ui/animatedPortrait.js). */
+    _drawFigure(ui, portraitKey, cx, ground, alpha) {
+        const ctx = ui.ctx, sheet = this.loader.get(portraitKey), size = 128 * STAGE.scale;
+        ctx.save();
+        ctx.translate(cx, ground - 14);
+        ctx.scale(1, 0.17);
+        const g = ctx.createRadialGradient(0, 0, 20, 0, 0, size * 0.46);
+        g.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.rect(inputX, curY, inputW, inputH);
-        ctx.clip();
-        ui.drawText(nameStr, inputX + (inputW / 2), curY + 50, UITheme.fonts.body, nameColor, "center");
+        ctx.arc(0, 0, size * 0.46, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        if (!sheet) return;
+        const fr = portraitFrame(sheet, { key: portraitKey });
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        ctx.imageSmoothingEnabled = false; // Keeps pixel art crisp when scaled
+        ctx.drawImage(sheet, fr.sx, fr.sy, fr.size, fr.size, Math.round(cx - size / 2), ground - size, size, size);
+        ctx.restore();
+    }
+
+    /** The name over the character: click it (or press Enter on it) to write another. Who they are goes under it. */
+    _drawName(ui, W, { selections, data, isEditingName }, focusId, now) {
+        const ctx = ui.ctx, cx = W / 2, box = { x: cx - 320, y: 60, w: 640, h: 104 };
+        this.hotspots.push({ id: "INPUT_NAME", ...box });
+        const lit = isEditingName || focusId === 'INPUT_NAME';   // a box being typed into stays lit even if the mouse wanders off it
+
+        const caret = isEditingName && Math.floor(now / 500) % 2 === 0;
+        const empty = !selections.name && !isEditingName;
+        const text = empty ? 'Enter a name' : selections.name;
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 3;
+        ui.drawText(text, cx, box.y + 70, FONT.name, empty ? UITheme.colors.textMuted : lit ? UITheme.colors.states.highlightText : UITheme.colors.textMain, 'center', 'alphabetic', box.w - 40);
+        ctx.font = FONT.name;
+        const half = Math.min(box.w - 40, ctx.measureText(text).width) / 2;
+        ctx.shadowBlur = 0;
+        if (caret) ui.drawRect(cx + half + 6, box.y + 22, 3, 56, UITheme.colors.states.highlightText, true);
         ctx.restore();
 
-        curY += inputH;
-        const identityBottomY = curY;
+        // the line under it: a hairline that widens and brightens while the name is the choice
+        const w = lit ? 520 : 300;
+        ctx.save();
+        if (lit) { ctx.shadowColor = UITheme.colors.states.highlightGlow; ctx.shadowBlur = 12; }
+        const g = ctx.createLinearGradient(cx - w / 2, 0, cx + w / 2, 0);
+        g.addColorStop(0, 'rgba(201, 166, 79, 0)');
+        g.addColorStop(0.5, `rgba(212, 179, 92, ${lit ? 0.95 : 0.55})`);
+        g.addColorStop(1, 'rgba(201, 166, 79, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - w / 2, box.y + 96, w, 1.5);
+        ctx.restore();
 
-        // --- C. VISUALS ---
-        // The bounding box size for the UI element
-        const portraitSize = 256;
-        // The sprite box holds exactly one frame of the character sheet (e.g. 64 x 64) at a whole-number zoom, so it is 128 x 128 for 64 px frames
-        const { frameW, frameH, frames: spriteFrames, row: spriteRow, fps: spriteFps, scale: spriteScale } = this.sprite;
-        const spriteBoxW = frameW * spriteScale;
-        const spriteBoxH = frameH * spriteScale;
+        const bg = data.BACKGROUNDS?.[selections.backgroundIdx], origin = data.ORIGINS?.[selections.originIdx];
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+        ctx.shadowBlur = 8;
+        ui.drawText(`${origin?.label || ''} ${bg?.label || ''}  ·  Level ${bg?.level || 1}`, cx, box.y + 136, FONT.under, UITheme.colors.textMain, 'center', 'alphabetic', undefined, 1);
+        ctx.restore();
+    }
 
-        const visualGap = 48;
-        const totalVisualWidth = portraitSize + visualGap + spriteBoxW;
-        const startVisualX = p + (colW - totalVisualWidth) / 2;
-
-        // The portrait and the sprite are centred on one line, and the divider under them is placed from the bottom of the taller of the two, so it can
-        // never cross the picture (it used to sit at a fixed distance that was shorter than the portrait)
-        const VISUAL_TOP_GAP = 24;
-        const visualH = Math.max(portraitSize, spriteBoxH);
-        const visualCenterY = identityBottomY + VISUAL_TOP_GAP + (visualH / 2);
-        const DIVIDER_Y = identityBottomY + VISUAL_TOP_GAP + visualH + 32;
-        const VITALS_START_Y = DIVIDER_Y + 48;
-
-        const portraitY = visualCenterY - (portraitSize / 2);
-        const spriteY = visualCenterY - (spriteBoxH / 2);
-
-        const appIdx = selections.appearanceIdx || 0;
-        const appData = data.APPEARANCES ? data.APPEARANCES[appIdx] : null;
-
-        if (appData) {
-            ctx.save();
-            // the look in the chosen sex (its female sprites when the SEX row says Female)
-            const look = (data.SEXES?.[selections.sexIdx || 0]?.id === 'female' && appData.female) || appData;
-            const masterSheet = this.loader.get(look.spritePortrait);
-            const overworldSheet = this.loader.get(look.spriteOverworld);
-            const spriteX = startVisualX + portraitSize + visualGap;
-
-            ui.drawRect(startVisualX, portraitY, portraitSize, portraitSize, "rgba(0,0,0,0.6)", true);
-            ui.drawRect(spriteX, spriteY, spriteBoxW, spriteBoxH, "rgba(0,0,0,0.6)", true);
-
-            if (masterSheet) {
-                const srcW = 128;
-                const srcH = 128;
-                const srcRatio = srcW / srcH;
-                let drawW = portraitSize;
-                let drawH = portraitSize;
-                if (srcRatio > 1) {
-                    drawH = portraitSize / srcRatio;
-                } else if (srcRatio < 1) {
-                    drawW = portraitSize * srcRatio;
-                }
-                // Center the image inside the bounding box
-                const drawX = startVisualX + (portraitSize - drawW) / 2;
-                const drawY = portraitY + (portraitSize - drawH) / 2;
-
-                ctx.imageSmoothingEnabled = false; // Keeps pixel art crisp when scaled
-                // the battle idle loop, front-facing (ui/animatedPortrait.js)
-                const fr = portraitFrame(masterSheet, { key: look.spritePortrait });
-                ctx.drawImage(masterSheet, fr.sx, fr.sy, srcW, srcH, drawX, drawY, drawW, drawH);
-            }
-
-            if (overworldSheet) {
-                // South-facing animation: the frame follows the clock, and the whole frame is drawn into the box
-                const spriteFrame = Math.floor((Date.now() / 1000) * spriteFps) % spriteFrames;
-                ctx.imageSmoothingEnabled = false;
-                ctx.drawImage(overworldSheet, spriteFrame * frameW, spriteRow * frameH, frameW, frameH, spriteX, spriteY, spriteBoxW, spriteBoxH);
-            }
-
-            ui.drawRect(startVisualX, portraitY, portraitSize, portraitSize, UITheme.colors.border, false);
-            ui.drawRect(spriteX, spriteY, spriteBoxW, spriteBoxH, UITheme.colors.border, false);
-
-            ctx.restore();
-        }
-
-        // --- D. STATS TABLE ---
-        const attrRects = {}; // each attribute's row, so hovering it can say what it does (drawn last, below)
-        curY = VITALS_START_Y;
-        ui.drawLineWithGothicFlourish(leftCenterX - 192, DIVIDER_Y, 384, UITheme.colors.borderHighlight);
-
-        if (previewStats) {
-            const total = (v) => (v && typeof v === 'object' ? v.total || 0 : v || 0);
-            drawStatGrid(ui, this.loader, [
-                { id: 'hp', value: total(previewStats.maxHp || previewStats.hp) }, { id: 'stamina', value: total(previewStats.maxStamina || previewStats.stamina) },
-                { id: 'insight', value: total(previewStats.maxInsight || previewStats.insight) }
-            ], p + 36, curY, colW - 72, { cols: 3, gap: 36 });
-            curY += 68;
-
-            // E. Attributes
-            const attrSource = previewStats.attributes || previewStats;
-            const ROW_HEIGHT = 52;
-            ATTRIBUTES.forEach((id, i) => {
-                const rowY = curY + i * ROW_HEIGHT;
-                attrRects[id] = { x: p + 24, y: rowY - 34, w: colW - 48, h: ROW_HEIGHT };
-                drawStatRow(ui, this.loader, id, attrSource[id] || 0, p + 48, rowY, colW - 96, { icon: 32 });
-                if (i < ATTRIBUTES.length - 1) drawRowLine(ui, p + 48, rowY + 18, colW - 96);
-            });
-        }
-
-        // ========================================================
-        // 2. CENTER COLUMN: MENU
-        // ========================================================
-        const menuStartX = p + colW + p;
-        let menuY = CONTENT_START_Y;
-        const centerColX = menuStartX + (midW / 2);
-
-        ui.drawPanel(menuStartX, startY, midW, panelHeight, UITheme.colors.bgScale[1]);
-        ui.drawStyled('columnLabel', 'Customize', centerColX, TITLE_Y);
-        ui.drawLineWithGothicFlourish(centerColX - 144, TITLE_Y + 29, 288, UITheme.colors.borderHighlight);
+    // ========================================================
+    // LEFT: THE CHOICES
+    // ========================================================
+    _drawChoices(ui, controllerState, focusId, now) {
+        const { data, selections, isEditingSeed, locked } = controllerState;
+        const x = M, innerX = x + PANEL.pad, innerW = PANEL.w - PANEL.pad * 2;
+        ui.drawPanel(x, PANEL.y, PANEL.w, PANEL.h, GLASS);
 
         const labels = {
             background: "BACKGROUND",
@@ -223,236 +248,246 @@ export class CharacterCreatorRenderer {
             cheats: "CHEATS",
             seed: "WORLD SEED"
         };
-
-        // One row more (Cheats) and the rows get a little shorter, so the Start button still sits inside the panel (the SEX row made them shorter again)
-        const MENU_ITEM_HEIGHT = data.CHEATS ? 57 : 61;
-        const ROW_LABEL_Y = Math.round(MENU_ITEM_HEIGHT * 0.32), ROW_VALUE_Y = Math.round(MENU_ITEM_HEIGHT * 0.83);   // were 22 and 56 in a 68 px row
-        const START_GAP = data.CHEATS ? 16 : 24, START_EXTRA = data.CHEATS ? 16 : 20;
-        const ROW_GAP = 4;
         // The Cheats row is only there while the developer console is switched on for this build (data.CHEATS is undefined otherwise)
-        const menuSteps = ['background', 'origin', 'appearance', 'sex', 'keepsake', 'companion', 'trait', 'difficulty', ...(data.CHEATS ? ['cheats'] : []), 'seed', 'start'];
+        const groups = [
+            ['Character', ['background', 'origin', 'appearance', 'sex']],
+            ['Advantages', ['keepsake', 'companion', 'trait']],
+            ['World', ['difficulty', ...(data.CHEATS ? ['cheats'] : []), 'seed']]
+        ];
+        const rows = groups.reduce((n, g) => n + g[1].length, 0);
+        const GROUP_GAP = Math.floor((PANEL.h - 44 - rows * ROW_H - groups.length * HEAD_H) / groups.length);   // what is left is shared out
 
-        menuSteps.forEach((key) => {
-            const rowId = key === 'seed' ? "INPUT_SEED" : `ROW_${key}`;
-            const prevId = `BTN_PREV_${key}`;
-            const nextId = `BTN_NEXT_${key}`;
-            // The row is lit when it, or one of its arrows, is the focus
-            const rowFocus = (focusId === prevId || focusId === nextId) ? rowId : focusId;
-            const rowFlags = ui.flags(rowId, rowFocus);
-
-            if (key === 'start') {
-                const btnId = "BTN_START";
-                const btnY = menuY + START_GAP;
-
-                this.hotspots.push({
-                    id: btnId, x: menuStartX + 96, y: btnY, w: midW - 192, h: MENU_ITEM_HEIGHT + START_EXTRA
-                });
-
-                ui.drawButton(menuStartX + 96, btnY, midW - 192, MENU_ITEM_HEIGHT + START_EXTRA, "Start", ui.flags(btnId, focusId), { font: UITheme.fonts.medium });
-                return;
+        let y = PANEL.y + 26;
+        for (const [title, steps] of groups) {
+            ui.drawText(title.toUpperCase(), innerX, y + 30, FONT.kicker, UITheme.colors.textHighlight, 'left', 'alphabetic', undefined, 3);
+            ui.drawRule(innerX, y + 44, innerW, UITheme.colors.borderHighlight, 'left');
+            y += HEAD_H;
+            for (const key of steps) {
+                this._drawChoice(ui, key, labels[key], innerX, y, innerW, { data, selections, isEditingSeed, locked, focusId, now });
+                y += ROW_H;
             }
+            y += GROUP_GAP;
+        }
+    }
 
-            let currentItemHeight = MENU_ITEM_HEIGHT;
-            let seedBoxY = 0;
-            const seedBoxH = 77; // Exactly match the identity name input height
+    /** One choice: its name at the left, its value between two arrows at the right, and, under the cursor, a dot for each value there is. */
+    _drawChoice(ui, key, label, x, y, w, { data, selections, isEditingSeed, locked, focusId, now }) {
+        const ctx = ui.ctx, cy = y + ROW_H / 2, seed = key === 'seed';
+        const rowId = seed ? "INPUT_SEED" : `ROW_${key}`, prevId = `BTN_PREV_${key}`, nextId = `BTN_NEXT_${key}`;
+        // The row is lit when it, or one of its arrows, is the focus; a box being typed into stays lit even if the mouse wanders off it
+        const rowFocus = focusId === prevId || focusId === nextId || (seed && isEditingSeed) ? rowId : focusId;
+        const flags = ui.flags(rowId, rowFocus), lit = rowFocus === rowId;
+        const hostSets = !!locked && locked[key] !== undefined;   // a joining player: the world's settings are the host's, shown with no arrows
 
-            if (key === 'seed') {
-                seedBoxY = menuY + 30; // Push box down to leave room for the label
-                currentItemHeight = 30 + seedBoxH; // Increase total row height allocation
+        this.hotspots.push({ id: rowId, x: x - 16, y, w: w + 32, h: ROW_H });
+        ui.drawStateBox(x - 16, y + 2, w + 32, ROW_H - 4, flags);
+        ui.drawText(label, x, cy + 7, FONT.rowLabel, lit ? UITheme.colors.textMain : UITheme.colors.textMuted, 'left', 'alphabetic', undefined, 1.5);
 
-                this.hotspots.push({
-                    id: rowId, x: menuStartX + 24, y: seedBoxY, w: midW - 48, h: seedBoxH
-                });
+        const vx0 = x + 176, vx1 = x + w, vcx = (vx0 + vx1) / 2, room = vx1 - vx0 - 72;
+        const base = UITheme.colors.textMain;
+        if (hostSets) {
+            ui.drawText(locked[key], vcx, cy, FONT.rowValue, UITheme.colors.textMuted, 'center', 'alphabetic', room);
+            ui.drawText('Set by the host', vcx, cy + 22, '400 18px "Barlow", system-ui, sans-serif', UITheme.colors.textMuted, 'center');
+            return;
+        }
+        if (seed) {
+            const typed = isEditingSeed && Math.floor(now / 500) % 2 === 0 ? `${selections.seed}|` : selections.seed;
+            ui.drawRect(vx0, cy + 20, vx1 - vx0, 1.5, lit ? UITheme.colors.states.highlightBorder : 'rgba(226, 218, 200, 0.16)', true);
+            const blank = !selections.seed && !isEditingSeed;
+            ui.drawText(blank ? 'Random' : typed, vcx, cy + 9, FONT.rowValue, blank ? UITheme.colors.textMuted : ui.stateTextColor(flags, base), 'center', 'alphabetic', vx1 - vx0 - 12);
+            return;
+        }
 
-                const seedBg = isEditingSeed ? "rgba(0, 0, 0, 0.8)" : "rgba(0, 0, 0, 0.4)";
-                ui.drawPanel(menuStartX + 24, seedBoxY, midW - 48, seedBoxH, seedBg);
+        let valStr = "", list = null, idx = 0;
+        if (key === 'background') valStr = data.BACKGROUNDS?.[selections.backgroundIdx]?.label;
+        else if (key === 'origin') valStr = data.ORIGINS?.[selections.originIdx]?.label;
+        else if (key === 'appearance') valStr = data.APPEARANCES?.[selections.appearanceIdx]?.label;
+        else if (key === 'sex') valStr = data.SEXES?.[selections.sexIdx || 0]?.label;
+        else if (key === 'keepsake') valStr = data.KEEPSAKES?.[selections.keepsakeIdx]?.label;
+        else if (key === 'companion') valStr = data.COMPANIONS?.[selections.companionIdx]?.label;
+        else if (key === 'trait') valStr = data.TRAITS?.[selections.traitIdx]?.label;
+        else if (key === 'difficulty') valStr = data.DIFFICULTIES?.[selections.difficultyIdx]?.label;
+        else if (key === 'cheats') valStr = data.CHEATS?.[selections.cheatsIdx]?.label;
+        const LISTS = { background: 'BACKGROUNDS', origin: 'ORIGINS', appearance: 'APPEARANCES', sex: 'SEXES', keepsake: 'KEEPSAKES', companion: 'COMPANIONS', trait: 'TRAITS', difficulty: 'DIFFICULTIES', cheats: 'CHEATS' };
+        list = data[LISTS[key]] || [];
+        idx = selections[`${key}Idx`] || 0;
 
-                // A box being typed into stays lit even if the mouse wanders off it. Rows below it are close by: brackets inside.
-                ui.drawStateBox(menuStartX + 24, seedBoxY, midW - 48, seedBoxH,
-                    ui.flags(rowId, isEditingSeed ? rowId : focusId), { inset: true });
-
-                // Draw label above the actual input box (a joining player's world is the host's)
-                const hostSeed = controllerState.locked && controllerState.locked.seed !== undefined;
-                ui.drawStyled('cardLabel', hostSeed ? `${labels[key]}  ·  SET BY THE HOST` : labels[key], centerColX, menuY + 22, { align: 'center' });
-            } else {
-                this.hotspots.push({
-                    id: rowId, x: menuStartX + 24, y: menuY, w: midW - 48, h: MENU_ITEM_HEIGHT
-                });
-
-                // Stacked rows: the shared state look, brackets inside so they stay clear of the neighbours
-                ui.drawStateBox(menuStartX + 24, menuY, midW - 48, MENU_ITEM_HEIGHT, rowFlags, { inset: true });
-
-                // Draw normal label (a row the host decides says so)
-                const labelY = menuY + ROW_LABEL_Y;
-                const hostRow = controllerState.locked && controllerState.locked[key] !== undefined;
-                ui.drawStyled('cardLabel', hostRow ? `${labels[key]}  ·  SET BY THE HOST` : labels[key], centerColX, labelY, { align: 'center' });
+        ui.drawText(valStr || '', vcx, cy + (lit ? 4 : 9), FONT.rowValue, ui.stateTextColor(flags, key === 'cheats' && data.CHEATS?.[idx]?.id === true ? UITheme.colors.textHighlight : base), 'center', 'alphabetic', room);
+        if (lit && list.length > 1) {
+            const step = 14, x0 = vcx - ((list.length - 1) * step) / 2;
+            for (let i = 0; i < list.length; i++) {
+                ctx.fillStyle = i === idx ? UITheme.colors.states.highlightText : 'rgba(226, 218, 200, 0.28)';
+                ctx.beginPath();
+                ctx.arc(x0 + i * step, cy + 19, i === idx ? 3.5 : 2.5, 0, Math.PI * 2);
+                ctx.fill();
             }
+        }
 
-            let valStr = "";
-            let valColor = ui.stateTextColor(rowFlags, UITheme.colors.textMain);
-            const lockedVal = controllerState.locked ? controllerState.locked[key] : undefined;   // a joining player: the host's world setting
+        // each arrow's area is its own row's height and no more, so pointing at the top of a row never changes the row above it
+        for (const [id, ax, dir] of [[prevId, vx0 + 14, -1], [nextId, vx1 - 14, 1]]) {
+            const on = focusId === id;
+            ctx.save();
+            ctx.strokeStyle = on ? UITheme.colors.states.highlightText : lit ? UITheme.colors.textMain : UITheme.colors.textMuted;
+            ctx.globalAlpha *= on ? 1 : lit ? 0.85 : 0.5;
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(ax - dir * 4, cy - 9);
+            ctx.lineTo(ax + dir * 5, cy);
+            ctx.lineTo(ax - dir * 4, cy + 9);
+            ctx.stroke();
+            ctx.restore();
+            this.hotspots.push({ id, x: ax - 30, y, w: 60, h: ROW_H, zIndex: 10, clickSfx: UI_SFX.step });
+        }
+    }
 
-            if (key === 'background') valStr = data.BACKGROUNDS?.[selections.backgroundIdx]?.label;
-            else if (key === 'origin') valStr = data.ORIGINS?.[selections.originIdx]?.label;
-            else if (key === 'appearance') valStr = data.APPEARANCES?.[selections.appearanceIdx]?.label;
-            else if (key === 'sex') valStr = data.SEXES?.[selections.sexIdx || 0]?.label;
-            else if (key === 'keepsake') valStr = data.KEEPSAKES?.[selections.keepsakeIdx]?.label;
-            else if (key === 'companion') valStr = data.COMPANIONS?.[selections.companionIdx]?.label;
-            else if (key === 'trait') valStr = data.TRAITS?.[selections.traitIdx]?.label;
-            else if (key === 'difficulty') {
-                const d = data.DIFFICULTIES?.[selections.difficultyIdx];
-                valStr = d?.label;
-            } else if (key === 'cheats') {
-                const c = data.CHEATS?.[selections.cheatsIdx];
-                valStr = c?.label;
-                if (c?.id === true) valColor = UITheme.colors.textHighlight;
-            } else if (key === 'seed' && lockedVal !== undefined) {
-                valStr = lockedVal;
-                valColor = UITheme.colors.textMuted;
-            } else if (key === 'seed') {
-                valStr = selections.seed;
-                if (isEditingSeed) {
-                    if (Math.floor(Date.now() / 500) % 2 === 0) valStr += "|";
-                } else if (!valStr) {
-                    valStr = "World Seed...";
-                    valColor = UITheme.colors.textMuted;
-                }
-            }
+    // ========================================================
+    // RIGHT: WHAT IT MEANS, AND THE NUMBERS
+    // ========================================================
+    _drawDetails(ui, W, controllerState, focusId, now) {
+        const x = W - M - PANEL.w, innerX = x + PANEL.pad, innerW = PANEL.w - PANEL.pad * 2, bottom = PANEL.y + PANEL.h;
+        ui.drawPanel(x, PANEL.y, PANEL.w, PANEL.h, GLASS);
 
-            if (valStr) {
-                if (key === 'seed') {
-                    // Match relative text alignment of the Name input (boxY + 50)
-                    const valY = seedBoxY + 50; 
-                    const textMaxWidth = midW - 96;
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.rect(menuStartX + 24, seedBoxY, midW - 48, seedBoxH);
-                    ctx.clip();
-                    ui.drawText(valStr, centerColX, valY, UITheme.fonts.body, valColor, "center", "alphabetic", textMaxWidth);
-                    ctx.restore();
-                } else if (lockedVal !== undefined) {
-                    // set by the host: shown, with no arrows to change it
-                    ui.drawText(lockedVal, centerColX, menuY + ROW_VALUE_Y, UITheme.fonts.body, UITheme.colors.textMuted, "center", "alphabetic", midW - 96);
-                } else {
-                    const valY = menuY + ROW_VALUE_Y;
-                    const textMaxWidth = midW - 336;
-                    const leftArrowX = menuStartX + 72;
-                    const rightArrowX = menuStartX + midW - 72;
-                    const arrowSize = 12;
+        // --- the choice under the cursor ---
+        const { kicker, title, items } = this._subject(controllerState);
+        ui.drawText(kicker.toUpperCase(), innerX, PANEL.y + 56, FONT.kicker, UITheme.colors.textHighlight, 'left', 'alphabetic', undefined, 3);
+        ui.drawText(title, innerX, PANEL.y + 114, FONT.detailTitle, UITheme.colors.textMain, 'left', 'alphabetic', innerW);
+        ui.drawRule(innerX, PANEL.y + 136, innerW, UITheme.colors.borderHighlight, 'left');
 
-                    const arrowColorPrev = ui.stateTextColor(ui.flags(prevId, focusId), UITheme.colors.textMuted);
-                    const arrowColorNext = ui.stateTextColor(ui.flags(nextId, focusId), UITheme.colors.textMuted);
+        const statsTop = bottom - STATS_H;
+        let foot = statsTop - 20;                      // where the words must end: over the pictures, when there are any
+        if (items.length) foot = this._drawItems(ui, items, innerX, foot, innerW) - 18;
+        else {
+            const step = controllerState.currentStep, look = step === 'companion' ? this._companionLook(controllerState) : step === 'appearance' || step === 'sex' ? this._look(controllerState) : null;
+            if (look) foot = this._drawWalker(ui, look.spriteOverworld, innerX, foot, innerW, now) - 18;
+        }
 
-                    ui.drawArrow(leftArrowX, valY - 10, arrowSize, 'left', arrowColorPrev);
-                    ui.drawArrow(rightArrowX, valY - 10, arrowSize, 'right', arrowColorNext);
-
-                    // each arrow's area is its own row's height and no more: a 96 px square reached ~35 px into the row below (rows are
-                    // MENU_ITEM_HEIGHT + a few px apart) and sat over it, so pointing at the top of a row changed the row above it
-                    this.hotspots.push({ id: prevId, x: leftArrowX - 48, y: menuY, w: 96, h: MENU_ITEM_HEIGHT, zIndex: 10, clickSfx: UI_SFX.step });
-                    this.hotspots.push({ id: nextId, x: rightArrowX - 48, y: menuY, w: 96, h: MENU_ITEM_HEIGHT, zIndex: 10, clickSfx: UI_SFX.step });
-
-                    ui.drawText(valStr, centerColX, valY, UITheme.fonts.body, valColor, "center", "alphabetic", textMaxWidth);
-                }
-            }
-
-            menuY += currentItemHeight + ROW_GAP;
-        });
-
-        // ========================================================
-        // 3. RIGHT COLUMN (Details)
-        // ========================================================
-        const rightColX = CANVAS_WIDTH - colW - p;
-        const rightCenterX = rightColX + colW / 2;
-
-        ui.drawPanel(rightColX, startY, colW, panelHeight, UITheme.colors.bgScale[0]);
-        ui.drawStyled('columnLabel', 'Details', rightCenterX, TITLE_Y);
-        ui.drawLineWithGothicFlourish(rightCenterX - 96, TITLE_Y + 29, 192, UITheme.colors.borderHighlight);
-
-        const desc = this.getDescription(controllerState);
         let scrollBounds = null;
-
+        const desc = this.getDescription(controllerState);
         if (desc) {
-            const textX = rightColX + 48;
-            const textY = CONTENT_START_Y;
-            const textMaxWidth = colW - 96;
-            const lineHeight = 48;
-            const textViewportHeight = panelHeight - (CONTENT_START_Y - startY) - 48;
+            const top = PANEL.y + 158, lineHeight = 35, viewH = Math.floor((foot - top) / lineHeight) * lineHeight;   // whole lines: none is cut in half
+            const lines = desc.split('\n').reduce((n, p) => n + ui.getWrappedLines(p, innerW, FONT.text).length, 0);
+            const maxScroll = Math.max(0, lines * lineHeight - viewH);
+            const offset = controllerState.scrollOffsets?.preview || 0;
+            scrollBounds = { preview: { bounds: { x: innerX, y: top, w: innerW, h: viewH }, maxScroll, viewportH: viewH } };
 
-            const paragraphs = desc.split('\n');
-            let totalLines = 0;
-            paragraphs.forEach(p => {
-                totalLines += ui.getWrappedLines(p, textMaxWidth, UITheme.text.description.font).length;
-            });
-
-            const totalTextHeight = totalLines * lineHeight;
-            const maxScroll = Math.max(0, totalTextHeight - textViewportHeight);
-
-            const previewOffset = controllerState.scrollOffsets?.preview || 0;
-            scrollBounds = {
-                preview: {
-                    bounds: { x: textX, y: textY, w: textMaxWidth, h: textViewportHeight },
-                    maxScroll: maxScroll,
-                    viewportH: textViewportHeight
-                }
-            };
-
-            ui.startClip(textX, textY, textMaxWidth, textViewportHeight);
-            ui.drawStyledWrapped('description', desc, textX, textY - previewOffset, textMaxWidth, lineHeight);
+            ui.startClip(innerX, top, innerW, viewH);
+            ui.drawWrappedText(desc, innerX, top - Math.min(offset, maxScroll), innerW, lineHeight, FONT.text, 'rgba(226, 218, 200, 0.82)');
             ui.endClip();
 
             if (maxScroll > 0) {
                 const trackW = UITheme.scrollbar.width;
-                const trackX = rightColX + colW - 16 - trackW;
-
-                const thumb = ui.drawScrollbar(trackX, textY, trackW, textViewportHeight, previewOffset, maxScroll, textViewportHeight,
-                    ui.flags('SCROLL_THUMB_PREVIEW', focusId));
-
-                if (thumb) {
-                    this.hotspots.push({
-                        id: 'SCROLL_THUMB_PREVIEW',
-                        x: thumb.x - 10, y: thumb.y, w: thumb.w + 20, h: thumb.h, zIndex: 10
-                    });
-                }
+                const thumb = ui.drawScrollbar(x + PANEL.w - 10 - trackW, top, trackW, viewH, offset, maxScroll, viewH, ui.flags('SCROLL_THUMB_PREVIEW', focusId));
+                if (thumb) this.hotspots.push({ id: 'SCROLL_THUMB_PREVIEW', x: thumb.x - 10, y: thumb.y, w: thumb.w + 20, h: thumb.h, zIndex: 10 });
             }
         }
 
-        // Embers rise over the whole screen, panels included (drawn last, so the opaque panels do not hide them)
-        drawEmbers(ctx, Date.now() / 1000, 0, CANVAS_WIDTH, CANVAS_HEIGHT, 0.8, undefined, 80, 1.3);
+        // --- the numbers ---
+        const attrRects = {}, stats = controllerState.previewStats; // each attribute's row, so hovering it can say what it does
+        if (stats) {
+            const total = (v) => (v && typeof v === 'object' ? v.total || 0 : v || 0);
+            ui.drawRect(innerX, statsTop, innerW, 1, 'rgba(226, 218, 200, 0.12)', true);
+            drawStatGrid(ui, this.loader, [
+                { id: 'hp', value: total(stats.maxHp || stats.hp) }, { id: 'stamina', value: total(stats.maxStamina || stats.stamina) },
+                { id: 'insight', value: total(stats.maxInsight || stats.insight) }
+            ], innerX, statsTop + 46, innerW, { cols: 3, gap: 32 });
 
-        // What the attribute under the mouse does (the keyboard has no cursor on these rows, so a parked pointer is ignored then)
-        const mouse = controllerState.mouse;
-        if (mouse && controllerState.inputMode !== 'keyboard') {
-            const hit = Object.keys(attrRects).find(k => {
-                const r = attrRects[k];
-                return mouse.x >= r.x && mouse.x <= r.x + r.w && mouse.y >= r.y && mouse.y <= r.y + r.h;
+            const attrs = stats.attributes || stats, ROW = 50;
+            ATTRIBUTES.forEach((id, i) => {
+                const rowY = statsTop + 100 + i * ROW, value = total(attrs[id]);
+                attrRects[id] = { x: innerX - 12, y: rowY - 30, w: innerW + 24, h: ROW };
+                drawStatRow(ui, this.loader, id, value, innerX, rowY, innerW, { icon: 30 });
+                // how much of it there is, against 20: enough to tell two backgrounds apart at a glance
+                ui.drawRect(innerX + 40, rowY + 11, innerW - 40, 3, 'rgba(226, 218, 200, 0.09)', true);
+                ui.drawRect(innerX + 40, rowY + 11, (innerW - 40) * Math.min(1, value / 20), 3, UITheme.colors.borderHighlight, true);
             });
-            // The Details panel is empty-ish and the one thing nobody is aiming at, so the card goes there instead of over the menu
-            if (hit) drawStatTooltip(ui, hit, attrRects[hit], { at: { x: CANVAS_WIDTH - colW - p + 24, y: CONTENT_START_Y }, width: colW - 48,
-                rollAttributes: data.BACKGROUNDS?.[selections.backgroundIdx]?.attributes || null, difficulty: data.DIFFICULTIES?.[selections.difficultyIdx]?.id || 'normal' });
         }
+        return { attrRects, scrollBounds };
+    }
 
-        // A new world started together: this player's character is made, the others are still making theirs. The screen dims and says who is
-        // left; nothing can be clicked (Esc leaves the world).
-        const waiting = controllerState.waiting;
-        if (waiting) {
-            this.hotspots = [];
-            ctx.save();
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-            ctx.restore();
-            const cy = CANVAS_HEIGHT / 2;
-            ui.drawStyled('columnLabel', 'Your character is ready', CANVAS_WIDTH / 2, cy - 60);
-            const who = waiting.waitingFor && waiting.waitingFor.length ? `Waiting for ${waiting.waitingFor.join(', ')} (${waiting.ready} of ${waiting.total} ready)` : 'Everyone is ready…';
-            ui.drawText(who, CANVAS_WIDTH / 2, cy + 10, UITheme.fonts.body, UITheme.colors.textMain, 'center');
-            ui.drawText('When everyone has made a character, you will all play the prologue together.', CANVAS_WIDTH / 2, cy + 64, UITheme.fonts.small, UITheme.colors.textMuted, 'center');
+    /** What the right panel is about: the row's name, the value's, and the things that come with it ({ def, qty }) */
+    _subject({ currentStep: step, selections, data, locked }) {
+        const of = (list, idx) => data[list]?.[idx];
+        const def = (id, qty = 1) => ({ def: ItemDefinitions[id], qty });
+        if (locked && locked[step] !== undefined) return { kicker: 'World', title: 'Set by the host', items: [] };
+        switch (step) {
+            case 'background': {
+                const bg = of('BACKGROUNDS', selections.backgroundIdx);
+                return { kicker: 'Background', title: bg?.label || '', items: Object.values(bg?.equipment || {}).map(id => def(id)).filter(i => i.def) };
+            }
+            case 'keepsake': {
+                const k = of('KEEPSAKES', selections.keepsakeIdx);
+                return { kicker: 'Keepsake', title: k?.label || '', items: (k?.items || []).map(i => def(i.id, i.qty)).filter(i => i.def) };
+            }
+            case 'origin': return { kicker: 'Origin', title: of('ORIGINS', selections.originIdx)?.label || '', items: [] };
+            case 'appearance': return { kicker: 'Look', title: of('APPEARANCES', selections.appearanceIdx)?.label || '', items: [] };
+            case 'sex': return { kicker: 'Sex', title: of('SEXES', selections.sexIdx || 0)?.label || '', items: [] };
+            case 'companion': return { kicker: 'Companion', title: of('COMPANIONS', selections.companionIdx)?.label || '', items: [] };
+            case 'trait': return { kicker: 'Trait', title: of('TRAITS', selections.traitIdx)?.label || '', items: [] };
+            case 'difficulty': return { kicker: 'Difficulty', title: of('DIFFICULTIES', selections.difficultyIdx)?.label || '', items: [] };
+            case 'cheats': return { kicker: 'Cheats', title: of('CHEATS', selections.cheatsIdx)?.label || '', items: [] };
+            case 'seed': return { kicker: 'World seed', title: selections.seed || 'Random', items: [] };
+            case 'start': return { kicker: 'Ready', title: 'Begin the journey', items: [] };
+            default: return { kicker: 'Name', title: selections.name || 'Nameless', items: [] };
         }
+    }
 
-        // ========================================================
-        // 4. FINALIZE & SEND DATA TO CONTROLLER
-        // ========================================================
-        if (controllerState.onLayoutUpdate) {
-            controllerState.onLayoutUpdate(this.hotspots, scrollBounds);
-        }
+    /** The things that come with a choice, as icons with their counts, ending at y = bottom. Returns where they start. */
+    _drawItems(ui, items, x, bottom, w) {
+        const size = 44, gap = 8, perRow = Math.floor((w + gap) / (size + gap)), rows = Math.ceil(items.length / perRow);
+        const top = bottom - rows * (size + gap) + gap;
+        items.forEach(({ def, qty }, i) => {
+            const ix = x + (i % perRow) * (size + gap), iy = top + Math.floor(i / perRow) * (size + gap);
+            ui.drawRect(ix, iy, size, size, 'rgba(0, 0, 0, 0.45)', true);
+            ui.drawItemIcon(this.loader, def, ix + 4, iy + 4, size - 8);
+            ui.drawRect(ix + 0.5, iy + 0.5, size - 1, size - 1, 'rgba(226, 218, 200, 0.14)', false);
+            if (qty > 1) {
+                ui.ctx.save();
+                ui.ctx.shadowColor = '#000';
+                ui.ctx.shadowBlur = 4;
+                ui.drawText(String(qty), ix + size - 4, iy + size - 5, '600 17px "Barlow", system-ui, sans-serif', UITheme.colors.textOnIcon, 'right');
+                ui.ctx.restore();
+            }
+        });
+        return top;
+    }
+
+    /** The figure as it walks the world, on a plate ending at y = bottom. Returns where the plate starts. */
+    _drawWalker(ui, sheetKey, x, bottom, w, now) {
+        const sheet = this.loader.get(sheetKey), { frameW, frameH, frames, row, fps, scale } = this.sprite;
+        if (!sheet) return bottom;
+        const h = frameH * scale, top = bottom - h;
+        ui.drawPanel(x, top, w, h, 'rgba(0, 0, 0, 0.35)');
+        ui.drawText('In the world', x + 20, top + 34, '400 21px "Barlow", system-ui, sans-serif', UITheme.colors.textMuted, 'left');
+        const f = Math.floor((now / 1000) * fps) % frames, ctx = ui.ctx;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sheet, f * frameW, row * frameH, frameW, frameH, Math.round(x + w / 2 - (frameW * scale) / 2), top, frameW * scale, h);
+        ctx.restore();
+        return top;
+    }
+
+    // ========================================================
+    // THE FOOT OF THE SCREEN
+    // ========================================================
+    _drawFoot(ui, W, H, focusId) {
+        const h = 72, w = 360, x = W - M - w, y = H - M - h + 6;
+        this.hotspots.push({ id: "BTN_START", x, y, w, h });
+        ui.drawPanel(x, y, w, h, 'rgba(30, 24, 10, 0.85)');
+        ui.drawButton(x, y, w, h, "Begin", ui.flags("BTN_START", focusId), { font: UITheme.fonts.medium, color: UITheme.colors.states.highlightText, tracking: 5 });
+        ui.drawText('Up / Down  choose      Left / Right  change      Enter  edit', W / 2, y + h / 2 + 8, FONT.keys, UITheme.colors.textMuted, 'center');
+    }
+
+    /* A new world started together: this player's character is made, the others are still making theirs. The screen dims and says who is
+       left; nothing can be clicked (Esc leaves the world). */
+    _drawWaiting(ui, W, H, waiting) {
+        this.hotspots = [];
+        ui.drawRect(0, 0, W, H, 'rgba(0, 0, 0, 0.78)', true);
+        const cy = H / 2;
+        ui.drawStyled('title', 'Your character is ready', W / 2, cy - 60);
+        const who = waiting.waitingFor && waiting.waitingFor.length ? `Waiting for ${waiting.waitingFor.join(', ')} (${waiting.ready} of ${waiting.total} ready)` : 'Everyone is ready…';
+        ui.drawText(who, W / 2, cy + 10, UITheme.fonts.body, UITheme.colors.textMain, 'center');
+        ui.drawText('When everyone has made a character, you will all play the prologue together.', W / 2, cy + 64, UITheme.fonts.small, UITheme.colors.textMuted, 'center');
     }
 
     getDescription({ currentStep, selections, data, isEditingName, isEditingSeed, locked }) {
@@ -467,7 +502,7 @@ export class CharacterCreatorRenderer {
             const bg = data.BACKGROUNDS?.[selections.backgroundIdx];
             if (!bg) return '';
             const sum = Object.values(bg.attributes || {}).reduce((a, b) => a + b, 0);
-            return `Starts at level ${bg.level || 1} (${sum} attribute points: every point a background gives costs a level).\n${bg.desc}`;
+            return `${bg.desc}\nStarts at level ${bg.level || 1} with ${sum} attribute points: every point a background gives costs a level.`;
         }
         if (currentStep === 'origin') return data.ORIGINS?.[selections.originIdx]?.label ? data.ORIGINS[selections.originIdx].desc : "";
         if (currentStep === 'appearance') return "Choose the physical form you shall take in this realm.";

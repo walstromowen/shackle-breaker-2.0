@@ -241,7 +241,7 @@ export class CharacterCreatorLogic {
             const { key, max, triggersDirty } = stepConfig[step];
             this.state[key] = this._cycle(this.state[key], max, dir);
             if (triggersDirty) this.isDirty = true;
-            return triggersDirty;
+            return true;   // it changed, whether or not the numbers did: the caller gives the tick and scrolls the details back up
         }
         return false;
     }
