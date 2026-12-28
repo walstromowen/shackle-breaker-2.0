@@ -151,3 +151,33 @@ export function drawDotText(ui, text, x, y, color, font = STAGE_FONT.small, text
     ctx.restore();
     ui.drawText(text, x + 24, y + 1, font, textColor, 'left', 'middle');
 }
+
+/** The brass diamond that marks a line, a choice or whose turn it is. */
+export function drawDiamond(ctx, x, y, r, alpha = 1, color = C.states.highlightText) {
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = color;
+    ctx.shadowColor = C.states.highlightGlow;
+    ctx.shadowBlur = 14;
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-r, -r, r * 2, r * 2);
+    ctx.restore();
+}
+
+/**
+ * The dark glass across the foot of an encounter or a battle, for words to lie on: from y down `h`, under a gold hairline with the diamond in the middle.
+ * `rise`: how far above the line it starts to darken the ground.
+ */
+export function drawGlassBand(ui, y, h, w = 1920, { rise = 0 } = {}) {
+    const ctx = ui.ctx, at = (py) => Math.max(0, Math.min(1, (py + rise) / (h + rise)));
+    const glass = ctx.createLinearGradient(0, y - rise, 0, y + h);
+    glass.addColorStop(0, `rgba(8, 10, 14, ${rise ? 0 : 0.62})`);
+    glass.addColorStop(at(0), 'rgba(8, 10, 14, 0.62)');
+    glass.addColorStop(at(60), 'rgba(8, 10, 14, 0.74)');
+    glass.addColorStop(1, 'rgba(6, 7, 10, 0.88)');
+    ctx.fillStyle = glass;
+    ctx.fillRect(0, y - rise, w, h + rise);
+    ui.drawRule(64, y, w - 128, C.textHighlight);
+    drawDiamond(ctx, w / 2, y + 1, 6, 0.9);
+}

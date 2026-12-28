@@ -1,7 +1,7 @@
 // ui/overworld/encounter/encounterRenderer.js
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
-import { STAGE_FONT } from '../../ui/titleStage.js';
+import { STAGE_FONT, drawDiamond, drawGlassBand } from '../../ui/titleStage.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { gameState } from "../../../../shared/core/gameState.js";
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
@@ -236,18 +236,7 @@ export class EncounterRenderer {
         const y = BAND_Y - lift;
         ctx.save();
         ctx.globalAlpha = alpha;
-        const rise = ctx.createLinearGradient(0, y - 110, 0, h);
-        const at = (py) => clamp01((py - (y - 110)) / (h - (y - 110)));
-        rise.addColorStop(0, 'rgba(8, 10, 14, 0)');
-        rise.addColorStop(at(y), 'rgba(8, 10, 14, 0.62)');
-        rise.addColorStop(at(y + 60), 'rgba(8, 10, 14, 0.74)');
-        rise.addColorStop(1, 'rgba(6, 7, 10, 0.88)');
-        ctx.fillStyle = rise;
-        ctx.fillRect(0, y - 110, w, h - y + 110);
-
-        // the line they stand on, with the brass diamond in the middle
-        ui.drawRule(64, y, w - 128, UITheme.colors.textHighlight);
-        this.drawDiamond(ctx, w / 2, y + 1, 6, 0.9);
+        drawGlassBand(ui, y, h - y, w, { rise: 110 });   // (the figures stand on its line)
 
         // between the story and the choices
         if (choices > 0.01) {
@@ -260,18 +249,6 @@ export class EncounterRenderer {
             ctx.fillStyle = line;
             ctx.fillRect(CHOICES.x, CHOICES.y - 24, 1.5, CHOICES.h + 36);
         }
-        ctx.restore();
-    }
-
-    drawDiamond(ctx, x, y, r, alpha = 1) {
-        ctx.save();
-        ctx.globalAlpha *= alpha;
-        ctx.fillStyle = UITheme.colors.states.highlightText;
-        ctx.shadowColor = UITheme.colors.states.highlightGlow;
-        ctx.shadowBlur = 14;
-        ctx.translate(x, y);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillRect(-r, -r, r * 2, r * 2);
         ctx.restore();
     }
 
@@ -385,7 +362,7 @@ export class EncounterRenderer {
                 wash.addColorStop(1, 'rgba(201, 166, 79, 0)');
                 ctx.fillStyle = wash;
                 ctx.fillRect(CHOICES.x, top + 2, CHOICES.w, row.h - 4);
-                this.drawDiamond(ctx, CHOICES.x + 0.75, top + row.h / 2, 6, k);
+                drawDiamond(ctx, CHOICES.x + 0.75, top + row.h / 2, 6, k);
             }
             const slide = 10 * k, first = top + pad + CHOICES.line / 2;
             const color = ready ? ui.stateTextColor(ui.flags(id, focusId), C.textMain) : C.textMain;

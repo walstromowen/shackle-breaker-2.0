@@ -554,7 +554,8 @@ export class CanvasUI {
     chips.forEach(chip => {
       const labelW = this.ctx.measureText(chip.label).width;
       const valueW = this.ctx.measureText(chip.value).width;
-      const w = labelW + labelGap + valueW;
+      const iconW = chip.icon ? 30 : 0;   // (an item's picture before the value, drawn when drawChipRows gets the loader)
+      const w = labelW + labelGap + iconW + valueW;
 
       // Start a new row when this chip would run past the edge (but never leave a row empty)
       if (row.length > 0 && cursor + w > maxWidth) {
@@ -563,44 +564,11 @@ export class CanvasUI {
         cursor = 0;
       }
 
-      row.push({ chip, x: cursor, valueX: cursor + labelW + labelGap, w });
+      row.push({ chip, x: cursor, iconX: cursor + labelW + labelGap, valueX: cursor + labelW + labelGap + iconW, w });
       cursor += w + chipGap;
     });
 
     if (row.length > 0) rows.push(row);
-    this.ctx.restore();
-    return rows;
-  }
-
-  /**
-   * Lays chips out as a column: one stat per line, values lined up under each other.
-   * Returns the same row shape as layoutChips, so drawChipRows draws it unchanged.
-   */
-  layoutChipColumn(chips, font = UITheme.fonts.small, labelGap = 8, maxWidth = null, iconSize = 24) {
-    if (!chips || chips.length === 0) return [];
-
-    this.ctx.save();
-    this.ctx.font = font;
-
-    let labelColW = 0;
-    chips.forEach(chip => {
-      labelColW = Math.max(labelColW, this.ctx.measureText(chip.label).width);
-    });
-
-    const valueX = labelColW + labelGap;
-    const rows = [];
-    chips.forEach(chip => {
-      // a chip with an `icon` (an item def: the arrows loaded) has its picture before the value
-      const iconW = chip.icon ? iconSize + 6 : 0;
-      // given a width, a value too long for it wraps onto lines of its own under it (no label), so nothing runs out of the box
-      const room = maxWidth ? Math.max(40, maxWidth - valueX - iconW) : null;
-      const lines = room && this.ctx.measureText(chip.value).width > room ? this.getWrappedLines(String(chip.value), room, font) : [chip.value];
-      lines.forEach((line, i) => {
-        const c = i === 0 ? { ...chip, value: line } : { ...chip, label: '', value: line, icon: null };
-        rows.push([{ chip: c, x: 0, valueX: valueX + iconW, iconX: valueX, w: valueX + iconW + this.ctx.measureText(line).width }]);
-      });
-    });
-
     this.ctx.restore();
     return rows;
   }

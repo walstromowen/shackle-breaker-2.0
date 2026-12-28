@@ -3,6 +3,7 @@
 // words is told when the mouse is on it. The data is BattleRewardSystem's `summary`, or an encounter's (encounterGains.js); both screens keep it up
 // until the player goes on (BattleController._advance, EncounterController._dismissGains).
 import { UITheme } from './UITheme.js';
+import { drawGlassBand } from './titleStage.js';
 import { portraitFrame } from './animatedPortrait.js';
 import { isCursed, drawCursedPortrait } from './curseOverlay.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
@@ -196,10 +197,8 @@ function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
 }
 
 /** The dark bar across the foot of the screen that messages are in. */
-export function drawMessageBar(ui, x, y, w, h) {
-    if (ui.drawCinematicPanel) { ui.drawCinematicPanel(x, y, w, h); return; }
-    ui.drawRect(x, y, w, h, UITheme.colors.dialogueBg || 'rgba(15, 15, 17, 0.9)');
-    ui.drawRect(x, y, w, 1, UITheme.colors.highlightTransparent || 'rgba(184, 153, 71, 0.4)');
+export function drawMessageBar(ui, x, y, w, h, rise = 0) {
+    drawGlassBand(ui, y, h, w, { rise });
 }
 
 const HEADINGS = { victory: 'Victory', escape: 'Escaped', gained: 'Gained', harm: 'Outcome' };

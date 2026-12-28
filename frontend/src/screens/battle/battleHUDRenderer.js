@@ -7,6 +7,15 @@ import { AbilityPreview } from '../../ui/abilityPreview.js';
 import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
+import { STAGE_FONT, drawGlassBand, drawDiamond, drawKicker } from '../../ui/titleStage.js';
+
+/* The bar across the foot (216 px): who is choosing and their abilities on the left, what the lit ability does on the right, a hairline between. */
+const FOOT_H = 216;
+const LEFT = { x: 64, w: 880 };
+const RIGHT = { x: 1008, w: 848 };
+const ICONS = { size: 64, gapX: 16, gapY: 8, top: 72, rows: 2 };
+const NAME_FONT = '600 32px "Cormorant Garamond", Georgia, serif';
+const WORDS_FONT = '500 40px "Cormorant Garamond", Georgia, serif';     // what happens, told like the story of an encounter
 
 export class BattleHUDRenderer {
   constructor(ctx, config, loader, ui, combatantRenderer) {
@@ -19,12 +28,10 @@ export class BattleHUDRenderer {
     this.SRC_SIZE = 64; // Icon sprite sheet cell size (upgraded from 32)
     this.HUD = {
       CARD_W: 384,
-      CARD_H: 148,          // the name and bars + a strip along the bottom that is only for status icons
       GAP: 10,
-      BAR_HEIGHT: 10,
-      BAR_WIDTH: 180,
+      BAR_HEIGHT: 8,
+      BAR_WIDTH: 240,
       PADDING_X: 24,
-      PADDING_Y: 14,
       // the party's cards down the left, a little more compact than the enemies' (more of the fight shows): the name, three bars, a strip for
       // status icons
       PARTY_W: 330,
@@ -110,7 +117,7 @@ export class BattleHUDRenderer {
       // what the fight earned, all of it at once, in the same bar
       if (state.rewards) {
         const { CANVAS_WIDTH: w, CANVAS_HEIGHT: h } = this.config;
-        drawMessageBar(this.ui, 0, h - REWARDS_BAR_H, w, REWARDS_BAR_H);
+        drawMessageBar(this.ui, 0, h - REWARDS_BAR_H, w, REWARDS_BAR_H, 60);
         drawRewardsBar(this.ui, this.loader, state.rewards, { x: 0, y: h - REWARDS_BAR_H, w, h: REWARDS_BAR_H }, hitboxes, state.hoveredElement && state.hoveredElement.id, this.tooltips);
       }
     }
@@ -130,18 +137,8 @@ export class BattleHUDRenderer {
       if (state.phase === 'SELECT_ACTION') {
         this.drawActionMenu(state, hitboxes);
         this.drawActivePlayerIndicator(state);
-        if (state.showAbilityDetails) {
-          const activeChar = state.activeParty[state.activePartyIndex];
-          const focusedAbility = activeChar?.abilities?.[state.menuIndex];
-          if (focusedAbility) {
-            this.drawAbilityDetailsPopup(focusedAbility, state.menuIndex, activeChar);
-          }
-        }
       } else if (state.phase === 'SELECT_TARGET') {
-        const activeChar = state.activeParty[state.activePartyIndex];
-        const selectedAbility = state.selectedAction || (activeChar && activeChar.abilities[state.menuIndex]);
-        const promptText = selectedAbility ? `Select target(s) for ${selectedAbility.name}...` : "Select a target...";
-        this.drawDialogueBox(promptText, `— ${activeChar.name} —`);
+        this.drawTargetPrompt(state);
         this.drawTargetCursor(state);
       }
     }
@@ -156,16 +153,44 @@ export class BattleHUDRenderer {
     }
   }
 
-  drawDarkPanel(x, y, w, h) {
-    if (this.ui.drawPanel) {
-      this.ui.drawPanel(x, y, w, h, UITheme.colors.panelBg, UITheme.colors.panelBorder);
-    } else {
-      this.ctx.fillStyle = UITheme.colors.panelBg;
-      this.ctx.fillRect(x, y, w, h);
-      this.ctx.strokeStyle = UITheme.colors.panelBorder;
-      this.ctx.lineWidth = 1;
-      this.ctx.strokeRect(x, y, w, h);
+  /* The glass a fighter's card lies on: dark at the side of the screen it belongs to, fading out toward the field, with no box around it. */
+  drawPlate(x, y, w, h, isParty) {
+    const ctx = this.ctx;
+    const from = isParty ? Math.min(0, x) : Math.max(this.config.CANVAS_WIDTH, x + w), to = isParty ? x + w + 40 : x - 40;
+    const fade = (a) => {
+      const g = ctx.createLinearGradient(from, 0, to, 0);
+      g.addColorStop(0, `rgba(8, 10, 14, ${a})`);
+      g.addColorStop(0.6, `rgba(8, 10, 14, ${a * 0.8})`);
+      g.addColorStop(1, 'rgba(8, 10, 14, 0)');
+      return g;
+    };
+    this._softRect(Math.min(from, to), y, Math.abs(to - from), h, fade(0.84));
+  }
+
+  /* A filled box whose top and bottom edges fade out over a few pixels, half of them outside it. */
+  _softRect(x, y, w, h, fill) {
+    const ctx = this.ctx, step = 2, n = 8, reach = step * n / 2;
+    ctx.save();
+    ctx.fillStyle = fill;
+    ctx.fillRect(x, y + reach, w, h - reach * 2);
+    const alpha = ctx.globalAlpha;
+    for (let i = 0; i < n; i++) {
+      ctx.globalAlpha = alpha * (i + 0.5) / n;
+      ctx.fillRect(x, y - reach + i * step, w, step);
+      ctx.fillRect(x, y + h + reach - (i + 1) * step, w, step);
     }
+    ctx.restore();
+  }
+
+  /* Whose turn it is, or who is being aimed at or has been picked: a gold wash from the side of the screen, and the brass diamond. */
+  drawPlateMark(x, y, w, h, isParty, k) {
+    const ctx = this.ctx;
+    const from = isParty ? 0 : this.config.CANVAS_WIDTH, to = isParty ? x + w + 40 : x - 40;
+    const wash = ctx.createLinearGradient(from, 0, to, 0);
+    wash.addColorStop(0, `rgba(201, 166, 79, ${0.30 * k})`);
+    wash.addColorStop(1, 'rgba(201, 166, 79, 0)');
+    this._softRect(Math.min(from, to), y, Math.abs(to - from), h, wash);
+    drawDiamond(ctx, isParty ? x + 4 : x + w - 4, y + 25, 5, k);
   }
 
   drawPartyCards(party, state, hitboxes = []) {
@@ -218,38 +243,28 @@ export class BattleHUDRenderer {
         this.ctx.globalAlpha = 0.4;
       }
 
-      this.drawDarkPanel(currentX, y, W, H);
-
-      // The target being aimed at (mouse hover or keyboard cursor) is "highlighted"; targets already picked are "selected"
-      if (state.phase === 'SELECT_TARGET') {
-        const flags = this.ui.flags(targetId, isValidTarget ? state.hoveredElement?.id : null, { selected: !!isAlreadySelected });
-        this.ui.drawStateBox(currentX, y, W, H, flags);
-      }
-      this._drawPartyCardBody(member, currentX, y, W, spacingY);
+      this.drawPlate(currentX, y, W, H, true);
+      const aimedAt = state.phase === 'SELECT_TARGET' && isValidTarget && state.hoveredElement?.id === targetId;
+      const theirTurn = member === activeChar && (state.phase === 'SELECT_ACTION' || state.phase === 'SELECT_TARGET');
+      if (aimedAt || isAlreadySelected || theirTurn) this.drawPlateMark(currentX, y, W, H, true, aimedAt || state.phase === 'SELECT_ACTION' ? 1 : 0.55);
+      // (its own words make way while its familiar's card lies over it: the glass is see-through)
+      this.ctx.save();
+      if (famCard) this.ctx.globalAlpha *= Math.max(0, 1 - famCard.progress * 1.4);
+      this._drawPartyCardBody(member, currentX, y, W, spacingY, aimedAt || theirTurn);
+      this.ctx.restore();
       this.ctx.restore();
       if (fam && famCard.onTop) this._drawFamiliarCard(fam, currentX, y, W, H, famCard.progress, true);
     });
   }
 
   /* The inside of a party card: the name, the status strip, the three bars. */
-  _drawPartyCardBody(member, currentX, y, W, spacingY) {
-      this.ctx.font = UITheme.fonts.small;
-      this.ctx.fillStyle = UITheme.colors.textMain;
-      this.ctx.textAlign = 'left';
-      this.ctx.textBaseline = 'alphabetic';
-      // a long name is squeezed to fit the card rather than run off it
-      const nameRoom = W - this.HUD.PADDING_X * 2;
-      const nameW = this.ctx.measureText(member.name).width;
-      if (nameW > nameRoom) {
-        this.ctx.save();
-        this.ctx.translate(currentX + this.HUD.PADDING_X, y + 34);
-        this.ctx.scale(nameRoom / nameW, 1);
-        this.ctx.fillText(member.name, 0, 0);
-        this.ctx.restore();
-      } else this.ctx.fillText(member.name, currentX + this.HUD.PADDING_X, y + 34);
+  _drawPartyCardBody(member, currentX, y, W, spacingY, lit = false) {
+      const x = currentX + this.HUD.PADDING_X, room = W - this.HUD.PADDING_X * 2;
+      this._drawName(member, x, y + 34, room, 'left', lit);
+      this.ui.drawRule(x, y + 43, room, UITheme.colors.textHighlight, 'left');
 
       // Status icons have a strip of their own along the bottom of the card, so they can never run into the name or off the edge
-      this.drawStatusEffects(member, currentX + this.HUD.PADDING_X, y + 110, { maxWidth: W - this.HUD.PADDING_X * 2 });
+      this.drawStatusEffects(member, currentX + this.HUD.PADDING_X, y + 114, { maxWidth: W - this.HUD.PADDING_X * 2 });
 
       const displayHp = this.getDisplayStat(member, 'hp', member.hp || 0);
       const displayStam = this.getDisplayStat(member, 'stamina', member.stamina || 0);
@@ -257,8 +272,18 @@ export class BattleHUDRenderer {
 
       // icon, bar and numbers, as on every other screen (no labels: the cards are small)
       [['hp', displayHp, member.maxHp], ['stamina', displayStam, member.maxStamina], ['insight', displayIns, member.maxInsight]].forEach(([id, cur, max], i) =>
-        drawVital(this.ui, this.loader, id, cur, max || 10, currentX + this.HUD.PADDING_X - 4, y + 44 + i * spacingY, W - this.HUD.PADDING_X * 2 + 8,
+        drawVital(this.ui, this.loader, id, cur, max || 10, currentX + this.HUD.PADDING_X - 4, y + 51 + i * spacingY, W - this.HUD.PADDING_X * 2 + 8,
           { label: false, icon: 20, num: 88 }));
+  }
+
+  /* A fighter's name, squeezed when it is too long for the card. */
+  _drawName(who, x, y, room, align, lit) {
+      const C = UITheme.colors;
+      this.ctx.save();
+      this.ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+      this.ctx.shadowBlur = 8;
+      this.ui.drawText(who.name, x, y, NAME_FONT, (who.hp || 0) <= 0 ? C.hp : lit ? C.states.highlightText : C.textMain, align, 'alphabetic', room);
+      this.ctx.restore();
   }
 
   /* A familiar's card, stacked with its caster's: under it, greyed out and pulled back, with its edge showing below and toward the field; or, while
@@ -267,20 +292,29 @@ export class BattleHUDRenderer {
       const out = Math.sin(Math.min(1, progress) * Math.PI / 2);
       const dx = (isParty ? 1 : -1) * (14 + 26 * out), dy = 14 + 8 * out;
       this.ctx.save();
-      // under its caster's card only its edge shows: the caster's card is a little see-through, so the part behind it is not drawn at all
+      // under its caster's card only its edge shows, a line down the side toward the field and along the foot, fading out
       if (progress <= 0.5) {
-        this.ctx.beginPath();
-        this.ctx.rect(0, 0, this.config.CANVAS_WIDTH, this.config.CANVAS_HEIGHT);
-        this.ctx.rect(x, y, W, H);
-        this.ctx.clip('evenodd');
+        const ctx = this.ctx, edge = isParty ? x + W + dx : x + dx, inner = isParty ? edge - W * 0.7 : edge + W * 0.7, foot = y + H + 3;
+        const line = ctx.createLinearGradient(edge, 0, inner, 0);
+        line.addColorStop(0, 'rgba(214, 205, 184, 0.6)');
+        line.addColorStop(1, 'rgba(214, 205, 184, 0)');
+        ctx.fillStyle = line;
+        ctx.fillRect(Math.min(edge, inner), foot, Math.abs(edge - inner), 2);
+        const side = ctx.createLinearGradient(0, y + dy, 0, foot);
+        side.addColorStop(0, 'rgba(214, 205, 184, 0)');
+        side.addColorStop(1, 'rgba(214, 205, 184, 0.6)');
+        ctx.fillStyle = side;
+        ctx.fillRect(edge - (isParty ? 2 : 0), y + dy, 2, foot - y - dy);
+        ctx.restore();
+        return;
       }
       this.ctx.globalAlpha = 0.55 + 0.45 * out;
       this.ctx.filter = `grayscale(${Math.round((1 - out) * 100)}%) brightness(${Math.round(70 + 30 * out)}%)`;
       if (isParty) {
-        this.drawDarkPanel(x + dx, y + dy, W, H);
+        this.drawPlate(x + dx, y + dy, W, H, true);
         this._drawPartyCardBody(fam, x + dx, y + dy, W, 23);
       } else {
-        this.drawDarkPanel(x + dx, y + dy, this.HUD.CARD_W, H);
+        this.drawPlate(x + dx, y + dy, this.HUD.CARD_W, H, false);
         this._drawEnemyCardBody(fam, x + dx, y + dy);
       }
       this.ctx.restore();
@@ -334,33 +368,30 @@ export class BattleHUDRenderer {
         this.ctx.globalAlpha = 0.4;
       }
 
-      this.drawDarkPanel(currentX, y, this.HUD.CARD_W, ENEMY_CARD_H);
-
-      if (state.phase === 'SELECT_TARGET') {
-        const flags = this.ui.flags(targetId, isValidTarget ? state.hoveredElement?.id : null, { selected: !!isAlreadySelected });
-        this.ui.drawStateBox(currentX, y, this.HUD.CARD_W, ENEMY_CARD_H, flags);
-      }
-      this._drawEnemyCardBody(enemy, currentX, y);
+      this.drawPlate(currentX, y, this.HUD.CARD_W, ENEMY_CARD_H, false);
+      const aimedAt = state.phase === 'SELECT_TARGET' && isValidTarget && state.hoveredElement?.id === targetId;
+      if (aimedAt || isAlreadySelected) this.drawPlateMark(currentX, y, this.HUD.CARD_W, ENEMY_CARD_H, false, aimedAt ? 1 : 0.55);
+      // (its own words make way while its familiar's card lies over it: the glass is see-through)
+      this.ctx.save();
+      if (famCard) this.ctx.globalAlpha *= Math.max(0, 1 - famCard.progress * 1.4);
+      this._drawEnemyCardBody(enemy, currentX, y, aimedAt);
+      this.ctx.restore();
       this.ctx.restore();
       if (fam && famCard.onTop) this._drawFamiliarCard(fam, currentX, y, this.HUD.CARD_W, ENEMY_CARD_H, famCard.progress, false);
     });
   }
 
   /* The inside of an enemy card: the name, the status strip, the health bar. */
-  _drawEnemyCardBody(enemy, currentX, y) {
-      this.ctx.font = UITheme.fonts.bodyItalic;
-      this.ctx.fillStyle = UITheme.colors.textMain;
-      this.ctx.textAlign = 'right';
-      this.ctx.textBaseline = 'alphabetic'; // Force the text to draw upwards
-      this.ctx.fillText(enemy.name, currentX + this.HUD.CARD_W - this.HUD.PADDING_X, y + 30);
+  _drawEnemyCardBody(enemy, currentX, y, lit = false) {
+      const right = currentX + this.HUD.CARD_W - this.HUD.PADDING_X;
+      this._drawName(enemy, right, y + 34, this.HUD.CARD_W - this.HUD.PADDING_X * 2, 'right', lit);
 
-      this.ctx.textAlign = 'left';
       // the icons sit in their own strip under the HP bar, lined up with the right edge like the name and the bar
-      this.drawStatusEffects(enemy, currentX + this.HUD.PADDING_X, y + 61, { maxWidth: this.HUD.CARD_W - this.HUD.PADDING_X * 2, alignRight: true });
+      this.drawStatusEffects(enemy, currentX + this.HUD.PADDING_X, y + 64, { maxWidth: this.HUD.CARD_W - this.HUD.PADDING_X * 2, alignRight: true });
 
       const displayHp = this.getDisplayStat(enemy, 'hp', enemy.hp || 0);
-      const barX = (currentX + this.HUD.CARD_W - this.HUD.PADDING_X) - this.HUD.BAR_WIDTH;
-      const barY = y + 42;
+      const barX = right - this.HUD.BAR_WIDTH;
+      const barY = y + 48;
 
       this.ui.drawBar(barX, barY, this.HUD.BAR_WIDTH, this.HUD.BAR_HEIGHT, displayHp, enemy.maxHp || 10, UITheme.colors.hp, UITheme.colors.hpDim);
   }
@@ -368,298 +399,126 @@ export class BattleHUDRenderer {
   drawActionMenu(state, hitboxes = []) {
     const activeChar = state.activeParty[state.activePartyIndex];
     if (!activeChar || !activeChar.abilities) return;
+    const C = UITheme.colors, W = this.config.CANVAS_WIDTH, y = this.config.CANVAS_HEIGHT - FOOT_H;
+    drawGlassBand(this.ui, y, FOOT_H, W, { rise: 60 });
 
-    const itemSize = 64;
-    const margin = 24;
-    const paddingX = 48;
-    const headerH = 84;
-    const availableWidth = this.config.CANVAS_WIDTH - (paddingX * 2);
-    const columns = Math.floor(availableWidth / (itemSize + margin));
-    const h = 216;
-    const w = this.config.CANVAS_WIDTH;
-    const x = 0;
-    const y = this.config.CANVAS_HEIGHT - h;
-    const startY = y + headerH;
-
-    this.ctx.fillStyle = UITheme.colors.menuBg || 'rgba(0, 0, 0, 0.8)';
-    this.ctx.fillRect(x, y, w, h);
-    this.ctx.strokeStyle = UITheme.colors.highlight;
-    this.ctx.lineWidth = 1;
-    this.ctx.beginPath();
-    this.ctx.moveTo(x, y);
-    this.ctx.lineTo(w, y);
-    this.ctx.stroke();
-
-    this.ui.drawStyled('heading', `— ${activeChar.name} —`, w / 2, y + 53, { align: 'center' });
-    // a pick already made this round can still be taken back
-    if (state.undoName) this.ui.drawText(`Esc / right-click: change ${state.undoName}'s action`, w / 2, y + 80, UITheme.fonts.cardSmall, UITheme.colors.textMuted, 'center');
-
-    const btnW = 160;
-    const btnH = 48;
-    const btnY = y + 20;
-    const globalBtns = [
-      { id: 'BUTTON_PARTY', text: 'Party (P)', x: 48 },
-      { id: 'BUTTON_INVENTORY', text: 'Items (I)', x: w - btnW - 48 }
-    ];
-
-    globalBtns.forEach(btn => {
-      hitboxes.push({ id: btn.id, x: btn.x, y: btnY, w: btnW, h: btnH, cursor: 'pointer' });
-      this.ui.drawButton(btn.x, btnY, btnW, btnH, btn.text,
-        this.ui.flags(btn.id, state.hoveredElement?.id),
-        { bg: UITheme.colors.panelBg });
+    // the two buttons end where the abilities do
+    const btnW = 140, btnH = 44, btnX = LEFT.x + LEFT.w - btnW * 2 - 12;
+    [{ id: 'BUTTON_PARTY', text: 'Party (P)', x: btnX }, { id: 'BUTTON_INVENTORY', text: 'Items (I)', x: btnX + btnW + 12 }].forEach(btn => {
+      hitboxes.push({ id: btn.id, x: btn.x, y: y + 18, w: btnW, h: btnH, cursor: 'pointer' });
+      this.ui.drawButton(btn.x, y + 18, btnW, btnH, btn.text, this.ui.flags(btn.id, state.hoveredElement?.id), { font: UITheme.fonts.cardSmall });
     });
 
-    // The panel only has room for one row of icons, so long lists (e.g. the dev artifact) are paged:
-    // the page follows the highlighted ability and LEFT/RIGHT walk through all of them.
-    const pageCount = Math.max(1, Math.ceil(activeChar.abilities.length / columns));
-    const page = Math.min(pageCount - 1, Math.floor((state.menuIndex || 0) / columns));
-    const firstOnPage = page * columns;
+    this.ui.drawText(activeChar.name, LEFT.x, y + 54, STAGE_FONT.title, C.textMain, 'left', 'alphabetic', 300);
+    this.ctx.save();
+    this.ctx.font = STAGE_FONT.title;
+    const noteX = LEFT.x + Math.min(300, this.ctx.measureText(activeChar.name).width) + 24;
+    this.ctx.restore();
 
-    if (pageCount > 1) {
-      this.ui.drawStyled('cardLabel', `< ${page + 1} / ${pageCount} >`, w / 2, y + 68, { align: 'center', baseline: 'middle' });
-    }
+    // Two rows of icons; a longer list (the dev artifact) is paged: the page follows the lit ability, and LEFT/RIGHT walk through all of them.
+    const perRow = Math.floor((LEFT.w + ICONS.gapX) / (ICONS.size + ICONS.gapX)), perPage = perRow * ICONS.rows;
+    const lit = this.litAbility(state, activeChar);
+    const pageCount = Math.max(1, Math.ceil(activeChar.abilities.length / perPage));
+    const page = Math.min(pageCount - 1, Math.floor(lit / perPage));
+    // a pick already made this round can still be taken back
+    const notes = [pageCount > 1 ? `< ${page + 1} / ${pageCount} >` : '', state.undoName ? `Esc: change ${state.undoName}'s action` : ''].filter(Boolean).join('    ');
+    if (notes) this.ui.drawText(notes, noteX, y + 52, STAGE_FONT.small, C.textMuted, 'left', 'alphabetic', btnX - 20 - noteX);
 
-    activeChar.abilities.forEach((ability, index) => {
-      if (index < firstOnPage || index >= firstOnPage + columns) return;
+    activeChar.abilities.slice(page * perPage, (page + 1) * perPage).forEach((ability, i) => {
+      const index = page * perPage + i, size = ICONS.size, id = `ACTION_${index}`;
       const canAfford = (ability.canPayCost ? ability.canPayCost(activeChar) : true) && !(state.noEscape && ability.isFlee && ability.isFlee());   // no retreat from a boss
-      const col = index - firstOnPage;
-      const drawX = paddingX + (col * (itemSize + margin));
-      const drawY = startY;
-      const actionId = `ACTION_${index}`;
-
-      hitboxes.push({
-        id: actionId,
-        x: drawX,
-        y: drawY,
-        w: itemSize,
-        h: itemSize,
-        width: itemSize,
-        height: itemSize,
-        cursor: canAfford ? 'pointer' : 'not-allowed'
-      });
+      const x = LEFT.x + (i % perRow) * (size + ICONS.gapX), top = y + ICONS.top + Math.floor(i / perRow) * (size + ICONS.gapY);
+      hitboxes.push({ id, x, y: top, w: size, h: size, width: size, height: size, cursor: canAfford ? 'pointer' : 'not-allowed' });
 
       // The ability under the mouse / keyboard cursor is "highlighted"; one that cannot be afforded is faded like any disabled
       // element (its brackets still show where the cursor is)
-      const flags = this.ui.flags(actionId, state.hoveredElement?.id, { disabled: !canAfford });
+      const flags = this.ui.flags(id, state.hoveredElement?.id, { disabled: !canAfford });
       this.ctx.save();
       this.ctx.globalAlpha *= this.ui.stateAlpha(flags);
-      this.ui.drawStateBox(drawX, drawY, itemSize, itemSize, flags);
-      this.drawIcon(ability.icon, 'abilities', drawX, drawY, itemSize);
+      this.ui.drawStateBox(x, top, size, size, flags);
+      this.drawIcon(ability.icon, 'abilities', x, top, size);
       this.ctx.restore();
     });
+
+    if (state.showAbilityDetails && activeChar.abilities[lit]) this.drawAbilityDetails(activeChar.abilities[lit], activeChar);
   }
 
-  drawAbilityDetailsPopup(ability, menuIndex, actor) {
-    // --- 1. Damage Type Colors Configuration ---
-    let rawType = ability.damageType || (ability.type ? ability.type.toLowerCase() : 'physical');
-    if (!ability.damageType && ability.effects && ability.effects.length > 0) {
-      const dmgEffect = ability.effects.find(e => e.type === 'damage');
-      if (dmgEffect && dmgEffect.damageType) rawType = dmgEffect.damageType.toLowerCase();
+  /* The ability the cursor is on: the one under the mouse, else the keyboard's. */
+  litAbility(state, actor) {
+    const over = /^ACTION_(\d+)$/.exec(state.hoveredElement?.id || '');
+    return Math.min(actor.abilities.length - 1, over ? +over[1] : state.menuIndex || 0);
+  }
+
+  /* Choosing whom it is for: who acts and what is asked on the left, the ability still on the right. */
+  drawTargetPrompt(state) {
+    const actor = state.activeParty[state.activePartyIndex], ability = state.selectedAction || (actor && actor.abilities[state.menuIndex]);
+    const y = this.config.CANVAS_HEIGHT - FOOT_H;
+    drawGlassBand(this.ui, y, FOOT_H, this.config.CANVAS_WIDTH, { rise: 60 });
+    drawKicker(this.ui, actor ? actor.name : '', LEFT.x, y + 46, LEFT.w);
+    const lines = this.ui.getWrappedLines(state.message || 'Select a target', LEFT.w, WORDS_FONT).slice(0, 2);
+    lines.forEach((line, i) => this.ui.drawText(line, LEFT.x, y + 108 + i * 46, WORDS_FONT, UITheme.colors.textMain));
+    this.ui.drawText('Esc / right-click: back', LEFT.x, y + 192, STAGE_FONT.small, UITheme.colors.textMuted);
+    if (ability) this.drawAbilityDetails(ability, actor);
+  }
+
+  /* What an ability does, on the right of the bar: its name, kind and cost, its numbers for this fighter, and its description. */
+  drawAbilityDetails(ability, actor) {
+    const C = UITheme.colors, ui = this.ui, ctx = this.ctx, { x, w } = RIGHT, y = this.config.CANVAS_HEIGHT - FOOT_H, right = x + w;
+
+    const line = ctx.createLinearGradient(0, y + 16, 0, y + FOOT_H);
+    line.addColorStop(0, 'rgba(194, 161, 79, 0)');
+    line.addColorStop(0.3, 'rgba(194, 161, 79, 0.45)');
+    line.addColorStop(0.75, 'rgba(194, 161, 79, 0.45)');
+    line.addColorStop(1, 'rgba(194, 161, 79, 0)');
+    ctx.fillStyle = line;
+    ctx.fillRect((LEFT.x + LEFT.w + x) / 2, y + 16, 1.5, FOOT_H - 16);
+
+    let type = ability.damageType || (ability.type ? ability.type.toLowerCase() : 'physical');
+    if (!ability.damageType && ability.effects) {
+      const damage = ability.effects.find(e => e.type === 'damage');
+      if (damage && damage.damageType) type = damage.damageType.toLowerCase();
     }
-    const themeColor = (UITheme.colors.types && UITheme.colors.types[rawType]) || UITheme.colors.textMuted;
-    const displayType = rawType.charAt(0).toUpperCase() + rawType.slice(1);
+    const typeColor = (C.types && C.types[type]) || C.textMuted;
 
-    // --- 2. Calculate Content & Dynamic Heights (Relaxed Compact) ---
-    const cardPadding = 24;
-    const w = AbilityPreview.CARD_WIDTH;
-    const descW = w - (cardPadding * 2);
-    const descStr = ability.description || 'No description available.';
-    const fontItalic = UITheme.fonts.cardItalic;
+    // the cost for this fighter's pools (the number canPayCost / payCost use), at the right end
+    const cost = AbilityPreview.getCost(ability, actor) || {};
+    const [costText, costColor] = cost.hp ? [`${cost.hp} HP`, C.hp] : cost.mana ? [`${cost.mana} MP`, C.ins] : cost.stamina ? [`${cost.stamina} STM`, C.stm]
+      : cost.insight ? [`${cost.insight} INS`, C.ins] : ['Free', C.textMuted];
+    ui.drawText(costText, right, y + 50, UITheme.fonts.statValue, costColor, 'right');
 
-    // Measure description lines
-    let descLines = [descStr];
-    if (this.ui.getWrappedLines) {
-      descLines = this.ui.getWrappedLines(descStr, descW, fontItalic);
+    ui.drawText(ability.name || 'Unknown Action', x, y + 50, STAGE_FONT.card, C.textHighlight, 'left', 'alphabetic', 420);
+    ctx.save();
+    ctx.font = STAGE_FONT.card;
+    const nameW = Math.min(420, ctx.measureText(ability.name || 'Unknown Action').width);
+    ctx.font = STAGE_FONT.small;
+    const typeText = type.charAt(0).toUpperCase() + type.slice(1), typeW = ctx.measureText(typeText).width;
+    ctx.fillStyle = typeColor;
+    ctx.beginPath();
+    ctx.arc(x + nameW + 28, y + 42, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ui.drawText(typeText, x + nameW + 42, y + 49, STAGE_FONT.small, typeColor);
+    const source = ability.isEquipment ? (ability.source || 'Equip') : (ability.source || 'Intrinsic'), sourceX = x + nameW + 42 + typeW + 18;
+    ui.drawText(source, sourceX, y + 49, STAGE_FONT.small, C.textMuted, 'left', 'alphabetic', Math.max(60, right - 110 - sourceX));
+    ui.drawRule(x, y + 64, w, C.textHighlight, 'left');
+
+    // the numbers run on in lines across the panel, the description under them: both a little smaller when there is a lot to say
+    const chips = [{ label: 'Target:', value: this.formatTargetingText(ability.targeting) }, ...AbilityPreview.getStatChips(ability, actor)];
+    const { rows, chipFont, rowH, lines, textFont, textH } = this.fitDetails(chips, ability.description || '', w, FOOT_H - 82);
+    ui.drawChipRows(rows, x, y + 72 + rowH / 2, rowH, chipFont, { loader: this.loader, muted: C.textMuted, accent: typeColor, normal: C.textMain });
+    lines.forEach((text, i) => ui.drawText(text, x, y + 76 + rows.length * rowH + textH * (i + 0.5), textFont, C.textMuted, 'left', 'middle'));
+  }
+
+  fitDetails(chips, description, w, room) {
+    let fit = null;
+    for (const size of [23, 21, 19, 17]) {
+      const chipFont = UITheme.fonts.cardMono.replace(/\d+px/, `${size}px`), textFont = UITheme.fonts.cardItalic.replace(/\d+px/, `${size}px`);
+      const rowH = size + 8, textH = size + 5;
+      const rows = this.ui.layoutChips(chips, w, chipFont, 7, 24), lines = this.ui.getWrappedLines(description, w, textFont);
+      fit = { rows, chipFont, rowH, lines, textFont, textH };
+      if (rows.length * rowH + lines.length * textH <= room) break;
     }
-
-    // Stat chips (raw damage, effective hit chance, speed, range), wrapped to fit the card
-    const statFont = UITheme.fonts.cardMono;
-    const statChips = AbilityPreview.getStatChips(ability, actor);
-    const statRows = this.ui.layoutChipColumn(statChips, statFont, 12, descW);   // wrapped to the card (the arrows' line can be long)
-    const STAT_ROW_H = 30;
-    const STAT_GAP = 8;
-    const extraStatRows = Math.max(0, statRows.length - 1);
-
-    const hasStats = statChips.length > 0;
-
-    // Increased heights to allow more breathing room between text lines
-    const infoBlockHeight = (hasStats ? 132 + STAT_GAP : 104) + (extraStatRows * STAT_ROW_H);
-    const dividerHeight = descLines.length > 0 ? 32 : 0;
-    const descTextHeight = descLines.length > 0 ? (descLines.length * 24) : 0;
-    const h = cardPadding + infoBlockHeight + dividerHeight + descTextHeight + cardPadding;
-
-    // --- 3. Calculate Positioning (Bottom-Up Anchoring) ---
-    const itemSize = 64;
-    const margin = 24;
-    const paddingX = 48;
-    const availableWidth = this.config.CANVAS_WIDTH - (paddingX * 2);
-    const columns = Math.floor(availableWidth / (itemSize + margin));
-    const col = menuIndex % columns;
-
-    const buttonX = paddingX + (col * (itemSize + margin));
-    let x = buttonX + (itemSize / 2) - (w / 2);
-    x = Math.max(24, Math.min(x, this.config.CANVAS_WIDTH - w - 24));
-
-    const actionMenuTop = this.config.CANVAS_HEIGHT - 216;
-    const y = actionMenuTop - h - 16;
-
-    // --- 4. Draw Thematic Background ---
-    this.drawDarkPanel(x, y, w, h);
-
-    this.ctx.save();
-    const bgGrad = this.ctx.createLinearGradient(x, y, x, y + h);
-    bgGrad.addColorStop(0, `${themeColor}15`);
-    bgGrad.addColorStop(0.4, 'rgba(0,0,0,0)');
-    this.ctx.fillStyle = bgGrad;
-    this.ctx.fillRect(x, y, w, h);
-
-    this.ctx.strokeStyle = themeColor;
-    this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(x, y, w, h); // Outline to match menu aesthetics
-
-    // --- 5. Render Info Block (TOP) ---
-    const iconSize = 64;
-    const infoY = y + cardPadding;
-    const iconX = x + cardPadding;
-    const iconY = infoY;
-
-    // Draw Icon Frame
-    this.ctx.fillStyle = UITheme.colors.bgScale?.[2] || 'rgba(255, 255, 255, 0.05)';
-    this.ctx.fillRect(iconX, iconY, iconSize, iconSize);
-    this.drawIcon(ability.icon, 'abilities', iconX, iconY, iconSize);
-
-    this.ctx.strokeStyle = themeColor;
-    this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(iconX, iconY, iconSize, iconSize);
-
-    const contentX = iconX + iconSize + 16;
-    let currentTextY = infoY + 14;
-
-    // Row 1: Title & Cost
-    this.ctx.textAlign = 'left';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.font = UITheme.fonts.cardTitle;
-    this.ctx.fillStyle = UITheme.colors.textMain;
-    this.ctx.fillText(ability.name || 'Unknown Action', contentX, currentTextY);
-
-    this.ctx.textAlign = 'right';
-    this.ctx.font = UITheme.fonts.cardMono;
-    // Cost scaled to the acting character's max pools (same number canPayCost / payCost use)
-    const shownCost = AbilityPreview.getCost(ability, actor);
-    if (shownCost) {
-      let costStr = "Free";
-      let costCol = UITheme.colors.textMuted;
-
-      // Render cost with spacing (e.g., "15 STM")
-      if (shownCost.hp) { costStr = `${shownCost.hp} HP`; costCol = UITheme.colors.hp; }
-      else if (shownCost.mana) { costStr = `${shownCost.mana} MP`; costCol = UITheme.colors.ins; }
-      else if (shownCost.stamina) { costStr = `${shownCost.stamina} STM`; costCol = UITheme.colors.stm; }
-      else if (shownCost.insight) { costStr = `${shownCost.insight} INS`; costCol = UITheme.colors.ins; }
-
-      this.ctx.fillStyle = costCol;
-      this.ctx.fillText(costStr, x + w - cardPadding, currentTextY);
-    } else {
-      this.ctx.fillStyle = UITheme.colors.textMuted;
-      this.ctx.fillText("Free", x + w - cardPadding, currentTextY);
-    }
-
-    // Increased space before next line
-    currentTextY += 32;
-
-    // Row 2: Type Badge & Source
-    this.ctx.textAlign = 'left';
-    this.ctx.font = fontItalic;
-    const typeWidth = this.ctx.measureText(displayType).width;
-    const badgePadX = 8;
-    const badgeH = 22;
-    const badgeW = typeWidth + (badgePadX * 2);
-    const badgeDrawY = currentTextY - (badgeH / 2);
-
-    this.ctx.fillStyle = `${themeColor}33`;
-    this.ctx.strokeStyle = themeColor;
-    this.ctx.lineWidth = 1;
-    this.ctx.beginPath();
-    if (this.ctx.roundRect) {
-      this.ctx.roundRect(contentX, badgeDrawY, badgeW, badgeH, badgeH / 2);
-    } else {
-      this.ctx.rect(contentX, badgeDrawY, badgeW, badgeH);
-    }
-    this.ctx.fill();
-    this.ctx.stroke();
-    this.ctx.fillStyle = themeColor;
-    this.ctx.fillText(displayType, contentX + badgePadX, currentTextY);
-
-    // Source aligned to the right (Moved from Row 4 to match panel layout)
-    const sourceText = ability.isEquipment ? (ability.source || 'Equip') : (ability.source || 'Intrinsic');
-
-    this.ctx.textAlign = 'right';
-    this.ctx.fillStyle = UITheme.colors.textMuted;
-    this.ctx.fillText(sourceText, x + w - cardPadding, currentTextY);
-
-    // DROP DOWN BELOW ICON for full width, with a bit more padding
-    currentTextY = infoY + iconSize + 20;
-    const fullRowX = x + cardPadding;
-
-    // Row 3: Target (Full Width)
-    this.ctx.textAlign = 'left';
-    this.ctx.font = fontItalic;
-    const targetText = this.formatTargetingText(ability.targeting);
-    this.ctx.fillStyle = UITheme.colors.textMuted;
-    this.ctx.fillText("Target: ", fullRowX, currentTextY);
-    this.ctx.fillStyle = UITheme.colors.textMain;
-    this.ctx.fillText(targetText, fullRowX + this.ctx.measureText("Target: ").width, currentTextY);
-
-    // Increased space before stats
-    currentTextY += 28;
-
-    // Row 4: Combat Stats (wraps onto extra rows so nothing spills out of the box)
-    if (hasStats) {
-      currentTextY += STAT_GAP;
-      this.ui.drawChipRows(statRows, fullRowX, currentTextY, STAT_ROW_H, statFont, {
-        loader: this.loader,   // the arrows' picture (a chip's icon)
-        muted: UITheme.colors.textMuted,
-        accent: themeColor,
-        normal: UITheme.colors.textMain
-      });
-    }
-
-    // --- 6. Divider & Description (BOTTOM) ---
-    this.ctx.textBaseline = 'top';
-    let cursorY = infoY + infoBlockHeight;
-
-    if (descLines.length > 0) {
-      const flourishW = w * 0.5;
-      const divX = x + (w - flourishW) / 2;
-
-      if (this.ui.drawLineWithGothicFlourish) {
-        this.ui.drawLineWithGothicFlourish(divX, cursorY, flourishW, themeColor);
-      } else {
-        this.ctx.strokeStyle = themeColor;
-        this.ctx.globalAlpha = 0.4;
-        this.ctx.lineWidth = 1;
-        this.ctx.beginPath();
-        this.ctx.moveTo(divX, cursorY + 12);
-        this.ctx.lineTo(divX + flourishW, cursorY + 12);
-        this.ctx.stroke();
-        this.ctx.globalAlpha = 1.0;
-      }
-      cursorY += 26; // Increased gap below divider
-
-      this.ctx.textAlign = 'center';
-      this.ctx.fillStyle = UITheme.colors.textMuted;
-      this.ctx.font = fontItalic;
-
-      if (this.ui.getWrappedLines) {
-        descLines.forEach(line => {
-          this.ctx.fillText(line, x + w / 2, cursorY);
-          cursorY += 24; // Relaxed line height for description
-        });
-      } else {
-        this.ui.drawWrappedText(descStr, x + cardPadding, cursorY, descW, 24, fontItalic, UITheme.colors.textMuted);
-      }
-    }
-
-    this.ctx.restore();
+    return fit;
   }
 
   formatTargetingText(targeting) {
@@ -678,21 +537,7 @@ export class BattleHUDRenderer {
     const time = performance.now() * 0.003;
     const bob = Math.sin(time) * 10;
     const arrowY = y - (size / 2) - 36 + bob;
-    const pulse = (Math.sin(time * 2) + 1) / 2;
-
-    this.ctx.save();
-    this.ctx.globalAlpha = 0.6 + (pulse * 0.4);
-    this.ctx.fillStyle = UITheme.colors.highlight;
-    this.ctx.shadowColor = UITheme.colors.highlight;
-    this.ctx.shadowBlur = 8 + (pulse * 12);
-
-    this.ctx.beginPath();
-    this.ctx.moveTo(x, arrowY - 14);
-    this.ctx.lineTo(x + 14, arrowY);
-    this.ctx.lineTo(x, arrowY + 14);
-    this.ctx.lineTo(x - 14, arrowY);
-    this.ctx.fill();
-    this.ctx.restore();
+    drawDiamond(this.ctx, x, arrowY, 10, 0.7 + 0.15 * (Math.sin(time * 2) + 1));
   }
 
   drawTargetCursor(state) {
@@ -772,9 +617,11 @@ export class BattleHUDRenderer {
       this.ctx.rotate(angle);
       this.ctx.translate(0, -radius);
 
-      const colorCore = isLocked ? '#5a0000' : '#ff1a1a';
-      const colorEdge = isLocked ? '#110000' : '#8a0000';
-      const shadowColor = isLocked ? '#990000' : '#ff4d4d';
+      // red over a foe, the look's gold over a friend
+      const friend = state.activeParty.includes(target);
+      const [colorCore, colorEdge, shadowColor] = friend
+        ? (isLocked ? ['#6b5520', '#1c1507', '#8f7430'] : ['#e8c66a', '#8a6b25', '#e8c66a'])
+        : (isLocked ? ['#5a0000', '#110000', '#990000'] : ['#e5352b', '#7a0f0a', '#ff4d4d']);
 
       this.ctx.globalAlpha = isLocked ? 0.85 : 0.95 + (pulse * 0.05);
       this.ctx.shadowColor = shadowColor;
@@ -793,7 +640,7 @@ export class BattleHUDRenderer {
       grad.addColorStop(1, colorEdge);
 
       this.ctx.fillStyle = grad;
-      this.ctx.strokeStyle = isLocked ? '#000000' : '#ffffff';
+      this.ctx.strokeStyle = isLocked ? '#000000' : 'rgba(255, 246, 225, 0.9)';
       this.ctx.lineWidth = isLocked ? 1 : 1.5;
       this.ctx.fill();
       this.ctx.stroke();
@@ -825,57 +672,42 @@ export class BattleHUDRenderer {
     activeTargets.forEach(t => drawGothicShard(t, false));
   }
 
-  drawDialogueBox(text, title = null) {
-    const w = this.config.CANVAS_WIDTH;
-    // three lines fit the box; a longer message (a shot, its flames and the burn they left) makes it taller, upward, so nothing runs off the screen
-    const role = UITheme.text.body;
-    const lines = this.ui.getWrappedLines ? String(text || '').split('\n').reduce((n, p) => n + Math.max(1, this.ui.getWrappedLines(this.ui.styledText ? this.ui.styledText('body', p) : p, w - 96, role && role.font).length), 0) : 1;
-    const h = 216 + Math.max(0, lines + (title ? 1 : 0) - 3) * 48;
-    const x = 0;
-    const y = this.config.CANVAS_HEIGHT - h;
-    drawMessageBar(this.ui, x, y, w, h);
-
-    let textY = y + 72;
-    if (title) {
-      this.ui.drawStyled('heading', title, x + (w / 2), y + 53, { align: 'center' });
-      textY = y + 108;
-    }
-
-    this.ui.drawStyledWrapped('body', text, x + 48, textY, w - 96, 48);
+  /* What happens, in the bar across the foot. Four lines fit; a longer message (a shot, its flames and the burn they left) makes it taller, upward. */
+  drawDialogueBox(text) {
+    const W = this.config.CANVAS_WIDTH, x = 96, lineH = 46;
+    const lines = String(text || '').split('\n').flatMap(p => this.ui.getWrappedLines(p, W - x * 2, WORDS_FONT));
+    const h = FOOT_H + Math.max(0, lines.length - 4) * lineH, y = this.config.CANVAS_HEIGHT - h;
+    drawGlassBand(this.ui, y, h, W, { rise: 60 });
+    this.ctx.save();
+    this.ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+    this.ctx.shadowBlur = 8;
+    lines.forEach((line, i) => this.ui.drawText(line, x, y + 60 + i * lineH, WORDS_FONT, UITheme.colors.textMain));
+    this.ctx.restore();
   }
 
+  /* ENEMY SLAIN / PARTY SLAIN across the middle, on glass that fades out to both sides, between two hairlines. */
   drawCinematicBanner(text, color, alpha = 1.0) {
     if (alpha <= 0.01) return;
-    const w = this.config.CANVAS_WIDTH;
-    const h = 288;
-    const y = (this.config.CANVAS_HEIGHT / 2) - (h / 2);
-
-    this.ctx.save();
-    this.ctx.fillStyle = `rgba(0, 0, 0, ${0.4 * alpha})`;
-    this.ctx.fillRect(0, 0, w, this.config.CANVAS_HEIGHT);
-    this.ctx.fillStyle = `rgba(0, 0, 0, ${0.85 * alpha})`;
-    this.ctx.fillRect(0, y, w, h);
-
-    const grad = this.ctx.createLinearGradient(0, y, w, y);
-    grad.addColorStop(0, 'rgba(0,0,0,0)');
-    grad.addColorStop(0.5, color || '#ffffff');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    this.ctx.fillStyle = grad;
-    this.ctx.globalAlpha = 0.5 * alpha;
-    this.ctx.fillRect(0, y, w, 1);
-    this.ctx.fillRect(0, y + h, w, 1);
-
-    this.ctx.globalAlpha = alpha;
-    this.ctx.font = UITheme.fonts.title;
-    this.ctx.fillStyle = color;
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-
-    const spacedText = text.split('').join('  ');
-    this.ctx.shadowColor = color;
-    this.ctx.shadowBlur = 15;
-    this.ctx.fillText(spacedText, w / 2, y + (h / 2) + 10);
-    this.ctx.restore();
+    const ctx = this.ctx, W = this.config.CANVAS_WIDTH, H = this.config.CANVAS_HEIGHT, h = 240, y = (H - h) / 2;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(3, 4, 7, 0.45)';
+    ctx.fillRect(0, 0, W, H);
+    const glass = ctx.createLinearGradient(0, 0, W, 0);
+    glass.addColorStop(0, 'rgba(8, 10, 14, 0)');
+    glass.addColorStop(0.25, 'rgba(8, 10, 14, 0.86)');
+    glass.addColorStop(0.75, 'rgba(8, 10, 14, 0.86)');
+    glass.addColorStop(1, 'rgba(8, 10, 14, 0)');
+    ctx.fillStyle = glass;
+    ctx.fillRect(0, y, W, h);
+    for (const ly of [y, y + h]) {
+      this.ui.drawRule(W * 0.14, ly, W * 0.72, color);
+      drawDiamond(ctx, W / 2, ly + 1, 6, 0.9, color);
+    }
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 18;
+    this.ui.drawText(text, W / 2 + 9, H / 2 + 6, UITheme.fonts.title, color, 'center', 'middle', undefined, 18);
+    ctx.restore();
   }
 
   /** Status icons in one row inside `opts.maxWidth` (a card's inner width), left-aligned from startX or lined up against its right end (alignRight).
@@ -899,7 +731,7 @@ export class BattleHUDRenderer {
       this.drawIcon(effect.icon || '✨', 'statusEffects', x, startY, iconSize);
       if ((effect.stacks || 1) > 1) {
         this.ctx.save();
-        this.ctx.font = '500 17px "DM Mono", ui-monospace, monospace';
+        this.ctx.font = '600 19px "Barlow", system-ui, sans-serif';
         this.ctx.textAlign = 'right';
         this.ctx.textBaseline = 'alphabetic';
         this.ctx.fillStyle = UITheme.colors.textMain;
@@ -912,7 +744,7 @@ export class BattleHUDRenderer {
 
     if (overflow) {
       this.ctx.save();
-      this.ctx.font = '500 17px "DM Mono", ui-monospace, monospace';
+      this.ctx.font = '600 19px "Barlow", system-ui, sans-serif';
       this.ctx.textAlign = 'center';
       this.ctx.textBaseline = 'middle';
       this.ctx.fillStyle = UITheme.colors.textMuted;
