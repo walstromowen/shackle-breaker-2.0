@@ -228,7 +228,7 @@ export const PartyManager = {
         // --- 2. HANDLE STAMINA ---
         if (finalStaminaDelta !== 0) {
             if (finalStaminaDelta < 0) {
-                target.stamina = Math.max(0, (target.stamina || target.maxStamina) - Math.abs(finalStaminaDelta));
+                target.stamina = Math.max(0, (target.stamina ?? target.maxStamina) - Math.abs(finalStaminaDelta));
             } else {
                 target.stamina = Math.min(target.maxStamina, (target.stamina || 0) + finalStaminaDelta);
             }
@@ -237,7 +237,7 @@ export const PartyManager = {
         // --- 3. HANDLE INSIGHT ---
         if (finalInsightDelta !== 0) {
             if (finalInsightDelta < 0) {
-                target.insight = Math.max(0, (target.insight || target.maxInsight) - Math.abs(finalInsightDelta));
+                target.insight = Math.max(0, (target.insight ?? target.maxInsight) - Math.abs(finalInsightDelta));
             } else {
                 target.insight = Math.min(target.maxInsight, (target.insight || 0) + finalInsightDelta);
             }

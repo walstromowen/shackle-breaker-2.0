@@ -1,7 +1,7 @@
 // ui/overworld/encounter/encounterRenderer.js
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
-import { STAGE_FONT, drawDiamond, drawGlassBand } from '../../ui/titleStage.js';
+import { STAGE_FONT, drawCinematicBanner, drawDiamond, drawGlassBand } from '../../ui/titleStage.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { gameState } from "../../../../shared/core/gameState.js";
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
@@ -211,6 +211,8 @@ export class EncounterRenderer {
             drawRewardsBar(ui, this.loader, gains, { x: 0, y, w: CANVAS_WIDTH, h: REWARDS_BAR_H }, this.hotspots, focusId, this.tooltips);
             ctx.restore();
         }
+
+        if (state.defeatAlpha > 0) drawCinematicBanner(ui, 'PARTY SLAIN', UITheme.colors.targetRed || '#cc0000', state.defeatAlpha, this.config);
 
         if (onLayoutUpdate) onLayoutUpdate(this.hotspots, scrollBounds);
     }

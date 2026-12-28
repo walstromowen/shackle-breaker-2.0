@@ -4,6 +4,7 @@ import { ScrollManager } from '../../ui/scrollManager.js';
 import { EncounterFactory } from "../../../../shared/story/encounterFactory.js";
 import { gameState } from "../../../../shared/core/gameState.js";
 import { events } from "../../../../shared/core/eventBus.js";
+import { PartyManager } from "../../../../shared/characters/partyManager.js";
 import { EncounterLogic } from './encounterLogic.js';
 import { LootTableFactory } from "../../../../shared/items/lootTableFactory.js";
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
@@ -29,6 +30,11 @@ import { rollActStock } from '../../../../shared/items/actStock.js';
 const VOTE_SECONDS = 20;
 const OPTS_RESEND = 1;   // seconds: how often the leader repeats what can be chosen (_leaderTick)
 const LEADER_OWN = new Set();   // decisions one player makes alone in a shared encounter: none now, switching and shops are voted on too
+
+/* The whole party down: the banner a lost battle ends on (ui/titleStage.js drawCinematicBanner), fading in, held, fading out (seconds). */
+const DEFEAT_BANNER = { IN: 0.4, HOLD: 1.6, OUT: 1.0 };
+const DEFEAT_STAGE = 'game_over_stage';
+const DEFEAT_SECONDS = DEFEAT_BANNER.IN + DEFEAT_BANNER.HOLD + DEFEAT_BANNER.OUT;
 
 const PROLOGUE_HOLD = 1.2;     // seconds the "skip the prologue" button (or Escape) is held
 
@@ -194,6 +200,10 @@ export class EncounterController extends BaseController {
     this.pendingSceneChange = null;
     this.rewardReturnStageId = null;
     this.imageTransition = { active: false, timer: 0, duration: 0.4, previousInfo: null, previousPartyMember: null };
+    this.defeatTimer = 0;
+    this._allLost = false;
+    this._standing = new Set((gameState.party?.members || []).filter(m => m && m.hp > 0));   // who has not fallen yet (_newlyFallen)
+    this._hpSent = null;
     this.updateBGM();
   }
 
@@ -306,12 +316,113 @@ export class EncounterController extends BaseController {
         this.gainsAge += dt;
         if (this.mp && this.gainsAge >= REWARDS_SHARED_SECONDS) this._dismissGains();
       }
+    } else if (this.actionPhase === 'defeat') {
+      this.defeatTimer += dt;
+      if (this.defeatTimer >= DEFEAT_SECONDS) this._afterDefeatBanner();
     } else if (this.actionPhase === 'ending_delay') {
       this.rollTimer -= dt;
       if (this.rollTimer <= 0 || this.skipMessageAnimation) {
         this.endEncounter(this.pendingDecision ? this.pendingDecision.payload : null);
       }
     }
+  }
+
+  // ================================================================ THE FALLEN
+  /** My party members who have fallen since this was last asked. (A shackled one is not fallen: the line about their corruption says it.) */
+  _newlyFallen() {
+    const members = (gameState.party?.members || []).filter(Boolean);
+    const before = this._standing || new Set();
+    this._standing = new Set(members.filter(m => m.hp > 0));
+    return members.filter(m => m.hp <= 0 && before.has(m) && !m.shackled);
+  }
+
+  /** Nobody at 0 HP leads: the next member standing steps to the front. Returns { fallen, next }: who fell (names), and who took over, if anyone. */
+  _replaceFallenLeader() {
+    const fallen = this._newlyFallen().map(m => m.name);
+    const members = gameState.party?.members || [];
+    let next = null;
+    if (members[0] && members[0].hp <= 0 && members.some(m => m && m.hp > 0)) {
+      this._triggerImageTransition();
+      PartyManager.ensureLivingLeader();
+      this.selectedIndex = 0;
+      next = members[0];
+    }
+    return { fallen, next };
+  }
+
+  /** The party is down, as in a lost battle: the red banner, then what is left to say, then the game over (or, in a multiplayer world, the grave). */
+  _startDefeat(messages = []) {
+    this.gains = null;
+    this.gainsEnd = null;
+    this.defeatWords = messages;
+    this.defeatTimer = 0;
+    this.actionPhase = 'defeat';
+    this.selectedIndex = 0;
+    audioManager.stopVoice();
+  }
+
+  _afterDefeatBanner() {
+    if (this.mp) {   // (nobody waits on one player)
+      if (!this._allLost) multiplayerSocial.sendEncounter(this.mp, { k: 'enc_decline' });   // only my own party is down: the others go on without it
+      this.actionPhase = 'ending';
+      events.emit('GAME_OVER');
+      return;
+    }
+    this.model.stages = this.model.stages || {};
+    this.model.stages[DEFEAT_STAGE] = {
+      displayText: 'Defeat',
+      image: this.model.getImage ? this.model.getImage() : { sheet: 'bg_default_black', col: 0, row: 0 },
+      text: [...(this.defeatWords || []), 'The party has fallen...'].join('\n\n'),
+      decisions: [{ text: 'Continue.', outcomes: [{ weight: 100, results: [{ type: 'TRIGGER_GAME_OVER' }] }] }]
+    };
+    this.model.advanceToStage(DEFEAT_STAGE);
+    this.actionPhase = 'none';
+    this.lastText = '';
+    this.textTimer = STAGE_START_TIMER;
+    this.skipMessageAnimation = false;
+    this.inputCooldown = 0.3;
+  }
+
+  _defeatAlpha() {
+    if (this.actionPhase !== 'defeat') return 0;
+    const { IN, HOLD } = DEFEAT_BANNER, t = this.defeatTimer;
+    return Math.max(0, t < IN ? t / IN : t < IN + HOLD ? 1 : 1 - (t - IN - HOLD) / DEFEAT_BANNER.OUT);
+  }
+
+  /** A shared encounter: how my characters in the line-up are doing, to the others when it changes (their copies of them take it over). */
+  _shareHealth() {
+    const mp = this.mp;
+    if (!mp || !mp.lineup) return;
+    const hp = {};
+    for (const e of mp.lineup) if (e.owner === mp.me) hp[e.idx] = e.entity.hp;
+    const key = JSON.stringify(hp);
+    if (key === this._hpSent) return;
+    this._hpSent = key;
+    multiplayerSocial.sendEncounter(mp, { k: 'enc_hp', hp });
+  }
+
+  _onHealth(d) {
+    for (const e of this.mp.lineup || []) {
+      const hp = d.hp && d.hp[e.idx];
+      if (e.owner === d.from && typeof hp === 'number') e.entity.hp = hp;
+    }
+  }
+
+  /** The leader of a shared encounter, between choices: a character at 0 HP does not choose. The next one standing steps forward on every
+   *  screen, or, with none left, the party is beaten. True when it did either. */
+  _leaderReplacesFallen() {
+    const mp = this.mp, active = mp.lineup && mp.lineup[mp.active];
+    if (!active || active.entity.hp > 0) return false;
+    // struck down by the stage on screen as it appeared: its words are still about them, and its one way on is nobody's decision
+    const e = this._entry;
+    if (e && e.results.length && !e.consumed && e.key === `${this.model.instanceId}:${this.model.currentStageId}`) return false;
+    const n = mp.lineup.length;
+    let raw = 'lost';
+    for (let i = 1; i < n; i++) if (mp.lineup[(mp.active + i) % n].entity.hp > 0) { raw = `sw:${(mp.active + i) % n}`; break; }
+    const go = { k: 'enc_go', step: mp.step, raw, roller: null, rollData: null, fell: active.entity.name, seed: (Math.random() * 0xffffffff) >>> 0 };
+    multiplayerSocial.sendEncounter(mp, go);
+    this._onGo({ ...go, eid: mp.eid });
+    return true;
   }
 
   /* The party column of the screen: the leader, or in a betrayal encounter the shackled member it is about (drawn cursed, at 0 health). */
@@ -459,6 +570,7 @@ export class EncounterController extends BaseController {
     // players let in, between choices (admitPlayer)
     if (mp.admits.length && this.actionPhase === 'none') for (const a of mp.admits.splice(0)) this._admitNow(a);
     if (!this.mp) return;
+    if (this.actionPhase === 'none' && this._leaderReplacesFallen()) return;
     const key = `${mp.step}:${this.model.currentStageId}`;
     mp.optsAge = (mp.optsAge || 0) + dt;
     if (this.actionPhase === 'none' && (mp.optsSentKey !== key || mp.optsAge >= OPTS_RESEND)) {
@@ -505,6 +617,9 @@ export class EncounterController extends BaseController {
   _settleVote() {
     const mp = this.mp;
     const counts = new Map();
+    // (a vote for someone who has fallen since does not count)
+    for (const [who, raw] of [...mp.votes]) if (typeof raw === 'string' && raw.startsWith('sw:') && !(mp.lineup[parseInt(raw.slice(3), 10)]?.entity.hp > 0)) mp.votes.delete(who);
+    if (!mp.votes.size) { mp.voteTimer = 0; return; }
     for (const raw of mp.votes.values()) counts.set(raw, (counts.get(raw) || 0) + 1);
     const best = Math.max(...counts.values());
     const tied = [...counts].filter(([, n]) => n === best).map(([raw]) => raw);
@@ -535,12 +650,15 @@ export class EncounterController extends BaseController {
     EncounterLogic.shared.roller = d.roller || null;
     if (d.seed !== undefined) seedRandom(d.seed);
     this.sharedRoll = d.rollData || null;
-    // the party chose someone else to step forward: the same stage, with them
+    // everyone in the line-up is down
+    if (d.raw === 'lost') { this._allLost = true; this._startDefeat(); return; }
+    // the party chose someone else to step forward (or the one who did has fallen: `fell`): the same stage, with them
     if (typeof d.raw === 'string' && d.raw.startsWith('sw:')) {
       this._triggerImageTransition();
       this._setActive(parseInt(d.raw.slice(3), 10));
       this.selectedIndex = 0;
-      this.playConfirmSound();
+      if (d.fell) multiplayerSocial._say(`${d.fell} has fallen! ${EncounterLogic.rollerEntity()?.name || 'Another'} steps up.`);
+      else this.playConfirmSound();
       return;
     }
     const decision = (this.model.getAvailableDecisions() || [])[d.raw];
@@ -560,6 +678,7 @@ export class EncounterController extends BaseController {
     this.mp.lineup = (mp.lineup || []).map(e => ({ owner: e.owner, idx: e.idx, data: e.data, entity: e.owner === mp.me ? gameState.party.members[e.idx] : hydrateEntity(e.data) }))
       .filter(e => e.entity);
     EncounterLogic.shared.lineupSize = this.mp.lineup.length;
+    EncounterLogic.shared.lineupLiving = () => (this.mp?.lineup || []).filter(e => e.entity.hp > 0).length;
     EncounterLogic.onSharedTime = (minutes, players) => multiplayerSession.sharedTimePassed(minutes, players);
     this._setActive(Math.min(mp.active || 0, Math.max(0, this.mp.lineup.length - 1)));
     // a player who was busy elsewhere may have said so before this screen opened (the leader's opens after a transition)
@@ -625,6 +744,7 @@ export class EncounterController extends BaseController {
     if (!mp || !d || d.eid !== mp.eid) return;
     if (d.k === 'enc_add') { if (d.from === mp.leader && typeof d.id === 'string' && d.id !== mp.me) { this._addPlayer(d.id, Array.isArray(d.entries) ? d.entries : []); multiplayerSocial._say(`${multiplayerSocial.nameOf(d.id)} joins the encounter.`); } return; }
     if (d.k === 'enc_decline') this._dropPlayer(d.from);
+    else if (d.k === 'enc_hp') this._onHealth(d);
     else if (d.k === 'enc_vote') this._onVote(d);
     else if (d.k === 'enc_go') this._onGo(d);
     else if (d.k === 'enc_tally' && d.step === mp.step) mp.tally = d.tally || {};
@@ -658,6 +778,7 @@ export class EncounterController extends BaseController {
 
   /** Alone in what was a shared encounter: it goes on as my own, from the stage it is on. */
   _leaveSharedKeepingStage() {
+    PartyManager.ensureLivingLeader();   // (my first member may have fallen while someone else's character led)
     this.mp = null;
     multiplayerSocial.encounterPlayers = null;
     multiplayerSocial.declined.clear();   // (who left that one must not be left out of the next)
@@ -1015,7 +1136,7 @@ export class EncounterController extends BaseController {
           mode: 'ENCOUNTER_SELECT',
           activeIndices: [0],
           callback: (chosenIndex) => {
-            if (chosenIndex !== null && chosenIndex >= 0 && chosenIndex < gameState.party.members.length) {
+            if (chosenIndex !== null && gameState.party.members[chosenIndex]?.hp > 0) {   // (never one who has fallen)
               this._triggerImageTransition();
               const party = gameState.party.members;
               const selectedMember = party.splice(chosenIndex, 1)[0];
@@ -1207,6 +1328,7 @@ export class EncounterController extends BaseController {
         logicResponse.messages.unshift(...entry.messages);
         if (entry.isGameOver) logicResponse.isGameOver = true;
       }
+      this._shareHealth();
       this.pendingLogicResponse = { response: logicResponse, isStartingBattle, isGameOverTriggered };
     }
   }
@@ -1220,8 +1342,16 @@ export class EncounterController extends BaseController {
     this.pendingLogicResponse = null;
     
     if (isGameOverTriggered) {
+      if (this.model.currentStageId !== DEFEAT_STAGE) { this._startDefeat(logicResponse.messages); return; }
       this.actionPhase = 'ending';
-      events.emit('CHANGE_SCENE', { scene: 'game_over' });
+      events.emit('GAME_OVER');
+      return;
+    }
+
+    // everyone down: the party has lost, whatever else the choice would have led to
+    const party = gameState.party.members;
+    if (logicResponse.isGameOver || (!this.mp && party.length > 0 && !party.some(m => m.hp > 0))) {
+      this._startDefeat(logicResponse.messages);
       return;
     }
     
@@ -1231,36 +1361,13 @@ export class EncounterController extends BaseController {
     this.gains = isElsewhere ? null : logicResponse.gains.finish();
     const tempering = !!logicResponse.isOpeningTempering;
 
-    const party = gameState.party.members;
-    const nextLivingIndex = party.findIndex(m => m.hp > 0);
-    const isTotalWipe = logicResponse.isGameOver || (logicResponse.forceCharacterSwitch && nextLivingIndex === -1);
-    
-    if (isTotalWipe) {
-      this._triggerImageTransition(2.0);
-      const deathMsg = "Game over, all party members have been slain!";
-      const fullText = logicResponse.messages.length > 0 ? logicResponse.messages.join('\n\n') + '\n\n' + deathMsg : deathMsg;
-      this.model.stages = this.model.stages || {};
-      this.model.stages["game_over_stage"] = {
-        displayText: "Defeat",
-        image: this.model.getImage ? this.model.getImage() : { sheet: 'bg_default_black', col: 0, row: 0 },
-        text: fullText,
-        decisions: [{ text: "Accept your fate.", outcomes: [{ weight: 100, results: [{ type: "TRIGGER_GAME_OVER" }] }] }]
-      };
-      this.model.advanceToStage("game_over_stage");
-      this.selectedIndex = 0;
-      return;
+    // whoever fell is out of it: they do not lead, and choose nothing more (a shared encounter's next one is its leader's to name: _leaderReplacesFallen)
+    const { fallen, next } = this.mp ? { fallen: this._newlyFallen().map(m => m.name), next: null } : this._replaceFallenLeader();
+    if (fallen.length || next) {
+      const who = fallen.length > 1 ? `${fallen.slice(0, -1).join(', ')} and ${fallen[fallen.length - 1]} have` : `${fallen[0]} has`;
+      logicResponse.messages.unshift([fallen.length ? `${who} fallen!` : '', next ? `${next.name} steps up.` : ''].filter(Boolean).join(' '));
     }
-    
-    if (logicResponse.forceCharacterSwitch) {
-      this._triggerImageTransition();
-      if (nextLivingIndex > 0) {
-        const deadMember = party[0];
-        const selectedMember = party.splice(nextLivingIndex, 1)[0];
-        party.unshift(selectedMember);
-        this.selectedIndex = 0;
-        logicResponse.messages.unshift(`${deadMember.name} has fallen! ${selectedMember.name} steps up.`);
-      }
-    }
+    logicResponse.forceCharacterSwitch = !!next;
     
     if (logicResponse.isOpeningShop) {
       this.actionPhase = 'ending';
@@ -1467,6 +1574,7 @@ export class EncounterController extends BaseController {
     e.messages = res.messages || [];
     e.gains = res.gains;
     e.isGameOver = !!res.isGameOver;
+    this._shareHealth();
   }
 
   getState() {
@@ -1553,7 +1661,7 @@ export class EncounterController extends BaseController {
     });
     
     if (this.actionPhase !== 'none' && this.actionPhase !== 'ending_delay' && this.actionPhase !== 'reward_delay' && this.actionPhase !== 'gains') {
-      displayText = this.actionPhase === 'ending' ? this.lastText : this.actionMessage;
+      displayText = this.actionPhase === 'ending' || this.actionPhase === 'defeat' ? this.lastText : this.actionMessage;
       displayDecisions = [];
     }
     if (this.actionPhase === 'gains') {
@@ -1588,6 +1696,7 @@ export class EncounterController extends BaseController {
       decisions: displayDecisions,
       gains: this._gainsReady() ? this.gains : null,
       gainsAge: this.gainsAge,
+      defeatAlpha: this._defeatAlpha(),
       ui: { selectedDecisionIndex: this.selectedIndex, introAlpha: currentIntroAlpha }
     };
   }

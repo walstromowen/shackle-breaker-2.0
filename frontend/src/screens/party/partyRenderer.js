@@ -95,7 +95,7 @@ export class PartyRenderer {
 
             const isActive = activeIndices.includes(index);
             const isDead = member.hp <= 0;
-            const isUnavailable = (mode === 'BATTLE_SELECT' || (owners && mode === 'ENCOUNTER_SELECT')) && (isActive || isDead);
+            const isUnavailable = (mode === 'BATTLE_SELECT' || mode === 'ENCOUNTER_SELECT') && (isActive || isDead);
 
             this.drawCard(member, pos.x, pos.y, flags, isBeingMoved, isDropTarget, isUnavailable, isActive, mode);
             // a shared line-up: whose character this is

@@ -18,7 +18,7 @@ test('every pose set is a sheet on disk, one row of 128 px cells, every pose dra
         const png = fs.readFileSync(file);
         assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [128 * poses.length, 128], `${set}: ${poses.length} cells`);
         assert.ok(poses.every((p) => fs.existsSync(new URL(`../../tools/art/sources/encounter_poses/${set}/${p}.png`, import.meta.url))), `${set}: its PixelLab sources`);
-        const py = `import json,sys\\nfrom PIL import Image\\nim=Image.open(sys.argv[1]).convert('RGBA')\\nprint(json.dumps([i for i in range(im.width//128) if im.crop((i*128,0,i*128+128,128)).getbbox() is None]))`;
+        const py = `import json,sys\nfrom PIL import Image\nim=Image.open(sys.argv[1]).convert('RGBA')\nprint(json.dumps([i for i in range(im.width//128) if im.crop((i*128,0,i*128+128,128)).getbbox() is None]))`;
         let blank;
         try { blank = JSON.parse(execFileSync('python3', ['-c', py, file.pathname]).toString()); } catch { continue; }
         assert.deepEqual(blank, [], `${set}: every pose drawn`);

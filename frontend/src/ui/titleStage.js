@@ -181,3 +181,28 @@ export function drawGlassBand(ui, y, h, w = 1920, { rise = 0 } = {}) {
     ui.drawRule(64, y, w - 128, C.textHighlight);
     drawDiamond(ctx, w / 2, y + 1, 6, 0.9);
 }
+
+/** ENEMY SLAIN / PARTY SLAIN, across the whole screen: how a battle ends, and an encounter that nobody walked away from. */
+export function drawCinematicBanner(ui, text, color, alpha, { CANVAS_WIDTH: W, CANVAS_HEIGHT: H }) {
+    if (alpha <= 0.01) return;
+    const ctx = ui.ctx, h = 240, y = (H - h) / 2;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = 'rgba(3, 4, 7, 0.45)';
+    ctx.fillRect(0, 0, W, H);
+    const glass = ctx.createLinearGradient(0, 0, W, 0);
+    glass.addColorStop(0, 'rgba(8, 10, 14, 0)');
+    glass.addColorStop(0.25, 'rgba(8, 10, 14, 0.86)');
+    glass.addColorStop(0.75, 'rgba(8, 10, 14, 0.86)');
+    glass.addColorStop(1, 'rgba(8, 10, 14, 0)');
+    ctx.fillStyle = glass;
+    ctx.fillRect(0, y, W, h);
+    for (const ly of [y, y + h]) {
+        ui.drawRule(W * 0.14, ly, W * 0.72, color);
+        drawDiamond(ctx, W / 2, ly + 1, 6, 0.9, color);
+    }
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 18;
+    ui.drawText(text, W / 2 + 9, H / 2 + 6, UITheme.fonts.title, color, 'center', 'middle', undefined, 18);
+    ctx.restore();
+}

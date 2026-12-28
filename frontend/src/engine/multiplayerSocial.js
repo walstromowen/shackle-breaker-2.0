@@ -942,7 +942,7 @@ class MultiplayerSocial {
                     events.emit('START_ENCOUNTER', { encounterId: d.encounterId, context: d.context || {}, bgm: d.bgm || null, quiet: !!d.quiet, mp: { ...d.mp, me: this.me, isLeader: false } });
                 }
                 break;
-            case 'enc_vote': case 'enc_tally': case 'enc_go': case 'enc_opts':
+            case 'enc_vote': case 'enc_tally': case 'enc_go': case 'enc_opts': case 'enc_hp':
                 events.emit('MP_ENCOUNTER', { ...d, from });
                 break;
             case 'bt_start':

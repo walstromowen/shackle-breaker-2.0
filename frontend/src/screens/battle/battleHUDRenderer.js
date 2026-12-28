@@ -7,7 +7,7 @@ import { AbilityPreview } from '../../ui/abilityPreview.js';
 import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
-import { STAGE_FONT, drawGlassBand, drawDiamond, drawKicker } from '../../ui/titleStage.js';
+import { STAGE_FONT, drawCinematicBanner, drawGlassBand, drawDiamond, drawKicker } from '../../ui/titleStage.js';
 
 /* The bar across the foot (216 px): who is choosing and their abilities on the left, what the lit ability does on the right, a hairline between. */
 const FOOT_H = 216;
@@ -130,7 +130,7 @@ export class BattleHUDRenderer {
       const bossSlain = !defeat && foes.some(e => e && Array.isArray(e.tags) && e.tags.includes('BOSS'));
       const text = defeat ? 'PARTY SLAIN' : 'ENEMY SLAIN';
       const color = (defeat || bossSlain) ? (UITheme.colors.targetRed || '#cc0000') : (UITheme.colors.highlight || '#b89947');
-      this.drawCinematicBanner(text, color, this.bannerAlpha);
+      drawCinematicBanner(this.ui, text, color, this.bannerAlpha, this.config);
     }
 
     if (!isCinematicPhase) {
@@ -686,30 +686,6 @@ export class BattleHUDRenderer {
   }
 
   /* ENEMY SLAIN / PARTY SLAIN across the middle, on glass that fades out to both sides, between two hairlines. */
-  drawCinematicBanner(text, color, alpha = 1.0) {
-    if (alpha <= 0.01) return;
-    const ctx = this.ctx, W = this.config.CANVAS_WIDTH, H = this.config.CANVAS_HEIGHT, h = 240, y = (H - h) / 2;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = 'rgba(3, 4, 7, 0.45)';
-    ctx.fillRect(0, 0, W, H);
-    const glass = ctx.createLinearGradient(0, 0, W, 0);
-    glass.addColorStop(0, 'rgba(8, 10, 14, 0)');
-    glass.addColorStop(0.25, 'rgba(8, 10, 14, 0.86)');
-    glass.addColorStop(0.75, 'rgba(8, 10, 14, 0.86)');
-    glass.addColorStop(1, 'rgba(8, 10, 14, 0)');
-    ctx.fillStyle = glass;
-    ctx.fillRect(0, y, W, h);
-    for (const ly of [y, y + h]) {
-      this.ui.drawRule(W * 0.14, ly, W * 0.72, color);
-      drawDiamond(ctx, W / 2, ly + 1, 6, 0.9, color);
-    }
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 18;
-    this.ui.drawText(text, W / 2 + 9, H / 2 + 6, UITheme.fonts.title, color, 'center', 'middle', undefined, 18);
-    ctx.restore();
-  }
-
   /** Status icons in one row inside `opts.maxWidth` (a card's inner width), left-aligned from startX or lined up against its right end (alignRight).
    *  If they do not all fit, the last slot says how many more there are. A stacked status (bleed x2) shows its stack count on the icon. */
   drawStatusEffects(entity, startX, startY, opts = {}) {

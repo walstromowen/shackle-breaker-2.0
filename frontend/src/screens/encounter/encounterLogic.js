@@ -93,8 +93,8 @@ export class EncounterLogic {
             switch (cond.type) {
                 case "has_other_party_members":
                     // a shared encounter: anyone else in the party's line-up (another player's character counts)
-                    if (EncounterLogic.shared && EncounterLogic.shared.lineupSize) return EncounterLogic.shared.lineupSize > 1;
-                    return gameState.party?.members?.length > 1;
+                    if (EncounterLogic.shared && EncounterLogic.shared.lineupSize) return EncounterLogic.shared.lineupLiving ? EncounterLogic.shared.lineupLiving() > 1 : EncounterLogic.shared.lineupSize > 1;
+                    return (gameState.party?.members || []).slice(1).some(m => m && m.hp > 0);   // (one still standing: the fallen do not step forward)
                 case "has_item":
                     return InventorySystem.hasItem(cond.itemId, cond.qty || 1);
                 // a shot takes an arrow: one in the ammo slot of the character the encounter is about, or any in the bag (SPEND_ARROW)
@@ -677,6 +677,8 @@ export class EncounterLogic {
                     break;
                 }
                 case "START_BATTLE": {
+                    // nobody is left to fight it (the same choice struck the last of them down): the party has lost already
+                    if (gameState.party?.members?.length && !gameState.party.members.some(m => m && m.hp > 0)) { response.isGameOver = true; break; }
                     let enemyList = Array.isArray(payload.enemies) ? [...payload.enemies] : [];
                     let betrayal = null;
                     // `betrayer: true`: the shackled member this encounter is about (model.context.betrayerIndex) leaves the party for good and is the enemy
