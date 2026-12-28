@@ -3,7 +3,8 @@
 // words is told when the mouse is on it. The data is BattleRewardSystem's `summary`, or an encounter's (encounterGains.js); both screens keep it up
 // until the player goes on (BattleController._advance, EncounterController._dismissGains).
 import { UITheme } from './UITheme.js';
-import { drawGlassBand } from './titleStage.js';
+import { drawDiamond, drawGlassBand } from './titleStage.js';
+import { figureBox } from './softEdges.js';
 import { portraitFrame } from './animatedPortrait.js';
 import { isCursed, drawCursedPortrait } from './curseOverlay.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
@@ -15,7 +16,7 @@ export const REWARDS_SHARED_SECONDS = 8;    // how long it stays by itself when 
 const PAD_X = 48, TOP = 18, BODY_H = 180, GAP = 36;
 const LEFT_W = 236, ITEMS_W = 560, PROMPT_H = 34;
 const F = { name: UITheme.fonts.cardTitle, small: UITheme.fonts.cardSmall, note: UITheme.fonts.cardItalic };
-const LEVEL_ICON = { col: 7, row: 0 }, QUEST_ICON = { col: 3, row: 0 };   // the Level Up and Journal tabs', on the ui_icons sheet
+const CELL = 128, ICON = 64;   // a portrait and an item's picture are drawn at their own size, pixel for pixel, never enlarged or shrunk
 
 const traitName = (id) => TRAIT_DEFINITIONS[id]?.name || id.replace(/_/g, ' ');
 
@@ -103,27 +104,35 @@ export function flow(chips, max, rows, gap) {
 
 function drawMember(ui, loader, m, x, y, w, h) {
     const ctx = ui.ctx, C = UITheme.colors, big = h > 100;
-    const p = big ? 112 : 76, entity = m.combatant.originalEntity;
+    const p = big ? CELL : 84, entity = m.combatant.originalEntity;
     ctx.save();
     if (m.fallen) ctx.globalAlpha *= 0.55;
     ui.drawRect(x, y, p, p, 'rgba(0, 0, 0, 0.5)', true);
     const sheet = loader && loader.get && loader.get(entity.spritePortrait);
     if (sheet) {
         const { sx, sy, size } = portraitFrame(sheet, entity);
-        if (isCursed(entity)) drawCursedPortrait(ctx, sheet, sx, sy, size, size, x, y, p, p);
-        else ctx.drawImage(sheet, sx, sy, size, size, x, y, p, p);
+        const px = Math.round(x), py = Math.round(y);
+        const head = big ? null : figureBox(sheet, 0, 0, size);   // (a small card shows the head and shoulders; of the first frame, so that the rest breathe and do not jump about)
+        const ox = head ? Math.max(0, Math.min(size - p, head.headX - p / 2)) : 0, oy = head ? Math.max(0, Math.min(size - p, head.top - 6)) : 0;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.beginPath();
+        ctx.rect(px, py, p, p);
+        ctx.clip();
+        if (isCursed(entity)) drawCursedPortrait(ctx, sheet, sx, sy, size, size, px - ox, py - oy, size, size);
+        else ctx.drawImage(sheet, sx, sy, size, size, px - ox, py - oy, size, size);
+        ctx.restore();
     }
     const rose = m.level > m.levelBefore;
     ui.drawRect(x, y, p, p, rose ? C.borderHighlight : C.border, false);
 
-    // the name and the level (gold, with the level-up shield, when it rose); a big card has the height to give the name a line of its own
+    // the name and the level (gold, with an arrow up, when it rose); a big card has the height to give the name a line of its own
     const tx = x + p + 14, tw = w - p - 14;
-    const level = `Lv ${m.level}`, levelW = width(ctx, level, F.small), icon = rose ? 28 : 0;
+    const level = `Lv ${m.level}`, levelW = width(ctx, level, F.small), icon = rose ? 18 : 0;
     const ly = big ? y + 54 : y + 22, lx = big ? tx + icon + (icon && 4) : tx + tw - levelW;
     ui.drawText(cut(ctx, m.combatant.name, F.name, big ? tw : tw - levelW - icon - 12), tx, y + 23, F.name, C.textMain);
     ui.drawText(level, lx, ly, F.small, rose ? C.textHighlight : C.textMuted);
-    const ui_icons = rose && loader && loader.get && loader.get('ui_icons');
-    if (ui_icons) ctx.drawImage(ui_icons, LEVEL_ICON.col * 64, LEVEL_ICON.row * 64, 64, 64, lx - icon - 2, ly - 23, 28, 28);
+    if (rose) drawMark(ctx, 'good', lx - 13, ly - 8, 8);
 
     // the XP bar: what was there before the fight dim, what the fight gave bright (all of it, past a level up)
     let gain = m.fallen ? 'Fallen' : m.xp ? `+${m.xp} XP` : '', gainW = width(ctx, gain, F.small);
@@ -155,7 +164,8 @@ function drawMember(ui, loader, m, x, y, w, h) {
     ctx.restore();
 }
 
-/* The items: their pictures and amounts, smaller when there are very many. What each is, its card tells on hover (drawRewardsBar). */
+/* The items: their pictures and amounts; what there is no room for is counted in the last place, and named on hover. What each is, its card tells on
+   hover (drawRewardsBar). */
 function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
     const ctx = ui.ctx, C = UITheme.colors;
     const items = s.items.map(it => ({ ...it, def: ItemDefinitions[it.id] })).filter(it => it.def);
@@ -163,11 +173,18 @@ function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
     // under them, a line each: a quest begun or done, someone who joined, what went to other players
     const notes = [...(s.notes || [])];
     if (s.given > 0) notes.push({ text: s.given === 1 ? '1 item went to another player' : `${s.given} items went to the other players` });
-    const room = h - notes.length * 32, gap = 8;
-    const perRow = (size) => Math.floor((w + gap) / (size + gap));
-    const size = [64, 56, 44, 32, 24].find(z => items.length <= perRow(z) * Math.floor((room + gap) / (z + gap))) || 24;
-    items.forEach((it, i) => {
-        const ix = x + (i % perRow(size)) * (size + gap), iy = y + Math.floor(i / perRow(size)) * (size + gap), id = `REWARD_ITEM_${i}`;
+    const gap = 4, size = ICON, perRow = Math.floor((w + gap) / (size + gap));
+    const places = perRow * Math.max(1, Math.floor((h - notes.length * 32 + gap) / (size + gap)));
+    const shown = items.length > places ? places - 1 : items.length, rest = items.slice(shown);
+    const place = (i) => [Math.round(x) + (i % perRow) * (size + gap), Math.round(y) + Math.floor(i / perRow) * (size + gap)];
+    if (rest.length) {
+        const [ix, iy] = place(shown), id = 'REWARD_ITEM_MORE';
+        ui.drawPanel(ix, iy, size, size, 'rgba(25, 23, 20, 0.8)', 'slot');
+        ui.drawText(`+${rest.length}`, ix + size / 2, iy + size / 2 + 1, F.name, hovered === id ? C.textHighlight : C.textMuted, 'center', 'middle');
+        hits.push({ id, x: ix, y: iy, w: size, h: size, about: rest.map(it => (it.qty > 1 ? `${it.def.name} x${it.qty}` : it.def.name)).join(', ') });
+    }
+    items.slice(0, shown).forEach((it, i) => {
+        const [ix, iy] = place(i), id = `REWARD_ITEM_${i}`;
         ui.drawPanel(ix, iy, size, size, 'rgba(25, 23, 20, 0.8)', 'slot');
         ctx.imageSmoothingEnabled = false;
         ui.drawItemIcon(loader, it.def, ix, iy, size);
@@ -186,12 +203,11 @@ function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
         }
         hits.push({ id, x: ix, y: iy, w: size, h: size, item: it.item || { defId: it.id } });
     });
-    const sheet = loader && loader.get && loader.get('ui_icons');
-    const under = y + (items.length ? Math.ceil(items.length / perRow(size)) * (size + gap) : s.kind === 'victory' ? 36 : 0);
+    const under = y + (items.length ? Math.ceil(Math.min(items.length, places) / perRow) * (size + gap) : s.kind === 'victory' ? 36 : 0);
     notes.forEach((n, i) => {
         const ny = under + i * 32 + 24;
-        const quest = n.quest && sheet;
-        if (quest) ctx.drawImage(sheet, QUEST_ICON.col * 64, QUEST_ICON.row * 64, 64, 64, x, ny - 23, 28, 28);
+        const quest = n.quest;
+        if (quest) drawDiamond(ctx, x + 14, ny - 8, 8);
         ui.drawText(cut(ctx, n.text, F.small, w - (quest ? 38 : 0)), x + (quest ? 38 : 0), ny, F.small, n.quest ? C.textHighlight : C.textMuted);
     });
 }
