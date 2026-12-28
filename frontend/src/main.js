@@ -661,9 +661,9 @@ ui_icons: './assets/icons/ui_icons.png',
     abductorPortrait: './assets/sprites/abductor/abductor_portrait.png',
     skeletalWarriorPortrait: './assets/sprites/skeletal_warrior/skeletal_warrior_portrait.png',
     floatingSkullPortrait: './assets/sprites/floating_skull/floating_skull_portrait.png',
-    fulguriteConstructPortrait: './assets/sprites/fulgurite_construct/fulgurite_construct_portrait.png',   // the Glass Glacier: 192 px frames (tools/art/fulguriteConstruct.py)
-    glassGolemPortrait: './assets/sprites/glass_golem/glass_golem_portrait.png',   // the Glass Glacier: 192 px frames (tools/art/glassGolem.py)
-    tigerPortrait: './assets/sprites/tiger/tiger_portrait.png',   // the Panzerian halls' foes: 192 px frames (tools/art/hallsFoes.py)
+    fulguriteConstructPortrait: './assets/sprites/fulgurite_construct/fulgurite_construct_portrait.png',   // the Glass Glacier: 192 px frames (tools/art/battleFoes.py)
+    glassGolemPortrait: './assets/sprites/glass_golem/glass_golem_portrait.png',   // the Glass Glacier: 192 px frames (tools/art/battleFoes.py)
+    tigerPortrait: './assets/sprites/tiger/tiger_portrait.png',   // the Panzerian halls' foes: 192 px frames (tools/art/battleFoes.py)
     beastHandlerPortrait: './assets/sprites/beast_handler/beast_handler_portrait.png',
     warConstructPortrait: './assets/sprites/war_construct/war_construct_portrait.png',
     slagFiendPortrait: './assets/sprites/slag_fiend/slag_fiend_portrait.png',

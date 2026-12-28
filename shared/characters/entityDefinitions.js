@@ -821,7 +821,7 @@ export const ENTITY_DEFINITIONS = {
         ...BASE_ENTITY,
         name: "Fulgurite Construct",
         level: 1,
-        frameSize: 192,                  // tools/art/fulguriteConstruct.py: 64 frames, facing the party; it never settles into a pose
+        frameSize: 192,                  // tools/art/battleFoes.py: 64 frames, facing the party; it never settles into a pose
         battlePortraitFramesFront: 64,
         spritePortrait: "fulguriteConstructPortrait",
         crySound: "fulguriteConstructCry",   // glass on glass, and an arc (tools/voice/makeFulguriteCry.sh)
@@ -851,7 +851,7 @@ export const ENTITY_DEFINITIONS = {
         ...BASE_ENTITY,
         name: "Glass Golem",
         level: 1,
-        frameSize: 192,                  // tools/art/glassGolem.py: 32 frames, facing the party
+        frameSize: 192,                  // tools/art/battleFoes.py: 32 frames, facing the party
         battlePortraitFramesFront: 32,
         spritePortrait: "glassGolemPortrait",
         crySound: "glassGolemCry",           // slabs of glass grinding (tools/voice/makeGlassGolemCry.sh)
@@ -1274,7 +1274,7 @@ export const ENTITY_DEFINITIONS = {
     // War beast of the Panzerians: a huge snow tiger driven mad, bound in plate.
     // Plate makes it very hard to cut or pierce, but it is weak to blunt force and
     // lightning (metal), and it is slow for its size.
-    // THE PANZERIAN HALLS: what the sealed city kept (biome PANZERIAN_HALLS_INTERIOR, spawn table halls_battles). Sheets: tools/art/hallsFoes.py, 192 px
+    // THE PANZERIAN HALLS: what the sealed city kept (biome PANZERIAN_HALLS_INTERIOR, spawn table halls_battles). Sheets: tools/art/battleFoes.py, 192 px
     // frames, facing the party; cries: tools/voice/makeHallsCries.sh.
 
     // Tiger: no war beast, no plate: the stock the Panzerkamfers were bred from, left behind in the kennels and gone wild in the dark.
