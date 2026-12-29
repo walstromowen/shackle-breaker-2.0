@@ -822,7 +822,6 @@ BIOME_DEFINITIONS.CRATERS = {
     structures: { rate: 0, pools: [] },
     landmarks: null,
     mapObjects: {
-        _ANYWHERE: OBELISKS,
         [CONFIG.TILE_TYPES.LAYER_2]: [
             { chance: 0.02, id: 'DEAD_TREE' } /* 2% of the ground, besides those round the pools */,
             { chance: 0.05, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
@@ -836,7 +835,7 @@ BIOME_DEFINITIONS.CRATERS = {
         [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.02, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] }],
     },
     encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,
-    battles: { rate: 0.01, tables: { day: 'craters_battles_day', dusk: 'craters_battles_day', night: 'craters_battles_night', bloodMoon: 'craters_battles_night' } },
+    battles: { rate: 0, tables: null } /* nobody to fight and nothing to come upon here yet */,
 };
 
 /* a pool in the Craters (TerrainGenerator._poolAt): the same land, with the acid drawn by SeaRenderer, its edge one wades in and its middle too deep */
@@ -850,7 +849,7 @@ BIOME_DEFINITIONS.CRATER_POOL = {
         sea: { shallow: 'craterPoolShallow', deep: 'craterPoolDeep', look: 'acid' },
     },
     minimap: { ...BIOME_DEFINITIONS.CRATERS.minimap, grass: '#4a4038', dirt: '#a8ac40', water: '#7c8e24' },
-    mapObjects: { _ANYWHERE: OBELISKS, _WALLS: [] },
+    mapObjects: { _WALLS: [] },
 };
 
 /* The Namuh Wastes (world/worldMap.js; world/landPlan.js RAVINE): the land between the desert and the ocean, where nothing has stood upright since but dead
@@ -887,7 +886,7 @@ BIOME_DEFINITIONS.NAMUH_WASTES = {
         [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.012, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] }],
     },
     encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,
-    battles: { rate: 0.01, tables: { day: 'namuh_wastes_battles_day', dusk: 'namuh_wastes_battles_night', night: 'namuh_wastes_battles_night', bloodMoon: 'namuh_wastes_battles_night' } },
+    battles: { rate: 0.01, tables: { day: 'namuh_wastes_battles' } },
 };
 
 /* a ravine in the Wastes (LandPlan.ravineAt): the same land, fallen away; SeaRenderer draws the rock going down into the dark (`look: 'chasm'`), and nobody crosses it */
@@ -923,7 +922,6 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
     structures: { rate: 0, pools: [] },
     landmarks: null,
     mapObjects: {
-        _ANYWHERE: OBELISKS,
         [CONFIG.TILE_TYPES.LAYER_2]: [
             { chance: 0.012, id: 'DEAD_TREE' } /* (nearly all its trees are LandPlan's) */,
             { chance: 0.024, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
@@ -931,7 +929,6 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
             { chance: 0.105, rangeStart: 0.1, pool: ['SWAMP_BOULDER_1', 'SWAMP_BOULDER_2'] },
             { chance: 0.203, rangeStart: 0.2, id: 'BONE_PILE' },
             { chance: 0.36, rangeStart: 0.3, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] },
-            { chance: 0.21515, rangeStart: 0.215, id: 'DEER' } /* a wild deer, as often as on the plains */,
         ],
         [CONFIG.TILE_TYPES.LAYER_1]: [
             { chance: 0.05, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] },
@@ -939,7 +936,7 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
         ],
     },
     encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,
-    battles: { rate: 0.01, tables: { day: 'marionette_forest_battles_day', dusk: 'marionette_forest_battles_night', night: 'marionette_forest_battles_night', bloodMoon: 'marionette_forest_battles_night' } },
+    battles: { rate: 0, tables: null } /* nobody to fight and nothing to come upon here yet */,
 };
 
 /* a bog in it (LandPlan.bogAt): the same land under still brown water (SeaRenderer, `look: 'bog'`), waded through at its edges, too deep in its middle */
@@ -948,7 +945,7 @@ BIOME_DEFINITIONS.MARIONETTE_BOG = {
     id: 'MARIONETTE_BOG',
     blobTileset: { ...BIOME_DEFINITIONS.MARIONETTE_FOREST.blobTileset, groundTex: { primary: 'swampMatMud', secondary: 'swampMatMud' }, primaryFloor: 'swampSecondaryFloor', sea: { shallow: 'swampBogShallow', deep: 'swampBogDeep', look: 'bog' } },
     minimap: { ...BIOME_DEFINITIONS.MARIONETTE_FOREST.minimap, grass: '#4e3a2c', dirt: '#4a4a32', water: '#2c3324' },
-    mapObjects: { _ANYWHERE: OBELISKS, _WALLS: [], [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.09, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] }] },
+    mapObjects: { _WALLS: [], [CONFIG.TILE_TYPES.LAYER_1]: [{ chance: 0.09, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] }] },
 };
 
 /* The ocean (world/ocean.js): beaches, the shallows one wades through (its LAYER_1), the deep nobody crosses (LAYER_0), islands and sandbars. All its dry

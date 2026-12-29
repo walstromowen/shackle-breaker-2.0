@@ -1615,7 +1615,7 @@ export const ENTITY_DEFINITIONS = {
 
     /* ---- the Namuh Wastes (art, from the nightblades' sheets: tools/art/lostShadows.py) ----
        The Lost Shadows: what the light left of the Namuh, off the walls it burnt them on. In the dark they have forgotten whose they were, and what moves
-       them now is what moves everyone who has gone shackled. A nightblade's hands remember the blade: quick, and brittle. The light hurts them. */
+       them now is what moves everyone who has gone shackled. Nobody meets them for now (the Wastes hold shackled spirits alone). A nightblade's hands remember the blade: quick, and brittle. The light hurts them. */
     "NAMUH_SHADOW": {
         ...HUMANOID_TEMPLATE,
         name: "Lost Shadow",

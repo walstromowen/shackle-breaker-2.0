@@ -1,5 +1,5 @@
-// Two rules of the land: nothing in the Blighted March is a living tree, not even along a village's streets; and grim stags belong to the Marionette Forest, not to
-// the Altus Plains.
+// Two rules of the land: nothing in the Blighted March is a living tree, not even along a village's streets; and no grim stag is met by
+// chance, on the Altus Plains or anywhere else.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
@@ -34,8 +34,6 @@ test('a village on the march grows only dead trees and stumps', () => {
     }
 });
 
-test('grim stags are met in the Marionette Forest and never on the plains', () => {
-    const withStag = Object.keys(SPAWN).filter((k) => JSON.stringify(SPAWN[k]).includes('"GRIM_STAG"'));
-    assert.ok(withStag.some((k) => /^marionette_forest/.test(k)), withStag.join());
-    assert.deepEqual(withStag.filter((k) => /plains/.test(k)), []);
+test('no grim stag is met by chance anywhere for now: only at the end of a Wild Hunt', () => {
+    assert.deepEqual(Object.keys(SPAWN).filter((k) => JSON.stringify(SPAWN[k]).includes('"GRIM_STAG"')), []);
 });

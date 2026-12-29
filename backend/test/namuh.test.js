@@ -93,7 +93,7 @@ test('a save from the act that was taken out: its quests leave the journal, and 
     for (const id of cut) assert.ok(!left.includes(`"${id}"`), id);
 });
 
-test('the hands in the glass, and the Lost Shadows of the Wastes, are still there', () => {
+test('the hands in the glass are still there; the Lost Shadows are kept, but nobody meets them for now', () => {
     const e = E.glass_hands;
     for (const [n, s] of Object.entries(e.stages)) {
         assert.ok(asset(s.image.sheet), `${n}: ${s.image.sheet}`);

@@ -9,7 +9,6 @@ import { GLACIER } from '../../shared/world/landPlan.js';
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../shared/world/mapObjectDefinitions.js';
 import { SpawnTableDefinitions } from '../../shared/battle/spawnTableDefinitions.js';
-import { ENTITY_DEFINITIONS } from '../../shared/characters/entityDefinitions.js';
 
 const quiet = (fn) => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
 const world = (seed) => quiet(() => { gameState.seed = seed; resetWorldForNewGame(); return new WorldManager(); });
@@ -163,7 +162,7 @@ test('dead trees stand all over it, none in a ravine', () => {
     assert.ok(n.DEAD_TREE > 150, JSON.stringify(n));
 });
 
-test('all its things are drawn from sheets that are there, and all its monsters exist', () => {
+test('all its things are drawn from sheets that are there, and only shackled spirits are fought there', () => {
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
     const file = (key) => { const m = main.match(new RegExp(`\\b${key}:\\s*'\\./([^']+)'`)); assert.ok(m, `${key} is loaded`); assert.ok(fs.existsSync(new URL(`../../frontend/src/${m[1]}`, import.meta.url)), m[1]); };
     for (const id of ['NAMUH_WASTES', 'NAMUH_RAVINE']) {
@@ -172,5 +171,5 @@ test('all its things are drawn from sheets that are there, and all its monsters 
         Object.values(BIOME_DEFINITIONS[id].battleBackgrounds).forEach(file);
     }
     for (const id of Object.keys(MAP_OBJECTS_DEFINITIONS).filter((k) => /^WASTES_/.test(k))) file(MAP_OBJECTS_DEFINITIONS[id].sheet);
-    for (const t of new Set(Object.values(BIOME_DEFINITIONS.NAMUH_WASTES.battles.tables))) for (const p of SpawnTableDefinitions[t].pools) for (const m of p.members) assert.ok(ENTITY_DEFINITIONS[m.id], m.id);
+    for (const t of new Set(Object.values(BIOME_DEFINITIONS.NAMUH_WASTES.battles.tables))) for (const p of SpawnTableDefinitions[t].pools) for (const m of p.members) assert.equal(m.id, 'SHACKLED_SPIRIT', 'shackled spirits alone, for now');
 });

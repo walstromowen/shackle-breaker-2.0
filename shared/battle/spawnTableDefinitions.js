@@ -101,41 +101,14 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // THE CRATERS: the mad who came for the stones and the ones the pools have rotted, spirits (more by night), slag that got up, and spiders out of the arches
+    // THE NAMUH WASTES: shackled spirits and nothing else, at every hour (for now). The Craters and the Marionette Forest have no fights yet.
     // ==========================================
-    "craters_battles_day": {
+    "namuh_wastes_battles": {
         type: "faction_pool",
         pools: [
             {
-                factionId: "shackled",
-                weight: 45,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'MAGIC_ADDICT', weight: 55, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'ROTTER', weight: 45, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "wildlife",
-                weight: 25,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'CAVE_SPIDER', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
                 factionId: "supernatural",
-                weight: 20,
+                weight: 100,
                 difficultySettings: {
                     easy: { minSize: 1, maxSize: 1 },
                     normal: { minSize: 1, maxSize: 2 },
@@ -144,312 +117,6 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "construct",
-                weight: 20,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 1 },
-                    hard: { minSize: 1, maxSize: 2 },
-                    nightmare: { minSize: 1, maxSize: 2 }
-                },
-                members: [
-                    { id: 'SLAG_FIEND', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            }
-        ]
-    },
-
-    "craters_battles_night": {
-        type: "faction_pool",
-        pools: [
-            {
-                factionId: "shackled",
-                weight: 30,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'MAGIC_ADDICT', weight: 45, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'ROTTER', weight: 55, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "wildlife",
-                weight: 25,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'CAVE_SPIDER', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "supernatural",
-                weight: 45,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "construct",
-                weight: 20,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 1 },
-                    hard: { minSize: 1, maxSize: 2 },
-                    nightmare: { minSize: 1, maxSize: 2 }
-                },
-                members: [
-                    { id: 'SLAG_FIEND', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            }
-        ]
-    },
-
-    // ==========================================
-    // THE MARIONETTE FOREST: men who came down out of the trees, or were let down; spiders, wolves, and by night the spirits that were left hanging;
-    // and the grim stags, whose wood it is (they are not met on the plains)
-    "marionette_forest_battles_day": {
-        type: "faction_pool",
-        pools: [
-            {
-                factionId: "shackled",
-                weight: 55,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'MAD_MAN', weight: 45, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'ROTTER', weight: 35, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'MAGIC_ADDICT', weight: 20, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "wildlife",
-                weight: 30,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'CAVE_SPIDER', weight: 60, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'WOLF', weight: 40, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "supernatural",
-                weight: 15,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "stag",
-                weight: 20,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 2 },
-                    nightmare: { minSize: 1, maxSize: 3 }
-                },
-                members: [
-                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            }
-        ]
-    },
-
-    "marionette_forest_battles_night": {
-        type: "faction_pool",
-        pools: [
-            {
-                factionId: "shackled",
-                weight: 50,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'ROTTER', weight: 45, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'MAD_MAN', weight: 30, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'HOLLOW_HARVESTER', weight: 45, minAct: 2, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "supernatural",
-                weight: 35,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "wildlife",
-                weight: 15,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'CAVE_SPIDER', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "stag",
-                weight: 35,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 1, maxSize: 3 }
-                },
-                members: [
-                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            }
-        ]
-    },
-
-    // ==========================================
-    // THE NAMUH WASTES: spirits, the shackled who have wandered in, wolves by day and the harvesters by night, and the grim stag among its dead trees
-    // ==========================================
-    "namuh_wastes_battles_day": {
-        type: "faction_pool",
-        pools: [
-            {
-                factionId: "shackled",
-                weight: 35,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'ROTTER', weight: 60, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'MAGIC_ADDICT', weight: 40, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "supernatural",
-                weight: 25,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "wildlife",
-                weight: 25,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "stag",
-                weight: 15,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 1 },
-                    hard: { minSize: 1, maxSize: 2 },
-                    nightmare: { minSize: 1, maxSize: 2 }
-                },
-                members: [
-                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            }
-        ]
-    },
-
-    "namuh_wastes_battles_night": {
-        type: "faction_pool",
-        pools: [
-            {
-                factionId: "supernatural",
-                weight: 50,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 55, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'NAMUH_SHADOW', weight: 25 },
-                    { id: 'NAMUH_SHADOW_THIRST', weight: 20 }
-                ]
-            },
-            {
-                factionId: "shackled",
-                weight: 35,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'ROTTER', weight: 50, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } },
-                    { id: 'HOLLOW_HARVESTER', weight: 60, minAct: 2, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "stag",
-                weight: 15,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 1 },
-                    hard: { minSize: 1, maxSize: 2 },
-                    nightmare: { minSize: 1, maxSize: 2 }
-                },
-                members: [
-                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
                 ]
             }
         ]
@@ -559,37 +226,11 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // SEA OF GLASS BATTLES: wolves in packs, shackled spirits (more by night), fulgurite constructs and glass golems, each kind by itself
+    // SEA OF GLASS BATTLES: fulgurite constructs and glass golems, each kind by itself
     // ==========================================
     "sea_of_glass_battles_day": {
         type: "faction_pool",
         pools: [
-            {
-                factionId: "wildlife",
-                weight: 55,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 4 },
-                    nightmare: { minSize: 2, maxSize: 5 }
-                },
-                members: [
-                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "supernatural",
-                weight: 45,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
-                ]
-            },
             {
                 factionId: "construct",
                 weight: 45,
@@ -623,32 +264,6 @@ export const SpawnTableDefinitions = {
         type: "faction_pool",
         pools: [
             {
-                factionId: "wildlife",
-                weight: 35,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 4 },
-                    nightmare: { minSize: 2, maxSize: 5 }
-                },
-                members: [
-                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "supernatural",
-                weight: 65,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 1 },
-                    normal: { minSize: 1, maxSize: 2 },
-                    hard: { minSize: 1, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
-                ]
-            },
-            {
                 factionId: "construct",
                 weight: 45,
                 difficultySettings: {
@@ -680,32 +295,6 @@ export const SpawnTableDefinitions = {
     "sea_of_glass_battles_blood_moon": {
         type: "faction_pool",
         pools: [
-            {
-                factionId: "wildlife",
-                weight: 30,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 2, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 4 },
-                    nightmare: { minSize: 3, maxSize: 5 }
-                },
-                members: [
-                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
-                ]
-            },
-            {
-                factionId: "supernatural",
-                weight: 70,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
-                ]
-            },
             {
                 factionId: "construct",
                 weight: 50,
@@ -1100,7 +689,7 @@ export const SpawnTableDefinitions = {
         ]
     },
 
-    // The Panzerian halls (PANZERIAN_HALLS_INTERIOR): what the sealed city kept, its kennels, its engines and its smiths, and what has come down into it since
+    // The Panzerian halls (PANZERIAN_HALLS_INTERIOR): what the sealed city kept, its kennels, its engines and its smiths
     "halls_battles": {
         type: "faction_pool",
         pools: [
@@ -1145,21 +734,6 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'WAR_CONSTRUCT', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
-                ]
-            },
-            // the mad who have found their way down
-            {
-                factionId: "shackled",
-                weight: 16,
-                difficultySettings: {
-                    easy: { minSize: 1, maxSize: 2 },
-                    normal: { minSize: 1, maxSize: 3 },
-                    hard: { minSize: 2, maxSize: 3 },
-                    nightmare: { minSize: 2, maxSize: 4 }
-                },
-                members: [
-                    { id: 'SCORCHED_VAGRANT', weight: 60, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 3 } } },
-                    { id: 'EXECUTIONER', weight: 40, modifiers: { levelOffset: { chance: 0.4, min: 1, max: 2 } } }
                 ]
             }
         ]

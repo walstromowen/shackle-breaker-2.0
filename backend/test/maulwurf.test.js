@@ -42,6 +42,9 @@ test('the halls\' enemies are drawn, heard, written of, drop things that exist, 
         for (const i of LOOT[d.lootTableId].items || []) if (i.id) assert.ok(ItemDefinitions[i.id], i.id);
         if (FOUR.includes(id)) assert.ok(met.includes(`"${id}"`), `${id} is met in the halls`);
     }
+    assert.deepEqual(SPAWN.halls_battles.pools.flatMap((p) => p.members.map((m) => m.id)).sort(), [...FOUR].sort(), 'and nobody else');
+    // the scorched vagrants keep to the desert: its sand, its caves and its castle
+    for (const [t, d] of Object.entries(SPAWN)) if (JSON.stringify(d).includes('SCORCHED_VAGRANT')) assert.match(t, /^(desert|sand_castle)_/);
 });
 
 test('Jaeger stands across the Great Bridge, whichever way it is crossed, until he is beaten; his knights fall with him', () => {

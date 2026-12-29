@@ -64,14 +64,14 @@ const WASTES = 'NAMUH_WASTES';
    DEEP nobody can stand in it (the biome MARIONETTE_BOG, drawn by SeaRenderer); about one, over MUD, the ground is mud, and in patches everywhere (SPLASH). THICK:
    how thick its trees stand at the least, and how much thicker than elsewhere. A path is MUDDY cells wide either way
    and is never under water. From every so many of its trees a man hangs by chains (MARIONETTE_TREE), and they stand in a ring about some of its places. */
-const MIRE = { RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.34, 0.3], HOLDS: { PUPPETS: 4, CHEST: 2, BONES: 2, HERBS: 2, OBELISK: 1 } };
+const MIRE = { RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.34, 0.3], HOLDS: { PUPPETS: 4, BONES: 2, HERBS: 2 } };
 const FOREST = 'MARIONETTE_FOREST', LEVEL = new Set([WASTES, FOREST]);   // (the lands with no rock in them)
 /* THE GLASS GLACIER (worldMap.js: the band of glass between the Namuh Wastes and everything else): one wall, sheer from the ground to the top level (TOP), that
    nobody climbs, and no way leads through it: Namuh is shut. But there are hollows in it (POCKET: how many of the squares that have room for one), each at the end of one way in, from the land
    outside or from the Wastes, never from both (_pocket: ROOM cells of glass, at least, between one and the other side). FOOT: how far from the glass's own edge the wall stands. Where it faces south its last FACE rows are the face itself (level TOP - 1, sheerAt),
    drawn as one tall sheet of glass (BlobTerrainRenderer: a pack's `sheer`): no part of it is less deep than that and a little more. */
 export const GLACIER = { TOP: 7, FOOT: 4, FACE: 9, POCKET: 0.7, ROOM: 54, HOLDS: { CHEST: 3, ORE: 2, BONES: 2, HANDS: 3 } };
-const SPURS = { mire: { PUPPETS: 3, CHEST: 3, BONES: 2, HERBS: 2, OBELISK: 1 }, waste: { CHEST: 3, BONES: 3, ORE: 2, OBELISK: 1 }, crater: { ORE: 4, CHEST: 2, BONES: 2, OBELISK: 1 }, rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
+const SPURS = { mire: { PUPPETS: 3, BONES: 2, HERBS: 2 }, waste: { CHEST: 3, BONES: 3, ORE: 2, OBELISK: 1 }, crater: { ORE: 4, BONES: 2 }, rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
 const STAND = { RUN: 7, GONE: 0.08, BACK: 0.22 };   // the snow's woods (_stem): the share of trees missing, and of those a cell behind their row
 const BLUFF_RUN = 9;   // cells of a water's edge: no bluff is shorter
 const FLOOR = { STICK: 0.022, ROCK: 0.024 };   // of the cells between a wood's trees (_floor)

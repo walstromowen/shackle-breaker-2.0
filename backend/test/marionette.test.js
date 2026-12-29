@@ -9,8 +9,6 @@ import { TimeSystem } from '../../shared/world/timeSystem.js';
 import { TREE_ART } from '../../shared/world/treeArt.js';
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../shared/world/mapObjectDefinitions.js';
-import { SpawnTableDefinitions } from '../../shared/battle/spawnTableDefinitions.js';
-import { ENTITY_DEFINITIONS } from '../../shared/characters/entityDefinitions.js';
 
 const quiet = (fn) => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
 const world = (seed) => quiet(() => { gameState.seed = seed; resetWorldForNewGame(); return new WorldManager(); });
@@ -107,7 +105,7 @@ test('the hanging men move: every drawing of them has all its frames, and two of
     }
 });
 
-test('all its things are drawn from sheets that are there, and all its monsters exist', () => {
+test('all its things are drawn from sheets that are there, and nobody is met there yet', () => {
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
     const file = (key) => { const m = main.match(new RegExp(`\\b${key}:\\s*'\\./([^']+)'`)); assert.ok(m, `${key} is loaded`); assert.ok(fs.existsSync(new URL(`../../frontend/src/${m[1]}`, import.meta.url)), m[1]); };
     for (const id of ['MARIONETTE_FOREST', 'MARIONETTE_BOG']) {
@@ -117,5 +115,10 @@ test('all its things are drawn from sheets that are there, and all its monsters 
     }
     Object.values(TREE_ART.MARIONETTE_FOREST).flat().forEach(file);
     for (const id of Object.keys(MAP_OBJECTS_DEFINITIONS).filter((k) => /^SWAMP_/.test(k))) file(MAP_OBJECTS_DEFINITIONS[id].sheet);
-    for (const t of new Set(Object.values(BIOME_DEFINITIONS.MARIONETTE_FOREST.battles.tables))) for (const p of SpawnTableDefinitions[t].pools) for (const m of p.members) assert.ok(ENTITY_DEFINITIONS[m.id], m.id);
+    // nobody to fight and nothing to come upon there, for now
+    for (const id of ['MARIONETTE_FOREST', 'MARIONETTE_BOG']) {
+        const b = BIOME_DEFINITIONS[id];
+        assert.ok(!b.battles.tables && !b.battles.rate && !b.encounters.pools.length, `${id}: no fights, no chance encounters`);
+        for (const r of Object.values(b.mapObjects).flat()) for (const o of [r.id, ...(r.pool || [])]) if (o) assert.notEqual((MAP_OBJECTS_DEFINITIONS[o].interaction || {}).type, 'ENCOUNTER', `${id}: ${o}`);
+    }
 });

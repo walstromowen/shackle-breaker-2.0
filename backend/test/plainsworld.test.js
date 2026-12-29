@@ -35,7 +35,7 @@ test('old battlefields (the Aftermath) are a little commoner on the plains, and 
     assert.ok(Math.abs(share('GRAVEYARD') - 0.06) < 0.002, `graveyards stay at about 6% (${(share('GRAVEYARD') * 100).toFixed(1)}%)`);
 });
 
-test('the strange obelisks: anywhere in every exterior biome, super rare, never bunched on the summits', () => {
+test('the strange obelisks: anywhere in every exterior biome but the Craters and the Marionette Forest, super rare, never bunched on the summits', () => {
     // (the ruined castle's biome is only ever a castle's own cells, its levels set by its plan)
     const exterior = Object.entries(BIOME_DEFINITIONS).filter(([id, b]) => !/INTERIOR/.test(id) && !b.castleOnly).map(([id]) => id);
     assert.deepEqual(exterior.sort(), ['CAPITAL_BLIGHT', 'CRATERS', 'CRATER_POOL', 'DESERT', 'MARIONETTE_BOG', 'MARIONETTE_FOREST', 'NAMUH_RAVINE', 'NAMUH_WASTES', 'OCEAN', 'PLAINS', 'SEA_OF_GLASS', 'SNOWY_MOUNTAINS']);
@@ -43,6 +43,7 @@ test('the strange obelisks: anywhere in every exterior biome, super rare, never 
         const mo = BIOME_DEFINITIONS[id].mapObjects || {};
         assert.ok(!(mo._ALTITUDE || []).some(r => r.id === 'STRANGE_OBELISK'), `${id}: no longer only on the top layer`);
         const ob = (mo._ANYWHERE || []).find(r => r.id === 'STRANGE_OBELISK');
+        if (/^(CRATER|MARIONETTE)/.test(id)) { assert.ok(!ob, `${id}: nothing to come upon there yet`); continue; }
         assert.ok(ob && ob.region >= 40 && ob.chance > 0 && ob.chance <= 0.15, `${id}: anywhere, at most one per ${ob && ob.region}-cell region`);
         // about one per 50,000 cells at most (fewer where the ground has no room for it)
         assert.ok(ob.region * ob.region / ob.chance >= 15000, `${id}: super rare`);

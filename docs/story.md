@@ -25,7 +25,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
   - *Added for the game, to confirm:* the way it happened: what Infernus asked of the artifact had to be paid for by somebody (as all magic must), and one
     morning it reached through the air and took it from Namuh; the same light fused the sand at the land's edge into the **Glass Glacier**; a shadow does
     not grow old, which is how Codey can come from another age and be about as old as Jacob; in the dark a shadow forgets its shape, and then whose it
-    was (the **Lost Shadows**, fought there). The Namuh sign of a raised open hand means **enough**: their answer to the artifact, and what they came to
+    was (the **Lost Shadows**, made but not met anywhere for now). The Namuh sign of a raised open hand means **enough**: their answer to the artifact, and what they came to
     tell Altus, who took it for surrender.
 - **The Infernus Kingdom**: an ancient kingdom **below the Altus Kingdom**, of the **ancestors of the Alterians**. Long before the book, in the same past age as the tragedy of Namuh, it had the
   artifact too. It embraced it, and the Namuh paid for that first; then its own people went mad with it, and the kingdom was destroyed. Altus is repeating its history without knowing it. The catacombs under the
