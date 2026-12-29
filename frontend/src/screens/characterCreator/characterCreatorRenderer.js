@@ -8,6 +8,8 @@ import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { portraitFrame } from '../../ui/animatedPortrait.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
+import { spellsAt } from '../../../../shared/abilities/insights.js';
+import { AbilityDefinitions } from '../../../../shared/abilities/abilityDefinitions.js';
 
 /* The character creator is a stage: the character stands full size in the land their origin comes from (with their companion beside them, once one
    is chosen), their name over them. Down the left, the choices; on the right, what the one under the cursor means, and the numbers it all adds
@@ -549,7 +551,8 @@ export class CharacterCreatorRenderer {
         if (currentStep === 'background') {
             const bg = data.BACKGROUNDS?.[selections.backgroundIdx];
             if (!bg) return '';
-            return bg.build ? `Best for: ${bg.build}\n \n${bg.desc}` : bg.desc;
+            const spells = Object.entries(bg.insights || {}).flatMap(([el, rank]) => spellsAt(el, rank)).map(id => AbilityDefinitions[id].name);
+            return bg.build ? `Best for: ${bg.build}${spells.length ? `\nKnows: ${spells.join(', ')}` : ''}\n \n${bg.desc}` : bg.desc;
         }
         if (currentStep === 'origin') return data.ORIGINS?.[selections.originIdx]?.label ? data.ORIGINS[selections.originIdx].desc : "";
         if (currentStep === 'appearance') return "Choose the physical form you shall take in this realm.";

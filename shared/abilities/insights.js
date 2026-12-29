@@ -8,6 +8,8 @@
 //   - every rank asks the same `requirements` of the reader's attributes (they do not rise with the rank), and costs corruption (INSIGHT_CORRUPTION).
 // A character keeps them in state.insights ({ fire: 2, wind: 1 }) and, for the Shmindolyn's Draught (which takes the last rank back), the order they were learned
 // in: state.insightLog ([{ element, corruption }], newest last).
+// What a character's class taught them (the creator's backgrounds: state.classInsights, { earth: 1 }) is the spells alone: the attack comes with the first Insight of
+// that element they read themselves, and is then the whole of what the rank gives.
 //
 // Enemies have ranks too, from their definition's `insights` (raised as the acts go on: ActSystem.scaleEnemyInsights). Their spells come from those ranks;
 // their attack does not (state.insightAttack === false), because their definition's baseAttack already counts their magic.
@@ -88,13 +90,18 @@ export function attackAt(element, rank) {
     return out;
 }
 
+/** The attack a character's rank in one element adds: none while it is only what their class taught them. */
+export function attackOf(entity, element) {
+    const state = entity && (entity.state || entity), rank = rankOf(entity, element);
+    if (!state || state.insightAttack === false || rank <= ((state.classInsights || {})[element] || 0)) return {};
+    return attackAt(element, rank);
+}
+
 /** All the attack a character's ranks add (nothing for an enemy: see the top of this file). */
 export function insightAttack(entity) {
-    const state = entity && (entity.state || entity);
     const out = {};
-    if (!state || state.insightAttack === false) return out;
-    for (const [el, rank] of Object.entries(ranksOf(entity))) {
-        for (const [t, v] of Object.entries(attackAt(el, rank))) out[t] = (out[t] || 0) + v;
+    for (const el of Object.keys(ranksOf(entity))) {
+        for (const [t, v] of Object.entries(attackOf(entity, el))) out[t] = (out[t] || 0) + v;
     }
     return out;
 }

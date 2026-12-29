@@ -70,6 +70,15 @@ export const craftingRecipeDefinitions = {
   },
 
   // --- MORE WEAPONS ---
+  "recipe_quarterstaff": {
+    id: "recipe_quarterstaff",
+    outputItemId: "quarterstaff",
+    station: "carpenters_bench",
+    materials: {
+      "hard_wood": 7,   // the pole
+      "leather": 1   // the grip
+    }
+  },
   "recipe_crossbow": {
     id: "recipe_crossbow",
     outputItemId: "crossbow",

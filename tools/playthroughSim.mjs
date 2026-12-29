@@ -57,7 +57,7 @@ const CLASSES = Object.fromEntries(CREATION_DATA.BACKGROUNDS.map(b => {
     const v = b.attributes, magic = Math.max(v.intelligence, v.attunement), body = Math.max(v.strength, v.dexterity), els = Object.keys(b.insights || {});
     return [b.label.replace(/ /g, ''), {
         a: [v.vigor, v.strength, v.dexterity, v.intelligence, v.attunement],
-        weapon: b.equipment.mainHand || null, offHand: b.equipment.offHand || null, elements: els,
+        weapon: b.equipment.mainHand || null, offHand: b.equipment.offHand || null, elements: els, taught: { ...(b.insights || {}) },
         armor: magic > body ? 'cloth' : v.dexterity > v.strength || els.length ? 'leather' : v.strength > v.dexterity || v.vigor > 16 ? 'iron' : 'leather',
     }];
 }));
@@ -111,7 +111,7 @@ function buildPlayer(run, cls, level) {
     const set = level >= run.armorAt ? cls.armor : 'tattered';
     const armorLevel = set === 'tattered' ? 1 : Math.min(5, 1 + Math.floor((level - run.armorAt) / 6));
     for (const id of ARMOR[set]) { const it = ItemFactory.createItem(id); if (!it) continue; it.level = Math.min(armorLevel, it.maxLevel || 1); equipment[it.slot] = it; }
-    const e = EntityFactory.create('HUMANOID', { attributes: { ...run.attrs }, equipment, insights, level, traits: [], levelEdge: false });
+    const e = EntityFactory.create('HUMANOID', { attributes: { ...run.attrs }, equipment, insights, classInsights: cls.taught, level, traits: [], levelEdge: false });
     Object.assign(e.state ? e.state.attributes : e.attributes, run.attrs);
     return e;
 }

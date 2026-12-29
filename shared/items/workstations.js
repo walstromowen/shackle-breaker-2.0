@@ -19,7 +19,7 @@ export const STATION_TITLES = {
     [ENCHANTERS_TABLE]: "Enchanter's Table",
 };
 
-const WOODEN_WEAPONS = new Set(['shortbow', 'crossbow', 'wooden_club', 'wooden_buckler']);
+const WOODEN_WEAPONS = new Set(['shortbow', 'crossbow', 'wooden_club', 'quarterstaff', 'wooden_buckler']);
 const PLATE_SETS = ['iron_', 'arc_knight_'];
 
 const defOf = (item) => (typeof item === 'string' ? ItemDefinitions[item] : (item && (item.definition || ItemDefinitions[item.defId || item.id] || (item.type ? item : null)))) || null;

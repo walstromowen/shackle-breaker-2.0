@@ -46,6 +46,7 @@ export const LootTableDefinitions = {
 
             // --- WEAPONS & SHIELDS (Standard Drop Rate) ---
             { id: "wooden_club", weight: 30, min: 1, max: 1 },
+            { id: "quarterstaff", weight: 15, min: 1, max: 1 },
             { id: "dagger", weight: 20, min: 1, max: 1 },
             { id: "shortsword", weight: 15, min: 1, max: 1 },
             { id: "handaxe", weight: 15, min: 1, max: 1 },
@@ -139,6 +140,7 @@ export const LootTableDefinitions = {
 
             // --- WEAPONS & SHIELDS (Standard Drop Rate) ---
             { id: "wooden_club", weight: 30, min: 1, max: 1 },
+            { id: "quarterstaff", weight: 15, min: 1, max: 1 },
             { id: "dagger", weight: 20, min: 1, max: 1 },
             { id: "shortsword", weight: 15, min: 1, max: 1 },
             { id: "handaxe", weight: 15, min: 1, max: 1 },
@@ -547,6 +549,7 @@ export const LootTableDefinitions = {
 
             // --- WEAPONS & SHIELDS (Standard Drop Rate) ---
             { id: "wooden_club", weight: 30, min: 1, max: 1 },
+            { id: "quarterstaff", weight: 15, min: 1, max: 1 },
             { id: "dagger", weight: 20, min: 1, max: 1 },
             { id: "shortsword", weight: 15, min: 1, max: 1 },
             { id: "handaxe", weight: 15, min: 1, max: 1 },
@@ -1585,7 +1588,7 @@ export const LootExclusionSets = {
     low_tier: [
         'plant_fibers', 'soft_wood', 'hard_wood', 'stone', 'flint', 'sand', 'wheat', 'cotton', 'bone',
         'tattered_hood', 'tattered_shirt', 'tattered_gloves', 'tattered_pants', 'tattered_boots',
-        'wooden_club', 'fur', 'salt', 'coal', 'copper_ore', 'tin_ore', 'iron_ore', 'leather', 'torch',
+        'wooden_club', 'quarterstaff', 'fur', 'salt', 'coal', 'copper_ore', 'tin_ore', 'iron_ore', 'leather', 'torch',
         'healing_herb', 'invigorating_herb', 'illuminating_herb', 'bandage', 'aloe', 'antidote', 'linen', 'copper_ingot',
     ],
 };

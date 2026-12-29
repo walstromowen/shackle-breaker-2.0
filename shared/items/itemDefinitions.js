@@ -42,6 +42,32 @@ export const ItemDefinitions = {
       5: { currency: 300, materials: { "bronze_ingot": 4, "iron_ingot": 4, "hard_wood": 8 } }
     }
   },
+  "quarterstaff": {
+    id: "quarterstaff",
+    name: "Quarterstaff",
+    slot: "twoHand",
+    type: "weapon",
+    description: "A straight pole of seasoned hardwood, banded with iron at both ends. A walking stick to anyone who asks, and it asks very little of whoever carries it.",
+    value: 180,
+    icon: { col: 16, row: 0 },
+    attack: { blunt: 6 },                // two hands on plain wood: well under the warhammer (9), for anyone who can lift it
+    requirements: { strength: 7 },
+    grantedAbilities: ["strike", "draw_insight"],
+    maxLevel: 5,
+    statGrowth: {
+      attack: { blunt: 3 }
+    },
+    abilityUnlocks: {
+      2: ["guard_break"],
+      3: ["bolster"]
+    },
+    upgradeCosts: {
+      2: { currency: 30, materials: { "hard_wood": 3, "soft_wood": 4 } },
+      3: { currency: 90, materials: { "hard_wood": 6, "stone": 6 } },
+      4: { currency: 180, materials: { "iron_ingot": 2, "hard_wood": 8 } },
+      5: { currency: 330, materials: { "bronze_ingot": 4, "iron_ingot": 4, "hard_wood": 10 } }
+    }
+  },
   "mace": {
     id: "mace",
     name: "Mace",

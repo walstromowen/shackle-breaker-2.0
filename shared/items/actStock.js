@@ -14,7 +14,7 @@ export const ACT_STOCK = {
                 { id: 'healing_herb', w: 6, qty: [2, 4] }, { id: 'invigorating_herb', w: 4, qty: [2, 3] }, { id: 'illuminating_herb', w: 4, qty: [2, 3] },
                 { id: 'bandage', w: 4, qty: [2, 4] }, { id: 'antidote', w: 3, qty: [1, 3] }, { id: 'torch', w: 3, qty: [1, 2] },
                 { id: 'throwing_knife', w: 3, qty: [2, 4] }, { id: 'hunting_arrows', w: 3, qty: [10, 20] }, { id: 'smoke_bomb', w: 2, qty: [1, 2] },
-                { id: 'dagger', w: 2 }, { id: 'cloth_hood', w: 2 }, { id: 'cloth_gloves', w: 2 }, { id: 'leather_bracers', w: 1.5 }, { id: 'leather_boots', w: 1.5 },
+                { id: 'dagger', w: 2 }, { id: 'quarterstaff', w: 1.5 }, { id: 'cloth_hood', w: 2 }, { id: 'cloth_gloves', w: 2 }, { id: 'leather_bracers', w: 1.5 }, { id: 'leather_boots', w: 1.5 },
                 { id: 'madmans_tooth_necklace', w: 0.6 },
             ] },
             2: { picks: 8, pool: [

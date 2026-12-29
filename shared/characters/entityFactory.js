@@ -80,6 +80,7 @@ export class EntityFactory {
 
         // Insight ranks (abilities/insights.js): what a character knows of magic from the start
         if (finalOverrides.insights) config.insights = { ...(config.insights || {}), ...finalOverrides.insights };
+        if (finalOverrides.classInsights) config.classInsights = { ...finalOverrides.classInsights };   // (of those, what a class taught: spells without the attack)
 
         if (finalOverrides.equipment) {
             config.equipment = { ...config.equipment, ...finalOverrides.equipment };
