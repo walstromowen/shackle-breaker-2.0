@@ -50,6 +50,7 @@ export const VOICED = {
     // the world's encounters: the narrator, and the few who speak
     a_disturbing_sight: [[/./, 'MADMAN']],          // the cursed madmen of the grass and the villages
     madman_spots_you: [[/./, 'MADMAN']],            // one who sees you coming
+    hanging_shroud: [],                             // the hanged of the Marionette Forest: the narrator only
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only

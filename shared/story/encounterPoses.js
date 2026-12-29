@@ -29,6 +29,7 @@ export const POSE_SETS = {
     outpost: ["gate", "horn", "breach", "yard", "beast", "open"],   // the storming of the Panzerian outpost, and the hatch in its yard
     dig: ["cabin", "torn", "wedge", "frieze", "stairs", "rift", "sit", "coat", "coal", "cist_kneel", "cist_fold"],   // the halls' fire and water, and the ride in the Maulwurf
     found: ["hands", "cape", "tracks", "tracks_blood"],   // things found: the hands in the glacier, Codey's cape, tracks in the snow
+    forest: ["still", "awake", "down", "tag"],   // the hanged of the Marionette Forest (encounters/hangingShroud.js)
 };
 
 /** encounter id -> { stage id -> pose (or set:pose) }, by set */

@@ -30,6 +30,7 @@ import { codey, strangerMark, pursuer, pursuerWon, outpostStorm, outpostBreach, 
 import { jaegerBridge, jaegerBridgeWon, outpostReturn, nikoliHalls, jaegerHalls, greatForge, greatForgeWon, hallsCistern, hallsCisternWon, maulwurf,
     digKennels, digEngines, digDeep, maulwurfTunnel, maulwurfLanded } from './encounters/story/maulwurf.js';
 import { glassHands } from './encounters/glassHands.js';
+import { hangingShroud } from './encounters/hangingShroud.js';
 import { outpostGarrisonDown } from './encounters/outpostGarrison.js';
 import { patrolDown } from './hunts.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
@@ -123,6 +124,7 @@ export const encounterDefinitions = {
     [digDeep.id]: digDeep,
     [maulwurfTunnel.id]: maulwurfTunnel,
     [maulwurfLanded.id]: maulwurfLanded,
+    [hangingShroud.id]: hangingShroud,   // in the trees of the Marionette Forest (AWAKE_MARIONETTE_TREE)
     [glassHands.id]: glassHands,   // in the hollows of the Glass Glacier (encounters/glassHands.js)
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm

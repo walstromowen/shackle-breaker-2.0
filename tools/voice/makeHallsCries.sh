@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The cries of the Panzerian halls' foes (frontend/src/assets/audio/sfx/cries/: tiger, beast_handler, war_construct and slag_fiend _cry.mp3; tigerCry,
+# The cries of the Panzerian halls' foes, and of the Marionette Forest's Hanging Shroud (frontend/src/assets/audio/sfx/cries/: tiger, beast_handler, war_construct and slag_fiend _cry.mp3; tigerCry,
 # beastHandlerCry, warConstructCry and slagFiendCry in frontend/src/main.js, each entity's crySound and deathSound both): ElevenLabs sound effects,
 # cut to 2.04 s like every other cry, faded out and levelled to -10 LUFS.
 #   bash tools/voice/makeHallsCries.sh [name ...]      (in a cloud session the network proxy supplies the key)
@@ -11,6 +11,7 @@ declare -A SOUNDS=(
   [beast_handler]="a large man shouting one wordless furious command through an iron muzzle, muffled and metallic, a heavy chain cracked like a whip, close up, no music"
   [war_construct]="a huge steam powered iron war machine lurching awake: a hard burst of steam, a deep iron groan like a bellow, pistons slamming twice, close up, no music"
   [slag_fiend]="a massive cursed blacksmith made of cooling slag letting out one deep pained bellow, molten rock cracking and hissing, one heavy hammer blow on an anvil, close up, no music"
+  [hanging_shroud]="thick rope creaking under a heavy swinging weight, then a long hoarse smothered human scream through sackcloth, close up, wet forest, no music"
 )
 make() {
   local name=$1 tmp; tmp=$(mktemp --suffix=.mp3)

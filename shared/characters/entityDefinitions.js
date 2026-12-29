@@ -1350,6 +1350,32 @@ export const ENTITY_DEFINITIONS = {
         tags: ["CONSTRUCT", "ARMORED", "PANZERIAN", "ELITE"]
     },
 
+    // Hanging Shroud (the Marionette Forest): one of the shackled whom Altus hanged in its last years, sewn into a sack, and it did not take. It has torn its arms and legs
+    // out of the sack and itself off the rope: slow on them, and strong in the hands. The sacking takes the weight out of a club; an edge goes through it, and it burns.
+    // Sheet: tools/art/heroPortraits.py; cry: tools/voice/makeHallsCries.sh.
+    "HANGING_SHROUD": {
+        ...BASE_ENTITY,
+        name: "Hanging Shroud",
+        level: 1,
+        frameSize: 128,
+        spritePortrait: "hangingShroudPortrait",
+        crySound: "hangingShroudCry",
+        deathSound: "hangingShroudCry",
+        statMultipliers: { hpPerVigor: 2.4, staminaPerDex: 2, insightPerAtt: 2 },
+        attributes: { vigor: 12, strength: 12, dexterity: 7, intelligence: 3, attunement: 8 },
+        baseStats: {
+            ...BASE_ENTITY.baseStats,
+            maxHp: 16, maxStamina: 22, maxInsight: 4, staminaRecovery: 3, insightRecovery: 1, speed: 4, critical: 0.06, corruption: 60, naturalCorruption: true,
+            baseDefense: { blunt: 5, slash: -2, pierce: 2, fire: -3, water: 2, dark: 4, light: -4 },
+            baseResistance: { blunt: 0.25, slash: -0.2, pierce: 0.1, fire: -0.3, dark: 0.35, light: -0.4 },
+            baseAttack: { blunt: 3, slash: 3.5, dark: 1 }
+        },
+        currencyReward: { min: 2, max: 10 },
+        lootTableId: "hanging_shroud_drops",
+        abilities: [...BASE_ENTITY.abilities, "claw", "wrap"],
+        tags: ["UNDEAD", "CURSED", "ALTERIAN"]
+    },
+
     // Slag Fiend: a Panzerian blacksmith who went shackled at his work and would not leave it. The slag cooled on him, the forge closed round his back,
     // and the curse made one thing of all three. He still hammers. Fire is his own; water and the cold crack him open.
     "SLAG_FIEND": {

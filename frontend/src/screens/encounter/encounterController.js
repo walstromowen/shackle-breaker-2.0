@@ -298,6 +298,7 @@ export class EncounterController extends BaseController {
         this.actionPhase = 'result';
         this.rollTimer = 3.5;
         this.skipMessageAnimation = false;
+        if (this.rollData.isSuccess) events.emit('PLAY_SFX', { id: 'chainSnap', volume: 0.5 });   // the shackle breaks open
         this.executeLogic();
       }
     } else if (this.actionPhase === 'result') {
@@ -1651,6 +1652,7 @@ export class EncounterController extends BaseController {
       hintPulse: this.hintPulse,
       actionPhase: this.actionPhase,
       rollTimer: this.rollTimer,
+      rollSpun: this.rollTicks.length ? Math.min(this.rollElapsed / this.rollTicks[this.rollTicks.length - 1], 1) : 0,   // how far the shackle's spin is, 0..1
       rollData: this.rollData,
       rollAttribute: this.pendingDecision && this.pendingDecision.attribute !== 'none' ? this.pendingDecision.attribute : null,
       mouse: this.mouse,

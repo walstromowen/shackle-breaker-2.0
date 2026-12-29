@@ -42,6 +42,10 @@ fall, when the player breaks out of the king's chain line. This page is a living
   shackled" (not "the rot", not "the way of the iron"). Iron on a wrist means a chain, not the madness itself.
   - **SECRET: the cause.** Nobody knew it at the time: the madness came from the **study of insight**, the magic the artifact brought. Never let a
     character state it as fact in the early acts (they may fear magic, or mock its users, but not know why the mad go mad).
+- **The hanged of the Marionette Forest**: at first the kingdom killed the shackled **silently**, to keep the people calm, and called it a fever. It did
+  not work. So in its **latter years** Altus began to **hang** them, in great numbers, in the forest south of the Blighted March, each sewn into a
+  sack with a number instead of a name. They hang there still, from trees everywhere, turning on their ropes like puppets: hence the forest's name.
+  The rope did not finish all of them: some **come alive** when anyone comes near (the **Hanging Shroud**; encounter `hanging_shroud`).
 - **The Royal Guard and the Arc Knights**: the old **royal guard** of Altus, commanded by Mentoras, used no magic. In the year leading up to the fall
   the king came to rely on his new **Arc Knights** instead: knights who infused their weapons and armour with the artifact's magic (the fire in
   their blades and plate). The old guard was phased out. The Arc Knights are the guard of the corrupted king now, the **enforcers of his will** in

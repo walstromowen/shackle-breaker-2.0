@@ -50,6 +50,7 @@ const NOTES = {
     WAR_CONSTRUCT: 'A warlord\'s armour, built to walk through a wall with nobody inside. Its orders were never taken back.',
     NAMUH_SHADOW: 'Somebody was standing here when the light came. It has forgotten who.',
     NAMUH_SHADOW_THIRST: 'It has no shape of its own left, so it takes a little of yours.',
+    HANGING_SHROUD: 'First Altus killed the shackled quietly, and called it a fever. When that no longer kept the people calm, it brought them here by the cartload, sewn into sacks. The rope did not finish all of them.',
     SLAG_FIEND: 'A Panzerian blacksmith the curse grafted into his own slag and forge. He is still at work.',
     PANZERKAMFER: 'A war beast plated by Panzerian smiths.',
     DARIUS_THE_GROVELER: 'He crawled for power and was given it.',

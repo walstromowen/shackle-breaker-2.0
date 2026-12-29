@@ -11,7 +11,7 @@
  */
 import { graphics } from '../../engine/graphics.js';
 
-const TILE_W = 256, TILE_H = 128;
+const TILE_W = 256, TILE_H = 128, MARGIN = 4;
 
 // mulberry32: a small seeded random number generator
 function rng(seed) {
@@ -59,7 +59,8 @@ function makeTile(seed, { thread, bodyShare, cellsX, cellsY }, look) {
     const rand = rng(seed);
     const octaves = [1, 2, 4, 8].map((k) => ({ weight: 1 / k, lattice: makeLattice(cellsX * k, cellsY * k, rand) }));
     const warpX = makeLattice(3, 4, rand), warpY = makeLattice(3, 4, rand);
-    const canvas = makeCanvas(TILE_W, TILE_H);
+    // The tile twice over, side by side, and a few columns more: however far it has slid, one piece cut out of it covers the screen (drawSmoke)
+    const canvas = makeCanvas(TILE_W * 2 + MARGIN * 2, TILE_H);
     const g = canvas.getContext('2d');
     const img = g.createImageData(TILE_W, TILE_H);
     const totalWeight = octaves.reduce((s, o) => s + o.weight, 0);
@@ -82,7 +83,7 @@ function makeTile(seed, { thread, bodyShare, cellsX, cellsY }, look) {
             img.data[i + 3] = Math.round(Math.max(0, Math.min(1, a)) * 255);
         }
     }
-    g.putImageData(img, 0, 0);
+    for (let x = MARGIN - TILE_W; x < canvas.width; x += TILE_W) g.putImageData(img, x, 0);
     return canvas;
 }
 
@@ -123,16 +124,14 @@ export function drawSmoke(ctx, now, width, height, alpha = 1, wisp = false) {
         const drawW = width * layer.spread;
         const y0 = height * layer.band[0] + Math.sin(now * 0.21 + i * 2.1) * height * layer.bob;
         const bandH = height * (layer.band[1] - layer.band[0]);
-        const shift = (((now * layer.speed) % drawW) + drawW) % drawW;       // always 0..drawW, so the second copy always covers the gap
+        // the piece of the strip the screen shows, slid along by the clock. (Two copies laid edge to edge on the canvas showed a dark upright line where
+        // they met: at a fraction of a pixel neither edge covers it. A spread is 1 or more, so the piece is never wider than a tile.)
+        const from = MARGIN + ((((-now * layer.speed) % drawW) + drawW) % drawW) / drawW * TILE_W, across = TILE_W / layer.spread;
         const mix = 0.5 + 0.5 * Math.sin((now / layer.period) * Math.PI * 2 + i);   // 0..1: how much of tile b over tile a
         for (const [tile, share] of [[made[i].a, 1 - mix], [made[i].b, mix]]) {
             ctx.globalAlpha = alpha * layer.alpha * share;
             if (ctx.globalAlpha < 0.01) continue;
-            for (let copy = -1; copy <= 1; copy++) {
-                const x = shift + copy * drawW - drawW;
-                if (x + drawW < 0 || x > width) continue;
-                ctx.drawImage(tile, 0, 0, TILE_W, TILE_H, x, y0, drawW, bandH);
-            }
+            ctx.drawImage(tile, from, 0, across, TILE_H, 0, y0, width, bandH);
         }
     });
     ctx.restore();

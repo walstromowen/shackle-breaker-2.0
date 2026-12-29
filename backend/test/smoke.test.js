@@ -27,19 +27,14 @@ test('it draws with the screen blend, inside the picture, and the layers cover t
     for (const now of [0, 3.3, 41, 250.7]) {
         const { ctx, calls } = recorder();
         drawSmoke(ctx, now, 1920, 1080);
-        assert.ok(calls.length >= 6, 'both tiles of every layer are drawn');
+        assert.ok(calls.length >= 3 && calls.length <= 6, 'one or both tiles of every layer are drawn');
         assert.ok(calls.every(c => c.op === 'screen'));
         assert.ok(calls.every(c => c.alpha > 0 && c.alpha <= 1));
         assert.ok(calls.every(c => c.a[6] >= -1080 * 0.2 && c.a[6] + c.a[8] <= 1080 * 1.2), 'each band is on the screen');
-        // every layer: the pieces drawn for it span 0..1920 without a gap
-        const byBand = new Map();
-        for (const c of calls) { const key = `${c.a[6].toFixed(1)}|${c.a[8].toFixed(1)}`; (byBand.get(key) || byBand.set(key, []).get(key)).push([c.a[5], c.a[5] + c.a[7]]); }
-        for (const spans of byBand.values()) {
-            const sorted = spans.sort((p, q) => p[0] - q[0]);
-            assert.ok(sorted[0][0] <= 0.5, `starts at or left of the edge (${sorted[0][0]})`);
-            let reach = sorted[0][1];
-            for (const s of sorted.slice(1)) { assert.ok(s[0] <= reach + 0.5, 'no gap'); reach = Math.max(reach, s[1]); }
-            assert.ok(reach >= 1920 - 0.5, `reaches the far edge (${reach})`);
+        // every layer is one piece from edge to edge, never two side by side: where two met, a dark upright line showed
+        for (const { a: [tile, sx, , sw, , dx, , dw] } of calls) {
+            assert.ok(dx <= 0 && dx + dw >= 1920, 'from edge to edge');
+            assert.ok(sx >= 1 && sx + sw <= tile.width - 1, `cut from inside its tile (${sx} + ${sw} of ${tile.width})`);
         }
     }
 });
@@ -48,7 +43,7 @@ test('the smoke moves: the same call a little later draws somewhere else', () =>
     const a = recorder(), b = recorder();
     drawSmoke(a.ctx, 10, 1920, 1080);
     drawSmoke(b.ctx, 12, 1920, 1080);
-    assert.notDeepEqual(a.calls.map(c => c.a[5]), b.calls.map(c => c.a[5]));
+    assert.notDeepEqual(a.calls.map(c => c.a[1]), b.calls.map(c => c.a[1]));
 });
 
 test('the wisp look is made separately (six more tiles, once) and draws just the same way', () => {

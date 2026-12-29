@@ -22,6 +22,8 @@ const npcBody = (entityId, facing = 'DOWN') => {
 const SLAB = { spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } };
 const glassCrag = (sheet, w, h) => ({ sheet, spriteX: 0, spriteY: 0, width: w, height: h, isSolid: true, isGround: false, isAnchor: true, blocksLight: 3,
     hitboxes: [{ xOffset: 0, yOffset: -1, w, h: 2 }], clearance: { left: 1, right: w, up: h - 1, down: 1 } });
+/* a great tree the hanged are in: 7 cells across and 8 high as it is drawn; it stands on 5, its trunk on 3, a cell up from its lowest root */
+const hangingTree = (sheet) => ({ sheet, spriteX: 0, spriteY: 0, width: 5, height: 8, frames: 8, speed: 0.4, offbeat: true, rootBand: 36, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 3, h: 2 } });
 export const MAP_OBJECTS_DEFINITIONS = {
     // --- GROUND DECORATION ---
     GRASS_COVERAGE_1: { sheet: 'objGrassCoverage1', spriteX: 6, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
@@ -181,9 +183,13 @@ export const MAP_OBJECTS_DEFINITIONS = {
     WASTES_BOULDER_2: { sheet: 'objWastesBoulder2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     SWAMP_BOULDER_1: { sheet: 'objSwampBoulder1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
     SWAMP_BOULDER_2: { sheet: 'objSwampBoulder2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'HARVEST', tool: 'pickaxe', itemId: 'stone', amount: 3, duration: 2.5 } },
-    // the Marionette Forest's (tools/art/marionetteTileset.py): a tree from which one man or two hang by chains, and are made to move (which of the five drawings: treeArt.js; each
-    // keeps its own time: `offbeat`). Nobody cuts it down. And reeds about the bogs.
-    MARIONETTE_TREE: { sheet: 'objMarionette_1', spriteX: 0, spriteY: 0, width: 3, height: 3, frames: 16, speed: 0.15, offbeat: true, rootBand: 24, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: 0, w: 1, h: 1 } },
+    // the Marionette Forest's (tools/art/marionetteTileset.py): the trees the hanged are in, sewn into their sacks, two to four to a tree (which drawing: treeArt.js; each
+    // keeps its own time: `offbeat`). Nobody cuts them down. In a few one is not dead (AWAKE_: encounters/hangingShroud.js, within 2 tiles); after it, the same tree with him
+    // hanging still (QUIET_) or gone (CUT_). And reeds about the bogs.
+    MARIONETTE_TREE: hangingTree('objMarionette_1'),
+    AWAKE_MARIONETTE_TREE: { ...hangingTree('objMarionetteAwake_1'), frames: 16, speed: 0.11, interaction: { type: 'ENCOUNTER', id: 'hanging_shroud', triggerRadius: 2 } },
+    QUIET_MARIONETTE_TREE: hangingTree('objMarionetteQuiet_1'),
+    CUT_MARIONETTE_TREE: hangingTree('objMarionetteCut_1'),
     SWAMP_REEDS_1: { sheet: 'objSwampReeds1', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
     SWAMP_REEDS_2: { sheet: 'objSwampReeds2', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
     SWAMP_REEDS_3: { sheet: 'objSwampReeds3', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
@@ -742,7 +748,7 @@ MAP_OBJECTS_DEFINITIONS.OUTPOST_BRAZIER = MAP_OBJECTS_DEFINITIONS.STANDING_TORCH
    ('crown'), a piece of a run (a fence, a fort's wall) a straight strip ('strip'), the rest a pool round their foot ('pool').
    None: what is part of the terrain or of a wall (doors, gates, cave mouths, stairs, a castle's and an outpost's own towers), and what lies flat (rugs,
    tracks, tufts of grass, plates, traps), so an object that is ground (isGround) only has one if it is named here. A person or a beast has its own. */
-const CROWNS = ['MARIONETTE_TREE', 'PINE_TREE', 'SNOWY_PINE_TREE', 'OAK_TREE_1', 'DEAD_TREE'];
+const CROWNS = ['MARIONETTE_TREE', 'AWAKE_MARIONETTE_TREE', 'QUIET_MARIONETTE_TREE', 'CUT_MARIONETTE_TREE', 'PINE_TREE', 'SNOWY_PINE_TREE', 'OAK_TREE_1', 'DEAD_TREE'];
 const STRIPS = /^(WOODEN_FENCE_[HVTB]|FORT_PALISADE_|FORT_GATE$|FORT_BARRICADE_)/;
 const NO_SHADE = /DOOR|EXIT|_ENTRANCE|GATEWAY|CATACOMB|^CASTLE_(TOWER_|KEEP|GATEHOUSE)|^OUTPOST_(TOWER_|GATE_)|^BOSS_LEVER|^FIREPLACE$/;
 const LOW = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'FLINT_ROCK', 'DESERT_SKULL', 'BONE_PILE', 'HEALING_HERB', 'ALOE_PLANT',

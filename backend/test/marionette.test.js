@@ -1,5 +1,6 @@
 // backend/test/marionette.test.js: `npm test`. The Marionette Forest (biomes MARIONETTE_FOREST, MARIONETTE_BOG: world/worldMap.js, world/landPlan.js MIRE): the rainy
-// swamp south of the Blighted March, with men hung from its trees like puppets. And what the lands are called.
+// swamp south of the Blighted March, the shackled whom Altus hanged there in its last years in its
+// trees, sewn into sacks, some of them not dead (HANGING_SHROUD; encounters/hangingShroud.js). And what the lands are called.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,6 +10,11 @@ import { TimeSystem } from '../../shared/world/timeSystem.js';
 import { TREE_ART } from '../../shared/world/treeArt.js';
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../shared/world/mapObjectDefinitions.js';
+import { SpawnTableDefinitions as SPAWN_TABLES } from '../../shared/battle/spawnTableDefinitions.js';
+import { LootTableDefinitions as LOOT_TABLES } from '../../shared/items/lootTableDefinitions.js';
+import { ENTITY_DEFINITIONS as ENTITY } from '../../shared/characters/entityDefinitions.js';
+import { EntityFactory } from '../../shared/characters/entityFactory.js';
+import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
 
 const quiet = (fn) => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
 const world = (seed) => quiet(() => { gameState.seed = seed; resetWorldForNewGame(); return new WorldManager(); });
@@ -66,21 +72,32 @@ test('it always rains there', () => {
     for (const id of ['MARIONETTE_FOREST', 'MARIONETTE_BOG']) assert.equal(TimeSystem.permanentWeatherFor(id), 'RAIN');
 });
 
-test('flat, muddy and wet: mud and bogs, no cliffs, and trees everywhere, many with a man hung from them', () => {
+test('flat, muddy and wet: mud and bogs, no cliffs, and trees everywhere, great ones among them with the hanged in them, and in a few of those one who is not dead', () => {
     for (const seed of SEEDS) {
-        const w = world(seed), T = w.terrain, m = T.map.centre, x0 = m.x - 80, y0 = m.y + 860, n = {}, k = { mud: 0, bog: 0, deep: 0, all: 0 };
+        const w = world(seed), T = w.terrain, m = T.map.centre, x0 = m.x - 80, y0 = m.y + 860, n = {}, k = { mud: 0, bog: 0, deep: 0, all: 0 }, stands = new Map(), great = [], seen = new Set();
         quiet(() => { for (let r = y0; r < y0 + 160; r++) for (let c = x0; c < x0 + 160; c++) {
             const id = T.getBiomeAt(c, r).id, l = T._getLevel(c, r);
             if (!swamp(id)) continue;
             k.all++; assert.ok(l <= 2, `${seed}: ${c},${r}: level ${l}`);
             if (id === 'MARIONETTE_BOG') { k.bog++; if (l === 0) k.deep++; } else if (l === 1) k.mud++;
             const o = w.getObjectAt(c, r);
-            if (o && o.id) { n[o.id] = (n[o.id] || 0) + 1; if (/TREE/.test(o.id)) assert.ok(l === 2, `${o.id} at ${c},${r} on level ${l}`); }
+            if (!o || !o.id || seen.has(o)) continue;
+            seen.add(o);   // (it answers for every cell a thing blocks)
+            n[o.id] = (n[o.id] || 0) + 1;
+            if (!/TREE/.test(o.id)) continue;
+            assert.ok(l === 2, `${o.id} at ${c},${r} on level ${l}`);
+            for (let q = 0; q < MAP_OBJECTS_DEFINITIONS[o.id].width; q++) stands.set(`${o.col + q},${o.row}`, `${o.id} ${o.col},${o.row}`);
+            if (/MARIONETTE/.test(o.id)) great.push([o.col, o.row]);
         } });
-        const trees = n.OAK_TREE_1 + n.PINE_TREE + n.DEAD_TREE + n.MARIONETTE_TREE;
+        for (const [c, r] of great) for (let q = 0; q < 10; q++) {   // (no tree stands in one of the great ones)
+            const at = stands.get(`${c + q % 5},${r - (q > 4)}`);
+            assert.ok(!at || at.endsWith(` ${c},${r}`), `${seed}: ${at} stands in the great tree at ${c},${r}`);
+        }
+        const trees = n.OAK_TREE_1 + n.PINE_TREE + n.DEAD_TREE + n.MARIONETTE_TREE + n.AWAKE_MARIONETTE_TREE, hung = n.MARIONETTE_TREE + n.AWAKE_MARIONETTE_TREE;
         assert.ok(k.mud > k.all * 0.12 && k.bog > k.all * 0.05 && k.bog < k.all * 0.35 && k.deep > 0, `${seed}: ${JSON.stringify(k)}`);
-        assert.ok(trees > k.all * 0.035, `${seed}: ${trees} trees`);
-        assert.ok(n.MARIONETTE_TREE > 50 && n.MARIONETTE_TREE < trees * 0.2, `${seed}: ${n.MARIONETTE_TREE} of ${trees}`);
+        assert.ok(trees > k.all * 0.015, `${seed}: ${trees} trees`);
+        assert.ok(hung > k.all / 600 && hung < trees * 0.25, `${seed}: ${hung} of ${trees} trees on ${k.all} cells`);
+        assert.ok(n.AWAKE_MARIONETTE_TREE > 0 && n.AWAKE_MARIONETTE_TREE < hung * 0.3, `${seed}: ${n.AWAKE_MARIONETTE_TREE} of ${hung} awake`);
     }
 });
 
@@ -95,17 +112,22 @@ test('its places can be walked to from one another, and it from the start', () =
     }
 });
 
-test('the hanging men move: every drawing of them has all its frames, and two of them side by side are not in step', () => {
-    const d = MAP_OBJECTS_DEFINITIONS.MARIONETTE_TREE, main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8'), art = TREE_ART.MARIONETTE_FOREST[d.sheet];
-    assert.ok(d.frames === 16 && d.offbeat && d.isSolid && !d.interaction);
-    assert.equal(art.length, 5);
-    for (const key of art) {
-        const m = main.match(new RegExp(`\\b${key}:\\s*'\\./([^']+)'`)), png = fs.readFileSync(new URL(`../../frontend/src/${m[1]}`, import.meta.url)), w = png.readUInt32BE(16);
-        assert.ok(w === 16 * 128 || w === 16 * 96, `${key}: ${w} px`);
+test('the hanged turn on their ropes: every drawing of them has all its frames, and two of them side by side are not in step', () => {
+    const O = MAP_OBJECTS_DEFINITIONS, main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
+    // (the three below are the same trees in the same order, so that one turns into the other where it stands)
+    for (const [id, count] of [['MARIONETTE_TREE', 9], ['AWAKE_MARIONETTE_TREE', 3], ['QUIET_MARIONETTE_TREE', 3], ['CUT_MARIONETTE_TREE', 3]]) {
+        const d = O[id], art = TREE_ART.MARIONETTE_FOREST[d.sheet];
+        assert.ok(d.frames === (d.interaction ? 16 : 8) && d.offbeat && d.isSolid, id);
+        assert.equal(!!d.interaction, id === 'AWAKE_MARIONETTE_TREE', id);
+        assert.equal(art.length, count, id);
+        for (const key of art) {
+            const m = main.match(new RegExp(`\\b${key}:\\s*'\\./([^']+)'`)), png = fs.readFileSync(new URL(`../../frontend/src/${m[1]}`, import.meta.url)), w = png.readUInt32BE(16);
+            assert.ok(w === d.frames * 224 && png.readUInt32BE(20) > 220, `${key}: ${w} px`);   // (as big as whom they bear asks for)
+        }
     }
 });
 
-test('all its things are drawn from sheets that are there, and nobody is met there yet', () => {
+test('all its things are drawn from sheets that are there, and only the hanged are met there', () => {
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
     const file = (key) => { const m = main.match(new RegExp(`\\b${key}:\\s*'\\./([^']+)'`)); assert.ok(m, `${key} is loaded`); assert.ok(fs.existsSync(new URL(`../../frontend/src/${m[1]}`, import.meta.url)), m[1]); };
     for (const id of ['MARIONETTE_FOREST', 'MARIONETTE_BOG']) {
@@ -115,10 +137,36 @@ test('all its things are drawn from sheets that are there, and nobody is met the
     }
     Object.values(TREE_ART.MARIONETTE_FOREST).flat().forEach(file);
     for (const id of Object.keys(MAP_OBJECTS_DEFINITIONS).filter((k) => /^SWAMP_/.test(k))) file(MAP_OBJECTS_DEFINITIONS[id].sheet);
-    // nobody to fight and nothing to come upon there, for now
+    // the hanged who are not dead, in fights and in their trees, and nobody else
+    assert.deepEqual([...new Set(SPAWN_TABLES.marionette_forest_battles.pools.flatMap((p) => p.members.map((m) => m.id)))], ['HANGING_SHROUD']);
     for (const id of ['MARIONETTE_FOREST', 'MARIONETTE_BOG']) {
         const b = BIOME_DEFINITIONS[id];
-        assert.ok(!b.battles.tables && !b.battles.rate && !b.encounters.pools.length, `${id}: no fights, no chance encounters`);
+        assert.deepEqual(b.battles.tables, { day: 'marionette_forest_battles' }, id);
+        assert.ok(b.battles.rate > 0 && !b.encounters.pools.length, `${id}: no chance encounters`);
         for (const r of Object.values(b.mapObjects).flat()) for (const o of [r.id, ...(r.pool || [])]) if (o) assert.notEqual((MAP_OBJECTS_DEFINITIONS[o].interaction || {}).type, 'ENCOUNTER', `${id}: ${o}`);
     }
+});
+
+test('the Hanging Shroud has come down off its rope: slow, hard to club and easy to cut or burn; and it has its loot', () => {
+    const e = quiet(() => EntityFactory.create('HANGING_SHROUD', { level: 5 }));
+    assert.ok(e && e.tags.includes('UNDEAD') && !e.tags.includes('FLOATING'));
+    const r = ENTITY.HANGING_SHROUD.baseStats.baseResistance;
+    assert.ok(r.blunt > 0 && r.slash < 0 && r.fire < 0 && r.light < 0);
+    assert.ok(LOOT_TABLES[ENTITY.HANGING_SHROUD.lootTableId]);
+});
+
+test('hanging_shroud: every way out of it leaves the tree changed, and a failed try ends in the fight', () => {
+    const { stages, initialStage } = encounterDefinitions.hanging_shroud, trees = ['QUIET_MARIONETTE_TREE', 'CUT_MARIONETTE_TREE'];
+    const walk = (id, seen = new Set()) => {
+        if (seen.has(id)) return seen;
+        seen.add(id); assert.ok(stages[id], id);
+        for (const d of stages[id].decisions) for (const o of [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])]) {
+            const next = o.results.find((x) => x.type === 'ADVANCE_STAGE'), left = o.results.find((x) => x.type === 'REPLACE_OBJECT');
+            if (next) walk(next.payload.stageId, seen); else assert.ok(left && trees.includes(left.payload.objectId), `${id}: ${d.text}`);
+        }
+        for (const d of stages[id].decisions) for (const o of d.failureOutcomes || []) assert.equal(o.results.find((x) => x.type === 'ADVANCE_STAGE').payload.stageId, 'wakes');
+        return seen;
+    };
+    assert.equal(walk(initialStage).size, Object.keys(stages).length);
+    assert.ok(stages.wakes.decisions[0].outcomes[0].results.some((x) => x.type === 'START_BATTLE'));
 });

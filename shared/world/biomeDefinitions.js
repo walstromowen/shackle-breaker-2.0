@@ -899,7 +899,8 @@ BIOME_DEFINITIONS.NAMUH_RAVINE = {
 };
 
 /* The Marionette Forest (world/worldMap.js; world/landPlan.js MIRE): the swamp under the Blighted March, where it never stops raining. Thick with trees, its paths
-   churned to mud, bogs between them (MARIONETTE_BOG); and from the trees men hang in chains, and something works them like puppets (MARIONETTE_TREE). Its art:
+   churned to mud, bogs between them (MARIONETTE_BOG); and in the trees hang the shackled whom Altus put to death here in its last years, sewn into sacks
+   (MARIONETTE_TREE), and not all of them dead (AWAKE_MARIONETTE_TREE, HANGING_SHROUD). Its art:
    tools/art/marionetteTileset.py. Nobody has built here. */
 BIOME_DEFINITIONS.MARIONETTE_FOREST = {
     ...BIOME_DEFINITIONS.PLAINS,
@@ -936,7 +937,7 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
         ],
     },
     encounters: { rate: 0.0025, type: 'time_weighted', pools: [] } /* (the rate stays for the Shackling, as in the mountains) */,
-    battles: { rate: 0, tables: null } /* nobody to fight and nothing to come upon here yet */,
+    battles: { rate: 0.01, tables: { day: 'marionette_forest_battles' } },
 };
 
 /* a bog in it (LandPlan.bogAt): the same land under still brown water (SeaRenderer, `look: 'bog'`), waded through at its edges, too deep in its middle */

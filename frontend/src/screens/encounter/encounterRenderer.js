@@ -45,6 +45,9 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const ease = (p) => p * p * (3 - 2 * p);
 const PLACE_FADE_MS = 1200;
 
+// The shackle of a skill check (tools/art/shackleRoll.py): px of a frame, frames to a row, once round, and breaking open (how many a second); how often it goes round in a roll
+const SHACKLE = { cell: 176, cols: 12, turn: 36, open: 12, openRate: 26, turns: 5 };
+
 export class EncounterRenderer {
     constructor(config, loader) {
         this.config = config;
@@ -445,9 +448,9 @@ export class EncounterRenderer {
         ctx.restore();
     }
 
-    /** The skill check: the scene dims and the dice come forward, with what is added to them on one side and what has to be reached on the other. */
+    /** The skill check: the scene dims and a shackle comes forward with the roll in it, what is added to it on one side and what has to be reached on the other. */
     drawRoll(ctx, ui, state, focusId, W, H) {
-        const { actionPhase, rollData, rollTimer, rollAttribute, holdProgress = 0, hintPulse = 0 } = state;
+        const { actionPhase, rollData, rollTimer, rollAttribute, rollSpun = 0, holdProgress = 0, hintPulse = 0 } = state;
         const { displayVal, mod, dc, isSuccess } = rollData;
         const C = UITheme.colors, w = 900, h = 600, x = (W - w) / 2, y = (H - h) / 2, cx = W / 2, cy = y + 330;
         ctx.save();
@@ -465,7 +468,7 @@ export class EncounterRenderer {
         ui.drawText(name, cx, y + 122, STAGE_FONT.heading.replace('76px', '60px'), C.textMain, 'center');
         ui.drawRule(x + 120, y + 150, w - 240, C.textHighlight);
 
-        // how far this phase is, and what swells in it: the modifier first, then the dice it is added to; the result beats three times and settles
+        // how far this phase is, and what swells in it: the modifier first, then the roll it is added to; the result beats three times and settles
         let modSwell = 0, diceSwell = 0, beat = 0, shown = displayVal;
         if (actionPhase === 'apply_mod') {
             const p = clamp01(1 - rollTimer / 2.5), first = Math.min(p / 0.5, 1);
@@ -493,40 +496,26 @@ export class EncounterRenderer {
         side('Modifier', mod >= 0 ? `+${mod}` : `${mod}`, cx - 290, actionPhase === 'apply_mod' ? (mod >= 0 ? C.success : C.failure) : C.textMain, modSwell);
         side('Threshold', `${dc}`, cx + 290, C.textMain);
 
-        // the d20, seen face on
+        // the shackle, the number in its open middle: it sways until the roll, spins and slows to face the player, and at the end breaks open or holds
+        const swell = 1 + diceSwell * 0.12 + beat * 0.1, since = done ? 3.5 - rollTimer : 0, now = performance.now() / 1000;
+        let frame = 0, shake = 0;
+        if (actionPhase === 'wait_for_roll') frame = Math.round(Math.sin(now * 1.3) * 2);
+        else if (actionPhase === 'rolling') frame = Math.floor((1 - (1 - rollSpun) ** 3) * SHACKLE.turns * SHACKLE.turn);
+        else if (done && !isSuccess) shake = Math.sin(since * 70) * 7 * Math.max(0, 1 - since / 0.45);
+        frame = done && isSuccess ? SHACKLE.turn + Math.min(Math.floor(since * SHACKLE.openRate), SHACKLE.open - 1) : ((frame % SHACKLE.turn) + SHACKLE.turn) % SHACKLE.turn;
         ctx.save();
-        ctx.translate(cx, cy);
-        const swell = 1 + diceSwell * 0.2 + beat * 0.25;
+        ctx.translate(cx + shake, cy);
         ctx.scale(swell, swell);
-        if (done) { ctx.shadowColor = verdict; ctx.shadowBlur = 30 + 50 * beat; }
-        else if (diceSwell > 0) { ctx.shadowColor = verdict; ctx.shadowBlur = 60 * diceSwell; }
-        const R = 124, r = 84;
-        const hex = Array.from({ length: 6 }, (_, i) => [R * Math.sin(i * Math.PI / 3), -R * Math.cos(i * Math.PI / 3)]);
-        const tri = Array.from({ length: 3 }, (_, i) => [r * Math.sin(i * 2 * Math.PI / 3), -r * Math.cos(i * 2 * Math.PI / 3)]);
-        ctx.beginPath();
-        hex.forEach(([px, py]) => ctx.lineTo(px, py));
-        ctx.closePath();
-        const body = ctx.createLinearGradient(0, -R, 0, R);
-        body.addColorStop(0, '#1d1b1a');
-        body.addColorStop(1, '#0a0a0c');
-        ctx.fillStyle = body;
-        ctx.fill();
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 4;
-        ctx.lineJoin = 'round';
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        ctx.globalAlpha = 0.3;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        tri.forEach(([px, py], i) => {
-            const [nx, ny] = tri[(i + 1) % 3];
-            ctx.moveTo(px, py); ctx.lineTo(nx, ny);
-            for (const j of [i * 2 + 5, i * 2, i * 2 + 1]) { ctx.moveTo(px, py); ctx.lineTo(...hex[j % 6]); }
-        });
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-        ui.drawText(`${shown}`, 0, 4, UITheme.fonts.display.replace('104px', '88px'), color, 'center', 'middle');
+        const sheet = this.loader ? this.loader.get('shackleRoll') : null, n = SHACKLE.cell;
+        if (sheet) {
+            if (done) { ctx.shadowColor = verdict; ctx.shadowBlur = 22 + 40 * beat; }
+            else if (diceSwell > 0) { ctx.shadowColor = verdict; ctx.shadowBlur = 50 * diceSwell; }
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(sheet, (frame % SHACKLE.cols) * n, Math.floor(frame / SHACKLE.cols) * n, n, n, -n, -n + 8, n * 2, n * 2);
+        }
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';   // (read over the iron as it goes by)
+        ctx.shadowBlur = 14;
+        for (let k = 0; k < 2; k++) ui.drawText(`${shown}`, 0, 4, UITheme.fonts.display.replace('104px', '88px'), color, 'center', 'middle');
         ctx.restore();
 
         if (actionPhase === 'wait_for_roll') {

@@ -15,6 +15,7 @@ export const SMALL_THINGS = {
     poses_cold: ['3,0', '6,0'],                                                    // the cold fire, the frozen man's pack
     poses_caves: ['3,0', '4,0', '5,0', '6,0'],                                     // the satchel, the chest in its web
     poses_dig: ['8,0'],                                                            // the living coal
+    poses_forest: ['3,0'],                                                         // the tag on the sack; not whoever is in it
     poses_found: ['1,0'],                                                          // the torn cape
 };
 

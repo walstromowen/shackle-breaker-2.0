@@ -100,15 +100,16 @@ export const CREATION_DATA = {
     ],
     // Each look has a male and a female version: the sprites on the entry are the male's, `female` holds the female's (the SEX row, under LOOK,
     // picks between them). The Shadow Caster, shrouded, names its own sheets for both.
+    // `unfinished`: its art is not all there yet, so it is not offered (nor given to a mercenary).
     APPEARANCES: [
         { label: "Legionary", spritePortrait: "legionaryHeroPortrait", spriteOverworld: "legionaryHeroSprite", female: { spritePortrait: "legionaryHeroFemalePortrait", spriteOverworld: "legionaryHeroFemaleSprite" } },
         { label: "Warlord", spritePortrait: "warlordHeroPortrait", spriteOverworld: "warlordHeroSprite", female: { spritePortrait: "warlordHeroFemalePortrait", spriteOverworld: "warlordHeroFemaleSprite" } },
         { label: "Nightblade", spritePortrait: "nightbladeHeroPortrait", spriteOverworld: "nightbladeHeroSprite", female: { spritePortrait: "nightbladeHeroFemalePortrait", spriteOverworld: "nightbladeHeroFemaleSprite" } },
-        { label: "Avalancher", spritePortrait: "avalancherHeroPortrait", spriteOverworld: "avalancherHeroSprite", female: { spritePortrait: "avalancherHeroFemalePortrait", spriteOverworld: "avalancherHeroFemaleSprite" } },
-        { label: "Artificer", spritePortrait: "artificerHeroPortrait", spriteOverworld: "artificerHeroSprite", female: { spritePortrait: "artificerHeroFemalePortrait", spriteOverworld: "artificerHeroFemaleSprite" } },
+        { label: "Avalancher", unfinished: true, spritePortrait: "avalancherHeroPortrait", spriteOverworld: "avalancherHeroSprite", female: { spritePortrait: "avalancherHeroFemalePortrait", spriteOverworld: "avalancherHeroFemaleSprite" } },
+        { label: "Artificer", unfinished: true, spritePortrait: "artificerHeroPortrait", spriteOverworld: "artificerHeroSprite", female: { spritePortrait: "artificerHeroFemalePortrait", spriteOverworld: "artificerHeroFemaleSprite" } },
         // a Namuh spellsword, shrouded head to foot: the same sheets whichever the SEX row says
-        { label: "Shadow Caster", spritePortrait: "shadowCasterHeroPortrait", spriteOverworld: "shadowCasterHeroSprite", female: { spritePortrait: "shadowCasterHeroPortrait", spriteOverworld: "shadowCasterHeroSprite" } },
-    ],
+        { label: "Shadow Caster", unfinished: true, spritePortrait: "shadowCasterHeroPortrait", spriteOverworld: "shadowCasterHeroSprite", female: { spritePortrait: "shadowCasterHeroPortrait", spriteOverworld: "shadowCasterHeroSprite" } },
+    ].filter((look) => !look.unfinished),
     SEXES: [
         { id: "male", label: "Male" },
         { id: "female", label: "Female" }

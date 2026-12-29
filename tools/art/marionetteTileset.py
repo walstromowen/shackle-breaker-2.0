@@ -6,8 +6,9 @@ Tiles    the caves' sheets recoloured as the Craters' are: wet dark rock, mud  -
 Ground   moss.png, the Blighted March's ground gone sodden and green; mud.png, its paths churned up, with standing water in the hollows  -> .../material/
 Bogs     bog_shallow.png, bog_deep.png: what moves on the water (SeaRenderer, `look: 'bog'`): the rings the rain makes, 12 frames of 256 px
 Trees    the plains' oaks, pines and dead trees, dark and hung with moss  -> mapObjects/swamp17/
-Men      objMarionette_1..5.png, FRAMES frames side by side: a man hung from a tree by chains at his shoulders, wrists and knees, and something at the other
-         end of them. His head and body are the madman's own (sprites/madman), his limbs are drawn here, joint by joint.
+Hanged   objMarionette_1..9.png, 8 frames side by side: the dead sewn into sacks, two to four to a tree, turning on their ropes; objMarionetteAwake_1..3.png,
+         one of them is not dead (16 frames); objMarionetteQuiet_1..3.png, the same trees while he hangs still; objMarionetteCut_1..3.png, once he has come down. 
+         The trees are great ones, to the scale of whom they bear, 224 px wide (sources/hanging_trees), and like the sacks (sources/hanging_bags) PixelLab's.
 Others   boulders, small stones, reeds  -> objSwampBoulder*.png, objSmallRocks*Swamp.png, objSwampReeds*.png
 """
 import os, sys
@@ -23,7 +24,6 @@ MOSS = [(0, (10, 13, 9)), (30, (32, 38, 26)), (57, (58, 67, 42)), (80, (80, 90, 
 MUD = [(0, (13, 9, 7)), (30, (38, 28, 22)), (57, (68, 51, 39)), (80, (92, 70, 54)), (130, (134, 108, 86)), (255, (190, 168, 142))]
 LEAF = [(0, (8, 11, 9)), (50, (24, 32, 24)), (90, (44, 56, 36)), (130, (70, 82, 48)), (170, (100, 110, 64)), (255, (150, 156, 100))]
 BARK = [(0, (8, 7, 6)), (40, (24, 21, 18)), (80, (48, 42, 34)), (120, (76, 68, 54)), (170, (110, 102, 82)), (255, (160, 154, 128))]
-CHAIN = [(132, 118, 100), (66, 54, 46)]
 
 def around(shape, cells, seed):
     """smooth noise, seamless across the picture: about `cells` features either way, -1..1"""
@@ -99,116 +99,75 @@ def trees():
         a = swampTree(f, i + 1, **({'every': 0.3, 'least': 5, 'most': 20} if 'Dead' in f else {'every': 0.2, 'most': 13} if 'Pine' in f else {}))
         save(f'{TREES}/{f}.png', a[..., :3], a[..., 3])
 
-# ---- the men ----
-CLOTH = {   # what the madman's own browns turn to
-    'rags': None,
-    'soldier': [(0, (0, 0, 0)), (30, (24, 26, 34)), (60, (52, 57, 70)), (110, (94, 101, 114)), (200, (148, 154, 164))],
-    'farmer': [(0, (0, 0, 0)), (30, (30, 32, 20)), (60, (66, 68, 42)), (110, (112, 112, 72)), (200, (168, 166, 120))],
-    'burgher': [(0, (0, 0, 0)), (30, (38, 21, 19)), (60, (76, 44, 38)), (110, (122, 80, 66)), (200, (172, 134, 112))],
-    'monk': [(0, (0, 0, 0)), (30, (34, 32, 30)), (60, (72, 68, 62)), (110, (120, 114, 102)), (200, (172, 166, 150))],
-}
-HAIR = {'soldier': (0.62, 0.6, 0.62), 'farmer': (1.15, 1.0, 0.72), 'burgher': (0.95, 0.72, 0.58), 'monk': (1.3, 1.36, 1.42)}
-SKIN = [(196, 170, 150), (150, 124, 108), (92, 72, 64)]
+# ---- the hanged ----
+BAGS, GREAT = (os.path.join(os.path.dirname(__file__), 'sources', d) for d in ('hanging_bags', 'hanging_trees'))
 
-class Man:
-    """one of them, and how he is made to move: `part` is the act he is put through"""
-    def __init__(self, cloth, part, lag=0.0):
-        s = load(f'{ASSETS}/sprites/madman/madman_sprite.png')[0:64, 0:64]
-        self.head, self.body = s[12:26, 24:40].copy(), s[23:44, 26:39].copy()
-        self.body[..., 3] = np.where(self.body[..., 3] > 200, 255, 0); self.head[..., 3] = np.where(self.head[..., 3] > 200, 255, 0)
-        for y, x in [(9, 0), (9, 1), (10, 0), (10, 1), (11, 0), (11, 1), (12, 0), (12, 1), (13, 0), (13, 1), (13, 2), (11, 14), (11, 15), (12, 14), (12, 15), (13, 13), (13, 14), (13, 15)]: self.head[y, x, 3] = 0   # (his shoulders)
-        stops = CLOTH[cloth]
-        if stops: self.body[..., :3] = ramp(light(self.body), stops); hair = light(self.head) < 92; self.head[hair, :3] = np.clip(light(self.head)[hair][:, None] * np.array(HAIR[cloth]) * (1, 0.96, 0.9), 0, 255)
-        self.tone = [tuple(ramp(np.array([float(v)]), stops)[0]) if stops else c for v, c in [(74, (98, 78, 66)), (46, (62, 46, 38))]]
-        self.part, self.lag = part, lag
-    def pose(self, t):
-        """at t (0..1 of the round): how far each hand and knee is pulled up (0 hanging .. 1), how far he is lifted, his swing, how his head lies"""
-        t = (t + self.lag) % 1; tau = 2 * np.pi
-        jerk = lambda at, hold=0.12, u=t: max(0.0, 1 - max(0.0, abs((u - at + 0.5) % 1 - 0.5) - hold / 2) / 0.07)   # (up at once, held, let go)
-        swing = np.sin(tau * t)
-        if self.part == 'dance':   # knees and the opposite hands by turns
-            a, b = max(jerk(0.0), jerk(0.5)), max(jerk(0.25), jerk(0.75)); return dict(l=0.25 + 0.75 * a, r=0.25 + 0.75 * b, kl=b, kr=a, lift=2 * max(a, b), swing=1.6 * np.sin(2 * tau * t), loll=1 if a > b else -1)
-        if self.part == 'wave':    # one hand, up and down and up, at whoever comes by
-            a = max(jerk(0.1, 0.06), jerk(0.3, 0.06), jerk(0.5, 0.06)); return dict(l=0.0, r=0.45 + 0.55 * a, kl=0, kr=0.35 * jerk(0.75), lift=a, swing=swing, loll=1)
-        if self.part == 'bow':     # let down limp, then snatched upright with both arms out
-            a = jerk(0.55, 0.36); return dict(l=a, r=a, kl=0, kr=0, lift=4 * a - 2 * jerk(0.05, 0.3), swing=1.2 * swing, loll=0 if a > 0.5 else 2)
-        a = jerk(0.4, 0.1); return dict(l=0.12, r=0.1 + 0.4 * a, kl=0.5 * jerk(0.8, 0.05), kr=0, lift=0, swing=2.4 * swing, loll=1)   # 'hang': nobody has him just now, but for a twitch
-    def draw(self, img, nx, ny, top, t):
-        """into img, his neck about (nx, ny), the chains from row `top`"""
-        p = self.pose(t); H, W = img.shape[:2]; X0 = nx; nx, ny = nx + p['swing'], ny - p['lift']
-        man = np.zeros_like(img)
-        def dot(x, y, c, on=man):
-            x, y = int(round(x)), int(round(y))
-            if 0 <= x < W and 0 <= y < H: on[y, x] = (*c, 255)
-        def limb(a, b, c, wide=3):
-            n = int(max(abs(b[0] - a[0]), abs(b[1] - a[1])) * 2) + 1; flat = abs(b[0] - a[0]) > abs(b[1] - a[1])
-            for i in range(n + 1):
-                x, y = a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n
-                for k in range(wide): dot(x + (0 if flat else k - wide // 2), y + (k - wide // 2 if flat else 0), c[0] if k < wide - 1 else c[1])
-        tree = img[..., 3] > 0
-        def chain(x0, y0, x1, y1):
-            # (out of the tree itself: of its nearest wood or leaves over him)
-            for k in (0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8, -8):
-                x = int(round(x0)) + k; up = np.nonzero(tree[:max(0, int(ny) - 16), x])[0] if 0 <= x < W else []
-                if len(up): x0, y0 = x, min(y0, up[-1]) if abs(up[-1] - y0) > 30 else up[-1] if up[-1] < y0 else y0; break
-            n = int(max(1, y1 - y0))
-            for i in range(n + 1): dot(x0 + (x1 - x0) * i / n, y0 + i, CHAIN[0] if i % 3 else CHAIN[1], img)
-        cloth, bare = self.tone, SKIN
-        sag = -0.5 * p['swing']   # (his legs come after him)
-        # legs: from the hip, the knee brought up and out when its chain is pulled
-        knees = []
-        for side, pull in ((-1, p['kl']), (1, p['kr'])):
-            hip = (nx + 3 * side, ny + 17); knee = (hip[0] + side * (0.6 + 3.4 * pull) + sag * 0.5, hip[1] + 8 - 5 * pull); foot = (knee[0] + sag - side * pull, knee[1] + 8)
-            limb(hip, knee, cloth, 4); limb(knee, foot, (bare[1], bare[2])); limb((foot[0] - 1, foot[1] + 1), (foot[0] + 1 + sag * 0.3, foot[1] + 3), ((66, 48, 38), (40, 29, 24)))
-            knees.append((knee, pull))
-        bx, by = int(round(nx)) - 6, int(round(ny)); b = self.body; m = b[..., 3] > 0
-        for y, x in zip(*np.nonzero(m)): dot(bx + x + (round(sag * 0.4) if y > 14 else 0), by + y - 1, b[y, x, :3])
-        hands = []
-        for side, pull in ((-1, p['l']), (1, p['r'])):
-            sh = (nx + 6 * side, ny + 3); up = np.radians(62 - 118 * pull); el = (sh[0] + side * 7 * np.cos(up), sh[1] + 7 * np.sin(up))
-            fo = np.radians(20 - 112 * min(1, pull * 1.5 + 0.12)); ha = (el[0] + side * 7 * np.cos(fo) * (0.55 + 0.45 * pull), el[1] + 7 * np.sin(fo))
-            limb(sh, el, cloth, 4); limb(el, ha, (bare[0], bare[1])); drop = 1 if pull > 0.5 else 2
-            limb(ha, (ha[0] + side, ha[1] + drop), (bare[0], bare[2])); cuff = (el[0] * 0.3 + ha[0] * 0.7, el[1] * 0.3 + ha[1] * 0.7)
-            for k in (-1, 0, 1): dot(cuff[0] + (k if abs(el[0] - ha[0]) < abs(el[1] - ha[1]) else 0), cuff[1] + (0 if abs(el[0] - ha[0]) < abs(el[1] - ha[1]) else k), (52, 46, 44))
-            hands.append(cuff)
-        h = self.head; loll = p['loll']   # his head on one side, or fallen forward
-        for y, x in zip(*np.nonzero(h[..., 3] > 0)): dot(nx - 8 + x + (loll * (6 - y) / 5 if abs(loll) == 1 else 0), ny - 12 + y + (3 if loll == 2 else 1 if loll else 0), h[y, x, :3])
-        # the chains run up behind him; a pulled one is taut and straight, his hands' run outwards
-        chain(X0 - 5, top, nx - 6, ny + 2); chain(X0 + 5, top, nx + 6, ny + 2)
-        chain(X0 - 13, top, *hands[0]); chain(X0 + 13, top, *hands[1])
-        for (k, pull), side in zip(knees, (-1, 1)):
-            if self.part in ('dance', 'hang'): chain(X0 + 9 * side, top, k[0], k[1])
-        a = man[..., 3] > 0; edge = np.zeros_like(a)
-        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)): edge |= np.roll(a, (dy, dx), (0, 1))
-        img[edge & ~a] = (10, 8, 8, 255); img[a] = man[a]
+class Bag:
+    """one of the hanged, sewn into his sack: `name`.png, 64 px, one drawing, or 16 of one that is not dead; where he hangs (x) and the row his rope comes out of the
+    tree at, how much rope there is above the drawing's own, how far he swings (pixels, at his feet) and how far into the round he is"""
+    def __init__(self, name, x, top, rope=0, reach=2, lag=0.0):
+        im = load(f'{BAGS}/{name}.png'); im[..., 3] = np.where(im[..., 3] > 127, 255, 0); im[..., :3] = np.clip(im[..., :3] * (0.9, 0.9, 0.86), 0, 255)
+        self.cells = [im[:, k:k + 64].copy() for k in range(0, im.shape[1], 64)]
+        for c in self.cells: fleck = c[..., :3].min(-1) > 186; c[fleck, 3] = 0   # (the animator's specks)
+        self.mid = int(np.flatnonzero(self.cells[0][1, :, 3]).mean().round())
+        self.x, self.top, self.rope, self.reach, self.lag = x, top, rope, reach, lag
+    def draw(self, img, t, still=False):
+        c = self.cells[0 if still else int((t + self.lag) % 1 * len(self.cells))]; H, W = img.shape[:2]
+        line = np.concatenate([*[self.cells[0][:4]] * (self.rope // 4), c]); n = len(line)
+        for r in range(n):
+            y = self.top + r; off = self.x - self.mid + int(round(self.reach * np.sin((t + self.lag) * 2 * np.pi) * r / n))
+            if not 0 <= y < H: continue
+            for q in np.flatnonzero(line[r, :, 3]):
+                if 0 <= q + off < W: img[y, q + off] = line[r, q]
 
-def bough(a, frm, to):
-    """a limb for him to hang from, thick at the trunk"""
-    n = abs(to[0] - frm[0])
-    for i in range(n + 1):
-        u = i / n; x = frm[0] - i; y = frm[1] + (to[1] - frm[1]) * u ** 0.7 + 1.2 * np.sin(i * 0.45); w = 5 - 3.4 * u
-        for k in range(-1, int(w) + 2):
-            c = (10, 9, 8) if k < 0 or k > w else (104, 96, 78) if k == 0 else (72, 64, 51) if k < w * 0.6 else (44, 38, 31)
-            a[int(round(y)) + k, x] = (*c, 255)
+def cutRope(img, x, top, long=26):
+    """what is left where one has come down: a length of rope, frayed at its end"""
+    rope = load(f'{BAGS}/bag_01.png'); m = np.flatnonzero(rope[1, :, 3])
+    for r in range(long):
+        for q in m: img[top + r, x + q - m[0]] = (*rope[r % 4, q, :3], 255)
+    for dx, dy in ((-1, 0), (-2, 1), (len(m), 0), (len(m), 1), (0, 1)): img[top + long - 1 + dy, x + dx] = (92, 74, 54, 255)
 
-def men():
-    # tree, and its men: cloth, act, how far into the round he is, his neck, the row his chains come out of the tree at
-    for i, (src, seed, who) in enumerate([
-        ('objOakTree1', 31, [('rags', 'dance', 0, (25, 107), 78)]),
-        ('objOakTree1_2', 32, [('soldier', 'wave', 0, (103, 106), 76)]),
-        ('objOakTree1_3', 33, [('farmer', 'bow', 0.1, (24, 106), 76), ('burgher', 'bow', 0.1, (104, 109), 80)]),
-        ('objDeadTree', 34, [('monk', 'hang', 0, (20, 72), 50)]),
-        ('objOakTree1', 35, [('burgher', 'hang', 0.3, (24, 109), 80), ('monk', 'dance', 0.5, (104, 105), 74)]),
-    ], 1):
-        tree = swampTree(src, seed, **({'every': 0.3, 'least': 5, 'most': 20} if 'Dead' in src else {}))
-        if 'Dead' in src: bough(tree, (44, 60), (4, 45))
-        cast = [(Man(c, p, lag), at, top) for c, p, lag, at, top in who]
-        out = []
-        for f in range(FRAMES):
-            img = tree.copy()
-            for man, (x, y), top in cast: man.draw(img, x, y, top, f / FRAMES)
-            out.append(img)
-        a = np.concatenate(out, 1); save(f'{OBJ}/objMarionette_{i}.png', a[..., :3], a[..., 3])
+class Tree:
+    """one of the great trees they hang from: `name`.png, or it seen from the other side; cut off at its lowest root"""
+    def __init__(self, name, turned=False):
+        a = load(f'{GREAT}/{name}.png'); a = a[:np.flatnonzero(a[..., 3].any(1)).max() + 1]
+        self.img = a[:, ::-1].copy() if turned else a
+    def bough(self, x):
+        """the row of the underside of the lowest bough over x, where a rope is tied"""
+        a = self.img[:176]; wood = (a[..., 3] > 0) & (a[..., 0] >= a[..., 1]) & (a[..., :3].max(-1) > 40); wood[:116] = False
+        for d in (0, 1, -1, 2, -2, 3, -3, 4, -4):
+            y = np.flatnonzero(wood[:, x + d])
+            if len(y): return int(y.max()) - 3
+        raise ValueError(f'no bough over {x}')
+
+def hanged():
+    trees = [   # a tree, and who hangs from it: where, which sack, how much more rope, how far into the round
+        (Tree('oak_1'), [(22, 1, 0, 0), (54, 10, 8, .4), (160, 4, 4, .7), (194, 8, 0, .2)]),
+        (Tree('oak_2'), [(48, 2, 4, .1), (152, 12, 8, .5), (196, 3, 0, .8)]),
+        (Tree('dead'), [(30, 6, 0, .2), (62, 9, 8, .6), (166, 13, 0, .9)]),
+        (Tree('oak_1', True), [(30, 5, 4, .3), (66, 11, 0, .8), (170, 7, 8, .1)]),
+        (Tree('oak_2', True), [(24, 9, 0, .5), (58, 4, 8, 0), (164, 10, 0, .3), (198, 1, 4, .7)]),
+        (Tree('dead', True), [(58, 3, 0, .4), (160, 2, 8, .1), (192, 12, 0, .6)]),
+        (Tree('oak_1'), [(38, 13, 0, .6), (176, 6, 8, .2)]),
+        (Tree('oak_2'), [(26, 8, 4, .9), (68, 7, 0, .3), (174, 5, 0, .5)]),
+        (Tree('dead'), [(48, 11, 4, .1), (152, 1, 8, .7), (184, 4, 0, .4)]),
+    ]
+    def bag(tree, x, name, rope, lag, reach=3): return Bag(name if isinstance(name, str) else f'bag_{name:02d}', x, tree.bough(x), rope, reach, lag)
+    for i, (tree, who) in enumerate(trees, 1):
+        who = [bag(tree, *w) for w in who]; sheet(f'objMarionette_{i}', tree.img, lambda img, t: [b.draw(img, t) for b in who], FRAMES // 2)
+    # the ones that are not dead: among others who are; the same trees while theirs hangs still, and once he has come down
+    awake = [(Tree('oak_2'), (156, 'live_1', 8, 0, 4), [(26, 4, 4, .3), (60, 9, 0, .7)]), (Tree('dead'), (60, 'live_2', 4, 0, 5), [(166, 1, 0, .4)]), (Tree('oak_1', True), (62, 'live_1', 4, 0, 4), [(160, 6, 0, .6), (192, 2, 8, .1)])]
+    for i, (tree, he, rest) in enumerate(awake, 1):
+        he, rest = bag(tree, *he), [bag(tree, *w) for w in rest]
+        sheet(f'objMarionetteAwake_{i}', tree.img, lambda img, t: [b.draw(img, t) for b in (*rest, he)])
+        sheet(f'objMarionetteQuiet_{i}', tree.img, lambda img, t: [*[b.draw(img, t) for b in rest], he.draw(img, t, True)], FRAMES // 2)
+        sheet(f'objMarionetteCut_{i}', tree.img, lambda img, t: ([b.draw(img, t) for b in rest], cutRope(img, he.x, he.top)), FRAMES // 2)
+
+def sheet(name, tree, dress, frames=FRAMES):
+    out = []
+    for f in range(frames):
+        img = tree.copy(); dress(img, f / frames); out.append(img)
+    a = np.concatenate(out, 1); save(f'{OBJ}/{name}.png', a[..., :3], a[..., 3])
 
 def reeds():
     for i in (1, 2, 3):
@@ -230,4 +189,4 @@ def objects():
         a = load(f'{OBJ}/objSmallRocks{i}.png'); save(f'{OBJ}/objSmallRocks{i}Swamp.png', ramp(light(a) * 0.7, ROCK), a[..., 3])
 
 if __name__ == '__main__':
-    tiles(); ground(); bogs(); trees(); men(); reeds(); objects()
+    tiles(); ground(); bogs(); trees(); hanged(); reeds(); objects()

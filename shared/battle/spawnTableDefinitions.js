@@ -101,7 +101,29 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // THE NAMUH WASTES: shackled spirits and nothing else, at every hour (for now). The Craters and the Marionette Forest have no fights yet.
+    // THE MARIONETTE FOREST: the hanged who are not dead, at every hour; also whoever comes down in hanging_shroud. The Craters have no fights yet.
+    // ==========================================
+    "marionette_forest_battles": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "undead",
+                weight: 100,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 2, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'HANGING_SHROUD', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
+    // THE NAMUH WASTES: shackled spirits and nothing else, at every hour (for now).
     // ==========================================
     "namuh_wastes_battles": {
         type: "faction_pool",

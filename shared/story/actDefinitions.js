@@ -76,6 +76,7 @@ export const ACT_DEFINITIONS = {
             WATCHMAN:         { abilities: ['shield_bash', 'intimidate'] },
             SHACKLED_STEED:   { abilities: ['pounce'] },   // rears and comes down (no blade moves for an animal)
             SHACKLED_SPIRIT:  { abilities: ['drain_life'] },
+            HANGING_SHROUD:   { abilities: ['mass_fear'], traits: ['tough'] },
             // --- the dead ---
             SKELETAL_WARRIOR: { abilities: ['cleave'], traits: ['tough'] },
             FLOATING_SKULL:   { abilities: ['magic_missile'] },

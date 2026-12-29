@@ -36,7 +36,7 @@ const KEPT = 700;   // sheets remembered
 const BW = 4, BH = 3, SHEET = 48, PAD = 12;   // (a sheet: the cells worked out at once. PAD: how far a stamp or a step reaches)
 const GROUND = 2;
 const TREE = { PLAINS: 'PINE_TREE', CAPITAL_BLIGHT: 'DEAD_TREE', NAMUH_WASTES: 'DEAD_TREE', MARIONETTE_FOREST: 'OAK_TREE_1', SNOWY_MOUNTAINS: 'SNOWY_PINE_TREE' };
-const OPEN = { PLAINS: ['PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'OAK_TREE_1'], CAPITAL_BLIGHT: ['DEAD_TREE'], NAMUH_WASTES: ['DEAD_TREE'], MARIONETTE_FOREST: ['OAK_TREE_1', 'OAK_TREE_1', 'OAK_TREE_1', 'OAK_TREE_1', 'OAK_TREE_1', 'PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'DEAD_TREE', 'DEAD_TREE', 'MARIONETTE_TREE'] };   // lands whose woods are open: their trees
+const OPEN = { PLAINS: ['PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'OAK_TREE_1'], CAPITAL_BLIGHT: ['DEAD_TREE'], NAMUH_WASTES: ['DEAD_TREE'], MARIONETTE_FOREST: [...Array(4).fill('OAK_TREE_1'), ...Array(3).fill('PINE_TREE'), 'DEAD_TREE', 'DEAD_TREE'] };   // lands whose woods are open: their trees
 const ORES = { PLAINS: ['COAL_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'COPPER_ORE_DEPOSIT'], DESERT: ['SALT_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'], SNOWY_MOUNTAINS: ['IRON_ORE_DEPOSIT', 'IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], NAMUH_WASTES: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], MARIONETTE_FOREST: ['IRON_ORE_DEPOSIT'], CRATERS: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'] };
 const HERBS = ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB'], FLOWERS = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED'];
 const STRUCTURE = {
@@ -63,8 +63,9 @@ const WASTES = 'NAMUH_WASTES';
 /* THE MARIONETTE FOREST (worldMap.js): a swamp, flat, thick with trees, its ways churned to mud. Where a slow noise is over WET lies a bog, waded through, and over
    DEEP nobody can stand in it (the biome MARIONETTE_BOG, drawn by SeaRenderer); about one, over MUD, the ground is mud, and in patches everywhere (SPLASH). THICK:
    how thick its trees stand at the least, and how much thicker than elsewhere. A path is MUDDY cells wide either way
-   and is never under water. From every so many of its trees a man hangs by chains (MARIONETTE_TREE), and they stand in a ring about some of its places. */
-const MIRE = { RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.34, 0.3], HOLDS: { PUPPETS: 4, BONES: 2, HERBS: 2 } };
+   and is never under water. Among its trees stand great ones the hanged turn in in their sacks (MARIONETTE_TREE): one to a plot of PLOT cells,
+   and nothing else grows on it (_hangingTree), HUNG: in how many plots of the thickest wood; and in a ring about some of its places. WAKES: in how many of those trees one of them is not dead (AWAKE_MARIONETTE_TREE, thingAt). */
+const MIRE = { WAKES: 0.12, PLOT: [7, 5], HUNG: 0.75, RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.34, 0.3], HOLDS: { PUPPETS: 4, BONES: 2, HERBS: 2 } };
 const FOREST = 'MARIONETTE_FOREST', LEVEL = new Set([WASTES, FOREST]);   // (the lands with no rock in them)
 /* THE GLASS GLACIER (worldMap.js: the band of glass between the Namuh Wastes and everything else): one wall, sheer from the ground to the top level (TOP), that
    nobody climbs, and no way leads through it: Namuh is shut. But there are hollows in it (POCKET: how many of the squares that have room for one), each at the end of one way in, from the land
@@ -854,10 +855,10 @@ export class LandPlan {
             if (n.x < x0 - 20 || n.x > x0 + W + 20 || n.y < y0 - 20 || n.y > y0 + W + 20) continue;
             const H = (s) => this._h(n.x, n.y, 60 + s), set = (dx, dy, id) => out.set((n.x + dx) + ',' + (n.y + dy), id), ores = ORES[n.biome] || ORES.PLAINS;
             const rocks = n.biome === 'CRATERS' ? CRATER_ROCKS : n.biome === WASTES ? ['WASTES_BOULDER_1', 'WASTES_BOULDER_2'] : n.biome === FOREST ? ['SWAMP_BOULDER_1', 'SWAMP_BOULDER_2'] : n.biome === 'SNOWY_MOUNTAINS' ? ['SNOWY_BOULDER_1', 'SNOWY_BOULDER_2'] : ['BOULDER_1', 'BOULDER_2'];
-            const ring = (count, from, to, pool, salt) => {   // `count` of a pool round the middle, none in front of it
+            const ring = (count, from, to, pool, salt, left = 0) => {   // `count` of a pool round the middle, none in front of it (`left`: a wide thing's anchor is this far from its middle)
                 for (let i = 0; i < count; i++) {
                     const a = (i + 0.6 * H(salt + i)) / count * 2 * Math.PI, d = from + (to - from) * H(salt + 20 + i);
-                    set(Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d * 0.85), pool[Math.floor(H(salt + 40 + i) * pool.length)]);
+                    set(Math.round(Math.cos(a) * d) + left, Math.round(Math.sin(a) * d * 0.85), pool[Math.floor(H(salt + 40 + i) * pool.length)]);
                 }
             };
             const kind = n.hold || n.kind;
@@ -879,7 +880,7 @@ export class LandPlan {
                 ring(Math.round(6 * many), inner + 2, n.r - 2, CRATER_ROCKS, 400);
             } else if (kind === 'BONES' && n.biome === 'CRATERS') ring(5, 2, 6, ['BONE_PILE'], 100);
             else if (kind === 'BONES' && n.biome === WASTES) { ring(6, 2, 7, ['BONE_PILE'], 100); set(-1, -2, 'DEAD_TREE'); }
-            else if (kind === 'PUPPETS') ring(n.gx === undefined ? 4 : 7, n.gx === undefined ? 5 : 7, n.gx === undefined ? 6 : 10, ['MARIONETTE_TREE'], 100);
+            else if (kind === 'PUPPETS') ring(n.gx === undefined ? 3 : 5, n.gx === undefined ? 6 : 8, n.gx === undefined ? 7 : 11, ['MARIONETTE_TREE'], 100, -2);
             else if (kind === 'RING') { ring(7, 8, 10, ['DEAD_TREE'], 100); set(-1, 0, H(2) < 0.3 ? 'STRANGE_OBELISK' : 'BONE_PILE'); }
             else if (kind === 'BONES') ring(4, n.gx === undefined ? 6 : 8, n.gx === undefined ? 8 : 11, ['BONE_PILE', 'DESERT_SKULL'], 100);   // (round the great skeleton: siteNear)
         }
@@ -887,8 +888,13 @@ export class LandPlan {
     }
     /* what stands on a cell of the ground: an id, null for nothing, undefined where the land has no say */
     thingAt(c, r, biome) {
+        const id = this._thingAt(c, r, biome);
+        return id === 'MARIONETTE_TREE' && this._h(c, r, 191) < MIRE.WAKES ? 'AWAKE_MARIONETTE_TREE' : id;   // (one of the hanged is not dead)
+    }
+    _thingAt(c, r, biome) {
         const [s, i] = this._cell(c, r), id = s.things.get(c + ',' + r), mark = s.mark[i];
         if (s.face && s.face[i] >= 0) return null;   // (nothing grows on a sheer wall)
+        if (id === 'MARIONETTE_TREE') return [0, 1, 2, 3, 4].every((k) => { const [q, j] = this._cell(c + k, r); return q.lv[j] === GROUND && !(q.mark[j] & 9); }) ? id : null;   // (as wide as it stands: _hangingTree)
         if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1 || (/_TREE$/.test(id) && (s.lv[i + 1] !== GROUND || s.mark[i + 2] & 1))) ? null : id;   // (none of a place's rocks and ore on the way into it)
         if (mark & 128) return null;   // (nothing on a bluff's edge)
         if (mark & 8) return null;   // (the path over high ground is kept clear)
@@ -943,12 +949,36 @@ export class LandPlan {
     _openWood(c, r, trees) {
         const g = this.gen, by = r >> 1, off = trees === OPEN[WASTES] || trees === OPEN[FOREST] ? Math.floor(this._h(by, 3, 94) * 3) : 0, bx = Math.floor((c + off) / 3),   // (out there no two rows' trees stand in line)
              wood = (cc) => { const [s, i] = this._cell(cc, r); return (s.mark[i] & 2) !== 0 && s.lv[i] === GROUND; };
+        const great = trees === OPEN[FOREST];
+        if (great) { const t = this._hangingTree(c, r, wood); if (t !== undefined) return t === false ? undefined : t; }
         const [s, i] = this._cell(c, r), thick = clamp(0.2 + 1.5 * g.clearingNoise.get(c * 0.045 + g.offsetX + 30, r * 0.045 + g.offsetY + 30), 0.07, 0.62) + (s.mark[i] & 32 ? 0.16 : 0);
-        if (this._h(bx, by, 95) >= (trees === OPEN[FOREST] ? Math.max(MIRE.THICK[0], thick + MIRE.THICK[1]) : thick)) return undefined;
+        if (this._h(bx, by, 95) >= (great ? Math.max(MIRE.THICK[0], thick + MIRE.THICK[1]) : thick)) return undefined;
         const id = trees[Math.floor(this._h(bx, by, 96) * trees.length)], wide = id === 'PINE_TREE' ? 2 : 3;
         const x = bx * 3 - off + (wide === 2 ? Math.floor(this._h(bx, by, 97) * 2) : 0), y = by * 2 + Math.floor(this._h(bx, by, 98) * 2);
         if (r !== y || c < x || c >= x + wide || !wood(x) || !wood(x + wide - 1)) return undefined;
+        if (great && this._byGreat(x, y, wide)) return undefined;
         return c === x ? id : null;
+    }
+    /* The Marionette Forest's great trees, one to a plot of its ground, wherever in it chance puts it: the plot a cell is in ({ hung, x, y }: has it one, and its anchor) */
+    _plot(c, r) {
+        const [w, h] = MIRE.PLOT, by = Math.floor(r / h), off = Math.floor(this._h(by, 5, 194) * w), bx = Math.floor((c + off) / w), g = this.gen, x0 = bx * w - off, y0 = by * h;
+        const thick = clamp(0.35 + 1.3 * g.clearingNoise.get((x0 + w / 2) * 0.045 + g.offsetX + 30, (y0 + h / 2) * 0.045 + g.offsetY + 30), 0.2, 1);
+        return { hung: this._h(bx, by, 195) < thick * MIRE.HUNG, x: x0 + 1 + Math.floor(this._h(bx, by, 196) * (w - 5)), y: y0 + 2 + Math.floor(this._h(bx, by, 197) * (h - 2)) };
+    }
+    /* what of a great tree is on a cell: its id on its anchor, null on the rest of the ground it stands on, false elsewhere in its plot, undefined in a plot without one */
+    _hangingTree(c, r, wood) {
+        const p = this._plot(c, r);
+        if (!p.hung) return undefined;
+        if ((r !== p.y && r !== p.y - 1) || c < p.x || c >= p.x + 5) return false;
+        return c === p.x && r === p.y && wood(p.x) && wood(p.x + 4) && !this._byGreat(c, r, 5, true) ? 'MARIONETTE_TREE' : null;
+    }
+    /* does a tree `wide` cells wide with its anchor on x, y stand against a great one, of a plot or (`placed`: only those) of a place's ring? */
+    _byGreat(x, y, wide, placed = false) {
+        for (let r = y - 1; r <= y + 1; r++) {
+            for (let c = x - 5; c <= x + wide; c++) if (this._cell(c, r)[0].things.get(c + ',' + r) === 'MARIONETTE_TREE') return true;
+            if (!placed) for (const c of [x - 1, x + wide]) { const p = this._plot(c, r); if (p.hung && p.y === r && p.x <= x + wide && p.x + 5 >= x) return true; }
+        }
+        return false;
     }
     /* a path and its verges: nothing solid is strewn there, so that the way ahead is seen */
     byPath(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 64) !== 0; }

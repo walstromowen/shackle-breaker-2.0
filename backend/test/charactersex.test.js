@@ -22,6 +22,11 @@ test('every look has a female version whose sheets are registered, on disk and t
     }
 });
 
+test('the looks whose art is not all there yet are not offered', () => {
+    const offered = CREATION_DATA.APPEARANCES.map((a) => a.label);
+    assert.deepEqual(offered, ['Legionary', 'Warlord', 'Nightblade']);
+});
+
 test('the creator starts male; the SEX row (under LOOK) switches to female and back, and the character is made with those sprites', () => {
     const logic = new CharacterCreatorLogic();
     assert.equal(logic.sex, 'male');

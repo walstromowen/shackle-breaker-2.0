@@ -990,6 +990,18 @@ export const LootTableDefinitions = {
             { id: "illuminating_herb", dropRate: 0.15 },
         ]
     },
+    // a Hanging Shroud: the sack, the rope and what they were sewn in with
+    "hanging_shroud_drops": {
+        type: "independent",
+        items: [
+            { id: "cotton", dropRate: 0.35, min: 1, max: 2 },
+            { id: "plant_fibers", dropRate: 0.35, min: 1, max: 3 },
+            { id: "escape_rope", dropRate: 0.12 },   // its own
+            { id: "bandage", dropRate: 0.12 },
+            { id: "healing_herb", dropRate: 0.1 },
+            { id: "small_iron_key", dropRate: 0.04 },
+        ]
+    },
     "slag_fiend_drops": {
         type: "independent",
         items: [
