@@ -162,7 +162,7 @@ export const ItemDefinitions = {
     abilityUnlocks: {
       2: ["guard_break"]
     },
-    harvestTool: ["pickaxe"],            // objects that need it use interaction.tool: 'pickaxe'; it works from the hotbar (or in hand)
+    harvestTool: ["pickaxe"],            // objects that need it use interaction.tool: 'pickaxe'; carried by anyone of the party is enough
     maxLevel: 3,
     statGrowth: {
       attack: { pierce: 1 }

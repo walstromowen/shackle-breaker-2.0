@@ -1773,48 +1773,8 @@ export const AbilityDefinitions = {
             message: "You set off a smoke bomb and let the smoke drift over the party. Nothing will pick you out for the next {hours} hours."
         }]
     },
-    // What everyone can do on the map (`common`), and what it takes (`needs`): abilities/abilityUses.js
-    "cut_tree": {
-        id: "cut_tree", use: "chop", common: true, needs: { tool: "axe" },
-        name: "Cut Tree",
-        icon: { col: 19, row: 16 },   // tools/art/fieldAbilityIcons.py
-        description: "Fell a tree for its wood. Needs an axe in the bag or in hand.",
-        context: "overworld",
-        range: "self",
-        tags: ["utility"],
-        targeting: { scope: "self", select: "auto" },
-        cost: { stamina: 4 },
-        accuracy: 1.0,
-        effects: []
-    },
-    "mine": {
-        id: "mine", use: "mine", common: true, needs: { tool: "pickaxe" },
-        name: "Mine",
-        icon: { col: 20, row: 16 },   // tools/art/fieldAbilityIcons.py
-        description: "Break a boulder or an ore deposit. Needs a pickaxe in the bag or in hand.",
-        context: "overworld",
-        range: "self",
-        tags: ["utility"],
-        targeting: { scope: "self", select: "auto" },
-        cost: { stamina: 4 },
-        accuracy: 1.0,
-        effects: []
-    },
-    "forage": {
-        id: "forage", use: "gather", common: true,
-        name: "Forage",
-        icon: { col: 21, row: 16 },   // tools/art/fieldAbilityIcons.py
-        description: "Gather the herbs, sticks and stones that lie about you.",
-        context: "overworld",
-        range: "self",
-        tags: ["utility"],
-        targeting: { scope: "self", select: "auto" },
-        cost: { stamina: 2 },
-        accuracy: 1.0,
-        effects: []
-    },
     "torchlight": {
-        id: "torchlight", use: "light", common: true, needs: { item: "torch" },
+        id: "torchlight",
         name: "Torchlight",
         icon: { col: 15, row: 15 },   // tools/art/missingAbilityIcons.py
         description: "Light a torch. It throws a wide, warm orange light around you for 8 hours.",

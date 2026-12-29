@@ -666,7 +666,7 @@ export class CharacterSummaryController extends BaseController {
 
     showNotice(text, kind = 'info', ms = 3000) { this.notice = makeNotice(text, kind, ms); }
 
-    /* Can this go on the hotbar? An ability with a use on the map, a tool or a torch (which put their ability there: abilities/abilityUses.js), or a consumable
+    /* Can this go on the hotbar? An ability with a use on the map (abilities/abilityUses.js), or a consumable
        whose useAbility works in the overworld. */
     _canHotbar(item) {
         if (!item || !item.defId) return false;
@@ -1074,7 +1074,7 @@ export class CharacterSummaryController extends BaseController {
     /* How many are left of what is in a slot; null for an ability that uses nothing up. */
     _hotbarCount(entry) {
         const ab = fieldAbilityOf(entry);
-        if (ab) return ab.needs?.item ? InventorySystem.countItem(ab.needs.item) : null;
+        if (ab) return null;
         return entry ? InventorySystem.countItem(entry) : 0;
     }
 

@@ -25,7 +25,7 @@ const HOMELAND = { LANG_ALTERIAN: 'castleGroundsBattleDuskBg', LANG_PANZERIAN: '
 const M = 48;                                            // the margin round the screen
 const PANEL = { y: 48, w: 540, h: 888, pad: 36 };        // both side panels; the corner under the left one belongs to the Back button
 const ROW_H = 62, HEAD_H = 54;                           // a choice, and the heading over a group of them
-const STAGE = { ground: 880, scale: 4 };                 // where the feet are, and the zoom of the 128 px figures (whole, so the pixels stay square)
+const STAGE = { ground: 880, scale: 2 };                 // where the feet are, and the zoom of the 128 px figures (whole, so the pixels stay square)
 const STATS_H = 338;                                     // the numbers at the foot of the right panel
 const GLASS = 'rgba(8, 10, 14, 0.80)';
 
@@ -166,8 +166,8 @@ export class CharacterCreatorRenderer {
         const fade = 0.25 + 0.75 * Math.min(1, (now - this.figure.at) / 220);
         const cx = W / 2;
         // the companion a step behind and to the left: every figure faces that way, so its head is clear of the hero
-        if (mate) this._drawFigure(ui, mate.spritePortrait, cx - 116, STAGE.ground - 34, fade);
-        this._drawFigure(ui, look.spritePortrait, mate ? cx + 142 : cx, STAGE.ground, fade);
+        if (mate) this._drawFigure(ui, mate.spritePortrait, cx - 70, STAGE.ground - 17, fade);
+        this._drawFigure(ui, look.spritePortrait, mate ? cx + 80 : cx, STAGE.ground, fade);
     }
 
     /** One figure standing with its feet at (cx, ground), playing the idle loop it has in battle (ui/animatedPortrait.js). */

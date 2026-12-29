@@ -80,7 +80,7 @@ export class TooltipSystem {
     const use = useOf(ab), who = userOf(ab), cost = costOf(ab, who || member);
     const lines = [{ text: ab.description, font: UITheme.fonts.cardItalic, color: UITheme.colors.textMuted }, { type: 'spacer' }];
     lines.push({ text: use.field, color: UITheme.colors.textMain });
-    if (!ab.common) lines.push(who ? { text: `Used by ${who.name}`, color: UITheme.colors.textMain } : { text: 'Nobody in the party knows it now', color: UITheme.colors.failure });
+    lines.push(who ? { text: `Used by ${who.name}`, color: UITheme.colors.textMain } : { text: 'Nobody in the party knows it now', color: UITheme.colors.failure });
     if (cost.stamina) lines.push({ text: `Stamina: ${cost.stamina}`, color: UITheme.colors.stm });
     if (cost.insight) lines.push({ text: `Insight: ${cost.insight}`, color: UITheme.colors.ins });
     lines.push({ text: `Cooldown: ${use.cooldown} seconds`, color: UITheme.colors.textMain });

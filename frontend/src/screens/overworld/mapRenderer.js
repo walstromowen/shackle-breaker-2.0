@@ -5,6 +5,7 @@ import { BridgeRenderer } from './bridgeRenderer.js';
 import { fenceFrame } from '../../../../shared/world/fenceConnections.js';
 import { PartyFollowers } from './partyFollowers.js';
 import { groundLightning } from './groundLightning.js';
+import { patrolSight } from './patrolSight.js';
 import { drawHeadLabel } from '../../ui/headLabel.js';
 import { events } from '../../../../shared/core/eventBus.js';
 
@@ -81,6 +82,7 @@ export class MapRenderer {
         this.renderTerrainPass(worldManager, renderCamera, bounds, totalTime);
         const bolts = !gameState.world.isInterior;   // (the Glass Glacier: groundLightning.js)
         if (bolts) groundLightning.drawGround(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);
+        patrolSight.draw(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);   // the ground patrols are watching
         /* Pass 2: Vertical/Sorted Elements (Entities, Trees, Walls) */
         this.renderSortedPass(worldManager, renderCamera, bounds, entities, totalTime, interpolationFactor);
         /* ==========================================  Pass 2.5: WEATHER (Rendered before lighting so it gets tinted!)  ========================================== */

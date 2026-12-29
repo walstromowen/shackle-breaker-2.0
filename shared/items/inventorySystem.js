@@ -135,7 +135,7 @@ export const InventorySystem = {
 
     // =========================================================================
     // HOTBAR: consumables and abilities with a use on the map (abilities/abilityUses.js) the player can use straight from the overworld (keys 1-9 and 0, or a
-    // click). A tool or a torch goes on it as the ability it is for ('ability:cut_tree'). Stored as item DEFINITION ids in gameState.player.hotbar (plain data, so a save keeps it); the count shown
+    // click). An ability is 'ability:<id>'. Stored as item DEFINITION ids in gameState.player.hotbar (plain data, so a save keeps it); the count shown
     // is however many of that item the party carries, so a slot survives running out and fills again on pickup.
     // =========================================================================
     HOTBAR_KEYS: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'],   // one slot per key, left to right
@@ -146,10 +146,10 @@ export const InventorySystem = {
         const player = gameState.player;
         if (!Array.isArray(player.hotbar)) player.hotbar = [];
         while (player.hotbar.length < InventorySystem.HOTBAR_KEYS.length) player.hotbar.push(null);
-        // (an older save has the tools and the torch themselves on it)
+        // (an older save may have what no longer goes on it)
         for (let i = 0; i < player.hotbar.length; i++) {
             const entry = hotbarEntry(player.hotbar[i]);
-            if (entry !== player.hotbar[i]) player.hotbar[i] = player.hotbar.includes(entry) ? null : entry;
+            if (entry !== player.hotbar[i]) player.hotbar[i] = entry && player.hotbar.includes(entry) ? null : entry;
         }
         return player.hotbar;
     },
@@ -159,6 +159,7 @@ export const InventorySystem = {
         const bar = InventorySystem.getHotbar();
         if (index < 0 || index >= bar.length) return false;
         defId = hotbarEntry(defId);
+        if (!defId) return false;
         for (let i = 0; i < bar.length; i++) if (bar[i] === defId) bar[i] = null;
         bar[index] = defId;
         return true;
@@ -171,6 +172,6 @@ export const InventorySystem = {
 
     /** The slot an item is in, or -1. */
     hotbarSlotOf(defId) {
-        return InventorySystem.getHotbar().indexOf(hotbarEntry(defId));
+        return defId ? InventorySystem.getHotbar().indexOf(hotbarEntry(defId) || defId) : -1;
     }
 };

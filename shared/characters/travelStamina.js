@@ -5,10 +5,10 @@
 import { gameState } from '../core/gameState.js';
 
 export const TRAVEL_STAMINA = {
-    RUN: -0.04,           // 25 seconds of running from full to nothing
+    RUN: -0.02,           // 50 seconds of running from full to nothing
     WADE: -0.03,          // through the shallows, on top of running if the party does both
-    WALK: 0.015,
-    STAND: 0.04,
+    WALK: 0.04,           // 25 seconds of walking from nothing to full
+    STAND: 0.06,
     SECOND_WIND: 0.15     // out of breath, the party runs again once the leader is back to this share
 };
 

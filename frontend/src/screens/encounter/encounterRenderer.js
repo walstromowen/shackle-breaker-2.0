@@ -30,9 +30,9 @@ const NARRATION_SIZES = [42, 38, 35, 32];   // largest first: the text takes the
 const BAND_Y = 574;
 const TITLE = { y: 104, w: 880, line: 62, font: '600 66px "Cormorant Garamond", Georgia, serif' };
 const PLATE = { x: 64, y: 32, w: 348 };                                            // the hero's name, vitals and purse
-const FIGURE = { size: 384, y: 192, heroX: 560, subjectX: 1400 };                  // both figures at three times their pixels
-/* a shared encounter: the other players' characters behind the hero, at twice their pixels, a step further off; `x` their middles, in the order filled */
-const COMPANION = { size: 256, y: 310, x: [330, 800, 130, 985], bar: 116 };
+const FIGURE = { scale: 2, feet: 576, heroX: 560, subjectX: 1400 };                 // both figures at twice their pixels, standing on the line
+/* a shared encounter: the other players' characters behind the hero, a step further off; `x` their middles, in the order filled */
+const COMPANION = { size: 256, y: 298, x: [330, 800, 130, 985], bar: 116 };
 const STORY = { x: 96, y: 616, w: 840, h: 344 };
 const CHOICES = { x: 1000, y: 612, w: 824, h: 352, line: 38, pad: 12, font: '400 30px "Barlow", system-ui, sans-serif' };
 const FOOT = { x: 64, y: 982, cell: 216 };
@@ -548,15 +548,15 @@ export class EncounterRenderer {
         const draw = (info, alpha) => {
             const sheet = info && info.sheet && this.loader ? this.loader.get(info.sheet) : null;
             if (!sheet || alpha <= 0) return;
-            // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn in the same frame
+            // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn at the same zoom
             const n = info.size || 128, sx = (info.col || 0) * n, sy = (info.row || 0) * n;
-            const x = FIGURE.subjectX - FIGURE.size / 2;
+            const size = n * (n < 128 ? FIGURE.scale * 2 : FIGURE.scale), x = FIGURE.subjectX - size / 2, y = FIGURE.feet - size;   // (a 64 px one is drawn small: twice that)
             ctx.save();
             ctx.globalAlpha = alpha * baseAlpha;
             ctx.imageSmoothingEnabled = false;
             const soft = softCell(sheet, sx, sy, n);   // (a picture cut off at its edge fades out there)
-            if (soft) ctx.drawImage(soft, x, FIGURE.y, FIGURE.size, FIGURE.size);
-            else ui.drawSprite(sheet, sx, sy, n, n, x, FIGURE.y, FIGURE.size, FIGURE.size);
+            if (soft) ctx.drawImage(soft, x, y, size, size);
+            else ui.drawSprite(sheet, sx, sy, n, n, x, y, size, size);
             ctx.restore();
         };
         const before = transition && transition.active ? transition.previousImageInfo : null;
@@ -579,11 +579,11 @@ export class EncounterRenderer {
         const draw = (who, alpha) => {
             const sheet = who && this.loader ? this.loader.get(who.spritePortrait) : null;
             if (!sheet || alpha <= 0) return;
-            const size = FIGURE.size;
+            const size = 128 * FIGURE.scale;
             ctx.save();
             ctx.globalAlpha = alpha * baseAlpha;
             ctx.imageSmoothingEnabled = false;
-            ctx.translate(FIGURE.heroX + size / 2, FIGURE.y);
+            ctx.translate(FIGURE.heroX + size / 2, FIGURE.feet - size);
             ctx.scale(-1, 1);
             if (isCursed(who)) drawCursedPortrait(ctx, sheet, 0, 0, 128, 128, 0, 0, size, size, alpha * baseAlpha);
             else ctx.drawImage(sheet, 0, 0, 128, 128, 0, 0, size, size);

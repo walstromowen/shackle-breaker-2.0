@@ -1,4 +1,5 @@
 import { events } from '../../../../shared/core/eventBus.js';
+import { patrolSight } from './patrolSight.js';
 import { approachPath } from '../../../../shared/world/patrols.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { EntityFactory } from '../../../../shared/characters/entityFactory.js';
@@ -32,7 +33,7 @@ import { groundLightning } from './groundLightning.js';
 import { headStatusText } from '../../ui/headLabel.js';
 import { walkStep } from '../../../../shared/characters/walkRecovery.js';
 import { tickTravel, staminaShare, travelRate, TRAVEL_STAMINA } from '../../../../shared/characters/travelStamina.js';
-import { useOf, fieldAbilityOf, fieldEntry, hotbarDef, hasNeeds, carriedTool, COMMON_ABILITIES, userOf, shortOf, payCost } from '../../../../shared/abilities/abilityUses.js';
+import { USES, useOf, fieldAbilityOf, fieldEntry, hotbarDef, carriedTool, userOf, shortOf, payCost } from '../../../../shared/abilities/abilityUses.js';
 
 /* Multiplayer: the question box (another player's request, or what to do with the player in front of you), centred on the screen */
 const PROMPT = { w: 640, optH: 58, gap: 10, pad: 36 };
@@ -66,6 +67,9 @@ const ENTER_FADE_FROM = 0.55;   // the part of the way in (0..1) after which the
 /* A patrol that sees the player: how long it stands with its "!" before it walks, and how long each step takes (seconds). */
 const APPROACH_NOTICE = 0.6;
 const APPROACH_STEP = 0.24;
+
+/* How far from the player the ground a patrol watches is shown (tiles): just past the edges of the screen */
+const SIGHT_SHOWN = { cols: 19, rows: 13 };
 
 /* Which zone an object's is (OverworldController.findEncounterZones): its cell, or for a wanderer (a patrol) its home, so a patrol that walks on
    while the player stays in its sight (after the encounter it started) does not count as a new pair of eyes on every step */
@@ -275,28 +279,19 @@ export class OverworldController extends BaseController {
     }
 
     // ---------------------------------------------------------------- abilities on the map (shared/abilities/abilityUses.js)
-    /* An ability with a use on the map (Cut Tree, Mine, Torchlight, Hide...), from its slot, or with Space on what it works. Whoever of the party knows it
+    /* An ability with a use on the map (Hide, a healing one...), from its slot. Whoever of the party knows it
        does it and pays its cost, the same as in a fight. Returns true when it did something. */
-    useFieldAbility(ab, target = null) {
+    useFieldAbility(ab) {
         const use = useOf(ab), index = InventorySystem.hotbarSlotOf(fieldEntry(ab.id));
         const fail = (text) => this._hotbarFail(index, text);
         const wait = this.fieldCooldown(ab.id);
         if (wait > 0) return fail(`${ab.name} is ready again in ${Math.ceil(wait)} s.`);
         const who = userOf(ab);
         if (!who) return fail(`Nobody in the party knows ${ab.name}.`);
-        if (!hasNeeds(ab)) return fail(ab.needs.tool ? this._needsTool(ab.needs.tool) : `You have no ${ItemDefinitions[ab.needs.item].name}.`);
         const short = shortOf(ab, who);
         if (short) return fail(short === 'insight' ? `${who.name} has too little insight for that. Walk or stand still a while.`
             : short === 'hp' ? `${who.name} is too badly hurt for that.` : `${who.name} is too tired for that. Walk or stand still a while.`);
 
-        if (ab.needs?.item) return this._useConsumable(ab.needs.item, index) && this._spendField(ab, who);
-        if (use.does === 'harvest') {
-            if (this.player.isMoving) return false;   // (a step on the way: it is not in front of them yet)
-            const obj = target || this.getFacedObject(), it = obj && obj.interaction;
-            if (!it || it.type !== 'HARVEST' || it.tool !== use.tool) return fail(use.nothing);
-            this.beginHarvest(obj, ab, who);
-            return true;
-        }
         let said = '';
         if (use.does === 'gather') {
             const found = this._pickupsWithin(use.reach);
@@ -308,7 +303,7 @@ export class OverworldController extends BaseController {
             said = lit.message;
         } else if (use.does === 'hide') {
             this.hiddenFor = use.seconds;
-            said = `The party melts into the shadows for ${use.seconds} seconds.`;
+            said = `The party keeps to the shadows. For ${use.seconds} seconds patrols see less than half as far.`;
         } else if (use.does === 'cast') {
             const cast = this._castOnParty(ab.id, who);
             if (!cast.worked) return fail(cast.text || 'It has no effect.');
@@ -327,8 +322,6 @@ export class OverworldController extends BaseController {
         if (index >= 0) this.hotbarFlash = { index, at: performance.now(), ok: true };
         return true;
     }
-
-    _needsTool(tool) { return `You need ${/^[aeiou]/i.test(tool) ? 'an' : 'a'} ${tool} for that.`; }
 
     /* An ability's own effects on whoever of the party it is for, outside a fight. `source`: who does it (none: each their own, as an item is used). */
     _castOnParty(abilityId, source = null) {
@@ -350,8 +343,8 @@ export class OverworldController extends BaseController {
     fieldCooldown(id) { return (this.fieldCooldowns && this.fieldCooldowns[id]) || 0; }
 
     _tickFieldCooldowns(dt) {
-        if (this.hiddenFor > 0 && (this.hiddenFor -= dt) <= 0) this.showNotice('You step out of the shadows.');
-        for (const e of [this.player, ...(this.followers?.entities || [])]) e.alpha = this.hiddenFor > 0 ? 0.45 : undefined;
+        if (this.hiddenFor > 0 && (this.hiddenFor -= dt) <= 0) this.showNotice('You step out of the shadows. Patrols see as far as before.');
+        for (const e of [this.player, ...(this.followers?.entities || [])]) e.alpha = this.hiddenFor > 0 ? 0.6 : undefined;
         const c = this.fieldCooldowns;
         if (c) for (const id of Object.keys(c)) if ((c[id] -= dt) <= 0) delete c[id];
     }
@@ -375,9 +368,7 @@ export class OverworldController extends BaseController {
             const defId = bar[i];
             const def = hotbarDef(defId);
             const field = fieldAbilityOf(defId);
-            // how many are left: of an item, or of what an ability uses up; null: nothing to count (`ready` then says if the tool is there)
-            const counted = field ? field.needs?.item : defId;
-            const qty = def && counted ? InventorySystem.countItem(counted) : def ? null : 0;
+            const qty = field ? null : def ? InventorySystem.countItem(defId) : 0;   // how many are left; an ability has nothing to count
             const wait = field ? this.fieldCooldown(field.id) : 0;
             const flashAge = this.hotbarFlash && this.hotbarFlash.index === i ? now - this.hotbarFlash.at : Infinity;
             return {
@@ -387,7 +378,7 @@ export class OverworldController extends BaseController {
                 defId: def ? defId : null,
                 name: def ? def.name : '',
                 qty,
-                ready: !def ? false : field ? hasNeeds(field) && !!userOf(field) : qty === null || qty > 0,
+                ready: field ? !!userOf(field) : qty > 0,
                 cooldown: wait, cooldownShare: field ? Math.min(1, wait / useOf(field).cooldown) : 0,
                 icon: def ? { sheet: this.iconSheetFor(def), col: (def.icon && def.icon.col) || 0, row: (def.icon && def.icon.row) || 0 } : null,
                 flash: flashAge < 300 ? 1 - flashAge / 300 : 0,
@@ -467,6 +458,7 @@ export class OverworldController extends BaseController {
         this.markClaimedObjects();   // (before the wanderers move: one in another player's fight stands still)
         if (this.worldManager.tickWanderers) this.worldManager.tickWanderers();   // an Arc Knight walking his beat (story/encounters/story/arcKnight.js)
         this.checkPatrolSight();
+        this.updatePatrolSight(dt);
         if (!this.encounterZones) {
             // standing in a zone when the world opens: it does not fire, unless it is an ambush (interaction.onArrival: the Arc Knight waiting outside
             // the Hooded Stranger's door), which does, a moment after the world is there
@@ -702,50 +694,14 @@ export class OverworldController extends BaseController {
         events.emit('PLAY_SFX', { id: UI_SFX.pickup, volume: 0.8, pitch: 1.0 });
     }
 
-   // --- NEW: Helper to check if party leader has required tool ---
-    /* A tree or a rock is worked by its own ability on the hotbar (Cut Tree, Mine), the tool carried by anyone. A tool the leader has in hand works without the slot. */
-    hasRequiredTool(requiredTool) {
-        return !requiredTool || !!this.harvestAbilityFor(requiredTool);
-    }
-
-    /** The ability that would work a map object asking for this tool now: the first on the hotbar that is rested, else any there, else the one for
-     *  the tool the leader has in hand; null when none can. */
-    harvestAbilityFor(tool) {
-        const works = (ab) => ab && useOf(ab).tool === tool && hasNeeds(ab) && userOf(ab);
-        const on = InventorySystem.getHotbar().map(fieldAbilityOf).filter(works);
-        if (on.length) return on.find(ab => !this.fieldCooldown(ab.id) && !shortOf(ab, userOf(ab))) || on[0];
-        const eq = PartyManager.getPlayer()?.equipment;
-        return eq && [eq.mainHand, eq.twoHand, eq.offHand].some(it => this.getHarvestTools(it).includes(tool)) ? this._toolAbility(tool) : null;
-    }
-
-    /* The common ability a tool is for: the axe Cut Tree, the pickaxe Mine. */
-    _toolAbility(tool) { return COMMON_ABILITIES.find(ab => ab.needs?.tool === tool) || null; }
-
-    /* The tools an equipped item works as ('axe', 'pickaxe', 'sickle'...). Reads the item's own harvestTool first, and if the item model does not expose it
-       (or the item is only an id), falls back to the item's definition, so every tool in itemDefinitions.js works, the pickaxe included. */
-    getHarvestTools(item) {
-        if (!item) return [];
-        if (Array.isArray(item.harvestTool) && item.harvestTool.length) return item.harvestTool;
-        const def = (typeof item === 'string' ? ItemDefinitions[item] : null)
-            || item.definition
-            || ItemDefinitions[item.defId]
-            || ItemDefinitions[item.id];
-        return (def && Array.isArray(def.harvestTool)) ? def.harvestTool : [];
-    }
+    /* A tree or a rock is worked with Space on it: the tool it asks for, in the bag or in anyone's hands, is enough. */
+    hasRequiredTool(requiredTool) { return !requiredTool || !!carriedTool(requiredTool); }
 
     // --- NEW: HARVESTING LOGIC ---
-    /* Space on a tree or a rock: the ability that works it, if it is to hand (the same check as the prompt in getState). */
+    /* Space on a tree or a rock (the same check as the prompt in getState). */
     startHarvest(targetObj) {
         const tool = targetObj.interaction.tool;
-        if (!tool) { this.beginHarvest(targetObj); return; }
-        const ab = this.harvestAbilityFor(tool), common = this._toolAbility(tool);
-        if (ab) { this.useFieldAbility(ab, targetObj); return; }
-        this._hotbarFail(-1, common && carriedTool(tool) ? `Put ${common.name} on your hotbar first (Character screen, Skills).` : this._needsTool(tool));
-    }
-
-    beginHarvest(targetObj, ability = null, who = null) {
-        this.harvestAbility = ability;
-        this.harvester = who;
+        if (!this.hasRequiredTool(tool)) { this._hotbarFail(-1, `You need ${/^[aeiou]/i.test(tool) ? 'an' : 'a'} ${tool} for that.`); return; }
         // Lock player and start harvesting timer
         this.isHarvesting = true;
         this.isLocked = true;
@@ -763,8 +719,6 @@ export class OverworldController extends BaseController {
         this.isLocked = false;
         const obj = this.harvestTarget;
         this.harvestTarget = null;
-        if (this.harvestAbility) this._spendField(this.harvestAbility, this.harvester);
-        this.harvestAbility = this.harvester = null;
         if (!obj) return;
 
         const itemId = obj.interaction.itemId;
@@ -1145,9 +1099,7 @@ export class OverworldController extends BaseController {
         for (let dy = -MAX_SIGHT; dy <= MAX_SIGHT; dy++) {
             for (let dx = -MAX_SIGHT; dx <= MAX_SIGHT; dx++) {
                 const obj = wm.getObject(col + dx, row + dy);
-                const sight = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.sight
-                    && !this.busyObject(obj) ? obj.interaction.sight : 0;   // (its eyes are on another player, in their encounter)
-                if (sight && Math.hypot(dx, dy) <= sight && this.sameLevel(obj, col, row) && this.seesPlayer(obj, 'ahead') && this.sightClear(obj, col, row)) zones.set(zoneKey(obj), obj);
+                if (this.sightOf(obj) && this.watches(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
         for (const [direction, [dx, dy]] of Object.entries(LOOKING)) {
@@ -1167,6 +1119,41 @@ export class OverworldController extends BaseController {
             }
         }
         return zones;
+    }
+
+    /** How many tiles ahead a map character sees now (its `sight`): less while the party hides (Hide: abilities/abilityUses.js); 0 for one with no
+     *  eyes, or with them on something else (busy in an encounter, this player's or another's). */
+    sightOf(obj) {
+        const it = obj && !obj.isFading && obj.interaction;
+        if (!it || it.type !== 'ENCOUNTER' || !it.sight || this.busyObject(obj)) return 0;
+        return this.hiddenFor > 0 ? Math.max(1, Math.round(it.sight * USES.hide.sight)) : it.sight;
+    }
+
+    /** Would the player be seen by `obj` on the cell (col, row)? Within its sight, in the half circle it faces, on its level, nothing between. */
+    watches(obj, col, row, sight = this.sightOf(obj)) {
+        return Math.hypot(col - obj.col, row - obj.row) <= sight && this.seesPlayer(obj, 'ahead', col, row) && this.sameLevel(obj, col, row) && this.sightClear(obj, col, row);
+    }
+
+    /* The ground the patrols near the player are watching, for the map to show (patrolSight.js): exactly the cells `watches` says. Each patrol's are
+       worked out again when it steps, turns or sees less far, and now and then besides (a tree felled, a gate shut). */
+    updatePatrolSight(dt) {
+        const wm = this.worldManager, { col, row } = gameState.player, now = performance.now(), seen = this._watched ||= new WeakMap(), all = [];
+        for (const obj of (wm && wm.getActiveObjects ? wm.getActiveObjects() : [])) {
+            if (!obj.interaction || !obj.interaction.sight || Math.abs(obj.col - col) > SIGHT_SHOWN.cols || Math.abs(obj.row - row) > SIGHT_SHOWN.rows) continue;
+            const sight = this.sightOf(obj);
+            if (!sight) continue;
+            const key = `${obj.col},${obj.row},${obj._facing},${sight}`;
+            let w = seen.get(obj);
+            if (!w || w.key !== key || now > w.until) {
+                w = { key, until: now + 700, cells: [[obj.col, obj.row]] };
+                for (let r = obj.row - sight; r <= obj.row + sight; r++) for (let c = obj.col - sight; c <= obj.col + sight; c++) {
+                    if ((c !== obj.col || r !== obj.row) && !(wm.isCliffFace && wm.isCliffFace(c, r)) && !(wm.isBlockedByFace && wm.isBlockedByFace(c, r)) && this.watches(obj, c, r, sight)) w.cells.push([c, r]);
+                }
+                seen.set(obj, w);
+            }
+            all.push(w.cells);
+        }
+        patrolSight.update(dt, all, wm);
     }
 
     /* A patrol that stepped or turned this frame (WorldManager.tickWanderers: wanderersStirred) so that the player, standing still, is now in its
@@ -1324,11 +1311,10 @@ export class OverworldController extends BaseController {
     /** Does a map character see the player: are they in front of it or beside it, not behind it? Behind is the quarter at its back (within
      *  45 degrees of straight behind), by the way it faces (a wanderer: the way it walks or looks, obj._facing). With `mode` 'ahead': only the
      *  half circle in front of it (the eyes of `sight`: straight ahead to straight out at either side). */
-    seesPlayer(obj, mode = 'around') {
-        if (this.hiddenFor > 0) return false;   // (Hide: abilities/abilityUses.js)
+    seesPlayer(obj, mode = 'around', col = gameState.player.col, row = gameState.player.row) {
         const facing = obj._facing || (obj.character && obj.character.facing) || 'DOWN';
         const [fx, fy] = { DOWN: [0, 1], UP: [0, -1], LEFT: [-1, 0], RIGHT: [1, 0] }[facing] || [0, 1];
-        const dx = gameState.player.col - obj.col, dy = gameState.player.row - obj.row;
+        const dx = col - obj.col, dy = row - obj.row;
         const along = dx * fx + dy * fy, across = Math.abs(dx * fy - dy * fx);
         if (mode === 'ahead') return along >= 0;
         return !(along < 0 && across <= -along);
