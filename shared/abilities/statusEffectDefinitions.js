@@ -75,7 +75,7 @@ export const StatusEffectDefinitions = {
         id: 'thorns',
         name: 'Thorns',
         description: "Hitting it hurts: half of the damage it takes is sent back at the attacker. Each time uses up one.",
-        icon: { col: 3, row: 0 },
+        icon: { col: 4, row: 0 },
         defaultCharges: 5,
         maxStacks: 1,
         effects: [
@@ -88,7 +88,7 @@ export const StatusEffectDefinitions = {
         id: 'trap_set',
         name: 'Trap Set',
         description: "A trap lies waiting. The next enemy to strike in melee is caught: it takes 20% of its max HP and is Bound, and the trap is spent. It waits as long as it takes, even into the next fight.",
-        icon: { col: 9, row: 0 },
+        icon: { col: 5, row: 0 },
         defaultCharges: -1,           // until it springs
         maxStacks: 1,
         persistAfterCombat: true,
@@ -106,7 +106,7 @@ export const StatusEffectDefinitions = {
         id: 'living_bomb',
         name: 'Living Bomb',
         description: "Burns for fire damage and drains stamina at the start of each turn. Whoever strikes it sets it off and takes a heavy fire blast.",
-        icon: { col: 2, row: 4 },
+        icon: { col: 6, row: 0 },
         defaultCharges: 3,
         maxStacks: 1,
         effects: [
@@ -119,7 +119,7 @@ export const StatusEffectDefinitions = {
         id: 'wet',
         name: 'Wet',
         description: "Soaked: takes {pct} more lightning damage and {pct} less fire damage.",
-        icon: { col: 5, row: 0 },
+        icon: { col: 7, row: 0 },
         defaultCharges: 99,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -135,7 +135,7 @@ export const StatusEffectDefinitions = {
         id: 'fogbound',
         name: 'Fog',
         description: "Lost in the fog: ranged attacks are 30% less accurate.",
-        icon: { col: 4, row: 4 },
+        icon: { col: 0, row: 1 },
         defaultCharges: 99,
         weather: true,
         rangedAccuracy: -0.3
@@ -144,7 +144,7 @@ export const StatusEffectDefinitions = {
         id: 'sandblasted',
         name: 'Sandstorm',
         description: "In the teeth of the sandstorm: ranged attacks are 30% less accurate, wind and earth damage 25% stronger.",
-        icon: { col: 5, row: 4 },
+        icon: { col: 1, row: 1 },
         defaultCharges: 99,
         weather: true,
         rangedAccuracy: -0.3,
@@ -154,7 +154,7 @@ export const StatusEffectDefinitions = {
         id: 'snowbound',
         name: 'Snow',
         description: "Wading through the snow: 20% less speed, and ice damage 25% stronger.",
-        icon: { col: 3, row: 4 },
+        icon: { col: 2, row: 1 },
         defaultCharges: 99,
         weather: true,
         damageBoost: { ice: 0.25 },
@@ -167,7 +167,7 @@ export const StatusEffectDefinitions = {
         id: 'slowed',
         name: 'Slowed',
         description: "{pct} less speed, so its turns come later.",
-        icon: { col: 3, row: 2 },
+        icon: { col: 4, row: 1 },
         defaultCharges: 99,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -178,7 +178,7 @@ export const StatusEffectDefinitions = {
         id: 'fortified',
         name: 'Fortified',
         description: "Braced behind armor: takes {pct} less slash, blunt and pierce damage.",
-        icon: { col: 0, row: 1 },
+        icon: { col: 2, row: 2 },
         defaultCharges: 3,
         leveled: true, maxStacks: 3,
         persistAfterCombat: false,
@@ -205,7 +205,7 @@ export const StatusEffectDefinitions = {
         id: 'knocked_down',
         name: 'Knocked Down',
         description: "Knocked off its feet: misses its next turn. Brings a flier down.",
-        icon: { col: 8, row: 0 },
+        icon: { col: 5, row: 1 },
         defaultCharges: 1,
         maxStacks: 1,
         cancels: ['flying'], // NEW: Instantly strips the flying status
@@ -217,7 +217,7 @@ export const StatusEffectDefinitions = {
         id: 'recharging',
         name: 'Recharging',
         description: "Spent by a mighty effort: misses its next turn.",
-        icon: { col: 1, row: 3 },   // the artist's hourglass (it plays out as Knocked Down does, the next turn lost, but does not pull a flier down)
+        icon: { col: 6, row: 1 },
         defaultCharges: 1,
         maxStacks: 1,
         // put on by the user's own attack, in its own turn: the end of that turn must not use it up, or it is gone before the turn it is to cost
@@ -231,7 +231,7 @@ export const StatusEffectDefinitions = {
         name: 'Bound',
         description: "Held fast: misses its turns and cannot dodge. Pulls a flier down and ends Evasive.",
         animationId: "bound",
-        icon: { col: 7, row: 0 },
+        icon: { col: 7, row: 1 },
         defaultCharges: 2,
         maxStacks: 1,
         cancels: ['flying', 'evasive'], // NEW: Nets/Binds pull flying targets down
@@ -247,7 +247,7 @@ export const StatusEffectDefinitions = {
         name: 'Paralyzed',
         description: "Cannot move a muscle: misses its turns.",
         animationId: "paralyzed",
-        icon: { col: 6, row: 0 },
+        icon: { col: 0, row: 2 },
         defaultCharges: 2,
         maxStacks: 1,
         effects: [
@@ -259,7 +259,7 @@ export const StatusEffectDefinitions = {
         name: 'Enlightened',
         description: "Dark, light and arcane attacks are {pct} stronger.",
         animationId: "enlightened",
-        icon: { col: 0, row: 2 },
+        icon: { col: 0, row: 3 },
         defaultCharges: 3,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -272,7 +272,7 @@ export const StatusEffectDefinitions = {
         id: 'dimmed',
         name: 'Dimmed',
         description: "Dark, light and arcane attacks are {pct} weaker.",
-        icon: { col: 1, row: 2 },
+        icon: { col: 1, row: 3 },
         defaultCharges: 3,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -287,7 +287,7 @@ export const StatusEffectDefinitions = {
         name: 'Blessed',
         description: "Heals 6% of max HP at the end of each turn.",
         animationId: "bless",
-        icon: { col: 10, row: 0 },   // a golden heart under a halo
+        icon: { col: 1, row: 2 },
         defaultCharges: 5,
         maxStacks: 1,
         effects: [
@@ -298,7 +298,7 @@ export const StatusEffectDefinitions = {
         id: 'enraged',
         name: 'Enraged',
         description: "Slash, blunt and pierce attacks are {pct} stronger.",
-        icon: { col: 1, row: 1 },
+        icon: { col: 4, row: 2 },
         defaultCharges: 3,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -311,7 +311,7 @@ export const StatusEffectDefinitions = {
         id: 'weakened',
         name: 'Weakened',
         description: "Slash, blunt and pierce attacks are {pct} weaker.",
-        icon: { col: 1, row: 2 },
+        icon: { col: 5, row: 2 },
         defaultCharges: 3,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -357,7 +357,7 @@ export const StatusEffectDefinitions = {
         id: 'second_wind',
         name: 'Second Wind',
         description: "At the end of each turn, regains stamina equal to its stamina recovery, on top of the usual recovery every round.",
-        icon: { col: 7, row: 1 },     // PLACEHOLDER: shares the runner icon with Flying; draw its own
+        icon: { col: 4, row: 3 },
         defaultCharges: 10,
         maxStacks: 1,
         effects: [
@@ -369,7 +369,7 @@ export const StatusEffectDefinitions = {
         id: 'drawing_insight',
         name: 'Drawing Insight',
         description: "At the end of each turn, regains insight equal to its insight recovery, on top of the usual recovery every round.",
-        icon: { col: 6, row: 1 },     // PLACEHOLDER: an unused arrow-up icon; draw its own
+        icon: { col: 5, row: 3 },
         defaultCharges: 10,
         maxStacks: 1,
         effects: [
@@ -381,7 +381,7 @@ export const StatusEffectDefinitions = {
         id: 'bear_form',
         name: 'Bear Form',
         description: "A great bear: slash, blunt and pierce attacks 60% stronger, and physical hits hurt a third less. Turns back when this ends.",
-        icon: { col: 1, row: 1 },
+        icon: { col: 6, row: 3 },
         defaultCharges: 4,
         maxStacks: 1,
         modifiers: [
@@ -394,7 +394,7 @@ export const StatusEffectDefinitions = {
         id: 'eye_of_the_storm',
         name: 'Eye of the Storm',
         description: "Gathering a storm: takes half damage from fire, ice, lightning, earth, water and wind until it breaks.",
-        icon: { col: 6, row: 4 },
+        icon: { col: 3, row: 1 },
         defaultCharges: 2,
         maxStacks: 1,
         modifiers: ['fire', 'ice', 'lightning', 'earth', 'water', 'wind'].map(t => ({ type: 'flat', target: `resistance.${t}`, value: 0.5 }))
@@ -404,7 +404,7 @@ export const StatusEffectDefinitions = {
         name: 'Evasive',
         description: "{pct} more evasion: harder to hit.",
         animationId: "evasive",
-        icon: { col: 2, row: 1 },
+        icon: { col: 2, row: 3 },
         defaultCharges: 3,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -417,7 +417,7 @@ export const StatusEffectDefinitions = {
         name: 'Vulnerable',
         description: "Left open: its slash, blunt and pierce defense is {pct} lower.",
         animationId: "vulnerable",
-        icon: { col: 8, row: 2 },
+        icon: { col: 3, row: 2 },
         defaultCharges: 2,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -432,7 +432,7 @@ export const StatusEffectDefinitions = {
         id: 'severed',
         name: 'Severed',
         description: "A tentacle cut away: 8% less resistance to every kind of harm, for each one lost. Lasts the whole fight.",
-        icon: { col: 2, row: 2 },
+        icon: { col: 7, row: 3 },
         defaultCharges: -1,
         maxStacks: 8,
         persistAfterCombat: false,
@@ -444,7 +444,7 @@ export const StatusEffectDefinitions = {
         name: 'Exposed',
         description: "{pct} less evasion: easier to hit.",
         animationId: "exposed",
-        icon: { col: 2, row: 2 },
+        icon: { col: 3, row: 3 },
         defaultCharges: 3,
         leveled: true, maxStacks: 3,
         modifiers: [
@@ -459,7 +459,7 @@ export const StatusEffectDefinitions = {
         id: 'flying',
         name: 'Flying',
         description: "In the air: melee attacks cannot reach it (arrows, spells and thrown weapons still can, and so can another flier, or a weapon with reach). Knock it down or bind it to bring it to the ground.",
-        icon: { col: 0, row: 3 },   // its own: wings over wind (the artist's), no longer the speed buff's
+        icon: { col: 0, row: 4 },
         defaultCharges: 3, // -1 for Infinite duration
         maxStacks: 1,
         tags: ['flying'],   // a flier attacking another flier can reach it (CombatantModel.checkImmunity)
@@ -471,7 +471,7 @@ export const StatusEffectDefinitions = {
         id: 'incorporeal',
         name: 'Incorporeal',
         description: "Without a body: slash, blunt and pierce attacks pass straight through. Only magic can hurt it.",
-        icon: { col: 4, row: 1 },
+        icon: { col: 1, row: 4 },
         defaultCharges: 3, // Infinite duration
         maxStacks: 1,
         immunities: {

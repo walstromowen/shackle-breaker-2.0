@@ -6,6 +6,7 @@ import { TargetingResolver } from '../../../../shared/battle/targetingResolver.j
 import { AbilityPreview } from '../../ui/abilityPreview.js';
 import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
+import { drawStatusIcon, STATUS_ICON } from '../../ui/statusIcon.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { STAGE_FONT, drawCinematicBanner, drawGlassBand, drawDiamond, drawKicker } from '../../ui/titleStage.js';
 
@@ -690,7 +691,7 @@ export class BattleHUDRenderer {
    *  If they do not all fit, the last slot says how many more there are. A stacked status (bleed x2) shows its stack count on the icon. */
   drawStatusEffects(entity, startX, startY, opts = {}) {
     if (!entity.statusEffects || entity.statusEffects.length === 0) return;
-    const iconSize = 32;
+    const iconSize = STATUS_ICON;
     const spacing = 10;
     const maxWidth = opts.maxWidth || 4 * (iconSize + spacing);
     const slots = Math.max(1, Math.floor((maxWidth + spacing) / (iconSize + spacing)));
@@ -704,7 +705,7 @@ export class BattleHUDRenderer {
     shown.forEach((effect, index) => {
       const x = firstX + (index * (iconSize + spacing));
       StatusTips.track(effect, x, startY, iconSize);   // what it does, on hover (ui/statusTooltip.js)
-      this.drawIcon(effect.icon || '✨', 'statusEffects', x, startY, iconSize);
+      if (!drawStatusIcon(this.ctx, this.loader, effect, x, startY)) this.drawFallbackEmoji('✨', x, startY, iconSize);
       if ((effect.stacks || 1) > 1) {
         this.ctx.save();
         this.ctx.font = '600 19px "Barlow", system-ui, sans-serif';

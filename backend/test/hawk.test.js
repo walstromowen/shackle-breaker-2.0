@@ -82,8 +82,8 @@ test('dogs a little sturdier, snow leopards softer still', () => {
 
 test('Flying has its own icon (wings over wind), not the speed buff\'s', async () => {
     const { StatusEffectDefinitions: SD } = await import('../../shared/abilities/statusEffectDefinitions.js');
-    assert.deepEqual(SD.flying.icon, { col: 0, row: 3 });
-    const sameCell = Object.values(SD).filter(s => s.icon && s.icon.col === 0 && s.icon.row === 3).map(s => s.id);
+    assert.deepEqual(SD.flying.icon, { col: 0, row: 4 });
+    const sameCell = Object.values(SD).filter(s => s.icon && s.icon.col === 0 && s.icon.row === 4).map(s => s.id);
     assert.deepEqual(sameCell, ['flying']);
 });
 

@@ -21,9 +21,14 @@ export const POSE_SETS = {
     frostbitten: ["back", "noise", "front", "grab", "dead"],   // a frozen warrior on watch
     quicksand: ["sink", "haul", "crawl", "float", "rope", "deep"],   // the quicksand
     cyclone: ["arm", "eye", "thrown", "struck", "swarm", "shelter", "gift"],   // the cyclone
-    carriage: ["body", "ring", "signet", "journal", "steeds", "strongbox", "purse"],   // the ruined carriage
+    carriage: ["body", "ring", "signet", "journal", "steeds", "strongbox", "purse", "ring_poison", "ring_burn", "ring_frost", "ring_wind", "ring_shock"],   // the ruined carriage, and the rings on the dead man
     betrayal: ["lying", "stare", "rise"],   // the shackled companion
     scarecrow: ["stir", "behind"],   // the peculiar scarecrow (its first and its waking pictures are its own sheet's)
+    cold: ["hermit_sit", "hermit_cup", "hermit_fist", "coldfire", "iced_back", "iced_break", "iced_pack", "ice_shape", "ice_eye", "ice_break", "ice_chest"],   // met in the snow (encounters/snowAndCaves.js)
+    caves: ["lamp_sit", "lamp_lit", "lamp_wild", "satchel", "web_chest", "web_open", "web_burned", "web_owner"],   // met under the ground (the same)
+    outpost: ["gate", "horn", "breach", "yard", "beast", "open"],   // the storming of the Panzerian outpost, and the hatch in its yard
+    dig: ["cabin", "torn", "wedge", "frieze", "stairs", "rift", "sit", "coat", "coal", "cist_kneel", "cist_fold"],   // the halls' fire and water, and the ride in the Maulwurf
+    found: ["hands", "cape", "tracks", "tracks_blood"],   // things found: the hands in the glacier, Codey's cape, tracks in the snow
 };
 
 /** encounter id -> { stage id -> pose (or set:pose) }, by set */
@@ -106,7 +111,8 @@ export const ENCOUNTER_POSES = {
         "cyclone": { seized: "arm", eye: "eye", calm: "gift", thrown: "thrown", struck: "struck", swarm: "swarm", shelter: "shelter" },
     },
     carriage: {
-        "ruined_carriage": { body: "body", body_loose: "body", ring_noble: "ring", ring_signet: "signet", bone_snap: "ring", journal: "journal",
+        "ruined_carriage": { body: "body", body_loose: "body", ring_nobles_ring: "ring", ring_royal_guards_signet: "signet", bone_snap: "ring", journal: "journal",
+            ring_poisonous_ring: "ring_poison", ring_burning_ring: "ring_burn", ring_frozen_ring: "ring_frost", ring_gusting_ring: "ring_wind", ring_shocking_ring: "ring_shock",
             hunt: "steeds", steeds: "steeds", strongbox_noise: "steeds", found_gold: "purse", strongbox_open: "strongbox" },
     },
     betrayal: {
@@ -114,6 +120,40 @@ export const ENCOUNTER_POSES = {
     },
     scarecrow: {
         "peculiar_scarecrow": { discovery_2: "stir", pass_by: "behind" },
+    },
+    cold: {
+        "hermits_fire": { discovery: "hermit_sit", beside_him: "hermit_sit", something_hot: "hermit_cup", cold_fire: "coldfire", the_lesson: "hermit_fist", seen: "hermit_sit",
+            walk_on: "hermit_sit" },
+        "iced_patrol": { discovery: "iced_back", pack_out: "iced_pack", broken_free: "iced_break", stands_down: "frostbitten:back", a_crack: "iced_break", left_standing: "iced_back" },
+        "under_the_ice": { discovery: "ice_shape", softly: "ice_chest", still: "ice_eye", it_breaks: "ice_break" },
+    },
+    caves: {
+        "lamp_in_the_dark": { discovery: "lamp_sit", lamp_lit: "lamp_lit", he_listens: "lamp_sit", satchel: "satchel", lamp_out: "lamp_wild", count_goes_on: "lamp_sit" },
+        "webbed_chest": { discovery: "web_chest", cut_free: "web_open", burned: "web_burned", the_owner: "web_owner", left_it: "web_chest" },
+        "webbed_chest_won": { won: "web_open" },
+        "cave_in": { spider_nest: "web_owner" },
+    },
+    outpost: {
+        "outpost_storm": { gate: "gate", gate_n1: "nikoli:stand", gate_m1: "stranger:stand", gate_horn: "horn" },
+        "outpost_breach": { breach: "breach", breach_m1: "stranger:stand" },
+        "outpost_yard": { yard: "yard" },
+        "outpost_taken": { taken: "beast", taken_n1: "nikoli:stand", taken_m1: "stranger:stand", taken_n2: "nikoli:stand" },
+        "halls_hatch": { hatch: "nikoli:pack", hatch_n1: "nikoli:pack", hatch_m1: "stranger:stand", hatch_n2: "nikoli:stand", opened: "open", opened_n1: "nikoli:stand", opened_m1: "stranger:stand",
+            opened_n2: "nikoli:stand", waiting: "open" },
+    },
+    dig: {
+        "great_forge_won": { coal: "coal" },
+        "halls_cistern": { kneels: "cist_kneel" },
+        "halls_cistern_won": { folds: "cist_fold" },
+        "maulwurf": { dig: "cabin", claws: "torn" },
+        "dig_kennels": { wedge: "wedge", slows: "cabin" },
+        "dig_engines": { drive: "cabin", blocks: "frieze" },
+        "dig_deep": { tick: "sit", knife: "sit", knife_m1: "sit", coat: "coat", steps: "stairs", slip: "rift", fall: "rift" },
+    },
+    found: {
+        "glass_hands": { prints: "hands", cold: "hands" },
+        "codey_cape": { found: "cape" },
+        "tracks_in_the_snow": { discovery: "tracks", tracks_lost: "tracks", tracks_continue: "tracks", tracks_lost_again: "tracks", crimson_snow: "tracks_blood" },
     },
 };
 

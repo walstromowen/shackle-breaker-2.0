@@ -1,5 +1,6 @@
 // backend/test/questmarkers.test.js: `npm test`. Where the main quest's golden marker stands (shared/world/questMarkers.js), every continent's name on the map from far off
 // (realms.js realmHomes, the world map's far zooms), the weather's own status icons, and the size encounter pictures are drawn at (story/encounterScale.js).
+import fs from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
@@ -9,7 +10,6 @@ import { REALMS, realmHomes, realmOf } from '../../shared/world/realms.js';
 import { QuestModel } from '../../shared/story/questModel.js';
 import { QuestDefinitions } from '../../shared/story/questDefinitions.js';
 import { StatusEffectDefinitions } from '../../shared/abilities/statusEffectDefinitions.js';
-import { WeatherDefinitions } from '../../shared/world/weatherDefinitions.js';
 import { pictureScale } from '../../shared/story/encounterScale.js';
 
 const quiet = (fn) => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
@@ -69,11 +69,15 @@ test("every continent has its name's place on its own land, well apart, in every
     }
 });
 
-test('each weather has a status icon of its own', () => {
-    const cell = (s) => `${s.icon.col},${s.icon.row}`, all = Object.values(StatusEffectDefinitions);
-    const ids = new Set(Object.values(WeatherDefinitions).map((w) => w.appliedStatusId).filter(Boolean));
-    assert.ok(ids.size >= 4);
-    for (const id of [...ids, 'eye_of_the_storm', 'living_bomb']) assert.equal(all.filter((s) => s.icon && cell(s) === cell(StatusEffectDefinitions[id])).length, 1, id);
+test('every status has an icon of its own, 32 px: the size it is shown at (tools/art/statusIcons.py)', () => {
+    const order = fs.readFileSync(new URL('../../tools/art/statusIcons.py', import.meta.url), 'utf8').match(/ORDER = '''([^']+)'''/)[1].split(/\s+/), seen = new Set();
+    for (const [id, s] of Object.entries(StatusEffectDefinitions)) {
+        assert.equal(order[s.icon.row * 8 + s.icon.col], id, `${id}: its own cell`);
+        seen.add(id);
+    }
+    assert.deepEqual([...seen].sort(), [...order].sort());
+    const png = fs.readFileSync(new URL('../../frontend/src/assets/icons/status_effects.png', import.meta.url));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [256, Math.ceil(order.length / 8) * 32]);
 });
 
 test('people and beasts are drawn at twice their size in an encounter, a chest at its own', () => {

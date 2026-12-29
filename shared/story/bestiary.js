@@ -50,7 +50,6 @@ const NOTES = {
     WAR_CONSTRUCT: 'A warlord\'s armour, built to walk through a wall with nobody inside. Its orders were never taken back.',
     NAMUH_SHADOW: 'Somebody was standing here when the light came. It has forgotten who.',
     NAMUH_SHADOW_THIRST: 'It has no shape of its own left, so it takes a little of yours.',
-    NAMUH_WARDEN: 'He put his hands on the glass to hold it shut. He never took them down.',
     SLAG_FIEND: 'A Panzerian blacksmith the curse grafted into his own slag and forge. He is still at work.',
     PANZERKAMFER: 'A war beast plated by Panzerian smiths.',
     DARIUS_THE_GROVELER: 'He crawled for power and was given it.',

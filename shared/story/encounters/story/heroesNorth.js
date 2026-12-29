@@ -216,7 +216,7 @@ export const COUNCIL_STAGES = {
 
 /* The storming of the outpost by the camp (story/storyAmbush.js: before its gate, with storm_outpost under way). The three heroes are busy with the
    rest of the garrison: the player's fights are their own. A fight lost or not started: it plays again the next time the gate is reached. */
-const stormTold = say(CODEY_IMG, "The Outpost");
+const stormTold = say(CODEY_IMG, "The Outpost"), hatchFound = say({ sheet: "objHallsHatch", col: 0, row: 0, size: 64 }, "Codey");
 export const outpostStorm = {
     id: "outpost_storm",
     title: "The Outpost",
@@ -270,7 +270,7 @@ export const outpostYard = {
         yard_beast: stormTold("Then a chain snaps. Out from behind the tents comes something huge and striped, in plate rimed with frost: the outpost's war beast, a Panzerkamfer. It has seen you.", [{
             text: "Stand your ground.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { enemies: ["PANZERKAMFER"], bgm: "apexPredatorBgm", noEscape: true, afterVictory: { encounterId: "outpost_taken" } } }] }]
-        }], { effect: "shake" })
+        }], { effect: "shake", image: { sheet: "panzerkamferPortrait", col: 0, row: 0, size: 192 } })
     }
 };
 
@@ -286,7 +286,7 @@ export const outpostTaken = {
         taken: stormTold("The beast goes down hard, and the yard goes quiet. What is left of the garrison has fled over the walls, or lies where it fell.", next("taken_n1"), { bgm: "none" }),
         taken_n1: nikoliSays("\"Is ours! Nikoli always want outpost.\"", next("taken_m1")),
         taken_m1: mentoras("[out of breath] \"...Good enough.\"", next("taken_2")),
-        taken_2: codeySigns("Codey crouches on the cobbles before the command tent and brushes the snow away. Under it is iron: a great round hatch, the Panzerian tiger cast in it, pouncing.", next("taken_n2")),
+        taken_2: hatchFound("Codey crouches on the cobbles before the command tent and brushes the snow away. Under it is iron: a great round hatch, the Panzerian tiger cast in it, pouncing.", next("taken_n2")),
         taken_n2: nikoliSays("\"Da. Is there. Way down to halls.\"", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
             { type: "GRANT_MILESTONE", payload: { id: "outpost_stormed" } },
             { type: "COMPLETE_QUEST", payload: { questId: "storm_outpost", force: true } },   // (its rewards give "The Halls Below")

@@ -1,9 +1,9 @@
 import { CONFIG, BITMASK } from '../core/constants.js';
-import { movedNorth, heroesOutcome, namuhPeople, has as storyHas } from '../story/heroes.js';
+import { movedNorth, heroesOutcome, has as storyHas } from '../story/heroes.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { isPlateau, layerIndex } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
-import { miragewrightDead, krakenSpot, noteOutpostGate, noteOutpostRect, noteOutpostGarrison, noteNamuh, siegeOn } from '../story/storyAmbush.js';
+import { miragewrightDead, krakenSpot, noteOutpostGate, noteOutpostRect, noteOutpostGarrison, siegeOn } from '../story/storyAmbush.js';
 import { isPatrol } from './patrols.js';
 import { noteDesertFortRect } from '../story/hunts.js';
 import { mapObjectFactory } from './mapObjectsFactory.js';
@@ -25,7 +25,7 @@ import { ActSystem } from '../story/actSystem.js';
 import { QuestModel } from '../story/questModel.js';
 import { CASTLE_SITES } from './castleSites.js';
 import { OUTPOST_SITES } from './outpostSites.js';
-import { namuhPlaces, NAMUH_LABEL } from './namuhSites.js';
+import { namuhLanding } from './namuhSites.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
 
@@ -166,16 +166,10 @@ function seededRng(...ints) {
     return () => { h = (h + 0x6D2B79F5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-/* Act IV, in Namuh (world/namuhSites.js): the wreck, the village, the hollow and the slab in the glacier, and whoever stands there (story/heroes.js
-   namuhPeople), from the moment the dig has ended there. */
+/* In Namuh (world/namuhSites.js): the Maulwurf where the dig came out, from then on. */
 function namuhObjects(out, terrain) {
-    if (!storyHas('namuh_reached')) return;
-    const places = namuhPlaces(terrain);
-    if (!places) return;
-    const who = namuhPeople(), lit = storyHas('namuh_well_lit'), open = storyHas('glacier_open'), key = ([c, r]) => `${c},${r}`;
-    for (const p of Object.values(places)) for (const [k, id] of p.objects) out.set(k, /^NAMUH_SHADOW_/.test(id) && !who.burnt ? null : id === 'NAMUH_WELL' && lit ? 'NAMUH_WELL_LIT' : id === 'NAMUH_GATE' && open ? 'NAMUH_GATE_OPEN' : id);
-    for (const [k, p] of Object.entries(places)) who[k].forEach((id, i) => { if (id) out.set(key(p.stand[i]), id); });
-    if (who.warden) out.set(key(places.gate.warden), 'NAMUH_WARDEN_STILL');
+    const at = storyHas('namuh_reached') ? namuhLanding(terrain) : null;
+    if (at) for (const [k, id] of at.objects) out.set(k, id);
 }
 
 const LAND_SITES = { SAND_CASTLE: 'RUIN', GREAT_SKELETON: 'BONES' };   // the kinds of place (landPlan.js) they stand at
@@ -1160,33 +1154,11 @@ export class WorldManager {
     }
     /** The gate of that outpost: [col, row] of the forecourt cell before it, or null (world/questMarkers.js too). */
     campOutpostGate(at = this._campOutpost()) { return at ? [at.ox + (at.plan.w >> 1) - 1, at.oy + at.plan.h] : null; }
-    /** Act IV: where the next of it is in Namuh, [col, row] or null (its pin, and world/questMarkers.js). */
-    namuhNext(p = storyHas('namuh_reached') ? namuhPlaces(this.terrain) : null) {
-        if (!p) return null;
-        return storyHas('namuh_left') ? p.outside.slab : storyHas('namuh_told') ? p.gate.slab : storyHas('namuh_well_lit') ? p.hollow.fire : storyHas('namuh_found') ? p.village.well
-            : storyHas('namuh_mourned') ? p.hollow.fire : storyHas('namuh_woken') ? p.village.well : null;
-    }
-    /** Act IV: Namuh's places told to story/storyAmbush.js (their scenes spring on coming near), and the next of them pinned on the map, in gold; once
-     *  the way through the Glass Glacier is open, its slab on the forest's side keeps the pin. Called on every return to the overworld (SceneManager). */
-    noticeNamuh() {
-        if (gameState.world.isInterior) return null;
-        const p = storyHas('namuh_reached') ? namuhPlaces(this.terrain) : null;
-        if (!p) { noteNamuh(null); return null; }
-        noteNamuh({ village: p.village.well, hollow: p.hollow.fire, gate: p.gate.slab, outside: p.outside.slab });
-        const at = this.namuhNext(p);
-        const pins = getMarkers().filter((m) => !m.map && m.label === NAMUH_LABEL);
-        for (const m of pins) if (!at || m.col !== at[0] || m.row !== at[1]) removeMarker(m.id);
-        if (at && !getMarkers().some((m) => !m.map && m.col === at[0] && m.row === at[1])) { const m = addMarker(at[0], at[1], { color: 'gold' }); if (m) m.label = NAMUH_LABEL; }
-        return p;
-    }
-    /** Where a story's TRAVEL puts the party down (EncounterLogic, SceneManager): 'NAMUH_WRECK', or 'NAMUH_GATE', the other side of the slab in the
-     *  Glass Glacier from where they stand. [col, row] on the overworld, or null. */
-    travelSpot(to, from = gameState.player) {
-        const p = namuhPlaces(this.terrain);
-        if (!p) return null;
-        if (to === 'NAMUH_WRECK') return p.wreck.land;
-        const far = (s) => Math.hypot(from.col - s.x, from.row - s.y);
-        return to === 'NAMUH_GATE' ? (far(p.gate) < far(p.outside) ? p.outside : p.gate).land : null;
+    /** Where a story's TRAVEL puts the party down (EncounterLogic, SceneManager): 'NAMUH', by the Maulwurf where the dig came out, or 'OUTPOST', before the
+     *  gate of the outpost over the Panzerian halls. [col, row] on the overworld, or null. */
+    travelSpot(to) {
+        if (to === 'NAMUH') { const at = namuhLanding(this.terrain); return at && at.land; }
+        return to === 'OUTPOST' ? this.campOutpostGate() : null;
     }
     /** The patrols of the camp's outpost still on the map (its garrison, those whose home is inside its walls): the map objects, every chunk of
      *  the outpost made first so none is missed (a patrol beaten in the siege is gone from the world's changes for good). */

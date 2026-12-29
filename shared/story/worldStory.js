@@ -23,9 +23,7 @@ export const WORLD_FLAGS = new Set([
     'outpost_stormed', 'hatch_found',    // act III: the outpost by the camp taken; the iron hatch to the halls under it found (heroesNorth.js)
     'jaeger_halls_won',                  // act III, in the halls (story/encounters/story/maulwurf.js): Jaeger beaten on the Great Bridge
     'maulwurf_found', 'nikoli_down', 'maulwurf_heart', 'jaeger_spared', 'jaeger_dead', 'maulwurf_fire', 'maulwurf_water', 'maulwurf_awake', 'dig_done',
-    // act IV, in Namuh (story/encounters/story/namuh.js)
-    'namuh_woken', 'namuh_village_seen', 'namuh_hearth_seen', 'namuh_slate_seen', 'namuh_mourned', 'namuh_found', 'namuh_well_lit', 'namuh_told',
-    'warden_spared', 'warden_dead', 'glacier_open', 'namuh_left',
+    'glacier_open',                      // a way through the Glass Glacier (nothing opens it yet: a later act; fast travel, worldMapController.js)
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
     'stranger_to_altar',                       // after the knight, the Stranger goes ahead to the altar he marked on the map (interiorFactory.js strangerAtAltar)
     'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)

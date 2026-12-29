@@ -137,7 +137,7 @@ test('Flying keeps a flier out of reach of melee, not of every physical attack; 
     assert.equal(hawk.checkImmunity(A.claw, otherFlier).isImmune, false, 'another flier can');
     assert.ok(A.arcane_blast.selfStatusEffects.some(s => s.id === 'recharging' && s.duration === 1), 'arcane blast recharges');
     assert.ok(!(A.take_flight.selfStatusEffects || []).some(s => s.id === 'recharging'), 'taking flight does not (it costs no turn)');
-    assert.deepEqual(SD.recharging.icon, { col: 1, row: 3 }, 'recharging wears the artist\'s hourglass');
+    assert.deepEqual(SD.recharging.icon, { col: 6, row: 1 }, 'recharging wears the artist\'s hourglass');
     assert.ok(!SD.recharging.cancels || !SD.recharging.cancels.includes('flying'), 'but does not pull the flier down');
 });
 

@@ -495,20 +495,8 @@ ui_icons: './assets/icons/ui_icons.png',
     objHallsForge: './assets/mapObjects/objHallsForge.png',   // (tools/art/hallsDigProps.py)
     objHallsCistern: './assets/mapObjects/objHallsCistern.png',
     objHallsTunnel: './assets/mapObjects/objHallsTunnel.png',
-    // Namuh, act IV (tools/art/namuhAct.py)
-    objMaulwurfWreck: './assets/mapObjects/objMaulwurfWreck.png',
+    // in the hollows of the Glass Glacier, and the Lost Shadows (tools/art/lostShadows.py)
     objGlassHands: './assets/mapObjects/objGlassHands.png',
-    objGlassHandsOpen: './assets/mapObjects/objGlassHandsOpen.png',
-    objNamuhHouse1: './assets/mapObjects/objNamuhHouse1.png',
-    objNamuhHouse2: './assets/mapObjects/objNamuhHouse2.png',
-    objNamuhHouse3: './assets/mapObjects/objNamuhHouse3.png',
-    objNamuhHouse4: './assets/mapObjects/objNamuhHouse4.png',
-    objNamuhShadow1: './assets/mapObjects/objNamuhShadow1.png',
-    objNamuhShadow2: './assets/mapObjects/objNamuhShadow2.png',
-    objNamuhShadow3: './assets/mapObjects/objNamuhShadow3.png',
-    objNamuhWell: './assets/mapObjects/objNamuhWell.png',
-    objNamuhWellLit: './assets/mapObjects/objNamuhWellLit.png',
-    objNamuhSlate: './assets/mapObjects/objNamuhSlate.png',
     objHallsBoiler: './assets/mapObjects/objHallsBoiler.png',
     objHallsGears: './assets/mapObjects/objHallsGears.png',
     objHallsTiger: './assets/mapObjects/objHallsTiger.png',
@@ -609,15 +597,9 @@ ui_icons: './assets/icons/ui_icons.png',
     nikoliBattle: './assets/sprites/nikoli/nikoli_battle.png',   // Nikoli in battle: front (rows 0-1) and back (rows 4-5), the back shared with his twin (tools/art/brothersBattleSheets.py)
     jaegerBattle: './assets/sprites/jaeger/jaeger_battle.png',   // Jaeger in battle: Nikoli's picture, serious and frost-flecked; the same back as Nikoli's (tools/art/brothersBattleSheets.py)
     jaegerShackledBattle: './assets/sprites/jaeger/jaeger_shackled_battle.png',   // going shackled (tools/art/jaegerShackled.py)
-    namuhScenes: './assets/sprites/namuh/namuh_scenes.png',
     namuhShadowSprite: './assets/sprites/namuh/namuh_shadow_sprite.png',
     namuhShadowBattle: './assets/sprites/namuh/namuh_shadow_battle.png',
     namuhShadowThirstBattle: './assets/sprites/namuh/namuh_shadow_thirst_battle.png',
-    namuhWardenSprite: './assets/sprites/namuh/namuh_warden_sprite.png',
-    namuhWardenBattle: './assets/sprites/namuh/namuh_warden_battle.png',
-    namuhElderSprite: './assets/sprites/namuh/namuh_elder_sprite.png',
-    namuhElderBattle: './assets/sprites/namuh/namuh_elder_battle.png',
-    namuhChildSprite: './assets/sprites/namuh/namuh_child_sprite.png',
     hoodedStrangerBattle: './assets/sprites/hooded_stranger/hooded_stranger_battle.png',   // beside the party against the Arc Knight (HOODED_STRANGER_ALLY; tools/art/strangerBattleSheet.py)   // the quest giver in a village workshop (one front frame; tools/art/overworldSheetFromFrame.py)
     snowLeopardSprite: './assets/sprites/snow_leopard/snow_leopard_sprite.png',
     artificerHeroPortrait: './assets/sprites/artificer_hero/artificer_hero_portrait.png',   // the Artificer look: battle sheet (rows 0-1 facing, 4-5 back; made with PixelLab)
@@ -883,6 +865,11 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     poses_carriage: './assets/icons/encounters/poses/carriage.png',
     poses_betrayal: './assets/icons/encounters/poses/betrayal.png',
     poses_scarecrow: './assets/icons/encounters/poses/scarecrow.png',
+    poses_cold: './assets/icons/encounters/poses/cold.png',
+    poses_caves: './assets/icons/encounters/poses/caves.png',
+    poses_outpost: './assets/icons/encounters/poses/outpost.png',
+    poses_dig: './assets/icons/encounters/poses/dig.png',
+    poses_found: './assets/icons/encounters/poses/found.png',
     encounter_skirmish: './assets/icons/encounters/skirmish.png',   // 4 cells of 128: the clash, the Alterians' victory, the Panzerians', the fallen (story/encounters/skirmish.js)
     encounter_ruined_carriage: './assets/icons/encounters/ruined_carriage.png',   // one 128 px picture
     encounter_quicksand: './assets/icons/encounters/quicksand.png',   // the desert's hazards (story/encounters/desertHazards.js): placeholders, tools/art/desertHazards.py

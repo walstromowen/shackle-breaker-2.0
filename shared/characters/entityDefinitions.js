@@ -1613,29 +1613,7 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "NAMUH"]
     },
 
-    // Codey beside the party, for the fights that are his (act IV, in Namuh: story/encounters/story/namuh.js): a nightblade's build, like the player's own
-    "CODEY_ALLY": {
-        ...HUMANOID_TEMPLATE,
-        name: "Codey",
-        properName: true,
-        level: 1,
-        spriteOverworld: "nightbladeHeroSprite",
-        spritePortrait: "nightbladeHeroPortrait",
-        crySound: "unsheathSwordSfx",
-        deathSound: "unsheathSwordSfx",
-        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 11, strength: 8, dexterity: 17, intelligence: 6, attunement: 8 },
-        baseStats: {
-            ...HUMANOID_TEMPLATE.baseStats,
-            maxStamina: 16, speed: 7,
-            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 2, pierce: 1, dark: 3 },
-            baseAttack: { slash: 3, pierce: 2, dark: 1 }
-        },
-        equipment: { ...HUMANOID_TEMPLATE.equipment, mainHand: "dagger", torso: "leather_armor" },
-        abilities: [...REGULAR_HUMANOID_ABILITIES, "quick_stab", "hit_and_run", "hide"],   // (hide: he casts his shadow)
-        tags: [...HUMANOID_TEMPLATE.tags, "SOLDIER", "NAMUH"]
-    },
-
-    /* ---- Namuh (act IV: story/encounters/story/namuh.js; art, from the nightblades' and the Shadow Caster's sheets: tools/art/namuhAct.py) ----
+    /* ---- the Namuh Wastes (art, from the nightblades' sheets: tools/art/lostShadows.py) ----
        The Lost Shadows: what the light left of the Namuh, off the walls it burnt them on. In the dark they have forgotten whose they were, and what moves
        them now is what moves everyone who has gone shackled. A nightblade's hands remember the blade: quick, and brittle. The light hurts them. */
     "NAMUH_SHADOW": {
@@ -1682,35 +1660,6 @@ export const ENTITY_DEFINITIONS = {
         abilities: ["rest", "slash", "spirit_reap", "drain_life"],
         tags: [...HUMANOID_TEMPLATE.tags, "NAMUH", "CURSED", "SHADOW", "MAGICAL"]
     },
-    // The Warden of the Glass: Codey's teacher once. He holds the Glass Glacier shut behind the nightblades it let out. He has kept his hands on it since, and what
-    // was behind his eyes went into the wall. Glass and light, as the wall is; a hammer goes through both. (Tuned with tools/krakenSim.mjs.)
-    "NAMUH_WARDEN": {
-        ...HUMANOID_TEMPLATE,
-        name: "Warden of the Glass",
-        level: 1,
-        spriteOverworld: "namuhWardenSprite",
-        spritePortrait: "namuhWardenBattle",
-        crySound: "glassGolemCry",
-        deathSound: "glassShatterSfx",
-        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 18, strength: 12, dexterity: 13, intelligence: 12, attunement: 15 },
-        baseStats: {
-            ...HUMANOID_TEMPLATE.baseStats,
-            maxHp: 60, maxStamina: 36, maxInsight: 34, speed: 6, critical: 0.1, corruption: 100, naturalCorruption: true,
-            maxHpMultiplier: 5.2,   // tuned with tools/krakenSim.mjs (BOSS=NAMUH_WARDEN ACT2=1, level 30): he has a golem beside him, the party has Mentoras and Codey
-            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 5, pierce: 5, blunt: -1, light: 7, dark: -2, lightning: 4 },
-            baseResistance: { slash: 0.25, pierce: 0.25, blunt: -0.2, light: 0.6, dark: -0.2, lightning: 0.4 },
-            baseAttack: { slash: 9.6, light: 10.8 }
-        },
-        equipment: { ...HUMANOID_TEMPLATE.equipment },   // (the blade is glass, and his)
-        currencyReward: { min: 200, max: 420 },
-        lootTableId: "boss_namuh_warden_drops",
-        abilities: ["rest", "slash", "hit_and_run", "radiance", "spite", "chain_lightning", "guard_break"],
-        tags: [...HUMANOID_TEMPLATE.tags, "NAMUH", "GLASS", "MAGICAL", "CURSED", "BOSS", "ELITE"]
-    },
-    // only ever met: the elder of the ones who stayed, and the child
-    "NAMUH_ELDER": { ...HUMANOID_TEMPLATE, name: "Elder", level: 1, spriteOverworld: "namuhElderSprite", spritePortrait: "namuhElderBattle", crySound: "unsheathSwordSfx", deathSound: "unsheathSwordSfx", tags: [...HUMANOID_TEMPLATE.tags, "NAMUH"] },
-    "NAMUH_CHILD": { ...HUMANOID_TEMPLATE, name: "Child", level: 1, spriteOverworld: "namuhChildSprite", spritePortrait: "namuhElderBattle", crySound: "unsheathSwordSfx", deathSound: "unsheathSwordSfx", tags: [...HUMANOID_TEMPLATE.tags, "NAMUH"] },
-
     // The Dry Kraken: a world boss of the desert. A kraken that the sea left behind, gone to ground under the dunes, where it waits for whatever walks
     // over it. It fights as a head (DRY_KRAKEN, 192 px frames) and eight tentacles (DRY_KRAKEN_TENTACLE) that come up out of the sand two at a time,
     // a new one rising whenever one is cut down: START_BATTLE { enemies: ["DRY_KRAKEN", ...8 x "DRY_KRAKEN_TENTACLE"] }. Kill the head and the

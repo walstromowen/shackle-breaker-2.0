@@ -6,7 +6,8 @@
  *   Act III   the Dry Kraken is dead (kraken_slain, story/encounters/story/codey.js): the heroes go north
  *             and dig for a way in below the capital; from the council around the fire (council_held, story/encounters/story/heroesNorth.js) the
  *             world is a step harder (`later`)
- *   Act IV    the dig breaks into the rift, and throws them out in Namuh (namuh_reached, story/encounters/story/maulwurf.js dig_deep; namuh.js)
+ *   Act IV    the dig breaks into the rift, and puts them down in Namuh (namuh_reached, story/encounters/story/maulwurf.js dig_deep). Its story is
+ *             still to be written: so far it is only how hard the world is from there on
  *   (the blood moon: no act has it; it is kept below, BLOOD_MOON, for a later act)
  * The quests keep their own pace: the acts only say how hard the world is around them.
  *
@@ -137,8 +138,8 @@ export const ACT_DEFINITIONS = {
         }
     },
 
-    // Act IV begins where the dig ends: in Namuh (maulwurf.js dig_deep, namuh.js). The enemies' levels stay as the council left them: nothing can be
-    // bought in Namuh, and nobody walks out of it to rest. More of them carry better gear.
+    // Act IV begins where the dig ends: in Namuh (maulwurf.js dig_deep). Its story is still to be written. The enemies' levels stay as the council left
+    // them: nothing can be bought in Namuh. More of them carry better gear.
     4: {
         name: 'Act IV',
         milestone: 'namuh_reached',

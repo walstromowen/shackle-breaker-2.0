@@ -357,7 +357,7 @@ export class WorldMapController extends BaseController {
         if (!wp) return null;
         const from = { col: gameState.player.col, row: gameState.player.row }, land = this.worldManager && this.worldManager.terrain;
         const plan = planFastTravel(from, wp, gameState.party.currency || 0);
-        // (nobody goes into Namuh, or out of it, before the Glass Glacier opens: story/encounters/story/namuh.js)
+        // (nobody goes into Namuh, or out of it, past the Glass Glacier: only the Maulwurf does, story/encounters/story/maulwurf.js. `glacier_open` is for a later act)
         plan.walled = !gameState.world.isInterior && !ActSystem.hasMilestone('glacier_open') && inNamuh(land, from.col, from.row) !== inNamuh(land, wp.col, wp.row);
         return plan;
     }

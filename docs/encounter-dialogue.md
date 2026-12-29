@@ -3197,21 +3197,51 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 > He has been dead for days; the cold has kept him. His boots are good and his hands are soft. A ring glints on one swollen finger, sunk deep in the flesh.
 
-- **[DEX] Work the ring off his hand.**  _(roll DEX 11: pass → ring_noble / ring_signet, fail → bone_snap)_
+- **[DEX] Work the ring off his hand.**  _(roll DEX 11: pass → ring_nobles_ring / ring_royal_guards_signet / ring_poisonous_ring / ring_burning_ring / ring_frozen_ring / ring_gusting_ring / ring_shocking_ring, fail → bone_snap)_
 - **Take the journal from inside his coat.**  _(→ journal)_
 - **Leave the dead in peace.**  _(ends)_
 
-### Ruined Carriage  `ring_noble`
+### Ruined Carriage  `ring_nobles_ring`
 
 > The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.
 
 - **Take it and go.**  _(ends)_
 
-### Ruined Carriage  `ring_signet`
+### Ruined Carriage  `ring_royal_guards_signet`
 
 > The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.
 
 - **Take the signet and go.**  _(ends)_
+
+### Ruined Carriage  `ring_poisonous_ring`
+
+> The ring comes free: tarnished bronze round a green stone, and the stone is wet. The finger under it has gone the same green. You wrap your hand in a rag before you touch it again.
+
+- **Take it and go.**  _(ends)_
+
+### Ruined Carriage  `ring_burning_ring`
+
+> The ring comes free: blackened iron round an ember, and the ember is still lit. Days dead in the cold, and that one hand of his is warm.
+
+- **Take it and go.**  _(ends)_
+
+### Ruined Carriage  `ring_frozen_ring`
+
+> The ring comes free with a crack of ice: a silver band rimed with frost, set with a shard of blue. It was not the cold that kept him, then. It was this.
+
+- **Take it and go.**  _(ends)_
+
+### Ruined Carriage  `ring_gusting_ring`
+
+> The ring comes free: pale silver cut with curling lines, and a moonstone that begins to hum. The grass round the wagon lies down flat, and gets up again.
+
+- **Take it and go.**  _(ends)_
+
+### Ruined Carriage  `ring_shocking_ring`
+
+> The ring comes free with a snap that numbs you to the elbow: dark steel round a yellow stone. His hair is standing on end. You had taken it for the cold.
+
+- **Take it and go.**  _(ends)_
 
 ### Ruined Carriage  `bone_snap`
 
@@ -3230,7 +3260,7 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 > He has been dead for days; the cold has kept him. His boots are good and his hands are soft. The flesh has shrunk on his fingers, and the ring hangs loose on one of them.
 
-- **Slip the ring from his finger.**  _(→ ring_noble / ring_signet)_
+- **Slip the ring from his finger.**  _(→ ring_nobles_ring / ring_royal_guards_signet / ring_poisonous_ring / ring_burning_ring / ring_frozen_ring / ring_gusting_ring / ring_shocking_ring)_
 - **Take the journal from inside his coat.**  _(→ journal)_
 - **Leave the dead in peace.**  _(ends)_
 
@@ -3246,8 +3276,8 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 - **Search the wagon bed.**  _(→ found_gold / found_valuables)_
 - **Take your time over the strongbox.**  _(→ strongbox_open)_
-- **Search the dead man.**  _(→ ring_noble / ring_signet)_
-- **Search the dead man.**  _(→ ring_noble / ring_signet)_
+- **Search the dead man.**  _(→ ring_nobles_ring / ring_royal_guards_signet / ring_poisonous_ring / ring_burning_ring / ring_frozen_ring / ring_gusting_ring / ring_shocking_ring)_
+- **Search the dead man.**  _(→ ring_nobles_ring / ring_royal_guards_signet / ring_poisonous_ring / ring_burning_ring / ring_frozen_ring / ring_gusting_ring / ring_shocking_ring)_
 - **Take the journal from inside his coat.**  _(→ journal)_
 
 ## Ruined Carriage
@@ -3260,8 +3290,8 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 - **Search the wagon bed.**  _(→ found_gold / found_valuables)_
 - **Take your time over the strongbox.**  _(→ strongbox_open)_
-- **Search the dead man.**  _(→ ring_noble / ring_signet)_
-- **Search the dead man.**  _(→ ring_noble / ring_signet)_
+- **Search the dead man.**  _(→ ring_nobles_ring / ring_royal_guards_signet / ring_poisonous_ring / ring_burning_ring / ring_frozen_ring / ring_gusting_ring / ring_shocking_ring)_
+- **Search the dead man.**  _(→ ring_nobles_ring / ring_royal_guards_signet / ring_poisonous_ring / ring_burning_ring / ring_frozen_ring / ring_gusting_ring / ring_shocking_ring)_
 - **Take the journal from inside his coat.**  _(→ journal)_
 
 ### Ruined Carriage  `found_gold`
@@ -3282,17 +3312,47 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 - **Empty it.**  _(ends)_
 
-### Ruined Carriage  `ring_noble`
+### Ruined Carriage  `ring_nobles_ring`
 
 > The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.
 
 - **Take it and go.**  _(ends)_
 
-### Ruined Carriage  `ring_signet`
+### Ruined Carriage  `ring_royal_guards_signet`
 
 > The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.
 
 - **Take the signet and go.**  _(ends)_
+
+### Ruined Carriage  `ring_poisonous_ring`
+
+> The ring comes free: tarnished bronze round a green stone, and the stone is wet. The finger under it has gone the same green. You wrap your hand in a rag before you touch it again.
+
+- **Take it and go.**  _(ends)_
+
+### Ruined Carriage  `ring_burning_ring`
+
+> The ring comes free: blackened iron round an ember, and the ember is still lit. Days dead in the cold, and that one hand of his is warm.
+
+- **Take it and go.**  _(ends)_
+
+### Ruined Carriage  `ring_frozen_ring`
+
+> The ring comes free with a crack of ice: a silver band rimed with frost, set with a shard of blue. It was not the cold that kept him, then. It was this.
+
+- **Take it and go.**  _(ends)_
+
+### Ruined Carriage  `ring_gusting_ring`
+
+> The ring comes free: pale silver cut with curling lines, and a moonstone that begins to hum. The grass round the wagon lies down flat, and gets up again.
+
+- **Take it and go.**  _(ends)_
+
+### Ruined Carriage  `ring_shocking_ring`
+
+> The ring comes free with a snap that numbs you to the elbow: dark steel round a yellow stone. His hair is standing on end. You had taken it for the cold.
+
+- **Take it and go.**  _(ends)_
 
 ### Ruined Carriage  `journal`
 
@@ -3335,7 +3395,7 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 > He has been dead for days; the cold has kept him. His boots are good and his hands are soft. A ring glints on one swollen finger, sunk deep in the flesh.
 
-- **[DEX] Work the ring off his hand.**  _(roll DEX 11: pass → ring_noble / ring_signet, fail → bone_snap)_
+- **[DEX] Work the ring off his hand.**  _(roll DEX 11: pass → ring_nobles_ring / ring_royal_guards_signet / ring_poisonous_ring / ring_burning_ring / ring_frozen_ring / ring_gusting_ring / ring_shocking_ring, fail → bone_snap)_
 - **Take the journal from inside his coat.**  _(→ journal)_
 - **Leave the dead in peace.**  _(ends)_
 
@@ -3349,7 +3409,7 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 > He has been dead for days; the cold has kept him. His boots are good and his hands are soft. The flesh has shrunk on his fingers, and the ring hangs loose on one of them.
 
-- **Slip the ring from his finger.**  _(→ ring_noble / ring_signet)_
+- **Slip the ring from his finger.**  _(→ ring_nobles_ring / ring_royal_guards_signet / ring_poisonous_ring / ring_burning_ring / ring_frozen_ring / ring_gusting_ring / ring_shocking_ring)_
 - **Take the journal from inside his coat.**  _(→ journal)_
 - **Leave the dead in peace.**  _(ends)_
 

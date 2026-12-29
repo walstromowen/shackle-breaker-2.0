@@ -94,8 +94,8 @@ test('the creator writes "7 +2", and shows an item\'s card on hover', () => {
     assert.ok(words.includes('+2') && words.includes('+1'), 'the bonuses');
     const item = CREATION_DATA.BACKGROUNDS.findIndex(b => Object.values(b.equipment || {}).filter(Boolean).length);
     const first = drawCreator({ backgroundIdx: item });
-    const pics = first.drawn.filter(d => d.key && d.w === 64 && d.h === 64 && d.y > 200 && d.y < 620 && d.x > 600 && d.x < 1320);
-    assert.ok(pics.length, 'its gear, in the middle of the screen, at the pictures\' own size');
+    const pics = first.drawn.filter(d => d.key && d.w === 64 && d.h === 64 && d.y > 588 && d.y < 936 && d.x > 600 && d.x < 1320);
+    assert.ok(pics.length, 'its gear, below the character, at the pictures\' own size');
     assert.ok(first.words.includes('STARTING EQUIPMENT') && !first.words.some(w => /Starts at level/.test(w)));
     const over = drawCreator({ backgroundIdx: item }, { x: pics[0].x + 32, y: pics[0].y + 32 });
     assert.ok(over.words.length > first.words.length + 3, 'the card');

@@ -130,7 +130,7 @@ export class EncounterLogic {
                     return !!(gameState.quests?.active && gameState.quests.active[cond.id]);
                 case "quest_not_completed":
                     return !(Array.isArray(gameState.quests?.completed) && gameState.quests.completed.includes(cond.id));
-                // (act IV: does the world being played have a Namuh at all? story/encounters/story/maulwurf.js dig_deep)
+                // (does the world being played have a Namuh at all? story/encounters/story/maulwurf.js dig_deep)
                 case "world_has_namuh":
                     return worldHasNamuh();
                 case "world_lacks_namuh":

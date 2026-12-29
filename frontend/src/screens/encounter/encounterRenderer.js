@@ -20,6 +20,7 @@ import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { TONES, fxShake, fxFlash } from '../../ui/encounterFx.js';
 import { NARRATION, STAGE_START_TIMER, narrationPlan, decisionAlpha } from '../../ui/narration.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
+import { drawStatusIcon, STATUS_ICON } from '../../ui/statusIcon.js';
 import { BattleWeather } from '../../ui/battleWeather.js';
 import { softCell } from '../../ui/softEdges.js';
 
@@ -662,15 +663,14 @@ export class EncounterRenderer {
     }
 
     drawStatusEffects(ctx, ui, effects, x, y, w) {
-        const sheet = this.loader.get('statusEffects'), cell = 64, size = 32, step = size + 8;   // (one cell of the status_effects sheet, the same the Party and Summary screens use)
+        const size = STATUS_ICON, step = size + 8;
         effects.slice(0, Math.floor((w + 8) / step)).forEach((effect, i) => {
             const at = x + i * step;
             StatusTips.track(effect, at, y, size);   // what it does, on hover (ui/statusTooltip.js)
             ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
             ctx.fillRect(at, y, size, size);
             ui.drawRect(at, y, size, size, UITheme.colors.border, false);
-            if (sheet && effect.icon && effect.icon.col !== undefined) ctx.drawImage(sheet, effect.icon.col * cell, effect.icon.row * cell, cell, cell, at, y, size, size);
-            else ui.drawText(effect.name ? effect.name.charAt(0) : '?', at + size / 2, y + size / 2 + 2, UITheme.fonts.cardSmall, UITheme.colors.textMain, 'center', 'middle');
+            if (!drawStatusIcon(ctx, this.loader, effect, at, y)) ui.drawText(effect.name ? effect.name.charAt(0) : '?', at + size / 2, y + size / 2 + 2, UITheme.fonts.cardSmall, UITheme.colors.textMain, 'center', 'middle');
             if (effect.stacks > 1) {
                 ctx.save();
                 ctx.shadowColor = '#000';

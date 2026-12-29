@@ -16,9 +16,12 @@
                          boarded: the dig begins.
      dig_kennels, dig_engines, dig_deep   after each of the dig's three fights, the next: no rest between them (afterVictory). A fight lost: the
                          dig begins again from the Maulwurf.
-                         dig_deep ends in the rift: the four of them are thrown out in Namuh (dig_done, namuh_reached: act IV, namuh.js). A world
-                         begun before the world map has no Namuh, and there they stop at the steps.
-     maulwurf_tunnel     afterwards, in the Maulwurf's place: its tunnel, and the way after it for whoever was not aboard.
+                         dig_deep ends in the rift: the Maulwurf comes out of it in Namuh, and puts the party down there (dig_done, namuh_reached).
+                         The main quest ends there for now; what comes after is to be written (docs/story.md). A world begun before the world map
+                         has no Namuh, and there they stop at the steps.
+     maulwurf_landed     the Maulwurf where it came out (world/namuhSites.js), the others aboard: the way back up to the outpost, so that nobody is
+                         shut in behind the Glass Glacier.
+     maulwurf_tunnel     afterwards, in the Maulwurf's place in the hangar: its tunnel, the way (back) to Namuh.
 
    Kept back, on purpose: whose voice it is, what the king has become, what is at the bottom of the steps, and what it was in the magic that did this
    to everyone. Of Jacob, Mentoras says one true sentence. Stage ids ending _m1 are Mentoras's, _n1 Nikoli's, _j1 Jaeger's (voiceLines.js). */
@@ -28,7 +31,6 @@ import { QuestModel } from '../../questModel.js';
 import { poseImage } from '../../encounterPoses.js';
 import { worldHasNamuh } from '../../../world/worldMap.js';
 import { next, END, say, act, go, grant, on, off, end, story } from '../stageKit.js';
-import { travel } from './namuh.js';
 
 const CODEY_IMG = poseImage('codey', 'sign'), JAEGER_IMG = poseImage('jaeger', 'stand'), JAEGER_SITS = poseImage('jaeger', 'sit');
 const NIKOLI_IMG = poseImage('nikoli', 'stand'), STRANGER_IMG = poseImage('stranger', 'stand');
@@ -213,7 +215,8 @@ export const maulwurf = story("maulwurf", "The Maulwurf", "objMaulwurf",
 });
 
 /* ---- the dig: no rest between the fights ---- */
-const TO_NAMUH = [grant("namuh_reached"), { type: "START_QUEST", payload: { questId: "the_wrong_side" } }, travel("NAMUH_WRECK")];
+const travel = (to) => ({ type: "TRAVEL", payload: { to } });
+const TO_NAMUH = [grant("namuh_reached"), travel("NAMUH")];
 const NAMUH = { type: "world_has_namuh" }, NO_NAMUH = { type: "world_lacks_namuh" };
 export const digKennels = story("dig_kennels", "The Dig", "objMaulwurf", "wedge", {
     wedge: machine("Codey kicks the last of them out through the hole, and Mentoras wedges a plate across it with his shoulder. The Maulwurf has not slowed at all.", next("slows"), { bgm: "none" }),
@@ -246,16 +249,23 @@ export const digDeep = story("dig_deep", "The Dig", "objMaulwurf", "tick", {
     slip_n1: nikoliSays("\"Commander! Levers do nothing! Nikoli pulls, and she goes sideways!\"", next("slip_m1"), { effect: "shake" }),
     slip_m1: mentoras("\"It is the rift! Hold on to something! Codey, hold on to...\"", next("fall")),
     fall: machine("You fall for a long time in a direction that has no name. There is violet on every side, thin as smoke, and all of it is streaming the other way, past you, up toward Altus. Somebody has hold of your hand. Then there is ground.",
-        [act("Hold on.", [grant("dig_done"), ...TO_NAMUH])], { effect: "shake", sfx: "cinematicBoom", sfxVolume: 0.6 }),
+        next("land"), { effect: "shake", sfx: "cinematicBoom", sfxVolume: 0.6 }),
+    land: machine("The Maulwurf comes down on its treads, rocks twice, and stands. The drill winds down. When the hatch drops open there is no stair outside, and no capital: only grey ground, a grey sky, and no sun in it.",
+        [act("Climb out.", [grant("dig_done"), ...TO_NAMUH])]),
     // (a world from before there was a map, which has no Namuh in it)
     steps_n1: nikoliSays("\"Drill is finished, Commander. Nikoli also.\"", next("steps_m2")),
     steps_m2: mentoras("\"It took a night to dig, and it is an hour to walk. We go back to the hangar, and we rest, and we come down ready.\" [pause] \"Nobody goes down those steps alone. That includes me.\"", end("Walk back up the tunnel.", [grant("dig_done")]))
 });
 const TUNNEL_IMG = { sheet: "objHallsTunnel", col: 0, row: 0, size: 192 };
-export const maulwurfTunnel = story("maulwurf_tunnel", "The Maulwurf's Tunnel", "objHallsTunnel", () => (!worldHasNamuh() ? "mouth" : has("glacier_open") ? "fallen" : "follow"), {
+export const maulwurfTunnel = story("maulwurf_tunnel", "The Maulwurf's Tunnel", "objHallsTunnel", () => (!worldHasNamuh() ? "mouth" : "follow"), {
     mouth: say(TUNNEL_IMG, "The Maulwurf's Tunnel")("The tunnel runs down into the north, straight as a rule, and warm air moves in it like breath. At the far end are the steps, and the hum. Not yet. Not until all of you are ready.", end()),
-    // (whoever was not aboard, and a save from before the dig broke through)
+    // (whoever was not aboard, whoever has ridden back up, and a save from before the dig broke through)
     follow: say(TUNNEL_IMG, "The Maulwurf's Tunnel")("The tunnel runs down into the north, straight as a rule. It is an hour to walk. At the end of it there are no steps any more, and no ledge: only an edge, and violet light going by it like smoke. The tracks of the Maulwurf go over.", [
-        act("Step off the edge.", TO_NAMUH), act("Not yet.", [END])]),
-    fallen: say(TUNNEL_IMG, "The Maulwurf's Tunnel")("The tunnel has come down on itself. Whatever was at the end of it is shut.", end())
+        act("Step off the edge.", TO_NAMUH), act("Not yet.", [END])])
+});
+/* the Maulwurf where it came out: nothing more of the story yet, only the way back up (and Nikoli's old errand, handed in to him here as in the hangar) */
+export const maulwurfLanded = story("maulwurf_landed", "The Maulwurf", "objMaulwurf", () => (has("maulwurf_heart") && beastDone() ? "beast_n1" : "stands"), {
+    beast_n1: nikoliSays("\"You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promise.\"", [act("Take it.", [{ type: "COMPLETE_QUEST", payload: { questId: BEAST_QUEST } }, END])]),
+    stands: machine("The Maulwurf stands where the rift let go of it, ticking as it cools. The others are aboard, bent over the gauges and the map, trying to agree on where this is. She still has enough steam in her to go back the way she came.", [
+        act("Ride back up to the outpost.", [travel("OUTPOST")]), act("Stay.", [END])])
 });

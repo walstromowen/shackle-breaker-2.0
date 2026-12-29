@@ -518,7 +518,7 @@ export const tracksInTheSnow = {
             sfx: "poachersNightmareCry",
             ambience: "none",
             ambienceFade: 0.4,
-            image: { col: 0, row: 1 },
+            image: { sheet: "panzerkamferPortrait", col: 0, row: 0, size: 192 },
             bgm: "apexPredatorBgm", // old track: "Escape Route"; register this key in main.js
             text: "(An unnatural beast growls...)",
             decisions: [
@@ -546,7 +546,7 @@ export const tracksInTheSnow = {
         predator_escape: {
             displayText: "A Narrow Escape",
             sfx: "snowSteps",
-            image: { col: 0, row: 1 },
+            image: { sheet: "panzerkamferPortrait", col: 0, row: 0, size: 192 },
             text: "You escape the predator!",
             decisions: [
                 {
@@ -563,7 +563,7 @@ export const tracksInTheSnow = {
             sfx: "poachersNightmareCry",
             ambience: "none",
             ambienceFade: 0.4,
-            image: { col: 0, row: 1 },
+            image: { sheet: "panzerkamferPortrait", col: 0, row: 0, size: 192 },
             bgm: "apexPredatorBgm",
             text: "The predator cuts off your escape!",
             decisions: [

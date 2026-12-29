@@ -4,7 +4,6 @@
 // NOTE: the event bus is the frontend one (the same instance BattleController / TurnManager emit on). This file used to import
 // '../core/eventBus.js', which is not where the bus lives, so the listeners never reached the events the battle emits.
 import { events } from '../core/eventBus.js';
-import { worldHasNamuh } from '../world/worldMap.js';
 import { gameState } from '../core/gameState.js';
 import { QuestModel } from './questModel.js';
 import { QuestDefinitions } from './questDefinitions.js';
@@ -17,6 +16,7 @@ let initialised = false;
    the magic addicts (shackled3) straight to the legionaries (shackled7); and its second madmen hunt (shackled2): from the first madmen (shackled1)
    straight to the magic addicts. */
 const RETIRED_QUESTS = { shackled2: 'shackled3', shackled4: 'shackled7', shackled5: 'shackled7', shackled6: 'shackled7', codey2: 'codey3',   // codey2, the old road and its crusaders: cut, the search goes straight on to the miragewrights
+    the_wrong_side: null, no_one_raises_a_voice: null, the_ones_who_stayed: null, hands_on_the_glass: null,   // the first act IV, in Namuh: taken out, to be written anew
     act2_red_moon: null };   // "A Dark Truth" (five skeletons after Darius): cut, the line goes straight on to the hooded man in the sands (shackled_sands)
 
 export function retireQuests(state) {
@@ -49,8 +49,6 @@ export function retireQuests(state) {
     }
     // the Maulwurf found in a save from before its waking was written: the next step
     if (quests.completed.includes('the_maulwurf') && !known('waking_the_maulwurf')) QuestModel.startQuest(state, 'waking_the_maulwurf');
-    // the dig finished when it still ended at the steps: act IV begins at the end of its tunnel (maulwurf_tunnel)
-    if (state === gameState && quests.completed.includes('the_dig') && !known('the_wrong_side') && worldHasNamuh()) QuestModel.startQuest(state, 'the_wrong_side');
     // a step that now finishes by itself, done in a save from before (Darius dead, waiting to be handed in): finished now, and the next step given
     settleQuests(state);
 }

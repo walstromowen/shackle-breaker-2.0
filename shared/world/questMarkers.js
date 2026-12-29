@@ -68,7 +68,6 @@ const catacombs = () => {
 const stranger = (wm) => (movedNorth() ? camp() : has('darius_slain') ? fort(wm) : has('stranger_to_altar') ? altarCave() : workshop(wm));
 
 /* quest -> what its marker says and where it stands, from the start of the story to its end */
-const namuh = (wm) => (wm.namuhNext ? wm.namuhNext() : null);
 const graves = () => (has('stranger_stone_dug') ? null : nearest(me(), [gameState.world.strangerGrave, ...(gameState.world.strangerGraveDecoys || [])].map(cell)));
 const PLACES = {
     shackled_stranger: ['Look for a lit forge', workshop],
@@ -94,10 +93,6 @@ const PLACES = {
     the_maulwurf: ['The hatch', hatch],
     waking_the_maulwurf: ['The hatch', hatch],
     the_dig: ['The hatch', hatch],
-    the_wrong_side: ['Namuh', namuh],
-    no_one_raises_a_voice: ['Namuh', namuh],
-    the_ones_who_stayed: ['Namuh', namuh],
-    hands_on_the_glass: ['The Glass Glacier', namuh],
 };
 export const MAIN_LINE = Object.keys(PLACES);
 

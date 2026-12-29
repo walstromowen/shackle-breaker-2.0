@@ -5,6 +5,7 @@ import { CanvasUI } from '../../ui/canvasUI.js';
 import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { portraitFrame } from '../../ui/animatedPortrait.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
+import { drawStatusIcon, STATUS_ICON } from '../../ui/statusIcon.js';
 import { menuTop } from '../../ui/menuTabs.js';
 import { SCREEN_FRAME } from '../../ui/screenLayout.js';
 
@@ -27,12 +28,7 @@ export class PartyRenderer {
             padding: 24
         };
 
-        this.statusIconSheetPath = '/assets/ui/status_icons.png';
-        // On-screen size of a status icon (draw size, not source size)
-        this.statusIconSize = 32;
-
         // Source cell sizes (px) on the sprite sheets
-        this.STATUS_ICON_SRC_SIZE = 64;
         this.PORTRAIT_SRC_SIZE = 128;
     }
 
@@ -286,12 +282,8 @@ export class PartyRenderer {
     drawStatusEffects(member, pX, pY, pSize) {
         if (!member.statusEffects || member.statusEffects.length === 0) return;
 
-        const sheetKey = 'statusEffects';
-        const srcSize = this.STATUS_ICON_SRC_SIZE; // Source cell size on the sheet (64x64)
-        const drawSize = 32;                       // On-screen size
+        const drawSize = STATUS_ICON;
         const spacing = 5;
-
-        const sheet = this.loader.get ? this.loader.get(sheetKey) : this.loader.getAsset(sheetKey);
 
         let drawX = pX + 5;
         let drawY = pY + pSize - drawSize - 5;
@@ -301,13 +293,7 @@ export class PartyRenderer {
             this.ui.drawRect(drawX, drawY, drawSize, drawSize, 'rgba(0, 0, 0, 0.8)', true);
             this.ui.drawRect(drawX, drawY, drawSize, drawSize, UITheme.colors.border, false);
 
-            if (sheet && effect.icon) {
-                this.ctx.drawImage(
-                    sheet,
-                    effect.icon.col * srcSize, effect.icon.row * srcSize, srcSize, srcSize,
-                    drawX, drawY, drawSize, drawSize
-                );
-            } else {
+            if (!drawStatusIcon(this.ctx, this.loader, effect, drawX, drawY)) {
                 this.ui.drawStyled('badge', effect.name.charAt(0), drawX + (drawSize / 2), drawY + (drawSize / 2) + 2);
             }
 
@@ -320,7 +306,7 @@ export class PartyRenderer {
             }
 
             drawX += (drawSize + spacing);
-            if (drawX + drawSize > pX + pSize) return;
+            if (drawX + drawSize > pX + pSize) { drawX = pX + 5; drawY -= drawSize + spacing; }   // (no more room beside it: the next stand in a row above)
         });
     }
 

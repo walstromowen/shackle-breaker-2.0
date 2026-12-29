@@ -163,7 +163,7 @@ test('the dig is three fights with no way out and no rest between, and ends in t
         if (!at) assert.equal(id, 'dig_deep');
     }
     assert.equal(fights, 3);
-    assert.ok(results(E.dig_deep.stages.fall).some((r) => r.type === 'TRAVEL' && r.payload.to === 'NAMUH_WRECK'));
+    assert.ok(results(E.dig_deep.stages.land).some((r) => r.type === 'TRAVEL' && r.payload.to === 'NAMUH'));
     assert.ok(results(E.dig_deep.stages.steps_m2).some((r) => r.payload && r.payload.id === 'dig_done'));
 });
 

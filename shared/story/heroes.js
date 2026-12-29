@@ -57,26 +57,11 @@ export function snowHouseResidents() {
 /** In the hangar of the Panzerian halls (story/encounters/story/maulwurf.js; generators/hallsGenerator.js `spots`): { spot: map object id }.
  *  Jaeger, beaten on the bridge, waits by the machine, and, spared, holds the gateway; Nikoli comes down to it; Mentoras and Codey once it wakes. */
 export function hallsPeople() {
-    const out = {}, gone = has('namuh_reached');   // (through the rift, in the Maulwurf: namuhPeople)
+    const out = {}, gone = has('namuh_reached');   // (through the rift, in the Maulwurf: aboard it, in Namuh)
     if (has('jaeger_spared')) out.GATEWAY = 'JAEGER_HALLS';
     else if (has('jaeger_halls_won') && !has('jaeger_dead')) out.JAEGER = 'JAEGER_HALLS';
     if (has('nikoli_down') && !gone) out.NIKOLI = 'NIKOLI_HALLS';
     if (has('maulwurf_awake') && !gone) { out.MENTORAS = 'HOODED_STRANGER_NPC'; out.CODEY = 'CODEY_NPC'; }
-    return out;
-}
-
-/** Act IV, in Namuh (story/encounters/story/namuh.js): who stands at each of its places (world/namuhSites.js), in the order of its `stand` cells;
- *  `burnt`: do the shadows lie on the village's ground (they get up at the well, and are back once it is lit); `warden`: the man at the wall. */
-export function namuhPeople() {
-    const out = { wreck: [], village: [], hollow: [], gate: [], outside: [], burnt: !has('namuh_mourned') || has('namuh_well_lit'), warden: !has('glacier_open') };
-    const M = 'MENTORAS_NAMUH', N = 'NIKOLI_NAMUH', C = 'CODEY_NAMUH', stayed = ['NAMUH_ELDER', 'NAMUH_CHILD'];
-    if (!has('namuh_reached')) return out;
-    if (has('glacier_open')) { out.outside = [M, N, C]; out.village = stayed; if (has('warden_spared')) out.gate = ['NAMUH_WARDEN_STILL']; }
-    else if (has('namuh_told')) { out.gate = [M, N, C]; out.hollow = stayed; }
-    else if (has('namuh_found')) { out.hollow = [...stayed, C, M, ...(has('namuh_well_lit') ? [N] : [])]; if (!has('namuh_well_lit')) out.wreck = [null, N]; }
-    else if (has('namuh_village_seen')) { out.wreck = [null, N]; out.village = [C, M]; }
-    else if (has('namuh_woken')) { out.wreck = [M, N]; out.village = [C]; }
-    else out.wreck = [M, N, C];
     return out;
 }
 

@@ -25,10 +25,10 @@ const HOMELAND = { LANG_ALTERIAN: 'castleGroundsBattleDuskBg', LANG_PANZERIAN: '
 const M = 48;                                            // the margin round the screen
 const PANEL = { y: 48, w: 540, h: 888, pad: 36 };        // both side panels; the corner under the left one belongs to the Back button
 const ROW_H = 62, HEAD_H = 54;                           // a choice, and the heading over a group of them
-const STAGE = { ground: 880, scale: 2 };                 // where the feet are, and the zoom of the 128 px figures (whole, so the pixels stay square)
+const STAGE = { ground: 556, scale: 2 };                 // where the feet are, over the panel of what they carry, and the zoom of the 128 px figures (whole, so the pixels stay square)
 const STATS_H = 338;                                     // the numbers at the foot of the right panel
 const GLASS = 'rgba(8, 10, 14, 0.80)';
-const GEAR = { y: 226, w: 672, pad: 30, icon: 64 };      // what the character sets out with, between the name and the figure: items at their own size
+const GEAR = { y: 588, w: 672, h: 348, pad: 30, icon: 64 };   // what the character sets out with, under the figure, down to where the side panels end: items at their own size
 const SLOTS = [['mainHand', 'Weapon'], ['offHand', 'Off hand'], ['head', 'Head'], ['torso', 'Torso'], ['arms', 'Arms'], ['legs', 'Legs'], ['feet', 'Feet'], ['accessory', 'Accessory'], ['accessory2', 'Accessory'], ['ammo', 'Ammo']];
 
 const FONT = {
@@ -454,13 +454,13 @@ export class CharacterCreatorRenderer {
     /** What the character sets out with, whatever the row under the cursor: the background's gear by where it is worn, and under it the keepsake's things in the
      *  bag. Returns each item's place, for its card on hover. */
     _drawGear(ui, W, state) {
-        const { data, selections } = state, { y, w, pad, icon } = GEAR, x = (W - w) / 2, rects = {}, C = UITheme.colors;
+        const { data, selections } = state, { y, w, h, pad, icon } = GEAR, x = (W - w) / 2, rects = {}, C = UITheme.colors;
         const worn = data.BACKGROUNDS?.[selections.backgroundIdx]?.equipment || {}, keep = data.KEEPSAKES?.[selections.keepsakeIdx] || {};
         const gear = SLOTS.map(([slot, label]) => ({ def: ItemDefinitions[worn[slot]], label, qty: 1 })).filter(i => i.def);
         const bag = (keep.items || (keep.itemId ? [{ id: keep.itemId, qty: 1 }] : [])).map(i => ({ def: ItemDefinitions[i.id], qty: i.qty || 1 })).filter(i => i.def);
-        const gap = 14, perRow = Math.floor((w - pad * 2 + gap) / (icon + gap)), bagRows = Math.max(1, Math.ceil(bag.length / perRow));
-        const HEAD = 58, wornH = gear.length ? icon + 30 : 34, bagH = bag.length ? bagRows * (icon + 10) - 10 : 34;
-        ui.drawPanel(x, y, w, HEAD + wornH + HEAD - 6 + bagH + 24, 'rgba(8, 10, 14, 0.72)');
+        const gap = 14, perRow = Math.floor((w - pad * 2 + gap) / (icon + gap));
+        const HEAD = 56, wornH = icon + 30;
+        ui.drawPanel(x, y, w, h, GLASS);
         const head = (text, note, top) => {
             ui.drawText(text, x + pad, top + 34, FONT.kicker, C.textHighlight, 'left', 'alphabetic', undefined, 3);
             if (note) ui.drawText(note, x + w - pad, top + 34, FONT.extra, C.textMuted, 'right');

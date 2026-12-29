@@ -13,8 +13,9 @@
      strongbox        success: the biggest haul, coin, a Shmindolyn's Draught and a merchant's goods (strongbox_open). Failure: the iron rings out,
                       and the herd comes (strongbox_noise).
      the dead man     not on every carriage (offerGroup, picked once per carriage and kept: 45% his ring is stuck, 20% it hangs loose, 35% there
-                      is no dead man). Stuck (body): [DEX 11] work it off: a Noble's Ring (ring_noble) or, on a cord at his throat, a Royal Guard's
-                      Signet (ring_signet); failure snaps the finger, and the herd hears it (bone_snap): that ring is never tried again.
+                      is no dead man). Stuck (body): [DEX 11] work it off: any ring there is in the game, each as likely as the next (RINGS: a stage
+                      of its own for each, ring_<item>); failure snaps the finger, and the herd hears it (bone_snap): that ring is never tried
+                      again.
                       Loose (body_loose): it slips off, no roll.
                       Half of them carry a journal, which starts the quest Cursed Populace (journal; offered until that quest has been taken up).
                       Or leave him in peace.
@@ -24,6 +25,7 @@
    Draught (eases corruption) and more; or two or three rolls of ruined_carriage_valuables (lootTableDefinitions.js); or the ring. The journal does not:
    the quest is a bonus on top of whatever the party takes.
    Art: assets/icons/encounters/ruined_carriage.png registered as `encounter_ruined_carriage` (one 128 px picture). */
+import { ItemDefinitions } from '../../items/itemDefinitions.js';
 import { toStage, END } from './stageKit.js';
 
 const TITLE = "Ruined Carriage";
@@ -48,11 +50,24 @@ const searchFinds = [
     { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "found_gold" } }] },
     { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "found_valuables" } }] }
 ];
-/* what is on the dead man: a noble's ring on his hand, or the signet of the Royal Guard of Altus on a cord at his throat */
-const ringFinds = [
-    { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "ring_noble" } }] },
-    { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "ring_signet" } }] }
-];
+/* what is on the dead man: any ring in the game (the accessories called a ring or a signet), each as likely as the next, and what it says of him.
+   A ring added to the game later is found here too, with the plain words of RING_TEXT. */
+const RING_TEXT = "The ring comes free. You wipe it clean and turn it in the light. It is not a merchant's ring, and he cannot tell you now how he came by it.";
+const RING_WORDS = {
+    nobles_ring: "The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.",
+    royal_guards_signet: "The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.",
+    poisonous_ring: "The ring comes free: tarnished bronze round a green stone, and the stone is wet. The finger under it has gone the same green. You wrap your hand in a rag before you touch it again.",
+    burning_ring: "The ring comes free: blackened iron round an ember, and the ember is still lit. Days dead in the cold, and that one hand of his is warm.",
+    frozen_ring: "The ring comes free with a crack of ice: a silver band rimed with frost, set with a shard of blue. It was not the cold that kept him, then. It was this.",
+    gusting_ring: "The ring comes free: pale silver cut with curling lines, and a moonstone that begins to hum. The grass round the wagon lies down flat, and gets up again.",
+    shocking_ring: "The ring comes free with a snap that numbs you to the elbow: dark steel round a yellow stone. His hair is standing on end. You had taken it for the cold."
+};
+export const RINGS = Object.entries(ItemDefinitions).filter(([, d]) => d.type === "accessory" && /\b(ring|signet)$/i.test(d.name)).map(([id]) => id);
+const ringFinds = RINGS.map((id) => ({ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: `ring_${id}` } }] }));
+const ringStages = Object.fromEntries(RINGS.map((id) => [`ring_${id}`, stage(RING_WORDS[id] || RING_TEXT, [{
+    text: id === "royal_guards_signet" ? "Take the signet and go." : "Take it and go.",
+    outcomes: [{ weight: 1, results: [{ type: "GIVE_ITEM", payload: { itemId: id, qty: 1 } }, LOOTED, END] }]
+}])]));
 /* Not every carriage is the same (EncounterController offerGroup: picked once per carriage, kept, the same in every stage): a dead man whose ring
    will not come off (stuck), one whose ring slips free (loose), or nobody at all; and only some of them carry a journal. */
 const BODY = { id: "carriage_body", weights: { stuck: 45, loose: 20, none: 35 } };
@@ -110,14 +125,7 @@ const stages = {
         journal,
         { text: "Leave the dead in peace.", outcomes: [{ weight: 100, results: [END] }] }
     ]),
-    ring_noble: stage("The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.", [{
-        text: "Take it and go.",
-        outcomes: [{ weight: 1, results: [{ type: "GIVE_ITEM", payload: { itemId: "nobles_ring", qty: 1 } }, LOOTED, END] }]
-    }]),
-    ring_signet: stage("The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.", [{
-        text: "Take the signet and go.",
-        outcomes: [{ weight: 1, results: [{ type: "GIVE_ITEM", payload: { itemId: "royal_guards_signet", qty: 1 } }, LOOTED, END] }]
-    }]),
+    ...ringStages,
     bone_snap: stage("The finger will not give up the ring. You pull harder, and the bone snaps as loud as a branch. Out in the grass, chains rattle.",
         fightTheHerd, { image: STEEDS_IMG, bgm: "plainsBattleBgm" }),
     journal: stage("The last page is written in a shaking hand. \"We left the town at night. They laughed at nothing, never slept, and looked at us as though we were meat. They were not themselves. I am no longer sure they are still men. Somebody must find out what happened to them.\"", [

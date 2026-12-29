@@ -161,7 +161,7 @@ export const wildHunt = {
       tone: "blood",
       effect: "shake",
       sfx: "poachersNightmareCry",
-      image: { col: 2, row: 0 },
+      image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
       bgm: "poachersNightmareBgm",
       background: "poachersNightmareBg",   // the place the fight has
       text: "Because you stayed perfectly hidden, you bear witness to the horror. A hulking monstrosity drops from the canopy, crushing the deer into the earth with a sickening snap.",
@@ -176,7 +176,7 @@ export const wildHunt = {
     boss_revealed_2: {
       displayText: "The True Predator",
       tone: "blood",
-      image: { col: 2, row: 0 },
+      image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
       bgm: "poachersNightmareBgm",
       background: "poachersNightmareBg",
       text: "The creature tosses the ruined carcass aside and begins to sniff the air. It then fixes its terrifying gaze right on you!",
@@ -200,7 +200,7 @@ export const wildHunt = {
       tone: "blood",
       effect: "jolt",
       sfx: "twigSnap",
-      image: { col: 2, row: 0 },
+      image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
       text: "*CRACK.* You shift your weight, snapping a buried root. The deer bolts in terror, but a horrifying monstrosity erupts from the brush, snatching the animal mid-leap and violently snapping its neck.",
       decisions: [
           {
@@ -213,7 +213,7 @@ export const wildHunt = {
     boss_surprised_3: {
       displayText: "The Trap is Sprung",
       tone: "blood",
-      image: { col: 2, row: 0 },
+      image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
       text: "The creature drops the carcass and locks its malevolent gaze onto you with a deafening roar!",
       decisions: [
         {
@@ -272,7 +272,7 @@ export const wildHunt = {
       tone: "blood",
       effect: "jolt",
       sfx: "twigSnap",
-      image: { col: 1, row: 0 },
+      image: { sheet: "grimStagPortrait", col: 0, row: 0 },
       bgm: "plainsBattleBgm",
       text: "*SNAP*. While blindly searching for the lost trail, you step on a dry branch. Suddenly, another stag erupts from the brush, only it looks unnatural...",
       decisions: [

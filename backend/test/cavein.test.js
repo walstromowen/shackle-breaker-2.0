@@ -19,7 +19,8 @@ test('it is registered, with its art, and every stage it names exists', () => {
     assert.ok(mainJs.includes(`${enc.imageSheet}:`), 'its picture sheet is registered in main.js');
     assert.ok(fs.existsSync(new URL('../../frontend/src/assets/icons/encounters/cave_in.png', import.meta.url)));
     for (const [id, stage] of Object.entries(enc.stages)) {
-        assert.ok(stage.image && stage.image.col >= 0 && stage.image.col < 4 && stage.image.row >= 0 && stage.image.row < 4, `${id} has a cell in the 4 x 4 sheet`);
+        if (stage.image && stage.image.sheet) assert.ok(mainJs.includes(`${stage.image.sheet}:`), `${id}: its own picture's sheet is registered`);   // (the spiders: story/encounterPoses.js)
+        else assert.ok(stage.image && stage.image.col >= 0 && stage.image.col < 4 && stage.image.row >= 0 && stage.image.row < 4, `${id} has a cell in the 4 x 4 sheet`);
         for (const d of stage.decisions) {
             for (const outcomes of [d.outcomes, d.successOutcomes, d.failureOutcomes].filter(Boolean)) {
                 for (const target of stageTargets(outcomes)) assert.ok(enc.stages[target], `${id} -> ${target} exists`);

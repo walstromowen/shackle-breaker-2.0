@@ -365,7 +365,6 @@ export class SceneManager {
         // act 3: Mentoras's camp outside a Panzerian outpost (claimed once, then pinned)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeMentorasCamp) this.worldManager.noticeMentorasCamp();
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeCampOutpost) this.worldManager.noticeCampOutpost();   // the outpost to storm, its hatch
-        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeNamuh) this.worldManager.noticeNamuh();   // act IV: where the next of it is
 
         const targetBGM = this.resolveTargetBGM(sceneName, sceneContext);
         if (targetBGM !== null) {
@@ -511,7 +510,7 @@ export class SceneManager {
                         }
                     }
                     
-                    // a story that carries the party off (TRAVEL: act IV, namuh.js): out of whatever they are in, and down at the place, where they
+                    // a story that carries the party off (TRAVEL: maulwurf.js): out of whatever they are in, and down at the place, where they
                     // wake from now on when they are beaten
                     if (data && data.travel) this._travelTo(data.travel);
 

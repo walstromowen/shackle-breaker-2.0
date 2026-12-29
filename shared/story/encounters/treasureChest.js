@@ -262,7 +262,7 @@ export const treasureChest = {
             tone: "blood",
             effect: "jolt",
             sfx: "ambushColdBreath",
-            image: { col: 3, row: 1 },
+            image: { sheet: "encounter_bonfire", col: 0, row: 1 },
             bgm: "plainsBattleBgm",
             text: "All the commotion attracts unwanted attention. Something approaches your position rapidly from the shadows!",
             decisions: [

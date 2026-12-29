@@ -980,7 +980,7 @@ export const LootTableDefinitions = {
             { id: "panzerian_spring_inserts", dropRate: 0.02 },
         ]
     },
-    // Namuh (act IV): the Lost Shadows carry little; the Warden, what the wall is made of
+    // the Namuh Wastes: the Lost Shadows carry little
     "namuh_shadow_drops": {
         type: "independent",
         items: [
@@ -988,15 +988,6 @@ export const LootTableDefinitions = {
             { id: "linen", dropRate: 0.3, min: 1, max: 2 },
             { id: "insight_of_darkness", dropRate: 0.05 },
             { id: "illuminating_herb", dropRate: 0.15 },
-        ]
-    },
-    "boss_namuh_warden_drops": {
-        type: "independent",
-        items: [
-            { id: "insight_of_light", dropRate: 1 },
-            { id: "steel_ingot", dropRate: 0.6, min: 2, max: 4 },
-            { id: "healing_tonic", dropRate: 0.6, min: 1, max: 2 },
-            { id: "kurtus_brew", dropRate: 0.4, min: 1, max: 2 },
         ]
     },
     "slag_fiend_drops": {

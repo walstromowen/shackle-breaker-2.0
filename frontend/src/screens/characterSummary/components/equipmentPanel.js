@@ -7,6 +7,7 @@ import { Formatting } from '../../../../../shared/core/formatting.js';
 import { isCursed, drawCursedPortrait } from '../../../ui/curseOverlay.js';
 import { portraitFrame } from '../../../ui/animatedPortrait.js';
 import { StatusTips } from '../../../ui/statusTooltip.js';
+import { drawStatusIcon, STATUS_ICON } from '../../../ui/statusIcon.js';
 import { Covenants } from '../../../../../shared/story/covenants.js';
 import { slotTakes } from '../characterSummaryLogic.js';
 
@@ -22,7 +23,6 @@ export class EquipmentPanel {
     this.PORTRAIT_SIZE = 256;
     this.RENDER_SIZE = 64;
     this.ICON_SRC_SIZE = 64;        // Item icon sprite sheet cell size (upgraded from 32)
-    this.STATUS_ICON_SRC_SIZE = 64; // Status effect sprite sheet cell size (upgraded from 32)
     this.PORTRAIT_SRC_SIZE = 128;   // Portraits remain 128x128
     this.statRects = {};            // stat id -> { x, y, w, h } of the level / vitals text, from the last render (hover explains it)
   }
@@ -313,12 +313,8 @@ export class EquipmentPanel {
   _drawStatusEffects(member, pX, pY, pSize) {
     if (!member.statusEffects || member.statusEffects.length === 0) return;
 
-    const sheetKey = 'statusEffects';
-    const srcSize = this.STATUS_ICON_SRC_SIZE;
-    const drawSize = 32;
+    const drawSize = STATUS_ICON;
     const spacing = 5;
-
-    const sheet = this.loader.get ? this.loader.get(sheetKey) : this.loader.getAsset(sheetKey);
 
     let drawX = pX + 5;
     let drawY = pY + pSize - drawSize - 5;
@@ -328,9 +324,7 @@ export class EquipmentPanel {
       this.ui.ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
       this.ui.ctx.fillRect(drawX, drawY, drawSize, drawSize);
 
-      if (sheet && effect.icon) {
-        this.ui.ctx.drawImage(sheet, effect.icon.col * srcSize, effect.icon.row * srcSize, srcSize, srcSize, drawX, drawY, drawSize, drawSize);
-      } else {
+      if (!drawStatusIcon(this.ui.ctx, this.loader, effect, drawX, drawY)) {
         this.ui.drawStyled('badge', effect.name.charAt(0), drawX + (drawSize / 2), drawY + (drawSize / 2), { color: UITheme.colors.textOnIcon });
       }
 
@@ -346,7 +340,7 @@ export class EquipmentPanel {
       }
 
       drawX += (drawSize + spacing);
-      if (drawX + drawSize > pX + pSize) return;
+      if (drawX + drawSize > pX + pSize) { drawX = pX + 5; drawY -= drawSize + spacing; }   // (no more room beside it: the next stand in a row above)
     });
   }
 }

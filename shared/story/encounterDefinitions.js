@@ -28,8 +28,8 @@ import { kagerou } from './encounters/story/kagerou.js';
 import { arcKnight, arcKnightFallen, arcKnightPatrol } from './encounters/story/arcKnight.js';
 import { codey, strangerMark, pursuer, pursuerWon, outpostStorm, outpostBreach, outpostYard, outpostTaken, hallsHatch } from './encounters/story/heroesNorth.js';
 import { jaegerBridge, jaegerBridgeWon, outpostReturn, nikoliHalls, jaegerHalls, greatForge, greatForgeWon, hallsCistern, hallsCisternWon, maulwurf,
-    digKennels, digEngines, digDeep, maulwurfTunnel } from './encounters/story/maulwurf.js';
-import * as namuhAct from './encounters/story/namuh.js';
+    digKennels, digEngines, digDeep, maulwurfTunnel, maulwurfLanded } from './encounters/story/maulwurf.js';
+import { glassHands } from './encounters/glassHands.js';
 import { outpostGarrisonDown } from './encounters/outpostGarrison.js';
 import { patrolDown } from './hunts.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
@@ -122,7 +122,8 @@ export const encounterDefinitions = {
     [digEngines.id]: digEngines,
     [digDeep.id]: digDeep,
     [maulwurfTunnel.id]: maulwurfTunnel,
-    ...Object.fromEntries(Object.values(namuhAct).filter((e) => e && e.stages).map((e) => [e.id, e])),   // act IV, in Namuh (story/encounters/story/namuh.js)
+    [maulwurfLanded.id]: maulwurfLanded,
+    [glassHands.id]: glassHands,   // in the hollows of the Glass Glacier (encounters/glassHands.js)
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,

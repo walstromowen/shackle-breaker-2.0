@@ -166,23 +166,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
   tunnel the drill turns in open air: a ledge of black dressed stone, steps as tall as a man, one low hum. They never reach the steps. The
   Maulwurf has broken into the rift from the side; the ledge goes, the levers do nothing, and the four of them fall "in a direction that has no
   name", past violet that streams up the other way. (A world begun before there was a world map has no Namuh: there they stop at the steps.)
-- **Act 4, Namuh** (encounters/story/namuh.js, world/namuhSites.js; quests "The Wrong Side", "No One Raises a Voice", "The Ones Who Stayed",
-  "Hands on the Glass"). Nobody can walk into Namuh, or sail to it: the **Glass Glacier** closes it on every side, coast and all. Its hollows can
-  be explored from outside, and in some there are the shadows of open hands in the glass, small ones too, but none leads through.
-  - *The Wrong Side*: they wake beside the wreck, in the grey. Codey puts his hand on the ground and signs: home.
-  - *No One Raises a Voice*: a village with nobody in it but their shadows, burnt on the walls and the ground. In the first house, the empty pegs of
-    the nightblades' cloaks, and a painted board: they were sent to Altus with open hands. "We thought they were surrendering." On the school's wall a
-    teacher's shadow is teaching three small ones the sign for *enough*: the Namuh said no to the artifact. "Somebody else said yes." At the well Codey **casts his shadow**, and then others come off the walls.
-  - *The Ones Who Stayed*: an old woman, too old to be sent, keeps a fire up for ten shadows too young to have learned to cast. Codey's own name is
-    **Elsali**. She tells how they sent the "star" away, how Infernus kept it, and of the morning Namuh paid. **SECRET, only hinted:** "It is not empty. It was never
-    empty." Her lamp, hung in the village well (past what sits in the dark there), gives the shadows their edges back. Then Mentoras tells her of
-    the expedition, all of it for the first time: the dead, what he said to his son, and how the stone "drank him in". He and Nikoli tell of **the meeting**: nobody packed for war; the king gave the order; "it was his voice, and they were not his
-    words. He looked as surprised as I was." The elder: "It never shouts. It finds one man, and tells him what he is already afraid of."
-  - *Hands on the Glass*: only a shadow goes through the glass; that is how the nightblades left. The shadows of all who ran for the edge that morning
-    are in it still, and if they push, it opens. **The Warden**, the elder's brother, who taught Codey to cast, has held it shut since the nightblades
-    left, so that nobody should come in and want what did this, and has gone shackled there. Beaten, he begs to be let back to it; the player has them
-    all show him their open hands (he sleeps, and lives), or lets him rest (he becomes a shadow). The glass stays open, both ways, for good.
-  - Outside, under the thunder, Mentoras: "They are the only people I ever heard of who said no to it. And they paid for the ones who said
-    yes. We are not the Namuh in this. We are Infernus." It must go all the way back,
-    through the front of the rift. The Maulwurf, the tunnel and the stair are gone, so
-    they need another way under the capital, and "there is one more man in it who went down those stairs with me". **Still to be written.**
+- **Act 4, Namuh: still to be written.** The dig puts the party down in the Namuh Wastes beside the Maulwurf (encounters/story/maulwurf.js
+  `dig_deep`, world/namuhSites.js), and the main quest stops there: no quest is given, and nobody is met. The Maulwurf takes the party back up to
+  the outpost whenever they like, and its tunnel in the hangar leads down again. Nobody can walk into Namuh, or sail to it: the **Glass Glacier**
+  closes it on every side, coast and all. Its hollows can be explored from outside, and in some there are the shadows of open hands in the glass,
+  small ones too, but none leads through. The world is a little harder from the landing on (story/actDefinitions.js, act 4).

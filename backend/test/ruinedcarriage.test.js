@@ -82,16 +82,24 @@ test('a bad search, a noisy strongbox or a snapped finger brings the herd, and s
     assert.ok(!all(cleared.stages.cleared).some(r => r.type === 'START_BATTLE'));
 });
 
-test('the dead man: a Noble\'s Ring or a Royal Guard\'s Signet (the carriage is then empty), and a journal that starts Cursed Populace', () => {
+test('the dead man: any ring there is in the game (the carriage is then empty), and a journal that starts Cursed Populace', () => {
     const ring = decision('body', /ring off his hand/);
     assert.equal(ring.attribute, 'dexterity');
-    const finds = ring.successOutcomes.map(o => o.results[0].payload.stageId).sort();
-    assert.deepEqual(finds, ['ring_noble', 'ring_signet']);
-    for (const [stage, item] of [['ring_noble', 'nobles_ring'], ['ring_signet', 'royal_guards_signet']]) {
-        const rs = all(E.stages[stage]);
-        assert.ok(I[item] && rs.some(r => r.type === 'GIVE_ITEM' && r.payload.itemId === item), `${stage}: ${item}`);
-        assert.ok(rs.some(r => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'RUINED_CARRIAGE_LOOTED'), `${stage}: picked clean`);
+    const rings = Object.keys(I).filter((id) => I[id].type === 'accessory' && /\b(ring|signet)$/i.test(I[id].name));
+    assert.ok(rings.length >= 7 && ['nobles_ring', 'royal_guards_signet', 'poisonous_ring', 'burning_ring', 'frozen_ring', 'gusting_ring', 'shocking_ring'].every((id) => rings.includes(id)));
+    for (const finds of [ring.successOutcomes, decision('body_loose', /Slip the ring/).outcomes, ...encounterDefinitions.ruined_carriage_cleared.stages.cleared.decisions.filter((d) => /dead man/.test(d.text)).map((d) => d.outcomes)]) {
+        assert.deepEqual(finds.map((o) => o.results[0].payload.stageId).sort(), rings.map((id) => `ring_${id}`).sort());
+        assert.equal(new Set(finds.map((o) => o.weight)).size, 1, 'each as likely as the next');
     }
+    const seen = new Set();
+    for (const item of rings) {
+        const st = E.stages[`ring_${item}`], rs = all(st);
+        assert.ok(rs.some(r => r.type === 'GIVE_ITEM' && r.payload.itemId === item), item);
+        assert.ok(rs.some(r => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'RUINED_CARRIAGE_LOOTED'), `${item}: picked clean`);
+        assert.equal(st.image.sheet, 'poses_carriage', `${item}: its own picture`);
+        seen.add(st.text + st.image.col);
+    }
+    assert.equal(seen.size, rings.length, 'each its own words and picture');
     assert.equal(ring.failureOutcomes[0].results[0].payload.stageId, 'bone_snap');
     const journal = decision('body', /journal/);
     assert.deepEqual(journal.conditions, [{ type: 'quest_not_started', id: 'cursed_populace' }], 'only until the quest is taken up');

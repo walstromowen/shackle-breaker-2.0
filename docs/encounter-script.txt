@@ -2312,13 +2312,33 @@ He has been dead for days; the cold has kept him. His boots are good and his han
   > Take the journal from inside his coat.
   > Leave the dead in peace.
 
-[ring_noble]
+[ring_nobles_ring]
 The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.
   > Take it and go.
 
-[ring_signet]
+[ring_royal_guards_signet]
 The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.
   > Take the signet and go.
+
+[ring_poisonous_ring]
+The ring comes free: tarnished bronze round a green stone, and the stone is wet. The finger under it has gone the same green. You wrap your hand in a rag before you touch it again.
+  > Take it and go.
+
+[ring_burning_ring]
+The ring comes free: blackened iron round an ember, and the ember is still lit. Days dead in the cold, and that one hand of his is warm.
+  > Take it and go.
+
+[ring_frozen_ring]
+The ring comes free with a crack of ice: a silver band rimed with frost, set with a shard of blue. It was not the cold that kept him, then. It was this.
+  > Take it and go.
+
+[ring_gusting_ring]
+The ring comes free: pale silver cut with curling lines, and a moonstone that begins to hum. The grass round the wagon lies down flat, and gets up again.
+  > Take it and go.
+
+[ring_shocking_ring]
+The ring comes free with a snap that numbs you to the elbow: dark steel round a yellow stone. His hair is standing on end. You had taken it for the cold.
+  > Take it and go.
 
 [bone_snap]
 The finger will not give up the ring. You pull harder, and the bone snaps as loud as a branch. Out in the grass, chains rattle.
@@ -2370,13 +2390,33 @@ Crates stacked under the canvas held a merchant's best, wrapped in oilcloth and 
 The lock gives with a crack. The strongbox is full: coin to the brim, a sealed draught glowing amber in its straw, Shmindolyn's mark on the wax, and a merchant's papers wrapped around something heavier.
   > Empty it.
 
-[ring_noble]
+[ring_nobles_ring]
 The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.
   > Take it and go.
 
-[ring_signet]
+[ring_royal_guards_signet]
 The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.
   > Take the signet and go.
+
+[ring_poisonous_ring]
+The ring comes free: tarnished bronze round a green stone, and the stone is wet. The finger under it has gone the same green. You wrap your hand in a rag before you touch it again.
+  > Take it and go.
+
+[ring_burning_ring]
+The ring comes free: blackened iron round an ember, and the ember is still lit. Days dead in the cold, and that one hand of his is warm.
+  > Take it and go.
+
+[ring_frozen_ring]
+The ring comes free with a crack of ice: a silver band rimed with frost, set with a shard of blue. It was not the cold that kept him, then. It was this.
+  > Take it and go.
+
+[ring_gusting_ring]
+The ring comes free: pale silver cut with curling lines, and a moonstone that begins to hum. The grass round the wagon lies down flat, and gets up again.
+  > Take it and go.
+
+[ring_shocking_ring]
+The ring comes free with a snap that numbs you to the elbow: dark steel round a yellow stone. His hair is standing on end. You had taken it for the cold.
+  > Take it and go.
 
 [journal]
 The last page is written in a shaking hand. "We left the town at night. They laughed at nothing, never slept, and looked at us as though we were meat. They were not themselves. I am no longer sure they are still men. Somebody must find out what happened to them."

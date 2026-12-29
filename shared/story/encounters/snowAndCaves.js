@@ -1,5 +1,5 @@
-/* Five things met by chance in the cold and under the ground, every one told with pictures the game already has (the bonfire, the frozen trappers, the
-   cave-in, the chest, and the first frame of the creatures' own battle sheets). world/biomeDefinitions.js lists them:
+/* Five things met by chance in the cold and under the ground, their pictures drawn for them (story/encounterPoses.js: the sets `cold` and
+   `caves`). world/biomeDefinitions.js lists them:
 
      hermits_fire      the snowy mountains   an old hermit by a fire that gives no heat: sit with him, share what you have, or take what is his
      iced_patrol       the snowy mountains   a Panzerian warrior frozen where he stood, a mace still in his hand: chip it out, thaw him, or let him be
