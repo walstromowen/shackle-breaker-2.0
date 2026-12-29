@@ -17,17 +17,15 @@ if __name__=='__main__' and sys.argv[1]=='overworld':
      'a gaunt ageing man, balding on top with a fringe of lank grey hair to his collar and grey stubble, a long worn dark brown leather apron over a faded dark green tunic with rolled sleeves, a small key ring and pouch on his belt, dark trousers, worn boots. No hood, no cloak.')
     for s in map(int,sys.argv[2:]): go(f'v{s}','/edit-images-v2',{'method':'edit_with_text','edit_images':[im(fr(0,r)) for r in range(4)],'image_size':{'width':64,'height':64},'description':DESC,'seed':s,'no_background':True})
 
-# --- the encounter pictures (generate-image-v2, the madman's as the style)
-E=Image.open(A+'icons/encounters/a_disturbing_sight.png').convert('RGBA'); E2=Image.open(A+'icons/encounters/suspicious_merchant.png').convert('RGBA')
-cell=lambda s,c,r:s.crop((c*128,r*128,c*128+128,r*128+128))
-mad=cell(E,0,0); mer=cell(E2,0,0); v=Image.open(D+'overworld_0.png').convert('RGBA').crop((8,2,56,50)).resize((192,192),0)
-ref=lambda i,u:{'image':pl.b64(i),'size':{'width':i.width,'height':i.height},'usage_description':u}
-MAN='one same man in every picture: a gaunt ageing village shopkeeper, balding on top with a fringe of lank grey hair to his collar and grey stubble, a long worn dark brown leather apron over a faded dark green tunic with rolled sleeves, a key ring and a pouch on his belt, dark trousers, worn boots'
-DESC=('Dark fantasy RPG character illustrations, '+MAN+'. Full figure from head to boots, standing, seen from the front turned slightly to the left, no counter, no furniture, no background, no text. The same gritty dark muted pixel art, near-black outline and size as the ragged man in the reference. Four pictures in this order: '
- '1. terrified: hunched, clutching a lit candle stub in both hands at his chest, eyes wide; '
- '2. fraying: hollow-eyed, wringing his hands, head tilted, staring at something behind the viewer; '
- '3. unravelling: hair dishevelled, one hand clawing at his own scalp, the other holding a knife limply at his side; '
- '4. mad: grinning a wide manic grin with tears on his cheeks, arms spread in welcome, charcoal eyes drawn all over his apron.')
-import sys
+# --- the encounter pictures (edit-images-v2): the madman's battle portrait turned into him, then that man in his other three states
 if sys.argv[1]=='encounter':
-  for s in map(int,sys.argv[2:]): go(f'e{s}','/generate-image-v2',{'description':DESC,'image_size':{'width':128,'height':128},'no_background':True,'seed':s,'reference_images':[ref(v,'the shopkeeper: his face, hair and clothes'),ref(mad,'the drawing style, body proportions and scale to match')],'style_image':{'image':pl.b64(mad),'size':{'width':128,'height':128}}})
+    por=Image.open(A+'sprites/madman/madman_portrait.png').convert('RGBA').crop((0,0,128,128))
+    FIRST=('Turn this shackled madman into a village shopkeeper, keeping exactly the same size, small head, lean realistic proportions, stooped pose and feet, and the same gritty hard-contrast dark fantasy pixel shading with near-black outline and few bright highlights: '
+     'a gaunt ageing man with a deeply lined, hollow-cheeked face, thinning dark grey hair to his collar and a short grey beard, a stained dark brown leather apron worn over a faded dark moss green tunic with rolled sleeves, a ring of keys and a pouch on his belt, patched dark trousers, worn leather boots. His hands clutch a small lit candle before his chest and he shrinks back, terrified. No shackles, no chain.')
+    SAME='The same shopkeeper, same size, place, clothes, colours, outline and gritty pixel shading, feet in the same spot. He has no candle now: '
+    THEN={'fraying':'he wrings his bony hands before his chest, his eyes too wide and unfocused, a fixed uneasy smile, hair more dishevelled.',
+     'unravelling':'he holds up a small tarnished brass balance scale in one hand and stares at it with wild white eyes, muttering, his hair on end, his apron torn and filthy, dark rings round his eyes.',
+     'mad':'he throws his head back a little and laughs with a wide broken grin, eyes blank white, arms spread with clawed fingers, hair wild, apron in rags, skin grey.'}
+    size={'width':128,'height':128}
+    base=go('terrified','/edit-images-v2',{'method':'edit_with_text','edit_images':[im(por)],'image_size':size,'description':FIRST,'seed':2,'no_background':True})[0]
+    for n,t in THEN.items(): go(n,'/edit-images-v2',{'method':'edit_with_text','edit_images':[im(base)],'image_size':size,'description':SAME+t,'seed':4,'no_background':True})

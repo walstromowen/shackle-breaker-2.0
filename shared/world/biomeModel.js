@@ -16,6 +16,8 @@ export class BiomeModel {
         this.id = definition.id;
         this.name = definition.name || String(definition.id || '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()); // the display name
         this.defaultLootTable = definition.defaultLootTable || 'basic_loot'; // Provide a safe fallback
+        this.river = !!definition.river; // the land where a river runs through it (BiomeFactory.getRiver)
+        this.minimap = definition.minimap || null; // its colours on the maps (ui/minimapRenderer.js)
         this.blobTileset = definition.blobTileset || null; // generated blob-47 tilesets (see blobTerrainRenderer.js)
         this.objectSheetId = definition.objectSheetId;
         this.allowedWeather = definition.allowedWeather || [];

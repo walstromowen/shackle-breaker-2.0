@@ -454,7 +454,11 @@ export class MapRenderer {
             }
         }
         const walking = glideT < 1;
-        const frame = walking ? Math.floor(totalTime * (A.walkFps || A.idleFps * 2)) % A.frames : (Math.floor(totalTime * A.idleFps) + phase) % A.frames;
+        if (walking) obj._stoodAt = totalTime;
+        const idle = obj.character.idle;   // (the order its standing pictures come in, from the moment it stops: the deer)
+        const frame = walking ? Math.floor(totalTime * (A.walkFps || A.idleFps * 2)) % A.frames
+            : idle ? idle[(Math.floor((totalTime - (obj._stoodAt || 0)) * A.idleFps) + (obj._stoodAt === undefined ? phase * 7 : 0)) % idle.length]
+            : (Math.floor(totalTime * A.idleFps) + phase) % A.frames;
         const sx = frame * FW;
         const sy = ((walking ? A.firstRow.walk : A.firstRow.idle) + dirIndex) * FH;
         const offX = Math.floor(((FW - TILE_SIZE) / 2 - shiftX) * scale);

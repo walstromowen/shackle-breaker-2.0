@@ -117,7 +117,7 @@ export const BIOME_DEFINITIONS = {
                 { chance: 0.206, rangeStart: 0.2, pool: ['BOULDER_1', 'BOULDER_2'] } /* grey boulders, 0.6% of the ground: their own band [0.2, 0.206), in the free gap between the tulips and the grass, so no other rule's share moves */,
                 { chance: 0.2603, rangeStart: 0.26, id: 'RUINED_CARRIAGE' } /* a ruined carriage, 0.03% of the ground (a 2 x 3 footprint that must be free, so a little rarer in practice): its own band [0.26, 0.2603), in the free gap between the shady merchant and the grass (story/encounters/ruinedCarriage.js) */,
                 { chance: 0.25012, rangeStart: 0.25, id: 'SHADY_MERCHANT_NPC' } /* the shady merchant, 0.012% of the ground (a third of what it was, 0.035%) (one in ~2850 cells; was 0.05%): his own band [0.25, 0.25035), in the free gap between the tin and the grass. He used to be a random encounter; now he is found standing in the world */,
-                { chance: 0.21515, rangeStart: 0.215, id: 'DEER', footprint: 2 } /* a wild deer grazing, 0.015% of the ground: its own band [0.215, 0.21515), in the free gap after the tin. Coming within 5 tiles of it, all the way round, starts the Wild Hunt (story/encounters/wildHunt.js) */,
+                { chance: 0.21515, rangeStart: 0.215, id: 'DEER' } /* a wild deer grazing, 0.015% of the ground: its own band [0.215, 0.21515), in the free gap after the tin. Coming within 5 tiles of it, all the way round, starts the Wild Hunt (story/encounters/wildHunt.js) */,
                 { chance: 0.211, rangeStart: 0.206, id: 'TIN_ORE_DEPOSIT' } /* tin: 0.5% of the ground, its own band [0.206, 0.211) in the same gap. Mined with a pickaxe */,
                 { chance: 0.22012, rangeStart: 0.22, id: 'DOG_NPC' } /* a wounded dog lying by the road, 0.012% of the ground (a third of what it was, 0.035%) (was 0.05%): its own band [0.22, 0.22035), in the free gap between the tin and the grass. It used to be the "wounded mutt" random encounter; now it is found in the world (mapObjectDefinitions.js NPCS) */,
                 { chance: 0.23035, rangeStart: 0.23, id: 'MADMAN_NPC' } /* a madman standing in the grass, 0.035% of the ground (was 0.05%): band [0.23, 0.23035). Coming within 2 tiles of him starts "A Disturbing Sight" (it used to be a random encounter) */,
@@ -931,6 +931,7 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
             { chance: 0.105, rangeStart: 0.1, pool: ['SWAMP_BOULDER_1', 'SWAMP_BOULDER_2'] },
             { chance: 0.203, rangeStart: 0.2, id: 'BONE_PILE' },
             { chance: 0.36, rangeStart: 0.3, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] },
+            { chance: 0.21515, rangeStart: 0.215, id: 'DEER' } /* a wild deer, as often as on the plains */,
         ],
         [CONFIG.TILE_TYPES.LAYER_1]: [
             { chance: 0.05, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] },
@@ -984,35 +985,39 @@ BIOME_DEFINITIONS.OCEAN = {
     battles: { rate: 0.008, tables: { day: 'ocean_battles_day', dusk: 'ocean_battles_day', night: 'ocean_battles_night', bloodMoon: 'ocean_battles_blood_moon' } },
 };
 
-/* A river (world/rivers.js) is an arm of the ocean between banks of the plains' dirt: its water, and the land's life, music and fights. */
-BIOME_DEFINITIONS.RIVER = {
-    ...BIOME_DEFINITIONS.PLAINS,
-    id: 'RIVER',
-    name: 'The River',
-    blobTileset: {
-        ...BIOME_DEFINITIONS.PLAINS.blobTileset,
-        groundTex: { primary: 'plainsMatDirt', secondary: 'plainsMatDirt' },
-        primaryFloor: 'plainsSecondaryFloor',
-        sea: BIOME_DEFINITIONS.OCEAN.blobTileset.sea,
-    },
-    minimap: { ...BIOME_DEFINITIONS.PLAINS.minimap, grass: '#8c6c47', dirt: '#5fa9ad', water: '#2a5a80' },
-    structures: { rate: 0, pools: [] },
-    landmarks: null,
-    mapObjects: {
-        _ANYWHERE: OBELISKS,
-        [CONFIG.TILE_TYPES.LAYER_2]: [
-            { chance: 0.03, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
-            { chance: 0.055, id: 'STICK' },
-        ],
-        [CONFIG.TILE_TYPES.LAYER_1]: [],
-        _WALLS: [],
-    },
-};
-
 /* The tops of the cliff levels (LAYER_3 and up) spawn exactly the map objects the ground level (LAYER_2) does, in every biome: the `_WALLS` category the
    world manager asks for on a plateau is the biome's LAYER_2 list. To give a biome different objects on its plateaus, write its own `_WALLS` list
    in its mapObjects and this loop leaves it alone. */
 for (const def of Object.values(BIOME_DEFINITIONS)) {
     const mo = def.mapObjects;
     if (mo && mo._WALLS === undefined) mo._WALLS = mo[CONFIG.TILE_TYPES.LAYER_2] || [];
+}
+
+/* A river (world/rivers.js) is no land of its own: it belongs to whatever biome it runs through, with that land's name, music, weather and fights. What is about
+   the water itself differs: banks of the land's bare earth instead of its grass or snow, the ocean's water in it, stones and driftwood, and nothing built.
+   biomeFactory.getRiver(landId) is that biome where a river runs (`river: true`; its id is the land's). */
+export function riverThrough(landId) {
+    const land = BIOME_DEFINITIONS[landId], tiles = land.blobTileset, map = land.minimap || {};
+    return {
+        ...land,
+        river: true,
+        blobTileset: {
+            ...tiles,
+            groundTex: tiles.groundTex && { ...tiles.groundTex, primary: tiles.groundTex.secondary },
+            primaryFloor: tiles.secondaryFloor,
+            sea: BIOME_DEFINITIONS.OCEAN.blobTileset.sea,
+        },
+        minimap: { ...map, grass: map.dirt, dirt: '#5fa9ad', water: '#2a5a80' },
+        structures: { rate: 0, pools: [] },
+        landmarks: null,
+        mapObjects: {
+            _ANYWHERE: OBELISKS,
+            [CONFIG.TILE_TYPES.LAYER_2]: [
+                { chance: 0.03, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
+                { chance: 0.055, id: 'STICK' },
+            ],
+            [CONFIG.TILE_TYPES.LAYER_1]: [],
+            _WALLS: [],
+        },
+    };
 }

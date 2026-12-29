@@ -8,8 +8,10 @@
 // A ravine (`look: 'chasm'`, the Namuh Wastes) has the same curved edge and no water: under its far brink the rock goes down, ever darker, into nothing
 // (_paintChasm). It is one still picture a cell.
 //
-// A cell is a strip of FRAMES pictures, made one by one as they come to be shown and within BUDGET ms a frame; until its next is made it keeps its last.
-const T = 32, FRAMES = 12, SECONDS = 0.17, SHEET = 256, BUDGET = 4, KEEP = 1400;
+// A cell is a strip of FRAMES pictures, made one by one as they come to be shown and within BUDGET ms a frame. Each melts into the next in MELT steps (_melt), so
+// the water flows instead of jumping from one to the other. All the cells in view show the same moment: the water's clock waits until the next picture of every
+// one of them is made (_tick), so it may run slow for a second in new country, but no cell is ever left behind the ones beside it.
+const T = 32, FRAMES = 12, SECONDS = 0.24, MELT = 6, SHEET = 256, BUDGET = 4, KEEP = 1400;
 // the water's colour by depth, 0 at the shore to 1; its foam; whether waves roll in. `sea.look` names one: the sea's own, the acid of the Craters' pools,
 // or the still brown water of the Marionette Forest's bogs
 const LOOKS = {
@@ -49,6 +51,7 @@ export class SeaRenderer {
         this.spanAt = spanAt;
         this.edges = new Map();   // a ravine's cell -> how much of it has fallen away, by pixel (null: none), while pictures are made
         this.cells = new Map();   // cell -> { strip, made: bit per frame, last } or null where there is only dry sand
+        this.clock = { at: 0, seen: 0, ready: false };   // where the water is in its loop (in pictures), when that was, and whether every cell can go on
         this.open = new Map();    // open water, shallow or deep all about, is the same every SHEET px: those cells share theirs
     }
     forget(col = null, row) { this.edges.clear(); if (col === null) this.cells.clear(); else this.cells.delete(col * 4194304 + row); }
@@ -178,9 +181,9 @@ export class SeaRenderer {
             }
             if (near && w < 0.97) {
                 // the wash's edge; a thinner line it has left behind; and a breaker rolling in, broken along its length
-                const gap = noise(X + 40 * in01, Y, 7, 4);
+                const gap = noise(X + 5 * Math.sin(turn), Y + 5 * Math.cos(turn), 7, 4);
                 const wash = e < 0.055 + 0.02 * gap ? 0.92 : e < 0.095 && gap > 0.1 ? 0.45 : 0;
-                const roll = 0.93 - 0.36 * ((in01 + phase / 6.283 + 2) % 1), br = rolls && Math.abs(w - roll) < 0.022 && noise(X, Y, 34, 5) + 0.35 * gap > 0.05 ? 0.62 * Math.min(1, (0.95 - roll) * 6) : 0;
+                const roll = 0.93 - 0.36 * ((in01 + phase / 6.283 + 2) % 1), br = rolls && Math.abs(w - roll) < 0.022 && noise(X, Y, 34, 5) + 0.35 * gap > 0.05 ? 0.62 * Math.min(1, (0.95 - roll) * 6, (roll - 0.56) * 12) : 0;
                 const m = Math.max(wash, br);
                 if (m) { r += (foam[0] - r) * m; g += (foam[1] - g) * m; b += (foam[2] - b) * m; a += (1 - a) * m; }
             }
@@ -190,12 +193,37 @@ export class SeaRenderer {
         cell.made |= 1 << f;
     }
 
+    /* picture `f` of a cell, `step` of MELT on its way to the next: the two added up, just so much of each (where they are see-through too) */
+    _melt(cell, f, step) {
+        const at = f * MELT + step;
+        if (cell.at === at) return;
+        cell.at = at;
+        if (!cell.mix) { const cv = document.createElement('canvas'); cv.width = cv.height = T; cell.mix = cv; cell.mg = cv.getContext('2d'); }
+        const g = cell.mg, t = step / MELT;
+        g.globalCompositeOperation = 'copy'; g.globalAlpha = 1 - t;
+        g.drawImage(cell.strip, f * T, 0, T, T, 0, 0, T, T);
+        if (!t) return;
+        g.globalCompositeOperation = 'lighter'; g.globalAlpha = t;
+        g.drawImage(cell.strip, ((f + 1) % FRAMES) * T, 0, T, T, 0, 0, T, T);
+    }
+
     /** a cell's picture as it is shown now: [strip, x of its frame], or null */
-    shown(c, r) { const v = this.cells.get(c * 4194304 + r); return v ? [v.strip, v.last * T] : null; }
+    shown(c, r) { const v = this.cells.get(c * 4194304 + r); return v ? (v.at >= 0 ? [v.mix, 0] : [v.strip, v.last * T]) : null; }
+
+    /* the water's own time, in pictures: with the game's as long as every cell in view has its next picture, and never past the start of one that is not there yet */
+    _tick(totalTime) {
+        const k = this.clock, dt = Math.max(0, Math.min(0.1, totalTime - k.seen));
+        k.seen = totalTime;
+        if (!k.ready || !dt) return k.at;
+        const to = k.at + dt / SECONDS;
+        k.at = (Math.floor(to) > Math.floor(k.at) ? Math.floor(to) : to) % FRAMES;
+        return k.at;
+    }
 
     /** the sea of some cells ([c, r, plan, ...]: those whose pack has a sea, and the land right beside it, plan.shore: that sea), put on the screen by put(canvas, sx, c, r) */
     render(cells, totalTime, put) {
-        const f = Math.floor(totalTime / SECONDS) % FRAMES, t0 = performance.now();
+        const at = Math.floor(this._tick(totalTime) * MELT), f = Math.floor(at / MELT), next = (f + 1) % FRAMES, t0 = performance.now();
+        let ready = true;
         for (let i = 0; i < cells.length; i += 3) {
             const sheets = cells[i + 2].pack.sea || cells[i + 2].shore;
             if (!sheets) continue;
@@ -221,8 +249,15 @@ export class SeaRenderer {
             }
             if (cell.look.still) { if (!cell.made) this._paintChasm(cell, c, r, this.pixelsOf(a)); put(cell.strip, 0, c, r); continue; }
             if (!(cell.made & (1 << f)) && (!cell.made || performance.now() - t0 < BUDGET)) this._paint(cell, c, r, f, this.pixelsOf(a), this.pixelsOf(b));
-            if (cell.made & (1 << f)) cell.last = f;
+            if (cell.made & (1 << f) && !(cell.made & (1 << next)) && performance.now() - t0 < BUDGET) this._paint(cell, c, r, next, this.pixelsOf(a), this.pixelsOf(b));
+            if (!(cell.made & (1 << next))) ready = false;
+            if (cell.made & (1 << f)) {
+                cell.last = f;
+                if (cell.made & (1 << next)) { this._melt(cell, f, at % MELT); put(cell.mix, 0, c, r); continue; }
+            }
+            cell.at = -1;
             put(cell.strip, cell.last * T, c, r);
         }
+        this.clock.ready = ready;
     }
 }

@@ -53,7 +53,7 @@ test('it lies south of the Blighted March, begins where that ends, and is great'
         const T = world(seed).terrain, m = T.map.centre;
         for (const x of [-120, -40, 40, 120]) {
             const seen = [];
-            for (let y = 330; y < 1000; y++) { const id = T.getBiomeAt(m.x + x, m.y + y).id.replace('MARIONETTE_BOG', 'MARIONETTE_FOREST'); if (id !== 'RIVER' && seen.at(-1) !== id) seen.push(id); }
+            for (let y = 330; y < 1000; y++) { const b = T.getBiomeAt(m.x + x, m.y + y), id = b.id.replace('MARIONETTE_BOG', 'MARIONETTE_FOREST'); if (!b.river && seen.at(-1) !== id) seen.push(id); }
             assert.deepEqual(seen.slice(0, 2), ['CAPITAL_BLIGHT', 'MARIONETTE_FOREST'], `${seed}: ${x}: ${seen}`);
         }
         let n = 0, north = 0;

@@ -276,7 +276,6 @@ ui_icons: './assets/icons/ui_icons.png',
     objSmallRocks3Snow: './assets/mapObjects/objSmallRocks3Snow.png',
     objStick: './assets/mapObjects/objStick.png',
     objAftermath: './assets/mapObjects/objAftermath.png',
-    objDeer: './assets/mapObjects/objDeer.png',   // the wild deer that starts the Wild Hunt (DEER; tools/art/deerSprite.py)
     objRuinedCarriage: './assets/mapObjects/objRuinedCarriage.png',               // the ruined carriage on the plains (2 x 3 tiles, seen from above): story/encounters/ruinedCarriage.js
     objRuinedCarriageLooted: './assets/mapObjects/objRuinedCarriageLooted.png',   // ... once its strongbox and coins are gone
     objFallenSoldier1: './assets/mapObjects/fallen_soldiers/objFallenSoldier1.png',   // the battlefield's dead (BATTLEFIELD in structures.js): 1-8 slumped, 9-15 lying
@@ -603,6 +602,7 @@ ui_icons: './assets/icons/ui_icons.png',
     kagerouSprite: './assets/sprites/kagerou/kagerou_sprite.png',           // Kagerou, the straw-hat swordsman by the great bones in the desert (story/encounters/story/kagerou.js)
     arcKnightSprite: './assets/sprites/arc_knight/arc_knight_sprite.png',   // made from its 8-direction idle frames (tools/art/overworldSheetFromRotations.py)
     shadyMerchantSprite: './assets/sprites/shady_merchant/shady_merchant_spritesheet.png',
+    deerSprite: './assets/sprites/deer/deer_sprite.png',   // the wild deer that starts the Wild Hunt (DEER; tools/art/deerSprite.py)
     crazedShopkeeperSprite: './assets/sprites/crazed_shopkeeper/crazed_shopkeeper_sprite.png',   // tools/art/crazedShopkeeper.py
     infernusSentinelSprite: './assets/sprites/infernus_sentinel/infernus_sentinel_sprite.png',   // the catacombs' boss as its map object draws it (128 px frames, a still statue)
     hoodedStrangerSprite: './assets/sprites/hooded_stranger/hooded_stranger_sprite.png',

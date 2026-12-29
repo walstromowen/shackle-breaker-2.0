@@ -47,7 +47,7 @@ const NOTES = {
     POACHERS_NIGHTMARE: 'The forest answering for every snare.',
     TIGER: 'Left in the kennels when the city was sealed. It found enough to eat.',
     BEAST_HANDLER: 'He muzzled his beasts, and then himself. Never fight him while a tiger can hear him.',
-    WAR_CONSTRUCT: 'Built to walk through a wall. Its orders were never taken back.',
+    WAR_CONSTRUCT: 'A warlord\'s armour, built to walk through a wall with nobody inside. Its orders were never taken back.',
     NAMUH_SHADOW: 'Somebody was standing here when the light came. It has forgotten who.',
     NAMUH_SHADOW_THIRST: 'It has no shape of its own left, so it takes a little of yours.',
     NAMUH_WARDEN: 'He put his hands on the glass to hold it shut. He never took them down.',

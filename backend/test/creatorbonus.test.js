@@ -83,9 +83,9 @@ test('an encounter\'s choice made with an item or an ability tells its card when
     const draw = (mouse) => { const rec = recorder(); new EncounterRenderer(CONFIG, loader).render(rec.ctx, state(mouse)); return rec; };
     const { drawn, words } = draw(null);
     assert.ok(!words.includes('Torch'));
-    const [torch, fireball] = drawn.filter(d => d.key && d.w === 38 && d.x > 1000 && d.y > 600);
-    assert.ok(draw({ x: torch.x + 19, y: torch.y + 19 }).words.includes('Torch'), 'the item\'s card');
-    assert.ok(!words.includes('Fireball') && draw({ x: fireball.x + 19, y: fireball.y + 19 }).words.includes('Fireball'), 'the ability\'s card');
+    const [torch, fireball] = drawn.filter(d => d.key && d.w === 32 && d.x > 1000 && d.y > 600);
+    assert.ok(draw({ x: torch.x + 16, y: torch.y + 16 }).words.includes('Torch'), 'the item\'s card');
+    assert.ok(!words.includes('Fireball') && draw({ x: fireball.x + 16, y: fireball.y + 16 }).words.includes('Fireball'), 'the ability\'s card');
     assert.ok(!draw({ x: torch.x + 300, y: torch.y + 19 }).words.includes('Torch'), 'not from the words beside it');
 });
 
@@ -94,8 +94,9 @@ test('the creator writes "7 +2", and shows an item\'s card on hover', () => {
     assert.ok(words.includes('+2') && words.includes('+1'), 'the bonuses');
     const item = CREATION_DATA.BACKGROUNDS.findIndex(b => Object.values(b.equipment || {}).filter(Boolean).length);
     const first = drawCreator({ backgroundIdx: item });
-    const pics = first.drawn.filter(d => d.key && d.w === 36 && d.x > 1340);
-    assert.ok(pics.length, 'its gear');
-    const over = drawCreator({ backgroundIdx: item }, { x: pics[0].x + 18, y: pics[0].y + 18 });
+    const pics = first.drawn.filter(d => d.key && d.w === 64 && d.h === 64 && d.y > 200 && d.y < 620 && d.x > 600 && d.x < 1320);
+    assert.ok(pics.length, 'its gear, in the middle of the screen, at the pictures\' own size');
+    assert.ok(first.words.includes('STARTING EQUIPMENT') && !first.words.some(w => /Starts at level/.test(w)));
+    const over = drawCreator({ backgroundIdx: item }, { x: pics[0].x + 32, y: pics[0].y + 32 });
     assert.ok(over.words.length > first.words.length + 3, 'the card');
 });

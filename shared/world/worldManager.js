@@ -156,7 +156,8 @@ function hallsHatchObjects(out) {
    chunk (the chunk is made and unmade with them). Every player sees them in the same place: each walks a round of its own, worked out from the
    world's seed and its home (a few waypoints near home, the paths between them, pauses on the way), and where it is on that round is the clock's
    (Date.now, a step every stepMs). wander: { radius, stepMs: [min, max] (the mean is its step), pauseChance (a pause at a step of the way),
-   pauseMs: [min, max], straight: 0..1, how far its waypoints lie (a patrol walks long stretches), waypoints }. */
+   pauseMs: [min, max], straight: 0..1, how far its waypoints lie (a patrol walks long stretches), waypoints,
+   turns: how likely it is to turn at each step of a pause (0.5; the deer, grazing, seldom does) }. */
 const WANDER_DIRS = { DOWN: [0, 1], RIGHT: [1, 0], UP: [0, -1], LEFT: [-1, 0] };
 /* a seeded 0..1 generator (mulberry32) from a few integers: the same numbers on every player's screen */
 function seededRng(...ints) {
@@ -621,7 +622,7 @@ export class WorldManager {
             let f = facing[facing.length - 1];
             const n = pauseSteps() + 1;
             for (let t = 0; t < n; t++) {
-                if (t > 0 && rng() < 0.5) { const turn = DIRS.filter(d => d !== f); f = turn[Math.floor(rng() * turn.length)]; }
+                if (t > 0 && rng() < (w.turns ?? 0.5)) { const turn = DIRS.filter(d => d !== f); f = turn[Math.floor(rng() * turn.length)]; }
                 cells.push(c); facing.push(f);
             }
         };

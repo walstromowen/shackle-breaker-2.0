@@ -11,7 +11,7 @@ export const SMALL_THINGS = {
     encounter_catacomb_traps: ['0,0', '1,0', '2,0'],                               // the plate the darts come from; not the pit and the blades
     encounter_aftermath: ['3,1'],                                                  // the officer's orders
     encounter_prologue: ['0,1'],                                                   // the chains on the ground
-    poses_carriage: ['1,0', '2,0', '3,0', '5,0', '6,0'],                           // the hand, the ring, the journal, the strongbox, the seat
+    poses_carriage: ['2,0', '3,0', '5,0'],                                         // the ring, the journal, the strongbox; the carriage and its seat are as big as they are
 };
 
 /** Is this encounter picture ({ sheet, col, row }) one of the small things? */

@@ -5,7 +5,7 @@
    keeps off the start, meets a coast head on, and wanders a little. Whatever sea it comes through on its way it ends in and leaves again.
 
    It is an arm of the sea: `at(c, r)` is, as Ocean.at, how many cells in from its bank a cell is, and Ocean takes the higher of the two, so its water, its
-   bluffs and the shallows where a path wades through it are the sea's. Its cells are shown as the biome RIVER (TerrainGenerator.getBiomeAt).
+   bluffs and the shallows where a path wades through it are the sea's. Its cells are of the biome it runs through (TerrainGenerator._riverIn).
 
    A course depends on the seas and the climate alone, never on what is built (castles, outposts and Seas of Glass keep off it instead), and is worked out
    when somewhere it could run is first asked for. */

@@ -145,7 +145,7 @@ test('the continents: every land out of doors lies in one, and each is named on 
     for (const [id, name] of [['PLAINS', 'Altus Kingdom'], ['CAPITAL_BLIGHT', 'Altus Kingdom'], ['MARIONETTE_FOREST', 'Altus Kingdom'], ['DESERT', 'Shifting Sands'], ['SEA_OF_GLASS', 'Namuh']]) assert.equal(realmOf(id).name, name);
     assert.equal(BIOME_DEFINITIONS.DESERT.name, 'The Shifting Sands');
     assert.equal(BIOME_DEFINITIONS.SEA_OF_GLASS.name, 'The Glass Glacier');
-    for (const id of Object.keys(BIOME_DEFINITIONS)) assert.equal(!realmOf(id), id === 'RIVER' || /INTERIOR/.test(id), id);
+    for (const id of Object.keys(BIOME_DEFINITIONS)) assert.equal(!realmOf(id), /INTERIOR/.test(id), id);
     const T = world(777).terrain, m = T.map.centre, seen = new ExploredMap([]), known = new Map();
     seen.reveal(0, 0);
     assert.deepEqual(realmLabels(realmSpots(T, seen, known)), [], 'a few steps from the start: not yet');

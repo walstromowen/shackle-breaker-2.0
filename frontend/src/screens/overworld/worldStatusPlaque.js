@@ -1,4 +1,5 @@
 import { UITheme } from '../../ui/UITheme.js';
+import { drawSideGlass } from '../../ui/hudGlass.js';
 
 /* WorldStatusPlaque - the small panel at the bottom right of the overworld, in line with the hotbar and to the right of it: where you are (the biome), the day, the clock, the weather,
  * and a dial that shows the sun or the moon crossing the sky. Purely a picture of the state it is given (see OverworldController.getWorldInfo):
@@ -126,8 +127,8 @@ function drawDial(ctx, cx, cy, r, minutes, bloodMoon) {
     ctx.restore();
 
     ctx.save();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(194, 161, 79, 0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(194, 161, 79, 0.8)';
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = 1;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
@@ -194,23 +195,18 @@ export class WorldStatusPlaque {
         if (!info || !rect || rect.w < 240) return;
         const d = describeWorld(info);
         const { x, y, w, h } = rect;
-        ui.drawPanel(x, y, w, h, 'rgba(15, 15, 18, 0.88)');
+        drawSideGlass(ui, x - 10, y, w + 10, h, 'right', 0.86);
 
         const r = 34, cx = x + 16 + r, cy = y + h / 2;
         drawDial(ctx, cx, cy, r, info.minutes || 0, !!info.bloodMoon);
 
-        // a hairline between the dial and the words
         const tx = cx + r + 22, tr = x + w - 16;
-        ctx.save();
-        ctx.strokeStyle = 'rgba(194, 161, 79, 0.28)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(tx - 11.5, y + 16); ctx.lineTo(tx - 11.5, y + h - 16); ctx.stroke();
-        ctx.restore();
 
         const text = tr - tx;
         ui.drawText(d.place, tx, y + 36, '600 33px "Cormorant Garamond", Georgia, serif', UITheme.colors.textMain, 'left', 'alphabetic', text);
-        const small = '400 24px "Barlow", system-ui, sans-serif', italic = 'italic 400 24px "Barlow", system-ui, sans-serif', mono = '400 23px "DM Mono", ui-monospace, monospace';
+        const small = '400 24px "Barlow", system-ui, sans-serif', italic = 'italic 400 24px "Barlow", system-ui, sans-serif', clock = '500 24px "Barlow", system-ui, sans-serif';
         ui.drawText(d.day, tx, y + 66, small, UITheme.colors.textMuted, 'left');
-        ui.drawText(d.clock, tr, y + 66, mono, UITheme.colors.textHighlight, 'right');
+        ui.drawText(d.clock, tr, y + 66, clock, UITheme.colors.textHighlight, 'right');
 
         const night = periodOfDay(info.minutes || 0) === 'Night';
         drawWeatherGlyph(ctx, d.weatherId, tx + 11, y + 88, night);

@@ -95,10 +95,11 @@ test('his house: one door per village (SHOPKEEPER_HOUSE_DOOR), and inside him be
     assert.equal(plain.residentPos, undefined, 'nobody in an ordinary house');
 });
 
-test('the wild deer: 2 x 2 on the plains, starts the Wild Hunt within 5 tiles all round, and a clean kill is a large haul of leather', () => {
+test('the wild deer wanders, stops to graze, starts the Wild Hunt within 5 tiles all round, and a clean kill is a large haul of leather', () => {
     const deer = MAP_OBJECTS_DEFINITIONS.DEER;
     assert.equal(deer.interaction.id, 'wild_hunt');
     assert.equal(deer.interaction.triggerRadius, 5);
+    assert.ok(deer.wander && deer.character.sheet && deer.character.idle.every(c => c >= 0 && c < 8));
     const hunt = encounterDefinitions.wild_hunt.stages.successful_hunt.decisions[0].outcomes[0].results;
     assert.ok(hunt.some(r => r.type === 'DESTROY_OBJECT'), 'the deer is gone once hunted');
     const table = hunt.find(r => r.type === 'ROLL_LOOT_TABLE').payload.lootTableId;
@@ -116,10 +117,10 @@ test('the deer\'s ring is 5 tiles from its whole body, every side (the overworld
     const keep = { ...gameState.player };
     const near = (c, r) => { gameState.player.col = c; gameState.player.row = r; return P.findEncounterZones.call({ worldManager: wm, seesPlayer: P.seesPlayer, sightClear: P.sightClear, sightOf: P.sightOf, watches: P.watches, sameLevel: P.sameLevel, busyObject: P.busyObject }, c, r).size > 0; };
     try {
-        // its body is (10,10) and (11,10): within 5 of either, diagonals included
+        // within 5 of its cell, diagonals included
         for (let r = 2; r <= 18; r++) for (let c = 2; c <= 19; c++) {
-            if ((c === 10 || c === 11) && r === 10) continue;
-            const inside = c >= 5 && c <= 16 && r >= 5 && r <= 15;
+            if (c === 10 && r === 10) continue;
+            const inside = c >= 5 && c <= 15 && r >= 5 && r <= 15;
             assert.equal(near(c, r), inside, `player at ${c},${r}`);
         }
     } finally { Object.assign(gameState.player, keep); }

@@ -3,6 +3,7 @@ import { UITheme } from '../../ui/UITheme.js';
 import { drawNotice } from '../../ui/notice.js';
 import { drawQuestDiamond, drawQuestWords } from '../../ui/questDiamond.js';
 import { MinimapRenderer } from '../../ui/minimapRenderer.js';
+import { HUD_FONT, drawHudText } from '../../ui/hudGlass.js';
 import { BLOCK, REGION } from '../../../../shared/world/exploredMap.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
@@ -18,7 +19,7 @@ import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
  * at PAINT_ZOOM pixels a tile, and only for chunks that hold something the party has seen. Each painted chunk is then copied to a second canvas with every block the
  * party has NOT seen cut out (transparent), so what is not known is not on the map even for a single frame, and a frame is one drawImage per chunk in view. New
  * chunks are painted a few at a time within a time budget, nearest the middle of the window first, so opening the map or zooming out never stalls.
- * The unknown is a dark, faintly gridded ground; the party is a gold arrow with a pulsing ring.
+ * The unknown is a dark, faintly gridded ground; the party is a gold arrow with a pulsing ring. The map fills its panel, and everything else lies over it.
  */
 
 const PAINT_ZOOM = 4;          // pixels per tile in the painted chunk canvases
@@ -99,20 +100,11 @@ export class WorldMapRenderer {
         ui.clearScreen(W, H);
         const { worldManager: wm, explored, cx, cy, scale, player } = state;
 
-        // the frame, the title and what the pointer is over
-        const drop = VIEW.y - 128;   // the game menu's tabs above (fitView)
-        const panel = { x: 48, y: 48 + drop, w: W - 96, h: VIEW.y + VIEW.h + 24 - 48 - drop };
-        ui.drawPanel(panel.x, panel.y, panel.w, panel.h, UITheme.colors.bgScale[0]);
-        ui.drawStyled('heading', state.title || 'World Map', VIEW.x, 100 + drop);
-        ui.drawLineWithGothicFlourish(VIEW.x, 114 + drop, VIEW.w, UITheme.colors.borderHighlight);
-        ui.drawStyled('label', this._readout(state), VIEW.x + VIEW.w, 96 + drop, { align: 'right' });
-
         // the window: the unknown is dark ground with a faint grid, the seen land is drawn over it
         ctx.save();
-        ctx.beginPath();
-        ctx.rect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
+        ui.panelPath(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
         ctx.clip();
-        ctx.fillStyle = '#0c0b09';
+        ctx.fillStyle = '#0b0e13';
         ctx.fillRect(VIEW.x, VIEW.y, VIEW.w, VIEW.h);
         const mx = VIEW.x + VIEW.w / 2, my = VIEW.y + VIEW.h / 2;
         const sx = (col) => mx + (col - cx) * scale, sy = (row) => my + (row - cy) * scale;
@@ -171,16 +163,14 @@ export class WorldMapRenderer {
         this._quest(ctx, state);
         this._others(ctx, sx, sy, scale);
         this._party(ctx, sx(player.x), sy(player.y), player.direction, scale);
+        this._shade(ctx);
         ctx.restore();
 
-        // the edge of the window, then the scale bar and the compass on top of it
-        ctx.save();
-        ctx.strokeStyle = UITheme.colors.border;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(VIEW.x - 1, VIEW.y - 1, VIEW.w + 2, VIEW.h + 2);
-        ctx.restore();
+        // over the map: what it is, the place under the pointer, the scale and the compass; then the edge every panel has
+        this._caption(ctx, ui, state);
         this._scaleBar(ctx, ui, scale);
         this._compass(ctx, ui);
+        ui.drawPanel(VIEW.x, VIEW.y, VIEW.w, VIEW.h, null);
 
         // buttons, and the key help between them and the Back button (the Back button itself is drawn by SceneManager)
         this._travelPanel(ctx, ui, state);
@@ -262,7 +252,7 @@ export class WorldMapRenderer {
                 ctx.fillRect(x - 1.5, y - h, 3, h);
             }
             if (picked) {   // its name over it, like a picked pin's
-                ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+                ctx.font = UITheme.font(19, { bold: true }); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
                 ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)'; ctx.fillStyle = '#ffe9a8';
                 ctx.strokeText(state.selectedWaypoint.name, x, y - h - 8); ctx.fillText(state.selectedWaypoint.name, x, y - h - 8);
             }
@@ -304,7 +294,7 @@ export class WorldMapRenderer {
             ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
             ctx.stroke();
             if (scale >= 2 || picked) {
-                ctx.font = `bold ${Math.round(11 * k)}px sans-serif`;
+                ctx.font = UITheme.font(Math.round(12 * k), { bold: true });
                 ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
                 ctx.fillText(String(m.id), x, hy + 0.5);
@@ -312,7 +302,7 @@ export class WorldMapRenderer {
                 ctx.beginPath(); ctx.arc(x, hy, r * 0.35, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0, 0, 0, 0.6)'; ctx.fill();
             }
             if (picked) {
-                ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+                ctx.font = UITheme.font(19, { bold: true }); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
                 ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)'; ctx.fillStyle = '#ffffff';
                 ctx.strokeText(m.label, x, hy - r - 6); ctx.fillText(m.label, x, hy - r - 6);
             }
@@ -357,7 +347,7 @@ export class WorldMapRenderer {
             if (img && img.width) ctx.drawImage(img, 0, 0, 32, 32, x - s / 2, y - s / 2, s, s);
             else { ctx.fillStyle = '#5a3a7a'; ctx.fillRect(x - s / 4, y - s / 2, s / 2, s); }
             if (g.owner && g.owner === me) {
-                ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+                ctx.font = UITheme.font(19, { bold: true }); ctx.textAlign = 'center';
                 ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)'; ctx.fillStyle = '#d9b8ff';
                 ctx.strokeText('Your grave', x, y - s / 2 - 6); ctx.fillText('Your grave', x, y - s / 2 - 6);
             }
@@ -377,7 +367,7 @@ export class WorldMapRenderer {
             ctx.beginPath(); ctx.arc(x, y, 9 * k, 0, Math.PI * 2);
             ctx.fillStyle = '#59d4ff'; ctx.fill();
             ctx.lineWidth = 3; ctx.strokeStyle = mine ? '#ffffff' : 'rgba(0, 0, 0, 0.85)'; ctx.stroke();
-            ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+            ctx.font = UITheme.font(19, { bold: true }); ctx.textAlign = 'center';
             ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)'; ctx.fillStyle = '#bfefff';
             ctx.strokeText(r.username || 'Player', x, y - 14 * k); ctx.fillText(r.username || 'Player', x, y - 14 * k);
             ctx.restore();
@@ -429,25 +419,48 @@ export class WorldMapRenderer {
         ctx.restore();
     }
 
-    /* Top right: what is under the pointer (only land that has been seen is named), else the tile in the middle. */
+    /* The edges of the window sink into the dark, so that what lies over them reads and the map has no hard frame. */
+    _shade(ctx) {
+        const { x, y, w, h } = VIEW, ink = (a) => `rgba(8, 10, 14, ${a})`;
+        const band = (x0, y0, x1, y1, a, bx, by, bw, bh) => {
+            const g = ctx.createLinearGradient(x0, y0, x1, y1);
+            g.addColorStop(0, ink(a)); g.addColorStop(0.45, ink(a * 0.55)); g.addColorStop(1, ink(0));
+            ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh);
+        };
+        band(0, y, 0, y + 170, 0.92, x, y, w, 170);
+        band(0, y + h, 0, y + h - 130, 0.86, x, y + h - 130, w, 130);
+        band(x, 0, x + 110, 0, 0.6, x, y, 110, h);
+        band(x + w, 0, x + w - 110, 0, 0.6, x + w - 110, y, 110, h);
+    }
+
+    /* Top left the map's name; top right the place under the pointer (only land that has been seen is named), else the tile in the middle. */
+    _caption(ctx, ui, state) {
+        const C = UITheme.colors, x = VIEW.x + 36, y = VIEW.y + 54, right = VIEW.x + VIEW.w - 104, at = this._readout(state);
+        drawHudText(ui, state.title || 'World Map', x, y, '600 46px "Cormorant Garamond", Georgia, serif', C.textMain, 'left');
+        ui.drawRule(x, y + 16, 420, C.textHighlight, 'left');
+        if (at.name) drawHudText(ui, at.name, right, y - 4, HUD_FONT.name, at.known ? C.textMain : C.textMuted, 'right');
+        drawHudText(ui, at.sub ? `${at.sub}  ·  ${at.place}` : at.place, right, at.name ? y + 26 : y - 4, HUD_FONT.text, C.textMuted, 'right');
+    }
+
+    /* { name, sub, place, known }: the biome under the pointer, its continent (unless it goes by the same name), the tile. */
     _readout(state) {
         const { explored, worldManager: wm, hover } = state;
         const col = Math.floor(hover ? hover.col : state.cx), row = Math.floor(hover ? hover.row : state.cy);
         const place = `${col}, ${row}`;
-        if (!hover) return place;
-        if (!explored || !explored.has(col, row)) return `Unexplored  ·  ${place}`;
+        if (!hover) return { place };
+        if (!explored || !explored.has(col, row)) return { name: 'Unexplored', place };
         const biome = wm && wm.getBiomeAt ? wm.getBiomeAt(col, row) : null;
         const id = biome && biome.id;
         const name = id ? biome.name || String(id).toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, ch => ch.toUpperCase()) : 'Explored';
-        const realm = id && !state.interior ? realmOf(id) : null;   // its continent, unless it goes by the same name
-        return `${name}${realm && !name.endsWith(realm.name) ? `, ${realm.name}` : ''}  ·  ${place}`;
+        const realm = id && !state.interior ? realmOf(id) : null;
+        return { name, known: true, sub: realm && !name.endsWith(realm.name) ? realm.name : '', place };
     }
 
     /* A faint line every 64 tiles, so panning shows movement even over unknown ground. */
     _grid(ctx, sx, sy, left, right, top, bottom, scale) {
         const step = scale >= 2 ? 64 : scale >= 0.6 ? 256 : 512;
         ctx.save();
-        ctx.strokeStyle = 'rgba(168, 146, 112, 0.07)';
+        ctx.strokeStyle = 'rgba(160, 178, 205, 0.055)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (let c = Math.ceil(left / step) * step; c <= right; c += step) { const x = Math.round(sx(c)) + 0.5; ctx.moveTo(x, VIEW.y); ctx.lineTo(x, VIEW.y + VIEW.h); }
@@ -486,36 +499,29 @@ export class WorldMapRenderer {
     _scaleBar(ctx, ui, scale) {
         let tiles = NICE[0];
         for (const n of NICE) { tiles = n; if (n * scale >= 110) break; }
-        const w = Math.round(tiles * scale), x1 = VIEW.x + VIEW.w - 28, x0 = x1 - w, y = VIEW.y + VIEW.h - 30;
+        const w = Math.round(tiles * scale), x1 = VIEW.x + VIEW.w - 36, x0 = x1 - w, y = VIEW.y + VIEW.h - 34;
         ctx.save();
-        ctx.fillStyle = 'rgba(12, 11, 9, 0.7)';
-        ctx.fillRect(x0 - 16, y - 44, w + 32, 66);
-        ctx.strokeStyle = UITheme.colors.textMain;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(x0, y - 8); ctx.lineTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1, y - 8);
-        ctx.stroke();
+        ctx.fillStyle = 'rgba(8, 10, 14, 0.85)';
+        ctx.fillRect(x0 - 1, y - 1, w + 2, 4);
+        ctx.fillStyle = UITheme.colors.textMain;
+        ctx.fillRect(x0, y, w, 1.5);
+        ctx.fillRect(x0, y - 7, 1.5, 8); ctx.fillRect(x1 - 1.5, y - 7, 1.5, 8);
         ctx.restore();
-        ui.drawStyled('label', `${tiles} tiles`, (x0 + x1) / 2, y - 14, { align: 'center' });
+        drawHudText(ui, `${tiles} tiles`, x1, y - 16, HUD_FONT.text, UITheme.colors.textMain, 'right');
     }
 
     /* Top right of the window: which way is north (the map never turns). */
     _compass(ctx, ui) {
-        const x = VIEW.x + VIEW.w - 52, y = VIEW.y + 62;
+        const x = VIEW.x + VIEW.w - 52, y = VIEW.y + 46;
         ctx.save();
-        ctx.fillStyle = 'rgba(12, 11, 9, 0.7)';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.9)'; ctx.shadowBlur = 6;
         ctx.beginPath();
-        ctx.arc(x, y, 34, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = UITheme.colors.border;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = UITheme.colors.textHighlight;
+        ctx.moveTo(x, y - 24); ctx.lineTo(x, y + 4); ctx.lineTo(x - 9, y + 10); ctx.closePath();
+        ctx.fillStyle = UITheme.colors.textHighlight; ctx.fill();
         ctx.beginPath();
-        ctx.moveTo(x, y - 24); ctx.lineTo(x + 8, y + 4); ctx.lineTo(x, y - 2); ctx.lineTo(x - 8, y + 4);
-        ctx.closePath();
-        ctx.fill();
+        ctx.moveTo(x, y - 24); ctx.lineTo(x, y + 4); ctx.lineTo(x + 9, y + 10); ctx.closePath();
+        ctx.fillStyle = '#7d6a38'; ctx.fill();
         ctx.restore();
-        ui.drawStyled('badge', 'N', x, y + 20, { color: UITheme.colors.textMuted, align: 'center', baseline: 'middle' });
+        drawHudText(ui, 'N', x, y + 32, HUD_FONT.caps, UITheme.colors.textMain, 'center');
     }
 }

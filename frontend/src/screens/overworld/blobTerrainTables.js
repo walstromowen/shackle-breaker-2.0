@@ -17,7 +17,7 @@ export const SHADOW_TABLE = {"1":[0,0],"2":[1,0],"3":[2,0],"4":[3,0],"5":[4,0],"
 /** water */
 export const WATER_FRAMES = 8;            // water_blob47_anim.png: frame f of tile (col,row) is at (col + f*8, row)
 export const WATER_VARIANTS = 4;         // water_interior_anim.png: frame f of variant v at column v + f*4
-export const WATER_FRAME_SECONDS = 0.15;
+export const WATER_FRAME_SECONDS = 0.2;
 
 /** cliff_stairs.png (see make_stairs.py): [x, y, w, h] in the sheet of each stair piece, per kind and look (0 steps, 1 slope). */
 export const STAIR_RECTS = {"S":[[0,0,160,96],[160,0,160,96]],"N":[[320,0,160,64],[480,0,160,64]],"E":[[0,96,96,128],[96,96,96,128]],"W":[[192,96,96,128],[288,96,96,128]]};

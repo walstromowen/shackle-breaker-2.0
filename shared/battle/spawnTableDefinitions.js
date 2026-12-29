@@ -74,7 +74,7 @@ export const SpawnTableDefinitions = {
                     nightmare: { minSize: 1, maxSize: 4 }
                 },
                 members: [
-                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.1, min: 2, max: 3 } } }
+                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.1, min: 2, max: 3 } } }
                 ]
             },
             {
@@ -222,7 +222,8 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // THE MARIONETTE FOREST: men who came down out of the trees, or were let down; spiders, wolves, and by night the spirits that were left hanging
+    // THE MARIONETTE FOREST: men who came down out of the trees, or were let down; spiders, wolves, and by night the spirits that were left hanging;
+    // and the grim stags, whose wood it is (they are not met on the plains)
     "marionette_forest_battles_day": {
         type: "faction_pool",
         pools: [
@@ -266,6 +267,19 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'SHACKLED_SPIRIT', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "stag",
+                weight: 20,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 2 },
+                    nightmare: { minSize: 1, maxSize: 3 }
+                },
+                members: [
+                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
                 ]
             }
         ]
@@ -313,6 +327,19 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'CAVE_SPIDER', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "stag",
+                weight: 35,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 1, maxSize: 3 }
+                },
+                members: [
+                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
                 ]
             }
         ]
@@ -1293,7 +1320,7 @@ export const SpawnTableDefinitions = {
                     nightmare: { minSize: 3, maxSize: 5 }
                 },
                 members: [
-                    { id: 'GRIM_STAG', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
+                    { id: 'WOLF', weight: 100, modifiers: { levelOffset: { chance: 0.3, min: 1, max: 2 } } }
                 ]
             },
             {

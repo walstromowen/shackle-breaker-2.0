@@ -31,7 +31,7 @@ const NARRATION_SIZES = [42, 38, 35, 32];   // largest first: the text takes the
 const BAND_Y = 574;
 const TITLE = { y: 104, w: 880, line: 62, font: '600 66px "Cormorant Garamond", Georgia, serif' };
 const PLATE = { x: 64, y: 32, w: 348 };                                            // the hero's name, vitals and purse
-const FIGURE = { scale: 2, feet: 576, heroX: 560, subjectX: 1400 };                 // both figures at twice their pixels, standing on the line
+const FIGURE = { scale: 2, feet: 576, heroX: 560, subjectX: 1400, lift: 48 };       // both figures at twice their pixels, standing on the line; `lift`: a small thing (drawn at its own pixels) sits this much higher, nearer the middle
 /* a shared encounter: the other players' characters behind the hero, a step further off; `x` their middles, in the order filled */
 const COMPANION = { size: 256, y: 298, x: [330, 800, 130, 985], bar: 116 };
 const STORY = { x: 96, y: 616, w: 840, h: 344 };
@@ -554,7 +554,7 @@ export class EncounterRenderer {
             // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn at the same zoom
             const n = info.size || 128, sx = (info.col || 0) * n, sy = (info.row || 0) * n;
             const scale = pictureScale(info), size = n * scale, x = FIGURE.subjectX - size / 2;
-            const y = FIGURE.feet - size + Math.max(0, sy + n - (sheet.height || Infinity)) * scale;   // (a picture shorter than its cell still stands on the line)
+            const y = FIGURE.feet - (scale === 1 ? FIGURE.lift : 0) - size + Math.max(0, sy + n - (sheet.height || Infinity)) * scale;   // (a picture shorter than its cell still stands on the line)
             ctx.save();
             ctx.globalAlpha = alpha * baseAlpha;
             ctx.imageSmoothingEnabled = false;

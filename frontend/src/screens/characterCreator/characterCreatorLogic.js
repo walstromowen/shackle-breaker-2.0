@@ -94,7 +94,7 @@ export const CREATION_DATA = {
         }
     ],
     ORIGINS: [
-        { label: "Alterian", tag: "LANG_ALTERIAN", desc: "Alterians are the oldest people of the known world and the first to discover magic. They are a fearless and adventurous people who hail from the ancient Altus Kingdom. Despite their reputation as conquerors, Alterians are actually quite diplomatic. They value strength, honor, and loyalty to family. Or at least, they used to." },
+        { label: "Alterian", tag: "LANG_ALTERIAN", desc: "Alterians are the oldest of peoples, credited with the discovery of magic to the known world. They are a fearless and adventurous people who hail from the ancient Altus Kingdom. Despite their reputation as conquerors, Alterians are actually quite diplomatic. They value strength, honor, and loyalty to family. Or at least, they used to." },
         { label: "Panzerian", tag: "LANG_PANZERIAN", desc: "Panzerians are a creative and powerful people from the icy mountains of Panzeria. They are master engineers who have accomplished a variety of impressive technological and architectural feats, most notably their weapons of war: cannons, genetically engineered beasts, and the famous Panzerian armor, all of which were eventually used against them." },
         { label: "Namuh", tag: "LANG_NAMUH", desc: "The Namuh are a silent and mysterious people who communicate only through a form of sign language. Little is known about them beyond rumors, many of which speak of a great tragedy that befell the Namuh and left them a shadow of their former selves." }
     ],

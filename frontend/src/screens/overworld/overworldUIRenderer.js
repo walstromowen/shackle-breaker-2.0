@@ -13,9 +13,12 @@ import { drawToasts } from '../../ui/toasts.js';
 import { drawNotice } from '../../ui/notice.js';
 import { drawInterfaceIcon } from '../../ui/statIcons.js';
 import { drawStatIcon } from '../../ui/statDisplay.js';
+import { drawDiamond } from '../../ui/titleStage.js';
+import { HUD_FONT, drawSideGlass, drawKeyCap, keyCapWidth, drawHudText, drawBullet } from '../../ui/hudGlass.js';
 
 // The hotbar: slot size, gap and the margin under it (the status plaque sits to its right, on the same line)
 const HOTBAR = { SIZE: 104, GAP: 8, MARGIN: 24 };
+const BULLET = 24;   // the room of the diamond before a quest's objective
 
 export class OverworldUIRenderer {
     constructor(config, loader) {
@@ -54,7 +57,7 @@ export class OverworldUIRenderer {
             this.minimap.render(ctx, ui, state);
         }
 
-        // The Menu button: opens the game menu (ui/menuTabs.js). A star on it when something waits there (a skill point to spend, a finished quest to collect)
+        // The Menu button: opens the game menu (ui/menuTabs.js). A gold diamond on it when something waits there (a skill point to spend, a finished quest to collect)
         if (menuToggleHitbox) {
             this.drawSquareButton(ctx, ui, menuToggleHitbox, ui.flags(menuToggleHitbox.id, hoveredHitboxId), !!skillPointReady || !!questReady);
         }
@@ -90,9 +93,9 @@ export class OverworldUIRenderer {
         if (state && state.mpMessages && state.mpMessages.length) this.drawMultiplayerMessages(ctx, ui, state.mpMessages);
         if (state && state.mpParty) {
             const p = state.mpParty;
-            ui.drawPanel(p.x, p.y, p.w, p.h, UITheme.messageBox.bg);
-            ui.drawStateBox(p.x, p.y, p.w, p.h, ui.flags(p.id, hoveredHitboxId), { inset: true });
-            ui.drawText(p.text, p.x + p.w / 2, p.y + 31, UITheme.fonts.small, UITheme.colors.textHighlight, 'center', 'alphabetic', p.w - 30);
+            drawSideGlass(ui, p.x - 40, p.y, p.w + 80, p.h, 'middle');
+            const lit = ui.flags(p.id, hoveredHitboxId);
+            ui.drawText(p.text, p.x + p.w / 2, p.y + 31, HUD_FONT.strong, ui.stateTextColor(lit, UITheme.colors.textMain), 'center', 'alphabetic', p.w - 30);
         }
         if (state && state.mpPrompt) this.drawMultiplayerPrompt(ctx, ui, state.mpPrompt);
     }
@@ -149,8 +152,14 @@ export class OverworldUIRenderer {
 
             const y = baseY;
             const out = slot.defId && !slot.ready;   // none left, or the tool for it is not carried
-            ui.drawPanel(x, y, SIZE, SIZE, slot.defId ? "rgba(25, 23, 20, 0.6)" : "rgba(25, 23, 20, 0.35)");
-            // The shared state look (slots sit close together, so the brackets are drawn inside)
+            // a pane of dark glass, deepest at the foot, with a faint edge; one that holds something stands on a gold line
+            const glass = ctx.createLinearGradient(0, y, 0, y + SIZE), k = slot.defId ? 1 : 0.5;
+            glass.addColorStop(0, `rgba(8, 10, 14, ${0.5 * k})`);
+            glass.addColorStop(1, `rgba(8, 10, 14, ${0.84 * k})`);
+            ctx.beginPath(); ctx.roundRect(x + 0.5, y + 0.5, SIZE - 1, SIZE - 1, UITheme.panel.radius);
+            ctx.fillStyle = glass; ctx.fill();
+            ctx.lineWidth = 1; ctx.strokeStyle = `rgba(226, 218, 200, ${slot.defId ? 0.2 : 0.1})`; ctx.stroke();
+            if (slot.defId) ui.drawRule(x + 8, y + SIZE - 3, SIZE - 16, UITheme.colors.textHighlight);
             ui.drawStateBox(x, y, SIZE, SIZE, flags, { inset: true });
 
             if (slot.icon) {
@@ -182,13 +191,11 @@ export class OverworldUIRenderer {
                 }
 
                 // the count, bottom right, with a dark edge so it reads on top of any icon (an ability that uses nothing up has none)
-                if (slot.qty !== null) this.drawEdgedText(ctx, String(slot.qty), x + SIZE - 8, y + SIZE - 8, UITheme.fonts.small, out ? UITheme.colors.error : UITheme.colors.textHighlight, "right");
+                if (slot.qty !== null) this.drawEdgedText(ctx, String(slot.qty), x + SIZE - 9, y + SIZE - 11, UITheme.fonts.statValue, out ? UITheme.colors.error : UITheme.colors.textHighlight, "right");
             }
 
-            // key badge, top left
-            const badge = 28;   // big enough for the 24 px key font (it was 18, smaller than its own text)
-            ui.drawPanel(x + 3, y + 3, badge, badge, "rgba(0, 0, 0, 0.7)");
-            ui.drawStyled('badge', slot.key, x + 3 + badge / 2, y + 3 + badge / 2 + 1);
+            // its key, top left
+            this.drawEdgedText(ctx, String(slot.key), x + 9, y + 24, HUD_FONT.key, slot.defId ? UITheme.colors.textMain : UITheme.colors.textMuted, "left");
 
             // a short flash when the slot was just used (gold: it worked, red: it did not)
             if (slot.flash > 0) {
@@ -282,30 +289,18 @@ export class OverworldUIRenderer {
         const drawH = Math.ceil(hTiles * objSize * scale);
         const drawY = Math.floor(screenY - ((hTiles - 1) * objSize * scale));
 
-        // 6. Draw the Bar
-        const barWidth = 60 * resScale;
-        const barHeight = 8 * resScale;
-        // Center it horizontally over the object, and float it just above the object
-        const barX = screenX + (drawW / 2) - (barWidth / 2);
-        const barY = drawY - barHeight - (10 * resScale);
-
+        // 6. The bar: a slim one like the stamina's, centred over the object, on a strip of glass
+        const w = 150, h = 8, x = Math.round(screenX + drawW / 2 - w / 2), y = Math.round(drawY - h - 24);
         const progress = Math.min(1, Math.max(0, timer / duration));
-
         ctx.save();
-        // Background (Dark)
-        ctx.fillStyle = "rgba(25, 23, 20, 0.9)";
-        ctx.fillRect(barX, barY, barWidth, barHeight);
-
-        // Fill (Success color)
-        ctx.fillStyle = UITheme.colors.success || "#4CAF50";
-        ctx.fillRect(barX, barY, barWidth * progress, barHeight);
-
-        // Border
-        ctx.strokeStyle = UITheme.colors.borderHighlight || "#FFD700";
-        ctx.lineWidth = 1.5 * resScale;
-        ctx.strokeRect(barX, barY, barWidth, barHeight);
-
+        ctx.beginPath(); ctx.roundRect(x - 8, y - 8, w + 16, h + 16, 6);
+        ctx.fillStyle = "rgba(8, 10, 14, 0.72)"; ctx.fill();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.7)";
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = UITheme.colors.textHighlight;
+        ctx.fillRect(x, y, Math.round(w * progress), h);
         ctx.restore();
+        drawDiamond(ctx, x + Math.round(w * progress), y + h / 2, 5);
     }
 
     drawInteractionBrackets(ctx, ui, facedObject, camera) {
@@ -444,41 +439,16 @@ export class OverworldUIRenderer {
       }
     }
 
-    const shortcut = "SPACE";
-    const margin = 24;
-    const height = 60;
-    const badgeHeight = 34;
-    const padding = 16;
-
+    // the key's cap and what it does, at the right edge, on glass that fades to the left
+    const key = "Space", margin = 24, height = 52, right = canvas.width - margin;
     ctx.save();
-    // 1. Measure the shortcut text to dynamically size the black box
-    ctx.font = UITheme.text.badge.font;
-    const shortcutWidth = ctx.measureText(shortcut).width;
-    const badgeWidth = Math.max(52, shortcutWidth + 16); // at least 52px wide, plus 8px padding on each side
-
-    // 2. Measure the main text
-    ctx.font = UITheme.text.body.font;
-    const textWidth = ctx.measureText(text).width;
-
-    const gap = 16;
-    const width = padding + badgeWidth + gap + textWidth + padding + 8;
-    const startX = canvas.width - width - margin;
-    const startY = (bottom ?? canvas.height - margin) - height;
-
-    const bgColor = UITheme.messageBox.bg;
-    ui.drawPanel(startX, startY, width, height, bgColor);
-
-    const badgeX = startX + padding;
-    const badgeY = startY + (height / 2) - (badgeHeight / 2);
-    ui.drawPanel(badgeX, badgeY, badgeWidth, badgeHeight, "rgba(0, 0, 0, 0.7)");
-
-    ui.drawStyled('badge', shortcut, badgeX + (badgeWidth / 2), badgeY + (badgeHeight / 2) + 1,   // +1 minor adjustment to visually center text
-      { color: UITheme.colors.textMuted });
-
-    const textX = badgeX + badgeWidth + gap;
-    ui.drawStyled('body', text, textX, startY + (height / 2), { baseline: 'middle' });
-
+    ctx.font = HUD_FONT.strong;
+    const textW = Math.ceil(ctx.measureText(text).width);
     ctx.restore();
+    const capW = keyCapWidth(ctx, key), startY = (bottom ?? canvas.height - margin) - height, width = textW + capW + 14 + 90;
+    drawSideGlass(ui, right - width, startY, width, height, 'right', 0.86);
+    ui.drawText(text, right - 16, startY + 35, HUD_FONT.strong, UITheme.colors.textMain, 'right');
+    drawKeyCap(ui, key, right - 16 - textW - 14 - capW / 2, startY + height / 2, { lit: true });
     return startY;
   }
 
@@ -530,7 +500,7 @@ export class OverworldUIRenderer {
        out of it; an objective's count (2/3) stays on its first line, and its words wrap before they reach it. */
     layoutQuestTracker(ui, quests, trackerWidth, innerPadding) {
         const ctx = ui.ctx;
-        const titleFont = UITheme.text.heading.font, labelFont = UITheme.text.cardLabel.font;
+        const titleFont = HUD_FONT.name, labelFont = HUD_FONT.text;
         const inner = trackerWidth - innerPadding * 2;
         return quests.map(quest => {
             const name = quest.name || quest.title || "Unknown Quest";
@@ -541,113 +511,66 @@ export class OverworldUIRenderer {
                 ctx.font = labelFont;
                 const progressW = ctx.measureText(progressText).width;
                 ctx.restore();
-                const textX = 8, room = inner - textX - progressW - 16;
-                return { obj, progressText, lines: ui.getWrappedLines(`- ${this.questObjectiveText(obj)}`.replace(/\n/g, ' '), room, labelFont) };
+                const room = inner - BULLET - progressW - 16;
+                return { obj, progressText, lines: ui.getWrappedLines(`${this.questObjectiveText(obj)}`.replace(/\n/g, ' '), room, labelFont) };
             });
             return { titleLines, objectives };
         });
     }
 
+    /* Top right: each tracked quest's name on a gold hairline, and under it what is asked for, a diamond before each that fills when it is done. Nothing is
+       boxed: the glass behind is darkest at the screen's edge and fades out to the left. */
     drawQuestTracker(ctx, ui, quests) {
-        const padding = 24;
-        const trackerWidth = 420;
-        const startX = ctx.canvas.width - trackerWidth - padding;
-        const innerPadding = 20;
-        const titleHeight = 40;
-        const titleExtra = 38;   // each further line of a wrapped quest name
-        const lineHeight = 32;
-        const lineExtra = 26;    // each further line of a wrapped objective
-        const questGap = 22;
-        const layout = this.layoutQuestTracker(ui, quests, trackerWidth, innerPadding);
-        let totalHeight = innerPadding;
+        const C = UITheme.colors, PAD = 22, W = 440, margin = 24, x = ctx.canvas.width - W - margin, y = margin, right = x + W - PAD;
+        const NAME = 38, UNDER = 20, LINE = 32, MORE = 27, GAP = 20;   // a line of the name, the hairline's room, an objective, its further lines, between two quests
+        const layout = this.layoutQuestTracker(ui, quests, W, PAD);
+        const tall = (q) => q.titleLines.length * NAME + UNDER + q.objectives.reduce((h, o) => h + LINE + (o.lines.length - 1) * MORE, 0);
+        const height = 14 + layout.reduce((h, q) => h + tall(q), 0) + (layout.length - 1) * GAP + 12;
+        drawSideGlass(ui, x - 60, y, W + 60, height, 'right', 0.84);
+
+        let top = y + 14;
         for (const q of layout) {
-            totalHeight += titleHeight + (q.titleLines.length - 1) * titleExtra;
-            for (const o of q.objectives) totalHeight += lineHeight + (o.lines.length - 1) * lineExtra;
-            totalHeight += questGap;
-        }
-
-        ui.drawPanel(startX, padding, trackerWidth, totalHeight, "rgba(15, 15, 18, 0.88)");
-        let currentY = padding + innerPadding;
-
-        for (const q of layout) {
-            q.titleLines.forEach((line, i) => {
-                ui.drawStyled('heading', line, startX + innerPadding, currentY + (titleHeight / 2) - 2 + i * titleExtra, { baseline: 'middle' });
-            });
-            currentY += titleHeight + (q.titleLines.length - 1) * titleExtra;
-            // a hairline under each quest's name, so the objectives read as that quest's
-            ctx.save();
-            ctx.strokeStyle = UITheme.colors.borderHighlight;
-            ctx.globalAlpha = 0.45;
-            ctx.beginPath();
-            ctx.moveTo(startX + innerPadding, Math.round(currentY - 6) + 0.5);
-            ctx.lineTo(startX + trackerWidth - innerPadding, Math.round(currentY - 6) + 0.5);
-            ctx.stroke();
-            ctx.restore();
-
+            q.titleLines.forEach((line, i) => drawHudText(ui, line, x + PAD, top + 28 + i * NAME, HUD_FONT.name, C.textMain, 'left'));
+            top += q.titleLines.length * NAME;
+            ui.drawRule(x + PAD, top + 2, W - PAD * 2, C.textHighlight, 'left');
+            top += UNDER;
             for (const { obj, progressText, lines } of q.objectives) {
-                const isComplete = obj.current >= obj.required;
-                const textColor = isComplete ? UITheme.colors.success : UITheme.colors.textMain;
-                lines.forEach((line, i) => {
-                    // the continuation lines sit under the words, not under the dash
-                    ui.drawStyled('cardLabel', i === 0 ? line : `  ${line}`, startX + innerPadding + 8, currentY + (lineHeight / 2) + i * lineExtra,
-                        { color: textColor, baseline: 'middle' });
-                });
-                ui.drawStyled('cardLabel', progressText, startX + trackerWidth - innerPadding, currentY + (lineHeight / 2),
-                    { color: textColor, align: 'right', baseline: 'middle' });
-                currentY += lineHeight + (lines.length - 1) * lineExtra;
+                const done = obj.current >= obj.required, color = done ? C.success : C.textMain;
+                drawBullet(ctx, x + PAD + 6, top + 9, done);
+                lines.forEach((line, i) => drawHudText(ui, line, x + PAD + BULLET, top + 17 + i * MORE, HUD_FONT.text, color, 'left'));
+                drawHudText(ui, progressText, right, top + 17, HUD_FONT.text, done ? C.success : C.textMuted, 'right');
+                top += LINE + (lines.length - 1) * MORE;
             }
-            currentY += questGap;
+            top += GAP;
         }
     }
 
     // flags from ui.flags(): highlighted = under the mouse, selected = its dropdown is open
-    // badge: a pulsing gold star in the corner (a skill point is waiting on the Party screen, or a finished quest in the Journal)
+    // badge: a pulsing gold diamond by the icon (a skill point is waiting on the Party screen, or a finished quest in the Journal)
     drawSquareButton(ctx, ui, btn, flags = {}, badge = false) {
-        const textColor = ui.stateTextColor(flags, UITheme.colors.textMain);
-        const drawY = btn.y;
-
-        ui.drawPanel(btn.x, drawY, btn.w, btn.h, "rgba(25, 23, 20, 0.4)");
-        ui.drawStateBox(btn.x, drawY, btn.w, btn.h, flags, { inset: true });
-
-        const centerX = btn.x + (btn.w / 2);
-        if (btn.icon) drawInterfaceIcon(ctx, this.loader, btn.icon, centerX - 32, drawY + 8, 64);
-
-        const textY = drawY + btn.h - 18;
-        ui.drawStyled('badge', btn.label, centerX, textY, { color: textColor });
-
-        // the key's badge goes on last, over the icon (the wide "Esc" one reaches into it)
-        if (btn.shortcut) {
-            const badgeSize = 22;
-            const badgeW = btn.shortcut.length > 1 ? 46 : badgeSize;   // "Esc" is wider than a letter
-            const bX = btn.x + 4;
-            const bY = drawY + 4;
-            ui.drawPanel(bX, bY, badgeW, badgeSize, "rgba(0, 0, 0, 0.7)");
-            ui.drawStyled('badge', btn.shortcut, bX + (badgeW / 2), bY + (badgeSize / 2), { color: UITheme.colors.textMuted });
+        const cx = btn.x + btn.w / 2, cy = btn.y + btn.h / 2;
+        // no box: a soft shade behind the icon, which lights up under the cursor
+        const lit = !!(flags.highlighted || flags.selected), shade = ctx.createRadialGradient(cx, cy, 10, cx, cy, btn.w * 0.78);
+        shade.addColorStop(0, `rgba(8, 10, 14, ${lit ? 0.86 : 0.66})`);
+        shade.addColorStop(1, 'rgba(8, 10, 14, 0)');
+        ctx.fillStyle = shade;
+        ctx.fillRect(btn.x - 32, btn.y - 32, btn.w + 64, btn.h + 64);
+        if (btn.icon) {
+            ctx.save();
+            if (lit) { ctx.shadowColor = UITheme.colors.states.highlightGlow; ctx.shadowBlur = 18; }
+            drawInterfaceIcon(ctx, this.loader, btn.icon, cx - 32, btn.y + 2, 64);
+            ctx.restore();
         }
-
-        if (badge) this.drawSkillPointBadge(ctx, btn.x + btn.w - 14, drawY + 14);
+        drawHudText(ui, String(btn.label).toUpperCase(), cx + 1, btn.y + 88, HUD_FONT.caps, ui.stateTextColor(flags, UITheme.colors.textMain), 'center', 'alphabetic', undefined, 3);
+        if (lit) ui.drawRule(btn.x, btn.y + 97, btn.w, UITheme.colors.textHighlight);
+        if (btn.shortcut) drawKeyCap(ui, btn.shortcut, cx, btn.y + btn.h + 14, { lit });
+        if (badge) this.drawSkillPointBadge(ctx, cx + 30, btn.y + 12);
     }
 
-    /** A small pulsing gold disc with a star, centred on (cx, cy). */
+    /** A small gold diamond, breathing: something waits in the menu. Its middle at (cx, cy). */
     drawSkillPointBadge(ctx, cx, cy) {
         const pulse = (Math.sin(performance.now() * 0.006) + 1) / 2;   // 0..1
-        const r = 17 + pulse * 2;
-        ctx.save();
-        ctx.shadowColor = `rgba(255, 210, 90, ${0.45 + pulse * 0.4})`;
-        ctx.shadowBlur = 14 + pulse * 8;
-        ctx.fillStyle = '#e6b93c';
-        ctx.beginPath();
-        ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#1a1710';
-        ctx.stroke();
-        ctx.fillStyle = '#1a1710';
-        ctx.font = 'bold 24px "Georgia", serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('\u2605', cx, cy + 1);
-        ctx.restore();
+        drawDiamond(ctx, cx, cy, 11 + pulse * 1.5, 1, '#14110a');
+        drawDiamond(ctx, cx, cy, 7.5 + pulse * 1.5, 1, '#f0c64e');
     }
 }

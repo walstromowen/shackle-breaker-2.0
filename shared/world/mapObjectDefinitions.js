@@ -324,9 +324,14 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SHADY_MERCHANT_NPC: { ...npcBody('SHADY_MERCHANT'), interaction: { type: 'ENCOUNTER', id: 'suspicious_merchant' } },
     // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act
     CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper' } },
-    /* the wild deer (StructureSpawner: the plains' and the snowy woods' scatter): it grazes until you come within 5 tiles, all the way round, and starts the Wild Hunt
-       (story/encounters/wildHunt.js). Once hunted (or lost) it is gone from the map (DESTROY_OBJECT). Art: tools/art/deerSprite.py */
-    DEER: { sheet: 'objDeer', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'wild_hunt', triggerRadius: 5 } },
+    /* the wild deer (the scatter of the plains and of the Marionette Forest): it wanders about and stops to graze, and once you come within 5 tiles, all the way
+       round, the Wild Hunt starts (story/encounters/wildHunt.js). Hunted (or lost) it is gone from the map (DESTROY_OBJECT). It is an animal of the map alone, no
+       entity: its sheet (tools/art/deerSprite.py) is laid out as a character's, but stands lower in its frames (`frame`); `idle`: the columns of its standing rows in the order
+       they are shown, its head up a while, then down to graze. */
+    DEER: { character: { sheet: 'deerSprite', facing: 'RIGHT', row: IDLE_ROW_OF.RIGHT, frame: { w: 64, h: 64, feetPad: 1 },
+            idle: [...Array(12).fill(0), 1, 2, 3, 4, ...[1, 2, 3, 4].flatMap(() => [5, 5, 6, 6, 7, 7, 6, 6]), 4, 3, 2, 1] },
+        width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'wild_hunt', triggerRadius: 5 },
+        wander: { radius: 5, stepMs: [750, 1050], pauseChance: 0.3, pauseMs: [4000, 11000], turns: 0.06, waypoints: 5 } },
     DOG_NPC: { ...npcBody('DOG'), interaction: { type: 'ENCOUNTER', id: 'wounded_mutt' } },
     // the madmen wander about where they stand, and stop now and then, as if listening, looking about (WorldManager.tickWanderers).
     // He sees 5 tiles ahead of him, in a cone the way he faces (`sight`): step into it and he has seen you, and it is the fight

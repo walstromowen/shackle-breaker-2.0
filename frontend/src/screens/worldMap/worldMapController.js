@@ -27,13 +27,13 @@ import { makeNotice, noticeView } from '../../ui/notice.js';
  *
  * The screen is 1920 x 1080 like the others (the canvas is that size; see UITheme.backButtonBox). VIEW is the map's window. */
 
-export const VIEW = { x: 72, y: 128, w: 1776, h: 772 };
-/* While the game menu is open its tabs take the top of the screen: the window starts lower, and its frame spans the same height as every other
-   menu screen's panels (y 88 to 936). */
+export const VIEW = { x: 48, y: 48, w: 1824, h: 876 };
+/* The window is the whole panel: the title, the place under the pointer, the scale and the compass lie over the map. While the game menu is open its tabs
+   take the top of the screen, and the window spans the same height as every other menu screen's panels (y 88 to 936). */
 export function fitView() {
     const menu = !!menuTop();
-    VIEW.y = 128 + (menu ? 40 : 0);
-    VIEW.h = (menu ? 912 : 900) - VIEW.y;
+    VIEW.y = menu ? 88 : 48;
+    VIEW.h = (menu ? 936 : 924) - VIEW.y;
 }
 export const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12];   // screen pixels per tile
 /* From further off still, out of doors: far enough back that every continent's name is on the map at once (shared/world/realms.js realmHomes). */

@@ -1073,7 +1073,7 @@ export class OverworldController extends BaseController {
         const wm = this.worldManager;
         if (!wm || !wm.getObject) return zones;
         /* Circles of unease (`triggerRadius` on an ENCOUNTER, e.g. MADMAN_NPC: 2): coming within that many tiles of the object, in any direction (a square around it,
-           diagonals included), is in its zone. Measured from the edge of what it stands on (its hitbox), so a two-tile deer is ringed all the way round.
+           diagonals included), is in its zone. Measured from the edge of what it stands on (its hitbox).
            MAX_RADIUS is the largest triggerRadius in use (the deer: 5) plus one for a two-tile footprint. */
         const MAX_RADIUS = 6;
         if (wm.ensureChunkLoaded) {

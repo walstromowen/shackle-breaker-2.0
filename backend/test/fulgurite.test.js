@@ -27,8 +27,8 @@ test('both are drawn, heard, and drop things that exist', () => {
             assert.ok(m && fs.existsSync(new URL(`../../frontend/src/${m[1].replace('./', '')}`, import.meta.url)), key);
         }
         const png = fs.readFileSync(new URL(`../../frontend/src/assets/sprites/${name}/${name}_portrait.png`, import.meta.url));
-        assert.equal(png.readUInt32BE(16), 16 * d.frameSize);
-        assert.equal(png.readUInt32BE(20), Math.ceil(d.battlePortraitFramesFront / 16) * d.frameSize, 'a frame for each of its loop');
+        assert.equal(png.readUInt32BE(16), 16 * (d.frameSize || 128));
+        assert.equal(png.readUInt32BE(20), Math.ceil(d.battlePortraitFramesFront / 16) * (d.frameSize || 128), 'a frame for each of its loop');
         for (const i of LootTableDefinitions[d.lootTableId].items) assert.ok(ItemDefinitions[i.id], i.id);
     }
 });

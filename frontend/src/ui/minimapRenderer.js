@@ -43,7 +43,7 @@ const DEFAULTS = {
     zoom: 3,                       // screen pixels per tile (a whole number: it is rounded)
     outline: 1,                    // width in pixels of the cliff-coloured line along the north, east and west edge of a cliff level (0 = none)
     shape: 'circle',               // 'circle' or 'square'
-    frame: 'rgba(168, 146, 112, 0.55)',   // colour of the ring round a circular map
+    frame: 'rgba(201, 166, 79, 0.7)',   // colour of the ring round a circular map
     margin: 24,                    // distance of the panel from the left and bottom edges of the screen
     padding: 6,                    // frame around the map
     background: 'rgba(25, 23, 20, 0.75)',
@@ -99,9 +99,9 @@ export class MinimapRenderer {
         this._inside = false;       // true while the picture is of an interior (set by render; a new world manager clears the chunks, so a chunk is never mixed)
     }
 
-    /* The palette of a biome id: its `minimap` colours from biomeDefinitions.js over the defaults. Ids without a `minimap` block share one default palette. */
-    _pal(id) {
-        const src = BIOME_DEFINITIONS[id] && BIOME_DEFINITIONS[id].minimap, key = src ? id : '';
+    /* The palette of a biome (or a biome's id): its `minimap` colours from biomeDefinitions.js over the defaults. Those without a `minimap` block share one default palette. */
+    _pal(biome) {
+        const id = biome && biome.id || biome, src = (biome && biome.minimap) || (BIOME_DEFINITIONS[id] && BIOME_DEFINITIONS[id].minimap), key = src ? (biome.river ? 'river:' + id : id) : '';
         let p = this._pals.get(key);
         if (!p) { p = buildPalette({ ...this.cfg.colors, ...src }); this._pals.set(key, p); }
         return p;
@@ -146,7 +146,7 @@ export class MinimapRenderer {
             job.st[i] = this._stair(wm, c, r) ? 1 : 0;
             if (gx >= 1 && gx <= CHUNK && gy >= 1 && gy <= CHUNK) {
                 const biome = wm.getBiomeAt(c, r);
-                job.pal[(gy - 1) * CHUNK + gx - 1] = this._pal(biome && biome.id);
+                job.pal[(gy - 1) * CHUNK + gx - 1] = this._pal(biome);
             }
             i++;
         } while (i < N && performance.now() < deadline);
@@ -271,7 +271,7 @@ export class MinimapRenderer {
             this._view = { cv, ctx: cv.getContext('2d') };
         }
         const v = this._view.ctx;
-        const biome = wm.getBiomeAt(tx, ty), grass = this._pal(biome && biome.id).grass;
+        const biome = wm.getBiomeAt(tx, ty), grass = this._pal(biome).grass;
         this._ph = this._inside ? this._interiorColors().void : mix(grass, [14, 13, 11], 0.55);
         v.fillStyle = 'rgb(' + this._ph.join(',') + ')';
         v.fillRect(0, 0, size, size);
@@ -320,9 +320,14 @@ export class MinimapRenderer {
 
         const mx = x0 + outer / 2, my = y0 + outer / 2;           // middle of the map
         if (round) {
+            // a soft shade round it, so that it lies on the world without a box
+            const shade = ctx.createRadialGradient(mx, my, size / 2 - 4, mx, my, outer / 2 + 16);
+            shade.addColorStop(0, 'rgba(8, 10, 14, 0.9)');
+            shade.addColorStop(0.45, 'rgba(8, 10, 14, 0.6)');
+            shade.addColorStop(1, 'rgba(8, 10, 14, 0)');
             ctx.beginPath();
-            ctx.arc(mx, my, outer / 2, 0, Math.PI * 2);
-            ctx.fillStyle = cfg.background;
+            ctx.arc(mx, my, outer / 2 + 16, 0, Math.PI * 2);
+            ctx.fillStyle = shade;
             ctx.fill();
         } else {
             ui.drawPanel(x0, y0, outer, outer, cfg.background);
@@ -422,19 +427,21 @@ export class MinimapRenderer {
             drawQuestDiamond(ctx, Math.round(mx + dx * k), Math.round(my + dy * k), 8);
         }
 
-        // the edge of the map: a thin dark line against the map, and for a circle a lighter ring round the frame
+        // the edge of the map: for a circle a fine gold ring, with a diamond at the north and a short tick at the other three; for a square a dark line
         ctx.save();
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
         ctx.lineWidth = 1;
         if (round) {
+            const ring = size / 2 + 1;
             ctx.beginPath();
-            ctx.arc(mx, my, size / 2, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(mx, my, outer / 2 - 1, 0, Math.PI * 2);
-            ctx.strokeStyle = cfg.frame;
-            ctx.lineWidth = 2;
-            ctx.stroke();
+            ctx.arc(mx, my, ring, 0, Math.PI * 2);
+            ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8, 10, 14, 0.85)'; ctx.stroke();
+            ctx.lineWidth = 1.5; ctx.strokeStyle = cfg.frame; ctx.stroke();
+            ctx.fillStyle = cfg.frame;
+            for (const [a, b] of [[1, 0], [-1, 0], [0, 1]]) ctx.fillRect(mx + a * (ring - 4) - (a ? 4 : 0.75), my + b * (ring - 4) - (b ? 4 : 0.75), a ? 8 : 1.5, b ? 8 : 1.5);
+            ctx.translate(mx, my - ring); ctx.rotate(Math.PI / 4);
+            ctx.fillStyle = 'rgba(8, 10, 14, 0.95)'; ctx.fillRect(-7, -7, 14, 14);
+            ctx.fillStyle = '#c9a64f'; ctx.fillRect(-4.5, -4.5, 9, 9);
         } else {
             ctx.strokeRect(ix - 0.5, iy - 0.5, size + 1, size + 1);
         }

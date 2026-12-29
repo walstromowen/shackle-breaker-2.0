@@ -61,6 +61,7 @@ import {
     STAIR_RECTS,
 } from './blobTerrainTables.js';
 
+const WATER_STEPS = 4, WATER_PICS = WATER_FRAMES * WATER_STEPS;   // pictures shown for each frame of the water sheets (_smoothWater)
 const N = 1,
     NE = 2,
     E = 4,
@@ -285,10 +286,12 @@ export class BlobTerrainRenderer {
         this._infos = new Map();
         this._members = new Map(); // cell -> the pack of its biome (biome borders: _member, _weightsAt)
         this._weights = new Map();
+        this._bares = new Map();   // cell of the sea -> the pack of the land right against it (_bareLand)
         this._dirtAs = new Map(); // pack -> cell -> whether that biome's ground is dirt there (_groundDirtAs)
         this._patches = new Map(); // pack -> cell and level -> the dirt's share (_patchShare)
         this._shapes = new Map(); // what a cell and those about it are -> its biomes' shares, its patch of dirt or ice (_kept)
         this._ices = new Map(); // cell -> is it a frozen lake's ice (_isLakeIce)
+        this._smooth = new WeakMap(); // a water sheet -> it with the pictures between its frames (_smoothWater)
         this._mixed = new WeakMap(); // an op, a cell's water, a stair -> its canvas with the biomes about it faded in
         this._imgCache = new Map(); // pack -> [9 images] once all are loaded
         this._gtCache = new Map();  // pack -> its ground textures, lifted (groundTex)
@@ -357,6 +360,19 @@ export class BlobTerrainRenderer {
         }
         return q;
     }
+    /* the pack of the land a cell of the sea lies right against, with no beach between; null for the rest of the sea and for land */
+    _bareLand(c, r) {
+        const key = c * 4194304 + r;
+        let q = this._bares.get(key);
+        if (q !== undefined) return q;
+        q = null;
+        if (this.info(c, r).sea) for (const [, dx, dy] of OFFS8) {
+            const i = this.info(c + dx, r + dy);
+            if (i.sea === undefined && i.lv === 0 && !i.bluff && (q = this._member(c + dx, r + dy))) break;
+        }
+        this._bares.set(key, q);
+        return q;
+    }
     /* How much of each biome there is at every pixel of a cell: [{ pack, w: Float32Array(T * T) }], adding up to 1; null where only one is near (sharesOf). */
     _weightsAt(c, r) {
         const key = c * 4194304 + r;
@@ -368,15 +384,18 @@ export class BlobTerrainRenderer {
         let two = false;
         if (own) for (let dy = -D; dy <= D && !two; dy++) for (let dx = -D; dx <= D; dx++) { const q = bed(c + dx, r + dy); if (q && q !== own) { two = true; break; } }
         if (sea) {
-            // (the sea's own floor is sand, but for where it comes right up to land with no beach: there it is that land's)
-            const bare = OFFS8.some(([, dx, dy]) => { const i = this.info(c + dx, r + dy); return i.sea === undefined && i.lv === 0 && !i.bluff; });
-            if (!bare && !two) { this._weights.set(key, null); return null; }
-            two = !bare;
+            // (the sea's own floor is sand, but for where it comes right up to land with no beach: there it is that land's, and fades into the sand further out)
+            let coast = false;
+            for (let dy = -D; dy <= D && !coast; dy++) for (let dx = -D; dx <= D; dx++) if (this._bareLand(c + dx, r + dy)) { coast = true; break; }
+            const bare = !!this._bareLand(c, r);
+            if (!coast && !two) { this._weights.set(key, null); return null; }
+            two = two && !bare;
             packs.push(own);
             near.push(0.5, 0.5, 0, 0);
         }
         for (let dy = -D; dy <= D; dy++) for (let dx = -D; dx <= D; dx++) {
-            const q = (two && bed(c + dx, r + dy)) || (two && sea ? null : this._member(c + dx, r + dy));
+            const q = sea && !two && this.info(c + dx, r + dy).sea ? this._bareLand(c + dx, r + dy) || own
+                : (two && bed(c + dx, r + dy)) || (two && sea ? null : this._member(c + dx, r + dy));
             if (!q) continue;
             let k = packs.indexOf(q);
             if (k < 0) k = packs.push(q) - 1;
@@ -1132,8 +1151,31 @@ export class BlobTerrainRenderer {
         if (imgs.slice(0, need).some((im) => !im)) return null; // not loaded yet: draw nothing for this pack this frame
         if (pack.cliffExtStep && !imgs[SLOT.cliffExtStep]) return null;
         if (pack.cliffVoid && !imgs[SLOT.cliffVoid]) return null;
+        if (pack.water !== false && !pack.waterField) for (const slot of [SLOT.waterAnim, SLOT.waterInterior]) imgs[slot] = this._smoothWater(imgs[slot]);
         this._imgCache.set(pack, imgs);
         return imgs;
+    }
+    /* A water sheet (WATER_FRAMES pictures side by side) with WATER_STEPS pictures for each: every one melts into the next instead of jumping to it. Picture s of
+       frame f lies where the sheet has frame f, s sheets further down (shoreAt, openAt in render). */
+    _smoothWater(img) {
+        if (!img || !(img.naturalWidth || img.width)) return img;
+        let cv = this._smooth.get(img);
+        if (cv) return cv;
+        const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, fw = w / WATER_FRAMES;
+        cv = document.createElement('canvas');
+        cv.width = w; cv.height = h * WATER_STEPS;
+        const g = cv.getContext('2d');
+        for (let s = 0; s < WATER_STEPS; s++) {
+            const t = s / WATER_STEPS;
+            g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1 - t;
+            g.drawImage(img, 0, h * s);
+            if (!t) continue;
+            g.globalCompositeOperation = 'lighter'; g.globalAlpha = t;   // (the two added up: just so much of each, where they are see-through too)
+            g.drawImage(img, fw, 0, w - fw, h, 0, h * s, w - fw, h);
+            g.drawImage(img, 0, 0, fw, h, w - fw, h * s, fw, h);
+        }
+        this._smooth.set(img, cv);
+        return cv;
     }
 
     /**
@@ -1350,7 +1392,11 @@ export class BlobTerrainRenderer {
             else for (const op of ops) draw(imgs, op, c, r, pack);
         };
         const rocky = (pack) => (q) => natural(q) && natural(pack);
-        const frame = Math.floor(totalTime / WATER_FRAME_SECONDS) % WATER_FRAMES;
+        // the water's picture now: `pic` of WATER_PICS, step pic % WATER_STEPS on the way from its frame to the next. shoreAt, openAt: where on their sheets
+        const pic = Math.floor(totalTime / WATER_FRAME_SECONDS * WATER_STEPS) % WATER_PICS, frame = Math.floor(pic / WATER_STEPS);
+        const shoreAt = (img, w) => [(w.pos[0] + frame * BLOB_SHEET_COLS) * T, w.pos[1] * T + (pic % WATER_STEPS) * (img.height / WATER_STEPS)];
+        const openAt = (w) => [(w.variant + ((frame + w.start) % WATER_FRAMES) * WATER_VARIANTS) * T, (pic % WATER_STEPS) * T];
+        let spare = 3;   // how many pictures of water between two biomes may be made in one frame of the game
 
         // ground (+ its water)
         for (let i = 0; i < cells.length; i += 3) {
@@ -1380,13 +1426,12 @@ export class BlobTerrainRenderer {
                     const qi = this._images(q);
                     if (w.interior) {
                         // open water: hashed variant + hashed start frame, so it does not pulse in lockstep
-                        const f = (frame + w.start) % WATER_FRAMES;
-                        g.drawImage(qi[SLOT.waterInterior], (w.variant + f * WATER_VARIANTS) * T, 0, T, T, x, y, tw, th);
+                        g.drawImage(qi[SLOT.waterInterior], ...openAt(w), T, T, x, y, tw, th);
                         return;
                     }
                     // shore: every cell on the same frame so the wash lines up along the bank
                     const shore = qi[SLOT.waterAnim];
-                    g.drawImage(shore, (w.pos[0] + frame * BLOB_SHEET_COLS) * T, w.pos[1] * T, T, T, x, y, tw, th);
+                    g.drawImage(shore, ...shoreAt(shore, w), T, T, x, y, tw, th);
                     // the bank in the ground's own dirt (groundTex), laid over every frame of the wash
                     const gt = q.groundTex ? this._groundTex(q) : null;
                     const bank = gt && this._bankTile(shore, w.pos, gt, c, r);
@@ -1395,8 +1440,14 @@ export class BlobTerrainRenderer {
                 // water over a border fades too, frame by frame
                 let cv = null;
                 if (p.pack.water !== false && this._weightsAt(c, r)) {
-                    const frames = w.frames || (w.frames = Array.from({ length: WATER_FRAMES }, () => ({})));
-                    cv = fade(frames[frame], 1, 1, p.pack, c, r, (g, q) => paint(g, q, 0, 0, T, T));
+                    // (made as they come up, a few at a time: until its picture is made the cell shows the last it had)
+                    const frames = w.frames || (w.frames = Array.from({ length: WATER_PICS }, () => ({})));
+                    const made = this._mixed.get(frames[pic]);
+                    if (made !== undefined || w.lastPic === undefined || spare > 0) {
+                        if (made === undefined) spare--;
+                        cv = fade(frames[pic], 1, 1, p.pack, c, r, (g, q) => paint(g, q, 0, 0, T, T));
+                        if (cv) w.lastPic = pic;
+                    } else cv = this._mixed.get(frames[w.lastPic]);
                 }
                 if (cv) ctx.drawImage(cv, 0, 0, T, T, px(c), py(r), pw(c), ph(r));
                 else paint(ctx, p.pack, px(c), py(r), pw(c), ph(r));
@@ -1406,13 +1457,13 @@ export class BlobTerrainRenderer {
         // underBack: the rock's back edge leaves a line open along the top of its cell, and its rounded corners a notch: the water behind it lies there, in its shadow
         const underBack = (c, r, [left, right], imgs, pack) => {
             const w = this.plan(c, r - 1).water, sea = !w && this._sea.shown(c, r - 1), kx = pw(c) / T, ky = ph(r) / T;
-            const mix = w && w.frames && this._mixed.get(w.frames[frame]);
+            const mix = w && w.frames && w.lastPic !== undefined && this._mixed.get(w.frames[w.lastPic]);
             const lay = (x, n, h) => {   // (the foot of the cell behind, once more)
                 const to = [px(c) + x * kx, py(r), n * kx, h * ky];
                 if (sea) ctx.drawImage(sea[0], sea[1] + x, T - h, n, h, ...to);
                 else if (mix) ctx.drawImage(mix, x, T - h, n, h, ...to);
-                else if (w && w.interior && w.field === undefined) ctx.drawImage(imgs[SLOT.waterInterior], (w.variant + ((frame + w.start) % WATER_FRAMES) * WATER_VARIANTS) * T + x, T - h, n, h, ...to);
-                else if (w && w.pos) ctx.drawImage(imgs[SLOT.waterAnim], (w.pos[0] + frame * BLOB_SHEET_COLS) * T + x, w.pos[1] * T + T - h, n, h, ...to);
+                else if (w && w.interior && w.field === undefined) { const [sx, sy] = openAt(w); ctx.drawImage(imgs[SLOT.waterInterior], sx + x, sy + T - h, n, h, ...to); }
+                else if (w && w.pos && w.field === undefined) { const [sx, sy] = shoreAt(imgs[SLOT.waterAnim], w); ctx.drawImage(imgs[SLOT.waterAnim], sx + x, sy + T - h, n, h, ...to); }
                 else return;
                 if (this.plan(c, r - 1).bluffShadow) { ctx.fillStyle = this._shadeOf(pack); ctx.fillRect(...to); }
             };
@@ -1684,7 +1735,7 @@ export class BlobTerrainRenderer {
     }
     /* the water at the foot of a bluff's face: a soft line of foam under the rock, that swells and thins along it */
     _drawLap(ctx, c, r, [from, to], time, px, py, pw, ph) {
-        const T = BLOB_TILE_PX, x0 = px(c), y0 = py(r), kx = pw(c) / T, ky = ph(r) / T, step = Math.floor(time / 0.24) * 0.35;
+        const T = BLOB_TILE_PX, x0 = px(c), y0 = py(r), kx = pw(c) / T, ky = ph(r) / T, step = Math.floor(time / 0.04) * 0.055;
         for (let x = from; x < T - to; x += 4) {
             const v = valueNoise(c * T + x, step, 9, 5171);
             if (v < 0.4) continue;
@@ -1822,7 +1873,7 @@ export class BlobTerrainRenderer {
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
             const key = c * 4194304 + r;
             this._sea.forget(c, r);
-            for (const m of [this._plans, this._infos, this._members, this._weights, this._ices, ...this._dirtAs.values()]) m.delete(key);
+            for (const m of [this._plans, this._infos, this._members, this._weights, this._bares, this._ices, ...this._dirtAs.values()]) m.delete(key);
             for (const m of this._patches.values()) for (let li = 0; li <= this._levels; li++) m.delete(key * 16 + li);
         }
     }
@@ -1864,7 +1915,7 @@ export class BlobTerrainRenderer {
             this._infos.clear();
             this._sea.forget();
             this._members.clear();
-            this._weights.clear();
+            this._weights.clear(); this._bares.clear();
             this._dirtAs.clear();
             this._patches.clear();
             this._ices.clear();

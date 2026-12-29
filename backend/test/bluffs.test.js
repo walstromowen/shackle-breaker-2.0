@@ -18,7 +18,7 @@ const { BlobTerrainRenderer } = await import('../../frontend/src/screens/overwor
 
 const quiet = (fn) => { const { log, warn } = console; console.log = console.warn = noop; try { return fn(); } finally { Object.assign(console, { log, warn }); } };
 const W = quiet(() => { gameState.seed = 777; resetWorldForNewGame(); return new WorldManager(); }), T = W.terrain, { LAYER_0, LAYER_1, LAYER_2 } = W.TILES;
-const wet = (c, r) => { const t = W.getTileAt(c, r); return t === LAYER_0 || (t === LAYER_1 && /OCEAN|RIVER/.test(T.getBiomeAt(c, r).id)); };
+const wet = (c, r) => { const t = W.getTileAt(c, r); return t === LAYER_0 || (t === LAYER_1 && ((b) => b.id === 'OCEAN' || b.river)(T.getBiomeAt(c, r))); };
 const D8 = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT'], [-1, -1], [1, -1], [-1, 1], [1, 1]], D4 = D8.slice(0, 4);
 // the sea north-west of the start, a lake with land all about it, and a river
 const BOXES = { sea: [-560, -420, -240, -210], lake: [-400, -319, -344, -263], river: [-60, -400, 30, -365] };

@@ -1,9 +1,17 @@
-import { BIOME_DEFINITIONS } from './biomeDefinitions.js';
+import { BIOME_DEFINITIONS, riverThrough } from './biomeDefinitions.js';
 import { BiomeModel } from './biomeModel.js';
 
 class BiomeFactory {
     constructor() {
         this._biomeCache = new Map();
+        this._rivers = new Map();   // a land's biome id -> that biome where a river runs through it
+    }
+
+    /** The biome a river's cell is of: the land's it runs through (same id, same name), as it is by the water (biomeDefinitions.js riverThrough). */
+    getRiver(landId) {
+        let b = this._rivers.get(landId);
+        if (!b) this._rivers.set(landId, (b = new BiomeModel(riverThrough(landId))));
+        return b;
     }
 
     /**

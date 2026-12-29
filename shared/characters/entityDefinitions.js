@@ -1324,13 +1324,14 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN", "TRAPPER"]
     },
 
-    // War Construct: built to walk up to the walls of Altus and through them. Its orders are a long time old and nobody has given it new ones. Blades
+    // Cursed Panzerian Armor (WAR_CONSTRUCT in the code and in saves): a warlord's harness with a boiler in its chest, built to walk up to the walls of
+    // Altus and through them with nobody inside. Its orders are a long time old and nobody has given it new ones. Blades
     // ring off it and fire is what it runs on; lightning goes straight through the works, and cold water on a hot boiler is the end of any engine.
     "WAR_CONSTRUCT": {
         ...BASE_ENTITY,
-        name: "War Construct",
+        name: "Cursed Panzerian Armor",
         level: 1,
-        frameSize: 192,
+        frameSize: 128,
         spritePortrait: "warConstructPortrait",
         crySound: "warConstructCry",
         deathSound: "warConstructCry",
@@ -1341,11 +1342,11 @@ export const ENTITY_DEFINITIONS = {
             maxHp: 18, maxStamina: 30, maxInsight: 14, staminaRecovery: 5, insightRecovery: 3, speed: 3, critical: 0.05,
             baseDefense: { blunt: 2, slash: 7, pierce: 5, fire: 5, ice: -1, water: -3, lightning: -4, earth: 2 },
             baseResistance: { blunt: 0, slash: 0.35, pierce: 0.25, fire: 0.5, ice: -0.1, water: -0.3, lightning: -0.4 },
-            baseAttack: { blunt: 3.5, fire: 1.5, earth: 1 }
+            baseAttack: { slash: 3.5, blunt: 1, fire: 1.5 }
         },
         currencyReward: { min: 10, max: 24 },
         lootTableId: "war_construct_drops",
-        abilities: [...BASE_ENTITY.abilities, "wild_swing", "guard_break", "flamethrower", "bolster"],
+        abilities: [...BASE_ENTITY.abilities, "cleave", "guard_break", "flamethrower", "bolster"],
         tags: ["CONSTRUCT", "ARMORED", "PANZERIAN", "ELITE"]
     },
 

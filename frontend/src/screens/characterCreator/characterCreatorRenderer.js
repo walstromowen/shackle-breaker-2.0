@@ -28,6 +28,8 @@ const ROW_H = 62, HEAD_H = 54;                           // a choice, and the he
 const STAGE = { ground: 880, scale: 2 };                 // where the feet are, and the zoom of the 128 px figures (whole, so the pixels stay square)
 const STATS_H = 338;                                     // the numbers at the foot of the right panel
 const GLASS = 'rgba(8, 10, 14, 0.80)';
+const GEAR = { y: 226, w: 672, pad: 30, icon: 64 };      // what the character sets out with, between the name and the figure: items at their own size
+const SLOTS = [['mainHand', 'Weapon'], ['offHand', 'Off hand'], ['head', 'Head'], ['torso', 'Torso'], ['arms', 'Arms'], ['legs', 'Legs'], ['feet', 'Feet'], ['accessory', 'Accessory'], ['accessory2', 'Accessory'], ['ammo', 'Ammo']];
 
 const FONT = {
     kicker: '600 21px "Barlow", system-ui, sans-serif',
@@ -79,7 +81,8 @@ export class CharacterCreatorRenderer {
         drawEmbers(ctx, now / 1000, 0, W, H, 0.8, undefined, 70, 1.3);   // behind the panels: nothing drifts over what is read
         this._drawName(ui, W, controllerState, focusId, now);
         this._drawChoices(ui, controllerState, focusId, now);
-        const { attrRects, itemRects, scrollBounds } = this._drawDetails(ui, W, controllerState, focusId, now);
+        const itemRects = this._drawGear(ui, W, controllerState);
+        const { attrRects, scrollBounds } = this._drawDetails(ui, W, controllerState, focusId, now);
         this._drawFoot(ui, W, H, focusId);
 
         // What the attribute or the item under the mouse is (the keyboard has no cursor on these rows, so a parked pointer is ignored then)
@@ -93,7 +96,7 @@ export class CharacterCreatorRenderer {
                 const tips = this.tooltips = this.tooltips || new TooltipSystem(ui, this.loader), r = itemRects[item];   // the same card as in the bag
                 tips.ui = ui;
                 tips.render({ loader: this.loader, hoveredHitboxId: item, filteredInventory: [{ defId: r.defId }], member: controllerState.previewEntity },
-                    [{ x: W - M - PANEL.w - 8, y: r.y, w: PANEL.w, h: r.h, id: item, type: 'inventory', index: 0 }]);   // (beside the panel: the icons and numbers stay in view)
+                    [{ x: (W - GEAR.w) / 2, y: r.y, w: GEAR.w, h: r.h, id: item, type: 'inventory', index: 0 }]);   // (beside its panel: the other items stay in view)
             }
         }
 
@@ -354,19 +357,15 @@ export class CharacterCreatorRenderer {
         ui.drawPanel(x, PANEL.y, PANEL.w, PANEL.h, GLASS);
 
         // --- the choice under the cursor ---
-        const { kicker, title, items } = this._subject(controllerState);
+        const { kicker, title } = this._subject(controllerState);
         ui.drawText(kicker.toUpperCase(), innerX, PANEL.y + 56, FONT.kicker, UITheme.colors.textHighlight, 'left', 'alphabetic', undefined, 3);
         ui.drawText(title, innerX, PANEL.y + 114, FONT.detailTitle, UITheme.colors.textMain, 'left', 'alphabetic', innerW);
         ui.drawRule(innerX, PANEL.y + 136, innerW, UITheme.colors.borderHighlight, 'left');
 
         const statsTop = bottom - STATS_H;
-        let foot = statsTop - 20;                      // where the words must end: over the pictures, when there are any
-        const itemRects = {};
-        if (items.length) foot = this._drawItems(ui, items, innerX, foot, innerW, itemRects, controllerState) - 18;
-        else {
-            const step = controllerState.currentStep, look = step === 'companion' ? this._companionLook(controllerState) : step === 'appearance' || step === 'sex' ? this._look(controllerState) : null;
-            if (look) foot = this._drawWalker(ui, look.spriteOverworld, innerX, foot, innerW, now) - 18;
-        }
+        let foot = statsTop - 20;                      // where the words must end: over the walking figure, when there is one
+        const step = controllerState.currentStep, look = step === 'companion' ? this._companionLook(controllerState) : step === 'appearance' || step === 'sex' ? this._look(controllerState) : null;
+        if (look) foot = this._drawWalker(ui, look.spriteOverworld, innerX, foot, innerW, now) - 18;
 
         let scrollBounds = null;
         const desc = this.getDescription(controllerState);
@@ -410,7 +409,7 @@ export class CharacterCreatorRenderer {
             });
             this._drawExtras(ui, stats.extras || [], innerX, statsTop + 322, innerW);
         }
-        return { attrRects, itemRects, scrollBounds };
+        return { attrRects, scrollBounds };
     }
 
     /** What the trait or the magic adds that none of the numbers shows, on one line: "Blunt attack +3   Slash defense -2" (gold; a loss red). */
@@ -432,52 +431,73 @@ export class CharacterCreatorRenderer {
         });
     }
 
-    /** What the right panel is about: the row's name, the value's, and the things that come with it ({ def, qty }) */
+    /** What the right panel is about: the row's name, and the value's */
     _subject({ currentStep: step, selections, data, locked }) {
         const of = (list, idx) => data[list]?.[idx];
-        const def = (id, qty = 1) => ({ def: ItemDefinitions[id], qty });
-        if (locked && locked[step] !== undefined) return { kicker: 'World', title: 'Set by the host', items: [] };
+        if (locked && locked[step] !== undefined) return { kicker: 'World', title: 'Set by the host' };
         switch (step) {
-            case 'background': {
-                const bg = of('BACKGROUNDS', selections.backgroundIdx);
-                return { kicker: 'Background', title: bg?.label || '', items: Object.values(bg?.equipment || {}).map(id => def(id)).filter(i => i.def) };
-            }
-            case 'keepsake': {
-                const k = of('KEEPSAKES', selections.keepsakeIdx);
-                return { kicker: 'Keepsake', title: k?.label || '', items: (k?.items || []).map(i => def(i.id, i.qty)).filter(i => i.def) };
-            }
-            case 'origin': return { kicker: 'Origin', title: of('ORIGINS', selections.originIdx)?.label || '', items: [] };
-            case 'appearance': return { kicker: 'Look', title: of('APPEARANCES', selections.appearanceIdx)?.label || '', items: [] };
-            case 'sex': return { kicker: 'Sex', title: of('SEXES', selections.sexIdx || 0)?.label || '', items: [] };
-            case 'companion': return { kicker: 'Companion', title: of('COMPANIONS', selections.companionIdx)?.label || '', items: [] };
-            case 'trait': return { kicker: 'Trait', title: of('TRAITS', selections.traitIdx)?.label || '', items: [] };
-            case 'difficulty': return { kicker: 'Difficulty', title: of('DIFFICULTIES', selections.difficultyIdx)?.label || '', items: [] };
-            case 'cheats': return { kicker: 'Cheats', title: of('CHEATS', selections.cheatsIdx)?.label || '', items: [] };
-            case 'seed': return { kicker: 'World seed', title: selections.seed || 'Random', items: [] };
-            case 'start': return { kicker: 'Ready', title: 'Begin the journey', items: [] };
-            default: return { kicker: 'Name', title: selections.name || 'Nameless', items: [] };
+            case 'background': return { kicker: 'Background', title: of('BACKGROUNDS', selections.backgroundIdx)?.label || '' };
+            case 'keepsake': return { kicker: 'Keepsake', title: of('KEEPSAKES', selections.keepsakeIdx)?.label || '' };
+            case 'origin': return { kicker: 'Origin', title: of('ORIGINS', selections.originIdx)?.label || '' };
+            case 'appearance': return { kicker: 'Look', title: of('APPEARANCES', selections.appearanceIdx)?.label || '' };
+            case 'sex': return { kicker: 'Sex', title: of('SEXES', selections.sexIdx || 0)?.label || '' };
+            case 'companion': return { kicker: 'Companion', title: of('COMPANIONS', selections.companionIdx)?.label || '' };
+            case 'trait': return { kicker: 'Trait', title: of('TRAITS', selections.traitIdx)?.label || '' };
+            case 'difficulty': return { kicker: 'Difficulty', title: of('DIFFICULTIES', selections.difficultyIdx)?.label || '' };
+            case 'cheats': return { kicker: 'Cheats', title: of('CHEATS', selections.cheatsIdx)?.label || '' };
+            case 'seed': return { kicker: 'World seed', title: selections.seed || 'Random' };
+            case 'start': return { kicker: 'Ready', title: 'Begin the journey' };
+            default: return { kicker: 'Name', title: selections.name || 'Nameless' };
         }
     }
 
-    /** The things that come with a choice, as icons with their counts, ending at y = bottom. Returns where they start. `rects` gets each one's place. */
-    _drawItems(ui, items, x, bottom, w, rects, { mouse, inputMode }) {
-        const size = 64, gap = 8, perRow = Math.floor((w + gap) / (size + gap)), rows = Math.ceil(items.length / perRow);
-        const top = bottom - rows * (size + gap) + gap;
-        items.forEach(({ def, qty }, i) => {
-            const ix = x + (i % perRow) * (size + gap), iy = top + Math.floor(i / perRow) * (size + gap);
-            ui.drawRect(ix, iy, size, size, 'rgba(0, 0, 0, 0.45)', true);
-            ui.drawItemIcon(this.loader, def, ix, iy, size);   // (its own size)
-            const r = rects[`ITEM_${i}`] = { x: ix, y: iy, w: size, h: size, defId: def.id }, on = inputMode !== 'keyboard' && !!statAt({ r }, mouse);
-            ui.drawRect(ix + 0.5, iy + 0.5, size - 1, size - 1, on ? UITheme.colors.states.highlightBorder : 'rgba(226, 218, 200, 0.14)', false);
-            if (qty > 1) {
-                ui.ctx.save();
-                ui.ctx.shadowColor = '#000';
-                ui.ctx.shadowBlur = 4;
-                ui.drawText(String(qty), ix + size - 4, iy + size - 5, '600 17px "Barlow", system-ui, sans-serif', UITheme.colors.textOnIcon, 'right');
-                ui.ctx.restore();
-            }
+    /** What the character sets out with, whatever the row under the cursor: the background's gear by where it is worn, and under it the keepsake's things in the
+     *  bag. Returns each item's place, for its card on hover. */
+    _drawGear(ui, W, state) {
+        const { data, selections } = state, { y, w, pad, icon } = GEAR, x = (W - w) / 2, rects = {}, C = UITheme.colors;
+        const worn = data.BACKGROUNDS?.[selections.backgroundIdx]?.equipment || {}, keep = data.KEEPSAKES?.[selections.keepsakeIdx] || {};
+        const gear = SLOTS.map(([slot, label]) => ({ def: ItemDefinitions[worn[slot]], label, qty: 1 })).filter(i => i.def);
+        const bag = (keep.items || (keep.itemId ? [{ id: keep.itemId, qty: 1 }] : [])).map(i => ({ def: ItemDefinitions[i.id], qty: i.qty || 1 })).filter(i => i.def);
+        const gap = 14, perRow = Math.floor((w - pad * 2 + gap) / (icon + gap)), bagRows = Math.max(1, Math.ceil(bag.length / perRow));
+        const HEAD = 58, wornH = gear.length ? icon + 30 : 34, bagH = bag.length ? bagRows * (icon + 10) - 10 : 34;
+        ui.drawPanel(x, y, w, HEAD + wornH + HEAD - 6 + bagH + 24, 'rgba(8, 10, 14, 0.72)');
+        const head = (text, note, top) => {
+            ui.drawText(text, x + pad, top + 34, FONT.kicker, C.textHighlight, 'left', 'alphabetic', undefined, 3);
+            if (note) ui.drawText(note, x + w - pad, top + 34, FONT.extra, C.textMuted, 'right');
+            ui.drawRule(x + pad, top + 46, w - pad * 2, C.borderHighlight, 'left');
+        };
+        const none = (text, top) => ui.drawText(text, x + pad, top + 22, FONT.extra, C.textMuted, 'left');
+
+        head('STARTING EQUIPMENT', '', y);
+        let top = y + HEAD;
+        if (!gear.length) none('Nothing but the clothes on your back', top);
+        const step = gear.length > 1 ? Math.min(110, (w - pad * 2 - icon) / (gear.length - 1)) : 0;
+        gear.forEach((item, i) => {
+            const ix = Math.round(x + pad + i * step);
+            this._drawItem(ui, item, ix, top, icon, rects, state);
+            ui.drawText(item.label, ix + icon / 2, top + icon + 21, FONT.extra, C.textMuted, 'center');
         });
-        return top;
+        top += wornH - 6;
+        head('IN THE BAG', bag.length ? keep.label : '', top);
+        top += HEAD;
+        if (!bag.length) none('Empty: choose a keepsake to set out with more', top);
+        bag.forEach((item, i) => this._drawItem(ui, item, x + pad + (i % perRow) * (icon + gap), top + Math.floor(i / perRow) * (icon + 10), icon, rects, state));
+        return rects;
+    }
+
+    /** One item at its own size, with how many there are; `rects` gets its place. */
+    _drawItem(ui, { def, qty }, ix, iy, size, rects, { mouse, inputMode }) {
+        ui.drawRect(ix, iy, size, size, 'rgba(0, 0, 0, 0.45)', true);
+        ui.drawItemIcon(this.loader, def, ix, iy, size);
+        const r = rects[`ITEM_${Object.keys(rects).length}`] = { x: ix, y: iy, w: size, h: size, defId: def.id }, on = inputMode !== 'keyboard' && !!statAt({ r }, mouse);
+        ui.drawRect(ix + 0.5, iy + 0.5, size - 1, size - 1, on ? UITheme.colors.states.highlightBorder : 'rgba(226, 218, 200, 0.14)', false);
+        if (qty > 1) {
+            ui.ctx.save();
+            ui.ctx.shadowColor = '#000';
+            ui.ctx.shadowBlur = 4;
+            ui.drawText(String(qty), ix + size - 4, iy + size - 5, '600 17px "Barlow", system-ui, sans-serif', UITheme.colors.textOnIcon, 'right');
+            ui.ctx.restore();
+        }
     }
 
     /** The figure as it walks the world, on a plate ending at y = bottom. Returns where the plate starts. */
@@ -529,8 +549,7 @@ export class CharacterCreatorRenderer {
         if (currentStep === 'background') {
             const bg = data.BACKGROUNDS?.[selections.backgroundIdx];
             if (!bg) return '';
-            const sum = Object.values(bg.attributes || {}).reduce((a, b) => a + b, 0);
-            return `${bg.desc}\nStarts at level ${bg.level || 1} with ${sum} attribute points: every point a background gives costs a level.`;
+            return bg.desc;
         }
         if (currentStep === 'origin') return data.ORIGINS?.[selections.originIdx]?.label ? data.ORIGINS[selections.originIdx].desc : "";
         if (currentStep === 'appearance') return "Choose the physical form you shall take in this realm.";

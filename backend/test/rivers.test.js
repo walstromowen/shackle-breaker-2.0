@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
 import { RIVERS } from '../../shared/world/rivers.js';
-import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
+import { BIOME_DEFINITIONS, riverThrough } from '../../shared/world/biomeDefinitions.js';
 import { WORLD_MAP } from '../../shared/world/worldMap.js';
 
 WORLD_MAP.ON = false;   // (what is looked for here is where the climate alone puts it: worldmap.test.js has the fixed map)
@@ -53,7 +53,8 @@ test('there is water all the way down one, deep but where a path wades through; 
         if (lv === 0) { deep++; continue; }
         if (lv > 1) { dry++; continue; }
         ford++;
-        assert.equal(T.getBiomeAt(x, y).id, 'RIVER');
+        const b = T.getBiomeAt(x, y), land = T._climateAt(x, y).id;
+        assert.ok(b.river && (b.id === land || (b.id === 'CAPITAL_BLIGHT' && land === 'PLAINS')), `${x},${y}: a river is part of the land it runs through (${b.id} in ${land})`);
         for (const [dc, dr] of D4) if (W.getTileAt(x + dc, y + dr) === W.TILES.LAYER_1 && !W.getSolidObjectAt(x + dc, y + dr)) { crossed++; assert.ok(W.canMove(x, y, x + dc, y + dr, dc ? (dc > 0 ? 'RIGHT' : 'LEFT') : dr > 0 ? 'DOWN' : 'UP', false), `${x},${y}`); }
     }
     assert.ok(deep > 400 && ford > 20 && crossed > 40 && dry <= deep * 0.02, `deep ${deep} ford ${ford} dry ${dry}`);
@@ -91,9 +92,12 @@ test('the islands of the seas are plains', () => {
     assert.ok(n > 200, `${n}`);
 });
 
-test('a river looks and lives like the land\'s, with the sea\'s water in it', () => {
-    const def = BIOME_DEFINITIONS.RIVER;
-    assert.equal(def.name, 'The River');
-    assert.equal(def.blobTileset.sea, BIOME_DEFINITIONS.OCEAN.blobTileset.sea);
-    assert.equal(def.battles, BIOME_DEFINITIONS.PLAINS.battles);
+test('a river is no biome of its own: it has the name, the music and the fights of the land it runs through, with the sea\'s water in it', () => {
+    assert.ok(!BIOME_DEFINITIONS.RIVER);
+    for (const id of ['PLAINS', 'DESERT', 'SNOWY_MOUNTAINS', 'CAPITAL_BLIGHT', 'MARIONETTE_FOREST', 'NAMUH_WASTES', 'CRATERS']) {
+        const def = riverThrough(id), land = BIOME_DEFINITIONS[id];
+        assert.equal(def.name, land.name); assert.equal(def.id, land.id); assert.equal(def.battles, land.battles); assert.equal(def.music, land.music);
+        assert.equal(def.blobTileset.sea, BIOME_DEFINITIONS.OCEAN.blobTileset.sea);
+        assert.ok(def.river && !land.river);
+    }
 });

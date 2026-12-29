@@ -106,7 +106,7 @@ test('every menu tab has the smoke background and panels from y 88 to 936', asyn
             assert.match(src('screens/workshop/workshopRenderer.js'), /bottom = menu \? 936/);
         }
         const { VIEW, fitView } = await import('../../frontend/src/screens/worldMap/worldMapController.js').catch(() => ({}));
-        if (fitView) { fitView(); assert.equal(VIEW.y + VIEW.h + 24, 936, 'the map frame ends where the others do'); }
-        else assert.match(src('screens/worldMap/worldMapController.js'), /\(menu \? 912 : 900\)/);
+        if (fitView) { fitView(); assert.deepEqual([VIEW.y, VIEW.y + VIEW.h], [88, 936], 'the map fills the same panel as the others'); }
+        else assert.match(src('screens/worldMap/worldMapController.js'), /menu \? 88 : 48[\s\S]*menu \? 936 : 924/);
     } finally { MenuHub.active = false; }
 });

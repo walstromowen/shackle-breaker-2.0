@@ -57,7 +57,7 @@ test('the Craters go on to the north-west without end, along the mountains, with
         // west from the mountains there is nothing between them and the Craters, however far north
         for (const y of [-900, -1300, -2000, -4000, -20000]) {
             const seen = [];
-            for (let x = 0; x > y - 1800; x -= 8) { const id = T.getBiomeAt(m.x + x, m.y + y).id.replace('CRATER_POOL', 'CRATERS'); if (id !== 'RIVER' && seen.at(-1) !== id) seen.push(id); }
+            for (let x = 0; x > y - 1800; x -= 8) { const b = T.getBiomeAt(m.x + x, m.y + y), id = b.id.replace('CRATER_POOL', 'CRATERS'); if (!b.river && seen.at(-1) !== id) seen.push(id); }
             assert.deepEqual(seen.filter((id, i) => seen.indexOf(id) === i).slice(0, 2), ['SNOWY_MOUNTAINS', 'CRATERS'], `${seed}: ${y}: ${seen}`);
         }
         // the pools light what is about them, and nothing else does

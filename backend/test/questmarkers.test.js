@@ -78,4 +78,7 @@ test('each weather has a status icon of its own', () => {
 
 test('people and beasts are drawn at twice their size in an encounter, a chest at its own', () => {
     assert.equal(pictureScale({ sheet: 'madman', size: 128 }), 2);
+    assert.equal(pictureScale({ sheet: 'encounter_ruined_carriage', col: 0, row: 0 }), 2, 'the carriage');
+    assert.equal(pictureScale({ sheet: 'poses_carriage', col: 6, row: 0 }), 2, 'its seat');
+    assert.equal(pictureScale({ sheet: 'poses_carriage', col: 2, row: 0 }), 1, 'the ring');
 });

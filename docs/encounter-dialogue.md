@@ -4170,7 +4170,7 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 ### Nikoli  `slows_n1`
 
-> "Is ours! War constructs! They dig here since the war, and nobody tell them stop!"
+> "Is ours! Warlord armour! With nobody inside! They dig here since the war, and nobody tell them stop!"
 
 - **Continue.**  _(→ lever_n1)_
 
@@ -5564,7 +5564,7 @@ Choice labels and stage titles are on screen only. Edit the text in the encounte
 
 ### The Old Cistern  `kneels`
 
-> A war construct kneels at the cistern with one fist in the water to the elbow. It has been cooling itself here since the war. You uncork the cask, and the slit in its helm lights.
+> A suit of Panzerian armour kneels at the cistern with one gauntlet in the water to the elbow, a boiler ticking in its chest. It has been cooling itself here since the war. You uncork the cask, and two eyes light in the horned helm. There is nobody inside it.
 
 - **Continue.**  _(→ order)_
 

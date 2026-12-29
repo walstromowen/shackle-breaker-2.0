@@ -48,6 +48,7 @@ export class TerrainGenerator {
         this.meadowBelt = !(gameState.world && gameState.world.meadowBelt === false);
         this._rawElevCache = new Map();
         this._poolCache = new Map(); this._blightCache = new Map();
+        this._riverCache = new Map();   // a river's cell -> its biome (_riverIn)
         this._rawNum = new Map(); // the same raw levels under a numeric key (col * 2^22 + row): the slope limit reads thousands of them per cell
         this.elevationNoise = new PerlinNoise(this.seed);
         /* Hill field: a second, much lower-frequency noise that decides where the big hills / plateaus stand. A biome reads it as the second
@@ -173,10 +174,22 @@ export class TerrainGenerator {
         const b = this._naturalBiomeAt(col, row);
         if (b.id === 'PLAINS' && (this._blightAt(col, row) || (this.map && this.map.marchAt(col, row)))) return biomeFactory.getBiome('CAPITAL_BLIGHT');
         if (b.id === 'CRATERS' && this._poolAt(col, row)) return biomeFactory.getBiome('CRATER_POOL');
-        if (b.id === 'OCEAN') return this.ocean.river(col, row) ? biomeFactory.getBiome('RIVER') : b;
+        if (b.id === 'OCEAN') return this.ocean.river(col, row) ? this._riverIn(col, row) : b;
         if ((b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
         if (b.id === 'MARIONETTE_FOREST' && this.land && this.land.bogAt(col, row)) return biomeFactory.getBiome('MARIONETTE_BOG');
         if (b.id === 'NAMUH_WASTES' && this.land && this.land.ravineAt(col, row)) return biomeFactory.getBiome('NAMUH_RAVINE');
+        return b;
+    }
+    /* a river's cell: the biome of the land it runs through */
+    _riverIn(col, row) {
+        const k = col * 4194304 + row;
+        let b = this._riverCache.get(k);
+        if (!b) {
+            const land = this._climateAt(col, row).id;
+            b = biomeFactory.getRiver(land === 'PLAINS' && (this._blightAt(col, row) || (this.map && this.map.marchAt(col, row))) ? 'CAPITAL_BLIGHT' : land);
+            if (this._riverCache.size > 60000) this._riverCache.clear();
+            this._riverCache.set(k, b);
+        }
         return b;
     }
     /* one of the Craters' pools, or the cells right about it: its water is drawn as the sea is, not from tiles (SeaRenderer) */

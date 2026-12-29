@@ -158,7 +158,7 @@ export const jaegerHalls = story("jaeger_halls", "Jaeger", "warlordHeroPortrait"
 
 /* ---- the fire and the water ---- */
 const FORGE_IMG = { sheet: "objHallsForge", col: 0, row: 0 }, CISTERN_IMG = { sheet: "objHallsCistern", col: 0, row: 0 };
-const SLAG_IMG = { sheet: "slagFiendPortrait", col: 0, row: 0, size: 192 }, ENGINE_IMG = { sheet: "warConstructPortrait", col: 0, row: 0, size: 192 };
+const SLAG_IMG = { sheet: "slagFiendPortrait", col: 0, row: 0, size: 192 }, ENGINE_IMG = { sheet: "warConstructPortrait", col: 0, row: 0 };
 const forge = say(FORGE_IMG, "The Great Forge"), cistern = say(CISTERN_IMG, "The Old Cistern");
 const wanted = (id) => has("maulwurf_heart") && !has(id);
 export const greatForge = story("great_forge", "The Great Forge", "objHallsForge", () => (wanted("maulwurf_fire") ? "reach" : "burning"), {
@@ -173,7 +173,7 @@ export const greatForgeWon = story("great_forge_won", "The Great Forge", "objHal
 });
 export const hallsCistern = story("halls_cistern", "The Old Cistern", "objHallsCistern", () => (wanted("maulwurf_water") ? "kneels" : "cold"), {
     cold: cistern("A cistern of black stone, full to the lip. It is snowmelt, come down through a mile of mountain, and it is the only cold thing in the city.", end()),
-    kneels: cistern("A war construct kneels at the cistern with one fist in the water to the elbow. It has been cooling itself here since the war. You uncork the cask, and the slit in its helm lights.", next("order"), { bgm: "none" }),
+    kneels: cistern("A suit of Panzerian armour kneels at the cistern with one gauntlet in the water to the elbow, a boiler ticking in its chest. It has been cooling itself here since the war. You uncork the cask, and two eyes light in the horned helm. There is nobody inside it.", next("order"), { bgm: "none" }),
     order: cistern("Its orders were never taken back. The last of them must have been simple. Nobody drinks.",
         [...fight("Fight it.", { enemies: [{ id: "WAR_CONSTRUCT", levelOffset: 2 }], afterVictory: { encounterId: "halls_cistern_won" } }), act("Back away.", [END])], { image: ENGINE_IMG, effect: "shake" })
 });
@@ -218,7 +218,7 @@ const NAMUH = { type: "world_has_namuh" }, NO_NAMUH = { type: "world_lacks_namuh
 export const digKennels = story("dig_kennels", "The Dig", "objMaulwurf", "wedge", {
     wedge: machine("Codey kicks the last of them out through the hole, and Mentoras wedges a plate across it with his shoulder. The Maulwurf has not slowed at all.", next("slows"), { bgm: "none" }),
     slows: machine("Then it does. There is another sound in the rock ahead, under the drill's: iron on stone, patient, coming the other way.", next("slows_n1"), { effect: "shake" }),
-    slows_n1: nikoliSays("\"Is ours! War constructs! They dig here since the war, and nobody tell them stop!\"", next("lever_n1")),
+    slows_n1: nikoliSays("\"Is ours! Warlord armour! With nobody inside! They dig here since the war, and nobody tell them stop!\"", next("lever_n1")),
     lever_n1: nikoliSays("\"Commander, hold this! No, other this!\"",
         fight("Get in front of it.", { enemies: [{ id: "WAR_CONSTRUCT", levelOffset: -4 }], allies: [{ id: "NIKOLI" }], afterVictory: { encounterId: "dig_engines" } }), { effect: "shake", image: ENGINE_IMG })
 });
