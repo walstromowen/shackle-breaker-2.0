@@ -69,13 +69,16 @@ test('the Sand Castle, the Panzerian halls, the catacombs, the ice caves, a ruin
     }
 });
 
-test('the Blighted March has its own paintings, and the prologue is played in it by night, at every stage', async () => {
+test('the Blighted March has its own paintings, and the prologue is played in it by night: the convoy on the road, then the empty field', async () => {
     const { EncounterModel } = await import('../../shared/story/encounterModel.js');
     const march = BIOME_DEFINITIONS.CAPITAL_BLIGHT.battleBackgrounds;
     assert.notEqual(march.day, BIOME_DEFINITIONS.PLAINS.battleBackgrounds.day);
     assert.equal(new Set(Object.values(march)).size, 3);
     const prologue = encounterDefinitions.prologue;
-    assert.equal(new EncounterModel(prologue).background, march.night);
-    assert.ok(Object.values(prologue.stages).every(s => !s.background));
+    assert.equal(new EncounterModel(prologue).background, 'prisonerConvoyBg');
+    const empty = Object.keys(prologue.stages).filter(id => prologue.stages[id].background);
+    assert.ok(empty.every(id => prologue.stages[id].background === march.night), 'the same field, with nobody on it');
+    assert.ok(['no_key', 'awake', 'awake_2', 'awake_3'].every(id => empty.includes(id)) && !empty.includes('still'), 'the line walks off first');
+    assert.match(main, /prisonerConvoyBg: '\.\/assets\/backgrounds\/prisoner_convoy_bg\.png'/);
     assert.equal(new EncounterModel(encounterDefinitions.treasure_chest).background, null);
 });

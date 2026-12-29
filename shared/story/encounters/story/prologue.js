@@ -21,10 +21,13 @@
  *     (0,1) slack       (1,1) still        (2,1) awake        (3,1) no_key (not painted yet: until it is, no_key shows the slack cell)
  *   (1,1) and (3,0) are the line of prisoners seen from behind, without the road (tools/art/encounterCutouts.py)
  */
+/* the same field once the convoy has gone: every stage after the line has walked out of sight */
+const EMPTY_ROAD = "blightedMarchBattleNightBg";
+
 export const prologue = {
     id: "prologue",
     title: "Shackled",
-    background: "blightedMarchBattleNightBg",   // the Blighted March by night, whatever the hour and place of the new world
+    background: "prisonerConvoyBg",             // the Blighted March by night, the convoy on its road, whatever the hour and place of the new world
     weather: "thunderstorm",                    // and the March's storm, which never ends
     initialStage: "iron",
     stages: {
@@ -194,6 +197,7 @@ export const prologue = {
         },
         no_key: {
             displayText: "No Key",
+            background: EMPTY_ROAD,
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 0, row: 1 }, // shares the chain's picture until its own cell (3,1) is painted
             text: "The shackles are still locked around your wrists. You turn them over, searching for a keyhole, and find none.",
@@ -219,6 +223,7 @@ export const prologue = {
         },
         awake: {
             displayText: "Awake",
+            background: EMPTY_ROAD,
             image: { sheet: "encounter_prologue", col: 2, row: 1 },
             sfx: "heartbeat",   // (the wind goes on: it lasts the whole prologue)
             text: "A steadying breath, and reality grounds you. Before you stretches a silent, hollow wasteland.",
@@ -232,6 +237,7 @@ export const prologue = {
 
         awake_2: {
             displayText: "Awake",
+            background: EMPTY_ROAD,
             image: { sheet: "encounter_prologue", col: 2, row: 1 },
             text: "Memories flicker in and out of focus making it difficult to discern what is real and what is illusion.",
             decisions: [
@@ -244,6 +250,7 @@ export const prologue = {
 
         awake_3: {
             displayText: "Awake",
+            background: EMPTY_ROAD,
             image: { sheet: "encounter_prologue", col: 2, row: 1 },
             text: "But looking down at your wrists one thing is for certain: something is terribly wrong...",
             decisions: [

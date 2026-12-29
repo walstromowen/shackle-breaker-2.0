@@ -778,6 +778,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     blightedMarchBattleDayBg: './assets/backgrounds/blighted_march_battle_day_bg.png',
     blightedMarchBattleDuskBg: './assets/backgrounds/blighted_march_battle_dusk_bg.png',
     blightedMarchBattleNightBg: './assets/backgrounds/blighted_march_battle_night_bg.png',
+    prisonerConvoyBg: './assets/backgrounds/prisoner_convoy_bg.png',   // the prologue: the same field with the convoy on its road
     desertBattleDayBg: './assets/backgrounds/desert_battle_day_bg.png',
     desertBattleDuskBg: './assets/backgrounds/desert_battle_dusk_bg.png',
     desertBattleNightBg: './assets/backgrounds/desert_battle_night_bg.png',
