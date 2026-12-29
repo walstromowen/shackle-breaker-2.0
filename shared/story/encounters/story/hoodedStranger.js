@@ -59,6 +59,7 @@ import { QuestModel } from '../../questModel.js';
 import { QuestDefinitions } from '../../questDefinitions.js';
 import { movedNorth, heroesOutcome, campSettled, has as hasMilestone } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
+import { poseImage } from '../../encounterPoses.js';
 import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
 import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 import { ARMOR_MATERIALS } from '../../../items/craftingRecipeDefinitions.js';
@@ -67,7 +68,7 @@ const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shac
 const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between his stone and Darius: the knight at his gate, and finding him at the altar
 const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
 const DESERT = ['stranger_fort', 'codey_cape', 'codey1', 'codey3'];   // act 2: the fort he waits in cleared, then the search for Codey
-const IMG = { col: 0, row: 0 };
+const IMG = poseImage('stranger', 'stand');
 const TITLE = "The Hooded Stranger";
 
 const leave = (text = "Leave him to his work.") => ({ text, outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] });
@@ -190,7 +191,7 @@ export const STRANGER_CHAIN = CHAIN;
 export const STRANGER_DESERT = DESERT;
 
 // Codey's own picture (the Namuh nightblade's portrait stands in for him) for the stages he is in
-const CODEY_IMG = { sheet: "nightbladeHeroPortrait", col: 0, row: 0 };
+const CODEY_IMG = poseImage('codey', 'crossed');
 
 export const hoodedStranger = {
     id: "hooded_stranger",

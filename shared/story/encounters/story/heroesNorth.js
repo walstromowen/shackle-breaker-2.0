@@ -30,15 +30,16 @@
    in a party the players near you are pulled in and vote. */
 import { mentorasTaken, movedNorth, has, heroesOutcome } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
+import { poseImage } from '../../encounterPoses.js';
 
 const end = (text = "Leave.", results = []) => [{ text, outcomes: [{ weight: 100, results: [...results, { type: "END_ENCOUNTER", payload: null }] }] }];
-const CODEY_IMG = { sheet: "nightbladeHeroPortrait", col: 0, row: 0 };
+const CODEY_IMG = poseImage('codey', 'sign'), CODEY_SITS = poseImage('codey', 'watch');
 // his side work, whenever there is nothing pressing: rerolling a weapon's temper for a fee (items/tempering.js)
 const reforge = { text: "\"Can you rework a temper?\" (for a fee)", outcomes: [{ weight: 100, results: [{ type: "OPEN_TEMPERING", payload: { party: "all" } }, { type: "END_ENCOUNTER", payload: null }] }] };
 const atEase = () => [reforge, ...end()];
-const JAEGER_IMG = { sheet: "warlordHeroPortrait", col: 0, row: 0 };
-const STRANGER_IMG = { sheet: "encounter_hooded_stranger", col: 0, row: 0 };
-const NIKOLI_IMG = { sheet: "warlordHeroPortrait", col: 0, row: 0 };   // (his own picture, as in nikoli.js)
+const JAEGER_IMG = poseImage('jaeger', 'stand');
+const STRANGER_IMG = poseImage('stranger', 'stand');
+const NIKOLI_IMG = poseImage('nikoli', 'stand');   // (his own picture, as in nikoli.js)
 
 export const codey = {
     id: "codey",
@@ -53,8 +54,8 @@ export const codey = {
         standoff: { displayText: "Codey", image: CODEY_IMG, text: "Codey stands across the tent from the hooded man, arms crossed. He does not take his eyes off him, not even for you.", decisions: atEase() },
         idle: { displayText: "Codey", image: CODEY_IMG, text: "Codey sits with his back to the wall, facing the door. He gives you a short nod, and goes back to watching it.", decisions: atEase() },
         // in the halls, by the Maulwurf (maulwurf.js); after the dig, camped at the mouth of its tunnel
-        below: { displayText: "Codey", image: CODEY_IMG, text: "Codey has found the one place in the hangar with a wall behind it and a view of the gateway. He looks at the drill, and makes a face.", decisions: atEase() },
-        below_after: { displayText: "Codey", image: CODEY_IMG, text: "Codey sits at the mouth of the tunnel, facing down it, his knife across his knees. He makes room for you without turning round.", decisions: atEase() },
+        below: { displayText: "Codey", image: CODEY_SITS, text: "Codey has found the one place in the hangar with a wall behind it and a view of the gateway. He looks at the drill, and makes a face.", decisions: atEase() },
+        below_after: { displayText: "Codey", image: CODEY_SITS, text: "Codey sits at the mouth of the tunnel, facing down it, his knife across his knees. He makes room for you without turning round.", decisions: atEase() },
         taken: { displayText: "The Tent", image: CODEY_IMG, ambience: "none", sfx: "whispers", sfxVolume: 0.4,
             text: "The tent flap hangs torn. Inside, frost has crept over everything: the anvil, the tools, the canvas walls. Someone fought here, and lost.",
             decisions: next("taken_2") },

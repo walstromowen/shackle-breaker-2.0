@@ -14,9 +14,10 @@
    Narrated (shared/story/voiceLines.js VOICED: no speakers). The world's (story/worldStory.js): the party near you is pulled in, and the fight is theirs too (the fight may still pull in
    the players nearby). */
 import { toStage, next } from '../stageKit.js';
+import { poseImage } from '../../encounterPoses.js';
 const TITLE = "The Dry Kraken";
 const KRAKEN_IMG = { sheet: "dryKrakenPortrait", col: 0, row: 0, size: 192 };
-const CODEY_IMG = { sheet: "nightbladeHeroPortrait", col: 0, row: 0 };
+const CODEY_IMG = poseImage('codey', 'wounded');
 const KRAKEN = ["DRY_KRAKEN", ...Array(8).fill("DRY_KRAKEN_TENTACLE")];
 
 
