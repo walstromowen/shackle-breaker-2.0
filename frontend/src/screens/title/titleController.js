@@ -31,9 +31,7 @@ export class TitleController extends BaseController {
         // The title screen is the root: there is nothing to go back to, so Back (right-click / Esc / Tab) is silent here.
         this.cancelSfxOnRightClick = false;
 
-        // Since the user already interacted with the Auth screen prior to this,
-        // the browser's AudioContext is fully unlocked. This will play instantly!
-        events.emit('PLAY_MUSIC', { id: 'shackle_breaker_theme_1', fadeTime: 2.0 });
+        // (its music starts when the scene opens, SceneManager.resolveTargetBGM; this object is made earlier, under the studio's screen)
     }
 
     // Pass necessary data to the renderer

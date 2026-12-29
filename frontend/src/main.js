@@ -12,6 +12,8 @@ import { runAuthGate } from './auth/authGate.js';
 const assetLoader = new AssetLoader();
 
 const ASSET_MANIFEST = {
+studio_logo: './assets/screens/studio_logo.png',   // the studio's screen (screens/boot/studioSplash.js): first, so that it is in by the time of the login
+    studioGong: './assets/audio/sfx/ui/studio_gong.mp3',
 title_bg: './assets/screens/title_bg.webp',   // (made from title_bg.png, which is 18 times its size)
 shackle_breaker_theme_1: './assets/audio/music/Shackle_Breaker_Theme_1.mp3',
 ui_icons: './assets/icons/ui_icons.png',
@@ -1101,6 +1103,8 @@ async function initialize() {
 
     // 1. Link the AudioManager to the loader so it can fetch decoded audio buffers
     audioManager.init(assetLoader);
+    // the login's button was the click a browser wants before it lets a page sound: the studio's gong and the title's music need no other
+    if (navigator.userActivation && navigator.userActivation.hasBeenActive) audioManager._unlockAudioContext();
 
     const canvas = document.getElementById('game-canvas');
     const ctx = canvas.getContext('2d'); // <-- Grab the context here to apply scaling

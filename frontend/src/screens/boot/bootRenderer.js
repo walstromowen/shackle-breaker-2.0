@@ -1,6 +1,7 @@
 import { drawLoadingScreen, pickSplash } from '../../ui/loadingScreen.js';
+import { drawStudioSplash } from './studioSplash.js';
 
-// The boot screen, while the game's pictures and sounds download: the same loading screen as building the world (ui/loadingScreen.js), with a
+// The boot screen: the studio's screen (studioSplash.js), then, while the game's pictures and sounds download: the same loading screen as building the world (ui/loadingScreen.js), with a
 // piece of the world's lore chosen once per launch.
 export class BootRenderer {
     constructor(canvas, loader = null) {
@@ -11,6 +12,10 @@ export class BootRenderer {
     }
 
     render(ctx, state) {
+        if (state.phase === 'studio') {
+            drawStudioSplash(ctx, { W: this.canvas.width, H: this.canvas.height, t: state.studioTime, picture: state.picture });
+            return;
+        }
         const now = performance.now();
         if (this.startedAt === null) this.startedAt = now;
         drawLoadingScreen(ctx, {
