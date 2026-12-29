@@ -549,7 +549,7 @@ export class CharacterCreatorRenderer {
         if (currentStep === 'background') {
             const bg = data.BACKGROUNDS?.[selections.backgroundIdx];
             if (!bg) return '';
-            return bg.desc;
+            return bg.build ? `Best for: ${bg.build}\n \n${bg.desc}` : bg.desc;
         }
         if (currentStep === 'origin') return data.ORIGINS?.[selections.originIdx]?.label ? data.ORIGINS[selections.originIdx].desc : "";
         if (currentStep === 'appearance') return "Choose the physical form you shall take in this realm.";

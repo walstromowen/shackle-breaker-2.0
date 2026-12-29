@@ -18,10 +18,14 @@ const UI_TRAITS = ALLOWED_TRAITS.map(key => ({
     ...TRAIT_DEFINITIONS[key]
 }));
 
-/* The starting backgrounds, as Elden Ring's starting classes: a background's attributes add up to its level + 49 (BACKGROUND_LEVEL_BASE), so
-   every point it gives costs a level, and a point in an attribute a build never uses is a level wasted. Each puts its points where its trade
-   would, and leaves the rest low (6 or 7), so a build is best begun from the background that wastes the fewest points on it; the Diseased
-   is the Wretch, level 1 with 10 in everything. A higher start meets higher-level enemies (they are built at the party's level). */
+/* The starting backgrounds. Every one is level 1, and a level-1 character has 50 attribute points (its level + BACKGROUND_LEVEL_BASE), so none is
+   ahead of another: they differ only in where the points are. There is one for each way to build a character, five on a single attribute and ten on a
+   pair (`build`, shown on the screen), and the Diseased, even in everything:
+     on one attribute   it has 19 (Vigor's own has 22), with 10 Vigor to live on
+     on a pair          13 and 13 with 10 Vigor; with Vigor in the pair, 16 Vigor and 13
+     all the rest       7: what a build does not use is left at the lowest an Insight or a weapon asks for (6 where even that is never needed)
+   13, 16, 19 and 22 are where an attribute's bonus to skill rolls goes up (story/encounterRolls.js), so not a point lies idle. Whoever means to use magic
+   knows a first Insight of the kind their attribute feeds (abilities/insights.js), at no cost; every weapon can be wielded from the start. */
 export const BACKGROUND_LEVEL_BASE = 49;
 export const backgroundLevel = (bg) => Math.max(1, Object.values((bg && bg.attributes) || {}).reduce((a, b) => a + b, 0) - BACKGROUND_LEVEL_BASE);
 
@@ -31,65 +35,108 @@ const BONUS_STATS = ['maxHp', 'maxStamina', 'maxInsight', 'vigor', 'strength', '
 export const CREATION_DATA = {
     BACKGROUNDS: [
         {
-            id: "TRAVELER", label: "Traveler",
-            desc: "Travelers from far and wide came to see the incredible discovery of magic in the Altus Kingdom. Those first to arrive were amazed by what they saw. Those last to arrive were horrified.",
-            level: 4, attributes: { vigor: 13, strength: 13, dexterity: 13, intelligence: 7, attunement: 7 }, // 53 = level 4 + 49: a hybrid of Strength and Dexterity
-            equipment: { mainHand: "shortsword", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+            id: "FARMER", label: "Farmer", build: "Vigor",
+            desc: "While the discovery of magic dramatically changed the populations of the big cities, those tending their fields experienced little change. As a result, these men and women were the most prepared when the Altus Kingdom fell.",
+            level: 1, attributes: { vigor: 22, strength: 8, dexterity: 7, intelligence: 7, attunement: 6 },   // nothing but Vigor, and the Strength a club takes
+            equipment: { mainHand: "wooden_club", offHand: "wooden_buckler", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
-            id: "BLACKSMITH", label: "Blacksmith",
-            desc: "Blacksmithing was an honest trade, held in high esteem by Alterians and Panzerians alike. After the discovery of magic, most blacksmiths found themselves out of work, but with their sanity intact.",
-            level: 6, attributes: { vigor: 17, strength: 15, dexterity: 9, intelligence: 7, attunement: 7 }, // 55 = level 6 + 49: the toughest start: Vigor and Strength
-            equipment: { mainHand: "shortsword", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
-        },
-        {
-            id: "RANGER", label: "Ranger",
-            desc: "Not all were enamored with the discovery of magic. A select few of the populace sought an escape from the people's obsession with it. Many of those who left became rangers, hunting wild animals and, later, more unnatural things.",
-            level: 6, attributes: { vigor: 13, strength: 7, dexterity: 18, intelligence: 7, attunement: 10 }, // 55 = level 6 + 49: Dexterity, with a little Attunement for the bow
-            equipment: { mainHand: "shortbow", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
-        },
-        {
-            id: "SCHOLAR", label: "Scholar",
-            desc: "Almost overnight, the scholars and philosophers of the Altus Kingdom abandoned their studies to research magic. Some saw magic as a science, others as life itself.",
-            level: 5, attributes: { vigor: 8, strength: 6, dexterity: 9, intelligence: 18, attunement: 13 }, // 54 = level 5 + 49: Intelligence first, Attunement second
-            insights: { arcane: 1 },   // starts knowing the Insight of Arcane (abilities/insights.js), at no cost
-            equipment: { head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
-        },
-        {
-            id: "WARRIOR", label: "Warrior",
+            id: "WARRIOR", label: "Warrior", build: "Strength",
             desc: "For generations, warriors have been respected for their power. Only recently have some become feared for it.",
-            level: 6, attributes: { vigor: 13, strength: 18, dexterity: 10, intelligence: 7, attunement: 7 }, // 55 = level 6 + 49: pure Strength
+            level: 1, attributes: { vigor: 10, strength: 19, dexterity: 7, intelligence: 7, attunement: 7 },   // pure Strength
             equipment: { mainHand: "handaxe", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
-            id: "THIEF", label: "Thief",
+            id: "THIEF", label: "Thief", build: "Dexterity",
             desc: "Many thought the discovery of magic would mark the end of thievery and poverty. Alas, it only made thieving easier.",
-            level: 4, attributes: { vigor: 10, strength: 7, dexterity: 18, intelligence: 10, attunement: 8 }, // 53 = level 4 + 49: pure Dexterity, the cheapest start for it
+            level: 1, attributes: { vigor: 10, strength: 7, dexterity: 19, intelligence: 7, attunement: 7 },   // pure Dexterity
             equipment: { mainHand: "dagger", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
-            id: "HERMIT", label: "Hermit",
+            id: "SCHOLAR", label: "Scholar", build: "Intelligence",
+            desc: "Almost overnight, the scholars and philosophers of the Altus Kingdom abandoned their studies to research magic. Some saw magic as a science, others as life itself.",
+            level: 1, attributes: { vigor: 10, strength: 7, dexterity: 7, intelligence: 19, attunement: 7 },   // pure Intelligence
+            insights: { arcane: 1 },
+            equipment: { head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "HERMIT", label: "Hermit", build: "Attunement",
             desc: "Most of those who studied magic wished to stay as close to the artifact as possible. However, for better or for worse, a handful chose to study it in solitude.",
-            level: 5, attributes: { vigor: 10, strength: 6, dexterity: 8, intelligence: 12, attunement: 18 }, // 54 = level 5 + 49: Attunement first, Intelligence second
+            level: 1, attributes: { vigor: 10, strength: 7, dexterity: 7, intelligence: 7, attunement: 19 },   // pure Attunement
             insights: { earth: 1 },
             equipment: { head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
-            id: "FARMER", label: "Farmer",
-            desc: "While the discovery of magic dramatically changed the populations of the big cities, those tending their fields experienced little change. As a result, these men and women were the most prepared when the Altus Kingdom fell.",
-            level: 3, attributes: { vigor: 14, strength: 13, dexterity: 11, intelligence: 7, attunement: 7 }, // 52 = level 3 + 49: Vigor and Strength, the cheapest start for them
-            equipment: { mainHand: "scythe", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+            id: "BLACKSMITH", label: "Blacksmith", build: "Vigor and Strength",
+            desc: "Blacksmithing was an honest trade, held in high esteem by Alterians and Panzerians alike. After the discovery of magic, most blacksmiths found themselves out of work, but with their sanity intact.",
+            level: 1, attributes: { vigor: 16, strength: 13, dexterity: 7, intelligence: 7, attunement: 7 },
+            equipment: { mainHand: "warhammer", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
-            id: "BOUNTY_HUNTER", label: "Bounty Hunter",
+            id: "BOUNTY_HUNTER", label: "Bounty Hunter", build: "Vigor and Dexterity",
             desc: "In the years leading up to the fall of the Altus Kingdom, the demand for bounty hunters rose dramatically, as someone had to deal with those who went mad. Particularly skilled hunters often wielded rare weapons, such as Panzerian firearms or special Alterian swords. Ironically, this also made them particularly difficult to hunt when they, too, went mad.",
-            level: 6, attributes: { vigor: 12, strength: 12, dexterity: 17, intelligence: 7, attunement: 7 }, // 55 = level 6 + 49: Dexterity with Strength behind it
+            level: 1, attributes: { vigor: 16, strength: 8, dexterity: 13, intelligence: 7, attunement: 6 },   // (and the Strength a sword takes)
             equipment: { mainHand: "shortsword", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
         },
         {
-            id: "DISEASED", label: "Diseased",
+            id: "PHYSICIAN", label: "Physician", build: "Vigor and Intelligence",
+            desc: "When the madness first appeared, it was the physicians who were sent for. They sat with the afflicted for months, and most caught what they could not cure. Those who did not had one thing in common: they were remarkably hard to kill.",
+            level: 1, attributes: { vigor: 16, strength: 7, dexterity: 7, intelligence: 13, attunement: 7 },
+            insights: { light: 1 },
+            equipment: { head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "PILGRIM", label: "Pilgrim", build: "Vigor and Attunement",
+            desc: "Not everyone came to Altus out of curiosity. Pilgrims walked for months, many of them barefoot, to kneel before the artifact as though it were holy. The road hardened their bodies. What they felt when they arrived, few were ever able to describe.",
+            level: 1, attributes: { vigor: 16, strength: 7, dexterity: 7, intelligence: 7, attunement: 13 },
+            insights: { water: 1 },
+            equipment: { head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "TRAVELER", label: "Traveler", build: "Strength and Dexterity",
+            desc: "Travelers from far and wide came to see the incredible discovery of magic in the Altus Kingdom. Those first to arrive were amazed by what they saw. Those last to arrive were horrified.",
+            level: 1, attributes: { vigor: 10, strength: 13, dexterity: 13, intelligence: 7, attunement: 7 },
+            equipment: { mainHand: "glaive", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "BATTLEMAGE", label: "Battlemage", build: "Strength and Intelligence",
+            desc: "The Altus army was quick to see what magic could do for a soldier. The first to be trained in both were the pride of the kingdom, paraded through the capital with mace in hand. They were also among the first to be locked up.",
+            level: 1, attributes: { vigor: 10, strength: 13, dexterity: 7, intelligence: 13, attunement: 7 },
+            insights: { arcane: 1 },
+            equipment: { mainHand: "mace", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "SAILOR", label: "Sailor", build: "Strength and Attunement",
+            desc: "Sailors have always claimed they could feel a storm coming long before it could be seen. After the discovery of magic, some found that the storm could feel them, too. Most ships never returned to port.",
+            level: 1, attributes: { vigor: 10, strength: 13, dexterity: 7, intelligence: 7, attunement: 13 },
+            insights: { lightning: 1 },
+            equipment: { mainHand: "handaxe", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "SPY", label: "Spy", build: "Dexterity and Intelligence",
+            desc: "During the Alterian-Panzerian War, both sides sent spies to steal what the other had learned of magic. They were taught to read it, to remember it, and never to use it. Most kept to the first two.",
+            level: 1, attributes: { vigor: 10, strength: 7, dexterity: 13, intelligence: 13, attunement: 7 },
+            insights: { dark: 1 },
+            equipment: { mainHand: "crossbow", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "RANGER", label: "Ranger", build: "Dexterity and Attunement",
+            desc: "Not all were enamored with the discovery of magic. A select few of the populace sought an escape from the people's obsession with it. Many of those who left became rangers, hunting wild animals and, later, more unnatural things.",
+            level: 1, attributes: { vigor: 10, strength: 7, dexterity: 13, intelligence: 7, attunement: 13 },
+            insights: { wind: 1 },
+            equipment: { mainHand: "shortbow", head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "APPRENTICE", label: "Apprentice", build: "Intelligence and Attunement",
+            desc: "The great halls of study took in hundreds of apprentices in the years after the discovery. They were taught a little of everything and warned of very little. The youngest were often the most gifted, and rarely stayed young for long.",
+            level: 1, attributes: { vigor: 10, strength: 7, dexterity: 7, intelligence: 13, attunement: 13 },
+            insights: { arcane: 1, fire: 1 },
+            equipment: { head: "tattered_hood", arms: "tattered_gloves", torso: "tattered_shirt", legs: "tattered_pants", feet: "tattered_boots" }
+        },
+        {
+            id: "DISEASED", label: "Diseased", build: "Any build",
             desc: "During the Alterian-Panzerian War, and before the fall of the Altus Kingdom, those showing signs of madness were often taken from their homes for treatment. It was believed that magic held the key to curing the buildup of madness, and so patients were exposed to even more of the artifact's influence. Still, perhaps being afflicted has its advantages?",
-            level: 1, attributes: { vigor: 10, strength: 10, dexterity: 10, intelligence: 10, attunement: 10 }, // 50 = level 1 + 49: level 1, every attribute 10: nothing wasted, nothing given
+            level: 1, attributes: { vigor: 10, strength: 10, dexterity: 10, intelligence: 10, attunement: 10 },   // every attribute 10: nothing given up, nothing leaned on
             equipment: {}
         }
     ],
@@ -183,7 +230,7 @@ export class CharacterCreatorLogic {
         this.state = {
             name: "Shackle Breaker",
             seed: "",
-            backgroundIdx: 0,
+            backgroundIdx: CREATION_DATA.BACKGROUNDS.findIndex((b) => b.id === 'TRAVELER'),
             originIdx: 0,
             appearanceIdx: 0,
             sexIdx: 0,

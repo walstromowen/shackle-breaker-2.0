@@ -651,6 +651,250 @@ export const QuestDefinitions = {
         }
     },
 
+    // ========================================================
+    // PHYSICIAN QUESTLINE
+    // ========================================================
+    "bg_physician_1": {
+        id: "bg_physician_1",
+        name: "House Calls",
+        description: "The old patients still wander the roads near their homes. There is nothing left in them to treat.",
+        objectives: [
+            { id: "obj_phy1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3 }
+        ],
+        rewards: { exp: 150, currency: 20, quests: ["bg_physician_2"] }
+    },
+    "bg_physician_2": {
+        id: "bg_physician_2",
+        name: "What Still Grows",
+        description: "Every tincture has gone sour since the artifact came. The herbs, at least, have not.",
+        objectives: [
+            { id: "obj_phy2", type: "obtain_item", targetId: "healing_herb", amount: 3 }
+        ],
+        rewards: { exp: 300, currency: 40, quests: ["bg_physician_3"] }
+    },
+    "bg_physician_3": {
+        id: "bg_physician_3",
+        name: "The Last Diagnosis",
+        description: "It was never a sickness. They sought it out, and begged for more.",
+        objectives: [
+            { id: "obj_phy3", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2 }
+        ],
+        rewards: {
+            exp: 600,
+            currency: 50,
+            items: [
+                { id: "insight_of_light", amount: 1 },
+                { id: "bandage", amount: 3 },
+                { id: "healing_tonic", amount: 2 },
+                { id: "large_iron_key", amount: 1 }
+            ]
+        }
+    },
+
+    // ========================================================
+    // PILGRIM QUESTLINE
+    // ========================================================
+    "bg_pilgrim_1": {
+        id: "bg_pilgrim_1",
+        name: "The Long Road",
+        description: "Those who walked beside you to Altus never left the roadside. They do not know you now.",
+        objectives: [
+            { id: "obj_pil1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3 }
+        ],
+        rewards: { exp: 150, currency: 20, quests: ["bg_pilgrim_2"] }
+    },
+    "bg_pilgrim_2": {
+        id: "bg_pilgrim_2",
+        name: "An Offering",
+        description: "The faithful once brought herbs that shine in the dark. Perhaps they were not wrong about everything.",
+        objectives: [
+            { id: "obj_pil2", type: "obtain_item", targetId: "illuminating_herb", amount: 2 }
+        ],
+        rewards: { exp: 300, currency: 40, quests: ["bg_pilgrim_3"] }
+    },
+    "bg_pilgrim_3": {
+        id: "bg_pilgrim_3",
+        name: "What Was Worshipped",
+        description: "The holiest among them are the furthest gone. Whatever answered their prayers was no god.",
+        objectives: [
+            { id: "obj_pil3", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 1 },
+            { id: "obj_pil3b", type: "kill_enemy", targetId: "ROTTER", amount: 2 }
+        ],
+        rewards: {
+            exp: 600,
+            currency: 50,
+            items: [
+                { id: "insight_of_water", amount: 1 },
+                { id: "cloth_robe", amount: 1 },
+                { id: "bedroll", amount: 1 },
+                { id: "large_iron_key", amount: 1 }
+            ]
+        }
+    },
+
+    // ========================================================
+    // BATTLEMAGE QUESTLINE
+    // ========================================================
+    "bg_battlemage_1": {
+        id: "bg_battlemage_1",
+        name: "Old Comrades",
+        description: "The regiment still holds its posts. It no longer knows for whom.",
+        objectives: [
+            { id: "obj_bat1", type: "kill_enemy", targetId: "LEGIONARY", amount: 1 }
+        ],
+        rewards: { exp: 150, currency: 20, quests: ["bg_battlemage_2"] }
+    },
+    "bg_battlemage_2": {
+        id: "bg_battlemage_2",
+        name: "Field Repairs",
+        description: "A weapon that carries magic wears thin from the inside. Good iron would steady it.",
+        objectives: [
+            { id: "obj_bat2", type: "obtain_item", targetId: "iron_ingot", amount: 1 }
+        ],
+        rewards: { exp: 300, currency: 40, quests: ["bg_battlemage_3"] }
+    },
+    "bg_battlemage_3": {
+        id: "bg_battlemage_3",
+        name: "The Pride of the Kingdom",
+        description: "The army taught its best to hold steel in one hand and fire in the other. Someone has to put an end to the lesson.",
+        objectives: [
+            { id: "obj_bat3", type: "kill_enemy", targetId: "LEGIONARY", amount: 2 },
+            { id: "obj_bat3b", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 1 }
+        ],
+        rewards: {
+            exp: 600,
+            currency: 50,
+            items: [
+                { id: "insight_of_arcane", amount: 1 },
+                { id: "iron_gauntlets", amount: 1 },
+                { id: "healing_tonic", amount: 2 },
+                { id: "large_iron_key", amount: 1 }
+            ]
+        }
+    },
+
+    // ========================================================
+    // SAILOR QUESTLINE
+    // ========================================================
+    "bg_sailor_1": {
+        id: "bg_sailor_1",
+        name: "Ashore",
+        description: "The harbors are silent. The crews came inland, and the storm came with them.",
+        objectives: [
+            { id: "obj_sai1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3 }
+        ],
+        rewards: { exp: 150, currency: 20, quests: ["bg_sailor_2"] }
+    },
+    "bg_sailor_2": {
+        id: "bg_sailor_2",
+        name: "Sound Timber",
+        description: "A sailor without a ship still knows good wood. It may yet be needed.",
+        objectives: [
+            { id: "obj_sai2", type: "obtain_item", targetId: "hard_wood", amount: 3 }
+        ],
+        rewards: { exp: 300, currency: 40, quests: ["bg_sailor_3"] }
+    },
+    "bg_sailor_3": {
+        id: "bg_sailor_3",
+        name: "What the Storm Wanted",
+        description: "It called to them by name, and they answered. It is calling again.",
+        objectives: [
+            { id: "obj_sai3", type: "kill_enemy", targetId: "ROTTER", amount: 2 },
+            { id: "obj_sai3b", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 1 }
+        ],
+        rewards: {
+            exp: 600,
+            currency: 50,
+            items: [
+                { id: "insight_of_lightning", amount: 1 },
+                { id: "leather_boots", amount: 1 },
+                { id: "escape_rope", amount: 1 },
+                { id: "large_iron_key", amount: 1 }
+            ]
+        }
+    },
+
+    // ========================================================
+    // SPY QUESTLINE
+    // ========================================================
+    "bg_spy_1": {
+        id: "bg_spy_1",
+        name: "Loose Ends",
+        description: "The war is over, and there is no one left to report to. Those who could name you have forgotten their own names.",
+        objectives: [
+            { id: "obj_spy1", type: "kill_enemy", targetId: "MAD_MAN", amount: 2 }
+        ],
+        rewards: { exp: 150, currency: 20, quests: ["bg_spy_2"] }
+    },
+    "bg_spy_2": {
+        id: "bg_spy_2",
+        name: "Dead Drop",
+        description: "The last letter was never collected. The ink fades for all but those who have taken the right herbs.",
+        objectives: [
+            { id: "obj_spy2", type: "obtain_item", targetId: "illuminating_herb", amount: 2 }
+        ],
+        rewards: { exp: 300, currency: 40, quests: ["bg_spy_3"] }
+    },
+    "bg_spy_3": {
+        id: "bg_spy_3",
+        name: "Both Sides",
+        description: "Alterian or Panzerian, they stole the same secret, and it did the same to them all.",
+        objectives: [
+            { id: "obj_spy3", type: "kill_enemy", targetId: "LEGIONARY", amount: 1 },
+            { id: "obj_spy3b", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 1 }
+        ],
+        rewards: {
+            exp: 600,
+            currency: 50,
+            items: [
+                { id: "insight_of_darkness", amount: 1 },
+                { id: "throwing_knife", amount: 5 },
+                { id: "smoke_bomb", amount: 2 },
+                { id: "large_iron_key", amount: 1 }
+            ]
+        }
+    },
+
+    // ========================================================
+    // APPRENTICE QUESTLINE
+    // ========================================================
+    "bg_apprentice_1": {
+        id: "bg_apprentice_1",
+        name: "Unfinished Lessons",
+        description: "The halls are shut and the masters are gone. One lesson remains: a clear head.",
+        objectives: [
+            { id: "obj_app1", type: "obtain_item", targetId: "illuminating_herb", amount: 2 }
+        ],
+        rewards: { exp: 150, currency: 20, quests: ["bg_apprentice_2"] }
+    },
+    "bg_apprentice_2": {
+        id: "bg_apprentice_2",
+        name: "Classmates",
+        description: "They sat two rows ahead, once. They were always eager to show what they had learned.",
+        objectives: [
+            { id: "obj_app2", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 1 }
+        ],
+        rewards: { exp: 300, currency: 40, quests: ["bg_apprentice_3"] }
+    },
+    "bg_apprentice_3": {
+        id: "bg_apprentice_3",
+        name: "Graduation",
+        description: "No one was ever told what became of those who finished their studies. Now it is plain enough.",
+        objectives: [
+            { id: "obj_app3", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2 }
+        ],
+        rewards: {
+            exp: 600,
+            currency: 50,
+            items: [
+                { id: "insight_of_ice", amount: 1 },
+                { id: "cloth_hood", amount: 1 },
+                { id: "illuminating_tonic", amount: 2 },
+                { id: "large_iron_key", amount: 1 }
+            ]
+        }
+    },
+
     // Nikoli's hunt (story/encounters/story/nikoli.js): he mentions the beast after the snow leopards, and asking about it starts this. Handed in
     // to him wherever he is (by his campfire, or in act 2 the Hooded Stranger's old workshop). The Panzerkamfer is found by following the great
     // tracks in the snow of the mountains (story/encounters/tracksInTheSnow.js).

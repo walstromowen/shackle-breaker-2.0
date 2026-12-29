@@ -51,19 +51,16 @@ const DIFF_OFFSET = DIFFICULTY_MODIFIERS[DIFF]?.enemyLevelOffset || 0;
 const PARTY_STEPS = String(process.env.PARTY || '1').split(',').map(x => x.includes(':') ? x.split(':').map(Number) : [1, +x]).sort((a, b) => a[0] - b[0]);
 const partySizeAt = (level) => PARTY_STEPS.filter(([l]) => level >= l).reduce((n, [, k]) => k, 1);
 
-// ---- the classes (characterCreatorLogic.js) ----
-const CLASSES = {
-    Traveler:     { a: [11, 11, 10, 9, 9],  weapon: 'shortsword',        armor: 'leather' },
-    Blacksmith:   { a: [15, 13, 8, 7, 7],   weapon: 'shortsword',        armor: 'iron' },
-    Ranger:       { a: [10, 9, 15, 8, 8],   weapon: 'shortbow',          armor: 'leather' },
-    Scholar:      { a: [8, 7, 9, 14, 12],   weapon: 'insight_of_arcane', armor: 'cloth' },
-    Warrior:      { a: [13, 15, 9, 7, 6],   weapon: 'handaxe',           armor: 'iron' },
-    Thief:        { a: [9, 8, 16, 9, 8],    weapon: 'dagger',            armor: 'leather' },
-    Hermit:       { a: [10, 7, 9, 9, 15],   weapon: 'insight_of_earth',  armor: 'cloth' },
-    Farmer:       { a: [15, 12, 9, 7, 7],   weapon: 'scythe',            armor: 'iron' },
-    BountyHunter: { a: [12, 11, 14, 7, 6],  weapon: 'shortsword',        armor: 'leather' },
-    Diseased:     { a: [10, 10, 10, 10, 10], weapon: null,               armor: 'leather' },
-};
+// ---- the classes, as the character creator has them (characterCreatorLogic.js) ----
+const { CREATION_DATA } = await import(ROOT + '/frontend/src/screens/characterCreator/characterCreatorLogic.js');
+const CLASSES = Object.fromEntries(CREATION_DATA.BACKGROUNDS.map(b => {
+    const v = b.attributes, magic = Math.max(v.intelligence, v.attunement), body = Math.max(v.strength, v.dexterity), els = Object.keys(b.insights || {});
+    return [b.label.replace(/ /g, ''), {
+        a: [v.vigor, v.strength, v.dexterity, v.intelligence, v.attunement],
+        weapon: b.equipment.mainHand || null, offHand: b.equipment.offHand || null, elements: els,
+        armor: magic > body ? 'cloth' : v.dexterity > v.strength || els.length ? 'leather' : v.strength > v.dexterity || v.vigor > 16 ? 'iron' : 'leather',
+    }];
+}));
 const ATTRS = ['vigor', 'strength', 'dexterity', 'intelligence', 'attunement'];
 const ARMOR = {
     tattered: ['tattered_hood', 'tattered_shirt', 'tattered_gloves', 'tattered_pants', 'tattered_boots'],
@@ -108,8 +105,9 @@ function buildPlayer(run, cls, level) {
     }
     const equipment = {};
     const insights = {};
-    if (cls.weapon && elementOfInsight(cls.weapon)) insights[elementOfInsight(cls.weapon)] = run.weaponLevel;
-    else if (cls.weapon) { const it = ItemFactory.createItem(cls.weapon); it.level = run.weaponLevel; equipment[it.slot === 'twoHand' ? 'twoHand' : 'mainHand'] = it; }
+    for (const el of cls.elements || []) insights[el] = cls.weapon ? run.weaponLevel : 1 + run.due.filter((l, i) => i > 0 && l <= level).length;   // (read when a weapon would be upgraded)
+    if (cls.offHand) { const it = ItemFactory.createItem(cls.offHand); it.level = Math.min(run.weaponLevel, it.maxLevel || 1); equipment.offHand = it; }
+    if (cls.weapon) { const it = ItemFactory.createItem(cls.weapon); it.level = run.weaponLevel; equipment[it.slot === 'twoHand' ? 'twoHand' : 'mainHand'] = it; }
     const set = level >= run.armorAt ? cls.armor : 'tattered';
     const armorLevel = set === 'tattered' ? 1 : Math.min(5, 1 + Math.floor((level - run.armorAt) / 6));
     for (const id of ARMOR[set]) { const it = ItemFactory.createItem(id); if (!it) continue; it.level = Math.min(armorLevel, it.maxLevel || 1); equipment[it.slot] = it; }
@@ -132,7 +130,7 @@ function combatant(e, team) {
     const stats = StatCalculator.calculate(e);   // enemies hit by the same rule as the party: their attributes are what make them dangerous
     const c = { e, team, stats, name: e.name, hp: stats.maxHp, stamina: stats.maxStamina, insight: stats.maxInsight, maxHp: stats.maxHp, maxStamina: stats.maxStamina, maxInsight: stats.maxInsight };
     c.abilities = AbilityFactory.createAbilities(abilityIdsOf(e)).filter(a => a && (typeof a.usableIn !== 'function' || a.usableIn('battle')));
-    for (const a of c.abilities) { a._cost = a.costFor({ maxStamina: c.maxStamina, maxInsight: c.maxInsight, maxHp: c.maxHp }); a._dmg = (a.effects || []).filter(f => f.type === 'damage'); }
+    for (const a of c.abilities) { a._cost = a.costFor({ maxStamina: c.maxStamina, maxInsight: c.maxInsight, maxHp: c.maxHp }); a._dmg = (a.effects || []).filter(f => f.type === 'damage' && (f.resource || 'hp') === 'hp'); }   // (what it takes from stamina or insight kills nobody)
     return c;
 }
 const canPay = (c, a) => (!a._cost.stamina || c.stamina >= a._cost.stamina) && (!a._cost.insight || c.insight >= a._cost.insight) && (!a._cost.hp || c.hp > a._cost.hp);
