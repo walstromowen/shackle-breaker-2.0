@@ -134,8 +134,6 @@ export class LevelUpRenderer {
         this._portraitTop = currentY - 18;   // (the attribute help card may sit from here down to the rows: see _drawStatHelp)
         const img = this.loader.get(member.spritePortrait);
 
-        this.ui.drawLancetArchedPanel(portraitX, currentY, pSize, pSize * 1.25, UITheme.colors.bgScale[2], UITheme.colors.borderHighlight);
-
         if (img) {
             const scaledSize = Math.round(pSize * 256 / 224);   // 128 px drawn at 2x in the full-size frame
             const centeredX = portraitX + (pSize / 2) - (scaledSize / 2);

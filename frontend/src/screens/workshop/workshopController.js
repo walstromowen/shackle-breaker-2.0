@@ -16,6 +16,7 @@ import { canEnchant, makeEnchantment, enchantedName, describeEnchantment, enchan
 import { elementOfInsight } from '../../../../shared/abilities/insights.js';
 import { BAG_TABS, bagCategory } from '../../ui/bagPanel.js';
 import { makeNotice, noticeView } from '../../ui/notice.js';
+import { ExperienceSystem } from '../../../../shared/characters/experienceSystem.js';
 import { shortfall } from '../../../../shared/items/shortfall.js';
 
 /* The tabs over the recipe list and over the bag: [id, label, icon item]. A recipe tab is shown only when the station has recipes of that kind. */
@@ -544,7 +545,8 @@ export class WorkshopController extends BaseController {
             });
         }
 
-        this.showNotice(`Crafted ${ItemDefinitions[outputId]?.name || outputId}${outputQty > 1 ? ` x${outputQty}` : ''}.`, 'success');
+        const learned = ExperienceSystem.awardCraft(gameState.party.members, this.selectedRecipe.materials);
+        this.showNotice(`Crafted ${ItemDefinitions[outputId]?.name || outputId}${outputQty > 1 ? ` x${outputQty}` : ''}.${learned.text}`, 'success');
 
         // 5. Refresh UI & Play Sound (the confirm click, then the crafting flourish on top of it)
         this.checkCraftability();
@@ -592,9 +594,10 @@ export class WorkshopController extends BaseController {
         if (!item) return;
 
         // 2. Delegate to your existing ItemUpgradeSystem!
+        const { materials } = item.nextUpgradeCost || {};
         const success = ItemUpgradeSystem.upgradeItem(item);
         if (success) {
-            this.showNotice(`${item.name} is now level ${item.level}.`, 'success');
+            this.showNotice(`${item.name} is now level ${item.level}.${ExperienceSystem.awardCraft(gameState.party.members, materials).text}`, 'success');
             // 2b. If a party member is wearing it, rebuild their stats right away
             this._refreshHolderStats(item);
 

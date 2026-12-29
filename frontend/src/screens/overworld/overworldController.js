@@ -1,5 +1,5 @@
 import { events } from '../../../../shared/core/eventBus.js';
-import { patrolSight } from './patrolSight.js';
+import { patrolSight, inCone, sightReach, facingOf } from './patrolSight.js';
 import { approachPath } from '../../../../shared/world/patrols.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { EntityFactory } from '../../../../shared/characters/entityFactory.js';
@@ -24,6 +24,7 @@ import { multiplayerSession } from '../../engine/multiplayerSession.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { collectGrave } from '../../../../shared/world/graves.js';
 import { pullLever } from '../../../../shared/world/catacombPuzzle.js';
+import { questTarget } from '../../../../shared/world/questMarkers.js';
 import { castleOf, pullSwitch, pushBlock } from '../../../../shared/world/sandCastlePuzzle.js';
 import { hallsOf, pullHallsSwitch, pushHallsBlock } from '../../../../shared/world/hallsPuzzle.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
@@ -1092,8 +1093,8 @@ export class OverworldController extends BaseController {
                 if (Math.max(gapX, gapY) <= radius && this.sameLevel(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
-        /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears): it sees that many tiles ahead, in a half circle the way it
-           faces (seesPlayer, `ahead`), and nothing behind it. In that half circle, the player is in its zone: seen. */
+        /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears): it sees that many tiles ahead, in a cone the way it
+           faces (seesPlayer, `ahead`), and nothing beside or behind it. In that cone, the player is in its zone: seen. */
         const MAX_SIGHT = 10;
         if (wm.ensureChunkLoaded) for (const [ex, ey] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) wm.ensureChunkLoaded(col + ex * MAX_SIGHT, row + ey * MAX_SIGHT);
         for (let dy = -MAX_SIGHT; dy <= MAX_SIGHT; dy++) {
@@ -1129,31 +1130,36 @@ export class OverworldController extends BaseController {
         return this.hiddenFor > 0 ? Math.max(1, Math.round(it.sight * USES.hide.sight)) : it.sight;
     }
 
-    /** Would the player be seen by `obj` on the cell (col, row)? Within its sight, in the half circle it faces, on its level, nothing between. */
+    /** Would the player be seen by `obj` on the cell (col, row)? Within its sight, in the cone it faces, on its level, nothing between. */
     watches(obj, col, row, sight = this.sightOf(obj)) {
-        return Math.hypot(col - obj.col, row - obj.row) <= sight && this.seesPlayer(obj, 'ahead', col, row) && this.sameLevel(obj, col, row) && this.sightClear(obj, col, row);
+        return sight > 0 && Math.hypot(col - obj.col, row - obj.row) <= sightReach(sight) && this.seesPlayer(obj, 'ahead', col, row) && this.sameLevel(obj, col, row) && this.sightClear(obj, col, row);
     }
 
-    /* The ground the patrols near the player are watching, for the map to show (patrolSight.js): exactly the cells `watches` says. Each patrol's are
-       worked out again when it steps, turns or sees less far, and now and then besides (a tree felled, a gate shut). */
+    /* What the patrols near the player are watching, for the map to show (patrolSight.js draws each one's cone). The cells each could see past what
+       stands in the way (whichever way it faces) are worked out again when it steps, and now and then besides (a tree felled, a gate shut). */
     updatePatrolSight(dt) {
-        const wm = this.worldManager, { col, row } = gameState.player, now = performance.now(), seen = this._watched ||= new WeakMap(), all = [];
+        const wm = this.worldManager, { col, row } = gameState.player, now = performance.now(), seen = this._watched ||= new WeakMap(), eyes = [];
         for (const obj of (wm && wm.getActiveObjects ? wm.getActiveObjects() : [])) {
             if (!obj.interaction || !obj.interaction.sight || Math.abs(obj.col - col) > SIGHT_SHOWN.cols || Math.abs(obj.row - row) > SIGHT_SHOWN.rows) continue;
             const sight = this.sightOf(obj);
             if (!sight) continue;
-            const key = `${obj.col},${obj.row},${obj._facing},${sight}`;
+            const key = `${obj.col},${obj.row}`, far = obj.interaction.sight + 1;
             let w = seen.get(obj);
             if (!w || w.key !== key || now > w.until) {
-                w = { key, until: now + 700, cells: [[obj.col, obj.row]] };
-                for (let r = obj.row - sight; r <= obj.row + sight; r++) for (let c = obj.col - sight; c <= obj.col + sight; c++) {
-                    if ((c !== obj.col || r !== obj.row) && !(wm.isCliffFace && wm.isCliffFace(c, r)) && !(wm.isBlockedByFace && wm.isBlockedByFace(c, r)) && this.watches(obj, c, r, sight)) w.cells.push([c, r]);
+                w = { key, until: now + 700, open: new Set([key]) };
+                for (let r = obj.row - far; r <= obj.row + far; r++) for (let c = obj.col - far; c <= obj.col + far; c++) {
+                    if (!(wm.isCliffFace && wm.isCliffFace(c, r)) && !(wm.isBlockedByFace && wm.isBlockedByFace(c, r)) && this.sameLevel(obj, c, r) && this.sightClear(obj, c, r)) w.open.add(`${c},${r}`);
                 }
                 seen.set(obj, w);
             }
-            all.push(w.cells);
+            // (one stepping to its cell is drawn sliding there: mapRenderer, obj._glide)
+            const g = obj._glide, left = g ? Math.max(0, 1 - (now - g.start) / g.dur) : 0;
+            eyes.push({
+                obj, sight, open: w.open, facing: facingOf(obj),
+                x: obj.col + 0.5 + (g ? (g.fromCol - obj.col) * left : 0), y: obj.row + 0.5 + (g ? (g.fromRow - obj.row) * left : 0)
+            });
         }
-        patrolSight.update(dt, all, wm);
+        patrolSight.update(dt, eyes, wm);
     }
 
     /* A patrol that stepped or turned this frame (WorldManager.tickWanderers: wanderersStirred) so that the player, standing still, is now in its
@@ -1310,13 +1316,12 @@ export class OverworldController extends BaseController {
 
     /** Does a map character see the player: are they in front of it or beside it, not behind it? Behind is the quarter at its back (within
      *  45 degrees of straight behind), by the way it faces (a wanderer: the way it walks or looks, obj._facing). With `mode` 'ahead': only the
-     *  half circle in front of it (the eyes of `sight`: straight ahead to straight out at either side). */
+     *  cone in front of it (the eyes of `sight`: patrolSight.js inCone, about 40 degrees to either side of straight ahead). */
     seesPlayer(obj, mode = 'around', col = gameState.player.col, row = gameState.player.row) {
-        const facing = obj._facing || (obj.character && obj.character.facing) || 'DOWN';
-        const [fx, fy] = { DOWN: [0, 1], UP: [0, -1], LEFT: [-1, 0], RIGHT: [1, 0] }[facing] || [0, 1];
+        const [fx, fy] = { DOWN: [0, 1], UP: [0, -1], LEFT: [-1, 0], RIGHT: [1, 0] }[facingOf(obj)] || [0, 1];
         const dx = col - obj.col, dy = row - obj.row;
         const along = dx * fx + dy * fy, across = Math.abs(dx * fy - dy * fx);
-        if (mode === 'ahead') return along >= 0;
+        if (mode === 'ahead') return inCone(along, across);
         return !(along < 0 && across <= -along);
     }
 
@@ -1516,6 +1521,7 @@ export class OverworldController extends BaseController {
             entities: [this.player, ...this.followers.entities, ...this._otherPlayers()],   // the player, then the two party members who follow (MapRenderer draws the ones that are on their feet)
             camera: this.camera,
             worldManager: this.worldManager, // the minimap reads the terrain around the player from it
+            questTarget: this.getQuestTarget(),   // where the main quest leads (world/questMarkers.js)
             worldInfo: this.getWorldInfo(), // the status plaque: biome, day, clock, weather
             hoveredHitboxId: this.hoveredHitboxId,
             skillPointReady: !!gameState.party?.members?.some(m => m.skillPoints > 0),   // a skill point is waiting to be spent: the menu / Party buttons show a badge
@@ -1537,6 +1543,13 @@ export class OverworldController extends BaseController {
             harvestDuration: this.harvestDuration,
             harvestTarget: this.harvestTarget
         };
+    }
+
+    /* Where the main quest under way leads, worked out again every half second. */
+    getQuestTarget() {
+        const now = performance.now();
+        if (!this._questWay || now - this._questWay.at > 500 || this._questWay.wm !== this.worldManager) this._questWay = { at: now, wm: this.worldManager, target: questTarget(this.worldManager) };
+        return this._questWay.target;
     }
 
     /* What the status plaque at the top of the screen shows: where the player stands, the day, the clock and the weather. */

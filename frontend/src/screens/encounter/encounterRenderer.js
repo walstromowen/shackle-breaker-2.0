@@ -4,6 +4,7 @@ import { UITheme } from '../../ui/UITheme.js';
 import { STAGE_FONT, drawCinematicBanner, drawDiamond, drawGlassBand } from '../../ui/titleStage.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { gameState } from "../../../../shared/core/gameState.js";
+import { pictureScale } from '../../../../shared/story/encounterScale.js';
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
 import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
 import { ATTRIBUTES, choiceLabel, drawStatIcon, drawVital, statName } from '../../ui/statDisplay.js';
@@ -35,7 +36,7 @@ const FIGURE = { scale: 2, feet: 576, heroX: 560, subjectX: 1400 };             
 const COMPANION = { size: 256, y: 298, x: [330, 800, 130, 985], bar: 116 };
 const STORY = { x: 96, y: 616, w: 840, h: 344 };
 const CHOICES = { x: 1000, y: 612, w: 824, h: 352, line: 38, pad: 12, font: '400 30px "Barlow", system-ui, sans-serif' };
-const FOOT = { x: 64, y: 982, cell: 216 };
+const FOOT = { x: 64, y: 982, w: 1792, cell: 240, icon: 40, gap: 14 };   // (the five attributes stand in the middle of its rule)
 
 const TITLE_FADE = 2.0, SCENE_START = 0.6, SCENE_FADE = 1.8;                       // seconds; SCENE_START + SCENE_FADE <= NARRATION.TEXT_START
 const ROLL_PHASES = ['wait_for_roll', 'rolling', 'hold_base', 'apply_mod', 'result'];
@@ -391,9 +392,9 @@ export class EncounterRenderer {
             const slide = 10 * k, first = top + pad + CHOICES.line / 2;
             const color = ready ? ui.stateTextColor(ui.flags(id, focusId), C.textMain) : C.textMain;
             if (row.way?.picture) {
-                const r = { x: Math.round(CHOICES.x + 34 + slide), y: Math.round(first - 19), w: 38, h: 38, picture: row.way.picture };
+                const r = { x: Math.round(CHOICES.x + 37 + slide), y: Math.round(first - 16), w: 32, h: 32, picture: row.way.picture };
                 ui.drawItemIcon(this.loader, r.picture, r.x, r.y, r.w);
-                if (ready && r.y + 19 > CHOICES.y && r.y + 19 < CHOICES.y + CHOICES.h) wayCells[id] = r;   // (not one scrolled out of view)
+                if (ready && r.y + 16 > CHOICES.y && r.y + 16 < CHOICES.y + CHOICES.h) wayCells[id] = r;   // (not one scrolled out of view)
             } else if (row.attribute) drawStatIcon(ui, this.loader, row.attribute, CHOICES.x + 36 + slide, first, 34);
             row.lines.forEach((line, i) => {
                 const ly = first + i * CHOICES.line + 1;
@@ -423,20 +424,22 @@ export class EncounterRenderer {
         return { bounds: { x: CHOICES.x, y: CHOICES.y, w: CHOICES.w + 48, h: CHOICES.h }, maxScroll, viewportH: CHOICES.h };
     }
 
-    /** Along the foot, each attribute: its icon, its name over its value, and what it adds to a roll beside it. */
+    /** Along the foot, in the middle, each attribute: its icon, its name, and under the name its value and what it adds to a roll. */
     drawAttributes(ctx, ui, member, alpha, cells) {
         const attrs = member.attributes || {};
         ctx.save();
         ctx.globalAlpha = alpha;
-        ui.drawRule(FOOT.x, FOOT.y, 1792, UITheme.colors.border);
+        ui.drawRule(FOOT.x, FOOT.y, FOOT.w, UITheme.colors.border);
+        const left = FOOT.x + (FOOT.w - FOOT.cell * ATTRIBUTES.length) / 2, wide = (text, font) => { ctx.font = font; return ctx.measureText(text).width; };
         ATTRIBUTES.forEach((id, i) => {
-            const val = attrs[id] || 0, x = FOOT.x + i * FOOT.cell, textX = x + 54;
-            cells[id] = { x, y: FOOT.y + 8, w: FOOT.cell - 8, h: 80 };
-            drawStatIcon(ui, this.loader, id, x, FOOT.y + 48, 40);
-            ui.drawText(statName(id), textX, FOOT.y + 40, UITheme.fonts.cardSmall, UITheme.colors.textMuted);
-            ui.drawText(`${val}`, textX, FOOT.y + 70, UITheme.fonts.statValue, UITheme.colors.textMain);
-            ctx.font = UITheme.fonts.statValue;
-            ui.drawText(formatModifier(rollModifier(val, gameState.difficulty || 'normal')), textX + ctx.measureText(`${val}`).width + 12, FOOT.y + 70, UITheme.fonts.cardSmall, UITheme.colors.textHighlight);
+            const F = UITheme.fonts, x = left + i * FOOT.cell, val = `${attrs[id] || 0}`, mod = formatModifier(rollModifier(attrs[id] || 0, gameState.difficulty || 'normal'));
+            cells[id] = { x: x + 4, y: FOOT.y + 8, w: FOOT.cell - 8, h: 80 };
+            const nameW = wide(statName(id), F.cardSmall), valW = wide(val, F.statValue), modW = wide(mod, F.cardSmall);
+            const from = Math.round(x + (FOOT.cell - FOOT.icon - FOOT.gap - nameW) / 2), mid = from + FOOT.icon + FOOT.gap + nameW / 2, at = Math.round(mid - (valW + 12 + modW) / 2);
+            drawStatIcon(ui, this.loader, id, from, FOOT.y + 48, FOOT.icon);
+            ui.drawText(statName(id), from + FOOT.icon + FOOT.gap, FOOT.y + 40, F.cardSmall, UITheme.colors.textMuted);
+            ui.drawText(val, at, FOOT.y + 70, F.statValue, UITheme.colors.textMain);
+            ui.drawText(mod, at + valW + 12, FOOT.y + 70, F.cardSmall, UITheme.colors.textHighlight);
         });
         ctx.restore();
     }
@@ -550,7 +553,8 @@ export class EncounterRenderer {
             if (!sheet || alpha <= 0) return;
             // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn at the same zoom
             const n = info.size || 128, sx = (info.col || 0) * n, sy = (info.row || 0) * n;
-            const size = n * (n < 128 ? FIGURE.scale * 2 : FIGURE.scale), x = FIGURE.subjectX - size / 2, y = FIGURE.feet - size;   // (a 64 px one is drawn small: twice that)
+            const scale = pictureScale(info), size = n * scale, x = FIGURE.subjectX - size / 2;
+            const y = FIGURE.feet - size + Math.max(0, sy + n - (sheet.height || Infinity)) * scale;   // (a picture shorter than its cell still stands on the line)
             ctx.save();
             ctx.globalAlpha = alpha * baseAlpha;
             ctx.imageSmoothingEnabled = false;

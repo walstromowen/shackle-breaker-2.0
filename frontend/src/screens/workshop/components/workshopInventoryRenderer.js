@@ -1,5 +1,6 @@
 import { WorkshopBaseRenderer } from './workshopBaseRenderer.js';
 import { drawBagPanel } from '../../../ui/bagPanel.js';
+import { menuTop } from '../../../ui/menuTabs.js';
 
 /* The right panel: the bag (the shared bag look, ui/bagPanel.js), with tabs (All, Gear, Materials, Other; at the Enchanter's Table: All,
    Weapons, Insights). The gear shown is what this station can work, carried or worn (a badge says who wears it); clicking it opens its
@@ -45,6 +46,6 @@ export class WorkshopInventoryRenderer extends WorkshopBaseRenderer {
         const id = state.hoveredHitboxId;
         const act = id === 'BTN_CRAFT' ? 'Craft' : id === 'BTN_UPGRADE' ? 'Upgrade' : id === 'BTN_ENCHANT' ? 'Enchant' : id === 'BTN_TEMPER' ? 'Reroll' : 'Select';
         const tabs = !state.isEnchanting && (state.recipeTabs || []).length > 2 ? '      [Q / E] Recipe Tabs' : '';
-        this.ui.drawStyled('hint', `[L-Click / Space] ${act}      [WASD] Move${tabs}      [R-Click / Esc] Close`, w / 2, h - 22);
+        this.ui.drawStyled('hint', `[L-Click / Space] ${act}      [WASD] Move${tabs}      [R-Click / Esc] Close`, w / 2, menuTop() ? h - 72 : h - 22);   // (in the game menu level with Back, as on every tab)
     }
 }

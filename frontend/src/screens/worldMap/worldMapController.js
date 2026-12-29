@@ -7,6 +7,8 @@ import { inNamuh } from '../../../../shared/world/namuhSites.js';
 import { ActSystem } from '../../../../shared/story/actSystem.js';
 import { allWaypoints, findWaypoint, planFastTravel, chargeFastTravel, waypointName, renameWaypoint } from '../../../../shared/world/waypoints.js';
 import { markersOn, findMarker, addMarker, removeMarker, cycleMarkerColor, markerColor, renameMarker, MARKER_MAX, MAP_NAME_MAX, MAP_NAME_KEY_PATTERN } from '../../../../shared/world/mapMarkers.js';
+import { questTarget } from '../../../../shared/world/questMarkers.js';
+import { realmHomes } from '../../../../shared/world/realms.js';
 import { TextEntry } from '../../../../shared/core/textEntry.js';
 import { menuTop } from '../../ui/menuTabs.js';
 import { UITheme } from '../../ui/UITheme.js';
@@ -21,7 +23,7 @@ import { makeNotice, noticeView } from '../../ui/notice.js';
  *         the map); a click on a pin picks it, and its Colour / Remove buttons (or Delete) change or take it away.
  *         Names: R (or the Rename button) names the picked pin or one of your own waypoints; type, Enter keeps it, Esc leaves it as it was, and an
  *         empty name gives it back its own ("Marker 3"). While the name box is open it takes every key, so W A S D type instead of panning. The mouse can drag the map, too, and the buttons at the bottom right do the same as the keys.
- * Zoom:   a list of scales (pixels per tile); the picture eases to the chosen one, keeping the point under the mouse (or the middle of the map) where it is.
+ * Zoom:   a list of scales (pixels per tile), the world's down to one that shows every continent's name; the picture eases to the chosen one, keeping the point under the mouse (or the middle of the map) where it is.
  *
  * The screen is 1920 x 1080 like the others (the canvas is that size; see UITheme.backButtonBox). VIEW is the map's window. */
 
@@ -34,10 +36,13 @@ export function fitView() {
     VIEW.h = (menu ? 912 : 900) - VIEW.y;
 }
 export const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12];   // screen pixels per tile
+/* From further off still, out of doors: far enough back that every continent's name is on the map at once (shared/world/realms.js realmHomes). */
+export const FAR_LEVELS = [0.17, 0.3, 0.5, 0.75];
 export const DEFAULT_ZOOM = 4;
 const PAN_SPEED = 640;           // screen pixels per second while an arrow key is held
 const PAN_FAST = 2.5;            // times faster with Shift
 const EASE = 12;                 // how fast the zoom catches up with its target (per second)
+const HOME_ROOM = 500;           // tiles kept in the window to either side of a continent's name, from far off (half of it above and below)
 const MARGIN_TILES = 24;         // how far past the seen land the middle of the map may go
 
 /* The name an interior's map is shown under: its type in words ("CAVE" -> "Cave", "ABANDONED_HOUSE" -> "Abandoned House"). */
@@ -116,6 +121,8 @@ export class WorldMapController extends BaseController {
         this.interior = !!(gameState.world.isInterior && gameState.world.interiorMapId && gameState.world.interiorMapId === gameState.world.interiorId);
         this.title = this.interior ? interiorTitle(gameState.world.interiorType) : 'World Map';
         this.explored = this.interior ? interiorExtent(this.worldManager, this.player) : ExploredMap.of();
+        this.homes = this.interior || !this.worldManager ? null : realmHomes(this.worldManager.terrain);   // where every continent's name stands, seen or not
+        this.quest = questTarget(this.worldManager);   // where the main quest leads (world/questMarkers.js), or null
         this.scale = this.targetScale = DEFAULT_ZOOM;
         this.anchor = null;
         this.drag = null;
@@ -128,6 +135,9 @@ export class WorldMapController extends BaseController {
         this.startInKeyboardMode();
         console.log('[WorldMapController] Initialized');
     }
+
+    /** The scales this map can be seen at: the world from much further off than a cave or a house (or a world without its map). */
+    zoomLevels() { return this.homes ? [...FAR_LEVELS, ...ZOOM_LEVELS] : ZOOM_LEVELS; }
 
     // ---- view ----------------------------------------------------------------------------------------------------------------------------------
 
@@ -147,16 +157,16 @@ export class WorldMapController extends BaseController {
         this.cx = (b.minCol + b.maxCol + 1) / 2;
         this.cy = (b.minRow + b.maxRow + 1) / 2;
         this.anchor = null;
-        this.targetScale = Math.max(ZOOM_LEVELS[0] * 0.5, Math.min(ZOOM_LEVELS[ZOOM_LEVELS.length - 1], s));
+        this.targetScale = Math.max(this.zoomLevels()[0] * (this.homes ? 1 : 0.5), Math.min(ZOOM_LEVELS[ZOOM_LEVELS.length - 1], s));
         this._clamp();
     }
 
     /* One step along ZOOM_LEVELS from the current target; `anchor` is the screen point to keep still (the mouse for the wheel). */
     zoomStep(dir, anchor = null) {
-        const cur = this.targetScale;
+        const cur = this.targetScale, levels = this.zoomLevels();
         let next = cur;
-        if (dir > 0) next = ZOOM_LEVELS.find(z => z > cur + 1e-6) ?? ZOOM_LEVELS[ZOOM_LEVELS.length - 1];
-        else next = [...ZOOM_LEVELS].reverse().find(z => z < cur - 1e-6) ?? ZOOM_LEVELS[0];
+        if (dir > 0) next = levels.find(z => z > cur + 1e-6) ?? levels[levels.length - 1];
+        else next = [...levels].reverse().find(z => z < cur - 1e-6) ?? levels[0];
         if (next === cur) return false;
         this.targetScale = next;
         this.anchor = anchor;
@@ -165,8 +175,16 @@ export class WorldMapController extends BaseController {
 
     _clamp() {
         const b = this.explored && this.explored.bounds();
-        const x0 = Math.min(b ? b.minCol : this.player.x, this.player.x) - MARGIN_TILES, x1 = Math.max(b ? b.maxCol : this.player.x, this.player.x) + MARGIN_TILES;
-        const y0 = Math.min(b ? b.minRow : this.player.y, this.player.y) - MARGIN_TILES, y1 = Math.max(b ? b.maxRow : this.player.y, this.player.y) + MARGIN_TILES;
+        let x0 = Math.min(b ? b.minCol : this.player.x, this.player.x) - MARGIN_TILES, x1 = Math.max(b ? b.maxCol : this.player.x, this.player.x) + MARGIN_TILES;
+        let y0 = Math.min(b ? b.minRow : this.player.y, this.player.y) - MARGIN_TILES, y1 = Math.max(b ? b.maxRow : this.player.y, this.player.y) + MARGIN_TILES;
+        if (this.homes && this.scale < 1) {
+            // from far off the map reaches over every continent; and the further off, the less its middle can wander, until the whole of it is in the window
+            const far = Math.min(1, (1 - this.scale) / (1 - FAR_LEVELS[0])), at = [...this.homes.values()];
+            const span = (lo, hi, half) => { const a = lo + half * far, z = hi - half * far; return a < z ? [a, z] : [(lo + hi) / 2, (lo + hi) / 2]; };
+            const X = [...at.map(p => p[0] - HOME_ROOM), ...at.map(p => p[0] + HOME_ROOM)], Y = [...at.map(p => p[1] - HOME_ROOM / 2), ...at.map(p => p[1] + HOME_ROOM / 2)];
+            [x0, x1] = span(Math.min(x0, ...X), Math.max(x1, ...X), VIEW.w / 2 / this.scale);
+            [y0, y1] = span(Math.min(y0, ...Y), Math.max(y1, ...Y), VIEW.h / 2 / this.scale);
+        }
         this.cx = Math.max(x0, Math.min(x1, this.cx));
         this.cy = Math.max(y0, Math.min(y1, this.cy));
     }
@@ -462,7 +480,7 @@ export class WorldMapController extends BaseController {
             const x = sx(wp.col + 0.5), y = sy(wp.row + 1);
             if (x < VIEW.x - 20 || x > VIEW.x + VIEW.w + 20 || y < VIEW.y || y > VIEW.y + VIEW.h + 50) continue;
             banners.push({ wp, x, y });
-            hitboxes.push({ id: 'wp_' + wp.id, x: x - 22, y: y - 54, w: 44, h: 62, zIndex: 5 });
+            hitboxes.push({ id: 'wp_' + wp.id, x: x - 22, y: y - 64, w: 44, h: 72, zIndex: 5 });
         }
         // the pins in view (over the banners: a pin is small and put down on purpose)
         const pins = [];
@@ -495,6 +513,8 @@ export class WorldMapController extends BaseController {
 
         const hover = this._inView(this.mouse.x, this.mouse.y) && !this.hoveredHitboxId && this.inputMode === 'mouse' ? this.tileAt(this.mouse.x, this.mouse.y) : null;
         return {
+            homes: this.homes,
+            quest: this.quest && { ...this.quest, x: sx(this.quest.col + 0.5), y: sy(this.quest.row + 0.5) },
             worldManager: this.worldManager,
             explored: this.explored,
             interior: this.interior,

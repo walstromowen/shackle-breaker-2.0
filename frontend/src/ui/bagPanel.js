@@ -133,9 +133,10 @@ export function drawFramedPanel(ui, x, y, w, h, title, note = '') {
  * A row of tabs drawn as item pictures (a sword for gear, a tonic for the rest...), "ALL" in words, each with how many it holds beside it.
  * tabs: [{ id, label, icon, count }]; the hitbox of each is prefix + id ("BAG_GEAR"). Empty tabs are dimmed. Returns the y under the row.
  */
-export const TAB_ICON = 42;      // an icon tab's picture, always drawn at this size
+export const TAB_ICON = 64;      // an icon tab's picture, pixel for pixel (its cell on the item sheets)
+const ICON_ROOM = 52;            // the room it is given: a picture does not reach the edges of its cell
 export const TAB_ARROW_W = 30;   // the scroll arrows at the ends of a row that does not fit
-const TAB_GAP = 6, TAB_PAD = 12, COUNT_GAP = 8;
+const TAB_GAP = 6, TAB_PAD = 8, COUNT_GAP = 6;
 
 /* how far each row of icon tabs is scrolled, by hitbox prefix: { offset, active } (the open tab is scrolled into view when it changes) */
 const TAB_SCROLL = {};
@@ -176,7 +177,7 @@ export function drawIconTabs(ui, loader, focusId, hitboxes, tabs, activeId, pref
     const parts = tabs.map(t => {
         const def = t.icon && ItemDefinitions[t.icon];
         const count = String(t.count || 0);
-        ctx.font = UITheme.fonts.cardTitle; const labelW = def ? TAB_ICON : ctx.measureText(t.label.toUpperCase()).width;
+        ctx.font = UITheme.fonts.cardTitle; const labelW = def ? ICON_ROOM : ctx.measureText(t.label.toUpperCase()).width + 8;
         ctx.font = UITheme.fonts.cardMono; const countW = ctx.measureText(count).width;
         return { def, count, labelW, countW, need: Math.ceil(TAB_PAD + labelW + COUNT_GAP + Math.max(countW, twoDigits) + TAB_PAD) };
     });
@@ -214,7 +215,7 @@ export function drawIconTabs(ui, loader, focusId, hitboxes, tabs, activeId, pref
         if (!t.count && !active) ctx.globalAlpha = 0.4;
         // the picture (or ALL) and the count side by side, centred in the tab
         const gx = tx + Math.floor((tw - (p.labelW + COUNT_GAP + p.countW)) / 2), my = y + h / 2;
-        if (p.def) ui.drawItemIcon(loader, p.def, gx, Math.floor(my - TAB_ICON / 2), TAB_ICON, 64);
+        if (p.def) ui.drawItemIcon(loader, p.def, gx - (TAB_ICON - ICON_ROOM) / 2, Math.floor(my - TAB_ICON / 2), TAB_ICON, TAB_ICON);
         else ui.drawText(t.label.toUpperCase(), gx, my + 1, UITheme.fonts.cardTitle, active ? UITheme.colors.textHighlight : UITheme.colors.textMain, 'left', 'middle');
         ui.drawText(p.count, gx + p.labelW + COUNT_GAP, my + 2, UITheme.fonts.cardMono, active ? UITheme.colors.textHighlight : UITheme.colors.textMuted, 'left', 'middle');
         ctx.globalAlpha = prevAlpha;

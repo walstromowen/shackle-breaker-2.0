@@ -717,7 +717,7 @@ export class TooltipSystem {
         curY = this._drawSections(lineObj, tx, curY, bodyFont);
       } else if (lineObj.text) {
         this.ui.ctx.font = lineObj.font || bodyFont;
-        if (lineObj.icon) this._drawAbilityIcon(lineObj.icon, tx + this.PADDING, curY - 24, 30);
+        if (lineObj.icon) this._drawAbilityIcon(lineObj.icon, tx + this.PADDING - 1, curY - 25, 32);
         this.ui.drawText(lineObj.text, tx + this.PADDING + (lineObj.indent || 0), curY, lineObj.font || bodyFont, lineObj.color || UITheme.colors.textMain, "left");
         curY += lineHeight;
       }
@@ -811,7 +811,7 @@ export class TooltipSystem {
         const x = left + (i % 2) * colW;
         const by = rowY(cy, Math.floor(i / 2), ROW_H + 2);
         const textX = x + 40;
-        this._drawAbilityIcon(ab.icon, x, by - 25, 30);
+        this._drawAbilityIcon(ab.icon, x - 1, by - 26, 32);
         this.ui.drawText(ab.name, textX, by, font, ab.color, 'left', 'alphabetic', colW - 40 - 8);
       });
       cy += this._blockHeight(Math.ceil(lineObj.abilities.length / 2), ROW_H + 2);

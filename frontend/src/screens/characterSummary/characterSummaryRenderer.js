@@ -15,6 +15,7 @@ import { helpOptionsFor } from '../../../../shared/characters/statDescriptions.j
 import { gameState } from '../../../../shared/core/gameState.js';
 import { AbilitiesPanel } from './components/abilitiesPanel.js';
 import { menuTop } from '../../ui/menuTabs.js';
+import { SCREEN_FRAME } from '../../ui/screenLayout.js';
 
 export class CharacterSummaryRenderer {
   constructor(ctx, loader) {
@@ -31,7 +32,7 @@ export class CharacterSummaryRenderer {
     this.tooltipSystem = new TooltipSystem(this.ui, loader);
 
     this.hitboxes = [];
-    this.padding = 36;
+    this.padding = 20;   // inside the left panel
   }
 
   render(state) {
@@ -45,31 +46,23 @@ export class CharacterSummaryRenderer {
 
     this.ui.clearScreen(w, h);
 
-    // 2. Layout Calculations (3-Column Grid)
-    const leftW = Math.floor(w * 0.28);
-    const centerW = Math.floor(w * 0.44);
-    const rightW = w - leftW - centerW;
-
-    // 3. Draw Global Backgrounds & Borders
-    this.ui.drawColumn(0, 0, leftW, h, UITheme.colors.bgScale[0]);
-    this.ui.drawColumn(leftW, 0, centerW, h, UITheme.colors.bgScale[1]);
-    this.ui.drawColumn(leftW + centerW, 0, rightW, h, UITheme.colors.bgScale[0]);
-
-    // Delicate column dividers
-    this.ui.drawLine(leftW, 0, leftW, h, UITheme.colors.border, 1);
-    this.ui.drawLine(leftW + centerW, 0, leftW + centerW, h, UITheme.colors.border, 1);
+    // 2. Three panels side by side in the frame every menu screen fills (ui/screenLayout.js): what they can do | what they wear | the bag, and
+    // the hotbar under it. Out of the menu there is no row of tabs above them: the frame starts higher.
+    const F = SCREEN_FRAME, GAP = 16;
+    const top = menuTop() ? F.top : 48, panelH = F.bottom - top;
+    const leftW = 488, rightW = 488, centerW = F.w - leftW - rightW - GAP * 2;
+    const leftX = F.x, centerX0 = leftX + leftW + GAP, rightX = F.right - rightW;
+    this.ui.drawPanel(leftX, top, leftW, panelH);
+    this.ui.drawPanel(centerX0, top, centerW, panelH);
 
     if (!member) return;
 
     const stats = derivedStats || StatCalculator.calculate(member);
-    // the game menu's tabs along the top while it is open: every column starts under them
-    const top = menuTop() ? menuTop() - 16 : 0;   // (its bag panel then starts at y 88, like every menu screen's panels)
-    this.equipPanel.compact = !!top;
 
     // --- 4. Render Components ---
 
     // A. Left Column (Tabbed: Stats / Item Detail / Skills)
-    this.renderLeftColumn(state, leftW, h, member, stats, top);
+    this.renderLeftColumn(state, leftX, top, leftW, panelH, member, stats);
 
     // B. Center Column (Equipment & Vitals)
     this.equipPanel.render(
@@ -78,7 +71,7 @@ export class CharacterSummaryRenderer {
       state.slots,
       state.selectedSlotIndex,
       state.isChoosingItem,
-      leftW, top, centerW, h - top,
+      centerX0, top, centerW, panelH,
       this.hitboxes,
       state.heldItem,
       state.hoveredHitboxId,
@@ -88,8 +81,8 @@ export class CharacterSummaryRenderer {
 
     // --- ADD NAME EDITING OVERLAY ---
     if (isEditingName) {
-      const centerX = leftW + Math.floor(centerW / 2);
-      const nameY = top + 24 + 36;
+      const centerX = centerX0 + Math.floor(centerW / 2);
+      const nameY = top + 12 + 36;
 
       this.ctx.font = UITheme.fonts.header;
       const textWidth = this.ctx.measureText(nameInputValue).width;
@@ -103,15 +96,11 @@ export class CharacterSummaryRenderer {
     }
 
     // C. Right Column (the bag, in the shared bag look, and the hotbar under it)
-    const invX = leftW + centerW + 16;
-    const invY = 24 + top;
-    const invW = rightW - 32;
-
     this.invPanel.render(
       state.filteredInventory,
       state.inventoryIndex,
       state.isChoosingItem,
-      invX, invY, invW, h - invY - 16,
+      rightX, top, rightW, panelH,
       state,
       this.hitboxes
     );
@@ -121,7 +110,7 @@ export class CharacterSummaryRenderer {
     // ==========================================
 
     // D. Input Prompts
-    this._drawInputPrompts(state, leftW, centerW, h);
+    this._drawInputPrompts(state, centerX0 + Math.floor(centerW / 2), h);
 
     // E. Held Item (Floating Cursor)
     if (state.heldItem) {
@@ -206,14 +195,14 @@ export class CharacterSummaryRenderer {
     }
   }
 
-  renderLeftColumn(state, w, h, member, stats, top = 0) {
+  /** The left panel: its tabs (Stats, Insight, Skills) and the open one's content, inside the box x, top, w, h. */
+  renderLeftColumn(state, left, top, w, h, member, stats) {
     const { viewMode, hoveredHitboxId } = state;
-    const x = this.padding;
-    const y = this.padding + top;
+    const x = left + this.padding;
+    const y = top + this.padding;
     const contentW = w - (this.padding * 2);
 
-    // --- Tabs --- (a little shorter under the game menu's tabs, so the stats still clear the Back button)
-    const tabH = top ? 56 : 67;
+    const tabH = 56;
     const tabW = contentW / 3;
 
     // The open tab is "selected" (bar); the one under the mouse / keyboard cursor is "highlighted"
@@ -237,11 +226,11 @@ export class CharacterSummaryRenderer {
     drawTab("SKILLS", x + (tabW * 2), viewMode === 'ABILITIES', 'TAB_ABILITIES');
 
     // --- Panel Content ---
-    const contentY = y + tabH + (top ? 40 : 48);
-    const contentH = h - contentY - 172;   // the Back button owns the bottom-left corner (y 956 and down)
+    const contentY = y + tabH + 40;
+    const contentH = top + h - contentY - this.padding;
 
     if (viewMode === 'STATS') {
-      this.statsPanel.render(member, stats, x, contentY, contentW, !!top);
+      this.statsPanel.render(member, stats, x, contentY, contentW, true);
     } else if (viewMode === 'INSIGHT') {
       this.insightPanel.render(member, x, contentY, contentW, contentH, state, this.hitboxes);
     } else if (viewMode === 'ABILITIES') {
@@ -258,7 +247,7 @@ export class CharacterSummaryRenderer {
     if (!def) return;
 
     const iconSize = 64; // Sprite sheet cell size (upgraded from 32)
-    const drawSize = 77;
+    const drawSize = 64;
 
     const x = mouse.x - (drawSize / 2);
     const y = mouse.y - (drawSize / 2);
@@ -326,7 +315,7 @@ export class CharacterSummaryRenderer {
     this.hitboxes.push(...menuHitboxes.reverse());
   }
 
-  _drawInputPrompts(state, leftW, centerW, h) {
+  _drawInputPrompts(state, centerX, h) {
     let lines = [];
 
     if (state.isEditingName) {
@@ -355,15 +344,10 @@ export class CharacterSummaryRenderer {
       lines.push(row2.join("    "));
     }
 
-    const centerX = leftW + Math.floor(centerW / 2);
-
-    const flourishW = Math.min(720, centerW - 64);
-    this.ui.drawLineWithGothicFlourish(centerX - (flourishW / 2), h - 104, flourishW, UITheme.colors.borderHighlight);
-
-    const startY = h - (lines.length > 1 ? 64 : 44);
+    const startY = h - (lines.length > 1 ? 88 : 72);   // under the panels, level with the Back button
 
     lines.forEach((lineText, index) => {
-      this.ui.drawStyled('hint', lineText, centerX, startY + (index * 32), { maxWidth: centerW - 48 });
+      this.ui.drawStyled('hint', lineText, centerX, startY + (index * 32), { maxWidth: 1100 });
     });
   }
 

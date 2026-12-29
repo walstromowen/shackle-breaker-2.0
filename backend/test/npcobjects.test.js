@@ -110,7 +110,7 @@ test('they are no longer random encounters, and every way they leave the scene t
     assert.ok(!all('wounded_mutt').find(([s]) => s === 'walk_away')[1].some(r => r.type === 'DESTROY_OBJECT'));
 });
 
-test('the madman sees 5 tiles ahead, in a half circle the way he faces, and nothing behind; the zone fires once each time you come into it', () => {
+test('the madman sees 5 tiles ahead, in a cone the way he faces, and nothing beside or behind him; the zone fires once each time you come into it', () => {
     const madman = mapObjectFactory.create('MADMAN_NPC', 10, 10, BIOME_DEFINITIONS.PLAINS);
     const dog = mapObjectFactory.create('DOG_NPC', 20, 20, BIOME_DEFINITIONS.PLAINS);
     const objects = new Map([[madman, 0], [dog, 0]].map(([o]) => [`${o.col},${o.row}`, o]));
@@ -125,7 +125,7 @@ test('the madman sees 5 tiles ahead, in a half circle the way he faces, and noth
         for (let dy = -12; dy <= 12; dy++) {
             for (let dx = -12; dx <= 12; dx++) {
                 if (!dx && !dy) continue; // his own tile
-                const sees = -dy >= 0 && Math.hypot(dx, dy) <= 5;   // ahead of him (north, or level with him) and within 5
+                const sees = -dy > 0 && Math.abs(dx) <= -dy * 0.8 && Math.hypot(dx, dy) <= 5.5;   // north of him, about 40 degrees to either side, and within 5
                 assert.equal(zones(10 + dx, 10 + dy).has('10,10'), sees, `player at ${dx},${dy} from him`);
             }
         }
@@ -202,7 +202,8 @@ test('walls and solid things block their sight: a tree, a boulder or a cliff bet
         assert.ok(!sees(10, 4), 'beyond his 5 tiles: unseen');
         solid.set('10,8', tree);
         assert.ok(!sees(10, 6), 'a tree between: unseen');
-        assert.ok(sees(13, 8), 'off to the side of the tree: seen');
+        assert.ok(sees(12, 7), 'off to the side of the tree: seen');
+        assert.ok(!sees(13, 9), 'beside him, out of the cone: unseen');
         solid.set('10,8', flowers);
         assert.ok(sees(10, 6), 'flowers (walked over) block nothing');
         heights.set('10,8', 4);

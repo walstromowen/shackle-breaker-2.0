@@ -1,0 +1,27 @@
+// shared/story/encounterScale.js: how big an encounter's picture stands beside the hero. Whoever is met is drawn at twice its pixels, as the hero is
+// (encounterRenderer.js FIGURE), and so is whatever is as big as a person or bigger: a carriage, a vault door, a shrine, a cyclone. The things
+// below are smaller than that (a chest, a campfire, a gravestone, a key): drawn at their own pixels, so they stand to the hero as they should.
+
+/* sheet -> which of its cells ('col,row') */
+export const SMALL_THINGS = {
+    encounter_treasure_chest: ['0,0', '0,1', '1,0', '2,0', '3,0'],                 // the chest (shut, open, venting, burning) and the key; not the dark cloud
+    encounter_bonfire: ['0,0', '1,0', '0,2'],                                      // the fire, its embers, what was left by it; not who comes to it
+    encounter_old_gravestone: ['0,0', '1,0', '2,0', '3,0'],                        // the stone; not the spirit
+    encounter_mysterious_altar: ['0,1', '1,0', '1,1', '2,1'],                      // the altar block; not the whole shrine, nor who rises from it
+    encounter_catacomb_traps: ['0,0', '1,0', '2,0'],                               // the plate the darts come from; not the pit and the blades
+    encounter_aftermath: ['3,1'],                                                  // the officer's orders
+    encounter_prologue: ['0,1'],                                                   // the chains on the ground
+    poses_carriage: ['1,0', '2,0', '3,0', '5,0', '6,0'],                           // the hand, the ring, the journal, the strongbox, the seat
+};
+
+/** Is this encounter picture ({ sheet, col, row }) one of the small things? */
+export function isSmallThing(info) {
+    const cells = info && SMALL_THINGS[info.sheet];
+    return !!(cells && cells.includes(`${info.col || 0},${info.row || 0}`));
+}
+
+/** How many screen pixels each pixel of the picture takes: 1 for a small thing, 2 for the rest, 4 for a figure drawn small (a 64 px map sprite). */
+export function pictureScale(info) {
+    if (isSmallThing(info)) return 1;
+    return (info.size || 128) < 128 && !/^obj/.test(info.sheet) ? 4 : 2;   // (obj...: a map object, at the scale of the map figures it stands by, doubled)
+}

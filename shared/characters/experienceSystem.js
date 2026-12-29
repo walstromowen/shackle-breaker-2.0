@@ -32,6 +32,11 @@ export const ROLL_XP = { SHARE: 0.30, BASE_DC: 12, MAX_HARDNESS: 1.5 };
    back to the others instead of staying behind for good; the leader's share is unchanged. */
 export const CATCH_UP_XP = { PER_LEVEL: 0.25, MAX: 3 };
 
+/* Making things teaches a little: every craft and every upgrade gives each living party member a small share of what an enemy of the party's level
+   is worth, more for work that takes more material (a torch hardly anything, a suit of plate about a quarter of an enemy). The materials it eats
+   keep it from being a way to level up. */
+export const CRAFT_XP = { PER_MATERIAL: 0.02, MAX: 0.25 };
+
 export const ExperienceSystem = {
   /** About what an enemy of this level is worth in XP (see the note above). */
   enemyXp(level) {
@@ -66,6 +71,21 @@ export const ExperienceSystem = {
   rollXp(level, dc) {
     const hardness = Math.min(ROLL_XP.MAX_HARDNESS, Math.max(0, (dc || 0) / ROLL_XP.BASE_DC));
     return Math.round(this.getMaxXP(Math.max(1, level || 1)) * ROLL_XP.SHARE * hardness);
+  },
+
+  /** What crafting or upgrading with `materials` ({ id: how many }) is worth to a party whose highest level is `topLevel` (see CRAFT_XP). */
+  craftXp(materials, topLevel) {
+    const n = Object.values(materials || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+    return Math.max(1, Math.round(this.enemyXp(topLevel || 1) * Math.min(CRAFT_XP.MAX, Math.max(1, n) * CRAFT_XP.PER_MATERIAL)));
+  },
+
+  /** Hands it out to the living members (whoever is behind gets more, as from a fight): { xp: the leader's share, levelled: [names], text }. */
+  awardCraft(members, materials) {
+    const living = (members || []).filter(m => m && m.hp > 0);
+    if (!living.length) return { xp: 0, levelled: [], text: '' };
+    const top = Math.max(1, ...living.map(m => m.level || 1)), xp = this.craftXp(materials, top);
+    const levelled = living.filter(m => this.addXp(m, this.withCatchUp(xp, m.level, top))).map(m => m.name);
+    return { xp, levelled, text: ` +${xp} XP.${levelled.length ? ` Level up: ${levelled.join(', ')}!` : ''}` };
   },
 
   /** A reward written for the early game (an encounter's "5 XP") grows with the level, as an enemy's XP does: x1 at level 1, x20 at level 100. */

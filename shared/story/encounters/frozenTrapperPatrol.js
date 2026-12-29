@@ -1,6 +1,6 @@
 /* A Trapper on the Prowl (FROZEN_TRAPPER_PATROL in mapObjectDefinitions.js): one of the frozen trappers of the snowy mountains, gone shackled in the
    cold, still walking his trapline with his spear. A few walk the open snow (biomeDefinitions.js, the snowy mountains' rules). He sees 5 tiles ahead,
-   in a half circle the way he faces (`sight`), like the legionaries, the madmen and the Arc Knights.
+   in a cone the way he faces (`sight`), like the legionaries, the madmen and the Arc Knights.
 
      unseen      walked up to from behind (he has not seen you): his back. Assassinate him [DEX], distract him [INT], steal from him [DEX], switch who
                  goes first, or walk away. A failed roll and he turns on you.

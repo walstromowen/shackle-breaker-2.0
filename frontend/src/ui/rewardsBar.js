@@ -164,7 +164,7 @@ function drawItems(ui, loader, s, x, y, w, h, hits, hovered) {
     if (s.given > 0) notes.push({ text: s.given === 1 ? '1 item went to another player' : `${s.given} items went to the other players` });
     const room = h - notes.length * 32, gap = 8;
     const perRow = (size) => Math.floor((w + gap) / (size + gap));
-    const size = [64, 56, 44, 32, 24].find(z => items.length <= perRow(z) * Math.floor((room + gap) / (z + gap))) || 24;
+    const size = [64, 32].find(z => items.length <= perRow(z) * Math.floor((room + gap) / (z + gap))) || 32;   // (the pictures' own size, or half of it)
     items.forEach((it, i) => {
         const ix = x + (i % perRow(size)) * (size + gap), iy = y + Math.floor(i / perRow(size)) * (size + gap), id = `REWARD_ITEM_${i}`;
         ui.drawPanel(ix, iy, size, size, 'rgba(25, 23, 20, 0.8)', 'slot');

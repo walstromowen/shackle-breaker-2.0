@@ -45,3 +45,27 @@ export function realmLabels(spots, view = null) {
         return { realm, col, row, half: at.reduce((m, p) => Math.max(m, Math.abs(p[0] - col)), EACH) };
     });
 }
+
+/* Where each continent's name stands on a map of the whole world, seen or not: the place of its own land nearest the middle of all the land it has in a box
+   round the capital that every continent reaches into (tiles, from the capital). */
+const BOX = { x0: -2300, x1: 1900, y0: -1500, y1: 2500, step: 200 };
+const homesOf = new WeakMap();
+/** Realm -> [col, row], every continent there is; null in a world without its map (worldMap.js). */
+export function realmHomes(terrain) {
+    const map = terrain && terrain.map;
+    if (!map) return null;
+    if (homesOf.has(terrain)) return homesOf.get(terrain);
+    const land = new Map();
+    for (let y = BOX.y0; y <= BOX.y1; y += BOX.step) for (let x = BOX.x0; x <= BOX.x1; x += BOX.step) {
+        const col = map.centre.x + x, row = map.centre.y + y, realm = realmOf(terrain._naturalBiomeAt(col, row).id);
+        if (!realm) continue;
+        if (!land.has(realm)) land.set(realm, []);
+        land.get(realm).push([col, row]);
+    }
+    const homes = new Map([...land].map(([realm, at]) => {
+        const mx = at.reduce((s, p) => s + p[0], 0) / at.length, my = at.reduce((s, p) => s + p[1], 0) / at.length;
+        return [realm, at.reduce((b, p) => (Math.hypot(p[0] - mx, p[1] - my) < Math.hypot(b[0] - mx, b[1] - my) ? p : b))];
+    }));
+    homesOf.set(terrain, homes);
+    return homes;
+}

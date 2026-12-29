@@ -6,6 +6,7 @@ import { isCursed, drawCursedPortrait } from '../../ui/curseOverlay.js';
 import { portraitFrame } from '../../ui/animatedPortrait.js';
 import { StatusTips } from '../../ui/statusTooltip.js';
 import { menuTop } from '../../ui/menuTabs.js';
+import { SCREEN_FRAME } from '../../ui/screenLayout.js';
 
 export class PartyRenderer {
     constructor(ctx, loader) {
@@ -14,7 +15,7 @@ export class PartyRenderer {
         this.ui = new CanvasUI(ctx);
 
         this.layout = {
-            cardW: 600,
+            cardW: 592,
             cardH: 336,
             gapX: 24,
             gapY: 48,
@@ -180,7 +181,8 @@ export class PartyRenderer {
 
     getCardPosition(index, canvasWidth) {
         const COLS = 3;
-        const { cardW, cardH, gapX, gapY, startY } = this.layout;
+        const { cardW, cardH, gapX, gapY } = this.layout;
+        const startY = menuTop() ? SCREEN_FRAME.top : this.layout.startY;   // (in the game menu no title stands above the cards)
 
         const totalGridWidth = (COLS * cardW) + ((COLS - 1) * gapX);
         const startX = (canvasWidth - totalGridWidth) / 2;

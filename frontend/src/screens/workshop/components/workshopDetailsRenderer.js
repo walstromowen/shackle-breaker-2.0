@@ -448,7 +448,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
     _footerHeight(materials, currencyCost) {
         const btnH = 64;
         let footerH = 40 + 36;   // the heading (drawn on its baseline, 36 below the footer's top) and the line under it
-        footerH += Object.keys(materials).length * 60;
+        footerH += Object.keys(materials).length * 72;
         if (currencyCost > 0) footerH += 44;
         footerH += btnH + 24;
         return footerH;
@@ -477,7 +477,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
             const owned = ownedOf ? ownedOf(matId) : null; /* null = use the bag count */
             const playerHas = (owned !== null && owned !== undefined) ? owned : (inventoryItem ? inventoryItem.qty : 0);
             const hasEnough = playerHas >= amountNeeded;
-            const matSlotSize = 52;
+            const matSlotSize = 64;   // (the picture's own size)
             this.ui.drawPanel(x, materialsY, matSlotSize, matSlotSize, UITheme.colors.bgScale[1]);
             this.ui.drawRect(x, materialsY, matSlotSize, matSlotSize, UITheme.colors.border, false);
             this.drawIcon(matDef, x, materialsY, matSlotSize);

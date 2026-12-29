@@ -93,7 +93,7 @@ export function drawLoadingScreen(ctx, o) {
         ctx.fillRect(ix, y, ICON, ICON);
         // the icon (at boot its sheet may not have arrived yet: a small brass diamond keeps the frame from looking empty)
         const sheetsReady = loader && (typeof loader.isDone !== 'function' || loader.isDone());
-        const drawn = sheetsReady && ui.drawItemIcon(loader, splash.def, ix + 8, y + 8, ICON - 16);
+        const drawn = sheetsReady && ui.drawItemIcon(loader, splash.def, ix, y, ICON);
         if (!drawn) {
             const cx = W / 2, cy = y + ICON / 2, d = 9;
             ctx.fillStyle = BRASS;

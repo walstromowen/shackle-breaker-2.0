@@ -176,7 +176,7 @@ export class ShopRenderer {
         const def = ItemDefinitions[item.defId || item.id];
         if (!def) return;
 
-        const drawSize = 77;
+        const drawSize = 64;
         const x = mouse.x - (drawSize / 2);
         const y = mouse.y - (drawSize / 2);
 
@@ -184,7 +184,7 @@ export class ShopRenderer {
         this.ctx.globalAlpha = 0.85;
 
         this.ui.drawRect(x, y, drawSize, drawSize, "rgba(0,0,0,0.6)", true);
-        this._drawIcon(def, x + 6, y + 6);
+        this._drawIcon(def, x, y);
         this.ui.drawRect(x, y, drawSize, drawSize, UITheme.colors.borderHighlight, false);
 
         this.ctx.restore();

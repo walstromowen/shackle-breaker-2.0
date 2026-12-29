@@ -12,7 +12,7 @@ import { INSIGHT_ELEMENTS, INSIGHT_ITEMS, rankOf, maxRank, spellsOfRank, attackA
  * The mouse over a row shows what each rank teaches, what reading asks and what it adds (drawHover, called after everything else).
  */
 const ROW_H = 72;
-const ICON = 48;
+const ICON = 64;   // (the pictures' own size)
 const PIP = 14;
 
 const titleCase = (s) => s.charAt(0).toUpperCase() + s.slice(1);

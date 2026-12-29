@@ -1,6 +1,6 @@
 /* A Frozen Warrior on Watch (FROSTBITTEN_WARRIOR_PATROL in mapObjectDefinitions.js): one of the Frostbitten Warriors who hold the Panzerian war
    outposts (structures.js PANZERIAN_OUTPOST), walking the yard or the wall-walk in his horned plate, his hammer at his side. He sees 5 tiles ahead,
-   in a half circle the way he faces (`sight`), like the frozen trappers and the legionaries.
+   in a cone the way he faces (`sight`), like the frozen trappers and the legionaries.
 
      unseen      walked up to from behind (he has not seen you): his back. Assassinate him [DEX], distract him [INT], steal from him [DEX], switch
                  who goes first, or walk away. A failed roll and he turns on you.

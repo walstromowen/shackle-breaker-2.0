@@ -207,10 +207,10 @@ export class JournalRenderer {
             const half = width / 2;
             list.forEach((it, i) => {
                 const ix = left + (i % 2) * half, iy = cy - 32;
-                ui.drawPanel(ix, iy, 48, 48, 'rgba(0,0,0,0.5)');
-                draw(it, ix + 2, iy + 2, 44);
-                ui.drawText(it.name, ix + 60, cy, UITheme.fonts.body, UITheme.colors.textMain, 'left', 'alphabetic', half - 68);
-                if (i % 2 === 1 || i === list.length - 1) cy += 60;
+                ui.drawPanel(ix, iy, 64, 64, 'rgba(0,0,0,0.5)');
+                draw(it, ix, iy, 64);   // (the pictures' own size)
+                ui.drawText(it.name, ix + 76, cy + 8, UITheme.fonts.body, UITheme.colors.textMain, 'left', 'alphabetic', half - 84);
+                if (i % 2 === 1 || i === list.length - 1) cy += 76;
             });
         };
         const itemIcon = (it, ix, iy, sz) => ui.drawItemIcon(this.loader, ItemDefinitions[it.id], ix, iy, sz);
@@ -352,15 +352,15 @@ export class JournalRenderer {
 
     _renderRewardsList(ui, def, startX, startY, width) {
         let currentY = startY;
-        const iconSize = 48;
-        const rowHeight = 64;
+        const iconSize = 64;   // (the pictures' own size)
+        const rowHeight = 72;
         const sheet = this.loader.get(this.iconSheetId);
 
         const drawRewardRow = (label, amountText, customDraw = null) => {
             ui.drawPanel(startX, currentY, width, rowHeight, "rgba(0,0,0,0.4)");
-            ui.drawPanel(startX + 8, currentY + 8, iconSize, iconSize, "rgba(0,0,0,0.6)");
+            ui.drawPanel(startX + 4, currentY + 4, iconSize, iconSize, "rgba(0,0,0,0.6)");
 
-            if (customDraw) customDraw(startX + 8, currentY + 8, iconSize);
+            if (customDraw) customDraw(startX + 4, currentY + 4, iconSize);
 
             ui.drawStyled('body', label, startX + iconSize + 24, currentY + (rowHeight / 2) + 6);
             ui.drawStyled('value', amountText, startX + width - 16, currentY + (rowHeight / 2) + 6, { color: UITheme.colors.textHighlight, align: 'right' });

@@ -33,7 +33,7 @@ export class EquipmentPanel {
 
   render(member, stats, activeSlots, selectedIndex, isChoosingItem, x, y, w, h, hitboxes, heldItem, hoveredId = null, isEditingName = false, menuOpen = false) {
     const centerX = Math.floor(x + (w / 2));
-    let headerY = y + 24;
+    let headerY = y + 12;
     this.statRects = {};
 
     const actualLevel = this._getVal(stats.level) || this._getVal(member.level) || 1;
@@ -77,16 +77,15 @@ export class EquipmentPanel {
 
     this._drawVitals(member, stats, centerX, headerY + 153, x, w);   // (a line lower than it was: the covenant sits under the level)
 
-    const equipStartY = y + 228;
+    const equipStartY = y + 212;
     this._drawEquipmentLayout(member, activeSlots, selectedIndex, isChoosingItem, centerX, equipStartY, w, hitboxes, heldItem, hoveredId, menuOpen);
 
-    const traitsStartY = equipStartY + Math.max(this.PORTRAIT_SIZE, Math.ceil(activeSlots.length / 2) * this._slotPitch(activeSlots)) + (this.compact ? 44 : 60);
+    const traitsStartY = equipStartY + Math.max(this.PORTRAIT_SIZE, Math.ceil(activeSlots.length / 2) * this._slotPitch(activeSlots)) + 38;
     this._drawTraitBadges(member, x, traitsStartY, w, hitboxes, menuOpen ? null : hoveredId);
   }
 
   /* five slots a column (ten: two accessories and the ammo with the rest) are packed a little closer than four, to leave the traits their room */
-  /* compact (under the game menu's tabs): a little shorter still, so the traits clear the hint line at the bottom */
-  _slotHeight(slots) { return Math.ceil(slots.length / 2) > 4 ? (this.compact ? 92 : 100) : this.SLOT_HEIGHT; }
+  _slotHeight(slots) { return Math.ceil(slots.length / 2) > 4 ? 88 : this.SLOT_HEIGHT; }
   _slotPitch(slots) { return this._slotHeight(slots) + (Math.ceil(slots.length / 2) > 4 ? 4 : 10); }
 
   _drawVitals(member, stats, centerX, y, fullX, fullW) {
@@ -140,8 +139,8 @@ export class EquipmentPanel {
 
     const SLOT_H = this._slotHeight(activeSlots), PITCH = this._slotPitch(activeSlots);
     const drawSlot = (slotName, index, isLeft) => {
-      const slotW = Math.floor((w - this.PORTRAIT_SIZE - 62) / 2);
-      const slotX = isLeft ? (centerX - (this.PORTRAIT_SIZE / 2) - slotW - 19) : (centerX + (this.PORTRAIT_SIZE / 2) + 19);
+      const slotW = Math.floor((w - this.PORTRAIT_SIZE - 48) / 2);
+      const slotX = isLeft ? (centerX - (this.PORTRAIT_SIZE / 2) - slotW - 14) : (centerX + (this.PORTRAIT_SIZE / 2) + 14);
       const slotY = startY + (index * PITCH);
 
       const isOffhandSlot = slotName.toLowerCase().replace(/\s/g, '') === 'offhand';
@@ -218,11 +217,12 @@ export class EquipmentPanel {
 
       if (def) this._drawIcon(def, iconX, slotY + Math.round((SLOT_H - 77) / 2));
 
-      this.ui.drawStyled('cardLabel', SLOT_LABEL[slotName] || slotName.toUpperCase(), textX, slotY + 29, { align });
+      this.ui.drawStyled('cardLabel', SLOT_LABEL[slotName] || slotName.toUpperCase(), textX, slotY + (SLOT_H < this.SLOT_HEIGHT ? 27 : 29), { align });
 
       const nameLines = this.ui.getWrappedLines(itemName, textW, UITheme.fonts.cardSmall);
-      let nameY = slotY + (SLOT_H < this.SLOT_HEIGHT ? 56 : 58);
+      let nameY = slotY + (SLOT_H < this.SLOT_HEIGHT ? 53 : 58);
       if (nameLines.length === 1) nameY += 10;
+      const lineH = SLOT_H < this.SLOT_HEIGHT ? 24 : 29;
 
       nameLines.forEach((line, i) => {
         if (i < 2) {
@@ -232,7 +232,7 @@ export class EquipmentPanel {
           } else if (item) {
             color = UITheme.colors.textMain;
           }
-          this.ui.drawStyled('cardLabel', line, textX, nameY + (i * 29), { color, align });
+          this.ui.drawStyled('cardLabel', line, textX, nameY + (i * lineH), { color, align });
         }
       });
     };
@@ -248,7 +248,7 @@ export class EquipmentPanel {
     this.ui.drawLineWithGothicFlourish(centerX - 120, y + 19, 240, UITheme.colors.borderHighlight);
 
     let currentX = x + 72;
-    let currentY = y + 60;
+    let currentY = y + 36;
     const traits = member.traits || [];
 
     if (traits.length === 0) {
@@ -262,7 +262,7 @@ export class EquipmentPanel {
     const badgePadX = 36;
     const maxBadgeW = Math.max(120, w - 144);
     const gapX = 24;
-    const rowStep = 77;
+    const rowStep = 58, badgeH = 50;
 
     traits.forEach(traitId => {
       const def = TRAIT_DEFINITIONS[traitId] || { name: traitId };
@@ -291,13 +291,13 @@ export class EquipmentPanel {
         x: currentX,
         y: currentY,
         w: width,
-        h: 53,
+        h: badgeH,
         type: 'trait'
       });
 
-      this.ui.drawPanel(currentX, currentY, width, 53, UITheme.colors.bgScale[1]);
-      this.ui.drawStateBox(currentX, currentY, width, 53, traitFlags, { inset: true });
-      this.ui.drawText(label, currentX + width / 2, currentY + 34, badgeFont, this.ui.stateTextColor(traitFlags, UITheme.colors.textMain), "center", "middle");
+      this.ui.drawPanel(currentX, currentY, width, badgeH, UITheme.colors.bgScale[1]);
+      this.ui.drawStateBox(currentX, currentY, width, badgeH, traitFlags, { inset: true });
+      this.ui.drawText(label, currentX + width / 2, currentY + 32, badgeFont, this.ui.stateTextColor(traitFlags, UITheme.colors.textMain), "center", "middle");
 
       currentX += width + gapX;
     });

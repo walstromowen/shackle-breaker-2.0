@@ -461,12 +461,12 @@ export class CharacterCreatorRenderer {
 
     /** The things that come with a choice, as icons with their counts, ending at y = bottom. Returns where they start. `rects` gets each one's place. */
     _drawItems(ui, items, x, bottom, w, rects, { mouse, inputMode }) {
-        const size = 44, gap = 8, perRow = Math.floor((w + gap) / (size + gap)), rows = Math.ceil(items.length / perRow);
+        const size = 64, gap = 8, perRow = Math.floor((w + gap) / (size + gap)), rows = Math.ceil(items.length / perRow);
         const top = bottom - rows * (size + gap) + gap;
         items.forEach(({ def, qty }, i) => {
             const ix = x + (i % perRow) * (size + gap), iy = top + Math.floor(i / perRow) * (size + gap);
             ui.drawRect(ix, iy, size, size, 'rgba(0, 0, 0, 0.45)', true);
-            ui.drawItemIcon(this.loader, def, ix + 4, iy + 4, size - 8);
+            ui.drawItemIcon(this.loader, def, ix, iy, size);   // (its own size)
             const r = rects[`ITEM_${i}`] = { x: ix, y: iy, w: size, h: size, defId: def.id }, on = inputMode !== 'keyboard' && !!statAt({ r }, mouse);
             ui.drawRect(ix + 0.5, iy + 0.5, size - 1, size - 1, on ? UITheme.colors.states.highlightBorder : 'rgba(226, 218, 200, 0.14)', false);
             if (qty > 1) {

@@ -1,3 +1,4 @@
+import { drawQuestDiamond } from './questDiamond.js';
 import { gameState } from '../../../shared/core/gameState.js';
 import { multiplayerSession } from '../engine/multiplayerSession.js';
 import { multiplayerSocial } from '../engine/multiplayerSocial.js';
@@ -412,6 +413,14 @@ export class MinimapRenderer {
         ctx.fill();
         ctx.stroke();
         ctx.restore();
+
+        // the main quest's place (world/questMarkers.js): a golden diamond on it, or on the rim the way it lies
+        const quest = !inside && state.questTarget;
+        if (quest) {
+            const dx = (quest.col + 0.5 - px) * Z, dy = (quest.row + 0.5 - py) * Z, far = Math.hypot(dx, dy), rim = size / 2 - 5;
+            const out = round ? far > rim : Math.max(Math.abs(dx), Math.abs(dy)) > rim, k = out ? rim / (round ? far : Math.max(Math.abs(dx), Math.abs(dy))) : 1;
+            drawQuestDiamond(ctx, Math.round(mx + dx * k), Math.round(my + dy * k), 8);
+        }
 
         // the edge of the map: a thin dark line against the map, and for a circle a lighter ring round the frame
         ctx.save();

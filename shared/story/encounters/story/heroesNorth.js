@@ -296,7 +296,7 @@ export const outpostTaken = {
 };
 
 /* The iron hatch in the outpost's yard (HALLS_HATCH, walked onto). Before the outpost is taken it is only iron; after, Nikoli at its lock. */
-const HATCH_IMG = { sheet: "objHallsHatch", col: 0, row: 0 };
+const HATCH_IMG = { sheet: "objHallsHatch", col: 0, row: 0, size: 64 };
 const hatchTold = say(HATCH_IMG, "The Iron Hatch");
 export const hallsHatch = {
     id: "halls_hatch",

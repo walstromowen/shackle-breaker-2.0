@@ -166,7 +166,7 @@ test('Hide draws in the sight of patrols for a while, the ground shown with it; 
     learn(hero, 'hide');
     const patrol = { id: 'P', col: 10, row: 5, _facing: 'DOWN', interaction: { type: 'ENCOUNTER', id: 'legionary_patrol', sight: 5 } };
     Object.assign(wm, { objects: [patrol], getObject: (c, r) => (c === patrol.col && r === patrol.row ? patrol : null), getElevation: () => 0, isSolid: () => false });
-    const shown = () => { ow.updatePatrolSight(1); return new Set([...patrolSight.cells.values()].filter(c => c.on).map(c => `${c.c},${c.r}`)); };
+    const shown = () => { ow.updatePatrolSight(1); const lit = new Set(); for (let r = -2; r <= 14; r++) for (let c = 0; c <= 20; c++) if (patrolSight.covers(c, r)) lit.add(`${c},${r}`); return lit; };
     const seenAt = (c, r) => { Object.assign(gameState.player, { col: c, row: r }); return ow.findEncounterZones(c, r).size > 0; };
     const agree = (why) => {   // what is shown is what counts, cell for cell
         const lit = shown();
@@ -187,7 +187,7 @@ test('Hide draws in the sight of patrols for a while, the ground shown with it; 
     assert.equal(agree('after'), open);
     patrol.interaction = { type: 'ENCOUNTER', id: 'x', triggerRadius: 2 };
     ow.updatePatrolSight(1);
-    assert.equal(patrolSight.cells.size, 0, 'no eyes: nothing to show');
+    assert.equal(patrolSight.cones.size, 0, 'no eyes: nothing to show');
 });
 
 test('an encounter choice made with an ability: only for who knows it and can pay, and it costs them that', () => {

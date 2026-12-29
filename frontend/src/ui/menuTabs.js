@@ -6,6 +6,7 @@
 // the screens only keep the space above MENU_BAR.bottom free while the menu is open (menuTop()).
 import { UITheme } from './UITheme.js';
 import { drawInterfaceIcon } from './statIcons.js';
+import { SCREEN_FRAME } from './screenLayout.js';
 
 /* (each tab's badge is the interface icon of its id) */
 export const MENU_TABS = [
@@ -20,12 +21,6 @@ export const MENU_TABS = [
 
 /* The row of tabs along the top of the screen. A menu screen keeps everything below `bottom` while the menu is open. */
 export const MENU_BAR = { y: 10, h: 52, gap: 10, bottom: 80 };
-
-/* The row runs edge to edge with each screen's own panels: [left, right] margins of the tab that is open (the character screen's columns
-   reach further right than left: its bag panel stops 16 px from the edge). */
-export const MENU_EDGES = {
-    party: [36, 36], character: [36, 16], levelup: [48, 48], journal: [48, 48], map: [48, 48], crafting: [32, 32], system: [48, 48]
-};
 
 /* A tab with something waiting (a point to spend, a quest to hand in) glows gold, fading slowly in and out over this many seconds. */
 export const PULSE_SECONDS = 2.6;
@@ -67,11 +62,11 @@ export function menuTabNeed(tab, measure) {
     return TAB_PAD + MENU_ICON + ICON_GAP + measure(tab.label.toUpperCase()) + TAB_PAD;
 }
 
-/** Where each tab is drawn on a canvas `width` wide, the row flush with the open screen's panels: [{ ...tab, x, y, w, h, hitId }].
+/** Where each tab is drawn on a canvas `width` wide, the row flush with every menu screen's panels (screenLayout.js SCREEN_FRAME): [{ ...tab, x, y, w, h, hitId }].
  *  Every tab is the same width, whatever its label (within a pixel of rounding). */
-export function menuTabRects(width, active = null) {
+export function menuTabRects(width) {
     const { y, h, gap } = MENU_BAR;
-    const [left, right] = MENU_EDGES[active] || [48, 48];
+    const left = SCREEN_FRAME.x, right = left;
     const n = MENU_TABS.length;
     const w = (width - left - right - gap * (n - 1)) / n;
     return MENU_TABS.map((t, i) => {
@@ -101,7 +96,7 @@ export function drawMenuTabs(ui, loader, opts = {}) {
     const widthOf = {};
     for (const t of MENU_TABS) widthOf[t.id] = ctx.measureText(t.label.toUpperCase()).width;
     ctx.restore();
-    const rects = menuTabRects(ctx.canvas.width, active);
+    const rects = menuTabRects(ctx.canvas.width);
     // a band behind the row (filling the gaps), so it reads as one bar over whatever the screen drew underneath
     const first = rects[0], last = rects[rects.length - 1];
     ui.drawRect(first.x, MENU_BAR.y, last.x + last.w - first.x, MENU_BAR.h, 'rgba(10, 11, 14, 0.92)', true);

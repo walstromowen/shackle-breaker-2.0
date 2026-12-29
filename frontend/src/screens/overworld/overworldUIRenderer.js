@@ -3,6 +3,7 @@ import { UITheme } from '../../ui/UITheme.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { MinimapRenderer } from '../../ui/minimapRenderer.js';
+import { drawQuestDiamond, drawQuestWords } from '../../ui/questDiamond.js';
 import { WorldStatusPlaque, plaqueRect } from './worldStatusPlaque.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { DEV_FLAGS } from '../../../../shared/core/devCommands.js';
@@ -44,6 +45,9 @@ export class OverworldUIRenderer {
 
         // the dev console's /radius: the party pull radius round the player (a party member inside it is pulled into a fight or encounter I start)
         if (DEV_FLAGS.showPullRadius && camera) this.drawPullRadius(ctx, ui, camera);
+
+        // the way to the main quest's place (under everything else on the screen)
+        if (state && state.questTarget && camera) this.drawQuestWay(ctx, state.questTarget, camera);
 
         // --- Minimap (bottom-left). Needs state.worldManager and state.camera from the controller ---
         if (state && state.worldManager) {
@@ -395,6 +399,27 @@ export class OverworldUIRenderer {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
         ctx.fillRect(W / 2 - tw / 2, ly - 30, tw, 42);
         ui.drawText(text, W / 2, ly, UITheme.fonts.bold, '#9fe6ff', 'center');
+    }
+
+    /* The main quest's place (world/questMarkers.js): a golden diamond bobbing over it when it is in view, otherwise at the edge of a wide oval round the
+       middle of the screen (inside the minimap, the hotbar and the quest list) with a point beside it the way it lies, what it is, and how far. */
+    drawQuestWay(ctx, quest, camera) {
+        const { GAME_SCALE, TILE_SIZE: T } = this.config, W = ctx.canvas.width, H = ctx.canvas.height, scale = GAME_SCALE * (W / 800);
+        const x = (quest.col * T - camera.x) * scale + W / 2, y = (quest.row * T - camera.y) * scale + H / 2;
+        const dx = x - W / 2, dy = y - H / 2, rx = W * 0.37, ry = H * 0.32, far = Math.hypot(dx / rx, dy / ry);
+        const tiles = Math.round(Math.hypot(dx, dy) / (T * scale));
+        if (far <= 1) {
+            if (tiles < 2) return;   // (there)
+            const at = y - T * scale * 1.6 + Math.sin(performance.now() * 0.004) * 6;
+            drawQuestDiamond(ctx, x, at, 13);
+            return;
+        }
+        const ex = W / 2 + dx / far, ey = H / 2 + dy / far, a = Math.atan2(dy, dx);
+        drawQuestDiamond(ctx, ex, ey, 14, a);
+        // the words on the side of it that has room: under it, or over it when it points down
+        const down = dy > 0 && Math.abs(dy) > Math.abs(dx) * 0.5, s = down ? -1 : 1;
+        drawQuestWords(ctx, quest.label, ex, ey + s * (down ? 58 : 38), UITheme.font(20, { bold: true }));
+        drawQuestWords(ctx, `${tiles} tiles`, ex, ey + s * (down ? 34 : 62), UITheme.font(18), 'center', '#f2ead8');
     }
 
     /* The key prompt ("SPACE  Enter"), bottom right; `bottom` is where its lower edge goes (on top of the status plaque). Returns its top edge. */

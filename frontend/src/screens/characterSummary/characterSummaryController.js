@@ -17,6 +17,7 @@ import { ItemUpgradeSystem } from '../../../../shared/items/itemUpgradeSystem.js
 import { CharacterSummaryLogic } from './characterSummaryLogic.js';
 import { BAG_TABS, filterBag, bagTabs } from '../../ui/bagPanel.js';
 import { makeNotice, noticeView } from '../../ui/notice.js';
+import { ExperienceSystem } from '../../../../shared/characters/experienceSystem.js';
 import { shortfall } from '../../../../shared/items/shortfall.js';
 
 // This screen's own keys, on top of the shared ones (arrows / WASD, Enter / Space, Esc / Backspace / Tab)
@@ -611,9 +612,10 @@ export class CharacterSummaryController extends BaseController {
 
     /** Upgrades a piece of gear here and now (ItemUpgradeSystem), or says what the party is short of. */
     _upgrade(item) {
+        const { materials } = item.nextUpgradeCost || {};
         if (ItemUpgradeSystem.upgradeItem(item)) {
             this.playSfx(UI_SFX.pickup, 0.8, 1.2);
-            this.showNotice(`${item.name} is now level ${item.level}.`, 'success');
+            this.showNotice(`${item.name} is now level ${item.level}.${ExperienceSystem.awardCraft(gameState.party.members, materials).text}`, 'success');
             if (this.logic.refresh) this.logic.refresh();
             return;
         }

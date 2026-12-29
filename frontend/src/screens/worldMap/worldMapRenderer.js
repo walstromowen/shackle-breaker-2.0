@@ -1,8 +1,9 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { drawNotice } from '../../ui/notice.js';
+import { drawQuestDiamond, drawQuestWords } from '../../ui/questDiamond.js';
 import { MinimapRenderer } from '../../ui/minimapRenderer.js';
-import { BLOCK } from '../../../../shared/world/exploredMap.js';
+import { BLOCK, REGION } from '../../../../shared/world/exploredMap.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
 import { formatDuration, ORIGINS, waypointOrigin } from '../../../../shared/world/waypoints.js';
@@ -126,7 +127,14 @@ export class WorldMapRenderer {
             const ver = (wm.terrain && wm.terrain.overrideVersion) || 0;
             const c0 = Math.floor(left / CHUNK), c1 = Math.floor(right / CHUNK), r0 = Math.floor(top / CHUNK), r1 = Math.floor(bottom / CHUNK);
             const todo = [];
-            for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) todo.push([c, r]);
+            const add = (c, r) => { if (c >= c0 && c <= c1 && r >= r0 && r <= r1) todo.push([c, r]); };
+            // (of the world only the regions something was seen in: from far off the window holds a hundred thousand chunks, nearly all unknown)
+            const RC = REGION * BLOCK / CHUNK;
+            if (explored.regions) for (const key of explored.regions.keys()) {
+                const [rx, ry] = key.split(',').map(Number);
+                if (rx * RC > c1 || rx * RC + RC <= c0 || ry * RC > r1 || ry * RC + RC <= r0) continue;
+                for (let r = 0; r < RC; r++) for (let c = 0; c < RC; c++) add(rx * RC + c, ry * RC + r);
+            } else for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) add(c, r);
             const mcx = cx / CHUNK, mcy = cy / CHUNK;
             todo.sort((a, b) => Math.hypot(a[0] + 0.5 - mcx, a[1] + 0.5 - mcy) - Math.hypot(b[0] + 0.5 - mcx, b[1] + 0.5 - mcy));
             const deadline = performance.now() + BUDGET_MS;
@@ -156,10 +164,11 @@ export class WorldMapRenderer {
             }
         }
 
-        if (wm && explored && !state.interior) this._continents(ctx, wm, explored, sx, sy, scale, { left, right, top, bottom });
+        if (wm && explored && !state.interior) this._continents(ctx, wm, explored, sx, sy, scale, { left, right, top, bottom }, state.homes);
         this._banners(ctx, state);
         this._pins(ctx, state, scale);
         this._graves(ctx, sx, sy, scale);
+        this._quest(ctx, state);
         this._others(ctx, sx, sy, scale);
         this._party(ctx, sx(player.x), sy(player.y), player.direction, scale);
         ctx.restore();
@@ -192,8 +201,9 @@ export class WorldMapRenderer {
     }
 
     /* The continents' names (world/realms.js) across what the party has seen of them, in wide capitals as on an old chart: plain from far off, gone close to. A
-       name keeps to the land in view and glides after it; where two would run into each other the one less seen is left out. */
-    _continents(ctx, wm, explored, sx, sy, scale, view) {
+       name keeps to the land in view and glides after it; where two would run into each other the one less seen is left out. From further off than a pixel a tile
+       every continent is named, at its own place (realms.js realmHomes): one the party has not been to more faintly. */
+    _continents(ctx, wm, explored, sx, sy, scale, view, homes) {
         const alpha = Math.min(0.78, (8 - scale) / 4);
         if (alpha <= 0 || !wm.terrain || !explored.regions) return;
         let q = this._realms;
@@ -205,31 +215,36 @@ export class WorldMapRenderer {
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-        const list = realmLabels(q.spots, view);
+        let list = realmLabels(q.spots, view);
+        if (homes && scale < 0.99) {
+            const far = [...homes].map(([realm, [col, row]]) => ({ realm, col, row, half: 0, faint: !q.spots.has(realm) }));
+            list = scale < 0.6 ? far : [...list, ...far.filter((f) => !list.some((l) => l.realm === f.realm))];
+        }
         for (const realm of [...q.at.keys()]) if (!list.some((l) => l.realm === realm)) q.at.delete(realm);   // (out of view: next time it is simply there)
-        for (const { realm, col, row, half } of list) {
+        for (const { realm, col, row, half, faint } of list) {
             const at = q.at.get(realm) || { col, row, half };
             for (const [k, v] of [['col', col], ['row', row], ['half', half]]) at[k] += (v - at[k]) * 0.12;
             q.at.set(realm, at);
-            const px = Math.round(Math.max(32, Math.min(62, at.half * scale * 0.16))), x = sx(at.col), y = sy(at.row);
+            const px = Math.round(Math.max(scale < 0.99 ? 30 : 32, Math.min(62, at.half * scale * 0.16))), x = sx(at.col), y = sy(at.row);
             ctx.font = `600 ${px}px "Cormorant Garamond", "Cormorant", Georgia, serif`;
             if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(px * 0.24)}px`;
             const text = realm.name.toUpperCase(), w = ctx.measureText(text).width / 2 + 12, h = px / 2 + 6;
             if (placed.some((p) => Math.abs(p.x - x) < p.w + w && Math.abs(p.y - y) < p.h + h)) continue;
             placed.push({ x, y, w, h });
             ctx.lineWidth = Math.max(5, px * 0.14); ctx.strokeStyle = 'rgba(10, 9, 8, 0.8)'; ctx.fillStyle = '#f2e6c8';
+            ctx.globalAlpha = faint ? alpha * 0.55 : alpha;
             ctx.strokeText(text, x, y); ctx.fillText(text, x, y);
         }
         ctx.restore();
     }
 
-    /* The waypoint banners: the banner sprite of the origin that planted it (its first frame) standing on its tile at any zoom; the picked one is bigger and ringed. */
+    /* The waypoint banners: the banner sprite of the origin that planted it (its first frame) standing on its tile at any zoom; at its own size, or from far off at half of it; the picked one is ringed. */
     _banners(ctx, state) {
         const get = (key) => (this.loader && this.loader.get ? this.loader.get(key) : null);
         for (const { wp, x, y } of state.banners || []) {
             const img = get(ORIGINS[waypointOrigin(wp)].sheet);
             const picked = state.selectedWaypoint && state.selectedWaypoint.id === wp.id;
-            const w = picked ? 30 : 22, h = w * 2;
+            const w = picked || state.scale >= 1 ? 32 : 16, h = w * 2;
             ctx.save();
             if (picked) {
                 ctx.strokeStyle = `rgba(255, 210, 90, ${0.55 + (Math.sin(performance.now() * 0.005) + 1) * 0.2})`;
@@ -253,6 +268,16 @@ export class WorldMapRenderer {
             }
             ctx.restore();
         }
+    }
+
+    /* The main quest's place (world/questMarkers.js), on land seen or not: a golden diamond with its words; out of the window, on its edge the way it lies. */
+    _quest(ctx, state) {
+        const q = state.quest;
+        if (!q) return;
+        const m = 34, x = Math.max(VIEW.x + m, Math.min(VIEW.x + VIEW.w - m, q.x)), y = Math.max(VIEW.y + m, Math.min(VIEW.y + VIEW.h - m, q.y)), out = x !== q.x || y !== q.y;
+        drawQuestDiamond(ctx, x, y, 12 + (out ? 0 : Math.sin(performance.now() * 0.004)), out ? Math.atan2(q.y - y, q.x - x) : null);
+        const left = x < VIEW.x + 200, right = x > VIEW.x + VIEW.w - 200;
+        drawQuestWords(ctx, q.label, left ? x + 32 : right ? x - 32 : x, left || right ? y : y > VIEW.y + 90 ? y - 34 : y + 36, UITheme.font(20, { bold: true }), left ? 'left' : right ? 'right' : 'center');
     }
 
     /* The player's pins (world/mapMarkers.js): a coloured drop standing on its tile, its number on it once the map is near enough; the picked one ringed and named. */
@@ -420,7 +445,7 @@ export class WorldMapRenderer {
 
     /* A faint line every 64 tiles, so panning shows movement even over unknown ground. */
     _grid(ctx, sx, sy, left, right, top, bottom, scale) {
-        const step = scale >= 2 ? 64 : 256;
+        const step = scale >= 2 ? 64 : scale >= 0.6 ? 256 : 512;
         ctx.save();
         ctx.strokeStyle = 'rgba(168, 146, 112, 0.07)';
         ctx.lineWidth = 1;

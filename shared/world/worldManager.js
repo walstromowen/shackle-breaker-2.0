@@ -1137,8 +1137,8 @@ export class WorldManager {
         if (w.isInterior || !w.mentorasCamp || !storyHas('council_held')) { if (!w.isInterior) { noteOutpostGate(null); noteOutpostRect(null); noteOutpostGarrison(null); } return null; }
         const at = this._campOutpost();
         if (!at) { noteOutpostGate(null); noteOutpostRect(null); noteOutpostGarrison(null); return null; }
-        const { site, plan, ox, oy } = at, mid = plan.w >> 1;
-        const gate = [ox + mid - 1, oy + plan.h];
+        const { site, plan, ox, oy } = at;
+        const gate = this.campOutpostGate(at);
         noteOutpostGate(gate);
         // the siege (story/storyAmbush.js): its walls, and how many of its garrison still stand (the war beast comes when none do)
         noteOutpostRect([ox, oy, ox + plan.w - 1, oy + plan.h - 1]);
@@ -1157,6 +1157,14 @@ export class WorldManager {
         if (stormed && !this._garrisonCleared) { this._garrisonCleared = true; this._clearGarrison(site); }
         return { gate, hatch: hatch && hatch.every(Number.isFinite) ? hatch : null };
     }
+    /** The gate of that outpost: [col, row] of the forecourt cell before it, or null (world/questMarkers.js too). */
+    campOutpostGate(at = this._campOutpost()) { return at ? [at.ox + (at.plan.w >> 1) - 1, at.oy + at.plan.h] : null; }
+    /** Act IV: where the next of it is in Namuh, [col, row] or null (its pin, and world/questMarkers.js). */
+    namuhNext(p = storyHas('namuh_reached') ? namuhPlaces(this.terrain) : null) {
+        if (!p) return null;
+        return storyHas('namuh_left') ? p.outside.slab : storyHas('namuh_told') ? p.gate.slab : storyHas('namuh_well_lit') ? p.hollow.fire : storyHas('namuh_found') ? p.village.well
+            : storyHas('namuh_mourned') ? p.hollow.fire : storyHas('namuh_woken') ? p.village.well : null;
+    }
     /** Act IV: Namuh's places told to story/storyAmbush.js (their scenes spring on coming near), and the next of them pinned on the map, in gold; once
      *  the way through the Glass Glacier is open, its slab on the forest's side keeps the pin. Called on every return to the overworld (SceneManager). */
     noticeNamuh() {
@@ -1164,8 +1172,7 @@ export class WorldManager {
         const p = storyHas('namuh_reached') ? namuhPlaces(this.terrain) : null;
         if (!p) { noteNamuh(null); return null; }
         noteNamuh({ village: p.village.well, hollow: p.hollow.fire, gate: p.gate.slab, outside: p.outside.slab });
-        const at = storyHas('namuh_left') ? p.outside.slab : storyHas('namuh_told') ? p.gate.slab : storyHas('namuh_well_lit') ? p.hollow.fire : storyHas('namuh_found') ? p.village.well
-            : storyHas('namuh_mourned') ? p.hollow.fire : storyHas('namuh_woken') ? p.village.well : null;
+        const at = this.namuhNext(p);
         const pins = getMarkers().filter((m) => !m.map && m.label === NAMUH_LABEL);
         for (const m of pins) if (!at || m.col !== at[0] || m.row !== at[1]) removeMarker(m.id);
         if (at && !getMarkers().some((m) => !m.map && m.col === at[0] && m.row === at[1])) { const m = addMarker(at[0], at[1], { color: 'gold' }); if (m) m.label = NAMUH_LABEL; }

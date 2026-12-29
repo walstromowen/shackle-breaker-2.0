@@ -851,8 +851,7 @@ export const ENTITY_DEFINITIONS = {
         ...BASE_ENTITY,
         name: "Glass Golem",
         level: 1,
-        frameSize: 192,                  // tools/art/battleFoes.py: 32 frames, facing the party
-        battlePortraitFramesFront: 32,
+        battlePortraitFramesFront: 32,   // tools/art/battleFoes.py: 32 frames, facing the party
         spritePortrait: "glassGolemPortrait",
         crySound: "glassGolemCry",           // slabs of glass grinding (tools/voice/makeGlassGolemCry.sh)
         deathSound: "glassShatterSfx",       // and all of it coming down (tools/voice/makeGlassSfx.py)

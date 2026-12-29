@@ -329,7 +329,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     DEER: { sheet: 'objDeer', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'wild_hunt', triggerRadius: 5 } },
     DOG_NPC: { ...npcBody('DOG'), interaction: { type: 'ENCOUNTER', id: 'wounded_mutt' } },
     // the madmen wander about where they stand, and stop now and then, as if listening, looking about (WorldManager.tickWanderers).
-    // He sees 5 tiles ahead of him, in a half circle the way he faces (`sight`): step into it and he has seen you, and it is the fight
+    // He sees 5 tiles ahead of him, in a cone the way he faces (`sight`): step into it and he has seen you, and it is the fight
     // (seenId: madman_spots_you). Behind him he sees nothing: walk up and interact with him to come upon A Disturbing Sight, with the chances a sneak gives
     MADMAN_NPC: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'a_disturbing_sight', seenId: 'madman_spots_you', sight: 5 },
         wander: { radius: 3, stepMs: [1100, 1500], pauseChance: 0.35, pauseMs: [1500, 4500], waypoints: 5 } },
@@ -353,24 +353,24 @@ export const MAP_OBJECTS_DEFINITIONS = {
     ARC_KNIGHT_NPC_LEFT: { ...npcBody('ARC_KNIGHT', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'arc_knight', triggerRadius: 1 } },     // a gate in the east fence
     ARC_KNIGHT_NPC_RIGHT: { ...npcBody('ARC_KNIGHT', 'RIGHT'), interaction: { type: 'ENCOUNTER', id: 'arc_knight', triggerRadius: 1 } },   // a gate in the west fence
     // act 2: Arc Knights on patrol, rare, out in the plains (biomeDefinitions.js, minAct 2): they walk with a purpose, and they see 5 tiles ahead,
-    // in a half circle the way they face (`sight`): seen, it is the fight (story/encounters/story/arcKnight.js arcKnightPatrol)
+    // in a cone the way they face (`sight`): seen, it is the fight (story/encounters/story/arcKnight.js arcKnightPatrol)
     ARC_KNIGHT_PATROL: { ...npcBody('ARC_KNIGHT', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'arc_knight_patrol', sight: 5 },
         wander: { radius: 6, stepMs: [800, 1000], pauseChance: 0.1, pauseMs: [900, 2200], straight: 0.75, waypoints: 4 } },
     // a grizzly, rare, out in the plains and the snowy mountains (biomeDefinitions.js): it keeps to its patch, a slow step or two about where it
-    // stands and long stops to grub at the roots; it sees 5 tiles ahead, in a half circle the way it faces (`sight`), and seeing you starts
+    // stands and long stops to grub at the roots; it sees 5 tiles ahead, in a cone the way it faces (`sight`), and seeing you starts
     // "A Grizzly" (story/encounters/bearPatrol.js)
     // a legionary of the old garrison, gone shackled and still walking his round: one in every village (villagePlanner.js), a few down the lanes of
-    // every castle (castleLayout.js). He sees 5 tiles ahead, in a half circle the way he faces (`sight`): seen, it is the fight (legionary_spots_you);
+    // every castle (castleLayout.js). He sees 5 tiles ahead, in a cone the way he faces (`sight`): seen, it is the fight (legionary_spots_you);
     // walked up to from behind, "A Legionary on Patrol" (story/encounters/legionaryPatrol.js): assassinate, distract, steal, or walk away
     LEGIONARY_PATROL: { ...npcBody('LEGIONARY', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'legionary_patrol', seenId: 'legionary_spots_you', sight: 5 },
         wander: { radius: 6, stepMs: [900, 1200], pauseChance: 0.2, pauseMs: [1200, 3200], straight: 0.75, waypoints: 4 } },
     // a frozen trapper walking his trapline in the open snow of the mountains (biomeDefinitions.js, the snowy mountains' rules). He sees 5 tiles ahead, in a
-    // half circle the way he faces (`sight`): seen, it is the fight (frozen_trapper_spots_you); walked up to from behind, "A Trapper on the Prowl"
+    // cone the way he faces (`sight`): seen, it is the fight (frozen_trapper_spots_you); walked up to from behind, "A Trapper on the Prowl"
     // (story/encounters/frozenTrapperPatrol.js): assassinate, distract, steal, or walk away. Like every patrol, back with each new act (world/patrols.js)
     FROZEN_TRAPPER_PATROL: { ...npcBody('FROZEN_TRAPPER', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'frozen_trapper_patrol', seenId: 'frozen_trapper_spots_you', sight: 5 },
         wander: { radius: 6, stepMs: [850, 1150], pauseChance: 0.25, pauseMs: [1200, 3500], straight: 0.6, waypoints: 5 } },
     // a frozen warrior of a Panzerian outpost's garrison (structures.js PANZERIAN_OUTPOST), walking the yard or the wall-walk. He sees 5 tiles ahead,
-    // in a half circle the way he faces (`sight`): seen, it is the fight (frostbitten_warrior_spots_you); walked up to from behind, "A Frozen Warrior on
+    // in a cone the way he faces (`sight`): seen, it is the fight (frostbitten_warrior_spots_you); walked up to from behind, "A Frozen Warrior on
     // Watch" (story/encounters/outpostSentry.js). Slow and heavy on his round. Like every patrol, back with each new act (world/patrols.js)
     FROSTBITTEN_WARRIOR_PATROL: { ...npcBody('FROSTBITTEN_WARRIOR', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'frostbitten_warrior_patrol', seenId: 'frostbitten_warrior_spots_you', sight: 5 },
         wander: { radius: 6, stepMs: [1000, 1300], pauseChance: 0.25, pauseMs: [1500, 3500], straight: 0.7, waypoints: 4 } },

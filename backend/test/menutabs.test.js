@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { iconCell } from '../../frontend/src/ui/statIcons.js';
 import fs from 'node:fs';
-import { MENU_TABS, MENU_ICON, MENU_BAR, MENU_EDGES, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects, menuTabNeed, pulseLevel, PULSE_SECONDS } from '../../frontend/src/ui/menuTabs.js';
+import { SCREEN_FRAME } from '../../frontend/src/ui/screenLayout.js';
+import { MENU_TABS, MENU_ICON, MENU_BAR, MenuHub, menuTop, menuTabFor, stepMenuTab, menuTabRects, menuTabNeed, pulseLevel, PULSE_SECONDS } from '../../frontend/src/ui/menuTabs.js';
 
 const src = (p) => fs.readFileSync(new URL('../../frontend/src/' + p, import.meta.url), 'utf8');
 
@@ -13,9 +14,8 @@ test('seven tabs, in one row across the top of a 1920-wide screen, each with its
     assert.equal(new Set(MENU_TABS.map(t => { const c = iconCell(t.id, MENU_ICON); return `${c.col},${c.row}`; })).size, MENU_TABS.length, 'no two tabs share an icon');
     for (const tab of MENU_TABS) {
         const rects = menuTabRects(1920, tab.id);
-        const [left, right] = MENU_EDGES[tab.id];
-        assert.equal(rects[0].x, left, `the row starts flush with ${tab.id}'s left panel`);
-        assert.equal(rects.at(-1).x + rects.at(-1).w, 1920 - right, `and ends flush with its right panel`);
+        assert.equal(rects[0].x, SCREEN_FRAME.x, `the row starts flush with ${tab.id}'s left panel`);
+        assert.equal(rects.at(-1).x + rects.at(-1).w, SCREEN_FRAME.right, `and ends flush with its right panel`);
         for (const r of rects) assert.ok(r.y + r.h <= MENU_BAR.bottom, 'above where the screens start');
         for (let i = 1; i < rects.length; i++) assert.ok(rects[i].x >= rects[i - 1].x + rects[i - 1].w, 'no overlap');
         const ws = rects.map(r => r.w);

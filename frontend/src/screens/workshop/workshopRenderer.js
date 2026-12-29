@@ -1,7 +1,7 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
-import { SCREEN_LAYOUT } from '../../ui/screenLayout.js';
+import { SCREEN_LAYOUT, SCREEN_FRAME } from '../../ui/screenLayout.js';
 import { WorkshopRecipeRenderer } from './components/workshopRecipeRenderer.js';
 import { WorkshopDetailsRenderer } from './components/workshopDetailsRenderer.js';
 import { WorkshopInventoryRenderer } from './components/workshopInventoryRenderer.js';
@@ -32,9 +32,9 @@ export class WorkshopRenderer {
     /** The three panels' boxes for a screen of w x h. */
     static panels(w, h) {
         const L = WORKSHOP_LAYOUT;
-        // in the game menu (no header: the Crafting tab names it) the panels span the same height as every menu screen's, y 88 to 936
+        // in the game menu (no header: the Crafting tab names it) the panels fill the frame every menu screen's do
         const menu = !!menuTop();
-        const top = menu ? menuTop() + 8 : L.headerH + 12, bottom = menu ? 936 : h - L.hintH;
+        const top = menu ? SCREEN_FRAME.top : L.headerH + 12, bottom = menu ? SCREEN_FRAME.bottom : h - L.hintH;
         const inner = w - L.margin * 2 - L.gap * 2;
         const leftW = Math.round(inner * L.leftShare), rightW = Math.round(inner * L.rightShare), centerW = inner - leftW - rightW;
         const ph = bottom - top;
@@ -72,7 +72,6 @@ export class WorkshopRenderer {
         const h = this.ctx.canvas.height;
 
         this.ui.clearScreen(w, h);
-        this.ui.drawColumn(0, 0, w, h, UITheme.colors.bgScale[0]);
         // in the game menu its Crafting tab names the screen: no header under it
         if (!menuTop()) this._drawHeader(state, w);
 

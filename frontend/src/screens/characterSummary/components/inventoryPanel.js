@@ -15,7 +15,7 @@ export class InventoryPanel {
     this.HOTBAR_GAP = 10;
     this.HOTBAR_MAX_SLOT = 80;
     this.HOTBAR_TOP = 56;       // room for the title above the slots
-    this.HOTBAR_BOTTOM = 24;
+    this.HOTBAR_BOTTOM = 0;     // (its foot is the frame's: level with the panels beside it)
     this.HOTBAR_KEY_FONT = '500 21px "Barlow", system-ui, sans-serif';   // the key number and the stack count inside a slot
 
     this.totalContentHeight = 0;
