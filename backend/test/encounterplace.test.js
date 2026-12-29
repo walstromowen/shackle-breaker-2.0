@@ -69,6 +69,19 @@ test('the Sand Castle, the Panzerian halls, the catacombs, the ice caves, a ruin
     }
 });
 
+test('the prologue is told by the prisoner ahead, not the narrator: only the last screens, alone on the road, are narrated', () => {
+    const { stages, initialStage } = encounterDefinitions.prologue;
+    const alone = ['awake', 'awake_3'], next = (d) => d.outcomes[0].results[0].payload?.stageId;
+    for (const [id, s] of Object.entries(stages)) {
+        if (!alone.includes(id)) assert.match(s.text, /^"[^"]*"( \[pause\] "[^"]*")*$/, `${id} is all spoken`);
+        assert.ok(s.decisions.every(d => !d.customActionText), `${id}: a choice says nothing in the narrator's words`);
+    }
+    // every screen is reached, and every path ends alone
+    const seen = new Set(), walk = (id) => { if (!id || seen.has(id)) return; assert.ok(stages[id], id); seen.add(id); stages[id].decisions.forEach(d => walk(next(d))); };
+    walk(initialStage);
+    assert.deepEqual([...seen].sort(), Object.keys(stages).sort());
+});
+
 test('the Blighted March has its own paintings, and the prologue is played in it by night: the convoy on the road, then the empty field', async () => {
     const { EncounterModel } = await import('../../shared/story/encounterModel.js');
     const march = BIOME_DEFINITIONS.CAPITAL_BLIGHT.battleBackgrounds;
@@ -78,7 +91,7 @@ test('the Blighted March has its own paintings, and the prologue is played in it
     assert.equal(new EncounterModel(prologue).background, 'prisonerConvoyBg');
     const empty = Object.keys(prologue.stages).filter(id => prologue.stages[id].background);
     assert.ok(empty.every(id => prologue.stages[id].background === march.night), 'the same field, with nobody on it');
-    assert.ok(['no_key', 'awake', 'awake_2', 'awake_3'].every(id => empty.includes(id)) && !empty.includes('still'), 'the line walks off first');
+    assert.ok(['awake', 'awake_3'].every(id => empty.includes(id)) && !empty.includes('still'), 'the line walks off first');
     assert.match(main, /prisonerConvoyBg: '\.\/assets\/backgrounds\/prisoner_convoy_bg\.png'/);
     assert.equal(new EncounterModel(encounterDefinitions.treasure_chest).background, null);
 });

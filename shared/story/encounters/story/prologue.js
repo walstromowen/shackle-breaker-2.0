@@ -2,13 +2,13 @@
  *
  * It tells the player nothing of the story. It only puts them in the moment: shackled in a line of cursed prisoners, led somewhere unknown,
  * until the chain that binds them to the line breaks (the shackles stay locked on their wrists, but they are free of the line), the convoy walks on
- * without them, and they come to their senses with one thing to find out: what happened. Written like any other encounter: short,
- * plain sentences in the second person, a little ominous, with a couple of small choices.
+ * without them, and they come to their senses with one thing to find out: what happened. The madman chained ahead sets every scene in his own
+ * words: there is no narration while the line is there (quoted words only, no customActionText). The narrator has only the two screens
+ * where the player is alone. Nobody has a name; everyone but the player is mad, and the guards are the furthest gone: they never speak.
  *
  * The music is the plains daytime overworld track, started by the first stage and cut to silence when the chain breaks.
  *
- * The madmen: the prisoner chained ahead of the player speaks to them (stages mad_*, and road_ask when the player asks where the line is going):
- * the cursed madmen of the world, in their voice (voiceLines.js: their quoted words are the MADMAN's), frantic, laughing, a little beast.
+ * The madman's voice is that of the cursed madmen of the world (voiceLines.js: the quoted words are the MADMAN's), frantic, laughing, a little beast.
  *
  * Besides the usual stage fields this encounter uses a few that only the encounter scene reads (all optional on any stage):
  *   tone:     'cold'  words glow pale green and the embers turn cold (the cursed road); the default is warm ember
@@ -37,7 +37,7 @@ export const prologue = {
             image: { sheet: "encounter_prologue", col: 0, row: 0 },
             bgm: "plainsBgmDay",
             ambience: "prologueMarchWind",   // the march, with the wind under it: the wind carries through the whole prologue
-            text: "Iron shackles bind your wrists, chained to the prisoner ahead of you.",
+            text: "\"Clink, clink! Iron on you, iron on me! One chain, all of us! Hee hee!\"",
             decisions: [
                 {
                     text: "Continue.",
@@ -51,11 +51,10 @@ export const prologue = {
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 0, row: 0 },
             bgm: "plainsBgmDay",
-            text: "It pulls, and you follow. You don't remember how you got here, or how long you have been walking.",
+            text: "\"It pulls, we walk! It pulls, we walk! How long? Nobody remembers! Nobody remembers coming here!\"",
             decisions: [
                 {
                     text: "Walk.",
-                    customActionText: "Forward, as you have walked for so long.",
                     outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_others" } }] }]
                 }
             ]
@@ -66,7 +65,7 @@ export const prologue = {
             image: { sheet: "encounter_prologue", col: 1, row: 0 },
             sfx: "magicAddictCry",   // one of the prisoners ahead: the magic addicts' cry
             sfxVolume: 0.55,
-            text: "The prisoners ahead laugh and mutter to themselves. Their laughter has no joy in it, and it never stops.",
+            text: "\"Laugh! Everybody laughs! Nothing is funny! Can't stop! Hahaha! Can't stop!\"",
             decisions: [
                 {
                     text: "Listen to them.",
@@ -83,7 +82,7 @@ export const prologue = {
             displayText: "The Prisoners",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            text: "The one chained ahead of you twists around, grinning, his eyes wet and far too wide. \"New one! Hee hee! New one hears it too, yes? The whispers?\"",
+            text: "\"New one! Hee hee! New one hears it too, yes? The whispers?\"",
             decisions: [
                 {
                     text: "\"Hears what?\"",
@@ -99,7 +98,7 @@ export const prologue = {
             displayText: "The Prisoners",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            text: "\"Shhh! Magic tell me where we go!\" He leans in, close enough that you smell the rot on his breath. \"Nowhere! We go nowhere! Hahaha!\"",
+            text: "\"Shhh! Magic tell me where we go!\" [pause] \"Nowhere! We go nowhere! Hahaha!\"",
             decisions: [
                 {
                     text: "Pull away.",
@@ -111,7 +110,7 @@ export const prologue = {
             displayText: "The Prisoners",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            text: "\"Alone? Hahaha! Never alone! Magic always listening!\" He snaps his teeth at you like a dog, then turns back to the road, giggling.",
+            text: "\"Alone? Hahaha! Never alone! Magic always listening!\"",
             decisions: [
                 {
                     text: "Walk on.",
@@ -123,7 +122,7 @@ export const prologue = {
             displayText: "The Prisoners",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            text: "You keep your eyes on the ground. Still, the one chained ahead of you giggles without turning. \"Eyes down, eyes down! Hee hee! No help. Magic see you anyway.\"",
+            text: "\"Eyes down, eyes down! Hee hee! No help. Magic see you anyway.\"",
             decisions: [
                 {
                     text: "Walk on.",
@@ -135,16 +134,38 @@ export const prologue = {
             displayText: "The Guards",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 2, row: 0 },
-            text: "A guard in dark armor walks beside you, his face hidden beneath his helmet. You try to catch a glimpse of his expression, but it remains obscured.",
+            text: "\"Shhh! Guard! Look, look, under the helmet! Nobody home! Hee hee! Nobody home!\"",
             decisions: [
                 {
                     text: "Look closer.",
-                    customActionText: "The guard's expression is neutral, revealing nothing of his thoughts.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_road" } }] }]
+                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "guard_look" } }] }]
                 },
                 {
                     text: "Keep your eyes on the ground.",
-                    customActionText: "Head down, you count your steps, hoping the guard did not notice your gaze.",
+                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "guard_down" } }] }]
+                }
+            ]
+        },
+        guard_look: {
+            displayText: "The Guards",
+            tone: "cold",
+            image: { sheet: "encounter_prologue", col: 2, row: 0 },
+            text: "\"See? See? He chained us! Who chained him? Hahaha! More shackled than us!\"",
+            decisions: [
+                {
+                    text: "Walk on.",
+                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_road" } }] }]
+                }
+            ]
+        },
+        guard_down: {
+            displayText: "The Guards",
+            tone: "cold",
+            image: { sheet: "encounter_prologue", col: 2, row: 0 },
+            text: "\"Doesn't see you! Doesn't see anything! He walks, he walks, he walks!\"",
+            decisions: [
+                {
+                    text: "Walk on.",
                     outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_road" } }] }]
                 }
             ]
@@ -153,11 +174,10 @@ export const prologue = {
             displayText: "The Road",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 3, row: 0 },
-            text: "The road stretches endlessly ahead. Where this road ends, and why you walk it, you do not know.",
+            text: "\"No end! Walk and walk and no end! What did we do? What did we do? Nobody tells!\"",
             decisions: [
                 {
                     text: "Walk.",
-                    customActionText: "On you walk, your labored steps sinking into the mud.",
                     outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "slack" } }] }]
                 },
                 {
@@ -170,7 +190,7 @@ export const prologue = {
             displayText: "The Road",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 3, row: 0 },
-            text: "You ask where you are going. A pause, then the whole line bursts out laughing, the one ahead of you loudest of all. \"Where?! Hahaha! Where iron go! Where iron always go!\"",
+            text: "\"Where?! Hahaha! Where iron go! Where iron always go!\"",
             decisions: [
                 {
                     text: "Walk.",
@@ -186,38 +206,35 @@ export const prologue = {
             sfx: "chainSnap",
             bgm: "none",
             ambience: "prologueWind",
-            text: "In an instant, a sound like a bell struck underwater fills your ears. The chain that binds you to the line breaks, and goes slack.",
+            text: "\"The bell! The bell under the water! Who rang it?!\" [pause] \"The chain! New one's chain broke!\"",
             decisions: [
                 {
                     text: "Look down.",
-                    customActionText: "The chain lies broken in the dust, a few links still hanging from your wrists. You are free of the line.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "still" } }] }]
+                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "no_key" } }] }]
                 }
             ]
         },
         no_key: {
             displayText: "No Key",
-            background: EMPTY_ROAD,
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 0, row: 1 }, // shares the chain's picture until its own cell (3,1) is painted
-            text: "The shackles are still locked around your wrists. You turn them over, searching for a keyhole, and find none.",
+            text: "\"Still shackled! Look, look, still shackled! No key! No keyhole! Never comes off! Hee hee!\"",
             decisions: [
                 {
-                    text: "Continue.",
-                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "awake" } }] }]
+                    text: "Look up.",
+                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "still" } }] }]
                 }
             ]
         },
-
         still: {
             displayText: "Left Behind",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 1, row: 1 },
-            text: "Bewildered, you stand still as the convoy walks on past you as if you weren't there. Neither the guards nor the prisoners take any notice of your absence, and the line fades into the darkness, out of sight.",
+            text: "\"Walk, walk, iron walks!\" [pause] \"Where did new one go?\" [pause] \"Was there a new one? Hahaha!\"",
             decisions: [
                 {
-                    text: "Continue.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "no_key" } }] }]
+                    text: "Let them go.",
+                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "awake" } }] }]
                 }
             ]
         },
@@ -227,19 +244,6 @@ export const prologue = {
             image: { sheet: "encounter_prologue", col: 2, row: 1 },
             sfx: "heartbeat",   // (the wind goes on: it lasts the whole prologue)
             text: "A steadying breath, and reality grounds you. Before you stretches a silent, hollow wasteland.",
-            decisions: [
-                {
-                    text: "Continue.",
-                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "awake_2" } }] }]
-                }
-            ]
-        },
-
-        awake_2: {
-            displayText: "Awake",
-            background: EMPTY_ROAD,
-            image: { sheet: "encounter_prologue", col: 2, row: 1 },
-            text: "Memories flicker in and out of focus making it difficult to discern what is real and what is illusion.",
             decisions: [
                 {
                     text: "Continue.",

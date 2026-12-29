@@ -21,7 +21,7 @@ const HALLS_STORY = Object.fromEntries(['jaeger_bridge', 'jaeger_bridge_won', 'o
 /* Which encounters are voiced (the generation script records only these, so a draft is never paid for), and who speaks the quoted words of
    each stage: a list of [stage id pattern, speaker]. Unquoted words are always the NARRATOR. */
 export const VOICED = {
-    prologue: [[/^mad_|^road_ask$/, 'MADMAN']],   // the madman chained ahead of you; the rest is the narrator
+    prologue: [[/./, 'MADMAN']],   // the madman chained ahead of you; the narrator only has the end, when you are alone
     hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act III's council: Nikoli speaks in its council_*_n1 stages)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     act_two: [[/^long_dark$|^truth$/, 'DARIUS']],
@@ -69,7 +69,7 @@ export const VOICED = {
 
 /* Who speaks the quoted words of a stage (also used by tools/dialogueScript.mjs for the script's NAME: tags) */
 export const SPEAKERS = {
-    prologue: [[/^mad_|^road_ask$/, 'MADMAN']],
+    prologue: [[/./, 'MADMAN']],
     hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act III's council: Nikoli speaks in its council_*_n1 stages)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     act_two: [[/^long_dark$|^truth$/, 'DARIUS']],     // his own words: in the vision of his life, and as he dies
