@@ -2,6 +2,7 @@ import { gameState } from '../core/gameState.js';
 import { ActSystem } from '../story/actSystem.js';
 import { QuestDefinitions } from '../story/questDefinitions.js';
 import { QuestModel } from '../story/questModel.js';
+import { objectiveText, returnText, nextObjective } from '../story/questWords.js';
 import { movedNorth } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
 
@@ -67,36 +68,37 @@ const catacombs = () => {
 /* where the hooded man is, to hand a quest in to him */
 const stranger = (wm) => (movedNorth() ? camp() : has('darius_slain') ? fort(wm) : has('stranger_to_altar') ? altarCave() : workshop(wm));
 
-/* quest -> what its marker says and where it stands, from the start of the story to its end */
 const graves = () => (has('stranger_stone_dug') ? null : nearest(me(), [gameState.world.strangerGrave, ...(gameState.world.strangerGraveDecoys || [])].map(cell)));
+/* Quest -> where its marker stands, from the start of the story to its end. The marker says what the quest itself says (story/questWords.js): the first
+   objective not done yet, or the one named here where the place is that one's alone. */
 const PLACES = {
-    shackled_stranger: ['Look for a lit forge', workshop],
-    stranger_garb_iron: ['The hooded man\'s workshop', workshop],
-    stranger_garb_cloth: ['The hooded man\'s workshop', workshop],
-    stranger_garb_leather: ['The hooded man\'s workshop', workshop],
+    shackled_stranger: workshop,
+    stranger_garb_iron: workshop,
+    stranger_garb_cloth: workshop,
+    stranger_garb_leather: workshop,
     shackled1: null,
     shackled3: null,
-    shackled7: ['An old grave', graves],
-    shackled_knight: ['The knight at the gate', workshop],
-    shackled_altar: ['Meet him here', altarCave],
-    shackled8: ['Darius', altarCave],
-    shackled_sands: ['Meet him in the sands', fort],
-    stranger_fort: ['Clear the fort', fort],
-    codey_cape: ['The tracks begin here', fort],
+    shackled7: [graves, 'obj_dig_stone'],
+    shackled_knight: workshop,
+    shackled_altar: altarCave,
+    shackled8: altarCave,
+    shackled_sands: fort,
+    stranger_fort: fort,
+    codey_cape: fort,
     codey1: null,
-    codey3: ['The sand gathers here', () => cell(gameState.quests.active.codey3.krakenAt)],
-    mentoras_camp: ["Mentoras's camp", camp],
-    the_pursuer: ['Steps into the dark', catacombs],
-    heroes_council: ["Mentoras's camp", camp],
-    storm_outpost: ['Storm the outpost', (wm) => (wm.campOutpostGate ? wm.campOutpostGate() : null)],
-    halls_below: ['The hatch', hatch],
-    the_maulwurf: ['The hatch', hatch],
-    waking_the_maulwurf: ['The hatch', hatch],
-    the_dig: ['The hatch', hatch],
+    codey3: [() => cell(gameState.quests.active.codey3.krakenAt), 'obj_codey_found'],
+    mentoras_camp: camp,
+    the_pursuer: catacombs,
+    heroes_council: camp,
+    storm_outpost: (wm) => (wm.campOutpostGate ? wm.campOutpostGate() : null),
+    halls_below: hatch,
+    the_maulwurf: hatch,
+    waking_the_maulwurf: hatch,
+    the_dig: hatch,
 };
 export const MAIN_LINE = Object.keys(PLACES);
 
-/** { questId, name (the quest's), label, col, row }, or null (also inside a house or a cave: the places are the overworld's). */
+/** { questId, name (the quest's), label (the words of what it asks for next), col, row }, or null (also inside a house or a cave: the places are the overworld's). */
 export function questTarget(worldManager) {
     const active = gameState.quests && gameState.quests.active;
     if (!active || !worldManager || gameState.world.isInterior) return null;
@@ -104,8 +106,10 @@ export function questTarget(worldManager) {
         const id = MAIN_LINE[i];
         if (!active[id]) continue;
         const def = QuestDefinitions[id], back = def && def.turnIn && QuestModel.checkCompletion(gameState, id);
-        const [label, at] = back ? ['Return to the hooded man', stranger(worldManager)] : PLACES[id] ? [PLACES[id][0], PLACES[id][1](worldManager)] : [null, null];
-        return at ? { questId: id, name: def ? def.name : id, label, col: at[0], row: at[1] } : null;
+        const [place, only] = [PLACES[id]].flat(), at = back ? stranger(worldManager) : place ? place(worldManager) : null;
+        if (!at || !def) return null;
+        const next = def.objectives.find((o) => o.id === only) || nextObjective(def, active[id].progress);
+        return { questId: id, name: def.name, label: back || !next ? returnText(def) : objectiveText(next), col: at[0], row: at[1] };
     }
     return null;
 }

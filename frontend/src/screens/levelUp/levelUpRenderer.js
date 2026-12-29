@@ -10,6 +10,8 @@ import { CorruptionSystem } from '../../../../shared/characters/corruptionSystem
 import { nextPointRate } from '../../../../shared/characters/attributeCaps.js';
 import { menuTop } from '../../ui/menuTabs.js';
 
+const NAME_FONT = '600 56px "Cormorant Garamond", Georgia, serif', POINTS_FONT = '600 44px "Barlow", system-ui, sans-serif';
+
 export class LevelUpRenderer {
     constructor(ctx, config, loader) {
         this.ctx = ctx;
@@ -106,7 +108,7 @@ export class LevelUpRenderer {
         const lay = layoutStatTooltip(this.ui, attr, opts);
         if (!lay) return;
         const top = this._portraitTop ?? (block.y - lay.h - 30);
-        drawStatTooltip(this.ui, attr, block, { ...opts, at: { x: block.x, y: Math.max(top, Math.min(block.y - lay.h - 34, top + 40)) } });   // (above the ROLL heading)
+        drawStatTooltip(this.ui, attr, block, { ...opts, at: { x: block.x, y: Math.max(top, Math.min(block.y - lay.h - 56, top + 20)) } });   // (above the points left and the columns' names)
     }
 
     _renderCharacterColumn(member, availablePoints, pendingAllocations, hoveredId, selectedId, x, y, w, h) {
@@ -114,20 +116,11 @@ export class LevelUpRenderer {
         const CONTENT_START_Y = TITLE_Y + this.layout.contentOffsetY;
         const centerX = x + (w / 2);
 
-        const titleStr = member.name || "Level Up";
-        this.ctx.font = UITheme.text.columnLabel.font;
-        const titleWidth = this.ctx.measureText(titleStr).width;
-
-        this.ui.drawStyled('columnLabel', titleStr, centerX, TITLE_Y);
-        const lvlText = `Level ${member.level || 1} ${member.class || ''}`;
-        this.ui.drawStyled('columnLabel', lvlText, centerX + (titleWidth / 2) + 20, TITLE_Y, { align: 'left', upper: false });
-        this.ui.drawLineWithGothicFlourish(centerX - 120, TITLE_Y + 29, 240, UITheme.colors.borderHighlight);
-
-        let currentY = CONTENT_START_Y;
-
-        const pointsColor = availablePoints > 0 ? UITheme.colors.success : UITheme.colors.textMuted;
-        this.ui.drawStyled('heading', `Unspent Points: ${availablePoints}`, centerX, currentY, { color: pointsColor, align: 'center' });
-        currentY += 40;
+        // who it is: the name, and under it the level and class, in the middle of the panel
+        this.ui.drawText(member.name || 'Level Up', centerX, TITLE_Y, NAME_FONT, UITheme.colors.textMain, 'center', 'alphabetic', w - 96);
+        this.ui.drawStyled('subtitle', [`Level ${member.level || 1}`, member.class].filter(Boolean).join('  \u00b7  '), centerX, TITLE_Y + 38);
+        this.ui.drawLineWithGothicFlourish(centerX - 140, TITLE_Y + 62, 280, UITheme.colors.borderHighlight);
+        let currentY = CONTENT_START_Y + 14;
 
         const pSize = this.layout.portraitSize;
         const portraitX = Math.floor(centerX - (pSize / 2));
@@ -144,7 +137,7 @@ export class LevelUpRenderer {
             this.ui.drawText("?", centerX, currentY + (pSize * 0.7), UITheme.fonts.header, UITheme.colors.textMuted, "center");
         }
 
-        currentY += (pSize * 1.25) + 36;
+        currentY += (pSize * 1.25) + 46;
 
         const attributes = ['vigor', 'strength', 'dexterity', 'intelligence', 'attunement'];
         const startX = centerX - (this.layout.attrBlockWidth / 2);
@@ -156,6 +149,11 @@ export class LevelUpRenderer {
         // it will add with the points being spent (rolls use the character's own points, which is what this screen raises)
         const difficulty = gameState.difficulty || 'normal';
         const ROLL_X = startX + 618;
+        // what is left to spend, over the rows it is spent on, on the line of the columns' names
+        const left = availablePoints > 0, pc = left ? UITheme.colors.textHighlight : UITheme.colors.textMuted;
+        this.ui.drawText(`${availablePoints}`, startX - 8, currentY - 6, POINTS_FONT, pc, 'left');
+        this.ctx.font = POINTS_FONT;
+        this.ui.drawText(availablePoints === 1 ? 'point to spend' : 'points to spend', startX + 4 + this.ctx.measureText(`${availablePoints}`).width, currentY - 8, UITheme.fonts.small, left ? UITheme.colors.textMain : UITheme.colors.textMuted, 'left');
         this.ui.drawText('ROLL', ROLL_X, currentY - 8, UITheme.fonts.small, UITheme.colors.textMuted, 'center');
         // The PER POINT column: what the next point in each attribute adds to the stats (after the points already being added, and the soft caps:
         // see _pointGains). It changes as points go in, so it shows where a point now does the most.

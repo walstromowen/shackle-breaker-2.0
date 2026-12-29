@@ -109,15 +109,27 @@ export class SettingsRenderer {
             ui.getWrappedLines(MODE_HINTS[m.mode], m.w - 52, STAGE_FONT.small).forEach((line, i) => ui.drawText(line, m.x + 28, m.y + 90 + i * 28, STAGE_FONT.small, C.textMuted));
         }
 
-        let y = L.modesY + L.modeH + 76;
+        drawKicker(ui, 'Full screen', x, state.screens[0].y - 32, innerW);
+        for (const s of state.screens) {
+            const on = state.fullscreen.kept === s.kept, flags = ui.flags(s.id, focus, { selected: on });
+            drawStageCard(ui, s, flags);
+            ui.drawText(s.kept ? 'Locked' : 'Free', s.x + 28, s.y + 52, STAGE_FONT.card, ui.stateTextColor(flags, C.textMain));
+            if (on) drawDotText(ui, 'On', s.x + s.w - 78, s.y + 40, C.textHighlight);
+            const hint = !s.kept ? 'Escape leaves full screen, and it stays left.'
+                : state.fullscreen.holdsEscape ? 'Escape only goes back in the game. To leave, hold it for two seconds; the next click fills the screen again.'
+                    : 'This browser always lets Escape leave. The next click or key fills the screen again.';
+            ui.getWrappedLines(hint, s.w - 52, STAGE_FONT.small).forEach((line, i) => ui.drawText(line, s.x + 28, s.y + 90 + i * 28, STAGE_FONT.small, C.textMuted));
+        }
+
+        let y = state.screens[0].y + state.screens[0].h + 70;
         drawKicker(ui, 'This computer', x, y, innerW);
         const onCard = g.info && g.info.known && !g.info.software;
         const status = !g.info || !g.info.known ? 'Could not tell whether the graphics card is in use'
             : onCard ? 'Your graphics card is in use' : 'Your browser is drawing without the graphics card';
-        y += 62;
+        y += 56;
         drawDotText(ui, status, x, y, onCard ? C.success : (g.info && g.info.known ? C.failure : C.textMuted), STAGE_FONT.row, C.textMain);
         const lines = [['Drawing with', g.info ? g.info.renderer : 'unknown'], ['Light graphics', g.light ? 'On now' : 'Off now']];
-        y += 66;
+        y += 54;
         for (const [label, value] of lines) {
             ui.drawText(label, x, y, STAGE_FONT.text, C.textMuted);
             ui.drawText(value, x + 220, y, STAGE_FONT.text, C.textMain, 'left', 'alphabetic', innerW - 220);

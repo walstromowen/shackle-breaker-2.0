@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { QuestDefinitions as Q } from '../../shared/story/questDefinitions.js';
+import { objectiveText } from '../../shared/story/questWords.js';
 import { QuestModel } from '../../shared/story/questModel.js';
 import { craftingRecipeDefinitions as R } from '../../shared/items/craftingRecipeDefinitions.js';
 import { QuestSystem } from '../../shared/story/questSystem.js';
@@ -183,8 +184,8 @@ test('only one workshop in the world has him: the first one entered', () => {
 test('the first step reads "Find someone who can help" in the tracker and the journal', () => {
     const o = Q.shackled_stranger.objectives[0];
     assert.equal(o.description, 'Find someone who can help');
-    const journal = fs.readFileSync(new URL('../../frontend/src/screens/journal/journalRenderer.js', import.meta.url), 'utf8');
-    assert.match(journal, /if \(obj\.description\)/, 'the journal shows an objective\'s own words');
+    assert.equal(objectiveText(o), o.description, 'an objective\'s own words');
+    for (const f of ['journal/journalRenderer.js', 'overworld/overworldUIRenderer.js']) assert.match(fs.readFileSync(new URL('../../frontend/src/screens/' + f, import.meta.url), 'utf8'), /objectiveText\(/, `${f} shows them`);
 });
 
 test('in multiplayer there is still only one: the host\'s world decides, and a joining guest gets it with the world', async () => {

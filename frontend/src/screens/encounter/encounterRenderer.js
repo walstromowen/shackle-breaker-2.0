@@ -45,8 +45,9 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const ease = (p) => p * p * (3 - 2 * p);
 const PLACE_FADE_MS = 1200;
 
-// The shackle of a skill check (tools/art/shackleRoll.py): px of a frame, frames to a row, once round, and breaking open (how many a second); how often it goes round in a roll
-const SHACKLE = { cell: 176, cols: 12, turn: 36, open: 12, openRate: 26, turns: 5 };
+// The fate coin of a skill check (tools/art/fateCoin.py): px of a frame and how large they are drawn, frames to a row; its frames: half a turn over itself, the light that
+// runs over it, and it cracking across (how many a second); how many half turns there are in a roll, and how high it is thrown
+const COIN = { cell: 112, scale: 3, cols: 12, turn: 16, gleam: 8, crack: 8, rate: 18, turns: 11, high: 44 };
 
 export class EncounterRenderer {
     constructor(config, loader) {
@@ -448,7 +449,7 @@ export class EncounterRenderer {
         ctx.restore();
     }
 
-    /** The skill check: the scene dims and a shackle comes forward with the roll in it, what is added to it on one side and what has to be reached on the other. */
+    /** The skill check: the scene dims and an old coin comes forward with the roll on it, what is added to it on one side and what has to be reached on the other. */
     drawRoll(ctx, ui, state, focusId, W, H) {
         const { actionPhase, rollData, rollTimer, rollAttribute, rollSpun = 0, holdProgress = 0, hintPulse = 0 } = state;
         const { displayVal, mod, dc, isSuccess } = rollData;
@@ -496,26 +497,37 @@ export class EncounterRenderer {
         side('Modifier', mod >= 0 ? `+${mod}` : `${mod}`, cx - 290, actionPhase === 'apply_mod' ? (mod >= 0 ? C.success : C.failure) : C.textMain, modSwell);
         side('Threshold', `${dc}`, cx + 290, C.textMain);
 
-        // the shackle, the number in its open middle: it sways until the roll, spins and slows to face the player, and at the end breaks open or holds
-        const swell = 1 + diceSwell * 0.12 + beat * 0.1, since = done ? 3.5 - rollTimer : 0, now = performance.now() / 1000;
-        let frame = 0, shake = 0;
-        if (actionPhase === 'wait_for_roll') frame = Math.round(Math.sin(now * 1.3) * 2);
-        else if (actionPhase === 'rolling') frame = Math.floor((1 - (1 - rollSpun) ** 3) * SHACKLE.turns * SHACKLE.turn);
-        else if (done && !isSuccess) shake = Math.sin(since * 70) * 7 * Math.max(0, 1 - since / 0.45);
-        frame = done && isSuccess ? SHACKLE.turn + Math.min(Math.floor(since * SHACKLE.openRate), SHACKLE.open - 1) : ((frame % SHACKLE.turn) + SHACKLE.turn) % SHACKLE.turn;
+        // the coin, the number on its bare middle: it waits, is thrown and turns over and over, falls back and rocks to rest; at the end the light runs over it, or it cracks
+        const swell = 1 + diceSwell * 0.1 + beat * 0.07, since = done ? 3.5 - rollTimer : 0, now = performance.now() / 1000, T = COIN.turn;
+        let frame = 0, shake = 0, up = 0;
+        if (actionPhase === 'wait_for_roll') up = 3 + Math.sin(now * 1.8) * 3;
+        else if (actionPhase === 'rolling') {
+            const thrown = clamp01(rollSpun / 0.8), rest = clamp01((rollSpun - 0.8) / 0.2);   // (in the air, then two small rocks where it lies)
+            frame = rollSpun < 0.8 ? Math.round((1 - (1 - thrown) ** 1.7) * COIN.turns * T) : Math.round(Math.sin(rest * Math.PI * 4) * 2.4 * (1 - rest));
+            up = rollSpun < 0.8 ? Math.sin(thrown * Math.PI) * COIN.high : Math.abs(Math.sin(rest * Math.PI * 2)) * 9 * (1 - rest);
+        } else if (done && !isSuccess) shake = Math.sin(since * 70) * 7 * Math.max(0, 1 - since / 0.45);
+        frame = ((frame % T) + T) % T;
+        const flat = Math.cos(frame / T * Math.PI);   // how much of its face is seen: the number lies on it
+        if (done) { const k = Math.floor(since * COIN.rate); frame = isSuccess ? (k < COIN.gleam ? T + k : 0) : T + COIN.gleam + Math.min(k, COIN.crack - 1); }
         ctx.save();
-        ctx.translate(cx + shake, cy);
+        ctx.translate(cx + Math.round(shake), cy);
+        const sheet = this.loader ? this.loader.get('fateCoin') : null, n = COIN.cell, big = n * COIN.scale;
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.5 - up / COIN.high * 0.3})`;   // its shadow, on what it falls to
+        ctx.beginPath(); ctx.ellipse(0, 156, 104 - up * 0.45, 9 - up * 0.04, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.translate(0, -Math.round(up));
         ctx.scale(swell, swell);
-        const sheet = this.loader ? this.loader.get('shackleRoll') : null, n = SHACKLE.cell;
         if (sheet) {
-            if (done) { ctx.shadowColor = verdict; ctx.shadowBlur = 22 + 40 * beat; }
-            else if (diceSwell > 0) { ctx.shadowColor = verdict; ctx.shadowBlur = 50 * diceSwell; }
+            if (done) { ctx.shadowColor = verdict; ctx.shadowBlur = 18 + 34 * beat; }
+            else if (diceSwell > 0) { ctx.shadowColor = verdict; ctx.shadowBlur = 44 * diceSwell; }
             ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(sheet, (frame % SHACKLE.cols) * n, Math.floor(frame / SHACKLE.cols) * n, n, n, -n, -n + 8, n * 2, n * 2);
+            ctx.drawImage(sheet, (frame % COIN.cols) * n, Math.floor(frame / COIN.cols) * n, n, n, -big / 2, -big / 2, big, big);
         }
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';   // (read over the iron as it goes by)
-        ctx.shadowBlur = 14;
-        for (let k = 0; k < 2; k++) ui.drawText(`${shown}`, 0, 4, UITheme.fonts.display.replace('104px', '88px'), color, 'center', 'middle');
+        if (Math.abs(flat) > 0.16) {
+            ctx.scale(1, Math.abs(flat));
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+            ctx.shadowBlur = 10;
+            ui.drawText(`${shown}`, 0, 5, UITheme.fonts.display.replace('104px', '88px'), color, 'center', 'middle');
+        }
         ctx.restore();
 
         if (actionPhase === 'wait_for_roll') {

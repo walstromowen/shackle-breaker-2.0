@@ -887,7 +887,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     poses_dig: './assets/icons/encounters/poses/dig.png',
     poses_found: './assets/icons/encounters/poses/found.png',
     poses_forest: './assets/icons/encounters/poses/forest.png',
-    shackleRoll: './assets/ui/shackle_roll.png',   // what a skill check turns on (tools/art/shackleRoll.py)
+    fateCoin: './assets/ui/fate_coin.png',   // what a skill check is decided by (tools/art/fateCoin.py)
     encounter_skirmish: './assets/icons/encounters/skirmish.png',   // 4 cells of 128: the clash, the Alterians' victory, the Panzerians', the fallen (story/encounters/skirmish.js)
     encounter_ruined_carriage: './assets/icons/encounters/ruined_carriage.png',   // one 128 px picture
     encounter_quicksand: './assets/icons/encounters/quicksand.png',   // the desert's hazards (story/encounters/desertHazards.js): placeholders, tools/art/desertHazards.py

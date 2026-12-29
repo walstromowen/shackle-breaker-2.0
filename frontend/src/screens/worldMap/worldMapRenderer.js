@@ -267,7 +267,7 @@ export class WorldMapRenderer {
         const m = 34, x = Math.max(VIEW.x + m, Math.min(VIEW.x + VIEW.w - m, q.x)), y = Math.max(VIEW.y + m, Math.min(VIEW.y + VIEW.h - m, q.y)), out = x !== q.x || y !== q.y;
         drawQuestDiamond(ctx, x, y, 12 + (out ? 0 : Math.sin(performance.now() * 0.004)), out ? Math.atan2(q.y - y, q.x - x) : null);
         const left = x < VIEW.x + 200, right = x > VIEW.x + VIEW.w - 200;
-        drawQuestWords(ctx, q.label, left ? x + 32 : right ? x - 32 : x, left || right ? y : y > VIEW.y + 90 ? y - 34 : y + 36, UITheme.font(20, { bold: true }), left ? 'left' : right ? 'right' : 'center');
+        drawQuestWords(ctx, q.label, left ? x + 32 : right ? x - 32 : x, left || right ? y : y > VIEW.y + 90 ? y - 34 : y + 36, UITheme.font(20, { bold: true }), left ? 'left' : right ? 'right' : 'center', undefined, left || right ? 0 : y > VIEW.y + 90 ? -1 : 1);
     }
 
     /* The player's pins (world/mapMarkers.js): a coloured drop standing on its tile, its number on it once the map is near enough; the picked one ringed and named. */

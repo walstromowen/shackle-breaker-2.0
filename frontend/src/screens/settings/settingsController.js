@@ -21,6 +21,7 @@ import { audioManager, AUDIO_CHANNELS } from '../../engine/audioManager.js';
 import { tipStore } from '../../ui/tutorialOverlay.js';
 import { TIP_SCENES } from '../../ui/tutorialData.js';
 import { graphics, GRAPHICS_MODES } from '../../engine/graphics.js';
+import { fullscreen } from '../../engine/fullscreen.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { PANEL, wordBox } from '../../ui/titleStage.js';
 
@@ -82,7 +83,7 @@ export class SettingsController extends BaseController {
     /** What the open tab holds, as rows of ids: the arrows move over them as they stand on the panel. */
     _contentRows() {
         if (this.tab === 'controls') return [...TIP_SCENES.map((_, i) => [`page_${i}`]), ['btn_tips']];
-        if (this.tab === 'display') return [GRAPHICS_MODES.map(m => `gfx_${m}`)];
+        if (this.tab === 'display') return [GRAPHICS_MODES.map(m => `gfx_${m}`), ['full_kept', 'full_free']];
         return [...CHANNEL_ORDER.map(c => [`slider_${c}`]), ['btn_test', 'btn_reset']];
     }
 
@@ -175,6 +176,11 @@ export class SettingsController extends BaseController {
             const mode = hitboxId.slice('gfx_'.length);
             if (mode === graphics.mode) return false;
             graphics.setMode(mode);
+            this.playConfirmSound();
+        } else if (hitboxId === 'full_kept' || hitboxId === 'full_free') {
+            const kept = hitboxId === 'full_kept';
+            if (kept === fullscreen.kept) return false;
+            fullscreen.setKept(kept);
             this.playConfirmSound();
         } else if (hitboxId === 'btn_test') {
             this.claimSfx();
@@ -294,11 +300,18 @@ export class SettingsController extends BaseController {
         let channels = [];
         let pages = [];
         let modes = [];
+        let screens = [];   // Display: whether fullscreen is kept (engine/fullscreen.js)
         if (this.tab === 'display') {
             const mw = (innerW - L.modeGap * (GRAPHICS_MODES.length - 1)) / GRAPHICS_MODES.length;
             modes = GRAPHICS_MODES.map((mode, i) => {
                 const box = { id: `gfx_${mode}`, mode, x: x0 + i * (mw + L.modeGap), y: L.modesY, w: mw, h: L.modeH };
                 hitboxes.push({ id: box.id, x: box.x, y: box.y, w: box.w, h: box.h, zIndex: 10 });
+                return box;
+            });
+            const fw = (innerW - L.modeGap) / 2;
+            screens = ['full_kept', 'full_free'].map((id, i) => {
+                const box = { id, kept: i === 0, x: x0 + i * (fw + L.modeGap), y: L.modesY + L.modeH + 108, w: fw, h: L.modeH - 30 };
+                hitboxes.push({ id, x: box.x, y: box.y, w: box.w, h: box.h, zIndex: 10 });
                 return box;
             });
         } else if (this.tab === 'sound') {
@@ -345,6 +358,8 @@ export class SettingsController extends BaseController {
             channels,
             pages,
             modes,
+            screens,
+            fullscreen: { kept: fullscreen.kept, holdsEscape: fullscreen.holdsEscape },
             graphics: { mode: graphics.mode, light: graphics.light, info: graphics.detect() },
             page: this.page,
             pageSceneId: TIP_SCENES[this.page],

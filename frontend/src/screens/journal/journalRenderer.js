@@ -5,7 +5,7 @@ import { UITheme } from '../../ui/UITheme.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
-import { Formatting } from '../../../../shared/core/formatting.js';
+import { objectiveText, returnText } from '../../../../shared/story/questWords.js';
 
 const ctxPixel = (ctx) => { ctx.imageSmoothingEnabled = false; };
 
@@ -272,38 +272,10 @@ export class JournalRenderer {
             const req = obj.amount || 1;
             const isDone = progress >= req || state.activeTab === 'completed';
 
-            let actionText = "Objective";
-            let targetText = obj.targetId;
-
-            // Resolve proper names from definitions
-            if (obj.type === 'kill_enemy') {
-                actionText = "Defeat";
-                targetText = ENTITY_DEFINITIONS[obj.targetId]?.name || targetText;
-            } else if (obj.type === 'obtain_item') {
-                actionText = "Collect";
-                targetText = ItemDefinitions[obj.targetId]?.name || targetText;
-            } else if (obj.type === 'craft') {
-                actionText = "Craft";
-                targetText = ItemDefinitions[obj.targetId]?.name || targetText;
-            } else if (obj.type === 'party_level') {
-                actionText = "Reach Level";
-                targetText = obj.targetLevel;
-            } else if (obj.type === 'talk') {
-                actionText = "Find";
-                targetText = `the ${ENTITY_DEFINITIONS[obj.targetId]?.name || targetText}`;
-            }
-
-            // Fallback formatting only if it's still the raw ID format
-            if (typeof targetText === 'string' && targetText === obj.targetId) {
-                targetText = Formatting.capitalize(targetText.split('_').join(' '));
-            }
-            // an objective with its own words ("Find someone who can help") shows them instead
-            if (obj.description) { actionText = obj.description; targetText = ''; }
-
             const color = isDone ? UITheme.colors.success : UITheme.colors.textMain;
             // a small rounded box, filled once it is done
             ui.drawCheck(descStartX + 8, currentY - 20, 22, isDone);
-            ui.drawText(`${actionText} ${targetText}`.trim(), descStartX + 44, currentY, UITheme.fonts.body, color, "left");
+            ui.drawText(objectiveText(obj), descStartX + 44, currentY, UITheme.fonts.body, color, "left");
             ui.drawStyled('value', `${progress} / ${req}`, descStartX + descW - 8, currentY, { color, align: 'right' });
 
             currentY += 40;
@@ -311,7 +283,7 @@ export class JournalRenderer {
 
         // a quest handed in to the one who gave it: say so once its objectives are done (it has no Collect button)
         if (def.turnIn && state.activeTab === 'active' && questState && def.objectives.every(o => (questState.progress[o.id] || 0) >= (o.amount || 1))) {
-            ui.drawText(`Return to ${ENTITY_DEFINITIONS[def.turnIn] ? (ENTITY_DEFINITIONS[def.turnIn].properName ? ENTITY_DEFINITIONS[def.turnIn].name : `the ${ENTITY_DEFINITIONS[def.turnIn].name}`) : 'the quest giver'} to hand this in.`, descStartX + 8, currentY, UITheme.fonts.body, UITheme.colors.textHighlight, "left");
+            ui.drawText(`${returnText(def)} to hand this in.`, descStartX + 8, currentY, UITheme.fonts.body, UITheme.colors.textHighlight, "left");
             currentY += 40;
         }
 

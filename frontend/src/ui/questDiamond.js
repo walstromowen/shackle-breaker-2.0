@@ -21,11 +21,22 @@ export function drawQuestDiamond(ctx, x, y, r, angle = null) {
     ctx.restore();
 }
 
-/** Words in the marker's gold on a dark edge. */
-export function drawQuestWords(ctx, text, x, y, font, align = 'center', color = GOLD) {
+/** Words in the marker's gold on a dark edge, broken onto more lines where they are long. (x, y): the first line's middle, further lines going down (`way` 1) or, over
+    a diamond, up (-1: y is then the last line's); 0: all of them about y. Returns how many lines there are. */
+const WIDE = 330, LINE = 24;
+export function drawQuestWords(ctx, text, x, y, font, align = 'center', color = GOLD, way = 1) {
     ctx.save();
     ctx.font = font; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.lineWidth = 5; ctx.strokeStyle = DARK; ctx.strokeText(text, x, y);
-    ctx.fillStyle = color; ctx.fillText(text, x, y);
+    ctx.lineWidth = 5; ctx.strokeStyle = DARK;
+    const all = ctx.measureText(text).width, n = Math.ceil(all / WIDE), room = n > 1 ? all / n + 40 : Infinity, lines = [''];   // (lines about as long as each other)
+    for (const w of String(text).split(' ')) {
+        const at = lines.length - 1, more = lines[at] ? lines[at] + ' ' + w : w;
+        if (lines[at] && ctx.measureText(more).width > room) lines.push(w); else lines[at] = more;
+    }
+    const top = y - (way < 0 ? lines.length - 1 : way ? 0 : (lines.length - 1) / 2) * LINE;
+    lines.forEach((l, i) => ctx.strokeText(l, x, top + i * LINE));
+    ctx.fillStyle = color;
+    lines.forEach((l, i) => ctx.fillText(l, x, top + i * LINE));
     ctx.restore();
+    return lines.length;
 }

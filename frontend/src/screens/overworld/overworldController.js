@@ -10,7 +10,6 @@ import { BaseController } from '../../engine/baseController.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { DIFFICULTY_MODIFIERS } from '../../../../shared/core/constants.js';
 import { QuestDefinitions } from '../../../../shared/story/questDefinitions.js';
-import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
 import { LootTableFactory } from '../../../../shared/items/lootTableFactory.js';
@@ -25,6 +24,7 @@ import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { collectGrave } from '../../../../shared/world/graves.js';
 import { pullLever } from '../../../../shared/world/catacombPuzzle.js';
 import { questTarget } from '../../../../shared/world/questMarkers.js';
+import { returnText } from '../../../../shared/story/questWords.js';
 import { castleOf, pullSwitch, pushBlock } from '../../../../shared/world/sandCastlePuzzle.js';
 import { hallsOf, pullHallsSwitch, pushHallsBlock } from '../../../../shared/world/hallsPuzzle.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
@@ -1453,8 +1453,7 @@ export class OverworldController extends BaseController {
                 const formattedObjectives = def.objectives.map(obj => {
                     const current = questState.progress[obj.id] || 0;
                     const required = obj.amount || 1;
-                    // Pass the raw data so the UIRenderer can resolve the real names 
-                    // using ENTITY_DEFINITIONS and ItemDefinitions
+                    // (the tracker words it: shared/story/questWords.js)
                     return {
                         description: obj.description, // Only pass if hardcoded in the quest def
                         type: obj.type,
@@ -1466,9 +1465,7 @@ export class OverworldController extends BaseController {
                 });
                 // all done, and it is handed in to its giver: the tracker says where to go
                 if (def.turnIn && formattedObjectives.every(o => o.current >= o.required)) {
-                    const g = ENTITY_DEFINITIONS[def.turnIn];
-                    const giver = g ? (g.properName ? g.name : `the ${g.name}`) : 'the quest giver';   // "the Hooded Stranger", but "Nikoli"
-                    formattedObjectives.push({ description: `Return to ${giver}`, current: 0, required: 1 });
+                    formattedObjectives.push({ description: returnText(def), current: 0, required: 1 });
                 }
                 trackedQuests.push({ title: def.name, objectives: formattedObjectives });
             }

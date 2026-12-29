@@ -303,6 +303,7 @@ export class EncounterController extends BaseController {
         this.rollTimer = 1.0;
         this.skipMessageAnimation = false;
         events.emit('PLAY_SFX', { id: 'dice_land', volume: 0.7 });
+        events.emit('PLAY_SFX', { id: 'coinsJingle', volume: 0.35, pitch: 0.8 });   // (the coin comes to rest)
       } else if (this.rollTickIndex < landing && this.rollElapsed >= ticks[this.rollTickIndex]) {
         // one number per frame: ticks a slow frame skipped are dropped, not played on top of each other
         while (this.rollTickIndex + 1 < landing && this.rollElapsed >= ticks[this.rollTickIndex + 1]) this.rollTickIndex++;
@@ -331,7 +332,6 @@ export class EncounterController extends BaseController {
         this.actionPhase = 'result';
         this.rollTimer = 3.5;
         this.skipMessageAnimation = false;
-        if (this.rollData.isSuccess) events.emit('PLAY_SFX', { id: 'chainSnap', volume: 0.5 });   // the shackle breaks open
         this.executeLogic();
       }
     } else if (this.actionPhase === 'result') {
@@ -1689,7 +1689,7 @@ export class EncounterController extends BaseController {
       hintPulse: this.hintPulse,
       actionPhase: this.actionPhase,
       rollTimer: this.rollTimer,
-      rollSpun: this.rollTicks.length ? Math.min(this.rollElapsed / this.rollTicks[this.rollTicks.length - 1], 1) : 0,   // how far the shackle's spin is, 0..1
+      rollSpun: this.rollTicks.length ? Math.min(this.rollElapsed / this.rollTicks[this.rollTicks.length - 1], 1) : 0,   // how far the coin's throw is, 0..1
       rollData: this.rollData,
       rollAttribute: this.pendingDecision && this.pendingDecision.attribute !== 'none' ? this.pendingDecision.attribute : null,
       mouse: this.mouse,

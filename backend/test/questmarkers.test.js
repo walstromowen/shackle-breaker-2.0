@@ -8,6 +8,7 @@ import { WorldManager } from '../../shared/world/worldManager.js';
 import { questTarget, MAIN_LINE } from '../../shared/world/questMarkers.js';
 import { REALMS, realmHomes, realmOf } from '../../shared/world/realms.js';
 import { QuestModel } from '../../shared/story/questModel.js';
+import { objectiveText, returnText } from '../../shared/story/questWords.js';
 import { QuestDefinitions } from '../../shared/story/questDefinitions.js';
 import { StatusEffectDefinitions } from '../../shared/abilities/statusEffectDefinitions.js';
 import { pictureScale } from '../../shared/story/encounterScale.js';
@@ -31,6 +32,7 @@ test('the marker leads to a village, then to the workshop, the cave, a desert fo
     assert.equal(questTarget(wm), null, 'no quest, no marker');
     on('shackled_stranger');
     const village = questTarget(wm);
+    assert.equal(village.label, 'Find someone who can help', 'in the quest\'s own words');
     assert.equal(biome(village), 'PLAINS');
     assert.ok(Math.hypot(village.col - gameState.player.col, village.row - gameState.player.row) < 250, 'near by');
     assert.deepEqual(questTarget(wm), village, 'and it stays there');
@@ -39,7 +41,7 @@ test('the marker leads to a village, then to the workshop, the cave, a desert fo
     on('shackled1');
     assert.equal(questTarget(wm), null, 'the madmen are met anywhere');
     gameState.quests.active.shackled1.progress = Object.fromEntries(QuestDefinitions.shackled1.objectives.map((o) => [o.id, o.amount || 1]));
-    assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Return to the hooded man', 120]);
+    assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Return to the Hooded Stranger', 120]);
     w.strangerAltarCave = '200_60'; on('shackled8');
     assert.deepEqual([questTarget(wm).col, questTarget(wm).row], [201, 60]);
     gameState.milestones = ['stranger_to_altar', 'darius_slain']; on('shackled_sands');
@@ -49,13 +51,36 @@ test('the marker leads to a village, then to the workshop, the cave, a desert fo
     w.strangerDesertHome = '-900_1800';
     assert.deepEqual([questTarget(wm).col, questTarget(wm).row], [-900, 1800]);
     w.mentorasCamp = '50,-900'; on('mentoras_camp');
-    assert.deepEqual([questTarget(wm).label, questTarget(wm).col, questTarget(wm).row], ["Mentoras's camp", 50, -900]);
+    assert.deepEqual([questTarget(wm).label, questTarget(wm).col, questTarget(wm).row], ["Find Mentoras's camp", 50, -900]);
     // two at once: the one further on in the story
     quiet(() => QuestModel.startQuest(gameState, 'shackled_sands'));
     assert.equal(questTarget(wm).questId, 'mentoras_camp');
     w.isInterior = true;
     assert.equal(questTarget(wm), null, 'indoors there is no marker');
     w.isInterior = false;
+});
+
+test('the marker says what the quest says: the next thing it asks for, as the tracker and the journal word it', () => {
+    const wm = world(777), w = gameState.world;
+    Object.assign(w, { strangerHome: '1_1', strangerAltarCave: '2_2', strangerDesertHome: '3_3', mentorasCamp: '4,4', outpostHatch: '5_5', strangerGrave: '6_6', jaegerCatacomb: '7_7' });
+    let shown = 0;
+    for (const id of MAIN_LINE) {
+        on(id);
+        const def = QuestDefinitions[id], quest = gameState.quests.active[id];
+        if (id === 'codey3') quest.krakenAt = '8_8';
+        for (const o of def.objectives) {
+            const t = questTarget(wm);
+            if (t && (quest.progress[o.id] || 0) < (o.amount || 1)) {
+                shown++;
+                if (['shackled7', 'codey3'].includes(id)) assert.ok(def.objectives.some((q) => objectiveText(q) === t.label), `${id}: "${t.label}"`);   // (the place of one objective alone)
+                else assert.equal(t.label, objectiveText(o), id);
+            }
+            quest.progress[o.id] = o.amount || 1;
+        }
+        const t = questTarget(wm);
+        if (def.turnIn && t) assert.equal(t.label, returnText(def), id);
+    }
+    assert.ok(shown > 20, `${shown}`);
 });
 
 test("every continent has its name's place on its own land, well apart, in every world", () => {

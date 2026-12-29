@@ -1,7 +1,6 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
-import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
-import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
+import { objectiveText } from '../../../../shared/story/questWords.js';
 import { MinimapRenderer } from '../../ui/minimapRenderer.js';
 import { drawQuestDiamond, drawQuestWords } from '../../ui/questDiamond.js';
 import { WorldStatusPlaque, plaqueRect } from './worldStatusPlaque.js';
@@ -413,8 +412,8 @@ export class OverworldUIRenderer {
         drawQuestDiamond(ctx, ex, ey, 14, a);
         // the words on the side of it that has room: under it, or over it when it points down
         const down = dy > 0 && Math.abs(dy) > Math.abs(dx) * 0.5, s = down ? -1 : 1;
-        drawQuestWords(ctx, quest.label, ex, ey + s * (down ? 58 : 38), UITheme.font(20, { bold: true }));
-        drawQuestWords(ctx, `${tiles} tiles`, ex, ey + s * (down ? 34 : 62), UITheme.font(18), 'center', '#f2ead8');
+        const lines = drawQuestWords(ctx, quest.label, ex, ey + s * (down ? 58 : 38), UITheme.font(20, { bold: true }), 'center', undefined, s);
+        drawQuestWords(ctx, `${tiles} tiles`, ex, ey + s * (down ? 34 : 38 + 24 * lines), UITheme.font(18), 'center', '#f2ead8');
     }
 
     /* The key prompt ("SPACE  Enter"), bottom right; `bottom` is where its lower edge goes (on top of the status plaque). Returns its top edge. */
@@ -457,45 +456,6 @@ export class OverworldUIRenderer {
         drawToasts(ctx, ui, this.loader, toasts, floor);
     }
 
-    /* The words of one objective: its own description, or "Defeat Wolf" / "Collect Bone" worked out from its type and target. */
-    questObjectiveText(obj) {
-        let descText = obj.description;
-        // Dynamically resolve target names if there is no hardcoded description
-        if (!descText && obj.type) {
-            let actionText = "Objective";
-            let targetText = obj.targetId;
-
-            if (obj.type === 'kill_enemy') {
-                actionText = "Defeat";
-                const entityDef = ENTITY_DEFINITIONS ? (ENTITY_DEFINITIONS[obj.targetId] || ENTITY_DEFINITIONS[String(obj.targetId).toUpperCase()]) : null;
-                targetText = entityDef?.name || targetText;
-            } else if (obj.type === 'obtain_item') {
-                actionText = "Collect";
-                const itemDef = ItemDefinitions ? (ItemDefinitions[obj.targetId] || ItemDefinitions[String(obj.targetId).toUpperCase()]) : null;
-                targetText = itemDef?.name || targetText;
-            } else if (obj.type === 'craft') {
-                actionText = "Craft";
-                const itemDef = ItemDefinitions ? (ItemDefinitions[obj.targetId] || ItemDefinitions[String(obj.targetId).toUpperCase()]) : null;
-                targetText = itemDef?.name || targetText;
-            } else if (obj.type === 'party_level') {
-                actionText = "Reach Level";
-                targetText = obj.targetLevel;
-            } else if (obj.type === 'talk') {
-                actionText = "Find";
-                const entityDef = ENTITY_DEFINITIONS ? ENTITY_DEFINITIONS[obj.targetId] : null;
-                targetText = `the ${entityDef?.name || targetText}`;
-            }
-
-            // Fallback formatting if definitions fail to load
-            if (typeof targetText === 'string' && targetText === obj.targetId) {
-                targetText = targetText.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-            }
-
-            descText = `${actionText} ${targetText}`;
-        }
-        return descText || "Objective";
-    }
-
     /* The quest tracker. A quest name or an objective that is too long for the box wraps onto more lines (the box grows to hold them) instead of running
        out of it; an objective's count (2/3) stays on its first line, and its words wrap before they reach it. */
     layoutQuestTracker(ui, quests, trackerWidth, innerPadding) {
@@ -512,7 +472,7 @@ export class OverworldUIRenderer {
                 const progressW = ctx.measureText(progressText).width;
                 ctx.restore();
                 const room = inner - BULLET - progressW - 16;
-                return { obj, progressText, lines: ui.getWrappedLines(`${this.questObjectiveText(obj)}`.replace(/\n/g, ' '), room, labelFont) };
+                return { obj, progressText, lines: ui.getWrappedLines(`${objectiveText(obj)}`.replace(/\n/g, ' '), room, labelFont) };
             });
             return { titleLines, objectives };
         });

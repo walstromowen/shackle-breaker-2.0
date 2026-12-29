@@ -103,7 +103,7 @@ export class WorkshopRecipeRenderer extends WorkshopBaseRenderer {
             const outDef = ItemDefinitions[recipe.outputItemId];
             const isSelected = !state.selectedUpgradeItem && state.selectedRecipe && state.selectedRecipe.id === recipe.id;
             const hitboxId = `RECIPE_${recipe.id}`;
-            const st = status[recipe.id] || { ready: false, need: null };
+            const st = status[recipe.id] || { ready: false };
 
             // The chosen recipe is "selected" (bar); the row under the mouse / keyboard cursor is "highlighted".
             this.ui.drawSlot(rowX, rowY, rowW, ROW_H, 'rgba(0,0,0,0.22)');
@@ -115,10 +115,10 @@ export class WorkshopRecipeRenderer extends WorkshopBaseRenderer {
             this.ui.ctx.save(); this.ui.ctx.font = UITheme.fonts.cardTitle;
             while (name.length > 4 && this.ui.ctx.measureText(name).width > textW) name = name.slice(0, -2).trimEnd() + '\u2026';
             this.ui.ctx.restore();
-            this.ui.drawText(name, textX, rowY + 30, UITheme.fonts.cardTitle, this.getRarityColor(outDef.rarity), 'left', 'middle');
-            const qty = recipe.outputQuantity > 1 ? ` \u00b7 makes ${recipe.outputQuantity}` : '';
-            this.ui.drawText(st.ready ? `Ready to craft${qty}` : `Need ${st.need}`, textX, rowY + 58, UITheme.fonts.cardSmall,
-                st.ready ? UITheme.colors.success : UITheme.colors.textMuted, 'left', 'middle');
+            // (what it still needs is told on the right, where its materials are; here only a tick on those that can be made)
+            const many = recipe.outputQuantity > 1;
+            this.ui.drawText(name, textX, rowY + (many ? 30 : ROW_H / 2 + 1), UITheme.fonts.cardTitle, this.getRarityColor(outDef.rarity), 'left', 'middle');
+            if (many) this.ui.drawText(`Makes ${recipe.outputQuantity}`, textX, rowY + 58, UITheme.fonts.cardSmall, UITheme.colors.textMuted, 'left', 'middle');
             if (st.ready) this.ui.drawText('\u2713', rowX + rowW - 18, rowY + ROW_H / 2, UITheme.fonts.bold, UITheme.colors.success, 'right', 'middle');
 
             // The clickable part is only the part of the row that is on screen
