@@ -19,7 +19,8 @@
  * Art: assets/icons/encounters/story/prologue.png registered as `encounter_prologue`, a 4 x 4 grid of 128 px cells (see encounter_prologue_template.png):
  *     (0,0) iron        (1,0) the_others   (2,0) the_guards   (3,0) the_road
  *     (0,1) slack       (1,1) still        (2,1) awake        (3,1) no_key (not painted yet: until it is, no_key shows the slack cell)
- *   (1,1) and (3,0) are the line of prisoners seen from behind, without the road (tools/art/encounterCutouts.py)
+ *   (1,1) and (3,0) are the line of prisoners seen from behind, without the road (tools/art/encounterCutouts.py): not shown now, the
+ *   convoy is in the background (prisonerConvoyBg), so those screens show the madmen, who are the ones talking
  */
 /* the same field once the convoy has gone: every stage after the line has walked out of sight */
 const EMPTY_ROAD = "blightedMarchBattleNightBg";
@@ -98,7 +99,7 @@ export const prologue = {
             displayText: "The Prisoners",
             tone: "cold",
             image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            text: "\"Shhh! Magic tell me where we go!\" [pause] \"Nowhere! We go nowhere! Hahaha!\"",
+            text: "\"Shhh! Magic tell me where we go! [pause] Nowhere! We go nowhere! Hahaha!\"",
             decisions: [
                 {
                     text: "Pull away.",
@@ -173,7 +174,7 @@ export const prologue = {
         the_road: {
             displayText: "The Road",
             tone: "cold",
-            image: { sheet: "encounter_prologue", col: 3, row: 0 },
+            image: { sheet: "encounter_prologue", col: 1, row: 0 },
             text: "\"No end! Walk and walk and no end! What did we do? What did we do? Nobody tells!\"",
             decisions: [
                 {
@@ -189,7 +190,7 @@ export const prologue = {
         road_ask: {
             displayText: "The Road",
             tone: "cold",
-            image: { sheet: "encounter_prologue", col: 3, row: 0 },
+            image: { sheet: "encounter_prologue", col: 1, row: 0 },
             text: "\"Where?! Hahaha! Where iron go! Where iron always go!\"",
             decisions: [
                 {
@@ -206,7 +207,7 @@ export const prologue = {
             sfx: "chainSnap",
             bgm: "none",
             ambience: "prologueWind",
-            text: "\"The bell! The bell under the water! Who rang it?!\" [pause] \"The chain! New one's chain broke!\"",
+            text: "\"The bell! The bell under the water! Who rang it?! [pause] The chain! New one's chain broke!\"",
             decisions: [
                 {
                     text: "Look down.",
@@ -229,8 +230,8 @@ export const prologue = {
         still: {
             displayText: "Left Behind",
             tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 1 },
-            text: "\"Walk, walk, iron walks!\" [pause] \"Where did new one go?\" [pause] \"Was there a new one? Hahaha!\"",
+            image: { sheet: "encounter_prologue", col: 1, row: 0 },
+            text: "\"Walk, walk, iron walks! [pause] Where did new one go? [pause] Was there a new one? Hahaha!\"",
             decisions: [
                 {
                     text: "Let them go.",

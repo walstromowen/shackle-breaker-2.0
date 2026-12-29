@@ -73,7 +73,7 @@ test('the prologue is told by the prisoner ahead, not the narrator: only the las
     const { stages, initialStage } = encounterDefinitions.prologue;
     const alone = ['awake', 'awake_3'], next = (d) => d.outcomes[0].results[0].payload?.stageId;
     for (const [id, s] of Object.entries(stages)) {
-        if (!alone.includes(id)) assert.match(s.text, /^"[^"]*"( \[pause\] "[^"]*")*$/, `${id} is all spoken`);
+        if (!alone.includes(id)) assert.match(s.text, /^"[^"]*"$/, `${id} is all spoken`);
         assert.ok(s.decisions.every(d => !d.customActionText), `${id}: a choice says nothing in the narrator's words`);
     }
     // every screen is reached, and every path ends alone
