@@ -30,7 +30,6 @@ const NARRATION_SIZES = [42, 38, 35, 32];   // largest first: the text takes the
 // Where everything is on the 1920 x 1080 canvas. The place fills the screen; the hero (left) and what they met (right) stand on the line at the top of
 // a dark glass, facing each other; on the glass the story is told on the left, the choices hang on the right, and the attributes run along the foot.
 const BAND_Y = 574;
-const TITLE = { y: 104, w: 880, line: 62, font: '600 66px "Cormorant Garamond", Georgia, serif' };
 const PLATE = { x: 64, y: 32, w: 348 };                                            // the hero's name, vitals and purse
 const FIGURE = { scale: 2, feet: 576, heroX: 560, subjectX: 1400, lift: 48 };       // both figures at twice their pixels, standing on the line; `lift`: a small thing (drawn at its own pixels) sits this much higher, nearer the middle
 /* a shared encounter: the other players' characters behind the hero, a step further off; `x` their middles, in the order filled */
@@ -41,7 +40,7 @@ const STORY = { x: 96, y: 616, w: 840, h: 344 };
 const CHOICES = { x: 1000, y: 612, w: 824, h: 352, line: 38, pad: 12, font: '400 30px "Barlow", system-ui, sans-serif' };
 const FOOT = { x: 64, y: 982, w: 1792, cell: 240, icon: 40, gap: 14 };   // (the five attributes stand in the middle of its rule)
 
-const TITLE_FADE = 2.0, SCENE_START = 0.6, SCENE_FADE = 1.8;                       // seconds; SCENE_START + SCENE_FADE <= NARRATION.TEXT_START
+const SCENE_FADE = 1.8;                                                           // seconds; <= NARRATION.TEXT_START
 const ROLL_PHASES = ['wait_for_roll', 'rolling', 'hold_base', 'apply_mod', 'result'];
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const ease = (p) => p * p * (3 - 2 * p);
@@ -93,7 +92,7 @@ export class EncounterRenderer {
         if (!state || !state.text) return;
 
         const {
-            imageInfo, transition, text, title, encounter, decisions, gains = null, gainsAge = 0, party = [], currency = 0, skipMessageAnimation,
+            imageInfo, transition, text, decisions, gains = null, gainsAge = 0, party = [], currency = 0, skipMessageAnimation,
             textTimer = 0, stageTone = null, stageEffect = null, hasDoneIntro = false, canSkip = false, holdProgress = 0, hintPulse = 0, prologueSkip = null,
             actionPhase, hoveredElement, scrollOffsets, onLayoutUpdate
         } = state;
@@ -108,10 +107,9 @@ export class EncounterRenderer {
         const focusId = hoveredElement ? hoveredElement.id : null;
         const rolling = ROLL_PHASES.includes(actionPhase);
 
-        // --- Timing: the title, then the place and its figures, then the words. Only the very first screen of an encounter plays it. ---
+        // --- Timing: the place and its figures, then the words. Only the very first screen of an encounter plays it. ---
         const played = skipMessageAnimation || hasDoneIntro;
-        const titleAlpha = played ? 1 : ease(clamp01(textTimer / TITLE_FADE));
-        const sceneAlpha = played ? 1 : ease(clamp01((textTimer - SCENE_START) / SCENE_FADE));   // (finished before NARRATION.TEXT_START)
+        const sceneAlpha = played ? 1 : ease(clamp01(textTimer / SCENE_FADE));   // (finished before NARRATION.TEXT_START)
         const hasChoices = !!(decisions && decisions.length);
         const choicesAlpha = !hasChoices ? 0 : skipMessageAnimation ? 1 : decisionAlpha(textTimer, text, 0);
         // the glass behind the choices comes with them, and goes with them without a jump
@@ -161,7 +159,6 @@ export class EncounterRenderer {
             this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha, glass, lift);
             if (party[0] && heroShare > 0) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha * heroShare);
         }
-        if (titleAlpha > 0) this.drawTitle(ctx, ui, title || (encounter && encounter.title) || 'Unknown Encounter', CANVAS_WIDTH / 2, titleAlpha);
 
         // --- The words ---
         if (textTimer >= NARRATION.TEXT_START || skipMessageAnimation) {
@@ -250,7 +247,7 @@ export class EncounterRenderer {
         drawAbilityCard(ui, this.loader, ability, { ...opts, x, y, w: 480 });
     }
 
-    /** The painting darkens toward the top (the title) and the edges, and breathes. */
+    /** The painting darkens toward the top and the edges, and breathes. */
     drawShade(ctx, w, h, now) {
         const top = ctx.createLinearGradient(0, 0, 0, 300);
         top.addColorStop(0, 'rgba(4, 5, 8, 0.78)');
@@ -284,21 +281,6 @@ export class EncounterRenderer {
             ctx.fillStyle = line;
             ctx.fillRect(CHOICES.x, CHOICES.y - 24, 1.5, CHOICES.h + 36);
         }
-        ctx.restore();
-    }
-
-    drawTitle(ctx, ui, title, x, alpha) {
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 3;
-        const lines = ui.getWrappedLines(title, TITLE.w, TITLE.font);
-        lines.forEach((line, i) => ui.drawText(line, x, TITLE.y + i * TITLE.line, TITLE.font, UITheme.colors.textMain, 'center', 'alphabetic', TITLE.w));
-        ctx.restore();
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ui.drawRule(x - 260, TITLE.y + (lines.length - 1) * TITLE.line + 34, 520, UITheme.colors.textHighlight);
         ctx.restore();
     }
 
