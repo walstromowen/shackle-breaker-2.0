@@ -201,10 +201,10 @@ const STAGES = {
     brothers_2: stage("\"Ah! Is you! You find him for Nikoli. Tired eyes, sharp tongue, exactly as Nikoli...\"", next("brothers_door")),
     brothers_door: stage("The door opens behind you. The torches gutter. Frost creeps in across the floor.", next("brothers_door_2"), { effect: "shake", sfx: "whispers", sfxVolume: 0.5, ambience: "none", bgm: "none" }),
     brothers_door_2: stage("A second broad man in dark Panzerian armour stands in the doorway. The same face. The same greatsword. A straight, white, even smile.", next("brothers_3")),
-    brothers_3: stage("\"...Jaeger.\"", next("brothers_j1")),
-    brothers_j1: stage("\"Brother. Always you leave trail child could follow.\"", next("brothers_4"), { displayText: "Jaeger" }),
-    brothers_4: stage("\"Nikoli lead you here.\"", next("brothers_m1")),
-    brothers_m1: stage("\"Not your fault. It never is, with him.\"", next("brothers_j2"), { displayText: "Mentoras", image: STRANGER_IMG }),
+    brothers_3: stage("\"...Jaeger.\"", next("brothers_j1"), { left: "nikoli:stand" }),
+    brothers_j1: stage("\"Brother. Always you leave trail child could follow.\"", next("brothers_4"), { displayText: "Jaeger", left: "nikoli:stand" }),
+    brothers_4: stage("\"Nikoli lead you here.\"", next("brothers_m1"), { left: "nikoli:stand" }),
+    brothers_m1: stage("\"Not your fault. It never is, with him.\"", next("brothers_j2"), { displayText: "Mentoras", image: STRANGER_IMG, left: "nikoli:stand" }),
     brothers_j2: stage("\"Commander. You look tired.\"", [{
         text: "Draw your weapon.",
         outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
@@ -213,8 +213,8 @@ const STAGES = {
         } }] }]
     }], { displayText: "Jaeger", bgm: "apexPredatorBgm" }),
     // after the fight (brothers_won): Jaeger beaten, gone into the night; the old friends
-    won: stage("Jaeger falls back against the door frame, frost bleeding from his wounds. For a moment the brothers only look at each other.", next("won_j1"), { bgm: "none" }),
-    won_j1: stage("\"Is not finished, brother.\"", next("won_2"), { displayText: "Jaeger" }),
+    won: stage("Jaeger falls back against the door frame, frost bleeding from his wounds. For a moment the brothers only look at each other.", next("won_j1"), { bgm: "none", left: "nikoli:stand" }),
+    won_j1: stage("\"Is not finished, brother.\"", next("won_2"), { displayText: "Jaeger", left: "nikoli:stand" }),
     won_2: stage("Then he is through the door and gone into the night.", next("won_3")),
     won_3: stage("\"No. Is not.\"", next("won_4")),
     won_4: stage("Nikoli sits down heavily by the forge. After a while, the hooded man sits beside him.", next("won_m1")),

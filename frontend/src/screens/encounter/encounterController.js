@@ -16,7 +16,8 @@ import { hydrateEntity, serializeEntity } from '../../engine/saveManager.js';
 import { multiplayerSession } from '../../engine/multiplayerSession.js';
 import { worldSync } from '../../../../shared/world/worldManager.js';
 import { audioManager } from '../../engine/audioManager.js';
-import { segmentsOf, lineKey, VOICED, shownText } from '../../../../shared/story/voiceLines.js';
+import { segmentsOf, lineKey, VOICED, shownText, speakerOf } from '../../../../shared/story/voiceLines.js';
+import { speakingSide } from '../../../../shared/story/encounterPoses.js';
 import { encounterDefinitions } from '../../../../shared/story/encounterDefinitions.js';
 import { Covenants } from '../../../../shared/story/covenants.js';
 import { ActSystem } from '../../../../shared/story/actSystem.js';
@@ -271,6 +272,7 @@ export class EncounterController extends BaseController {
       if (this.imageTransition.timer >= this.imageTransition.duration) {
         this.imageTransition.active = false;
         this.imageTransition.previousInfo = null;
+        this.imageTransition.previousLeft = null;
         this.imageTransition.previousPartyMember = null;
         this.imageTransition.timer = this.imageTransition.duration;
       }
@@ -521,6 +523,7 @@ export class EncounterController extends BaseController {
     this.imageTransition.timer = 0;
     this.imageTransition.duration = duration;
     this.imageTransition.previousInfo = outgoingInfo;
+    this.imageTransition.previousLeft = this.model.getLeft ? this.model.getLeft() : null;
     if (outgoingMember) {
       this.imageTransition.previousPartyMember = {
         name: outgoingMember.name,
@@ -1667,7 +1670,8 @@ export class EncounterController extends BaseController {
         active: this.imageTransition.active,
         progress: Math.min(1.0, this.imageTransition.timer / this.imageTransition.duration),
         previousImageInfo: this.imageTransition.previousInfo,
-        previousPartyMember: this.imageTransition.previousPartyMember
+        previousPartyMember: this.imageTransition.previousPartyMember,
+        previousLeft: this.imageTransition.previousLeft || null
       },
       title: "",
       text: "",
@@ -1766,6 +1770,7 @@ export class EncounterController extends BaseController {
     }
     
     let currentImage = this.model.getImage ? this.model.getImage() : null;
+    const leftInfo = this.model.getLeft ? this.model.getLeft() : null;   // another character in the player's place
     
     return {
       ...basePayload,
@@ -1774,6 +1779,8 @@ export class EncounterController extends BaseController {
       title: this.model.title || "Unknown Encounter",
       stageName: displayStageName,
       imageInfo: currentImage,
+      leftInfo,
+      speaking: leftInfo ? speakingSide(speakerOf(this.model.id, this.model.currentStageId), this.model.getCurrentText(), leftInfo, currentImage) : null,
       text: displayText,
       decisions: displayDecisions,
       gains: this._gainsReady() ? this.gains : null,

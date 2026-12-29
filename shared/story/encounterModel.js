@@ -1,3 +1,5 @@
+import { leftPicture } from './encounterPoses.js';
+
 export class EncounterModel {
     constructor(definition, context = {}, startingStageId = null) {
         this.id = definition.id;
@@ -48,6 +50,13 @@ export class EncounterModel {
             };
         }
         return { sheet: 'bg_default_black', col: 0, row: 0 };
+    }
+
+    /** Who stands on the left, where the player does: null for the player, or the picture of the character a stage's `left` puts there so that two
+     *  characters can talk to each other: 'nikoli:stand' (a pose: encounterPoses.js), { sheet, col, row }, or 'none' for nobody. */
+    getLeft() {
+        const stage = this.getCurrentStage();
+        return stage ? leftPicture(stage.left) : null;
     }
 
     getBgm() {

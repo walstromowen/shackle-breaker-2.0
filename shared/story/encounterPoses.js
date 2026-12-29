@@ -64,7 +64,7 @@ export const ENCOUNTER_POSES = {
             told_again: "stand", workshop: "stand", workshop_2: "stand", reunion: "stand", reunion_2: "stand", reunion_2n: "stand", reunion_3: "stand", reunion_4: "stand", reunion_4u: "stand",
             reunion_m1: "stranger:stand", reunion_5: "stand", reunion_m2: "stranger:stand", reunion_6: "codey:sign", reunion_7: "stand", reunion_7u: "stand",
             friends_after: "stand", brothers: "stand", brothers_2: "stand", brothers_door: "jaeger:stand", brothers_door_2: "jaeger:stand",
-            brothers_3: "stand", brothers_j1: "jaeger:stand", brothers_4: "stand", brothers_m1: "stranger:stand", brothers_j2: "jaeger:stand",
+            brothers_3: "jaeger:stand", brothers_j1: "jaeger:stand", brothers_4: "jaeger:stand", brothers_m1: "stranger:stand", brothers_j2: "jaeger:stand",
             won: "jaeger:stand", won_j1: "jaeger:stand", won_2: "jaeger:stand", won_3: "stand", won_4: "stand", won_m1: "stranger:stand",
             won_5: "stand", won_m2: "stranger:stand", won_6: "stand" },
     },
@@ -164,6 +164,24 @@ export function poseImage(set, pose) {
     const col = (POSE_SETS[s] || []).indexOf(p);
     if (col < 0) throw new Error(`[encounterPoses] no pose "${p}" in set "${s}"`);
     return { sheet: `poses_${s}`, col, row: 0 };
+}
+
+/** The picture a stage's `left` names (the character in the player's place; EncounterModel.getLeft): null when it is the player; {} when it is nobody. */
+export function leftPicture(left) {
+    if (!left || left === 'player') return null;
+    if (left === 'none') return {};
+    return typeof left === 'string' ? poseImage(null, left) : { col: 0, row: 0, ...left };
+}
+
+/** a voice (voiceLines.js SPEAKERS) -> the set of poses of whoever it belongs to */
+const FACE_OF = { NIKOLI: 'nikoli', JAEGER: 'jaeger', STRANGER: 'stranger', OSRIC: 'osric', GARRICK: 'garrick', KAGEROU: 'kagerou', ARC_KNIGHT: 'arc_knight' };
+
+/** With a character on each side: which of them is speaking, 'left' or 'right'; null when neither is (the narrator, or someone not in the picture). */
+export function speakingSide(speaker, text, left, right) {
+    const sheet = `poses_${FACE_OF[speaker]}`;
+    if (!FACE_OF[speaker] || !left || !right || !/^\s*(\[[^\]]*\]\s*)*"/.test(text || '')) return null;
+    if ((left.sheet === sheet) === (right.sheet === sheet)) return null;
+    return left.sheet === sheet ? 'left' : 'right';
 }
 
 /** Sets the pictures of the encounters' stages (encounterDefinitions: id -> definition). Throws on a stage that is not there. */

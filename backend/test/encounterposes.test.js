@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { encounterDefinitions as E } from '../../shared/story/encounterDefinitions.js';
-import { POSE_SETS, ENCOUNTER_POSES } from '../../shared/story/encounterPoses.js';
+import { POSE_SETS, ENCOUNTER_POSES, leftPicture, speakingSide } from '../../shared/story/encounterPoses.js';
+import { EncounterModel } from '../../shared/story/encounterModel.js';
+import { speakerOf } from '../../shared/story/voiceLines.js';
 
 const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
 
@@ -43,4 +45,21 @@ test('each listed stage shows its pose, and nobody talks through a long scene in
         const pics = new Set(st.map((s) => s.image ? `${s.image.sheet || e.imageSheet}:${s.image.col},${s.image.row}` : 'none'));
         assert.ok(pics.size >= 3, `${id}: ${st.length} stages, ${pics.size} pictures`);
     }
+});
+
+test("another character can take the player's place on the left, so that two characters talk to each other", () => {
+    assert.equal(leftPicture(undefined), null, 'the player stands there unless a stage says otherwise');
+    assert.deepEqual(leftPicture('nikoli:stand'), { sheet: 'poses_nikoli', col: POSE_SETS.nikoli.indexOf('stand'), row: 0 });
+    assert.deepEqual(leftPicture('none'), {}, 'nobody: no picture, and no player');
+    assert.deepEqual(leftPicture({ sheet: 'encounter_prologue', col: 1 }), { sheet: 'encounter_prologue', col: 1, row: 0 });
+    // every stage that uses it names a picture there is
+    for (const [id, e] of Object.entries(E)) for (const [sid, s] of Object.entries(e.stages || {})) if (s.left) assert.doesNotThrow(() => leftPicture(s.left), `${id}.${sid}`);
+
+    const m = new EncounterModel(E.nikoli, {}, 'brothers_j1');
+    assert.equal(m.getLeft().sheet, 'poses_nikoli'); assert.equal(m.getImage().sheet, 'poses_jaeger');
+    m.advanceToStage('brothers_j2'); assert.equal(m.getLeft(), null, 'the player is back when it comes to a choice');
+
+    // the one who listens stands darker: whose words they are comes from the voices
+    const side = (sid) => { const k = new EncounterModel(E.nikoli, {}, sid); return speakingSide(speakerOf('nikoli', sid), k.getCurrentText(), k.getLeft(), k.getImage()); };
+    assert.deepEqual(['brothers_3', 'brothers_j1', 'brothers_4', 'brothers_m1', 'won', 'brothers_j2'].map(side), ['left', 'right', 'left', 'right', null, null]);
 });

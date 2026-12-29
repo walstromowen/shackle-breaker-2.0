@@ -34,6 +34,8 @@ const TITLE = { y: 104, w: 880, line: 62, font: '600 66px "Cormorant Garamond", 
 const PLATE = { x: 64, y: 32, w: 348 };                                            // the hero's name, vitals and purse
 const FIGURE = { scale: 2, feet: 576, heroX: 560, subjectX: 1400, lift: 48 };       // both figures at twice their pixels, standing on the line; `lift`: a small thing (drawn at its own pixels) sits this much higher, nearer the middle
 /* a shared encounter: the other players' characters behind the hero, a step further off; `x` their middles, in the order filled */
+const LISTENING = 'brightness(0.62)';   // of two characters talking to each other, the one who is not speaking
+const samePicture = (a, b) => !!(a && b && a.sheet === b.sheet && a.col === b.col && a.row === b.row);
 const COMPANION = { size: 256, y: 298, x: [330, 800, 130, 985], bar: 116 };
 const STORY = { x: 96, y: 616, w: 840, h: 344 };
 const CHOICES = { x: 1000, y: 612, w: 824, h: 352, line: 38, pad: 12, font: '400 30px "Barlow", system-ui, sans-serif' };
@@ -132,6 +134,7 @@ export class EncounterRenderer {
         // what a choice earned lies in a bar across the foot: a long text moves up out of its way
         const lift = gains ? Math.max(0, STORY.y + Math.min(narration.totalHeight, STORY.h) + 24 - (CANVAS_HEIGHT - REWARDS_BAR_H)) * ease(clamp01(gainsAge / 0.3)) : 0;
 
+        const heroShare = this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
         // --- The place, with its weather, and the two figures facing each other on it ---
         if (sceneAlpha > 0) {
             if (this._drawPlace(ctx, state.backgroundId, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT)) this._drawWeather(ctx, state, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -142,9 +145,11 @@ export class EncounterRenderer {
             ctx.restore();
             ctx.save();
             ctx.translate(0, -lift);
-            this.drawCompanions(ctx, ui, state.companions || [], sceneAlpha, dt);
-            if (party[0]) this.drawHero(ctx, party[0], transition, sceneAlpha);
-            this.drawSubject(ctx, ui, imageInfo, transition, sceneAlpha);
+            const speaking = state.leftInfo ? state.speaking : null;   // two characters talking to each other: the one who listens stands darker
+            if (heroShare > 0) this.drawCompanions(ctx, ui, state.companions || [], sceneAlpha * heroShare, dt);
+            if (party[0] && heroShare > 0) this.drawHero(ctx, party[0], transition, sceneAlpha * heroShare);
+            this.drawLeft(ctx, ui, state.leftInfo, transition, sceneAlpha, speaking === 'right');
+            this.drawSubject(ctx, ui, imageInfo, transition, sceneAlpha, speaking === 'left');
             ctx.restore();
         }
 
@@ -154,7 +159,7 @@ export class EncounterRenderer {
 
         if (sceneAlpha > 0) {
             this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha, glass, lift);
-            if (party[0]) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha);
+            if (party[0] && heroShare > 0) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha * heroShare);
         }
         if (titleAlpha > 0) this.drawTitle(ctx, ui, title || (encounter && encounter.title) || 'Unknown Encounter', CANVAS_WIDTH / 2, titleAlpha);
 
@@ -549,29 +554,50 @@ export class EncounterRenderer {
     }
 
     /** The encounter's picture on the right, facing the hero; it fades over when a stage brings another. */
-    drawSubject(ctx, ui, imageInfo, transition, baseAlpha) {
-        const draw = (info, alpha) => {
-            const sheet = info && info.sheet && this.loader ? this.loader.get(info.sheet) : null;
-            if (!sheet || alpha <= 0) return;
-            // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn at the same zoom
-            const n = info.size || 128, sx = (info.col || 0) * n, sy = (info.row || 0) * n;
-            const scale = pictureScale(info), size = n * scale, x = FIGURE.subjectX - size / 2;
-            const y = FIGURE.feet - (scale === 1 ? FIGURE.lift : 0) - size + Math.max(0, sy + n - (sheet.height || Infinity)) * scale;   // (a picture shorter than its cell still stands on the line)
-            ctx.save();
-            ctx.globalAlpha = alpha * baseAlpha;
-            ctx.imageSmoothingEnabled = false;
-            const soft = softCell(sheet, sx, sy, n);   // (a picture cut off at its edge fades out there)
-            if (soft) ctx.drawImage(soft, x, y, size, size);
-            else ui.drawSprite(sheet, sx, sy, n, n, x, y, size, size);
-            ctx.restore();
-        };
+    drawSubject(ctx, ui, imageInfo, transition, baseAlpha, dim = false) {
         const before = transition && transition.active ? transition.previousImageInfo : null;
-        const same = before && imageInfo && before.sheet === imageInfo.sheet && before.col === imageInfo.col && before.row === imageInfo.row;
-        if (before && !same) {
+        if (before && !samePicture(before, imageInfo)) {
             const p = ease(transition.progress);
-            draw(before, 1 - p);
-            draw(imageInfo, p);
-        } else draw(imageInfo, 1);
+            this.drawPicture(ctx, ui, before, FIGURE.subjectX, (1 - p) * baseAlpha);
+            this.drawPicture(ctx, ui, imageInfo, FIGURE.subjectX, p * baseAlpha, { dim });
+        } else this.drawPicture(ctx, ui, imageInfo, FIGURE.subjectX, baseAlpha, { dim });
+    }
+
+    /** Another character in the player's place (a stage's `left`: encounterModel.js getLeft), turned to face whoever is on the right. */
+    drawLeft(ctx, ui, info, transition, baseAlpha, dim = false) {
+        const before = transition && transition.active ? transition.previousLeft : null;
+        if (!info && !before) return;
+        const same = info && before && samePicture(before, info), p = transition && transition.active && !same ? ease(transition.progress) : 1;
+        if (before && !same) this.drawPicture(ctx, ui, before, FIGURE.heroX, (1 - p) * baseAlpha, { mirror: true });
+        this.drawPicture(ctx, ui, info, FIGURE.heroX, p * baseAlpha, { mirror: true, dim });
+    }
+
+    /** How much of the player (and their party, and their plate) is shown, 0..1: they give way while a stage puts someone else, or no one, on the left. */
+    heroShare(leftInfo, transition) {
+        const before = transition && transition.active ? transition.previousLeft : null;
+        if (!transition || !transition.active || !before === !leftInfo) return leftInfo ? 0 : 1;
+        const p = ease(transition.progress);
+        return leftInfo ? 1 - p : p;
+    }
+
+    /** One figure of an encounter, standing on the line around `centerX`. */
+    drawPicture(ctx, ui, info, centerX, alpha, { mirror = false, dim = false } = {}) {
+        const sheet = info && info.sheet && this.loader ? this.loader.get(info.sheet) : null;
+        if (!sheet || alpha <= 0) return;
+        // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn at the same zoom
+        const n = info.size || 128, sx = (info.col || 0) * n, sy = (info.row || 0) * n;
+        const scale = pictureScale(info), size = n * scale;
+        const y = FIGURE.feet - (scale === 1 ? FIGURE.lift : 0) - size + Math.max(0, sy + n - (sheet.height || Infinity)) * scale;   // (a picture shorter than its cell still stands on the line)
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.imageSmoothingEnabled = false;
+        if (dim) ctx.filter = LISTENING;
+        ctx.translate(centerX, y);
+        if (mirror) ctx.scale(-1, 1);
+        const soft = softCell(sheet, sx, sy, n);   // (a picture cut off at its edge fades out there)
+        if (soft) ctx.drawImage(soft, -size / 2, 0, size, size);
+        else ui.drawSprite(sheet, sx, sy, n, n, -size / 2, 0, size, size);
+        ctx.restore();
     }
 
     /** Who was shown before, while one hero gives way to another (or falls); null otherwise. */
