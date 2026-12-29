@@ -39,6 +39,20 @@ const TREE = { PLAINS: 'PINE_TREE', CAPITAL_BLIGHT: 'DEAD_TREE', NAMUH_WASTES: '
 const OPEN = { PLAINS: ['PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'OAK_TREE_1'], CAPITAL_BLIGHT: ['DEAD_TREE'], NAMUH_WASTES: ['DEAD_TREE'], MARIONETTE_FOREST: [...Array(4).fill('OAK_TREE_1'), ...Array(3).fill('PINE_TREE'), 'DEAD_TREE', 'DEAD_TREE'] };   // lands whose woods are open: their trees
 const ORES = { PLAINS: ['COAL_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'COPPER_ORE_DEPOSIT'], DESERT: ['SALT_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'], SNOWY_MOUNTAINS: ['IRON_ORE_DEPOSIT', 'IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], NAMUH_WASTES: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], MARIONETTE_FOREST: ['IRON_ORE_DEPOSIT'], CRATERS: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'] };
 const HERBS = ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB'], FLOWERS = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED'];
+/* CAMPS (_camp): what those who passed through left standing, on open ground clear of the paths. IN: the share of a kind of place that has one (HOLLOW and
+   JUNCTION are clearings and crossings with nothing else in them; WAY is a stretch of a route, beside its path: each of WAYS' points along it; CAMP is a side
+   path that leads to nothing else). KINDS: a tent pitched by a fire with its stores; a fire and something to sit on; barrels and crates nobody came back
+   for. TENT: only in the lands people travel. WRECK: at how many of the crossroads (three ways or more meeting on open ground, CROSSED) a carriage came to grief:
+   the only places one is found. */
+const CAMPS = {
+    IN: { CAMP: 1, HOLLOW: 0.75, JUNCTION: 0.6, CHEST: 0.5, HERBS: 0.25, ORE: 0.25, QUARRY: 0.4, MEADOW: 0.5, GROVE: 0.4, WAY: 0.45 },
+    WAYS: [0.28, 0.5, 0.72],
+    KINDS: { CAMP: 5, FIRE: 4, STORES: 3 },
+    TENT: { PLAINS: 'FORT_TENT', DESERT: 'FORT_TENT', SNOWY_MOUNTAINS: 'OUTPOST_TENT' },
+    SEAT: { PLAINS: 'TREE_STUMP', SNOWY_MOUNTAINS: 'SNOWY_TREE_STUMP' },
+    STORES: ['BARREL', 'BARREL', 'CRATE', 'CRATE', 'SACKS', 'CRATE_SACK', 'RUINED_BARREL', 'ANCIENT_BARREL'],
+    WRECK: 0.75, CROSSED: ['JUNCTION', 'MEADOW', 'GROVE', 'QUARRY', 'HOLLOW'],
+};
 const STRUCTURE = {
     TOWN: { PLAINS: 'ABANDONED_VILLAGE', DESERT: 'DESERT_FORT', SNOWY_MOUNTAINS: 'ABANDONED_VILLAGE_SNOWY' },
     GRAVE: { PLAINS: 'GRAVEYARD', DESERT: 'GRAVEYARD_DESERT', SNOWY_MOUNTAINS: 'GRAVEYARD_SNOWY' },
@@ -72,7 +86,7 @@ const FOREST = 'MARIONETTE_FOREST', LEVEL = new Set([WASTES, FOREST]);   // (the
    outside or from the Wastes, never from both (_pocket: ROOM cells of glass, at least, between one and the other side). FOOT: how far from the glass's own edge the wall stands. Where it faces south its last FACE rows are the face itself (level TOP - 1, sheerAt),
    drawn as one tall sheet of glass (BlobTerrainRenderer: a pack's `sheer`): no part of it is less deep than that and a little more. */
 export const GLACIER = { TOP: 7, FOOT: 4, FACE: 9, POCKET: 0.7, ROOM: 54, HOLDS: { CHEST: 3, ORE: 2, BONES: 2, HANDS: 3 } };
-const SPURS = { mire: { PUPPETS: 3, BONES: 2, HERBS: 2 }, waste: { CHEST: 3, BONES: 3, ORE: 2, OBELISK: 1 }, crater: { ORE: 4, BONES: 2 }, rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CARRIAGE: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
+const SPURS = { mire: { PUPPETS: 3, BONES: 2, HERBS: 2 }, waste: { CHEST: 3, BONES: 3, ORE: 2, OBELISK: 1 }, crater: { ORE: 4, BONES: 2 }, rock: { ORE: 4, CHEST: 2, GRAVE: 2, OBELISK: 1 }, wood: { CHEST: 2, GRAVE: 3, CAMP: 2, HERBS: 3, OBELISK: 1 }, dry: { ORE: 3, CHEST: 2, GRAVE: 2, BONES: 4 } };
 const STAND = { RUN: 7, GONE: 0.08, BACK: 0.22 };   // the snow's woods (_stem): the share of trees missing, and of those a cell behind their row
 const BLUFF_RUN = 9;   // cells of a water's edge: no bluff is shorter
 const FLOOR = { STICK: 0.022, ROCK: 0.024 };   // of the cells between a wood's trees (_floor)
@@ -735,7 +749,7 @@ export class LandPlan {
         yield;
         if (deep) this._brinks(lv, mark, span, wetAt, W);
         this._bluffs(lv, mark, wetAt, shore, W);
-        const s = { x0, y0, W, lv, face, mark, span, bog, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W) };
+        const s = { x0, y0, W, lv, face, mark, span, bog, stairs, caves: new Set(caves), passes, things: this._things(small, x0, y0, W), small: [...small, ...[...edges].flatMap((e) => this._wayside(e))], camps: null };
         for (const k of this._sheets.keys()) { if (this._sheets.size < KEPT) break; this._sheets.delete(k); }   // (the ones longest unused, never all at once)
         this._sheets.set(key, s);
         return s;
@@ -867,7 +881,6 @@ export class LandPlan {
             else if (kind === 'CHEST') { set(0, -2, 'WOODEN_CHEST'); ring(3, 4, 6, rocks, 200); }
             else if (kind === 'HANDS') { set(-1, -2, 'GLASS_HANDS'); ring(4, 4, 8, rocks, 200); }
             else if (kind === 'OBELISK') set(-1, 0, 'STRANGE_OBELISK');
-            else if (kind === 'CARRIAGE') set(-1, 1, n.biome === 'PLAINS' ? 'RUINED_CARRIAGE' : 'BONE_PILE');
             else if (kind === 'HERBS') ring(7, 1, 5, HERBS, 100);
             else if (kind === 'GROVE') { set(-1, 0, 'STRANGE_OBELISK'); ring(8, 3, 9, HERBS, 100); }
             else if (kind === 'MEADOW') { ring(12, 4, 17, FLOWERS, 100); ring(5, 4, 16, HERBS, 200); }
@@ -886,6 +899,107 @@ export class LandPlan {
         }
         return out;
     }
+    /* The camps and wrecks of a sheet: cell -> an id, or null where the ground is kept clear for them (worked out the first time something asks what stands there).
+       Each lies wholly in the sheet its place is in, so no other sheet is ever worked out for it. */
+    _campsOf(s) {
+        if (s.camps) return s.camps;
+        s.camps = new Map();
+        s.stood = [];
+        s.taken = s.small.filter((n) => STRUCTURE[n.kind]);
+        for (const n of s.small) {
+            if (n.x < s.x0 + PAD || n.x >= s.x0 + PAD + SHEET || n.y < s.y0 + PAD || n.y >= s.y0 + PAD + SHEET) continue;
+            for (const what of ['_wreck', '_camp']) {
+                const camp = this[what](n, s);
+                if (!camp) continue;
+                for (const [k, id] of camp.cells) s.camps.set(k, id);
+                s.stood.push({ ...camp, at: n });
+            }
+        }
+        return s.camps;
+    }
+    /* the stretches of a route as places a camp can stand at: the points beside its path, about each of CAMPS.WAYS */
+    _wayside(e) {
+        if (e.wayside) return e.wayside;
+        return (e.wayside = CAMPS.WAYS.map((u0) => {
+            const [x, y] = e.at(u0).map(Math.round), spots = [], m = this._h(x, y, 690) < 0.5 ? 1 : -1;
+            for (const u of [u0, u0 - 0.05, u0 + 0.05]) for (const side of [m, -m]) for (const d of [5, 8]) {
+                const p = e.at(u), a = e.at(u - 0.05), b = e.at(u + 0.05), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+                spots.push([Math.round(p[0] - ((b[1] - a[1]) / l) * d * side) - x, Math.round(p[1] + ((b[0] - a[0]) / l) * d * side) - y]);
+            }
+            return { x, y, kind: 'WAY', biome: e.biome, spots };
+        }));
+    }
+    /* how many ways meet at a place */
+    _ways3(n) { return n.gx !== undefined && [this.joined(n.gx, n.gy, 0), this.joined(n.gx, n.gy, 1), this.joined(n.gx - 1, n.gy, 0), this.joined(n.gx, n.gy - 1, 1)].filter(Boolean).length >= 3; }
+    /* the carriage that came to grief at a crossroads of the plains (CAMPS.WRECK), beside where the ways meet; as _camp */
+    _wreck(n, s) {
+        if (n.biome !== 'PLAINS' || n.hold || !CAMPS.CROSSED.includes(n.kind) || !this._ways3(n)) return null;
+        const H = (q) => this._h(n.x, n.y, 740 + q), m = H(1) < 0.5 ? 1 : -1;
+        if (H(0) >= CAMPS.WRECK) return null;
+        for (const d of [4, 6, 8, 10, 12]) for (const [dx, dy] of [[m, -1], [-m, -1], [m, 1], [-m, 1], [m, 0], [-m, 0]]) {
+            const x = Math.round(n.x + dx * d - 1), y = Math.round(n.y + dy * d * 0.7 + 1), cells = this._pitch(n, 'WRECK', x, y, 1, H, s);
+            if (cells) return { kind: 'WRECK', x, y, cells };
+        }
+        return null;
+    }
+    /* The camp of a place (CAMPS): { kind, x, y, cells: Map of "c,r" -> id or null }, or null. The first spot round its middle with level open ground under all of
+       it, no path and nothing that matters in the way; where the kind it rolled has no room, a smaller one. */
+    _camp(n, s) {
+        const H = (q) => this._h(n.x, n.y, 700 + q), share = n.hold ? 0 : CAMPS.IN[n.kind] || 0;
+        if (!CAMPS.TENT[n.biome] || H(0) >= share) return null;
+        const first = n.kind === 'CHEST' || n.kind === 'CAMP' ? 'CAMP' : this._pick(CAMPS.KINDS, H(1)), m = H(2) < 0.5 ? 1 : -1, spur = n.gx === undefined;
+        const spots = n.spots || (spur ? [[0, 0], [0, 2], [-3, 0], [3, 0], [-2, 3], [2, 3], [-3, -3], [3, -3]] : [[-7, 1], [7, 1], [-7, 6], [7, 6], [0, 6], [-8, -4], [8, -4], [-5, 3], [5, 3]]).map(([x, y]) => [x * m, y]);
+        for (const kind of [...new Set([first, ...(first === 'CAMP' ? ['SNUG'] : []), 'FIRE', 'STORES'])]) for (const [dx, dy] of spots) for (const way of [m, -m]) {
+            const cells = this._pitch(n, kind, n.x + dx, n.y + dy, way, H, s);
+            if (cells) return { kind, x: n.x + dx, y: n.y + dy, cells };
+        }
+        return null;
+    }
+    /* a camp of a kind set out round (x, y), `way` 1 or -1: which side its tent is on. Null where it does not fit */
+    _pitch(n, kind, x, y, way, H, s) {
+        const out = new Map(), need = [], tent = CAMPS.TENT[n.biome], seat = CAMPS.SEAT[n.biome];
+        const put = (dx, dy, id) => { out.set((x + dx * way) + ',' + (y + dy), id); need.push([x + dx * way, y + dy]); };
+        const store = (dx, dy, i) => put(dx, dy, CAMPS.STORES[Math.floor(H(20 + i) * CAMPS.STORES.length)]);
+        if (kind === 'WRECK') {
+            for (let r = y - 2; r <= y; r++) for (let c = x; c < x + 2; c++) { out.set(c + ',' + r, null); need.push([c, r]); }
+            out.set(x + ',' + y, 'RUINED_CARRIAGE');
+        } else if (kind === 'CAMP') {
+            const x0 = way > 0 ? x - 6 : x + 2;   // (a tent's anchor is its bottom left cell, whichever side it stands on; its doorway the middle one)
+            for (let r = y - 4; r <= y - 1; r++) for (let c = x0; c < x0 + 5; c++) { out.set(c + ',' + r, null); need.push([c, r]); }
+            for (let c = x0 + 1; c < x0 + 4; c++) need.push([c, y]);
+            out.set(x0 + ',' + (y - 1), tent); out.set((x0 + 2) + ',' + (y - 1), tent + '_DOOR');
+            put(1, 1, 'CAMPFIRE');
+            if (seat) { put(3, 1, seat); if (H(3) < 0.5) put(1, 3, seat); }
+            store(4, -1, 0); store(5, -1, 1); if (H(4) < 0.6) store(5, 0, 2);
+        } else if (kind === 'SNUG') {   // (the same with less room: the fire before the tent's door, the stores against its side)
+            for (let r = y - 5; r <= y - 2; r++) for (let c = x - 2; c <= x + 2; c++) { out.set(c + ',' + r, null); need.push([c, r]); }
+            need.push([x, y - 1]);
+            out.set((x - 2) + ',' + (y - 2), tent); out.set(x + ',' + (y - 2), tent + '_DOOR');
+            put(-2, 1, 'CAMPFIRE');
+            if (seat && H(3) < 0.7) put(0, 2, seat);
+            store(2, 0, 0); if (H(4) < 0.6) store(3, 0, 1);
+        } else if (kind === 'FIRE') {
+            put(0, 0, 'CAMPFIRE');
+            if (seat) { put(2, 0, seat); if (H(3) < 0.6) put(-1, 2, seat); }
+            if (H(4) < 0.6) store(-2, -1, 0);
+        } else {
+            store(0, 0, 0); store(1, 0, 1); if (H(3) < 0.7) store(3, 1, 2); if (H(4) < 0.5) store(-1, 1, 3);
+        }
+        for (const [c, r] of need) {
+            const lo = PAD + 2, cx = c - s.x0, cy = r - s.y0, hi = PAD + SHEET - 3;
+            if (cx < lo || cy < lo || cx > hi || cy > hi) return null;
+            if (s.camps.has(c + ',' + r) || s.taken.some((q) => Math.max(Math.abs(c - q.x), Math.abs(r - q.y)) < q.r + (q.kind === 'TOWN' ? 25 : 8))) return null;
+            const i = cy * s.W + cx, id = s.things.get(c + ',' + r);
+            if (s.mark[i] & (1 | 2 | 8 | 16 | 128) || (s.face && s.face[i] >= 0) || (id && !STREWN.test(id)) || this.stairAt(c, r) || s.passes.some((q) => nearPass(q, c, r)) || this._borderIn(c, r, 2)) return null;
+            for (let y1 = r - 1; y1 <= r + 1; y1++) for (let x1 = c - 1; x1 <= c + 1; x1++) if (s.lv[(y1 - s.y0) * s.W + x1 - s.x0] !== GROUND) return null;   // (nothing stands on the edge of a floor)
+        }
+        // (and nothing growing against it: a tree's trunk is wider than its cell)
+        for (const [c, r] of need) for (let y1 = r - 1; y1 <= r + 1; y1++) for (let x1 = c - 2; x1 <= c + 2; x1++) {
+            const k = x1 + ',' + y1;
+            if (!out.has(k) && !s.things.has(k)) out.set(k, null);
+        }
+        return out;
+    }
     /* what stands on a cell of the ground: an id, null for nothing, undefined where the land has no say */
     thingAt(c, r, biome) {
         const id = this._thingAt(c, r, biome);
@@ -894,6 +1008,8 @@ export class LandPlan {
     _thingAt(c, r, biome) {
         const [s, i] = this._cell(c, r), id = s.things.get(c + ',' + r), mark = s.mark[i];
         if (s.face && s.face[i] >= 0) return null;   // (nothing grows on a sheer wall)
+        const camp = this._campsOf(s).get(c + ',' + r);
+        if (camp !== undefined) return camp;
         if (id === 'MARIONETTE_TREE') return [0, 1, 2, 3, 4].every((k) => { const [q, j] = this._cell(c + k, r); return q.lv[j] === GROUND && !(q.mark[j] & 9); }) ? id : null;   // (as wide as it stands: _hangingTree)
         if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1 || (/_TREE$/.test(id) && (s.lv[i + 1] !== GROUND || s.mark[i + 2] & 1))) ? null : id;   // (none of a place's rocks and ore on the way into it)
         if (mark & 128) return null;   // (nothing on a bluff's edge)

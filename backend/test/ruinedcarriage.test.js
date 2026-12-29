@@ -1,4 +1,4 @@
-// backend/test/ruinedcarriage.test.js: `npm test`. The Ruined Carriage on the plains: a 2 x 3 wreck with its own band in the plains' spawn list, an
+// backend/test/ruinedcarriage.test.js: `npm test`. The Ruined Carriage on the plains: a 2 x 3 wreck at crossroads alone (camps.test.js), an
 // encounter that can make the party rich (a large purse, the strongbox, a merchant's goods) or bring a herd of shackled steeds down on it, and the
 // Shmindolyn's Draught found in it, which eases a character's corruption (and Kurtus's Brew, which now forgets a trait).
 import { test } from 'node:test';
@@ -23,7 +23,7 @@ const quiet = (fn) => { const l = console.log, w = console.warn; console.log = c
 const all = (o, acc = []) => { if (Array.isArray(o)) o.forEach(x => all(x, acc)); else if (o && typeof o === 'object') { if (o.type) acc.push(o); Object.values(o).forEach(v => all(v, acc)); } return acc; };
 const decision = (stage, re) => E.stages[stage].decisions.find(d => re.test(d.text));
 
-test('a 2 x 3 wreck with broken wheels: its art, a looted look, and its own band on the plains', async () => {
+test('a 2 x 3 wreck with broken wheels: its art, a looted look, and no land that scatters it about', async () => {
     for (const id of ['RUINED_CARRIAGE', 'RUINED_CARRIAGE_LOOTED']) {
         assert.equal(M[id].width, 2); assert.equal(M[id].height, 3);
         assert.deepEqual(M[id].hitbox, { xOffset: 0, yOffset: -2, w: 2, h: 3 }, `${id}: solid over both tiles of all three rows`);
@@ -34,17 +34,8 @@ test('a 2 x 3 wreck with broken wheels: its art, a looted look, and its own band
     assert.deepEqual(M.RUINED_CARRIAGE.interaction, { type: 'ENCOUNTER', id: 'ruined_carriage' });
     assert.ok(!M.RUINED_CARRIAGE_LOOTED.interaction, 'an emptied wreck has nothing more to give');
     assert.ok(fs.existsSync(fileOf('encounter_ruined_carriage')));
-    // its band does not overlap any other band of the same plains list
-    const lists = Object.values(BIOME_DEFINITIONS.PLAINS.mapObjects).filter(Array.isArray);
-    const list = lists.find(l => l.some(r => r.id === 'RUINED_CARRIAGE'));
-    assert.ok(list, 'the plains spawn it');
-    const band = (r) => [r.rangeStart ?? 0, r.chance];
-    const [a0, a1] = band(list.find(r => r.id === 'RUINED_CARRIAGE'));
-    assert.ok(a1 - a0 > 0 && a1 - a0 <= 0.001, 'rare');
-    for (const r of list) if (r.id !== 'RUINED_CARRIAGE' && r.rangeStart !== undefined) {
-        const [b0, b1] = band(r);
-        assert.ok(a1 <= b0 || b1 <= a0, `no overlap with ${r.id || r.pool}`);
-    }
+    // it stands at crossroads alone (landPlan.js CAMPS.WRECK; camps.test.js): no land scatters it about
+    for (const [id, b] of Object.entries(BIOME_DEFINITIONS)) for (const l of Object.values(b.mapObjects || {}).filter(Array.isArray)) assert.ok(!l.some((r) => r.id === 'RUINED_CARRIAGE'), id);
 });
 
 test('searching or prying can make the party rich: a large purse, the strongbox, a merchant\'s goods; looted, the wreck stays empty', () => {
