@@ -857,7 +857,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     encounter_darius_defeated: './assets/icons/encounters/story/darius_defeated.png',
     encounter_hooded_stranger: './assets/icons/encounters/story/hooded_stranger.png',   // the Hooded Stranger, arms folded (story/encounters/story/hoodedStranger.js)   // Darius slumped over the altar (act_two)
     encounter_codey_cape: './assets/icons/encounters/story/codey_cape.png',   // the black cape in the sand cave (story/encounters/codeyCape.js)
-    encounter_dry_kraken: './assets/icons/encounters/story/dry_kraken.png',   // 3 cells of 128: the sand vortex, the still desert, the dune breathing in (tools/art/dryKrakenScenes.py)
+    encounter_dry_kraken: './assets/icons/encounters/story/dry_kraken.png',   // 3 cells of 128: the sand vortex (tools/art/dryKrakenScenes.py), then twice a skull lying in the still desert (tools/art/encounterCutouts.py)
     encounter_old_gravestone: './assets/icons/encounters/old_gravestone.png',
     encounter_suspicious_merchant: './assets/icons/encounters/suspicious_merchant.png',
     encounter_crazed_shopkeeper: './assets/icons/encounters/crazed_shopkeeper.png',   // (0,0) terrified (1,0) fraying (2,0) mad (story/encounters/crazedShopkeeper.js)
@@ -893,6 +893,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     encounter_tracks_in_the_snow: './assets/icons/encounters/tracks_in_the_snow.png',
     encounter_prologue: './assets/icons/encounters/story/prologue.png',
     encounter_peculiar_scarecrow: './assets/icons/encounters/peculiar_scarecrow.png',
+    encounter_maulwurf_tunnel: './assets/icons/encounters/maulwurf_tunnel.png',   // the mouth of the Maulwurf's tunnel without the rock round it, one picture of 192 px
     encounter_cave_in: './assets/icons/encounters/cave_in.png',
     encounter_catacomb_traps: './assets/icons/encounters/catacomb_traps.png',
     encounter_catacomb_depths: './assets/icons/encounters/catacomb_depths.png',   // the vault door and the Infernus Sentinel (story/encounters/catacombDepths.js)

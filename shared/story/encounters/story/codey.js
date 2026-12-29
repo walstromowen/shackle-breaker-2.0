@@ -21,7 +21,7 @@ const KRAKEN = ["DRY_KRAKEN", ...Array(8).fill("DRY_KRAKEN_TENTACLE")];
 
 
 const MIRAGEWRIGHT_IMG = { sheet: "miragewrightPortrait", col: 0, row: 0, size: 128 };
-// the approach (tools/art/dryKrakenScenes.py): the sand vortex, the still desert, the dune breathing in
+// the approach: the sand vortex, then the still desert (a skull lying in it)
 const SCENE = (col) => ({ sheet: "encounter_dry_kraken", col, row: 0 });
 
 export const mirageVortex = {

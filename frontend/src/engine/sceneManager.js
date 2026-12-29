@@ -1376,6 +1376,10 @@ export class SceneManager {
             if (scroll !== 0 && activeController.handleScroll) {
                 activeController.handleScroll(scroll);
             }
+            if (this.currentScene === 'encounter') {   // (a new game's prologue opens under the loading screen: its clock starts when it can be seen)
+                const t = this.transitionRenderer;
+                activeController.covered = t.isActive && (t.state === 'HOLD' || (t.state === 'IN' && t.progress > 0.5));
+            }
             if (activeController.update) {
                 activeController.update(dt);
             }

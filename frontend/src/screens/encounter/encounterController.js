@@ -39,6 +39,8 @@ const DEFEAT_STAGE = 'game_over_stage';
 const DEFEAT_SECONDS = DEFEAT_BANNER.IN + DEFEAT_BANNER.HOLD + DEFEAT_BANNER.OUT;
 
 const PROLOGUE_HOLD = 1.2;     // seconds the "skip the prologue" button (or Escape) is held
+const VOICE_WAIT = 4;          // seconds the first word waits for its recording to load (_keepVoiceTime)
+const VOICE_DRIFT = 0.12;      // seconds the words may be off the voice before they are put right
 
 export class EncounterController extends BaseController {
   constructor(input, config, worldManager) {
@@ -93,7 +95,8 @@ export class EncounterController extends BaseController {
   /* The recorded voice of the words now on screen (tools/voice: only the voiced encounters have clips; anything else is silent). */
   // The words appear in step with the voice: the reveal follows the clips' lengths (setVoiceTiming), and the voice starts with the first word.
   _speak(text) {
-    if (!this.model || !text) { audioManager.stopVoice(); return; }
+    this._hushVoice();
+    if (!this.model || !text) return;
     const parts = [], items = [];
     let complete = true;
     // the words as written (with their pauses and acting cues) are what is voiced; `text` is what the screen shows (_shown)
@@ -107,15 +110,48 @@ export class EncounterController extends BaseController {
     }
     if (items.some(i => i.file)) {
       // keep time with the recording only when every spoken line of it has a clip with a known length
-      setVoiceTiming(text, complete && parts.every(p => p.pause || p.dur > 0) ? parts : null);
-      audioManager.stopVoice();
-      this._pendingVoice = items;          // played by update() when the first word appears
+      const paced = complete && parts.every(p => p.pause || p.dur > 0);
+      setVoiceTiming(text, paced ? parts : null);
+      this._pendingVoice = { items, text, paced, waited: 0 };   // played by _keepVoiceTime() when the first word appears
     } else {
       clearVoiceTiming(text);
-      audioManager.stopVoice();
-      this._pendingVoice = null;
     }
     this._preloadAhead();
+  }
+
+  /* Nobody speaks any more, and nobody is about to: the player has skipped the words or made a choice, the dice are coming, the encounter is over. */
+  _hushVoice() {
+    this._pendingVoice = null;
+    this._voicePaced = false;
+    audioManager.stopVoice();
+  }
+
+  /* The words and the voice kept together; true: the encounter's clock waits this frame. The first word waits for its recording to be loaded
+     (VOICE_WAIT seconds at most; then this text is only read, not said late). While it is said, the clock follows the sound: it catches up after a slow
+     frame or a hidden tab, and waits when it is ahead. */
+  _keepVoiceTime(dt) {
+    const p = this._pendingVoice;
+    if (p) {
+      if (this.textTimer + dt < NARRATION.TEXT_START) return false;
+      if (!audioManager.voiceReady(p.items)) {
+        p.waited += dt;
+        if (p.waited < VOICE_WAIT) return true;
+        this._pendingVoice = null;
+        clearVoiceTiming(p.text);
+        return false;
+      }
+      this._pendingVoice = null;
+      this._voicePaced = p.paced;
+      this.textTimer = NARRATION.TEXT_START - dt;   // (the first word, on this frame)
+      audioManager.playVoice(p.items);
+      return false;
+    }
+    if (!this._voicePaced) return false;
+    const said = audioManager.voiceElapsed();
+    if (said === null) return false;
+    const behind = NARRATION.TEXT_START + said - this.textTimer;
+    if (behind > VOICE_DRIFT) this.textTimer += behind;
+    return behind < -VOICE_DRIFT;
   }
 
   /* What the screen shows of written words: no pauses or acting cues (voiceLines.shownText). The written words are kept for _speak. */
@@ -187,7 +223,7 @@ export class EncounterController extends BaseController {
     this.rollTimer = 0;
     this.lastText = "";
     this.textTimer = 0;
-    this._pendingVoice = null;   // a voice waiting for its first word belongs to the encounter that ended
+    this._hushVoice();   // a voice still speaking, or waiting for its first word, belongs to the encounter that ended
     this.hasDoneIntro = false;
     this.skipMessageAnimation = false;
     this.inputCooldown = 0.15;
@@ -221,13 +257,9 @@ export class EncounterController extends BaseController {
     this.scrollManager.update(dt);
     if (!this.model) return;
     
-    this.textTimer += dt;
+    if (this.covered) return;   // a loading screen or a fade still hides it (SceneManager): nothing is told, or said, before it can be seen
     // the voice starts with the first word, on the encounter's own clock (so it waits behind a fade-in or a paused tip card, as the words do)
-    if (this._pendingVoice && this.textTimer >= NARRATION.TEXT_START) {
-      const items = this._pendingVoice;
-      this._pendingVoice = null;
-      audioManager.playVoice(items);
-    }
+    if (!this._keepVoiceTime(dt)) this.textTimer += dt;
     if (this.textTimer >= NARRATION.TEXT_START) {
       this.hasDoneIntro = true;
     }
@@ -254,8 +286,9 @@ export class EncounterController extends BaseController {
         if (this.pendingDecision && this.pendingDecision.type === 'skill_check') {
           this.rollData = this._takeRoll(this.pendingDecision);
           this.actionPhase = 'wait_for_roll';
-          audioManager.stopVoice();   // the dice are coming: the words stop
+          this._hushVoice();   // the dice are coming: the words stop
         } else {
+          this._hushVoice();   // (the story goes on: the next words are not the ones being said)
           this.applySceneChanges();
         }
       }
@@ -363,7 +396,7 @@ export class EncounterController extends BaseController {
     this.defeatTimer = 0;
     this.actionPhase = 'defeat';
     this.selectedIndex = 0;
-    audioManager.stopVoice();
+    this._hushVoice();
   }
 
   _afterDefeatBanner() {
@@ -1021,9 +1054,11 @@ export class EncounterController extends BaseController {
     }
     if ((this.actionPhase === 'message' || this.actionPhase === 'none' || this.actionPhase === 'reward_delay' || this.actionPhase === 'gains') && this.textTimer < end) {
       this.textTimer = end;                        // the words are all there; the story waits for the player to read them
+      this._hushVoice();                           // and nobody goes on saying what is already read
       return;
     }
     this.skipMessageAnimation = true;
+    this._hushVoice();
     if (this.actionPhase === 'none') this.textTimer = decisionsDoneTimer(text, this._decisionCount());
     else this.textTimer = end + actionPadding(text);
   }
@@ -1230,7 +1265,7 @@ export class EncounterController extends BaseController {
   }
 
   triggerRoll() {
-    audioManager.stopVoice();   // nobody speaks over the dice (the stage's words, or the choice's, were still being read)
+    this._hushVoice();   // nobody speaks over the dice (the stage's words, or the choice's, were still being read)
     // a fresh roll always plays out: a skip left over from holding through the stage's words (or, in a shared encounter, from waiting on the
     // others' votes) must not land the dice at once. Holding during the roll still skips it.
     this.skipMessageAnimation = false;
@@ -1245,6 +1280,7 @@ export class EncounterController extends BaseController {
   beginActionSequence(decision) {
     if (!decision) return;
     this.pendingDecision = decision;
+    this._hushVoice();   // the choice is made: the words before it are over
     
     const decisionBgm = decision.bgm || (decision.outcomes && decision.outcomes[0] && decision.outcomes[0].bgm);
     if (decisionBgm) {
@@ -1285,7 +1321,6 @@ export class EncounterController extends BaseController {
         this.textTimer = Math.max(this.textTimer, textEndTimer(this.lastText));
         this.rollData = this._takeRoll(this.pendingDecision);
         this.actionPhase = 'wait_for_roll';
-        audioManager.stopVoice();   // the dice are coming: the words stop
       } else {
         this.applySceneChanges();
       }
@@ -1538,6 +1573,7 @@ export class EncounterController extends BaseController {
 
   endEncounter(payload = null) {
     this.actionPhase = 'ending';
+    this._hushVoice();
     this._leaveShared();
     events.emit('CHANGE_SCENE', { scene: 'overworld', data: payload });
   }
@@ -1553,6 +1589,7 @@ export class EncounterController extends BaseController {
   }
 
   cleanup() {
+    this._hushVoice();
     this._leaveShared();
     this.model = null;
     this.pendingDecision = null;

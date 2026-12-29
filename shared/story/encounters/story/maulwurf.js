@@ -256,8 +256,8 @@ export const digDeep = story("dig_deep", "The Dig", "objMaulwurf", "tick", {
     steps_n1: nikoliSays("\"Drill is finished, Commander. Nikoli also.\"", next("steps_m2")),
     steps_m2: mentoras("\"It took a night to dig, and it is an hour to walk. We go back to the hangar, and we rest, and we come down ready.\" [pause] \"Nobody goes down those steps alone. That includes me.\"", end("Walk back up the tunnel.", [grant("dig_done")]))
 });
-const TUNNEL_IMG = { sheet: "objHallsTunnel", col: 0, row: 0, size: 192 };
-export const maulwurfTunnel = story("maulwurf_tunnel", "The Maulwurf's Tunnel", "objHallsTunnel", () => (!worldHasNamuh() ? "mouth" : "follow"), {
+const TUNNEL_IMG = { sheet: "encounter_maulwurf_tunnel", col: 0, row: 0, size: 192 };
+export const maulwurfTunnel = story("maulwurf_tunnel", "The Maulwurf's Tunnel", "encounter_maulwurf_tunnel", () => (!worldHasNamuh() ? "mouth" : "follow"), {
     mouth: say(TUNNEL_IMG, "The Maulwurf's Tunnel")("The tunnel runs down into the north, straight as a rule, and warm air moves in it like breath. At the far end are the steps, and the hum. Not yet. Not until all of you are ready.", end()),
     // (whoever was not aboard, whoever has ridden back up, and a save from before the dig broke through)
     follow: say(TUNNEL_IMG, "The Maulwurf's Tunnel")("The tunnel runs down into the north, straight as a rule. It is an hour to walk. At the end of it there are no steps any more, and no ledge: only an edge, and violet light going by it like smoke. The tracks of the Maulwurf go over.", [

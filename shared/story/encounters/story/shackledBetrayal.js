@@ -107,7 +107,7 @@ export const shackledBetrayalEnd = {
     stages: {
         after: {
             displayText: "The Quiet After",
-            image: { col: 0, row: 0 },
+            image: { sheet: "encounter_prologue", col: 0, row: 1 },   // the broken chain
             text: "Your companion falls, and the dark that wore them goes out like a blown flame. The chains lie in the dirt.",
             decisions: [
                 {
@@ -119,7 +119,7 @@ export const shackledBetrayalEnd = {
 
         after_2: {
             displayText: "The Quiet After",
-            image: { col: 0, row: 0 },
+            image: { sheet: "encounter_prologue", col: 0, row: 1 },   // the broken chain
             text: "You do not know whether the one who knelt beneath that dark ever heard you call. They are gone, and they do not come back.",
             decisions: [
                 {

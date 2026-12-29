@@ -10,8 +10,8 @@
                               is still there (afterVictory plays this encounter again)
    Every find or ambush is announced on its own stage first and the effect is handed out on the button after it.
 
-   Art: assets/icons/encounters/cave_in.png registered as `encounter_cave_in`, a 4 x 4 grid of 128 px cells (placeholder sketches to be painted over):
-     (0,0) the rubble       (1,0) found something  (2,0) path cleared     (3,0) exhausted
+   Art: assets/icons/encounters/cave_in.png registered as `encounter_cave_in`, a 4 x 4 grid of 128 px cells (tools/art/encounterCutouts.py: things, no cave round them):
+     (0,0) the rubble       (1,0) the chest found  (2,0) the tools (path cleared)  (3,0) the tools (exhausted)
      (0,1) rocks fall       (1,1) spider nest
 */
 import { toStage, byAbility } from './stageKit.js';

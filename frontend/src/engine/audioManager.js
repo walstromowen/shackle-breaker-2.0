@@ -523,7 +523,9 @@ class AudioManager {
     async _voiceBuffer(file) {
         if (!this._voiceBuffers) this._voiceBuffers = new Map();
         if (!this._voiceBuffers.has(file)) {
-            this._voiceBuffers.set(file, fetch(VOICE_DIR + file).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).catch(() => null));
+            const loading = fetch(VOICE_DIR + file).then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).catch(() => null);
+            this._voiceBuffers.set(file, loading);
+            loading.then(() => (this._voiceIn = this._voiceIn || new Set()).add(file));
         }
         return this._voiceBuffers.get(file);
     }
@@ -541,6 +543,21 @@ class AudioManager {
         for (const f of files) this._voiceBuffer(f);
     }
 
+    /** Can these items (playVoice) be heard from the first word on: every clip loaded, and the browser letting sound out? Asks for what is missing.
+     *  The encounter's words wait for this (a while), so the voice is never behind them. */
+    voiceReady(items) {
+        if (!this.isInitialized) return false;
+        const files = (items || []).filter(i => i.file).map(i => i.file);
+        this.preloadVoice(files);
+        return this.ctx.state === 'running' && files.every(f => this._voiceIn && this._voiceIn.has(f));
+    }
+
+    /** Seconds into the lines being spoken (their pauses counted), or null when nobody speaks: what the words on screen keep time with. */
+    voiceElapsed() {
+        const v = this._voiceAt;
+        return v ? v.before + Math.max(0, Math.min(v.length, this.ctx.currentTime - v.from)) : null;
+    }
+
     /** Plays one stage's lines in order: items are { file, hush } (a clip; hush: its manifest "h", [[start, end], ...] seconds in it when
      *  every other sound falls silent) or { pause: seconds }, starting after `delay` seconds (when the first word appears). Stops whatever
      *  voice was playing first. */
@@ -551,10 +568,12 @@ class AudioManager {
         if (delay > 0) await new Promise(r => setTimeout(r, delay * 1000));
         if (token !== this._voiceToken) return;
         this._duck(true);
+        let before = 0;   // seconds of it already said
+        const saying = (length) => { this._voiceAt = { before, from: this.ctx.currentTime, length }; before += length; };
         try {
             for (const item of items) {
                 if (token !== this._voiceToken) return;
-                if (item.pause) { await new Promise(r => setTimeout(r, item.pause * 1000)); continue; }
+                if (item.pause) { saying(item.pause); await new Promise(r => setTimeout(r, item.pause * 1000)); continue; }
                 const buffer = await this._voiceBuffer(item.file);
                 if (!buffer || token !== this._voiceToken) continue;
                 await new Promise((resolve) => {
@@ -568,18 +587,20 @@ class AudioManager {
                     this._voiceSource = { src, gain };
                     const t0 = this.ctx.currentTime;
                     src.start(t0);
+                    saying(buffer.duration);
                     if (item.hush) this._hushDuring(t0, item.hush);
                 });
             }
         } finally {
             // the music comes back up a moment after the last word, not on it
-            if (token === this._voiceToken) { this._voiceSource = null; this._duck(false, VOICE_UNDUCK_DELAY); }
+            if (token === this._voiceToken) { this._voiceSource = null; this._voiceAt = null; this._duck(false, VOICE_UNDUCK_DELAY); }
         }
     }
 
     /** Stops the voice (the stage changed, the encounter ended): a quick fade (VOICE_STOP_FADE), never a click. */
     stopVoice() {
         this._voiceToken = (this._voiceToken || 0) + 1;
+        this._voiceAt = null;
         if (this._voiceSource) {
             const { src, gain } = this._voiceSource, now = this.ctx.currentTime;
             try {

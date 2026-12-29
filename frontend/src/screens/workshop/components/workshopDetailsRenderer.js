@@ -20,6 +20,8 @@ const STAT_VALUE_FONT = UITheme.fonts.statValue;
 const STAT_ROW_H = 38;
 const TABLE_ROW_H = 38;
 const SECTION_GAP = 28;   // empty space between two stat sections
+// what it costs, at the foot of the panel
+const MATERIALS_PER_ROW = 4, MATERIAL_TILE_H = 100, BUTTON_H = 60;
 
 export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
@@ -50,15 +52,12 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
     _renderHolderStrip(holder, x, y, w) {
         if (!holder) return y;
 
-        const stripH = 42;
+        const stripH = 34;
         const badgeSize = 30;
 
-        this.ui.drawPanel(x, y, w, stripH, 'rgba(0,0,0,0.35)');
-        this.ui.drawRect(x, y, w, stripH, UITheme.colors.border, false);
+        this.drawHolderBadge(x, y + (stripH - badgeSize) / 2, badgeSize, holder.name, holder.index);
 
-        this.drawHolderBadge(x + 8, y + (stripH - badgeSize) / 2, badgeSize, holder.name, holder.index);
-
-        const textX = x + 8 + badgeSize + 14;
+        const textX = x + badgeSize + 14;
         const midY = y + (stripH / 2);
         const slotLabel = this.formatSlotName(holder.slot);
 
@@ -68,7 +67,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         this.ui.drawStyled('cardTitle', holder.name, textX + prefixW, midY, { color: this.getHolderColor(holder.index), baseline: 'middle' });
 
         if (slotLabel) {
-            this.ui.drawStyled('cardNote', slotLabel, x + w - 16, midY, { align: 'right', baseline: 'middle' });
+            this.ui.drawStyled('cardNote', slotLabel, x + w, midY, { align: 'right', baseline: 'middle' });
         }
 
         return y + stripH;
@@ -176,9 +175,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
             if (activeTab === 'description') {
                 const currentLevel = item.level !== undefined ? item.level : null;
-                const nextLevel = (isUpgradeable && !item.isMaxLevel && currentLevel !== null) ? currentLevel + 1 : null;
-
-                yy = this._renderItemHeader(def, contentX, yy, contentW, currentLevel, nextLevel);
+                yy = this._renderItemHeader(def, contentX, yy, contentW, currentLevel);   // (the panel's own title says what level it goes to)
                 yy += 20;
                 yy = this._renderItemMainInfo(def, contentX, yy, contentW);
 
@@ -187,10 +184,6 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
                     yy += 80;
                 }
             } else if (activeTab === 'stats') {
-                if (isUpgradeable && !item.isMaxLevel) {
-                    this.ui.drawStyled('heading', 'Stat Increases', contentX, yy, { baseline: 'top' });
-                    yy += 60;
-                }
                 yy = this._renderDetailedStats(item, contentX, yy, contentW);
                 const reqLevel = item.level || 1;
                 const reqNext = (isUpgradeable && !item.isMaxLevel) ? reqLevel + 1 : null;
@@ -445,13 +438,11 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         }
     }
 
+    /* The materials: tiles in a row (a wide item's picture, how many of how many, its name under them), MATERIALS_PER_ROW at most. */
     _footerHeight(materials, currencyCost) {
-        const btnH = 64;
-        let footerH = 40 + 36;   // the heading (drawn on its baseline, 36 below the footer's top) and the line under it
-        footerH += Object.keys(materials).length * 72;
-        if (currencyCost > 0) footerH += 44;
-        footerH += btnH + 24;
-        return footerH;
+        const rows = Math.ceil(Object.keys(materials).filter(id => ItemDefinitions[id]).length / MATERIALS_PER_ROW);
+        const heading = rows || currencyCost > 0 ? 48 : 0;
+        return 14 + heading + rows * MATERIAL_TILE_H + 12 + BUTTON_H;
     }
 
     /** Top edge of the pinned footer (materials list + button). */
@@ -460,43 +451,30 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
     }
 
     _renderMaterialsFooter(state, x, currentY, w, h, materials, currencyCost, isEnabled, btnText, btnHitboxId, hitboxes, ownedOf = null) {
-        const materialEntries = Object.entries(materials);
-        const btnH = 64;
-
-        // Always pinned to the bottom of the column (currentY is no longer used to push it down)
-        let materialsY = this._footerTop(materials, currencyCost, h) + 36;
-        this.ui.drawText('Required Materials', x, materialsY, UITheme.fonts.sectionHeading, UITheme.colors.textHighlight, 'left', 'alphabetic');
-        materialsY += 16;
-        this.ui.drawLine(x, materialsY, x + w, materialsY, UITheme.colors.border, 1);
-        materialsY += 24;
-
-        for (const [matId, amountNeeded] of materialEntries) {
-            const matDef = ItemDefinitions[matId];
-            if (!matDef) continue;
-            const inventoryItem = (state.partyInventory || []).find(i => i.id === matId);
-            const owned = ownedOf ? ownedOf(matId) : null; /* null = use the bag count */
-            const playerHas = (owned !== null && owned !== undefined) ? owned : (inventoryItem ? inventoryItem.qty : 0);
-            const hasEnough = playerHas >= amountNeeded;
-            const matSlotSize = 64;   // (the picture's own size)
-            this.ui.drawPanel(x, materialsY, matSlotSize, matSlotSize, UITheme.colors.bgScale[1]);
-            this.ui.drawRect(x, materialsY, matSlotSize, matSlotSize, UITheme.colors.border, false);
-            this.drawIcon(matDef, x, materialsY, matSlotSize);
-            const color = hasEnough ? UITheme.colors.success : UITheme.colors.failure;
-            this.ui.drawStyled('body', `${matDef.name}`, x + matSlotSize + 16, materialsY + (matSlotSize / 2), { color, baseline: 'middle' });
-            this.ui.drawStyled('value', `${playerHas} / ${amountNeeded}`, x + w, materialsY + (matSlotSize / 2), { color, align: 'right', baseline: 'middle' });
-            materialsY += matSlotSize + 8;
+        const entries = Object.entries(materials).filter(([id]) => ItemDefinitions[id]);
+        const top = this._footerTop(materials, currencyCost, h) + 14;   // pinned to the bottom of the column (currentY is no longer used to push it down)
+        const F = UITheme.fonts, C = UITheme.colors;
+        let yy = top;
+        this.ui.drawLine(x, yy, x + w, yy, C.border, 1);
+        if (entries.length || currencyCost > 0) {
+            this.ui.drawText(entries.length ? 'Materials' : 'Cost', x, yy + 24, F.cardTitle, C.textHighlight, 'left', 'middle');
+            if (currencyCost > 0) {   // (what the party has is at the foot of the bag)
+                const money = gameState.party ? (gameState.party.currency || 0) : (state.partyCurrency || 0);
+                this.ui.drawText(`${currencyCost} currency`, x + w, yy + 24, F.cardTitle, money >= currencyCost ? C.textMain : C.failure, 'right', 'middle');
+            }
+            yy += 48;
         }
-
-        if (currencyCost > 0) {
-            const partyCurrency = gameState.party ? (gameState.party.currency || 0) : (state.partyCurrency || 0);
-            const hasEnoughCurrency = partyCurrency >= currencyCost;
-            const color = hasEnoughCurrency ? UITheme.colors.textHighlight : UITheme.colors.failure;
-            this.ui.drawStyled('body', `Cost: ${currencyCost} Currency`, x, materialsY + 22, { color, baseline: 'middle' });
-            this.ui.drawStyled('label', `(Owned: ${partyCurrency})`, x + w, materialsY + 22, { align: 'right', baseline: 'middle' });
-            materialsY += 44;
-        }
-
-        const btnY = materialsY + 12;
+        const tileW = w / MATERIALS_PER_ROW;
+        entries.forEach(([matId, need], i) => {
+            const tx = x + (i % MATERIALS_PER_ROW) * tileW, ty = yy + Math.floor(i / MATERIALS_PER_ROW) * MATERIAL_TILE_H;
+            const inBag = (state.partyInventory || []).find(it => it.id === matId);
+            const owned = ownedOf ? ownedOf(matId) : null;   // (null: the bag's count)
+            const has = owned !== null && owned !== undefined ? owned : (inBag ? inBag.qty : 0);
+            this.drawIcon(ItemDefinitions[matId], tx, ty, 64);   // (the picture's own size)
+            this.ui.drawText(`${has}/${need}`, tx + 72, ty + 32, F.statValue, has >= need ? C.success : C.failure, 'left', 'middle');
+            this.ui.drawText(this._cut(ItemDefinitions[matId].name, F.cardSmall, tileW - 12), tx, ty + 80, F.cardSmall, C.textMuted, 'left', 'middle');
+        });
+        const btnH = BUTTON_H, btnY = this.bottom - btnH;
         // The action button: highlighted under the mouse / keyboard cursor, faded when it cannot be used yet
         this.ui.drawButton(x, btnY, w, btnH, btnText,
             this.ui.flags(btnHitboxId, state.hoveredHitboxId, { disabled: !isEnabled }),
@@ -505,6 +483,14 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         if (isEnabled) {
             hitboxes.push({ id: btnHitboxId, x: x, y: btnY, w: w, h: btnH, type: 'action' });
         }
+    }
+
+    /** `text` cut short (with an ellipsis) to fit `width`. */
+    _cut(text, font, width) {
+        let t = String(text);
+        if (this._measure(t, font) <= width) return t;
+        while (t.length > 1 && this._measure(`${t}\u2026`, font) > width) t = t.slice(0, -1).trimEnd();
+        return `${t}\u2026`;
     }
 
     _buildUnifiedStats(item, useNext = false) {
@@ -651,7 +637,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         return currentY;
     }
 
-    _renderItemHeader(def, x, y, w, currentLevel = null, nextLevel = null) {
+    _renderItemHeader(def, x, y, w, currentLevel = null) {
         let currentY = y;
         const color = this.getRarityColor(rarityAt(def, currentLevel || 1));   // a tier higher for each upgrade (items/rarity.js)
         const title = def.name || "Unknown";
@@ -669,11 +655,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
 
         this.ui.drawStyled('cardTitle', title, x + 24, currentY + 40, { color });
         if (itemLevel !== undefined) {
-            let lvlStr = `Lv. ${itemLevel}`;
-            if (nextLevel !== null) {
-                lvlStr += ` -> ${nextLevel}`;
-            }
-            this.ui.drawStyled('cardHeading', lvlStr, x + w - 24, currentY + 40, { align: 'right' });
+            this.ui.drawStyled('cardHeading', `Lv. ${itemLevel}`, x + w - 24, currentY + 40, { align: 'right' });
         }
 
         this.ui.drawStyled('cardNote', typeText, x + 24, currentY + 74);

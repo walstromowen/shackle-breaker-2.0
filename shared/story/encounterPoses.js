@@ -26,8 +26,8 @@ export const POSE_SETS = {
     scarecrow: ["stir", "behind"],   // the peculiar scarecrow (its first and its waking pictures are its own sheet's)
     cold: ["hermit_sit", "hermit_cup", "hermit_fist", "coldfire", "iced_back", "iced_break", "iced_pack", "ice_shape", "ice_eye", "ice_break", "ice_chest"],   // met in the snow (encounters/snowAndCaves.js)
     caves: ["lamp_sit", "lamp_lit", "lamp_wild", "satchel", "web_chest", "web_open", "web_burned", "web_owner"],   // met under the ground (the same)
-    outpost: ["gate", "horn", "breach", "yard", "beast", "open"],   // the storming of the Panzerian outpost, and the hatch in its yard
-    dig: ["cabin", "torn", "wedge", "frieze", "stairs", "rift", "sit", "coat", "coal", "cist_kneel", "cist_fold"],   // the halls' fire and water, and the ride in the Maulwurf
+    outpost: ["gate", "horn", "breach", "beast", "open"],   // the storming of the Panzerian outpost, and the hatch in its yard
+    dig: ["cabin", "torn", "wedge", "frieze", "shackle", "rift", "sit", "coat", "coal", "cist_kneel", "cist_fold"],   // the halls' fire and water, and the ride in the Maulwurf
     found: ["hands", "cape", "tracks", "tracks_blood"],   // things found: the hands in the glacier, Codey's cape, tracks in the snow
     forest: ["still", "awake", "down", "tag"],   // the hanged of the Marionette Forest (encounters/hangingShroud.js)
 };
@@ -137,7 +137,7 @@ export const ENCOUNTER_POSES = {
     outpost: {
         "outpost_storm": { gate: "gate", gate_n1: "nikoli:stand", gate_m1: "stranger:stand", gate_horn: "horn" },
         "outpost_breach": { breach: "breach", breach_m1: "stranger:stand" },
-        "outpost_yard": { yard: "yard" },
+        "outpost_yard": { yard: "stranger:bowed" },
         "outpost_taken": { taken: "beast", taken_n1: "nikoli:stand", taken_m1: "stranger:stand", taken_n2: "nikoli:stand" },
         "halls_hatch": { hatch: "nikoli:pack", hatch_n1: "nikoli:pack", hatch_m1: "stranger:stand", hatch_n2: "nikoli:stand", opened: "open", opened_n1: "nikoli:stand", opened_m1: "stranger:stand",
             opened_n2: "nikoli:stand", waiting: "open" },
@@ -149,7 +149,7 @@ export const ENCOUNTER_POSES = {
         "maulwurf": { dig: "cabin", claws: "torn" },
         "dig_kennels": { wedge: "wedge", slows: "cabin" },
         "dig_engines": { drive: "cabin", blocks: "frieze" },
-        "dig_deep": { tick: "sit", knife: "sit", knife_m1: "sit", coat: "coat", steps: "stairs", slip: "rift", fall: "rift" },
+        "dig_deep": { tick: "sit", knife: "sit", knife_m1: "sit", coat: "coat", steps: "shackle", slip: "rift", fall: "rift" },
     },
     found: {
         "glass_hands": { prints: "hands", cold: "hands" },

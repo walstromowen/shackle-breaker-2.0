@@ -19,7 +19,7 @@
  * Art: assets/icons/encounters/story/prologue.png registered as `encounter_prologue`, a 4 x 4 grid of 128 px cells (see encounter_prologue_template.png):
  *     (0,0) iron        (1,0) the_others   (2,0) the_guards   (3,0) the_road
  *     (0,1) slack       (1,1) still        (2,1) awake        (3,1) no_key (not painted yet: until it is, no_key shows the slack cell)
- *   The prisoners and the guards are painted (copied from the aftermath sheet); the other cells are placeholder sketches to be painted over.
+ *   (1,1) and (3,0) are the line of prisoners seen from behind, without the road (tools/art/encounterCutouts.py)
  */
 export const prologue = {
     id: "prologue",
