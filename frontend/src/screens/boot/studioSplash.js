@@ -1,31 +1,30 @@
 /*
  * screens/boot/studioSplash.js: the studio's screen, once per launch between the login and the title (screens/boot/bootController.js).
  *
- * Out of the dark the old monkey sits with his eyes shut; a gong is struck, he opens them, and the studio's name comes up under him; then it all
- * goes dark again. The game goes on downloading behind it. Any key or click ends it.
+ * The old monkey sits in the dark, a shape under a straw hat; a gong is struck, its light falls on him (his eyes stay hidden under the brim), and
+ * the studio's name comes up under him; then it all goes dark again. The game goes on downloading behind it. Any key or click ends it.
  */
 import { UITheme } from '../../ui/UITheme.js';
 
 export const STUDIO = { name: 'MONKEY MASTER', sub: 'GAMES', picture: 'studio_logo', gong: 'studioGong' };
 
-/** Seconds: he is there, the gong (and his eyes), the name in full, it begins to go, it is gone. */
+/** Seconds: he is there, the gong (and the light on him), the name in full, it begins to go, it is gone. */
 export const STUDIO_TIMES = { IN: 0.9, GONG: 1.2, NAME: 2.1, OUT: 4.0, END: 4.8 };
 
-const CELL = 128, SCALE = 4;                    // the picture: two cells, his eyes shut and open
-const EYES = [[55, 57], [74, 57]];              // where they are in it
+const CELL = 128, SCALE = 4;                    // the picture: two cells, him in the dark and in the light
 const NAME_FONT = '600 84px "Cormorant Garamond", Georgia, serif';
 const SUB_FONT = '500 32px "Barlow", system-ui, sans-serif';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 
-/** What shows at `t` seconds, each from 0 to 1: { alpha (everything), figure, eyes (open), name, ring (how far the gong's ring has gone), glow }. */
+/** What shows at `t` seconds, each from 0 to 1: { alpha (everything), figure, lit (the light on him), name, ring (how far the gong's ring has gone), glow }. */
 export function studioFrame(t) {
     const T = STUDIO_TIMES, since = t - T.GONG;
     return {
         alpha: 1 - ease((t - T.OUT) / (T.END - T.OUT)),
         figure: ease(t / T.IN),
-        eyes: clamp(since / 0.14),
+        lit: ease(since / 0.22),
         name: ease((since - 0.15) / (T.NAME - T.GONG - 0.15)),
         ring: clamp(since / 1.6),
         glow: since < 0 ? 0 : clamp(since / 0.1) * (0.4 + 0.6 * Math.exp(-since * 1.6)),
@@ -74,19 +73,9 @@ export function drawStudioSplash(ctx, { W, H, t, picture }) {
         ctx.imageSmoothingEnabled = false;
         ctx.globalAlpha = f.alpha * f.figure;
         ctx.drawImage(picture, 0, 0, CELL, CELL, x, y, size, size);
-        if (f.eyes > 0) {
-            ctx.globalAlpha = f.alpha * f.figure * f.eyes;
+        if (f.lit > 0) {
+            ctx.globalAlpha = f.alpha * f.figure * f.lit;
             ctx.drawImage(picture, CELL, 0, CELL, CELL, x, y, size, size);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.globalAlpha = f.alpha * f.glow * 0.8;
-            for (const [ex, ey] of EYES) {
-                const px = x + (ex + 0.5) * SCALE, py = y + (ey + 0.5) * SCALE, g = ctx.createRadialGradient(px, py, 0, px, py, 44);
-                g.addColorStop(0, 'rgba(255,190,80,0.75)');
-                g.addColorStop(1, 'rgba(255,150,40,0)');
-                ctx.fillStyle = g;
-                ctx.fillRect(px - 44, py - 44, 88, 88);
-            }
-            ctx.globalCompositeOperation = 'source-over';
         }
     }
 

@@ -13,11 +13,11 @@ const run = (c, seconds) => { for (let t = 0; t < seconds; t += 1 / 60) c.update
 const scenes = () => sent.filter(([id]) => id === 'CHANGE_SCENE').map(([, d]) => d.scene);
 const gongs = () => sent.filter(([id, d]) => id === 'PLAY_SFX' && d.id === STUDIO.gong).length;
 
-test('his eyes are shut until the gong, the name comes after it, and all is dark at the end', () => {
+test('he sits in the dark until the gong, the name comes after it, and all is dark at the end', () => {
     assert.deepEqual([studioFrame(0).figure, studioFrame(0).name], [0, 0]);
     const before = studioFrame(T.GONG - 0.01), named = studioFrame(T.NAME), end = studioFrame(T.END);
-    assert.deepEqual([before.figure, before.eyes, before.glow, before.name], [1, 0, 0, 0]);
-    assert.deepEqual([named.eyes, named.name, named.alpha], [1, 1, 1]);
+    assert.deepEqual([before.figure, before.lit, before.glow, before.name], [1, 0, 0, 0]);
+    assert.deepEqual([named.lit, named.name, named.alpha], [1, 1, 1]);
     assert.equal(end.alpha, 0);
 });
 
