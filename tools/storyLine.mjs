@@ -2,7 +2,7 @@
    A scene: [when it plays, encounter, the screen it opens with, { only: [screens], stop: [screens it does not go on into] }]. */
 const P = 'hooded_stranger';
 export const LINE = [
-    { act: 'Act I', quest: null, name: 'Shackled', place: 'The Blighted March, at night', bg: 'prisonerConvoyBg', scenes: [['The game opens', 'prologue', 'iron']] },
+    { act: 'Act I', quest: null, name: 'Shackled', place: 'The Blighted March, at night', bg: 'blightedMarchBattleNightBg', scenes: [['The game opens', 'prologue', 'iron']] },
     { act: 'Act I', quest: 'shackled_stranger', place: 'A village workshop on the Altus Plains', bg: 'houseInteriorBg', scenes: [['You find the workshop with the lit forge', P, 'meet']] },
     { act: 'Act I', quest: 'stranger_garb_iron', place: 'The back of his shop', bg: 'houseInteriorBg', scenes: [['If you talk to him before making anything', P, 'waiting_garb'], ['You show him what you made', P, 'offer_shackled1']] },
     { act: 'Act I', quest: 'shackled1', place: 'The Altus Plains', bg: 'plainsBattleDayBg', scenes: [['If you talk to him before it is done', P, 'waiting_shackled1'], ['Three madmen dead, you return', P, 'turnin_shackled1']] },

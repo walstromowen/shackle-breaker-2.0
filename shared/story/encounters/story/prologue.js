@@ -1,256 +1,123 @@
 /* The Prologue: the first thing a new game plays, straight after the character is made (see SceneManager: CHANGE_SCENE from the creator).
  *
- * It tells the player nothing of the story. It only puts them in the moment: shackled in a line of cursed prisoners, led somewhere unknown,
- * until the chain that binds them to the line breaks (the shackles stay locked on their wrists, but they are free of the line), the convoy walks on
- * without them, and they come to their senses with one thing to find out: what happened. The madman chained ahead sets every scene in his own
- * words, and there is no narration at all (quoted words only, no customActionText): when the line is gone his voice still carries back over the
- * empty road, and the last words are the player's own, their choice. Nobody has a name; everyone but the player is mad, and the guards are the furthest gone: they never speak.
+ * It is watched, not told. A convoy of madmen and magic addicts chained together marches south, laughing, with legionaries who are as shackled as they are,
+ * and hollow, ahead and at their sides; the player is one of the line. The man ahead drops dead, and nobody takes any notice: they drag him on, laughing. Then the player's own chain glows and breaks,
+ * by itself, and the rest walk past and are gone (the shackles stay locked on the player's wrists).
  *
- * The music is the plains daytime overworld track, started by the first stage and cut to silence when the chain breaks.
+ * So there is no narrator, and nobody says what can be seen: the madmen laugh (it is heard, and drifts off them as they
+ * walk) or talk to the player, the guards never make a sound, and most screens have no words at all (text: ""). What the player does or says is a choice. Nobody has a name. The madmen have the voice of the cursed madmen of the world (voiceLines.js).
  *
- * The madman's voice is that of the cursed madmen of the world (voiceLines.js: the quoted words are the MADMAN's), frantic, laughing, a little beast.
+ * It plays on a map of its own, seen from above like the overworld (frontend/src/screens/encounter/convoyScene.js draws the road and moves them all); it is the
+ * same in every world. A stage with an `image` is one where somebody speaks: they come in at the right, the player's character at the left. `scene`:
+ *   beat:   which moment of it this screen is, and where the camera looks (BEATS there; they go in that order)
+ *   at:     the second of the screen at which it happens (the fall, the break), with its sound `sfx` (and `volume`)
+ *   hold:   the choices wait until this second, so that it is seen
+ *   dead:   the man ahead has already fallen (a beat that comes earlier in the list, seen again)
+ *   yank:   the player had stopped: the chain pulls them on
+ *   shows:  the same in words, for the writer (the Word script: tools/storyScript.mjs); never shown in the game
  *
- * Besides the usual stage fields this encounter uses a few that only the encounter scene reads (all optional on any stage):
+ * Besides these and the usual stage fields this encounter uses a few that only the encounter scene reads (all optional on any stage):
  *   tone:     'cold'  words glow pale green and the embers turn cold (the cursed road); the default is warm ember
- *   effect:   'snap'  a white flash and a jolt when the stage opens
- *   sfx:      a sound played once when the stage opens          (asset key)
  *   ambience: a looping bed that starts when the stage opens    (asset key, or 'none' to stop the current one)
  *   bgm:      a track to switch to, or 'none' to stop the music (silence is part of the scene)
- * Art: assets/icons/encounters/story/prologue.png registered as `encounter_prologue`, a 4 x 4 grid of 128 px cells (see encounter_prologue_template.png):
- *     (0,0) iron        (1,0) the_others   (2,0) the_guards   (3,0) the_road
- *     (0,1) slack       (1,1) still        (2,1) awake        (3,1) no_key (not painted yet: until it is, no_key shows the slack cell)
- *   (1,1) and (3,0) are the line of prisoners seen from behind, without the road (tools/art/encounterCutouts.py): not shown now, the
- *   convoy is in the background (prisonerConvoyBg), so those screens show the madmen, who are the ones talking
+ * Its old pictures (assets/icons/encounters/story/prologue.png, `encounter_prologue`: a 4 x 4 grid of 128 px cells) are still used by the Shackling.
  */
-/* the same field once the convoy has gone: every stage after the line has walked out of sight */
-const EMPTY_ROAD = "blightedMarchBattleNightBg";
+const go = (text, stageId) => ({ text, outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId } }] }] });
 
 export const prologue = {
     id: "prologue",
     title: "Shackled",
-    background: "prisonerConvoyBg",             // the Blighted March by night, the convoy on its road, whatever the hour and place of the new world
+    background: "blightedMarchBattleNightBg",   // the Blighted March by night, whatever the hour and place of the new world
     weather: "thunderstorm",                    // and the March's storm, which never ends
+    tone: "cold",
     initialStage: "iron",
     stages: {
         iron: {
             displayText: "Shackled",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 0, row: 0 },
+            scene: { beat: "enter", hold: 12, shows: "An empty road by night, from above. Two hollow legionaries come down it, then the madmen and magic addicts chained behind them, laughing, more legionaries at their sides, and you in the line" },
             bgm: "plainsBgmDay",
-            ambience: "prologueMarchWind",   // the march, with the wind under it: the wind carries through the whole prologue
-            text: "\"Clink, clink! Iron on you, iron on me! One chain, all of us! Hee hee!\"",
-            decisions: [
-                {
-                    text: "Continue.",
-                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "iron_2" } }] }]
-                }
-            ]
+            ambience: "convoyLaughing",   // the march and the wind, and all of them laughing: it lasts until they are gone
+            text: "",
+            decisions: [go("Look at the man in front of you.", "mad_turn"), go("Look ahead.", "the_guards")]
         },
 
-        iron_2: {
-            displayText: "Shackled",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 0, row: 0 },
-            bgm: "plainsBgmDay",
-            text: "\"It pulls, we walk! It pulls, we walk! How long? Nobody remembers! Nobody remembers coming here!\"",
-            decisions: [
-                {
-                    text: "Walk.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_others" } }] }]
-                }
-            ]
-        },
-        the_others: {
-            displayText: "The Prisoners",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            sfx: "magicAddictCry",   // one of the prisoners ahead: the magic addicts' cry
-            sfxVolume: 0.55,
-            text: "\"Laugh! Everybody laughs! Nothing is funny! Can't stop! Hahaha! Can't stop!\"",
-            decisions: [
-                {
-                    text: "Listen to them.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "mad_turn" } }] }]
-                },
-                {
-                    text: "Ignore them.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "mad_ignore" } }] }]
-                }
-            ]
-        },
-        // the prisoner chained ahead of you: one of the cursed madmen
+        // the man chained ahead of you
         mad_turn: {
             displayText: "The Prisoners",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 0 },
+            scene: { beat: "turn", shows: "The madman ahead of you looks round at you, walking on" },
+            image: { sheet: "madmanPortrait", col: 0, row: 0 },
             text: "\"New one! Hee hee! New one hears it too, yes? The whispers?\"",
-            decisions: [
-                {
-                    text: "\"Hears what?\"",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "mad_whispers" } }] }]
-                },
-                {
-                    text: "\"Leave me alone.\"",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "mad_alone" } }] }]
-                }
-            ]
+            decisions: [go("\"Hears what?\"", "mad_whispers"), go("\"Leave me alone.\"", "mad_alone")]
         },
         mad_whispers: {
             displayText: "The Prisoners",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 0 },
+            scene: { beat: "turn", shows: "The madman ahead of you, still looking at you" },
+            image: { sheet: "madmanPortrait", col: 0, row: 0 },
             text: "\"Shhh! Magic tell me where we go! [pause] Nowhere! We go nowhere! Hahaha!\"",
-            decisions: [
-                {
-                    text: "Pull away.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_guards" } }] }]
-                }
-            ]
+            decisions: [go("Look ahead.", "the_guards")]
         },
         mad_alone: {
             displayText: "The Prisoners",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 0 },
+            scene: { beat: "turn", shows: "The madman ahead of you, still looking at you" },
+            image: { sheet: "madmanPortrait", col: 0, row: 0 },
             text: "\"Alone? Hahaha! Never alone! Magic always listening!\"",
-            decisions: [
-                {
-                    text: "Walk on.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_guards" } }] }]
-                }
-            ]
+            decisions: [go("Look ahead.", "the_guards")]
         },
-        mad_ignore: {
-            displayText: "The Prisoners",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            text: "\"Eyes down, eyes down! Hee hee! No help. Magic see you anyway.\"",
-            decisions: [
-                {
-                    text: "Walk on.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_guards" } }] }]
-                }
-            ]
-        },
+
+        // the ones who lead: they never make a sound
         the_guards: {
             displayText: "The Guards",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 2, row: 0 },
-            text: "\"Shhh! Guard! Look, look, under the helmet! Nobody home! Hee hee! Nobody home!\"",
-            decisions: [
-                {
-                    text: "Look closer.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "guard_look" } }] }]
-                },
-                {
-                    text: "Keep your eyes on the ground.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "guard_down" } }] }]
-                }
-            ]
+            scene: { beat: "guards", hold: 4, shows: "The two legionaries at the head of the line, chained to it, their shackles glowing. They say nothing" },
+            text: "",
+            decisions: [go("\"Where are you taking us?\"", "guard_ask"), go("Keep walking.", "the_fall")]
         },
-        guard_look: {
+        guard_ask: {
             displayText: "The Guards",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 2, row: 0 },
-            text: "\"See? See? He chained us! Who chained him? Hahaha! More shackled than us!\"",
-            decisions: [
-                {
-                    text: "Walk on.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_road" } }] }]
-                }
-            ]
-        },
-        guard_down: {
-            displayText: "The Guards",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 2, row: 0 },
-            text: "\"Doesn't see you! Doesn't see anything! He walks, he walks, he walks!\"",
-            decisions: [
-                {
-                    text: "Walk on.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "the_road" } }] }]
-                }
-            ]
-        },
-        the_road: {
-            displayText: "The Road",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            text: "\"No end! Walk and walk and no end! What did we do? What did we do? Nobody tells!\"",
-            decisions: [
-                {
-                    text: "Walk.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "slack" } }] }]
-                },
-                {
-                    text: "Ask where you are going.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "road_ask" } }] }]
-                }
-            ]
-        },
-        road_ask: {
-            displayText: "The Road",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 0 },
+            scene: { beat: "stare", hold: 4, shows: "Closer on the two legionaries. Neither turns his head. One of the magic addicts answers" },
+            image: { sheet: "magicAddictPortrait", col: 4, row: 0 },
             text: "\"Where?! Hahaha! Where iron go! Where iron always go!\"",
-            decisions: [
-                {
-                    text: "Walk.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "slack" } }] }]
-                }
-            ]
+            decisions: [go("Keep walking.", "the_fall")]
         },
-        slack: {
+
+        the_fall: {
+            displayText: "The Road",
+            scene: { beat: "fall", at: 4.6, sfx: "bodyDrop", hold: 7.5, shows: "The madman ahead of you laughs, staggers, stops laughing and drops dead. The line does not even slow down" },
+            text: "",
+            decisions: [go("\"He's dead!\"", "no_one"), go("Stop walking.", "pulled"), go("Keep walking.", "the_chain")]
+        },
+        no_one: {
+            displayText: "The Road",
+            scene: { beat: "guards", dead: true, hold: 4.5, shows: "The guards and the others walk on. Nobody turns round" },
+            text: "",
+            decisions: [go("Keep walking.", "the_chain")]
+        },
+        pulled: {
+            displayText: "The Road",
+            scene: { beat: "drag", yank: true, hold: 3.5, shows: "You stop: the chain goes tight and pulls you on, behind the dead man they are dragging" },
+            text: "",
+            decisions: [go("Keep walking.", "the_chain")]
+        },
+
+        the_chain: {
             displayText: "The Chain",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 0, row: 1 },
-            effect: "snap",
-            sfx: "chainSnap",
+            scene: { beat: "snap", at: 3.4, sfx: "chainSnap", hold: 6.5, shows: "The music stops. The chain between you and the dead man starts to glow, and breaks by itself. You stand still; they walk on" },
             bgm: "none",
-            ambience: "prologueWind",
-            text: "\"The bell! The bell under the water! Who rang it?! [pause] The chain! New one's chain broke!\"",
-            decisions: [
-                {
-                    text: "Look down.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "no_key" } }] }]
-                }
-            ]
+            text: "",
+            decisions: [go("Stand still.", "left_behind"), go("\"Wait!\"", "left_behind")]
         },
-        no_key: {
-            displayText: "No Key",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 0, row: 1 }, // shares the chain's picture until its own cell (3,1) is painted
-            text: "\"Still shackled! Look, look, still shackled! No key! No keyhole! Never comes off! Hee hee!\"",
-            decisions: [
-                {
-                    text: "Look up.",
-                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "still" } }] }]
-                }
-            ]
-        },
-        still: {
+        left_behind: {
             displayText: "Left Behind",
-            tone: "cold",
-            image: { sheet: "encounter_prologue", col: 1, row: 0 },
-            text: "\"Walk, walk, iron walks! [pause] Where did new one go? [pause] Was there a new one? Hahaha!\"",
-            decisions: [
-                {
-                    text: "Let them go.",
-                    outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "awake" } }] }]
-                }
-            ]
+            scene: { beat: "pass", hold: 7, shows: "The madmen behind you walk past you, laughing, and then the last hollow guard. None of them sees you" },
+            text: "",
+            decisions: [go("Let them go.", "awake")]
         },
         awake: {
             displayText: "Awake",
-            background: EMPTY_ROAD,
-            image: { sheet: "encounter_prologue", col: 2, row: 1 },
-            sfx: "heartbeat",   // (the wind goes on: it lasts the whole prologue)
-            text: "[far away] \"Nobody there! Road is empty! [pause] Road was always empty! Hahaha!\"",
-            decisions: [
-                {
-                    text: "\"What happened to me?\"",
-                    outcomes: [{ weight: 1, results: [{ type: "END_ENCOUNTER", payload: null }] }]
-                }
-            ]
+            tone: "warm",
+            scene: { beat: "alone", sfx: "heartbeat", at: 0.5, hold: 4, shows: "The last of them walk into the dark. You are alone on the road, the broken chain hanging from your shackles" },
+            ambience: "prologueWind",
+            text: "",
+            decisions: [{ text: "\"What happened to me?\"", outcomes: [{ weight: 1, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
         }
     }
 };

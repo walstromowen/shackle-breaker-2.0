@@ -230,6 +230,7 @@ export class EncounterController extends BaseController {
     this.inputCooldown = 0.15;
     this.holdTimer = 0; this._holdArmed = false; this._wasDown = false; this._swallowClick = false; this._swallowTimer = 0; this.hintPulse = 0;
     this._cueKey = null;              // the stage whose sound cues (sfx / ambience) have been played
+    this._sceneKey = null; this.sceneTime = 0;   // the stage that is watched (_openScene), and for how long
     this._entry = null;               // what the stage on screen did to the party as it appeared (EncounterLogic.entryResults)
     this.rewardQueue = [];
     this.gains = null;                // what the last choice earned, on one screen (encounterGains.js, ui/rewardsBar.js): waiting to be shown, or up
@@ -258,9 +259,11 @@ export class EncounterController extends BaseController {
     this.scrollManager.update(dt);
     if (!this.model) return;
     
+    const holding = !this.covered && this._runScene(dt);
     if (this.covered) return;   // a loading screen or a fade still hides it (SceneManager): nothing is told, or said, before it can be seen
     // the voice starts with the first word, on the encounter's own clock (so it waits behind a fade-in or a paused tip card, as the words do)
     if (!this._keepVoiceTime(dt)) this.textTimer += dt;
+    if (holding) this.textTimer = Math.min(this.textTimer, textEndTimer(this._currentText()));
     if (this.textTimer >= NARRATION.TEXT_START) {
       this.hasDoneIntro = true;
     }
@@ -960,7 +963,7 @@ export class EncounterController extends BaseController {
 
   /** Is there something on screen that is still being revealed (and so can be skipped by holding)? */
   _isSkippable() {
-    if (!this.model) return false;
+    if (!this.model || this._sceneHolds()) return false;
     if (!this.hasDoneIntro) return true;
     switch (this.actionPhase) {
       case 'message': case 'reward_delay': case 'rolling': case 'hold_base': case 'apply_mod': case 'result': case 'ending_delay':
@@ -1615,6 +1618,30 @@ export class EncounterController extends BaseController {
     }
   }
 
+  /* A stage that is watched (stage.scene: story/encounters/story/prologue.js, drawn by convoyScene.js) has a clock of its own: when what it shows happens, with
+     its sound, and until when the choices wait for it. Its words may be "" (nobody speaks), so a new stage's words start by the stage, not by the text. */
+  _openScene() {
+    const stage = this.model && this.model.getCurrentStage && this.model.getCurrentStage(), key = stage && stage.scene ? `${this.model.instanceId}:${this.model.currentStageId}` : null;
+    if (key === this._sceneKey) return stage && stage.scene;
+    if (key && this._sceneKey) { this.textTimer = STAGE_START_TIMER; this.skipMessageAnimation = false; }
+    this._sceneKey = key; this.sceneTime = 0;
+    return stage && stage.scene;
+  }
+
+  _runScene(dt) {
+    const scene = this._openScene();
+    if (!scene) return false;
+    const was = this.sceneTime;
+    this.sceneTime += dt;
+    if (scene.sfx && was < (scene.at || 0) && this.sceneTime >= (scene.at || 0)) events.emit('PLAY_SFX', { id: scene.sfx, volume: scene.volume ?? 1.0 });
+    return this._sceneHolds();
+  }
+
+  _sceneHolds() {
+    const stage = this.model && this.model.getCurrentStage && this.model.getCurrentStage();
+    return !!(stage && stage.scene && this.actionPhase === 'none' && this.sceneTime < (stage.scene.hold || 0));
+  }
+
   /**
    * Optional sound cues of a stage (stage.sfx = a one-off sound, stage.ambience = a looping bed, 'none' stops the current one). The
    * ambience may also be set once for the whole encounter (definition.ambience), and starts with it. Both are played when the stage opens,
@@ -1759,6 +1786,7 @@ export class EncounterController extends BaseController {
       displayDecisions = [{ text: 'Continue.' }];
     }
     
+    const scene = this._openScene();
     if (this.lastText !== displayText) {
       const isFirstText = this.lastText === "";
       this.lastText = displayText;
@@ -1776,6 +1804,7 @@ export class EncounterController extends BaseController {
       ...basePayload,
       textTimer: this.textTimer,
       skipMessageAnimation: this.skipMessageAnimation,
+      scene: scene ? { ...scene, t: this.sceneTime, id: this.model.instanceId, speaks: !!this.model.getCurrentStage().image } : null,
       title: this.model.title || "Unknown Encounter",
       stageName: displayStageName,
       imageInfo: currentImage,

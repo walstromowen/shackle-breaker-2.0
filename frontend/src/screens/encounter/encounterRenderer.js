@@ -23,6 +23,7 @@ import { StatusTips } from '../../ui/statusTooltip.js';
 import { drawStatusIcon, STATUS_ICON } from '../../ui/statusIcon.js';
 import { BattleWeather } from '../../ui/battleWeather.js';
 import { softCell } from '../../ui/softEdges.js';
+import { ConvoyScene } from './convoyScene.js';
 
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
 const NARRATION_SIZES = [42, 38, 35, 32];   // largest first: the text takes the biggest one that fits the viewport
@@ -89,7 +90,7 @@ export class EncounterRenderer {
         const attrCells = {};   // attribute -> its cell along the foot, so hovering it can say what it does (drawn last)
         const wayCells = {};    // a choice's item or ability -> its picture, whose card is shown on hover
 
-        if (!state || !state.text) return;
+        if (!state || (!state.text && !state.scene)) return;
 
         const {
             imageInfo, transition, text, decisions, gains = null, gainsAge = 0, party = [], currency = 0, skipMessageAnimation,
@@ -132,22 +133,36 @@ export class EncounterRenderer {
         // what a choice earned lies in a bar across the foot: a long text moves up out of its way
         const lift = gains ? Math.max(0, STORY.y + Math.min(narration.totalHeight, STORY.h) + 24 - (CANVAS_HEIGHT - REWARDS_BAR_H)) * ease(clamp01(gainsAge / 0.3)) : 0;
 
-        const heroShare = this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
+        // a stage that is watched, on a map of its own (convoyScene.js). Who speaks in it comes in at the sides, the player's character on the left and the other
+        // on the right, and goes again; the glass comes only with words or choices
+        const scene = state.scene, sideways = 260, ease1 = (was, to, rate) => was + (to - was) * Math.min(1, dt * rate);
+        if (scene) (this.convoy = this.convoy || new ConvoyScene(this.loader)).update(scene, scene.id, dt, [...party.slice(0, 1), ...(state.companions || []).map((c) => c.entity)]);
+        const talk = this._talk = scene ? ease1(this._talk || 0, scene.speaks ? 1 : 0, 6) : 0;
+        const bandShare = this._bandShare = scene ? ease1(this._bandShare || 0, text ? 1 : choicesAlpha * 0.62, 5) : 1;
+        if (scene && scene.speaks) this._speaker = imageInfo;
+        const heroShare = scene ? talk : this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
         // --- The place, with its weather, and the two figures facing each other on it ---
         if (sceneAlpha > 0) {
-            if (this._drawPlace(ctx, state.backgroundId, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT)) this._drawWeather(ctx, state, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
+            if (scene ? this.convoy.draw(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha) : this._drawPlace(ctx, state.backgroundId, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT)) this._drawWeather(ctx, state, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
             ctx.save();
             ctx.globalAlpha = sceneAlpha;
-            drawSmoke(ctx, now, CANVAS_WIDTH, CANVAS_HEIGHT, 0.6 * sceneAlpha, true);
-            this.drawShade(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, now);
+            if (!scene) drawSmoke(ctx, now, CANVAS_WIDTH, CANVAS_HEIGHT, 0.6 * sceneAlpha, true);
+            if (!scene) this.drawShade(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, now);
             ctx.restore();
             ctx.save();
             ctx.translate(0, -lift);
             const speaking = state.leftInfo ? state.speaking : null;   // two characters talking to each other: the one who listens stands darker
-            if (heroShare > 0) this.drawCompanions(ctx, ui, state.companions || [], sceneAlpha * heroShare, dt);
-            if (party[0] && heroShare > 0) this.drawHero(ctx, party[0], transition, sceneAlpha * heroShare);
-            this.drawLeft(ctx, ui, state.leftInfo, transition, sceneAlpha, speaking === 'right');
-            this.drawSubject(ctx, ui, imageInfo, transition, sceneAlpha, speaking === 'left');
+            if (scene) {
+                if (talk > 0.01) {
+                    ctx.save(); ctx.translate(-sideways - (1 - talk) * 90, 0); if (party[0]) this.drawHero(ctx, party[0], transition, sceneAlpha * talk); ctx.restore();
+                    ctx.save(); ctx.translate(sideways + (1 - talk) * 90, 0); this.drawPicture(ctx, ui, this._speaker, FIGURE.subjectX, sceneAlpha * talk); ctx.restore();
+                }
+            } else {
+                if (heroShare > 0) this.drawCompanions(ctx, ui, state.companions || [], sceneAlpha * heroShare, dt);
+                if (party[0] && heroShare > 0) this.drawHero(ctx, party[0], transition, sceneAlpha * heroShare);
+                this.drawLeft(ctx, ui, state.leftInfo, transition, sceneAlpha, speaking === 'right');
+                this.drawSubject(ctx, ui, imageInfo, transition, sceneAlpha, speaking === 'left');
+            }
             ctx.restore();
         }
 
@@ -156,8 +171,8 @@ export class EncounterRenderer {
         if (emberAlpha > 0) this.drawEmbers(ctx, now, 0, CANVAS_WIDTH, CANVAS_HEIGHT, emberAlpha, tone.ember);
 
         if (sceneAlpha > 0) {
-            this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha, glass, lift);
-            if (party[0] && heroShare > 0) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha * heroShare);
+            if (bandShare > 0.01) this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha * bandShare, glass, lift);
+            if (party[0] && heroShare > 0 && !scene) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha * heroShare);
         }
 
         // --- The words ---
@@ -172,7 +187,7 @@ export class EncounterRenderer {
         if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party, wayCells });
 
         // --- The foot: the hero's attributes, and the way to skip ---
-        if (sceneAlpha > 0 && party[0]) this.drawAttributes(ctx, ui, party[0], sceneAlpha, attrCells);
+        if (sceneAlpha > 0 && party[0] && !scene) this.drawAttributes(ctx, ui, party[0], sceneAlpha, attrCells);
 
         // Skipping is a deliberate act: hold the button / Enter / Space. (The skill-check popup has its own prompt.)
         if (canSkip && !rolling) this.drawHoldPrompt(ctx, CANVAS_WIDTH - 64, FOOT.y + 58, 'right', holdProgress, hintPulse, 1);

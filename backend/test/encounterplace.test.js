@@ -6,6 +6,8 @@ import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
 import { segmentsOf } from '../../shared/story/voiceLines.js';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
 import { gameState } from '../../shared/core/gameState.js';
+import { events } from '../../shared/core/eventBus.js';
+import { EncounterController } from '../../frontend/src/screens/encounter/encounterController.js';
 
 const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
 
@@ -70,30 +72,51 @@ test('the Sand Castle, the Panzerian halls, the catacombs, the ice caves, a ruin
     }
 });
 
-test('the prologue has no narration: the prisoner ahead tells all of it, and the last words are the player\'s own', () => {
+test('the prologue is watched, not told: no narrator, only what a prisoner says to the player, and every screen shows its part of the march', async () => {
+    const { BEATS } = await import('../../frontend/src/screens/encounter/convoyScene.js');
     const { stages, initialStage } = encounterDefinitions.prologue;
     const next = (d) => d.outcomes[0].results[0].payload?.stageId;
     for (const [id, s] of Object.entries(stages)) {
-        assert.match(s.text, /^(\[[^\]]*\] )?"[^"]*"$/, `${id} is all spoken`);
+        assert.ok(BEATS.includes(s.scene.beat) && s.scene.shows, `${id} shows something`);
+        assert.equal(typeof s.text, 'string');
+        assert.equal(!!s.text, !!s.image, `${id}: who speaks is seen, and nobody else`);
+        if (s.text) assert.match(s.text, /^"[^"]*"$/, `${id} is all spoken`);
         assert.ok(segmentsOf('prologue', id, s.text).filter(x => x.text).every(x => x.speaker === 'MADMAN'), `${id}: in his voice`);
         assert.ok(s.decisions.every(d => !d.customActionText), `${id}: a choice says nothing in the narrator's words`);
+        if (s.scene.at) assert.ok(s.scene.sfx && s.scene.hold > s.scene.at, `${id}: the choices wait until it has happened`);
+        for (const key of [s.scene.sfx, s.ambience]) if (key) assert.match(main, new RegExp(`\\b${key}: '`), key);
     }
-    // every screen is reached, and every path ends alone
-    const seen = new Set(), walk = (id) => { if (!id || seen.has(id)) return; assert.ok(stages[id], id); seen.add(id); stages[id].decisions.forEach(d => walk(next(d))); };
-    walk(initialStage);
+    // every screen is reached; the man always dies before the chain breaks, and every path ends alone
+    const seen = new Set(), walk = (id, dead) => {
+        assert.ok(stages[id], id); seen.add(id);
+        assert.ok(id !== 'the_chain' || dead, 'the chain breaks after he has died');
+        if (id === 'awake') return assert.equal(next(stages[id].decisions[0]), undefined);
+        stages[id].decisions.forEach(d => walk(next(d), dead || id === 'the_fall'));
+    };
+    walk(initialStage, false);
     assert.deepEqual([...seen].sort(), Object.keys(stages).sort());
 });
 
-test('the Blighted March has its own paintings, and the prologue is played in it by night: the convoy on the road, then the empty field', async () => {
+test('a screen that is watched has a clock of its own: its sound comes when it happens, and its choices wait for it', () => {
+    const c = Object.create(EncounterController.prototype), heard = [], on = (e) => heard.push(e.id);
+    const stage = { scene: { beat: 'fall', at: 1, sfx: 'bodyDrop', hold: 2 }, text: '', decisions: [] }, other = { text: '', scene: { beat: 'drag' }, decisions: [] };
+    c.model = { instanceId: 'x', currentStageId: 'a', getCurrentStage() { return this.currentStageId === 'a' ? stage : other; } };
+    Object.assign(c, { actionPhase: 'none', _sceneKey: null, sceneTime: 0, textTimer: 9 });
+    events.on('PLAY_SFX', on);
+    assert.equal(c._runScene(0.9), true); assert.deepEqual(heard, []);
+    assert.equal(c._runScene(0.2), true); assert.deepEqual(heard, ['bodyDrop']); assert.equal(c._isSkippable(), false);
+    assert.equal(c._runScene(1), false); assert.deepEqual(heard, ['bodyDrop'], 'once');
+    c.model.currentStageId = 'b'; c._runScene(0.1);
+    assert.ok(c.textTimer < 9 && c.sceneTime < 0.2, 'the next screen starts over, though neither has a word');
+});
+
+test('the Blighted March has its own paintings, and the prologue is played in it by night, on a map of its own', async () => {
     const { EncounterModel } = await import('../../shared/story/encounterModel.js');
     const march = BIOME_DEFINITIONS.CAPITAL_BLIGHT.battleBackgrounds;
     assert.notEqual(march.day, BIOME_DEFINITIONS.PLAINS.battleBackgrounds.day);
     assert.equal(new Set(Object.values(march)).size, 3);
     const prologue = encounterDefinitions.prologue;
-    assert.equal(new EncounterModel(prologue).background, 'prisonerConvoyBg');
-    const empty = Object.keys(prologue.stages).filter(id => prologue.stages[id].background);
-    assert.ok(empty.every(id => prologue.stages[id].background === march.night), 'the same field, with nobody on it');
-    assert.deepEqual(empty, ['awake']); assert.ok(!empty.includes('still'), 'the line walks off first');
-    assert.match(main, /prisonerConvoyBg: '\.\/assets\/backgrounds\/prisoner_convoy_bg\.png'/);
+    assert.equal(new EncounterModel(prologue).background, march.night);
+    assert.match(main, /prologueRoad: '\.\/assets\/backgrounds\/prologue_road\.png'/, 'a map of its own');
     assert.equal(new EncounterModel(encounterDefinitions.treasure_chest).background, null);
 });

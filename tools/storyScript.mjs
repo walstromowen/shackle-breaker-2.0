@@ -81,7 +81,7 @@ const branches = (d) => [['outcomes', ''], ['successOutcomes', 'Success'], ['fai
 const nexts = (id, sid) => (E[id].stages[sid].decisions || []).flatMap((d) => branches(d).flatMap((b) => b.results.filter((r) => r.type === 'ADVANCE_STAGE').map((r) => r.payload.stageId)));
 function screen(id, sid) {
     const s = E[id].stages[sid], left = leftPicture(s.left), who = VOICE[speakerOf(id, sid)], quoted = /"/.test(s.text), told = lines(String(s.text).replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\(\([\s\S]*?\)\)/g, '').replace(/[^\p{L}]/gu, '')).length > 0;
-    return { id: `${id} / ${sid}`, title: s.displayText || '', left: left ? pictureName(left) : 'Player', right: pictureName(s.image, E[id].imageSheet),
+    return { id: `${id} / ${sid}`, title: s.displayText || '', left: left ? pictureName(left) : 'Player', right: s.scene ? `Watched: ${s.scene.shows}` : pictureName(s.image, E[id].imageSheet),
         voice: [told || !quoted ? 'Narrator' : '', quoted ? who || 'Narrator' : ''].filter((v, i, a) => v && a.indexOf(v) === i).join(' and '), text: lines(s.text),
         choices: (s.decisions || []).map((d) => ({ text: String(d.text).replace(/\s*\n\s*/g, ' '), only: [...new Set((d.conditions || []).map(when).filter(Boolean))].join('; '), roll: d.type === 'skill_check' ? `${nice(d.attribute)}, ${d.threshold} or more` : '',
             says: d.customActionText || '', goes: branches(d).map((b) => { const to = b.results.find((r) => r.type === 'ADVANCE_STAGE');

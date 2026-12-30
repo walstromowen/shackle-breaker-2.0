@@ -66,7 +66,7 @@ export class EncounterModel {
 
     getCurrentText() {
         const stage = this.getCurrentStage();
-        if (!stage || !stage.text) return "Error: Stage or text missing.";
+        if (!stage || typeof stage.text !== 'string') return "Error: Stage or text missing.";
 
         let parsedText = stage.text;
 
