@@ -101,6 +101,7 @@ export class MapRenderer {
         this.drawHeadLabels();
     }
     drawLightning() {
+        if (!lightning) return;
         const t = (performance.now() - lightning.at) / 1000;
         const a = lightningAlpha(t, lightning.strength);
         if (a <= 0 && t > 0.5) { lightning = null; return; }

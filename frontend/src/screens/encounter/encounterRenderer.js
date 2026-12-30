@@ -136,14 +136,16 @@ export class EncounterRenderer {
         // a stage that is watched, on a map of its own (convoyScene.js). Who speaks in it comes in at the sides, the player's character on the left and the other
         // on the right, and goes again; the glass comes only with words or choices
         const scene = state.scene, sideways = 260, ease1 = (was, to, rate) => was + (to - was) * Math.min(1, dt * rate);
-        if (scene) (this.convoy = this.convoy || new ConvoyScene(this.loader)).update(scene, scene.id, dt, [...party.slice(0, 1), ...(state.companions || []).map((c) => c.entity)]);
+        if (scene) (this.convoy = this.convoy || new ConvoyScene(this.loader, this.mapRenderers)).update(scene, scene.id, dt, [...party.slice(0, 1), ...(state.companions || []).map((c) => c.entity)]);
+        else this.convoy = null;
         const talk = this._talk = scene ? ease1(this._talk || 0, scene.speaks ? 1 : 0, 6) : 0;
         const bandShare = this._bandShare = scene ? ease1(this._bandShare || 0, text ? 1 : choicesAlpha * 0.62, 5) : 1;
         if (scene && scene.speaks) this._speaker = imageInfo;
         const heroShare = scene ? talk : this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
         // --- The place, with its weather, and the two figures facing each other on it ---
         if (sceneAlpha > 0) {
-            if (scene ? this.convoy.draw(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha) : this._drawPlace(ctx, state.backgroundId, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT)) this._drawWeather(ctx, state, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
+            if (scene) this.convoy.draw(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha);
+            else if (this._drawPlace(ctx, state.backgroundId, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT)) this._drawWeather(ctx, state, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
             ctx.save();
             ctx.globalAlpha = sceneAlpha;
             if (!scene) drawSmoke(ctx, now, CANVAS_WIDTH, CANVAS_HEIGHT, 0.6 * sceneAlpha, true);
@@ -168,7 +170,7 @@ export class EncounterRenderer {
 
         // Embers fill the whole screen, from the first frame of the scene
         const emberAlpha = played ? 1 : ease(clamp01(textTimer / 0.35));
-        if (emberAlpha > 0) this.drawEmbers(ctx, now, 0, CANVAS_WIDTH, CANVAS_HEIGHT, emberAlpha, tone.ember);
+        if (emberAlpha > 0 && !scene) this.drawEmbers(ctx, now, 0, CANVAS_WIDTH, CANVAS_HEIGHT, emberAlpha, tone.ember);
 
         if (sceneAlpha > 0) {
             if (bandShare > 0.01) this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha * bandShare, glass, lift);

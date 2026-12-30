@@ -117,6 +117,15 @@ test('the Blighted March has its own paintings, and the prologue is played in it
     assert.equal(new Set(Object.values(march)).size, 3);
     const prologue = encounterDefinitions.prologue;
     assert.equal(new EncounterModel(prologue).background, march.night);
-    assert.match(main, /prologueRoad: '\.\/assets\/backgrounds\/prologue_road\.png'/, 'a map of its own');
+    const { PrologueMarch, ROWS } = await import('../../frontend/src/screens/encounter/prologueMarch.js'), land = new PrologueMarch(), other = new PrologueMarch();
+    // its own piece of the March: always the same, over and over, with the March's own things on it and nothing in the convoy's way
+    const { mapObjects } = BIOME_DEFINITIONS.CAPITAL_BLIGHT, wild = JSON.stringify(mapObjects), at = (w, c, r) => [w.getTileAt(c, r), w.getObject(c, r) && w.getObject(c, r).type];
+    for (let r = 0; r < ROWS; r++) for (let c = -14; c <= 14; c++) {
+        assert.deepEqual(at(land, c, r), at(other, c, r));
+        assert.deepEqual(at(land, c, r), at(land, c, r - ROWS));
+        const o = land.getObject(c, r); if (Math.abs(c + 0.5) < 4) assert.ok(!o, `${c},${r} is clear`);
+        if (o) assert.ok(wild.includes(o.type) || /^(TOMBSTONE|AFTERMATH_REMAINS|FALLEN_SOLDIER_\d+)$/.test(o.type), o.type);
+    }
+    assert.equal(land.getBiomeAt(0, 0).id, 'CAPITAL_BLIGHT');
     assert.equal(new EncounterModel(encounterDefinitions.treasure_chest).background, null);
 });

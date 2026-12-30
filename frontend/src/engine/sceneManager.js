@@ -162,6 +162,11 @@ export class SceneManager {
         this.weatherRenderer = new WeatherRenderer(this.canvas, this.ctx, this.config, this.loader);
         this.overworldUIRenderer = new OverworldUIRenderer(this.config, this.loader);
         this.encounterRenderer = new EncounterRenderer(this.config, this.loader);
+        // for an encounter that plays on a map of its own (screens/encounter/prologueMarch.js): the map's renderers, a set for itself
+        this.encounterRenderer.mapRenderers = () => {
+            const config = { ...this.config };
+            return { config, map: new MapRenderer(this.canvas, this.loader, config), rain: new WeatherRenderer(this.canvas, this.ctx, config, this.loader), night: new LightingRenderer(config) };
+        };
         this.transitionRenderer = new TransitionRenderer(this.config); this.transitionRenderer.loader = this.loader;   // the loading screen shows an item's icon
         this.characterCreatorRenderer = new CharacterCreatorRenderer(this.config, this.loader);
         // the voices: whispers of madness on the overworld, as loud as Dolos makes them (engine/voicesPlayer.js, story/voices.js). Sound only
@@ -1451,8 +1456,10 @@ export class SceneManager {
                 this.partyRenderer.render(pState);
                 break;
             case 'encounter':
-                this.renderOverworld(interpolation, totalTime);
                 const encState = this.encounterController.getState();
+                // (an encounter with a map of its own hides the world: that is drawn once, to have it ready, and then not)
+                if (!encState.scene || !this._worldHidden) this.renderOverworld(interpolation, totalTime);
+                this._worldHidden = !!encState.scene;
                 this.encounterRenderer.render(this.ctx, encState);
                 this._drawMultiplayerMessages();
                 break;

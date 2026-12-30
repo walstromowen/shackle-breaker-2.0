@@ -779,7 +779,6 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     blightedMarchBattleDayBg: './assets/backgrounds/blighted_march_battle_day_bg.png',
     blightedMarchBattleDuskBg: './assets/backgrounds/blighted_march_battle_dusk_bg.png',
     blightedMarchBattleNightBg: './assets/backgrounds/blighted_march_battle_night_bg.png',
-    prologueRoad: './assets/backgrounds/prologue_road.png',   // the ground of the prologue's own map (tools/art/prologueRoad.py; screens/encounter/convoyScene.js)
     desertBattleDayBg: './assets/backgrounds/desert_battle_day_bg.png',
     desertBattleDuskBg: './assets/backgrounds/desert_battle_dusk_bg.png',
     desertBattleNightBg: './assets/backgrounds/desert_battle_night_bg.png',
@@ -813,7 +812,6 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     prologueMarch: './assets/audio/sfx/encounters/story/prologue/prologue_march.wav',
     prologueWind: './assets/audio/sfx/encounters/story/prologue/prologue_wind.wav',
     prologueMarchWind: './assets/audio/sfx/encounters/story/prologue/prologue_march_wind.mp3',   // the march with the wind 9 dB under it (90 s, both loops line up)
-    convoyLaughing: './assets/audio/sfx/encounters/story/prologue/convoy_laughing.mp3',   // the same march with the madmen laughing over it (tools/voice/makeConvoySfx.sh)
     bodyDrop: './assets/audio/sfx/encounters/story/prologue/body_drop.mp3',
     chainSnap: './assets/audio/sfx/encounters/story/prologue/chain_snap.mp3',
     heartbeat: './assets/audio/sfx/encounters/story/prologue/heartbeat.mp3',

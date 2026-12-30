@@ -1,14 +1,14 @@
 /* The Prologue: the first thing a new game plays, straight after the character is made (see SceneManager: CHANGE_SCENE from the creator).
  *
- * It is watched, not told. A convoy of madmen and magic addicts chained together marches south, laughing, with legionaries who are as shackled as they are,
- * and hollow, ahead and at their sides; the player is one of the line. The man ahead drops dead, and nobody takes any notice: they drag him on, laughing. Then the player's own chain glows and breaks,
- * by itself, and the rest walk past and are gone (the shackles stay locked on the player's wrists).
+ * It is watched, not told. A convoy of madmen and magic addicts chained together marches south through the Blighted March by night, with legionaries who are as
+ * shackled as they are, and hollow, ahead and at their sides; the player is one of the line. The man ahead drops dead, and nobody takes any notice: they drag him
+ * on. Then the player's own chain glows and breaks, by itself, and the rest walk past and are gone (the shackles stay locked on the player's wrists).
  *
- * So there is no narrator, and nobody says what can be seen: the madmen laugh (it is heard, and drifts off them as they
- * walk) or talk to the player, the guards never make a sound, and most screens have no words at all (text: ""). What the player does or says is a choice. Nobody has a name. The madmen have the voice of the cursed madmen of the world (voiceLines.js).
+ * So there is no narrator, and nobody says what can be seen: a madman talks to the player, the guards never make a sound, and most screens have no words at all
+ * (text: ""). What the player does or says is a choice. Nobody has a name. The madmen have the voice of the cursed men (MADMAN in voiceLines.js).
  *
- * It plays on a map of its own, seen from above like the overworld (frontend/src/screens/encounter/convoyScene.js draws the road and moves them all); it is the
- * same in every world. A stage with an `image` is one where somebody speaks: they come in at the right, the player's character at the left. `scene`:
+ * It plays on a map of its own, seen from above, made and drawn as the overworld's March is (frontend/src/screens/encounter/convoyScene.js, prologueMarch.js); it
+ * is the same in every game. A stage with an `image` is one where somebody speaks: they come in at the right, the player's character at the left. `scene`:
  *   beat:   which moment of it this screen is, and where the camera looks (BEATS there; they go in that order)
  *   at:     the second of the screen at which it happens (the fall, the break), with its sound `sfx` (and `volume`)
  *   hold:   the choices wait until this second, so that it is seen
@@ -34,9 +34,9 @@ export const prologue = {
     stages: {
         iron: {
             displayText: "Shackled",
-            scene: { beat: "enter", hold: 12, shows: "An empty road by night, from above. Two hollow legionaries come down it, then the madmen and magic addicts chained behind them, laughing, more legionaries at their sides, and you in the line" },
+            scene: { beat: "enter", hold: 12, shows: "An empty road by night, from above. Two hollow legionaries come down it, then the madmen and magic addicts chained behind them, more legionaries at their sides, and you in the line" },
             bgm: "plainsBgmDay",
-            ambience: "convoyLaughing",   // the march and the wind, and all of them laughing: it lasts until they are gone
+            ambience: "prologueMarchWind",   // the march, with the wind under it: it lasts until they are gone
             text: "",
             decisions: [go("Look at the man in front of you.", "mad_turn"), go("Look ahead.", "the_guards")]
         },
@@ -81,7 +81,7 @@ export const prologue = {
 
         the_fall: {
             displayText: "The Road",
-            scene: { beat: "fall", at: 4.6, sfx: "bodyDrop", hold: 7.5, shows: "The madman ahead of you laughs, staggers, stops laughing and drops dead. The line does not even slow down" },
+            scene: { beat: "fall", at: 4.6, sfx: "bodyDrop", hold: 7.5, shows: "The madman ahead of you staggers and drops dead. The line does not even slow down" },
             text: "",
             decisions: [go("\"He's dead!\"", "no_one"), go("Stop walking.", "pulled"), go("Keep walking.", "the_chain")]
         },
@@ -107,7 +107,7 @@ export const prologue = {
         },
         left_behind: {
             displayText: "Left Behind",
-            scene: { beat: "pass", hold: 7, shows: "The madmen behind you walk past you, laughing, and then the last hollow guard. None of them sees you" },
+            scene: { beat: "pass", hold: 7, shows: "The madmen behind you walk past you, and then the last hollow guard. None of them sees you" },
             text: "",
             decisions: [go("Let them go.", "awake")]
         },
