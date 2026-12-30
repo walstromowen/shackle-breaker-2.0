@@ -3,8 +3,8 @@
  * It tells the player nothing of the story. It only puts them in the moment: shackled in a line of cursed prisoners, led somewhere unknown,
  * until the chain that binds them to the line breaks (the shackles stay locked on their wrists, but they are free of the line), the convoy walks on
  * without them, and they come to their senses with one thing to find out: what happened. The madman chained ahead sets every scene in his own
- * words: there is no narration while the line is there (quoted words only, no customActionText). The narrator has only the two screens
- * where the player is alone. Nobody has a name; everyone but the player is mad, and the guards are the furthest gone: they never speak.
+ * words, and there is no narration at all (quoted words only, no customActionText): when the line is gone his voice still carries back over the
+ * empty road, and the last words are the player's own, their choice. Nobody has a name; everyone but the player is mad, and the guards are the furthest gone: they never speak.
  *
  * The music is the plains daytime overworld track, started by the first stage and cut to silence when the chain breaks.
  *
@@ -244,23 +244,10 @@ export const prologue = {
             background: EMPTY_ROAD,
             image: { sheet: "encounter_prologue", col: 2, row: 1 },
             sfx: "heartbeat",   // (the wind goes on: it lasts the whole prologue)
-            text: "A steadying breath, and reality grounds you. Before you stretches a silent, hollow wasteland.",
+            text: "[far away] \"Nobody there! Road is empty! [pause] Road was always empty! Hahaha!\"",
             decisions: [
                 {
-                    text: "Continue.",
-                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "awake_3" } }] }]
-                }
-            ]
-        },
-
-        awake_3: {
-            displayText: "Awake",
-            background: EMPTY_ROAD,
-            image: { sheet: "encounter_prologue", col: 2, row: 1 },
-            text: "But looking down at your wrists one thing is for certain: something is terribly wrong...",
-            decisions: [
-                {
-                    text: "Draw a breath.",
+                    text: "\"What happened to me?\"",
                     outcomes: [{ weight: 1, results: [{ type: "END_ENCOUNTER", payload: null }] }]
                 }
             ]
