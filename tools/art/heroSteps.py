@@ -1,4 +1,4 @@
-"""The heroes' standing, walking and running rows, men and women.
+"""The women heroes' standing, walking and running rows. (The men keep the ones they always had.)
 
 Every step is one of the clean strides of these sheets, redrawn as the hero (PixelLab /transfer-outfit-v2: the eight frames of a stride and the hero's
 still picture of the same facing): two full strides to a loop, the head steady, the cloak behind, and the last frame leads into the first. The strides
@@ -115,10 +115,10 @@ def main(out=None):
     shadow = np.array(Image.open(STEPS + 'shadow.png').convert('RGBA'))
     cells = lambda f: [solid(Image.open(f).convert('RGBA').crop((c * C, 0, c * C + C, C))) for c in range(Image.open(f).width // C)]
     for hero in ('legionary', 'warlord', 'nightblade'):
-        for sex in ('', '_female'):
+        for sex in ('_female',):
             path = f'{SPR}{hero}_hero/{hero}_hero{sex}_sprite.png'; sheet = np.array(Image.open(path).convert('RGBA'))
             stills = [grounded(a) for a in cells(f'{STEPS}{hero}{sex}_stand.png')]
-            own = cells(f'{SRC}{hero}_hero_female_rotations.png') if sex else stills + cells(f'{STEPS}{hero}_walk_S.png') + cells(f'{STEPS}{hero}_walk_N.png')
+            own = cells(f'{SRC}{hero}_hero_female_rotations.png')
             pal = palette(own); palLab = lab(pal)
             def put(row, c, a):
                 cell = shadow.copy(); m = a[..., 3] > 0; cell[m] = a[m]
