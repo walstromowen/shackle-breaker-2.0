@@ -142,3 +142,9 @@ test('nobody is asked what to do without being told what they have come upon: ev
     assert.deepEqual(mute, []);
     assert.match(encounterDefinitions.aftermath.stages.aftermath.text, /^Your party stumbles upon an old battlefield/);
 });
+
+test('the dead of the battlefield are legionaries and madmen, nobody else', () => {
+    const dead = Object.values(encounterDefinitions.aftermath.cast).filter((c) => c.dead);
+    assert.deepEqual([...new Set(dead.map((c) => c.sprite))].sort(), ['legionaryPatrolSprite', 'madmanSprite']);
+    assert.ok(dead.filter((c) => c.sprite === 'madmanSprite').length >= 3);
+});

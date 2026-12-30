@@ -11,11 +11,15 @@ export const aftermath = {
     // it is acted out on the map, where it happens (story/staging/staging.js)
     cast: {
         field: { met: true },
+        // everyone who lies here is a legionary or a madman
         dead1: { sprite: "legionaryPatrolSprite", at: [3, -3], dead: true, facing: "LEFT" },
         dead2: { sprite: "legionaryPatrolSprite", at: [5, 1], dead: true, facing: "DOWN" },
         dead3: { sprite: "madmanSprite", at: [2, 3], dead: true, facing: "RIGHT" },
-        officer: { sprite: "legionaryHeroSprite", at: [6, -3], dead: true, facing: "RIGHT" },
-        survivor: { sprite: "legionaryCompanionSprite", at: [4, 4], dead: true, facing: "LEFT" },
+        dead4: { sprite: "madmanSprite", at: [5, -1], dead: true, facing: "LEFT" },
+        dead5: { sprite: "madmanSprite", at: [7, 2], dead: true, facing: "DOWN" },
+        dead6: { sprite: "madmanSprite", at: [1, -3], dead: true, facing: "RIGHT" },
+        officer: { sprite: "legionaryPatrolSprite", at: [6, -3], dead: true, facing: "RIGHT" },
+        survivor: { sprite: "legionaryPatrolSprite", at: [4, 4], dead: true, facing: "LEFT" },
         mad1: { sprite: "madmanSprite", at: [8, -2], out: true },
         mad2: { sprite: "madmanSprite", at: [8, 0], out: true },
         mad3: { sprite: "madmanSprite", at: [8, 2], out: true }
