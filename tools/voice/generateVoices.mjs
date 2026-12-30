@@ -3,6 +3,7 @@
 //   node tools/voice/generateVoices.mjs                 a dry run: what would be recorded, and how many characters it costs (nothing is sent)
 //   node tools/voice/generateVoices.mjs --generate      record the missing clips (and drop clips no line uses any more)
 //   node tools/voice/generateVoices.mjs --generate --only STRANGER     one voice only
+//   node tools/voice/generateVoices.mjs --generate --encounter prologue     one encounter's lines only (no old clip is dropped)
 //   node tools/voice/generateVoices.mjs --align [--only DARIUS]      word timings for clips that have none (each new clip gets them as it is made)
 //   node tools/voice/generateVoices.mjs --generate --raw <dir>   use <dir>/<line key>.mp3 (an untreated take, e.g. downloaded from the
 //                                                    ElevenLabs history) instead of recording: re-treats a take without paying for it again
@@ -322,7 +323,9 @@ async function main() {
         console.log(`wrote ${out}`);
         return;
     }
-    const only = opt('--only');
+    const only = opt('--only'), scene = opt('--encounter');
+    if (scene && !VOICED[scene]) throw new Error(`${scene} is not a voiced encounter`);
+    const inScene = new Set(scene ? linesOf(scene, encounterDefinitions[scene]).map(l => l.key) : []);
     const lines = [];
     const seen = new Set();
     for (const id of Object.keys(VOICED)) {
@@ -344,7 +347,7 @@ async function main() {
     const have = (l) => fileIn(manifest[l.key]) === fileOf(l) && fs.existsSync(path.join(OUT_DIR, fileOf(l)));
     // --recut: a clip not yet finished whose take stops mid-sound is recorded again
     const recut = (l) => flag('--recut') && have(l) && !manifest[l.key].t && cutOff(fs.readFileSync(path.join(OUT_DIR, fileOf(l))));
-    const missing = lines.filter(l => (!only || l.speaker === only) && (!have(l) || recut(l)));
+    const missing = lines.filter(l => (!only || l.speaker === only) && (!scene || inScene.has(l.key)) && (!have(l) || recut(l)));
     const chars = missing.reduce((n, l) => n + spokenText(l).length, 0);
     const bySpeaker = {};
     for (const l of missing) bySpeaker[l.speaker] = (bySpeaker[l.speaker] || 0) + spokenText(l).length;
@@ -414,6 +417,7 @@ async function main() {
         fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 1));   // after every clip: an interrupted run keeps what it made
     }
     // clips no line uses any more (the words changed, or the voice did)
+    if (scene) { console.log(`Recorded ${done} clips.`); return; }
     const used = new Set(lines.map(fileOf));
     for (const key of Object.keys(manifest)) if (!seen.has(key)) delete manifest[key];
     for (const f of fs.readdirSync(OUT_DIR)) if (f.endsWith('.mp3') && !used.has(f)) fs.unlinkSync(path.join(OUT_DIR, f));

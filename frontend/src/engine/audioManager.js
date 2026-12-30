@@ -22,6 +22,7 @@ const NIGHT_BED_LEVEL = 0.8;      // the night's sound bed (setNightBed), on the
 const VOICE_STOP_FADE = 0.12;      // a line cut short fades out over this long (seconds)
 const VOICE_UNDUCK_DELAY = 0.5;    // and the music waits this long after the last word before it comes back up
 const VOICE_DUCK = 0.55;   // the music while someone speaks (a share of its own level)
+const AMBIENT_DUCK = 0.45; // and the weather and the beds (rain, the convoy's march): they fill the same range as a voice
 // Dolos speaking (a hushing voice, tools/voice "hush"): every other sound is muffled, as if through a wall
 const MUFFLE_OPEN = 20000; // the world's low-pass when nothing muffles it (Hz: open)
 const MUFFLE_SHUT = 280;   // and while Dolos speaks: only the deep thud of things gets through
@@ -98,6 +99,7 @@ class AudioManager {
         // Connect nodes
         this.voiceGain = this.ctx.createGain();
         this.musicDuck = this.ctx.createGain();   // the music dips under a voice (playVoice), on top of its own slider
+        this.ambientDuck = this.ctx.createGain(); // and so do the weather and the beds
         // every sound but the voice: muffled while a hushing voice speaks (Dolos: the world dulls around him, as if heard through a wall; playVoice)
         this.worldHush = this.ctx.createGain();
         this.worldMuffle = this.ctx.createBiquadFilter();
@@ -110,7 +112,8 @@ class AudioManager {
         this.musicDuck.connect(this.worldHush);
         this.voiceGain.connect(this.masterGain);
         this.sfxGain.connect(this.worldHush);
-        this.ambientGain.connect(this.worldHush); // NEW
+        this.ambientGain.connect(this.ambientDuck);
+        this.ambientDuck.connect(this.worldHush);
         this.masterGain.connect(this.ctx.destination);
 
         this.isInitialized = true;
@@ -643,9 +646,11 @@ class AudioManager {
     _duck(on, delay = 0) {
         if (!this.musicDuck) return;
         const now = this.ctx.currentTime;
-        this.musicDuck.gain.cancelScheduledValues(now);
-        this.musicDuck.gain.setValueAtTime(this.musicDuck.gain.value, now + delay);
-        this.musicDuck.gain.linearRampToValueAtTime(on ? VOICE_DUCK : 1, now + delay + (on ? 0.25 : 1.2));
+        for (const [{ gain }, low] of [[this.musicDuck, VOICE_DUCK], [this.ambientDuck, AMBIENT_DUCK]]) {
+            gain.cancelScheduledValues(now);
+            gain.setValueAtTime(gain.value, now + delay);
+            gain.linearRampToValueAtTime(on ? low : 1, now + delay + (on ? 0.25 : 1.2));
+        }
     }
 
     /** A biome's night sound bed (the plains' crickets), its own loop under the weather's ambience: `key` starts it (fading in, or out of the one

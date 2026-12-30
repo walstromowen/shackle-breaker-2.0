@@ -124,7 +124,8 @@ test('Dolos speaks through the Madman only rarely, no louder than him, and the w
     }
     // the game: every sound but the voice goes through the hush, and the encounter passes the clip's hush on
     const am = fs.readFileSync(new URL('../../frontend/src/engine/audioManager.js', import.meta.url), 'utf8');
-    for (const ch of ['musicDuck', 'sfxGain', 'ambientGain']) assert.ok(am.includes(`this.${ch}.connect(this.worldHush)`), `${ch} is muffled with the world`);
+    for (const ch of ['musicDuck', 'sfxGain', 'ambientDuck']) assert.ok(am.includes(`this.${ch}.connect(this.worldHush)`), `${ch} is muffled with the world`);
+    for (const ch of ['music', 'ambient']) assert.ok(am.includes(`this.${ch}Gain.connect(this.${ch}Duck)`), `${ch} dips under a voice`);
     assert.ok(am.includes('this.voiceGain.connect(this.masterGain)'), 'the voice is not');
     assert.ok(am.includes('this.worldHush.connect(this.worldMuffle)') && am.includes("this.worldMuffle.type = 'lowpass'"), 'muffled through a low-pass, not cut');
     assert.ok(fs.readFileSync(new URL('../../frontend/src/screens/encounter/encounterController.js', import.meta.url), 'utf8').includes('hush: clip.h'));
