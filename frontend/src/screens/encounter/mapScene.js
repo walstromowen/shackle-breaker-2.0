@@ -31,7 +31,7 @@ export class MapScene {
         this.object = there;
         this.staging = new Staging({
             cast: definition.cast && Object.fromEntries(Object.entries(definition.cast).filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a) },
-            hero: at,
+            hero: at, from: context.from || null,
             trail: host.shared ? [] : host.followers.map((f) => ({ col: Math.round(f.x / T), row: Math.round(f.y / T), dir: f.direction })),
             // (what walks about is not on the same tile on every player's screen: in a shared encounter it stands where it was on the leader's)
             met: there ? { ...this.known(there), ...(host.shared && Number.isFinite(context.col) ? { col: context.col, row: context.row } : {}) } : this.gone(host, context),
@@ -91,8 +91,9 @@ export class MapScene {
             if (o._veil >= 1 && to === 1) this.veiled.delete(o);
         }
     }
-    /** where the party stands now that it is over, or null where it began (a shared encounter leaves everyone where they were) */
-    ended() { const p = this.host.player, o = this.staging.origin; return this.host.shared || Math.round(p.x / T) !== o.col || Math.round(p.y / T) !== o.row ? null : this.staging.ended(); }
+    /** where the party stands now that it is over, or null where it began (a shared encounter leaves everyone where they
+     *  were, but for the one it is about, when they back away) */
+    ended() { const p = this.host.player, o = this.staging.origin; return (this.host.shared && !this.staging.backed) || Math.round(p.x / T) !== o.col || Math.round(p.y / T) !== o.row ? null : this.staging.ended(); }
 
     /** `stage` is on screen, for `dt` more seconds; `party`: the characters shown, the one who acts first; `low`: how much of the glass is up, 0..1 */
     update(dt, stageKey, stage, party, { low = 1, said = true } = {}) {

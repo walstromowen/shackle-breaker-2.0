@@ -20,7 +20,7 @@ export const bonfire = {
         discovery: {
             displayText: "Bonfire",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "Your party comes upon a bonfire. Its embers appear to still be burning.",
             scene: { hold: 0.6 },
             play: [[0, "party", "look", "fire"]],
             decisions: [

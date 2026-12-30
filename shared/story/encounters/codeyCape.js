@@ -16,7 +16,7 @@ export const codeyCape = {
         found: {
             displayText: "Tracks in the Sand",
             image: IMG,
-            text: "",
+            text: "The tracks end here. Half-buried in the sand lies part of a black cape, torn away and stiff with dried blood. There is no one else.",
             scene: { hold: 1.8 },
             play: [[0.3, "hero", "walk", "cape"], [0.8, "hero", "look", "cape"], [1.2, "hero", "mark", "!"]],
             decisions: [

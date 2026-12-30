@@ -23,7 +23,7 @@ export const shackledBetrayal = {
             displayText: "Something Is Wrong with {betrayer}",
             tone: "crimson",
             image: { col: 1, row: 1 },
-            text: "",
+            text: "Your companion has not been right since the iron closed on their wrists.",
             scene: { hold: 2.2, auto: true },
             play: [[0, "friend", "look", "away"], [0.3, "friend", "sfx", "whispers", 0.8], [0.6, "friend", "shake", 1.2], [1, "hero", "mark", "?"]],
             decisions: [
@@ -53,7 +53,7 @@ export const shackledBetrayal = {
             displayText: "Something Is Wrong",
             tone: "crimson",
             image: { col: 1, row: 1 },
-            text: "",
+            text: "They are looking at you, and the chains have begun to hum.",
             scene: { hold: 1.4 },
             play: [[0, "friend", "rise"], [0.8, "friend", "look", "hero"], [0.9, "friend", "glow", "170, 40, 60", 0], [0.9, "friend", "sfx", "glowSwell", 0.7]],
             decisions: [

@@ -96,7 +96,7 @@ const askBeast = {
 
 const STAGES = {
     // ---- the first meeting: starving snow leopards come for his fire ----
-    meet: stage("",
+    meet: stage("A broad man in dark Panzerian armour stands with his back to the campfire, a greatsword in his hands. Beyond the light, pale shapes slink through the snow: snow leopards, starved thin, their eyes on the fire.",
         next("meet_2"), { image: LEOPARDS_IMG, bgm: BATTLE_BGM, scene: { hold: 3, auto: true }, play: [[0, "nikoli", "look", "away"], [0.3, "cat1", "show"], [0.5, "cat2", "show"], [0.7, "cat3", "show"], [0.8, "camera", "on", "all"], [1, "cat2", "sfx", "snowLeopardCry", 0.7], [1.4, "cat1", "walk", ["nikoli", 2, -1]], [1.6, "cat3", "walk", ["nikoli", 2, 1]], [2, "hero", "mark", "!"]] }),
     meet_2: stage("\"Three cats, one Nikoli. Is bad arithmetic, even for general.\" [pause] \"You have weapon, da? Then stand with Nikoli.\"",
         [{
@@ -117,7 +117,7 @@ const STAGES = {
             outcomes: toStage("walk_away")
         }], { bgm: BATTLE_BGM, play: [[0, "camera", "on", "nikoli"], ["+0", "nikoli", "look", "hero"], ["+0.4", "nikoli", "hop"]] }),
     walk_away: stage("",
-        [{ text: "Keep walking.", outcomes: end() }], { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "hero", "back", "off"], [0.1, "party", "walk", "off"], [0.8, "cat2", "sfx", "snowLeopardCry", 0.8], [1, "cat2", "run", "nikoli"], [1.2, "cat1", "run", "nikoli"], [1.4, "nikoli", "hop"], [1.6, "screen", "dark", 0.8, 1]] }),
+        [{ text: "Keep walking.", outcomes: end() }], { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "hero", "back", "from"], [0.1, "party", "back", "from"], [0.8, "cat2", "sfx", "snowLeopardCry", 0.8], [1, "cat2", "run", "nikoli"], [1.2, "cat1", "run", "nikoli"], [1.4, "nikoli", "hop"], [1.6, "screen", "dark", 0.8, 1]] }),
 
     // ---- after the fight: thanks, who he is, and who he is looking for ----
     // (in a party of players everyone who fought beside him plays this on their own screen: they have met him now too)
@@ -168,7 +168,7 @@ const STAGES = {
     // ==== act 3, the tent of Mentoras's camp (story/heroes.js). A stage id ending _m1 / _m2 is Mentoras speaking, _j1 / _j2 Jaeger (voiceLines.js SPEAKERS) ====
     // ---- "Old Friends": Jaeger was not told. Nikoli found Mentoras: told by the player (reunion_4, and an Insight of Ice to thank them, reunion_7),
     //      or on his own (reunion_4u: nothing for the player, reunion_7u). A player who never met him by his fire meets him here (reunion_2n) ----
-    reunion: stage("",
+    reunion: stage("There is a third man in the workshop tonight. A broad Panzerian sits on an upturned crate by the forge, a greatsword across his knees, and he is talking. By the look of things, he has been talking for some time.",
         either("nikoli_met", "reunion_2", "reunion_2n", [], [{ type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } }]), { ambience: "fireCrackle", scene: { hold: 2.6, auto: true }, play: [[0, "nikoli", "show"], [0, "mentoras", "show"], [0, "nikoli", "look", "mentoras"], [0.4, "nikoli", "hop"], [1, "nikoli", "mark", "note"], [1.6, "mentoras", "mark", "..."]] }),
     reunion_2: stage("\"...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!\"", next("reunion_3"), { play: [["+1.4", "nikoli", "look", "hero"], ["+1.5", "nikoli", "mark", "!"]] }),
     reunion_2n: stage("\"...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic.\" [pause] \"Ah! You are friend Commander talk about. Nikoli is Nikoli. Is pleasure.\"", next("reunion_3"), { play: [["+1.4", "nikoli", "look", "hero"], ["+1.5", "nikoli", "mark", "!"]] }),
@@ -196,7 +196,7 @@ const STAGES = {
         [askBeast, { text: "Leave them to it.", outcomes: end() }], { ambience: "fireCrackle", play: [[0, "nikoli", "look", "mentoras"], [0.3, "nikoli", "hop"], [0.8, "nikoli", "look", "hero"]] }),
 
     // ---- "Brothers": both were told. Jaeger followed Nikoli here ----
-    brothers: stage("",
+    brothers: stage("There is a third man in the workshop tonight: a broad Panzerian with a gap-toothed grin, a greatsword across his knees. He is mid-story, and the hooded man is almost smiling.",
         next("brothers_2"), { ambience: "fireCrackle", scene: { hold: 2.2, auto: true }, play: [[0, "nikoli", "show"], [0, "mentoras", "show"], [0, "nikoli", "look", "mentoras"], [0.4, "nikoli", "hop"], [1, "nikoli", "mark", "note"]] }),
     brothers_2: stage("\"Ah! Is you! You find him for Nikoli. Tired eyes, sharp tongue, exactly as Nikoli...\"", next("brothers_door")),
     brothers_door: stage("", next("brothers_door_2"), { effect: "shake", sfx: "whispers", sfxVolume: 0.5, ambience: "none", bgm: "none", scene: { hold: 2.2, auto: true }, play: [[0.3, "screen", "dark", 0.6, 0.5], [0.6, "nikoli", "look", "hero"], [0.8, "hero", "sfx", "ambushColdBreath", 0.8], [1, "nikoli", "mark", "!"], [1, "mentoras", "mark", "!"]] }),

@@ -209,7 +209,7 @@ export const hoodedStranger = {
     },
     stages: {
         // ---- the first meeting: he takes the player for one more doomed man, and is sorry for it ----
-        meet: stage("",
+        meet: stage("A hooded man leans against the workbench. He looks at your wrists before he looks at your face, and something in his own face closes.",
             next("meet_2"), { scene: { hold: 3.6, auto: true }, play: [[0, "camera", "on", "stranger"], [0.6, "stranger", "look", "hero"], [0.9, "stranger", "mark", "!"], [1.6, "stranger", "walk", "hero"], [2.6, "stranger", "mark", "..."]] }),
         meet_2: stage("[weary chuckle] \"No lock, I take it? Neither does mine. It seems we share the same fate.\"",
             next("meet_3"), { play: [[0, "stranger", "look", "hero"]] }),
@@ -233,7 +233,7 @@ export const hoodedStranger = {
         offer_shackled1_3: stage("\"We are not the first, you and I.\" [pause] \"Perhaps it is time to acquaint you with our neighbors.\"", next("give_shackled1")),
         give_shackled1: give("shackled1", "\"And when you do,\" [pause] \"make it quick.\""),
         ...waiting('shackled1', "\"I'm not quite fond of the neighbors, though I must admit they seem overly fond of me.\""),
-        turnin_shackled1: turnIn("shackled1", "", "lore_shackled1", { scene: { hold: 2.6, auto: true }, play: [[0, "stranger", "look", "hero"], [0.6, "stranger", "mark", "..."], [1.4, "stranger", "walk", "hero"]] }),
+        turnin_shackled1: turnIn("shackled1", "He looks at your wrists, then at your face. Longer, this time.", "lore_shackled1", { scene: { hold: 2.6, auto: true }, play: [[0, "stranger", "look", "hero"], [0.6, "stranger", "mark", "..."], [1.4, "stranger", "walk", "hero"]] }),
         lore_shackled1: stage("\"...You are still yourself. Most are not, by now.\"", next("lore_shackled1_2")),
         lore_shackled1_2: stage("\"Strange, isn't it? How the shackles seem familiar by now.\" [pause] \"Some would even say ...comforting.\"", next("lore_shackled1_3")),
         lore_shackled1_3: stage("[dry chuckle] \"Never mind that. So you met the neighbors? Lively company, are they not?\"", next("lore_shackled1_4")),
@@ -329,7 +329,7 @@ export const hoodedStranger = {
             outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "stranger_fort" } }, { type: "END_ENCOUNTER", payload: null }] }]
         }]),
         ...waiting('stranger_fort', "[quietly] \"They are still out there. I can hear their boots.\""),
-        turnin_stranger_fort: turnIn("stranger_fort", "", "lore_stranger_fort", { scene: { hold: 2, auto: true }, play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
+        turnin_stranger_fort: turnIn("stranger_fort", "The fort is quiet when you step back into the tent. He has heard it too.", "lore_stranger_fort", { scene: { hold: 2, auto: true }, play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
         lore_stranger_fort: stage("\"Good.\" [pause] \"Now. The reason I came.\"", next("desert_meet_3")),
         desert_meet_3: stage("\"I need someone found, a young Namuh.\"", next("desert_meet_4")),
         // the tracks from the gate to the nearest sand cave (codey_cape: WorldManager.noticeCodeyTracks), a strip of his cape in it
@@ -339,7 +339,7 @@ export const hoodedStranger = {
         ]),
         desert_who: stage("\"A former adversary, now a friend. It is a complicated relationship, though he has my respect.\"", [LOOK_FOR_HIM]),
         ...waiting('codey_cape', "\"He should not be far. Look outside the gate.\""),
-        turnin_codey_cape: stage("", [{
+        turnin_codey_cape: stage("You lay a strip of black cloth before him, stiff with dried blood. He studies it, then sets it down.", [{
             text: "Continue.",
             outcomes: [{ weight: 100, results: [
                 { type: "REMOVE_ITEM", payload: { itemId: "codey_cape_scrap", qty: 1 } },
@@ -353,7 +353,7 @@ export const hoodedStranger = {
 
         // ---- codey1: the sand stalkers ----
         ...waiting('codey1', "\"The stalkers. Go.\""),
-        turnin_codey1: turnIn("codey1", "", "lore_codey1", { scene: { hold: 2.4, auto: true }, play: [[0, "hero", "walk", "stranger"], [0.8, "hero", "mark", "..."], [1.6, "stranger", "mark", "?"]] }),
+        turnin_codey1: turnIn("codey1", "You tell the man of your encounter with the stalkers.", "lore_codey1", { scene: { hold: 2.4, auto: true }, play: [[0, "hero", "walk", "stranger"], [0.8, "hero", "mark", "..."], [1.6, "stranger", "mark", "?"]] }),
         lore_codey1: stage("\"So he is still hidden from us.\" [pause] [inquisitively, as if realizing something] \"Perhaps literally.\"", next("lore_codey1_2")),
 
         // ---- codey3: the miragewrights (and, waiting in the open sand, the Dry Kraken) ----
@@ -367,7 +367,7 @@ export const hoodedStranger = {
         // the reunion: Codey is back (the Dry Kraken is dead). The one time his grief slips out.
         // (handing it in also tells the world Codey is back: codey_back, below in codey_back's button)
         // the player has only seen the man in black, in the kraken's grip: the hooded man names him (codey_intro) before anyone calls him Codey
-        turnin_codey3: turnIn("codey3", "", "codey_intro", { image: CODEY_IMG, ambience: "none", scene: { hold: 3.4, auto: true },
+        turnin_codey3: turnIn("codey3", "He is on his feet before you are through the door. The man in black from the desert is already here. Neither goes to the other. They stand across the room like two soldiers deciding whether to salute.", "codey_intro", { image: CODEY_IMG, ambience: "none", scene: { hold: 3.4, auto: true },
             play: [[0, "codey", "show"], [0, "codey", "look", "stranger"], [0, "stranger", "look", "codey"], [0.6, "camera", "on", "codey"], [2.2, "camera", "on", "stranger"]] }),
         codey_intro: stage("[flatly] \"Codey.\" [pause] \"The one I sent you for. Codey.\"", next("codey_back"), { image: CODEY_IMG, play: [[0, "camera", "on", "all"], [0, "codey", "show"], [0, "stranger", "look", "codey"], ["+0.1", "codey", "look", "stranger"]] }),
         codey_back: stage("\"You took your time.\"",

@@ -12,7 +12,7 @@ export const ironChest = {
         discovery: {
             displayText: "A Heavy Iron Chest",
             image: { col: 0, row: 0 },
-            text: "\"This lock was made for one key, and a large one.\"",
+            text: "A heavy iron chest, bound in riveted bands and shut with a lock the size of a fist. Prying at it would be pointless. This lock was made for one key, and a large one.",
             scene: { hold: 1.4 },
             play: [[0, "hero", "walk", "chest"], [0.4, "chest", "sfx", "lockClick", 0.8], [0.4, "hero", "shake", 0.6], [1.2, "hero", "mark", "..."]],
             decisions: [

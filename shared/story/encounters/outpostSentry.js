@@ -28,6 +28,7 @@ const fight = () => [{ weight: 100, results: [
 const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: BACK, text, decisions, ...extra });
 // one of the garrison of the outpost under siege ("Storm the Outpost": encounters/outpostGarrison.js): fought to the death, no sending him off
 const SIEGE = {
+    unseen: "Horns are sounding all over the outpost. This warrior has not turned yet: he stands with his back to you, hammer in both fists, watching the smoke over the gate.",
     title: TITLE, enemyId: "FROSTBITTEN_WARRIOR", bgm: BGM, images: { back: BACK, front: FRONT, slain: SLAIN },
     assassinate: "[DEX] Assassinate him: a blade through the gap at the back of his helm.", threshold: 15,
     currency: 15, lootTableId: "frostbitten_warrior_drops"
@@ -42,7 +43,7 @@ export const outpostSentry = {
     cast: { man: { met: true } },
     stages: {
         ...siegeStages(SIEGE),
-        unseen: stage("",
+        unseen: stage("A Panzerian warrior walks his round ahead of you, his back turned. Frost has crusted his horned plate white, and his hammer hangs from one fist as if it weighed nothing. His breath does not steam. He has not heard you.",
             [
                 {
                     text: "[DEX] Assassinate him: a blade through the gap at the back of his helm.",

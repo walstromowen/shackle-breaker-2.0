@@ -1,3 +1,5 @@
+import { toStage, backAway } from './stageKit.js';
+
 export const aftermath = {
     id: "aftermath",
     consumesObject: true,   // the remains at the heart of the battlefield are gone once this is over, however it ends
@@ -25,7 +27,7 @@ export const aftermath = {
         aftermath: {
             displayText: "The Aftermath",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "Your party stumbles upon an old battlefield. The battle looks to have occurred some time ago.",
             scene: { hold: 1.2 },
             play: [[0, "camera", "on", "all"], [0.3, "party", "look", "field"]],
             decisions: [
@@ -120,15 +122,15 @@ export const aftermath = {
                     conditions: [{ type: "has_other_party_members" }]
                 },
                 {
-                    text: "Leave the battlefield.",
-                    outcomes: [
-                        { weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }
-                    ]
+                    text: "Back away from the battlefield.",
+                    outcomes: toStage("back_away")
                 }
             ]
         },
 
         // --- Intermediate Feedback Stages for Aftermath ---
+        back_away: backAway({ col: 0, row: 0 }, "The Aftermath"),
+
         loot_success: {
             displayText: "A Lucky Find",
             tone: "gold",
@@ -188,7 +190,7 @@ export const aftermath = {
         fallen_officer: {
             displayText: "A Fallen Officer",
             image: { col: 3, row: 0 },
-            text: "",
+            text: "You spot a figure in finer armor lying apart from the rest, a Royal Guard insignia still pinned to the chest. A leather satchel is strapped across the body.",
             scene: { hold: 2 },
             play: [[0, "hero", "walk", "officer"], [0.6, "officer", "glow", "255, 214, 130", 2.2], [1.8, "hero", "mark", "?"]],
             decisions: [
@@ -220,7 +222,7 @@ export const aftermath = {
             displayText: "Sealed Orders",
             tone: "gold",
             image: { col: 3, row: 1 },
-            text: "",
+            text: "Tucked beneath the officer's rations, you find a wax-sealed letter still bearing the Royal Guard crest.",
             scene: { hold: 1.4, auto: true },
             play: [[0, "hero", "look", "officer"], [0.4, "hero", "sfx", "pickupSound", 0.8], [0.4, "hero", "mark", "!"]],
             decisions: [
@@ -244,7 +246,7 @@ export const aftermath = {
             displayText: "The Officer's Gear",
             tone: "gold",
             image: { col: 3, row: 0 },
-            text: "",
+            text: "Wrapped in the officer's cloak, you find personal gear that survived the battle.",
             scene: { hold: 1.4, auto: true },
             play: [[0, "hero", "look", "officer"], [0.4, "hero", "sfx", "pickupSound", 0.8], [0.4, "hero", "mark", "!"]],
             decisions: [
@@ -270,7 +272,7 @@ export const aftermath = {
         wounded_warrior: {
             displayText: "Wounded Warrior",
             image: { col: 0, row: 1 },
-            text: "",
+            text: "You approach a wounded warrior, still breathing but bleeding badly.",
             scene: { hold: 2 },
             play: [[0, "hero", "walk", "survivor"], [0.4, "survivor", "shake", 1], [0.5, "survivor", "mark", "...", 2], [2, "survivor", "shake", 1]],
             decisions: [
@@ -368,9 +370,7 @@ export const aftermath = {
                 },
                 {
                     text: "Leave the warrior to his fate.",
-                    outcomes: [
-                        { weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }
-                    ]
+                    outcomes: toStage("back_away")
                 }
             ]
         },

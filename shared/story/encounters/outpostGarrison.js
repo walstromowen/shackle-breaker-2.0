@@ -31,7 +31,7 @@ export function siegeStages(who) {
     const stage = (text, decisions, extra = {}) => ({ displayText: who.title, image: who.images.back, text, decisions, ...extra });
     const fight = garrisonFight(who.enemyId, who.bgm);
     return {
-        siege_unseen: stage("", [
+        siege_unseen: stage(who.unseen, [
             {
                 text: who.assassinate,
                 corruption: 2,   // a cruel act

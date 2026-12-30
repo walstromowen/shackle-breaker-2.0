@@ -45,7 +45,7 @@ const fight = (text, payload) => [act(text, [{ type: "START_BATTLE", payload: { 
 const KNIGHT_IMG = poseImage('arc_knight', 'gate');
 const takenTold = say(TAKEN_IMG, "The Great Bridge"), takenSays = say(TAKEN_IMG, "Jaeger"), bridgeTold = say(JAEGER_IMG, "The Great Bridge"), knightsTold = say(KNIGHT_IMG, "The Great Bridge");
 export const jaegerBridge = story("jaeger_bridge", "The Great Bridge", "warlordHeroPortrait", "three", {
-    three: knightsTold("",
+    three: knightsTold("Three figures stand across the bridge, black against the fire below. The two on the outside wear plate that burns along its edges. Arc Knights. The king's own, who broke Panzeria's armies in the war.",
         next("between"), { bgm: "none", ambience: "none", scene: { hold: 2.6, auto: true }, play: [[0.2, "camera", "on", "jaeger"], [0.4, "knight1", "glow", "255, 130, 50"], [0.4, "knight2", "glow", "255, 130, 50"], [1.2, "hero", "mark", "!"]] }),
     between: takenTold("", [
         act("Continue.", [go("known")], [on("brothers_done")]),
@@ -56,7 +56,7 @@ export const jaegerBridge = story("jaeger_bridge", "The Great Bridge", "warlordH
     known_j1: takenSays("\"You. Always you.\" [pause] \"Good. I am tired of looking.\"", next("ask")),
     unknown: takenTold("", next("unknown_j1"), { scene: { hold: 1.6, auto: true }, play: [[0, "jaeger", "glow", "175, 120, 255"], [0.4, "hero", "mark", "?"]] }),
     unknown_j1: takenSays("\"Not Nikoli. Look again.\" [pause] \"Jaeger. I am his brother. I was.\"", next("ask")),
-    ask: takenTold("", [
+    ask: takenTold("The knights do not look at you. They do not look at anything.", [
         act("\"Those things killed your people.\"", [go("war_j1")]),
         act("\"Since when does the king lend you his knights?\"", [go("king_j1")])
     ], { scene: { hold: 1.6 }, play: [[0, "hero", "look", "knight1"], [0.7, "hero", "look", "knight2"], [1.4, "hero", "look", "jaeger"]] }),
@@ -97,7 +97,7 @@ export const jaegerBridgeWon = story("jaeger_bridge_won", "The Great Bridge", "w
 /* ---- back up for Nikoli: the outpost's yard ---- */
 const yard = say(CODEY_IMG, "The Outpost");
 export const outpostReturn = story("outpost_return", "The Outpost", "nightbladeHeroPortrait", "yard", {
-    yard: yard("", [act("\"I found the Maulwurf.\"", [go("yard_n1")])], { bgm: "none", scene: { hold: 2 }, play: [[0.3, "nikoli", "look", "mentoras"], [0.6, "nikoli", "hop"], [1.2, "nikoli", "look", "hero"], [1.3, "nikoli", "mark", "!"]] }),
+    yard: yard("You climb out of the hatch into the cold. The three of them are in the yard. Nikoli sees your face, and stops in the middle of a joke.", [act("\"I found the Maulwurf.\"", [go("yard_n1")])], { bgm: "none", scene: { hold: 2 }, play: [[0.3, "nikoli", "look", "mentoras"], [0.6, "nikoli", "hop"], [1.2, "nikoli", "look", "hero"], [1.3, "nikoli", "mark", "!"]] }),
     yard_n1: nikoliSays("\"Ha! Is big? Nikoli's grandmother say it is big like...\"", next("tell")),
     tell: yard("", next("tell_n1"), { scene: { hold: 1.8, auto: true }, play: [[0.2, "hero", "walk", "nikoli"], [0.8, "hero", "mark", "..."]] }),
     tell_n1: nikoliSays("\"...Jaeger.\"", [act("\"He had two Arc Knights with him.\"", [go("tell_m1")])]),
@@ -121,7 +121,7 @@ const GOOD = { type: "MODIFY_CORRUPTION", payload: { amount: -5, target: "active
 export const nikoliHalls = story("nikoli_halls", "Nikoli", "warlordHeroPortrait",
     () => (has("maulwurf_heart") && beastDone() ? "beast_n1" : has("dig_done") ? "camp_n1" : has("maulwurf_awake") ? "awake_n1" : !has("maulwurf_heart") ? "face"
         : has("maulwurf_fire") && has("maulwurf_water") ? "ready_n1" : has("maulwurf_fire") ? "water_n1" : has("maulwurf_water") ? "fire_n1" : "both_n1"), {
-    face: hangar("", next("face_n1"), { bgm: "none", scene: { hold: 3, auto: true }, play: [[0.2, "camera", "on", "all"], [0.4, "nikoli", "look", "jaeger"], [0.6, "jaeger", "look", "nikoli"], [1.4, "nikoli", "mark", "..."]] }),
+    face: hangar("Nikoli stands in front of his brother. Neither of them has said anything yet. You have never seen Nikoli be quiet for so long.", next("face_n1"), { bgm: "none", scene: { hold: 3, auto: true }, play: [[0.2, "camera", "on", "all"], [0.4, "nikoli", "look", "jaeger"], [0.6, "jaeger", "look", "nikoli"], [1.4, "nikoli", "mark", "..."]] }),
     face_n1: nikoliSays("\"You look terrible.\"", next("face_j1")),
     face_j1: jaegerSays("\"You look fat.\"", next("laugh")),
     laugh: hangar("", next("laugh_n1"), { scene: { hold: 2.4, auto: true }, play: [[0.2, "nikoli", "hop"], [0.6, "jaeger", "hop"], [1.4, "nikoli", "mark", "..."]] }),
@@ -129,7 +129,7 @@ export const nikoliHalls = story("nikoli_halls", "Nikoli", "warlordHeroPortrait"
     laugh_j1: jaegerSays("\"It never told me anything I was not already thinking. Only a little more of it. Every day, a little more.\" [pause] \"You do not hear it come in.\"", next("gives")),
     gives: hangar("", next("gives_j1"), { scene: { hold: 2.6, auto: true }, play: [[0, "jaeger", "walk", "nikoli"], [0.8, "jaeger", "glow", "255, 110, 60", 2], [0.9, "jaeger", "sfx", "heartbeat", 0.8], [1.4, "nikoli", "mark", "!"]] }),
     gives_j1: jaegerSays("\"It is on the stair already. I hear it. When it has me again I will kill you, and I will smile when I do it.\" [pause] \"So finish it, brother. While it is me who asks.\"", next("grip")),
-    grip: hangar("", [
+    grip: hangar("He turns the greatsword round and holds out the grip. Nikoli looks at it. Then Nikoli looks at you.", [
         act("\"No. He lives.\"", [go("spare_n1")]),
         act("\"Give him what he asks, Nikoli.\"", [go("mercy")]),
         act("\"He's your brother. You choose.\"", [go("choose")])
@@ -182,9 +182,9 @@ const SLAG_IMG = { sheet: "slagFiendPortrait", col: 0, row: 0, size: 192 }, ENGI
 const forge = say(FORGE_IMG, "The Great Forge"), cistern = say(CISTERN_IMG, "The Old Cistern");
 const wanted = (id) => has("maulwurf_heart") && !has(id);
 export const greatForge = story("great_forge", "The Great Forge", "objHallsForge", () => (wanted("maulwurf_fire") ? "reach" : "burning"), {
-    burning: forge("", end(), { scene: { hold: 1.8, auto: true }, play: [[0.2, "forge", "glow", "255, 130, 50"], [0.6, "forge", "sfx", "fireCrackle", 0.7]] }),
-    reach: forge("", next("master"), { bgm: "none", effect: "shake", scene: { hold: 2.6, auto: true }, play: [[0, "hero", "walk", "forge"], [0.8, "forge", "glow", "255, 130, 50"], [1, "slag", "show"], [1.1, "slag", "shake", 1], [1.1, "camera", "jolt"], [1.3, "hero", "mark", "!"], [1.5, "hero", "back", [0, 0]]] }),
-    master: forge("",
+    burning: forge("The great forge of the halls. Nobody has fed it in years, and it has never gone out. Somewhere in the back of it, something breathes.", end(), { scene: { hold: 1.8, auto: true }, play: [[0.2, "forge", "glow", "255, 130, 50"], [0.6, "forge", "sfx", "fireCrackle", 0.7]] }),
+    reach: forge("You reach in for a living coal, and the forge moves. What you took for slag heaped at its mouth has shoulders, and a hammer, and a beard.", next("master"), { bgm: "none", effect: "shake", scene: { hold: 2.6, auto: true }, play: [[0, "hero", "walk", "forge"], [0.8, "forge", "glow", "255, 130, 50"], [1, "slag", "show"], [1.1, "slag", "shake", 1], [1.1, "camera", "jolt"], [1.3, "hero", "mark", "!"], [1.5, "hero", "back", [0, 0]]] }),
+    master: forge("He was the master here. The curse took him at his work and he would not leave it, so it kept him. The slag has cooled over him and the forge has closed round his back, until there is no saying where the man stops.",
         [...fight("Take the fire from him.", { enemies: [{ id: "SLAG_FIEND", levelOffset: 3 }], afterVictory: { encounterId: "great_forge_won" } }), act("Back away.", [END])], { image: SLAG_IMG, scene: { hold: 1.6 }, play: [[0, "camera", "on", "slag"], [0.3, "slag", "sfx", "slagFiendCry", 0.9], [0.5, "slag", "glow", "255, 110, 40"], [0.8, "slag", "hop"]] })
 }, {
         forge: { met: true },
@@ -198,9 +198,9 @@ export const greatForgeWon = story("great_forge_won", "The Great Forge", "objHal
         slag: { picture: { sheet: "sceneSlag", col: 0, row: 0, size: 64 }, at: [2, 0] }
     });
 export const hallsCistern = story("halls_cistern", "The Old Cistern", "objHallsCistern", () => (wanted("maulwurf_water") ? "kneels" : "cold"), {
-    cold: cistern("", end(), { scene: { hold: 1.8, auto: true }, play: [[0.3, "hero", "walk", "cistern"], [0.8, "hero", "mark", "..."]] }),
-    kneels: cistern("", next("order"), { bgm: "none", scene: { hold: 2.8, auto: true }, play: [[0.2, "camera", "on", "armour"], [0.8, "hero", "walk", ["armour", -2, 0]], [1.6, "armour", "glow", "120, 255, 160"], [1.7, "armour", "shake", 0.8], [1.8, "hero", "mark", "!"]] }),
-    order: cistern("",
+    cold: cistern("A cistern of black stone, full to the lip. It is snowmelt, come down through a mile of mountain, and it is the only cold thing in the city.", end(), { scene: { hold: 1.8, auto: true }, play: [[0.3, "hero", "walk", "cistern"], [0.8, "hero", "mark", "..."]] }),
+    kneels: cistern("A suit of Panzerian armour kneels at the cistern with one gauntlet in the water to the elbow, a boiler ticking in its chest. It has been cooling itself here since the war. You uncork the cask, and two eyes light in the horned helm. There is nobody inside it.", next("order"), { bgm: "none", scene: { hold: 2.8, auto: true }, play: [[0.2, "camera", "on", "armour"], [0.8, "hero", "walk", ["armour", -2, 0]], [1.6, "armour", "glow", "120, 255, 160"], [1.7, "armour", "shake", 0.8], [1.8, "hero", "mark", "!"]] }),
+    order: cistern("Its orders were never taken back. The last of them must have been simple. Nobody drinks.",
         [...fight("Fight it.", { enemies: [{ id: "WAR_CONSTRUCT", levelOffset: 2 }], afterVictory: { encounterId: "halls_cistern_won" } }), act("Back away.", [END])], { image: ENGINE_IMG, effect: "shake", scene: { hold: 1.6 }, play: [[0, "armour", "sfx", "warConstructCry", 0.9], [0.4, "armour", "hop"], [0.6, "camera", "jolt"], [0.8, "armour", "walk", "hero"]] })
 }, {
         cistern: { met: true },
@@ -218,13 +218,13 @@ const machine = say(MAULWURF_IMG, "The Maulwurf");
 export const maulwurf = story("maulwurf", "The Maulwurf", "objMaulwurf",
     () => (!has("maulwurf_found") ? "found" : has("maulwurf_awake") ? "board" : !has("nikoli_down") ? "again"
         : has("maulwurf_heart") && has("maulwurf_fire") && has("maulwurf_water") ? "wake" : "plates"), {
-    found: machine("", next("found_2"), { scene: { hold: 2.8, auto: true }, play: [[0.2, "camera", "on", "machine"], [1.2, "hero", "mark", "!"]] }),
-    found_2: machine("One word, scratched deep under the tiger: Altus.",
+    found: machine("In the middle of the hangar, under a skin of soot, it waits: a great iron mole on its treads, its nose one long spiral drill, brass stacks rising from its back. The Maulwurf.", next("found_2"), { scene: { hold: 2.8, auto: true }, play: [[0.2, "camera", "on", "machine"], [1.2, "hero", "mark", "!"]] }),
+    found_2: machine("Its boiler is cold and its gauges are dead. On its flank the Panzerian tiger is cast in the iron, and under it, scratched deep by some hand long gone, one word: Altus.",
         end("Go back up for Nikoli.", [grant("maulwurf_found")]), { scene: { hold: 1.4 }, play: [[0, "hero", "walk", "machine"], [1.2, "hero", "sfx", "stoneGrind", 0.3]] }),
-    again: machine("", end(), { scene: { hold: 1.6, auto: true }, play: [[0.2, "hero", "sfx", "rockThud", 0.4], [0.6, "hero", "mark", "..."]] }),
-    plates: machine("", end(), { scene: { hold: 2.4, auto: true }, play: [[0.2, "nikoli", "look", "machine"], [0.6, "nikoli", "hop"], [0.8, "nikoli", "sfx", "lockClick", 0.6], [1.4, "nikoli", "mark", "note"]] }),
+    again: machine("The Maulwurf sleeps on its treads, cold. It will take Nikoli's hands to wake it.", end(), { scene: { hold: 1.6, auto: true }, play: [[0.2, "hero", "sfx", "rockThud", 0.4], [0.6, "hero", "mark", "..."]] }),
+    plates: machine("Nikoli has half the plates off already, and has laid them out on the floor in an order that only makes sense to Nikoli.", end(), { scene: { hold: 2.4, auto: true }, play: [[0.2, "nikoli", "look", "machine"], [0.6, "nikoli", "hop"], [0.8, "nikoli", "sfx", "lockClick", 0.6], [1.4, "nikoli", "mark", "note"]] }),
     // woken
-    wake: machine("", next("wake_n1"), { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "nikoli", "walk", "machine"], [1, "nikoli", "sfx", "smokeSfx", 0.5], [1.6, "machine", "glow", "255, 130, 50", 2], [1.6, "nikoli", "sfx", "burnSfx", 0.5], [2.4, "nikoli", "look", "hero"], [2.4, "nikoli", "mark", "!"]] }),
+    wake: machine("Nikoli is inside the machine to the waist. He pours the water in, sets the coal beneath it, and holds out a hand behind him for the heart.", next("wake_n1"), { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "nikoli", "walk", "machine"], [1, "nikoli", "sfx", "smokeSfx", 0.5], [1.6, "machine", "glow", "255, 130, 50", 2], [1.6, "nikoli", "sfx", "burnSfx", 0.5], [2.4, "nikoli", "look", "hero"], [2.4, "nikoli", "mark", "!"]] }),
     wake_n1: nikoliSays("\"Now somebody say nice thing to it. Quick. Before gauge go in red.\"", [act("\"Good mole.\"", [go("beat")]), act("Kick it.", [go("beat")])]),
     beat: machine("", next("beat_n1"), { effect: "shake", sfx: "cinematicBoom", sfxVolume: 0.6, scene: { hold: 3.4, auto: true }, play: [[0.6, "machine", "sfx", "heartbeat", 1], [1.4, "machine", "sfx", "heartbeat", 1], [2, "machine", "glow", "255, 190, 110"], [2, "machine", "shake", 2], [2, "camera", "jolt"], [2.4, "nikoli", "hop"]] }),
     beat_n1: nikoliSays("\"HA! Is alive! Grandmother, you see?\"", next("come")),
@@ -237,7 +237,7 @@ export const maulwurf = story("maulwurf", "The Maulwurf", "objMaulwurf",
     shut: codeySigns("", next("shut_n1"), { scene: { hold: 2.4, auto: true }, play: [[0, "camera", "on", "codey"], [0.2, "codey", "look", "away"], [0.5, "codey", "hop"], [1.2, "codey", "look", "machine"], [1.5, "codey", "hop"]] }),
     shut_n1: nikoliSays("\"Da. No more outpost. Only down.\"", end("\"Only down.\"", [grant("maulwurf_awake")])),
     // aboard: the dig, the first of its three fights
-    board: machine("", [act("Climb aboard.", [go("dig")]), act("Not yet.", [END])], { scene: { hold: 1.2 }, play: [[0, "machine", "shake", 3], [0, "machine", "glow", "255, 190, 110"], [0.8, "hero", "mark", "..."]] }),
+    board: machine("The Maulwurf stands shaking on its treads, its drill turning slowly. Once it goes in there will be no stopping, and no rest, until it comes out.", [act("Climb aboard.", [go("dig")]), act("Not yet.", [END])], { scene: { hold: 1.2 }, play: [[0, "machine", "shake", 3], [0, "machine", "glow", "255, 190, 110"], [0.8, "hero", "mark", "..."]] }),
     dig: machine("", next("dig_n1"), { bgm: "none", effect: "shake", scene: { hold: 3.4, auto: true }, play: [[0, "screen", "dark", 0.8, 0.5], [0, "hero", "glow", "255, 120, 60"], [0.3, "mentoras", "show"], [0.3, "codey", "show"], [0.8, "camera", "jolt"], [1.6, "camera", "jolt"], [2.4, "camera", "jolt"], [2.8, "codey", "mark", "!"]] }),
     dig_n1: nikoliSays("\"Old kennels! Nikoli forget about old kennels!\"", next("claws")),
     claws: machine("",
@@ -299,7 +299,7 @@ export const digDeep = story("dig_deep", "The Dig", "objMaulwurf", "tick", {
     slip_m1: mentoras("\"It is the rift! Hold on to something! Codey, hold on to...\"", next("fall")),
     fall: machine("",
         next("land"), { effect: "shake", sfx: "cinematicBoom", sfxVolume: 0.6, scene: { hold: 4, auto: true }, play: [[0, "hero", "shake", 3], [0, "hero", "glow", "190, 90, 255"], [0.2, "nikoli", "gone"], [0.5, "mentoras", "gone"], [0.9, "codey", "walk", "hero"], [2, "screen", "dark", 0.8, 1], [3.4, "camera", "jolt"]] }),
-    land: machine("",
+    land: machine("The Maulwurf comes down on its treads, rocks twice, and stands. The drill winds down. When the hatch drops open there is no stair outside, and no capital: only grey ground, a grey sky, and no sun in it.",
         [act("Climb out.", [grant("dig_done"), ...TO_NAMUH])], { scene: { hold: 2.4 }, play: [[0, "camera", "jolt"], [0.8, "screen", "dark", 1, 0.6], [1.2, "mentoras", "show"], [1.3, "nikoli", "show"], [1.8, "hero", "mark", "?"]] }),
     // (a world from before there was a map, which has no Namuh in it)
     steps_n1: nikoliSays("\"Drill is finished, Commander. Nikoli also.\"", next("steps_m2")),
@@ -321,7 +321,7 @@ export const maulwurfTunnel = story("maulwurf_tunnel", "The Maulwurf's Tunnel", 
 /* the Maulwurf where it came out: nothing more of the story yet, only the way back up (and Nikoli's old errand, handed in to him here as in the hangar) */
 export const maulwurfLanded = story("maulwurf_landed", "The Maulwurf", "objMaulwurf", () => (has("maulwurf_heart") && beastDone() ? "beast_n1" : "stands"), {
     beast_n1: nikoliSays("\"You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promise.\"", [act("Take it.", [{ type: "COMPLETE_QUEST", payload: { questId: BEAST_QUEST } }, END])]),
-    stands: machine("", [
+    stands: machine("The Maulwurf stands where the rift let go of it, ticking as it cools. The others are aboard, bent over the gauges and the map, trying to agree on where this is. She still has enough steam in her to go back the way she came.", [
         act("Ride back up to the outpost.", [travel("OUTPOST")]), act("Stay.", [END])], { scene: { hold: 1.2 }, play: [[0.2, "machine", "sfx", "smokeSfx", 0.4], [0.4, "machine", "glow", "255, 190, 110"], [1, "hero", "mark", "..."]] })
 }, {
         machine: { met: true }

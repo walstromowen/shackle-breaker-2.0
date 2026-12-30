@@ -183,7 +183,7 @@ test('voiced: the Stranger\'s desert lines in his voice, the ambush and the free
     assert.deepEqual(VOICED.codey_freed, []);
     for (const id of ['dry_kraken_ambush', 'codey_freed']) for (const l of linesOf(id, encounterDefinitions[id])) assert.equal(l.speaker, 'NARRATOR');
     const desert = linesOf('hooded_stranger', S).filter(l => /codey|desert/.test(l.stageId));
-    assert.ok(desert.some(l => l.speaker === 'STRANGER') && desert.every(l => l.speaker !== 'NARRATOR'), 'his own words, nobody tells them');
+    assert.ok(desert.some(l => l.speaker === 'STRANGER') && desert.every(l => l.speaker !== 'NARRATOR' || /^turnin_/.test(l.stageId)), 'his own words: the narrator only says how you come back to him');
 });
 
 test('an encounter picture with cells larger than 128 px (the kraken\'s 192) keeps its size on the way to the screen', async () => {

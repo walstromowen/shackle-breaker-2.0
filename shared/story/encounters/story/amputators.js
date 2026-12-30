@@ -37,7 +37,7 @@ import { gameState } from '../../../core/gameState.js';
 import { QuestModel } from '../../questModel.js';
 import { ActSystem } from '../../actSystem.js';
 import { Covenants, COVENANTS } from '../../covenants.js';
-import { toStage, next } from '../stageKit.js';
+import { toStage, next, backAway } from '../stageKit.js';
 
 const TITLE = "Senior Surgeon Osric";
 const IMG = { col: 0, row: 0 };
@@ -117,7 +117,7 @@ const shop = {
 
 const STAGES = {
     // ---- the first meeting ----
-    meet: stage("",
+    meet: stage("Among the leaning stones an old man sits hunched on a toppled grave marker, a cane across his knees, drawing a whetstone along the teeth of a saw. His hat is pulled so low that his eyes are lost in its shadow. His left sleeve is knotted up past the elbow, empty.",
         next("meet_2"), { scene: { hold: 2.8, auto: true }, play: [[0, "osric", "sfx", "stoneGrind", 0.3], [0.6, "osric", "sfx", "stoneGrind", 0.3], [1, "hero", "walk", "osric"], [2, "osric", "look", "hero"], [2, "osric", "mark", "..."]] }),
     meet_2: stage("\"Ah. Another soul on the old road. Mind the graves, friend. The dead here have suffered enough of us.\"",
         next("meet_3")),
@@ -203,7 +203,7 @@ export const amputatorOsric = {
 /* ---- Surgeon Garrick ---- */
 const gStage = (text, decisions, extra = {}) => ({ displayText: "Surgeon Garrick", image: GARRICK_IMG, text, decisions, ...extra });
 const GARRICK_STAGES = {
-    g_meet: gStage("",
+    g_meet: gStage("A thin man crouches in the grass with his back to you, sawing. Not at wood. At his own forearm, slow and patient, just above a ring of old scars. He is humming. The humming turns into a laugh.",
         next("g_2"), { sfx: "whispers", sfxVolume: 0.35, scene: { hold: 2.8, auto: true }, play: [[0, "garrick", "look", "away"], [0.3, "garrick", "shake", 0.7], [0.4, "garrick", "sfx", "stoneGrind", 0.4], [1.2, "garrick", "shake", 0.7], [1.3, "garrick", "sfx", "stoneGrind", 0.4], [2, "hero", "mark", "?"]] }),
     g_2: gStage("\"Osric sent you. Hah! Doctor Osric, Doctor Osric. Thinks I'm going shackled.\"",
         next("g_2b"), { play: [[0, "garrick", "look", "away"], [0.2, "garrick", "mark", "!"]] }),
@@ -218,7 +218,8 @@ const GARRICK_STAGES = {
                 bgm: FIGHT_BGM,   // an ordinary fight: the battle music of wherever he is
                 afterVictory: { encounterId: "amputator_garrick_fallen" }
             } }] }]
-        }, { text: "Back away.", outcomes: end() }], { bgm: FIGHT_BGM, scene: { hold: 0.6 }, play: [[0, "garrick", "look", "hero"], [0.2, "garrick", "mark", "!"], ["+0.5", "garrick", "walk", "hero"]] }),
+        }, { text: "Back away.", outcomes: toStage("back_away") }], { bgm: FIGHT_BGM, scene: { hold: 0.6 }, play: [[0, "garrick", "look", "hero"], [0.2, "garrick", "mark", "!"], ["+0.5", "garrick", "walk", "hero"]] }),
+    back_away: backAway(GARRICK_IMG, "Surgeon Garrick"),
     // after the fight
     fallen: gStage("\"Tell Doctor Osric... the song was a lie. It was only screaming.\"",
         [{ text: "Leave him to the grass.", outcomes: end([

@@ -30,7 +30,7 @@ export const tracksInTheSnow = {
             sfx: "snowSteps",
             sfxVolume: 0.6,
             image: { col: 0, row: 0 },
-            text: "",
+            text: "You notice tracks in the snow.",
             scene: { hold: 1 },
             play: [[0.2, "hero", "mark", "?"], [0.6, "hero", "look", "tracks"]],
             decisions: [
@@ -66,7 +66,7 @@ export const tracksInTheSnow = {
         tracks_lost: {
             displayText: "Lost The Trail",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "You wander in the snow looking for more tracks.",
             scene: { hold: 3 },
             play: [[0, "hero", "walk", [2, 2]], [1.4, "hero", "look", "LEFT"], [2, "hero", "look", "RIGHT"], [2.4, "hero", "mark", "?"]],
             decisions: [
@@ -112,7 +112,7 @@ export const tracksInTheSnow = {
             sfx: "snowSteps",
             sfxVolume: 0.6,
             image: { col: 0, row: 0 },
-            text: "",
+            text: "You see more tracks ahead.",
             scene: { hold: 1.8 },
             play: [[0, "tracks2", "show"], [0.2, "hero", "walk", "tracks2"], [1, "tracks3", "show"], [1.4, "hero", "mark", "!"]],
             decisions: [
@@ -144,7 +144,7 @@ export const tracksInTheSnow = {
         tracks_lost_again: {
             displayText: "Lost The Trail",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "You wander in the snow looking for more tracks.",
             scene: { hold: 3 },
             play: [[0, "hero", "walk", [4, 3]], [1.4, "hero", "look", "LEFT"], [2, "hero", "look", "RIGHT"], [2.4, "hero", "mark", "?"]],
             decisions: [
@@ -161,7 +161,7 @@ export const tracksInTheSnow = {
         deer_on_the_road: {
             displayText: "A Deer Along The Road",
             image: { col: 1, row: 1 },
-            text: "",
+            text: "The tracks lead you off the road to a lone deer grazing in the snow. It hasn't noticed you yet.",
             scene: { hold: 2 },
             play: [[0, "tracks2", "show"], [0, "deer", "show"], [0.1, "deer", "look", "away"], [0.3, "hero", "walk", [2, 0]], [1.2, "camera", "on", "all"], [1.6, "hero", "mark", "!"]],
             decisions: [
@@ -245,7 +245,7 @@ export const tracksInTheSnow = {
             sfx: "heartbeat",
             sfxVolume: 0.6,
             image: { col: 1, row: 0 },
-            text: "",
+            text: "You see crimson red snow ahead.",
             scene: { hold: 2 },
             play: [[0, "blood", "show"], [0.2, "hero", "walk", [3, 0]], [0.4, "camera", "on", "blood"], [1.4, "hero", "mark", "!"]],
             decisions: [
@@ -278,7 +278,7 @@ export const tracksInTheSnow = {
         nothing_noteworthy: {
             displayText: "Nothing Found",
             image: { col: 1, row: 0 },
-            text: "",
+            text: "You don't see anything noteworthy.",
             scene: { hold: 3 },
             play: [[0, "hero", "walk", "blood"], [1.6, "hero", "look", "UP"], [2.1, "hero", "look", "DOWN"], [2.5, "hero", "mark", "..."]],
             decisions: [
@@ -297,7 +297,7 @@ export const tracksInTheSnow = {
             sfx: "snowLeopardCry",
             sfxVolume: 0.5,
             image: { col: 2, row: 0 },
-            text: "",
+            text: "You see a snow leopard lying in the snow ahead. It appears to be injured.",
             scene: { hold: 2.2 },
             play: [[0, "cat", "show"], [0, "cat", "kneel"], [0.1, "blood", "show"], [0.3, "hero", "walk", [4, 0]], [0.6, "cat", "sfx", "snowLeopardCry", 0.5], [0.8, "camera", "on", "cat"], [1.6, "cat", "shake", 0.8]],
             decisions: [
@@ -421,7 +421,7 @@ export const tracksInTheSnow = {
             sfx: "snowLeopardCry",
             sfxVolume: 0.5,
             image: { col: 2, row: 0 },
-            text: "",
+            text: "The Snow Leopard nuzzles you.",
             scene: { hold: 3 },
             play: [[0, "hero", "walk", "cat"], [0.6, "cat", "glow", "150, 230, 170", 1.6], [1.4, "cat", "rise"], [2.2, "cat", "look", "hero"], [2.3, "cat", "walk", "hero"], [2.6, "cat", "mark", "heart"]],
             decisions: [
@@ -555,7 +555,7 @@ export const tracksInTheSnow = {
             ambienceFade: 0.4,
             image: { sheet: "panzerkamferPortrait", col: 0, row: 0, size: 192 },
             bgm: "apexPredatorBgm", // old track: "Escape Route"; register this key in main.js
-            text: "",
+            text: "(An unnatural beast growls...)",
             scene: { hold: 2 },
             play: [[0, "blood", "show"], [0.2, "camera", "on", "blood"], [0.8, "tiger", "show"], [1, "camera", "jolt"], [1, "tiger", "mark", "anger"], [1.2, "hero", "mark", "!"]],
             decisions: [

@@ -50,7 +50,7 @@ export const mirageVortex = {
             displayText: "Behind the Mirage",
             image: SCENE(0),
             sfx: "cinematicBoom",
-            text: "",
+            text: "Then it bursts apart into a vortex of sand. The sand streams away across the dunes and gathers in the distance.",
             scene: { hold: 3 },
             play: [[0, "wright", "gone"], [0, "storm", "show"], [0.1, "camera", "jolt"], [0.1, "storm", "shake", 1.6], [0.3, "hero", "back", [-1, 0]], [1.6, "storm", "run", "off"], [2.6, "hero", "look", "storm"], [2.7, "hero", "mark", "!"]],
             decisions: [{
@@ -81,7 +81,7 @@ export const dryKrakenAmbush = {
             image: SCENE(1),
             bgm: "none",
             ambience: "none",
-            text: "",
+            text: "The wind dies. Every grain of sand around you stops moving at once.",
             scene: { hold: 2.6, auto: true },
             play: [[0.2, "hero", "mark", "..."], [1, "hero", "look", "LEFT"], [1.7, "hero", "look", "RIGHT"]],
             decisions: next("breath")
@@ -116,7 +116,7 @@ export const dryKrakenAmbush = {
         bound: {
             displayText: "The Man in Black",   // not named until the hooded man names him (hoodedStranger.js codey_intro)
             image: CODEY_IMG,
-            text: "",
+            text: "He strains against the coil, and it only tightens. He cannot free himself.",
             scene: { hold: 1.4 },
             play: [[0, "codey", "shake", 1], [0.4, "codey", "look", "hero"], [0.6, "codey", "mark", "..."]],
             decisions: [{

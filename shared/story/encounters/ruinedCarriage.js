@@ -51,12 +51,22 @@ const searchFinds = [
     { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "found_valuables" } }] }
 ];
 /* what is on the dead man: any ring in the game (the accessories called a ring or a signet), each as likely as the next, and what it says of him.
-   A ring added to the game later is found here too. */
+   A ring added to the game later is found here too, with the plain words of RING_TEXT. */
+const RING_TEXT = "The ring comes free. You wipe it clean and turn it in the light. It is not a merchant's ring, and he cannot tell you now how he came by it.";
+const RING_WORDS = {
+    nobles_ring: "The ring comes free: gold, set with a blue stone, a crest worn almost smooth inside the band. No merchant, then. A noble, travelling as one, and in a hurry.",
+    royal_guards_signet: "The ring is cheap brass. What he hid is on a cord at his throat: a heavy iron signet stamped with the crest of the Royal Guard of Altus. A guard, escorting the wagon, or deserting with it.",
+    poisonous_ring: "The ring comes free: tarnished bronze round a green stone, and the stone is wet. The finger under it has gone the same green. You wrap your hand in a rag before you touch it again.",
+    burning_ring: "The ring comes free: blackened iron round an ember, and the ember is still lit. Days dead in the cold, and that one hand of his is warm.",
+    frozen_ring: "The ring comes free with a crack of ice: a silver band rimed with frost, set with a shard of blue. It was not the cold that kept him, then. It was this.",
+    gusting_ring: "The ring comes free: pale silver cut with curling lines, and a moonstone that begins to hum. The grass round the wagon lies down flat, and gets up again.",
+    shocking_ring: "The ring comes free with a snap that numbs you to the elbow: dark steel round a yellow stone. His hair is standing on end. You had taken it for the cold."
+};
 const RING_LIGHT = { poisonous_ring: "110, 220, 90", burning_ring: "255, 140, 50", frozen_ring: "150, 210, 255", gusting_ring: "210, 230, 220", shocking_ring: "255, 235, 110" };
 const ringPlay = (id) => [[0, "hero", "walk", "man"], [0.5, "hero", "sfx", "pickupSound", 0.8], [0.5, "hero", "glow", RING_LIGHT[id] || "255, 214, 130", 1.8]];
 export const RINGS = Object.entries(ItemDefinitions).filter(([, d]) => d.type === "accessory" && /\b(ring|signet)$/i.test(d.name)).map(([id]) => id);
 const ringFinds = RINGS.map((id) => ({ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: `ring_${id}` } }] }));
-const ringStages = Object.fromEntries(RINGS.map((id) => [`ring_${id}`, stage("", [{
+const ringStages = Object.fromEntries(RINGS.map((id) => [`ring_${id}`, stage(RING_WORDS[id] || RING_TEXT, [{
     text: id === "royal_guards_signet" ? "Take the signet and go." : "Take it and go.",
     outcomes: [{ weight: 1, results: [{ type: "GIVE_ITEM", payload: { itemId: id, qty: 1 } }, LOOTED, END] }]
 }], { scene: { hold: 1.8, auto: true }, play: ringPlay(id) })]));
@@ -74,7 +84,7 @@ const journal = {
 };
 
 const stages = {
-    discovery: stage("", [
+    discovery: stage("A covered wagon stands abandoned in the tall grass, its canvas stained and its team long gone. The traces hang empty, ending in links of black iron. Fresh hoofprints circle the wagon.", [
         {
             text: "[DEX] Search the wagon bed.",
             type: "skill_check", attribute: "dexterity", threshold: 12,
@@ -100,7 +110,7 @@ const stages = {
     ], { scene: { hold: 0.8 }, play: [[0, "camera", "on", "all"]] }),
 
     // ---- the dead man ----
-    body: stage("", [
+    body: stage("He has been dead for days; the cold has kept him. His boots are good and his hands are soft. A ring glints on one swollen finger, sunk deep in the flesh.", [
         {
             text: "[DEX] Work the ring off his hand.",
             type: "skill_check", attribute: "dexterity", threshold: 11,
@@ -112,7 +122,7 @@ const stages = {
         { text: "Leave the dead in peace.", outcomes: [{ weight: 100, results: [END] }] }
     ], { scene: { hold: 1.2 }, play: [[0, "hero", "walk", "man"], [0.8, "man", "glow", "255, 214, 130", 1.6]] }),
     // the same man, but the ring hangs loose on a finger the cold has shrunk: it comes away with no roll at all
-    body_loose: stage("", [
+    body_loose: stage("He has been dead for days; the cold has kept him. His boots are good and his hands are soft. The flesh has shrunk on his fingers, and the ring hangs loose on one of them.", [
         { text: "Slip the ring from his finger.", outcomes: ringFinds },
         journal,
         { text: "Leave the dead in peace.", outcomes: [{ weight: 100, results: [END] }] }
@@ -137,7 +147,7 @@ const stages = {
         fightTheHerd, { image: STEEDS_IMG, bgm: "plainsBattleBgm", scene: { hold: 3.4, auto: true }, play: [[0, "hero", "walk", "wagon"], [0.5, "hero", "shake", 0.8], [1, "wagon", "sfx", "gemChime", 1], [1, "camera", "jolt"], [1.8, "steed1", "sfx", "shackledSteedCry", 1], [2.0, "hero", "mark", "!"], [2.2, "steed1", "come", [8, -3], "hero"], [2.4, "steed2", "come", [8, 1], "hero"], [2.7, "steed3", "come", [7, 4], "hero"]] }),
 
     // ---- after the herd: the wagon at leisure (ruined_carriage_cleared) ----
-    cleared: stage("", [
+    cleared: stage("The last of the steeds goes down in a tangle of chain. The plain is quiet. Nothing is left to hear you, and the wagon is yours to pick over at your leisure.", [
         { text: "Search the wagon bed.", outcomes: searchFinds },
         {
             text: "Take your time over the strongbox.",
@@ -149,18 +159,18 @@ const stages = {
     ], { scene: { hold: 1 }, play: [[0, "camera", "on", "all"], [0.4, "hero", "look", "wagon"]] }),
 
     // ---- what a search turns up ----
-    found_gold: stage("", [{
+    found_gold: stage("Under the seat, behind a loose board, sits a heavy purse sewn shut against thieves. Somebody's whole fortune, by the weight of it.", [{
         text: "Take it.",
         outcomes: [
             { weight: 3, results: [{ type: "MODIFY_CURRENCY", payload: { amount: 250 } }, LOOTED, END] },
             { weight: 1, results: [{ type: "MODIFY_CURRENCY", payload: { amount: 450 } }, LOOTED, END] }
         ]
     }], { scene: { hold: 1.8, auto: true }, play: [[0, "hero", "walk", "wagon"], [0.8, "hero", "sfx", "coinsJingle", 0.8], [0.8, "hero", "mark", "!"]] }),
-    found_valuables: stage("", [{
+    found_valuables: stage("Crates stacked under the canvas held a merchant's best, wrapped in oilcloth and untouched by the rain.", [{
         text: "Take what you can carry.",
         outcomes: [{ weight: 1, results: [{ type: "ROLL_LOOT_TABLE", payload: { lootTableId: "ruined_carriage_valuables", minRolls: 2, maxRolls: 3 } }, LOOTED, END] }]
     }], { scene: { hold: 1.8, auto: true }, play: [[0, "hero", "walk", "wagon"], [0.8, "hero", "sfx", "pickupSound", 0.8], [0.8, "hero", "mark", "!"]] }),
-    strongbox_open: stage("", [{
+    strongbox_open: stage("The lock gives with a crack. The strongbox is full: coin to the brim, a sealed draught glowing amber in its straw, Shmindolyn's mark on the wax, and a merchant's papers wrapped around something heavier.", [{
         text: "Empty it.",
         outcomes: [{ weight: 1, results: [
             { type: "MODIFY_CURRENCY", payload: { amount: 350 } },

@@ -17,7 +17,7 @@ test('every scene on the map calls only for people, places, sounds and pictures 
     const wrong = [];
     for (const [id, e] of Object.entries(encounterDefinitions)) {
         const cast = e.cast || {}, can = new Set(['hero', 'party', 'party1', 'party2', 'camera', 'screen', ...Object.keys(cast)]), say = (s, w) => wrong.push(`${id}.${s}: ${w}`);
-        const place = (p) => (Array.isArray(p) ? p.length === 3 ? can.has(p[0]) : p.length === 2 && p.every(Number.isFinite) : p === 'off' || can.has(p) || p in DIRS || p === 'away');
+        const place = (p) => (Array.isArray(p) ? p.length === 3 ? can.has(p[0]) : p.length === 2 && p.every(Number.isFinite) : p === 'off' || p === 'from' || can.has(p) || p in DIRS || p === 'away');
         for (const [name, c] of Object.entries(cast)) {
             if (c.sprite && !sheets.has(c.sprite)) say(name, `no sheet ${c.sprite}`);
             if (c.sprite && c.dead && !sheets.has(`${c.sprite}Death`)) say(name, `lies there without a death ${c.sprite}`);
@@ -102,4 +102,43 @@ test('an encounter on the map keeps its attributes on screen all through it, and
     assert.match(src('encounterRenderer'), /this\._foot = scene \? ease1\(this\._foot \|\| 0, scene\.map \? 1 : 0, 5\) : 1;/);
     assert.match(src('encounterRenderer'), /this\.drawAttributes\(ctx, ui, party\[0\], sceneAlpha \* this\._foot, attrCells\)/);
     assert.match(src('mapScene'), /if \(this\.host\.shared\) this\.staging\.join\(party\.length - 1\);/);
+});
+
+test('who backs away goes back to the tile they came from when it caught them, or stays where they stood', () => {
+    const away = { scene: {}, play: [[0, 'hero', 'back', 'from'], [0.15, 'party', 'back', 'from']] };
+    const a = scene({ bear: { met: true } }, { from: { col: 10, row: 11 }, trail: [{ col: 9, row: 10, dir: 'RIGHT' }] });
+    a.open('back_away', away); run(a, 3);
+    assert.deepEqual([a.ended().col, a.ended().row, a.backed], [10, 11, true]);
+    const p = a.get('party1'); assert.ok(p.col !== 10 || p.row !== 11, 'nobody stands on anybody');
+    const b = scene({ bear: { met: true } }); b.open('s', { play: [[0, 'hero', 'walk', [2, 0]]] }); run(b, 3); b.open('back_away', away); run(b, 3);
+    assert.equal(b.ended(), null, 'back where they stood: nothing moves on the map');
+});
+
+test('nobody is walked past, or off the picture, by leaving: the scarecrow, the deer, the battlefield and the rest end where the player was', () => {
+    for (const id of ['peculiar_scarecrow', 'wild_hunt', 'aftermath', 'arc_knight', 'amputator_garrick']) {
+        const s = encounterDefinitions[id].stages.back_away; assert.ok(s, id);
+        assert.deepEqual(s.play[0], [0, 'hero', 'back', 'from'], id);
+    }
+    const off = [];
+    for (const [id, e] of Object.entries(encounterDefinitions)) for (const [k, s] of Object.entries(e.stages)) {
+        const ends = (s.decisions || []).some((d) => (d.outcomes || []).some((o) => o.results.some((r) => r.type === 'END_ENCOUNTER')));
+        if (ends && (s.play || []).some(([, who, , to]) => who === 'hero' && to === 'off')) off.push(`${id}.${k}`);
+    }
+    assert.deepEqual(off, []);
+    const crow = encounterDefinitions.peculiar_scarecrow.stages.discovery;
+    assert.match(crow.text, /^A scarecrow stands on a post/, 'the narrator says what it is');
+    assert.ok(crow.decisions.some((d) => /Back away/.test(d.text) && d.type === 'skill_check'));
+});
+
+test('nobody is asked what to do without being told what they have come upon: every choice, and every find, has its words', () => {
+    // (what is only watched on the way to the next words, `scene.auto`, may say nothing; so may the prologue, and a fight that has already begun)
+    const QUIET = new Set(['prologue']), mute = [];
+    for (const [id, e] of Object.entries(encounterDefinitions)) for (const [k, s] of Object.entries(e.stages)) {
+        if (QUIET.has(id) || s.text) continue;
+        const said = new Set((s.decisions || []).filter((d) => d.type !== 'switch_character').map((d) => d.text));
+        const rolls = (s.decisions || []).some((d) => d.type === 'skill_check');
+        if (said.size > 1 || rolls) mute.push(`${id}.${k}`);
+    }
+    assert.deepEqual(mute, []);
+    assert.match(encounterDefinitions.aftermath.stages.aftermath.text, /^Your party stumbles upon an old battlefield/);
 });

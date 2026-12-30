@@ -34,7 +34,7 @@ export const catacombVaultDoor = {
             image: { col: 0, row: 0 },
             sfx: "lockClick",
             sfxVolume: 0.5,
-            text: "",
+            text: "A door of black oak bound in iron closes the passage. A padlock hangs from its hasp, small but stout, and above it a warding rune glows a faint, cold blue. Whatever the dead kept in there, they meant to keep it.",
             scene: { hold: 1 },
             play: [[0.3, "door", "glow", "120, 190, 255"], [0.6, "hero", "mark", "..."]],
             decisions: [

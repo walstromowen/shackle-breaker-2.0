@@ -33,6 +33,7 @@ const fight = () => [{ weight: 100, results: [
 const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: BACK, text, decisions, ...extra });
 // one of the garrison of the outpost under siege ("Storm the Outpost": encounters/outpostGarrison.js): fought to the death, no sending him off
 const SIEGE = {
+    unseen: "Horns are sounding all over the outpost. This trapper has not turned yet: he crouches with his back to you behind a stack of crates, spear ready, counting under his breath.",
     title: TITLE, enemyId: "FROZEN_TRAPPER", bgm: "snowyMountainsBattleBgm", images: { back: BACK, front: FRONT, slain: SLAIN },
     assassinate: "[DEX] Assassinate him: a blade under the hood, before he turns.", threshold: 13,
     currency: 10, lootTableId: "frozen_trapper_drops"
@@ -47,7 +48,7 @@ export const frozenTrapperPatrol = {
     cast: { man: { met: true } },
     stages: {
         ...siegeStages(SIEGE),
-        unseen: stage("",
+        unseen: stage("A trapper picks his way through the snow ahead of you, his back turned, his spear over his shoulder. Frost has grown on his rags like moss. He is counting under his breath: snares, or days, or nothing at all. He has not heard you.",
             [
                 {
                     text: "[DEX] Assassinate him: a blade under the hood, before he turns.",

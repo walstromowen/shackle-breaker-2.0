@@ -15,10 +15,11 @@
              friend: { betrayer: true } }                                the member of the party it is about
    `dead: true` lies there, `out: true` is not there yet, `group: { id, not }` is only there where that choice was made for the place (EncounterController offerGroup).
    Places are [ahead, side] in tiles from where the hero stood when it began: `ahead` towards what was met, `side` to the right of that. Whatever stands in the way there, the
-   nearest place that can be walked to is taken instead. [name, ahead, side] is counted from where that one stands.
+   nearest place that can be walked to is taken instead. [name, ahead, side] is counted from where that one stands. 'from' is the tile the hero came from when the encounter
+   caught them (stepping within sight or reach of something), or else the one they stood on: who backs away goes back there.
 
    A stage's `play` says what they do, in seconds from the stage's opening (or '+0.5': from when its words are said): play: [[0.4, 'bear', 'look', 'hero'], [0.8, 'bear', 'run', 'hero'], ...]
-     walk / run / back  to          someone (stops beside them), a place [ahead, side], or 'off' (away, out of the picture). `back` goes there facing the way they came
+     walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', or 'off' (away, out of the picture). `back` goes there facing the way they came
      come   from, to                a cast member who was `out`: from that place, walking to `to`
      look   to                      turn to someone, or 'UP' 'DOWN' 'LEFT' 'RIGHT', or 'away' from the hero
      hop / shake seconds / mark '!' | '?' | '...' | 'heart' | 'anger' | 'note'
@@ -49,10 +50,10 @@ const BESIDE = [[-1, 1], [-1, -1], [-1, 0], [-2, 0]];   // where the others of a
 export class Staging {
     /** `world`: { canMove(c, r, nc, nr, dir) }; `hero`: { col, row, dir }; `trail`: where the party behind the hero stands, [{ col, row, dir }];
      *  `met`: the thing on the map that began it, or null: { col, row, w, sprite, frame, facing } (sprite: a character); `emit(event, data)` for its sounds */
-    constructor({ cast = null, world, hero, trail = [], met = null, find = () => null, emit = () => {} }) {
+    constructor({ cast = null, world, hero, from = null, trail = [], met = null, find = () => null, emit = () => {} }) {
         this.world = world; this.emit = emit; this.met = met; this.cast = cast;
         const dx = met ? met.col + ((met.w || 1) - 1) / 2 - hero.col : DIRS[hero.dir || 'DOWN'][0], dy = met ? met.row - hero.row : DIRS[hero.dir || 'DOWN'][1];
-        this.origin = { col: hero.col, row: hero.row };
+        this.origin = { col: hero.col, row: hero.row }; this.from = from || this.origin;
         this.ahead = dx || dy ? dirTo(dx, dy) : hero.dir || 'DOWN';
         this.actors = new Map(); this.flying = []; this.cues = []; this.later = []; this.t = 0; this.stage = null;
         this.focus = null; this.jolt = 0; this.dark = 0; this.darkTo = 0; this.darkRate = 1;
@@ -90,6 +91,7 @@ export class Staging {
 
     /** the tile at [ahead, side] of where the hero stood */
     spot(p) {
+        if (p === 'from') return this.from;
         const from = p.length > 2 && this.actors.get(p[0]), [ahead, side] = p.length > 2 ? p.slice(1) : p, [ax, ay] = DIRS[this.ahead], rx = -ay, ry = ax;
         if (from) return { col: Math.round(from.x + (from.wide - 1) / 2) + ax * ahead + rx * side, row: Math.round(from.y) + ay * ahead + ry * side };
         return { col: this.origin.col + ax * ahead + rx * side, row: this.origin.row + ay * ahead + ry * side };
@@ -170,7 +172,7 @@ export class Staging {
         const to = typeof a1 === 'string' ? this.actors.get(a1) : null;
         switch (verb) {
             case 'walk': case 'run': case 'back':
-                this.settle(a);
+                this.settle(a); if (a.hero) this.backed = a1 === 'from';
                 a.path = this.way(a, a1); a.gait = verb; a.then = to ? a1 : null; a.leaving = a1 === 'off';
                 if (a1 === 'off' && !a.path.length) a.alphaTo = 0;
                 break;

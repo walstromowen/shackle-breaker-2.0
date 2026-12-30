@@ -33,7 +33,7 @@ export const arrowTrap = {
             displayText: "A Pressure Plate",
             image: { col: 0, row: 0 },
             sfx: "rockThud",
-            text: "",
+            text: "A stone plate sinks under your foot with a dry click. Dark holes stare out of the walls on either side.",
             scene: { hold: 0.6 },
             play: [[0, "hero", "sfx", "stoneGrind", 0.6], [0.2, "hero", "mark", "!"], [0.4, "hero", "look", "DOWN"]],
             decisions: [
@@ -86,7 +86,7 @@ export const pitTrap = {
             image: { col: 3, row: 0 },
             effect: "shake",
             sfx: "rockThud",
-            text: "",
+            text: "A stone plate sinks under your foot, and the floor around it tilts and drops away. Below, sharpened stakes wait in the dark.",
             scene: { hold: 0.6 },
             play: [[0, "camera", "jolt"], [0.1, "hero", "sink", 16, 0.4], [0.2, "hero", "mark", "!"]],
             decisions: [
@@ -142,7 +142,7 @@ export const swingingAxes = {
             displayText: "Swinging Blades",
             image: { col: 2, row: 1 },
             effect: "shake",
-            text: "",
+            text: "A stone plate sinks under your foot. Chains grind overhead, and great blades drop from slots in the ceiling to swing across the hall, one after another.",
             scene: { hold: 1.2 },
             play: [[0, "hero", "sfx", "chainSnap", 0.8], [0.1, "blade1", "drop", [2, 0]], [0.5, "blade2", "drop", [4, 0]], [0.5, "camera", "jolt"], [0.6, "hero", "mark", "!"], [0.8, "blade1", "shake", 6], [0.8, "blade2", "shake", 6]],
             decisions: [

@@ -7,6 +7,7 @@
 //   say(img, name)(text, decisions, extra)   a stage with that picture and that name over it
 //   act(text, results, conditions)           a choice; end(text, results) a lone one that ends the encounter
 //   go(id), grant(id), on(id), off(id)       the results 'on to that stage' and 'that milestone'; the conditions 'has it' and 'has it not'
+//   backAway(img, name, play)               the last stage of who would rather not: the party backs away to where it came from (staging.js, 'from')
 //   story(id, title, picture, first, stages) an encounter of the story, played by a party together
 import { AbilityDefinitions } from '../../abilities/abilityDefinitions.js';
 
@@ -22,4 +23,5 @@ export const grant = (id) => ({ type: "GRANT_MILESTONE", payload: { id } });
 export const on = (id) => ({ type: "has_milestone", id });
 export const off = (id) => ({ type: "lacks_milestone", id });
 export const end = (text = "Leave.", results = []) => [act(text, [...results, END])];
+export const backAway = (image, displayText, play = []) => ({ displayText, image, text: "", scene: { hold: 1.4, auto: true }, play: [[0, "hero", "back", "from"], [0.15, "party", "back", "from"], ...play], decisions: end("Back away.") });
 export const story = (id, title, imageSheet, initialStage, stages, cast) => ({ id, title, imageSheet, personal: false, tone: "cold", initialStage, ...(cast && { cast }), stages });

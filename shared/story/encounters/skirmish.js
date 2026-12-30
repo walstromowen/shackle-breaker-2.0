@@ -59,7 +59,7 @@ const allSpoils = [
 ];
 
 const stages = {
-    clash: stage("",
+    clash: stage("Steel rings across the snow before the outpost's gate. An Alterian legion is trying its walls: three legionaries in a ragged line, watchmen behind them working their crossbows. Out of the gate come three Panzerian warriors in frost-white horned plate, trappers at their flanks.",
         [
             { text: "Take them all on.", outcomes: toStage("all_in") },
             { text: "Join the Alterians.", outcomes: toStage("with_alterians") },
@@ -81,17 +81,17 @@ const stages = {
         { bgm: BGM, image: PANZERIANS_WIN, scene: { hold: 2.8, auto: true }, play: [[0, "field", "gone"], [0.1, "legion1", "look", "warrior1"], [0.1, "legion2", "look", "warrior2"], [0.1, "legion3", "look", "trapper"], [0.1, "warrior1", "look", "legion1"], [0.1, "warrior2", "look", "legion2"], [0.1, "trapper", "look", "legion3"], [0, "hero", "walk", "warrior2"], [1, "warrior2", "look", "hero"], [1.2, "warrior2", "sfx", "frostbittenWarriorCry", 0.6], [1.8, "warrior2", "look", "legion1"], [2, "hero", "look", "legion1"], [2.2, "warrior2", "run", "legion1"]] }),
 
     // ---- standing back: one side or the other ----
-    alterians_hold: stage("",
+    alterians_hold: stage("You keep your distance and watch. The watchmen's bolts find the trappers first; the legionaries take the frozen warriors one at a time behind their shields. But the walls are beyond them: the survivors fall back to their camp, and leave the dead in the snow.",
         [{ text: "Search the fallen.", outcomes: [{ weight: 1, results: [{ type: "ROLL_LOOT_TABLE", payload: { lootTableId: "frostbitten_warrior_drops", rolls: 2 } }, DONE, END] }] },
          { text: "Walk on.", outcomes: [{ weight: 1, results: [DONE, END] }] }],
         { bgm: "none", image: ALTERIANS_WIN, scene: { hold: 4.6 }, play: [[0, "field", "gone"], [0.1, "legion1", "look", "warrior1"], [0.1, "legion2", "look", "warrior2"], [0.1, "legion3", "look", "trapper"], [0.1, "warrior1", "look", "legion1"], [0.1, "warrior2", "look", "legion2"], [0.1, "trapper", "look", "legion3"], [0.2, "legion1", "hop"], [0.3, "field", "sfx", "slashSfx", 0.4], [0.5, "warrior1", "hop"], [0.6, "warrior1", "shake", 0.3], [0.8, "legion2", "hop"], [0.9, "warrior2", "hop"], [1.1, "legion1", "hop"], [1.2, "field", "sfx", "shockSfx", 0.4], [1.4, "warrior1", "hop"], [1.5, "warrior1", "shake", 0.3], [1.7, "legion2", "hop"], [1.8, "warrior2", "hop"], [2.0, "legion1", "hop"], [2.1, "field", "sfx", "unsheathSwordSfx", 0.4], [2.3, "warrior1", "hop"], [2.4, "warrior1", "shake", 0.3], [2.6, "legion2", "hop"], [2.7, "warrior2", "hop"], [1, "trapper", "fall"], [2, "warrior2", "fall"], [2.8, "warrior1", "fall"], [2.4, "legion3", "fall"], [3.6, "legion1", "walk", "off"], [3.8, "legion2", "walk", "off"]] }),
-    panzerians_hold: stage("",
+    panzerians_hold: stage("You keep your distance and watch. The frozen warriors wade through the crossbow bolts as if they were snow, and their hammers break the legion's line. The trappers finish what is left. Then the garrison goes back behind its walls, and the field is quiet.",
         [{ text: "Search the fallen.", outcomes: [{ weight: 1, results: [{ type: "ROLL_LOOT_TABLE", payload: { lootTableId: "watchman_drops", rolls: 2 } }, DONE, END] }] },
          { text: "Walk on.", outcomes: [{ weight: 1, results: [DONE, END] }] }],
         { bgm: "none", image: PANZERIANS_WIN, scene: { hold: 4.6 }, play: [[0, "field", "gone"], [0.1, "legion1", "look", "warrior1"], [0.1, "legion2", "look", "warrior2"], [0.1, "legion3", "look", "trapper"], [0.1, "warrior1", "look", "legion1"], [0.1, "warrior2", "look", "legion2"], [0.1, "trapper", "look", "legion3"], [0.2, "legion1", "hop"], [0.3, "field", "sfx", "slashSfx", 0.4], [0.5, "warrior1", "hop"], [0.6, "warrior1", "shake", 0.3], [0.8, "legion2", "hop"], [0.9, "warrior2", "hop"], [1.1, "legion1", "hop"], [1.2, "field", "sfx", "shockSfx", 0.4], [1.4, "warrior1", "hop"], [1.5, "warrior1", "shake", 0.3], [1.7, "legion2", "hop"], [1.8, "warrior2", "hop"], [2.0, "legion1", "hop"], [2.1, "field", "sfx", "unsheathSwordSfx", 0.4], [2.3, "warrior1", "hop"], [2.4, "warrior1", "shake", 0.3], [2.6, "legion2", "hop"], [2.7, "warrior2", "hop"], [1, "legion3", "fall"], [2, "legion1", "fall"], [2.8, "legion2", "fall"], [3.6, "warrior1", "walk", "off"], [3.8, "warrior2", "walk", "off"], [3.9, "trapper", "walk", "off"]] }),
 
     // ---- won (each its own encounter, played after the fight: START_BATTLE afterVictory) ----
-    all_won: stage("",
+    all_won: stage("The last of them goes down in the trampled snow, Alterian and Panzerian side by side. Nobody is left to hold the field but you, and it is a rich field.",
         [{ text: "Search the field.", outcomes: [
             { weight: 1, results: [...allSpoils, { type: "GIVE_ITEM", payload: { itemId: "waypoint", qty: 1 } }, DONE, END] },   // one time in three, a waypoint too
             { weight: 2, results: [...allSpoils, DONE, END] }
@@ -100,7 +100,7 @@ const stages = {
     alterian_won: stage("\"The quartermaster's. He won't be needing them. Take what fits.\"",
         [{ text: "Open the packs.", outcomes: armourPiece("artificers", []) }],
         { bgm: "none", image: ALTERIANS_WIN, scene: { hold: 2 }, play: [[0, "field", "gone"], [0, "warrior1", "fall"], [0, "trapper", "fall"], [0, "legion3", "fall"], [0.4, "warrior2", "fall"], [0.9, "hero", "look", "legion1"], [1.2, "legion1", "walk", "hero"], [1.8, "legion1", "look", "hero"]] }),
-    panzerian_won: stage("",
+    panzerian_won: stage("The last legionary falls. The tallest Panzerian plants his hammer in the snow, has a bundle of blackened plate thrown down from the wall and kicks it to your feet with a laugh like a rockslide. A gift, or a challenge. With the Panzerians it is often both.",
         [{ text: "Take it.", outcomes: armourPiece("panzerian", []) }],
         { bgm: "none", image: PANZERIANS_WIN, scene: { hold: 3.4 }, play: [[0, "field", "gone"], [0, "legion1", "fall"], [0, "legion3", "fall"], [0.4, "legion2", "fall"], [1, "warrior1", "walk", "hero"], [2, "warrior1", "sfx", "frostbittenWarriorCry", 0.5], [2.2, "warrior1", "throw", "hero"], [2.9, "hero", "look", "DOWN"], [3, "warrior1", "mark", "note"]] }),
 };

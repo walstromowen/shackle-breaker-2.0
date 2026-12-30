@@ -9,7 +9,7 @@ export const woundedMutt = {
         "discovery": {
             displayText: "A Whimper in the Brush",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "You hear a faint whimper and find a scruffy dog with a nasty gash on its hind leg. It growls softly, baring its teeth.",
             scene: { hold: 1.6 },
             play: [[0.3, "dog", "sfx", "dogCry", 0.4], [0.4, "dog", "shake", 0.7], [0.5, "dog", "mark", "..."], [1.2, "party", "look", "dog"]],
             decisions: [
@@ -28,7 +28,7 @@ export const woundedMutt = {
         "offer_help": {
             displayText: "Offering Help",
             image: { col: 1, row: 0 },
-            text: "",
+            text: "Hearing your gentle tone, the dog stands up.",
             scene: { hold: 1.8 },
             play: [[0, "hero", "walk", "dog"], [0.7, "dog", "rise"], [0.8, "dog", "look", "hero"], [0.8, "dog", "sfx", "dogCry", 0.6], [0.9, "dog", "shake", 0.5], [0.9, "dog", "mark", "?"]],
             decisions: [

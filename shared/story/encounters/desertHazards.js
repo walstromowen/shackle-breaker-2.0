@@ -31,7 +31,7 @@ export const quicksand = {
         pack: { picture: { sheet: "scenePack", col: 0, row: 0, size: 64 }, at: [2, 1], out: true }
     },
     stages: {
-        sinking: qs("", [
+        sinking: qs("The sand gives way beneath you without a sound. In a heartbeat you are in it to the knees, and every move drags you deeper.", [
             {
                 text: "[STR] Haul yourself out.",
                 type: "skill_check", attribute: "strength", threshold: 13,
@@ -100,7 +100,7 @@ export const cyclone = {
         locust3: { picture: { sheet: "sceneLocust", col: 0, row: 0, size: 64, frames: 2, fps: 9 }, at: [5, 2], out: true }
     },
     stages: {
-        funnel: cy("", [
+        funnel: cy("Out of the sandstorm a cyclone tears across the dunes toward you: a pillar of sand and screaming wind, lightning crackling in its heart. Something glints, caught in the spinning wall.", [
             {
                 text: "[STR] Brace, and reach into the wall.",
                 type: "skill_check", attribute: "strength", threshold: 14,
@@ -131,7 +131,7 @@ export const cyclone = {
         seized: cy("",
             [{ text: "Look at what you hold.", outcomes: insight }], { scene: { hold: 3.8, auto: true }, play: [[0, "storm", "shake", 4], [0, "hero", "walk", [3, 0]], [1, "hero", "shake", 1], [1.8, "hero", "glow", "150, 180, 255", 1.6], [1.9, "hero", "sfx", "gemChime", 0.6], [2, "hero", "back", [0, 0]], [2.4, "storm", "walk", "off"]] }),
         // through the eye, to its heart: a great swarm of thunder locusts guards what the storm carries. Win, and it is yours (cyclone_heart)
-        eye: cy("", [
+        eye: cy("You run with the gusts, and then you are through, into the eye. Deeper in, at the cyclone's heart, lightning gathers around something bright, and a great swarm of thunder locusts wheels about it, crackling.", [
             { text: "Fight your way into its heart.", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { enemies: Array(6).fill("THUNDER_LOCUST"), bgm: BGM, afterVictory: { encounterId: "cyclone_heart" } } }] }] },
             {
                 text: "[DEX] Ride the next gust out.",

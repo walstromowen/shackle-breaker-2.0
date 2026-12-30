@@ -17,7 +17,7 @@ export const aDisturbingSight = {
             displayText: "A Disturbing Sight",
             image: { col: 2, row: 1 },
             bgm: "aDisturbingSightBgm",
-            text: "",
+            text: "A hunched figure is clawing at the ground ahead, muttering to himself. Drawing nearer, you see what he is digging at, and your stomach turns.",
             scene: { hold: 1.6 },
             play: [[0, "man", "look", "away"], [0.3, "man", "sfx", "rotterCry", 0.5], [0.4, "man", "shake", 1], [1.7, "man", "shake", 0.7]],
             decisions: [

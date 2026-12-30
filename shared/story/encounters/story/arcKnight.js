@@ -18,7 +18,7 @@
    both hands on the pommel, the helm bowed (gate); "the helm turns toward you", the same stance with the helm raised to look up at you and
    the fire along the blade flaring (turn); "he lifts his blade", the sword drawn and laid at your throat (throat, with the steel's sound);
    fallen, on one knee (knee). */
-import { next } from '../stageKit.js';
+import { next, toStage, backAway } from '../stageKit.js';
 
 const TITLE = "Arc Knight";
 const IMG = { col: 0, row: 0 };
@@ -40,7 +40,7 @@ export const GO_TO_THE_ALTAR = [
 ];
 
 const STAGES = {
-    ak_meet: stage("",
+    ak_meet: stage("A knight in blackened plate fills the gate of the yard, the only way out. His great helm is scorched about the eye-slit, and his sword is a bar of living flame. He stands as still as the fence posts beside him.",
         next("ak_hold"), { scene: { hold: 2.6, auto: true }, play: [[0, "camera", "on", "knight"], [0.2, "hero", "look", "knight"], [0.6, "knight", "glow", "255, 140, 50", 3], [0.6, "knight", "sfx", "fireCrackle", 0.8]] }),
     // he turns on you: the fight's music starts here, before the choice, and carries on into the battle unbroken (the same track)
     ak_hold: stage("\"Hold.\" [pause] \"He knows your face.\"",
@@ -54,8 +54,9 @@ const STAGES = {
                 bgm: "apexPredatorBgm",   // a mini boss: a hunt's music, not the plains'
                 afterVictory: { encounterId: "arc_knight_fallen" }
             } }] }]
-        }, { text: "Back away.", outcomes: end() }],
+        }, { text: "Back away.", outcomes: toStage("back_away") }],
         { bgm: "apexPredatorBgm", play: [[0, "knight", "sfx", "unsheathSwordSfx", 0.5], [0, "knight", "glow", "255, 140, 50", 60], [0.3, "knight", "walk", "hero"]] }),
+    back_away: backAway(IMG, TITLE),
     // after the fight
     fallen: stage("\"Cold. I had forgotten cold.\"",
         next("fallen_2"), { bgm: "none", play: [[0, "hero", "look", "knight"], [0, "knight", "look", "hero"], [0.3, "knight", "kneel"], [0.3, "knight", "sfx", "bodyDrop", 0.8], [0.9, "knight", "glow", "90, 130, 220", 1.6], [0.9, "knight", "sfx", "whispers", 0.5]] }),

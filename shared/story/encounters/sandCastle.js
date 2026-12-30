@@ -25,7 +25,7 @@ export const sandKing = {
             bgm: "desertBattleBgm",
             sfx: "rockThud",
             effect: "shake",
-            text: "",
+            text: "At the head of the hall a king of sand sits his throne, a sword across his knees. As you come up the runner, sand begins to run from his crown, and then it runs upward. The skull lifts. He rises, and from the floor of his hall the knights who kept it rise with him.",
             scene: { hold: 3.4, auto: true },
             play: [[0.3, "camera", "on", "king"], [0.8, "king", "shake", 1.4], [0.8, "king", "sfx", "stoneGrind", 0.8], [1.6, "king", "glow", "255, 214, 140"], [2, "camera", "jolt"], [2.2, "hero", "mark", "!"]],
             decisions: [{ text: "Draw your weapon.", outcomes: [{ weight: 100, results: [KING_FIGHT] }] }]

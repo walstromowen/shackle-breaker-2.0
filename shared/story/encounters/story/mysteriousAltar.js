@@ -62,7 +62,7 @@ export const mysteriousAltar = {
         awakened: {
             displayText: "The Waiting Altar",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "The altar of dark stone waits where you left it. Your meteorite rests in the hollow beneath the skull, still glowing. Somewhere in the dark, Darius is kneeling.",
             scene: { hold: 0.8 },
             play: [[0, "party", "look", "altar"], [0.3, "altar", "glow", "120, 170, 255", 60]],
             decisions: [
@@ -78,7 +78,7 @@ export const mysteriousAltar = {
         approach: {
             displayText: "A Mysterious Altar",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "Your party comes upon a mysterious altar of dark stone. Bones lie scattered across the ground around it, and an ominous chill fills the air.",
             scene: { hold: 1 },
             play: [[0, "party", "look", "altar"], [0.4, "hero", "mark", "..."]],
             decisions: [
@@ -164,7 +164,7 @@ export const mysteriousAltar = {
             displayText: "A Hidden Stair",
             tone: "cold",
             image: { col: 1, row: 0 },
-            text: "",
+            text: "Under the altar, worn steps lead down into the dark. Cold air rises from below, and it smells of old bones.",
             scene: { hold: 3 },
             play: [[0, "hero", "walk", "altar"], [0.8, "altar", "sfx", "stoneGrind", 1], [0.8, "altar", "shake", 1.2], [1.9, "altar", "become", "CATACOMBS_STAIRS"], [2, "hero", "mark", "!"], [2.4, "hero", "sfx", "whispers", 0.5]],
             decisions: [
@@ -223,7 +223,7 @@ export const mysteriousAltar = {
             sfx: "whispers",
             sfxVolume: 0.6,
             image: { col: 1, row: 0 },
-            text: "",
+            text: "You walk up to the altar and see a skull resting high above the bones on the ground. The skull almost feels as if it were placed there on purpose.",
             scene: { hold: 1.6 },
             play: [[0, "hero", "walk", ["altar", -1, 0]], [0.8, "altar", "glow", "170, 200, 255", 60]],
             decisions: [

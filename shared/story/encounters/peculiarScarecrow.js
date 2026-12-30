@@ -8,12 +8,12 @@
    Art: assets/icons/encounters/peculiar_scarecrow.png registered as `encounter_peculiar_scarecrow`, a 4 x 4 grid of 128 px cells (see encounter_peculiar_scarecrow_template.png):
      (0,0) the scarecrow         (1,0) the scarecrow stirs (its eyes blaze)
 
-   Flow:  discovery -> [DEX 12] walk past it
-                         success -> pass_by: you walk on, nothing happens
+   Flow:  discovery -> [DEX 12] back away from it
+                         success -> back_away: you are back on the tile you came from, nothing happens
                          failure -> it_stirs: one to three Hollow Harvesters (the `scarecrow_harvesters` table) climb off the post and attack
-   Walking past leaves the scarecrow where it stands (it fires again when you leave its line of sight and come back). Once it has stirred and started a fight,
+   Backing away leaves the scarecrow where it stands (it fires again when you step back into its line of sight): the way on is round it. Once it has stirred and started a fight,
    it is gone: the stage that starts the battle removes the object (DESTROY_OBJECT) first, so it is not standing there when you win. */
-import { toStage } from './stageKit.js';
+import { toStage, backAway } from './stageKit.js';
 
 export const peculiarScarecrow = {
     id: "peculiar_scarecrow",
@@ -31,30 +31,15 @@ export const peculiarScarecrow = {
         discovery: {
             displayText: "A Peculiar Scarecrow",
             image: { col: 0, row: 0 },
-            text: "",
-            scene: { hold: 1.8, auto: true },
-            play: [[0, "camera", "on", "post"], [0.8, "hero", "mark", "?"]],
+            text: "A scarecrow stands on a post beside the path, its hat pulled low over a sackcloth face. No crows perch on it.",
+            play: [[0, "camera", "on", "post"], [0.8, "hero", "mark", "?"], ["+0.2", "post", "sfx", "twigSnap", 0.2], ["+0.3", "party", "look", "post"]],
             decisions: [
                 {
-                    text: "Continue.",
-                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "discovery_2" } }] }]
-                }
-            ]
-        },
-
-        discovery_2: {
-            displayText: "A Peculiar Scarecrow",
-            image: { col: 0, row: 0 },
-            text: "",
-            scene: { hold: 0.6 },
-            play: [[0.4, "post", "sfx", "twigSnap", 0.2], [0.6, "party", "look", "post"]],
-            decisions: [
-                {
-                    text: "[DEX] Walk past the scarecrow.",
+                    text: "[DEX] Back away from the scarecrow.",
                     type: "skill_check",
                     attribute: "dexterity",
                     threshold: 12,
-                    successOutcomes: toStage("pass_by"),
+                    successOutcomes: toStage("back_away"),
                     failureOutcomes: toStage("it_stirs")
                 },
                 {
@@ -65,19 +50,7 @@ export const peculiarScarecrow = {
             ]
         },
 
-        pass_by: {
-            displayText: "Past the Scarecrow",
-            image: { col: 0, row: 0 },
-            text: "",
-            scene: { hold: 3.6, auto: true },
-            play: [[0, "hero", "walk", ["post", 3, 1]], [0.4, "party", "walk", ["post", 2, 1]], [2.6, "post", "sfx", "twigSnap", 0.3], [2.8, "hero", "mark", "..."]],
-            decisions: [
-                {
-                    text: "Walk on.",
-                    outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }]
-                }
-            ]
-        },
+        back_away: backAway({ col: 0, row: 0 }, "A Peculiar Scarecrow", [[0, "camera", "on", "post"], [0.9, "post", "sfx", "twigSnap", 0.3], [1, "hero", "mark", "..."]]),
 
         it_stirs: {
             displayText: "It Stirs",
@@ -86,7 +59,7 @@ export const peculiarScarecrow = {
             bgm: "plainsBattleBgm",
             text: "",
             scene: { hold: 4, auto: true },
-            play: [[0, "hero", "walk", ["hero", 1, 0]], [0.3, "hero", "sfx", "twigSnap", 1], [0.5, "hero", "mark", "!"], [0.9, "post", "become", "SCARECROW_POST"], [0.9, "him", "drop", ["post", -1, 0]], [0.9, "him", "sfx", "hollowHarvesterCry", 1], [1.4, "him", "look", "hero"], [1.6, "other1", "show"], [1.7, "other2", "show"], [1.9, "other1", "rise"], [2.1, "other2", "rise"], [3.1, "him", "run", "hero"], [3.3, "other1", "run", "hero"], [3.3, "other2", "run", "hero"]],
+            play: [[0, "hero", "back", "from"], [0.3, "hero", "sfx", "twigSnap", 1], [0.5, "hero", "mark", "!"], [0.9, "post", "become", "SCARECROW_POST"], [0.9, "him", "drop", ["post", -1, 0]], [0.9, "him", "sfx", "hollowHarvesterCry", 1], [1.4, "him", "look", "hero"], [1.6, "other1", "show"], [1.7, "other2", "show"], [1.9, "other1", "rise"], [2.1, "other2", "rise"], [3.1, "him", "run", "hero"], [3.3, "other1", "run", "hero"], [3.3, "other2", "run", "hero"]],
             decisions: [
                 {
                     text: "Ready your weapons!",

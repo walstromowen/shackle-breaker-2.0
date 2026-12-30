@@ -39,7 +39,7 @@ export const legionaryPatrol = {
     // it is acted out on the map, where it happens (story/staging/staging.js)
     cast: { man: { met: true } },
     stages: {
-        unseen: stage("",
+        unseen: stage("A legionary walks his round ahead of you, his back turned. Rust weeps from every joint of his plate, and the sword in his hand drags a thin line through the dirt. He mutters orders to men long dead. He has not heard you.",
             [
                 {
                     text: "[DEX] Assassinate him: a blade through the gap beneath his helm.",

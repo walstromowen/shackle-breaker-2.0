@@ -35,7 +35,7 @@ export const POSE_SETS = {
 /** encounter id -> { stage id -> pose (or set:pose) }, by set */
 export const ENCOUNTER_POSES = {
     garrick: {
-        "amputator_garrick": { g_meet: "back", g_2: "shoulder", g_2b: "listen", g_3: "front", fallen: "fallen" },
+        "amputator_garrick": { g_meet: "back", g_2: "shoulder", g_2b: "listen", g_3: "front", back_away: "front", fallen: "fallen" },
     },
     kagerou: {
         "kagerou": { meet: "sit", meet_2: "sit", meet_2b: "pat", meet_4: "sit", meet_4b: "hat", meet_5: "dream", lore: "hat", lore_1: "hat",
@@ -120,7 +120,7 @@ export const ENCOUNTER_POSES = {
         "shackled_betrayal": { awake: "lying", awake_2: "lying", awake_3: "stare", rises: "rise", rises_2: "rise" },
     },
     scarecrow: {
-        "peculiar_scarecrow": { discovery_2: "stir", pass_by: "behind" },
+        "peculiar_scarecrow": { back_away: "behind" },
     },
     cold: {
         "hermits_fire": { discovery: "hermit_sit", beside_him: "hermit_sit", something_hot: "hermit_cup", cold_fire: "coldfire", the_lesson: "hermit_fist", seen: "hermit_sit",

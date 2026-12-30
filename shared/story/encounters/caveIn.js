@@ -33,7 +33,7 @@ export const caveIn = {
         discovery: {
             displayText: "Cave In",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "Your party encounters a pile of rubble blocking the path.",
             scene: { hold: 1.2 },
             play: [[0.3, "camera", "on", "rubble"], [0.8, "hero", "mark", "..."]],
             decisions: [

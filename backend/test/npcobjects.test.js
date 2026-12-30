@@ -153,7 +153,7 @@ test('a patrol that walks up until the player, standing still, is in its sight h
     const wm = { getObject: (c, r) => (at && c === at.col && r === at.row ? at : null), ensureChunkLoaded() {}, wanderersStirred: false };
     const P = OverworldController.prototype;
     const keep = { ...gameState.player };
-    const ctrl = { worldManager: wm, player: { isMoving: false }, isLocked: false, setAnimIdle() {}, seesPlayer: P.seesPlayer, sightClear: P.sightClear, sightOf: P.sightOf, watches: P.watches, sameLevel: P.sameLevel, busyObject: P.busyObject, findEncounterZones: P.findEncounterZones, checkEncounterZones: P.checkEncounterZones };
+    const ctrl = { worldManager: wm, player: { isMoving: false }, isLocked: false, setAnimIdle() {}, seesPlayer: P.seesPlayer, sightClear: P.sightClear, sightOf: P.sightOf, watches: P.watches, sameLevel: P.sameLevel, stepBack: P.stepBack, busyObject: P.busyObject, findEncounterZones: P.findEncounterZones, checkEncounterZones: P.checkEncounterZones };
     const met = [];
     const on = (d) => met.push(d.id);
     events.on('INTERACT', on);
@@ -227,4 +227,24 @@ test('an NPC is its character entity: it takes the entity\'s own overworld sheet
         assert.equal(mapObjectFactory.create(obj, 1, 1, null).sheet, c.sheet, 'and the placed object hands that sheet to the renderer');
         assert.ok(mainJs.includes(`${c.sheet}: './assets/`), 'the sheet is registered');
     }
+});
+
+test('stepping into the scarecrow\'s line of sight tells its encounter where you came from; backed away to there, stepping in again meets it again', async () => {
+    const { events } = await import('../../shared/core/eventBus.js');
+    const crow = mapObjectFactory.create('PECULIAR_SCARECROW', 10, 10, BIOME_DEFINITIONS.PLAINS), P = OverworldController.prototype, keep = { ...gameState.player };
+    const wm = { getObject: (c, r) => (c === 10 && r === 10 ? crow : null), ensureChunkLoaded() {} };
+    const ctrl = Object.assign(Object.create(P), { worldManager: wm, config: { TILE_SIZE: 32 }, player: { direction: 'RIGHT' }, setAnimIdle() {}, encounterZones: new Map() });
+    const met = [], on = (d) => met.push(d.context.from);
+    events.on('INTERACT', on);
+    try {
+        const stepIn = () => { ctrl.cameFrom = { col: 9, row: 12 }; gameState.player.col = 10; gameState.player.row = 12; return P.checkEncounterZones.call(ctrl); };
+        assert.equal(stepIn(), true);
+        assert.deepEqual(met, [{ col: 9, row: 12 }]);
+        P.standAt.call(ctrl, 9, 12, 'RIGHT');
+        assert.deepEqual([gameState.player.col, gameState.player.row, ctrl.encounterZones.size], [9, 12, 0]);
+        assert.equal(stepIn(), true, 'met again');
+        // brought here some other way (a warp, a load): there is no tile to go back to
+        ctrl.cameFrom = { col: 40, row: 2 };
+        assert.equal(P.stepBack.call(ctrl), null);
+    } finally { events.off('INTERACT', on); Object.assign(gameState.player, keep); }
 });

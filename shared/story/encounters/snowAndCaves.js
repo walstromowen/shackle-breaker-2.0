@@ -48,7 +48,7 @@ export const hermitsFire = {
         discovery: {
             displayText: "A Light in the Snow",
             image: FIRE,
-            text: "",
+            text: "A fire burns on the open slope, with no wood under it and no smoke above. The snow beside it has not melted. An old man sits there with his palms held out to the flames.",
             scene: { hold: 1.8 },
             play: [[0.3, "fire", "glow", "120, 190, 255"], [0.6, "camera", "on", "fire"], [1.2, "hero", "mark", "?"]],
             decisions: [
@@ -124,7 +124,7 @@ export const hermitsFire = {
             image: FIRE,
             text: "",
             scene: { hold: 2.6, auto: true },
-            play: [[0, "camera", "on", "fire"], [0.1, "hero", "walk", "off"], [0.2, "party", "walk", "off"]],
+            play: [[0, "camera", "on", "fire"], [0.1, "hero", "back", "from"], [0.2, "party", "back", "from"], [1, "old", "mark", "..."]],
             decisions: end("Go on.")
         }
     }
@@ -147,7 +147,7 @@ export const icedPatrol = {
         discovery: {
             displayText: "A Man in the Ice",
             image: WARRIOR_BACK,
-            text: "",
+            text: "A Panzerian warrior stands in the drift with his back to you, cased in clear ice from helm to heel. He must have stopped to rest on his feet. There is a pack frozen to his side.",
             scene: { hold: 1.4 },
             play: [[0.4, "camera", "on", "ice"], [1, "hero", "mark", "?"]],
             decisions: [
@@ -164,7 +164,7 @@ export const icedPatrol = {
             tone: "gold",
             sfx: "pickupSound",
             image: tracks(3, 0),
-            text: "",
+            text: "Sliver by sliver the ice gives up the strap, then the pack. Inside are a dead man's rations and a dead patrol's pay, eight names scratched on the lid. Seven are crossed out.",
             scene: { hold: 2.8, auto: true },
             play: [[0, "hero", "walk", "ice"], [0.8, "ice", "sfx", "glassShatterSfx", 0.3], [0.9, "ice", "shake", 0.5], [1.4, "pack", "show"], [1.8, "hero", "look", "pack"]],
             decisions: end("Take it and go.", loot(1), { type: "MODIFY_CURRENCY", payload: { amount: 30 } })
@@ -172,7 +172,7 @@ export const icedPatrol = {
         broken_free: {
             displayText: "He Breathes",
             image: WARRIOR,
-            text: "",
+            text: "The ice comes away in plates. Under it, against all sense, the man draws a breath. His eyes find you, and then the empty snow where seven others ought to be.",
             scene: { hold: 4 },
             play: [[0, "hero", "walk", "ice"], [0.6, "ice", "shake", 0.8], [1.3, "ice", "sfx", "glassShatterSfx", 0.8], [1.4, "camera", "jolt"], [1.4, "ice", "gone"], [1.4, "man", "show"], [1.6, "man", "sfx", "ambushColdBreath", 0.9], [2.4, "man", "look", "hero"], [3, "man", "look", "away"], [3.2, "man", "mark", "?"]],
             decisions: [
@@ -204,7 +204,7 @@ export const icedPatrol = {
             image: WARRIOR_BACK,
             text: "",
             scene: { hold: 2.6, auto: true },
-            play: [[0, "camera", "on", "ice"], [0.1, "hero", "walk", "off"], [0.2, "party", "walk", "off"]],
+            play: [[0, "camera", "on", "ice"], [0.1, "hero", "back", "from"], [0.2, "party", "back", "from"], [1, "hero", "mark", "..."]],
             decisions: end("Go on.")
         }
     }
@@ -226,7 +226,7 @@ export const underTheIce = {
             displayText: "Under the Ice",
             sfx: "rockThud",
             image: COIL_AWAY,
-            text: "",
+            text: "The ground booms under your feet. It is not ground at all, but ice with a little snow over it, and beneath it something long and pale slides by, turns, and comes back.",
             scene: { hold: 2.2 },
             play: [[0, "hero", "sfx", "rockThud", 0.8], [0.1, "camera", "jolt"], [0.5, "hero", "mark", "!"], [0.9, "hero", "look", "DOWN"], [1.6, "hero", "sfx", "rockThud", 0.5], [1.7, "camera", "jolt"]],
             decisions: [
@@ -257,7 +257,7 @@ export const underTheIce = {
             effect: "shake",
             sfx: "rockThud",
             image: COIL,
-            text: "",
+            text: "The ice drops a hand's width and splits. You go in to the waist, and the water is so cold that it burns. Behind you the crack is still running, and something is following it.",
             scene: { hold: 1.6 },
             play: [[0, "hero", "sfx", "glassShatterSfx", 0.9], [0.1, "camera", "jolt"], [0.3, "hero", "sink", 22, 0.3], [0.5, "hero", "shake", 1.6], [0.7, "hero", "mark", "!"]],
             decisions: [{ text: "Haul yourself out!", outcomes: [{ weight: 100, results: [hurt(15), { type: "APPLY_STATUS_EFFECT", payload: { effectId: "wet", charges: 3 } }, { type: "ADVANCE_STAGE", payload: { stageId: "called_up" } }] }] }]
@@ -346,7 +346,7 @@ export const lampInTheDark = {
             image: cave(2, 0),
             text: "",
             scene: { hold: 2.8, auto: true },
-            play: [[0, "camera", "on", "man"], [0.2, "hero", "back", "off"], [0.3, "party", "walk", "off"], [1.6, "man", "mark", "..."]],
+            play: [[0, "camera", "on", "man"], [0.2, "hero", "back", "from"], [0.3, "party", "back", "from"], [1.6, "man", "mark", "..."]],
             decisions: end("Go on.")
         }
     }
@@ -369,7 +369,7 @@ export const webbedChest = {
         discovery: {
             displayText: "A Chest in the Web",
             image: CHEST,
-            text: "",
+            text: "A chest stands on a ledge, wrapped so thick in web that it looks like something asleep. Threads run from it into the dark overhead. One of them is trembling, though there is no wind down here.",
             scene: { hold: 1.8 },
             play: [[0.4, "camera", "on", "web"], [1, "web", "shake", 0.8], [1.4, "hero", "mark", "?"]],
             decisions: [
@@ -414,7 +414,7 @@ export const webbedChest = {
             image: CHEST,
             text: "",
             scene: { hold: 2.6, auto: true },
-            play: [[0, "camera", "on", "web"], [0.1, "hero", "back", [-2, 0]], [1.2, "hero", "walk", "off"], [1.2, "party", "walk", "off"]],
+            play: [[0, "camera", "on", "web"], [0.1, "hero", "back", "from"], [0.2, "party", "back", "from"], [1.2, "hero", "mark", "..."]],
             decisions: end("Go on.")
         }
     }

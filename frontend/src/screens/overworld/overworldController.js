@@ -974,6 +974,8 @@ export class OverworldController extends BaseController {
         const p = this.player, T = this.config.TILE_SIZE;
         p.x = p.sourceX = p.destX = col * T; p.y = p.sourceY = p.destY = row * T; p.isMoving = false; p.moveProgress = 0; p.direction = dir || p.direction;
         gameState.player.col = col; gameState.player.row = row; gameState.player.direction = p.direction;
+        // what no longer sees them from here is armed again: walking back in is met again
+        if (this.encounterZones) { const now = this.findEncounterZones(col, row); this.encounterZones = new Map([...this.encounterZones].filter(([k]) => now.has(k))); }
     }
 
     finishMove() {
@@ -982,6 +984,7 @@ export class OverworldController extends BaseController {
         this.player.isMoving = false;
         this.player.moveProgress = 0;
 
+        this.cameFrom = { col: gameState.player.col, row: gameState.player.row };
         gameState.player.col = Math.floor(this.player.x / this.config.TILE_SIZE);
         gameState.player.row = Math.floor(this.player.y / this.config.TILE_SIZE);
         gameState.player.direction = this.player.direction;
@@ -1193,10 +1196,16 @@ export class OverworldController extends BaseController {
             const interaction = seen ? { ...obj.interaction, id: obj.interaction.seenId } : obj.interaction;
             // a patrol that has seen you stops you where you stand and walks up to you first
             if (obj.wander && obj.interaction.sight && this.worldManager.stepWanderer) this.startApproach(obj, interaction);
-            else events.emit('INTERACT', { ...interaction, context: { col: obj.col, row: obj.row, objectId: obj.id } });
+            else events.emit('INTERACT', { ...interaction, context: { col: obj.col, row: obj.row, objectId: obj.id, from: this.stepBack() } });
             return true;
         }
         return false;
+    }
+
+    /** the tile the player stepped here from, for who backs away again; null when they did not walk here */
+    stepBack() {
+        const f = this.cameFrom, { col, row } = gameState.player;
+        return f && Math.abs(f.col - col) + Math.abs(f.row - row) === 1 ? { ...f } : null;
     }
 
     /* The patrol halts, a "!" over its head, then walks to the player, who cannot move until its encounter has begun. */

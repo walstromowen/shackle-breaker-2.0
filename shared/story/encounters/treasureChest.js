@@ -18,7 +18,7 @@ export const treasureChest = {
         discovery: {
             displayText: "A Locked Chest",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "Your party spots a locked chest ahead. It looks sturdy, but might contain valuable loot inside.",
             scene: { hold: 0.6 },
             play: [[0, "party", "look", "chest"]],
             decisions: [

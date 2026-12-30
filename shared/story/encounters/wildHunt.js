@@ -1,4 +1,6 @@
 /* Every shot at the deer takes an arrow (has_arrow: in the shooter's ammo slot or the bag), spent hit or miss (SPEND_ARROW). */
+import { toStage, backAway } from './stageKit.js';
+
 export const wildHunt = {
   id: "wild_hunt",
   title: "Wild Hunt",
@@ -14,7 +16,7 @@ export const wildHunt = {
     discovery: {
       displayText: "The Woods",
       image: { col: 0, row: 0 },
-      text: "",
+      text: "You spot a lone deer grazing peacefully at the edge of the woods. It hasn't noticed you yet.",
       scene: { hold: 1 },
       play: [[0, "camera", "on", "all"], [0, "deer", "look", "away"], [0.4, "deer", "mark", "..."]],
       decisions: [
@@ -50,15 +52,16 @@ export const wildHunt = {
           conditions: [{ type: "has_other_party_members" }]
         },
         {
-          text: "Ignore the deer and move on.",
-          outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }]
+          text: "Back away, and leave the deer be.",
+          outcomes: toStage("back_away")
         }
       ]
     },
+    back_away: backAway({ col: 0, row: 0 }, "The Woods"),
     deep_woods: {
       displayText: "The Deep Woods",
       image: { col: 0, row: 1 },
-      text: "",
+      text: "The canopy thickens, casting long shadows. You maintain pursuit, but the deer is behaving slightly erratically, pausing often to nervously check its surroundings.",
       scene: { hold: 3.6 },
       play: [[0, "deer", "walk", [9, 2]], [0.5, "hero", "walk", [5, 1]], [0.7, "party", "walk", [4, 0]], [2.6, "deer", "mark", "?"], [2.8, "deer", "look", "hero"], [3.4, "deer", "look", "away"]],
       decisions: [
@@ -96,7 +99,7 @@ export const wildHunt = {
       ambience: "none",
       ambienceFade: 3.0,
       image: { col: 0, row: 2 },
-      text: "",
+      text: "The environment abruptly shifts. The woods here are dead silent—no birds, no insects. The deer finally stops in a fog-choked clearing, completely motionless.",
       scene: { hold: 3.2 },
       play: [[0, "screen", "dark", 3, 0.45], [0, "deer", "walk", ["deer", 5, -1]], [0.5, "hero", "walk", ["hero", 4, -1]], [0.7, "party", "walk", ["hero", 3, 0]], [2.6, "deer", "mark", "..."]],
       decisions: [
@@ -133,7 +136,7 @@ export const wildHunt = {
       displayText: "An Unnatural Stillness",
       tone: "cold",
       image: { col: 1, row: 2 },
-      text: "",
+      text: "You track the deer to the center of the clearing. However, something is deeply wrong. The deer is frozen in place, trembling violently. It isn't grazing; it's staring wide-eyed into the pitch-black tree line, paralyzed by fear.",
       scene: { hold: 2.4 },
       play: [[0, "hero", "walk", ["deer", -2, 0]], [0.3, "deer", "sfx", "heartbeat", 0.8], [0.4, "deer", "look", "away"], [0.6, "deer", "shake", 3], [1.4, "deer", "mark", "!"]],
       decisions: [

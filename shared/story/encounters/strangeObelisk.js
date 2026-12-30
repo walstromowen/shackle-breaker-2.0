@@ -66,7 +66,7 @@ export const strangeObelisk = {
     discovery: {
       displayText: "A Monolith in the Mist",
       image: { col: 0, row: 0 },
-      text: "",
+      text: "Your party discovers a towering obelisk of smooth, black stone. Strange geometries are carved into its surface, and they seem to shift when not directly observed.",
       scene: { hold: 1.8, auto: true },
       play: [[0, "party", "look", "stone"], [0.5, "stone", "sfx", "glyphChime", 0.8], [0.5, "stone", "glow", "120, 150, 255", 2]],
       decisions: [
@@ -80,7 +80,7 @@ export const strangeObelisk = {
     discovery_2: {
       displayText: "A Monolith in the Mist",
       image: { col: 0, row: 0 },
-      text: "",
+      text: "Its base is half buried, and fine seams run across the stone.",
       scene: { hold: 0.3 },
       play: [[0, "hero", "look", "stone"]],
       decisions: [

@@ -49,7 +49,7 @@ export const jaeger = {
     cast: { man: { met: true } },
     stages: {
         // ---- before the question: the clues ----
-        waiting: stage("",
+        waiting: stage("Among the hoard, a broad man in dark Panzerian armour sits on a burial chest, a greatsword across his knees. He does not rise. He has been watching the door.",
             next("cold"), { scene: { hold: 2.4, auto: true }, play: [[0.2, "camera", "on", "man"], [0.8, "man", "look", "hero"], [1.4, "hero", "mark", "!"]] }),
         cold: stage("",
             next("greet"), { scene: { hold: 2.6, auto: true }, play: [[0, "man", "sfx", "ambushColdBreath", 0.6], [0, "man", "glow", "150, 205, 255"], [0.3, "screen", "dark", 1, 0.35], [1.2, "hero", "shake", 0.6]] }),

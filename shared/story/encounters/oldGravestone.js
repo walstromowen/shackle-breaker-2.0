@@ -69,7 +69,7 @@ export const oldGravestone = {
         approach: {
             displayText: "An Old Gravestone",
             image: { col: 0, row: 0 },
-            text: "",
+            text: "A gravestone leans in the long grass, its name worn smooth by the weather. Few graves are tended any more. The earth in front of it has sunk, as though something beneath had settled, or shifted.",
             scene: { hold: 0.5 },
             play: [[0, "party", "look", "grave"]],
             decisions: [
@@ -127,7 +127,7 @@ export const oldGravestone = {
         his_stone: {
             displayText: "The Marked Grave",
             image: { col: 1, row: 0 },
-            text: "",
+            text: "The earth gives easily, as if it had been waiting. A forearm down, your hands find a bundle wrapped in an old soldier's cloak. Inside lies a stone the size of a fist, faintly aglow, and warm as a living hand.",
             scene: { hold: 3.4, auto: true },
             play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.7, "grave", "sfx", "heartbeat", 0.7], [1.7, "grave", "glow", "255, 170, 90", 4], [2.2, "hero", "mark", "!"]],
             decisions: [
@@ -161,7 +161,7 @@ export const oldGravestone = {
         buried_things: {
             displayText: "Buried With The Dead",
             image: { col: 2, row: 0 },
-            text: "",
+            text: "Beneath the stone lies a bundle wrapped in rotted oilcloth, left with the dead for reasons no one remembers. Whatever bound it here has loosened its grip.",
             scene: { hold: 2.6, auto: true },
             play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.8, "hero", "sfx", "pickupSound", 0.8], [1.8, "hero", "mark", "!"]],
             decisions: [
@@ -205,7 +205,7 @@ export const oldGravestone = {
         sealed_coffin: {
             displayText: "A Sealed Coffin",
             image: { col: 1, row: 0 },
-            text: "",
+            text: "Your hands strike wood: a coffin lid, nailed shut. It creaks as you press on it.",
             scene: { hold: 2.4 },
             play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.8, "grave", "sfx", "chestCreak", 0.8], [2, "hero", "mark", "?"]],
             decisions: [
@@ -255,7 +255,7 @@ export const oldGravestone = {
             tone: "blood",
             bgm: "plainsBattleBgm",   // danger: the biome's battle music starts as the dead rise and carries into the fight
             image: { col: 3, row: 0 },
-            text: "",
+            text: "The soil heaves. Fingers of bone claw out of the grave, and what was buried here pulls itself free, and it is not alone.",
             scene: { hold: 3.2 },
             play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.6, "bones1", "show"], [1.7, "bones2", "show"], [1.8, "bones3", "show"], [1.8, "bones1", "sfx", "bonesRattle", 1], [1.8, "camera", "jolt"], [2, "bones1", "rise"], [2.2, "bones2", "rise"], [2.4, "bones3", "rise"], [2.4, "hero", "mark", "!"]],
             decisions: [
@@ -312,7 +312,7 @@ export const oldGravestone = {
             tone: "cold",
             bgm: "plainsBattleBgm",
             image: { col: 0, row: 1 },
-            text: "",
+            text: "A cold breath rolls out of the hole, and something pale rises with it, still dragging the broken chains it died in. It turns toward you, and it has noticed you.",
             scene: { hold: 3 },
             play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.7, "spirit", "sfx", "whispers", 1], [1.8, "spirit", "show"], [1.8, "spirit", "glow", "120, 160, 210", 0], [2.6, "spirit", "look", "hero"], [2.7, "hero", "mark", "!"]],
             decisions: [

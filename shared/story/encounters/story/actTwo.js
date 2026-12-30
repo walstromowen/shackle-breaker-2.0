@@ -96,7 +96,7 @@ export const actTwo = {
         iron: {
             displayText: "Warm Iron",
             sfx: "whispers",
-            text: "",
+            text: "Your shackles are warm. They have never been warm before. Far above, through a mile of stone, many voices begin to laugh at once.",
             scene: { hold: 3.6 },
             play: [[0, "hero", "glow", "255, 110, 50", 30], [0.2, "hero", "mark", "!"], [0.4, "hero", "shake", 1.4], [2.2, "altar", "sfx", "stoneGrind", 0.9], [2.2, "altar", "shake", 1], [3.2, "altar", "become", "CATACOMBS_STAIRS"]],
             decisions: [
