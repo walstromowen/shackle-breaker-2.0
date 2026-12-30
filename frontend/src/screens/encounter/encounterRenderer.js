@@ -133,15 +133,14 @@ export class EncounterRenderer {
         // what a choice earned lies in a bar across the foot: a long text moves up out of its way
         const lift = gains ? Math.max(0, STORY.y + Math.min(narration.totalHeight, STORY.h) + 24 - (CANVAS_HEIGHT - REWARDS_BAR_H)) * ease(clamp01(gainsAge / 0.3)) : 0;
 
-        // a stage that is watched, on a map of its own (convoyScene.js). Who speaks in it comes in at the sides, the player's character on the left and the other
-        // on the right, and goes again; the glass comes only with words or choices
+        // a stage that is watched, on a map of its own (convoyScene.js). Who speaks in it comes in at the sides (the stage's `left`, or the player's character,
+        // and its `image`), and goes again; the glass comes only with words or choices
         const scene = state.scene, sideways = 260, ease1 = (was, to, rate) => was + (to - was) * Math.min(1, dt * rate);
         if (scene) (this.convoy = this.convoy || new ConvoyScene(this.loader, this.mapRenderers)).update(scene, scene.id, dt, [...party.slice(0, 1), ...(state.companions || []).map((c) => c.entity)]);
         else this.convoy = null;
-        const talk = this._talk = scene ? ease1(this._talk || 0, scene.speaks ? 1 : 0, 6) : 0;
+        const talk = this.talkers(scene, scene && scene.speaks ? { left: state.leftInfo || 'player', right: imageInfo } : {}, dt);
         const bandShare = this._bandShare = scene ? ease1(this._bandShare || 0, text ? 1 : choicesAlpha * 0.62, 5) : 1;
-        if (scene && scene.speaks) this._speaker = imageInfo;
-        const heroShare = scene ? talk : this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
+        const heroShare = scene ? 0 : this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
         // --- The place, with its weather, and the two figures facing each other on it ---
         if (sceneAlpha > 0) {
             if (scene) this.convoy.draw(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha);
@@ -155,9 +154,12 @@ export class EncounterRenderer {
             ctx.translate(0, -lift);
             const speaking = state.leftInfo ? state.speaking : null;   // two characters talking to each other: the one who listens stands darker
             if (scene) {
-                if (talk > 0.01) {
-                    ctx.save(); ctx.translate(-sideways - (1 - talk) * 90, 0); if (party[0]) this.drawHero(ctx, party[0], transition, sceneAlpha * talk); ctx.restore();
-                    ctx.save(); ctx.translate(sideways + (1 - talk) * 90, 0); this.drawPicture(ctx, ui, this._speaker, FIGURE.subjectX, sceneAlpha * talk); ctx.restore();
+                for (const [side, sign, x] of [['left', -1, FIGURE.heroX], ['right', 1, FIGURE.subjectX]]) {
+                    const { who, share } = talk[side]; if (!who || share < 0.01) continue;
+                    ctx.save(); ctx.translate(sign * (sideways + (1 - share) * 90), 0);
+                    if (who === 'player') { if (party[0]) this.drawHero(ctx, party[0], transition, sceneAlpha * share); }
+                    else this.drawPicture(ctx, ui, who, x, sceneAlpha * share, { mirror: side === 'left', dim: !!speaking && speaking !== side });
+                    ctx.restore();
                 }
             } else {
                 if (heroShare > 0) this.drawCompanions(ctx, ui, state.companions || [], sceneAlpha * heroShare, dt);
@@ -195,7 +197,7 @@ export class EncounterRenderer {
         if (canSkip && !rolling) this.drawHoldPrompt(ctx, CANVAS_WIDTH - 64, FOOT.y + 58, 'right', holdProgress, hintPulse, 1);
 
         // The prologue can be skipped as a whole: hold this button (or Escape). Top right, out of the way of the words.
-        if (prologueSkip) {
+        if (prologueSkip && !(scene && scene.beat === 'faint')) {
             const label = 'Hold to skip the prologue';
             ctx.save();
             ctx.font = UITheme.fonts.italic;
@@ -569,6 +571,19 @@ export class EncounterRenderer {
         const same = info && before && samePicture(before, info), p = transition && transition.active && !same ? ease(transition.progress) : 1;
         if (before && !same) this.drawPicture(ctx, ui, before, FIGURE.heroX, (1 - p) * baseAlpha, { mirror: true });
         this.drawPicture(ctx, ui, info, FIGURE.heroX, p * baseAlpha, { mirror: true, dim });
+    }
+
+    /** Who stands at each side of a watched stage, and how much of them has come in: { left: { who, share }, right }. One leaves before another comes; the same
+     *  one in another pose just changes. */
+    talkers(scene, want, dt) {
+        if (!scene) return (this._talkers = null);
+        const at = this._talkers = this._talkers || { left: { who: null, share: 0 }, right: { who: null, share: 0 } };
+        for (const side of ['left', 'right']) {
+            const t = at[side], to = want[side] && (want[side] === 'player' || want[side].sheet) ? want[side] : null;
+            if (to && (t.share < 0.02 || (t.who && t.who.sheet === to.sheet))) t.who = to;
+            t.share += ((to && to === t.who ? 1 : 0) - t.share) * Math.min(1, dt * 7);
+        }
+        return at;
     }
 
     /** How much of the player (and their party, and their plate) is shown, 0..1: they give way while a stage puts someone else, or no one, on the left. */

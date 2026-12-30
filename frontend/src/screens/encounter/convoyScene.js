@@ -1,44 +1,49 @@
 /* The prologue as it is seen (shared/story/encounters/story/prologue.js, stage field `scene`), from above, as the overworld is, on a map of its own that is made
    and drawn like the Blighted March (prologueMarch.js). Madmen and magic addicts chained together in two files march south by night, legionaries as shackled as
-   they are ahead and at their sides, and the player is one of the file. The man ahead of the player drops dead and is dragged on by the chain; the player's chain
-   glows, and breaks; the rest walk round them and are gone.
+   they are ahead and at their sides, and the player is one of the file. The madman ahead of them, across from the magic addict the player is chained to, drops dead
+   at the roadside; the player's chain glows, and breaks; the rest walk round them and are gone, and the player falls.
 
    A stage names its beat: scene: { beat, at, sfx }: `at` is the second of the beat at which its event happens (the fall, the break), with its sound
    (EncounterController keeps the clock). Everything is in map pixels (a tile is 32), y growing southwards.
 
-   beats, in order:  enter   the empty road, and the convoy coming down it      march   the camera with the player
-                     turn    the man ahead looks round at the player            guards  the two who lead           stare   closer: they do not turn their heads
-                     fall    the man ahead drops                                drag    he is dragged on (`yank`: the player had stopped, and is pulled along too)
-                     snap    the chain breaks                                   pass    the rest walk by           alone   the empty road again */
+   beats, in order:  enter   the empty road, and the convoy coming down it      talk    the two ahead of the player
+                     fall    the madman of the two drops                        laugh   the magic addict, left over        march   the camera with the player
+                     behind  the madmen behind them                             beside  the guard at their side            irons   their own chain, close
+                     snap    the chain breaks                                   pass    the rest walk by                   alone   the empty road again
+                     faint   the player falls, and everything goes black
+   (from march to irons the player looks about: those may come again, in any order) */
 
 import { MarchMap } from './prologueMarch.js';
 
-export const BEATS = ['enter', 'march', 'turn', 'guards', 'stare', 'fall', 'drag', 'snap', 'pass', 'alone'];
+export const BEATS = ['enter', 'talk', 'fall', 'laugh', 'march', 'behind', 'beside', 'irons', 'snap', 'pass', 'alone', 'faint'];
 
 const FILE = 26, ROW = 54, SIDE = 84;                    // from the middle to a file, from one man to the next, to the guards walking beside
 const SPEED = 42, STEP_FPS = 8.6;                        // map pixels a second, and the frames of the walk that keep the feet on the ground
-const DOWN = 0, UP = 2, WALK = 4;                        // rows of a map sprite's sheet (64 px cells, 8 a row): standing down, up; the walk is four rows on
+const DOWN = 0, WALK = 4;                                // rows of a map sprite's sheet (64 px cells, 8 a row): standing, facing south; the walk is four rows on
 const FEET = 52;                                         // the ground line in a 64 px cell
 const CURSE = '150, 240, 190';
 const LAMP = { hasLight: true, radius: 4, color: '255, 200, 100', maxAlpha: 0.5, flickerAmp: 0.1 };           // the light the player has about them on the map
 const IRONS = { hasLight: true, radius: 2.4, color: CURSE, tint: 0.8, maxAlpha: 0.45, flickerAmp: 0.3 };   // and the glow of a legionary's shackles
+
+const LEAVING = { hasLight: true, radius: 3.6, color: CURSE, tint: 0.55, maxAlpha: 0.85, flickerAmp: 0.5, flickerSpeed: 0.2 };   // the whispers leaving a man: a last flare about him
 
 /* the convoy: x from the middle of the road, `row` how many men ahead of the player */
 const mad = (x, row, who, phase) => ({ who, x: x * FILE, row, phase });
 const CONVOY = [
     { who: 'guard', x: -FILE, row: 6, phase: 0.4 }, { who: 'guard', x: FILE, row: 6, phase: 4.3 },
     mad(-1, 5, 'addict', 2), mad(1, 5, 'mad', 6.1), mad(-1, 4, 'mad', 5.2), mad(1, 4, 'mad', 1.3), mad(-1, 3, 'mad', 0.7), mad(1, 3, 'addict', 3.8),
-    mad(-1, 2, 'addict', 6.6), mad(1, 2, 'mad', 2.4), mad(-1, 1, 'mad', 0), mad(1, 1, 'addict', 5.5),
+    mad(-1, 2, 'addict', 6.6), mad(1, 2, 'mad', 2.4), mad(-1, 1, 'addict', 5.5), mad(1, 1, 'mad', 0),
     { who: 'player', x: -FILE, row: 0, phase: 4.6 }, mad(1, 0, 'mad', 7.1),
     mad(-1, -1, 'addict', 2.7), mad(1, -1, 'mad', 0.9), mad(-1, -2, 'mad', 7.4), mad(1, -2, 'addict', 4), mad(-1, -3, 'mad', 5.8), mad(1, -3, 'mad', 1.8),
     { who: 'guard', x: -SIDE, row: 3.4, phase: 2.2 }, { who: 'guard', x: SIDE, row: 2.5, phase: 6.4 }, { who: 'guard', x: -SIDE, row: -0.6, phase: 5 },
     { who: 'guard', x: SIDE, row: -1.5, phase: 1.1 }, { who: 'guard', x: 0, row: -4.1, phase: 3.3 }
 ];
+const DEATH = { sheet: 'madmanDeathSprite', frames: 9, rate: 6.4, down: 6 };              // how a madman drops: he is on the ground from frame `down` on
 const SHEETS = { guard: 'legionaryPatrolSprite', mad: 'madmanSprite', addict: 'magicAddictSprite' };
-const VICTIM = CONVOY.find((m) => m.row === 1 && m.x < 0);
+const VICTIM = CONVOY.find((m) => m.row === 1 && m.x > 0);
 
 /* where the camera looks in each beat: from the middle of the road, and how many men ahead of the player; and how many screen pixels a map pixel is */
-const CAMERA = { march: [0, 0, 2.4], turn: [-8, 0.4, 3], guards: [0, 5.2, 2.4], stare: [0, 5.6, 3], fall: [-6, 0.7, 3], drag: [0, 0.6, 2.4], snap: [-8, 0.4, 3], pass: [0, 0, 2.4], alone: [-8, 0, 3] };
+const CAMERA = { talk: [0, 1, 3], fall: [16, 0.7, 3], laugh: [-10, 1, 3], march: [0, 0, 2.4], behind: [0, -1, 3], beside: [-62, -0.3, 3.4], irons: [-24, 0.3, 4], snap: [-8, 0.4, 3], pass: [0, 0, 2.4], alone: [-8, 0, 3], faint: [-20, 0, 3.4] };
 const LOOK_Y = 452;                                      // the line of the screen the camera's middle lies on, above the glass the words are on
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -60,12 +65,13 @@ export class ConvoyScene {
         this.cam = null;
         this.sparks = [];
         this.broke = false;
+        this.fellAt = null;  // where the madman lies
         this.stopping = 0;
         this.clock = 0;
         this.men = [];
     }
 
-    /** One frame's worth of walking. `scene`: { beat, t (seconds into the beat), at, yank, dead }; `id` names this playing of the encounter (a new one starts over).
+    /** One frame's worth of walking. `scene`: { beat, t (seconds into the beat), at }; `id` names this playing of the encounter (a new one starts over).
         `heroes`: the player's character, then the others who play with them (behind the player, in place of madmen). */
     update(scene, id, dt, heroes = []) {
         if (this.id !== id) this.reset(id);
@@ -78,16 +84,21 @@ export class ConvoyScene {
         this.y += SPEED * dt * (1 - ease(this.stopping));
         this.gone += SPEED * dt * ease(this.stopping);
 
-        const fell = isAfter(beat, 'fall') || scene.dead ? 1 : beat === 'fall' ? clamp01((t - at) / 0.5) : 0;
-        const reel = beat === 'fall' ? clamp01(t / Math.max(0.1, at)) * (1 - fell) : 0;
-        const pull = scene.yank && beat === 'drag' ? (t < 0.9 ? -20 * ease(t / 0.9) : -20 * (1 - clamp01((t - 0.9) / 0.12))) : 0;     // stopped, and pulled off their feet
+        // the madman staggers out of the line, and drops: on the ground at `at`
+        const drops = at - DEATH.down / DEATH.rate, dying = isAfter(beat, 'fall') ? DEATH.frames : beat === 'fall' ? (t - drops) * DEATH.rate : -1;
+        const reel = isAfter(beat, 'fall') ? 1 : beat === 'fall' ? clamp01(t / Math.max(0.1, drops)) : 0;
+        const faint = beat === 'faint' ? clamp01((t - at) / 0.5) : 0, sway = beat === 'faint' ? clamp01(t / Math.max(0.1, at)) * (1 - faint) : 0;
         this.men = CONVOY.map((m) => {
             const hero = m.x === -FILE && m.row <= 0 && m.row > -heroes.length && Number.isInteger(m.row) ? heroes[-m.row] : null;
-            const y = this.y + m.row * ROW + (hero ? pull * (m.row ? 0.5 : 1) : this.gone);
+            const y = this.y + m.row * ROW + (hero ? 0 : this.gone);
             // those behind walk round whoever has stopped
             const near = this.broke && !hero && m.x < 0 ? Math.max(0, ...heroes.map((h, i) => 1 - Math.abs(y - (this.y - i * ROW)) / 58)) : 0;
-            const man = { ...m, hero, x: m.x - ease(clamp01(near * 1.5)) * (m.x < -FILE ? 22 : 34), y, still: !!hero && this.stopping >= 1, fell: 0, reel: 0 };
-            if (m === VICTIM) { man.fell = fell; man.reel = reel; man.turned = beat === 'turn'; }
+            const man = { ...m, hero, x: m.x - ease(clamp01(near * 1.5)) * (m.x < -FILE ? 22 : 34), y, still: !!hero && this.stopping >= 1, fell: hero ? faint : 0, reel: hero ? sway : 0 };
+            if (m === VICTIM && !hero) {                      // out of the line, to its side, and there he stays
+                if (dying >= 0 && this.fellAt === null) this.fellAt = y;
+                const leaving = beat !== 'fall' ? 0 : dying < 0 ? ease(reel) : 1 - ease(clamp01((t - at - 0.5) / 1.8));   // (and out, once he lies still)
+                Object.assign(man, { reel, dying, leaving, x: m.x + 32 * ease(reel), y: dying >= 0 ? this.fellAt : y });
+            }
             return man;
         });
 
@@ -120,14 +131,23 @@ export class ConvoyScene {
         ctx.save();
         ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false;
         // a man stands on the tile over his feet, like everyone on the map; one who has fallen lies behind whoever steps over him
-        map.show(view, this.men.map((m) => ({ man: m, x: m.x - 16, y: m.y - 32 - (m.fell ? 20 : 0), light: m.hero ? LAMP : m.who === 'guard' ? IRONS : null })));
+        map.show(view, this.men.map((m) => ({ man: m, x: m.x - 16, y: m.y - 32 - (m.fell || m.dying > DEATH.down ? 20 : 0), light: m.hero ? LAMP : m.who === 'guard' ? IRONS : m.leaving > 0.02 ? { ...LEAVING, maxAlpha: LEAVING.maxAlpha * m.leaving } : null })));
         for (const g of this.glows) this.light(ctx, ...g);
         this.drawSparks(ctx);
         const { beat, t = 0, at = 0 } = this.scene, f = beat === 'snap' && t >= at ? 1 - clamp01((t - at) / 0.5) : 0;
         if (f > 0) { ctx.globalAlpha = f * 0.25; ctx.fillStyle = `rgb(${CURSE})`; ctx.fillRect(0, 0, w, h); }
+        if (beat === 'faint') this.closeEyes(ctx, w, h, t - at);
         if (alpha < 1) { ctx.globalAlpha = 1 - alpha; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
         ctx.restore();
         return true;
+    }
+
+    /** the dark comes in from the edges, `t` seconds after the fall: black from the third second on */
+    closeEyes(ctx, w, h, t) {
+        const u = ease(clamp01((t + 0.6) / 2.6)); if (u <= 0) return;
+        const X = this.sx(-FILE), Y = this.sy(this.y - 14), R = (1 - u) * w * 0.7 + 1, g = ctx.createRadialGradient(X, Y, R * 0.2, X, Y, R);
+        g.addColorStop(0, `rgba(0, 0, 0, ${u * u})`); g.addColorStop(1, `rgba(0, 0, 0, ${Math.min(1, u * 2.5)})`);
+        ctx.globalAlpha = 1; ctx.fillStyle = u >= 1 ? '#000' : g; ctx.fillRect(0, 0, w, h);
     }
 
     /** a map sprite's sheet without its painted shadow: a man who falls must not take it with him */
@@ -146,35 +166,41 @@ export class ConvoyScene {
     }
 
     drawMan(ctx, m) {
-        const upright = !m.fell && !m.reel, key = m.hero ? m.hero.spriteOverworld : SHEETS[m.who], img = upright ? this.loader.get(key) : this.sheet(key); if (!img) return;
+        const upright = !m.fell && !(m.hero && m.reel), key = m.hero ? m.hero.spriteOverworld : SHEETS[m.who], img = upright ? this.loader.get(key) : this.sheet(key); if (!img) return;
+        if (m.dying >= 0) {
+            const f = Math.min(DEATH.frames - 1, Math.floor(m.dying)), z = this.cam.z;
+            ctx.drawImage(this.loader.get(DEATH.sheet) || img, f * 64, DOWN * 64, 64, 64, this.sx(m.x - 32), this.sy(m.y - FEET), Math.ceil(64 * z), Math.ceil(64 * z)); return;
+        }
         const z = this.cam.z, step = Math.floor(this.clock * STEP_FPS + m.phase) % 8, down = ease(m.fell);
-        const row = m.still ? DOWN : (m.turned ? UP : DOWN) + WALK, f = m.still ? Math.floor(this.clock * 6) % 8 : m.fell ? 0 : m.turned ? 7 - step : step;
+        const row = m.still ? DOWN : DOWN + WALK, f = m.fell ? 0 : m.still ? Math.floor(this.clock * 6) % 8 : step;
         if (upright) { ctx.drawImage(img, f * 64, row * 64, 64, 64, this.sx(m.x - 32), this.sy(m.y - FEET), Math.ceil(64 * z), Math.ceil(64 * z)); return; }
-        const X = m.x + Math.sin(this.clock * 8) * 5 * m.reel, Y = m.y, bump = m.fell >= 1 ? Math.round(Math.sin(this.clock * 9) * Math.sin(this.clock * 4.3)) : 0;
+        const X = m.x + Math.sin(this.clock * 8) * 5 * m.reel, Y = m.y, side = m.x < 0 ? 1 : -1;   // (he falls away from the line)
         ctx.fillStyle = 'rgba(8, 10, 16, 0.4)';
-        ctx.beginPath(); ctx.ellipse(this.sx(X - down * 14), this.sy(Y - 2 - down * 5), (13 + down * 10) * z, 4.5 * z, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(this.sx(X - side * down * 14), this.sy(Y - 2 - down * 5), (13 + down * 10) * z, 4.5 * z, 0, 0, Math.PI * 2); ctx.fill();
         ctx.save();
-        ctx.translate(this.sx(X + down * 8 + bump), this.sy(Y - down * 13));
-        ctx.rotate(Math.sin(this.clock * 5) * 0.16 * m.reel - down * 1.45);
+        ctx.translate(this.sx(X + side * down * 8), this.sy(Y - down * 13));
+        ctx.rotate(Math.sin(this.clock * 5) * 0.16 * m.reel - side * down * 1.45);
         ctx.drawImage(img, f * 64, row * 64, 64, 64, Math.round(-32 * z), Math.round(-FEET * z), Math.ceil(64 * z), Math.ceil(64 * z));
         ctx.restore();
     }
 
     /** where the chain hangs from a man's shackles, before him */
-    hands(m) { return m.fell > 0.5 ? { x: m.x - 12, y: m.y - 8 } : { x: m.x, y: m.y - 13 + Math.sin(this.clock * STEP_FPS * 0.8 + m.phase) * 0.8 }; }
+    hands(m) { return m.fell > 0.5 ? { x: m.x - (m.x < 0 ? 12 : -12), y: m.y - 8 } : { x: m.x, y: m.y - 13 + Math.sin(this.clock * STEP_FPS * 0.8 + m.phase) * 0.8 }; }
 
     /** a man's irons, and the chain from them to the man ahead of him (who is drawn after, over its end) */
     drawChain(ctx, m) {
         const { beat, t = 0, at = 0 } = this.scene, a = this.hands(m), guard = m.who === 'guard' && !m.hero, mine = m.hero && m.row === 0;
         const glow = mine && beat === 'snap' && t < at ? clamp01(t / at) : 0;
-        if (!m.turned && m.fell < 0.5) { this.links(ctx, { x: m.x - 12, y: m.y - 15 }, a, 0, glow); this.links(ctx, { x: m.x + 12, y: m.y - 15 }, a, 0, glow); }   // from wrist to wrist
+        if (m.fell < 0.5 && !guard && !(m.dying >= 0)) { this.links(ctx, { x: m.x - 12, y: m.y - 15 }, a, 0, glow); this.links(ctx, { x: m.x + 12, y: m.y - 15 }, a, 0, glow); }   // from wrist to wrist (a guard's irons only glow)
         if (guard) this.glows.push([m.x, m.y - 14, 16, 0.3 + 0.15 * Math.sin(this.clock * 2.2 + m.phase)]);
         if (mine && this.broke) this.glows.push([m.x, m.y - 14, 14, 0.25 + 0.15 * Math.sin(this.clock * 3)]);
-        const next = this.men.find((o) => o.x < 0 === m.x < 0 && Math.abs(CONVOY[this.men.indexOf(o)].x) === FILE && o.row === m.row + 1);
-        if (Math.abs(CONVOY[this.men.indexOf(m)].x) !== FILE) return;
+        const me = CONVOY[this.men.indexOf(m)], victim = this.men[CONVOY.indexOf(VICTIM)], out = victim.reel > 0.5;
+        // the whispers leave him: a last flicker in his shackles
+        if (m === victim && m.leaving > 0.02) this.glows.push([m.x, m.y - (m.dying > 4 ? 6 : 14), 22, 0.6 * m.leaving * (0.6 + 0.4 * Math.sin(this.clock * 31) * Math.sin(this.clock * 17))]);
+        if (Math.abs(me.x) !== FILE || guard || (m === victim && out)) return;
+        const ahead = (n) => this.men.find((o, i) => CONVOY[i].x === me.x && o.row === m.row + n), on = ahead(1) === victim && out ? ahead(2) : ahead(1), next = on && (on.who !== 'guard' || on.hero) ? on : null;   // (the line closes over his place)
         if (next && !(this.broke && (m.hero || next.hero))) {
-            const b = next.fell > 0.5 ? { x: next.x - 4, y: next.y - 14 } : { x: next.x, y: next.y - 24 };
-            this.links(ctx, a, b, 2 + Math.sin(this.clock * 3 + m.phase) * 1.5, glow, glow > 0);
+            this.links(ctx, a, { x: next.x, y: next.y - 24 }, 2 + Math.sin(this.clock * 3 + m.phase) * 1.5, glow, glow > 0);
         } else if (this.broke && (m.hero || (next && next.hero))) {                       // the broken end: down from the hands, and trailing after those who walk
             this.links(ctx, a, { x: a.x + 2 + Math.sin(this.clock * 1.6) * (m.still ? 0.6 : 2), y: m.y - 1 }, 0, 0);
             if (!m.still) this.links(ctx, { x: a.x + 2, y: m.y - 1 }, { x: a.x + 5 + Math.sin(this.clock * 4) * 2, y: m.y - 16 }, 0, 0);

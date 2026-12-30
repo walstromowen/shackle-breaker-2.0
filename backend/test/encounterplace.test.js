@@ -72,29 +72,29 @@ test('the Sand Castle, the Panzerian halls, the catacombs, the ice caves, a ruin
     }
 });
 
-test('the prologue is watched, not told: no narrator, only what a prisoner says to the player, and every screen shows its part of the march', async () => {
+test('the prologue: the prisoners tell it, the narrator only what the player looks at, and what is watched goes on by itself', async () => {
     const { BEATS } = await import('../../frontend/src/screens/encounter/convoyScene.js');
-    const { stages, initialStage } = encounterDefinitions.prologue;
+    const { stages, initialStage } = encounterDefinitions.prologue, LOOKS = ['the_guard', 'the_irons', 'the_irons_2'];
     const next = (d) => d.outcomes[0].results[0].payload?.stageId;
     for (const [id, s] of Object.entries(stages)) {
         assert.ok(BEATS.includes(s.scene.beat) && s.scene.shows, `${id} shows something`);
-        assert.equal(typeof s.text, 'string');
-        assert.equal(!!s.text, !!s.image, `${id}: who speaks is seen, and nobody else`);
-        if (s.text) assert.match(s.text, /^"[^"]*"$/, `${id} is all spoken`);
-        assert.ok(segmentsOf('prologue', id, s.text).filter(x => x.text).every(x => x.speaker === 'MADMAN'), `${id}: in his voice`);
-        assert.ok(s.decisions.every(d => !d.customActionText), `${id}: a choice says nothing in the narrator's words`);
+        const said = segmentsOf('prologue', id, s.text).filter(x => x.text).map(x => x.speaker), who = /addict/.test(id) ? 'MAGIC_ADDICT' : 'MADMAN';
+        const face = { MAGIC_ADDICT: s.left, MADMAN: s.image }[who];
+        if (LOOKS.includes(id)) assert.ok(said.length && said.every(x => x === 'NARRATOR') && !s.image && !s.left, `${id}: the narrator`);
+        else if (s.text) assert.ok(said.every(x => x === who) && face.sheet === (who === 'MADMAN' ? 'madmanPortrait' : 'magicAddictPortrait'), `${id}: who speaks is seen`);
+        else assert.ok(!s.image && !s.left && (s.scene.auto || id === 'walking'), `${id}: nobody speaks`);
+        if (s.scene.auto) assert.ok(s.decisions.length === 1 && s.scene.hold > 0, `${id} goes on by itself, once seen`);
         if (s.scene.at) assert.ok(s.scene.sfx && s.scene.hold > s.scene.at, `${id}: the choices wait until it has happened`);
-        for (const key of [s.scene.sfx, s.ambience]) if (key) assert.match(main, new RegExp(`\\b${key}: '`), key);
+        for (const key of [s.scene.sfx, s.ambience, s.bed]) if (key && key !== 'none') assert.match(main, new RegExp(`\\b${key}: '`), key);
     }
-    // every screen is reached; the man always dies before the chain breaks, and every path ends alone
-    const seen = new Set(), walk = (id, dead) => {
-        assert.ok(stages[id], id); seen.add(id);
-        assert.ok(id !== 'the_chain' || dead, 'the chain breaks after he has died');
-        if (id === 'awake') return assert.equal(next(stages[id].decisions[0]), undefined);
-        stages[id].decisions.forEach(d => walk(next(d), dead || id === 'the_fall'));
-    };
-    walk(initialStage, false);
+    // every screen is reached; the madman dies before the player has a choice, and only walking on breaks the chain, once, for good: it ends in the dark
+    const seen = [], walk = (id) => { if (seen.includes(id)) return; assert.ok(stages[id], id); seen.push(id); stages[id].decisions.forEach(d => next(d) && walk(next(d))); };
+    walk(initialStage);
     assert.deepEqual([...seen].sort(), Object.keys(stages).sort());
+    assert.ok(seen.indexOf('the_fall') < seen.indexOf('walking'));
+    assert.deepEqual(Object.keys(stages).filter(id => stages[id].decisions.some(d => next(d) === 'the_chain')), ['walking']);
+    for (const id of seen.slice(seen.indexOf('the_chain'))) assert.ok(stages[id].decisions.every(d => next(d) !== 'walking'), id);
+    assert.equal(stages.blackout.decisions[0].outcomes[0].results[0].type, 'END_ENCOUNTER');
 });
 
 test('a screen that is watched has a clock of its own: its sound comes when it happens, and its choices wait for it', () => {
@@ -108,6 +108,12 @@ test('a screen that is watched has a clock of its own: its sound comes when it h
     assert.equal(c._runScene(1), false); assert.deepEqual(heard, ['bodyDrop'], 'once');
     c.model.currentStageId = 'b'; c._runScene(0.1);
     assert.ok(c.textTimer < 9 && c.sceneTime < 0.2, 'the next screen starts over, though neither has a word');
+    // one that is only watched takes its one choice itself, once
+    const went = [], only = { text: 'Continue.' };
+    Object.assign(other.scene, { auto: true, hold: 1 });
+    Object.assign(c, { pendingDecision: null, _getValidDecisions: () => [only], beginActionSequence: (d) => went.push(d) });
+    c._runScene(0.5); assert.deepEqual(went, []);
+    c._runScene(0.6); c._runScene(0.6); assert.deepEqual(went, [only]);
 });
 
 test('the Blighted March has its own paintings, and the prologue is played in it by night, on a map of its own', async () => {

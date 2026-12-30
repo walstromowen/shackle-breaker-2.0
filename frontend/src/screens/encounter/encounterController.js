@@ -230,7 +230,7 @@ export class EncounterController extends BaseController {
     this.inputCooldown = 0.15;
     this.holdTimer = 0; this._holdArmed = false; this._wasDown = false; this._swallowClick = false; this._swallowTimer = 0; this.hintPulse = 0;
     this._cueKey = null;              // the stage whose sound cues (sfx / ambience) have been played
-    this._sceneKey = null; this.sceneTime = 0;   // the stage that is watched (_openScene), and for how long
+    this._sceneKey = this._wentOn = null; this.sceneTime = 0;   // the stage that is watched (_openScene), and for how long
     this._entry = null;               // what the stage on screen did to the party as it appeared (EncounterLogic.entryResults)
     this.rewardQueue = [];
     this.gains = null;                // what the last choice earned, on one screen (encounterGains.js, ui/rewardsBar.js): waiting to be shown, or up
@@ -1634,7 +1634,14 @@ export class EncounterController extends BaseController {
     const was = this.sceneTime;
     this.sceneTime += dt;
     if (scene.sfx && was < (scene.at || 0) && this.sceneTime >= (scene.at || 0)) events.emit('PLAY_SFX', { id: scene.sfx, volume: scene.volume ?? 1.0 });
-    return this._sceneHolds();
+    const holds = this._sceneHolds();
+    // a screen that is only watched (scene.auto) goes on by itself: its one choice is taken (in a shared encounter: this player's vote)
+    if (scene.auto && !holds && !this.covered && this.actionPhase === 'none' && !this.pendingDecision && this._wentOn !== this._sceneKey) {
+      const only = this._getValidDecisions()[0];
+      this._wentOn = this._sceneKey;
+      if (this.mp) this._castVote((this.model.getAvailableDecisions() || []).indexOf(only)); else this.beginActionSequence(only);
+    }
+    return holds;
   }
 
   _sceneHolds() {
@@ -1804,7 +1811,7 @@ export class EncounterController extends BaseController {
       ...basePayload,
       textTimer: this.textTimer,
       skipMessageAnimation: this.skipMessageAnimation,
-      scene: scene ? { ...scene, t: this.sceneTime, id: this.model.instanceId, speaks: !!this.model.getCurrentStage().image } : null,
+      scene: scene ? { ...scene, t: this.sceneTime, id: this.model.instanceId, speaks: !!(this.model.getCurrentStage().image || leftInfo) } : null,
       title: this.model.title || "Unknown Encounter",
       stageName: displayStageName,
       imageInfo: currentImage,

@@ -636,6 +636,7 @@ ui_icons: './assets/icons/ui_icons.png',
     snowLeopardPortrait: './assets/sprites/snow_leopard/snow_leopard_portrait.png',
     caveSpiderPortrait: './assets/sprites/cave_spider/cave_spider_portrait.png',
     madmanPortrait: './assets/sprites/madman/madman_portrait.png',
+    madmanDeathSprite: './assets/sprites/madman/madman_death.png',   // 9 frames a row: down, right, up, left (tools/art/madmanDeath.py)
     osricPortrait: './assets/sprites/amputator_osric/osric_portrait.png',
     garrickPortrait: './assets/sprites/amputator_garrick/garrick_portrait.png',
     kagerouPortrait: './assets/sprites/kagerou/kagerou_portrait.png',

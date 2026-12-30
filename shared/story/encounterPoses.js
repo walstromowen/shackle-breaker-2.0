@@ -173,12 +173,12 @@ export function leftPicture(left) {
     return typeof left === 'string' ? poseImage(null, left) : { col: 0, row: 0, ...left };
 }
 
-/** a voice (voiceLines.js SPEAKERS) -> the set of poses of whoever it belongs to */
-const FACE_OF = { NIKOLI: 'nikoli', JAEGER: 'jaeger', STRANGER: 'stranger', OSRIC: 'osric', GARRICK: 'garrick', KAGEROU: 'kagerou', ARC_KNIGHT: 'arc_knight' };
+/** a voice (voiceLines.js SPEAKERS) -> the set of poses of whoever it belongs to, or their battle portrait */
+const FACE_OF = { MADMAN: 'madmanPortrait', MAGIC_ADDICT: 'magicAddictPortrait', NIKOLI: 'nikoli', JAEGER: 'jaeger', STRANGER: 'stranger', OSRIC: 'osric', GARRICK: 'garrick', KAGEROU: 'kagerou', ARC_KNIGHT: 'arc_knight' };
 
 /** With a character on each side: which of them is speaking, 'left' or 'right'; null when neither is (the narrator, or someone not in the picture). */
 export function speakingSide(speaker, text, left, right) {
-    const sheet = `poses_${FACE_OF[speaker]}`;
+    const face = FACE_OF[speaker], sheet = /Portrait$/.test(face) ? face : `poses_${face}`;
     if (!FACE_OF[speaker] || !left || !right || !/^\s*(\[[^\]]*\]\s*)*"/.test(text || '')) return null;
     if ((left.sheet === sheet) === (right.sheet === sheet)) return null;
     return left.sheet === sheet ? 'left' : 'right';

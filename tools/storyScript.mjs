@@ -18,7 +18,7 @@ const { POSE_SETS, leftPicture } = await story('story/encounterPoses.js');
 const { speakerOf } = await story('story/voiceLines.js');
 
 const CAST = { garrick: 'Garrick', kagerou: 'Kagerou', osric: 'Osric', nikoli: 'Nikoli', jaeger: 'Jaeger', stranger: 'Mentoras', arc_knight: 'Arc Knight', codey: 'Codey' };
-const VOICE = { MADMAN: 'Madman', NIKOLI: 'Nikoli', STRANGER: 'Mentoras', DARIUS: 'Darius', JAEGER: 'Jaeger', ARC_KNIGHT: 'Arc Knight', OSRIC: 'Osric', GARRICK: 'Garrick', KAGEROU: 'Kagerou' };
+const VOICE = { MADMAN: 'Madman', MAGIC_ADDICT: 'Magic addict', NIKOLI: 'Nikoli', STRANGER: 'Mentoras', DARIUS: 'Darius', JAEGER: 'Jaeger', ARC_KNIGHT: 'Arc Knight', OSRIC: 'Osric', GARRICK: 'Garrick', KAGEROU: 'Kagerou' };
 /* a picture's own name, where its file's says little */
 const NAMES = { encounter_hooded_stranger: 'Mentoras, in his workshop', nightbladeHeroPortrait: 'Nightblade', warlordHeroPortrait: 'Warlord', jaegerShackledBattle: 'Jaeger, shackled', objHallsHatch: 'Iron hatch, shut', objHallsForge: 'Great forge', objHallsCistern: 'Old cistern', objMaulwurf: 'The Maulwurf',
     warConstructPortrait: 'Cursed Panzerian Armor', panzerkamferPortrait: 'War beast', poses_outpost: ['Outpost, the gate', 'Outpost, the horn', 'Outpost, the breach', 'War beast, dead', 'Iron hatch, open'],
