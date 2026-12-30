@@ -24,7 +24,7 @@ export const VOICED = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],   // the prisoners of the convoy (and the narrator, where the player looks at something)
     hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act III's council: Nikoli speaks in its council_*_n1 stages)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
-    act_two: [[/^long_dark$|^truth$/, 'DARIUS']],
+    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING']],
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // act 3: _m1 / _m2 stages are Mentoras, _j1 / _j2 Jaeger
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // the same stages as nikoli: the same clips
     brothers_won: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
@@ -62,7 +62,7 @@ export const VOICED = {
     aftermath: [[/./, 'SURVIVOR']],                 // the legionary left standing
     wounded_mutt: [], bear_patrol: [], bonfire: [], wild_hunt: [], treasure_chest: [], strange_obelisk: [], iron_chest: [], tracks_in_the_snow: [], codey_cape: [],
     quicksand: [], cyclone: [], cyclone_heart: [], ruined_carriage: [], ruined_carriage_cleared: [], peculiar_scarecrow: [], old_gravestone: [],
-    hermits_fire: [], iced_patrol: [], under_the_ice: [], lamp_in_the_dark: [], webbed_chest: [], webbed_chest_won: [],
+    hermits_fire: [[/./, 'HERMIT']], iced_patrol: [], under_the_ice: [], lamp_in_the_dark: [[/./, 'LOST_MINER']], webbed_chest: [], webbed_chest_won: [],
     cave_in: [], arrow_trap: [], pit_trap: [], swinging_axes: [], catacomb_vault_door: [], infernus_sentinel: [], infernus_sentinel_fallen: [],
     shackled_betrayal: [], shackled_betrayal_end: []   // the narrator only (the carriage's journal and the sentinel's last whisper are read by him)
 };
@@ -72,7 +72,7 @@ export const SPEAKERS = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],
     hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act III's council: Nikoli speaks in its council_*_n1 stages)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
-    act_two: [[/^long_dark$|^truth$/, 'DARIUS']],     // his own words: in the vision of his life, and as he dies
+    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING']],     // his own words: in the vision of his life, and as he dies
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
     brothers_won: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
@@ -92,7 +92,9 @@ export const SPEAKERS = {
     amputator_osric: [[/./, 'OSRIC']],
     amputator_garrick: [[/./, 'GARRICK']],
     amputator_garrick_fallen: [[/./, 'GARRICK']],
-    kagerou: [[/./, 'KAGEROU']]
+    kagerou: [[/./, 'KAGEROU']],
+    hermits_fire: [[/./, 'HERMIT']],          // the old man by the fire that gives no heat
+    lamp_in_the_dark: [[/./, 'LOST_MINER']]   // the man counting in the dark
 };
 
 export function speakerOf(encounterId, stageId) {

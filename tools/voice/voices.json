@@ -134,7 +134,11 @@
         "He nods, and looks out at the dunes.": "[quiet, wistful] He nods, and looks out at the dunes.",
         "The tracks end here. Half-buried in the sand lies part of a black cape, torn away and stiff with dried blood. There is no one else.": "[low, grim] The tracks end here. Half-buried in the sand lies part of a black cape, torn away and stiff with dried blood. [pause] [quiet, bleak] There is no one else.",
         "You take the cloth.": "[quiet] You take the cloth.",
-        "You wrap it again and put it away. The hooded man will want to see this.": "[low, careful] You wrap it again and put it away. [quiet, resolute] The hooded man will want to see this."
+        "You wrap it again and put it away. The hooded man will want to see this.": "[low, careful] You wrap it again and put it away. [quiet, resolute] The hooded man will want to see this.",
+        "It smells you.": "[whispering, tense] It smells you.",
+        "A smile. Straight, even teeth.": "[low, uneasy] A smile. Straight, even teeth.",
+        "Below, they remember.": "[whispering, dying breath] Below, they remember.",
+        "A skull. Steps, going down.": "[low, slow] A skull. Steps, going down."
       }
     },
     "STRANGER": {
@@ -522,6 +526,49 @@
       "model": "eleven_v3",
       "settings": {
         "stability": 0.0
+      }
+    },
+    "HERMIT": {
+      "id": "8JCUMl9Ev0c6NwL19LvI",
+      "name": "Alistair Fox - Wizened Storyteller: the old hermit by the fire that gives no heat (encounters/snowAndCaves.js): weathered, slow and gentle, the cold in his breath",
+      "model": "eleven_v3",
+      "settings": {
+        "stability": 0.5
+      },
+      "directions": {
+        "Forty winters. It was warm, the first night.": "[quiet, frail, shivering breath] Forty winters. [wistful] It was warm, the first night.",
+        "I felt that. I did.": "[breathless, moved] I felt that. [softly] I did.",
+        "Take it. I only kept it to have something to keep.": "[gently, tired] Take it. I only kept it to have something to keep.",
+        "Of what I would not let go.": "[slow, rueful, quiet] Of what I would not let go.",
+        "Did you come to sit,": "[quiet, not looking up] Did you come to sit,",
+        "or to see what I have?": "[colder, wary] or to see what I have?"
+      }
+    },
+    "LOST_MINER": {
+      "id": "dECN2Xnf13Uyw6ywmPqz",
+      "name": "Cedric M - Low-Energy Sad Man: the man in the dark who has counted since the tunnel fell in, sure that his lamp is lit (encounters/snowAndCaves.js): flat, patient, emptied out",
+      "model": "eleven_v3",
+      "settings": {
+        "stability": 0.5
+      },
+      "directions": {
+        "Four hundred and nine. Four hundred and ten.": "[flat, hushed, counting slowly] Four hundred and nine. ... Four hundred and ten.",
+        "Oh. They stopped digging, then.": "[small, stunned] Oh. [quietly] They stopped digging, then.",
+        "They said to count, and they would be through before a thousand.": "[calm, trusting, hollow] They said to count, and they would be through before a thousand.",
+        "Four hundred and thirty.": "[flat, hushed, counting slowly] Four hundred and thirty.",
+        "Who put it out?": "[confused, frightened] Who put it out?",
+        "Who put it OUT?": "[screaming, panicked] Who put it OUT?"
+      }
+    },
+    "KING": {
+      "id": "LvmvHEBEmMJBJw9UuhwO",
+      "name": "Eldrin - Wise Epic Fantasy Narration Storyteller: the king of Altus, in the vision of Darius's life (story/actTwo.js): deep, grave, unhurried",
+      "model": "eleven_v3",
+      "settings": {
+        "stability": 0.5
+      },
+      "directions": {
+        "Keep it safe until I return.": "[grave, low, trusting] Keep it safe until I return."
       }
     }
   }
