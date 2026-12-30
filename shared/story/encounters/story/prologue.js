@@ -30,13 +30,14 @@ export const prologue = {
     background: "blightedMarchBattleNightBg",   // the Blighted March by night, whatever the hour and place of the new world
     weather: "thunderstorm",                    // and the March's storm, which never ends
     tone: "cold",
+    bed: "prologueMarch",                       // the march, under the rain, until they are gone
     initialStage: "iron",
     stages: {
         iron: {
             displayText: "Shackled",
             scene: { beat: "enter", hold: 12, shows: "An empty road by night, from above. Two hollow legionaries come down it, then the madmen and magic addicts chained behind them, more legionaries at their sides, and you in the line" },
             bgm: "plainsBgmDay",
-            ambience: "prologueMarchWind",   // the march, with the wind under it: it lasts until they are gone
+            ambience: "weatherRain",   // the storm, as on the map, all the way through (its thunder comes with its lightning: prologueMarch.js)
             text: "",
             decisions: [go("Look at the man in front of you.", "mad_turn"), go("Look ahead.", "the_guards")]
         },
@@ -100,8 +101,7 @@ export const prologue = {
 
         the_chain: {
             displayText: "The Chain",
-            scene: { beat: "snap", at: 3.4, sfx: "chainSnap", hold: 6.5, shows: "The music stops. The chain between you and the dead man starts to glow, and breaks by itself. You stand still; they walk on" },
-            bgm: "none",
+            scene: { beat: "snap", at: 3.4, sfx: "chainSnap", hold: 6.5, shows: "The chain between you and the dead man starts to glow, and breaks by itself. You stand still; they walk on" },
             text: "",
             decisions: [go("Stand still.", "left_behind"), go("\"Wait!\"", "left_behind")]
         },
@@ -115,7 +115,7 @@ export const prologue = {
             displayText: "Awake",
             tone: "warm",
             scene: { beat: "alone", sfx: "heartbeat", at: 0.5, hold: 4, shows: "The last of them walk into the dark. You are alone on the road, the broken chain hanging from your shackles" },
-            ambience: "prologueWind",
+            bed: "none",
             text: "",
             decisions: [{ text: "\"What happened to me?\"", outcomes: [{ weight: 1, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
         }

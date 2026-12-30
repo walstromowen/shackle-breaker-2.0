@@ -10,6 +10,7 @@ export class EncounterModel {
         this.weather = definition.weather || null;         // a sky of its own over that place (battleWeather.js BATTLE_WEATHER id), drawn behind the words
         this.background = definition.background || null;   // the place behind every stage, wherever it is played (a stage's own background wins)
         this.ambience = definition.ambience || null;       // a looping bed that starts with the encounter (a stage's own ambience wins)
+        this.bed = definition.bed || null;                 // and a second one under it (getBed)
         this.stages = definition.stages;
         this.context = context;
         // initialStage may be a function of the game's state (the Hooded Stranger: what he says first depends on the player's quests)
@@ -58,6 +59,9 @@ export class EncounterModel {
         const stage = this.getCurrentStage();
         return stage ? leftPicture(stage.left) : null;
     }
+
+    /** A second loop under the stage's ambience (`bed`, on a stage or on the whole encounter; 'none' for silence): SceneManager.resolveNightBed. */
+    getBed() { const s = this.getCurrentStage(); return (s && s.bed) || this.bed || null; }
 
     getBgm() {
         const stage = this.getCurrentStage();

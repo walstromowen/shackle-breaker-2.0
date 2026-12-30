@@ -20,7 +20,7 @@ const SPEED = 42, STEP_FPS = 8.6;                        // map pixels a second,
 const DOWN = 0, UP = 2, WALK = 4;                        // rows of a map sprite's sheet (64 px cells, 8 a row): standing down, up; the walk is four rows on
 const FEET = 52;                                         // the ground line in a 64 px cell
 const CURSE = '150, 240, 190';
-const LAMP = { hasLight: true, radius: 5, color: '255, 200, 100', maxAlpha: 0.7, flickerAmp: 0.1 };           // the light the player has about them on the map
+const LAMP = { hasLight: true, radius: 4, color: '255, 200, 100', maxAlpha: 0.5, flickerAmp: 0.1 };           // the light the player has about them on the map
 const IRONS = { hasLight: true, radius: 2.4, color: CURSE, tint: 0.8, maxAlpha: 0.45, flickerAmp: 0.3 };   // and the glow of a legionary's shackles
 
 /* the convoy: x from the middle of the road, `row` how many men ahead of the player */
@@ -124,7 +124,7 @@ export class ConvoyScene {
         for (const g of this.glows) this.light(ctx, ...g);
         this.drawSparks(ctx);
         const { beat, t = 0, at = 0 } = this.scene, f = beat === 'snap' && t >= at ? 1 - clamp01((t - at) / 0.5) : 0;
-        if (f > 0) { ctx.globalAlpha = f * 0.7; ctx.fillStyle = `rgb(${CURSE})`; ctx.fillRect(0, 0, w, h); }
+        if (f > 0) { ctx.globalAlpha = f * 0.25; ctx.fillStyle = `rgb(${CURSE})`; ctx.fillRect(0, 0, w, h); }
         if (alpha < 1) { ctx.globalAlpha = 1 - alpha; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
         ctx.restore();
         return true;

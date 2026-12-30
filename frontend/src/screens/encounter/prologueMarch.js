@@ -92,7 +92,7 @@ export class PrologueMarch {
     passAt() { return null; }
 }
 
-const NIGHT = { r: 14, g: 19, b: 38, a: 0.6 };           // the night of the map in a storm, but not so black that the convoy is lost in it
+const NIGHT = { r: 15, g: 15, b: 20, a: 1 };             // the map's own night (TimeSystem's palette): black, but for the lights that are carried through it
 const STORM = { id: 'THUNDERSTORM', visualEffect: 'particle_rain', intensity: 1 };
 
 /** The overworld's picture of it, by renderers of the overworld's own kinds, made for this (SceneManager: `makeRenderers()` gives { config, map, rain, night }, the
@@ -106,9 +106,9 @@ export class MarchMap {
         this.clock = 0;
     }
     /** what the storm's renderers read off the world, while they work */
-    inStorm(work, weather = STORM) {
+    inStorm(work) {
         const w = gameState.world, was = [w.currentWeather, w.isInterior, w.currentBiome];
-        w.currentWeather = weather; w.isInterior = false; w.currentBiome = 'CAPITAL_BLIGHT';
+        w.currentWeather = STORM; w.isInterior = false; w.currentBiome = 'CAPITAL_BLIGHT';
         try { work(); } finally { [w.currentWeather, w.isInterior, w.currentBiome] = was; }
     }
     update(dt, x, y) { this.clock += dt; if (dt > 0) this.inStorm(() => this.rain.update(dt, { x: x * this.map.resScale, y: y * this.map.resScale })); }
@@ -121,7 +121,7 @@ export class MarchMap {
         map.renderTerrainPass(this.march, view, bounds, this.clock);
         map.renderSortedPass(this.march, view, bounds, walkers, this.clock, 1);
         this.inStorm(() => this.rain.render(map.ctx, view, this.clock));
-        this.inStorm(() => this.night.render(map.ctx, NIGHT, view, walkers, [], this.march, 1), null);   // (NIGHT has the storm's dark in it)
+        this.inStorm(() => this.night.render(map.ctx, NIGHT, view, walkers, [], this.march, 1));
         map.drawLightning();
     }
 }

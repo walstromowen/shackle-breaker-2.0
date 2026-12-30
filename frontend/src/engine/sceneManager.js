@@ -302,6 +302,7 @@ export class SceneManager {
      *  out on the map: indoors, in an encounter and in a fight it is quiet. */
     resolveNightBed(targetScene) {
         if (['party', 'character_summary', 'level_up', 'shop', 'workshop', 'saves', 'settings', 'trade'].includes(targetScene)) return null;
+        if (targetScene === 'encounter') return this.encounterController?.model?.getBed?.() || 'none';   // (an encounter's own second bed: the convoy's march under the rain)
         if (targetScene !== 'overworld' || !this.worldManager || !gameState.world || gameState.world.isInterior) return 'none';
         const biome = this.worldManager.getBiomeAt(gameState.player.col, gameState.player.row);
         const weather = gameState.world.currentWeather && gameState.world.currentWeather.id;
@@ -1301,7 +1302,7 @@ export class SceneManager {
 
     update(dt) {
         multiplayerSession.update(dt);   // positions, the clock and saves go on under menus and tip cards too
-        if (this.currentScene === 'overworld') this._updateNightBed(dt);
+        if (this.currentScene === 'overworld' || this.currentScene === 'encounter') this._updateNightBed(dt);
         if (multiplayerSession.active) multiplayerSocial.update(dt);
         let click = this.input.getAndResetClick();
         let rightClick = this.input.getAndResetRightClick();
