@@ -118,7 +118,7 @@ test('the cave he marks: the nearest plains cave with room for its altar, pinned
             const H = encounterDefinitions.hooded_stranger;
             gameState.quests.completed = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7'];
             assert.equal(H.initialStage(), 'waiting_shackled8', 'Darius not yet counted: the reminder');
-            assert.match(H.stages.turnin_shackled8.text, /^The workshop is cold\..*"So the Groveler is dead, then\?"$/);
+            assert.match(H.stages.turnin_shackled8.text, /^"So the Groveler is dead, then\?"$/);
             assert.match(H.stages.stone_given.text, /Meet me in the sands/);
             w.strangerDesertHome = null;
         });
@@ -130,7 +130,7 @@ test('the cave he marks: the nearest plains cave with room for its altar, pinned
 
 test('at the altar he asks for the stone: given, Darius never feels its light and fights as he is; kept, he fights blessed, his magic strengthened', async () => {
     const H = encounterDefinitions.hooded_stranger, A = encounterDefinitions.mysterious_altar;
-    assert.match(H.stages.waiting_shackled8.text, /sheaths his blade.*Do you have the stone\?/);
+    assert.match(H.stages.waiting_shackled8.text, /Do you have the stone\?/);
     const [has, lacks] = H.stages.waiting_shackled8.decisions;
     assert.equal(has.conditions[0].type, 'has_item');
     assert.equal(lacks.conditions[0].type, 'lacks_item');

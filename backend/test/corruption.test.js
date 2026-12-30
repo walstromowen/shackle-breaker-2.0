@@ -238,7 +238,7 @@ test('the Shackling reads as a party noticing erratic behaviour: no time of day,
     const words = JSON.stringify(enc).toLowerCase();
     assert.ok(!words.includes('small hours'));
     assert.ok(!words.includes('holding them down') && !words.includes('holding something up'));
-    assert.ok(/twitch|muttering|erratic|not been right/.test(enc.stages.awake.text.toLowerCase()), 'the party has noticed something is off');
+    assert.ok(enc.stages.awake.play.some(([, who, verb]) => who !== 'camera' && ['shake', 'mark', 'glow'].includes(verb)), 'the party sees that something is off');
 });
 
 test('the betrayal encounter: every stage it names exists, it ends in a fight against the shackled member, and the aftermath is registered', () => {
@@ -395,10 +395,10 @@ test('the act 2 story hints at the dark truth through Darius, and never explains
     const enc = encounterDefinitions.act_two;
     assert.equal(enc.title, 'A Dark Truth');
     const all = Object.values(enc.stages).map(s => s.text).join(' ');
-    assert.match(all, /Darius/, 'it is his story');
+    assert.ok(enc.cast.darius || enc.cast.young, 'it is his story');
     assert.match(enc.stages.truth.text, /"It was never the stone[^"]*It always counts\."/, 'the truth only as his last words');
     assert.doesNotMatch(all, /magic|every spell|price|cost/i, 'the narrator explains nothing');
-    assert.match(enc.stages.iron.text, /shackles are warm/, 'the player feels it in their own iron');
+    assert.ok(enc.stages.iron.play.some(([, who, verb]) => who === 'hero' && verb === 'glow'), 'the player feels it in their own iron');
     for (const [id, s] of Object.entries(enc.stages)) assert.doesNotMatch(s.text, /corruption/i, `${id}: told as a story, the word is left to the screens`);
     assert.doesNotMatch(all, /moon/i, 'no blood moon in it');
     assert.ok(!QuestDefinitions.act2_red_moon, 'no quest of that name: the next step is the hooded man in the sands');

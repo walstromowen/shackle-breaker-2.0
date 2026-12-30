@@ -201,12 +201,18 @@ export const hoodedStranger = {
     personal: false,   // met together: see the note at the top
     tone: "cold",
     initialStage: opening,
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        stranger: { met: true, sprite: "hoodedStrangerSprite", at: [2, 0] },
+        codey: { find: ["CODEY_NPC", "CODEY_NPC_RIGHT", "CODEY_NPC_WOUNDED"], sprite: "nightbladeHeroSprite", at: ["stranger", 0, -2], out: true },
+        nikoli: { find: ["NIKOLI_NPC", "NIKOLI_NPC_WATCHING", "NIKOLI_NPC_REUNION"], sprite: "warlordHeroSprite", at: ["stranger", -1, 2], out: true }
+    },
     stages: {
         // ---- the first meeting: he takes the player for one more doomed man, and is sorry for it ----
-        meet: stage("A hooded man leans against the workbench. He looks at your wrists before he looks at your face, and something in his own face closes.",
-            next("meet_2")),
+        meet: stage("",
+            next("meet_2"), { scene: { hold: 3.6, auto: true }, play: [[0, "camera", "on", "stranger"], [0.6, "stranger", "look", "hero"], [0.9, "stranger", "mark", "!"], [1.6, "stranger", "walk", "hero"], [2.6, "stranger", "mark", "..."]] }),
         meet_2: stage("[weary chuckle] \"No lock, I take it? Neither does mine. It seems we share the same fate.\"",
-            next("meet_3")),
+            next("meet_3"), { play: [[0, "stranger", "look", "hero"]] }),
         meet_3: stage("\"Forgive me, I am rather pessimistic these days, yet we all end up laughing sooner or later.\"",
             next("meet_4")),
         meet_4: stage("\"If you are looking for help, I have none to offer other than this: you won't survive long with garb like that.\"",
@@ -215,7 +221,7 @@ export const hoodedStranger = {
         meet_5: stage("\"Take what you like and fashion yourself something useful in the back. My shop is your shop.\" [weary chuckle] \"It wasn't mine to begin with.\"",
             [garb("Iron", "iron ingots and fur, for the anvil", "stranger_garb_iron", gift('iron')),
              garb("Cloth", "linen and cotton, for the tailor's bench", "stranger_garb_cloth", gift('cloth')),
-             garb("Leather", "leather and fur, for the tailor's bench", "stranger_garb_leather", gift('leather'))]),
+             garb("Leather", "leather and fur, for the tailor's bench", "stranger_garb_leather", gift('leather'))], { play: [[0, "stranger", "look", "away"], [1.4, "stranger", "look", "hero"]] }),
 
         // ---- shackled1 (Our Neighbors): the player comes back, still determined; he sends them to meet the madmen ----
         waiting_garb: stage("\"The bench is in the back. Go on. I will still be here, sadly.\"", [leave()]),
@@ -227,7 +233,7 @@ export const hoodedStranger = {
         offer_shackled1_3: stage("\"We are not the first, you and I.\" [pause] \"Perhaps it is time to acquaint you with our neighbors.\"", next("give_shackled1")),
         give_shackled1: give("shackled1", "\"And when you do,\" [pause] \"make it quick.\""),
         ...waiting('shackled1', "\"I'm not quite fond of the neighbors, though I must admit they seem overly fond of me.\""),
-        turnin_shackled1: turnIn("shackled1", "He looks at your wrists, then at your face. Longer, this time.", "lore_shackled1"),
+        turnin_shackled1: turnIn("shackled1", "", "lore_shackled1", { scene: { hold: 2.6, auto: true }, play: [[0, "stranger", "look", "hero"], [0.6, "stranger", "mark", "..."], [1.4, "stranger", "walk", "hero"]] }),
         lore_shackled1: stage("\"...You are still yourself. Most are not, by now.\"", next("lore_shackled1_2")),
         lore_shackled1_2: stage("\"Strange, isn't it? How the shackles seem familiar by now.\" [pause] \"Some would even say ...comforting.\"", next("lore_shackled1_3")),
         lore_shackled1_3: stage("[dry chuckle] \"Never mind that. So you met the neighbors? Lively company, are they not?\"", next("lore_shackled1_4")),
@@ -261,29 +267,29 @@ export const hoodedStranger = {
             ] }]
         }]),
         // the stone shown: the first he knows of it being found
-        lore_shackled7: stage("You move your hand to reach for the discovery in your pocket. In doing so, the hooded man's expression tenses.", next("lore_shackled7_2")),
+        lore_shackled7: stage("", next("lore_shackled7_2"), { scene: { hold: 2.6, auto: true }, play: [[0, "hero", "walk", "stranger"], [0.8, "hero", "glow", "255, 170, 90", 2], [1.2, "stranger", "mark", "!"], [1.3, "stranger", "back", [3, 0]]] }),
         lore_shackled7_2: stage("[seriously] \"What did you find?\"", next("lore_shackled7_3")),
-        lore_shackled7_3: stage("You reveal a rock from your clenched fist, slightly larger than the palm of your hand. It gives off a slight glow, humming softly in an otherworldly way.", next("lore_shackled7_4")),
+        lore_shackled7_3: stage("", next("lore_shackled7_4"), { scene: { hold: 3, auto: true }, play: [[0, "hero", "sfx", "obeliskHum", 0.7], [0, "hero", "glow", "255, 170, 90", 8], [1.2, "stranger", "shake", 0.6], [1.6, "stranger", "walk", "hero"]] }),
         lore_shackled7_4: stage("\"That... can't be...\"", next("knight_at_gate")),
-        knight_at_gate: stage("He stops in the middle of a word. His head turns toward the door, and he goes very still, listening. [pause 2] [with haste] \"Someone is at the gate.\" [pause] \"...Prepare yourself.\"", [leave("Leave.")], { bgm: "none" }),   // the music cuts out as he listens
+        knight_at_gate: stage("[with haste] \"Someone is at the gate.\" [pause] \"...Prepare yourself.\"", [leave("Leave.")], { bgm: "none", play: [[0, "stranger", "look", "DOWN"], [0.2, "stranger", "mark", "!"], [1.6, "stranger", "look", "hero"]] }),   // the music cuts out as he listens
 
         // ---- shackled8: Darius, once you have killed the King's knight at his gate ----
         knight_waits: stage("\"He is still out there. The gate is the only way out.\"", [{ text: "Leave.", outcomes: [{ weight: 100, results: [
             { type: "START_QUEST", payload: { questId: "shackled_knight" } }, { type: "END_ENCOUNTER", payload: null }] }] }]),
         // the old saves' way to Darius (the knight killed before the scene after his fight existed: arcKnight.js fallen_m1 .. m4 gives it there)
         ...offer('shackled8'),
-        give_shackled8: stage(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [...GO_TO_THE_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }]),
+        give_shackled8: stage(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [...GO_TO_THE_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }], { play: [[0, "stranger", "mark", "..."]] }),
         // found at the altar (shackled_altar handed in, which gives shackled8, Darius): the same question as every later visit there
-        meet_altar: stage("The hooded man sheaths his blade as you approach. \"Do you have the stone?\"", [
+        meet_altar: stage("\"Do you have the stone?\"", [
             { text: "Continue.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
             { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }
-        ]),
+        ], { play: [[0, "stranger", "sfx", "unsheathSwordSfx", 0.35], [0, "stranger", "look", "hero"], [0.4, "hero", "walk", "stranger"]] }),
         // at the altar (he went ahead: interiorFactory.js strangerAtAltar): the stone, and his plan for it. Kept, Darius feels its light and
         // fights with it in him; given, he never feels it and only turns on you (mysteriousAltar.js STONE_BUFFS, darius_turns)
-        waiting_shackled8: stage("The hooded man sheaths his blade as you approach. \"Do you have the stone?\"", [
+        waiting_shackled8: stage("\"Do you have the stone?\"", [
             { text: "Continue.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
             { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }
-        ]),
+        ], { play: [[0, "stranger", "sfx", "unsheathSwordSfx", 0.35], [0, "stranger", "look", "hero"], [0.4, "hero", "walk", "stranger"]] }),
         waiting_shackled8_2: stage("\"Good, do not take it out. I did not want to come here, but we need a distraction if we are to escape.\"", next("waiting_shackled8_3")),
         waiting_shackled8_3: stage("\"Give me the stone, and put an end to Darius's groveling.\"", [
             { text: "Give him the stone.", outcomes: [{ weight: 100, results: [
@@ -292,21 +298,21 @@ export const hoodedStranger = {
                 { type: "ADVANCE_STAGE", payload: { stageId: "stone_given" } }
             ] }] },
             { text: "Keep the stone.", outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "stone_given" } }] }] }
-        ]),
+        ], { play: [[0, "stranger", "look", "away"], [1, "stranger", "look", "hero"]] }),
         // the stone given (or kept: either way it is up to you now): Darius is yours, and he goes on ahead to the desert; he leaves no word
         // behind (no note in his workshop: the player may well wonder whether he was tricked), and is next met in a desert fort's crafting
         // tent (interiorFactory.js workshopResident), where Darius is handed in to him (turnin_shackled8)
         stone_given: stage("\"Go, put an end to it. Meet me in the sands.\"", [leave("Leave.")]),
         // met in the desert, the first time he is met there (he went on ahead after the altar): "Meet Me in the Sands" handed in (and Darius, for a
         // save from before that step finished by itself), then on into the search for Codey
-        turnin_shackled8: stage("The workshop is cold. The hooded man sits against a dead forge. He does not look surprised to see you. \"So the Groveler is dead, then?\"", [{
+        turnin_shackled8: stage("\"So the Groveler is dead, then?\"", [{
             text: "Continue.",
             outcomes: [{ weight: 100, results: [
                 { type: "COMPLETE_QUEST", payload: { questId: "shackled8", force: true } },
                 { type: "COMPLETE_QUEST", payload: { questId: "shackled_sands", force: true } },
                 { type: "ADVANCE_STAGE", payload: { stageId: "desert_meet_2" } }
             ] }]
-        }], { ambience: "none" }),
+        }], { ambience: "none", play: [[0, "camera", "on", "stranger"], [0, "stranger", "kneel"], [0.6, "hero", "walk", "stranger"], ["+0.2", "stranger", "rise"]] }),
 
         // ---- every step handed in, still act 1 (a party's world where the Groveler still kneels) ----
         after_darius: stage("\"Whatever that stone held back, it is loose now. You feel it in the iron.\"", next("after_darius_2")),
@@ -317,13 +323,13 @@ export const hoodedStranger = {
         // ---- the first visit (after the hand-in, turnin_shackled8): the quiet voices, and Codey ----
         desert_meet_2: stage("\"He won't be missed. Nevertheless, his death will distract the realm.\"", next("desert_fort")),
         // "Unwelcome Company" (stranger_fort): the legionaries still walking the fort, every one inside its walls killed (shared/story/hunts.js), then Codey
-        desert_fort: stage("[glancing at the tent flap] \"Before anything else. The legionaries out there still walk this fort as though it were theirs. They have not found me yet.\"", next("desert_fort_2")),
+        desert_fort: stage("[glancing at the tent flap] \"Before anything else. The legionaries out there still walk this fort as though it were theirs. They have not found me yet.\"", next("desert_fort_2"), { play: [[0, "stranger", "look", "DOWN"], [1, "stranger", "look", "hero"]] }),
         desert_fort_2: stage("\"I would rather they never do. Clear them out, every one inside these walls. Then we talk.\"", [{
             text: "\"Consider it done.\"",
             outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "stranger_fort" } }, { type: "END_ENCOUNTER", payload: null }] }]
         }]),
         ...waiting('stranger_fort', "[quietly] \"They are still out there. I can hear their boots.\""),
-        turnin_stranger_fort: turnIn("stranger_fort", "The fort is quiet when you step back into the tent. He has heard it too.", "lore_stranger_fort"),
+        turnin_stranger_fort: turnIn("stranger_fort", "", "lore_stranger_fort", { scene: { hold: 2, auto: true }, play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
         lore_stranger_fort: stage("\"Good.\" [pause] \"Now. The reason I came.\"", next("desert_meet_3")),
         desert_meet_3: stage("\"I need someone found, a young Namuh.\"", next("desert_meet_4")),
         // the tracks from the gate to the nearest sand cave (codey_cape: WorldManager.noticeCodeyTracks), a strip of his cape in it
@@ -333,21 +339,21 @@ export const hoodedStranger = {
         ]),
         desert_who: stage("\"A former adversary, now a friend. It is a complicated relationship, though he has my respect.\"", [LOOK_FOR_HIM]),
         ...waiting('codey_cape', "\"He should not be far. Look outside the gate.\""),
-        turnin_codey_cape: stage("You lay a strip of black cloth before him, stiff with dried blood. He studies it, then sets it down.", [{
+        turnin_codey_cape: stage("", [{
             text: "Continue.",
             outcomes: [{ weight: 100, results: [
                 { type: "REMOVE_ITEM", payload: { itemId: "codey_cape_scrap", qty: 1 } },
                 { type: "COMPLETE_QUEST", payload: { questId: "codey_cape" } },
                 { type: "ADVANCE_STAGE", payload: { stageId: "lore_codey_cape" } }
             ] }]
-        }]),
+        }], { scene: { hold: 3, auto: true }, play: [[0, "hero", "walk", "stranger"], [0.9, "hero", "sfx", "pickupSound", 0.5], [1, "stranger", "mark", "!"], [1.8, "stranger", "mark", "..."]] }),
         lore_codey_cape: stage("\"Blood.\" [pause] \"Not his.\" [pause] \"And fresh.\"", next("give_codey1")),
         ...offer('codey1'),
         give_codey1: give("codey1", "\"Sand stalkers. They must be close. Find them quickly.\"", "\"I'll find him.\""),
 
         // ---- codey1: the sand stalkers ----
         ...waiting('codey1', "\"The stalkers. Go.\""),
-        turnin_codey1: turnIn("codey1", "You tell the man of your encounter with the stalkers.", "lore_codey1"),
+        turnin_codey1: turnIn("codey1", "", "lore_codey1", { scene: { hold: 2.4, auto: true }, play: [[0, "hero", "walk", "stranger"], [0.8, "hero", "mark", "..."], [1.6, "stranger", "mark", "?"]] }),
         lore_codey1: stage("\"So he is still hidden from us.\" [pause] [inquisitively, as if realizing something] \"Perhaps literally.\"", next("lore_codey1_2")),
 
         // ---- codey3: the miragewrights (and, waiting in the open sand, the Dry Kraken) ----
@@ -361,14 +367,15 @@ export const hoodedStranger = {
         // the reunion: Codey is back (the Dry Kraken is dead). The one time his grief slips out.
         // (handing it in also tells the world Codey is back: codey_back, below in codey_back's button)
         // the player has only seen the man in black, in the kraken's grip: the hooded man names him (codey_intro) before anyone calls him Codey
-        turnin_codey3: turnIn("codey3", "He is on his feet before you are through the door. The man in black from the desert is already here. Neither goes to the other. They stand across the room like two soldiers deciding whether to salute.", "codey_intro", { image: CODEY_IMG, ambience: "none" }),
-        codey_intro: stage("[flatly] \"Codey.\" [pause] He says it to the man in black, not to you. Then, without looking away: \"The one I sent you for. Codey.\"", next("codey_back"), { image: CODEY_IMG }),
-        codey_back: stage("Codey strikes his fist twice against his chest. The old man returns it, stiffly, as if his arm has forgotten how. \"You took your time.\"",
-            [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "codey_back" } }, { type: "ADVANCE_STAGE", payload: { stageId: "codey_back_2" } }] }] }], { image: CODEY_IMG }),
-        codey_back_2: stage("Codey looks annoyed, motions quickly with his hands and takes a seat angrily.", next("codey_back_3")),
-        codey_back_3: stage("[talking to the player now] \"...You... came back!\" [pause] [annoyed] \"Unlike someone else.\"", next("codey_back_4")),
+        turnin_codey3: turnIn("codey3", "", "codey_intro", { image: CODEY_IMG, ambience: "none", scene: { hold: 3.4, auto: true },
+            play: [[0, "codey", "show"], [0, "codey", "look", "stranger"], [0, "stranger", "look", "codey"], [0.6, "camera", "on", "codey"], [2.2, "camera", "on", "stranger"]] }),
+        codey_intro: stage("[flatly] \"Codey.\" [pause] \"The one I sent you for. Codey.\"", next("codey_back"), { image: CODEY_IMG, play: [[0, "camera", "on", "all"], [0, "codey", "show"], [0, "stranger", "look", "codey"], ["+0.1", "codey", "look", "stranger"]] }),
+        codey_back: stage("\"You took your time.\"",
+            [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "codey_back" } }, { type: "ADVANCE_STAGE", payload: { stageId: "codey_back_2" } }] }] }], { image: CODEY_IMG, play: [[0, "codey", "show"], [0, "codey", "look", "stranger"], [0.4, "codey", "sfx", "punchSfx", 0.35], [0.4, "codey", "hop"], [0.9, "codey", "sfx", "punchSfx", 0.35], [0.9, "codey", "hop"], [1.8, "stranger", "sfx", "punchSfx", 0.25], [1.8, "stranger", "hop"]] }),
+        codey_back_2: stage("", next("codey_back_3"), { scene: { hold: 2.8, auto: true }, play: [[0, "camera", "on", "codey"], [0, "codey", "show"], [0.2, "codey", "mark", "anger"], [0.8, "codey", "shake", 0.8], [1.8, "codey", "look", "away"]] }),
+        codey_back_3: stage("[talking to the player now] \"...You... came back!\" [pause] [annoyed] \"Unlike someone else.\"", next("codey_back_4"), { play: [[0, "stranger", "look", "hero"], ["+0", "stranger", "look", "codey"]] }),
         // his name, at last: from here on the player knows him as Mentoras (NAMED)
-        codey_back_4: named("\"Thank you... I mean it...\" [uncomfortably] \"My name is Mentoras, by the way.\" [pause] \"You can call me that.\"", next("codey_back_5")),
+        codey_back_4: named("\"Thank you... I mean it...\" [uncomfortably] \"My name is Mentoras, by the way.\" [pause] \"You can call me that.\"", next("codey_back_5"), { play: [[0, "stranger", "walk", "hero"]] }),
         // act 3 (the Kraken dead): he and Codey leave the sands for his camp by a Panzerian outpost (WorldManager.noticeMentorasCamp)
         codey_back_5: named("\"We are done with these sands. There is a Panzerian outpost in the snowy mountains. Meet me at the tent outside its walls. Look for the fire.\"",
             [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "mentoras_camp" } }, { type: "END_ENCOUNTER", payload: null }] }] }]),

@@ -38,11 +38,19 @@ export const hermitsFire = {
     initialStage: "discovery",
     tone: "cold",
     ambience: "snowWind",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        old: { picture: { sheet: "sceneHermit", col: 0, row: 0, size: 64 }, at: [3, 0] },
+        fire: { picture: { sheet: "sceneColdfire", col: 0, row: 0, size: 64, frames: 4, fps: 7 }, at: [2, 0] },
+        seat: { here: true, at: [2, 1] }
+    },
     stages: {
         discovery: {
             displayText: "A Light in the Snow",
             image: FIRE,
-            text: "A fire burns on the open slope, with no wood under it and no smoke above. The snow beside it has not melted. An old man sits there with his palms held out to the flames.",
+            text: "",
+            scene: { hold: 1.8 },
+            play: [[0.3, "fire", "glow", "120, 190, 255"], [0.6, "camera", "on", "fire"], [1.2, "hero", "mark", "?"]],
             decisions: [
                 { text: "Sit down beside him.", corruption: -1, outcomes: toStage("beside_him") },
                 check("INT", "Study the fire from a distance.", "intelligence", 11, "cold_fire", "seen"),
@@ -53,7 +61,9 @@ export const hermitsFire = {
         beside_him: {
             displayText: "The Rime Hermit",
             image: HERMIT,
-            text: "His beard is ice to the root. \"Forty winters,\" he says, without looking round. \"It was warm, the first night.\" He makes room for you. There is a frayed iron link round his wrist, and nothing on the end of it.",
+            text: "\"Forty winters. It was warm, the first night.\"",
+            scene: { hold: 1.4 },
+            play: [[0, "hero", "walk", "seat"], [1.2, "hero", "look", "fire"]],
             decisions: [
                 { text: "[Healing Herb] Brew him something hot.", corruption: -3, conditions: [{ type: "has_item", itemId: "healing_herb", qty: 1 }], outcomes: [{ weight: 100, results: [spend("healing_herb"), { type: "ADVANCE_STAGE", payload: { stageId: "something_hot" } }] }] },
                 check("ATN", "Ask what the fire is made of.", "attunement", 12, "the_lesson", "turns_on_you"),
@@ -65,27 +75,35 @@ export const hermitsFire = {
             displayText: "Something Hot",
             tone: "gold",
             image: HERMIT,
-            text: "He holds the cup in both hands until it freezes over, and laughs like a boy. \"I felt that. I did.\" He pushes his bundle across the snow to you. \"Take it. I only kept it to have something to keep.\"",
+            text: "\"I felt that. I did.\" [pause] \"Take it. I only kept it to have something to keep.\"",
+            scene: { hold: 0.8 },
+            play: [[0.2, "hero", "look", "old"], [0.5, "old", "hop"], [0.7, "old", "mark", "heart"]],
             decisions: end("Take it, and wish him well.", loot(2))
         },
         cold_fire: {
             displayText: "A Cold Fire",
             image: FIRE,
-            text: "It is no fire at all, but magic with the warmth gone out of it, feeding on him a little at a time. You mark how it holds its shape. Your own mind feels clearer for it.",
+            text: "It is no fire at all, but magic with the warmth gone out of it, feeding on him a little at a time.",
+            scene: { hold: 1.4 },
+            play: [[0, "hero", "back", [-1, 0]], [0.6, "fire", "glow", "160, 220, 255"], [1, "hero", "mark", "..."]],
             decisions: [{ text: "Go down to him.", outcomes: [{ weight: 100, results: [vitals({ hp: 0, stamina: 0, insight: 25, isPercentageOfMax: true }), { type: "ADVANCE_STAGE", payload: { stageId: "beside_him" } }] }] }]
         },
         the_lesson: {
             displayText: "What It Is Made Of",
             tone: "arcane",
             image: HERMIT,
-            text: "\"Of what I would not let go,\" he says. He closes his fist and the flames lie down like a dog. The cold goes out of your bones, and he looks, for a moment, only tired.",
+            text: "\"Of what I would not let go.\"",
+            scene: { hold: 0.4 },
+            play: [[0.2, "hero", "look", "old"], [1.6, "fire", "glow", "255, 170, 90", 3], [1.8, "party", "glow", "255, 170, 90", 2]],
             decisions: end("Thank him, and go on rested.", vitals({ hp: 25, stamina: 50, insight: 50, isPercentageOfMax: true, target: "entire_party" }))
         },
         seen: {
             displayText: "He Turns His Head",
             sfx: "ambushColdBreath",
             image: HERMIT,
-            text: "You have looked too long. The old man turns his head, and the fire turns with it. \"Did you come to sit,\" he asks, \"or to see what I have?\"",
+            text: "\"Did you come to sit,\" [pause] \"or to see what I have?\"",
+            scene: { hold: 0.8 },
+            play: [[0, "old", "shake", 0.4], [0.2, "old", "mark", "!"], [0.4, "fire", "shake", 1]],
             decisions: [
                 { text: "\"To sit.\"", outcomes: toStage("beside_him") },
                 { text: "Draw your weapon.", corruption: 1, outcomes: toStage("turns_on_you") }
@@ -94,17 +112,19 @@ export const hermitsFire = {
         turns_on_you: {
             displayText: "The Fire Goes Out",
             tone: "blood",
-            effect: "jolt",
-            sfx: "rimeHermitCry",
             bgm: SNOW_BGM,
             image: ASHES,
-            text: "The fire goes out all at once, and the cold it was holding back comes for you. He is already on his feet, and there is nothing of the old man in his eyes.",
+            text: "",
+            scene: { hold: 2.4, auto: true },
+            play: [[0, "hero", "walk", "old"], [0.6, "fire", "gone"], [0.6, "fire", "glow", "0, 0, 0", 0.1], [0.7, "screen", "dark", 0.3, 0.75], [1, "old", "mark", "anger"], [1, "old", "sfx", "rimeHermitCry", 1], [1.2, "camera", "jolt"], [1.4, "hero", "back", [0, 0]]],
             decisions: battle("Defend yourselves!", ["RIME_HERMIT"], SNOW_BGM)
         },
         walk_on: {
             displayText: "The Slope",
             image: FIRE,
-            text: "You go on up the slope. When you look back the light is still there, very small, and he has not moved.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "camera", "on", "fire"], [0.1, "hero", "walk", "off"], [0.2, "party", "walk", "off"]],
             decisions: end("Go on.")
         }
     }
@@ -117,11 +137,19 @@ export const icedPatrol = {
     initialStage: "discovery",
     tone: "cold",
     ambience: "snowWind",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        ice: { picture: { sheet: "sceneIced", col: 0, row: 0, size: 64 }, at: [2, 0] },
+        man: { sprite: "frostbittenWarriorSprite", at: [2, 0], out: true, facing: "UP" },
+        pack: { picture: { sheet: "scenePack", col: 0, row: 0, size: 64 }, at: [2, 1], out: true }
+    },
     stages: {
         discovery: {
             displayText: "A Man in the Ice",
             image: WARRIOR_BACK,
-            text: "A Panzerian warrior stands in the drift with his back to you, cased in clear ice from helm to heel. He must have stopped to rest on his feet. There is a pack frozen to his side.",
+            text: "",
+            scene: { hold: 1.4 },
+            play: [[0.4, "camera", "on", "ice"], [1, "hero", "mark", "?"]],
             decisions: [
                 check("DEX", "Chip the pack out of the ice.", "dexterity", 12, "pack_out", "a_crack"),
                 check("STR", "Break the ice off him.", "strength", 13, "broken_free", "a_crack"),
@@ -136,15 +164,17 @@ export const icedPatrol = {
             tone: "gold",
             sfx: "pickupSound",
             image: tracks(3, 0),
-            text: "Sliver by sliver the ice gives up the strap, then the pack. Inside are a dead man's rations and a dead patrol's pay, eight names scratched on the lid. Seven are crossed out.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "walk", "ice"], [0.8, "ice", "sfx", "glassShatterSfx", 0.3], [0.9, "ice", "shake", 0.5], [1.4, "pack", "show"], [1.8, "hero", "look", "pack"]],
             decisions: end("Take it and go.", loot(1), { type: "MODIFY_CURRENCY", payload: { amount: 30 } })
         },
         broken_free: {
             displayText: "He Breathes",
-            effect: "shake",
-            sfx: "ambushColdBreath",
             image: WARRIOR,
-            text: "The ice comes away in plates. Under it, against all sense, the man draws a breath. His eyes find you, and then the empty snow where seven others ought to be.",
+            text: "",
+            scene: { hold: 4 },
+            play: [[0, "hero", "walk", "ice"], [0.6, "ice", "shake", 0.8], [1.3, "ice", "sfx", "glassShatterSfx", 0.8], [1.4, "camera", "jolt"], [1.4, "ice", "gone"], [1.4, "man", "show"], [1.6, "man", "sfx", "ambushColdBreath", 0.9], [2.4, "man", "look", "hero"], [3, "man", "look", "away"], [3.2, "man", "mark", "?"]],
             decisions: [
                 check("ATN", "\"They are gone. You can stand down.\"", "attunement", 12, "stands_down", "a_crack", { corruption: -2 }),
                 { text: "Strike before he remembers himself.", corruption: 3, outcomes: toStage("a_crack") }
@@ -154,23 +184,27 @@ export const icedPatrol = {
             displayText: "Stood Down",
             tone: "gold",
             image: WARRIOR_BACK,
-            text: "He looks for a long time. Then he sets his pack down in front of you, turns to the pass, and walks. He is ice again before he reaches the ridge, but he is walking.",
+            text: "",
+            scene: { hold: 4.6, auto: true },
+            play: [[0.4, "man", "look", "hero"], [1, "man", "mark", "..."], [2, "pack", "show"], [2.6, "man", "walk", "off"]],
             decisions: end("Take up the pack.", loot(2))
         },
         a_crack: {
             displayText: "The Watch Ends",
             tone: "blood",
-            effect: "jolt",
-            sfx: "frostbittenWarriorCry",
             bgm: SNOW_BGM,
             image: WARRIOR,
-            text: "A crack runs up the ice like a shout. The mace comes round before the man does, and whatever is holding it has been on watch a very long time.",
+            text: "",
+            scene: { hold: 2.4, auto: true },
+            play: [[0, "ice", "shake", 0.6], [0.7, "ice", "sfx", "glassShatterSfx", 1], [0.7, "ice", "gone"], [0.7, "man", "show"], [0.8, "camera", "jolt"], [0.9, "man", "look", "hero"], [1, "man", "sfx", "frostbittenWarriorCry", 0.8], [1, "man", "mark", "anger"], [1.4, "man", "run", "hero"]],
             decisions: battle("Fight!", ["FROSTBITTEN_WARRIOR"], SNOW_BGM)
         },
         left_standing: {
             displayText: "Still on Watch",
             image: WARRIOR_BACK,
-            text: "You leave him facing the pass. The wind has begun to round his shoulders off. By spring, if there is a spring, he will be a stone like the others.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "camera", "on", "ice"], [0.1, "hero", "walk", "off"], [0.2, "party", "walk", "off"]],
             decisions: end("Go on.")
         }
     }
@@ -182,12 +216,19 @@ export const underTheIce = {
     imageSheet: "iceCoilPortrait",
     initialStage: "discovery",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        coil: { picture: { sheet: "sceneCoil", col: 0, row: 0, size: 96 }, at: [3, 0], out: true },
+        pack: { picture: { sheet: "scenePack", col: 0, row: 0, size: 64 }, at: [6, 0], out: true }
+    },
     stages: {
         discovery: {
             displayText: "Under the Ice",
             sfx: "rockThud",
             image: COIL_AWAY,
-            text: "The ground booms under your feet. It is not ground at all, but ice with a little snow over it, and beneath it something long and pale slides by, turns, and comes back.",
+            text: "",
+            scene: { hold: 2.2 },
+            play: [[0, "hero", "sfx", "rockThud", 0.8], [0.1, "camera", "jolt"], [0.5, "hero", "mark", "!"], [0.9, "hero", "look", "DOWN"], [1.6, "hero", "sfx", "rockThud", 0.5], [1.7, "camera", "jolt"]],
             decisions: [
                 check("DEX", "Spread out and go softly.", "dexterity", 12, "softly", "it_breaks"),
                 check("VIG", "Stand dead still until it loses you.", "vigor", 11, "still", "it_breaks"),
@@ -198,13 +239,17 @@ export const underTheIce = {
         softly: {
             displayText: "One Step, Then Another",
             image: tracks(0, 0),
-            text: "Flat feet, long steps, nobody speaking. The shape keeps pace a while, then loses interest. On the far side something it once swallowed and could not keep lies frozen into the bank.",
+            text: "",
+            scene: { hold: 4, auto: true },
+            play: [[0, "hero", "walk", [2, 0]], [0.6, "party", "walk", [1, 0]], [1.4, "pack", "show"], [1.8, "hero", "walk", "pack"], [3.4, "hero", "look", "pack"]],
             decisions: end("Dig it out and go.", loot(1))
         },
         still: {
             displayText: "Nothing Here",
             image: COIL_AWAY,
-            text: "The cold climbs to your knees. An eye the size of a plate passes under you, looks up, and sees a stone. Then it is gone into the deep, and you find you can breathe.",
+            text: "",
+            scene: { hold: 4, auto: true },
+            play: [[0, "hero", "mark", "..."], [0.6, "hero", "sfx", "heartbeat", 0.8], [1.6, "camera", "jolt"], [2, "hero", "sfx", "heartbeat", 0.5], [3.4, "hero", "sfx", "restSfx", 0.4]],
             decisions: end("Get off the ice.")
         },
         it_breaks: {
@@ -212,17 +257,19 @@ export const underTheIce = {
             effect: "shake",
             sfx: "rockThud",
             image: COIL,
-            text: "The ice drops a hand's width and splits. You go in to the waist, and the water is so cold that it burns. Behind you the crack is still running, and something is following it.",
+            text: "",
+            scene: { hold: 1.6 },
+            play: [[0, "hero", "sfx", "glassShatterSfx", 0.9], [0.1, "camera", "jolt"], [0.3, "hero", "sink", 22, 0.3], [0.5, "hero", "shake", 1.6], [0.7, "hero", "mark", "!"]],
             decisions: [{ text: "Haul yourself out!", outcomes: [{ weight: 100, results: [hurt(15), { type: "APPLY_STATUS_EFFECT", payload: { effectId: "wet", charges: 3 } }, { type: "ADVANCE_STAGE", payload: { stageId: "called_up" } }] }] }]
         },
         called_up: {
             displayText: "The Icecoil",
             tone: "blood",
-            effect: "jolt",
-            sfx: "ambushColdBreath",
             bgm: SNOW_BGM,
             image: COIL,
-            text: "The ice bursts upward. The Icecoil comes out of it and keeps on coming, coil over coil, shedding water that freezes before it falls.",
+            text: "",
+            scene: { hold: 2.4, auto: true },
+            play: [[0, "hero", "sink", 0, 0.3], [0.3, "hero", "back", [-1, 0]], [0.7, "hero", "sfx", "glassShatterSfx", 1], [0.8, "coil", "show"], [0.8, "camera", "jolt"], [0.8, "coil", "shake", 0.6], [1, "coil", "sfx", "ambushColdBreath", 1], [1.2, "hero", "mark", "!"]],
             decisions: battle("Stand and fight!", ["ICECOIL"], SNOW_BGM)
         }
     }
@@ -234,13 +281,21 @@ export const lampInTheDark = {
     imageSheet: "encounter_cave_in",
     initialStage: "discovery",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        man: { sprite: "madmanSprite", at: [3, 0], facing: "DOWN" },
+        lamp: { prop: "TENT_LANTERN", at: [3, 1] },
+        rubble: { picture: { sheet: "sceneRubble", col: 0, row: 0, size: 64 }, at: [4, 0] }
+    },
     stages: {
         discovery: {
             displayText: "A Voice Ahead",
             sfx: "whispers",
             sfxVolume: 0.4,
             image: cave(0, 0),
-            text: "Someone is counting in the dark ahead. \"Four hundred and nine. Four hundred and ten.\" The tunnel ends in a fall of rock, and a man sits against it holding up a lamp with no flame in it.",
+            text: "\"Four hundred and nine. Four hundred and ten.\"",
+            scene: { hold: 0.6 },
+            play: [[0, "man", "kneel"], [0.4, "camera", "on", "man"], [1, "man", "look", "DOWN"]],
             decisions: [
                 { text: "[Torch] Light his lamp for him.", corruption: -3, conditions: [{ type: "has_item", itemId: "torch", qty: 1 }], outcomes: [{ weight: 100, results: [spend("torch"), { type: "ADVANCE_STAGE", payload: { stageId: "lamp_lit" } }] }] },
                 byAbility("radiance", "ATN", "attunement", 7, "Let him see the light he is counting by.", toStage("lamp_lit"), toStage("lamp_out"), { corruption: -3 }),
@@ -255,35 +310,43 @@ export const lampInTheDark = {
             tone: "gold",
             sfx: "glowSwell",
             image: LOST,
-            text: "The light goes up the walls, and he stops counting. He sees the rock fall. He sees how thin his hands are. \"Oh,\" he says. \"They stopped digging, then.\" He gives you everything he has carried out of this place, and asks which way is up.",
+            text: "\"Oh. They stopped digging, then.\"",
+            scene: { hold: 2.8 },
+            play: [[0, "hero", "walk", "man"], [0.8, "lamp", "glow", "255, 190, 110"], [0.9, "man", "rise"], [1.6, "man", "look", "rubble"], [2.2, "man", "mark", "..."]],
             decisions: end("Show him the way out.", loot(2))
         },
         he_listens: {
             displayText: "He Listens",
             image: LOST,
-            text: "\"They said to count,\" he tells you, \"and they would be through before a thousand.\" You ask how many thousands it has been. He thinks, puts the lamp down, and shows you the seam he was sent in for.",
+            text: "\"They said to count, and they would be through before a thousand.\"",
+            scene: { hold: 1 },
+            play: [[0, "hero", "walk", "man"], [0.6, "man", "look", "hero"], [0.8, "man", "mark", "?"], ["+0.6", "man", "rise"], ["+1.2", "man", "look", "rubble"]],
             decisions: end("Work the seam, and lead him out.", give("iron_ore", 2), loot(1))
         },
         satchel: {
             displayText: "The Satchel",
             image: cave(1, 0),
-            text: "He never misses a number. The satchel is light, and there is a child's drawing on top of what is worth taking. \"Four hundred and thirty,\" he says behind you, to nobody.",
+            text: "\"Four hundred and thirty.\"",
+            scene: { hold: 1.8 },
+            play: [[0, "hero", "walk", "man"], [0.8, "hero", "hop"], [0.9, "hero", "sfx", "coinsJingle", 0.4], [1.3, "hero", "back", [0, 0]]],
             decisions: end("Take it and go.", loot(1))
         },
         lamp_out: {
             displayText: "Who Put Out the Lamp?",
             tone: "blood",
-            effect: "jolt",
-            sfx: "magicAddictCry",
             bgm: CAVE_BGM,
             image: LOST_WILD,
-            text: "The counting stops. \"Who put it out?\" he whispers. He looks into the empty lamp, and then at you, and the dark behind him seems to get up when he does. \"Who put it OUT?\"",
+            text: "\"Who put it out?\" [pause] \"Who put it OUT?\"",
+            scene: { hold: 0.8 },
+            play: [[0, "man", "look", "lamp"], [0.3, "man", "mark", "?"], ["+0", "man", "rise"], ["+0.5", "man", "look", "hero"], ["+0.5", "man", "mark", "anger"], ["+0.8", "man", "sfx", "magicAddictCry", 1], ["+0.9", "man", "run", "hero"]],
             decisions: battle("Hold him off!", ["MAGIC_ADDICT"], CAVE_BGM)
         },
         count_goes_on: {
             displayText: "The Count Goes On",
             image: cave(2, 0),
-            text: "You back away. The numbers follow you a long way up the tunnel, patient and quite cheerful, and then you cannot tell them from the dripping.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "camera", "on", "man"], [0.2, "hero", "back", "off"], [0.3, "party", "walk", "off"], [1.6, "man", "mark", "..."]],
             decisions: end("Go on.")
         }
     }
@@ -295,11 +358,20 @@ export const webbedChest = {
     imageSheet: "encounter_treasure_chest",
     initialStage: "discovery",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        web: { picture: { sheet: "sceneWebsack", col: 0, row: 0, size: 64 }, at: [2, 0] },
+        chest: { prop: "WOODEN_CHEST", at: [2, 0], out: true },
+        spider1: { picture: { sheet: "sceneSpider", col: 0, row: 0, size: 64 }, at: [3, -1], out: true },
+        spider2: { picture: { sheet: "sceneSpider", col: 0, row: 0, size: 64 }, at: [3, 1], out: true }
+    },
     stages: {
         discovery: {
             displayText: "A Chest in the Web",
             image: CHEST,
-            text: "A chest stands on a ledge, wrapped so thick in web that it looks like something asleep. Threads run from it into the dark overhead. One of them is trembling, though there is no wind down here.",
+            text: "",
+            scene: { hold: 1.8 },
+            play: [[0.4, "camera", "on", "web"], [1, "web", "shake", 0.8], [1.4, "hero", "mark", "?"]],
             decisions: [
                 check("DEX", "Cut it free, thread by thread.", "dexterity", 13, "cut_free", "the_owner"),
                 check("INT", "Work out which thread is the alarm.", "intelligence", 12, "cut_free", "the_owner"),
@@ -312,33 +384,37 @@ export const webbedChest = {
         cut_free: {
             displayText: "Not a Tremor",
             tone: "gold",
-            sfx: "chestOpen",
             image: CHEST_OPEN,
-            text: "The last thread parts without a sound. Above you, eight long legs shift in their sleep and settle. You ease up the lid.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "walk", "web"], [0.8, "hero", "sfx", "quickStabSfx", 0.3], [1.2, "web", "gone"], [1.2, "chest", "show"], [1.8, "chest", "become", "WOODEN_CHEST_OPEN"], [1.8, "chest", "sfx", "chestOpen", 0.7]],
             decisions: end("Empty it, quietly.", loot(2), { type: "MODIFY_CURRENCY", payload: { amount: 20 } })
         },
         burned: {
             displayText: "Up It Goes",
             effect: "flash",
-            sfx: "chestCreak",
             image: SPIDER,
-            text: "The web goes up in one breath, and for that breath the whole roof is bright and full of legs, all of them running. When the dark comes back there is a scorched chest, half of what was in it, and nobody home.",
+            text: "",
+            scene: { hold: 3.4, auto: true },
+            play: [[0, "hero", "back", [-1, 0]], [0.3, "web", "glow", "255, 150, 60", 1.4], [0.4, "web", "sfx", "burnSfx", 0.9], [0.6, "web", "gone"], [0.6, "chest", "show"], [0.8, "spider1", "show"], [0.8, "spider2", "show"], [1.2, "spider1", "run", "off"], [1.2, "spider2", "run", "off"], [2.4, "chest", "become", "WOODEN_CHEST_OPEN"], [2.4, "chest", "sfx", "chestCreak", 0.7]],
             decisions: end("Take what is left.", loot(1))
         },
         the_owner: {
             displayText: "The Owner",
             tone: "blood",
-            effect: "jolt",
-            sfx: "caveSpiderCry",
             bgm: CAVE_BGM,
             image: cave(1, 1),
-            text: "The thread hums like a plucked string. Something lets go of the roof, and then something else does, and they land without any sound at all.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "web", "shake", 0.8], [0.7, "spider1", "drop", [2, -1]], [1, "spider2", "drop", [2, 1]], [1, "camera", "jolt"], [1.1, "spider1", "sfx", "caveSpiderCry", 0.8], [1.1, "hero", "mark", "!"], [1.4, "hero", "back", [-1, 0]]],
             decisions: [{ text: "Defend yourselves!", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { enemies: [{ id: "CAVE_SPIDER" }, { id: "CAVE_SPIDER" }], bgm: CAVE_BGM, afterVictory: { encounterId: "webbed_chest_won" } } }] }] }]
         },
         left_it: {
             displayText: "Left Hanging",
             image: CHEST,
-            text: "You step back the way you came, setting your feet where you set them before. The thread stops trembling. It had been listening.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "camera", "on", "web"], [0.1, "hero", "back", [-2, 0]], [1.2, "hero", "walk", "off"], [1.2, "party", "walk", "off"]],
             decisions: end("Go on.")
         }
     }
@@ -350,13 +426,19 @@ export const webbedChestWon = {
     title: "The Webbed Chest",
     imageSheet: "encounter_treasure_chest",
     initialStage: "won",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        web: { picture: { sheet: "sceneWebsack", col: 0, row: 0, size: 64 }, at: [2, 0] },
+        chest: { prop: "WOODEN_CHEST", at: [2, 0], out: true }
+    },
     stages: {
         won: {
             displayText: "Nobody Home",
             tone: "gold",
-            sfx: "chestOpen",
             image: CHEST_OPEN,
-            text: "Nothing else comes down. You cut away the web and lift the lid.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "walk", "web"], [1.2, "web", "gone"], [1.2, "chest", "show"], [1.8, "chest", "become", "WOODEN_CHEST_OPEN"], [1.8, "chest", "sfx", "chestOpen", 0.7]],
             decisions: end("Empty it.", loot(2), { type: "MODIFY_CURRENCY", payload: { amount: 20 } })
         }
     }

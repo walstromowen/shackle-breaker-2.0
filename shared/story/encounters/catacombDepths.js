@@ -22,13 +22,21 @@ export const catacombVaultDoor = {
     imageSheet: "encounter_catacomb_depths",
     initialStage: "locked",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        door: { met: true },
+        left: { sprite: "skeletonSprite", at: ["door", -1, -2], out: true },
+        right: { sprite: "skeletonSprite", at: ["door", -1, 2], out: true }
+    },
     stages: {
         locked: {
             displayText: "A Locked Door",
             image: { col: 0, row: 0 },
             sfx: "lockClick",
             sfxVolume: 0.5,
-            text: "A door of black oak bound in iron closes the passage. A padlock hangs from its hasp, small but stout, and above it a warding rune glows a faint, cold blue. Whatever the dead kept in there, they meant to keep it.",
+            text: "",
+            scene: { hold: 1 },
+            play: [[0.3, "door", "glow", "120, 190, 255"], [0.6, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "[Small Iron Key] Unlock the door.",
@@ -36,7 +44,6 @@ export const catacombVaultDoor = {
                         { type: "has_item", itemId: "small_iron_key", qty: 1 },
                         { type: "has_tag", tag: "HUMANOID" }
                     ],
-                    customActionText: "The small key turns stiffly, and the padlock drops open into your hand...",
                     outcomes: [
                         { weight: 2, results: [{ type: "REMOVE_ITEM", payload: { itemId: "small_iron_key", qty: 1 } }, { type: "ADVANCE_STAGE", payload: { stageId: "rune_fades" } }] },
                         { weight: 1, results: [{ type: "REMOVE_ITEM", payload: { itemId: "small_iron_key", qty: 1 } }, { type: "ADVANCE_STAGE", payload: { stageId: "guards_wake" } }] }
@@ -57,18 +64,19 @@ export const catacombVaultDoor = {
             displayText: "The Vault",
             tone: "gold",
             image: { col: 1, row: 0 },
-            sfx: "chestCreak",
-            text: "The rune flares once and gutters out. The door groans inward on rusted hinges, and your light falls on chests and crates stacked against the walls, untouched for longer than anyone can remember.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "sfx", "lockClick", 0.8], [0.3, "door", "glow", "170, 220, 255", 1], [1.2, "door", "become", "VAULT_DOOR_OPEN"], [1.2, "door", "sfx", "chestCreak", 0.8], [1.8, "hero", "mark", "!"]],
             decisions: [{ text: "Step inside.", outcomes: [{ weight: 100, results: [OPEN_DOOR, END] }] }]
         },
         guards_wake: {
             displayText: "The Guards Wake",
             tone: "blood",
-            effect: "jolt",
             image: { col: 0, row: 1 },
-            sfx: "bonesRattle",
             bgm: "caveBattleBgm",
-            text: "The rune flares and does not go out. The door swings wide, and in the niches on either side two shapes of bone lift their heads. The vault was never left unguarded.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "door", "glow", "255, 110, 90"], [0.5, "door", "become", "VAULT_DOOR_OPEN"], [0.5, "door", "sfx", "chestCreak", 0.8], [0.9, "left", "show"], [1, "right", "show"], [1, "left", "sfx", "bonesRattle", 0.9], [1.2, "hero", "mark", "!"], [1.6, "left", "walk", "hero"], [1.7, "right", "walk", "hero"]],
             decisions: [{
                 text: "Draw your weapon.",
                 outcomes: [{ weight: 100, results: [OPEN_DOOR, { type: "START_BATTLE", payload: { tableId: "vault_guardians" } }] }]
@@ -83,6 +91,8 @@ export const infernusSentinel = {
     imageSheet: "encounter_catacomb_depths",
     initialStage: "wakes",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { statue: { met: true } },
     stages: {
         // walking up to the statue wakes it (triggerRadius): one stage, one choice, then the fight
         wakes: {
@@ -91,11 +101,12 @@ export const infernusSentinel = {
             bgm: "choirOfTheDeadBgm",   // Choir of the Dead: starts as the statue wakes and carries on into the fight
             sfx: "rockThud",
             effect: "shake",
-            text: "A stone knight stands before the far lever. As you draw near, dust sifts from its shoulders. The crowned head turns, and the statue steps down from its plinth.",
+            text: "\"Again the light. Again the fall.\"",
+            scene: { hold: 2.4 },
+            play: [[0.3, "camera", "on", "statue"], [0.6, "statue", "shake", 1], [1.4, "statue", "look", "hero"], [1.6, "statue", "walk", "hero"], [1.6, "camera", "jolt"], [2, "hero", "back", [-1, 0]], ["+0.3", "statue", "hop"]],
             decisions: [
                 {
                     text: "Draw your weapon.",
-                    customActionText: "\"Again the light. Again the fall.\"",
                     outcomes: [{ weight: 100, results: [SENTINEL_FIGHT] }]
                 }
             ]
@@ -109,6 +120,8 @@ export const infernusSentinelFallen = {
     imageSheet: "encounter_catacomb_depths",
     initialStage: "fallen",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { statue: { find: ["INFERNUS_SENTINEL"], sprite: "infernusSentinelSprite", at: [2, 0] } },
     stages: {
         fallen: {
             displayText: "The Last Watch",
@@ -116,7 +129,9 @@ export const infernusSentinelFallen = {
             bgm: "none",
             sfx: "rockThud",
             effect: "shake",
-            text: "Cracks race through the stone, and the Sentinel crumbles at the foot of the lever. From the rubble, one last whisper: \"Below, they remember.\"",
+            text: "\"Below, they remember.\"",
+            scene: { hold: 2.2 },
+            play: [[0, "statue", "shake", 1.2], [1.2, "statue", "sink", 40, 0.8], [1.3, "statue", "sfx", "rockThud", 1], [1.3, "camera", "jolt"], ["+0.4", "statue", "gone"]],
             decisions: [{ text: "Leave the rubble to the dark.", outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, END] }] }]
         }
     }

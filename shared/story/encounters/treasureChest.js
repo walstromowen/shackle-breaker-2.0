@@ -6,11 +6,21 @@ export const treasureChest = {
     title: "Treasure Chest",
     imageSheet: "encounter_treasure_chest",
     initialStage: "discovery",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        chest: { met: true },
+        key: { prop: "SMALL_ROCKS_1", at: [1, 2], out: true },
+        mad1: { sprite: "madmanSprite", at: [6, -2], out: true },
+        mad2: { sprite: "madmanSprite", at: [6, 3], out: true },
+        spirit: { sprite: "shackledSpiritSprite", at: ["chest", 1, 0], out: true }
+    },
     stages: {
         discovery: {
             displayText: "A Locked Chest",
             image: { col: 0, row: 0 },
-            text: "Your party spots a locked chest ahead. It looks sturdy, but might contain valuable loot inside.",
+            text: "",
+            scene: { hold: 0.6 },
+            play: [[0, "party", "look", "chest"]],
             decisions: [
                 {
                     text: "[Small Iron Key] Unlock the chest with the small iron key.",
@@ -18,7 +28,6 @@ export const treasureChest = {
                         { type: "has_item", itemId: "small_iron_key", qty: 1 },
                         { type: "has_tag", tag: "HUMANOID" }
                     ],
-                    customActionText: "You insert the small iron key into the lock and turn it with a satisfying click...",
                     outcomes: [
                         {
                             weight: 100,
@@ -129,7 +138,6 @@ export const treasureChest = {
                 },
                 {
                     text: "Leave the chest behind.",
-                    customActionText: "You decide to leave the chest alone and continue the journey.",
                     outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }]
                 }
             ]
@@ -137,9 +145,10 @@ export const treasureChest = {
         found_key: {
             displayText: "A Lucky Find",
             tone: "gold",
-            sfx: "pickupSound",
             image: { col: 0, row: 1 },
-            text: "You spot a glint of metal partially buried in the dirt nearby. It's a small iron key!",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "hero", "walk", [0, 2]], [0.9, "hero", "look", "DOWN"], [1.2, "hero", "sfx", "pickupSound", 0.8], [1.2, "hero", "glow", "255, 214, 130", 1.2], [1.2, "hero", "mark", "!"], [2, "hero", "walk", "chest"]],
             decisions: [
                 {
                     text: "Unlock the chest with it.",
@@ -157,10 +166,10 @@ export const treasureChest = {
         opened_chest: {
             displayText: "Treasure Secured",
             tone: "gold",
-            effect: "flash",
-            sfx: "chestOpen",
             image: { col: 1, row: 0 },
-            text: "With a satisfying click, the lid of the chest pops open, revealing the treasures hidden within!",
+            text: "",
+            scene: { hold: 2, auto: true },
+            play: [[0, "hero", "walk", "chest"], [0.4, "chest", "sfx", "lockClick", 0.8], [0.8, "chest", "sfx", "chestOpen", 1], [0.9, "chest", "become", "WOODEN_CHEST_OPEN"], [0.9, "chest", "glow", "255, 214, 130", 1.6]],
             decisions: [
                 {
                     text: "Gather the loot and depart.",
@@ -179,42 +188,44 @@ export const treasureChest = {
         },
         wont_budge: {
             displayText: "A Stubborn Chest",
-            sfx: "chestCreak",
-            sfxVolume: 0.6,
             image: { col: 0, row: 0 },
-            text: "You pull and pry with all your might, but the chest won't budge an inch.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "walk", "chest"], [0.4, "chest", "sfx", "chestCreak", 1], [0.4, "hero", "shake", 1.2], [1.8, "hero", "mark", "..."]],
             decisions: [{ text: "Leave it for now.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
         },
         jammed_lock: {
             displayText: "Jammed Mechanism",
-            effect: "jolt",
-            sfx: "lockClick",
             image: { col: 0, row: 0 },
-            text: "You twist the tool slightly too hard, and the lock jams. It will take time to work loose.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "hero", "walk", "chest"], [0.4, "hero", "shake", 0.6], [1, "chest", "sfx", "lockClick", 1], [1, "camera", "jolt"], [1.4, "hero", "mark", "..."]],
             decisions: [{ text: "Leave it for now.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
         },
         spell_fail: {
             displayText: "Fizzled Magic",
             tone: "arcane",
-            sfx: "shockSfx",
-            sfxVolume: 0.6,
             image: { col: 0, row: 0 },
-            text: "Your spell sparks against the metal bindings and quietly fizzles out into nothingness.",
+            text: "",
+            scene: { hold: 2.4, auto: true },
+            play: [[0, "hero", "look", "chest"], [0.3, "chest", "glow", "120, 170, 255", 0.8], [0.4, "chest", "sfx", "shockSfx", 0.8], [1.4, "hero", "mark", "..."]],
             decisions: [{ text: "Leave it for now.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
         },
         no_key: {
             displayText: "Fruitless Search",
             image: { col: 0, row: 0 },
-            text: "You search every nook and cranny nearby, but the key is nowhere to be found.",
+            text: "",
+            scene: { hold: 4, auto: true },
+            play: [[0, "hero", "walk", [0, 2]], [1.4, "hero", "walk", [0, -2]], [3.2, "hero", "mark", "..."]],
             decisions: [{ text: "Give up for now.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
         },
         chest_explosion: {
             displayText: "A Trap Triggered!",
             tone: "blood",
-            effect: "blast",
-            sfx: "chestBlast",
             image: { col: 3, row: 0 },
-            text: "A hidden mechanism clicks menacingly. Suddenly, the chest emits a high-pitched whine and violently explodes, destroying the loot and engulfing you in searing flames!",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "hero", "walk", "chest"], [0.4, "chest", "sfx", "lockClick", 1], [0.8, "hero", "mark", "!"], [1.1, "chest", "sfx", "chestBlast", 1], [1.1, "chest", "glow", "255, 150, 60", 1], [1.1, "chest", "gone"], [1.1, "camera", "jolt"], [1.2, "hero", "shake", 0.8], [1.2, "hero", "back", [-2, 0]]],
             decisions: [
                 {
                     text: "Brace for impact!",
@@ -236,10 +247,10 @@ export const treasureChest = {
         poison_mist: {
             displayText: "A Toxic Trap",
             tone: "cold",
-            effect: "poison",
-            sfx: "poisonSfx",
             image: { col: 2, row: 0 },
-            text: "With a grinding creak, the chest pops open—but immediately releases a dense cloud of noxious, green mist! You inhale the toxic fumes as you reach for the loot.",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "hero", "walk", "chest"], [0.4, "chest", "sfx", "chestCreak", 0.8], [0.8, "chest", "become", "WOODEN_CHEST_OPEN"], [0.9, "chest", "sfx", "poisonSfx", 1], [0.9, "chest", "glow", "110, 220, 90", 3], [1.1, "hero", "glow", "110, 220, 90", 3], [1.1, "hero", "shake", 1.6]],
             decisions: [
                 {
                     text: "Cough and grab the loot anyway.",
@@ -260,11 +271,11 @@ export const treasureChest = {
         ambush: {
             displayText: "Ambush!",
             tone: "blood",
-            effect: "jolt",
-            sfx: "ambushColdBreath",
             image: { sheet: "encounter_bonfire", col: 0, row: 1 },
             bgm: "plainsBattleBgm",
-            text: "All the commotion attracts unwanted attention. Something approaches your position rapidly from the shadows!",
+            text: "",
+            scene: { hold: 2, auto: true },
+            play: [[0, "hero", "mark", "!"], [0.1, "mad1", "sfx", "ambushColdBreath", 1], [0.6, "mad1", "come", [7, -2], "hero"], [0.8, "mad2", "come", [7, 3], "hero"], [1.2, "mad1", "sfx", "madmanCry", 0.8]],
             decisions: [
                 {
                     text: "Draw your weapon!",
@@ -276,11 +287,11 @@ export const treasureChest = {
         summon_evil: {
             displayText: "A Dark Presence",
             tone: "blood",
-            effect: "glow_red",
-            sfx: "spiteCastSfx",
             image: { col: 2, row: 1 },
             bgm: "plainsBattleBgm",
-            text: "The unstable magic backfires terribly! The chest remains locked, but a dark, swirling mass of energy coalesces into a shadowy spirit, dragging broken shackles, right before your eyes!",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0.2, "chest", "glow", "170, 40, 60", 2.4], [0.3, "chest", "sfx", "spiteCastSfx", 1], [0.4, "camera", "jolt"], [0.8, "spirit", "show"], [0.8, "spirit", "glow", "150, 30, 60", 2], [1.2, "hero", "mark", "!"], [1.8, "spirit", "run", "hero"]],
             decisions: [
                 {
                     text: "Prepare for combat!",

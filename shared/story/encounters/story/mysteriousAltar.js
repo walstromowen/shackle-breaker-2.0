@@ -49,18 +49,27 @@ export const mysteriousAltar = {
     // Cues: tone / ambience here apply to every stage; a stage sets its own tone, effect, sfx and ambience (see story/encounters/story/prologue.js)
     tone: "arcane",
     ambience: "altarDrone",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        altar: { met: true },
+        bones1: { sprite: "skeletonSprite", at: ["altar", -1, -2], dead: true },
+        bones2: { sprite: "skeletonSprite", at: ["altar", -2, 2], dead: true },
+        bones3: { sprite: "skeletonSprite", at: ["altar", 0, 3], dead: true },
+        darius: { sprite: "dariusSprite", at: ["altar", -1, 0], out: true, facing: "UP" }
+    },
     stages: {
         // the altar the meteorite was offered at: Darius is still there, and the stone is already his
         awakened: {
             displayText: "The Waiting Altar",
             image: { col: 0, row: 0 },
-            text: "The altar of dark stone waits where you left it. Your meteorite rests in the hollow beneath the skull, still glowing. Somewhere in the dark, Darius is kneeling.",
+            text: "",
+            scene: { hold: 0.8 },
+            play: [[0, "party", "look", "altar"], [0.3, "altar", "glow", "120, 170, 255", 60]],
             decisions: [
                 { text: "Face Darius.", conditions: [HUMANOID], outcomes: toStage("darius_rises") },
                 {
                     text: "[The Groveler is dead] Search behind the altar.",
                     conditions: [{ type: "has_milestone", id: "darius_slain" }, HUMANOID],
-                    customActionText: "You put your shoulder to the altar. Stone grinds on stone, and it slides aside.",
                     outcomes: toStage("hidden_stair")
                 },
                 { text: "Leave the altar alone.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }
@@ -69,7 +78,9 @@ export const mysteriousAltar = {
         approach: {
             displayText: "A Mysterious Altar",
             image: { col: 0, row: 0 },
-            text: "Your party comes upon a mysterious altar of dark stone. Bones lie scattered across the ground around it, and an ominous chill fills the air.",
+            text: "",
+            scene: { hold: 1 },
+            play: [[0, "party", "look", "altar"], [0.4, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "[VIG] Approach the altar.",
@@ -102,7 +113,6 @@ export const mysteriousAltar = {
                         { type: "has_item", itemId: "grave_meteorite", qty: 1 },
                         HUMANOID
                     ],
-                    customActionText: "You hold the fallen meteorite out in front of you. The bones lie still, the air stays clear, and you walk up to the altar unchallenged.",
                     outcomes: [
                         {
                             weight: 100,
@@ -128,7 +138,6 @@ export const mysteriousAltar = {
                     // once Darius the Groveler is beaten (act 2), every altar hides the same thing: a stair down into the catacombs
                     text: "[The Groveler is dead] Search behind the altar.",
                     conditions: [{ type: "has_milestone", id: "darius_slain" }, HUMANOID],
-                    customActionText: "You put your shoulder to the altar. Stone grinds on stone, and it slides aside.",
                     outcomes: toStage("hidden_stair")
                 },
                 {
@@ -154,14 +163,13 @@ export const mysteriousAltar = {
         hidden_stair: {
             displayText: "A Hidden Stair",
             tone: "cold",
-            sfx: "whispers",
-            sfxVolume: 0.5,
             image: { col: 1, row: 0 },
-            text: "Under the altar, worn steps lead down into the dark. Cold air rises from below, and it smells of old bones.",
+            text: "",
+            scene: { hold: 3 },
+            play: [[0, "hero", "walk", "altar"], [0.8, "altar", "sfx", "stoneGrind", 1], [0.8, "altar", "shake", 1.2], [1.9, "altar", "become", "CATACOMBS_STAIRS"], [2, "hero", "mark", "!"], [2.4, "hero", "sfx", "whispers", 0.5]],
             decisions: [
                 {
                     text: "Leave the way open.",
-                    customActionText: "You leave the stair uncovered. Whatever lies below can wait for you.",
                     outcomes: [{ weight: 100, results: [{ type: "REPLACE_OBJECT", payload: { objectId: "CATACOMBS_STAIRS" } }, { type: "END_ENCOUNTER", payload: null }] }]
                 }
             ]
@@ -170,13 +178,13 @@ export const mysteriousAltar = {
         bones_stir: {
             displayText: "The Bones Stir",
             tone: "blood",
-            effect: "shake",
-            sfx: "bonesRattle",
             ambience: "none",
             ambienceFade: 0.4,
             bgm: "plainsBattleBgm",   // danger: the biome's battle music (the cave's in a cave) starts here and carries on into the fight
             image: { col: 2, row: 0 },
-            text: "As you approach the altar, the skeletons along the ground slowly begin to move. Before you realize what is happening, the skeletons are on top of you!",
+            text: "",
+            scene: { hold: 3.4, auto: true },
+            play: [[0, "hero", "walk", ["altar", -2, 0]], [0.6, "bones1", "sfx", "bonesRattle", 1], [0.8, "bones1", "rise"], [0.8, "bones2", "rise"], [0.8, "bones3", "rise"], [1, "hero", "mark", "!"], [1, "camera", "jolt"], [1.2, "bones1", "run", "hero"], [1.2, "bones2", "run", "hero"], [1.3, "bones3", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapons!",
@@ -189,9 +197,10 @@ export const mysteriousAltar = {
             displayText: "A Choking Cloud",
             tone: "cold",
             effect: "poison",
-            sfx: "smokeSfx",
             image: { col: 3, row: 0 },
-            text: "As you approach the altar, it releases a cloud of pale smoke. It sinks into your lungs and limbs, and you feel fatigued.",
+            text: "",
+            scene: { hold: 3.8, auto: true },
+            play: [[0, "hero", "walk", ["altar", -2, 0]], [0.8, "altar", "sfx", "smokeSfx", 1], [0.8, "altar", "glow", "200, 205, 215", 3], [1.4, "hero", "shake", 1.4], [1.4, "party", "shake", 1.4], [1.6, "hero", "kneel"], [2.8, "hero", "rise"]],
             decisions: [
                 {
                     text: "Stagger the rest of the way to the altar.",
@@ -214,7 +223,9 @@ export const mysteriousAltar = {
             sfx: "whispers",
             sfxVolume: 0.6,
             image: { col: 1, row: 0 },
-            text: "You walk up to the altar and see a skull resting high above the bones on the ground. The skull almost feels as if it were placed there on purpose.",
+            text: "",
+            scene: { hold: 1.6 },
+            play: [[0, "hero", "walk", ["altar", -1, 0]], [0.8, "altar", "glow", "170, 200, 255", 60]],
             decisions: [
                 {
                     text: "[INT] Examine the skull.",
@@ -239,9 +250,10 @@ export const mysteriousAltar = {
             displayText: "A Blue Light",
             tone: "frost",
             effect: "glow_blue",
-            sfx: "glowSwell",
             image: { col: 0, row: 1 },
-            text: "As you reach to examine the skull, its eyes begin to glow blue, filling the whole area with a blinding light! When you can see again, the skull has disappeared, and a sense of newfound strength fills you.",
+            text: "",
+            scene: { hold: 3.2, auto: true },
+            play: [[0, "altar", "glow", "90, 150, 255", 4], [0.2, "altar", "sfx", "glowSwell", 1], [0.8, "camera", "jolt"], [1.2, "hero", "glow", "90, 150, 255", 3], [1.2, "party", "glow", "90, 150, 255", 3], [1.6, "party", "hop"], [1.6, "hero", "hop"]],
             decisions: [
                 {
                     text: "Feel the strength return.",
@@ -262,9 +274,10 @@ export const mysteriousAltar = {
             displayText: "A Green Light",
             tone: "cold",
             effect: "glow_green",
-            sfx: "glowSwell",
             image: { col: 1, row: 1 },
-            text: "As you reach to examine the skull, its eyes begin to glow green. Suddenly, mysterious objects materialize on the altar, just waiting to be taken.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "altar", "glow", "90, 230, 120", 4], [0.2, "altar", "sfx", "glowSwell", 1], [1.4, "hero", "sfx", "gemChime", 1], [1.4, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Gather what the altar offers.",
@@ -285,12 +298,13 @@ export const mysteriousAltar = {
             displayText: "A Red Light",
             tone: "blood",
             effect: "glow_red",
-            sfx: "glowSwell",
             ambience: "none",
             ambienceFade: 1.0,
             bgm: "plainsBattleBgm",   // as in bones_stir: the battle music begins as the skeletons rise
             image: { col: 2, row: 1 },
-            text: "As you reach to examine the skull, its eyes begin to glow red, filling the whole area with a blinding light! When you can see again, the skull has disappeared and a group of skeletons is quickly approaching!",
+            text: "",
+            scene: { hold: 3.8, auto: true },
+            play: [[0, "altar", "glow", "230, 50, 40", 4], [0.2, "altar", "sfx", "glowSwell", 1], [1, "bones1", "sfx", "bonesRattle", 1], [1, "bones1", "rise"], [1, "bones2", "rise"], [1, "bones3", "rise"], [1.2, "hero", "mark", "!"], [1.2, "hero", "back", [0, 0]], [1.6, "bones1", "run", "hero"], [1.6, "bones2", "run", "hero"], [1.7, "bones3", "run", "hero"]],
             decisions: [
                 {
                     text: "Ready your weapons!",
@@ -317,6 +331,7 @@ export const mysteriousAltar = {
             ambienceFade: 1.5,
             image: { sheet: "encounter_darius_approach", col: 0, row: 0 },   // Darius bowed over the altar, as you find him
             text: "\"Footsteps... after so long. Is it you, my king? Have you come back so soon?! Heh.\"",
+            play: [[0, "darius", "kneel"], [0, "hero", "walk", ["altar", -3, 0]], [0.4, "altar", "glow", "120, 170, 255", 60], [0.8, "darius", "show"], [1.4, "hero", "look", "darius"], [1.4, "hero", "mark", "!"]],
             decisions: [{ text: "Continue.", outcomes: toStage("darius_rises_2") }]
         },
         darius_rises_2: {
@@ -324,6 +339,7 @@ export const mysteriousAltar = {
             bgm: "none",
             image: { sheet: "encounter_darius_approach", col: 0, row: 0 },   // his back to you, bowed over the altar
             text: "\"No. No, you are not him. Forgive an old man. Hm-hm.\"",
+            play: [[0.2, "darius", "shake", 0.5]],
             decisions: [{ text: "Continue.", outcomes: toStage("darius_speaks") }]
         },
         darius_speaks: {
@@ -331,6 +347,7 @@ export const mysteriousAltar = {
             bgm: "none",
             image: { sheet: "encounter_darius_approach", col: 0, row: 0 },   // his back to you, bowed over the altar
             text: "\"He told me, keep the stone safe, Darius, and I shall return for it. So I kept it, every winter, every long dark... or I did. Heh... heh... heh.\"",
+            play: [["+0.1", "darius", "shake", 0.7]],
             decisions: [{ text: "Continue.", outcomes: toStage("darius_speaks_2") }]
         },
         darius_speaks_2: {
@@ -358,6 +375,7 @@ export const mysteriousAltar = {
             bgm: "none",
             image: { sheet: "encounter_darius_approach", col: 0, row: 0 },   // his back to you, bowed over the altar
             text: "\"That light at my back... I can feel it. His sign, at last.\" \"But he gave it to you. A stranger in chains. Hah.\"",
+            play: [[0, "hero", "glow", "255, 170, 90", 5], [0.1, "darius", "mark", "!"]],
             decisions: [{ text: "Continue.", outcomes: toStage("darius_pause") }]
         },
         // He has understood: the light was given to you, not to him. He says nothing. This is where his music starts, still with his back to you.
@@ -369,6 +387,7 @@ export const mysteriousAltar = {
             bgm: "dariusEncounterBgm",   // his track: from here, through the turn, on into the fight (the same track carries on, it does not restart)
             image: { sheet: "encounter_darius_approach", col: 0, row: 0 },   // his back to you, still bowed over the altar
             text: "[Deep breathing]",
+            play: [[0, "camera", "on", "darius"], [0.4, "darius", "shake", 1.6]],
             decisions: [{ text: "Continue.", outcomes: toStage("darius_wrath") }]
         },
         darius_wrath: {
@@ -379,11 +398,11 @@ export const mysteriousAltar = {
             ambience: "none",
             bgm: "dariusEncounterBgm",   // his track, already playing since the pause, carries on into the fight
             image: { sheet: "encounter_darius_kneeling", col: 0, row: 0 },   // he turns: his face, his eyes, for the first time
-            text: "Darius turns around. \"No... No, that is not possible! That stone is rightfully... mine!\"",   // the recording builds with rage, then turns cold on "mine" (tools/voice/voices.json)
+            text: "\"No... No, that is not possible! That stone is rightfully... mine!\"",
+            play: [[0, "darius", "rise"], [0.7, "darius", "look", "hero"], [0.7, "darius", "mark", "anger"], ["+0", "darius", "run", "hero"], ["+0", "darius", "sfx", "dariusCry", 0.9]],   // the recording builds with rage, then turns cold on "mine" (tools/voice/voices.json)
             decisions: [
                 {
                     text: "Draw your weapon.",
-                    customActionText: "You draw your weapon.",
                     conditions: [HUMANOID],
                     // Winning plays the encounter that starts act 2 (story/encounters/story/actTwo.js) before the party is back on the map
                     // the altar stays through the fight (lose, and it still waits for you); A Dark Truth, after a win, uncovers the stair down
@@ -401,11 +420,11 @@ export const mysteriousAltar = {
             ambienceFade: 1.2,
             bgm: "dariusEncounterBgm",
             image: { sheet: "encounter_darius_kneeling", col: 0, row: 0 },
-            text: "Darius turns around. \"Empty hands! Years on my knees, and they send me a beggar in chains! Heh... heh-heh... HAH! Then you will kneel beside me!\"",   // he snaps: the giggle breaks into a scream
+            text: "\"Empty hands! Years on my knees, and they send me a beggar in chains! Heh... heh-heh... HAH! Then you will kneel beside me!\"",
+            play: [[0, "darius", "rise"], [0.7, "darius", "look", "hero"], [0.7, "darius", "mark", "anger"], ["+0", "darius", "run", "hero"]],   // he snaps: the giggle breaks into a scream
             decisions: [
                 {
                     text: "Draw your weapon.",
-                    customActionText: "You draw your weapon.",
                     conditions: [HUMANOID],
                     outcomes: fight("darius_boss", false, { encounterId: "act_two" }, "dariusEncounterBgm")
                 }

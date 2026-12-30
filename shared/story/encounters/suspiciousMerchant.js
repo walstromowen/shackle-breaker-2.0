@@ -3,16 +3,21 @@ export const suspiciousMerchant = {
     title: "The Suspicious Merchant",
     imageSheet: "encounter_suspicious_merchant",
     initialStage: "discovery",
-    // Cues: tone / ambience here apply to every stage; a stage sets its own tone, effect, sfx and ambience (see story/encounters/story/prologue.js)
-    ambience: "forestNight",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        man: { met: true, sprite: "shadyMerchantSprite", at: [2, 0] },
+        sack: { prop: "SACKS", at: ["man", 0, 1], out: true },
+        mad1: { sprite: "madmanSprite", at: [6, -2], out: true },
+        mad2: { sprite: "madmanSprite", at: [6, 3], out: true }
+    },
     stages: {
         // one screen: his pitch, and every choice (trading first: no more than a click to his wares)
         discovery: {
             displayText: "A Twitching Figure",
-            sfx: "shadyMerchantCry",
-            sfxVolume: 0.6,
             image: { col: 0, row: 0 },
-            text: "A robed figure scratching at his own neck snaps his head around. \"Psst! You, with the eyes! The shiny things whisper to me! They want you to have them! Hee hee!\"",
+            text: "\"Psst! You, with the eyes! The shiny things whisper to me! They want you to have them! Hee hee!\"",
+            scene: { hold: 0.8 },
+            play: [[0, "man", "look", "away"], [0.1, "man", "shake", 0.8], [1, "man", "look", "hero"], [1, "man", "mark", "!"], [1.1, "man", "sfx", "shadyMerchantCry", 0.8], [1.6, "man", "hop"]],
             decisions: [
                 {
                     text: "Trade with him.",
@@ -102,7 +107,6 @@ export const suspiciousMerchant = {
                 },
                 {
                     text: "Walk away.",
-                    customActionText: "Deciding to leave the raving lunatic alone, you walk away.",
                     outcomes: [
                         { weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }
                     ]
@@ -113,10 +117,10 @@ export const suspiciousMerchant = {
         call_out_fakes: {
             displayText: "Caught Red-Handed",
             tone: "gold",
-            sfx: "coinsJingle",
-            sfxVolume: 0.6,
             image: { col: 0, row: 1 },
-            text: "You quickly realize that half of the 'magical' gems are just painted glass. Confronted, the merchant violently pulls at his hair. \"Lies! The stones are just sleeping! Hush! Take the loud coins and leave us be!\"",
+            text: "\"Lies! The stones are just sleeping! Hush! Take the loud coins and leave us be!\"",
+            scene: { hold: 0.6 },
+            play: [[0, "man", "mark", "anger"], [0, "man", "shake", 1.4], [0.6, "man", "sfx", "coinsJingle", 0.6]],
             decisions: [
                 {
                     text: "Take the bribe.",
@@ -138,7 +142,6 @@ export const suspiciousMerchant = {
                     text: "Refuse the bribe.",
                     corruption: -2,   // a kind act: corruption goes down
                     conditions: [{ type: "has_tag", tag: "HUMANOID" }],
-                    customActionText: "You slap the coins away and draw your weapon.",
                     outcomes: [
                         {
                             weight: 100,
@@ -155,9 +158,10 @@ export const suspiciousMerchant = {
 
         distracted_buyer: {
             displayText: "Sleight of Hand",
-            sfx: "coinsJingle",
             image: { col: 1, row: 1 },
-            text: "You lean in close to inspect a shiny bauble. The merchant spouts frantic gibberish about sky-demons and shadow-teeth. Suddenly, you notice your pack feels much lighter...",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "hero", "walk", "man"], [0.6, "man", "shake", 1], [0.8, "man", "mark", "note"], [1.8, "man", "hop"], [1.9, "man", "sfx", "coinsJingle", 0.4], [2.4, "hero", "mark", "?"]],
             decisions: [
                 {
                     text: "Check your pockets!",
@@ -176,9 +180,10 @@ export const suspiciousMerchant = {
 
         merchant_escaped: {
             displayText: "He's Gone!",
-            sfx: "smokeSfx",
             image: { col: 3, row: 1 },
-            text: "By the time you realize you've been robbed, the mad merchant has vanished into the shadows, leaving nothing behind but manic, echoing giggles.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "man", "sfx", "smokeSfx", 0.9], [0, "man", "glow", "160, 160, 170", 1], [0.1, "man", "gone"], [0.8, "man", "sfx", "shadyMerchantCry", 0.4], [1, "hero", "look", "LEFT"], [1.4, "hero", "look", "RIGHT"], [1.6, "hero", "mark", "anger"]],
             decisions: [
                 {
                     text: "Curse your luck.",
@@ -197,10 +202,10 @@ export const suspiciousMerchant = {
 
         merchant_flees: {
             displayText: "Cowardly Retreat",
-            effect: "jolt",
-            sfx: "shadyMerchantCry",
             image: { col: 2, row: 0 },
-            text: "The merchant's eyes bug out with terror. \"The big ones! The scary ones! They eat the magic!\" He shrieks, dropping his heavy sack and scuttling away on all fours.",
+            text: "\"The big ones! The scary ones! They eat the magic!\"",
+            scene: { hold: 1, auto: true },
+            play: [[0, "hero", "hop"], [0.2, "man", "mark", "!"], [0.3, "man", "hop"], [0.4, "man", "sfx", "shadyMerchantCry", 1], ["+0", "sack", "show", "man"], ["+0.1", "man", "run", "off"], ["+1.2", "hero", "walk", "sack"]],
             decisions: [
                 {
                     text: "Loot the abandoned sack.",
@@ -222,10 +227,10 @@ export const suspiciousMerchant = {
         // the Amputators' threat, made good: he knows the saw-men, and gives up everything
         fears_the_saw: {
             displayText: "The Saw-Men",
-            effect: "jolt",
-            sfx: "shadyMerchantCry",
             image: { col: 2, row: 0 },
-            text: "His eyes find the saw, and he goes white. \"The cutters! The saw-men! No cutting, no cutting! Take it, take it all!\" He flings his whole sack at your feet and flees, clutching his wrists.",
+            text: "\"The cutters! The saw-men! No cutting, no cutting! Take it, take it all!\"",
+            scene: { hold: 1, auto: true },
+            play: [[0.2, "man", "mark", "!"], [0.3, "man", "shake", 1.5], [0.4, "man", "sfx", "shadyMerchantCry", 1], ["+0", "sack", "show", "man"], ["+0.1", "man", "run", "off"], ["+1.2", "hero", "walk", "sack"]],
             decisions: [
                 {
                     text: "Take the sack.",
@@ -247,11 +252,11 @@ export const suspiciousMerchant = {
         merchant_attacks: {
             displayText: "A Deadly Mistake",
             tone: "blood",
-            effect: "blood",
-            sfx: "unsheathSwordSfx",
             image: { col: 3, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "The merchant stops twitching. His eyes go completely dead. He draws a wickedly curved, poisoned dagger, giggling softly. From the shadows, manic giggling echoes as deranged figures step into the light!",
+            text: "",
+            scene: { hold: 3.2, auto: true },
+            play: [[0, "man", "mark", "..."], [1.2, "man", "sfx", "unsheathSwordSfx", 0.8], [1.3, "man", "mark", "anger"], [1.6, "mad1", "sfx", "madmanCry", 0.8], [1.6, "mad1", "come", [7, -2], "hero"], [1.9, "mad2", "come", [7, 3], "hero"], [2.1, "hero", "mark", "!"], [2.4, "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",

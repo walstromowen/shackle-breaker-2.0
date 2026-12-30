@@ -4,13 +4,19 @@ export const wildHunt = {
   title: "Wild Hunt",
   imageSheet: "encounter_wild_hunt",
   initialStage: "discovery",
-  // Cues: tone / ambience here apply to every stage; a stage sets its own tone, effect, sfx and ambience (see story/encounters/story/prologue.js)
-  ambience: "forestNight",
+  // it is acted out on the map, where it happens (story/staging/staging.js)
+  cast: {
+    deer: { met: true },
+    stag: { sprite: "grimStagSprite", at: [6, 3], out: true, frame: { w: 64, h: 64, feetPad: 1 } },
+    nightmare: { sprite: "poachersNightmareSprite", at: [6, 0], out: true, frame: { w: 96, h: 96, feetPad: 11 } }
+  },
   stages: {
     discovery: {
       displayText: "The Woods",
       image: { col: 0, row: 0 },
-      text: "You spot a lone deer grazing peacefully at the edge of the woods. It hasn't noticed you yet.",
+      text: "",
+      scene: { hold: 1 },
+      play: [[0, "camera", "on", "all"], [0, "deer", "look", "away"], [0.4, "deer", "mark", "..."]],
       decisions: [
         {
           text: "[DEX] Track the deer quietly.",
@@ -45,7 +51,6 @@ export const wildHunt = {
         },
         {
           text: "Ignore the deer and move on.",
-          customActionText: "You decide you have more pressing matters and leave the game in peace.",
           outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }]
         }
       ]
@@ -53,7 +58,9 @@ export const wildHunt = {
     deep_woods: {
       displayText: "The Deep Woods",
       image: { col: 0, row: 1 },
-      text: "The canopy thickens, casting long shadows. You maintain pursuit, but the deer is behaving slightly erratically, pausing often to nervously check its surroundings.",
+      text: "",
+      scene: { hold: 3.6 },
+      play: [[0, "deer", "walk", [9, 2]], [0.5, "hero", "walk", [5, 1]], [0.7, "party", "walk", [4, 0]], [2.6, "deer", "mark", "?"], [2.8, "deer", "look", "hero"], [3.4, "deer", "look", "away"]],
       decisions: [
         {
           text: "[ATT] Keep tracking the nervous deer.",
@@ -89,7 +96,9 @@ export const wildHunt = {
       ambience: "none",
       ambienceFade: 3.0,
       image: { col: 0, row: 2 },
-      text: "The environment abruptly shifts. The woods here are dead silent—no birds, no insects. The deer finally stops in a fog-choked clearing, completely motionless.",
+      text: "",
+      scene: { hold: 3.2 },
+      play: [[0, "screen", "dark", 3, 0.45], [0, "deer", "walk", ["deer", 5, -1]], [0.5, "hero", "walk", ["hero", 4, -1]], [0.7, "party", "walk", ["hero", 3, 0]], [2.6, "deer", "mark", "..."]],
       decisions: [
         {
           text: "[DEX] Creep silently into the clearing.",
@@ -123,10 +132,10 @@ export const wildHunt = {
     "the_anomaly": {
       displayText: "An Unnatural Stillness",
       tone: "cold",
-      sfx: "heartbeat",
-      sfxVolume: 0.8,
       image: { col: 1, row: 2 },
-      text: "You track the deer to the center of the clearing. However, something is deeply wrong. The deer is frozen in place, trembling violently. It isn't grazing; it's staring wide-eyed into the pitch-black tree line, paralyzed by fear.",
+      text: "",
+      scene: { hold: 2.4 },
+      play: [[0, "hero", "walk", ["deer", -2, 0]], [0.3, "deer", "sfx", "heartbeat", 0.8], [0.4, "deer", "look", "away"], [0.6, "deer", "shake", 3], [1.4, "deer", "mark", "!"]],
       decisions: [
         {
           text: "[ATT] Hold perfectly still in the shadows.",
@@ -159,12 +168,11 @@ export const wildHunt = {
     "boss_revealed": {
       displayText: "The True Predator",
       tone: "blood",
-      effect: "shake",
-      sfx: "poachersNightmareCry",
       image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
       bgm: "poachersNightmareBgm",
-      background: "poachersNightmareBg",   // the place the fight has
-      text: "Because you stayed perfectly hidden, you bear witness to the horror. A hulking monstrosity drops from the canopy, crushing the deer into the earth with a sickening snap.",
+      text: "",
+      scene: { hold: 3, auto: true },
+      play: [[0, "hero", "back", ["hero", -1, 0]], [0.6, "camera", "on", "deer"], [1, "nightmare", "drop", "deer"], [1.3, "deer", "fall"], [1.3, "nightmare", "sfx", "poachersNightmareCry", 1], [1.4, "nightmare", "shake", 0.8], [2.4, "nightmare", "look", "deer"]],
       decisions: [
           {
               text: "Continue.",
@@ -179,11 +187,12 @@ export const wildHunt = {
       image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
       bgm: "poachersNightmareBgm",
       background: "poachersNightmareBg",
-      text: "The creature tosses the ruined carcass aside and begins to sniff the air. It then fixes its terrifying gaze right on you!",
+      text: "",
+      scene: { hold: 2.4, auto: true },
+      play: [[0, "nightmare", "mark", "?"], [0.8, "nightmare", "look", "hero"], [0.9, "nightmare", "mark", "!"], [1.1, "hero", "mark", "!"], [1.5, "nightmare", "run", "hero"]],
       decisions: [
         {
           text: "Charge the monstrosity!",
-          customActionText: "You rush out to attack the monstrosity!",
           outcomes: [
             {
               weight: 100,
@@ -198,10 +207,10 @@ export const wildHunt = {
     "boss_surprised": {
       displayText: "The Trap is Sprung",
       tone: "blood",
-      effect: "jolt",
-      sfx: "twigSnap",
       image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
-      text: "*CRACK.* You shift your weight, snapping a buried root. The deer bolts in terror, but a horrifying monstrosity erupts from the brush, snatching the animal mid-leap and violently snapping its neck.",
+      text: "",
+      scene: { hold: 2.6, auto: true },
+      play: [[0, "hero", "sfx", "twigSnap", 1], [0, "camera", "jolt"], [0.3, "deer", "mark", "!"], [0.4, "deer", "run", ["deer", 4, 0]], [1, "nightmare", "drop", ["deer", 1, 0]], [1.3, "deer", "fall"], [1.4, "nightmare", "look", "deer"], [1.4, "nightmare", "shake", 0.7]],
       decisions: [
           {
               text: "Continue.",
@@ -214,7 +223,9 @@ export const wildHunt = {
       displayText: "The Trap is Sprung",
       tone: "blood",
       image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
-      text: "The creature drops the carcass and locks its malevolent gaze onto you with a deafening roar!",
+      text: "",
+      scene: { hold: 2, auto: true },
+      play: [[0, "nightmare", "look", "hero"], [0.1, "nightmare", "mark", "!"], [0.2, "nightmare", "sfx", "poachersNightmareCry", 1], [0.2, "camera", "jolt"], [1, "nightmare", "run", "hero"]],
       decisions: [
         {
           text: "Draw your weapon!",
@@ -232,10 +243,10 @@ export const wildHunt = {
     "successful_hunt": {
       displayText: "A Clean Kill",
       tone: "gold",
-      effect: "jolt",
-      sfx: "arrowHit",
       image: { col: 2, row: 3 },
-      text: "A perfect shot. The deer falls instantly. You quickly get to work, skinning it where it lies: a heavy bundle of good hides, more leather than you can comfortably carry, before you make your way back to safety.",
+      text: "",
+      scene: { hold: 3, auto: true },
+      play: [[0.1, "hero", "look", "deer"], [0.3, "hero", "shoot", "deer"], [0.5, "deer", "sfx", "arrowHit", 1], [0.6, "deer", "fall"], [1.6, "hero", "run", "deer"], [1.6, "screen", "light", 1]],
       decisions: [
         {
           text: "Collect the valuable materials.",
@@ -254,10 +265,10 @@ export const wildHunt = {
     },
     "missed_shot": {
       displayText: "A Wide Miss",
-      effect: "jolt",
-      sfx: "hoofbeats",
       image: { col: 1, row: 3 },
-      text: "The shot goes wide, striking a nearby tree! The deer immediately bolts into the dense underbrush. In seconds, it is completely gone.",
+      text: "",
+      scene: { hold: 3, auto: true },
+      play: [[0.1, "hero", "look", "deer"], [0.3, "hero", "shoot", ["deer", 3, 2]], [0.6, "deer", "mark", "!"], [0.8, "deer", "sfx", "hoofbeats", 1], [0.8, "deer", "run", "off"], [1.4, "hero", "mark", "..."], [1.6, "screen", "light", 1]],
       decisions: [
         {
           text: "Curse your luck and move on.",
@@ -270,11 +281,11 @@ export const wildHunt = {
     "startled_stag": {
       displayText: "The Wrong Prey",
       tone: "blood",
-      effect: "jolt",
-      sfx: "twigSnap",
       image: { sheet: "grimStagPortrait", col: 0, row: 0 },
       bgm: "plainsBattleBgm",
-      text: "*SNAP*. While blindly searching for the lost trail, you step on a dry branch. Suddenly, another stag erupts from the brush, only it looks unnatural...",
+      text: "",
+      scene: { hold: 4, auto: true },
+      play: [[0, "hero", "sfx", "twigSnap", 1], [0.3, "deer", "mark", "!"], [0.4, "deer", "run", "off"], [1.2, "stag", "come", ["hero", 6, 3], ["hero", 3, 1]], [1.4, "hero", "mark", "!"], [2.4, "stag", "look", "hero"], [2.4, "stag", "shake", 0.7], [2.4, "stag", "sfx", "grimStagCry", 1], [3.2, "stag", "run", "hero"]],
       decisions: [
         {
           text: "Brace for the sudden fight!",
@@ -292,7 +303,9 @@ export const wildHunt = {
     "lost_trail": {
       displayText: "Trail Goes Cold",
       image: { col: 1, row: 3 },
-      text: "You search the ground intently, but the tracks eventually vanish near a rocky outcrop. The hunt is over.",
+      text: "",
+      scene: { hold: 3.8, auto: true },
+      play: [[0, "deer", "run", "off"], [0.4, "hero", "walk", ["hero", 3, 0]], [2, "hero", "look", "UP"], [2.4, "hero", "look", "DOWN"], [2.5, "hero", "mark", "?"], [2.6, "screen", "light", 1]],
       decisions: [
         {
           text: "Return to the path.",

@@ -40,7 +40,7 @@ test('an Arc Knight: a boss of his own, his art, his scene and fight, voiced, an
     assert.deepEqual(Object.keys(enc0.stages).filter(id => id.startsWith('ak_')), ['ak_meet', 'ak_hold', 'ak_4'], 'three stages, then the fight');
     assert.ok(!/"/.test(enc0.stages.ak_meet.text), 'the first is the narrator\'s alone: he is introduced');
     assert.match(enc0.stages.ak_hold.text, /"Hold\."[\s\S]*"He knows your face\."/);
-    assert.match(enc0.stages.ak_4.text, /blade[\s\S]*throat[\s\S]*"Stand still, shackled one\. It is easier this way\."/);
+    assert.match(enc0.stages.ak_4.text, /^"Stand still, shackled one\. It is easier this way\."/);
     const enc = encounterDefinitions.arc_knight;
     const fight = results(enc.stages.ak_4.decisions[0]).find(r => r.type === 'START_BATTLE');
     assert.equal(fight.payload.enemies[0].id, 'ARC_KNIGHT');

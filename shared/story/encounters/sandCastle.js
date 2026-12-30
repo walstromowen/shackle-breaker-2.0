@@ -16,6 +16,8 @@ export const sandKing = {
     title: "The Sand King",
     imageSheet: "encounter_sand_king",
     initialStage: "wakes",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { king: { met: true } },
     stages: {
         wakes: {
             displayText: "The King Wakes",
@@ -23,7 +25,9 @@ export const sandKing = {
             bgm: "desertBattleBgm",
             sfx: "rockThud",
             effect: "shake",
-            text: "At the head of the hall a king of sand sits his throne, a sword across his knees. As you come up the runner, sand begins to run from his crown, and then it runs upward. The skull lifts. He rises, and from the floor of his hall the knights who kept it rise with him.",
+            text: "",
+            scene: { hold: 3.4, auto: true },
+            play: [[0.3, "camera", "on", "king"], [0.8, "king", "shake", 1.4], [0.8, "king", "sfx", "stoneGrind", 0.8], [1.6, "king", "glow", "255, 214, 140"], [2, "camera", "jolt"], [2.2, "hero", "mark", "!"]],
             decisions: [{ text: "Draw your weapon.", outcomes: [{ weight: 100, results: [KING_FIGHT] }] }]
         }
     }
@@ -34,13 +38,16 @@ export const sandKingFallen = {
     title: "The Sand King",
     imageSheet: "encounter_sand_king",
     initialStage: "fallen",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { king: { find: ["SAND_KING"], prop: "SAND_KING", at: [3, 0] } },
     stages: {
         fallen: {
             displayText: "Sand to Sand",
             image: { col: 1, row: 0 },
             bgm: "none",
-            sfx: "rockThud",
-            text: "His sword falls first. Then the rest of him lets go, all at once, and there is only a heap of sand on the seat of an empty throne, and a crown in it.",
+            text: "",
+            scene: { hold: 3.2, auto: true },
+            play: [[0, "king", "shake", 1], [1, "king", "become", "SAND_THRONE"], [1, "king", "sfx", "rockThud", 0.9], [1, "camera", "jolt"], [2, "hero", "mark", "..."]],
             decisions: [{ text: "Leave the throne to the wind.", outcomes: [{ weight: 100, results: [{ type: "REPLACE_OBJECT", payload: { objectId: "SAND_THRONE" } }, END] }] }]
         }
     }

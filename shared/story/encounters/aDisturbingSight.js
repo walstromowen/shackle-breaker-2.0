@@ -3,16 +3,23 @@ export const aDisturbingSight = {
     title: "A Disturbing Sight",
     imageSheet: "encounter_a_disturbing_sight",
     initialStage: "discovery",
-    // Cues: tone / ambience here apply to every stage; a stage sets its own tone, effect, sfx and ambience (see story/encounters/story/prologue.js)
-    ambience: "forestNight",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        man: { met: true },
+        pack1: { sprite: "madmanSprite", at: [6, -3], out: true },
+        pack2: { sprite: "madmanSprite", at: [6, 3], out: true },
+        wolf1: { sprite: "wolfSprite", at: [7, -3], out: true },
+        wolf2: { sprite: "wolfSprite", at: [7, -2], out: true },
+        sack: { prop: "SACKS", at: ["man", 0, 1], out: true }
+    },
     stages: {
         discovery: {
             displayText: "A Disturbing Sight",
-            sfx: "rotterCry",
-            sfxVolume: 0.5,
             image: { col: 2, row: 1 },
             bgm: "aDisturbingSightBgm",
-            text: "A hunched figure is clawing at the ground ahead, muttering to himself. Drawing nearer, you see what he is digging at, and your stomach turns.",
+            text: "",
+            scene: { hold: 1.6 },
+            play: [[0, "man", "look", "away"], [0.3, "man", "sfx", "rotterCry", 0.5], [0.4, "man", "shake", 1], [1.7, "man", "shake", 0.7]],
             decisions: [
                 {
                     text: "Charge the stranger.",
@@ -110,10 +117,10 @@ export const aDisturbingSight = {
         a_quiet_end: {
             displayText: "A Quiet End",
             tone: "blood",
-            effect: "blood",
-            sfx: "quickStabSfx",
             image: { col: 2, row: 2 },
-            text: "You sneak up behind the stranger and plunge a dagger into his side, leaving him lifeless on the ground. If he even was alive...",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "quickStabSfx", 0.9], [0.7, "man", "fall"], [2, "hero", "look", "man"]],
             decisions: [
                 {
                     text: "Search the body for valuables.",
@@ -136,11 +143,11 @@ export const aDisturbingSight = {
         startled_prey: {
             displayText: "Ambushed!",
             tone: "blood",
-            effect: "jolt",
-            sfx: "madmanCry",
             image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "The stranger is startled by your clumsy approach. He shrieks and draws his weapon!",
+            text: "",
+            scene: { hold: 1.8, auto: true },
+            play: [[0, "hero", "sfx", "twigSnap", 0.7], [0.4, "man", "look", "hero"], [0.4, "man", "mark", "!"], [0.5, "man", "sfx", "madmanCry", 1], [1, "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",
@@ -153,10 +160,11 @@ export const aDisturbingSight = {
             displayText: "Ambushed!",
             tone: "blood",
             effect: "blood",
-            sfx: "quickStabSfx",
             image: { col: 2, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "You plunge a dagger into the side of the stranger, leaving him bleeding profusely! He survives the blow and sends a howl into the air, alerting others nearby!",
+            text: "",
+            scene: { hold: 3.4, auto: true },
+            play: [[0, "hero", "walk", "man"], [0.4, "hero", "hop"], [0.5, "hero", "sfx", "quickStabSfx", 0.9], [0.6, "man", "shake", 1.2], [0.8, "man", "look", "hero"], [1, "man", "mark", "anger"], [1, "man", "sfx", "madmanCry", 1], [1.6, "hero", "back", [-2, 0]], [2, "pack1", "come", [8, -3], "hero"], [2.3, "pack2", "come", [8, 3], "hero"], [2.4, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Brace for the ambush!",
@@ -181,10 +189,10 @@ export const aDisturbingSight = {
         },
         a_lucky_strike: {
             displayText: "The Aftermath",
-            effect: "jolt",
-            sfx: "rockThud",
             image: { col: 1, row: 2 },
-            text: "The rock hits the stranger right in the head, dropping him lifeless to the ground.",
+            text: "",
+            scene: { hold: 3.6, auto: true },
+            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", "man"], [1.6, "man", "sfx", "rockThud", 1], [1.6, "man", "fall"], [1.6, "camera", "jolt"], [2.6, "hero", "walk", "man"]],
             decisions: [
                 {
                     text: "Check his pockets.",
@@ -207,11 +215,11 @@ export const aDisturbingSight = {
         enraged_lunatic: {
             displayText: "Combat",
             tone: "blood",
-            effect: "jolt",
-            sfx: "rockThud",
             image: { col: 2, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "The rock hits the stranger's body, injuring him. After wincing from the wound, he looks up and runs screaming at you!",
+            text: "",
+            scene: { hold: 3.4, auto: true },
+            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", "man"], [1.6, "man", "sfx", "rockThud", 1], [1.6, "man", "shake", 0.6], [2.2, "man", "look", "hero"], [2.2, "man", "mark", "anger"], [2.3, "man", "sfx", "madmanCry", 1], [2.7, "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",
@@ -223,11 +231,11 @@ export const aDisturbingSight = {
         spotted: {
             displayText: "Combat",
             tone: "blood",
-            effect: "jolt",
-            sfx: "madmanCry",
             image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "The rock goes far over the stranger's head. He snaps his head around, draws his weapon, and rushes at you!",
+            text: "",
+            scene: { hold: 3.6, auto: true },
+            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", [7, -1]], [2.4, "man", "look", "hero"], [2.4, "man", "mark", "!"], [2.5, "man", "sfx", "madmanCry", 1], [2.9, "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Fight for your life!",
@@ -237,10 +245,10 @@ export const aDisturbingSight = {
         },
         unnoticed_blunder: {
             displayText: "A Disturbing Sight",
-            sfx: "rockThud",
-            sfxVolume: 0.6,
             image: { col: 0, row: 1 },
-            text: "The rock completely misses the stranger and lands softly in the grass. He doesn't seem to have noticed. You will have to rethink this approach...",
+            text: "",
+            scene: { hold: 3.6, auto: true },
+            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", [4, 3]], [2, "man", "sfx", "rockThud", 0.4], [2.3, "man", "shake", 0.7], [2.4, "hero", "mark", "..."], [3, "hero", "walk", "man"]],
             decisions: [
                 {
                     text: "Reassess the situation.",
@@ -251,11 +259,11 @@ export const aDisturbingSight = {
         unintended_targets: {
             displayText: "Combat",
             tone: "blood",
-            effect: "jolt",
-            sfx: "twigSnap",
             image: { col: 3, row: 1 },
             bgm: "plainsBattleBgm",
-            text: "The rock goes nowhere near the stranger. Instead, it lands right in the middle of the bushes, startling a pack of wildlife! They turn and glare fiercely at you!",
+            text: "",
+            scene: { hold: 4, auto: true },
+            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", [7, -3]], [2.1, "wolf1", "sfx", "twigSnap", 0.8], [2.6, "wolf1", "sfx", "wolfCry", 1], [2.6, "wolf1", "come", [8, -3], "hero"], [2.8, "wolf2", "come", [8, -2], "hero"], [2.8, "man", "run", "off"], [2.9, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Prepare for a fierce fight!",
@@ -266,10 +274,10 @@ export const aDisturbingSight = {
         a_moment_of_clarity: {
             displayText: "A Fleeting Peace",
             tone: "gold",
-            sfx: "purifySfx",
-            sfxVolume: 0.5,
             image: { col: 3, row: 0 },
-            text: "You speak with the stranger, and he answers in rambling, broken scraps. Finally, the stranger smiles, and with tears in his eyes, hands you his knapsack. Just before darting off, he mutters, \"It's really you...\"",
+            text: "\"It's really you...\"",
+            scene: { hold: 1, auto: true },
+            play: [[0, "man", "look", "hero"], [0.2, "man", "mark", "?"], [0.8, "man", "walk", "hero"], [1.2, "man", "sfx", "purifySfx", 0.5], ["+0.1", "sack", "show", "man"], ["+0.1", "man", "mark", "heart"], ["+0.8", "man", "run", "off"], ["+1.8", "hero", "walk", "sack"]],
             decisions: [
                 {
                     text: "Accept the knapsack.",
@@ -290,11 +298,11 @@ export const aDisturbingSight = {
         descent_into_madness: {
             displayText: "Combat",
             tone: "blood",
-            effect: "blood",
-            sfx: "madmanCry",
             image: { col: 1, row: 1 },
             bgm: "plainsBattleBgm",
-            text: "The stranger stops, looks you dead in the eyes, and bursts into laughter that is far too loud. He draws a rusted blade!",
+            text: "",
+            scene: { hold: 3.2, auto: true },
+            play: [[0.2, "man", "look", "hero"], [0.8, "man", "shake", 1.6], [0.8, "man", "sfx", "madmanCry", 1], [0.8, "man", "mark", "note"], [2.4, "man", "sfx", "unsheathSwordSfx", 0.6], [2.5, "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",
@@ -306,10 +314,10 @@ export const aDisturbingSight = {
         speaking_to_the_voices: {
             displayText: "An Odd Reply",
             tone: "arcane",
-            sfx: "whispers",
-            sfxVolume: 0.6,
             image: { col: 0, row: 0 },
-            text: "You manage to get the stranger's attention. He tilts his head. \"Magic tell me things! Hee Hee!\" \"Tell me what magic say!\"",
+            text: "\"Magic tell me things! Hee Hee!\" \"Tell me what magic say!\"",
+            scene: { hold: 0.5 },
+            play: [[0, "man", "look", "hero"], [0.2, "man", "mark", "?"], [0.4, "man", "sfx", "whispers", 0.6], [1.2, "man", "hop"]],
             decisions: [
                 {
                     text: "[STR] Shout at the stranger to run away.",
@@ -374,10 +382,10 @@ export const aDisturbingSight = {
         },
         fleeing_shadows: {
             displayText: "The Aftermath",
-            sfx: "madmanCry",
-            sfxVolume: 0.5,
             image: { col: 1, row: 0 },
-            text: "Upon hearing you, the stranger falls back and hisses. He scrambles to his feet and runs away, leaving his knapsack behind in his panic.",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "hero", "hop"], [0, "hero", "mark", "anger"], [0.3, "man", "hop"], [0.3, "man", "mark", "!"], [0.4, "man", "sfx", "madmanCry", 0.5], [0.8, "sack", "show", "man"], [0.9, "man", "run", "off"], [2, "hero", "walk", "sack"]],
             decisions: [
                 {
                     text: "Take the abandoned knapsack.",
@@ -398,11 +406,11 @@ export const aDisturbingSight = {
         a_new_friend: {
             displayText: "Combat",
             tone: "blood",
-            effect: "jolt",
-            sfx: "madmanCry",
             image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "\"Freak? .. Friend!\" \"Magic know many freak friend! You be freak friend too!\" he screams, lunging forward.",
+            text: "\"Freak? .. Friend!\" \"Magic know many freak friend! You be freak friend too!\"",
+            scene: { hold: 1, auto: true },
+            play: [[0, "man", "mark", "?"], [1.4, "man", "mark", "heart"], [1.6, "man", "shake", 1], ["+0", "man", "sfx", "madmanCry", 1], ["+0.1", "man", "run", "hero"], ["+0.5", "man", "hop"], ["+0.6", "camera", "jolt"]],
             decisions: [
                 {
                     text: "Draw your weapons!",
@@ -414,10 +422,10 @@ export const aDisturbingSight = {
         pleased_the_magic: {
             displayText: "The Aftermath",
             tone: "arcane",
-            sfx: "madmanCry",
-            sfxVolume: 0.6,
             image: { col: 1, row: 1 },
             text: "\"Magic like you! So me like you!\" \"Hahahaha! Me give these now!\"",
+            scene: { hold: 1, auto: true },
+            play: [[0.2, "man", "hop"], [0.7, "man", "hop"], [0.8, "man", "mark", "heart"], ["+0.1", "sack", "show", "man"], ["+0.5", "man", "run", "off"], ["+1.4", "hero", "walk", "sack"]],
             decisions: [
                 {
                     text: "Accept the bizarre offerings.",
@@ -439,10 +447,11 @@ export const aDisturbingSight = {
             displayText: "Combat",
             tone: "blood",
             effect: "blood",
-            sfx: "madmanCry",
             image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
             text: "\"Hahaha! Magic no like you!\" \"So me no like neither!\"",
+            scene: { hold: 1, auto: true },
+            play: [[0.2, "man", "shake", 1], [1.4, "man", "mark", "anger"], ["+0", "man", "sfx", "madmanCry", 1], ["+0.1", "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Prepare for battle!",
@@ -453,10 +462,10 @@ export const aDisturbingSight = {
         a_new_servant: {
             displayText: "The Aftermath",
             tone: "gold",
-            sfx: "madmanCry",
-            sfxVolume: 0.5,
             image: { col: 0, row: 2 },
-            text: "The man falls to his knees, weeping. \"No no!\" \"No hurt! Me help magic!\" \"Me help!\"",
+            text: "\"No no!\" \"No hurt! Me help magic!\" \"Me help!\"",
+            scene: { hold: 1, auto: true },
+            play: [[0, "hero", "mark", "anger"], [0.3, "man", "kneel"], [0.5, "man", "shake", 2], ["+0.3", "man", "rise"], ["+0.7", "man", "walk", "hero"]],
             decisions: [
                 {
                     text: "Command the weeping man to follow.",
@@ -480,10 +489,11 @@ export const aDisturbingSight = {
             displayText: "Combat",
             tone: "blood",
             effect: "blood",
-            sfx: "madmanCry",
             image: { col: 0, row: 2 },
             bgm: "plainsBattleBgm",
-            text: "He glares at you with sudden, horrifying clarity. \"No hear magic!\" \"Me hurt you now!\"",
+            text: "\"No hear magic!\" \"Me hurt you now!\"",
+            scene: { hold: 1, auto: true },
+            play: [[0, "man", "mark", "..."], [1.6, "man", "mark", "anger"], ["+0", "man", "sfx", "madmanCry", 1], ["+0.1", "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",
@@ -511,14 +521,16 @@ export const madmanSpotsYou = {
     title: "A Disturbing Sight",
     imageSheet: "encounter_a_disturbing_sight",
     initialStage: "spotted",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { met: true } },
     stages: {
         spotted: {
             displayText: "Seen",
             image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
-            sfx: "madmanCry",
-            sfxVolume: 0.7,
-            text: "The madman wheels round, and his wet eyes find you. \"Hee hee! Found you! Magic say open you up!\" He comes at you on all fours.",
+            text: "\"Hee hee! Found you! Magic say open you up!\"",
+            scene: { hold: 0.8, auto: true },
+            play: [[0, "man", "look", "hero"], [0, "man", "mark", "!"], [0.2, "man", "sfx", "madmanCry", 0.7], [0.5, "hero", "look", "man"], [0.6, "man", "hop"], ["+0", "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon.",

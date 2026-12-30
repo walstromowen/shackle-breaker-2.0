@@ -57,11 +57,21 @@ export const oldGravestone = {
     title: "Old Gravestone",
     imageSheet: "encounter_old_gravestone",
     initialStage: "approach",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        grave: { met: true },
+        bones1: { sprite: "skeletonSprite", at: ["grave", -1, 1], out: true, dead: true },
+        bones2: { sprite: "skeletonSprite", at: ["grave", 0, -1], out: true, dead: true },
+        bones3: { sprite: "skeletonSprite", at: ["grave", 0, 1], out: true, dead: true },
+        spirit: { sprite: "shackledSpiritSprite", at: ["grave", -1, 0], out: true }
+    },
     stages: {
         approach: {
             displayText: "An Old Gravestone",
             image: { col: 0, row: 0 },
-            text: "A gravestone leans in the long grass, its name worn smooth by the weather. Few graves are tended any more. The earth in front of it has sunk, as though something beneath had settled, or shifted.",
+            text: "",
+            scene: { hold: 0.5 },
+            play: [[0, "party", "look", "grave"]],
             decisions: [
                 // the three graves marked on the map (his quest shackled7): the same choice at each, so the player can not tell them apart. Under one
                 // (world.strangerGrave) his stone; the others (world.strangerGraveDecoys) hold grave goods or a skeleton, and are struck off the map
@@ -109,7 +119,6 @@ export const oldGravestone = {
                 },
                 {
                     text: "Leave the dead in peace.",
-                    customActionText: "You rest a hand on the cold stone for a moment, then walk on.",
                     outcomes: END_IT
                 }
             ]
@@ -118,11 +127,12 @@ export const oldGravestone = {
         his_stone: {
             displayText: "The Marked Grave",
             image: { col: 1, row: 0 },
-            text: "The earth gives easily, as if it had been waiting. A forearm down, your hands find a bundle wrapped in an old soldier's cloak. Inside lies a stone the size of a fist, faintly aglow, and warm as a living hand.",
+            text: "",
+            scene: { hold: 3.4, auto: true },
+            play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.7, "grave", "sfx", "heartbeat", 0.7], [1.7, "grave", "glow", "255, 170, 90", 4], [2.2, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Take the stone.",
-                    customActionText: "You wrap it again and put it away. The hooded man will want to see this.",
                     outcomes: [{ weight: 100, results: [
                         { type: "GIVE_ITEM", payload: { itemId: "grave_meteorite", qty: 1 } },   // the quest's own stone (not a Fallen Meteorite)
                         { type: "GRANT_MILESTONE", payload: { id: "stranger_stone_dug" } },
@@ -137,11 +147,12 @@ export const oldGravestone = {
         listen_failed: {
             displayText: "Only Noise",
             image: { col: 0, row: 0 },
-            text: "A rushing fills your head like surf, and the quiet will not come. You learn nothing, and the effort leaves you drained. The grave keeps its secret, for now.",
+            text: "",
+            scene: { hold: 3.8, auto: true },
+            play: [[0, "hero", "kneel"], [0.4, "hero", "sfx", "whispers", 0.8], [1.4, "hero", "shake", 0.8], [2.4, "hero", "rise"], [3, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "Walk on.",
-                    customActionText: "You rub your temples, give the stone a last look, and walk on.",
                     outcomes: END_IT
                 }
             ]
@@ -150,7 +161,9 @@ export const oldGravestone = {
         buried_things: {
             displayText: "Buried With The Dead",
             image: { col: 2, row: 0 },
-            text: "Beneath the stone lies a bundle wrapped in rotted oilcloth, left with the dead for reasons no one remembers. Whatever bound it here has loosened its grip.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.8, "hero", "sfx", "pickupSound", 0.8], [1.8, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Take what was buried.",
@@ -172,7 +185,9 @@ export const oldGravestone = {
         empty_grave: {
             displayText: "Empty Earth",
             image: { col: 1, row: 0 },
-            text: "There is only dark soil and a few splinters of coffin wood. Whatever lay here is long gone.",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [2, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "Fill it in and move on.",
@@ -190,7 +205,9 @@ export const oldGravestone = {
         sealed_coffin: {
             displayText: "A Sealed Coffin",
             image: { col: 1, row: 0 },
-            text: "Your hands strike wood: a coffin lid, nailed shut. It creaks as you press on it.",
+            text: "",
+            scene: { hold: 2.4 },
+            play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.8, "grave", "sfx", "chestCreak", 0.8], [2, "hero", "mark", "?"]],
             decisions: [
                 {
                     text: "[STR] Pry the lid open.",
@@ -206,7 +223,6 @@ export const oldGravestone = {
                 },
                 {
                     text: "Leave it sealed.",
-                    customActionText: "You push the earth back over the lid and step away from the stone.",
                     outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }]
                 }
             ]
@@ -215,7 +231,9 @@ export const oldGravestone = {
         coffin_opened: {
             displayText: "The Lid Gives",
             image: { col: 2, row: 0 },
-            text: "The nails shriek and the lid comes away. The dead were buried with more than their shrouds.",
+            text: "",
+            scene: { hold: 2, auto: true },
+            play: [[0, "hero", "shake", 0.8], [0.1, "grave", "sfx", "chestCreak", 1], [1, "grave", "sfx", "chestOpen", 0.8], [1.1, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Take what lies inside.",
@@ -235,11 +253,11 @@ export const oldGravestone = {
         bones_rise: {
             displayText: "The Dead Rise",
             tone: "blood",
-            effect: "shake",
-            sfx: "bonesRattle",
             bgm: "plainsBattleBgm",   // danger: the biome's battle music starts as the dead rise and carries into the fight
             image: { col: 3, row: 0 },
-            text: "The soil heaves. Fingers of bone claw out of the grave, and what was buried here pulls itself free, and it is not alone.",
+            text: "",
+            scene: { hold: 3.2 },
+            play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.6, "bones1", "show"], [1.7, "bones2", "show"], [1.8, "bones3", "show"], [1.8, "bones1", "sfx", "bonesRattle", 1], [1.8, "camera", "jolt"], [2, "bones1", "rise"], [2.2, "bones2", "rise"], [2.4, "bones3", "rise"], [2.4, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Draw your weapons!",
@@ -261,7 +279,9 @@ export const oldGravestone = {
         escaped_the_grave: {
             displayText: "Out Of The Hole",
             image: { col: 3, row: 0 },
-            text: "You roll out onto the grass and run. Behind you the bones rattle at the lip of the grave, then sink back into the dark, and whatever was buried with them goes down too.",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "hero", "run", [-5, 0]], [0.1, "party", "run", [-6, 0]], [1, "bones1", "sfx", "bonesRattle", 0.5], [1.1, "bones1", "fall"], [1.2, "bones2", "fall"], [1.3, "bones3", "fall"], [2.4, "bones1", "gone"], [2.4, "bones2", "gone"], [2.4, "bones3", "gone"]],
             decisions: [
                 {
                     text: "Keep running.",
@@ -273,11 +293,11 @@ export const oldGravestone = {
         dragged_back: {
             displayText: "The Dead Rise",
             tone: "blood",
-            effect: "shake",
-            sfx: "bonesRattle",
             bgm: "plainsBattleBgm",
             image: { col: 3, row: 0 },
-            text: "A hand of bone closes on your ankle and drags you back down into the grave. There is no way out but through them.",
+            text: "",
+            scene: { hold: 2, auto: true },
+            play: [[0, "hero", "run", ["hero", -1, 0]], [0.4, "hero", "shake", 0.8], [0.4, "camera", "jolt"], [0.4, "bones1", "sfx", "bonesRattle", 1], [0.6, "hero", "back", "grave"], [0.9, "bones1", "run", "hero"], [0.9, "bones2", "run", "hero"], [0.9, "bones3", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapons!",
@@ -290,10 +310,11 @@ export const oldGravestone = {
         spirit_rises: {
             displayText: "A Cold Breath",
             tone: "cold",
-            sfx: "whispers",
             bgm: "plainsBattleBgm",
             image: { col: 0, row: 1 },
-            text: "A cold breath rolls out of the hole, and something pale rises with it, still dragging the broken chains it died in. It turns toward you, and it has noticed you.",
+            text: "",
+            scene: { hold: 3 },
+            play: [[0, "hero", "walk", "grave"], [0.3, "hero", "sfx", "stoneGrind", 0.6], [0.3, "hero", "shake", 1.2], [1.5, "grave", "become", "GRAVE_DUG"], [1.7, "spirit", "sfx", "whispers", 1], [1.8, "spirit", "show"], [1.8, "spirit", "glow", "120, 160, 210", 0], [2.6, "spirit", "look", "hero"], [2.7, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "[ATT] Speak to the spirit.",
@@ -316,7 +337,9 @@ export const oldGravestone = {
             displayText: "Laid To Rest",
             tone: "cold",
             image: { col: 0, row: 1 },
-            text: "The chains stop dragging, and the pale shape bows its head and lets go of whatever it was holding. Then it is gone.",
+            text: "",
+            scene: { hold: 3.2, auto: true },
+            play: [[0.2, "spirit", "mark", "..."], [1.4, "spirit", "sfx", "purifySfx", 0.6], [1.4, "spirit", "glow", "190, 220, 255", 2], [2.2, "spirit", "gone"]],
             decisions: [
                 {
                     text: "Take the grave goods and fill it in.",
@@ -336,10 +359,11 @@ export const oldGravestone = {
         spirit_unmoved: {
             displayText: "A Cold Breath",
             tone: "cold",
-            sfx: "whispers",
             bgm: "plainsBattleBgm",
             image: { col: 0, row: 1 },
-            text: "It does not hear you, or it hears and does not care. The chains lift, and the cold comes at you.",
+            text: "",
+            scene: { hold: 1.8, auto: true },
+            play: [[0, "spirit", "sfx", "whispers", 1], [0.3, "spirit", "shake", 0.8], [0.9, "spirit", "run", "hero"]],
             decisions: [
                 {
                     text: "Stand your ground!",

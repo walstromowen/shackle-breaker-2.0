@@ -6,13 +6,15 @@ export const ironChest = {
     title: "Iron Chest",
     imageSheet: "encounter_treasure_chest",   // reuses the wooden chest art; give it its own sheet (encounter_iron_chest) when you have one
     initialStage: "discovery",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { chest: { met: true } },
     stages: {
         discovery: {
             displayText: "A Heavy Iron Chest",
-            sfx: "lockClick",
-            sfxVolume: 0.6,
             image: { col: 0, row: 0 },
-            text: "A heavy iron chest, bound in riveted bands and shut with a lock the size of a fist. Prying at it would be pointless. This lock was made for one key, and a large one.",
+            text: "\"This lock was made for one key, and a large one.\"",
+            scene: { hold: 1.4 },
+            play: [[0, "hero", "walk", "chest"], [0.4, "chest", "sfx", "lockClick", 0.8], [0.4, "hero", "shake", 0.6], [1.2, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "[Large Iron Key] Unlock the chest.",
@@ -20,7 +22,6 @@ export const ironChest = {
                         { type: "has_item", itemId: "large_iron_key", qty: 1 },
                         { type: "has_tag", tag: "HUMANOID" }
                     ],
-                    customActionText: "You fit the large iron key into the lock and throw the bolt with a heavy clunk...",
                     outcomes: [
                         {
                             weight: 100,
@@ -45,10 +46,10 @@ export const ironChest = {
         opened_chest: {
             displayText: "The Hoard",
             tone: "gold",
-            effect: "flash",
-            sfx: "chestOpen",
             image: { col: 1, row: 0 },
-            text: "The iron lid swings up on its hinges. Inside, packed tight in rotted cloth, lies a hoard that someone went to great lengths to lock away.",
+            text: "",
+            scene: { hold: 2.4, auto: true },
+            play: [[0, "hero", "walk", "chest"], [0.4, "chest", "sfx", "lockClick", 1], [1, "chest", "sfx", "chestOpen", 1], [1.1, "chest", "become", "IRON_CHEST_OPEN"], [1.1, "chest", "glow", "255, 214, 130", 2]],
             decisions: [
                 {
                     text: "Gather the loot and depart.",

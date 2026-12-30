@@ -1,0 +1,88 @@
+// Encounters acted out on the map (shared/story/staging/staging.js): what every scene asks for exists, and how people move, fall and leave in one.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { Staging, VERBS, MARKS, DIRS, DEATH } from '../../shared/story/staging/staging.js';
+import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
+import { MAP_OBJECTS_DEFINITIONS as MAP_OBJECTS } from '../../shared/world/mapObjectDefinitions.js';
+import { decodePng } from './pngDecode.js';
+
+const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
+const sheets = new Map([...main.matchAll(/^\s*(\w+): '\.\/(assets\/[^']+)'/gm)].map((m) => [m[1], m[2]]));
+const open = { canMove: () => true };
+const scene = (cast, more = {}) => new Staging({ cast, world: open, hero: { col: 10, row: 10, dir: 'RIGHT' }, met: { col: 13, row: 10, w: 1, sprite: 'bearSprite' }, ...more });
+const run = (s, t) => { for (let i = 0; i < t * 30; i++) s.update(1 / 30); };
+
+test('every scene on the map calls only for people, places, sounds and pictures that exist', () => {
+    const wrong = [];
+    for (const [id, e] of Object.entries(encounterDefinitions)) {
+        const cast = e.cast || {}, can = new Set(['hero', 'party', 'party1', 'party2', 'camera', 'screen', ...Object.keys(cast)]), say = (s, w) => wrong.push(`${id}.${s}: ${w}`);
+        const place = (p) => (Array.isArray(p) ? p.length === 3 ? can.has(p[0]) : p.length === 2 && p.every(Number.isFinite) : p === 'off' || can.has(p) || p in DIRS || p === 'away');
+        for (const [name, c] of Object.entries(cast)) {
+            if (c.sprite && !sheets.has(c.sprite)) say(name, `no sheet ${c.sprite}`);
+            if (c.sprite && c.dead && !sheets.has(`${c.sprite}Death`)) say(name, `lies there without a death ${c.sprite}`);
+            if (c.prop && !MAP_OBJECTS[c.prop]) say(name, `no such thing ${c.prop}`);
+            if (c.at && !place(c.at)) say(name, `no such place ${c.at}`);
+            if (c.picture && !sheets.has(c.picture.sheet)) say(name, `no picture ${c.picture.sheet}`);
+            if (!c.met && !c.find && !c.betrayer && !c.sprite && !c.prop && !c.picture && !c.here) say(name, 'nobody');
+        }
+        for (const [key, s] of Object.entries(e.stages || {})) for (const cue of s.play || []) {
+            if (!e.cast) { say(key, 'acts without a cast'); break; }
+            const [t, who, verb, a1, a2] = cue, at = `${key} [${cue}]`;
+            if (!Number.isFinite(Number(t))) say(at, 'when');
+            if (!can.has(who)) say(at, 'who');
+            if (!VERBS.includes(verb)) say(at, 'verb');
+            if (['walk', 'run', 'back', 'come', 'look', 'throw', 'shoot'].includes(verb) && a1 !== undefined && !place(a1)) say(at, 'where');
+            if (verb === 'come' && a2 !== undefined && !place(a2)) say(at, 'where to');
+            if (verb === 'mark' && !MARKS.includes(a1)) say(at, 'mark');
+            if (verb === 'sfx' && !sheets.has(a1)) say(at, 'sound');
+            if (verb === 'become' && !MAP_OBJECTS[a1]) say(at, 'thing');
+            if (['fall', 'kneel', 'rise'].includes(verb) && cast[who] && cast[who].sprite && !sheets.has(`${cast[who].sprite}Death`)) say(at, `no death ${cast[who].sprite}`);
+        }
+    }
+    assert.deepEqual(wrong, []);
+});
+
+// the prologue is a scene of its own (story/convoyScene), and the test encounter is never met
+const UNSTAGED = ['prologue', 'test_encounter'];
+test('every encounter is acted out on the map where it happens', () => {
+    for (const [id, e] of Object.entries(encounterDefinitions)) {
+        if (UNSTAGED.includes(id)) continue;
+        assert.ok(e.cast, `${id} has a cast`);
+        assert.ok(Object.values(e.stages).some((s) => s.play), `${id} is acted`);
+    }
+});
+
+test('every fall is nine frames a row, one row for each way to face', () => {
+    let n = 0;
+    for (const [key, file] of sheets) {
+        if (!/SpriteDeath$/.test(key)) continue;
+        const { width, height } = decodePng(fs.readFileSync(new URL(`../../frontend/src/${file}`, import.meta.url)));
+        assert.equal(width / DEATH.frames, height / 4, key); n++;
+    }
+    assert.ok(n >= 25);
+});
+
+test('someone walks up to another and stops beside them, facing them; nobody walks through anybody', () => {
+    const s = scene({ bear: { met: true }, wolf: { sprite: 'wolfSprite', at: [5, 2] } });
+    s.open('a', { play: [[0, 'bear', 'run', 'hero'], [0, 'wolf', 'walk', 'hero']] }); assert.equal(s.still, false);
+    run(s, 6);
+    const [h, b, w] = ['hero', 'bear', 'wolf'].map((n) => s.get(n)), by = (a, c) => Math.abs(a.x - c.x) + Math.abs(a.y - c.y);
+    assert.equal(by(b, h), 1); assert.equal(b.dir, 'LEFT'); assert.equal(by(w, h), 1); assert.ok(by(w, b) >= 1); assert.ok(s.still);
+});
+
+test('one who falls stays down, one who kneels gets up again, and a stage left early is finished at once', () => {
+    const s = scene({ bear: { met: true }, gang: { sprite: 'madmanSprite', at: [6, 1], out: true } });
+    s.open('a', { play: [[0, 'bear', 'fall'], [0, 'hero', 'kneel'], [1.5, 'hero', 'rise'], [30, 'gang', 'come', [6, 1], 'hero']] });
+    run(s, 1.2); assert.equal(s.get('bear').dying, DEATH.frames - 1); assert.equal(s.get('hero').dying, DEATH.knees);
+    run(s, 2); assert.equal(s.get('hero').dying, -1); assert.equal(s.get('gang').out, true);
+    s.open('b', {}); assert.equal(s.get('gang').out, false); assert.equal(s.get('bear').dying, DEATH.frames - 1);
+});
+
+test("a cue timed from the words waits for them; and the party goes on from where the hero ended up", () => {
+    const s = scene({ bear: { met: true } });
+    s.open('a', { play: [['+0.5', 'hero', 'walk', [-2, 0]]] });
+    for (let i = 0; i < 60; i++) s.update(1 / 30, false);
+    assert.equal(s.ended(), null);
+    run(s, 4); assert.deepEqual(s.ended(), { col: 8, row: 10, dir: 'LEFT' });
+});

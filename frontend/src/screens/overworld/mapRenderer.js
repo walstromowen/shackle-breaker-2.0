@@ -72,7 +72,7 @@ export class MapRenderer {
         const centerOffsetY = this.canvas.height / 2 / scale - TILE_SIZE / 2;
         const interpCamX = camera.prevX !== undefined ? camera.prevX + (camera.x - camera.prevX) * interpolationFactor : camera.x;
         const interpCamY = camera.prevY !== undefined ? camera.prevY + (camera.y - camera.prevY) * interpolationFactor : camera.y;
-        const renderCamera = { x: interpCamX - centerOffsetX, y: interpCamY - centerOffsetY };
+        const renderCamera = this.seen = { x: interpCamX - centerOffsetX, y: interpCamY - centerOffsetY };
         /* A biome with `ambientLight` (a cave) is dark whatever the clock says: blended into the day / night colour before the lighting pass. */
         ambientData = this.naturalAmbient(worldManager, interpCamX, interpCamY, ambientData, totalTime);
         /* Who is on the map: the party's first three members who are on their feet. The first is the player, the next two follow (PartyFollowers). */
@@ -82,7 +82,7 @@ export class MapRenderer {
         this.renderTerrainPass(worldManager, renderCamera, bounds, totalTime);
         const bolts = !gameState.world.isInterior;   // (the Glass Glacier: groundLightning.js)
         if (bolts) groundLightning.drawGround(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);
-        patrolSight.draw(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);   // the ground patrols are watching
+        if (!this.acted) patrolSight.draw(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);   // the ground patrols are watching
         /* Pass 2: Vertical/Sorted Elements (Entities, Trees, Walls) */
         this.renderSortedPass(worldManager, renderCamera, bounds, entities, totalTime, interpolationFactor);
         /* ==========================================  Pass 2.5: WEATHER (Rendered before lighting so it gets tinted!)  ========================================== */
@@ -191,7 +191,7 @@ export class MapRenderer {
         shades.length = 0;
         for (let i = 0; i < objects.length; i++) {
             const obj = objects[i];
-            if (obj.isGround || !obj.isAnchor) continue;
+            if (obj.isGround || !obj.isAnchor || obj._staged) continue;   // (_staged: acted by the encounter that is on, screens/encounter/mapScene.js)
             // a big object (a castle's keep, a tower) is drawn while any of it is in view, not only its cell
             if (this.isInBounds(obj.col, obj.row, bounds) || ((obj.w > 3 || obj.h > 6) && obj.col + obj.w > bounds.objStartCol && obj.col <= bounds.objEndCol && obj.row >= bounds.objStartRow && obj.row - obj.h < bounds.objEndRow)) {
                 const tileData = worldManager.getTileData(obj.col, obj.row);
@@ -260,7 +260,7 @@ export class MapRenderer {
             } else if (item.type === 'ENTITY') {
                 const { alpha } = item.data, whole = this.ctx.globalAlpha;   // (hidden: half seen, OverworldController.hiddenFor)
                 if (alpha !== undefined) this.ctx.globalAlpha = whole * alpha;
-                this.drawEntity(item.data, camera, interpolationFactor);
+                this.drawEntity(item.data, camera, interpolationFactor, totalTime);
                 this.ctx.globalAlpha = whole;
             } else if (item.type === 'DECK') {
                 this.bridges.drawDeck(this.ctx, worldManager, item.data, entities.find((e) => e.isPlayer), camX, camY, scale);
@@ -309,6 +309,7 @@ export class MapRenderer {
         if (obj.alpha !== undefined) {
             this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
         }
+        if (obj._veil < 1) this.ctx.globalAlpha *= obj._veil;   // (an encounter acted out behind it: encounter/mapScene.js)
         if (part === 'roots' || part === 'top') {
             const band = Math.min(fh, obj.rootBand), split = drawY + Math.round((fh - band) * scale);
             if (part === 'roots') {
@@ -322,9 +323,7 @@ export class MapRenderer {
         }
         // where the art actually is on screen (every frame of it), for the interaction outline (OverworldUIRenderer.drawInteractionBrackets)
         obj._screenRect = this.screenRectOf(this.opaqueBounds(imageSource, fw, fh, Math.max(1, obj.frames || 1), 1), dx, drawY, dW / fw, dH / fh, dW, dH);
-        if (obj.alpha !== undefined) {
-            this.ctx.globalAlpha = prevAlpha;
-        }
+        this.ctx.globalAlpha = prevAlpha;
     }
     /* The frame of an object's image: the definition's w x h cells, or, for a drawing to the heroes' scale (obj.art, treeArt.js), the image's
        own size (its width / frames by its height), standing on the bottom of the object's cells and centred across them (ox: how far its left
@@ -577,7 +576,9 @@ export class MapRenderer {
         this._feetPads.set(sprite, pad); // a failure is remembered too, so the sheet is not scanned again every frame
         return pad;
     }
-    drawEntity(entity, camera, interpolationFactor = 1) {
+    drawEntity(entity, camera, interpolationFactor = 1, totalTime = 0) {
+        // someone in an encounter who is not just standing or walking (a thing, one who falls: screens/encounter/mapScene.js)
+        if (entity.draw) { const k = this.config.GAME_SCALE * this.resScale; entity.draw(this, Math.floor((entity.x - camera.x) * k), Math.floor((entity.y - camera.y) * k), totalTime); return; }
         // The party leader walks the map: the first member on their feet who has a sheet (this.lineup, worked out once a frame). A recruited creature has no walking sheet
         // (the snow leopard and wolf point at a sheet that does not exist), so it is skipped and the next member is drawn instead of the player vanishing. The two after the leader are the followers.
         const lineup = this.lineup || PartyFollowers.lineup(gameState.party.members, (key) => !!this.loader.get(key));
@@ -619,7 +620,7 @@ export class MapRenderer {
         const ent = entity.entering;
         const shiftY = ent ? Math.floor((ent.oy || 0) * scale) : 0;
         if (ent) dx += Math.floor((ent.ox || 0) * scale);
-        const tileBottom = dy + Math.ceil(TILE_SIZE * scale) + shiftY; // the same screen line drawObject puts the bottom of a 1-tile object on, at any scale
+        const tileBottom = dy + Math.ceil(TILE_SIZE * scale) + shiftY - Math.floor((entity.jump || 0) * scale); // the same screen line drawObject puts the bottom of a 1-tile object on, at any scale
         if (ent && ent.fade > 0) {
             this.ctx.save();
             this.ctx.filter = `brightness(${Math.max(0.3, 1 - ent.fade * 0.7)})`;   // in the doorway's shadow, still there
@@ -629,10 +630,10 @@ export class MapRenderer {
             return;
         }
         const wade = this.blobTerrain.wading(renderX / TILE_SIZE, renderY / TILE_SIZE);   // art px of them under the water
-        if (wade > 0) {
-            const seen = FH - feetPad - wade, line = tileBottom - Math.floor(2 * dH / FH);
+        if (wade > 0 || entity.sunk > 0) {   // (sunk: in quicksand, in a pit, in a scene)
+            const seen = Math.max(1, FH - feetPad - Math.max(wade, Math.floor(entity.sunk || 0))), line = tileBottom - Math.floor(2 * dH / FH);
             this.ctx.drawImage(sprite, sx, sy, FW, seen, dx - offX, line - Math.floor(seen * dH / FH), dW, Math.floor(seen * dH / FH));
-            this.drawRipples(dx + Math.floor(TILE_SIZE * scale / 2), line, scale, wade, state !== 'idle');
+            if (wade > 0) this.drawRipples(dx + Math.floor(TILE_SIZE * scale / 2), line, scale, wade, state !== 'idle');
         } else this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
         entity._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
         // another player: their name, and what they are busy with, so friends can find each other on the map

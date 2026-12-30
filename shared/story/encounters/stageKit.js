@@ -22,4 +22,4 @@ export const grant = (id) => ({ type: "GRANT_MILESTONE", payload: { id } });
 export const on = (id) => ({ type: "has_milestone", id });
 export const off = (id) => ({ type: "lacks_milestone", id });
 export const end = (text = "Leave.", results = []) => [act(text, [...results, END])];
-export const story = (id, title, imageSheet, initialStage, stages) => ({ id, title, imageSheet, personal: false, tone: "cold", initialStage, stages });
+export const story = (id, title, imageSheet, initialStage, stages, cast) => ({ id, title, imageSheet, personal: false, tone: "cold", initialStage, ...(cast && { cast }), stages });

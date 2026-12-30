@@ -38,7 +38,7 @@ const CONVOY = [
     { who: 'guard', x: -SIDE, row: 3.4, phase: 2.2 }, { who: 'guard', x: SIDE, row: 2.5, phase: 6.4 }, { who: 'guard', x: -SIDE, row: -0.6, phase: 5 },
     { who: 'guard', x: SIDE, row: -1.5, phase: 1.1 }, { who: 'guard', x: 0, row: -4.1, phase: 3.3 }
 ];
-const DEATH = { sheet: 'madmanDeathSprite', frames: 9, rate: 6.4, down: 6 };              // how a madman drops: he is on the ground from frame `down` on
+const DEATH = { sheet: 'madmanSpriteDeath', frames: 9, rate: 6.4, down: 6 };              // how a madman drops: he is on the ground from frame `down` on
 const WEAK_REEL = 0.4, BUCKLES = [[0.56, 0.045, 3], [0.7, 0.055, 4], [0.85, 0.075, 4]];               // his legs give: [at this share of the laugh, for how long, down to this frame], where the laugh catches
 const SHEETS = { guard: 'legionaryPatrolSprite', mad: 'madmanSprite', addict: 'magicAddictSprite' };
 const VICTIM = CONVOY.find((m) => m.row === 1 && m.x > 0);

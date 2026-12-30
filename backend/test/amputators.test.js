@@ -85,7 +85,7 @@ test('Osric opens with what this player\'s story has: the meeting, the errand, t
     assert.deepEqual(Q.amputators_trial.rewards.items.filter(i => i.id === 'amputators_saw'), [{ id: 'amputators_saw', amount: 1 }]);
     assert.ok(results(OSRIC.stages.return.decisions[0]).some(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'amputators_trial'), 'handed in on return');
     assert.ok(results(OSRIC.stages.return.decisions[0]).some(r => r.type === 'ADVANCE_STAGE' && r.payload.stageId === 'gift'));
-    assert.match(OSRIC.stages.gift.text, /presses the saw into your hands/, 'he hands it over with the quest');
+    assert.match(OSRIC.stages.gift.text, /It's yours now\. Mind the teeth\./, 'he hands it over with the quest');
     // Garrick: a fight, then his last words put him to rest and take him off the map
     const fight = results(GARRICK.stages.g_3.decisions[0]).find(r => r.type === 'START_BATTLE');
     assert.equal(fight.payload.enemies[0].id, 'AMPUTATOR_GARRICK');
@@ -263,7 +263,7 @@ test('Garrick is seen as the dialogue has him: his back as he saws, over his sho
     const pose = (id) => POSE_SETS.garrick[S[id].image.col];
     assert.deepEqual(['g_meet', 'g_2', 'g_2b', 'g_3', 'fallen'].map(pose), ['back', 'shoulder', 'listen', 'front', 'fallen']);
     assert.ok(Object.values(S).every((st) => st.image.sheet === 'poses_garrick' && !st.image.frames), 'stills, not an animation');
-    assert.match(S.g_3.text, /^He turns/);
+    assert.ok(S.g_3.play.some(([, who, verb, to]) => who === 'garrick' && verb === 'look' && to === 'hero'), 'he turns');
     assert.ok(S.g_3.bgm && /Battle/i.test(S.g_3.bgm), 'the battle music starts as he turns');
     assert.ok(!S.g_meet.bgm && !S.g_2.bgm && !S.g_2b.bgm, 'and not before');
     const fight = S.g_3.decisions[0].outcomes[0].results.find((r) => r.type === 'START_BATTLE').payload;

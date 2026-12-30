@@ -36,8 +36,10 @@ export const legionaryPatrol = {
     title: TITLE,
     imageSheet: "encounter_legionary_patrol",
     initialStage: "unseen",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { met: true } },
     stages: {
-        unseen: stage("A legionary walks his round ahead of you, his back turned. Rust weeps from every joint of his plate, and the sword in his hand drags a thin line through the dirt. He mutters orders to men long dead. He has not heard you.",
+        unseen: stage("",
             [
                 {
                     text: "[DEX] Assassinate him: a blade through the gap beneath his helm.",
@@ -69,8 +71,8 @@ export const legionaryPatrol = {
                 },
                 { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] },
                 { text: "Walk away.", outcomes: end() }
-            ], { bgm: "aDisturbingSightBgm" }),
-        slain: stage("Steel finds the gap beneath his helm. He sags against you without a sound, heavy as a sack of iron, and is still. Whatever orders he was muttering, he has given his last.",
+            ], { bgm: "aDisturbingSightBgm", scene: { hold: 1 }, play: [[0, "man", "look", "away"], [0.5, "man", "mark", "..."]] }),
+        slain: stage("",
             [{
                 text: "Search the body.",
                 outcomes: end([
@@ -79,10 +81,10 @@ export const legionaryPatrol = {
                     { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "legionary_drops", rolls: 1 } },
                     { type: "DESTROY_OBJECT" }
                 ])
-            }], { image: SLAIN, tone: "blood", effect: "blood", sfx: "quickStabSfx" }),
-        distracted: stage("The stone clatters off into the dark. His helm turns toward the sound. He listens, then stamps off after it, sword raised, barking at nothing. He does not come back.",
-            [{ text: "Go on your way.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }], { image: WALKS_OFF }),
-        robbed: stage("Your fingers find the purse and slip it free. He never breaks stride. By the time he pats his belt you are long gone, and somewhere behind you he goes off searching the wrong streets.",
+            }], { image: SLAIN, tone: "blood", scene: { hold: 2.8, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "quickStabSfx", 0.9], [0.7, "man", "fall"], [2, "hero", "look", "man"]] }),
+        distracted: stage("",
+            [{ text: "Go on your way.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }], { image: WALKS_OFF, scene: { hold: 4.2, auto: true }, play: [[0.1, "hero", "throw", [6, 3]], [1, "hero", "sfx", "rockThud", 0.5], [1.2, "man", "mark", "?"], [2, "man", "walk", "off"]] }),
+        robbed: stage("",
             [{
                 text: "Count your take.",
                 outcomes: end([
@@ -90,11 +92,11 @@ export const legionaryPatrol = {
                     { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "legionary_drops", rolls: 1 } },
                     { type: "DESTROY_OBJECT" }
                 ])
-            }], { image: ROBBED }),
-        caught: stage("His gauntlet closes on your wrist like a trap. The helm turns, slowly, and the dark slit of it settles on you.",
-            [{ text: "Tear free and fight.", outcomes: fight() }], { image: GRABS, tone: "blood", effect: "jolt", bgm: "plainsBattleBgm" }),
-        turned: stage("A stone shifts under your foot. He turns, faster than rust should allow, and his sword comes up.",
-            [{ text: "Fight.", outcomes: fight() }], { image: FRONT, tone: "blood", effect: "jolt", bgm: "plainsBattleBgm" })
+            }], { image: ROBBED, scene: { hold: 4, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "coinsJingle", 0.4], [1, "man", "walk", "off"], [1.2, "hero", "back", [-2, 0]], [2.4, "man", "mark", "?"]] }),
+        caught: stage("",
+            [{ text: "Tear free and fight.", outcomes: fight() }], { image: GRABS, tone: "blood", bgm: "plainsBattleBgm", scene: { hold: 1.7, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "man", "look", "hero"], [0.5, "man", "mark", "!"], [0.7, "hero", "shake", 0.8], [0.7, "camera", "jolt"], [1, "man", "sfx", "unsheathSwordSfx", 0.6]] }),
+        turned: stage("",
+            [{ text: "Fight.", outcomes: fight() }], { image: FRONT, tone: "blood", bgm: "plainsBattleBgm", scene: { hold: 1.8, auto: true }, play: [[0, "hero", "sfx", "twigSnap", 0.7], [0.4, "man", "look", "hero"], [0.4, "man", "mark", "!"], [0.9, "man", "sfx", "unsheathSwordSfx", 0.6], [1, "man", "run", "hero"]] })
     }
 };
 
@@ -104,12 +106,16 @@ export const legionarySpotsYou = {
     title: TITLE,
     imageSheet: "encounter_legionary_patrol",
     initialStage: "spotted",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { met: true } },
     stages: {
         spotted: {
             displayText: "Seen",
             image: SALUTE,
             bgm: "plainsBattleBgm",
-            text: "The legionary halts mid-stride. His helm turns, and the dark slit of it settles on you. He lifts his sword in salute to no one, and comes for you.",
+            text: "",
+            scene: { hold: 1.6, auto: true },
+            play: [[0, "man", "look", "hero"], [0, "man", "mark", "!"], [0.3, "man", "sfx", "unsheathSwordSfx", 0.6], [0.6, "hero", "look", "man"], [0.8, "man", "run", "hero"], [0.8, "party", "walk", "hero"]],
             decisions: [{ text: "Draw your weapon.", outcomes: fight() }]
         }
     }

@@ -50,7 +50,7 @@ test('every stage of it is wired: it has a way on, its cues exist, its text fits
         assert.ok(s.text.length <= 300, `${id}: the text fits the box (${s.text.length})`);
         assert.ok(s.text.split(/(?<=[.!?]["]?)\s+(?=["{A-Z])/).length <= 6, `${id}: a short paragraph`);
         assert.ok(s.decisions.length >= 1, `${id} has a button`);
-        for (const d of s.decisions) assert.ok(d.customActionText || d.text === 'Continue.', `${id}: "${d.text}" says what you do or say`);
+        for (const d of s.decisions) assert.ok(d.text, `${id}: every choice says what you do`);
         if (s.tone) assert.ok(TONES[s.tone], `${id}: unknown tone ${s.tone}`);
         if (s.effect) assert.ok(EFFECTS[s.effect], `${id}: unknown effect ${s.effect}`);
         const fights = s.decisions.flatMap(results).filter(r => r.type === 'START_BATTLE');
@@ -83,7 +83,8 @@ test('he talks to you: every stage is his own words, spoken to you, with no narr
         assert.doesNotMatch(t, /turns? around/i, `${id}: his back is still to you`);
     }
     // he turns around only on the last stage, right before the fight
-    assert.match(stages.darius_wrath.text, /^Darius turns around\./);
+    const turns = (id) => assert.ok(stages[id].play.some(([, who, verb, to]) => who === 'darius' && verb === 'look' && to === 'hero'), `${id}: he turns around`);
+    turns('darius_wrath');
     assert.ok(stages.darius_wrath.text.trim().endsWith('"'));
     const all = walk().map(id => stages[id].text).join(' ');
     assert.match(all, /\byou\b/, 'he speaks to the player');
@@ -97,7 +98,8 @@ test('he talks to you: every stage is his own words, spoken to you, with no narr
     assert.match(stages.darius_wrath.text, /not possible/i);
     assert.match(stages.darius_wrath.text, /rightfully\.\.\. mine!"$/, 'short: the stone is rightfully his');
     // the stone given to the hooded man: he turns with nothing to see, and snaps
-    assert.match(stages.darius_turns.text, /^Darius turns around\. "Empty hands!/);
+    turns('darius_turns');
+    assert.match(stages.darius_turns.text, /^"Empty hands!/);
     assert.match(stages.darius_turns.text, /kneel beside me!"$/);
 });
 

@@ -149,9 +149,8 @@ test('the miragewright\'s end: its body twists and bursts into a vortex of sand,
     const V = encounterDefinitions.mirage_vortex;
     assert.ok(V.personal, 'this player\'s kill');
     assert.deepEqual(walk(V, V.initialStage), ['twists', 'vortex']);
-    assert.match(V.stages.twists.text, /twists and turns/);
-    assert.match(V.stages.vortex.text, /vortex of sand/);
-    assert.match(V.stages.vortex.text, /gathers in the distance/);
+    assert.ok(V.stages.twists.play.some(([, who, verb]) => who === 'wright' && verb === 'shake'), 'it twists');
+    assert.ok(V.stages.vortex.play.some(([, who, verb]) => who === 'storm' && verb === 'show') && V.stages.vortex.play.some(([, who, verb, to]) => who === 'storm' && to === 'off'), 'a vortex of sand, which goes off into the distance');
     assert.ok(results(V, 'vortex').some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'mirage_vortex'));
     assert.match(fs.readFileSync(new URL('../../frontend/src/engine/sceneManager.js', import.meta.url), 'utf8'), /mirageVortexDue\(\)[^\n]*\n[^\n]*\n\s*events\.emit\('START_ENCOUNTER', \{ encounterId: 'mirage_vortex'/, 'played after the won fight');
 });
@@ -164,7 +163,7 @@ test('the ambush: the desert goes still, the kraken rises with Codey in its grip
     assert.deepEqual(battle.payload.enemies, ['DRY_KRAKEN', ...Array(8).fill('DRY_KRAKEN_TENTACLE')]);
     assert.equal(battle.payload.noEscape, true);
     assert.ok(!battle.payload.allies, 'he does not fight beside you: he is held, and you must free him');
-    assert.match(AMBUSH.stages.bound.text, /cannot free himself/);
+    assert.ok(AMBUSH.stages.bound.play.some(([, who, verb]) => who === 'codey' && verb === 'shake'), 'he struggles, and cannot free himself');
     assert.equal(AMBUSH.stages.bound.decisions[0].text, 'Free him.');
     const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
     for (const enc of [encounterDefinitions.mirage_vortex, AMBUSH, FREED]) for (const [id, st] of Object.entries(enc.stages)) {
@@ -184,7 +183,7 @@ test('voiced: the Stranger\'s desert lines in his voice, the ambush and the free
     assert.deepEqual(VOICED.codey_freed, []);
     for (const id of ['dry_kraken_ambush', 'codey_freed']) for (const l of linesOf(id, encounterDefinitions[id])) assert.equal(l.speaker, 'NARRATOR');
     const desert = linesOf('hooded_stranger', S).filter(l => /codey|desert/.test(l.stageId));
-    assert.ok(desert.some(l => l.speaker === 'STRANGER') && desert.some(l => l.speaker === 'NARRATOR'));
+    assert.ok(desert.some(l => l.speaker === 'STRANGER') && desert.every(l => l.speaker !== 'NARRATOR'), 'his own words, nobody tells them');
 });
 
 test('an encounter picture with cells larger than 128 px (the kraken\'s 192) keeps its size on the way to the screen', async () => {

@@ -22,11 +22,20 @@ export const caveIn = {
     title: "Cave In",
     imageSheet: "encounter_cave_in",
     initialStage: "discovery",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        rubble: { picture: { sheet: "sceneRubble", col: 0, row: 0, size: 64 }, at: [2, 0] },
+        pack: { picture: { sheet: "scenePack", col: 0, row: 0, size: 64 }, at: [2, 1], out: true },
+        spider1: { picture: { sheet: "sceneSpider", col: 0, row: 0, size: 64 }, at: [3, -1], out: true },
+        spider2: { picture: { sheet: "sceneSpider", col: 0, row: 0, size: 64 }, at: [3, 1], out: true }
+    },
     stages: {
         discovery: {
             displayText: "Cave In",
             image: { col: 0, row: 0 },
-            text: "Your party encounters a pile of rubble blocking the path.",
+            text: "",
+            scene: { hold: 1.2 },
+            play: [[0.3, "camera", "on", "rubble"], [0.8, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "[STR] Dig through the rubble.",
@@ -49,7 +58,9 @@ export const caveIn = {
             displayText: "Something in the Rubble",
             tone: "gold",
             image: { col: 1, row: 0 },
-            text: "While digging, you find something in the rubble.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "walk", "rubble"], [0.5, "hero", "hop"], [0.6, "rubble", "sfx", "stoneGrind", 0.6], [0.7, "rubble", "shake", 0.6], [1.4, "rubble", "gone"], [1.4, "pack", "show"], [1.8, "hero", "look", "pack"], [1.9, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Take it and move on.",
@@ -67,7 +78,9 @@ export const caveIn = {
         path_cleared: {
             displayText: "A Clear Path",
             image: { col: 2, row: 0 },
-            text: "Your party digs through the rubble!",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "walk", "rubble"], [0.5, "hero", "hop"], [0.6, "rubble", "sfx", "stoneGrind", 0.6], [0.7, "rubble", "shake", 0.6], [1.4, "rubble", "gone"], [1.8, "hero", "walk", [3, 0]]],
             decisions: [
                 {
                     text: "Move on.",
@@ -84,7 +97,9 @@ export const caveIn = {
         exhausted: {
             displayText: "Hours of Digging",
             image: { col: 3, row: 0 },
-            text: "Your party digs through the rubble for what feels like hours. Eventually the exhausted party clears a path through.",
+            text: "",
+            scene: { hold: 4, auto: true },
+            play: [[0, "hero", "walk", "rubble"], [0.5, "screen", "dark", 0.6, 0.85], [0.6, "rubble", "sfx", "stoneGrind", 0.6], [1.6, "rubble", "sfx", "stoneGrind", 0.4], [2, "rubble", "gone"], [2.4, "screen", "light", 0.6], [2.6, "hero", "kneel"], [2.8, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "Press on.",
@@ -102,10 +117,10 @@ export const caveIn = {
 
         rocks_fall: {
             displayText: "Falling Rocks",
-            effect: "jolt",
-            sfx: "rockThud",
             image: { col: 0, row: 1 },
-            text: "As you work to clear the path, heavy rocks fall on you!",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "hero", "walk", "rubble"], [0.7, "rubble", "shake", 0.6], [0.9, "hero", "sfx", "rockThud", 1], [0.9, "camera", "jolt"], [1, "hero", "shake", 0.8], [1.1, "hero", "kneel"], [2, "hero", "rise"]],
             decisions: [
                 {
                     text: "Shake it off and keep digging.",
@@ -123,11 +138,11 @@ export const caveIn = {
         spider_nest: {
             displayText: "A Spider's Nest",
             tone: "blood",
-            effect: "jolt",
-            sfx: "caveSpiderCry",
             image: { col: 1, row: 1 },
             bgm: "caveBattleBgm",
-            text: "While digging, you break into a spider's nest!",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "hero", "walk", "rubble"], [0.6, "rubble", "shake", 0.6], [1.1, "rubble", "gone"], [1.1, "spider1", "show"], [1.2, "spider2", "show"], [1.2, "camera", "jolt"], [1.2, "spider1", "sfx", "caveSpiderCry", 0.8], [1.3, "hero", "mark", "!"], [1.6, "hero", "back", [-1, 0]]],
             decisions: [
                 {
                     text: "Defend yourselves!",

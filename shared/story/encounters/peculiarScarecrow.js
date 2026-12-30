@@ -20,11 +20,20 @@ export const peculiarScarecrow = {
     title: "Peculiar Scarecrow",
     imageSheet: "encounter_peculiar_scarecrow",
     initialStage: "discovery",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        post: { met: true },
+        him: { sprite: "hollowHarvesterSprite", at: ["post", -1, 0], out: true },
+        other1: { sprite: "hollowHarvesterSprite", at: ["post", 1, -2], out: true, dead: true },
+        other2: { sprite: "hollowHarvesterSprite", at: ["post", 1, 2], out: true, dead: true }
+    },
     stages: {
         discovery: {
             displayText: "A Peculiar Scarecrow",
             image: { col: 0, row: 0 },
-            text: "A scarecrow stands on a post beside the path, its hat pulled low over a sackcloth face. No crows perch on it.",
+            text: "",
+            scene: { hold: 1.8, auto: true },
+            play: [[0, "camera", "on", "post"], [0.8, "hero", "mark", "?"]],
             decisions: [
                 {
                     text: "Continue.",
@@ -36,7 +45,9 @@ export const peculiarScarecrow = {
         discovery_2: {
             displayText: "A Peculiar Scarecrow",
             image: { col: 0, row: 0 },
-            text: "The crows keep well away from it, and its coat stirs now and then, though you feel no wind. The only way on leads right past it.",
+            text: "",
+            scene: { hold: 0.6 },
+            play: [[0.4, "post", "sfx", "twigSnap", 0.2], [0.6, "party", "look", "post"]],
             decisions: [
                 {
                     text: "[DEX] Walk past the scarecrow.",
@@ -57,7 +68,9 @@ export const peculiarScarecrow = {
         pass_by: {
             displayText: "Past the Scarecrow",
             image: { col: 0, row: 0 },
-            text: "You pass the scarecrow without a sound. It is only a scarecrow, after all. Some way on, you hear straw rustle behind you. You do not look back.",
+            text: "",
+            scene: { hold: 3.6, auto: true },
+            play: [[0, "hero", "walk", ["post", 3, 1]], [0.4, "party", "walk", ["post", 2, 1]], [2.6, "post", "sfx", "twigSnap", 0.3], [2.8, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "Walk on.",
@@ -69,11 +82,11 @@ export const peculiarScarecrow = {
         it_stirs: {
             displayText: "It Stirs",
             tone: "blood",
-            effect: "jolt",
-            sfx: "hollowHarvesterCry",
             image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "A dry branch snaps under your foot. The scarecrow's head turns, slowly, and two red eyes open in the sackcloth. It steps down off the post, and straw-stuffed things climb out of the grass beside it.",
+            text: "",
+            scene: { hold: 4, auto: true },
+            play: [[0, "hero", "walk", ["hero", 1, 0]], [0.3, "hero", "sfx", "twigSnap", 1], [0.5, "hero", "mark", "!"], [0.9, "post", "become", "SCARECROW_POST"], [0.9, "him", "drop", ["post", -1, 0]], [0.9, "him", "sfx", "hollowHarvesterCry", 1], [1.4, "him", "look", "hero"], [1.6, "other1", "show"], [1.7, "other2", "show"], [1.9, "other1", "rise"], [2.1, "other2", "rise"], [3.1, "him", "run", "hero"], [3.3, "other1", "run", "hero"], [3.3, "other2", "run", "hero"]],
             decisions: [
                 {
                     text: "Ready your weapons!",

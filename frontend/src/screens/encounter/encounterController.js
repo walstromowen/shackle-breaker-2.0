@@ -24,6 +24,7 @@ import { ActSystem } from '../../../../shared/story/actSystem.js';
 import { huntResults } from '../../../../shared/story/hunts.js';
 import { REWARDS_MIN_SECONDS, REWARDS_SHARED_SECONDS } from '../../ui/rewardsBar.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
+import { MapScene } from './mapScene.js';
 import { rollActStock } from '../../../../shared/items/actStock.js';
 
 /* A party of several players shares an encounter: every member's browser plays it from the same seed. A choice is a vote (the leader's
@@ -42,6 +43,10 @@ const DEFEAT_SECONDS = DEFEAT_BANNER.IN + DEFEAT_BANNER.HOLD + DEFEAT_BANNER.OUT
 const PROLOGUE_HOLD = 1.2;     // seconds the "skip the prologue" button (or Escape) is held
 const VOICE_WAIT = 4;          // seconds the first word waits for its recording to load (_keepVoiceTime)
 const VOICE_DRIFT = 0.12;      // seconds the words may be off the voice before they are put right
+
+const MAP_START = 1.2;   // an encounter on the map has no curtain to wait for: its first words come sooner (seconds on the text's clock, of NARRATION.TEXT_START)
+const STRAGGLE = 5;     // the longest a watched stage waits for people still walking (seconds)
+const PLAIN = {};        // a stage with nothing of its own to watch
 
 export class EncounterController extends BaseController {
   constructor(input, config, worldManager) {
@@ -245,6 +250,11 @@ export class EncounterController extends BaseController {
     this._allLost = false;
     this._standing = new Set((gameState.party?.members || []).filter(m => m && m.hp > 0));   // who has not fallen yet (_newlyFallen)
     this._hpSent = null;
+    // where it is acted out: on the map, as the party stands there (mapScene.js; the prologue has a march of its own)
+    if (this.map) this.map.close();
+    const host = !def.ownMap && this.mapHost ? this.mapHost() : null;
+    this.map = host ? new MapScene({ ...host, shared: !!this.mp }, def, { ...context, betrayer: this._betrayer() }, (g) => this._groupOf(g) !== g.not) : null;
+    if (this.map) this.textTimer = MAP_START;
     this.updateBGM();
   }
 
@@ -260,6 +270,7 @@ export class EncounterController extends BaseController {
     if (!this.model) return;
     
     const holding = !this.covered && this._runScene(dt);
+    if (this.map && !this.covered) this._runMap(dt);
     if (this.covered) return;   // a loading screen or a fade still hides it (SceneManager): nothing is told, or said, before it can be seen
     // the voice starts with the first word, on the encounter's own clock (so it waits behind a fade-in or a paused tip card, as the words do)
     if (!this._keepVoiceTime(dt)) this.textTimer += dt;
@@ -486,12 +497,14 @@ export class EncounterController extends BaseController {
   }
 
   /* The party column of the screen: the leader, or in a betrayal encounter the shackled member it is about (drawn cursed, at 0 health). */
-  _shownMembers() {
+  _betrayer() {
     const members = gameState.party?.members || [];
     const ctx = this.model?.context || {};
     const byIndex = members[ctx.betrayerIndex];
-    const betrayer = (byIndex && byIndex.shackled) ? byIndex : (ctx.betrayerName ? members.find(m => m.name === ctx.betrayerName && m.shackled) : null);
-    const shown = betrayer || EncounterLogic.rollerEntity();
+    return (byIndex && byIndex.shackled) ? byIndex : (ctx.betrayerName ? members.find(m => m.name === ctx.betrayerName && m.shackled) : null);
+  }
+  _shownMembers() {
+    const shown = this._betrayer() || EncounterLogic.rollerEntity();
     return shown ? [shown] : [];
   }
 
@@ -566,29 +579,23 @@ export class EncounterController extends BaseController {
   /* `offerGroup: { id, variant, weights }` on decisions: this object is ONE of the group's variants, picked once (by `weights`, { variant: weight },
      a variant no decision has meaning "none of them") and kept, and only the decisions of that variant are offered, in every stage of the
      encounter. One carriage has a dead man whose ring will not come off, another one whose ring slips free, another no dead man at all. */
+  _groupOf(g) {
+    return this._kept(`group:${g.id}`, () => {
+      const entries = Object.entries(g.weights || {});
+      const total = entries.reduce((s, [, w]) => s + w, 0);
+      let r = withoutSeed(() => Math.random()) * total;
+      for (const [v, w] of entries) { r -= w; if (r <= 0) return v; }
+      return entries.length ? entries[entries.length - 1][0] : null;
+    });
+  }
   _isOffered(decision, index) {
     // `unlessKept` / `ifKept`: a choice gone (or only there) once this object remembers something (`failureKeeps`: the ring that would not come off)
     if (decision.unlessKept && this._keptFlag(decision.unlessKept)) return false;
     if (decision.ifKept && !this._keptFlag(decision.ifKept)) return false;
-    if (decision.offerGroup) {
-      const g = decision.offerGroup;
-      const chosen = this._kept(`group:${g.id}`, () => {
-        const entries = Object.entries(g.weights || {});
-        const total = entries.reduce((s, [, w]) => s + w, 0);
-        let r = withoutSeed(() => Math.random()) * total;
-        for (const [v, w] of entries) { r -= w; if (r <= 0) return v; }
-        return entries.length ? entries[entries.length - 1][0] : null;
-      });
-      if (chosen !== g.variant) return false;
-    }
+    if (decision.offerGroup && this._groupOf(decision.offerGroup) !== decision.offerGroup.variant) return false;
     if (decision.offerChance === undefined || decision.offerChance >= 1) return true;
     return this._kept(`${this.model.currentStageId}#${index}`, () => withoutSeed(() => Math.random()) < decision.offerChance);
   }
-  /*
-    if (decision.offerChance === undefined || decision.offerChance >= 1) return true;
-    return this._kept(`${this.model.currentStageId}#${index}`, () => withoutSeed(() => Math.random()) < decision.offerChance);
-  }
-
   /* A roll this object keeps: made the first time, then the same every visit (the world's changes: saved, and the same for every player). An
      encounter that is not about an object on the map rolls once per visit. */
   _kept(slot, roll) {
@@ -907,7 +914,11 @@ export class EncounterController extends BaseController {
   /** Is the bar with what the choice earned up? It waits for the stage's words (at the encounter's end they have been read already). */
   _gainsReady() {
     if (this.actionPhase !== 'gains' || !this.gains) return false;
-    return !!this.gainsEnd || (!!this.lastText && this.textTimer >= textEndTimer(this.lastText));
+    if (this.gainsEnd) return true;
+    const scene = (this.model.getCurrentStage() || {}).scene, on = !this._sceneKey || this._sceneKey === `${this.model.instanceId}:${this.model.currentStageId}`;
+    if (scene && (!on || this.sceneTime < (scene.hold || 0))) return false;      // what is acted out first
+    if (!this._currentText() && scene) return true;                             // (and nobody says a word)
+    return !!this.lastText && this.textTimer >= textEndTimer(this.lastText);
   }
 
   /** Shows what the choice earned, if anything: then the encounter goes on where it is, or ends (`end`: { payload, tempering }). */
@@ -930,7 +941,7 @@ export class EncounterController extends BaseController {
     // the stage's words stay, and its choices come up now
     this.actionPhase = 'none';
     this.skipMessageAnimation = false;
-    this.textTimer = textEndTimer(this.lastText);
+    this.textTimer = textEndTimer(this._currentText());
   }
 
   /* The player's press while the bar is due or up. True: it was for the bar. */
@@ -1621,7 +1632,9 @@ export class EncounterController extends BaseController {
   /* A stage that is watched (stage.scene: story/encounters/story/prologue.js, drawn by convoyScene.js) has a clock of its own: when what it shows happens, with
      its sound, and until when the choices wait for it. Its words may be "" (nobody speaks), so a new stage's words start by the stage, not by the text. */
   _openScene() {
-    const stage = this.model && this.model.getCurrentStage && this.model.getCurrentStage(), key = stage && stage.scene ? `${this.model.instanceId}:${this.model.currentStageId}` : null;
+    let stage = this.model && this.model.getCurrentStage && this.model.getCurrentStage();
+    if (stage && !stage.scene && this.map) stage = { scene: PLAIN };
+    const key = stage && stage.scene ? `${this.model.instanceId}:${this.model.currentStageId}` : null;
     if (key === this._sceneKey) return stage && stage.scene;
     if (key && this._sceneKey) { this.textTimer = STAGE_START_TIMER; this.skipMessageAnimation = false; }
     this._sceneKey = key; this.sceneTime = 0;
@@ -1637,11 +1650,26 @@ export class EncounterController extends BaseController {
     const holds = this._sceneHolds();
     // a screen that is only watched (scene.auto) goes on by itself, once its words are said: its one choice is taken (in a shared encounter: this player's vote)
     if (scene.auto && !holds && (!this._currentText() || this.textTimer >= textEndTimer(this._currentText())) && !this.covered && this.actionPhase === 'none' && !this.pendingDecision && this._wentOn !== this._sceneKey) {
-      const only = this._getValidDecisions()[0];
+      const only = this._getValidDecisions()[0] || this.model.getAvailableDecisions()[0];
       this._wentOn = this._sceneKey;
       if (this.mp) this._castVote((this.model.getAvailableDecisions() || []).indexOf(only)); else this.beginActionSequence(only);
     }
     return holds;
+  }
+
+  /** the people of it on the map (mapScene.js), at the stage on screen: the one who acts, then who walks with them */
+  _runMap(dt) {
+    const stage = this.model.getCurrentStage(), key = `${this.model.instanceId}:${this.model.currentStageId}`, first = EncounterLogic.rollerEntity(), gone = this._betrayer();
+    const others = this.mp ? this._companions().map((c) => c.entity) : this.map.host.lineup().filter((m) => m !== first && m !== gone);
+    if (key !== this.map.stageKey && stage && stage.effect === 'jolt') this.map.staging.jolt = 0.5;
+    this.map.update(dt, key, stage, [first, ...others].filter(Boolean), { said: !this._currentText() || this.textTimer >= textEndTimer(this._currentText()) });
+  }
+
+  /** is somebody seen at the side of the screen: whoever speaks, or a thing looked at closely (`close`); in one with no cast of its own, whatever its stage pictures */
+  _facesUp(stage) {
+    if (!stage || !(stage.image || stage.left)) return false;
+    if (!this.map || !this.map.staging.cast || stage.close) return true;
+    return segmentsOf(this.model.id, this.model.currentStageId, stage.text || '').some((s) => s.text && s.speaker !== 'NARRATOR');
   }
 
   /** how much of the screen's words is said, 0..1 (convoyScene.js: a man who weakens as he laughs) */
@@ -1652,7 +1680,9 @@ export class EncounterController extends BaseController {
 
   _sceneHolds() {
     const stage = this.model && this.model.getCurrentStage && this.model.getCurrentStage();
-    return !!(stage && stage.scene && this.actionPhase === 'none' && this.sceneTime < (stage.scene.hold || 0));
+    if (!stage || !stage.scene || this.actionPhase !== 'none') return false;
+    // (one that goes on by itself also waits for whoever is still on the way somewhere, within reason)
+    return this.sceneTime < (stage.scene.hold || 0) || (!!stage.scene.auto && !!this.map && this.sceneTime > 0 && this.map.stageKey !== null && !this.map.staging.still && this.sceneTime < (stage.scene.hold || 0) + STRAGGLE + textEndTimer(this._currentText() || ''));
   }
 
   /**
@@ -1817,7 +1847,7 @@ export class EncounterController extends BaseController {
       ...basePayload,
       textTimer: this.textTimer,
       skipMessageAnimation: this.skipMessageAnimation,
-      scene: scene ? { ...scene, t: this.sceneTime, id: this.model.instanceId, speaks: !!(this.model.getCurrentStage().image || leftInfo), said: this._share() } : null,
+      scene: scene ? { ...scene, t: this.sceneTime, id: this.model.instanceId, speaks: this._facesUp(this.model.getCurrentStage()), close: !!(this.model.getCurrentStage() || {}).close, map: this.map, said: this._share() } : null,
       title: this.model.title || "Unknown Encounter",
       stageName: displayStageName,
       imageInfo: currentImage,

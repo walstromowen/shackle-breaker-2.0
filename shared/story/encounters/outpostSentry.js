@@ -29,10 +29,7 @@ const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: BAC
 // one of the garrison of the outpost under siege ("Storm the Outpost": encounters/outpostGarrison.js): fought to the death, no sending him off
 const SIEGE = {
     title: TITLE, enemyId: "FROSTBITTEN_WARRIOR", bgm: BGM, images: { back: BACK, front: FRONT, slain: SLAIN },
-    unseen: "Horns are sounding all over the outpost. This warrior has not turned yet: he stands with his back to you, hammer in both fists, watching the smoke over the gate.",
     assassinate: "[DEX] Assassinate him: a blade through the gap at the back of his helm.", threshold: 15,
-    slain: "The blade finds the gap. He stands a moment longer, then goes down like a felled tree, and the snow takes the sound.",
-    turned: "He hears you. He turns, far quicker than a man in that much iron should, and the hammer comes up.",
     currency: 15, lootTableId: "frostbitten_warrior_drops"
 };
 
@@ -41,9 +38,11 @@ export const outpostSentry = {
     title: TITLE,
     imageSheet: "encounter_skirmish",
     initialStage: siegeOpening("siege_unseen", "unseen"),
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { met: true } },
     stages: {
         ...siegeStages(SIEGE),
-        unseen: stage("A Panzerian warrior walks his round ahead of you, his back turned. Frost has crusted his horned plate white, and his hammer hangs from one fist as if it weighed nothing. His breath does not steam. He has not heard you.",
+        unseen: stage("",
             [
                 {
                     text: "[DEX] Assassinate him: a blade through the gap at the back of his helm.",
@@ -75,8 +74,8 @@ export const outpostSentry = {
                 },
                 { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] },
                 { text: "Walk away.", outcomes: end() }
-            ], { bgm: "aDisturbingSightBgm" }),
-        slain: stage("The blade finds the gap. He stands a moment longer, as if he has not noticed, then goes down like a felled tree, and the snow takes the sound.",
+            ], { bgm: "aDisturbingSightBgm", scene: { hold: 1 }, play: [[0, "man", "look", "away"], [0.5, "man", "mark", "..."]] }),
+        slain: stage("",
             [{
                 text: "Search the body.",
                 outcomes: end([
@@ -85,10 +84,10 @@ export const outpostSentry = {
                     { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "frostbitten_warrior_drops", rolls: 1 } },
                     { type: "DESTROY_OBJECT" }
                 ])
-            }], { image: SLAIN, tone: "blood", effect: "blood", sfx: "quickStabSfx" }),
-        distracted: stage("The coals hiss and spit across the snow. His helm turns to the sound, slowly, and he stamps off round the tents after it, hammer first.",
-            [{ text: "Go on your way.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }]),
-        robbed: stage("The pouch comes away in your hand. He walks on, plate grinding, and never looks round.",
+            }], { image: SLAIN, tone: "blood", effect: "blood", sfx: "quickStabSfx", scene: { hold: 2.8, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "quickStabSfx", 0.9], [0.7, "man", "fall"], [2, "hero", "look", "man"]] }),
+        distracted: stage("",
+            [{ text: "Go on your way.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }], { scene: { hold: 4.2, auto: true }, play: [[0.1, "hero", "throw", [6, 3]], [1, "hero", "sfx", "twigSnap", 0.8], [1.2, "man", "mark", "?"], [2, "man", "walk", "off"]] }),
+        robbed: stage("",
             [{
                 text: "Count your take.",
                 outcomes: end([
@@ -96,11 +95,11 @@ export const outpostSentry = {
                     { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "frostbitten_warrior_drops", rolls: 1 } },
                     { type: "DESTROY_OBJECT" }
                 ])
-            }]),
-        caught: stage("A gauntlet like a vice closes on your wrist. He turns, unhurried, and the dark slit of his helm looks down at you.",
-            [{ text: "Tear free and fight.", outcomes: fight() }], { image: FRONT, tone: "blood", effect: "jolt", bgm: BGM }),
-        turned: stage("The snow crunches under your foot. He turns, far quicker than a man in that much iron should, and the hammer comes up.",
-            [{ text: "Fight.", outcomes: fight() }], { image: FRONT, tone: "blood", effect: "jolt", bgm: BGM })
+            }], { scene: { hold: 4, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "coinsJingle", 0.4], [1, "man", "walk", "off"], [1.2, "hero", "back", [-2, 0]], [2.4, "man", "mark", "..."]] }),
+        caught: stage("",
+            [{ text: "Tear free and fight.", outcomes: fight() }], { image: FRONT, tone: "blood", effect: "jolt", bgm: BGM, scene: { hold: 1.7, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "man", "look", "hero"], [0.5, "man", "mark", "!"], [0.7, "hero", "shake", 0.8], [0.7, "camera", "jolt"], [1, "man", "sfx", "frostbittenWarriorCry", 0.6]] }),
+        turned: stage("",
+            [{ text: "Fight.", outcomes: fight() }], { image: FRONT, tone: "blood", effect: "jolt", bgm: BGM, scene: { hold: 1.8, auto: true }, play: [[0, "hero", "sfx", "twigSnap", 0.7], [0.4, "man", "look", "hero"], [0.4, "man", "mark", "!"], [0.9, "man", "sfx", "frostbittenWarriorCry", 0.6], [1, "man", "run", "hero"]] })
     }
 };
 
@@ -110,13 +109,17 @@ export const outpostSentrySpotsYou = {
     title: TITLE,
     imageSheet: "encounter_skirmish",
     initialStage: siegeOpening("siege_spotted", "spotted"),
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { met: true } },
     stages: {
-        siege_spotted: siegeSpotted(SIEGE, "The warrior sees you across the yard. He does not shout, or wait for the others: he comes straight for you, hammer high. There is nowhere to go but through him."),
+        siege_spotted: siegeSpotted(SIEGE),
         spotted: {
             displayText: "Seen",
             image: FRONT,
             bgm: BGM,
-            text: "The warrior stops. His horned helm turns your way, and he lifts his hammer in both hands. Intruders in the outpost.",
+            text: "",
+            scene: { hold: 1.6, auto: true },
+            play: [[0, "man", "look", "hero"], [0, "man", "mark", "!"], [0.3, "man", "sfx", "frostbittenWarriorCry", 0.6], [0.6, "hero", "look", "man"], [0.8, "man", "run", "hero"], [0.8, "party", "walk", "hero"]],
             decisions: [{ text: "Draw your weapon.", outcomes: fight() }]
         }
     }

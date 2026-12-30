@@ -25,8 +25,10 @@ export const bearPatrol = {
     title: TITLE,
     imageSheet: "bearPortrait",
     initialStage: "spotted",
+    // it is acted out where the bear stands (story/staging/staging.js)
+    cast: { bear: { met: true } },
     stages: {
-        spotted: stage("A great brown bear is grubbing at the roots a stone's throw off, turning the earth over with one paw. It stops. Its head comes up, and it huffs at the air, at you. The fur along its shoulders rises.",
+        spotted: stage("It smells you.",
             [
                 { text: "Fight it.", outcomes: fight(1) },
                 {
@@ -47,12 +49,16 @@ export const bearPatrol = {
                 },
                 byAbility("intimidate", "STR", "strength", 10, "Make yourself the bigger beast.", toStage("driven_off"), toStage("charge")),
                 { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] }
-            ], { sfx: "bearCry", sfxVolume: 0.55, bgm: "apexPredatorBgm" }),
-        charge: stage("It drops onto all fours and comes at you, faster than anything so big has any right to move.",
-            [{ text: "Brace yourself.", outcomes: fight(2) }], { sfx: "bearCry", sfxVolume: 0.8, bgm: "apexPredatorBgm" }),
-        backed_off: stage("You give it the width of the field, one slow step at a time. It watches you all the way, then lowers its head to the roots again.",
-            [{ text: "Leave it be.", outcomes: end() }]),
-        driven_off: stage("You spread your arms and roar. The bear rears up, huge against the sky, and for a long moment neither of you moves. Then it drops, snorts, and lumbers away, unhurried, as if it had meant to all along.",
-            [{ text: "Let it go.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }])
+            ], { bgm: "apexPredatorBgm",
+                play: [[0, 'bear', 'look', 'away'], [0.7, 'bear', 'mark', '...'], [1.5, 'bear', 'look', 'hero'], [1.6, 'bear', 'hop'], [1.6, 'bear', 'mark', '!'], [1.7, 'bear', 'sfx', 'bearCry', 0.55], [1.9, 'hero', 'back', [-1, 0]]] }),
+        charge: stage("",
+            [{ text: "Brace yourself.", outcomes: fight(2) }], { bgm: "apexPredatorBgm", scene: { hold: 1.5, auto: true },
+                play: [[0, 'bear', 'sfx', 'bearCry', 0.8], [0, 'bear', 'shake', 0.6], [0, 'bear', 'mark', 'anger'], [0.6, 'bear', 'run', 'hero'], [0.8, 'hero', 'hop'], [1.1, 'camera', 'jolt']] }),
+        backed_off: stage("",
+            [{ text: "Leave it be.", outcomes: end() }], { scene: { hold: 3.2, auto: true },
+                play: [[0, 'hero', 'back', [-3, 0]], [0, 'party', 'back', [-4, 1]], [1.6, 'bear', 'mark', '...'], [2.4, 'bear', 'look', 'away']] }),
+        driven_off: stage("",
+            [{ text: "Let it go.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }], { scene: { hold: 4.6, auto: true },
+                play: [[0, 'hero', 'walk', [1, 0]], [0.3, 'hero', 'shake', 0.8], [0.3, 'hero', 'mark', 'anger'], [0.3, 'camera', 'jolt'], [1.4, 'bear', 'hop'], [1.4, 'bear', 'mark', '!'], [2.2, 'bear', 'look', 'away'], [2.6, 'bear', 'walk', 'off']] })
     }
 };

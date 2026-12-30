@@ -34,6 +34,7 @@ const MADMAN = { sheet: "madmanPortrait", col: 0, row: 0 }, MADMAN_LAUGHS = { sh
 
 export const prologue = {
     id: "prologue",
+    ownMap: true,   // (its march is no part of the world: screens/encounter/convoyScene.js)
     title: "Shackled",
     background: "blightedMarchBattleNightBg",   // the Blighted March by night, whatever the hour and place of the new world
     weather: "thunderstorm",                    // and the March's storm, which never ends

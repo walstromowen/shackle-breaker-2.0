@@ -31,22 +31,30 @@ export const mirageVortex = {
     personal: true,   // this player's kill: the spot is pinned on their map
     tone: "gold",
     initialStage: "twists",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        wright: { sprite: "madmanSprite", at: [2, 0] },
+        storm: { picture: { sheet: "encounter_cyclone", col: 0, row: 0, size: 128 }, at: [2, 0], out: true }
+    },
     stages: {
         twists: {
             displayText: "The Miragewright",
             image: MIRAGEWRIGHT_IMG,
             effect: "shake",
-            text: "The miragewright's body twists and turns, folding in on itself.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "wright", "kneel"], [0.8, "wright", "rise"], [1.2, "wright", "shake", 1.4], [1.4, "wright", "glow", "235, 205, 140", 1.6]],
             decisions: next("vortex")
         },
         vortex: {
             displayText: "Behind the Mirage",
             image: SCENE(0),
             sfx: "cinematicBoom",
-            text: "Then it bursts apart into a vortex of sand. The sand streams away across the dunes and gathers in the distance.",
+            text: "",
+            scene: { hold: 3 },
+            play: [[0, "wright", "gone"], [0, "storm", "show"], [0.1, "camera", "jolt"], [0.1, "storm", "shake", 1.6], [0.3, "hero", "back", [-1, 0]], [1.6, "storm", "run", "off"], [2.6, "hero", "look", "storm"], [2.7, "hero", "mark", "!"]],
             decisions: [{
                 text: "Follow the sand.",
-                customActionText: "You mark the place on your map.",
                 outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "mirage_vortex" } }, { type: "END_ENCOUNTER", payload: null }] }]
             }]
         }
@@ -59,13 +67,23 @@ export const dryKrakenAmbush = {
     personal: false,   // the world's story: shared with the party near you
     tone: "blood",
     initialStage: "stillness",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        tentacle1: { picture: { sheet: "sceneTentacle", col: 0, row: 0, size: 96 }, at: [4, -2], out: true },
+        tentacle2: { picture: { sheet: "sceneTentacle", col: 0, row: 0, size: 96 }, at: [5, 2], out: true },
+        tentacle3: { picture: { sheet: "sceneTentacle", col: 0, row: 0, size: 96 }, at: [3, 3], out: true },
+        tentacle4: { picture: { sheet: "sceneTentacle", col: 0, row: 0, size: 96 }, at: [6, 0], out: true },
+        codey: { sprite: "nightbladeHeroSprite", at: [4, 0], out: true }
+    },
     stages: {
         stillness: {
             displayText: "Stillness",
             image: SCENE(1),
             bgm: "none",
             ambience: "none",
-            text: "The wind dies. Every grain of sand around you stops moving at once.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0.2, "hero", "mark", "..."], [1, "hero", "look", "LEFT"], [1.7, "hero", "look", "RIGHT"]],
             decisions: next("breath")
         },
         breath: {
@@ -73,26 +91,34 @@ export const dryKrakenAmbush = {
             image: SCENE(2),
             effect: "shake",
             sfx: "cinematicBoom",
-            text: "Then the dune ahead breathes in.",
+            text: "",
+            scene: { hold: 2.2, auto: true },
+            play: [[0.2, "camera", "jolt"], [0.8, "hero", "mark", "!"], [1, "party", "walk", "hero"], [1.4, "camera", "jolt"]],
             decisions: next("rises")
         },
         rises: {
             displayText: TITLE,
             image: KRAKEN_IMG,
             bgm: "apexPredatorBgm",
-            text: "It rises out of the desert like a sunken ship: a vast head crusted in salt and sand, eyes like old gold. The sea left this thing behind an age ago. It never forgave the land for it.",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "tentacle4", "show"], [0.1, "tentacle4", "shake", 0.6], [0.1, "camera", "jolt"], [0.4, "tentacle1", "show"], [0.4, "tentacle1", "shake", 0.6], [0.8, "tentacle2", "show"], [0.8, "tentacle2", "shake", 0.6], [0.9, "camera", "jolt"], [1.2, "tentacle3", "show"], [1.3, "hero", "back", [-1, 0]], [1.5, "tentacle4", "sfx", "earthquake2Sfx", 0.8]],
             decisions: next("captive")
         },
         captive: {
             displayText: TITLE,
             image: KRAKEN_IMG,
-            text: "One tentacle hangs half-severed, bleeding grey. Another is coiled tight around a man in torn black, holding him high above the sand. A curved blade hangs from his fist, his arm pinned useless at his side.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "camera", "on", "codey"], [0.1, "codey", "show"], [0.2, "codey", "shake", 1.6], [0.6, "codey", "mark", "!"]],
             decisions: next("bound")
         },
         bound: {
             displayText: "The Man in Black",   // not named until the hooded man names him (hoodedStranger.js codey_intro)
             image: CODEY_IMG,
-            text: "He strains against the coil, and it only tightens. He cannot free himself.",
+            text: "",
+            scene: { hold: 1.4 },
+            play: [[0, "codey", "shake", 1], [0.4, "codey", "look", "hero"], [0.6, "codey", "mark", "..."]],
             decisions: [{
                 text: "Free him.",
                 outcomes: [{ weight: 100, results: [
@@ -109,25 +135,39 @@ export const codeyFreed = {
     personal: false,   // the world's story: shared with the party near you
     tone: "cold",
     initialStage: "sinks",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        tentacle1: { picture: { sheet: "sceneTentacle", col: 0, row: 0, size: 96 }, at: [4, -2] },
+        tentacle2: { picture: { sheet: "sceneTentacle", col: 0, row: 0, size: 96 }, at: [5, 2] },
+        tentacle3: { picture: { sheet: "sceneTentacle", col: 0, row: 0, size: 96 }, at: [3, 3] },
+        tentacle4: { picture: { sheet: "sceneTentacle", col: 0, row: 0, size: 96 }, at: [6, 0] },
+        codey: { sprite: "nightbladeHeroSprite", at: [3, 0], out: true }
+    },
     stages: {
         sinks: {
             displayText: TITLE,
             image: KRAKEN_IMG,
             bgm: "none",
-            text: "The Dry Kraken sinks back into the sand it came from, and the desert closes over it like water.",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "camera", "jolt"], [0, "tentacle1", "shake", 1], [0.3, "tentacle1", "sink", 90, 1.4], [0.5, "tentacle2", "sink", 90, 1.4], [0.7, "tentacle3", "sink", 90, 1.4], [0.9, "tentacle4", "sink", 90, 1.6], [1, "tentacle4", "sfx", "earthquake1Sfx", 0.6]],
             // its death begins act 3 (story/actDefinitions.js, story/heroes.js)
             decisions: [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "kraken_slain" } }, { type: "ADVANCE_STAGE", payload: { stageId: "landed" } }] }] }]
         },
         landed: {
             displayText: "The Man in Black",
             image: CODEY_IMG,
-            text: "The tentacle goes slack and drops the man into a heap of sand. He does not land on his feet. He lies there a long moment, too spent from the fight to rise.",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "codey", "drop", [3, 0]], [0.6, "codey", "sfx", "bodyDrop", 0.9], [0.7, "codey", "fall"], [1.2, "hero", "walk", "codey"], [1.4, "hero", "mark", "!"]],
             decisions: next("rises")
         },
         rises: {
             displayText: "The Man in Black",
             image: CODEY_IMG,
-            text: "At last he gets up, slowly, and shakes the sand from his cloak. He looks at you, gives you a single nod, and walks off into the dunes.",
+            text: "",
+            scene: { hold: 5.4, auto: true },
+            play: [[0.3, "codey", "rise"], [1.6, "codey", "shake", 0.4], [2.2, "codey", "look", "hero"], [2.8, "codey", "hop"], [3.6, "codey", "walk", "off"]],
             decisions: [{ text: "Leave.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]
         }
     }

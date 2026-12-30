@@ -34,10 +34,7 @@ const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: BAC
 // one of the garrison of the outpost under siege ("Storm the Outpost": encounters/outpostGarrison.js): fought to the death, no sending him off
 const SIEGE = {
     title: TITLE, enemyId: "FROZEN_TRAPPER", bgm: "snowyMountainsBattleBgm", images: { back: BACK, front: FRONT, slain: SLAIN },
-    unseen: "Horns are sounding all over the outpost. This trapper has not turned yet: he crouches with his back to you behind a stack of crates, spear ready, counting under his breath.",
     assassinate: "[DEX] Assassinate him: a blade under the hood, before he turns.", threshold: 13,
-    slain: "He folds into the snow without a sound. The counting stops.",
-    turned: "He hears you. He spins, quicker than the cold should let him, and the spear comes down level with your chest.",
     currency: 10, lootTableId: "frozen_trapper_drops"
 };
 
@@ -46,9 +43,11 @@ export const frozenTrapperPatrol = {
     title: TITLE,
     imageSheet: "encounter_frozen_trapper_patrol",
     initialStage: siegeOpening("siege_unseen", "unseen"),
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { met: true } },
     stages: {
         ...siegeStages(SIEGE),
-        unseen: stage("A trapper picks his way through the snow ahead of you, his back turned, his spear over his shoulder. Frost has grown on his rags like moss. He is counting under his breath: snares, or days, or nothing at all. He has not heard you.",
+        unseen: stage("",
             [
                 {
                     text: "[DEX] Assassinate him: a blade under the hood, before he turns.",
@@ -80,8 +79,8 @@ export const frozenTrapperPatrol = {
                 },
                 { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] },
                 { text: "Walk away.", outcomes: end() }
-            ], { bgm: "aDisturbingSightBgm" }),
-        slain: stage("He folds into the snow without a sound. The counting stops. Snow is already settling on his back.",
+            ], { bgm: "aDisturbingSightBgm", scene: { hold: 1 }, play: [[0, "man", "look", "away"], [0.5, "man", "mark", "..."]] }),
+        slain: stage("",
             [{
                 text: "Search the body.",
                 outcomes: end([
@@ -90,10 +89,10 @@ export const frozenTrapperPatrol = {
                     { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "frozen_trapper_drops", rolls: 1 } },
                     { type: "DESTROY_OBJECT" }
                 ])
-            }], { image: SLAIN, tone: "blood", effect: "blood", sfx: "quickStabSfx" }),
-        distracted: stage("The branch cracks in the trees behind you. His head snaps round to the sound. He sniffs the air like a dog, then goes off after it, spear first, and the snow swallows him.",
-            [{ text: "Go on your way.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }], { image: WALKS_OFF }),
-        robbed: stage("One cut and the pouch is in your hand. He walks on along his line, still counting, and never looks back. By the time he misses it you are long gone.",
+            }], { image: SLAIN, tone: "blood", effect: "blood", sfx: "quickStabSfx", scene: { hold: 2.8, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "quickStabSfx", 0.9], [0.7, "man", "fall"], [2, "hero", "look", "man"]] }),
+        distracted: stage("",
+            [{ text: "Go on your way.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }], { image: WALKS_OFF, scene: { hold: 4.2, auto: true }, play: [[0.1, "hero", "throw", [6, 3]], [1, "hero", "sfx", "twigSnap", 0.8], [1.2, "man", "mark", "?"], [2, "man", "walk", "off"]] }),
+        robbed: stage("",
             [{
                 text: "Count your take.",
                 outcomes: end([
@@ -101,11 +100,11 @@ export const frozenTrapperPatrol = {
                     { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "frozen_trapper_drops", rolls: 1 } },
                     { type: "DESTROY_OBJECT" }
                 ])
-            }], { image: ROBBED }),
-        caught: stage("A hand like a frozen iron trap closes on your wrist. He turns, slowly, and the eyes in the hood are pale and empty.",
-            [{ text: "Tear free and fight.", outcomes: fight() }], { image: GRABS, tone: "blood", effect: "jolt", bgm: "snowyMountainsBattleBgm" }),
-        turned: stage("The snow crunches under your foot. He spins, quicker than the cold should let him, and the spear comes down level with your chest.",
-            [{ text: "Fight.", outcomes: fight() }], { image: FRONT, tone: "blood", effect: "jolt", bgm: "snowyMountainsBattleBgm" })
+            }], { image: ROBBED, scene: { hold: 4, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "coinsJingle", 0.4], [1, "man", "walk", "off"], [1.2, "hero", "back", [-2, 0]], [2.4, "man", "mark", "..."]] }),
+        caught: stage("",
+            [{ text: "Tear free and fight.", outcomes: fight() }], { image: GRABS, tone: "blood", effect: "jolt", bgm: "snowyMountainsBattleBgm", scene: { hold: 1.7, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "man", "look", "hero"], [0.5, "man", "mark", "!"], [0.7, "hero", "shake", 0.8], [0.7, "camera", "jolt"], [1, "man", "sfx", "frozenTrapperCry", 0.6]] }),
+        turned: stage("",
+            [{ text: "Fight.", outcomes: fight() }], { image: FRONT, tone: "blood", effect: "jolt", bgm: "snowyMountainsBattleBgm", scene: { hold: 1.8, auto: true }, play: [[0, "hero", "sfx", "twigSnap", 0.7], [0.4, "man", "look", "hero"], [0.4, "man", "mark", "!"], [0.9, "man", "sfx", "frozenTrapperCry", 0.6], [1, "man", "run", "hero"]] })
     }
 };
 
@@ -115,13 +114,17 @@ export const frozenTrapperSpotsYou = {
     title: TITLE,
     imageSheet: "encounter_frozen_trapper_patrol",
     initialStage: siegeOpening("siege_spotted", "spotted"),
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { met: true } },
     stages: {
-        siege_spotted: { ...siegeSpotted(SIEGE, "The trapper sees you across the yard and comes low and fast, spear first, without a sound. There is nowhere to go but through him."), image: SPOTTED },
+        siege_spotted: { ...siegeSpotted(SIEGE), image: SPOTTED },
         spotted: {
             displayText: "Seen",
             image: SPOTTED,
             bgm: "snowyMountainsBattleBgm",
-            text: "The trapper stops dead. His hood turns your way, and the spear comes up, pointing at you. Fresh meat for the line.",
+            text: "",
+            scene: { hold: 1.6, auto: true },
+            play: [[0, "man", "look", "hero"], [0, "man", "mark", "!"], [0.3, "man", "sfx", "frozenTrapperCry", 0.6], [0.6, "hero", "look", "man"], [0.8, "man", "run", "hero"], [0.8, "party", "walk", "hero"]],
             decisions: [{ text: "Draw your weapon.", outcomes: fight() }]
         }
     }

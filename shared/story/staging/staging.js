@@ -1,0 +1,261 @@
+/* An encounter acted out on the map, where it happens (drawn by screens/encounter/mapScene.js). The hero stands where they stood; whoever or whatever was met stands
+   there too, and they walk, turn, start, fall and leave as the encounter goes on. This file is what happens; it draws nothing.
+
+   An encounter's `cast` says who is there:
+     cast: { bear: { met: true },                                  the character or thing on the map that began it (its own sprite, where it stood); with an `at` and a
+                                                                   `sprite` it is there too when nothing on the map began it
+             wolf: { sprite: 'germanSheepherdSprite', at: [3, -1] },     someone else, from the start
+             gang: { sprite: 'madmanSprite', at: [6, 1], out: true },    ... or who only comes when a cue calls them ('come')
+             body: { sprite: 'legionaryPatrolSprite', at: [2, 1], dead: true, facing: 'DOWN' },
+             fire: { prop: 'CAMPFIRE', at: [2, 0] },                     a thing: an object of the map (mapObjectDefinitions.js)
+             lord: { find: ['ARC_KNIGHT_NPC'] },                         someone or something of the map, near by, that did not begin it (after a fight: the one beaten)
+             codey: { find: ['CODEY_NPC'], sprite: '...', at: [2, 1], out: true },   ... or, when the map has no such one near by, one of the scene's own (a `prop` likewise)
+             storm: { picture: { sheet: 'encounter_cyclone', col: 0, row: 0, size: 128 }, at: [6, 0], out: true },   a drawing that is no object of the map (`frames`, `fps`: it moves; `flat`: it lies on the ground, under everyone)
+             wall: { here: true, at: [0, -3] },                          only a place: where an arrow comes from
+             friend: { betrayer: true } }                                the member of the party it is about
+   `dead: true` lies there, `out: true` is not there yet, `group: { id, not }` is only there where that choice was made for the place (EncounterController offerGroup).
+   Places are [ahead, side] in tiles from where the hero stood when it began: `ahead` towards what was met, `side` to the right of that. Whatever stands in the way there, the
+   nearest place that can be walked to is taken instead. [name, ahead, side] is counted from where that one stands.
+
+   A stage's `play` says what they do, in seconds from the stage's opening (or '+0.5': from when its words are said): play: [[0.4, 'bear', 'look', 'hero'], [0.8, 'bear', 'run', 'hero'], ...]
+     walk / run / back  to          someone (stops beside them), a place [ahead, side], or 'off' (away, out of the picture). `back` goes there facing the way they came
+     come   from, to                a cast member who was `out`: from that place, walking to `to`
+     look   to                      turn to someone, or 'UP' 'DOWN' 'LEFT' 'RIGHT', or 'away' from the hero
+     hop / shake seconds / mark '!' | '?' | '...' | 'heart' | 'anger' | 'note'
+     fall / kneel / rise            dies where it stands (its sheet's death: `<sprite>Death`), only sinks to its knees, or gets up from either
+     sink   px, seconds             goes down into the ground (sand, water, a pit) by so many pixels of the art; 0 comes out again
+     drop   to                      falls out of the sky there, someone who was `out`
+     gone / show                    fades out, fades in
+     become  objectId               a thing changes (a chest opens)
+     throw  target / shoot target   a stone, or an arrow, goes to someone or to a place
+     glow   'r, g, b', seconds      a light about it
+     sfx    id, volume              (the who is only a name: 'hero')
+   and of the whole picture: ['camera', 'on', name | 'all'], ['camera', 'jolt'], ['screen', 'dark' | 'light', seconds, how dark 0..1].
+   What a stage shows stays so in the next one. A stage left before its cues are done has them all done at once. */
+export const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
+const SPEED = { walk: 2.6, run: 5.4, back: 1.7 };             // tiles a second
+const STRIDE = { walk: 1.6, run: 2.4, back: 1.6 };            // tiles to one round of the walk
+export const DEATH = { frames: 9, rate: 7.5, down: 6, knees: 4 };   // the death sheets (tools/art/deaths.py); `down`: the frame that lies on the ground, `knees`: on its knees
+const REACH = 14, OUT = 11;                                   // how far a path is looked for; how far off is out of the picture
+export const VERBS = ['walk', 'run', 'back', 'come', 'look', 'hop', 'shake', 'mark', 'fall', 'kneel', 'drop', 'sink', 'rise', 'gone', 'show', 'become', 'throw', 'shoot', 'glow', 'sfx', 'on', 'jolt', 'dark', 'light'];
+export const MARKS = ['!', '?', '...', 'heart', 'anger', 'note'];
+
+export const dirTo = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP'));
+const key = (c, r) => `${c},${r}`;
+const step = (v, to, by) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
+
+export class Staging {
+    /** `world`: { canMove(c, r, nc, nr, dir) }; `hero`: { col, row, dir }; `trail`: where the party behind the hero stands, [{ col, row, dir }];
+     *  `met`: the thing on the map that began it, or null: { col, row, w, sprite, frame, facing } (sprite: a character); `emit(event, data)` for its sounds */
+    constructor({ cast = null, world, hero, trail = [], met = null, find = () => null, emit = () => {} }) {
+        this.world = world; this.emit = emit; this.met = met; this.cast = cast;
+        const dx = met ? met.col + ((met.w || 1) - 1) / 2 - hero.col : DIRS[hero.dir || 'DOWN'][0], dy = met ? met.row - hero.row : DIRS[hero.dir || 'DOWN'][1];
+        this.origin = { col: hero.col, row: hero.row };
+        this.ahead = dx || dy ? dirTo(dx, dy) : hero.dir || 'DOWN';
+        this.actors = new Map(); this.flying = []; this.cues = []; this.later = []; this.t = 0; this.stage = null;
+        this.focus = null; this.jolt = 0; this.dark = 0; this.darkTo = 0; this.darkRate = 1;
+        this.add('hero', { col: hero.col, row: hero.row, dir: met && (dx || dy) ? this.ahead : hero.dir || 'DOWN', hero: true });
+        trail.forEach((p, i) => this.add(`party${i + 1}`, { col: p.col, row: p.row, dir: p.dir || this.ahead, party: i + 1 }));
+        this.reach = this.reachable(hero.col, hero.row);
+        for (const [name, c] of Object.entries(cast || {})) {
+            if (c.met && (met || !c.at)) {
+                if (!met) continue;
+                this.add(name, { col: met.col, row: met.row, wide: met.w || 1, sprite: c.sprite || met.sprite, frame: met.frame, dir: c.facing || met.facing || 'DOWN', met: true, thing: !met.sprite && !c.sprite, dead: c.dead });
+                continue;
+            }
+            const there = c.find && find(c.find);
+            if (c.find && !there && !c.sprite && !c.prop) continue;
+            const at = there || this.place(c.at || [2, 0]);
+            this.add(name, { col: at.col, row: at.row, wide: at.w || 1, sprite: c.sprite || (there && there.sprite) || undefined, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
+                dir: c.facing || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp });
+        }
+    }
+
+    add(name, a) {
+        const full = { name, wide: 1, state: 'idle', phase: 0, idle: this.actors.size * 0.37, alpha: a.out ? 0 : 1, alphaTo: a.out ? 0 : 1, path: [], hop: 0, shake: 0, mark: null, markT: 0, glow: null, dying: a.dead ? DEATH.frames - 1 : -1, sinks: DEATH.frames - 1, high: 0, ...a, x: a.col, y: a.row };
+        this.actors.set(name, full);
+        return full;
+    }
+    get(name) { return this.actors.get(name); }
+
+    /** the tile at [ahead, side] of where the hero stood */
+    spot(p) {
+        const from = p.length > 2 && this.actors.get(p[0]), [ahead, side] = p.length > 2 ? p.slice(1) : p, [ax, ay] = DIRS[this.ahead], rx = -ay, ry = ax;
+        if (from) return { col: Math.round(from.x + (from.wide - 1) / 2) + ax * ahead + rx * side, row: Math.round(from.y) + ay * ahead + ry * side };
+        return { col: this.origin.col + ax * ahead + rx * side, row: this.origin.row + ay * ahead + ry * side };
+    }
+    taken(c, r, but = null) {
+        for (const a of this.actors.values()) {
+            if (a === but || a.out || a.here || a.leaving || (a.dying >= 0 && !a.met)) continue;
+            const e = a.path.length ? a.path[a.path.length - 1] : { col: a.col, row: a.row };
+            if (r === e.row && c >= e.col && c < e.col + a.wide) return true;
+        }
+        return false;
+    }
+    /** every tile that can be walked to from here, and how: "c,r" -> { col, row, from, d } */
+    reachable(col, row, far = REACH) {
+        const seen = new Map([[key(col, row), { col, row, from: null, d: 0 }]]), queue = [seen.get(key(col, row))];
+        for (let i = 0; i < queue.length; i++) {
+            const at = queue[i]; if (at.d >= far) continue;
+            for (const [dir, [dx, dy]] of Object.entries(DIRS)) {
+                const c = at.col + dx, r = at.row + dy, k = key(c, r);
+                if (seen.has(k) || !this.world.canMove(at.col, at.row, c, r, dir)) continue;
+                const n = { col: c, row: r, from: at, dir, d: at.d + 1 };
+                seen.set(k, n); queue.push(n);
+            }
+        }
+        return seen;
+    }
+    /** the free tile the hero could reach that is nearest that place */
+    place(where, but = null) {
+        const want = Array.isArray(where) ? this.spot(where) : where;
+        let best = null, least = Infinity;
+        for (const n of this.reach.values()) {
+            const d = Math.hypot(n.col - want.col, n.row - want.row) + (n.d > 9 ? 3 : 0);
+            if (d < least && !this.taken(n.col, n.row, but)) { least = d; best = n; }
+        }
+        return best || want;
+    }
+    /** the way for `a` to `to`: a name (up to beside them), a place, or 'off' */
+    way(a, to) {
+        const all = this.reachable(a.col, a.row), who = typeof to === 'string' && this.actors.get(to);
+        const at = who ? { col: who.path.length ? who.path[who.path.length - 1].col : who.col, row: who.path.length ? who.path[who.path.length - 1].row : who.row } : to === 'off' ? null : this.spot(to);
+        const h = this.get('hero'), sx = Math.sign(a.x - h.x), sy = Math.sign(a.y - h.y);
+        let best = null, least = Infinity;
+        for (const n of all.values()) {
+            let d;
+            if (to === 'off') d = Math.max(0, OUT - Math.hypot(n.col - h.col, n.row - h.row)) * 4 + n.d * 0.2 - ((n.col - a.col) * sx + (n.row - a.row) * sy) * 0.5;
+            else if (who) {
+                const gx = Math.max(0, at.col - n.col, n.col - (at.col + who.wide - 1)), gy = Math.abs(n.row - at.row), off = gx + gy;
+                if (!off) continue;
+                d = Math.abs(off - 1) * 3 + n.d * 0.05 + (gx && gy ? 1 : 0);
+            } else d = Math.hypot(n.col - at.col, n.row - at.row) * 3 + n.d * 0.05;
+            if (d < least && (n.d === 0 || !this.taken(n.col, n.row, a))) { least = d; best = n; }
+        }
+        const path = [];
+        for (let n = best; n && n.from; n = n.from) path.unshift({ col: n.col, row: n.row, dir: n.dir });
+        return path;
+    }
+
+    /** the stage `id` opens: what it shows is cued (what the last one had left is done now) */
+    open(id, stage) {
+        for (const c of [...this.cues, ...this.later]) this.cue(c, true);
+        const play = (stage && stage.play) || [], after = (c) => typeof c[0] === 'string';
+        this.stage = id; this.t = 0;
+        this.cues = play.filter((c) => !after(c)).sort((a, b) => a[0] - b[0]);
+        this.later = play.filter(after);                             // what waits for the words
+        if (!this.cues.some((c) => c[1] === 'camera' && c[2] === 'on')) this.focus = null;
+    }
+    /** nothing more is cued, and nobody is on the way anywhere (but those who are leaving) */
+    get still() { return !this.cues.length && !this.later.length && !this.flying.length && [...this.actors.values()].every((a) => (a.leaving || !a.path.length) && !a.high && (a.dying < 0 || (!a.rising && a.dying >= Math.min(a.sinks, DEATH.down)))); }
+
+    cue([, who, verb, a1, a2], late = false) {
+        if (who === 'camera') { if (verb === 'on') this.focus = a1; else if (verb === 'jolt' && !late) this.jolt = 0.45; return; }
+        if (who === 'screen') { this.darkTo = verb === 'dark' ? a2 ?? 1 : 0; this.darkRate = 1 / Math.max(0.05, a1 || 1); return; }
+        if (verb === 'sfx') { if (!late) this.emit('PLAY_SFX', { id: a1, volume: a2 ?? 1 }); return; }
+        const names = who === 'party' ? [...this.actors.keys()].filter((n) => n.startsWith('party')) : [who];
+        for (const n of names) { const a = this.actors.get(n); if (a) this.act(a, verb, a1, a2, late); }
+    }
+    act(a, verb, a1, a2, late) {
+        const to = typeof a1 === 'string' ? this.actors.get(a1) : null;
+        switch (verb) {
+            case 'walk': case 'run': case 'back':
+                this.settle(a);
+                a.path = this.way(a, a1); a.gait = verb; a.then = to ? a1 : null; a.leaving = a1 === 'off';
+                if (a1 === 'off' && !a.path.length) a.alphaTo = 0;
+                break;
+            case 'come': {
+                a.out = false; a.alpha = a.alphaTo = 1; a.leaving = false;
+                const p = this.place(a1 || [7, 0], a); a.col = a.x = p.col; a.row = a.y = p.row; a.path = [];
+                this.act(a, a.comes || 'run', a2 || 'hero');
+                break;
+            }
+            case 'look':
+                if (!a.path.length && a.dying < 0) a.dir = a1 === 'away' ? this.facing(a, this.get('hero'), -1) : DIRS[a1] ? a1 : to ? this.facing(a, to) : a.dir;
+                break;
+            case 'hop': a.hop = 0.32; break;
+            case 'shake': a.shake = a1 || 0.6; break;
+            case 'mark': a.mark = a1; a.markT = a2 || 1.4; a.markAge = 0; break;
+            case 'fall': case 'kneel':
+                this.settle(a); a.x = a.col; a.y = a.row; a.path = []; a.rising = false; a.sinks = verb === 'kneel' ? DEATH.knees : DEATH.frames - 1; a.dying = late ? a.sinks : Math.max(0, a.dying);
+                break;
+            case 'rise': if (a.dying >= 0) { a.rising = !late; if (late) a.dying = -1; } break;
+            case 'sink': a.sinkTo = a1 || 0; a.sinkRate = Math.abs(a.sinkTo - (a.sunk || 0)) / Math.max(0.05, a2 || 0.6); if (late) a.sunk = a.sinkTo; break;
+            case 'drop': {
+                const p = this.place(Array.isArray(a1) ? this.spot(a1) : to || [3, 0], a);
+                a.out = false; a.alpha = a.alphaTo = 1; a.leaving = false; a.path = []; a.col = a.x = p.col; a.row = a.y = p.row; a.high = late ? 0 : 1;
+                break;
+            }
+            case 'gone': a.alphaTo = 0; if (late) a.alpha = 0; break;
+            case 'show':
+                if (Array.isArray(a1) || to) { const p = this.place(Array.isArray(a1) ? this.spot(a1) : to, a); a.col = a.x = p.col; a.row = a.y = p.row; }
+                a.out = false; a.alphaTo = 1; break;
+            case 'become': a.prop = a1; a.made = null; break;
+            case 'throw': case 'shoot': {
+                const p = to || (Array.isArray(a1) && (({ col, row }) => ({ x: col, y: row }))(this.spot(a1)));
+                if (!p || late) break;
+                a.dir = dirTo(p.x - a.x, p.y - a.y);
+                this.flying.push({ kind: verb, x: a.x, y: a.y, to: { x: p.x, y: p.y }, t: 0, dur: Math.max(0.12, Math.hypot(p.x - a.x, p.y - a.y) / (verb === 'shoot' ? 16 : 7)) });
+                break;
+            }
+            case 'glow': a.glow = a1 ? { rgb: a1, t: 0, dur: a2 || 0 } : null; break;
+        }
+    }
+    facing(a, b, sign = 1) { return dirTo((b.x + (b.wide - 1) / 2 - a.x) * sign, (b.y - a.y) * sign) }
+    /** someone in the middle of a step stands on the tile they were going to */
+    settle(a) { if (a.path.length) { const n = a.path[0]; a.col = n.col; a.row = n.row; } }
+
+    /** `said`: the stage's words are said */
+    update(dt, said = true) {
+        this.t += dt;
+        if (said && this.later.length) { this.cues = [...this.cues, ...this.later.map((c) => [this.t + Number(c[0]), ...c.slice(1)])].sort((a, b) => a[0] - b[0]); this.later = []; }
+        while (this.cues.length && this.cues[0][0] <= this.t) this.cue(this.cues.shift());
+        this.jolt = Math.max(0, this.jolt - dt);
+        this.dark = step(this.dark, this.darkTo, dt * this.darkRate);
+        for (const f of this.flying) f.t += dt;
+        this.flying = this.flying.filter((f) => f.t < f.dur);
+        for (const a of this.actors.values()) {
+            a.alpha = step(a.alpha, a.alphaTo, dt * 2.5);
+            if (a.sinkTo !== undefined) a.sunk = step(a.sunk || 0, a.sinkTo, dt * a.sinkRate);
+            a.hop = Math.max(0, a.hop - dt); a.shake = Math.max(0, a.shake - dt);
+            if (a.mark) { a.markAge += dt; if ((a.markT -= dt) <= 0) a.mark = null; }
+            if (a.glow) { a.glow.t += dt; if (a.glow.dur && a.glow.t > a.glow.dur) a.glow = null; }
+            if (a.high > 0) { a.high = Math.max(0, a.high - dt * 3.2); if (!a.high) this.jolt = 0.45; }
+            if (a.dying >= 0) {
+                a.dying = a.rising ? a.dying - dt * DEATH.rate : Math.min(a.sinks, a.dying + dt * DEATH.rate); a.state = 'idle';
+                if (a.dying >= 0) continue;
+                a.dying = -1; a.rising = false;                      // (on its feet again: what it was told to do meanwhile, it does now)
+            }
+            this.move(a, dt);
+        }
+    }
+    move(a, dt) {
+        let left = dt * SPEED[a.gait || 'walk'];
+        if (!a.path.length) { a.state = 'idle'; a.idle += dt; return; }
+        a.phase = (a.phase + left / STRIDE[a.gait]) % 1; a.state = a.gait === 'run' ? 'run' : 'walk';
+        while (left > 0 && a.path.length) {
+            const n = a.path[0], dx = n.col - a.x, dy = n.row - a.y, d = Math.hypot(dx, dy);
+            if (d > 0.001) a.dir = dirTo(a.gait === 'back' ? -dx : dx, a.gait === 'back' ? -dy : dy);
+            if (d > left) { a.x += (dx / d) * left; a.y += (dy / d) * left; left = 0; } else { a.x = n.col; a.y = n.row; a.col = n.col; a.row = n.row; a.path.shift(); left -= d; }
+        }
+        const h = this.get('hero');
+        if (a.leaving && (!a.path.length || Math.hypot(a.x - h.x, a.y - h.y) > OUT - 2)) a.alphaTo = 0;
+        if (!a.path.length) { a.state = 'idle'; const t = a.then && this.actors.get(a.then); if (t) a.dir = this.facing(a, t); }
+    }
+
+    /** where the hero and those behind have ended up, or null where they stood all along: { col, row, dir, trail } */
+    ended() {
+        const h = this.get('hero'), at = (a) => { const n = a.path[a.path.length - 1] || a; return { col: Math.round(n.col), row: Math.round(n.row) }; }, now = at(h);
+        if (now.col === this.origin.col && now.row === this.origin.row) return null;
+        return { ...now, dir: h.dir };
+    }
+
+    /** what the camera looks at, in tiles: whom it is on; else the hero, and as much of the others as keeps the hero near the middle */
+    look() {
+        const h = this.get('hero'), on = this.focus && this.focus !== 'all' && this.actors.get(this.focus);
+        if (on) return { x: on.x + (on.wide - 1) / 2, y: on.y };
+        const about = [...this.actors.values()].filter((a) => a !== h && !a.party && !a.here && !a.out && !a.leaving && a.alphaTo > 0 && Math.abs(a.x - h.x) < 9 && Math.abs(a.y - h.y) < 6);
+        const xs = [h.x, ...about.map((a) => a.x + (a.wide - 1) / 2)], ys = [h.y, ...about.map((a) => a.y)];
+        return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+    }
+}

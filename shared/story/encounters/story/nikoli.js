@@ -96,9 +96,9 @@ const askBeast = {
 
 const STAGES = {
     // ---- the first meeting: starving snow leopards come for his fire ----
-    meet: stage("A broad man in dark Panzerian armour stands with his back to the campfire, a greatsword in his hands. Beyond the light, pale shapes slink through the snow: snow leopards, starved thin, their eyes on the fire.",
-        next("meet_2"), { image: LEOPARDS_IMG, bgm: BATTLE_BGM }),
-    meet_2: stage("\"Three cats, one Nikoli. Is bad arithmetic, even for general.\" He laughs over his shoulder, a big laugh that whistles out through the gaps in his teeth and booms out over the snow. \"You have weapon, da? Then stand with Nikoli.\"",
+    meet: stage("",
+        next("meet_2"), { image: LEOPARDS_IMG, bgm: BATTLE_BGM, scene: { hold: 3, auto: true }, play: [[0, "nikoli", "look", "away"], [0.3, "cat1", "show"], [0.5, "cat2", "show"], [0.7, "cat3", "show"], [0.8, "camera", "on", "all"], [1, "cat2", "sfx", "snowLeopardCry", 0.7], [1.4, "cat1", "walk", ["nikoli", 2, -1]], [1.6, "cat3", "walk", ["nikoli", 2, 1]], [2, "hero", "mark", "!"]] }),
+    meet_2: stage("\"Three cats, one Nikoli. Is bad arithmetic, even for general.\" [pause] \"You have weapon, da? Then stand with Nikoli.\"",
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [
@@ -115,20 +115,20 @@ const STAGES = {
             // walking away: he holds the fire alone, and the meeting waits for another night (no milestone, so the next visit starts here again)
             text: "Walk away.",
             outcomes: toStage("walk_away")
-        }], { bgm: BATTLE_BGM }),
-    walk_away: stage("You back away from the light. Behind you a deep voice curses in Panzerian, and the cats scream, and then the night is quiet again.",
-        [{ text: "Keep walking.", outcomes: end() }], { bgm: "none" }),
+        }], { bgm: BATTLE_BGM, play: [[0, "camera", "on", "nikoli"], ["+0", "nikoli", "look", "hero"], ["+0.4", "nikoli", "hop"]] }),
+    walk_away: stage("",
+        [{ text: "Keep walking.", outcomes: end() }], { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "hero", "back", "off"], [0.1, "party", "walk", "off"], [0.8, "cat2", "sfx", "snowLeopardCry", 0.8], [1, "cat2", "run", "nikoli"], [1.2, "cat1", "run", "nikoli"], [1.4, "nikoli", "hop"], [1.6, "screen", "dark", 0.8, 1]] }),
 
     // ---- after the fight: thanks, who he is, and who he is looking for ----
     // (in a party of players everyone who fought beside him plays this on their own screen: they have met him now too)
-    after: stage("The last of the cats lies still in the snow. The big man wipes his greatsword clean on a frozen sleeve and laughs again, that big laugh whistling through the gaps in his teeth. \"Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli.\"",
-        [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } }, { type: "ADVANCE_STAGE", payload: { stageId: "after_2" } }] }] }]),
+    after: stage("\"Thank you, stranger. Nikoli like cat, but only when cat does not eat Nikoli.\"",
+        [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } }, { type: "ADVANCE_STAGE", payload: { stageId: "after_2" } }] }] }], { scene: { hold: 2.4 }, play: [[0, "cat1", "show"], [0, "cat1", "fall"], [0, "cat2", "show"], [0, "cat2", "fall"], [0.2, "cat3", "show"], [0.3, "cat3", "fall"], [1.2, "nikoli", "look", "hero"], [1.3, "nikoli", "walk", "hero"]] }),
     after_2: stage("\"Nikoli was general of Panzeria, when Panzeria still have army worth name. Now Nikoli walk long way to find Alterian Commander: Mentoras, of Altus royal guard.\"",
         next("ask")),
     ask: stage("\"Old friend of Nikoli. Friends, not always agreeing. He know thing Nikoli must know. You have seen him? Tired eyes, sharp tongue, melancholic disposition, as professors in Altus say.\"",
         [tellHim, { text: "\"I don't know anyone by that name.\"", outcomes: toStage("dunno") }]),
-    told: stage("Nikoli is quiet for a long moment. \"Hood. Da. This is like him.\" He laughs once, without much in it.",
-        next("told_2")),
+    told: stage("\"Hood. Da. This is like him.\"",
+        next("told_2"), { scene: { hold: 0.8 }, play: [[0, "nikoli", "mark", "..."]] }),
     told_2: stage("\"You do Nikoli great kindness, stranger. Take. Ice remember what rest of us forget.\"",
         [{ text: "Take it.", outcomes: [{ weight: 100, results: [
             { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
@@ -139,8 +139,8 @@ const STAGES = {
         next("beast")),
 
     // ---- the war beast, mentioned in passing ----
-    beast: stage("He prods the fire. \"Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eat their game. Panzerkamfer, if Nikoli know tracks. And Nikoli know tracks.\"",
-        [{ text: "[Panzerkamfer] \"A Panzerkamfer?\"", conditions: [{ type: "quest_not_started", id: BEAST_QUEST }], outcomes: toStage("beast_2") }, { text: "Leave him to the fire.", outcomes: end() }]),
+    beast: stage("\"Careful in high passes, my friend. Cats are not hungry for nothing. Something bigger eat their game. Panzerkamfer, if Nikoli know tracks. And Nikoli know tracks.\"",
+        [{ text: "[Panzerkamfer] \"A Panzerkamfer?\"", conditions: [{ type: "quest_not_started", id: BEAST_QUEST }], outcomes: toStage("beast_2") }, { text: "Leave him to the fire.", outcomes: end() }], { play: [[0, "nikoli", "look", "DOWN"], [0.2, "nikoli", "sfx", "fireCrackle", 0.5], ["+0.4", "nikoli", "look", "hero"]] }),
     beast_2: stage("\"War beast of Nikoli's people. In war, Panzeria send many into battle: snow tigers raised on iron, bound in plate, bred to break shield walls. When army break, they go wild. This is one of them.\"",
         next("beast_3")),
     beast_3: stage("\"It hunt these peaks now, wilder every winter. Follow tracks through snow, kill it, come back to Nikoli. Nikoli make it worth your while. Is promise.\"",
@@ -148,37 +148,37 @@ const STAGES = {
             { text: "\"I'll hunt it.\"", conditions: [{ type: "quest_not_started", id: BEAST_QUEST }], outcomes: end([{ type: "START_QUEST", payload: { questId: BEAST_QUEST } }]) },
             { text: "\"Not today.\"", outcomes: end() }
         ]),
-    beast_waiting: stage("Nikoli looks up from the fire. \"Beast still live. Nikoli smell it on wind. Follow tracks through high snow, my friend.\"",
-        [tellHimLater, { text: "Leave him to the fire.", outcomes: end() }], { ambience: "fireCrackle" }),
-    beast_done: stage("Nikoli takes one look at you and laughs, a big gap-toothed laugh, the first real one you have heard from him. \"You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promise.\"",
-        [{ text: "Take it.", outcomes: end([{ type: "COMPLETE_QUEST", payload: { questId: BEAST_QUEST } }]) }]),
+    beast_waiting: stage("\"Beast still live. Nikoli smell it on wind. Follow tracks through high snow, my friend.\"",
+        [tellHimLater, { text: "Leave him to the fire.", outcomes: end() }], { ambience: "fireCrackle", play: [[0, "nikoli", "look", "hero"]] }),
+    beast_done: stage("\"You smell of iron and blood. Beast is dead, then. Good! Take, as Nikoli promise.\"",
+        [{ text: "Take it.", outcomes: end([{ type: "COMPLETE_QUEST", payload: { questId: BEAST_QUEST } }]) }], { play: [[0, "nikoli", "look", "hero"], [0.2, "nikoli", "mark", "!"], [0.6, "nikoli", "hop"]] }),
 
     // ---- later visits by the fire ----
-    again: stage("Nikoli sits by the campfire with the greatsword across his knees. \"Back again! Fire is free, company is poor. Any word of Commander Mentoras?\"",
-        [tellHimLater, askBeast, { text: "\"Not yet.\"", outcomes: end() }], { ambience: "fireCrackle" }),
-    told_again: stage("Nikoli is packing a worn saddlebag by the fire. \"Nikoli leave when snow let him. Workshop, you say. Nikoli will find it.\"",
-        [askBeast, { text: "Leave him to his packing.", outcomes: end() }], { ambience: "fireCrackle" }),
+    again: stage("\"Back again! Fire is free, company is poor. Any word of Commander Mentoras?\"",
+        [tellHimLater, askBeast, { text: "\"Not yet.\"", outcomes: end() }], { ambience: "fireCrackle", play: [[0, "nikoli", "look", "hero"], [0.2, "nikoli", "hop"]] }),
+    told_again: stage("\"Nikoli leave when snow let him. Workshop, you say. Nikoli will find it.\"",
+        [askBeast, { text: "Leave him to his packing.", outcomes: end() }], { ambience: "fireCrackle", play: [[0, "nikoli", "look", "DOWN"]] }),
 
     // ---- act 2: the Stranger's old workshop, a step too late ----
-    workshop: stage("Nikoli stands at the cold forge where the hooded man used to wait, turning a length of broken chain over in his hands. \"He was here. Ashes still warm when Nikoli come.\"",
-        next("workshop_2"), { ambience: "none" }),
-    workshop_2: stage("\"He leave in hurry, and he leave this.\" He holds up the chain. \"To desert, Nikoli think. Some village with forge, like this one. Always one step ahead of Nikoli, that one.\"",
+    workshop: stage("\"He was here. Ashes still warm when Nikoli come.\"",
+        next("workshop_2"), { ambience: "none", scene: { hold: 1.2 }, play: [[0, "nikoli", "look", "away"], [0.6, "nikoli", "sfx", "chainSnap", 0.3], [1, "nikoli", "look", "hero"]] }),
+    workshop_2: stage("\"He leave in hurry, and he leave this.\" [pause] \"To desert, Nikoli think. Some village with forge, like this one. Always one step ahead of Nikoli, that one.\"",
         [askBeast, { text: "Leave him to his hunt.", outcomes: end() }]),
 
     // ==== act 3, the tent of Mentoras's camp (story/heroes.js). A stage id ending _m1 / _m2 is Mentoras speaking, _j1 / _j2 Jaeger (voiceLines.js SPEAKERS) ====
     // ---- "Old Friends": Jaeger was not told. Nikoli found Mentoras: told by the player (reunion_4, and an Insight of Ice to thank them, reunion_7),
     //      or on his own (reunion_4u: nothing for the player, reunion_7u). A player who never met him by his fire meets him here (reunion_2n) ----
-    reunion: stage("There is a third man in the workshop tonight. A broad Panzerian sits on an upturned crate by the forge, a greatsword across his knees, and he is talking. By the look of things, he has been talking for some time.",
-        either("nikoli_met", "reunion_2", "reunion_2n", [], [{ type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } }]), { ambience: "fireCrackle" }),
-    reunion_2: stage("\"...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!\"", next("reunion_3")),
-    reunion_2n: stage("\"...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic.\" He breaks off and looks you up and down. \"Ah! You are friend Commander talk about. Nikoli is Nikoli. Is pleasure.\"", next("reunion_3")),
-    reunion_3: stage("He grins his gap-toothed grin. Across the forge, the hooded man has his hood down. For the first time, you see him almost smile.", either("nikoli_told", "reunion_4", "reunion_4u")),
+    reunion: stage("",
+        either("nikoli_met", "reunion_2", "reunion_2n", [], [{ type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } }]), { ambience: "fireCrackle", scene: { hold: 2.6, auto: true }, play: [[0, "nikoli", "show"], [0, "mentoras", "show"], [0, "nikoli", "look", "mentoras"], [0.4, "nikoli", "hop"], [1, "nikoli", "mark", "note"], [1.6, "mentoras", "mark", "..."]] }),
+    reunion_2: stage("\"...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic. Ah! Is you!\"", next("reunion_3"), { play: [["+1.4", "nikoli", "look", "hero"], ["+1.5", "nikoli", "mark", "!"]] }),
+    reunion_2n: stage("\"...and Nikoli say to colonel, is not bad arithmetic, is Panzerian arithmetic.\" [pause] \"Ah! You are friend Commander talk about. Nikoli is Nikoli. Is pleasure.\"", next("reunion_3"), { play: [["+1.4", "nikoli", "look", "hero"], ["+1.5", "nikoli", "mark", "!"]] }),
+    reunion_3: stage("", either("nikoli_told", "reunion_4", "reunion_4u"), { scene: { hold: 2, auto: true }, play: [[0.2, "mentoras", "look", "hero"], [0.6, "mentoras", "mark", "heart"], [0.8, "nikoli", "look", "mentoras"]] }),
     reunion_4: stage("\"You find him for Nikoli. Tired eyes, sharp tongue, da? Exactly as Nikoli say.\"", next("reunion_m1")),
     reunion_4u: stage("\"Nikoli climb every mountain in snow to find him, and here he sit, by Panzerian outpost, under Nikoli's nose. Nobody tell Nikoli anything.\"", next("reunion_m1")),
-    reunion_m1: stage("\"He has not stopped talking since he arrived. I had forgotten. ...I had not forgotten. I had hoped.\"", next("reunion_5"), { displayText: "Mentoras", image: STRANGER_IMG }),
+    reunion_m1: stage("\"He has not stopped talking since he arrived. I had forgotten. ...I had not forgotten. I had hoped.\"", next("reunion_5"), { displayText: "Mentoras", image: STRANGER_IMG, play: [[0, "mentoras", "look", "nikoli"]] }),
     reunion_5: stage("\"Nikoli and Commander walk together now. Old friends, old arguments. Nikoli is right about all of them.\"", next("reunion_m2")),
-    reunion_m2: stage("\"He is not.\"", next("reunion_6"), { displayText: "Mentoras", image: STRANGER_IMG }),
-    reunion_6: stage("In the corner, Codey watches them both, and signs something you cannot follow. Whatever it was, it makes the old man look away.", either("nikoli_told", "reunion_7", "reunion_7u"), { image: CODEY_IMG }),
+    reunion_m2: stage("\"He is not.\"", next("reunion_6"), { displayText: "Mentoras", image: STRANGER_IMG, play: [[0, "mentoras", "look", "nikoli"]] }),
+    reunion_6: stage("", either("nikoli_told", "reunion_7", "reunion_7u"), { image: CODEY_IMG, scene: { hold: 2.8, auto: true }, play: [[0, "codey", "show"], [0.1, "camera", "on", "codey"], [0.6, "codey", "hop"], [1, "codey", "mark", "..."], [1.8, "mentoras", "look", "away"]] }),
     reunion_7: stage("\"Take. For finding him. Ice remember what rest of us forget.\"", [{ text: "Take it.", outcomes: end([
         { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
         { type: "GRANT_MILESTONE", payload: { id: "camp_heard" } },
@@ -192,15 +192,15 @@ const STAGES = {
         { type: "START_QUEST", payload: { questId: "heroes_council" } },
         { type: "GRANT_MILESTONE", payload: { id: "friends_met" } }
     ]) }]),
-    friends_after: stage("Nikoli is at the forge, mid-argument with the hooded man. \"Nikoli and Commander argue about everything. Is wonderful.\"",
-        [askBeast, { text: "Leave them to it.", outcomes: end() }], { ambience: "fireCrackle" }),
+    friends_after: stage("\"Nikoli and Commander argue about everything. Is wonderful.\"",
+        [askBeast, { text: "Leave them to it.", outcomes: end() }], { ambience: "fireCrackle", play: [[0, "nikoli", "look", "mentoras"], [0.3, "nikoli", "hop"], [0.8, "nikoli", "look", "hero"]] }),
 
     // ---- "Brothers": both were told. Jaeger followed Nikoli here ----
-    brothers: stage("There is a third man in the workshop tonight: a broad Panzerian with a gap-toothed grin, a greatsword across his knees. He is mid-story, and the hooded man is almost smiling.",
-        next("brothers_2"), { ambience: "fireCrackle" }),
+    brothers: stage("",
+        next("brothers_2"), { ambience: "fireCrackle", scene: { hold: 2.2, auto: true }, play: [[0, "nikoli", "show"], [0, "mentoras", "show"], [0, "nikoli", "look", "mentoras"], [0.4, "nikoli", "hop"], [1, "nikoli", "mark", "note"]] }),
     brothers_2: stage("\"Ah! Is you! You find him for Nikoli. Tired eyes, sharp tongue, exactly as Nikoli...\"", next("brothers_door")),
-    brothers_door: stage("The door opens behind you. The torches gutter. Frost creeps in across the floor.", next("brothers_door_2"), { effect: "shake", sfx: "whispers", sfxVolume: 0.5, ambience: "none", bgm: "none" }),
-    brothers_door_2: stage("A second broad man in dark Panzerian armour stands in the doorway. The same face. The same greatsword. A straight, white, even smile.", next("brothers_3")),
+    brothers_door: stage("", next("brothers_door_2"), { effect: "shake", sfx: "whispers", sfxVolume: 0.5, ambience: "none", bgm: "none", scene: { hold: 2.2, auto: true }, play: [[0.3, "screen", "dark", 0.6, 0.5], [0.6, "nikoli", "look", "hero"], [0.8, "hero", "sfx", "ambushColdBreath", 0.8], [1, "nikoli", "mark", "!"], [1, "mentoras", "mark", "!"]] }),
+    brothers_door_2: stage("", next("brothers_3"), { scene: { hold: 3, auto: true }, play: [[0, "jaeger", "come", [-5, 0], [-3, 0]], [0.4, "camera", "on", "jaeger"], [0.6, "jaeger", "glow", "150, 205, 255"], [1, "hero", "look", "jaeger"], [1.2, "party", "look", "jaeger"], [1.6, "nikoli", "look", "jaeger"]] }),
     brothers_3: stage("\"...Jaeger.\"", next("brothers_j1"), { left: "nikoli:stand" }),
     brothers_j1: stage("\"Brother. Always you leave trail child could follow.\"", next("brothers_4"), { displayText: "Jaeger", left: "nikoli:stand" }),
     brothers_4: stage("\"Nikoli lead you here.\"", next("brothers_m1"), { left: "nikoli:stand" }),
@@ -211,13 +211,13 @@ const STAGES = {
             enemies: ["JAEGER_BOSS"], allies: [{ id: "NIKOLI" }], bgm: "apexPredatorBgm", noEscape: true,
             afterVictory: { encounterId: "brothers_won" }
         } }] }]
-    }], { displayText: "Jaeger", bgm: "apexPredatorBgm" }),
+    }], { displayText: "Jaeger", bgm: "apexPredatorBgm", play: [["+1", "jaeger", "walk", "hero"], ["+1", "jaeger", "sfx", "unsheathSwordSfx", 0.7]] }),
     // after the fight (brothers_won): Jaeger beaten, gone into the night; the old friends
-    won: stage("Jaeger falls back against the door frame, frost bleeding from his wounds. For a moment the brothers only look at each other.", next("won_j1"), { bgm: "none", left: "nikoli:stand" }),
-    won_j1: stage("\"Is not finished, brother.\"", next("won_2"), { displayText: "Jaeger", left: "nikoli:stand" }),
-    won_2: stage("Then he is through the door and gone into the night.", next("won_3")),
+    won: stage("", next("won_j1"), { bgm: "none", left: "nikoli:stand", scene: { hold: 3, auto: true }, play: [[0, "jaeger", "show"], [0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "jaeger", "back", [-3, 0]], [1, "jaeger", "kneel"], [1.4, "nikoli", "look", "jaeger"], [1.6, "jaeger", "look", "nikoli"]] }),
+    won_j1: stage("\"Is not finished, brother.\"", next("won_2"), { displayText: "Jaeger", left: "nikoli:stand", play: [[0, "jaeger", "rise"]] }),
+    won_2: stage("", next("won_3"), { scene: { hold: 2.2, auto: true }, play: [[0, "jaeger", "run", "off"], [0.6, "nikoli", "walk", [-1, 1]]] }),
     won_3: stage("\"No. Is not.\"", next("won_4")),
-    won_4: stage("Nikoli sits down heavily by the forge. After a while, the hooded man sits beside him.", next("won_m1")),
+    won_4: stage("", next("won_m1"), { scene: { hold: 4, auto: true }, play: [[0, "nikoli", "walk", "mentoras"], [1.4, "nikoli", "kneel"], [2.4, "mentoras", "look", "nikoli"], [2.8, "mentoras", "kneel"]] }),
     won_m1: stage("\"We leave at first light. Both of us.\"", next("won_5"), { displayText: "Mentoras", image: STRANGER_IMG }),
     won_5: stage("\"Old friends, old arguments. Nikoli is right about all of them.\"", next("won_m2")),
     won_m2: stage("\"He is not.\"", next("won_6"), { displayText: "Mentoras", image: STRANGER_IMG }),
@@ -243,6 +243,16 @@ export const nikoli = {
     tone: "cold",
     ambience: "fireCrackle",
     initialStage: opening,
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        nikoli: { met: true, find: ["NIKOLI_NPC", "NIKOLI_NPC_WATCHING", "NIKOLI_NPC_REUNION"], sprite: "warlordHeroSprite", at: [2, 0] },
+        cat1: { sprite: "snowLeopardSprite", at: ["nikoli", 4, -2], out: true },
+        cat2: { sprite: "snowLeopardSprite", at: ["nikoli", 4, 0], out: true },
+        cat3: { sprite: "snowLeopardSprite", at: ["nikoli", 4, 2], out: true },
+        mentoras: { find: ["HOODED_STRANGER_NPC", "HOODED_STRANGER_NPC_LEFT", "MENTORAS_CHAINED"], sprite: "hoodedStrangerSprite", at: ["nikoli", 1, -2], out: true },
+        codey: { find: ["CODEY_NPC", "CODEY_NPC_RIGHT", "CODEY_NPC_WOUNDED"], sprite: "nightbladeHeroSprite", at: ["nikoli", 2, 2], out: true },
+        jaeger: { sprite: "warlordHeroSprite", at: [-3, 0], out: true }
+    },
     stages: STAGES
 };
 

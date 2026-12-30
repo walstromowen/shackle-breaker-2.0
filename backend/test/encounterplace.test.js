@@ -27,12 +27,10 @@ test('an encounter has the painting of its place behind it: its own cell, else w
 test('every biome has a painting for every hour, and every stage that names its own names a real one', () => {
     for (const [id, b] of Object.entries(BIOME_DEFINITIONS))
         for (const t of ['day', 'dusk', 'night']) assert.match(main, new RegExp(`\\b${b.battleBackgrounds?.[t]}:`), `${id} by ${t}`);
-    let named = 0;
     for (const d of Object.values(encounterDefinitions)) {
         if (d.background) assert.match(main, new RegExp(`\\b${d.background}:`));
-        for (const s of Object.values(d.stages || {})) if (s && s.background) { named++; assert.match(main, new RegExp(`\\b${s.background}:`)); }
+        for (const s of Object.values(d.stages || {})) if (s && s.background) assert.match(main, new RegExp(`\\b${s.background}:`));
     }
-    assert.ok(named >= 2);
 });
 
 test('every place is painted at 1920 x 1080, two screen pixels to each of its own (as the fighters are drawn), from a small palette', () => {

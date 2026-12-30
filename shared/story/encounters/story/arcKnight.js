@@ -32,7 +32,7 @@ const mentoras = (text, decisions, extra = {}) => stage(text, decisions, { displ
    (shackled_altar), and he goes ahead (stranger_to_altar: he waits beside that altar, not in his workshop, until Darius is dead). Found there, he
    gives Darius (hoodedStranger.js meet_altar). Also hoodedStranger.js give_shackled8, for a
    save that killed the knight before this scene existed. */
-export const TO_THE_ALTAR = "\"Meet me at this location.\" The hooded man hastily draws on your map. \"Make sure you are well prepared.\"";
+export const TO_THE_ALTAR = "\"Meet me at this location.\" [pause] \"Make sure you are well prepared.\"";
 export const GO_TO_THE_ALTAR = [
     { type: "COMPLETE_QUEST", payload: { questId: "shackled_knight", force: true } },   // the knight at the gate, faced
     { type: "START_QUEST", payload: { questId: "shackled_altar" } },   // find him there (he gives Darius, shackled8, beside the altar)
@@ -40,12 +40,12 @@ export const GO_TO_THE_ALTAR = [
 ];
 
 const STAGES = {
-    ak_meet: stage("A knight in blackened plate fills the gate of the yard, the only way out. His great helm is scorched about the eye-slit, and his sword is a bar of living flame. He stands as still as the fence posts beside him.",
-        next("ak_hold")),
+    ak_meet: stage("",
+        next("ak_hold"), { scene: { hold: 2.6, auto: true }, play: [[0, "camera", "on", "knight"], [0.2, "hero", "look", "knight"], [0.6, "knight", "glow", "255, 140, 50", 3], [0.6, "knight", "sfx", "fireCrackle", 0.8]] }),
     // he turns on you: the fight's music starts here, before the choice, and carries on into the battle unbroken (the same track)
-    ak_hold: stage("The helm turns toward you, slow. \"Hold.\" The fire along his blade flickers. \"He knows your face.\"",
-        next("ak_4"), { bgm: "apexPredatorBgm" }),
-    ak_4: stage("He lifts his blade and lays its burning edge at your throat. \"Stand still, shackled one. It is easier this way.\"",
+    ak_hold: stage("\"Hold.\" [pause] \"He knows your face.\"",
+        next("ak_4"), { bgm: "apexPredatorBgm", play: [[0, "knight", "look", "hero"], [0, "knight", "sfx", "fireballCastSfx", 0.4], [0, "knight", "glow", "255, 140, 50", 4], ["+0.2", "hero", "mark", "!"]] }),
+    ak_4: stage("\"Stand still, shackled one. It is easier this way.\"",
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
@@ -54,23 +54,23 @@ const STAGES = {
                 bgm: "apexPredatorBgm",   // a mini boss: a hunt's music, not the plains'
                 afterVictory: { encounterId: "arc_knight_fallen" }
             } }] }]
-        }, { text: "Back away.", customActionText: "You step back from the blade. He does not follow. He does not leave the gate.", outcomes: end() }],
-        { bgm: "apexPredatorBgm", sfx: "unsheathSwordSfx", sfxVolume: 0.5 }),
+        }, { text: "Back away.", outcomes: end() }],
+        { bgm: "apexPredatorBgm", play: [[0, "knight", "sfx", "unsheathSwordSfx", 0.5], [0, "knight", "glow", "255, 140, 50", 60], [0.3, "knight", "walk", "hero"]] }),
     // after the fight
-    fallen: stage("The knight drops to one knee. The fire on his blade gutters and goes out, and something leaves the helm with it: the far voice behind his own. \"Cold. I had forgotten cold.\"",
-        next("fallen_2"), { bgm: "none" }),
-    fallen_2: stage("A tired breath, a man's. \"He is gone from my head. Do you know how long it has been?\" \"He has others still kneeling. He will send them.\" Then he is still.",
+    fallen: stage("\"Cold. I had forgotten cold.\"",
+        next("fallen_2"), { bgm: "none", play: [[0, "hero", "look", "knight"], [0, "knight", "look", "hero"], [0.3, "knight", "kneel"], [0.3, "knight", "sfx", "bodyDrop", 0.8], [0.9, "knight", "glow", "90, 130, 220", 1.6], [0.9, "knight", "sfx", "whispers", 0.5]] }),
+    fallen_2: stage("\"He is gone from my head. Do you know how long it has been?\" \"He has others still kneeling. He will send them.\"",
         [{ text: "Leave him to the dark.", outcomes: [{ weight: 100, results: [
             { type: "GRANT_MILESTONE", payload: { id: "arc_knight_slain" } },   // Dolos wakes (story/dolos.js wake): the voices start at once
             ...OBJECTS.map(objectId => ({ type: "REMOVE_STORY_NPC", payload: { objectId } })),
             { type: "ADVANCE_STAGE", payload: { stageId: "fallen_m1" } }
-        ] }] }], { bgm: "none" }),
+        ] }] }], { bgm: "none", play: [["+0.4", "knight", "fall"], ["+1", "knight", "sfx", "bodyDrop", 0.8]] }),
     // the hooded man, after the fight he joined: the first whisper comes as he gets his breath back (sfx), and he sees that you hear them too.
     // He goes ahead to the altar he marks on your map (world.strangerAltarCave, WorldManager.noticeStrangerAltar), and is found there (shackled_altar)
-    fallen_m1: mentoras("[hooded man panting] \"That was no ordinary madman.\"", next("fallen_m2"), { sfx: "whisper3" }),
-    fallen_m2: mentoras("The hooded man stands up straight, looking at you with new insight. \"So you hear the voices too now? I can see it in your eyes.\"", next("fallen_m3")),
-    fallen_m3: mentoras("\"We can't stay here long. Gather your things, we must move quickly.\"", next("fallen_m4")),
-    fallen_m4: mentoras(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: end(GO_TO_THE_ALTAR) }])
+    fallen_m1: mentoras("[hooded man panting] \"That was no ordinary madman.\"", next("fallen_m2"), { sfx: "whisper3", play: [[0, "stranger", "come", [-4, 1], "hero"], [0.6, "hero", "look", "stranger"]] }),
+    fallen_m2: mentoras("\"So you hear the voices too now? I can see it in your eyes.\"", next("fallen_m3"), { play: [[0, "hero", "shake", 0.6], [0.4, "stranger", "mark", "!"]] }),
+    fallen_m3: mentoras("\"We can't stay here long. Gather your things, we must move quickly.\"", next("fallen_m4"), { play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
+    fallen_m4: mentoras(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: end(GO_TO_THE_ALTAR) }], { play: [[0, "stranger", "mark", "..."], ["+0.3", "stranger", "walk", "off"]] })
 };
 
 export const arcKnight = {
@@ -80,6 +80,11 @@ export const arcKnight = {
     personal: false,   // the world's story: in a party, the players near you are pulled in
     tone: "cold",
     initialStage: "ak_meet",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        knight: { met: true, find: OBJECTS, sprite: "arcKnightSprite", at: [2, 0] },
+        stranger: { sprite: "hoodedStrangerSprite", at: [-3, 1], out: true }
+    },
     stages: STAGES
 };
 
@@ -94,14 +99,16 @@ export const arcKnightPatrol = {
     imageSheet: "arcKnightPortrait",
     tone: "cold",
     initialStage: "spotted",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { knight: { met: true } },
     stages: {
-        spotted: stage("An Arc Knight of the King's guard, keeping these roads in his master's name, turns and sees you. The fire along his blade flares white. He says nothing. He does not need to.",
+        spotted: stage("",
             [{
                 text: "Draw your weapon.",
                 outcomes: [{ weight: 100, results: [
                     { type: "DESTROY_OBJECT" },
                     { type: "START_BATTLE", payload: { enemies: [{ id: "ARC_KNIGHT", levelOffset: 1 }], bgm: "apexPredatorBgm" } }
                 ] }]
-            }], { bgm: "apexPredatorBgm", sfx: "unsheathSwordSfx", sfxVolume: 0.6 })
+            }], { bgm: "apexPredatorBgm", scene: { hold: 2.4, auto: true }, play: [[0, "knight", "look", "hero"], [0, "knight", "mark", "!"], [0.4, "knight", "sfx", "unsheathSwordSfx", 0.9], [0.4, "knight", "glow", "255, 150, 60", 2], [0.8, "hero", "look", "knight"], [1.1, "knight", "walk", "hero"]] })
     }
 };

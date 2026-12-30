@@ -56,9 +56,9 @@ test('the clues come before the question: the even teeth, the cold, no laughter,
     while (id && id !== 'debt') { order.push(id); id = nexts(J.stages[id]).find(s => s !== 'remember') || null; }
     assert.ok(order.indexOf('ask') > order.indexOf('host'), 'he asks only after the clues');
     assert.match(J.stages.smile.text, /even teeth/);   // (Nikoli's laugh whistles through the gaps in his teeth)
-    assert.match(J.stages.cold.text, /Frost/);
+    assert.ok(J.stages.cold.play.some(([, , verb, key]) => verb === 'sfx' && key === 'ambushColdBreath'), 'the cold that comes off him');
     assert.match(J.stages.host.text, /but I\.\.\. Nikoli/);
-    assert.match(J.stages.host.text, /does not laugh/);
+    assert.doesNotMatch(J.stages.host.text, /\[.*laugh|chuckl/, 'he does not laugh');
     gameState.milestones = ['nikoli_met'];
     const met = J.stages.smile.decisions.filter(d => EncounterLogic.checkConditions(d, {})).flatMap(d => d.outcomes[0].results).map(r => r.payload.stageId);
     gameState.milestones = [];

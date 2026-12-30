@@ -3,34 +3,34 @@ export const woundedMutt = {
     title: "The Wounded Mutt",
     imageSheet: "encounter_wounded_mutt",
     initialStage: "discovery",
-    // Cues: tone / ambience here apply to every stage; a stage sets its own tone, effect, sfx and ambience (see story/encounters/story/prologue.js)
-    ambience: "forestNight",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { dog: { met: true, dead: true, facing: "LEFT" } },
     stages: {
         "discovery": {
             displayText: "A Whimper in the Brush",
             image: { col: 0, row: 0 },
-            text: "You hear a faint whimper and find a scruffy dog with a nasty gash on its hind leg. It growls softly, baring its teeth.",
+            text: "",
+            scene: { hold: 1.6 },
+            play: [[0.3, "dog", "sfx", "dogCry", 0.4], [0.4, "dog", "shake", 0.7], [0.5, "dog", "mark", "..."], [1.2, "party", "look", "dog"]],
             decisions: [
                 {
                     text: "Approach calmly to offer help.",
                     corruption: -1,   // a kind act: corruption goes down (stopping to help)
-                    customActionText: "You step forward slowly, speaking in a low, soothing voice to calm the anxious animal...",
                     outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "offer_help" } }] }]
                 },
                 {
                     text: "Leave the creature to its fate.",
                     corruption: 1,   // magic used or a cruel act: corruption goes up
-                    customActionText: "You harden your heart and step away, leaving the wilds to claim it.",
                     outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "walk_away" } }] }]
                 }
             ]
         },
         "offer_help": {
             displayText: "Offering Help",
-            sfx: "dogCry",   // the only bark: as the dog gets to its feet
-            sfxVolume: 0.6,
             image: { col: 1, row: 0 },
-            text: "Hearing your gentle tone, the dog stands up.",
+            text: "",
+            scene: { hold: 1.8 },
+            play: [[0, "hero", "walk", "dog"], [0.7, "dog", "rise"], [0.8, "dog", "look", "hero"], [0.8, "dog", "sfx", "dogCry", 0.6], [0.9, "dog", "shake", 0.5], [0.9, "dog", "mark", "?"]],
             decisions: [
                 {
                     text: "[Healing Herb] [ATT] Treat the wound.",
@@ -64,7 +64,6 @@ export const woundedMutt = {
                 },
                 {
                     text: "Back away slowly.",
-                    customActionText: "You decide not to push your luck any further and slip away.",
                     outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "walk_away" } }] }]
                 }
             ]
@@ -75,7 +74,9 @@ export const woundedMutt = {
             effect: "blood",
             image: { col: 3, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "The wild mutt panics! It yelps in sudden terror and snaps fiercely, sinking its teeth deep into your arm before lunging outright!",
+            text: "",
+            scene: { hold: 2, auto: true },
+            play: [[0.1, "dog", "mark", "anger"], [0.2, "dog", "sfx", "dogCry", 0.9], [0.4, "dog", "run", "hero"], [0.8, "dog", "hop"], [1, "hero", "shake", 0.6], [1, "camera", "jolt"], [1.1, "hero", "back", [-2, 0]]],
             decisions: [
                 {
                     text: "Defend against the rabid mutt!",
@@ -95,11 +96,12 @@ export const woundedMutt = {
             tone: "gold",
             image: { col: 2, row: 0 },
             bgm: "happy_theme",
-            text: "You stabilize the dog's leg. The intense pain eases, and the dog licks your hand in absolute gratitude. You have earned a new friend.",
+            text: "",
+            scene: { hold: 3.2, auto: true },
+            play: [[0.2, "dog", "glow", "150, 230, 160", 1.8], [1.2, "dog", "hop"], [1.3, "dog", "mark", "heart", 2], [1.8, "dog", "hop"], [2.4, "dog", "walk", "hero"]],
             decisions: [
                 {
                     text: "Signal the dog to follow.",
-                    customActionText: "You give the dog an affectionate pat, signaling it to follow.",
                     outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "RECRUIT_CHARACTER", payload: { entityId: "DOG" } }, { type: "END_ENCOUNTER", payload: null }] }]
                 }
             ]
@@ -107,11 +109,12 @@ export const woundedMutt = {
         "walk_away": {
             displayText: "Left to the Wilds",
             image: { col: 0, row: 0 },
-            text: "You turn your back on the whimpering animal. The wilds are unforgiving, and one must look out for oneself.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "hero", "walk", [-5, 0]], [0, "party", "walk", [-6, 1]], [0.8, "dog", "mark", "..."], [1, "dog", "sfx", "dogCry", 0.25], [1.6, "dog", "fall"]],
             decisions: [
                 {
                     text: "Continue your journey.",
-                    customActionText: "You press onward, trying to ignore the fading whimpers.",
                     outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }]
                 }
             ]

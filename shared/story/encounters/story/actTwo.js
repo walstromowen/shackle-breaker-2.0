@@ -22,35 +22,47 @@ export const actTwo = {
     personal: false,
     initialStage: "silence",
     tone: "blood",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        altar: { find: ["MYSTERIOUS_ALTAR", "MYSTERIOUS_ALTAR_AWAKENED"], prop: "MYSTERIOUS_ALTAR", at: [4, -1] },
+        body: { sprite: "dariusSprite", at: ["altar", -2, 1], dead: true },
+        young: { sprite: "dariusYoungSprite", at: ["altar", -1, 0], out: true, facing: "UP" },
+        king: { sprite: "kingSprite", at: ["altar", -1, 1], out: true },
+        old: { sprite: "dariusSprite", at: ["altar", -1, 0], out: true, facing: "UP" }
+    },
     stages: {
         silence: {
             displayText: "Silence",
             image: { sheet: "encounter_darius_defeated", col: 0, row: 0 },   // Darius slumped over the altar
             bgm: "none",
             ambience: "none",
-            sfx: "heartbeat",
-            text: "Darius the Groveler lies still. The hum in the stone has stopped. For the first time in this place, there is silence.",
+            text: "",
+            scene: { hold: 3, auto: true },
+            play: [[0, "camera", "on", "body"], [0, "hero", "look", "body"], [0.4, "body", "sfx", "heartbeat", 0.9]],
             decisions: next("last_light")
         },
         last_light: {
             displayText: "The Last Light",
-            image: { sheet: "encounter_mysterious_altar", col: 0, row: 1 },   // the altar's blue glow
-            sfx: "whispers",
-            sfxVolume: 0.5,
-            text: "Then the altar flickers. One last time its light rises and fills the cave, and in it you see this place as it was, long ago.",
+            image: { sheet: "encounter_mysterious_altar", col: 0, row: 1 },
+            text: "",
+            scene: { hold: 3.2, auto: true },
+            play: [[0, "altar", "glow", "150, 190, 255", 80], [0.1, "altar", "sfx", "glowSwell", 1], [0.3, "hero", "look", "altar"], [0.8, "screen", "dark", 1.6, 0.5], [1, "body", "gone"], [1, "altar", "sfx", "whispers", 0.5]],
             decisions: next("the_mage")
         },
         // ---- the vision: Darius's life, one spell at a time ----
         the_mage: {
             displayText: "The King's Mage",
             image: { sheet: "encounter_mysterious_altar", col: 0, row: 1 },
-            text: "A young man in a clean blue robe kneels before the fallen stone, steady hands and a quick smile. Darius. The king rests a hand on his shoulder. Keep it safe until I return.",
+            text: "\"Keep it safe until I return.\"",
+            play: [[0, "young", "kneel"], [0.6, "young", "show"], [0.6, "young", "glow", "150, 190, 255", 60], [0.9, "king", "show"], [0.9, "king", "glow", "150, 190, 255", 60], [1.2, "king", "look", "young"], ["+0.4", "king", "walk", "off"]],
             decisions: next("first_winter")
         },
         first_winter: {
             displayText: "The First Winter",
             image: { sheet: "encounter_mysterious_altar", col: 1, row: 1 },   // the altar's green glow
-            text: "Every night he kneels, and every night the light answers him. It is beautiful. A name he once knew slips away. Then the taste of bread. Then his mother's voice. He does not notice.",
+            text: "",
+            scene: { hold: 6.8, auto: true },
+            play: [[0, "camera", "on", "young"], [0.2, "altar", "glow", "150, 190, 255", 1.6], [0.2, "altar", "sfx", "gemChime", 0.6], [1.8, "screen", "dark", 0.6, 0.85], [2.5, "screen", "dark", 0.6, 0.5], [2.6, "altar", "glow", "150, 190, 255", 1.6], [2.6, "altar", "sfx", "gemChime", 0.5], [3, "young", "mark", "heart"], [4.2, "screen", "dark", 0.6, 0.85], [4.9, "screen", "dark", 0.6, 0.5], [5, "altar", "glow", "150, 190, 255", 1.6], [5, "altar", "sfx", "gemChime", 0.4], [5.4, "young", "mark", "?"]],
             decisions: next("long_dark")
         },
         long_dark: {
@@ -58,14 +70,17 @@ export const actTwo = {
             image: { sheet: "encounter_mysterious_altar", col: 2, row: 1 },   // the altar's red glow
             sfx: "whispers",
             sfxVolume: 0.6,
-            text: "Years pass. The king does not come back. One night the stone is gone, and still he kneels before the empty hollow. \"Not yet, my king, not yet. I am still here. Heh... heh.\"",
+            text: "\"Not yet, my king, not yet. I am still here. Heh... heh.\"",
+            play: [[0, "camera", "on", "young"], [0, "screen", "dark", 0.8, 0.9], [0.9, "altar", "glow", null], [0.9, "altar", "shake", 0.6], [1.1, "screen", "dark", 0.8, 0.6], [1.6, "young", "shake", 0.8]],
             decisions: next("groveler")
         },
         groveler: {
             displayText: "The Groveler",
             image: { sheet: "encounter_mysterious_altar", col: 3, row: 1 },   // Darius risen at the altar
             effect: "jolt",
-            text: "The robe rots. His back bends until it will not straighten. The quick smile becomes a grin he cannot stop, until all that is left is the kneeling, and the waiting.",
+            text: "",
+            scene: { hold: 4.2, auto: true },
+            play: [[0, "camera", "on", "old"], [0, "old", "kneel"], [0.4, "screen", "dark", 0.7, 0.92], [1.1, "young", "gone"], [1.3, "old", "show"], [1.7, "screen", "dark", 0.8, 0.5], [1.7, "old", "glow", "150, 190, 255", 3], [2.4, "old", "shake", 1.2], [2.4, "old", "sfx", "whispers", 0.6]],
             decisions: next("truth")
         },
         // ---- what it means: only what Darius says, and the iron ----
@@ -74,18 +89,19 @@ export const actTwo = {
             image: { sheet: "encounter_darius_defeated", col: 0, row: 0 },
             bgm: "none",
             sfx: "heartbeat",
-            text: "The light gutters out. Behind you, Darius draws one more breath. \"It was never the stone. It was what I gave it, a little every night. Mind what you give, chained one. It always counts.\"",
+            text: "\"It was never the stone. It was what I gave it, a little every night. Mind what you give, chained one. It always counts.\"",
+            play: [[0, "old", "gone"], [0, "altar", "glow", null], [0, "body", "show"], [0, "camera", "on", "body"], [0.4, "screen", "light", 1.4], [1.4, "hero", "look", "body"]],
             decisions: next("iron")
         },
         iron: {
             displayText: "Warm Iron",
-            effect: "shake",
             sfx: "whispers",
-            text: "Your shackles are warm. They have never been warm before. Far above, through a mile of stone, many voices begin to laugh at once.",
+            text: "",
+            scene: { hold: 3.6 },
+            play: [[0, "hero", "glow", "255, 110, 50", 30], [0.2, "hero", "mark", "!"], [0.4, "hero", "shake", 1.4], [2.2, "altar", "sfx", "stoneGrind", 0.9], [2.2, "altar", "shake", 1], [3.2, "altar", "become", "CATACOMBS_STAIRS"]],
             decisions: [
                 {
-                    text: "Climb toward the light.",
-                    customActionText: "Behind the broken altar, worn steps lead down into a deeper dark. You climb the other way.",
+                    text: "Your shackles are warm. Climb toward the light.",
                     outcomes: [{
                         weight: 1,
                         results: [

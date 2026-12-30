@@ -73,7 +73,7 @@ test('the shopkeeper is met as the act he is in: frightened, fraying, unravellin
     for (const n of [1, 2, 3, 4]) {
         const speak = enc.stages[`act${n}`].decisions.find(d => d.text === 'Speak to him.');
         assert.equal(speak.outcomes[0].results[0].payload.stageId, `act${n}_spoken`);
-        assert.equal(enc.stages[`act${n}_spoken`].effect, 'jolt', 'he jumps when spoken to');
+        assert.ok(enc.stages[`act${n}_spoken`].play.some(([, who, verb]) => who !== 'hero' && ['hop', 'back', 'mark'].includes(verb)), 'he jumps when spoken to');
     }
 });
 

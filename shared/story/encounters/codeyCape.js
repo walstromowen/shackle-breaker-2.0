@@ -10,15 +10,18 @@ export const codeyCape = {
     imageSheet: "encounter_codey_cape",
     initialStage: "found",
     tone: "blood",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { cape: { met: true } },
     stages: {
         found: {
             displayText: "Tracks in the Sand",
             image: IMG,
-            text: "The tracks end here. Half-buried in the sand lies part of a black cape, torn away and stiff with dried blood. There is no one else.",
+            text: "",
+            scene: { hold: 1.8 },
+            play: [[0.3, "hero", "walk", "cape"], [0.8, "hero", "look", "cape"], [1.2, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Take it.",
-                    customActionText: "You take the cloth.",
                     outcomes: [{ weight: 100, results: [
                         { type: "GIVE_ITEM", payload: { itemId: "codey_cape_scrap", qty: 1 } },
                         { type: "DESTROY_OBJECT" },

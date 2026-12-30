@@ -117,16 +117,16 @@ const shop = {
 
 const STAGES = {
     // ---- the first meeting ----
-    meet: stage("Among the leaning stones an old man sits hunched on a toppled grave marker, a cane across his knees, drawing a whetstone along the teeth of a saw. His hat is pulled so low that his eyes are lost in its shadow. His left sleeve is knotted up past the elbow, empty.",
-        next("meet_2")),
+    meet: stage("",
+        next("meet_2"), { scene: { hold: 2.8, auto: true }, play: [[0, "osric", "sfx", "stoneGrind", 0.3], [0.6, "osric", "sfx", "stoneGrind", 0.3], [1, "hero", "walk", "osric"], [2, "osric", "look", "hero"], [2, "osric", "mark", "..."]] }),
     meet_2: stage("\"Ah. Another soul on the old road. Mind the graves, friend. The dead here have suffered enough of us.\"",
         next("meet_3")),
-    meet_3: stage("His eyes drop to your wrists, and stay there. \"And there it is: the iron, still shut tight. No madness in your eyes yet. Lucky, or only early.\"",
-        next("meet_key")),
-    meet_key: stage("\"Looking for a key, are we? Heh heh... You'll not find one. But there's one sure way to free a wrist of any shackle, friend.\" He turns the saw so its teeth catch the light.",
-        next("meet_4")),
-    meet_4: stage("\"Don't fret. I'm not one to cut first and ask after. Not anymore.\" He taps the saw against his cane. \"We are the Amputators.\"",
-        next("meet_5")),
+    meet_3: stage("\"And there it is: the iron, still shut tight. No madness in your eyes yet. Lucky, or only early.\"",
+        next("meet_key"), { play: [[0, "osric", "look", "hero"], [0.3, "hero", "look", "DOWN"], [0.9, "hero", "look", "osric"]] }),
+    meet_key: stage("\"Looking for a key, are we? Heh heh... You'll not find one. But there's one sure way to free a wrist of any shackle, friend.\"",
+        next("meet_4"), { play: [["+0.4", "osric", "glow", "220, 225, 235", 0.6]] }),
+    meet_4: stage("\"Don't fret. I'm not one to cut first and ask after. Not anymore.\" [pause] \"We are the Amputators.\"",
+        next("meet_5"), { play: [[0.2, "osric", "hop"]] }),
     meet_5: stage("\"Where the chain takes hold, we take it off. The shackle, and if the shackle won't come... well. Better a hand than a mind, I'd wager.\"",
         [
             { text: "\"Who are the Amputators?\"", outcomes: toStage("lore") },
@@ -134,57 +134,57 @@ const STAGES = {
         ]),
     lore: stage("\"A college of surgeons, of sorts. Those who saw the laughing ones in the grass and decided not to join them.\"",
         next("lore_1")),
-    lore_1: stage("\"Most of us gave something to the saw. A hand. A foot. A little sense, now and again.\" He laughs, then stops himself, as if surprised by the sound.",
-        next("lore_ranks")),
-    lore_ranks: stage("\"We keep the old ranks. Orderlies fetch the buckets. Dressers hold the limb still. Surgeons cut.\" He raps his cane against a gravestone. \"Senior Surgeon, these days.\"",
-        next("lore_2")),
+    lore_1: stage("\"Most of us gave something to the saw. A hand. A foot. A little sense, now and again.\"",
+        next("lore_ranks"), { play: [["+0.3", "osric", "shake", 0.6]] }),
+    lore_ranks: stage("\"We keep the old ranks. Orderlies fetch the buckets. Dressers hold the limb still. Surgeons cut.\" [pause] \"Senior Surgeon, these days.\"",
+        next("lore_2"), { play: [["+0.2", "osric", "sfx", "rockThud", 0.4]] }),
     lore_2: stage("\"We're not the cure, mind. There is no cure. We're only the knife.\"",
         [{ text: "\"What do you want from me?\"", outcomes: toStage("task") }]),
-    task: stage("He sets the whetstone down. \"There's a matter. One of ours, Surgeon Garrick.\"",
-        next("task_1")),
+    task: stage("\"There's a matter. One of ours, Surgeon Garrick.\"",
+        next("task_1"), { play: [[0.2, "osric", "mark", "..."]] }),
     task_1: stage("\"Steady hands, once. Best of us. Lately he talks to his scars, and saws at nothing in the night. And he laughs.\"",
         next("task_2")),
-    task_2: stage("\"He was never chained, mind you. Never wore the iron. But since Altus fell, a man needn't be chained to go shackled.\" He turns the saw over in his lap.",
+    task_2: stage("\"He was never chained, mind you. Never wore the iron. But since Altus fell, a man needn't be chained to go shackled.\"",
         next("task_3")),
     task_3: stage("\"I can't do it. Old friends, you understand. Put him to rest, before he puts that saw to someone who never asked for it.\"",
         [takeTask, notNow]),
-    sent: stage("\"Last I saw him he was off past the stones, muttering at the crows.\" He scratches a mark into your map with the corner of the saw. \"You'll know him by the laughing. Be quick about it. And be kind, if you can.\"",
-        [{ text: "Leave him to his saw.", outcomes: end() }]),
+    sent: stage("\"Last I saw him he was off past the stones, muttering at the crows.\" [pause] \"You'll know him by the laughing. Be quick about it. And be kind, if you can.\"",
+        [{ text: "Leave him to his saw.", outcomes: end() }], { play: [[0.4, "osric", "walk", "hero"]] }),
     later: stage("\"No hurry. The dead keep, and so do I. Garrick, I fear, does not.\"",
         [{ text: "Leave.", outcomes: end() }]),
-    again: stage("Osric looks up from his saw. \"Back again. Garrick's still out there, laughing. Will you see to him?\"",
+    again: stage("\"Back again. Garrick's still out there, laughing. Will you see to him?\"",
         [takeTask, { text: "\"Not now.\"", outcomes: end() }]),
     waiting: stage("\"Garrick still breathing? ...Then the night's not over. Past the stones, friend. Follow the laughing.\"",
         [{ text: "Leave.", outcomes: end() }]),
 
     // ---- Garrick is dead: the oath ----
-    return: stage("Osric reads your face before you say a word. \"Done, then.\" He is quiet for a while. \"Poor Garrick. He'd have thanked you, once. Perhaps he did, at the end, in his way.\"",
-        [{ text: "\"He said the song was a lie.\"", outcomes: [{ weight: 100, results: [{ type: "COMPLETE_QUEST", payload: { questId: AMPUTATOR_QUEST } }, { type: "ADVANCE_STAGE", payload: { stageId: "gift" } }] }] }]),
+    return: stage("\"Done, then.\" [pause] \"Poor Garrick. He'd have thanked you, once. Perhaps he did, at the end, in his way.\"",
+        [{ text: "\"He said the song was a lie.\"", outcomes: [{ weight: 100, results: [{ type: "COMPLETE_QUEST", payload: { questId: AMPUTATOR_QUEST } }, { type: "ADVANCE_STAGE", payload: { stageId: "gift" } }] }] }], { scene: { hold: 1.4 }, play: [[0, "hero", "walk", "osric"], [0.6, "osric", "look", "hero"], [0.8, "osric", "mark", "..."]] }),
     // the saw is the quest's reward (COMPLETE_QUEST just before): he hands it over here, sworn or not
-    gift: stage("\"It always is.\" He rises, joints cracking, and presses the saw into your hands, handle first. \"It's yours now. Mind the teeth. They've no loyalty to anyone.\"",
-        next("offer")),
-    offer: stage("He lowers himself back onto the stone. \"You've a steady hand, and you came back sane. That's two more than most. We could use you, iron and all: an orderly to start, a surgeon in time. Will you take the oath?\"",
+    gift: stage("\"It always is.\" [pause] \"It's yours now. Mind the teeth. They've no loyalty to anyone.\"",
+        next("offer"), { play: [[0.3, "osric", "walk", "hero"], [1, "hero", "sfx", "pickupSound", 0.6]] }),
+    offer: stage("\"You've a steady hand, and you came back sane. That's two more than most. We could use you, iron and all: an orderly to start, a surgeon in time. Will you take the oath?\"",
         [takeOath, switchMember, notYet]),
     // a stranger (never sworn, or sworn once and gone): cool, and nothing to trade, but the oath is still offered
-    offer_again: stage("\"You again.\" He doesn't look up from the whetstone. \"I don't trade with strangers, friend. Take the oath, and we'll talk.\"",
+    offer_again: stage("\"You again.\" [pause] \"I don't trade with strangers, friend. Take the oath, and we'll talk.\"",
         [takeOath, retakeOath, renounce, shop, switchMember, { text: "\"Not yet.\"", outcomes: end() }]),
     not_yet: stage("\"Wise, perhaps. An oath's a heavier thing than a saw. I'll be here, among the stones.\"",
         [{ text: "Leave.", outcomes: end() }]),
-    joined: stage("\"Ha! Welcome, Orderly.\" He grips your hand in his one, hard, and does not let go at once.",
-        next("joined_2")),
-    joined_2: stage("\"Remember: we're not the cure, only the knife. And when your own iron starts to sing...\" He smiles, not unkindly. \"Come find me. I'll make it quick.\"",
+    joined: stage("\"Ha! Welcome, Orderly.\"",
+        next("joined_2"), { play: [[0.2, "osric", "hop"], [0.3, "hero", "mark", "!"]] }),
+    joined_2: stage("\"Remember: we're not the cure, only the knife. And when your own iron starts to sing...\" [pause] \"Come find me. I'll make it quick.\"",
         [shop, { text: "Leave.", outcomes: end() }]),
     member: stage("\"Orderly. Still whole? Good. Keep it that way, as long as you can.\"",
         [shop, takeOath, retakeOath, renounce, switchMember, { text: "Leave.", outcomes: end() }]),
     // giving the oath back
-    renounce_ask: stage("\"Give it back, would you?\" He turns the saw slowly in the light. \"An oath's no shackle, friend. Walk away if you must. But you'll walk away no surgeon of ours.\"",
+    renounce_ask: stage("\"Give it back, would you?\" [pause] \"An oath's no shackle, friend. Walk away if you must. But you'll walk away no surgeon of ours.\"",
         [
             { text: "[Renounce] \"I'm done with the saw.\"", outcomes: [{ weight: 100, results: [{ type: "RENOUNCE_COVENANT", payload: { covenantId: COVENANT.id } }, { type: "ADVANCE_STAGE", payload: { stageId: "renounced" } }] }] },
             { text: "\"No. I'll keep it.\"", outcomes: toStage("member") }
         ]),
-    renounced: stage("He nods, slow. \"So be it. Keep the saw; I'll not take back a gift. Mind the graves on your way out.\"",
-        [{ text: "Leave.", outcomes: end() }]),
-    rejoined: stage("He weighs you a long moment, then grunts. \"Back to the saw, then. Welcome back, Orderly. From the bottom, mind. Rank's earned twice here.\"",
+    renounced: stage("\"So be it. Keep the saw; I'll not take back a gift. Mind the graves on your way out.\"",
+        [{ text: "Leave.", outcomes: end() }], { play: [[0, "osric", "mark", "..."]] }),
+    rejoined: stage("\"Back to the saw, then. Welcome back, Orderly. From the bottom, mind. Rank's earned twice here.\"",
         [shop, { text: "Leave.", outcomes: end() }]),
 };
 
@@ -195,20 +195,22 @@ export const amputatorOsric = {
     personal: false,   // the world's story: in a party, the players near you are pulled in and vote on what is said (the oath is each player's own)
     tone: "cold",
     initialStage: opening,
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { osric: { met: true } },
     stages: STAGES
 };
 
 /* ---- Surgeon Garrick ---- */
 const gStage = (text, decisions, extra = {}) => ({ displayText: "Surgeon Garrick", image: GARRICK_IMG, text, decisions, ...extra });
 const GARRICK_STAGES = {
-    g_meet: gStage("A thin man crouches in the grass with his back to you, sawing. Not at wood. At his own forearm, slow and patient, just above a ring of old scars. He is humming. The humming turns into a laugh.",
-        next("g_2"), { sfx: "whispers", sfxVolume: 0.35 }),
+    g_meet: gStage("",
+        next("g_2"), { sfx: "whispers", sfxVolume: 0.35, scene: { hold: 2.8, auto: true }, play: [[0, "garrick", "look", "away"], [0.3, "garrick", "shake", 0.7], [0.4, "garrick", "sfx", "stoneGrind", 0.4], [1.2, "garrick", "shake", 0.7], [1.3, "garrick", "sfx", "stoneGrind", 0.4], [2, "hero", "mark", "?"]] }),
     g_2: gStage("\"Osric sent you. Hah! Doctor Osric, Doctor Osric. Thinks I'm going shackled.\"",
-        next("g_2b")),
+        next("g_2b"), { play: [[0, "garrick", "look", "away"], [0.2, "garrick", "mark", "!"]] }),
     g_2b: gStage("\"But listen. Listen! Can you hear it? The chain sings when you cut it. Every link, a little song.\"",
-        next("g_3")),
+        next("g_3"), { play: [[0, "garrick", "look", "UP"], [0.4, "garrick", "mark", "note"]] }),
     // he turns round to face you, and the battle music starts with it (and plays on into the fight)
-    g_3: gStage("He turns. His eyes are wet and very wide. \"You've iron on you. Let me take it off, friend, I'm a surgeon. Only the hand. Hold still...\"",
+    g_3: gStage("\"You've iron on you. Let me take it off, friend, I'm a surgeon. Only the hand. Hold still...\"",
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
@@ -216,13 +218,13 @@ const GARRICK_STAGES = {
                 bgm: FIGHT_BGM,   // an ordinary fight: the battle music of wherever he is
                 afterVictory: { encounterId: "amputator_garrick_fallen" }
             } }] }]
-        }, { text: "Back away.", outcomes: end() }], { bgm: FIGHT_BGM }),
+        }, { text: "Back away.", outcomes: end() }], { bgm: FIGHT_BGM, scene: { hold: 0.6 }, play: [[0, "garrick", "look", "hero"], [0.2, "garrick", "mark", "!"], ["+0.5", "garrick", "walk", "hero"]] }),
     // after the fight
-    fallen: gStage("Garrick sags into the grass, and the saw slips from his fingers. For a moment his eyes clear. \"Tell Doctor Osric... the song was a lie. It was only screaming.\" Then he is still.",
+    fallen: gStage("\"Tell Doctor Osric... the song was a lie. It was only screaming.\"",
         [{ text: "Leave him to the grass.", outcomes: end([
             { type: "GRANT_MILESTONE", payload: { id: "garrick_slain" } },
             { type: "REMOVE_STORY_NPC", payload: { objectId: "GARRICK_NPC" } }
-        ]) }], { bgm: "none" })
+        ]) }], { bgm: "none", scene: { hold: 1 }, play: [[0, "garrick", "kneel"], [0.8, "garrick", "look", "hero"], ["+3", "garrick", "fall"]] })
 };
 
 export const amputatorGarrick = {
@@ -232,6 +234,8 @@ export const amputatorGarrick = {
     personal: false,
     tone: "cold",
     initialStage: () => (has('garrick_slain') ? 'fallen' : 'g_meet'),
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { garrick: { met: true, find: ["GARRICK_NPC"], sprite: "garrickSprite", at: [2, 0] } },
     stages: GARRICK_STAGES
 };
 

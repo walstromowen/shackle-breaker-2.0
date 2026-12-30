@@ -23,12 +23,19 @@ export const arrowTrap = {
     imageSheet: "encounter_catacomb_traps",
     initialStage: "click",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        west: { here: true, at: ["hero", 0, -5] },
+        east: { here: true, at: ["hero", 0, 5] }
+    },
     stages: {
         click: {
             displayText: "A Pressure Plate",
             image: { col: 0, row: 0 },
             sfx: "rockThud",
-            text: "A stone plate sinks under your foot with a dry click. Dark holes stare out of the walls on either side.",
+            text: "",
+            scene: { hold: 0.6 },
+            play: [[0, "hero", "sfx", "stoneGrind", 0.6], [0.2, "hero", "mark", "!"], [0.4, "hero", "look", "DOWN"]],
             decisions: [
                 {
                     text: "[DEX] Throw yourself flat!",
@@ -43,15 +50,18 @@ export const arrowTrap = {
         dodged: {
             displayText: "Arrows Overhead",
             image: { col: 1, row: 0 },
-            text: "A volley of arrows hisses over your back and shatters against the far wall.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "fall"], [0.3, "west", "shoot", "east"], [0.5, "east", "shoot", "west"], [0.8, "hero", "sfx", "rockThud", 0.4], [1.8, "hero", "rise"]],
             decisions: [{ text: "Get up and move on.", outcomes: spend("TRAP_ARROW_SPRUNG") }]
         },
         struck: {
             displayText: "Struck",
             tone: "blood",
-            effect: "jolt",
             image: { col: 2, row: 0 },
-            text: "The arrows are faster. You are hit before you can drop.",
+            text: "",
+            scene: { hold: 2.2, auto: true },
+            play: [[0, "west", "shoot", "hero"], [0.15, "east", "shoot", "hero"], [0.5, "hero", "sfx", "arrowHit", 1], [0.5, "camera", "jolt"], [0.5, "hero", "shake", 0.6], [0.8, "hero", "kneel"]],
             decisions: [{
                 text: "Pull the arrows out and press on.",
                 outcomes: spend("TRAP_ARROW_SPRUNG", [{ type: "MODIFY_VITALS", payload: { hp: -40, isPercentageOfMax: true, damageType: "pierce" } }])
@@ -66,13 +76,19 @@ export const pitTrap = {
     imageSheet: "encounter_catacomb_traps",
     initialStage: "give_way",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        edge: { here: true, at: [1, 0] }
+    },
     stages: {
         give_way: {
             displayText: "The Floor Gives Way",
             image: { col: 3, row: 0 },
             effect: "shake",
             sfx: "rockThud",
-            text: "A stone plate sinks under your foot, and the floor around it tilts and drops away. Below, sharpened stakes wait in the dark.",
+            text: "",
+            scene: { hold: 0.6 },
+            play: [[0, "camera", "jolt"], [0.1, "hero", "sink", 16, 0.4], [0.2, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "[VIG] Catch the edge!",
@@ -87,15 +103,18 @@ export const pitTrap = {
         caught: {
             displayText: "Hanging On",
             image: { col: 0, row: 1 },
-            text: "Your fingers find the lip of the pit. You haul yourself up as the last loose stones rattle down onto the stakes.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "shake", 1], [1.1, "hero", "sink", 0, 0.6], [1.6, "hero", "walk", "edge"], [2.2, "hero", "sfx", "restSfx", 0.4]],
             decisions: [{ text: "Climb out and step around it.", outcomes: spend("TRAP_PIT_SPRUNG") }]
         },
         fell: {
             displayText: "Onto the Stakes",
             tone: "blood",
-            effect: "jolt",
             image: { col: 1, row: 1 },
-            text: "You drop onto the stakes. Climbing back out of the pit takes a long, painful while.",
+            text: "",
+            scene: { hold: 3.6, auto: true },
+            play: [[0, "hero", "sink", 60, 0.35], [0.4, "hero", "sfx", "bodyDrop", 1], [0.4, "camera", "jolt"], [0.8, "party", "mark", "!"], [1, "screen", "dark", 0.6, 0.85], [2, "hero", "sink", 0, 0.1], [2.2, "screen", "light", 0.6], [2.3, "hero", "kneel"]],
             decisions: [{
                 text: "Drag yourself out.",
                 outcomes: spend("TRAP_PIT_SPRUNG", [
@@ -113,12 +132,19 @@ export const swingingAxes = {
     imageSheet: "encounter_catacomb_traps",
     initialStage: "blades",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        blade1: { picture: { sheet: "sceneBlade", col: 0, row: 0, size: 96 }, at: [2, 0], out: true },
+        blade2: { picture: { sheet: "sceneBlade", col: 0, row: 0, size: 96 }, at: [4, 0], out: true }
+    },
     stages: {
         blades: {
             displayText: "Swinging Blades",
             image: { col: 2, row: 1 },
             effect: "shake",
-            text: "A stone plate sinks under your foot. Chains grind overhead, and great blades drop from slots in the ceiling to swing across the hall, one after another.",
+            text: "",
+            scene: { hold: 1.2 },
+            play: [[0, "hero", "sfx", "chainSnap", 0.8], [0.1, "blade1", "drop", [2, 0]], [0.5, "blade2", "drop", [4, 0]], [0.5, "camera", "jolt"], [0.6, "hero", "mark", "!"], [0.8, "blade1", "shake", 6], [0.8, "blade2", "shake", 6]],
             decisions: [
                 {
                     text: "[VIG] Dash between the blades!",
@@ -133,15 +159,18 @@ export const swingingAxes = {
         through: {
             displayText: "Through",
             image: { col: 3, row: 1 },
-            text: "You slip between the blades, close enough to feel the wind of them. Behind you one bites deep into the floor and jams the rest.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "blade1", "shake", 2], [0, "hero", "run", [6, 0]], [0.4, "hero", "sfx", "gustSfx", 0.5], [1.2, "blade2", "sfx", "rockThud", 0.9], [1.2, "camera", "jolt"], [1.8, "hero", "look", "blade2"]],
             decisions: [{ text: "Move on.", outcomes: spend("TRAP_AXES_SPRUNG") }]
         },
         cut: {
             displayText: "Cut",
             tone: "blood",
-            effect: "jolt",
             image: { col: 0, row: 2 },
-            text: "A blade catches you across the side and throws you to the floor. It bites into the stone and jams the rest.",
+            text: "",
+            scene: { hold: 2.2, auto: true },
+            play: [[0, "blade1", "shake", 1], [0, "hero", "run", [2, 1]], [0.4, "hero", "sfx", "slashSfx", 1], [0.4, "camera", "jolt"], [0.5, "hero", "kneel"], [0.5, "hero", "shake", 0.6]],
             decisions: [{
                 text: "Get up, holding the wound.",
                 outcomes: spend("TRAP_AXES_SPRUNG", [{ type: "MODIFY_VITALS", payload: { hp: -60, isPercentageOfMax: true, damageType: "slash" } }])

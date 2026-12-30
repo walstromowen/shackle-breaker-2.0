@@ -10,7 +10,7 @@
 
    A garrison fight cannot be fled (noEscape), and the patrol leaves the map only once it is beaten (outpost_garrison_down, after the victory),
    so one that is run from or lost to is still standing there: a patrol gone from the map is a patrol killed, and the count is true
-   (WorldManager.outpostGarrison). The narrator only (voiceLines.js). */
+   (WorldManager.outpostGarrison). */
 import { siegeGarrisonAt } from '../storyAmbush.js';
 
 const HUMANOID = { type: "has_tag", tag: "HUMANOID" };
@@ -25,13 +25,13 @@ export const garrisonFight = (enemyId, bgm) => [{ weight: 100, results: [
 /** The opening stage of a patrol's encounter: its siege stage when it is one of the garrison under siege, its own otherwise. */
 export const siegeOpening = (siegeStage, ownStage) => (ctx) => (siegeGarrisonAt(ctx) ? siegeStage : ownStage);
 
-/** A patrol encounter's siege stages. `who`: { title, enemyId, bgm, images: { back, front, slain }, unseen, assassinate, threshold, slain,
- *  turned, currency, lootTableId } (the texts in the patrol's own words). */
+/** A patrol encounter's siege stages. `who`: { title, enemyId, bgm, images: { back, front, slain }, assassinate, threshold,
+ *  currency, lootTableId } (`assassinate`: the choice in the patrol's own words). */
 export function siegeStages(who) {
     const stage = (text, decisions, extra = {}) => ({ displayText: who.title, image: who.images.back, text, decisions, ...extra });
     const fight = garrisonFight(who.enemyId, who.bgm);
     return {
-        siege_unseen: stage(who.unseen, [
+        siege_unseen: stage("", [
             {
                 text: who.assassinate,
                 corruption: 2,   // a cruel act
@@ -45,8 +45,8 @@ export function siegeStages(who) {
             { text: "Fight him.", outcomes: fight },
             { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] },
             { text: "Walk away, for now.", outcomes: end() }
-        ], { bgm: "aDisturbingSightBgm" }),
-        siege_slain: stage(who.slain, [{
+        ], { bgm: "aDisturbingSightBgm", scene: { hold: 1 }, play: [[0, "man", "look", "away"], [0.5, "man", "mark", "..."]] }),
+        siege_slain: stage("", [{
             text: "Search the body.",
             outcomes: end([
                 { type: "RECORD_KILL", payload: { enemyId: who.enemyId, amount: 1 } },
@@ -54,13 +54,14 @@ export function siegeStages(who) {
                 { type: "ROLL_LOOT_TABLE", payload: { lootTableId: who.lootTableId, rolls: 1 } },
                 { type: "DESTROY_OBJECT" }
             ])
-        }], { image: who.images.slain, tone: "blood", effect: "blood", sfx: "quickStabSfx" }),
-        siege_turned: stage(who.turned, [{ text: "Fight.", outcomes: fight }], { image: who.images.front, tone: "blood", effect: "jolt", bgm: who.bgm })
+        }], { image: who.images.slain, tone: "blood", effect: "blood", sfx: "quickStabSfx", scene: { hold: 2.8, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "quickStabSfx", 0.9], [0.7, "man", "fall"], [2, "hero", "look", "man"]] }),
+        siege_turned: stage("", [{ text: "Fight.", outcomes: fight }], { image: who.images.front, tone: "blood", effect: "jolt", bgm: who.bgm, scene: { hold: 1.8, auto: true }, play: [[0, "hero", "sfx", "twigSnap", 0.7], [0.4, "man", "look", "hero"], [0.4, "man", "mark", "!"], [0.9, "man", "sfx", "unsheathSwordSfx", 0.6], [1, "man", "run", "hero"]] })
     };
 }
 
 /** The `spotted` stage of a garrison patrol that sees you first, under siege. */
-export const siegeSpotted = (who, text) => ({ displayText: "Seen", image: who.images.front, bgm: who.bgm, text, decisions: [{ text: "Draw your weapon.", outcomes: garrisonFight(who.enemyId, who.bgm) }] });
+export const siegeSpotted = (who) => ({ displayText: "Seen", image: who.images.front, bgm: who.bgm, text: "", scene: { hold: 1.8, auto: true },
+    play: [[0, "man", "look", "hero"], [0.1, "man", "mark", "!"], [0.6, "man", "sfx", "unsheathSwordSfx", 0.6], [0.7, "man", "run", "hero"], [0.9, "hero", "mark", "!"]], decisions: [{ text: "Draw your weapon.", outcomes: garrisonFight(who.enemyId, who.bgm) }] });
 
 /* After a garrison fight is won: he is off the map for good (the battle's context is the patrol's cell), one fewer of them. */
 export const outpostGarrisonDown = {
@@ -68,12 +69,16 @@ export const outpostGarrisonDown = {
     title: "The Outpost",
     imageSheet: "encounter_skirmish",
     initialStage: "down",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { find: ["FROZEN_TRAPPER_PATROL", "FROSTBITTEN_WARRIOR_PATROL"], sprite: "frostbittenWarriorSprite", at: [2, 0], dead: true } },
     stages: {
         down: {
             displayText: "The Garrison",
             image: { col: 3, row: 0 },
             tone: "cold",
-            text: "He goes down in the snow and stays down. Somewhere across the yard, steel rings on steel: the others are still fighting. So is the rest of the garrison.",
+            text: "",
+            scene: { hold: 2.4, auto: true },
+            play: [[0.3, "hero", "look", "man"], [1, "hero", "sfx", "unsheathSwordSfx", 0.4], [1.4, "party", "look", "UP"]],
             decisions: [{ text: "Find the next one.", outcomes: end([{ type: "DESTROY_OBJECT" }]) }]
         }
     }

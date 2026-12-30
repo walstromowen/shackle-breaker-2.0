@@ -711,7 +711,7 @@ export class EncounterLogic {
                             generalMessages.push("The chains hang still. Whatever stirred is gone.");
                             break;
                         }
-                        model.updateContext({ betrayerName: turned.name });
+                        model.updateContext({ betrayerName: turned.name, betrayerSprite: turned.spriteOverworld });
                         enemyList.push(turned);
                     }
                     const currentDifficulty = payload.difficulty || gameState.difficulty || 'normal';

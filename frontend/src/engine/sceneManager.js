@@ -26,6 +26,7 @@ import { TradeController } from '../screens/trade/tradeController.js';
 import { BootRenderer } from '../screens/boot/bootRenderer.js';
 import { TitleRenderer } from '../screens/title/titleRenderer.js';
 import { MapRenderer } from '../screens/overworld/mapRenderer.js';
+import { PartyFollowers } from '../screens/overworld/partyFollowers.js';
 import { LightingRenderer } from '../screens/overworld/lightingRenderer.js';
 import { WeatherRenderer } from '../screens/overworld/weatherRenderer.js';
 import { OverworldUIRenderer } from '../screens/overworld/overworldUIRenderer.js';
@@ -289,7 +290,9 @@ export class SceneManager {
             const w = this.battleController && this.battleController.state && this.battleController.state.weather;
             return (w && w.id !== 'clear' && (w.battleAmbience || w.audioEffect)) || 'none';
         }
-        if (['encounter', 'character-creator', 'title', 'boot', 'multiplayer'].includes(targetScene)) return 'none';
+        const onMap = targetScene === 'encounter' && this.encounterController && this.encounterController.map;      // (out on the map its weather goes on, but for a sound of its own)
+        if (onMap && this.encounterController.model.ambience) return null;
+        if (!onMap && ['encounter', 'character-creator', 'title', 'boot', 'multiplayer'].includes(targetScene)) return 'none';
 
         if (gameState.world && gameState.world.currentWeather) {
             return gameState.world.currentWeather.audioEffect || 'none';
@@ -302,7 +305,7 @@ export class SceneManager {
      *  out on the map: indoors, in an encounter and in a fight it is quiet. */
     resolveNightBed(targetScene) {
         if (['party', 'character_summary', 'level_up', 'shop', 'workshop', 'saves', 'settings', 'trade'].includes(targetScene)) return null;
-        if (targetScene === 'encounter') return this.encounterController?.model?.getBed?.() || 'none';   // (an encounter's own second bed: the convoy's march under the rain)
+        if (targetScene === 'encounter') return this.encounterController?.model?.getBed?.() || (this.encounterController?.map ? this.resolveNightBed('overworld') : 'none');   // (an encounter's own second bed: the convoy's march under the rain)
         if (targetScene !== 'overworld' || !this.worldManager || !gameState.world || gameState.world.isInterior) return 'none';
         const biome = this.worldManager.getBiomeAt(gameState.player.col, gameState.player.row);
         const weather = gameState.world.currentWeather && gameState.world.currentWeather.id;
@@ -332,7 +335,31 @@ export class SceneManager {
         }
     }
 
+    /* An encounter begins. On the map it goes on where the party stands (screens/encounter/mapScene.js), so nothing hides it: the map's own screen gives way, and it plays.
+       After a fight, or from any other screen, the fade that leaves that screen. */
+    _openEncounter(id, context, mp, bgm) {
+        if (this.overworldController) this.overworldController.isLocked = true;
+        const open = () => {
+            const o = this.overworldController;
+            const lineup = () => PartyFollowers.lineup(gameState.party.members, (key) => !!this.loader.get(key));   // who is on the map: the leader and the two behind
+            this.encounterController.mapHost = () => o && { world: this.worldManager, player: o.player, lineup, followers: o.followers.entities.slice(0, lineup().length - 1), biomeAt: (c, r) => this.worldManager.getBiomeAt(c, r), sheet: (key) => this.loader.get(key) };
+            this.encounterController.start(id, context, mp);
+            this.activeEncounterBGM = bgm;
+            this.changeScene('encounter', { bgm });
+        };
+        const def = encounterDefinitions[id];
+        if (this.currentScene === 'overworld' && def && !def.ownMap && !this.transitionRenderer.isActive) { this.input.reset(); open(); } else this.transitionRenderer.start(open, 'fade');
+    }
+
+    /** The scene on the map is over: whoever was in it is the map's again, and the party goes on from where it stands. */
+    _closeMap(sceneName) {
+        const map = this.encounterController.map, to = sceneName !== 'title' && map.ended();
+        map.close(); this.encounterController.map = null;
+        if (to && this.overworldController) this.overworldController.standAt(to.col, to.row, to.dir);
+    }
+
     changeScene(sceneName, sceneContext = {}) {
+        if ((sceneName === 'overworld' || sceneName === 'battle' || sceneName === 'title') && this.encounterController && this.encounterController.map) this._closeMap(sceneName);
         if (this.currentScene === 'encounter' && sceneName !== 'encounter') audioManager.stopVoice();   // a voice never follows you out of an encounter
         console.log(`[SceneManager] Switching to: ${sceneName}`);
         this.currentScene = sceneName;
@@ -662,12 +689,7 @@ export class SceneManager {
                 const mp = multiplayerSocial.sharesEncounter(data.id) && !personal && !data.noShare
                     ? multiplayerSocial.startPartyEncounter({ encounterId: data.id, context: data.context || {}, bgm: data.context?.bgm || null, quiet: true })
                     : null;
-                this.transitionRenderer.start(() => {
-                    this.encounterController.start(data.id, data.context, mp);
-                    const customBGM = data.context?.bgm || null;
-                    this.activeEncounterBGM = customBGM;
-                    this.changeScene('encounter', { bgm: customBGM });
-                }, 'fade');
+                this._openEncounter(data.id, data.context, mp, data.context?.bgm || null);
             } else if (data.type === 'WARP') {
                 events.emit('PLAY_SFX', { id: 'doorOpen', volume: 0.8 });
                 this.transitionRenderer.start(() => {
@@ -744,13 +766,7 @@ export class SceneManager {
             // encounter after a fight whose leader's never came, or A Dark Truth owed to an old save)
             const wanted = (data.players && data.players.length > 1) || multiplayerSocial.sharesEncounter(data.encounterId);
             const mp = data.mp || (wanted && !personal && !data.noShare && multiplayerSession.active ? multiplayerSocial.startPartyEncounter(data) : null);
-            if (this.overworldController) this.overworldController.isLocked = true;
-            this.transitionRenderer.start(() => {
-                this.encounterController.start(data.encounterId, data.context || {}, mp);
-                const customBGM = data.bgm || data.context?.bgm || null;
-                this.activeEncounterBGM = customBGM;
-                this.changeScene('encounter', { bgm: customBGM });
-            }, 'fade');
+            this._openEncounter(data.encounterId, data.context || {}, mp, data.bgm || data.context?.bgm || null);
         });
 
         events.on('START_BATTLE', (data) => {
@@ -1406,7 +1422,7 @@ export class SceneManager {
                 this.timeSystem.update(dt);
                 if (this.overworldController && !this.overworldController.isLocked && !this.tutorial.blocking) this.voices.update(dt);
             }
-            const camera = this.overworldController.getState().camera;
+            const map = this.currentScene === 'encounter' && this.encounterController.map, camera = map ? map.cam : this.overworldController.getState().camera;
             if (this.weatherRenderer.update && camera) {
                 this.weatherRenderer.update(dt, camera);
             }
@@ -1459,8 +1475,9 @@ export class SceneManager {
             case 'encounter':
                 const encState = this.encounterController.getState();
                 // (an encounter with a map of its own hides the world: that is drawn once, to have it ready, and then not)
-                if (!encState.scene || !this._worldHidden) this.renderOverworld(interpolation, totalTime);
-                this._worldHidden = !!encState.scene;
+                const acted = encState.scene && encState.scene.map;
+                if (acted || !encState.scene || !this._worldHidden) this.renderOverworld(interpolation, totalTime, acted);
+                this._worldHidden = !!encState.scene && !acted;
                 this.encounterRenderer.render(this.ctx, encState);
                 this._drawMultiplayerMessages();
                 break;
@@ -1617,8 +1634,11 @@ export class SceneManager {
         if (messages.length) this.overworldUIRenderer.drawMultiplayerMessages(this.ctx, new CanvasUI(this.ctx), messages, 128);   // (under the title)
     }
 
-    renderOverworld(interpolation, totalTime) {
+    /* `acted`: the encounter that is acted out on it (screens/encounter/mapScene.js): its people and its camera in place of the party's own, and nothing of the map's own screen over it */
+    renderOverworld(interpolation, totalTime, acted = null) {
         const state = this.overworldController.getState();
+        if (acted) Object.assign(state, acted.view());
+        this.mapRenderer.acted = !!acted;
         this.overworldController._aheadSpent = 0;   // (a new picture: the world may be planned ahead again)
         const ambientColor = this.timeSystem.getCurrentColorData();
 
@@ -1633,7 +1653,8 @@ export class SceneManager {
             this.weatherRenderer
         );
         
-        this.overworldUIRenderer.render(this.ctx, state);
+        if (acted) acted.drawOver(this.ctx, this.mapRenderer.seen, this.config.GAME_SCALE * this.mapRenderer.resScale, this.canvas.width, this.canvas.height);
+        else this.overworldUIRenderer.render(this.ctx, state);
     }
 
     destroy() {

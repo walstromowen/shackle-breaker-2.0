@@ -713,9 +713,11 @@ class MultiplayerSocial {
         const lineup = buildLineup(players.map(id => ({ id, members: parties[id].map(m => ({ alive: living(m) })) })))
             .map(e => ({ owner: e.owner, idx: e.idx, data: parties[e.owner][e.idx] }));
         const base = { eid, seed, players, leader: this.me, lineup, stage };
+        // it is acted out where the leader stands, on every screen (screens/encounter/mapScene.js)
+        const w = gameState.player || {}, context = { ...(data.context || {}), stage: { col: Math.round(w.col || 0), row: Math.round(w.row || 0), dir: w.direction || 'DOWN' } };
         const after = must.length ? data.encounterId : null;   // (the fight's players take it even from the fight's screen: _onEncStart)
-        for (const id of players) if (id !== this.me) this._send({ k: 'enc_start', mp: base, encounterId: data.encounterId, context: data.context || {}, bgm: data.bgm || null, quiet: !!data.quiet, after }, id);
-        return { ...base, me: this.me, isLeader: true, encounterId: data.encounterId, context: data.context || {}, bgm: data.bgm || null };
+        for (const id of players) if (id !== this.me) this._send({ k: 'enc_start', mp: base, encounterId: data.encounterId, context, bgm: data.bgm || null, quiet: !!data.quiet, after }, id);
+        return { ...base, me: this.me, isLeader: true, encounterId: data.encounterId, context, bgm: data.bgm || null };
     }
 
     /** The opening of a new world started together (engine/multiplayerSession.js): the host plays the prologue as a shared encounter, which every

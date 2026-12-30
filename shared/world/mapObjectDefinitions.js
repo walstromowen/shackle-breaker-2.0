@@ -252,6 +252,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SNOWY_TREE_STUMP: { sheet: 'objTreeStumpSnow', spriteX: 0, spriteY: 4, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     MEDIUM_CACTUS_1: { sheet: 'objMediumCactus1', spriteX: 1, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     SMALL_CACTUS_1: { sheet: 'objSmallCactus1', spriteX: 2, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    /* what an encounter leaves of a thing, only ever seen in its scene (story/staging/staging.js `become`; tools/art/encounterProps.py). `nudge`: its picture is larger than its cell */
+    WOODEN_CHEST_OPEN: { sheet: 'objWoodenChestOpen', width: 1, height: 1, spriteX: 0, spriteY: 0, isSolid: true, isGround: false, isAnchor: true },
+    IRON_CHEST_OPEN: { sheet: 'objIronChestOpen', width: 1, height: 1, spriteX: 0, spriteY: 0, isSolid: true, isGround: false, isAnchor: true },
+    CAMPFIRE_OUT: { sheet: 'objCampfireOut', width: 1, height: 1, spriteX: 0, spriteY: 0, isSolid: true, isGround: false, isAnchor: true },
+    GRAVE_DUG: { sheet: 'objGraveDug', width: 2, height: 2, spriteX: 0, spriteY: 0, isSolid: true, isGround: false, isAnchor: true, nudge: { x: -16, y: 16 } },
+    SCARECROW_POST: { sheet: 'objScarecrowPost', width: 2, height: 2, spriteX: 0, spriteY: 0, isSolid: true, isGround: false, isAnchor: true },
     STRANGE_OBELISK: { sheet: 'objStrangeObelisk', spriteX: 1, spriteY: 4, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'strange_obelisk', isRepeatable: false } },
     /* PECULIAR_SCARECROW: a scarecrow bound to a post, two tiles wide and two tall (64 x 64 sheet, its shadow baked in like the trees'; the two base tiles are solid).
        Stepping onto any of the 5 rows straight beneath its base, under either of its two columns (`triggerLine`: its line of sight), starts the encounter, once each

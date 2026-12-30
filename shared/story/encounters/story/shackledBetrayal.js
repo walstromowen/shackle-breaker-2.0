@@ -16,13 +16,16 @@ export const shackledBetrayal = {
     title: "Shackling",
     imageSheet: "encounter_mysterious_altar",
     initialStage: "awake",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { friend: { betrayer: true, at: [2, 0], facing: "DOWN" } },
     stages: {
         awake: {
             displayText: "Something Is Wrong with {betrayer}",
             tone: "crimson",
-            sfx: "whispers",
             image: { col: 1, row: 1 },
-            text: "Your companion has not been right since the iron closed on their wrists.",
+            text: "",
+            scene: { hold: 2.2, auto: true },
+            play: [[0, "friend", "look", "away"], [0.3, "friend", "sfx", "whispers", 0.8], [0.6, "friend", "shake", 1.2], [1, "hero", "mark", "?"]],
             decisions: [
                 {
                     text: "Continue.",
@@ -35,7 +38,9 @@ export const shackledBetrayal = {
             displayText: "Something Is Wrong",
             tone: "crimson",
             image: { col: 1, row: 1 },
-            text: "You have seen them twitching where they lie, lips moving around words no one taught them, fingers clawing at the dirt. Now the muttering has stopped.",
+            text: "",
+            scene: { hold: 3.4, auto: true },
+            play: [[0, "friend", "kneel"], [0.6, "friend", "shake", 1.6], [2.4, "friend", "mark", "..."]],
             decisions: [
                 {
                     text: "Continue.",
@@ -48,16 +53,16 @@ export const shackledBetrayal = {
             displayText: "Something Is Wrong",
             tone: "crimson",
             image: { col: 1, row: 1 },
-            text: "They are looking at you, and the chains have begun to hum.",
+            text: "",
+            scene: { hold: 1.4 },
+            play: [[0, "friend", "rise"], [0.8, "friend", "look", "hero"], [0.9, "friend", "glow", "170, 40, 60", 0], [0.9, "friend", "sfx", "glowSwell", 0.7]],
             decisions: [
                 {
                     text: "Kneel beside {betrayer}.",
-                    customActionText: "You reach out. Their head turns toward you, too slowly and too smoothly. A voice that is not theirs answers with their mouth.",
                     outcomes: toStage("rises")
                 },
                 {
                     text: "Back away and reach for your weapon.",
-                    customActionText: "Your hand finds the grip. Your companion watches it, and smiles with a face that has forgotten how.",
                     outcomes: toStage("rises")
                 }
             ]
@@ -68,7 +73,9 @@ export const shackledBetrayal = {
             tone: "crimson",
             bgm: "plainsBattleBgm",   // the biome's battle music begins as they turn on you, and carries into the fight
             image: { col: 1, row: 1 },
-            text: "The humming climbs to a whine. Your companion lurches upright, the chains dragging, and the dark pours off them like heat from a forge.",
+            text: "",
+            scene: { hold: 2, auto: true },
+            play: [[0, "friend", "shake", 1.4], [0, "friend", "sfx", "heartbeat", 1], [1, "camera", "jolt"], [1.2, "friend", "mark", "anger"]],
             decisions: [
                 {
                     text: "Continue.",
@@ -82,11 +89,12 @@ export const shackledBetrayal = {
             tone: "crimson",
             image: { col: 1, row: 1 },
             bgm: "plainsBattleBgm",
-            text: "Whatever you shared on the road is gone. They are coming for you now.",
+            text: "",
+            scene: { hold: 1.6, auto: true },
+            play: [[0, "friend", "sfx", "unsheathSwordSfx", 0.7], [0.3, "hero", "mark", "!"], [0.5, "friend", "run", "hero"]],
             decisions: [
                 {
                     text: "Fight.",
-                    customActionText: "You raise your guard against someone who was your friend.",
                     outcomes: [{
                         weight: 100,
                         results: [
@@ -104,11 +112,15 @@ export const shackledBetrayalEnd = {
     title: "The Quiet After",
     imageSheet: "encounter_mysterious_altar",
     initialStage: "after",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { friend: { betrayer: true, at: [2, 0], dead: true, facing: "LEFT" } },
     stages: {
         after: {
             displayText: "The Quiet After",
             image: { sheet: "encounter_prologue", col: 0, row: 1 },   // the broken chain
-            text: "Your companion falls, and the dark that wore them goes out like a blown flame. The chains lie in the dirt.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0.4, "hero", "look", "friend"], [1, "friend", "sfx", "chainSnap", 0.5], [1.2, "party", "look", "friend"]],
             decisions: [
                 {
                     text: "Continue.",
@@ -120,7 +132,9 @@ export const shackledBetrayalEnd = {
         after_2: {
             displayText: "The Quiet After",
             image: { sheet: "encounter_prologue", col: 0, row: 1 },   // the broken chain
-            text: "You do not know whether the one who knelt beneath that dark ever heard you call. They are gone, and they do not come back.",
+            text: "",
+            scene: { hold: 4.6, auto: true },
+            play: [[0, "hero", "walk", "friend"], [1, "hero", "kneel"], [1.4, "hero", "mark", "...", 2], [3.6, "hero", "rise"]],
             decisions: [
                 {
                     text: "Bury what is left and move on.",

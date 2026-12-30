@@ -365,7 +365,7 @@ test('the Infernus Sentinel: a stone wall of blunt and earth that saps magic, wi
 
 test("the Sentinel's lines are short and cryptic", async () => {
     const { encounterDefinitions } = await import('../../shared/story/encounterDefinitions.js');
-    const wake = encounterDefinitions.infernus_sentinel.stages.wakes.decisions[0].customActionText;
+    const wake = encounterDefinitions.infernus_sentinel.stages.wakes.text;
     const fall = encounterDefinitions.infernus_sentinel_fallen.stages.fallen.text.match(/"([^"]+)"/)[1];
     for (const line of [wake.replace(/"/g, ''), fall]) assert.ok(line.split(/\s+/).length <= 8, `"${line}" is short`);
 });

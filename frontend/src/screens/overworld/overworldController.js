@@ -969,6 +969,13 @@ export class OverworldController extends BaseController {
         }
     }
 
+    /** the player stands there now (where an encounter acted out on the map has left them: SceneManager._closeMap); the followers line up behind */
+    standAt(col, row, dir) {
+        const p = this.player, T = this.config.TILE_SIZE;
+        p.x = p.sourceX = p.destX = col * T; p.y = p.sourceY = p.destY = row * T; p.isMoving = false; p.moveProgress = 0; p.direction = dir || p.direction;
+        gameState.player.col = col; gameState.player.row = row; gameState.player.direction = p.direction;
+    }
+
     finishMove() {
         this.player.x = Math.round(this.player.destX);
         this.player.y = Math.round(this.player.destY);

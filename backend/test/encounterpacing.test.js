@@ -67,7 +67,7 @@ test('no beat is chopped into crumbs: a bare "Continue." stage is never followed
             const to = outs(d)[0].results[0].payload.stageId, next = enc.stages[to];
             if (!next || inbound[to].size !== 1 || to === enc.initialStage) continue;
             const same = !next.sfx && !next.effect && next.tone === s.tone && next.bgm === s.bgm && next.displayText === s.displayText && JSON.stringify(next.image) === JSON.stringify(s.image);
-            if (!same) continue;
+            if (!same || s.play || next.play) continue;   // (a beat that is acted out on the map waits for what is done in it)
             const joined = s.text.length + 1 + next.text.length;
             assert.ok(joined > 230 || sentences(s.text + ' ' + next.text) > 6, `${id}.${sid} + ${to} could be one stage (${joined} characters)`);
         }

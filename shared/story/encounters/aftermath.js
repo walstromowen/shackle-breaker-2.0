@@ -6,6 +6,18 @@ export const aftermath = {
     initialStage: "aftermath",
     // Cues: tone / ambience here apply to every stage; a stage sets its own tone, effect, sfx and ambience (see story/encounters/story/prologue.js)
     ambience: "battlefieldWind",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        field: { met: true },
+        dead1: { sprite: "legionaryPatrolSprite", at: [3, -3], dead: true, facing: "LEFT" },
+        dead2: { sprite: "legionaryPatrolSprite", at: [5, 1], dead: true, facing: "DOWN" },
+        dead3: { sprite: "madmanSprite", at: [2, 3], dead: true, facing: "RIGHT" },
+        officer: { sprite: "legionaryHeroSprite", at: [6, -3], dead: true, facing: "RIGHT" },
+        survivor: { sprite: "legionaryCompanionSprite", at: [4, 4], dead: true, facing: "LEFT" },
+        mad1: { sprite: "madmanSprite", at: [8, -2], out: true },
+        mad2: { sprite: "madmanSprite", at: [8, 0], out: true },
+        mad3: { sprite: "madmanSprite", at: [8, 2], out: true }
+    },
     stages: {
         // ==========================================
         // 1. AFTERMATH STAGE
@@ -13,7 +25,9 @@ export const aftermath = {
         aftermath: {
             displayText: "The Aftermath",
             image: { col: 0, row: 0 },
-            text: "Your party stumbles upon an old battlefield. The battle looks to have occurred some time ago.",
+            text: "",
+            scene: { hold: 1.2 },
+            play: [[0, "camera", "on", "all"], [0.3, "party", "look", "field"]],
             decisions: [
                 {
                     text: "[ATN] Loot the battlefield.",
@@ -118,9 +132,10 @@ export const aftermath = {
         loot_success: {
             displayText: "A Lucky Find",
             tone: "gold",
-            sfx: "pickupSound",
             image: { col: 1, row: 0 },
-            text: "You find something useful on one of the fallen warriors.",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "hero", "walk", "dead2"], [1.6, "hero", "look", "dead2"], [2, "hero", "sfx", "pickupSound", 0.8], [2, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Take what you found.",
@@ -141,7 +156,9 @@ export const aftermath = {
         loot_fail: {
             displayText: "Nothing of Value",
             image: { col: 0, row: 0 },   // the battlefield (cell 2,0 of the sheet is empty)
-            text: "You search the area thoroughly, but see nothing worth taking.",
+            text: "",
+            scene: { hold: 4.8, auto: true },
+            play: [[0, "hero", "walk", "dead1"], [2, "hero", "walk", "dead2"], [3.8, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "Reassess the area.",
@@ -152,7 +169,9 @@ export const aftermath = {
         search_fail: {
             displayText: "No Life Signs",
             image: { col: 0, row: 0 },   // the battlefield (cell 2,0 of the sheet is empty)
-            text: "You search high and low, but find no survivors.",
+            text: "",
+            scene: { hold: 4.8, auto: true },
+            play: [[0, "hero", "walk", "dead2"], [2, "hero", "walk", "dead3"], [3.8, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "Reassess the area.",
@@ -169,7 +188,9 @@ export const aftermath = {
         fallen_officer: {
             displayText: "A Fallen Officer",
             image: { col: 3, row: 0 },
-            text: "You spot a figure in finer armor lying apart from the rest, a Royal Guard insignia still pinned to the chest. A leather satchel is strapped across the body.",
+            text: "",
+            scene: { hold: 2 },
+            play: [[0, "hero", "walk", "officer"], [0.6, "officer", "glow", "255, 214, 130", 2.2], [1.8, "hero", "mark", "?"]],
             decisions: [
                 {
                     text: "Search the officer's satchel.",
@@ -198,9 +219,10 @@ export const aftermath = {
         officer_orders_found: {
             displayText: "Sealed Orders",
             tone: "gold",
-            sfx: "pickupSound",
             image: { col: 3, row: 1 },
-            text: "Tucked beneath the officer's rations, you find a wax-sealed letter still bearing the Royal Guard crest.",
+            text: "",
+            scene: { hold: 1.4, auto: true },
+            play: [[0, "hero", "look", "officer"], [0.4, "hero", "sfx", "pickupSound", 0.8], [0.4, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Take the orders.",
@@ -221,9 +243,10 @@ export const aftermath = {
         officer_gear_found: {
             displayText: "The Officer's Gear",
             tone: "gold",
-            sfx: "pickupSound",
             image: { col: 3, row: 0 },
-            text: "Wrapped in the officer's cloak, you find personal gear that survived the battle.",
+            text: "",
+            scene: { hold: 1.4, auto: true },
+            play: [[0, "hero", "look", "officer"], [0.4, "hero", "sfx", "pickupSound", 0.8], [0.4, "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Take the gear.",
@@ -247,7 +270,9 @@ export const aftermath = {
         wounded_warrior: {
             displayText: "Wounded Warrior",
             image: { col: 0, row: 1 },
-            text: "You approach a wounded warrior, still breathing but bleeding badly.",
+            text: "",
+            scene: { hold: 2 },
+            play: [[0, "hero", "walk", "survivor"], [0.4, "survivor", "shake", 1], [0.5, "survivor", "mark", "...", 2], [2, "survivor", "shake", 1]],
             decisions: [
                 {
                     text: "[Healing Herb] Treat the warrior.",
@@ -356,10 +381,10 @@ export const aftermath = {
         robbed_warrior: {
             displayText: "Cold-Hearted",
             tone: "blood",
-            sfx: "pickupSound",
-            sfxVolume: 0.6,
             image: { col: 2, row: 1 },
-            text: "You find something on the wounded warrior. Meanwhile, the warrior breathes his last breath.",
+            text: "",
+            scene: { hold: 2.6, auto: true },
+            play: [[0, "hero", "look", "survivor"], [0.3, "hero", "sfx", "pickupSound", 0.8], [0.9, "survivor", "shake", 0.8], [1, "survivor", "mark", "..."]],
             decisions: [
                 {
                     text: "Take what he carried.",
@@ -382,10 +407,10 @@ export const aftermath = {
         // ==========================================
         battle_survivor: {
             displayText: "Battle Survivor",
-            sfx: "legionaryCry",
-            sfxVolume: 0.6,
             image: { col: 1, row: 1 },
-            text: "The warrior stands up from the ground and looks at you. \"What do you want?\"",
+            text: "\"What do you want?\"",
+            scene: { hold: 1.7 },
+            play: [[0.2, "survivor", "sfx", "legionaryCry", 0.7], [0.3, "survivor", "rise"], [1.6, "survivor", "look", "hero"], [1.6, "hero", "look", "survivor"]],
             decisions: [
                 {
                     text: "\"What happened?\"",
@@ -512,6 +537,8 @@ export const aftermath = {
             displayText: "Safe? Hah!",
             image: { col: 1, row: 1 },
             text: "\"Safe! Heh.\" \"You won't last long out here. I can't remember the last time I felt safe, much less so traveling with others.\"",
+            scene: { hold: 0.2 },
+            play: [[0, "survivor", "mark", "..."]],
             decisions: [
                 {
                     text: "Return to conversation.",
@@ -524,6 +551,8 @@ export const aftermath = {
             displayText: "Incentive",
             image: { col: 1, row: 1 },
             text: "\"Hmm... I am not convinced...\"",
+            scene: { hold: 0.2 },
+            play: [[0, "survivor", "mark", "?"]],
             decisions: [
                 {
                     // Needs the has_currency condition added to EncounterLogic.checkConditions
@@ -552,9 +581,10 @@ export const aftermath = {
         survivor_bribed: {
             displayText: "Coin Talks",
             tone: "gold",
-            sfx: "coinsJingle",
             image: { col: 1, row: 1 },
-            text: "The warrior weighs the coins in his palm and sighs. \"Fine.\" \"Put like that, I suppose I can find the time. Lead on.\"",
+            text: "\"Fine.\" \"Put like that, I suppose I can find the time. Lead on.\"",
+            scene: { hold: 0.8, auto: true },
+            play: [[0, "survivor", "sfx", "coinsJingle", 0.7], [0.2, "survivor", "mark", "..."], ["+0", "survivor", "walk", "hero"]],
             decisions: [
                 {
                     text: "Welcome him to the party.",
@@ -580,13 +610,13 @@ export const aftermath = {
         madman_ambush: {
             displayText: "Madmen Approach!",
             tone: "blood",
-            effect: "jolt",
-            sfx: "madmanCry",
             ambience: "none",
             ambienceFade: 0.4,
             image: { col: 3, row: 2 },
             bgm: "plainsBattleBgm",
-            text: "As you search the battlefield, a group of madmen appear on the horizon!",
+            text: "",
+            scene: { hold: 2.8, auto: true },
+            play: [[0, "camera", "on", "mad2"], [0.1, "mad1", "sfx", "madmanCry", 1], [0.1, "mad1", "show"], [0.1, "mad2", "show"], [0.1, "mad3", "show"], [0.9, "mad2", "hop"], [1.3, "camera", "on", "all"], [1.4, "hero", "mark", "!"], [1.5, "mad1", "run", "hero"], [1.6, "mad2", "run", "hero"], [1.7, "mad3", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",
@@ -598,13 +628,13 @@ export const aftermath = {
         alterian_ambush: {
             displayText: "The Dead Stir!",
             tone: "blood",
-            effect: "jolt",
-            sfx: "ambushColdBreath",
             ambience: "none",
             ambienceFade: 0.4,
             image: { col: 0, row: 3 },
             bgm: "plainsBattleBgm",
-            text: "While examining the bodies, one of them stirs and glares at you! As if on command, others do the same!",
+            text: "",
+            scene: { hold: 3.6, auto: true },
+            play: [[0, "dead2", "shake", 0.8], [0.1, "dead2", "sfx", "ambushColdBreath", 1], [0.8, "dead2", "rise"], [1.2, "dead1", "rise"], [1.4, "hero", "mark", "!"], [2.4, "dead2", "look", "hero"], [2.4, "dead1", "look", "hero"], [2.6, "dead2", "run", "hero"], [2.7, "dead1", "run", "hero"]],
             decisions: [
                 {
                     text: "Prepare for battle!",
@@ -616,12 +646,13 @@ export const aftermath = {
         warrior_betrayal_ambush: {
             displayText: "Betrayal!",
             tone: "blood",
-            effect: "blood",
             ambience: "none",
             ambienceFade: 0.4,
             image: { col: 3, row: 3 },   // the fallen rising to fight (cell 1,3 is a placeholder square)
             bgm: "plainsBattleBgm",
-            text: "As you tend to the warrior's wounds, he violently grabs you and draws his weapon! Soon, other fallen warriors rise around you!",
+            text: "",
+            scene: { hold: 4.2, auto: true },
+            play: [[0, "survivor", "shake", 0.6], [0.4, "survivor", "rise"], [0.5, "hero", "shake", 0.8], [0.5, "camera", "jolt"], [1.6, "survivor", "sfx", "unsheathSwordSfx", 0.8], [1.6, "survivor", "mark", "anger"], [1.8, "hero", "back", ["hero", -1, 0]], [1.9, "dead1", "rise"], [2.1, "dead2", "rise"], [3.2, "dead1", "run", "hero"], [3.4, "dead2", "run", "hero"]],
             decisions: [
                 {
                     text: "Defend yourself!",

@@ -110,15 +110,14 @@ export class EncounterRenderer {
 
         // --- Timing: the place and its figures, then the words. Only the very first screen of an encounter plays it. ---
         const played = skipMessageAnimation || hasDoneIntro;
-        const sceneAlpha = played ? 1 : ease(clamp01(textTimer / SCENE_FADE));   // (finished before NARRATION.TEXT_START)
+        const sceneAlpha = played || (state.scene && state.scene.map) ? 1 : ease(clamp01(textTimer / SCENE_FADE));   // (finished before NARRATION.TEXT_START)
         const hasChoices = !!(decisions && decisions.length);
         const choicesAlpha = !hasChoices ? 0 : skipMessageAnimation ? 1 : decisionAlpha(textTimer, text, 0);
         // the glass behind the choices comes with them, and goes with them without a jump
         const was = this._choiceGlass || 0;
         const glass = this._choiceGlass = choicesAlpha > was ? choicesAlpha : was + (choicesAlpha - was) * Math.min(1, dt * 8);
 
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        if (!state.scene || !state.scene.map) { ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT); }   // (else: over the map, SceneManager)
 
         // A stage's tone colors its fresh words and the embers; a stage's effect plays as it opens (stage fields: see story/encounters/story/prologue.js)
         const tone = TONES[stageTone] || TONES.warm;
@@ -133,17 +132,20 @@ export class EncounterRenderer {
         // what a choice earned lies in a bar across the foot: a long text moves up out of its way
         const lift = gains ? Math.max(0, STORY.y + Math.min(narration.totalHeight, STORY.h) + 24 - (CANVAS_HEIGHT - REWARDS_BAR_H)) * ease(clamp01(gainsAge / 0.3)) : 0;
 
-        // a stage that is watched, on a map of its own (convoyScene.js). Who speaks in it comes in at the sides (the stage's `left`, or the player's character,
-        // and its `image`), and goes again; the glass comes only with words or choices
+        // It is acted out on the map (mapScene.js; the prologue on a march of its own: convoyScene.js). Who speaks in it comes in at the sides (the stage's `left`, or
+        // the player's character, and its `image`), and goes again; the glass comes only with words or choices
         const scene = state.scene, sideways = 260, ease1 = (was, to, rate) => was + (to - was) * Math.min(1, dt * rate);
-        if (scene) (this.convoy = this.convoy || new ConvoyScene(this.loader, this.mapRenderers)).update(scene, scene.id, dt, [...party.slice(0, 1), ...(state.companions || []).map((c) => c.entity)]);
+        if (scene && scene.beat) (this.convoy = this.convoy || new ConvoyScene(this.loader, this.mapRenderers)).update(scene, scene.id, dt, [...party.slice(0, 1), ...(state.companions || []).map((c) => c.entity)]);
         else this.convoy = null;
-        const talk = this.talkers(scene, scene && scene.speaks ? { left: state.leftInfo || 'player', right: imageInfo } : {}, dt);
+        const talk = this.talkers(scene, scene && scene.speaks ? { left: state.leftInfo || (scene.close ? null : 'player'), right: imageInfo } : {}, dt);
+        const deciding = scene && scene.map ? glass * (hasChoices && (decisions.length > 1 || decisions[0].type === 'skill_check') ? 1 : 0) : 0;   // the player has a choice to make: how they are, what they have
+        this._deciding = ease1(this._deciding || 0, deciding, 6);
         const bandShare = this._bandShare = scene ? ease1(this._bandShare || 0, text ? 1 : choicesAlpha * 0.62, 5) : 1;
         const heroShare = scene ? 0 : this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
         // --- The place, with its weather, and the two figures facing each other on it ---
         if (sceneAlpha > 0) {
-            if (scene) this.convoy.draw(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha);
+            if (this.convoy) this.convoy.draw(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha);
+            else if (scene) { /* the map is there already */ }
             else if (this._drawPlace(ctx, state.backgroundId, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT)) this._drawWeather(ctx, state, sceneAlpha, CANVAS_WIDTH, CANVAS_HEIGHT);
             ctx.save();
             ctx.globalAlpha = sceneAlpha;
@@ -178,6 +180,7 @@ export class EncounterRenderer {
         if (sceneAlpha > 0) {
             if (bandShare > 0.01) this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha * bandShare, glass, lift);
             if (party[0] && heroShare > 0 && !scene) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha * heroShare);
+            else if (party[0] && this._deciding > 0.01) this.drawHeroPlate(ctx, ui, party[0], transition, currency, this._deciding);
         }
 
         // --- The words ---
@@ -192,7 +195,7 @@ export class EncounterRenderer {
         if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party, wayCells });
 
         // --- The foot: the hero's attributes, and the way to skip ---
-        if (sceneAlpha > 0 && party[0] && !scene) this.drawAttributes(ctx, ui, party[0], sceneAlpha, attrCells);
+        if (sceneAlpha > 0 && party[0] && (!scene || this._deciding > 0.01)) this.drawAttributes(ctx, ui, party[0], scene ? this._deciding : sceneAlpha, attrCells);
 
         // Skipping is a deliberate act: hold the button / Enter / Space. (The skill-check popup has its own prompt.)
         if (canSkip && !rolling) this.drawHoldPrompt(ctx, CANVAS_WIDTH - 64, FOOT.y + 58, 'right', holdProgress, hintPulse, 1);

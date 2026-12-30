@@ -41,7 +41,7 @@ test('no step asks the player to find a stone (one legionary, no watchmen): the 
         assert.ok(handIn.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_roused'), 'it rouses the Arc Knight');
         let at = 'lore_shackled7'; for (let i = 0; i < 10 && at !== 'knight_at_gate'; i++) at = nextOf(at);
         assert.equal(at, 'knight_at_gate', 'he sees the stone, then someone is at his gate');
-        assert.match(E.stages.lore_shackled7_3.text, /glow/);
+        assert.ok(E.stages.lore_shackled7_3.play.some(([, , verb]) => verb === 'glow'), 'it glows in his hand');
         gameState.quests = { active: {}, completed: ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7'], trackedIds: [] };
         assert.equal(E.initialStage(), 'knight_waits', 'while the knight stands at the gate he only says so');
         gameState.world.changes['story:arc_knight_slain'] = true;

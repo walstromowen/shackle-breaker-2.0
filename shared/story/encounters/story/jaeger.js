@@ -45,23 +45,25 @@ export const jaeger = {
     tone: "cold",
     ambience: "none",
     initialStage: opening,
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: { man: { met: true } },
     stages: {
         // ---- before the question: the clues ----
-        waiting: stage("Among the hoard, a broad man in dark Panzerian armour sits on a burial chest, a greatsword across his knees. He does not rise. He has been watching the door.",
-            next("cold")),
-        cold: stage("The torches burn low on his side of the hall. Frost rims his gauntlets, though the air is still and warm.",
-            next("greet")),
+        waiting: stage("",
+            next("cold"), { scene: { hold: 2.4, auto: true }, play: [[0.2, "camera", "on", "man"], [0.8, "man", "look", "hero"], [1.4, "hero", "mark", "!"]] }),
+        cold: stage("",
+            next("greet"), { scene: { hold: 2.6, auto: true }, play: [[0, "man", "sfx", "ambushColdBreath", 0.6], [0, "man", "glow", "150, 205, 255"], [0.3, "screen", "dark", 1, 0.35], [1.2, "hero", "shake", 0.6]] }),
         greet: stage("\"Ah. You are one who kill statue. Is good. Nikoli was tired of waiting for it to fall over.\"",
             next("smile")),
-        smile: stage("Something like a smile: a breath let out through straight, even teeth, a clean, cold sound, like a blade drawn. It is gone at once.", [
+        smile: stage("A smile. Straight, even teeth.", [
             { text: "Continue.", conditions: [{ type: "has_milestone", id: "nikoli_met" }], outcomes: toStage("remember") },
             { text: "Continue.", conditions: [{ type: "lacks_milestone", id: "nikoli_met" }], outcomes: toStage("host") }
-        ]),
+        ], { scene: { hold: 1.6 }, play: [[0.2, "man", "sfx", "ambushColdBreath", 0.5], [0.4, "man", "mark", "..."]] }),
         // only for a player who has met the real Nikoli: he does not know them
         remember: stage("\"You look at Nikoli as if you know him. Many people know Nikoli. Few remember him correctly.\"",
             next("host")),
-        host: stage("\"Nikoli would offer you drink, but I... Nikoli has none. Tombs are poor hosts.\" He does not laugh. He does not move at all; only his eyes follow you.",
-            next("ask")),
+        host: stage("\"Nikoli would offer you drink, but I... Nikoli has none. Tombs are poor hosts.\"",
+            next("ask"), { play: [["+0.4", "hero", "back", [-1, 1]], ["+1.2", "man", "look", "hero"]] }),
 
         // ---- the question ----
         ask: stage("\"Nikoli search for old friend. Alterian Commander, Mentoras, of royal guard. Tired eyes. Sharp tongue. You have seen him, da?\"",
@@ -76,24 +78,24 @@ export const jaeger = {
         ]),
 
         // ---- told: he has what he came for ----
-        told: stage("For a moment his face does not move at all. \"A workshop. Of course. He always did like to be near a fire.\"",
-            next("told_2")),
+        told: stage("\"A workshop. Of course. He always did like to be near a fire.\"",
+            next("told_2"), { play: [[0, "man", "mark", "..."]] }),
         told_2: stage("\"Thank you, my friend. You have been more helpful than you know.\"",
             next("told_3")),
-        told_3: stage("He rises and takes up his greatsword. He does not ask you where the workshop is. He does not look at you again.",
-            done("Leave.", ["jaeger_told"])),
+        told_3: stage("",
+            done("Leave.", ["jaeger_told"]), { scene: { hold: 2.4, auto: true }, play: [[0, "man", "look", "hero"], [0.4, "man", "sfx", "unsheathSwordSfx", 0.5], [1, "man", "look", "away"], [1.2, "hero", "mark", "..."]] }),
 
         // ---- not told ----
-        dunno: stage("\"No? Pity.\" He studies you a long moment, the way a man studies a lock.",
-            next("dunno_2")),
+        dunno: stage("\"No? Pity.\"",
+            next("dunno_2"), { play: [["+0.2", "man", "walk", "hero"]] }),
         // the one slip of his own name, caught at once: never named, by him or by the narrator
         dunno_2: stage("\"Jae... Nikoli will find you. [pause] Nikoli always find people.\"",
             done("Leave him to the dark.")),
 
         // ---- talked to again, before the player has gone ----
-        again: stage("He does not look up from the greatsword across his knees. \"Nikoli have nothing more to ask you.\"",
-            [{ text: "Leave.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]),
-        again_told: stage("He is buckling on his gauntlets. \"Nikoli have what he come for. Go, my friend.\"",
+        again: stage("\"Nikoli have nothing more to ask you.\"",
+            [{ text: "Leave.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }], { play: [[0, "man", "look", "DOWN"]] }),
+        again_told: stage("\"Nikoli have what he come for. Go, my friend.\"",
             [{ text: "Leave.", outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }])
     }
 };

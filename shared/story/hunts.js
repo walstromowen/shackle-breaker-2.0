@@ -68,11 +68,13 @@ export function huntResults(results, ctx) {
 }
 
 /* After a hunted patrol's fight is won (its afterVictory: the battle's context is the patrol's cell): counted, and off the map for good. */
-const down = (text, image) => ({
+const down = (image) => ({
     displayText: "The Aftermath",
     image,
     tone: "blood",
-    text,
+    text: "",
+    scene: { hold: 1.8, auto: true },
+    play: [[0.3, "hero", "look", "man"], [0.9, "hero", "walk", "man"]],
     decisions: [{ text: "Continue.", outcomes: [{ weight: 100, results: [
         { type: "PATROL_DEFEATED" },
         { type: "DESTROY_OBJECT" },
@@ -84,8 +86,9 @@ export const patrolDown = {
     title: "The Aftermath",
     imageSheet: "encounter_a_disturbing_sight",
     initialStage: (ctx) => (huntOf(ctx) || {}).id === 'desert_fort' ? 'fort' : 'madman',
+    cast: { man: { met: true, dead: true } },        // he lies where he fell (story/staging/staging.js)
     stages: {
-        madman: down("The laughter stops at last. He lies still in the grass, and the iron on his wrists is quiet. One fewer of them.", { col: 2, row: 2 }),
-        fort: down("The legionary falls against the palisade and does not get up. The fort is a little quieter now.", { sheet: "encounter_legionary_patrol", col: 2, row: 0 }),
+        madman: down({ col: 2, row: 2 }),
+        fort: down({ sheet: "encounter_legionary_patrol", col: 2, row: 0 }),
     }
 };

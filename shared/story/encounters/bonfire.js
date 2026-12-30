@@ -5,11 +5,24 @@ export const bonfire = {
     initialStage: "discovery",
     // Cues: tone / ambience here apply to every stage; a stage sets its own tone, effect, sfx and ambience (see story/encounters/story/prologue.js)
     ambience: "fireCrackle",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        fire: { met: true },
+        mad1: { sprite: "madmanSprite", at: [5, -2], out: true },
+        mad2: { sprite: "madmanSprite", at: [4, 3], out: true },
+        mad3: { sprite: "madmanSprite", at: [-3, 2], out: true },
+        wolf1: { sprite: "wolfSprite", at: [5, -2], out: true },
+        wolf2: { sprite: "wolfSprite", at: [4, 3], out: true },
+        wolf3: { sprite: "wolfSprite", at: [-3, 2], out: true },
+        found: { prop: "SACKS", at: ["fire", 0, 1], out: true }
+    },
     stages: {
         discovery: {
             displayText: "Bonfire",
             image: { col: 0, row: 0 },
-            text: "Your party comes upon a bonfire. Its embers appear to still be burning.",
+            text: "",
+            scene: { hold: 0.6 },
+            play: [[0, "party", "look", "fire"]],
             decisions: [
                 {
                     text: "Set up camp and rest.",
@@ -60,9 +73,10 @@ export const bonfire = {
         rest_success_loot: {
             displayText: "Rest",
             tone: "gold",
-            sfx: "pickupSound",
             image: { col: 0, row: 2 },
-            text: "Upon waking from your rest, you find something half-buried in the dirt beside the burned-out fire.",
+            text: "",
+            scene: { hold: 5.6, auto: true },
+            play: [[0, "hero", "walk", "fire"], [0.2, "party", "walk", "fire"], [0.8, "hero", "sfx", "restSfx", 0.7], [1, "screen", "dark", 1.2], [2.4, "fire", "become", "CAMPFIRE_OUT"], [2.4, "found", "show"], [2.8, "screen", "light", 1.2], [4, "hero", "look", "found"], [4.1, "hero", "mark", "?"], [4.6, "hero", "walk", "found"]],
             decisions: [
                 {
                     text: "Dig up the half-buried object.",
@@ -88,9 +102,10 @@ export const bonfire = {
         },
         rest_success_normal: {
             displayText: "Rest",
-            sfx: "restSfx",
             image: { col: 1, row: 0 },
-            text: "Your party rests peacefully, recovering its strength. The embers have long since burned out as much time has passed.",
+            text: "",
+            scene: { hold: 4.4, auto: true },
+            play: [[0, "hero", "walk", "fire"], [0.2, "party", "walk", "fire"], [0.8, "hero", "sfx", "restSfx", 0.7], [1, "screen", "dark", 1.2], [2.4, "fire", "become", "CAMPFIRE_OUT"], [2.8, "screen", "light", 1.2]],
             decisions: [
                 {
                     text: "Pack up camp and continue.",
@@ -102,12 +117,12 @@ export const bonfire = {
         ambush_madman: {
             displayText: "Ambush!",
             tone: "blood",
-            effect: "jolt",
-            sfx: "madmanCry",
             ambience: "none",
             ambienceFade: 0.4,
             image: { col: 0, row: 1 },
-            text: "The rest is violently interrupted! You are ambushed by madmen emerging from the shadows!",
+            text: "",
+            scene: { hold: 4.6, auto: true },
+            play: [[0, "hero", "walk", "fire"], [0.2, "party", "walk", "fire"], [0.8, "hero", "sfx", "restSfx", 0.7], [1, "screen", "dark", 1.2], [2.6, "mad1", "sfx", "madmanCry", 1], [2.7, "hero", "mark", "!"], [2.8, "screen", "light", 0.5], [2.9, "mad1", "come", [6, -3], "hero"], [3.1, "mad2", "come", [5, 4], "hero"], [3.3, "mad3", "come", [-5, 3], "hero"]],
             bgm: "plainsBattleBgm",
             decisions: [
                 {
@@ -120,12 +135,12 @@ export const bonfire = {
         ambush_unseen: {
             displayText: "Ambush!",
             tone: "blood",
-            effect: "blood",
-            sfx: "rockThud",
             ambience: "none",
             ambienceFade: 0.4,
             image: { col: 0, row: 1 },
-            text: "A heavy rock flies out of the darkness and strikes you! Soon, your party is surrounded by raving madmen!",
+            text: "",
+            scene: { hold: 4.6, auto: true },
+            play: [[0, "hero", "walk", "fire"], [0.2, "party", "walk", "fire"], [0.8, "hero", "sfx", "restSfx", 0.7], [1, "screen", "dark", 1.2], [2.6, "hero", "sfx", "rockThud", 1], [2.6, "camera", "jolt"], [2.6, "hero", "shake", 0.8], [2.7, "screen", "light", 0.5], [2.9, "mad1", "sfx", "madmanCry", 0.8], [2.9, "mad1", "come", [6, -3], "hero"], [3.1, "mad2", "come", [5, 4], "hero"], [3.3, "mad3", "come", [-5, 3], "hero"]],
             bgm: "plainsBattleBgm",
             decisions: [
                 {
@@ -138,12 +153,12 @@ export const bonfire = {
         ambush_wolves: {
             displayText: "Ambush!",
             tone: "blood",
-            effect: "jolt",
-            sfx: "wolfCry",
             ambience: "none",
             ambienceFade: 0.4,
             image: { col: 1, row: 1 },
-            text: "A low growl echoes in the dark. Your party is surrounded by a pack of starving wolves!",
+            text: "",
+            scene: { hold: 4.6, auto: true },
+            play: [[0, "hero", "walk", "fire"], [0.2, "party", "walk", "fire"], [0.8, "hero", "sfx", "restSfx", 0.7], [1, "screen", "dark", 1.2], [2.6, "wolf1", "sfx", "wolfCry", 1], [2.7, "hero", "mark", "!"], [2.8, "screen", "light", 0.5], [2.9, "wolf1", "come", [6, -3], "hero"], [3.1, "wolf2", "come", [5, 4], "hero"], [3.3, "wolf3", "come", [-5, 3], "hero"]],
             bgm: "plainsBattleBgm",
             decisions: [
                 {

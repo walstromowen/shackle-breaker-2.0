@@ -24,8 +24,14 @@ export const quicksand = {
     initialStage: "sinking",
     ambience: "battlefieldWind",
     tone: "cold",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        pool: { picture: { sheet: "sceneQuicksand", col: 0, row: 0, size: 96, flat: true }, at: [0, 0] },
+        rock: { prop: "BOULDER_1", at: [4, 0], out: true },
+        pack: { picture: { sheet: "scenePack", col: 0, row: 0, size: 64 }, at: [2, 1], out: true }
+    },
     stages: {
-        sinking: qs("The sand gives way beneath you without a sound. In a heartbeat you are in it to the knees, and every move drags you deeper.", [
+        sinking: qs("", [
             {
                 text: "[STR] Haul yourself out.",
                 type: "skill_check", attribute: "strength", threshold: 13,
@@ -50,22 +56,22 @@ export const quicksand = {
                 outcomes: toStage("roped")
             },
             byAbility("ice_shard", "INT", "intelligence", 8, "Freeze the sand around you, and climb out.", toStage("frozen"), toStage("deeper"))
-        ], { effect: "shake" }),
-        frozen: qs("Frost runs out from your hands and the sand stops, all at once, hard as a floor. You break your legs out of it and climb onto firm ground while it holds.",
-            end("Move on, carefully.")),
-        hauled: qs("You drag one leg free, then the other, and haul yourself out onto firm ground, gasping. Your legs shake for a long while afterwards.",
-            end("Move on, carefully.", [{ type: "MODIFY_VITALS", payload: { stamina: -20, isPercentageOfMax: true } }])),
-        crawled: qs("Flat on your belly, you inch toward firm ground a hand's width at a time. It takes forever. It works.",
-            end("Move on, carefully.")),
-        floated: qs("You stop fighting. Slowly the sand stops pulling, and you float in it like a stone in honey. Beneath the surface your hand finds a strap: someone else's pack. Someone who struggled.",
+        ], { effect: "shake", scene: { hold: 1.8 }, play: [[0.2, "hero", "sink", 14, 1.6], [0.3, "hero", "shake", 0.8], [0.6, "hero", "mark", "!"], [1, "party", "look", "hero"], [1.2, "party", "mark", "!"]] }),
+        frozen: qs("",
+            end("Move on, carefully."), { scene: { hold: 2.6, auto: true }, play: [[0, "hero", "sfx", "iceBoltImpactSfx", 0.7], [0, "pool", "glow", "170, 220, 255", 1.6], [0.8, "hero", "sink", 0, 0.4], [1.3, "hero", "walk", [2, 0]]] }),
+        hauled: qs("",
+            end("Move on, carefully.", [{ type: "MODIFY_VITALS", payload: { stamina: -20, isPercentageOfMax: true } }]), { scene: { hold: 3.4, auto: true }, play: [[0, "hero", "shake", 1.2], [0.4, "hero", "sink", 0, 1], [1.5, "hero", "walk", [2, 0]], [2.4, "hero", "kneel"]] }),
+        crawled: qs("",
+            end("Move on, carefully."), { scene: { hold: 3, auto: true }, play: [[0, "hero", "sink", 20, 0.4], [0.8, "hero", "walk", [2, 0]], [1.6, "hero", "sink", 0, 0.6], [2.6, "hero", "sfx", "restSfx", 0.4]] }),
+        floated: qs("",
             end("Take the pack, and ease out.", [
                 { type: "MODIFY_CURRENCY", payload: { amount: 60 } },
                 { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "desert", rolls: 1 } }
-            ])),
-        roped: qs("The rope bites around a jutting rock. Hand over hand, you pull yourself free. The sand keeps the rope.",
-            end("Move on, carefully.", [{ type: "REMOVE_ITEM", payload: { itemId: "escape_rope", qty: 1 } }])),
-        deeper: qs("You thrash, and the sand closes over your waist, then your chest. By the time you claw your way out onto firm ground you are bruised, spent, and coughing sand.",
-            end("Move on.", [{ type: "MODIFY_VITALS", payload: { hp: -15, stamina: -30, isPercentageOfMax: true, damageType: "earth" } }]))
+            ]), { scene: { hold: 2.8, auto: true }, play: [[0, "hero", "sink", 8, 1.2], [1.4, "pack", "show"], [1.6, "hero", "look", "pack"], [1.7, "hero", "mark", "!"]] }),
+        roped: qs("",
+            end("Move on, carefully.", [{ type: "REMOVE_ITEM", payload: { itemId: "escape_rope", qty: 1 } }]), { scene: { hold: 3, auto: true }, play: [[0, "rock", "show"], [0.3, "hero", "throw", "rock"], [1.2, "hero", "sink", 0, 0.8], [1.6, "hero", "walk", [3, 0]]] }),
+        deeper: qs("",
+            end("Move on.", [{ type: "MODIFY_VITALS", payload: { hp: -15, stamina: -30, isPercentageOfMax: true, damageType: "earth" } }]), { scene: { hold: 4, auto: true }, play: [[0, "hero", "shake", 1.2], [0.1, "hero", "sink", 30, 1.2], [1.8, "hero", "sink", 0, 0.8], [2.2, "hero", "walk", [2, 0]], [3, "hero", "kneel"]] })
     }
 };
 
@@ -86,8 +92,15 @@ export const cyclone = {
     initialStage: "funnel",
     ambience: "battlefieldWind",
     tone: "blood",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        storm: { picture: { sheet: "encounter_cyclone", col: 0, row: 0, size: 128 }, at: [5, 0] },
+        locust1: { picture: { sheet: "sceneLocust", col: 0, row: 0, size: 64, frames: 2, fps: 9 }, at: [5, -2], out: true },
+        locust2: { picture: { sheet: "sceneLocust", col: 0, row: 0, size: 64, frames: 2, fps: 9 }, at: [6, 0], out: true },
+        locust3: { picture: { sheet: "sceneLocust", col: 0, row: 0, size: 64, frames: 2, fps: 9 }, at: [5, 2], out: true }
+    },
     stages: {
-        funnel: cy("Out of the sandstorm a cyclone tears across the dunes toward you: a pillar of sand and screaming wind, lightning crackling in its heart. Something glints, caught in the spinning wall.", [
+        funnel: cy("", [
             {
                 text: "[STR] Brace, and reach into the wall.",
                 type: "skill_check", attribute: "strength", threshold: 14,
@@ -114,11 +127,11 @@ export const cyclone = {
                 successOutcomes: toStage("shelter"),
                 failureOutcomes: [{ weight: 2, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "thrown" } }] }, { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "swarm" } }] }]
             }
-        ], { bgm: BGM, effect: "shake" }),
-        seized: cy("Your arm goes into the wall up to the shoulder, and the wind tries to flay it. Your fingers close on something warm, and you tear it free.",
-            [{ text: "Look at what you hold.", outcomes: insight }]),
+        ], { bgm: BGM, effect: "shake", scene: { hold: 2 }, play: [[0, "storm", "shake", 6], [0.2, "storm", "walk", [4, 0]], [0.4, "hero", "mark", "!"], [0.6, "storm", "glow", "150, 180, 255", 0.3], [0.7, "storm", "sfx", "shockZapSfx", 0.4], [1.6, "storm", "glow", "150, 180, 255", 0.3]] }),
+        seized: cy("",
+            [{ text: "Look at what you hold.", outcomes: insight }], { scene: { hold: 3.8, auto: true }, play: [[0, "storm", "shake", 4], [0, "hero", "walk", [3, 0]], [1, "hero", "shake", 1], [1.8, "hero", "glow", "150, 180, 255", 1.6], [1.9, "hero", "sfx", "gemChime", 0.6], [2, "hero", "back", [0, 0]], [2.4, "storm", "walk", "off"]] }),
         // through the eye, to its heart: a great swarm of thunder locusts guards what the storm carries. Win, and it is yours (cyclone_heart)
-        eye: cy("You run with the gusts, and then you are through, into the eye. Deeper in, at the cyclone's heart, lightning gathers around something bright, and a great swarm of thunder locusts wheels about it, crackling.", [
+        eye: cy("", [
             { text: "Fight your way into its heart.", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { enemies: Array(6).fill("THUNDER_LOCUST"), bgm: BGM, afterVictory: { encounterId: "cyclone_heart" } } }] }] },
             {
                 text: "[DEX] Ride the next gust out.",
@@ -126,22 +139,22 @@ export const cyclone = {
                 successOutcomes: toStage("slipped"),
                 failureOutcomes: toStage("thrown")
             }
-        ]),
-        slipped: cy("You go with the next gust and let it carry you out the far side of the storm. The cyclone roars away across the dunes, its heart still burning.",
-            end("Get up, and go on.")),
-        calm: cy("You let the wind tell you where it is going. It howls past close enough to touch, and as it goes, it sets something down at your feet, almost gently.",
-            [{ text: "Pick it up.", outcomes: insight }]),
-        thrown: cy("The wall takes you. For a moment you are flying, and then the ground comes up hard. When you can see again, the cyclone is already far away across the dunes.",
-            end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "wind" } }])),
-        struck: cy("The storm does not care what you hear in it. Lightning leaps from its heart to the nearest thing standing, and that is you.",
-            end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "lightning" } }])),
-        swarm: cy("The cyclone spits you out, and something else with you: a swarm of thunder locusts, crackling, furious, and looking for anything to blame.",
+        ], { scene: { hold: 2 }, play: [[0, "storm", "shake", 8], [0, "hero", "run", [3, 0]], [0.8, "storm", "glow", "150, 180, 255"], [1, "locust1", "show"], [1.1, "locust2", "show"], [1.2, "locust3", "show"], [1.2, "locust2", "sfx", "shockZapSfx", 0.6], [9, "locust2", "run", "hero"]] }),
+        slipped: cy("",
+            end("Get up, and go on."), { scene: { hold: 3, auto: true }, play: [[0, "hero", "run", [7, 3]], [0.4, "storm", "shake", 2], [0.8, "storm", "walk", "off"], [1.6, "hero", "look", "storm"]] }),
+        calm: cy("",
+            [{ text: "Pick it up.", outcomes: insight }], { scene: { hold: 3, auto: true }, play: [[0, "hero", "mark", "..."], [0.4, "storm", "shake", 3], [0.6, "storm", "walk", "off"], [1.6, "hero", "glow", "150, 180, 255", 1.6], [1.6, "hero", "sfx", "gemChime", 0.6]] }),
+        thrown: cy("",
+            end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "wind" } }]), { scene: { hold: 3.2, auto: true }, play: [[0, "storm", "run", [1, 0]], [0.4, "hero", "hop"], [0.5, "hero", "run", [-3, 1]], [1, "camera", "jolt"], [1, "hero", "sfx", "bodyDrop", 0.9], [1.1, "hero", "kneel"], [1.2, "storm", "walk", "off"]] }),
+        struck: cy("",
+            end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "lightning" } }]), { scene: { hold: 3.2, auto: true }, play: [[0.4, "storm", "glow", "200, 215, 255", 0.5], [0.5, "hero", "sfx", "lightningStrikeImpactSfx", 0.9], [0.5, "hero", "glow", "200, 215, 255", 0.6], [0.5, "camera", "jolt"], [0.6, "hero", "shake", 0.8], [1.2, "hero", "kneel"], [1.6, "storm", "walk", "off"]] }),
+        swarm: cy("",
             [{ text: "Fight them off!", outcomes: [
                 { weight: 2, results: [swarm(2)] },
                 { weight: 1, results: [swarm(3)] }
-            ] }]),
-        shelter: cy("You throw yourself down behind a dune and press your face into the sand. The cyclone howls past, close enough to tear at your clothes. When it is gone, there is nothing left but smooth sand.",
-            end("Get up, and go on."))
+            ] }], { scene: { hold: 2.4, auto: true }, play: [[0, "hero", "back", [-1, 0]], [0.4, "storm", "walk", "off"], [0.6, "locust1", "show"], [0.7, "locust2", "show"], [0.8, "locust3", "show"], [0.8, "locust2", "sfx", "shockZapSfx", 0.6], [1.2, "locust2", "run", "hero"], [1, "hero", "mark", "!"]] }),
+        shelter: cy("",
+            end("Get up, and go on."), { scene: { hold: 3.4, auto: true }, play: [[0, "hero", "run", [-1, 2]], [0.6, "hero", "kneel"], [0.8, "storm", "shake", 3], [0.8, "storm", "run", "off"], [2.6, "hero", "rise"]] })
     }
 };
 
@@ -153,8 +166,12 @@ export const cycloneHeart = {
     initialStage: "stilled",
     ambience: "battlefieldWind",
     tone: "blood",
+    // it is acted out on the map, where it happens (story/staging/staging.js)
+    cast: {
+        storm: { picture: { sheet: "encounter_cyclone", col: 0, row: 0, size: 128 }, at: [3, 0] }
+    },
     stages: {
-        stilled: cy("The last locust drops, sparking, into the sand. At its heart the storm falters, and goes still, and what it carried falls into your hands.",
-            [{ text: "Look at what you hold.", outcomes: insight }], { bgm: "none" })
+        stilled: cy("",
+            [{ text: "Look at what you hold.", outcomes: insight }], { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "storm", "shake", 1], [0.8, "storm", "gone"], [1.4, "hero", "glow", "150, 180, 255", 2], [1.4, "hero", "sfx", "gemChime", 0.6]] })
     }
 };

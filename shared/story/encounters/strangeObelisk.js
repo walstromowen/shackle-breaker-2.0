@@ -60,13 +60,15 @@ export const strangeObelisk = {
   // Cues: tone / ambience here apply to every stage; a stage sets its own tone, effect, sfx and ambience (see story/encounters/story/prologue.js)
   tone: "arcane",
   ambience: "obeliskHum",
+  // it is acted out on the map, where it happens (story/staging/staging.js)
+  cast: { stone: { met: true } },
   stages: {
     discovery: {
       displayText: "A Monolith in the Mist",
-      sfx: "glyphChime",
-      sfxVolume: 0.5,
       image: { col: 0, row: 0 },
-      text: "Your party discovers a towering obelisk of smooth, black stone. Strange geometries are carved into its surface, and they seem to shift when not directly observed.",
+      text: "",
+      scene: { hold: 1.8, auto: true },
+      play: [[0, "party", "look", "stone"], [0.5, "stone", "sfx", "glyphChime", 0.8], [0.5, "stone", "glow", "120, 150, 255", 2]],
       decisions: [
           {
               text: "Continue.",
@@ -78,7 +80,9 @@ export const strangeObelisk = {
     discovery_2: {
       displayText: "A Monolith in the Mist",
       image: { col: 0, row: 0 },
-      text: "Its base is half buried, and fine seams run across the stone.",
+      text: "",
+      scene: { hold: 0.3 },
+      play: [[0, "hero", "look", "stone"]],
       decisions: [
         approach({
           text: "[INT] Decipher the shifting glyphs.",
@@ -103,7 +107,6 @@ export const strangeObelisk = {
         }),
         {
           text: "Lay a hand on the stone and let it unwrite you.",
-          customActionText: "You lay a palm flat against the cold stone...",
           conditions: [{ type: "has_any_trait" }],
           outcomes: [
             { weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "unmaking" } }] }
@@ -116,7 +119,6 @@ export const strangeObelisk = {
         },
         {
           text: "Leave the obelisk alone.",
-          customActionText: "Sensing danger, you decide it is best to leave this ancient stone undisturbed.",
           outcomes: [
             { weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }
           ]
@@ -128,14 +130,13 @@ export const strangeObelisk = {
     unmaking: {
       displayText: "The Unwriting",
       tone: "blood",
-      effect: "glow_red",
-      sfx: "glowSwell",
       image: { col: 0, row: 0 },
       text: "The glyphs crawl toward your hand and the stone grows warm. Whatever you have become, for better or worse, it will be unwritten. Every trait, the good with the bad. The stone will not be used twice.",
+      scene: { hold: 0.6 },
+      play: [[0, "hero", "walk", "stone"], [0.5, "stone", "sfx", "glowSwell", 0.9], [0.5, "stone", "glow", "220, 60, 60", 3]],
       decisions: [
         {
           text: "Let it take everything.",
-          customActionText: "You do not pull away. The glyphs sink into your skin and are gone...",
           outcomes: [
             {
               weight: 100,
@@ -159,10 +160,10 @@ export const strangeObelisk = {
     // ---------- decipher ----------
     decipher_success: {
       displayText: "Cosmic Truths",
-      effect: "glow_blue",
-      sfx: "glyphChime",
       image: { col: 1, row: 0 },
       text: "The shifting lines suddenly make perfect sense. They recount the early days of the Altus Kingdom, and the knowledge settles into your mind and changes who you are.",
+      scene: { hold: 0.8 },
+      play: [[0, "hero", "walk", "stone"], [0.5, "stone", "sfx", "glyphChime", 0.9], [0.5, "stone", "glow", "110, 160, 255", 3]],
       decisions: [
         {
           text: "Take what the stone has taught you.",
@@ -174,11 +175,10 @@ export const strangeObelisk = {
     decipher_fail: {
       displayText: "A Fractured Mind",
       tone: "blood",
-      effect: "jolt",
-      sfx: "shockSfx",
-      sfxVolume: 0.6,
       image: { col: 2, row: 0 },
-      text: "The geometries twist in impossible ways. It hurts to look at. A sharp pain shoots behind your eyes, and something in you is left altered.",
+      text: "",
+      scene: { hold: 3.4, auto: true },
+      play: [[0, "hero", "walk", "stone"], [0.5, "stone", "sfx", "shockSfx", 0.9], [0.5, "stone", "glow", "220, 60, 60", 3], [0.6, "camera", "jolt"], [0.6, "hero", "shake", 1], [1.2, "hero", "back", [-1, 0]], [1.4, "hero", "kneel"], [2.6, "hero", "rise"]],
       decisions: [
         {
           text: "Stumble away from the stone.",
@@ -191,10 +191,10 @@ export const strangeObelisk = {
     excavate_success: {
       displayText: "Buried Foundations",
       tone: "gold",
-      sfx: "stoneGrind",
-      sfxVolume: 0.8,
       image: { col: 1, row: 0 },
       text: "Beneath the soil, the obelisk's foundation is carved with row upon row of tools, scenes and figures. Working them free, you learn of a strange people group, in a world backward your own.",
+      scene: { hold: 1.4 },
+      play: [[0, "hero", "walk", "stone"], [0.4, "stone", "sfx", "stoneGrind", 0.9], [0.4, "hero", "shake", 1.4], [1.8, "stone", "glow", "110, 160, 255", 3]],
       decisions: [
         {
           text: "Take what the stone has taught you.",
@@ -206,10 +206,10 @@ export const strangeObelisk = {
     excavate_fail: {
       displayText: "A Costly Dig",
       tone: "blood",
-      effect: "shake",
-      sfx: "stoneGrind",
       image: { col: 2, row: 0 },
-      text: "The earth round the base is packed hard as iron. The stone shifts, grinds, and bites, and by the time you pull free you are bruised, winded, and not quite the same.",
+      text: "",
+      scene: { hold: 3.6, auto: true },
+      play: [[0, "hero", "walk", "stone"], [0.4, "stone", "sfx", "stoneGrind", 1], [0.4, "hero", "shake", 1.2], [1.4, "camera", "jolt"], [1.5, "hero", "back", [-1, 0]], [1.7, "hero", "kneel"], [2.9, "hero", "rise"]],
       decisions: [
         {
           text: "Give up the dig.",
@@ -221,10 +221,10 @@ export const strangeObelisk = {
     // ---------- examine ----------
     examine_success: {
       displayText: "A Hidden Seam",
-      effect: "glow_blue",
-      sfx: "glyphChime",
       image: { col: 1, row: 0 },
-      text: "One seam is not a seam at all: a panel slides aside under your fingers and, inside, a pattern of carvings that teaches the hand something the mind cannot name.",
+      text: "",
+      scene: { hold: 3, auto: true },
+      play: [[0, "hero", "walk", "stone"], [0.6, "stone", "sfx", "stoneGrind", 0.5], [1.2, "stone", "sfx", "glyphChime", 1], [1.2, "stone", "glow", "110, 160, 255", 2.4], [1.2, "hero", "glow", "110, 160, 255", 2.4]],
       decisions: [
         {
           text: "Take what the stone has taught you.",
@@ -236,10 +236,10 @@ export const strangeObelisk = {
     examine_fail: {
       displayText: "The Stone Bites Back",
       tone: "blood",
-      effect: "jolt",
-      sfx: "lockClick",
       image: { col: 2, row: 0 },
-      text: "A seam snaps shut on your hand and a dull ache runs up the arm. Something about the stone has left a mark that will not fade.",
+      text: "",
+      scene: { hold: 2.6, auto: true },
+      play: [[0, "hero", "walk", "stone"], [0.6, "stone", "sfx", "lockClick", 1], [0.6, "camera", "jolt"], [0.6, "hero", "shake", 1], [1.2, "hero", "back", [-1, 0]]],
       decisions: [
         {
           text: "Pull away from the stone.",
