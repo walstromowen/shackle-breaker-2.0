@@ -1002,6 +1002,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     weatherFog: './assets/audio/sfx/weather_fog.wav',
     weatherRain: './assets/audio/sfx/weather_rain.wav',
     weatherRainShort: './assets/audio/sfx/weather_rain_short.mp3',
+    thunderstormLoop: './assets/audio/sfx/weather_thunderstorm.mp3',   // rain, wind and thunder rolling far off, a 30 s loop (tools/voice/makeStormLoop.sh)
     // a thunderstorm's thunder, three of each by how far off it struck (engine/thunder.js; tools/voice/makeThunder.sh)
     thunderClose1: './assets/audio/sfx/thunder/close_1.mp3',
     thunderClose2: './assets/audio/sfx/thunder/close_2.mp3',

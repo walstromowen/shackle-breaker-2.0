@@ -75,7 +75,7 @@ test('the Sand Castle, the Panzerian halls, the catacombs, the ice caves, a ruin
 test('the prologue: the prisoners tell it, the narrator only what the player looks at, and what is watched goes on by itself', async () => {
     const { BEATS } = await import('../../frontend/src/screens/encounter/convoyScene.js');
     const { stages, initialStage } = encounterDefinitions.prologue, LOOKS = ['the_guard', 'the_irons', 'the_irons_2'];
-    const next = (d) => d.outcomes[0].results[0].payload?.stageId;
+    const next = (d) => d.outcomes[0].results.find(r => r.payload?.stageId)?.payload.stageId;
     for (const [id, s] of Object.entries(stages)) {
         assert.ok(BEATS.includes(s.scene.beat) && s.scene.shows, `${id} shows something`);
         const said = segmentsOf('prologue', id, s.text).filter(x => x.text).map(x => x.speaker), who = /addict/.test(id) ? 'MAGIC_ADDICT' : 'MADMAN';
@@ -94,6 +94,14 @@ test('the prologue: the prisoners tell it, the narrator only what the player loo
     assert.ok(seen.indexOf('the_fall') < seen.indexOf('walking'));
     assert.deepEqual(Object.keys(stages).filter(id => stages[id].decisions.some(d => next(d) === 'the_chain')), ['walking']);
     for (const id of seen.slice(seen.indexOf('the_chain'))) assert.ok(stages[id].decisions.every(d => next(d) !== 'walking'), id);
+    // what the player looks at is a choice once: after it, it is gone; walking on is always there
+    const open = (context) => stages.walking.decisions.filter(d => EncounterLogic.checkConditions(d, context)).map(next), context = {};
+    assert.deepEqual(open(context), ['listen_behind', 'the_guard', 'the_irons', 'the_chain']);
+    for (const d of stages.walking.decisions.slice(0, 3)) {
+        context[d.outcomes[0].results.find(r => r.type === 'SET_CONTEXT_FLAG').payload.flagId] = true;
+        assert.ok(!open(context).includes(next(d)), next(d));
+    }
+    assert.deepEqual(open(context), ['the_chain']);
     assert.equal(stages.blackout.decisions[0].outcomes[0].results[0].type, 'END_ENCOUNTER');
 });
 

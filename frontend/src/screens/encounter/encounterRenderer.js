@@ -156,9 +156,10 @@ export class EncounterRenderer {
             if (scene) {
                 for (const [side, sign, x] of [['left', -1, FIGURE.heroX], ['right', 1, FIGURE.subjectX]]) {
                     const { who, share } = talk[side]; if (!who || share < 0.01) continue;
-                    ctx.save(); ctx.translate(sign * (sideways + (1 - share) * 90), 0);
+                    const w = side === 'right' && scene.beat === 'weaken' ? scene.said || 0 : 0, shake = side === 'right' && scene.beat === 'weaken' ? Math.sin(now * 34) * 6 * (1 - w) : 0;   // (he shakes with laughter, and fades with it)
+                    ctx.save(); ctx.translate(sign * (sideways + (1 - share) * 90), shake + 46 * w);
                     if (who === 'player') { if (party[0]) this.drawHero(ctx, party[0], transition, sceneAlpha * share); }
-                    else this.drawPicture(ctx, ui, who, x, sceneAlpha * share, { mirror: side === 'left', dim: !!speaking && speaking !== side });
+                    else this.drawPicture(ctx, ui, who, x, sceneAlpha * share * (1 - 0.65 * w * w), { mirror: side === 'left', dim: !!speaking && speaking !== side });
                     ctx.restore();
                 }
             } else {

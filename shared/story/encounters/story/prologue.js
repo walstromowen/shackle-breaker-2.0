@@ -2,7 +2,7 @@
  *
  * A convoy of madmen and magic addicts chained together marches south through the Blighted March by night, with legionaries who are as shackled as they are, and
  * hollow, ahead and at their sides; the player is one of the line. The madman and the magic addict ahead of the player talk, to each other: the player only
- * overhears it. The whispers leave the madman, and he drops dead; nobody takes any notice. Then the player's own chain breaks, by itself, the rest walk past, and
+ * overhears it. The madman starts to laugh, weakens as he laughs, and drops dead; nobody takes any notice. The player looks about them, at each thing once. Then the player's own chain breaks, by itself, the rest walk past, and
  * the player blacks out alone on the road (and wakes on the plains: the game begins).
  *
  * The prisoners tell it. The narrator speaks only when the player chooses to look at something (the guard, the chains), in the words he always had there. Nobody
@@ -13,7 +13,7 @@
  *   beat:   which moment of it this screen is, and where the camera looks (BEATS there; they go in that order)
  *   at:     the second of the screen at which it happens (the fall, the break), with its sound `sfx` (and `volume`)
  *   hold:   the choices wait until this second, so that it is seen
- *   auto:   and then its one choice is taken by itself: a screen that is only watched
+ *   auto:   and then (once its words, if it has any, are said) its one choice is taken by itself: a screen that is only watched
  *   shows:  the same in words, for the writer (the Word script: tools/storyScript.mjs); never shown in the game
  *
  * Besides these and the usual stage fields this encounter uses a few that only the encounter scene reads (all optional on any stage):
@@ -25,9 +25,12 @@
  */
 const go = (text, stageId) => ({ text, outcomes: [{ weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId } }] }] });
 const then = (stageId) => [go("Continue.", stageId)];
+/* a choice that is there once: gone when the player has made it */
+const once = (text, stageId) => ({ text, conditions: [{ type: "context_flag_not_set", flagId: `prologue_${stageId}` }],
+    outcomes: [{ weight: 1, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: `prologue_${stageId}` } }, { type: "ADVANCE_STAGE", payload: { stageId } }] }] });
 /* the two who talk, and the madmen farther back in the line (their portraits' own frames) */
 const ADDICT = { sheet: "magicAddictPortrait", col: 0, row: 0 }, ADDICT_LAUGHS = { sheet: "magicAddictPortrait", col: 4, row: 0 }, ADDICT_RAVES = { sheet: "magicAddictPortrait", col: 2, row: 1 };
-const MADMAN = { sheet: "madmanPortrait", col: 0, row: 0 }, MADMAN_SCREAMS = { sheet: "madmanPortrait", col: 5, row: 0 }, ANOTHER = { sheet: "madmanPortrait", col: 4, row: 1 };
+const MADMAN = { sheet: "madmanPortrait", col: 0, row: 0 }, MADMAN_LAUGHS = { sheet: "madmanPortrait", col: 5, row: 0 }, ANOTHER = { sheet: "madmanPortrait", col: 4, row: 1 };
 
 export const prologue = {
     id: "prologue",
@@ -42,7 +45,7 @@ export const prologue = {
             displayText: "Shackled",
             scene: { beat: "enter", hold: 11, auto: true, shows: "An empty road by night, from above. Two hollow legionaries come down it, then the madmen and magic addicts chained behind them, more legionaries at their sides, and you in the line" },
             bgm: "plainsBgmDay",
-            ambience: "weatherRain",   // the storm, as on the map, all the way through (its thunder comes with its lightning: prologueMarch.js)
+            ambience: "thunderstormLoop",   // the storm, all the way through (its claps come with its lightning: prologueMarch.js)
             text: "",
             decisions: then("almost_there")
         },
@@ -52,26 +55,26 @@ export const prologue = {
             displayText: "The Prisoners",
             scene: { beat: "talk", shows: "A magic addict and a madman, chained side by side ahead of you. They talk to each other" },
             left: ADDICT, image: MADMAN,
-            text: "[muttering, feverish] \"Almost there, almost there, almost...\"",
+            text: "[feverish, frantic, panting, words tumbling and growling together] \"Almost there, almost there, almost...\"",
             decisions: then("addict_hush")
         },
         addict_hush: {
             displayText: "The Prisoners",
             scene: { beat: "talk", shows: "The two of them, still walking" },
             left: ADDICT_LAUGHS, image: MADMAN,
-            text: "[hissing] \"Shhh! Magic tell me things. Magic tell me where we go! We go nowhere! [maniacal laughter] Hahahaha!\"",
-            decisions: then("whispers_leave")
+            text: "[a savage, hissing snarl] \"Shhh! [extremely fast, frantic, panting, gleeful] Magic tell me things. Magic tell me where we go! We go nowhere! [a fast, hysterical, rapid-fire cackle breaking into an animal howl] Hahahaha!\"",
+            decisions: then("last_laugh")
         },
-        whispers_leave: {
+        last_laugh: {
             displayText: "The Prisoners",
-            scene: { beat: "talk", shows: "The two of them; the madman is screaming" },
-            left: ADDICT_LAUGHS, image: MADMAN_SCREAMS,
-            text: "[terrified] \"No! No! The whispers, they leave me!\"",
+            scene: { beat: "weaken", hold: 3, auto: true, shows: "The madman laughs and cannot stop. The light in his shackles sputters, his legs give under him again and again, and every laugh is weaker than the last" },
+            left: ADDICT, image: MADMAN_LAUGHS,
+            text: "[a sudden explosion of fast, hysterical, howling maniacal laughter] \"Hahahahaha! Hahahaha! [the laughter cracking, suddenly weak, wheezing, choking for breath] Hahaha... haha... [barely alive, a faint, broken, rattling last breath] ha...\"",
             decisions: then("the_fall")
         },
         the_fall: {
             displayText: "The Prisoners",
-            scene: { beat: "fall", at: 2.6, sfx: "bodyDrop", hold: 6.5, auto: true, shows: "The light in the madman's shackles goes out. He staggers out of the line and drops dead at its side, and the convoy walks past him" },
+            scene: { beat: "fall", at: 1.7, sfx: "bodyDrop", hold: 5.6, auto: true, shows: "He staggers out of the line and drops dead at its side. The light in his shackles goes out, and the convoy walks past him" },
             text: "",
             decisions: then("addict_laugh")
         },
@@ -79,29 +82,29 @@ export const prologue = {
             displayText: "The Prisoners",
             scene: { beat: "laugh", shows: "The magic addict, alone now, laughing" },
             left: ADDICT_RAVES,
-            text: "[maniacal laughter] \"Hahaha! Hahahahaha!\"",
+            text: "[fast, hysterical, howling, rapid-fire laughter, shrieking with mad joy] \"Hahaha! Hahahahaha!\"",
             decisions: then("walking")
         },
 
-        // the player's turn: what they look at comes back here; walking on breaks the chain
+        // the player's turn: what they look at comes back here, and cannot be chosen again; walking on breaks the chain
         walking: {
             displayText: "Shackled",
             scene: { beat: "march", hold: 0.8, shows: "You, walking in the line" },
             text: "",
-            decisions: [go("Listen to the prisoners.", "listen_behind"), go("Look at the guard.", "the_guard"), go("Look at your chains.", "the_irons"), go("Keep walking.", "the_chain")]
+            decisions: [once("Listen to the prisoners.", "listen_behind"), once("Look at the guard.", "the_guard"), once("Look at your chains.", "the_irons"), go("Keep walking.", "the_chain")]
         },
         listen_behind: {
             displayText: "The Prisoners",
             scene: { beat: "behind", shows: "A madman in the line behind you" },
             left: "none", image: ANOTHER,
-            text: "[anxious] \"Who stopped? Nobody stops. Nobody stops!\"",
+            text: "[a panicked, growling whisper, frantic, extremely fast, panting] \"Who stopped? Nobody stops. Nobody stops!\"",
             decisions: then("listen_addict")
         },
         listen_addict: {
             displayText: "The Prisoners",
             scene: { beat: "talk", shows: "The magic addict ahead of you" },
             left: ADDICT,
-            text: "[hushed, eager] \"Magic say do not worry! Magic say must be done!\"",
+            text: "[giddy, delighted, bursting with crazed happiness, giggling like a child between the words] \"Magic say do not worry! [squealing with mad joy, breaking into gleeful giggles] Magic say must be done!\"",
             decisions: then("walking")
         },
         the_guard: {
@@ -133,7 +136,7 @@ export const prologue = {
             displayText: "Left Behind",
             scene: { beat: "pass", shows: "Another madman, walking past you with the rest. None of them sees you" },
             left: "none", image: MADMAN,
-            text: "[muttering, feverish] \"Almost there. Magic say almost there...\"",
+            text: "[feverish, frantic, panting, muttering and growling under his breath] \"Almost there. Magic say almost there...\"",
             decisions: then("left_behind")
         },
         left_behind: {

@@ -100,6 +100,8 @@ class AudioManager {
         this.voiceGain = this.ctx.createGain();
         this.musicDuck = this.ctx.createGain();   // the music dips under a voice (playVoice), on top of its own slider
         this.ambientDuck = this.ctx.createGain(); // and so do the weather and the beds
+        this.thunderDuck = this.ctx.createGain(); // and thunder, on the effects' slider
+        this.thunderDuck.connect(this.sfxGain);
         // every sound but the voice: muffled while a hushing voice speaks (Dolos: the world dulls around him, as if heard through a wall; playVoice)
         this.worldHush = this.ctx.createGain();
         this.worldMuffle = this.ctx.createBiquadFilter();
@@ -285,7 +287,7 @@ class AudioManager {
         const dry = node(ctx.createGain());
         dry.gain.value = level;
         tone.connect(dry);
-        dry.connect(panTo(pan, this.sfxGain));
+        dry.connect(panTo(pan, this.thunderDuck));
 
         // the echoes: the same roll coming back off the land
         const taps = 2 + Math.floor(Math.random() * 3);
@@ -299,7 +301,7 @@ class AudioManager {
             const g = node(ctx.createGain());
             g.gain.value = level * (0.5 - i * 0.09) * (0.6 + Math.random() * 0.5);
             tone.connect(delay); delay.connect(dull); dull.connect(g);
-            g.connect(panTo(Math.max(-1, Math.min(1, -pan * 0.6 + (Math.random() - 0.5) * 1.2)), this.sfxGain));
+            g.connect(panTo(Math.max(-1, Math.min(1, -pan * 0.6 + (Math.random() - 0.5) * 1.2)), this.thunderDuck));
             at += 0.3 + Math.random() * 0.7;
         }
 
@@ -308,7 +310,7 @@ class AudioManager {
         verb.buffer = this._thunderImpulse();
         const wet = node(ctx.createGain());
         wet.gain.value = level * (0.3 + distance * 0.4);
-        tone.connect(verb); verb.connect(wet); wet.connect(this.sfxGain);
+        tone.connect(verb); verb.connect(wet); wet.connect(this.thunderDuck);
 
         src.onended = () => setTimeout(() => nodes.forEach(n => { try { n.disconnect(); } catch (e) { /* already gone */ } }), 8000);
         src.start(0);
@@ -646,7 +648,7 @@ class AudioManager {
     _duck(on, delay = 0) {
         if (!this.musicDuck) return;
         const now = this.ctx.currentTime;
-        for (const [{ gain }, low] of [[this.musicDuck, VOICE_DUCK], [this.ambientDuck, AMBIENT_DUCK]]) {
+        for (const [{ gain }, low] of [[this.musicDuck, VOICE_DUCK], [this.ambientDuck, AMBIENT_DUCK], [this.thunderDuck, AMBIENT_DUCK]]) {
             gain.cancelScheduledValues(now);
             gain.setValueAtTime(gain.value, now + delay);
             gain.linearRampToValueAtTime(on ? low : 1, now + delay + (on ? 0.25 : 1.2));

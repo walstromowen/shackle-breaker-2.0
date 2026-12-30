@@ -15,7 +15,7 @@
 
 import { MarchMap } from './prologueMarch.js';
 
-export const BEATS = ['enter', 'talk', 'fall', 'laugh', 'march', 'behind', 'beside', 'irons', 'snap', 'pass', 'alone', 'faint'];
+export const BEATS = ['enter', 'talk', 'weaken', 'fall', 'laugh', 'march', 'behind', 'beside', 'irons', 'snap', 'pass', 'alone', 'faint'];
 
 const FILE = 26, ROW = 54, SIDE = 84;                    // from the middle to a file, from one man to the next, to the guards walking beside
 const SPEED = 42, STEP_FPS = 8.6;                        // map pixels a second, and the frames of the walk that keep the feet on the ground
@@ -39,11 +39,12 @@ const CONVOY = [
     { who: 'guard', x: SIDE, row: -1.5, phase: 1.1 }, { who: 'guard', x: 0, row: -4.1, phase: 3.3 }
 ];
 const DEATH = { sheet: 'madmanDeathSprite', frames: 9, rate: 6.4, down: 6 };              // how a madman drops: he is on the ground from frame `down` on
+const WEAK_REEL = 0.4, BUCKLES = [[0.56, 0.045, 3], [0.7, 0.055, 4], [0.85, 0.075, 4]];               // his legs give: [at this share of the laugh, for how long, down to this frame], where the laugh catches
 const SHEETS = { guard: 'legionaryPatrolSprite', mad: 'madmanSprite', addict: 'magicAddictSprite' };
 const VICTIM = CONVOY.find((m) => m.row === 1 && m.x > 0);
 
 /* where the camera looks in each beat: from the middle of the road, and how many men ahead of the player; and how many screen pixels a map pixel is */
-const CAMERA = { talk: [0, 1, 3], fall: [16, 0.7, 3], laugh: [-10, 1, 3], march: [0, 0, 2.4], behind: [0, -1, 3], beside: [-62, -0.3, 3.4], irons: [-24, 0.3, 4], snap: [-8, 0.4, 3], pass: [0, 0, 2.4], alone: [-8, 0, 3], faint: [-20, 0, 3.4] };
+const CAMERA = { talk: [0, 1, 3], weaken: [8, 0.9, 3.2], fall: [16, 0.7, 3], laugh: [-10, 1, 3], march: [0, 0, 2.4], behind: [0, -1, 3], beside: [-62, -0.3, 3.4], irons: [-24, 0.3, 4], snap: [-8, 0.4, 3], pass: [0, 0, 2.4], alone: [-8, 0, 3], faint: [-20, 0, 3.4] };
 const LOOK_Y = 452;                                      // the line of the screen the camera's middle lies on, above the glass the words are on
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -84,9 +85,11 @@ export class ConvoyScene {
         this.y += SPEED * dt * (1 - ease(this.stopping));
         this.gone += SPEED * dt * ease(this.stopping);
 
-        // the madman staggers out of the line, and drops: on the ground at `at`
-        const drops = at - DEATH.down / DEATH.rate, dying = isAfter(beat, 'fall') ? DEATH.frames : beat === 'fall' ? (t - drops) * DEATH.rate : -1;
-        const reel = isAfter(beat, 'fall') ? 1 : beat === 'fall' ? clamp01(t / Math.max(0.1, drops)) : 0;
+        // the madman weakens as he laughs (`said`: how much of it is out), his legs giving under him; staggers out of the line, and drops: on the ground at `at`.
+        // Then he is dead, whatever is looked at after (fellAt)
+        const drops = at - DEATH.down / DEATH.rate, weak = beat === 'weaken' ? clamp01(scene.said || 0) : 0, dead = isAfter(beat, 'fall') || (beat !== 'fall' && this.fellAt !== null), dying = dead ? DEATH.frames : beat === 'fall' ? (t - drops) * DEATH.rate : -1;
+        const reel = dead ? 1 : beat === 'fall' ? WEAK_REEL + (1 - WEAK_REEL) * clamp01(t / Math.max(0.1, drops)) : WEAK_REEL * weak;
+        const buckle = Math.max(0, ...BUCKLES.map(([when, wide, deep]) => Math.round(deep * Math.min(1, 1.6 * (1 - Math.abs(weak - when) / wide)))));
         const faint = beat === 'faint' ? clamp01((t - at) / 0.5) : 0, sway = beat === 'faint' ? clamp01(t / Math.max(0.1, at)) * (1 - faint) : 0;
         this.men = CONVOY.map((m) => {
             const hero = m.x === -FILE && m.row <= 0 && m.row > -heroes.length && Number.isInteger(m.row) ? heroes[-m.row] : null;
@@ -96,8 +99,8 @@ export class ConvoyScene {
             const man = { ...m, hero, x: m.x - ease(clamp01(near * 1.5)) * (m.x < -FILE ? 22 : 34), y, still: !!hero && this.stopping >= 1, fell: hero ? faint : 0, reel: hero ? sway : 0 };
             if (m === VICTIM && !hero) {                      // out of the line, to its side, and there he stays
                 if (dying >= 0 && this.fellAt === null) this.fellAt = y;
-                const leaving = beat !== 'fall' ? 0 : dying < 0 ? ease(reel) : 1 - ease(clamp01((t - at - 0.5) / 1.8));   // (and out, once he lies still)
-                Object.assign(man, { reel, dying, leaving, x: m.x + 32 * ease(reel), y: dying >= 0 ? this.fellAt : y });
+                const leaving = weak || (beat !== 'fall' ? 0 : dying < 0 ? 1 : 1 - ease(clamp01((t - at - 0.5) / 1.8)));   // (and out, once he lies still)
+                Object.assign(man, { reel, dying, leaving, buckle, x: m.x + 32 * ease(reel) + Math.sin(this.clock * 3.1) * 3 * weak, y: dying >= 0 ? this.fellAt : y });
             }
             return man;
         });
@@ -167,8 +170,8 @@ export class ConvoyScene {
 
     drawMan(ctx, m) {
         const upright = !m.fell && !(m.hero && m.reel), key = m.hero ? m.hero.spriteOverworld : SHEETS[m.who], img = upright ? this.loader.get(key) : this.sheet(key); if (!img) return;
-        if (m.dying >= 0) {
-            const f = Math.min(DEATH.frames - 1, Math.floor(m.dying)), z = this.cam.z;
+        if (m.dying >= 0 || m.buckle > 0) {
+            const f = m.dying >= 0 ? Math.min(DEATH.frames - 1, Math.floor(m.dying)) : m.buckle, z = this.cam.z;
             ctx.drawImage(this.loader.get(DEATH.sheet) || img, f * 64, DOWN * 64, 64, 64, this.sx(m.x - 32), this.sy(m.y - FEET), Math.ceil(64 * z), Math.ceil(64 * z)); return;
         }
         const z = this.cam.z, step = Math.floor(this.clock * STEP_FPS + m.phase) % 8, down = ease(m.fell);

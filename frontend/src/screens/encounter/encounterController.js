@@ -1635,13 +1635,19 @@ export class EncounterController extends BaseController {
     this.sceneTime += dt;
     if (scene.sfx && was < (scene.at || 0) && this.sceneTime >= (scene.at || 0)) events.emit('PLAY_SFX', { id: scene.sfx, volume: scene.volume ?? 1.0 });
     const holds = this._sceneHolds();
-    // a screen that is only watched (scene.auto) goes on by itself: its one choice is taken (in a shared encounter: this player's vote)
-    if (scene.auto && !holds && !this.covered && this.actionPhase === 'none' && !this.pendingDecision && this._wentOn !== this._sceneKey) {
+    // a screen that is only watched (scene.auto) goes on by itself, once its words are said: its one choice is taken (in a shared encounter: this player's vote)
+    if (scene.auto && !holds && (!this._currentText() || this.textTimer >= textEndTimer(this._currentText())) && !this.covered && this.actionPhase === 'none' && !this.pendingDecision && this._wentOn !== this._sceneKey) {
       const only = this._getValidDecisions()[0];
       this._wentOn = this._sceneKey;
       if (this.mp) this._castVote((this.model.getAvailableDecisions() || []).indexOf(only)); else this.beginActionSequence(only);
     }
     return holds;
+  }
+
+  /** how much of the screen's words is said, 0..1 (convoyScene.js: a man who weakens as he laughs) */
+  _share() {
+    const end = textEndTimer(this._currentText());
+    return Math.max(0, Math.min(1, (this.textTimer - NARRATION.TEXT_START) / Math.max(0.1, end - NARRATION.TEXT_START)));
   }
 
   _sceneHolds() {
@@ -1811,7 +1817,7 @@ export class EncounterController extends BaseController {
       ...basePayload,
       textTimer: this.textTimer,
       skipMessageAnimation: this.skipMessageAnimation,
-      scene: scene ? { ...scene, t: this.sceneTime, id: this.model.instanceId, speaks: !!(this.model.getCurrentStage().image || leftInfo) } : null,
+      scene: scene ? { ...scene, t: this.sceneTime, id: this.model.instanceId, speaks: !!(this.model.getCurrentStage().image || leftInfo), said: this._share() } : null,
       title: this.model.title || "Unknown Encounter",
       stageName: displayStageName,
       imageInfo: currentImage,

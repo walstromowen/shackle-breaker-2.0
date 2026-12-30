@@ -470,11 +470,12 @@
     },
     "MAGIC_ADDICT": {
       "id": "ZjDHfsZevqh1uofWe33d",
-      "name": "Magic addict (Shackle Breaker): the Anguished Madman's voice without his ghoul treatment (MADMAN), so that the two can be told apart when they talk: higher, quick, gleeful and conspiratorial, giggling at what only he can hear",
+      "name": "Magic addict (Shackle Breaker): the Anguished Madman's voice and ghoul treatment (MADMAN), as he is: quick, gleeful and conspiratorial, giggling at what only he can hear",
       "model": "eleven_v3",
       "settings": {
         "stability": 0.0
-      }
+      },
+      "fx": "ghoul"
     },
     "GARRICK": {
       "id": "ZjDHfsZevqh1uofWe33d",
