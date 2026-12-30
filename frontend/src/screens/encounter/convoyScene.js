@@ -90,13 +90,15 @@ export class ConvoyScene {
         const drops = at - DEATH.down / DEATH.rate, weak = beat === 'weaken' ? clamp01(scene.said || 0) : 0, dead = isAfter(beat, 'fall') || (beat !== 'fall' && this.fellAt !== null), dying = dead ? DEATH.frames : beat === 'fall' ? (t - drops) * DEATH.rate : -1;
         const reel = dead ? 1 : beat === 'fall' ? WEAK_REEL + (1 - WEAK_REEL) * clamp01(t / Math.max(0.1, drops)) : WEAK_REEL * weak;
         const buckle = Math.max(0, ...BUCKLES.map(([when, wide, deep]) => Math.round(deep * Math.min(1, 1.6 * (1 - Math.abs(weak - when) / wide)))));
-        const faint = beat === 'faint' ? clamp01((t - at) / 0.5) : 0, sway = beat === 'faint' ? clamp01(t / Math.max(0.1, at)) * (1 - faint) : 0;
+        // the player blacks out: down as anyone goes down on the map (their sheet's own death), on the ground at `at`; a look without one tips over
+        const faint = beat === 'faint' ? clamp01((t - at) / 0.5) : 0, sway = beat === 'faint' ? clamp01(t / Math.max(0.1, at)) * (1 - faint) : 0, falling = beat === 'faint' ? (t - drops) * DEATH.rate : -1;
         this.men = CONVOY.map((m) => {
             const hero = m.x === -FILE && m.row <= 0 && m.row > -heroes.length && Number.isInteger(m.row) ? heroes[-m.row] : null;
             const y = this.y + m.row * ROW + (hero ? 0 : this.gone);
             // those behind walk round whoever has stopped
             const near = this.broke && !hero && m.x < 0 ? Math.max(0, ...heroes.map((h, i) => 1 - Math.abs(y - (this.y - i * ROW)) / 58)) : 0;
             const man = { ...m, hero, x: m.x - ease(clamp01(near * 1.5)) * (m.x < -FILE ? 22 : 34), y, still: !!hero && this.stopping >= 1, fell: hero ? faint : 0, reel: hero ? sway : 0 };
+            if (hero && falling >= 0 && this.loader && this.loader.get(`${hero.spriteOverworld}Death`)) man.dying = falling;
             if (m === VICTIM && !hero) {                      // out of the line, to its side, and there he stays
                 if (dying >= 0 && this.fellAt === null) this.fellAt = y;
                 const leaving = weak || (beat !== 'fall' ? 0 : dying < 0 ? 1 : 1 - ease(clamp01((t - at - 0.5) / 1.8)));   // (and out, once he lies still)
@@ -145,9 +147,9 @@ export class ConvoyScene {
         return true;
     }
 
-    /** the dark comes in from the edges, `t` seconds after the fall: black from the third second on */
+    /** the dark comes in from the edges, `t` seconds after the fall: black from the third second on (the fall is seen first) */
     closeEyes(ctx, w, h, t) {
-        const u = ease(clamp01((t + 0.6) / 2.6)); if (u <= 0) return;
+        const u = ease(clamp01((t - 0.2) / 2.4)); if (u <= 0) return;
         const X = this.sx(-FILE), Y = this.sy(this.y - 14), R = (1 - u) * w * 0.7 + 1, g = ctx.createRadialGradient(X, Y, R * 0.2, X, Y, R);
         g.addColorStop(0, `rgba(0, 0, 0, ${u * u})`); g.addColorStop(1, `rgba(0, 0, 0, ${Math.min(1, u * 2.5)})`);
         ctx.globalAlpha = 1; ctx.fillStyle = u >= 1 ? '#000' : g; ctx.fillRect(0, 0, w, h);
@@ -172,7 +174,7 @@ export class ConvoyScene {
         const upright = !m.fell && !(m.hero && m.reel), key = m.hero ? m.hero.spriteOverworld : SHEETS[m.who], img = upright ? this.loader.get(key) : this.sheet(key); if (!img) return;
         if (m.dying >= 0 || m.buckle > 0) {
             const f = m.dying >= 0 ? Math.min(DEATH.frames - 1, Math.floor(m.dying)) : m.buckle, z = this.cam.z;
-            ctx.drawImage(this.loader.get(DEATH.sheet) || img, f * 64, DOWN * 64, 64, 64, this.sx(m.x - 32), this.sy(m.y - FEET), Math.ceil(64 * z), Math.ceil(64 * z)); return;
+            ctx.drawImage(this.loader.get(m.hero ? `${m.hero.spriteOverworld}Death` : DEATH.sheet) || img, f * 64, DOWN * 64, 64, 64, this.sx(m.x - 32), this.sy(m.y - FEET), Math.ceil(64 * z), Math.ceil(64 * z)); return;
         }
         const z = this.cam.z, step = Math.floor(this.clock * STEP_FPS + m.phase) % 8, down = ease(m.fell);
         const row = m.still ? DOWN : DOWN + WALK, f = m.fell ? 0 : m.still ? Math.floor(this.clock * 6) % 8 : step;
@@ -196,7 +198,7 @@ export class ConvoyScene {
         const glow = mine && beat === 'snap' && t < at ? clamp01(t / at) : 0;
         if (m.fell < 0.5 && !guard && !(m.dying >= 0)) { this.links(ctx, { x: m.x - 12, y: m.y - 15 }, a, 0, glow); this.links(ctx, { x: m.x + 12, y: m.y - 15 }, a, 0, glow); }   // from wrist to wrist (a guard's irons only glow)
         if (guard) this.glows.push([m.x, m.y - 14, 16, 0.3 + 0.15 * Math.sin(this.clock * 2.2 + m.phase)]);
-        if (mine && this.broke) this.glows.push([m.x, m.y - 14, 14, 0.25 + 0.15 * Math.sin(this.clock * 3)]);
+        if (mine && this.broke) this.glows.push([m.x, m.y - 14 + 8 * m.fell, 14, (0.25 + 0.15 * Math.sin(this.clock * 3)) * (1 - 0.6 * m.fell)]);
         const me = CONVOY[this.men.indexOf(m)], victim = this.men[CONVOY.indexOf(VICTIM)], out = victim.reel > 0.5;
         // the whispers leave him: a last flicker in his shackles
         if (m === victim && m.leaving > 0.02) this.glows.push([m.x, m.y - (m.dying > 4 ? 6 : 14), 22, 0.6 * m.leaving * (0.6 + 0.4 * Math.sin(this.clock * 31) * Math.sin(this.clock * 17))]);

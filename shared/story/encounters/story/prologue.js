@@ -105,7 +105,7 @@ export const prologue = {
             displayText: "The Prisoners",
             scene: { beat: "talk", shows: "The magic addict ahead of you" },
             left: ADDICT,
-            text: "[giddy, delighted, bursting with crazed happiness, giggling like a child between the words] \"Magic say do not worry! [squealing with mad joy, breaking into gleeful giggles] Magic say must be done!\"",
+            text: "[giddy, delighted, bursting with crazed happiness, giggling like a child between the words] \"HE say do not worry! [squealing with mad joy, breaking into gleeful giggles] HE say must be done!\"",
             decisions: then("walking")
         },
         the_guard: {
@@ -137,18 +137,18 @@ export const prologue = {
             displayText: "Left Behind",
             scene: { beat: "pass", shows: "Another madman, walking past you with the rest. None of them sees you" },
             left: "none", image: MADMAN,
-            text: "[feverish, frantic, panting, muttering and growling under his breath] \"Almost there. Magic say almost there...\"",
+            text: "[feverish, frantic, panting, muttering and growling under his breath] \"Almost there. HE say almost there...\"",
             decisions: then("left_behind")
         },
         left_behind: {
             displayText: "Left Behind",
-            scene: { beat: "alone", at: 6, sfx: "heartbeat", hold: 9, auto: true, shows: "The last of them, and the last hollow guard, walk into the dark. You are alone on the road, the broken chain hanging from your shackles" },
+            scene: { beat: "alone", at: 2.6, sfx: "heartbeat", hold: 4.2, auto: true, shows: "The last of them, and the last hollow guard, walk into the dark. You are alone on the road, the broken chain hanging from your shackles" },
             text: "",
             decisions: then("blackout")
         },
         blackout: {
             displayText: "Left Behind",
-            scene: { beat: "faint", at: 1.8, sfx: "bodyDrop", hold: 5, auto: true, shows: "You sway, fall, and everything goes black" },
+            scene: { beat: "faint", at: 1.2, sfx: "bodyDrop", hold: 4.4, auto: true, shows: "Your legs give, you fall as the madman did, and everything goes black" },
             bed: "none",
             text: "",
             decisions: [{ text: "Continue.", outcomes: [{ weight: 1, results: [{ type: "END_ENCOUNTER", payload: null }] }] }]

@@ -11,7 +11,7 @@
 export const POSE_SETS = {
     garrick: ["back", "shoulder", "listen", "front", "fallen"],   // Surgeon Garrick
     kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou (stand: on his feet, his hat on: he never takes it off)
-    osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric
+    osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric (only `rise` is shown)
     nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikoli: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
     jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "sit"],   // Jaeger, Nikoli's twin, bare-headed from his first meeting on (the older poses, seat .. gauntlet, helmed, are no longer shown; stand: Nikoli's standing picture, the expression serious, frost specks on his skin; sit: the same, seated on a burial chest in the hoard, his greatsword across his knees)
     stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained", "stand"],   // the Hooded Stranger (stand: the lean without the workbench, his picture for all his dialogue)
@@ -45,11 +45,11 @@ export const ENCOUNTER_POSES = {
             offer: "hat", offer_2: "dream", not_yet: "sit", joined: "stand", joined_2: "hat", member: "hat", renounce_ask: "dream", renounced: "sit",
             rejoined: "hat" },
     },
-    osric: {
-        "amputator_osric": { meet: "sharpen", meet_2: "look", meet_3: "look", meet_key: "chuckle", meet_4: "tap", meet_5: "tap", lore: "sharpen",
-            lore_1: "chuckle", lore_ranks: "tap", lore_2: "look", task: "look", task_1: "grief", task_2: "grief", task_3: "grief", sent: "tap",
-            later: "sharpen", again: "look", waiting: "look", "return": "grief", gift: "give", offer: "rise", offer_again: "sharpen", not_yet: "sharpen",
-            joined: "rise", joined_2: "rise", member: "look", renounce_ask: "weigh", renounced: "weigh", rejoined: "give" },
+    osric: {   // (one picture of him for everything he says: on his feet, leaning on his cane)
+        "amputator_osric": { meet: "rise", meet_2: "rise", meet_3: "rise", meet_key: "rise", meet_4: "rise", meet_5: "rise", lore: "rise",
+            lore_1: "rise", lore_ranks: "rise", lore_2: "rise", task: "rise", task_1: "rise", task_2: "rise", task_3: "rise", sent: "rise",
+            later: "rise", again: "rise", waiting: "rise", "return": "rise", gift: "rise", offer: "rise", offer_again: "rise", not_yet: "rise",
+            joined: "rise", joined_2: "rise", member: "rise", renounce_ask: "rise", renounced: "rise", rejoined: "rise" },
     },
     jaeger: {
         "jaeger": { waiting: "sit", cold: "sit", greet: "stand", smile: "stand", remember: "stand", host: "stand", ask: "stand", debt: "stand",

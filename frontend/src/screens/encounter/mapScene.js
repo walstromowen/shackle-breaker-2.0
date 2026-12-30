@@ -8,6 +8,7 @@ import { events } from '../../../../shared/core/eventBus.js';
 const T = 32, ROWS = { DOWN: 0, RIGHT: 1, UP: 2, LEFT: 3 };
 const RAISE = 66;                 // art px: how far above the middle of the screen the scene is held, over the glass with the words
 const VEIL = 0.32, VEIL_DT = 3.5;   // how much is left to see of a tree that stands in front of someone, and how quickly it goes that thin
+const PART = 0.9;                 // seconds: how long the way back to the map takes when it is over
 const LEAN = 2.2;                 // how quickly the camera goes there (a share of the way, a second)
 
 // the marks over a head, a pixel a letter: in a small pale bubble
@@ -73,6 +74,38 @@ export class MapScene {
         }
     }
     close() { for (const o of this.taken || []) o._staged = false; for (const o of this.veiled || []) o._veil = 1; }
+
+    /* It is over, and the map goes on where it was: no dark in between. For PART seconds what was only in the scene fades, what the map takes back comes up in its place, the
+       trees that stood aside close again, and the camera goes home to the party. `people`: the party as the map draws it now, the hero first. */
+    leave(people) {
+        const world = this.host.world; this.close(); this.parting = 0; this.eye = { ...this.cam }; this.home = { ...this.cam }; this.back = [];
+        for (const a of this.staging.actors.values()) {
+            const p = a.hero ? people[0] : a.party ? people[a.party] : null, o = a.met ? this.object : a.found;
+            a.stays = !!p && Math.hypot(p.x / T - a.x, p.y / T - a.y) < 0.05;                       // (they stand where they stood: the map draws them)
+            if (!o) continue;
+            const there = world.getObject && world.getObject(o.col, o.row) === o;
+            if (!there && a.thing && !a.prop) { a.prop = o.id; a.made = o; }                         // a thing the scene used up: the last that is seen of it
+            else if (there && !a.thing && (a.dying >= 0 || a.alpha < 1 || Math.hypot(o.col - a.x, o.row - a.y) > 0.05)) this.back.push(o);   // one the map puts back elsewhere
+        }
+        for (const o of this.back) o._veil = 0;
+        for (const o of this.veiled || []) if (!this.back.includes(o)) o._veil = VEIL;
+    }
+    /** `dt` more seconds of that, the party at `x`, `y` (art px): false when it is done */
+    partFor(dt, x, y) {
+        this.parting += dt; this.clock += dt;
+        const u = Math.min(1, this.parting / PART), k = u * u * (3 - 2 * u);
+        this.cam.x = this.eye.x + (x - this.eye.x) * k; this.cam.y = this.eye.y + (y - this.eye.y) * k; this.share = k;
+        for (const o of this.back) o._veil = k;
+        for (const o of this.veiled || []) if (!this.back.includes(o)) o._veil = VEIL + (1 - VEIL) * k;
+        if (u < 1) return true;
+        this.close(); for (const o of this.back) o._veil = 1;
+        return false;
+    }
+    /** what the map draws besides its own people meanwhile */
+    ghosts() {
+        const left = Math.max(0, 1 - this.parting / (PART * 0.75));
+        return left > 0 ? this.entities().filter((e) => !e.actor.stays).map((e) => ({ ...e, isPlayer: false, light: null, alpha: e.alpha * left })) : [];
+    }
     /** what is tall and stands in front of someone thins out, for as long as they are behind it */
     veil(dt) {
         const world = this.host.world, now = new Set(); this.veiled = this.veiled || new Set();

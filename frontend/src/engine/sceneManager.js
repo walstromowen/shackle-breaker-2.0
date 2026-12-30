@@ -358,8 +358,44 @@ export class SceneManager {
         if (to && this.overworldController) this.overworldController.standAt(to.col, to.row, to.dir);
     }
 
+    /* An encounter that was acted out on the map ends there too: no fade, the words go and the camera pans back to the party (MapScene.leave). Only one that plays on a map of its
+       own (the prologue), or ends somewhere else (the ride in the Maulwurf), goes dark. `run` is the change to the overworld; it waits for whoever is still on the way (WAIT). */
+    _leaveEncounter(run) {
+        if (this._leaving) return;
+        const map = this.encounterController.map;
+        this._leaving = { run, map, party: [...map.party], waited: map.host.shared ? Infinity : 0 };   // (a shared one is let go of at once: the others' characters are theirs again)
+    }
+    _updateLeaving(dt) {
+        const l = this._leaving;
+        if (l) {
+            const moved = this.currentScene !== 'encounter' || this.encounterController.map !== l.map || (this.transitionRenderer.isActive && this.transitionRenderer.state === 'OUT');
+            if (moved) { this._leaving = null; return; }   // (something else has taken the screen: a defeat, another player's fight)
+            l.waited += dt;
+            if (!l.map.staging.still && l.waited < 1.5) return;
+            this._leaving = null;
+            const words = this._layer('_wordsLayer'), state = this.encounterController.getState();
+            l.map.party = l.party;
+            this.encounterRenderer.render(words.getContext('2d'), { ...state, onLayoutUpdate: null, hoveredElement: null });
+            l.run();
+            if (this.currentScene !== 'overworld') return;
+            const o = this.overworldController;
+            o.syncFollowers(0);
+            l.map.leave([o.player, ...o.followers.entities]);
+            this._parting = l.map;
+        }
+        const map = this._parting;
+        if (map && !map.partFor(dt, this.overworldController.player.x, this.overworldController.player.y)) this._parting = null;
+    }
+    /** a clear sheet the size of the screen */
+    _layer(name) {
+        const c = this[name] || (this[name] = document.createElement('canvas'));
+        c.width = this.canvas.width; c.height = this.canvas.height;
+        return c;
+    }
+
     changeScene(sceneName, sceneContext = {}) {
         if ((sceneName === 'overworld' || sceneName === 'battle' || sceneName === 'title') && this.encounterController && this.encounterController.map) this._closeMap(sceneName);
+        if (this._parting) { this._parting.partFor(Infinity, 0, 0); this._parting = null; }   // (on to something else before the camera was back)
         if (this.currentScene === 'encounter' && sceneName !== 'encounter') audioManager.stopVoice();   // a voice never follows you out of an encounter
         console.log(`[SceneManager] Switching to: ${sceneName}`);
         this.currentScene = sceneName;
@@ -595,6 +631,7 @@ export class SceneManager {
             };
             // a tab of the game menu: straight to the other screen, no fade
             if (data && data.menuTab) run();
+            else if (scene === 'overworld' && this.currentScene === 'encounter' && this.encounterController.map && !(data && data.travel)) this._leaveEncounter(run);
             else this.transitionRenderer.start(run, 'fade');
         });
 
@@ -1407,6 +1444,7 @@ export class SceneManager {
             }
         }
 
+        this._updateLeaving(dt);
         this.transitionRenderer.update(dt);
 
         // Autosave about once a minute of walking around, so a closed tab or crash never costs more than that.
@@ -1422,7 +1460,7 @@ export class SceneManager {
                 this.timeSystem.update(dt);
                 if (this.overworldController && !this.overworldController.isLocked && !this.tutorial.blocking) this.voices.update(dt);
             }
-            const map = this.currentScene === 'encounter' && this.encounterController.map, camera = map ? map.cam : this.overworldController.getState().camera;
+            const map = this.currentScene === 'encounter' ? this.encounterController.map : this.currentScene === 'overworld' && this._parting, camera = map ? map.cam : this.overworldController.getState().camera;
             if (this.weatherRenderer.update && camera) {
                 this.weatherRenderer.update(dt, camera);
             }
@@ -1638,6 +1676,8 @@ export class SceneManager {
     renderOverworld(interpolation, totalTime, acted = null) {
         const state = this.overworldController.getState();
         if (acted) Object.assign(state, acted.view());
+        const parting = !acted && this.currentScene === 'overworld' && this._parting;   // (the camera is on its way back to the party)
+        if (parting) { state.camera = { x: parting.cam.x, y: parting.cam.y }; state.entities = [...state.entities, ...parting.ghosts()]; }
         this.mapRenderer.acted = !!acted;
         this.overworldController._aheadSpent = 0;   // (a new picture: the world may be planned ahead again)
         const ambientColor = this.timeSystem.getCurrentColorData();
@@ -1654,7 +1694,18 @@ export class SceneManager {
         );
         
         if (acted) acted.drawOver(this.ctx, this.mapRenderer.seen, this.config.GAME_SCALE * this.mapRenderer.resScale, this.canvas.width, this.canvas.height);
+        else if (parting) this._drawParting(parting, state);
         else this.overworldUIRenderer.render(this.ctx, state);
+    }
+
+    /** the words of the encounter go, what was dark in it clears, and the map's own screen comes up */
+    _drawParting(map, state) {
+        const ctx = this.ctx, w = this.canvas.width, h = this.canvas.height, u = map.share || 0, hud = Math.max(0, (u - 0.4) / 0.6), words = Math.max(0, 1 - u * 2.5);
+        ctx.save();
+        if (map.staging.dark > 0 && u < 1) { ctx.globalAlpha = map.staging.dark * (1 - u); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h); }
+        if (words > 0) { ctx.globalAlpha = words; ctx.drawImage(this._wordsLayer, 0, 0); }
+        if (hud > 0) { const layer = this._layer('_hudLayer'); this.overworldUIRenderer.render(layer.getContext('2d'), state); ctx.globalAlpha = hud; ctx.drawImage(layer, 0, 0); }
+        ctx.restore();
     }
 
     destroy() {

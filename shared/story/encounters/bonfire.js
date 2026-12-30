@@ -1,3 +1,11 @@
+/* A night's rest, on the stage where it is seen: the hours pass, and do their good, while the screen is dark (`at`: the second of the stage; EncounterLogic.entryResults),
+   once the party has sat down by the fire. */
+const RESTED = [
+    { type: "MODIFY_VITALS", payload: { hp: 50, target: "entire_party", isPercentageOfMax: true, at: 2.4 } },   // half of everyone's max HP
+    { type: "MODIFY_VITALS", payload: { stamina: 50, insight: 50, target: "entire_party", isPercentageOfCurrent: true, at: 2.4 } },
+    { type: "ADVANCE_TIME", payload: { hours: 12, at: 2.4 } }
+];
+
 export const bonfire = {
     id: "bonfire",
     title: "Bonfire",
@@ -37,18 +45,12 @@ export const bonfire = {
                         {
                             weight: 1,
                             results: [
-                                { type: "MODIFY_VITALS", payload: { hp: 50, target: "entire_party", isPercentageOfMax: true } },   // half of everyone's max HP
-                                { type: "MODIFY_VITALS", payload: { stamina: 50, insight: 50, target: "entire_party", isPercentageOfCurrent: true } },
-                                { type: "ADVANCE_TIME", payload: { hours: 12 } },
                                 { type: "ADVANCE_STAGE", payload: { stageId: "rest_success_loot" } }
                             ]
                         },
                         {
                             weight: 2,
                             results: [
-                                { type: "MODIFY_VITALS", payload: { hp: 50, target: "entire_party", isPercentageOfMax: true } },   // half of everyone's max HP
-                                { type: "MODIFY_VITALS", payload: { stamina: 50, insight: 50, target: "entire_party", isPercentageOfCurrent: true } },
-                                { type: "ADVANCE_TIME", payload: { hours: 12 } },
                                 { type: "ADVANCE_STAGE", payload: { stageId: "rest_success_normal" } }
                             ]
                         }
@@ -80,13 +82,11 @@ export const bonfire = {
             decisions: [
                 {
                     text: "Dig up the half-buried object.",
-                    conditions: [{ type: "has_tag", tag: "HUMANOID" }],
                     outcomes: [
-
-
                         {
                             weight: 1,
                             results: [
+                                ...RESTED,
                                 { type: "DESTROY_OBJECT" },
                                 { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "plains", rolls: 1 } },
                                 // Added custom text for the dynamically generated rewards screen
@@ -109,8 +109,7 @@ export const bonfire = {
             decisions: [
                 {
                     text: "Pack up camp and continue.",
-                    conditions: [{ type: "has_tag", tag: "HUMANOID" }],
-                    outcomes: [{ weight: 1, results: [{ type: "DESTROY_OBJECT" }, { type: "END_ENCOUNTER", payload: null }] }]
+                    outcomes: [{ weight: 1, results: [...RESTED, { type: "DESTROY_OBJECT" }, { type: "END_ENCOUNTER", payload: null }] }]
                 }
             ]
         },

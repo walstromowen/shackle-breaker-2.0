@@ -1415,7 +1415,7 @@ export class EncounterController extends BaseController {
       if (entryHere) {
         this._applyEntry();
         entry.consumed = true;
-        resultsArray = resultsArray.filter(r => !EncounterLogic.ENTRY_RESULTS.has(r.type));   // (the stage's one outcome: entryResults took every one of these)
+        resultsArray = resultsArray.filter(r => !EncounterLogic.landsWithStage(r));   // (the stage's one outcome: entryResults took every one of these)
       }
       const logicResponse = EncounterLogic.resolveResults(resultsArray, this.model, this.worldManager, (entryHere && entry.gains) || this.gains || undefined);   // (this.gains: a shared encounter went on before I had closed it)
       if (entryHere) {
@@ -1642,11 +1642,12 @@ export class EncounterController extends BaseController {
   }
 
   _runScene(dt) {
-    const scene = this._openScene();
+    const scene = this._openScene(), key = this._sceneKey;
     if (!scene) return false;
     const was = this.sceneTime;
     this.sceneTime += dt;
     if (scene.sfx && was < (scene.at || 0) && this.sceneTime >= (scene.at || 0)) events.emit('PLAY_SFX', { id: scene.sfx, volume: scene.volume ?? 1.0 });
+    if (this._entry && this._entry.at && this._entry.key === key && this.sceneTime >= this._entry.at) this._applyEntry();
     const holds = this._sceneHolds();
     // a screen that is only watched (scene.auto) goes on by itself, once its words are said: its one choice is taken (in a shared encounter: this player's vote)
     if (scene.auto && !holds && (!this._currentText() || this.textTimer >= textEndTimer(this._currentText())) && !this.covered && this.actionPhase === 'none' && !this.pendingDecision && this._wentOn !== this._sceneKey) {
@@ -1703,7 +1704,7 @@ export class EncounterController extends BaseController {
       // a new stage (not the reward screens, nor coming back from them to the stage they interrupted): its unavoidable harm is due
       if (this.model.currentStageId !== 'encounter_rewards_stage' && !(this._entry && this._entry.key === key)) {
         const results = EncounterLogic.entryResults(stage);
-        this._entry = { key, results, applied: results.length === 0, messages: [] };
+        this._entry = { key, results, at: Math.max(0, ...results.map(r => (r.payload && r.payload.at) || 0)), applied: results.length === 0, messages: [] };
       }
       const ambience = stage.ambience !== undefined ? stage.ambience : (firstStage ? this.model.ambience : undefined);
       if (ambience === 'none') events.emit('STOP_AMBIENCE', { fadeTime: stage.ambienceFade ?? 2.0 });
@@ -1712,7 +1713,7 @@ export class EncounterController extends BaseController {
     if (this._sfxPending && this.textTimer >= STAGE_START_TIMER) {
       this._sfxPending = false;
       if (stage.sfx) events.emit('PLAY_SFX', { id: stage.sfx, volume: stage.sfxVolume ?? 1.0 });
-      this._applyEntry();   // with the blast, not after the button
+      if (this._entry && !this._entry.at) this._applyEntry();   // with the blast, not after the button (or at its own moment: _runScene)
     }
   }
 

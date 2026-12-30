@@ -6,6 +6,8 @@ import { Staging, VERBS, MARKS, DIRS, DEATH } from '../../shared/story/staging/s
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS as MAP_OBJECTS } from '../../shared/world/mapObjectDefinitions.js';
 import { decodePng } from './pngDecode.js';
+import { MapScene } from '../../frontend/src/screens/encounter/mapScene.js';
+import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
 
 const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
 const sheets = new Map([...main.matchAll(/^\s*(\w+): '\.\/(assets\/[^']+)'/gm)].map((m) => [m[1], m[2]]));
@@ -147,4 +149,41 @@ test('the dead of the battlefield are legionaries and madmen, nobody else', () =
     const dead = Object.values(encounterDefinitions.aftermath.cast).filter((c) => c.dead);
     assert.deepEqual([...new Set(dead.map((c) => c.sprite))].sort(), ['legionaryPatrolSprite', 'madmanSprite']);
     assert.ok(dead.filter((c) => c.sprite === 'madmanSprite').length >= 3);
+});
+
+test('an encounter on the map ends there: the camera pans home, and who was only in the scene fades', () => {
+    const player = { x: 320, y: 320, direction: 'RIGHT' }, world = { canMove: () => true, getObject: () => null };
+    const scene = new MapScene({ world, player, followers: [], biomeAt: () => null, sheet: () => true }, { cast: { body: { sprite: 'madmanSprite', at: [4, 0], dead: true } } });
+    for (let i = 0; i < 60; i++) scene.update(0.05, 'a', { play: [] }, [{ spriteOverworld: 'legionaryHeroSprite' }]);
+    const from = scene.cam.x;
+    assert.ok(from > player.x + 32, 'it looked at both of them');
+    scene.leave([player]);
+    assert.ok(scene.partFor(0.05, player.x, player.y));
+    assert.ok(Math.abs(scene.cam.x - from) < 8, 'no jump');
+    assert.deepEqual(scene.ghosts().map((e) => e.actor.name), ['body'], 'the hero is the map\'s own again');
+    const faint = scene.ghosts()[0].alpha;
+    scene.partFor(0.3, player.x, player.y);
+    assert.ok(scene.ghosts()[0].alpha < faint);
+    assert.equal(scene.partFor(2, player.x, player.y), false);
+    assert.deepEqual([scene.cam.x, scene.cam.y, scene.ghosts().length], [player.x, player.y, 0]);
+    const manager = fs.readFileSync(new URL('../../frontend/src/engine/sceneManager.js', import.meta.url), 'utf8');
+    assert.match(manager, /encounterController\.map && !\(data && data\.travel\)\) this\._leaveEncounter\(run\)/, 'only the prologue, and a ride elsewhere, fade');
+});
+
+test('a night by the fire: the hours pass, and do their good, while the screen is dark', () => {
+    const { stages } = encounterDefinitions.bonfire;
+    for (const o of stages.discovery.decisions[0].successOutcomes) assert.deepEqual(o.results.map((r) => r.type), ['ADVANCE_STAGE'], 'nothing has passed before they lie down');
+    for (const id of ['rest_success_loot', 'rest_success_normal']) {
+        const rest = EncounterLogic.entryResults(stages[id]), at = (verb) => { const c = stages[id].play.find((q) => q[1] === 'screen' && q[2] === verb); return [c[0], c[3]]; };
+        assert.deepEqual(rest.map((r) => r.type), ['MODIFY_VITALS', 'MODIFY_VITALS', 'ADVANCE_TIME'], id);
+        const [dark, fades] = at('dark'), [light] = at('light');
+        for (const r of rest) assert.ok(r.payload.at >= dark + fades && r.payload.at < light, `${id}: ${r.type} at ${r.payload.at}`);
+    }
+});
+
+test('Osric has one portrait, and the mad of the prologue speak of HIM', () => {
+    const pictures = Object.values(encounterDefinitions.amputator_osric.stages).filter((s) => s.image).map((s) => `${s.image.sheet}:${s.image.col}`);
+    assert.equal(new Set(pictures).size, 1, [...new Set(pictures)].join(', '));
+    const said = Object.values(encounterDefinitions.prologue.stages).map((s) => s.text).join(' ');
+    assert.ok(!/magic say/i.test(said)); assert.match(said, /HE say do not worry! .*HE say must be done!/);
 });

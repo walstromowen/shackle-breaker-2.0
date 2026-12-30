@@ -283,14 +283,16 @@ export class EncounterLogic {
     /* What happens to the party the moment a stage appears, not when its button is pressed: a stage with one way on (one decision, no roll, no
        conditions, one outcome) tells of harm or healing the player cannot avoid (the chest explodes, the axe cuts, the altar's glow), so its
        hp / stamina / insight changes and status effects land with the stage, the bars and icons changing as the words are read. The rest of
-       the outcome (the stage it moves to, the end) waits for the button as before. */
+       the outcome (the stage it moves to, the end) waits for the button as before. One with a moment of its own (`at`, in seconds from the
+       stage's opening: the hours of a night's rest, once the screen is dark) lands then, whatever its type. */
     static ENTRY_RESULTS = new Set(['MODIFY_VITALS', 'APPLY_STATUS_EFFECT', 'TAKE_DAMAGE']);
+    static landsWithStage(r) { return EncounterLogic.ENTRY_RESULTS.has(r.type) || (r.payload && r.payload.at !== undefined); }
     static entryResults(stage) {
         const ds = (stage && stage.decisions) || [];
         if (ds.length !== 1) return [];
         const d = ds[0];
         if (d.type === 'skill_check' || (d.conditions && d.conditions.length) || (d.outcomes || []).length !== 1) return [];
-        return (d.outcomes[0].results || []).filter(r => EncounterLogic.ENTRY_RESULTS.has(r.type));
+        return (d.outcomes[0].results || []).filter(EncounterLogic.landsWithStage);
     }
 
     static selectOutcome(outcomes) {
