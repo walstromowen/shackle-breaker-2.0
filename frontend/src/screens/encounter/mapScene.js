@@ -33,7 +33,8 @@ export class MapScene {
             cast: definition.cast && Object.fromEntries(Object.entries(definition.cast).filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a) },
             hero: at,
             trail: host.shared ? [] : host.followers.map((f) => ({ col: Math.round(f.x / T), row: Math.round(f.y / T), dir: f.direction })),
-            met: there ? this.known(there) : this.gone(host, context),
+            // (what walks about is not on the same tile on every player's screen: in a shared encounter it stands where it was on the leader's)
+            met: there ? { ...this.known(there), ...(host.shared && Number.isFinite(context.col) ? { col: context.col, row: context.row } : {}) } : this.gone(host, context),
             find: (ids) => this.near(world, ids, at), emit: (e, d) => events.emit(e, d),
         });
         this.cam = { x: p.x, y: p.y }; this.clock = 0; this.stageKey = null; this.drawn = new Map(); this.party = [];
@@ -96,6 +97,7 @@ export class MapScene {
     /** `stage` is on screen, for `dt` more seconds; `party`: the characters shown, the one who acts first; `low`: how much of the glass is up, 0..1 */
     update(dt, stageKey, stage, party, { low = 1, said = true } = {}) {
         this.party = party; this.clock += dt;
+        if (this.host.shared) this.staging.join(party.length - 1);   // (the other players' characters; one let in later takes a place too)
         if (stageKey !== this.stageKey) { this.stageKey = stageKey; this.staging.open(stageKey, stage); }
         this.staging.update(dt, said);
         this.take(); this.veil(dt);

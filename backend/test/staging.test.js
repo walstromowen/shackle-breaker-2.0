@@ -86,3 +86,20 @@ test("a cue timed from the words waits for them; and the party goes on from wher
     assert.equal(s.ended(), null);
     run(s, 4); assert.deepEqual(s.ended(), { col: 8, row: 10, dir: 'LEFT' });
 });
+
+test("a shared encounter: the other players' characters stand beside the one it is about, in the same places on every screen, and one let in later joins them", () => {
+    const a = scene({ bear: { met: true } }), b = scene({ bear: { met: true } }), at = (s) => [...s.actors.values()].filter((x) => x.party).map((x) => [x.name, x.col, x.row, x.dir]);
+    a.join(2); b.join(1); b.join(2); b.join(2);
+    assert.equal(at(a).length, 2);
+    assert.deepEqual(at(a), at(b));
+    const cells = [...a.actors.values()].map((x) => `${x.col},${x.row}`);
+    assert.equal(new Set(cells).size, cells.length, 'nobody stands on anybody');
+    for (const [, c, , dir] of at(a)) { assert.ok(c <= 10, 'not between them and the bear'); assert.equal(dir, 'RIGHT', 'they face it too'); }
+});
+
+test('an encounter on the map keeps its attributes on screen all through it, and draws every player in it', () => {
+    const src = (f) => fs.readFileSync(new URL(`../../frontend/src/screens/encounter/${f}.js`, import.meta.url), 'utf8');
+    assert.match(src('encounterRenderer'), /this\._foot = scene \? ease1\(this\._foot \|\| 0, scene\.map \? 1 : 0, 5\) : 1;/);
+    assert.match(src('encounterRenderer'), /this\.drawAttributes\(ctx, ui, party\[0\], sceneAlpha \* this\._foot, attrCells\)/);
+    assert.match(src('mapScene'), /if \(this\.host\.shared\) this\.staging\.join\(party\.length - 1\);/);
+});

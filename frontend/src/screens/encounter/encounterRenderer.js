@@ -102,6 +102,7 @@ export class EncounterRenderer {
         const ui = new CanvasUI(ctx);
         const now = Date.now() / 1000;
         const dt = Math.min(0.1, now - (this._drawnAt || now));
+        if (now - (this._drawnAt || 0) > 0.5) this._foot = 0;   // (another encounter: its attributes come in anew)
         this._drawnAt = now;
 
         // The one lit element: what the mouse is over, or the keyboard cursor (DECISION_n / BTN_ROLL)
@@ -140,6 +141,7 @@ export class EncounterRenderer {
         const talk = this.talkers(scene, scene && scene.speaks ? { left: state.leftInfo || (scene.close ? null : 'player'), right: imageInfo } : {}, dt);
         const deciding = scene && scene.map ? glass * (hasChoices && (decisions.length > 1 || decisions[0].type === 'skill_check') ? 1 : 0) : 0;   // the player has a choice to make: how they are, what they have
         this._deciding = ease1(this._deciding || 0, deciding, 6);
+        this._foot = scene ? ease1(this._foot || 0, scene.map ? 1 : 0, 5) : 1;   // the attributes stay along the foot of every encounter, but not of the prologue's march
         const bandShare = this._bandShare = scene ? ease1(this._bandShare || 0, text ? 1 : choicesAlpha * 0.62, 5) : 1;
         const heroShare = scene ? 0 : this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
         // --- The place, with its weather, and the two figures facing each other on it ---
@@ -178,6 +180,7 @@ export class EncounterRenderer {
         if (emberAlpha > 0 && !scene) this.drawEmbers(ctx, now, 0, CANVAS_WIDTH, CANVAS_HEIGHT, emberAlpha, tone.ember);
 
         if (sceneAlpha > 0) {
+            if (scene && this._foot * (1 - bandShare) > 0.01) this.drawFootShade(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha * this._foot * (1 - bandShare));   // (no words, no glass: the map lies right behind them)
             if (bandShare > 0.01) this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha * bandShare, glass, lift);
             if (party[0] && heroShare > 0 && !scene) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha * heroShare);
             else if (party[0] && this._deciding > 0.01) this.drawHeroPlate(ctx, ui, party[0], transition, currency, this._deciding);
@@ -195,7 +198,7 @@ export class EncounterRenderer {
         if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party, wayCells });
 
         // --- The foot: the hero's attributes, and the way to skip ---
-        if (sceneAlpha > 0 && party[0] && (!scene || this._deciding > 0.01)) this.drawAttributes(ctx, ui, party[0], scene ? this._deciding : sceneAlpha, attrCells);
+        if (party[0] && sceneAlpha * this._foot > 0.01) this.drawAttributes(ctx, ui, party[0], sceneAlpha * this._foot, attrCells);
 
         // Skipping is a deliberate act: hold the button / Enter / Space. (The skill-check popup has its own prompt.)
         if (canSkip && !rolling) this.drawHoldPrompt(ctx, CANVAS_WIDTH - 64, FOOT.y + 58, 'right', holdProgress, hintPulse, 1);
@@ -304,6 +307,18 @@ export class EncounterRenderer {
             ctx.fillStyle = line;
             ctx.fillRect(CHOICES.x, CHOICES.y - 24, 1.5, CHOICES.h + 36);
         }
+        ctx.restore();
+    }
+
+    /** A shade along the foot of the map, for the attributes to be read on while nobody speaks and nothing is asked. */
+    drawFootShade(ctx, w, h, alpha) {
+        const y = FOOT.y - 70, shade = ctx.createLinearGradient(0, y, 0, FOOT.y + 10);
+        shade.addColorStop(0, 'rgba(8, 9, 13, 0)');
+        shade.addColorStop(1, 'rgba(8, 9, 13, 0.82)');
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, y, w, h - y);
         ctx.restore();
     }
 

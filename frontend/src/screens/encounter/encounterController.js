@@ -1660,7 +1660,7 @@ export class EncounterController extends BaseController {
   /** the people of it on the map (mapScene.js), at the stage on screen: the one who acts, then who walks with them */
   _runMap(dt) {
     const stage = this.model.getCurrentStage(), key = `${this.model.instanceId}:${this.model.currentStageId}`, first = EncounterLogic.rollerEntity(), gone = this._betrayer();
-    const others = this.mp ? this._companions().map((c) => c.entity) : this.map.host.lineup().filter((m) => m !== first && m !== gone);
+    const others = this.mp ? this._companions().map((c) => c.entity).filter((m) => m.hp > 0) : this.map.host.lineup().filter((m) => m !== first && m !== gone);
     if (key !== this.map.stageKey && stage && stage.effect === 'jolt') this.map.staging.jolt = 0.5;
     this.map.update(dt, key, stage, [first, ...others].filter(Boolean), { said: !this._currentText() || this.textTimer >= textEndTimer(this._currentText()) });
   }

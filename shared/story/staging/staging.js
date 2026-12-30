@@ -44,6 +44,8 @@ export const dirTo = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT
 const key = (c, r) => `${c},${r}`;
 const step = (v, to, by) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 
+const BESIDE = [[-1, 1], [-1, -1], [-1, 0], [-2, 0]];   // where the others of a shared encounter stand, [ahead, side] of the one it is about
+
 export class Staging {
     /** `world`: { canMove(c, r, nc, nr, dir) }; `hero`: { col, row, dir }; `trail`: where the party behind the hero stands, [{ col, row, dir }];
      *  `met`: the thing on the map that began it, or null: { col, row, w, sprite, frame, facing } (sprite: a character); `emit(event, data)` for its sounds */
@@ -77,6 +79,14 @@ export class Staging {
         return full;
     }
     get(name) { return this.actors.get(name); }
+    /** `n` people stand with the hero: whoever is not here yet takes a place beside or behind them (a shared encounter: the other players' characters, who come
+     *  from wherever they were on their own screens, and stand in the same places on every one) */
+    join(n) {
+        for (let i = 1; i <= n; i++) if (!this.actors.has(`party${i}`)) {
+            const at = this.place(BESIDE[(i - 1) % BESIDE.length]);
+            this.add(`party${i}`, { col: at.col, row: at.row, dir: this.get('hero').dir, party: i });
+        }
+    }
 
     /** the tile at [ahead, side] of where the hero stood */
     spot(p) {
