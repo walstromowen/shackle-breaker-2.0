@@ -187,3 +187,15 @@ test('Osric has one portrait, and the mad of the prologue speak of HIM', () => {
     const said = Object.values(encounterDefinitions.prologue.stages).map((s) => s.text).join(' ');
     assert.ok(!/magic say/i.test(said)); assert.match(said, /HE say do not worry! .*HE say must be done!/);
 });
+
+test('the disturbing sight: he is overpowered, not stoned from afar, and has something to say about every failed try at him', () => {
+    const { stages } = encounterDefinitions.a_disturbing_sight, text = JSON.stringify(stages);
+    assert.ok(!/"throw"|\brock\b/i.test(text));
+    const tries = stages.discovery.decisions.filter((d) => d.type === 'skill_check'), at = (outcomes) => outcomes.map((o) => o.results.find((r) => r.type === 'ADVANCE_STAGE').payload.stageId);
+    assert.equal(tries.length, 3);
+    for (const id of [...tries.flatMap((d) => at(d.failureOutcomes)), 'enraged_lunatic']) assert.match(stages[id].text, /"[^"]+"/, `${id}: he speaks`);
+    for (const id of at([...tries[1].successOutcomes, ...tries[1].failureOutcomes])) {
+        assert.deepEqual(stages[id].play[0], [0, 'hero', 'walk', 'man'], `${id}: up to him`);
+        assert.ok(stages[id].play.every((c) => !(c[1] === 'hero' && c[2] === 'back')), `${id}: never backwards`);
+    }
+});

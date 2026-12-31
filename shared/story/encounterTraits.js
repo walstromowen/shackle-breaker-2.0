@@ -13,7 +13,7 @@
 export const ENCOUNTER_TRAITS = {
     // ---- good ----
     'a_disturbing_sight.a_quiet_end':     [['stealthy', 0.25, 'a kill he never heard coming']],
-    'a_disturbing_sight.a_lucky_strike':  [['deadeye', 0.25, 'one stone, one throw']],
+    'a_disturbing_sight.a_lucky_strike':  [['brawler', 0.25, 'took a man down with bare hands']],
     'a_disturbing_sight.pleased_the_magic': [['inquisitive', 0.2, '"Magic like you!"']],
     'wild_hunt.successful_hunt':          [['perfectionist', 0.2, 'a perfect shot']],
     'wild_hunt.boss_revealed':            [['stealthy', 0.2, 'stayed hidden while the horror fed']],

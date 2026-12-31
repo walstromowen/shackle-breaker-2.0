@@ -55,7 +55,7 @@ export const aDisturbingSight = {
                     ]
                 },
                 {
-                    text: "[STR] Throw a heavy rock at his head.",
+                    text: "[STR] Overpower him.",
                     type: "skill_check",
                     attribute: "strength",
                     threshold: 12,
@@ -145,9 +145,9 @@ export const aDisturbingSight = {
             tone: "blood",
             image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "",
+            text: "The stranger is startled by your clumsy approach. He shrieks and draws his weapon! \"Hee hee! Found you! Magic say open you up!\"",
             scene: { hold: 1.8, auto: true },
-            play: [[0, "hero", "sfx", "twigSnap", 0.7], [0.4, "man", "look", "hero"], [0.4, "man", "mark", "!"], [0.5, "man", "sfx", "madmanCry", 1], [1, "man", "run", "hero"]],
+            play: [[0, "hero", "sfx", "twigSnap", 0.7], [0.4, "man", "look", "hero"], [0.4, "man", "mark", "!"], [0.6, "man", "sfx", "madmanCry", 0.6], ["+0", "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",
@@ -162,9 +162,9 @@ export const aDisturbingSight = {
             effect: "blood",
             image: { col: 2, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "",
+            text: "You plunge a dagger into the side of the stranger, leaving him bleeding profusely! He survives the blow and sends a howl into the air, alerting others nearby! \"Alone? Hahaha! Never alone! Magic always listening!\"",
             scene: { hold: 3.4, auto: true },
-            play: [[0, "hero", "walk", "man"], [0.4, "hero", "hop"], [0.5, "hero", "sfx", "quickStabSfx", 0.9], [0.6, "man", "shake", 1.2], [0.8, "man", "look", "hero"], [1, "man", "mark", "anger"], [1, "man", "sfx", "madmanCry", 1], [1.6, "hero", "back", [-2, 0]], [2, "pack1", "come", [8, -3], "hero"], [2.3, "pack2", "come", [8, 3], "hero"], [2.4, "hero", "mark", "!"]],
+            play: [[0, "hero", "walk", "man"], [0.4, "hero", "hop"], [0.5, "hero", "sfx", "quickStabSfx", 0.9], [0.6, "man", "shake", 1.2], [0.8, "man", "look", "hero"], [1, "man", "mark", "anger"], [1, "man", "sfx", "madmanCry", 0.7], ["+0", "pack1", "come", [8, -3], "hero"], ["+0.3", "pack2", "come", [8, 3], "hero"], ["+0.4", "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Brace for the ambush!",
@@ -192,7 +192,7 @@ export const aDisturbingSight = {
             image: { col: 1, row: 2 },
             text: "",
             scene: { hold: 3.6, auto: true },
-            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", "man"], [1.6, "man", "sfx", "rockThud", 1], [1.6, "man", "fall"], [1.6, "camera", "jolt"], [2.6, "hero", "walk", "man"]],
+            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.1, "man", "sfx", "bodyDrop", 1], [2.1, "man", "fall"], [2.1, "camera", "jolt"], [3, "hero", "look", "man"]],
             decisions: [
                 {
                     text: "Check his pockets.",
@@ -217,9 +217,9 @@ export const aDisturbingSight = {
             tone: "blood",
             image: { col: 2, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "",
+            text: "\"No hear magic!\" \"Me hurt you now!\"",
             scene: { hold: 3.4, auto: true },
-            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", "man"], [1.6, "man", "sfx", "rockThud", 1], [1.6, "man", "shake", 0.6], [2.2, "man", "look", "hero"], [2.2, "man", "mark", "anger"], [2.3, "man", "sfx", "madmanCry", 1], [2.7, "man", "run", "hero"]],
+            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.2, "man", "mark", "anger"], ["+0", "man", "sfx", "madmanCry", 1], ["+0", "man", "hop"], ["+0.2", "camera", "jolt"]],
             decisions: [
                 {
                     text: "Draw your weapon!",
@@ -233,9 +233,9 @@ export const aDisturbingSight = {
             tone: "blood",
             image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "",
+            text: "\"Hahaha! Magic no like you!\" \"So me no like neither!\"",
             scene: { hold: 3.6, auto: true },
-            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", [7, -1]], [2.4, "man", "look", "hero"], [2.4, "man", "mark", "!"], [2.5, "man", "sfx", "madmanCry", 1], [2.9, "man", "run", "hero"]],
+            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.2, "man", "hop"], [2.2, "hero", "mark", "!"], ["+0", "man", "sfx", "madmanCry", 1], ["+0", "man", "hop"], ["+0.2", "camera", "jolt"]],
             decisions: [
                 {
                     text: "Fight for your life!",
@@ -246,9 +246,9 @@ export const aDisturbingSight = {
         unnoticed_blunder: {
             displayText: "A Disturbing Sight",
             image: { col: 0, row: 1 },
-            text: "",
+            text: "\"Eyes down, eyes down! Hee hee!\" \"No help. Magic see you anyway.\"",
             scene: { hold: 3.6, auto: true },
-            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", [4, 3]], [2, "man", "sfx", "rockThud", 0.4], [2.3, "man", "shake", 0.7], [2.4, "hero", "mark", "..."], [3, "hero", "walk", "man"]],
+            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.2, "hero", "mark", "..."], [2.6, "man", "look", "away"], [3, "man", "shake", 1], ["+0", "man", "shake", 0.7]],
             decisions: [
                 {
                     text: "Reassess the situation.",
@@ -259,15 +259,15 @@ export const aDisturbingSight = {
         unintended_targets: {
             displayText: "Combat",
             tone: "blood",
-            image: { col: 3, row: 1 },
+            image: { col: 1, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "",
+            text: "\"Shhh! Magic tell me where we go!\"",
             scene: { hold: 4, auto: true },
-            play: [[0, "hero", "back", [-2, 0]], [1.2, "hero", "throw", [7, -3]], [2.1, "wolf1", "sfx", "twigSnap", 0.8], [2.6, "wolf1", "sfx", "wolfCry", 1], [2.6, "wolf1", "come", [8, -3], "hero"], [2.8, "wolf2", "come", [8, -2], "hero"], [2.8, "man", "run", "off"], [2.9, "hero", "mark", "!"]],
+            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.1, "wolf1", "sfx", "twigSnap", 0.8], [2.2, "man", "look", "away"], [2.2, "man", "mark", "!"], ["+0", "wolf1", "sfx", "wolfCry", 1], ["+0", "wolf1", "come", [8, -3], "hero"], ["+0.2", "wolf2", "come", [8, -2], "hero"], ["+0.2", "man", "run", "off"], ["+0.4", "hero", "mark", "!"]],
             decisions: [
                 {
                     text: "Prepare for a fierce fight!",
-                    outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { tableId: "plains_battles_day", difficulty: "hard" } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "plains_battles_day", difficulty: "hard" } }] }]
                 }
             ]
         },
@@ -300,9 +300,9 @@ export const aDisturbingSight = {
             tone: "blood",
             image: { col: 1, row: 1 },
             bgm: "plainsBattleBgm",
-            text: "",
+            text: "The stranger stops, looks you dead in the eyes, and bursts into laughter that is far too loud. He draws a rusted blade! \"New one! Hee hee! New one hears it too, yes? The whispers?\"",
             scene: { hold: 3.2, auto: true },
-            play: [[0.2, "man", "look", "hero"], [0.8, "man", "shake", 1.6], [0.8, "man", "sfx", "madmanCry", 1], [0.8, "man", "mark", "note"], [2.4, "man", "sfx", "unsheathSwordSfx", 0.6], [2.5, "man", "run", "hero"]],
+            play: [[0.2, "man", "look", "hero"], [0.8, "man", "shake", 1.6], [0.8, "man", "sfx", "madmanCry", 0.6], [0.8, "man", "mark", "note"], [2.4, "man", "sfx", "unsheathSwordSfx", 0.6], ["+0", "man", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",
