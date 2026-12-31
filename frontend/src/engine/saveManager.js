@@ -21,6 +21,7 @@ import { Covenants } from '../../../shared/story/covenants.js';
 import { retireQuests } from '../../../shared/story/questSystem.js';
 import { EntityModel } from '../../../shared/characters/entityModel.js';
 import { ItemFactory } from '../../../shared/items/itemFactory.js';
+import { InventorySystem } from '../../../shared/items/inventorySystem.js';
 import { StatusEffectFactory } from '../../../shared/abilities/statusEffectFactory.js';
 import { WeatherFactory } from '../../../shared/world/weatherFactory.js';
 
@@ -451,7 +452,7 @@ export const SaveManager = {
         const data = this.validateAndMigrate(save);
 
         const members = data.party.members.map(hydrateEntity);
-        const inventory = (data.party.inventory || []).map(hydrateItem).filter(Boolean);
+        const inventory = InventorySystem.mergeStacks((data.party.inventory || []).map(hydrateItem).filter(Boolean));
         const weather = hydrateWeather(data.world && data.world.weather);
 
         // ---- commit -----------------------------------------------------------------------------------------------------

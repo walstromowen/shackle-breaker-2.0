@@ -13,6 +13,9 @@ const MAGIC_TYPES = ['fire', 'ice', 'lightning', 'water', 'earth', 'wind', 'ligh
 const perMagicType = (n) => Object.fromEntries(MAGIC_TYPES.map(t => [t, n]));
 const perPhysType = (n) => ({ blunt: n, slash: n, pierce: n });
 
+/** how many of anything that stacks one stack holds */
+export const MAX_STACK = 999;
+
 export const ItemDefinitions = {
   // --- WEAPONS ---
   "wooden_club": {
@@ -479,7 +482,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_fire",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "fire",
       maxRank: 5,
@@ -500,7 +503,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_water",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "water",
       maxRank: 5,
@@ -521,7 +524,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_earth",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "earth",
       maxRank: 5,
@@ -542,7 +545,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_lightning",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "lightning",
       maxRank: 5,
@@ -563,7 +566,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_ice",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "ice",
       maxRank: 5,
@@ -584,7 +587,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_wind",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "wind",
       maxRank: 5,
@@ -605,7 +608,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_arcane",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "arcane",
       maxRank: 5,
@@ -626,7 +629,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_light",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "light",
       maxRank: 5,
@@ -647,7 +650,7 @@ export const ItemDefinitions = {
     useAbility: "read_insight_dark",
     usability: ["overworld"],
     stackable: true,
-    maxStack: 10,
+    maxStack: MAX_STACK,
     insight: {
       element: "dark",
       maxRank: 5,
@@ -1612,7 +1615,7 @@ export const ItemDefinitions = {
     value: 5,
     icon: { col: 0, row: 1 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "hard_wood": {
     id: "hard_wood",
@@ -1622,7 +1625,7 @@ export const ItemDefinitions = {
     value: 10,
     icon: { col: 1, row: 1 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "stone": {
     id: "stone",
@@ -1632,7 +1635,7 @@ export const ItemDefinitions = {
     value: 3,
     icon: { col: 5, row: 2 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "flint": {
     id: "flint",
@@ -1642,7 +1645,7 @@ export const ItemDefinitions = {
     value: 5,
     icon: { col: 2, row: 1 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "bone": {
     id: "bone",
@@ -1652,7 +1655,7 @@ export const ItemDefinitions = {
     value: 4,
     icon: { col: 2, row: 2 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "sand": {
     id: "sand",
@@ -1662,7 +1665,7 @@ export const ItemDefinitions = {
     value: 2,
     icon: { col: 1, row: 2 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "leather": {
     id: "leather",
@@ -1672,7 +1675,7 @@ export const ItemDefinitions = {
     value: 12,
     icon: { col: 3, row: 0 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "fur": {
     id: "fur",
@@ -1682,7 +1685,7 @@ export const ItemDefinitions = {
     value: 7,
     icon: { col: 3, row: 1 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "cotton": {
     id: "cotton",
@@ -1692,7 +1695,7 @@ export const ItemDefinitions = {
     value: 5,
     icon: { col: 4, row: 0 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "linen": {
     id: "linen",
@@ -1702,7 +1705,7 @@ export const ItemDefinitions = {
     value: 10,
     icon: { col: 4, row: 1 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "wheat": {
     id: "wheat",
@@ -1712,7 +1715,7 @@ export const ItemDefinitions = {
     value: 4,
     icon: { col: 3, row: 2 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "salt": {
     id: "salt",
@@ -1722,7 +1725,7 @@ export const ItemDefinitions = {
     value: 6,
     icon: { col: 4, row: 2 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "coal": {
     id: "coal",
@@ -1732,7 +1735,7 @@ export const ItemDefinitions = {
     value: 7,
     icon: { col: 2, row: 0 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "iron_ore": {
     id: "iron_ore",
@@ -1742,7 +1745,7 @@ export const ItemDefinitions = {
     value: 12,
     icon: { col: 5, row: 0 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "iron_ingot": {
     id: "iron_ingot",
@@ -1752,7 +1755,7 @@ export const ItemDefinitions = {
     value: 30,
     icon: { col: 5, row: 1 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "copper_ore": {
     id: "copper_ore",
@@ -1762,7 +1765,7 @@ export const ItemDefinitions = {
     value: 6,
     icon: { col: 6, row: 0 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "tin_ore": {
     id: "tin_ore",
@@ -1772,7 +1775,7 @@ export const ItemDefinitions = {
     value: 6,
     icon: { col: 7, row: 0 },            // was (3,2), the wheat sheaf
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "copper_ingot": {
     id: "copper_ingot",
@@ -1782,7 +1785,7 @@ export const ItemDefinitions = {
     value: 16,
     icon: { col: 6, row: 1 },            // was (5,2), the grey stone
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "bronze_ingot": {
     id: "bronze_ingot",
@@ -1792,7 +1795,7 @@ export const ItemDefinitions = {
     value: 32,
     icon: { col: 9, row: 1 },            // was (6,2), an empty cell. The sprite was also cut across cells 9/10: fixed in materials.png
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   // Iron worked hot with coal until it takes the carbon: harder and keeps an edge. Weapons need it for their last two upgrades.
   "steel_ingot": {
@@ -1803,7 +1806,7 @@ export const ItemDefinitions = {
     value: 75,
     icon: { col: 7, row: 1 },            // the dark blue-grey ingot on materials.png, unused until now
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
   "meteorite": {
     id: "meteorite",
@@ -1858,7 +1861,7 @@ export const ItemDefinitions = {
     value: 3,
     icon: { col: 0, row: 3 },
     stackable: true,
-    maxStack: 99
+    maxStack: MAX_STACK
   },
 
   // --- CONSUMABLES ---
@@ -1872,7 +1875,7 @@ export const ItemDefinitions = {
     useAbility: "minor_heal",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "invigorating_herb": {
     id: "invigorating_herb",
@@ -1884,7 +1887,7 @@ export const ItemDefinitions = {
     useAbility: "minor_recover",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "illuminating_herb": {
     id: "illuminating_herb",
@@ -1896,7 +1899,7 @@ export const ItemDefinitions = {
     useAbility: "minor_channel",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "kurtus_brew": {
     id: "brew_of_madness",
@@ -1906,7 +1909,7 @@ export const ItemDefinitions = {
     description: "Smells like ozone and bad decisions. Drops you to 1 HP. In a fight it leaves you Enraged: physical attack +50% for 10 turns. Drunk outside one, you forget the trait you gained last, good or bad.",
     icon: { col: 11, row: 1 },   // a sealed bottle of strange ale (its own cell: it used to borrow the invigorating tonic's jar)
     stackable: true,
-    maxStack: 20   // bottles pile up in one slot (without a maxStack every bottle took a slot of its own)
+    maxStack: MAX_STACK   // bottles pile up in one slot (without a maxStack every bottle took a slot of its own)
   },
   // Shmindolyn's Draught (Shmindolyn: a legend of the story, docs/story.md), a physician's rarest tincture: the drinker forgets the Insight rank they learned
   // last, and the corruption it cost them eases (AbilitySystem._world_forget_insight). Found in the ruined carriage on the plains (story/encounters/ruinedCarriage.js).
@@ -1922,7 +1925,7 @@ export const ItemDefinitions = {
     useAbility: "shmindolyns_draught",
     usability: ['overworld'],
     stackable: true,
-    maxStack: 5
+    maxStack: MAX_STACK
   },
   "healing_tonic": {
     id: "healing_tonic",
@@ -1934,7 +1937,7 @@ export const ItemDefinitions = {
     useAbility: "moderate_heal",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "invigorating_tonic": {
     id: "invigorating_tonic",
@@ -1946,7 +1949,7 @@ export const ItemDefinitions = {
     useAbility: "moderate_recover",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "illuminating_tonic": {
     id: "illuminating_tonic",
@@ -1958,7 +1961,7 @@ export const ItemDefinitions = {
     useAbility: "moderate_channel",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
 
   // --- Status cures: each removes ONE status from the character it is used on (and is only spent if there was something to cure). Icons: consumables sheet cells (7,1) (8,1) (9,1).
@@ -1972,7 +1975,7 @@ export const ItemDefinitions = {
     useAbility: "item_bandage",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "antidote": {
     id: "antidote",
@@ -1984,7 +1987,7 @@ export const ItemDefinitions = {
     useAbility: "item_antidote",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "aloe": {
     id: "aloe",
@@ -1996,7 +1999,7 @@ export const ItemDefinitions = {
     useAbility: "item_aloe",
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
 
   // Key item: has no use ability, so it can't be used from a menu. Encounters check for it (has_item) and consume it (REMOVE_ITEM).
@@ -2010,7 +2013,7 @@ export const ItemDefinitions = {
     icon: { col: 6, row: 0 },
     usability: [],
     stackable: true,
-    maxStack: 10
+    maxStack: MAX_STACK
   },
   // QUEST ITEM, same pattern as the small iron key: no useAbility and nothing to use, so it just sits in the bag until an encounter asks for it
   // ({ type: "has_item", itemId: "large_iron_key" } as a condition, REMOVE_ITEM to spend it).
@@ -2023,7 +2026,7 @@ export const ItemDefinitions = {
     icon: { col: 6, row: 1 },            // consumables.png
     usability: [],
     stackable: true,
-    maxStack: 10
+    maxStack: MAX_STACK
   },
   "torch": {
     id: "torch",
@@ -2035,7 +2038,7 @@ export const ItemDefinitions = {
     useAbility: "torchlight",            // what makes it usable from the item menu AND placeable on the hotbar (the light itself is defined by that ability)
     usability: ['overworld'],
     stackable: true,
-    maxStack: 10
+    maxStack: MAX_STACK
   },
   "escape_rope": {
     id: "escape_rope",
@@ -2047,7 +2050,7 @@ export const ItemDefinitions = {
     useAbility: "escape_rope",           // usable from the item menu AND placeable on the hotbar (the effect is defined by that ability)
     usability: ['overworld'],
     stackable: true,
-    maxStack: 10
+    maxStack: MAX_STACK
   },
   "interior_map": {
     id: "interior_map",
@@ -2059,7 +2062,7 @@ export const ItemDefinitions = {
     useAbility: "read_interior_map",     // usable from the item menu AND placeable on the hotbar (the effect is defined by that ability)
     usability: ['overworld'],
     stackable: true,
-    maxStack: 10
+    maxStack: MAX_STACK
   },
   "bedroll": {
     id: "bedroll",
@@ -2071,7 +2074,7 @@ export const ItemDefinitions = {
     useAbility: "use_bedroll",           // fades out and moves the clock twelve hours (the hours are in that ability); no encounter
     usability: ['overworld'],
     stackable: true,
-    maxStack: 10
+    maxStack: MAX_STACK
   },
 
   "waypoint": {
@@ -2084,7 +2087,7 @@ export const ItemDefinitions = {
     useAbility: "place_waypoint",        // usable from the item menu AND placeable on the hotbar (the effect is defined by that ability)
     usability: ['overworld'],
     stackable: true,
-    maxStack: 10
+    maxStack: MAX_STACK
   },
 
   // --- COMBAT ITEMS (thrown or set in a fight; each spends one when used) ---
@@ -2099,7 +2102,7 @@ export const ItemDefinitions = {
     useAbility: "item_throwing_knife",
     usability: ['battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "poison_throwing_knife": {
     id: "poison_throwing_knife",
@@ -2111,7 +2114,7 @@ export const ItemDefinitions = {
     useAbility: "item_poison_knife",
     usability: ['battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
   "bear_trap": {
     id: "bear_trap",
@@ -2123,7 +2126,7 @@ export const ItemDefinitions = {
     useAbility: "item_bear_trap",        // usable from the item menu, in battle, and from the hotbar
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 10
+    maxStack: MAX_STACK
   },
   "smoke_bomb": {
     id: "smoke_bomb",
@@ -2135,7 +2138,7 @@ export const ItemDefinitions = {
     useAbility: "item_smoke_bomb",       // usable in battle, from the item menu and from the hotbar (the overworld effect is in that ability)
     usability: ['overworld', 'battle'],
     stackable: true,
-    maxStack: 20
+    maxStack: MAX_STACK
   },
 
   // --- RARE ACCESSORIES ---
@@ -2258,37 +2261,37 @@ export const ItemDefinitions = {
   // the weapons sheet from column 9 (tools/art/ammoIcons.py, PixelLab). Balance: bodkins are the most damage; fire and frost a little less
   // pierce and a blow of their own (flat armour eats a small one: it has to be worth something after it), and a status.
   "hunting_arrows": {
-    id: "hunting_arrows", name: "Hunting Arrows", slot: "ammo", type: "ammo", rarity: "common", stackable: true, maxStack: 50,
+    id: "hunting_arrows", name: "Hunting Arrows", slot: "ammo", type: "ammo", rarity: "common", stackable: true, maxStack: MAX_STACK,
     description: "Straight ash shafts with plain iron points, fletched with goose feathers. Better made than whatever was to hand. Loose Arrow: a little harder and truer. One is spent each shot.",
     value: 30, icon: { col: 9, row: 1 },
     ammo: { power: 0.15, accuracy: 0.02, battleMessage: "{user} looses a hunting arrow at {target}!" }
   },
   "broadhead_arrows": {
-    id: "broadhead_arrows", name: "Broadhead Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
+    id: "broadhead_arrows", name: "Broadhead Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: MAX_STACK,
     description: "Wide, barbed steel heads that open a wound and keep it open. Loose Arrow: a little harder, and often leaves the target bleeding. One is spent each shot.",
     value: 60, icon: { col: 10, row: 1 },
     ammo: { power: 0.1, statusEffects: [{ id: "bleed", chance: 0.35, duration: 3 }], battleMessage: "{user} looses a broadhead arrow at {target}!" }
   },
   "bodkin_arrows": {
-    id: "bodkin_arrows", name: "Bodkin Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
+    id: "bodkin_arrows", name: "Bodkin Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: MAX_STACK,
     description: "Long, narrow steel points made to punch through mail. Loose Arrow: hits much harder. One is spent each shot.",
     value: 70, icon: { col: 11, row: 1 },
     ammo: { power: 0.25, battleMessage: "{user} looses a bodkin arrow at {target}!" }
   },
   "fire_arrows": {
-    id: "fire_arrows", name: "Fire Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
+    id: "fire_arrows", name: "Fire Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: MAX_STACK,
     description: "Heads wrapped in pitch-soaked cloth, lit as they are nocked. Loose Arrow: the flames burn as well, and may set the target alight. One is spent each shot.",
     value: 90, icon: { col: 12, row: 1 },
     ammo: { power: -0.1, extra: [{ damageType: "fire", attackType: "pierce", power: 0.35 }], statusEffects: [{ id: "burn", chance: 0.3, duration: 3 }], battleMessage: "{user} looses a burning arrow at {target}!" }
   },
   "venom_arrows": {
-    id: "venom_arrows", name: "Venom Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: 50,
+    id: "venom_arrows", name: "Venom Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: MAX_STACK,
     description: "Iron points dipped in a green venom that never quite dries. Loose Arrow: often poisons the target. One is spent each shot.",
     value: 80, icon: { col: 13, row: 1 },
     ammo: { statusEffects: [{ id: "poison", chance: 0.45, duration: 3 }], battleMessage: "{user} looses a venomed arrow at {target}!" }
   },
   "frost_arrows": {
-    id: "frost_arrows", name: "Frost Arrows", slot: "ammo", type: "ammo", rarity: "rare", stackable: true, maxStack: 50,
+    id: "frost_arrows", name: "Frost Arrows", slot: "ammo", type: "ammo", rarity: "rare", stackable: true, maxStack: MAX_STACK,
     description: "Points of pale blue ice that do not melt, rimed with frost. Loose Arrow: the cold bites as well, and may slow the target. One is spent each shot.",
     value: 110, icon: { col: 14, row: 1 },
     ammo: { power: -0.1, extra: [{ damageType: "ice", attackType: "pierce", power: 0.3 }], statusEffects: [{ id: "slowed", chance: 0.35, duration: 2 }], battleMessage: "{user} looses a frost arrow at {target}!" }

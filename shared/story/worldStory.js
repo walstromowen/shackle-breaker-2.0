@@ -67,3 +67,12 @@ export function setWorldFlag(id, state = gameState) {
     if (worldSync.onLocalChange) worldSync.onLocalChange(KEY(id), true);
     return first;
 }
+
+/** Takes a flag back (the console's /milestone remove: to play its scenes again), under its old name too. */
+export function clearWorldFlag(id, state = gameState) {
+    for (const f of [id, OLD_NAMES[id]].filter(Boolean)) {
+        if (state.world && state.world.changes) delete state.world.changes[KEY(f)];
+        if (Array.isArray(state.milestones)) state.milestones = state.milestones.filter(m => m !== f);
+        if (worldSync.onLocalChange) worldSync.onLocalChange(KEY(f), '__deleted__');
+    }
+}

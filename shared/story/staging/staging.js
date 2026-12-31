@@ -32,6 +32,7 @@
      glow   'r, g, b', seconds      a light about it
      sfx    id, volume              (the who is only a name: 'hero')
    and of the whole picture: ['camera', 'on', name | 'all'], ['camera', 'jolt'], ['screen', 'dark' | 'light', seconds, how dark 0..1].
+   Whoever comes at the hero (walks or runs to them) is faced by the hero, and by the party behind them, all the way, as soon as they stand still themselves.
    What a stage shows stays so in the next one. A stage left before its cues are done has them all done at once. */
 export const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
 const SPEED = { walk: 2.6, run: 5.4, back: 1.7 };             // tiles a second
@@ -54,6 +55,7 @@ export class Staging {
         this.world = world; this.emit = emit; this.met = met; this.cast = cast;
         const dx = met ? met.col + ((met.w || 1) - 1) / 2 - hero.col : DIRS[hero.dir || 'DOWN'][0], dy = met ? met.row - hero.row : DIRS[hero.dir || 'DOWN'][1];
         this.origin = { col: hero.col, row: hero.row }; this.from = from || this.origin;
+        this.faced = hero.dir || 'DOWN';
         this.ahead = dx || dy ? dirTo(dx, dy) : hero.dir || 'DOWN';
         this.actors = new Map(); this.flying = []; this.cues = []; this.later = []; this.t = 0; this.stage = null;
         this.focus = null; this.jolt = 0; this.dark = 0; this.darkTo = 0; this.darkRate = 1;
@@ -72,6 +74,9 @@ export class Staging {
             this.add(name, { col: at.col, row: at.row, wide: at.w || 1, sprite: c.sprite || (there && there.sprite) || undefined, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
                 dir: c.facing || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp });
         }
+        // nothing on the map began it (the one beaten in a fight speaks): the hero has turned to who is there
+        const there = !met && [...this.actors.values()].find((a) => a.found && !a.thing);
+        if (there) this.get('hero').dir = this.facing(this.get('hero'), there);
     }
 
     add(name, a) {
@@ -80,6 +85,8 @@ export class Staging {
         return full;
     }
     get(name) { return this.actors.get(name); }
+    /** the hero (`a`), or one behind them, keeps an eye on `name`, or on nobody */
+    watch(a, name) { if (a && (a.hero || a.party)) a.eye = name && name !== a.name ? name : null; }
     /** `n` people stand with the hero: whoever is not here yet takes a place beside or behind them (a shared encounter: the other players' characters, who come
      *  from wherever they were on their own screens, and stand in the same places on every one) */
     join(n) {
@@ -179,6 +186,8 @@ export class Staging {
             case 'walk': case 'run': case 'back':
                 this.settle(a); if (a.hero) this.backed = a1 === 'from';
                 a.path = this.way(a, a1); a.gait = verb; a.then = to ? a1 : null; a.leaving = a1 === 'off';
+                if (verb !== 'back') this.watch(a, null);
+                if (to && to.hero && verb !== 'back' && !a.party && a.path.length) for (const p of this.actors.values()) if (!p.eye || !this.actors.get(p.eye).path.length) this.watch(p, a.name);
                 if (a1 === 'off' && !a.path.length) a.alphaTo = 0;
                 break;
             case 'come': {
@@ -188,6 +197,7 @@ export class Staging {
                 break;
             }
             case 'look':
+                this.watch(a, to && !to.party && to.path.length ? a1 : null);
                 if (!a.path.length && a.dying < 0) a.dir = a1 === 'away' ? this.facing(a, this.get('hero'), -1) : DIRS[a1] ? a1 : to ? this.facing(a, to) : a.dir;
                 break;
             case 'hop': a.hop = 0.32; break;
@@ -248,7 +258,7 @@ export class Staging {
     }
     move(a, dt) {
         let left = dt * SPEED[a.gait || 'walk'];
-        if (!a.path.length) { a.state = 'idle'; a.idle += dt; return; }
+        if (!a.path.length) { const e = a.eye && this.actors.get(a.eye); if (e) a.dir = this.facing(a, e); a.state = 'idle'; a.idle += dt; return; }
         a.phase = (a.phase + left / STRIDE[a.gait]) % 1; a.state = a.gait === 'run' ? 'run' : 'walk';
         while (left > 0 && a.path.length) {
             const n = a.path[0], dx = n.col - a.x, dy = n.row - a.y, d = Math.hypot(dx, dy);
@@ -263,7 +273,7 @@ export class Staging {
     /** where the hero and those behind have ended up, or null where they stood all along: { col, row, dir, trail } */
     ended() {
         const h = this.get('hero'), at = (a) => { const n = a.path[a.path.length - 1] || a; return { col: Math.round(n.col), row: Math.round(n.row) }; }, now = at(h);
-        if (now.col === this.origin.col && now.row === this.origin.row) return null;
+        if (now.col === this.origin.col && now.row === this.origin.row && h.dir === this.faced) return null;
         return { ...now, dir: h.dir };
     }
 

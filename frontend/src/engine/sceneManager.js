@@ -206,6 +206,7 @@ export class SceneManager {
                 lockWorld: () => this.overworldController.devLockWorld(),
                 battleSetup: () => this.overworldController.devBattleSetup(),
                 teleport: (target) => this._devTeleport(target),
+                questTargets: () => this.overworldController.getQuestTargets(),
             },
             onOpen: () => this.input.reset(),
             onClose: () => this.input.reset(),

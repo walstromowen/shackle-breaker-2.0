@@ -22,7 +22,8 @@
    offer_again): the Amputators' wares for the act
    (COVENANTS.amputators.wares: act 1 a plain club and mace, act 2 on the Amputators' own armor set, sold nowhere else), and the Insight of
    Arcane, as many as the asker's rank allows (story/covenants.js INSIGHT_ALLOWANCE).
-   Garrick: g_meet .. g_3, then the fight (afterVictory amputator_garrick_fallen: his last clear moment, garrick_slain).
+   Garrick: crouched in the grass with his back to you, g_meet .. g_2b; in g_3 he gets up and comes over, then the fight (afterVictory
+   amputator_garrick_fallen: his last clear moment on his feet, then he falls: garrick_slain).
 
    How Osric talks: a Bloodborne hunter at the end of a long night. Courteous, weary, dry, a little unhinged at the edges; archaic now and then
    ("friend", "I'd wager", "mind the graves"); a hollow chuckle now and then ("Heh heh..."), at the wrong moments. Garrick: sing-song, wet-eyed, patient, wrong.
@@ -202,12 +203,12 @@ export const amputatorOsric = {
 const gStage = (text, decisions, extra = {}) => ({ displayText: "Surgeon Garrick", image: GARRICK_IMG, text, decisions, ...extra });
 const GARRICK_STAGES = {
     g_meet: gStage("A thin man crouches in the grass with his back to you, sawing. Not at wood. At his own forearm, slow and patient, just above a ring of old scars. He is humming. The humming turns into a laugh.",
-        next("g_2"), { sfx: "whispers", sfxVolume: 0.35, scene: { hold: 2.8, auto: true }, play: [[0, "garrick", "look", "away"], [0.3, "garrick", "shake", 0.7], [0.4, "garrick", "sfx", "stoneGrind", 0.4], [1.2, "garrick", "shake", 0.7], [1.3, "garrick", "sfx", "stoneGrind", 0.4], [2, "hero", "mark", "?"]] }),
+        next("g_2"), { sfx: "whispers", sfxVolume: 0.35, scene: { hold: 2.8, auto: true }, play: [[0, "garrick", "look", "away"], [0, "garrick", "sink", 11, 0.3], [0.3, "garrick", "shake", 0.7], [0.4, "garrick", "sfx", "stoneGrind", 0.4], [1.2, "garrick", "shake", 0.7], [1.3, "garrick", "sfx", "stoneGrind", 0.4], [2, "hero", "mark", "?"]] }),
     g_2: gStage("\"Osric sent you. Hah! Doctor Osric, Doctor Osric. Thinks I'm going shackled.\"",
-        next("g_2b"), { play: [[0, "garrick", "look", "away"], [0.2, "garrick", "mark", "!"]] }),
+        next("g_2b"), { play: [[0.2, "garrick", "mark", "!"]] }),
     g_2b: gStage("\"But listen. Listen! Can you hear it? The chain sings when you cut it. Every link, a little song.\"",
-        next("g_3"), { play: [[0, "garrick", "look", "UP"], [0.4, "garrick", "mark", "note"]] }),
-    // he turns round to face you, and the battle music starts with it (and plays on into the fight)
+        next("g_3"), { play: [[0.4, "garrick", "mark", "note"]] }),
+    // only now he gets up, turns round and comes over to you, and the battle music starts with it (and plays on into the fight)
     g_3: gStage("\"You've iron on you. Let me take it off, friend, I'm a surgeon. Only the hand. Hold still...\"",
         [{
             text: "Draw your weapon.",
@@ -216,14 +217,16 @@ const GARRICK_STAGES = {
                 bgm: FIGHT_BGM,   // an ordinary fight: the battle music of wherever he is
                 afterVictory: { encounterId: "amputator_garrick_fallen" }
             } }] }]
-        }, { text: "Back away.", outcomes: toStage("back_away") }], { bgm: FIGHT_BGM, scene: { hold: 0.6 }, play: [[0, "garrick", "look", "hero"], [0.2, "garrick", "mark", "!"], ["+0.5", "garrick", "walk", "hero"]] }),
+        }, { text: "Back away.", outcomes: toStage("back_away") }], { bgm: FIGHT_BGM, scene: { hold: 1.4 }, play: [[0, "garrick", "sink", 0, 0.5], [0.6, "garrick", "look", "hero"], [0.7, "garrick", "mark", "!"], [0.9, "garrick", "walk", "hero"]] }),
     back_away: backAway(GARRICK_IMG, "Surgeon Garrick"),
-    // after the fight
-    fallen: gStage("\"Tell Doctor Osric... the song was a lie. It was only screaming.\"",
+    // after the fight: he says it on his feet, and only then falls
+    fallen: gStage("\"Tell Doctor Osric... the song was a lie.\"", next("fallen_2"),
+        { bgm: "none", scene: { hold: 1, auto: true }, play: [[0, "garrick", "look", "hero"], [0, "hero", "look", "garrick"]] }),
+    fallen_2: gStage("He sags into the grass, and the saw slips from his fingers. Then he is still.",
         [{ text: "Leave him to the grass.", outcomes: end([
             { type: "GRANT_MILESTONE", payload: { id: "garrick_slain" } },
             { type: "REMOVE_STORY_NPC", payload: { objectId: "GARRICK_NPC" } }
-        ]) }], { bgm: "none", scene: { hold: 1 }, play: [[0, "garrick", "kneel"], [0.8, "garrick", "look", "hero"], ["+3", "garrick", "fall"]] })
+        ]) }], { scene: { hold: 1.4 }, play: [[0, "garrick", "fall"]] })
 };
 
 export const amputatorGarrick = {

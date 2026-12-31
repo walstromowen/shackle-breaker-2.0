@@ -41,7 +41,7 @@ const CSS = `
 export class DevConsole {
     /**
      * @param {object} options
-     * @param {object} options.host        passed to the commands (lockWorld, battleSetup: see shared/core/devCommands.js)
+     * @param {object} options.host        passed to the commands (lockWorld, battleSetup...: see shared/core/devCommands.js)
      * @param {function} [options.onOpen]  called when the box opens
      * @param {function} [options.onClose] called when it closes
      * @param {Document} [options.doc]     (for tests)
@@ -203,7 +203,7 @@ export class DevConsole {
         if (options.length === 0) return;
         const typed = line.slice(start);
         const common = options.reduce((a, b) => { let i = 0; while (i < a.length && i < b.length && a[i].toLowerCase() === b[i].toLowerCase()) i++; return a.slice(0, i); });
-        const word = options.length === 1 ? `${options[0]} ` : common;
+        const word = options.length === 1 && !options[0].endsWith('=') ? `${options[0]} ` : common;
         if (word.length >= typed.length) this.input.value = line.slice(0, start) + word;
         if (options.length > 1 && this._lastTab !== this.input.value) {
             this._lastTab = this.input.value;

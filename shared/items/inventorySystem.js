@@ -36,6 +36,20 @@ export const InventorySystem = {
         return added;
     },
 
+    /** A bag with its small stacks of the same thing put together (an older save's, from when a stack held fewer). The same items otherwise, in their order. */
+    mergeStacks(list) {
+        const out = [];
+        for (const item of list) {
+            if (item.stackable) for (const s of out) {
+                if (s.defId !== item.defId || s.qty >= s.maxStack || !item.qty) continue;
+                const n = Math.min(s.maxStack - s.qty, item.qty);
+                s.qty += n; item.qty -= n;
+            }
+            if (item.qty > 0) out.push(item);
+        }
+        return out;
+    },
+
     addItem(defId, amount = 1, extraState = null) {
         const inventory = gameState.party.inventory;
         const def = ItemDefinitions[defId];

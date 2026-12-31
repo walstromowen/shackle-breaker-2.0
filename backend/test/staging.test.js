@@ -73,6 +73,27 @@ test('someone walks up to another and stops beside them, facing them; nobody wal
     assert.equal(by(b, h), 1); assert.equal(b.dir, 'LEFT'); assert.equal(by(w, h), 1); assert.ok(by(w, b) >= 1); assert.ok(s.still);
 });
 
+test('the hero, and who is behind them, turn to whoever comes at them, and keep facing them', () => {
+    const s = scene({ bear: { met: true }, gang: { sprite: 'madmanSprite', at: [-6, 3], out: true } }, { trail: [{ col: 9, row: 10, dir: 'RIGHT' }] });
+    assert.equal(s.get('hero').dir, 'RIGHT');
+    s.open('a', { play: [[0, 'gang', 'come', [-6, 3], 'hero']] });
+    run(s, 0.4); assert.notEqual(s.get('hero').dir, 'RIGHT', 'turned before they are there');
+    run(s, 6); const h = s.get('hero'), g = s.get('gang'), p = s.get('party1');
+    assert.equal(h.dir, s.facing(h, g)); assert.equal(p.dir, s.facing(p, g));
+    s.open('b', { play: [[0, 'hero', 'look', 'bear']] }); run(s, 1); assert.equal(h.dir, 'RIGHT', 'unless they are told to look elsewhere');
+    // every encounter: once all have come, the hero looks at one of them
+    const wrong = [];
+    for (const [id, e] of Object.entries(encounterDefinitions)) for (const [k, st] of Object.entries((e.cast && e.stages) || {})) {
+        const comes = (st.play || []).filter(([, who, verb, a1, a2]) => who !== 'hero' && !who.startsWith('party') && ((['walk', 'run'].includes(verb) && a1 === 'hero') || (verb === 'come' && (a2 || 'hero') === 'hero'))).map((c) => c[1]);
+        const last = (st.play || []).filter(([, who, verb]) => who === 'hero' && ['walk', 'run', 'look'].includes(verb)).pop();
+        if (!comes.length || (last && last[2] === 'look' && !comes.includes(last[3]))) continue;
+        const cast = Object.fromEntries(Object.entries(e.cast).map(([n, c]) => [n, c.betrayer ? { sprite: 'madmanSprite', at: [1, 1] } : c]));
+        const t = scene(cast); t.open(k, st); run(t, 14);
+        const hero = t.get('hero'); if (!comes.some((n) => { const a = t.get(n); return !a || hero.dir === t.facing(hero, a); })) wrong.push(`${id}.${k}: ${hero.dir}`);
+    }
+    assert.deepEqual(wrong, []);
+});
+
 test('one who falls stays down, one who kneels gets up again, and a stage left early is finished at once', () => {
     const s = scene({ bear: { met: true }, gang: { sprite: 'madmanSprite', at: [6, 1], out: true } });
     s.open('a', { play: [[0, 'bear', 'fall'], [0, 'hero', 'kneel'], [1.5, 'hero', 'rise'], [30, 'gang', 'come', [6, 1], 'hero']] });

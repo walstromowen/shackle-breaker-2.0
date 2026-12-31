@@ -2,7 +2,8 @@
 // arrows in the ammo slot changing the bow's Loose Arrow (items/ammo.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ItemDefinitions as I } from '../../shared/items/itemDefinitions.js';
+import { ItemDefinitions as I, MAX_STACK } from '../../shared/items/itemDefinitions.js';
+import { InventorySystem } from '../../shared/items/inventorySystem.js';
 import { AbilityDefinitions as A } from '../../shared/abilities/abilityDefinitions.js';
 import { LootTableDefinitions as T } from '../../shared/items/lootTableDefinitions.js';
 import { EntityFactory } from '../../shared/characters/entityFactory.js';
@@ -90,7 +91,7 @@ test('the ammo changes the shot: bodkins hit harder, fire and frost add their ow
 test('arrows stack, are spent one a shot in a fight (not outside one), empty the slot when gone, and can be crafted', async () => {
     const { craftingRecipeDefinitions: R } = await import('../../shared/items/craftingRecipeDefinitions.js');
     for (const d of AMMO) {
-        assert.ok(d.stackable && d.maxStack >= 20, `${d.id} stacks`);
+        assert.ok(d.stackable && d.maxStack === MAX_STACK, `${d.id} stacks`);
         const r = Object.values(R).find((x) => x.outputItemId === d.id);
         assert.ok(r && r.outputQuantity >= 5, `${d.id} can be crafted`);
         for (const m of Object.keys(r.materials)) assert.ok(I[m], `${r.id}: ${m} exists`);
@@ -107,4 +108,12 @@ test('arrows stack, are spent one a shot in a fight (not outside one), empty the
     assert.match(last.message, /no Fire Arrows left/);
     const after = shoot();
     assert.equal(after.message.includes('burning'), false, 'then a plain arrow');
+});
+
+test('everything that stacks stacks to 999, and the small stacks of an older save are put together', () => {
+    assert.equal(MAX_STACK, 999);
+    for (const [id, d] of Object.entries(I)) assert.equal(d.maxStack || 1, d.stackable ? MAX_STACK : 1, id);
+    const it = (defId, qty) => ({ defId, qty, stackable: !!I[defId].stackable, maxStack: I[defId].maxStack || 1 });
+    const bag = InventorySystem.mergeStacks([it('copper_ore', 99), it('shortsword', 1), it('copper_ore', 99), it('shortsword', 1), it('copper_ore', 900)]);
+    assert.deepEqual(bag.map((i) => [i.defId, i.qty]), [['copper_ore', 999], ['shortsword', 1], ['shortsword', 1], ['copper_ore', 99]]);
 });

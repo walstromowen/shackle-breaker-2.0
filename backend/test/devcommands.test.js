@@ -123,13 +123,19 @@ test('/milestone grants through ActSystem and shows the ones reached', () => {
     freshParty('Hero');
     assert.match(text(run('/milestone')), /Act 1\. Milestones reached: none/);
     assert.equal(ActSystem.getAct(), 1);
-    assert.doesNotMatch(text(run('/milestone arc_knight_slain')), /not an act milestone/, 'the voices\' milestone is listed');
+    assert.doesNotMatch(text(run('/milestone arc_knight_slain')), /not one the world's story keeps/, 'the voices\' milestone is listed');
     assert.equal(ActSystem.getAct(), 1, 'the first Arc Knight: still act 1 (the voices wake)');
     run('/milestone darius_slain');
     assert.equal(ActSystem.getAct(), 2, 'Darius: act 2');
     assert.match(text(run('/milestone darius_slain')), /already/);
     assert.match(text(run('/milestone')), /Act 2\. Milestones reached: arc_knight_slain, darius_slain/);
-    assert.match(text(run('/milestone custom_flag')), /not an act milestone/);
+    assert.match(text(run('/milestone custom_flag')), /not one the world's story keeps/);
+    // taken back, so that its scenes can be played again
+    assert.match(text(run('/milestone remove darius_slain')), /taken back: now act 1/);
+    assert.equal(ActSystem.getAct(), 1);
+    assert.match(text(run('/milestone remove darius_slain')), /does not have/);
+    assert.match(text(run('/act 3')), /Now act 3/); assert.equal(ActSystem.getAct(), 3); assert.ok(ActSystem.hasMilestone('darius_slain'), 'the acts before it too');
+    assert.match(text(run('/act 2')), /act 3 already/); assert.deepEqual(kinds(run('/act 9')), ['error']);
 });
 
 test('/encounter and /battle emit what the overworld emits, lock the world first and close the console; the Shackling gets its context', () => {
@@ -238,4 +244,102 @@ test('any entity in the game can be added to the party, by /addentity or its ali
         }
     }
     assert.match(text(run('/help recruit')), /\/recruit <entityId> \[level\]/);
+});
+
+test('/additem and /gear: a level, an enchantment and a temper, by id, by name or rolled; what the item cannot have is refused and nothing is given', () => {
+    freshParty('Hero');
+    const last = () => gameState.party.inventory.at(-1);
+    let r = run('/additem shortsword level=3 enchant=searing temper=keen');
+    assert.match(text(r), /Lv 3 Keen Searing Shortsword/);
+    assert.deepEqual([last().level, last().enchantment.id, last().trait], [3, 'searing', 'keen']);
+    run('/additem shortsword 2 lvl=2 enchantment=flame-wrought:40 temper=random');
+    assert.equal(gameState.party.inventory.length, 3, 'one by one');
+    assert.deepEqual([last().level, last().enchantment.id, last().enchantment.share, !!last().trait], [2, 'fire_wrought', 0.4, true]);
+    run('/additem shortsword enchant=dark'); assert.equal(last().enchantment.id, 'dark_wrought', 'an element rolls one of its own');
+    const n = gameState.party.inventory.length;
+    for (const bad of ['shortsword level=99', 'shortsword level=x', 'shortsword enchant=nope', 'shortsword enchant=searing:40', 'shortsword enchant=fire_wrought:90', 'shortsword temper=nope', 'copper_ore temper=keen', 'copper_ore level=2', 'copper_ore enchant=fire', 'shortsword colour=red', 'shortsword temper=']) assert.deepEqual(kinds(run(`/additem ${bad}`)), ['error'], bad);
+    assert.equal(gameState.party.inventory.length, n);
+
+    run('/addentity legionary'); const m = gameState.party.members[1];
+    assert.match(text(run('/gear mainhand 2 level=2 temper=vampiric')), /Lv 2 Vampiric/);
+    const worn = m.equipment.mainHand; assert.deepEqual([worn.level, worn.trait], [2, 'vampiric']);
+    assert.ok(worn.attack && worn.toJSON().trait === 'vampiric', 'an item like any other, saved with it');
+    run('/gear mainHand 2 temper=none'); assert.deepEqual([worn.level, worn.trait], [2, null]);
+    assert.deepEqual(kinds(run('/gear nose')), ['error']);
+
+    assert.deepEqual(DevCommands.complete('/additem shortsword ').options, ['level=', 'enchant=', 'temper=']);
+    assert.deepEqual(DevCommands.complete('/additem shortsword level=3 temper=ke').options, ['temper=keen']);
+});
+
+test('/trait gives a trait to anyone in the party, by id or name, and takes it away', () => {
+    freshParty('Hero', 'Friend');
+    const [hero, friend] = gameState.party.members, hp = hero.maxHp;
+    assert.match(text(run('/trait tough')), /Hero gained Tough/);
+    assert.equal(hero.maxHp, hp + 20, 'it counts at once');
+    assert.match(text(run('/trait Tough')), /already has/);
+    run('/trait add quick all'); assert.deepEqual([hero.traits, friend.traits], [['tough', 'quick'], ['quick']]);
+    run('/trait remove quick friend'); assert.deepEqual(friend.traits, []);
+    run('/trait remove all'); assert.deepEqual(hero.traits, []);
+    assert.deepEqual(kinds(run('/trait no_such_trait')), ['error']);
+    assert.ok(DevCommands.complete('/trait remove to').options.includes('tough'));
+});
+
+test('/level, /points, /attribute, /insight, /status, /covenant and /dismiss change a character as the game does', () => {
+    freshParty('Hero', 'Friend');
+    const [hero, friend] = gameState.party.members;
+    run('/level 5'); assert.deepEqual([hero.level, hero.skillPoints, hero.xp], [5, 4, 0]);
+    assert.deepEqual(kinds(run('/level 2')), ['info']);
+    run('/points 3'); assert.equal(hero.skillPoints, 7);
+    run('/attribute str 20'); run('/attribute strength +5'); assert.equal(hero.state.attributes.strength, 25);
+    run('/attribute strength 500'); assert.equal(hero.state.attributes.strength, 99, 'the hard cap');
+    run('/insight fire 2 friend'); assert.equal(friend.state.insights.fire, 2); assert.ok(friend.abilities.some(a => a.id === 'fireball'));
+    run('/insight fire 0 friend'); assert.equal(friend.state.insights.fire, undefined);
+    assert.deepEqual(kinds(run('/insight fire 9')), ['error']);
+    run('/status poison 1 turns=4'); assert.equal(hero.statusEffects.find(e => e.id === 'poison').charges, 4);
+    run('/status clear'); assert.equal(hero.statusEffects.length, 0);
+    assert.deepEqual(kinds(run('/covenant rep 5')), ['error'], 'sworn to no one');
+    run('/covenant amputators'); assert.match(text(run('/covenant rep 400')), /The Amputators \(Surgeon\), 400/);
+    assert.match(text(run('/covenant leave')), /left/);
+    run('/dismiss friend'); assert.equal(gameState.party.members.length, 1);
+    assert.deepEqual(kinds(run('/dismiss 1')), ['error']);
+});
+
+test('/quest starts, finishes (with its rewards and what it leads to) and forgets; /bestiary fills the book', () => {
+    freshParty('Hero'); gameState.quests = { active: {}, completed: [], trackedIds: [] };
+    run('/quest start amputators_trial'); assert.ok(gameState.quests.active.amputators_trial);
+    assert.match(text(run('/quest')), /Put Surgeon Garrick to rest|amputators_trial/);
+    run('/quest finish amputators_trial'); assert.deepEqual(gameState.quests.completed, ['amputators_trial']);
+    assert.ok(InventorySystem.hasItem('amputators_saw'), 'its reward');
+    assert.deepEqual(kinds(run('/quest start amputators_trial')), ['info']);
+    run('/quest forget amputators_trial'); assert.deepEqual(gameState.quests.completed, []);
+    assert.deepEqual(kinds(run('/quest start nothing')), ['error']);
+    run('/bestiary full'); assert.ok(gameState.bestiary.WOLF.kills >= 5); run('/bestiary empty'); assert.deepEqual(gameState.bestiary, {});
+});
+
+test('/time only moves on, /weather keeps to what the biome can have, /reveal draws the map, /tp quest goes where a quest leads', () => {
+    freshParty('Hero');
+    const w = gameState.world, was = { time: w.time, day: w.day, biome: w.currentBiome, chunks: w.discoveredChunks, inside: w.isInterior, weather: w.currentWeather };
+    Object.assign(w, { time: 600, day: 1, currentBiome: 'PLAINS', discoveredChunks: [], isInterior: false });
+    run('/time dusk'); assert.deepEqual([w.day, w.time], [1, 19 * 60]);
+    run('/time 6'); assert.deepEqual([w.day, w.time], [2, 6 * 60], 'the next morning');
+    run('/time +2'); assert.equal(w.time, 8 * 60);
+    assert.deepEqual(kinds(run('/time 25')), ['error']);
+    run('/weather rain'); assert.equal(String(w.currentWeather.id).toUpperCase(), 'RAIN');
+    assert.deepEqual(kinds(run('/weather blizzard')), ['error']);
+    run('/reveal 40'); assert.ok(w.discoveredChunks.length > 0);
+    const went = [], host = { teleport: (t) => { went.push(t); return { ok: true, message: 'There.' }; }, questTargets: () => [{ questId: 'amputators_trial', name: 'The Amputators', col: 5, row: 6 }] };
+    assert.equal(run('/tp quest', host).closeConsole, true); assert.deepEqual(went, [{ world: true, col: 5, row: 6 }]);
+    assert.deepEqual(kinds(run('/tp quest', { ...host, questTargets: () => [] })), ['error']);
+    Object.assign(w, { time: was.time, day: was.day, currentBiome: was.biome, discoveredChunks: was.chunks, isInterior: was.inside, currentWeather: was.weather });
+});
+
+test('/encounter stage= opens it part of the way in, /battle level= sets the level; every command has its group, and help finds it', () => {
+    freshParty('Hero');
+    const heard = [], off = [events.on('START_ENCOUNTER', d => heard.push(d)), events.on('START_BATTLE', d => heard.push(d))];
+    try {
+        run('/encounter amputator_garrick stage=g_3'); assert.equal(heard[0].context.openAt, 'g_3');
+        assert.deepEqual(kinds(run('/encounter amputator_garrick stage=nope')), ['error']);
+        run('/battle wolf level=9'); assert.deepEqual(heard[1].enemies, [{ id: 'WOLF', level: 9 }]);
+    } finally { off.forEach(o => typeof o === 'function' && o()); }
+    for (const name of DevCommands.names()) assert.match(text(run(`/help ${name}`)), new RegExp(`/${name}\\b`));
 });

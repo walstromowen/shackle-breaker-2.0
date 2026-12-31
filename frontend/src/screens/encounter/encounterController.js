@@ -212,7 +212,10 @@ export class EncounterController extends BaseController {
     // a shared encounter opens on its leader's stage (the Hooded Stranger's opening depends on the leader's quests); a player let in while it
     // plays opens on the stage it has reached
     const def = encounterDefinitions[encounterId];
-    const at = mp && mp.stage && def && def.stages && def.stages[mp.stage] ? mp.stage : null;
+    // (the console may open one part of the way in: /encounter <id> stage=...; only this one, not what comes of it)
+    const { openAt, ...rest } = context || {};
+    if (openAt) context = rest;
+    const at = [mp && mp.stage, openAt].find((id) => id && def && def.stages && def.stages[id]) || null;
     this.model = EncounterFactory.create(encounterId, context, at);
     this._encounterId = encounterId;
     this.placeBackground = EncounterLogic.placeBackground(this.worldManager, context);   // the place behind the scene, the same one a fight here would have
