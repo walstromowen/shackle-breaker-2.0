@@ -1,7 +1,8 @@
 // ui/rewardsBar.js: everything a fight or an encounter's choice earned, at once, in a message bar across the foot of the screen: the XP and coin on
-// the left, the party in the middle (each one's XP, level up, new traits, statuses, covenant rank), the items on the right. What does not fit in
-// words is told when the mouse is on it. The data is BattleRewardSystem's `summary`, or an encounter's (encounterGains.js); both screens keep it up
-// until the player goes on (BattleController._advance, EncounterController._dismissGains).
+// the left, the party in the middle (each one's XP, level up, new traits, statuses, covenant rank), the items on the right; for an encounter,
+// beside its words where its choices will be (drawRewardsPanel). What does not fit in words is told when the mouse is on it. The data is
+// BattleRewardSystem's `summary`, or an encounter's (encounterGains.js); both screens keep it up until the player goes on
+// (BattleController._advance, EncounterController._dismissGains).
 import { UITheme } from './UITheme.js';
 import { drawGlassBand } from './titleStage.js';
 import { drawInterfaceIcon } from './statIcons.js';
@@ -16,6 +17,9 @@ export const REWARDS_SHARED_SECONDS = 8;    // how long it stays by itself when 
 const PAD_X = 48, TOP = 18, BODY_H = 180, GAP = 36;
 const LEFT_W = 236, ITEMS_W = 560, PROMPT_H = 34;
 const F = { name: UITheme.fonts.cardTitle, small: UITheme.fonts.cardSmall, note: UITheme.fonts.cardItalic };
+
+/* in the panel beside an encounter's words: its heading's line, and the height of a member's row, small or large */
+const HEAD_H = 50, ROW = { small: 86, big: 178 };
 
 const traitName = (id) => TRAIT_DEFINITIONS[id]?.name || id.replace(/_/g, ' ');
 
@@ -246,10 +250,48 @@ export function drawRewardsBar(ui, loader, s, { x, y, w, h }, hitboxes, hovered,
     ctx.fillRect(mx - GAP / 2, top, 1, BODY_H);
     if (itemsW && n) ctx.fillRect(right - itemsW - GAP / 2, top, 1, BODY_H);
 
+    drawAbout(ui, loader, s, hits, hovered, tooltips, { x, y, w });
+    hitboxes.push(...hits.map(({ id, x: hx, y: hy, w: hw, h: hh }) => ({ id, x: hx, y: hy, w: hw, h: hh })));
+}
+
+/** The same in a box of about half the width (an encounter's, beside its words): the totals along the top, then who got something, then the items. */
+export function drawRewardsPanel(ui, loader, s, { x, y, w, h }, hitboxes, hovered, tooltips) {
+    const ctx = ui.ctx, C = UITheme.colors, hits = [], n = s.members.length, gap = 28;
+    ui.drawText(HEADINGS[s.kind] || HEADINGS.gained, x, y + 32, UITheme.fonts.sectionHeading, C.textHighlight);
+    let right = x + w;
+    for (const [mark, text] of [s.currency > 0 && ['coin', `${s.currency} coin`], s.xp > 0 && ['xp', `${s.xp} XP`]].filter(Boolean)) {
+        ui.drawText(text, right, y + 32, F.name, C.textMain, 'right');
+        right -= width(ctx, text, F.name) + 26;
+        drawMark(ctx, mark, right, y + 22, 13);
+        right -= 40;
+    }
+
+    // up to two of them large, where the items leave the room for it; more of them small, three to a row
+    const under = (s.items.length ? 72 : 0) + (s.notes || []).length * 32, room = h - HEAD_H - PROMPT_H;
+    const cols = n > 2 ? 3 : Math.max(1, n), rows = Math.ceil(n / cols), rowH = rows === 1 && n <= 2 && ROW.big + 8 + under <= room ? ROW.big : ROW.small;
+    const cellW = Math.min(420, (w - (cols - 1) * gap) / cols);
+    s.members.forEach((m, i) => {
+        const cx = x + (i % cols) * (cellW + gap), cy = y + HEAD_H + Math.floor(i / cols) * (rowH + 8);
+        drawMember(ui, loader, m, cx, cy, cellW, rowH);
+        hits.push({ id: `REWARD_MEMBER_${i}`, x: cx, y: cy, w: cellW, h: rowH, about: aboutMember(m) });
+    });
+    const top = HEAD_H + rows * (rowH + 8);
+    drawItems(ui, loader, s, x, y + top, w, h - top - PROMPT_H, hits, hovered);
+
+    ctx.save();
+    ctx.globalAlpha *= 0.65 + 0.35 * Math.sin(performance.now() / 350);
+    ui.drawText('Click or press Space to continue', x + w, y + h - 4, F.note, C.textHighlight, 'right');
+    ctx.restore();
+
+    drawAbout(ui, loader, s, hits, hovered, tooltips, { x, y, w });
+    hitboxes.push(...hits.map(({ id, x: hx, y: hy, w: hw, h: hh }) => ({ id, x: hx, y: hy, w: hw, h: hh })));
+}
+
+/* What the mouse is on, over the box: an item's card, or the whole of what a member got */
+function drawAbout(ui, loader, s, hits, hovered, tooltips, { x, y, w }) {
     const on = hits.find(b => b.id === hovered);
     if (on && on.item) {
         const card = { ...on, type: 'inventory', index: 0, cardAbove: y - 12 };
         tooltips.render({ loader, hoveredHitboxId: on.id, filteredInventory: [on.item], member: s.members[0] && s.members[0].combatant.originalEntity }, [card]);
     } else if (on) ui.drawMessageBox(on.about, Math.max(x + 380, Math.min(x + w - 380, on.x + on.w / 2)), y - 12, { bottom: true, maxWidth: 720, maxLines: 10 });
-    hitboxes.push(...hits.map(({ id, x: hx, y: hy, w: hw, h: hh }) => ({ id, x: hx, y: hy, w: hw, h: hh })));
 }

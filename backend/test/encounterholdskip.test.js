@@ -112,3 +112,24 @@ test('a line said after a choice waits for its "Continue." once told: it never m
     c.update(0.016);
     assert.equal(moved, 1, 'Continue moves the story on');
 });
+
+test('the choices fade in with the first word and can be picked before the last one; none is offered on a screen that goes on by itself', () => {
+    const c = make(), stage = { text: 'Your party spots a sturdy chest.', decisions: [] };
+    c.model = { instanceId: 'x', currentStageId: 'a', getCurrentStage: () => stage };
+    c._currentText = () => stage.text; c._decisionCount = () => 2;
+    c.actionPhase = 'none';
+    c.textTimer = NARRATION.TEXT_START;
+    assert.equal(c._decisionReady(0), false, 'not at once');
+    c.textTimer = NARRATION.TEXT_START + NARRATION.DECISION_FADE;
+    assert.ok(c.textTimer < textEndTimer(stage.text) && c._decisionReady(0) && !c._decisionReady(1), 'one after another, while it is told');
+    assert.equal(c._isSkippable(), true, 'the words can still be hurried');
+    c.textTimer = textEndTimer(stage.text) + 1;
+    assert.equal(c._isSkippable(), false);
+    c.map = {}; stage.scene = { auto: true };
+    assert.equal(c._decisionReady(0), false);
+    // the prologue, on a map of its own: what is acted out is watched, and heard, first
+    c.map = null; stage.scene = { hold: 1 };
+    assert.equal(c._decisionReady(0), false);
+    c.textTimer = textEndTimer(stage.text) + NARRATION.DWELL + NARRATION.DECISION_FADE;
+    assert.equal(c._decisionReady(0), true);
+});

@@ -1,4 +1,4 @@
-/* THE MAIN QUEST'S MARKER (shared/world/questMarkers.js), the same golden diamond everywhere: on the world map, on the minimap's rim and on the overworld. */
+/* A QUEST'S MARKER (shared/world/questMarkers.js), the same golden diamond everywhere: on the world map, on the minimap's rim and on the overworld. */
 const GOLD = '#ffd56a', DARK = 'rgba(12, 10, 6, 0.9)';
 
 /** A diamond with its middle at (x, y), `r` from there to its corners; `angle` (radians, 0 = right): with a point beside it that shows the way. */

@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
-import { questTarget, MAIN_LINE } from '../../shared/world/questMarkers.js';
+import { questTarget, questTargets, MAIN_LINE, SIDE_LINE } from '../../shared/world/questMarkers.js';
 import { REALMS, realmHomes, realmOf } from '../../shared/world/realms.js';
 import { QuestModel } from '../../shared/story/questModel.js';
 import { objectiveText, returnText } from '../../shared/story/questWords.js';
@@ -58,6 +58,30 @@ test('the marker leads to a village, then to the workshop, the cave, a desert fo
     w.isInterior = true;
     assert.equal(questTarget(wm), null, 'indoors there is no marker');
     w.isInterior = false;
+});
+
+test('a side quest that leads somewhere has its marker too, beside the main story\'s; one that leads nowhere has none', () => {
+    const wm = world(777), w = gameState.world, m = wm.terrain.map.centre, start = (id) => quiet(() => QuestModel.startQuest(gameState, id));
+    const seen = () => questTargets(wm).map((t) => [t.questId, t.label, t.col, t.row]);
+    const done = (id) => { gameState.quests.active[id].progress = Object.fromEntries(QuestDefinitions[id].objectives.map((o) => [o.id, o.amount || 1])); };
+    for (const id of SIDE_LINE) assert.ok(QuestDefinitions[id] && !MAIN_LINE.includes(id), id);
+    Object.assign(w, { strangerHome: '120_-40', amputatorGraveyard: '10,20', amputatorQuarry: '60,80', nikoliCampfire: '5,-700', kagerouBones: `${m.x},${m.y + 1700}` });
+    on('shackled_stranger'); start('amputators_trial'); start('bg_ranger_1');
+    assert.deepEqual(seen(), [['shackled_stranger', 'Find someone who can help', 120, -40], ['amputators_trial', 'Put Surgeon Garrick to rest', 60, 80]]);
+    done('amputators_trial');
+    assert.deepEqual(seen()[1], ['amputators_trial', returnText(QuestDefinitions.amputators_trial), 10, 20], 'then back to Osric');
+    on('panzerian_war_beast'); assert.deepEqual(seen(), [], 'its tracks are met anywhere');
+    done('panzerian_war_beast'); assert.deepEqual(seen().map((t) => t.slice(2)), [[5, -700]]);
+    // the castle in the sand: where one rises
+    on('kagerou_castle');
+    const [castle] = questTargets(wm);
+    assert.equal(castle.label, 'Enter the Sand Castle in a sandstorm');
+    assert.equal(wm.terrain._naturalBiomeAt(castle.col, castle.row).id, 'DESERT');
+    let found = false;
+    for (let r = castle.row - 12; r <= castle.row + 12 && !found; r++) for (let c = castle.col - 12; c <= castle.col + 12 && !found; c++) found = wm._clearedSiteAt(c, r) === 'SAND_CASTLE';
+    assert.ok(found, 'the castle stands there');
+    done('kagerou_castle'); start('kagerou_stalkers'); done('kagerou_stalkers');
+    assert.equal(seen().length, 1, 'both handed in at the same place: one marker');
 });
 
 test('the marker says what the quest says: the next thing it asks for, as the tracker and the journal word it', () => {

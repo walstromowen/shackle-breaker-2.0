@@ -7,7 +7,7 @@ import { inNamuh } from '../../../../shared/world/namuhSites.js';
 import { ActSystem } from '../../../../shared/story/actSystem.js';
 import { allWaypoints, findWaypoint, planFastTravel, chargeFastTravel, waypointName, renameWaypoint } from '../../../../shared/world/waypoints.js';
 import { markersOn, findMarker, addMarker, removeMarker, cycleMarkerColor, markerColor, renameMarker, MARKER_MAX, MAP_NAME_MAX, MAP_NAME_KEY_PATTERN } from '../../../../shared/world/mapMarkers.js';
-import { questTarget } from '../../../../shared/world/questMarkers.js';
+import { questTargets } from '../../../../shared/world/questMarkers.js';
 import { realmHomes } from '../../../../shared/world/realms.js';
 import { TextEntry } from '../../../../shared/core/textEntry.js';
 import { menuTop } from '../../ui/menuTabs.js';
@@ -122,7 +122,7 @@ export class WorldMapController extends BaseController {
         this.title = this.interior ? interiorTitle(gameState.world.interiorType) : 'World Map';
         this.explored = this.interior ? interiorExtent(this.worldManager, this.player) : ExploredMap.of();
         this.homes = this.interior || !this.worldManager ? null : realmHomes(this.worldManager.terrain);   // where every continent's name stands, seen or not
-        this.quest = questTarget(this.worldManager);   // where the main quest leads (world/questMarkers.js), or null
+        this.quests = questTargets(this.worldManager);   // where the quests lead (world/questMarkers.js)
         this.scale = this.targetScale = DEFAULT_ZOOM;
         this.anchor = null;
         this.drag = null;
@@ -514,7 +514,7 @@ export class WorldMapController extends BaseController {
         const hover = this._inView(this.mouse.x, this.mouse.y) && !this.hoveredHitboxId && this.inputMode === 'mouse' ? this.tileAt(this.mouse.x, this.mouse.y) : null;
         return {
             homes: this.homes,
-            quest: this.quest && { ...this.quest, x: sx(this.quest.col + 0.5), y: sy(this.quest.row + 0.5) },
+            quests: (this.quests || []).map((q) => ({ ...q, x: sx(q.col + 0.5), y: sy(q.row + 0.5) })),
             worldManager: this.worldManager,
             explored: this.explored,
             interior: this.interior,

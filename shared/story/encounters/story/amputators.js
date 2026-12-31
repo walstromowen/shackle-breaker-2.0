@@ -117,10 +117,8 @@ const shop = {
 
 const STAGES = {
     // ---- the first meeting ----
-    meet: stage("Among the leaning stones an old man sits hunched on a toppled grave marker, a cane across his knees, drawing a whetstone along the teeth of a saw. His hat is pulled so low that his eyes are lost in its shadow. His left sleeve is knotted up past the elbow, empty.",
-        next("meet_2"), { scene: { hold: 2.8, auto: true }, play: [[0, "osric", "sfx", "stoneGrind", 0.3], [0.6, "osric", "sfx", "stoneGrind", 0.3], [1, "hero", "walk", "osric"], [2, "osric", "look", "hero"], [2, "osric", "mark", "..."]] }),
-    meet_2: stage("\"Ah. Another soul on the old road. Mind the graves, friend. The dead here have suffered enough of us.\"",
-        next("meet_3")),
+    meet: stage("\"Ah. Another soul on the old road. Mind the graves, friend. The dead here have suffered enough of us.\"",
+        next("meet_3"), { play: [[0, "osric", "sfx", "stoneGrind", 0.3], [0.2, "hero", "walk", "osric"], [0.8, "osric", "look", "hero"]] }),
     meet_3: stage("\"And there it is: the iron, still shut tight. No madness in your eyes yet. Lucky, or only early.\"",
         next("meet_key"), { play: [[0, "osric", "look", "hero"], [0.3, "hero", "look", "DOWN"], [0.9, "hero", "look", "osric"]] }),
     meet_key: stage("\"Looking for a key, are we? Heh heh... You'll not find one. But there's one sure way to free a wrist of any shackle, friend.\"",

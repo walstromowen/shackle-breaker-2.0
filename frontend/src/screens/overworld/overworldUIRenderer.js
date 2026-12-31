@@ -50,7 +50,7 @@ export class OverworldUIRenderer {
         if (DEV_FLAGS.showPullRadius && camera) this.drawPullRadius(ctx, ui, camera);
 
         // the way to the main quest's place (under everything else on the screen)
-        if (state && state.questTarget && camera) this.drawQuestWay(ctx, state.questTarget, camera);
+        if (state && state.questTargets && camera) this.drawQuestWays(ctx, state.questTargets, camera);
 
         // --- Minimap (bottom-left). Needs state.worldManager and state.camera from the controller ---
         if (state && state.worldManager) {
@@ -63,7 +63,7 @@ export class OverworldUIRenderer {
         }
 
         if (trackedQuests && trackedQuests.length > 0) {
-            this.drawQuestTracker(ctx, ui, trackedQuests);
+            this._listEnds = this.drawQuestTracker(ctx, ui, trackedQuests);
         }
 
         // --- NEW: Draw Harvest Progress Bar OR Interaction Brackets ---
@@ -397,9 +397,16 @@ export class OverworldUIRenderer {
         ui.drawText(text, W / 2, ly, UITheme.fonts.bold, '#9fe6ff', 'center');
     }
 
-    /* The main quest's place (world/questMarkers.js): a golden diamond bobbing over it when it is in view, otherwise at the edge of a wide oval round the
-       middle of the screen (inside the minimap, the hotbar and the quest list) with a point beside it the way it lies, what it is, and how far. */
-    drawQuestWay(ctx, quest, camera) {
+    /* The quests' places (world/questMarkers.js), the main story's first; one that lies the same way as another is drawn a little along from it, so
+       that their words do not lie on each other, or under the quest list (its point still shows the way). */
+    drawQuestWays(ctx, quests, camera) {
+        const taken = [];
+        for (const quest of quests) this.drawQuestWay(ctx, quest, camera, taken);
+        this._listEnds = 0;   // (told again as the list is drawn)
+    }
+    /* A golden diamond bobbing over the place when it is in view, otherwise at the edge of a wide oval round the middle of the screen (inside the
+       minimap, the hotbar and the quest list) with a point beside it the way it lies, what it is, and how far. */
+    drawQuestWay(ctx, quest, camera, taken = []) {
         const { GAME_SCALE, TILE_SIZE: T } = this.config, W = ctx.canvas.width, H = ctx.canvas.height, scale = GAME_SCALE * (W / 800);
         const x = (quest.col * T - camera.x) * scale + W / 2, y = (quest.row * T - camera.y) * scale + H / 2;
         const dx = x - W / 2, dy = y - H / 2, rx = W * 0.37, ry = H * 0.32, far = Math.hypot(dx / rx, dy / ry);
@@ -410,7 +417,11 @@ export class OverworldUIRenderer {
             drawQuestDiamond(ctx, x, at, 13);
             return;
         }
-        const ex = W / 2 + dx / far, ey = H / 2 + dy / far, a = Math.atan2(dy, dx);
+        const a = Math.atan2(dy, dx), on = Math.atan2(dy / ry, dx / rx), at = (t) => [W / 2 + Math.cos(t) * rx, H / 2 + Math.sin(t) * ry];
+        const free = ([px, py]) => !(px > W - 660 && py < (this._listEnds || 0) + 30) && taken.every(([qx, qy]) => Math.abs(px - qx) > 340 || Math.abs(py - qy) > 130);
+        let [ex, ey] = at(on);
+        for (let k = 1; k <= 24 && !free([ex, ey]); k++) [ex, ey] = at(on + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.12);
+        taken.push([ex, ey]);
         drawQuestDiamond(ctx, ex, ey, 14, a);
         // the words on the side of it that has room: under it, or over it when it points down
         const down = dy > 0 && Math.abs(dy) > Math.abs(dx) * 0.5, s = down ? -1 : 1;
@@ -505,6 +516,7 @@ export class OverworldUIRenderer {
             }
             top += GAP;
         }
+        return y + height;
     }
 
     // flags from ui.flags(): highlighted = under the mouse, selected = its dropdown is open

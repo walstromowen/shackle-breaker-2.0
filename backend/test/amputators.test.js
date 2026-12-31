@@ -67,6 +67,7 @@ test('Osric and Garrick have their own sheets, registered and on disk at the siz
 test('Osric opens with what this player\'s story has: the meeting, the errand, the oath, the surgeon', () => {
     const at = (opts) => { story(opts); return OSRIC.initialStage(); };
     assert.equal(at({}), 'meet');
+    assert.match(OSRIC.stages.meet.text, /^"Ah\. Another soul on the old road\./, 'it opens with him talking');
     assert.equal(at({ milestones: ['osric_met'] }), 'again', 'met, the errand turned down');
     assert.equal(at({ milestones: ['osric_met'], active: { amputators_trial: { progress: {} } } }), 'waiting');
     assert.equal(at({ milestones: ['osric_met'], completed: ['amputators_trial'] }), 'offer_again');

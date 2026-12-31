@@ -5,8 +5,8 @@
  * EncounterRenderer (what is on screen right now). They must agree to the millisecond, so neither keeps its own numbers.
  *
  * The text is told like the opening of a story: word by word, each word rising out of the dark, with the pause a narrator would
- * make at a comma, a full stop, an ellipsis or a new paragraph. Only after the last word has had time to sink in do the choices
- * appear, one after another. Nothing can be skipped by clicking: the player has to HOLD (see HOLD_TO_SKIP).
+ * make at a comma, a full stop, an ellipsis or a new paragraph. The choices fade in beside it as it begins, one after another, and
+ * can be picked before it is all said. The words themselves are not skipped by clicking: the player has to HOLD (see HOLD_TO_SKIP).
  *
  * Times are seconds on the controller's `textTimer`. A stage's words start at TEXT_START; a new stage begins the timer BEAT
  * seconds earlier, so there is a moment of darkness before its first word.
@@ -28,9 +28,9 @@ export const NARRATION = {
         paragraph: 1.40       // a blank line between paragraphs (added to the sentence pause)
     },
 
-    DWELL: 1.4,               // silence after the last word before the first choice begins to appear
-    DECISION_FADE: 1.5,       // one choice fading in
-    DECISION_STAGGER: 0.7,    // gap between one choice starting and the next
+    DWELL: 1.4,               // where the choices wait for the words (the prologue: EncounterController._choicesFrom): silence after the last one
+    DECISION_FADE: 1.1,       // one choice fading in
+    DECISION_STAGGER: 0.3,    // gap between one choice starting and the next
     DECISION_READY: 0.85,     // a choice can be picked once it is this visible
 
     HOLD_TO_SKIP: 0.8,        // seconds the button / Enter / Space must be held to skip ahead
@@ -133,21 +133,16 @@ export function textEndTimer(text) {
     return NARRATION.TEXT_START + narrationPlan(text).duration;
 }
 
-/** textTimer value at which the first choice starts to appear. */
-export function decisionsStartTimer(text) {
-    return textEndTimer(text) + NARRATION.DWELL;
-}
-
-/** How visible choice number `index` is (0..1, eased) at `timer`. */
-export function decisionAlpha(timer, text, index) {
-    const start = decisionsStartTimer(text) + index * NARRATION.DECISION_STAGGER;
+/** How visible choice number `index` is (0..1, eased) at `timer`. `from`: when the first begins to appear, which is with the first word. */
+export function decisionAlpha(timer, index, from = NARRATION.TEXT_START) {
+    const start = from + index * NARRATION.DECISION_STAGGER;
     const raw = Math.max(0, Math.min(1, (timer - start) / NARRATION.DECISION_FADE));
     return raw * raw * (3 - 2 * raw);
 }
 
-/** textTimer value at which every one of `count` choices is fully visible. */
-export function decisionsDoneTimer(text, count) {
-    return decisionsStartTimer(text) + Math.max(0, count - 1) * NARRATION.DECISION_STAGGER + NARRATION.DECISION_FADE;
+/** textTimer value at which every word of `text` is there and every one of its `count` choices is fully visible. */
+export function decisionsDoneTimer(text, count, from = NARRATION.TEXT_START) {
+    return Math.max(textEndTimer(text), from + Math.max(0, count - 1) * NARRATION.DECISION_STAGGER + NARRATION.DECISION_FADE);
 }
 
 /** The rest after a typed result message ("Dusk falls as you rest...") before the story moves on. */

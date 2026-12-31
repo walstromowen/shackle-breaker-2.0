@@ -908,17 +908,27 @@ export class EncounterController extends BaseController {
   _continueReady() {
     if (this.mp || !this.model) return false;
     if (this.actionPhase !== 'message' && this.actionPhase !== 'reward_delay') return false;
-    return decisionAlpha(this.textTimer, this._currentText(), 0) >= NARRATION.DECISION_READY;
+    return decisionAlpha(this.textTimer, 0) >= NARRATION.DECISION_READY;
   }
 
-  /** Is the bar with what the choice earned up? It waits for the stage's words (at the encounter's end they have been read already). */
+  /** When (on the textTimer) the first of the stage's choices begins to appear: with its first word. After the list of what was earned, which has their
+   *  place: when that closes. On a scene with a map of its own (the prologue), what is acted out first is watched to its end, and heard. */
+  _choicesFrom() {
+    if (this.actionPhase !== 'none') return NARRATION.TEXT_START;
+    if (this._choicesAt && this._choicesAt.key === `${this.model.instanceId}:${this.model.currentStageId}`) return this._choicesAt.from;
+    const stage = this.model.getCurrentStage && this.model.getCurrentStage();
+    if (!this.map && stage && stage.scene && stage.scene.hold) return textEndTimer(this._currentText()) + NARRATION.DWELL;
+    return NARRATION.TEXT_START;
+  }
+
+  /** Is the list of what the choice earned up? It comes with the stage's words, where its choices will be (at the encounter's end the words are there already). */
   _gainsReady() {
     if (this.actionPhase !== 'gains' || !this.gains) return false;
     if (this.gainsEnd) return true;
     const scene = (this.model.getCurrentStage() || {}).scene, on = !this._sceneKey || this._sceneKey === `${this.model.instanceId}:${this.model.currentStageId}`;
     if (scene && (!on || this.sceneTime < (scene.hold || 0))) return false;      // what is acted out first
     if (!this._currentText() && scene) return true;                             // (and nobody says a word)
-    return !!this.lastText && this.textTimer >= textEndTimer(this.lastText);
+    return !!this.lastText && this.textTimer >= NARRATION.TEXT_START;
   }
 
   /** Shows what the choice earned, if anything: then the encounter goes on where it is, or ends (`end`: { payload, tempering }). */
@@ -938,16 +948,16 @@ export class EncounterController extends BaseController {
     this.gainsEnd = null;
     this.inputCooldown = 0.3;
     if (end) { this._finishEncounter(end); return; }
-    // the stage's words stay, and its choices come up now
+    // the stage's words stay, or go on, and its choices come up now
     this.actionPhase = 'none';
     this.skipMessageAnimation = false;
-    this.textTimer = textEndTimer(this._currentText());
+    this._choicesAt = { key: `${this.model.instanceId}:${this.model.currentStageId}`, from: Math.max(NARRATION.TEXT_START, this.textTimer) };
   }
 
   /* The player's press while the bar is due or up. True: it was for the bar. */
   _pressGains() {
     if (this.actionPhase !== 'gains') return false;
-    if (!this._gainsReady()) this.hintPulse = 1;      // the words are still being told: only a hold hurries them
+    if (!this._gainsReady()) this.hintPulse = 1;      // the words have not begun, or something is acted out: only a hold hurries them
     else if (this.gainsAge >= REWARDS_MIN_SECONDS) { this.playConfirmSound(); this._dismissGains(); }
     return true;
   }
@@ -967,9 +977,10 @@ export class EncounterController extends BaseController {
   /** Is choice `index` visible enough to be picked? (The renderer fades them in one after another.) */
   _decisionReady(index) {
     if (this.actionPhase !== 'none' || !this.model) return false;
+    if (this.map && ((this.model.getCurrentStage() || {}).scene || {}).auto) return false;   // (it goes on by itself)
     if (this.skipMessageAnimation) return true;
     if (!this.hasDoneIntro) return false;
-    return decisionAlpha(this.textTimer, this._currentText(), index) >= NARRATION.DECISION_READY;
+    return decisionAlpha(this.textTimer, index, this._choicesFrom()) >= NARRATION.DECISION_READY;
   }
 
   /** Is there something on screen that is still being revealed (and so can be skipped by holding)? */
@@ -984,7 +995,7 @@ export class EncounterController extends BaseController {
         return !this._gainsReady();
       case 'none':
         if (this.skipMessageAnimation) return false;
-        return this.textTimer < decisionsDoneTimer(this._currentText(), this._decisionCount());
+        return this.textTimer < decisionsDoneTimer(this._currentText(), this._decisionCount(), this._choicesFrom());
       default:
         return false;
     }
@@ -1083,7 +1094,7 @@ export class EncounterController extends BaseController {
     }
     this.skipMessageAnimation = true;
     this._hushVoice();
-    if (this.actionPhase === 'none') this.textTimer = decisionsDoneTimer(text, this._decisionCount());
+    if (this.actionPhase === 'none') this.textTimer = decisionsDoneTimer(text, this._decisionCount(), this._choicesFrom());
     else this.textTimer = end + actionPadding(text);
   }
 
@@ -1303,6 +1314,9 @@ export class EncounterController extends BaseController {
 
   beginActionSequence(decision) {
     if (!decision) return;
+    // chosen while its people are still at it: what they were about to do is done, and what comes of it has come
+    if (this.map && this._sceneHolds()) this._endScene();
+    if (this.map && this._entry && this._entry.at) this._applyEntry();
     this.pendingDecision = decision;
     this._hushVoice();   // the choice is made: the words before it are over
     
@@ -1643,7 +1657,7 @@ export class EncounterController extends BaseController {
     if (stage && !stage.scene && this.map) stage = { scene: PLAIN };
     const key = stage && stage.scene ? `${this.model.instanceId}:${this.model.currentStageId}` : null;
     if (key === this._sceneKey) return stage && stage.scene;
-    if (key && this._sceneKey) { this.textTimer = STAGE_START_TIMER; this.skipMessageAnimation = false; }
+    if (key && this._sceneKey) { this.textTimer = STAGE_START_TIMER; this.skipMessageAnimation = false; this._choicesAt = null; }
     this._sceneKey = key; this.sceneTime = 0; this._cutShort = null;
     return stage && stage.scene;
   }
@@ -1846,12 +1860,14 @@ export class EncounterController extends BaseController {
     }
     
     const scene = this._openScene();
+    if (scene && scene.auto && this.actionPhase === 'none') displayDecisions = [];   // (it goes on by itself: nothing to choose)
     if (this.lastText !== displayText) {
       const isFirstText = this.lastText === "";
       this.lastText = displayText;
       if (!isFirstText) {
         this.textTimer = STAGE_START_TIMER;
       }
+      this._choicesAt = null;
       this.skipMessageAnimation = false;
       this._speak(displayText);
     }
@@ -1871,6 +1887,7 @@ export class EncounterController extends BaseController {
       speaking: leftInfo ? speakingSide(speakerOf(this.model.id, this.model.currentStageId), this.model.getCurrentText(), leftInfo, currentImage) : null,
       text: displayText,
       decisions: displayDecisions,
+      choicesFrom: this._choicesFrom(),
       gains: this._gainsReady() ? this.gains : null,
       gainsAge: this.gainsAge,
       defeatAlpha: this._defeatAlpha(),

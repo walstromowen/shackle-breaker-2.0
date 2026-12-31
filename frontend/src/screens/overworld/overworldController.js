@@ -23,7 +23,7 @@ import { multiplayerSession } from '../../engine/multiplayerSession.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { collectGrave } from '../../../../shared/world/graves.js';
 import { pullLever } from '../../../../shared/world/catacombPuzzle.js';
-import { questTarget } from '../../../../shared/world/questMarkers.js';
+import { questTargets } from '../../../../shared/world/questMarkers.js';
 import { returnText } from '../../../../shared/story/questWords.js';
 import { castleOf, pullSwitch, pushBlock } from '../../../../shared/world/sandCastlePuzzle.js';
 import { hallsOf, pullHallsSwitch, pushHallsBlock } from '../../../../shared/world/hallsPuzzle.js';
@@ -1491,7 +1491,7 @@ export class OverworldController extends BaseController {
             entities: [this.player, ...this.followers.entities, ...this._otherPlayers()],   // the player, then the two party members who follow (MapRenderer draws the ones that are on their feet)
             camera: this.camera,
             worldManager: this.worldManager, // the minimap reads the terrain around the player from it
-            questTarget: this.getQuestTarget(),   // where the main quest leads (world/questMarkers.js)
+            questTargets: this.getQuestTargets(),   // where the quests lead (world/questMarkers.js)
             worldInfo: this.getWorldInfo(), // the status plaque: biome, day, clock, weather
             hoveredHitboxId: this.hoveredHitboxId,
             skillPointReady: !!gameState.party?.members?.some(m => m.skillPoints > 0),   // a skill point is waiting to be spent: the menu / Party buttons show a badge
@@ -1516,10 +1516,10 @@ export class OverworldController extends BaseController {
     }
 
     /* Where the main quest under way leads, worked out again every half second. */
-    getQuestTarget() {
+    getQuestTargets() {
         const now = performance.now();
-        if (!this._questWay || now - this._questWay.at > 500 || this._questWay.wm !== this.worldManager) this._questWay = { at: now, wm: this.worldManager, target: questTarget(this.worldManager) };
-        return this._questWay.target;
+        if (!this._questWay || now - this._questWay.at > 500 || this._questWay.wm !== this.worldManager) this._questWay = { at: now, wm: this.worldManager, targets: questTargets(this.worldManager) };
+        return this._questWay.targets;
     }
 
     /* What the status plaque at the top of the screen shows: where the player stands, the day, the clock and the weather. */

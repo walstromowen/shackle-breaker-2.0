@@ -165,3 +165,22 @@ test('what is acted out on the map can be hurried: a first hold ends the talking
     night.open(id, slept); c._runScene(0.1); night.update(0.1, true); c._endScene(); c._runScene(0.02);
     assert.ok(applied.length && night.dark === 0 && !c._sceneHolds());
 });
+
+test('a choice made while its people are still at it: what they were about to do is done, and what comes of the scene has come', () => {
+    const c = Object.create(EncounterController.prototype), done = [], stage = { text: 'He comes at you.', scene: { hold: 5 }, decisions: [] };
+    c.model = { instanceId: 'x', currentStageId: 'a', getCurrentStage: () => stage };
+    Object.assign(c, { actionPhase: 'none', _sceneKey: 'x:a', sceneTime: 1, textTimer: 4, map: { staging: { finish: () => done.push('finish') } }, _entry: { key: 'x:a', at: 3 },
+        _applyEntry: () => done.push('entry'), _hushVoice() {}, executeLogic() {}, applySceneChanges: () => done.push('on') });
+    c.beginActionSequence({ text: 'Run.' });
+    assert.deepEqual(done, ['finish', 'entry', 'on']);
+});
+
+test('the glass of an encounter is one height all through it, what was earned lies on it, and how the hero is stays up', () => {
+    const src = fs.readFileSync(new URL('../../frontend/src/screens/encounter/encounterRenderer.js', import.meta.url), 'utf8');
+    assert.match(src, /ease1\(this\._bandShare \|\| 0, scene\.map \|\| text \? 1 :/);
+    assert.match(src, /drawRewardsPanel\(ui, this\.loader, gains, GAINS,/);
+    assert.ok(!/lift|REWARDS_BAR_H/.test(src));
+    const roll = src.indexOf('this.drawRoll(ctx'), plate = src.indexOf('this.drawHeroPlate(ctx');
+    assert.ok(roll > 0 && plate > roll, 'over the dimmed scene of a roll too');
+    assert.equal(src.split('this.drawHeroPlate(ctx').length, 2, 'drawn in one place, whatever is on screen');
+});

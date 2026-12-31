@@ -46,7 +46,7 @@ export const ENCOUNTER_POSES = {
             rejoined: "hat" },
     },
     osric: {   // (one picture of him for everything he says: on his feet, leaning on his cane)
-        "amputator_osric": { meet: "rise", meet_2: "rise", meet_3: "rise", meet_key: "rise", meet_4: "rise", meet_5: "rise", lore: "rise",
+        "amputator_osric": { meet: "rise", meet_3: "rise", meet_key: "rise", meet_4: "rise", meet_5: "rise", lore: "rise",
             lore_1: "rise", lore_ranks: "rise", lore_2: "rise", task: "rise", task_1: "rise", task_2: "rise", task_3: "rise", sent: "rise",
             later: "rise", again: "rise", waiting: "rise", "return": "rise", gift: "rise", offer: "rise", offer_again: "rise", not_yet: "rise",
             joined: "rise", joined_2: "rise", member: "rise", renounce_ask: "rise", renounced: "rise", rejoined: "rise" },

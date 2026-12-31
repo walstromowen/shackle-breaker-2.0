@@ -160,7 +160,7 @@ export class WorldMapRenderer {
         this._banners(ctx, state);
         this._pins(ctx, state, scale);
         this._graves(ctx, sx, sy, scale);
-        this._quest(ctx, state);
+        for (const q of [...(state.quests || [])].reverse()) this._quest(ctx, q);   // (the main story's on top)
         this._others(ctx, sx, sy, scale);
         this._party(ctx, sx(player.x), sy(player.y), player.direction, scale);
         this._shade(ctx);
@@ -260,10 +260,8 @@ export class WorldMapRenderer {
         }
     }
 
-    /* The main quest's place (world/questMarkers.js), on land seen or not: a golden diamond with its words; out of the window, on its edge the way it lies. */
-    _quest(ctx, state) {
-        const q = state.quest;
-        if (!q) return;
+    /* A quest's place (world/questMarkers.js), on land seen or not: a golden diamond with its words; out of the window, on its edge the way it lies. */
+    _quest(ctx, q) {
         const m = 34, x = Math.max(VIEW.x + m, Math.min(VIEW.x + VIEW.w - m, q.x)), y = Math.max(VIEW.y + m, Math.min(VIEW.y + VIEW.h - m, q.y)), out = x !== q.x || y !== q.y;
         drawQuestDiamond(ctx, x, y, 12 + (out ? 0 : Math.sin(performance.now() * 0.004)), out ? Math.atan2(q.y - y, q.x - x) : null);
         const left = x < VIEW.x + 200, right = x > VIEW.x + VIEW.w - 200;

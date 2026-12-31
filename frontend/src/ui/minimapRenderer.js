@@ -419,9 +419,8 @@ export class MinimapRenderer {
         ctx.stroke();
         ctx.restore();
 
-        // the main quest's place (world/questMarkers.js): a golden diamond on it, or on the rim the way it lies
-        const quest = !inside && state.questTarget;
-        if (quest) {
+        // the quests' places (world/questMarkers.js): a golden diamond on each, or on the rim the way it lies (the main story's on top)
+        for (const quest of inside ? [] : [...(state.questTargets || [])].reverse()) {
             const dx = (quest.col + 0.5 - px) * Z, dy = (quest.row + 0.5 - py) * Z, far = Math.hypot(dx, dy), rim = size / 2 - 5;
             const out = round ? far > rim : Math.max(Math.abs(dx), Math.abs(dy)) > rim, k = out ? rim / (round ? far : Math.max(Math.abs(dx), Math.abs(dy))) : 1;
             drawQuestDiamond(ctx, Math.round(mx + dx * k), Math.round(my + dy * k), 8);

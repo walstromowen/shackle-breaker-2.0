@@ -6,7 +6,7 @@ import { UI_SFX } from '../../ui/uiSfx.js';
 import { gameState } from "../../../../shared/core/gameState.js";
 import { pictureScale } from '../../../../shared/story/encounterScale.js';
 import { rollModifier, formatModifier } from '../../../../shared/story/encounterRolls.js';
-import { drawRewardsBar, drawMessageBar, REWARDS_BAR_H } from '../../ui/rewardsBar.js';
+import { drawRewardsPanel } from '../../ui/rewardsBar.js';
 import { ATTRIBUTES, choiceLabel, drawStatIcon, drawVital, statName } from '../../ui/statDisplay.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { drawToasts } from '../../ui/toasts.js';
@@ -46,6 +46,7 @@ const samePicture = (a, b) => !!(a && b && a.sheet === b.sheet && a.col === b.co
 const COMPANION = { size: 256, y: 298, x: [330, 800, 130, 985], bar: 116 };
 const STORY = { x: 96, y: 616, w: 840, h: 344 };
 const CHOICES = { x: 1000, y: 612, w: 824, h: 352, line: 38, pad: 12, font: '400 30px "Barlow", system-ui, sans-serif' };
+const GAINS = { x: CHOICES.x + 36, y: CHOICES.y, w: CHOICES.w - 36, h: CHOICES.h };   // what a choice earned, where the choices are
 const FOOT = { x: 64, y: 982, w: 1792, cell: 240, icon: 40, gap: 14 };   // (the five attributes stand in the middle of its rule)
 
 const SCENE_FADE = 1.8;                                                           // seconds; <= NARRATION.TEXT_START
@@ -101,7 +102,7 @@ export class EncounterRenderer {
 
         const {
             imageInfo, transition, text, decisions, gains = null, gainsAge = 0, party = [], currency = 0, skipMessageAnimation,
-            textTimer = 0, stageTone = null, stageEffect = null, hasDoneIntro = false, canSkip = false, holdProgress = 0, hintPulse = 0, prologueSkip = null,
+            textTimer = 0, choicesFrom = NARRATION.TEXT_START, stageTone = null, stageEffect = null, hasDoneIntro = false, canSkip = false, holdProgress = 0, hintPulse = 0, prologueSkip = null,
             actionPhase, hoveredElement, scrollOffsets, onLayoutUpdate
         } = state;
 
@@ -109,7 +110,7 @@ export class EncounterRenderer {
         const ui = new CanvasUI(ctx);
         const now = Date.now() / 1000;
         const dt = Math.min(0.1, now - (this._drawnAt || now));
-        if (now - (this._drawnAt || 0) > 0.5) this._foot = 0;   // (another encounter: its attributes come in anew)
+        if (now - (this._drawnAt || 0) > 0.5) this._foot = this._bandShare = 0;   // (another encounter: its glass, the vitals and the attributes come in anew)
         this._drawnAt = now;
 
         // The one lit element: what the mouse is over, or the keyboard cursor (DECISION_n / BTN_ROLL)
@@ -120,10 +121,10 @@ export class EncounterRenderer {
         const played = skipMessageAnimation || hasDoneIntro;
         const sceneAlpha = played || (state.scene && state.scene.map) ? 1 : ease(clamp01(textTimer / SCENE_FADE));   // (finished before NARRATION.TEXT_START)
         const hasChoices = !!(decisions && decisions.length);
-        const choicesAlpha = !hasChoices ? 0 : skipMessageAnimation ? 1 : decisionAlpha(textTimer, text, 0);
-        // the glass behind the choices comes with them, and goes with them without a jump
-        const was = this._choiceGlass || 0;
-        const glass = this._choiceGlass = choicesAlpha > was ? choicesAlpha : was + (choicesAlpha - was) * Math.min(1, dt * 8);
+        const choicesAlpha = !hasChoices ? 0 : skipMessageAnimation ? 1 : decisionAlpha(textTimer, 0, choicesFrom);
+        // the line between the words and the choices (or what was earned) comes with them, and goes with them without a jump
+        const was = this._choiceGlass || 0, beside = gains ? ease(clamp01(gainsAge / 0.3)) : choicesAlpha;
+        const glass = this._choiceGlass = beside > was ? beside : was + (beside - was) * Math.min(1, dt * 8);
 
         if (!state.scene || !state.scene.map) { ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT); }   // (else: over the map, SceneManager)
 
@@ -137,8 +138,6 @@ export class EncounterRenderer {
         }
 
         const narration = this.layoutNarration(ctx, text, STORY.w, STORY.h);
-        // what a choice earned lies in a bar across the foot: a long text moves up out of its way
-        const lift = gains ? Math.max(0, STORY.y + Math.min(narration.totalHeight, STORY.h) + 24 - (CANVAS_HEIGHT - REWARDS_BAR_H)) * ease(clamp01(gainsAge / 0.3)) : 0;
 
         // It is acted out on the map (mapScene.js; the prologue on a march of its own: convoyScene.js). Who speaks in it comes in at the sides (the stage's `left`, or
         // the player's character, and its `image`), and goes again; the glass comes only with words or choices
@@ -146,10 +145,10 @@ export class EncounterRenderer {
         if (scene && scene.beat) (this.convoy = this.convoy || new ConvoyScene(this.loader, this.mapRenderers)).update(scene, scene.id, dt, [...party.slice(0, 1), ...(state.companions || []).map((c) => c.entity)]);
         else this.convoy = null;
         const talk = this.talkers(scene, scene && scene.speaks ? { left: state.leftInfo || (scene.close ? null : 'player'), right: imageInfo } : {}, dt);
-        const deciding = scene && scene.map ? glass * (hasChoices && (decisions.length > 1 || decisions[0].type === 'skill_check') ? 1 : 0) : 0;   // the player has a choice to make: how they are, what they have
-        this._deciding = ease1(this._deciding || 0, deciding, 6);
-        this._foot = scene ? ease1(this._foot || 0, scene.map ? 1 : 0, 5) : 1;   // the attributes stay along the foot of every encounter, but not of the prologue's march
-        const bandShare = this._bandShare = scene ? ease1(this._bandShare || 0, text ? 1 : choicesAlpha * 0.62, 5) : 1;
+        // on the map the glass is there from the start of an encounter to its end, as high whatever is on it, and so are the hero's vitals and, along the foot,
+        // the attributes. (The prologue's march has neither, and its glass comes with words and choices.)
+        this._foot = scene ? ease1(this._foot || 0, scene.map ? 1 : 0, 5) : 1;
+        const bandShare = this._bandShare = scene ? ease1(this._bandShare || 0, scene.map || text ? 1 : choicesAlpha * 0.62, 5) : 1;
         const heroShare = scene ? 0 : this.heroShare(state.leftInfo, transition);   // how much of the player is there: 0 while another character has their place
         // --- The place, with its weather, and the two figures facing each other on it ---
         if (sceneAlpha > 0) {
@@ -161,8 +160,6 @@ export class EncounterRenderer {
             if (!scene) drawSmoke(ctx, now, CANVAS_WIDTH, CANVAS_HEIGHT, 0.6 * sceneAlpha, true);
             if (!scene) this.drawShade(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, now);
             ctx.restore();
-            ctx.save();
-            ctx.translate(0, -lift);
             const speaking = state.leftInfo ? state.speaking : null;   // two characters talking to each other: the one who listens stands darker
             if (scene) {
                 for (const [side, sign, x] of [['left', -1, FIGURE.heroX], ['right', 1, FIGURE.subjectX]]) {
@@ -179,33 +176,37 @@ export class EncounterRenderer {
                 this.drawLeft(ctx, ui, state.leftInfo, transition, sceneAlpha, speaking === 'right');
                 this.drawSubject(ctx, ui, imageInfo, transition, sceneAlpha, speaking === 'left');
             }
-            ctx.restore();
         }
 
         // Embers fill the whole screen, from the first frame of the scene
         const emberAlpha = played ? 1 : ease(clamp01(textTimer / 0.35));
         if (emberAlpha > 0 && !scene) this.drawEmbers(ctx, now, 0, CANVAS_WIDTH, CANVAS_HEIGHT, emberAlpha, tone.ember);
 
-        if (sceneAlpha > 0) {
-            if (scene && this._foot * (1 - bandShare) > 0.01) this.drawFootShade(ctx, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha * this._foot * (1 - bandShare));   // (no words, no glass: the map lies right behind them)
-            if (bandShare > 0.01) this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha * bandShare, glass, lift);
-            if (party[0] && heroShare > 0 && !scene) this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha * heroShare);
-            else if (party[0] && this._deciding > 0.01) this.drawHeroPlate(ctx, ui, party[0], transition, currency, this._deciding);
-        }
+        if (sceneAlpha * bandShare > 0.01) this.drawBand(ctx, ui, CANVAS_WIDTH, CANVAS_HEIGHT, sceneAlpha * bandShare, glass);
 
         // --- The words ---
         if (textTimer >= NARRATION.TEXT_START || skipMessageAnimation) {
-            ctx.save();
-            ctx.translate(0, -lift);
             scrollBounds.text = this.drawNarration(ctx, ui, narration, { text, textTimer, skip: skipMessageAnimation, tint: tone.word, offset: scrollOffsets?.text || 0, focusId, now });
-            ctx.restore();
         }
 
         // --- The choices ---
-        if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { text, textTimer, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party, wayCells });
+        if (choicesAlpha > 0) scrollBounds.decisions = this.drawChoices(ctx, ui, decisions, { textTimer, from: choicesFrom, skip: skipMessageAnimation, offset: scrollOffsets?.decisions || 0, focusId, dt, party, wayCells });
 
-        // --- The foot: the hero's attributes, and the way to skip ---
-        if (party[0] && sceneAlpha * this._foot > 0.01) this.drawAttributes(ctx, ui, party[0], sceneAlpha * this._foot, attrCells);
+        // --- or, in their place until it is closed, what the last choice earned ---
+        if (gains) {
+            ctx.save();
+            ctx.globalAlpha = ease(clamp01(gainsAge / 0.3));
+            drawRewardsPanel(ui, this.loader, gains, GAINS, this.hotspots, focusId, this.itemCards(ui));
+            ctx.restore();
+        }
+
+        if (rolling) this.drawRoll(ctx, ui, state, focusId, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+        // --- How the hero is, over everything (the dice dim the rest): the vitals top left, the attributes along the foot ---
+        if (party[0] && sceneAlpha * this._foot > 0.01) {
+            this.drawHeroPlate(ctx, ui, party[0], transition, currency, sceneAlpha * this._foot);
+            this.drawAttributes(ctx, ui, party[0], sceneAlpha * this._foot, attrCells);
+        }
 
         // Skipping is a deliberate act: hold the button / Enter / Space. (The skill-check popup has its own prompt.)
         if (canSkip && !rolling) this.drawHoldPrompt(ctx, CANVAS_WIDTH - 64, FOOT.y + 58, 'right', holdProgress, hintPulse, 1);
@@ -223,8 +224,6 @@ export class EncounterRenderer {
             this.drawHoldPrompt(ctx, px, py, 'right', prologueSkip.progress, Math.max(prologueSkip.pulse, over ? 0.9 : 0), 1, label);
         }
 
-        if (rolling) this.drawRoll(ctx, ui, state, focusId, CANVAS_WIDTH, CANVAS_HEIGHT);
-
         // the colour wash of the stage's effect (a flash, a blast, a glow)
         const wash = stageEffect ? fxFlash(stageEffect, stageAge) : null;
         if (wash) {
@@ -234,7 +233,7 @@ export class EncounterRenderer {
         ctx.restore();   // (the stage's jolt)
 
         // What the attribute under the mouse does (the row is passive, so the keyboard has nothing to select here)
-        if (sceneAlpha > 0.9 && !gains && !rolling && state.mouse && !state.isUsingKeyboard) {
+        if (sceneAlpha > 0.9 && !rolling && state.mouse && !state.isUsingKeyboard) {
             const hit = statAt(attrCells, state.mouse), way = statAt(wayCells, state.mouse);
             if (way) this.drawWayCard(ui, wayCells[way], party[0], CANVAS_WIDTH, CANVAS_HEIGHT);
             if (hit) drawStatTooltip(ui, hit, attrCells[hit], { placement: 'above', ...helpOptionsFor(party[0], gameState.difficulty || 'normal') });
@@ -243,17 +242,6 @@ export class EncounterRenderer {
         // toasts raised elsewhere (ui/toasts.js) float up on the right, over the scene
         const toasts = gameState.ui?.toasts;
         if (toasts && toasts.length > 0) drawToasts(ctx, ui, this.loader, toasts, BAND_Y - 24, CANVAS_WIDTH - 24);
-
-        // what the choice earned, all of it at once, in the same bar as a battle's
-        if (gains) {
-            const y = CANVAS_HEIGHT - REWARDS_BAR_H;
-            ctx.save();
-            ctx.globalAlpha = ease(Math.min(1, gainsAge / 0.3));
-            ui.drawRect(0, y, CANVAS_WIDTH, REWARDS_BAR_H, '#0b0b0d', true);   // (the attributes are under it)
-            drawMessageBar(ui, 0, y, CANVAS_WIDTH, REWARDS_BAR_H);
-            drawRewardsBar(ui, this.loader, gains, { x: 0, y, w: CANVAS_WIDTH, h: REWARDS_BAR_H }, this.hotspots, focusId, this.itemCards(ui));
-            ctx.restore();
-        }
 
         if (state.defeatAlpha > 0) drawCinematicBanner(ui, 'PARTY SLAIN', UITheme.colors.targetRed || '#cc0000', state.defeatAlpha, this.config);
 
@@ -297,8 +285,8 @@ export class EncounterRenderer {
     }
 
     /** The dark glass the words lie on: it rises out of the ground at the figures' feet. Its right half fills in with the choices. */
-    drawBand(ctx, ui, w, h, alpha, choices, lift) {
-        const y = BAND_Y - lift;
+    drawBand(ctx, ui, w, h, alpha, choices) {
+        const y = BAND_Y;
         ctx.save();
         ctx.globalAlpha = alpha;
         drawGlassBand(ui, y, h - y, w, { rise: 110 });   // (the figures stand on its line)
@@ -314,18 +302,6 @@ export class EncounterRenderer {
             ctx.fillStyle = line;
             ctx.fillRect(CHOICES.x, CHOICES.y - 24, 1.5, CHOICES.h + 36);
         }
-        ctx.restore();
-    }
-
-    /** A shade along the foot of the map, for the attributes to be read on while nobody speaks and nothing is asked. */
-    drawFootShade(ctx, w, h, alpha) {
-        const y = FOOT.y - 70, shade = ctx.createLinearGradient(0, y, 0, FOOT.y + 10);
-        shade.addColorStop(0, 'rgba(8, 9, 13, 0)');
-        shade.addColorStop(1, 'rgba(8, 9, 13, 0.82)');
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = shade;
-        ctx.fillRect(0, y, w, h - y);
         ctx.restore();
     }
 
@@ -388,7 +364,7 @@ export class EncounterRenderer {
      * The choices hang from the line beside the story, like the words of the title screen's menu: the lit one slides out, turns to gold and gets
      * the brass diamond. One that rolls the dice shows its attribute's picture, the name in gold, and what the hero adds to the roll at the end.
      */
-    drawChoices(ctx, ui, decisions, { text, textTimer, skip, offset, focusId, dt, party, wayCells = {} }) {
+    drawChoices(ctx, ui, decisions, { textTimer, from, skip, offset, focusId, dt, party, wayCells = {} }) {
         const C = UITheme.colors, attrs = (party[0] && party[0].attributes) || {};
         const labels = decisions.map(d => choiceLabel(d.text, d.way));
         const textX = CHOICES.x + (labels.some(l => l.attribute || l.lead) ? 86 : 42);
@@ -408,7 +384,7 @@ export class EncounterRenderer {
             const id = `DECISION_${index}`, top = y;
             y += row.h;
             // The choices surface one after another; one can be picked only once it is clearly there
-            const alpha = skip ? 1 : decisionAlpha(textTimer, text, index);
+            const alpha = skip ? 1 : decisionAlpha(textTimer, index, from);
             const ready = alpha >= NARRATION.DECISION_READY;
             const on = this._glow[id] || 0;
             const k = this._glow[id] = on + ((ready && focusId === id ? 1 : 0) - on) * Math.min(1, dt * 14);
@@ -452,7 +428,7 @@ export class EncounterRenderer {
         ui.endClip();
 
         if (maxScroll > 0) {
-            const alpha = skip ? 1 : decisionAlpha(textTimer, text, 0);
+            const alpha = skip ? 1 : decisionAlpha(textTimer, 0, from);
             ctx.save();
             ctx.globalAlpha = alpha;
             this.drawScroller(ui, 'SCROLL_THUMB_DECISIONS', CHOICES.x + CHOICES.w + 20, CHOICES, scroll, maxScroll, focusId, alpha > 0.8);

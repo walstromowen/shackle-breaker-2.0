@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { gameState } from '../../shared/core/gameState.js';
+import { NARRATION, textEndTimer } from '../../frontend/src/ui/narration.js';
 
 const ROOT = new URL('../../shared/story/encounters/', import.meta.url).pathname;
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
@@ -36,7 +37,6 @@ const quiet = (fn) => { const l = console.log, w = console.warn; console.log = c
 async function encounter(results, { mp = null } = {}) {
     const { EncounterController } = await import('../../frontend/src/screens/encounter/encounterController.js');
     const { EntityFactory } = await import('../../shared/characters/entityFactory.js');
-    const { textEndTimer } = await import('../../frontend/src/ui/narration.js');
     gameState.party = { ...gameState.party, members: [quiet(() => EntityFactory.create('HUMANOID', { level: 3 })), quiet(() => EntityFactory.create('WOLF', { level: 3 }))], inventory: [], currency: 0 };
     gameState.ui = { toasts: [] };
     const c = new EncounterController({ heldKeys: new Set(), isMouseDown: false, mouse: { x: 0, y: 0 } }, {}, { modifyWorld() {}, objects: new Map() });
@@ -54,7 +54,7 @@ async function encounter(results, { mp = null } = {}) {
 const GAINS = [{ type: 'AWARD_XP', payload: { amount: 400, exact: true } }, { type: 'GIVE_ITEM', payload: { itemId: 'healing_herb', qty: 2 } }, { type: 'MODIFY_CURRENCY', payload: { amount: 15 } },
     { type: 'ADD_TRAIT', payload: { traitId: 'quick' } }, { type: 'APPLY_STATUS_EFFECT', payload: { effectId: 'burn', charges: 2 } }];
 
-test('what a choice earned is one screen after the stage has told its words, up until the player goes on; no toasts, no page for each', async () => {
+test('what a choice earned is listed beside the stage\'s words as they begin, up until the player goes on; no toasts, no page for each', async () => {
     const { c, frame, hero, textEndTimer } = await encounter([...GAINS, { type: 'ADVANCE_STAGE', payload: { stageId: 'after' } }]);
     let s = frame();
     assert.equal(s.text, 'The lid gives way.', 'the story first');
@@ -63,10 +63,10 @@ test('what a choice earned is one screen after the stage has told its words, up 
     c.inputCooldown = 0;
     c.onClick(null);
     assert.equal(c.actionPhase, 'gains', 'a click on words still being told skips nothing');
-    while (c.textTimer < textEndTimer('The lid gives way.')) s = frame();
+    while (c.textTimer < NARRATION.TEXT_START) s = frame();
     s = frame();
     const g = s.gains;
-    assert.ok(g, 'then the summary');
+    assert.ok(g && c.textTimer < textEndTimer('The lid gives way.'), 'then the summary, while they are told');
     assert.equal(g.kind, 'gained');
     assert.equal(g.xp, 400);
     assert.equal(g.currency, 15);
@@ -87,6 +87,9 @@ test('what a choice earned is one screen after the stage has told its words, up 
     s = frame();
     assert.equal(s.gains, null);
     assert.deepEqual(s.decisions.map(d => d.text), ['Leave.'], 'and the choices come up');
+    assert.ok(s.choicesFrom > NARRATION.TEXT_START + 1 && !c._decisionReady(0), 'fading in where the list was');
+    for (let i = 0; i < 20; i++) frame(0.1);
+    assert.ok(c._decisionReady(0));
     assert.equal(c.actionPhase, 'none');
 });
 
