@@ -127,7 +127,28 @@ export class CraftingHouseGenerator {
         for (const c of [a.c0, a.c1 - lw + 1]) if (rand() < 0.9) F.place(lamp, c, a.r1);   // in the two front corners
         for (const id of this.config.litter || []) if (rand() < 0.7) F.placeLitter(room, id, rand);
         if (this.config.lootObject) F.placeOnRing(room, this.config.lootObject, rand);
+        this._placeIntruders(F, a, spawn);
         this.furniture = F;
+    }
+
+    /* config.intruders: who has come for the quest giver (the two madmen of the first meeting). Set down last, so the room is furnished the same with
+       them and without: a step or two from him, apart from each other, and not on top of whoever comes in at the door (`spawn`). */
+    _placeIntruders(F, a, spawn) {
+        this.intruderPositions = [];
+        const at = this.questGiverPos, far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+        if (!this.config.intruders || !at) return;
+        F.reserved = new Set();   // (they are only passing through: the floor before a station will do)
+        for (const id of this.config.intruders) {
+            const cells = [];
+            for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
+                const p = [c, r], door = far(p, [spawn.col, spawn.row]), near = this.intruderPositions.map((q) => far(p, q));
+                if (door >= 1.4 && far(p, at) >= 1.4) cells.push([p, Math.abs(far(p, at) - 2) + 2 * Math.max(0, 2.2 - Math.min(9, ...near)) + Math.max(0, 2 - door)]);
+            }
+            cells.sort((x, y) => x[1] - y[1]);
+            // (never in the way: the scene starts as the door shuts, and they are gone when it is over. So a corner that F.place would keep open will do)
+            const spot = cells.map((x) => x[0]).find(([c, r]) => F.free(c, r) && !F.items.has(`${c},${r}`) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => F.free(c + dc, r + dr)));
+            if (spot) { F.items.set(`${spot[0]},${spot[1]}`, id); F.solid.add(`${spot[0]},${spot[1]}`); this.intruderPositions.push(spot); }
+        }
     }
 
     getBiomeAt(col, row) {

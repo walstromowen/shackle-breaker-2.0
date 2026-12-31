@@ -645,6 +645,7 @@ export class EncounterLogic {
                             insightChange = Math.floor((char.insight || 0) * (insightChange / 100));
                             isPct = false;
                         }
+                        if (payload.spares && !isPct) hpChange = Math.max(hpChange, 1 - (char.hp || 1));   // `spares: true`: it never kills
                         PartyManager.modifyVitals(char, hpChange, stamChange, insightChange, payload.damageType || 'true', isPct, payload.bypassDefense || false);
                     });
                     break;

@@ -6,10 +6,17 @@
    his own expense (the weather, the anvil, the voices he hears), closes every step he gives.
 
    What he says depends on the player's quests (initialStage below):
-     shackled_stranger active          meet .. meet_5: the first meeting; the materials for a chest piece of the player's choosing (iron, cloth
-                                        or leather) and its stranger_garb_ quest; hands in "find him"
+     shackled_stranger active          forge .. forge_fair, meet_2 .. meet_5: the first meeting (its own encounter, stranger_forge: walking into his
+                                        workshop starts it, the madman nearest the door is what is met: map objects FORGE_MADMAN, FORGE_MADMAN_2).
+                                        Two madmen have come to bring him back. Help him (the fight, him beside you; won: stranger_forge_won,
+                                        forge_thanks), or stay in the doorway: he needs nobody (forge_watch), and then his dagger is at your throat.
+                                        "Get off me!": he sees the shackles and backs off (forge_back, meet_2, meet_3); a weapon drawn: he takes it off
+                                        you, half your health with it, and is impressed (forge_disarm, forge_fair: "Still determined, are we?").
+                                        All three end in meet_4, meet_5: the materials for a chest piece of the player's choosing (iron, cloth or
+                                        leather) and its stranger_garb_ quest; hands in "find him"
      the chest piece not made yet       waiting_garb: "The bench is in the back."
-     made                               offer_shackled1 .. give_shackled1: "Still determined, are we?" (the garb quest handed in), gives shackled1
+     made                               offer_shackled1 .. give_shackled1: "Still determined, are we?" (not said twice: a player who drew on him,
+                                        stranger_drew, comes in at offer_shackled1_2), the garb quest handed in, gives shackled1
      a step active, objectives done     turnin_<step>: he hears the report (COMPLETE_QUEST: its rewards), lore_<step> and lore_<step>_2: a piece
                                         of the story, then give_<next>: the next step (START_QUEST). After Darius: turnin, lore, lore_2, lore_3, the end.
      a step active, not done yet        waiting_<step> .. waiting_<step>_3: small talk and a reminder of what he asked
@@ -82,7 +89,7 @@ function opening() {
     const q = gameState.quests || {};
     const active = (id) => !!(q.active && q.active[id]);
     const done = (id) => Array.isArray(q.completed) && q.completed.includes(id);
-    if (active('shackled_stranger')) return 'meet';
+    if (active('shackled_stranger')) return 'forge';
     // the chest piece he gave the materials for comes first: until it is made, he sends you to the back
     if (GARB.some(id => active(id) && !QuestModel.checkCompletion(gameState, id))) return 'waiting_garb';
     for (const id of CHAIN.slice(1)) {
@@ -103,7 +110,8 @@ function opening() {
         // the way to the altar, and Darius, only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js);
         // an old save that killed him before the scene after the fight existed is given the way here (offer_shackled8 .. give_shackled8)
         if (id === 'shackled_altar') return 'offer_shackled8';
-        return `offer_${id}`;
+        // (he said "Still determined, are we?" already, over the weapon he took off the player: forge_fair)
+        return id === 'shackled1' && hasMilestone('stranger_drew') ? 'offer_shackled1_2' : `offer_${id}`;
     }
     if (!hasMilestone('darius_slain')) return 'after_darius';
     // act 2: the desert
@@ -170,9 +178,13 @@ const offer = (id, to = `give_${id}`) => ({
     [`offer_${id}_2`]: stage("\"Listen.\"", next(to))
 });
 
+// the two who came for him, in the workshop until he has been met (generators/craftingHouseGenerator.js config.intruders)
+const FORGE_MADMEN = ['FORGE_MADMAN', 'FORGE_MADMAN_2'];
+const SHACKLES = "45, 85, 115";   // their light
+
 /* the first meeting's last choice (meet_5): iron, cloth or leather (a chest piece's worth: ARMOR_MATERIALS, the same for every kind), to use as the
    player sees fit, and the quest to make something of it ("garb"), then the meeting ends as it always has: "find him" handed in. shackled1 waits for
-   the next visit (offer_shackled1: "Still determined, are we?") */
+   the next visit (offer_shackled1) */
 const garb = (kind, what, questId, items) => ({
     text: `${kind}: ${what}.`,
     outcomes: [{ weight: 100, results: [
@@ -180,6 +192,7 @@ const garb = (kind, what, questId, items) => ({
         { type: "START_QUEST", payload: { questId } },
         { type: "COMPLETE_QUEST", payload: { questId: "shackled_stranger", force: true } },
         { type: "GRANT_MILESTONE", payload: { id: "stranger_met" } },   // the world's: Nikoli and Jaeger can be told of him now
+        ...FORGE_MADMEN.map(objectId => ({ type: "REMOVE_STORY_NPC", payload: { objectId } })),   // the two dead in his workshop (they lie there still: cast `lies`)
         { type: "END_ENCOUNTER", payload: null }
     ] }]
 });
@@ -205,18 +218,59 @@ export const hoodedStranger = {
     cast: {
         stranger: { met: true, sprite: "hoodedStrangerSprite", at: [2, 0] },
         codey: { find: ["CODEY_NPC", "CODEY_NPC_RIGHT", "CODEY_NPC_WOUNDED"], sprite: "nightbladeHeroSprite", at: ["stranger", 0, -2], out: true },
-        nikoli: { find: ["NIKOLI_NPC", "NIKOLI_NPC_WATCHING", "NIKOLI_NPC_REUNION"], sprite: "warlordHeroSprite", at: ["stranger", -1, 2], out: true }
+        nikoli: { find: ["NIKOLI_NPC", "NIKOLI_NPC_WATCHING", "NIKOLI_NPC_REUNION"], sprite: "warlordHeroSprite", at: ["stranger", -1, 2], out: true },
+        // (only in the first meeting, below)
+        madman: { find: ["FORGE_MADMAN"], sprite: "madmanSprite", lies: "FORGE_MADMAN_DEAD", at: ["stranger", -2, 0], out: true },
+        madman2: { find: ["FORGE_MADMAN_2"], sprite: "madmanSprite", lies: "FORGE_MADMAN_DEAD", at: ["stranger", 0, -2], out: true }
     },
     stages: {
-        // ---- the first meeting: he takes the player for one more doomed man, and is sorry for it ----
-        meet: stage("A hooded man leans against the workbench. He looks at your wrists before he looks at your face, and something in his own face closes.",
-            next("meet_2"), { scene: { hold: 3.6, auto: true }, play: [[0, "camera", "on", "stranger"], [0.6, "stranger", "look", "hero"], [0.9, "stranger", "mark", "!"], [1.6, "stranger", "walk", "hero"], [2.6, "stranger", "mark", "..."]] }),
+        // ---- the first meeting: two of the shackled have come to take him back (stranger_forge, below) ----
+        forge: stage("The forge is still lit. A hooded man stands before it with a dagger in his hand, and two madmen are closing in on him.",
+            next("forge_2"), { scene: { hold: 3.2, auto: true, shows: "Inside the workshop, the forge burning. A hooded man stands with a dagger in his hand. Two madmen close in on him, their shackles glowing" },
+                play: [[0, "madman", "show"], [0, "madman2", "show"], [0, "camera", "on", "stranger"], [0, "madman", "look", "stranger"], [0, "madman2", "look", "stranger"], [0, "stranger", "look", "madman"],
+                    [0.3, "madman", "glow", SHACKLES], [0.3, "madman2", "glow", SHACKLES], [0.5, "stranger", "sfx", "unsheathSwordSfx", 0.5], [1.2, "madman2", "shake", 0.5], [1.7, "stranger", "look", "madman2"], [2.3, "madman", "shake", 0.5], [2.8, "stranger", "look", "madman"]] }),
+        forge_2: stage("[frantic, panting, growling] \"HE say you walked away! Nobody walks away! HE say bring you back!\"",
+            next("forge_3"), { displayText: "Madman", left: "none", image: { sheet: "encounter_a_disturbing_sight", col: 1, row: 0 },
+                play: [[0, "camera", "on", "madman"], [0, "madman", "look", "stranger"], [0.1, "madman", "shake", 1.2], [0.2, "madman", "mark", "anger"], ["+0", "madman2", "shake", 0.6]] }),
+        forge_3: stage("[dry, calm, not turning around] \"In or out, friend. You are letting the cold in.\"", [
+            { text: "Draw your weapon and help him.", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
+                enemies: [{ id: "MAD_MAN" }, { id: "MAD_MAN" }], allies: [{ id: "HOODED_STRANGER_ALLY" }], bgm: "plainsBattleBgm", noEscape: true,
+                afterVictory: { encounterId: "stranger_forge_won" } } }] }] },
+            { text: "Stay in the doorway and watch.", outcomes: toStage("forge_watch") }
+        ], { play: [[0, "camera", "on", "all"], [0, "stranger", "look", "madman"], [0.3, "hero", "mark", "!"], ["+0", "hero", "look", "stranger"]] }),
+        // he was helped (stranger_forge_won: after the fight, the two of them on the floor)
+        forge_thanks: stage("[catching his breath, sincere] \"Thank you.\" [pause] \"It has been a long time since anyone stood beside me.\"",
+            next("meet_4"), { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
+        // he was watched: he does not need help
+        forge_watch: stage("", next("forge_throat"), {
+            scene: { hold: 6.4, auto: true, shows: "The first madman runs at him. One cut, and it is over. The second leaps at his back. He turns, and lowers him to the floor. He is not even breathing hard" },
+            play: [[0, "camera", "on", "stranger"], [0.3, "madman", "sfx", "madmanCry", 0.6], [0.3, "madman", "run", "stranger"], [0.3, "stranger", "look", "madman"], [1, "stranger", "hop"], [1.05, "stranger", "sfx", "slashSfx", 0.8], [1.1, "madman", "shake", 0.35],
+                [1.4, "madman", "glow", null], [1.4, "madman", "fall"], [2.1, "madman", "sfx", "bodyDrop", 0.8],
+                [2.6, "madman2", "sfx", "madmanCry", 0.6], [2.6, "madman2", "run", "stranger"], [3.1, "stranger", "look", "madman2"], [3.4, "stranger", "hop"], [3.45, "stranger", "sfx", "slashSfx", 0.7], [3.5, "madman2", "shake", 0.5],
+                [3.9, "madman2", "glow", null], [3.9, "madman2", "fall"], [4.7, "madman2", "sfx", "bodyDrop", 0.5], [5.4, "stranger", "look", "hero"], [5.4, "stranger", "mark", "..."]] }),
+        forge_throat: stage("Before you can take a step he has crossed the room, and the dagger is at your throat. [low, cold] \"And you? Did you enjoy the show?\"", [
+            { text: "\"Get off me!\"", outcomes: toStage("forge_back") },
+            { text: "Draw your weapon.", outcomes: toStage("forge_disarm") }
+        ], { play: [[0, "camera", "on", "all"], [0, "stranger", "run", "hero"], [0.5, "stranger", "sfx", "unsheathSwordSfx", 0.7], [0.6, "camera", "jolt"], [0.6, "hero", "shake", 0.5], [0.6, "hero", "mark", "!"]] }),
+        // "Get off me!": one of his own, by the wrists
+        forge_back: stage("", next("meet_2"), { scene: { hold: 4.2, auto: true, shows: "He looks at your eyes, then down at the shackles on your wrists. The dagger comes away, and he backs up to where he stood" },
+            play: [[0, "stranger", "look", "hero"], [0.3, "hero", "glow", SHACKLES, 2.4], [0.9, "stranger", "mark", "!"], [2, "stranger", "back", "post"], [2.4, "stranger", "mark", "..."]] }),
+        // a weapon drawn on him: he takes it off the player, and half of what health they have
+        forge_disarm: stage("Your weapon is barely out before he has taken it from you.", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
+            { type: "MODIFY_VITALS", payload: { hp: -50, isPercentageOfCurrent: true, damageType: "true", spares: true } },
+            { type: "GRANT_MILESTONE", payload: { id: "stranger_drew" } },
+            { type: "ADVANCE_STAGE", payload: { stageId: "forge_fair" } }
+        ] }] }], { scene: { hold: 3.4, auto: true, shows: "He knocks the weapon out of your hand before it is up, and puts you on the floor. Then he steps back, and lets you get up" },
+            play: [[0, "hero", "sfx", "unsheathSwordSfx", 0.8], [0.35, "stranger", "hop"], [0.4, "stranger", "sfx", "slashSfx", 0.8], [0.45, "camera", "jolt"], [0.45, "hero", "shake", 0.4], [0.6, "hero", "kneel"], [1.1, "hero", "sfx", "bodyDrop", 0.7], [2, "stranger", "back", "post"]] }),
+        forge_fair: stage("[hmph] \"Still determined, are we? Fair enough.\"",
+            next("meet_4"), { play: [[0, "hero", "rise"], [0.6, "hero", "look", "stranger"], [0, "stranger", "look", "hero"]] }),
+        // he takes the player for one more doomed man, and is sorry for it
         meet_2: stage("[weary chuckle] \"No lock, I take it? Neither does mine. It seems we share the same fate.\"",
             next("meet_3"), { play: [[0, "stranger", "look", "hero"]] }),
         meet_3: stage("\"Forgive me, I am rather pessimistic these days, yet we all end up laughing sooner or later.\"",
             next("meet_4")),
         meet_4: stage("\"If you are looking for help, I have none to offer other than this: you won't survive long with garb like that.\"",
-            next("meet_5")),
+            next("meet_5"), { play: [[0, "stranger", "look", "hero"]] }),
         // he gives the materials for one chest piece of the player's choosing, and the quest to make it at his stations (the anvil, the tailor's bench)
         meet_5: stage("\"Take what you like and fashion yourself something useful in the back. My shop is your shop.\" [weary chuckle] \"It wasn't mine to begin with.\"",
             [garb("Iron", "iron ingots and fur, for the anvil", "stranger_garb_iron", gift('iron')),
@@ -225,12 +279,12 @@ export const hoodedStranger = {
 
         // ---- shackled1 (Our Neighbors): the player comes back, still determined; he sends them to meet the madmen ----
         waiting_garb: stage("\"The bench is in the back. Go on. I will still be here, sadly.\"", [leave()]),
-        // the chest piece made: its quest is handed in as he greets you (it has no hand-in of its own)
-        offer_shackled1: stage("[hmph] \"Still determined, are we? Fair enough.\"", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
+        // the chest piece made: its quest is handed in as he greets you (it has no hand-in of its own), on the screen every greeting goes through
+        offer_shackled1: stage("[hmph] \"Still determined, are we? Fair enough.\"", next("offer_shackled1_2")),
+        offer_shackled1_2: stage("\"You may have escaped the line, Shackle Breaker,\" [almost mockingly] \"but what does that mean exactly?\"", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
             ...GARB.map(questId => ({ type: "COMPLETE_QUEST", payload: { questId } })),
-            { type: "ADVANCE_STAGE", payload: { stageId: "offer_shackled1_2" } }] }] }]),
-        offer_shackled1_2: stage("\"You may have escaped the line, Shackle Breaker,\" [almost mockingly] \"but what does that mean exactly?\"", next("offer_shackled1_3")),
-        offer_shackled1_3: stage("\"We are not the first, you and I.\" [pause] \"Perhaps it is time to acquaint you with our neighbors.\"", next("give_shackled1")),
+            { type: "ADVANCE_STAGE", payload: { stageId: "offer_shackled1_3" } }] }] }]),
+        offer_shackled1_3: stage("\"We are not the first, you and I.\" [pause] \"You have met two of our neighbors. Perhaps it is time you met the rest.\"", next("give_shackled1")),
         give_shackled1: give("shackled1", "\"And when you do,\" [pause] \"make it quick.\""),
         ...waiting('shackled1', "\"I'm not quite fond of the neighbors, though I must admit they seem overly fond of me.\""),
         turnin_shackled1: turnIn("shackled1", "He looks at your wrists, then at your face. Longer, this time.", "lore_shackled1", { scene: { hold: 2.6, auto: true }, play: [[0, "stranger", "look", "hero"], [0.6, "stranger", "mark", "..."], [1.4, "stranger", "walk", "hero"]] }),
@@ -396,4 +450,16 @@ export const hoodedStranger = {
         after_codey_2: named("\"He keeps watch at the door. So do I. Between the two of us and the voices, it is getting crowded in here.\"", next("after_codey_3")),
         after_codey_3: named("\"The voices are louder these days. One of them sounds like me. It is more optimistic. I do not trust it.\"", [leave("Leave.")])
     }
+};
+
+/* The first meeting, as it is walked in on (map objects FORGE_MADMAN: triggerRadius, onArrival): the same screens, begun by the madman nearest the door */
+const FIRST = { ...hoodedStranger.cast, stranger: { find: ["HOODED_STRANGER_NPC"], sprite: "hoodedStrangerSprite", at: [2, 0] }, madman: { met: true, sprite: "madmanSprite", lies: "FORGE_MADMAN_DEAD", at: [2, -1] } };
+export const strangerForge = {
+    ...hoodedStranger, id: "stranger_forge", title: TITLE, initialStage: "forge",
+    cast: { ...FIRST, madman2: { find: ["FORGE_MADMAN_2"], sprite: "madmanSprite", lies: "FORGE_MADMAN_DEAD", at: [2, 1] } }
+};
+/* Played when the fight beside him is won (START_BATTLE afterVictory): the two of them lie where they stood */
+export const strangerForgeWon = {
+    ...hoodedStranger, id: "stranger_forge_won", title: TITLE, initialStage: "forge_thanks",
+    cast: { ...FIRST, madman: { ...FIRST.madman, dead: true }, madman2: { find: ["FORGE_MADMAN_2"], sprite: "madmanSprite", lies: "FORGE_MADMAN_DEAD", at: [2, 1], dead: true } }
 };

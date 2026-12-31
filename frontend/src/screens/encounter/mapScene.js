@@ -31,7 +31,7 @@ export class MapScene {
         const there = context.objectId || context.home || Number.isFinite(context.col) ? this.objectAt(world, context, at) : null;
         this.object = there;
         this.staging = new Staging({
-            cast: definition.cast && Object.fromEntries(Object.entries(definition.cast).filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a) },
+            cast: definition.cast && Object.fromEntries(Object.entries(definition.cast).filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a), bare: (c, r) => !world.getObject(c, r) },
             hero: at, from: context.from || null,
             trail: host.shared ? [] : host.followers.map((f) => ({ col: Math.round(f.x / T), row: Math.round(f.y / T), dir: f.direction })),
             // (what walks about is not on the same tile on every player's screen: in a shared encounter it stands where it was on the leader's)
@@ -71,9 +71,10 @@ export class MapScene {
         for (const a of this.staging.actors.values()) {
             const o = a.met ? this.object : a.found; if (!o) continue;
             o._staged = !a.thing || !!a.prop || a.alphaTo === 0; this.taken.add(o);
+            o._away = !a.thing && (a.dying >= DEATH.down || Math.hypot(a.x - o.col, a.y - o.row) > 0.5);   // (the tile it stood on is free to walk on)
         }
     }
-    close() { for (const o of this.taken || []) o._staged = false; for (const o of this.veiled || []) o._veil = 1; }
+    close() { for (const o of this.taken || []) o._staged = o._away = false; for (const o of this.veiled || []) o._veil = 1; }
 
     /* It is over, and the map goes on where it was: no dark in between. For PART seconds what was only in the scene fades, what the map takes back comes up in its place, the
        trees that stood aside close again, and the camera goes home to the party. `people`: the party as the map draws it now, the hero first. */
@@ -86,6 +87,10 @@ export class MapScene {
             const there = world.getObject && world.getObject(o.col, o.row) === o;
             if (!there && a.thing && !a.prop) { a.prop = o.id; a.made = o; }                         // a thing the scene used up: the last that is seen of it
             else if (there && !a.thing && (a.dying >= 0 || a.alpha < 1 || Math.hypot(o.col - a.x, o.row - a.y) > 0.05)) this.back.push(o);   // one the map puts back elsewhere
+        }
+        for (const a of this.staging.actors.values()) {                                             // the dead stay where they fell (cast `lies`), on this player's map
+            if (!a.lies || a.dying < DEATH.down || a.alpha < 1 || !world._placeObject || world.getObject(a.col, a.row)) continue;
+            world._placeObject(a.col, a.row, a.lies); const o = world.getObject(a.col, a.row); if (o) { o._facing = a.dir; a.stays = true; }
         }
         for (const o of this.back) o._veil = 0;
         for (const o of this.veiled || []) if (!this.back.includes(o)) o._veil = VEIL;

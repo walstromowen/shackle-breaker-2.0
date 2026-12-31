@@ -168,7 +168,8 @@ test('nobody vanishes: no scene takes a character off the map without the scene 
     for (const id of ['codey', 'stranger_mark', 'pursuer', 'pursuer_won', 'brothers_won', 'nikoli', 'hooded_stranger', 'jaeger']) {
         for (const [sid, s] of Object.entries(E[id].stages)) for (const r of results(id, sid)) {
             assert.ok(!['DESTROY_OBJECT', 'UNPLACE_OBJECT'].includes(r.type) || id === 'nikoli', `${id}.${sid}: ${r.type}`);
-            if (r.type === 'REMOVE_STORY_NPC') assert.ok(/gone/i.test(s.text) || (s.play || []).some(([, , verb, to]) => ['walk', 'run', 'back'].includes(verb) && to === 'off'), `${id}.${sid}: the scene shows it`);
+            // (the madmen of the first meeting are dead, and lie where they fell: cast `lies`)
+            if (r.type === 'REMOVE_STORY_NPC') assert.ok(Object.values(E[id].cast).some((c) => c.lies && (c.find || []).includes(r.payload.objectId)) || /gone/i.test(s.text) || (s.play || []).some(([, , verb, to]) => ['walk', 'run', 'back'].includes(verb) && to === 'off'), `${id}.${sid}: the scene shows it`);
         }
     }
 });

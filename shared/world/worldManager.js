@@ -1775,7 +1775,7 @@ export class WorldManager {
             const a = this.terrain.land.boughAt(col, row);
             if (a) { obj = this.getObjectAt(a[0], a[1]); if (obj && obj.isGround) obj = null; }
         }
-        return obj && obj.isSolid !== false ? obj : null;
+        return obj && obj.isSolid !== false && !obj._away ? obj : null;   // (_away: walked off, or dead, in the encounter that is on: screens/encounter/mapScene.js)
     }
     /* Whether a castle's gate is shut (its gatehouse showing the portcullis down, the way through barred). 'outer': every way into a castle, shut
        before act CASTLE_SITES.OPEN_ACT when GATES_SHUT; 'inner': the inner ward's gate at (col, row), shut when INNER_SHUT until openInnerGate.

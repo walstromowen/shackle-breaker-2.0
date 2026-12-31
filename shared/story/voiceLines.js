@@ -14,6 +14,7 @@
 // None of the marks are shown: the screen gets shownText(text).
 // Quoted runs with no letters ("......") are silence.
 
+const HIS = [[/_n\d$/, 'NIKOLI'], [/^forge_2$/, 'MADMAN'], [/./, 'STRANGER']];
 const THREE = [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI'], [/_j\d$/, 'JAEGER']];
 const HALLS_STORY = Object.fromEntries(['jaeger_bridge', 'jaeger_bridge_won', 'outpost_return', 'nikoli_halls', 'jaeger_halls', 'great_forge', 'great_forge_won',
     'halls_cistern', 'halls_cistern_won', 'maulwurf', 'dig_kennels', 'dig_engines', 'dig_deep', 'maulwurf_tunnel'].map((id) => [id, THREE]));
@@ -22,7 +23,7 @@ const HALLS_STORY = Object.fromEntries(['jaeger_bridge', 'jaeger_bridge_won', 'o
    each stage: a list of [stage id pattern, speaker]. Unquoted words are always the NARRATOR. */
 export const VOICED = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],   // the prisoners of the convoy (and the narrator, where the player looks at something)
-    hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act III's council: Nikoli speaks in its council_*_n1 stages)
+    hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING']],
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // act 3: _m1 / _m2 stages are Mentoras, _j1 / _j2 Jaeger
@@ -70,7 +71,7 @@ export const VOICED = {
 /* Who speaks the quoted words of a stage (also used by tools/dialogueScript.mjs for the script's NAME: tags) */
 export const SPEAKERS = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],
-    hooded_stranger: [[/_n\d$/, 'NIKOLI'], [/./, 'STRANGER']],   // (act III's council: Nikoli speaks in its council_*_n1 stages)
+    hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING']],     // his own words: in the vision of his life, and as he dies
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],

@@ -19,7 +19,7 @@ import { ironChest } from './encounters/ironChest.js';
 import { tracksInTheSnow } from './encounters/tracksInTheSnow.js';
 import { codeyCape } from './encounters/codeyCape.js';
 import { mysteriousAltar } from './encounters/story/mysteriousAltar.js';
-import { hoodedStranger } from './encounters/story/hoodedStranger.js';
+import { hoodedStranger, strangerForge, strangerForgeWon } from './encounters/story/hoodedStranger.js';
 import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story/nikoli.js';
 import { mirageVortex, dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
 import { jaeger } from './encounters/story/jaeger.js';
@@ -81,6 +81,8 @@ export const encounterDefinitions = {
     [codeyCape.id]: codeyCape,
     [mysteriousAltar.id]: mysteriousAltar,
     [hoodedStranger.id]: hoodedStranger,   // the Shackled quest giver, in one village workshop
+    [strangerForge.id]: strangerForge,         // the first meeting with him: two madmen in his workshop
+    [strangerForgeWon.id]: strangerForgeWon,
     [nikoli.id]: nikoli,   // Nikoli, the Panzerian general, hunting for Commander Mentoras (story/encounters/story/nikoli.js)
     [nikoliAfterBattle.id]: nikoliAfterBattle,
     [amputatorOsric.id]: amputatorOsric,   // the Amputators' Senior Surgeon Osric, in the first small graveyard of act 1 (story/encounters/story/amputators.js)

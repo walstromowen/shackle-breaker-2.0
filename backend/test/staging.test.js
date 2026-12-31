@@ -19,11 +19,12 @@ test('every scene on the map calls only for people, places, sounds and pictures 
     const wrong = [];
     for (const [id, e] of Object.entries(encounterDefinitions)) {
         const cast = e.cast || {}, can = new Set(['hero', 'party', 'party1', 'party2', 'camera', 'screen', ...Object.keys(cast)]), say = (s, w) => wrong.push(`${id}.${s}: ${w}`);
-        const place = (p) => (p && p.before ? can.has(p.before) : Array.isArray(p) ? p.length === 3 ? can.has(p[0]) : p.length === 2 && p.every(Number.isFinite) : p === 'off' || p === 'from' || can.has(p) || p in DIRS || p === 'away');
+        const place = (p) => (p && p.before ? can.has(p.before) : Array.isArray(p) ? p.length === 3 ? can.has(p[0]) : p.length === 2 && p.every(Number.isFinite) : p === 'off' || p === 'from' || p === 'post' || can.has(p) || p in DIRS || p === 'away');
         for (const [name, c] of Object.entries(cast)) {
             if (c.sprite && !sheets.has(c.sprite)) say(name, `no sheet ${c.sprite}`);
             if (c.sprite && c.dead && !sheets.has(`${c.sprite}Death`)) say(name, `lies there without a death ${c.sprite}`);
             if (c.prop && !MAP_OBJECTS[c.prop]) say(name, `no such thing ${c.prop}`);
+            if (c.lies && !MAP_OBJECTS[c.lies]) say(name, `no such thing ${c.lies}`);
             if (c.at && !place(c.at)) say(name, `no such place ${c.at}`);
             if (c.picture && !sheets.has(c.picture.sheet)) say(name, `no picture ${c.picture.sheet}`);
             if (!c.met && !c.find && !c.betrayer && !c.sprite && !c.prop && !c.picture && !c.here) say(name, 'nobody');

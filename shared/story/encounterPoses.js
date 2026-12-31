@@ -14,7 +14,7 @@ export const POSE_SETS = {
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric (only `rise` is shown)
     nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikoli: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
     jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "sit"],   // Jaeger, Nikoli's twin, bare-headed from his first meeting on (the older poses, seat .. gauntlet, helmed, are no longer shown; stand: Nikoli's standing picture, the expression serious, frost specks on his skin; sit: the same, seated on a burial chest in the hoard, his greatsword across his knees)
-    stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained", "stand"],   // the Hooded Stranger (stand: the lean without the workbench, his picture for all his dialogue)
+    stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained", "stand", "dagger"],   // the Hooded Stranger (stand: the lean without the workbench, his picture for all his dialogue; dagger: the first meeting)
     arc_knight: ["gate", "turn", "throat", "beaten"],   // the Arc Knight: the vigil (sword planted, helm bowed), the helm raised, the blade at your throat, beaten and facing you
     codey: ["watch", "wounded", "sign", "sand", "rise", "crossed"],   // Codey (sand: dropped by the kraken; rise: up again, a nod; crossed: arms folded as the hooded man stands)
     bear: ["grub", "charge", "watch", "rear"],   // the grizzly
@@ -69,7 +69,7 @@ export const ENCOUNTER_POSES = {
             won_5: "stand", won_m2: "stranger:stand", won_6: "stand" },
     },
     stranger: {
-        "hooded_stranger": { meet: "stand", meet_2: "stand", meet_3: "stand", meet_4: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
+        "hooded_stranger": { forge: "dagger", forge_3: "dagger", forge_thanks: "stand", forge_watch: "dagger", forge_throat: "dagger", forge_back: "stand", forge_disarm: "dagger", forge_fair: "stand", meet_2: "stand", meet_3: "stand", meet_4: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
             give_shackled1: "stand", waiting_shackled1: "stand",
             turnin_shackled1: "stand", lore_shackled1: "stand", lore_shackled1_2: "stand", lore_shackled1_3: "stand", lore_shackled1_4: "stand", lore_shackled1_5: "stand", lore_shackled1_6: "stand", lore_shackled1_7: "stand", lore_shackled1_8: "stand",
            

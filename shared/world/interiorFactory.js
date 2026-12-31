@@ -144,6 +144,9 @@ export class InteriorFactory {
         if (WORKSHOPS.has(type) && interiorId) {
             const resident = InteriorFactory.workshopResident(interiorId, gameState.world && gameState.world.interiorBiome, type);
             if (resident) config = { ...config, questGiver: resident };
+            // not met yet: two madmen are in there with him (story/encounters/story/hoodedStranger.js stranger_forge)
+            if (resident === 'HOODED_STRANGER_NPC' && gameState.quests && gameState.quests.active && gameState.quests.active.shackled_stranger)
+                config = { ...config, intruders: ['FORGE_MADMAN', 'FORGE_MADMAN_2'] };
         }
 
         // Jaeger waits in the hoard of the first catacombs entered, for each player until they have met him (milestone jaeger_met)

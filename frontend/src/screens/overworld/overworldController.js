@@ -464,7 +464,11 @@ export class OverworldController extends BaseController {
             const zones = this.findEncounterZones(gameState.player.col, gameState.player.row);
             for (const [key, obj] of zones) if (obj.interaction && obj.interaction.onArrival) { zones.delete(key); this._arrivalAmbush = 0.6; }
             this.encounterZones = zones;
+        } else if (this._zonesOn !== gameState.world.interiorId) {
+            // through a door: what waits just inside for whoever comes in (onArrival: the madmen in the Hooded Stranger's workshop); the rest as ever, at the next step
+            for (const [key, obj] of this.findEncounterZones(gameState.player.col, gameState.player.row)) if (obj.interaction && obj.interaction.onArrival) { this.encounterZones.delete(key); this._arrivalAmbush = 0.35; }
         }
+        this._zonesOn = gameState.world.interiorId;
         if (this._arrivalAmbush !== undefined && !this.isLocked) {
             this._arrivalAmbush -= dt;
             if (this._arrivalAmbush <= 0) { this._arrivalAmbush = undefined; this.checkEncounterZones(); }

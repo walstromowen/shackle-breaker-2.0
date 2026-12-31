@@ -54,7 +54,7 @@ test('every step of the questline is handed in to him but the magic addicts and 
 test('what he opens with follows the quests: first meeting, a reminder, a hand-in, a step not yet given, and the end', () => {
     freshQuests();
     QuestModel.startQuest(gameState, 'shackled_stranger');
-    assert.equal(E.initialStage(), 'meet');
+    assert.equal(E.initialStage(), 'forge');
     freshQuests();
     gameState.quests.completed = ['shackled_stranger'];
     QuestModel.startQuest(gameState, 'shackled3');
@@ -107,7 +107,7 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.equal(E.initialStage(), 'waiting_garb', 'the chest piece first');
     quiet(() => events.emit('ITEM_CRAFTED', { itemId: 'iron_gauntlets', quantity: 1 }));
     assert.equal(E.initialStage(), 'offer_shackled1', 'anything made (gauntlets, not the cuirass): "Still determined, are we?"');
-    quiet(() => EncounterLogic.resolveResults(results('offer_shackled1'), model, null));
+    quiet(() => EncounterLogic.resolveResults(results('offer_shackled1_2'), model, null));
     assert.ok(gameState.quests.completed.includes('stranger_garb_iron'), 'its quest handed in as he greets you');
     const nextOf0 = (id) => E.stages[id].decisions[0].outcomes[0].results.find(x => x.type === 'ADVANCE_STAGE')?.payload.stageId;
     assert.equal(nextOf0(nextOf0(nextOf0('offer_shackled1'))), 'give_shackled1');
@@ -235,4 +235,52 @@ test('the first workshop the player walks into is his, however far away; walking
     assert.ok(!InteriorFactory.create(5, 'ABANDONED_WORKSHOP', '3_4').questGiverPos, 'not a later one, even near the spawn');
     assert.equal(gameState.world.strangerHome, '900_-400');
     resetWorldForNewGame();
+});
+
+test('the first meeting: two madmen in his workshop, and three ways through it, all ending in the materials', () => {
+    const at = (id) => ({ goes: E.stages[id].decisions.map((d) => (d.outcomes[0].results.find((r) => r.type === 'ADVANCE_STAGE') || { payload: {} }).payload.stageId), stage: E.stages[id] });
+    const F = encounterDefinitions.stranger_forge, W = encounterDefinitions.stranger_forge_won;
+    assert.equal(F.initialStage, 'forge'); assert.equal(W.initialStage, 'forge_thanks');
+    assert.equal(M.FORGE_MADMAN.interaction.id, 'stranger_forge'); assert.ok(M.FORGE_MADMAN.interaction.onArrival && M.FORGE_MADMAN.interaction.triggerRadius >= 6, 'stepping inside is enough');
+    assert.deepEqual([...at('forge').goes, ...at('forge_2').goes], ['forge_2', 'forge_3']);
+    // helped: the fight, him beside you, then his thanks and the materials
+    const [help, watch] = E.stages.forge_3.decisions, fight = help.outcomes[0].results[0];
+    assert.equal(fight.type, 'START_BATTLE'); assert.deepEqual(fight.payload.enemies.map((e) => e.id), ['MAD_MAN', 'MAD_MAN']);
+    assert.deepEqual(fight.payload.allies, [{ id: 'HOODED_STRANGER_ALLY' }]); assert.equal(fight.payload.afterVictory.encounterId, 'stranger_forge_won');
+    assert.deepEqual(at('forge_thanks').goes, ['meet_4']);
+    assert.ok(W.cast.madman.dead && W.cast.madman2.dead, 'the two of them on the floor');
+    // watched: he kills both, and then it is your throat
+    assert.equal(watch.outcomes[0].results[0].payload.stageId, 'forge_watch');
+    assert.equal(E.stages.forge_watch.play.filter((c) => c[2] === 'fall').length, 2);
+    assert.deepEqual(at('forge_watch').goes, ['forge_throat']); assert.deepEqual(at('forge_throat').goes, ['forge_back', 'forge_disarm']);
+    assert.deepEqual([...at('forge_back').goes, ...at('meet_2').goes, ...at('meet_3').goes], ['meet_2', 'meet_3', 'meet_4']);
+    assert.deepEqual([...at('forge_disarm').goes, ...at('forge_fair').goes, ...at('meet_4').goes], ['forge_fair', 'meet_4', 'meet_5']);
+});
+
+test('a weapon drawn on him costs half the health you have left, never the last of it; and he does not say "Still determined" twice', () => {
+    freshQuests(); resetWorldForNewGame(); gameState.milestones = [];
+    const hero = { hp: 15, maxHp: 20, stamina: 5, maxStamina: 5, insight: 0, maxInsight: 0, traits: [] }, model = { context: {}, instanceId: 't' };
+    gameState.party.members = [hero];
+    const draw = () => quiet(() => EncounterLogic.resolveResults(results('forge_disarm'), model, null));
+    draw(); assert.equal(hero.hp, 7);
+    hero.hp = 1; draw(); assert.equal(hero.hp, 1, 'alive');
+    gameState.quests.completed = ['shackled_stranger'];
+    assert.equal(E.initialStage(), 'offer_shackled1_2');
+    resetWorldForNewGame(); gameState.milestones = [];
+    assert.equal(E.initialStage(), 'offer_shackled1', 'anyone else hears it');
+});
+
+test('the two madmen are in his workshop only until he has been met, each with a tile of their own, and the room is furnished the same without them', () => {
+    resetWorldForNewGame(); gameState.milestones = [];
+    const room = (id) => { gameState.world.strangerHome = id; gameState.world.interiorBiome = 'PLAINS'; return quiet(() => InteriorFactory.create(77, 'ABANDONED_WORKSHOP', id)); };
+    for (let i = 0; i < 60; i++) {
+        freshQuests(); QuestModel.startQuest(gameState, 'shackled_stranger');
+        const with2 = room(`${i}_${i * 3}`), mad = [...with2.furniture.items].filter(([, id]) => /^FORGE_MADMAN/.test(id));
+        assert.equal(mad.length, 2, `room ${i}: both`);
+        const spawn = with2.getEntrySpawnPoint();
+        for (const [k] of mad) { const [c, r] = k.split(',').map(Number); assert.ok(Math.hypot(c - spawn.col, r - spawn.row) >= 1.4 && Math.max(Math.abs(c - spawn.col), Math.abs(r - spawn.row)) <= M.FORGE_MADMAN.interaction.triggerRadius); }
+        freshQuests(); gameState.quests.completed = ['shackled_stranger'];
+        const without = room(`${i}_${i * 3}`);
+        assert.deepEqual([...without.furniture.items], [...with2.furniture.items].filter(([, id]) => !/^FORGE_MADMAN/.test(id)));
+    }
 });

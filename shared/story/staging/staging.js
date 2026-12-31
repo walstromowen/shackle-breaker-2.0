@@ -13,7 +13,7 @@
              storm: { picture: { sheet: 'encounter_cyclone', col: 0, row: 0, size: 128 }, at: [6, 0], out: true },   a drawing that is no object of the map (`frames`, `fps`: it moves; `flat`: it lies on the ground, under everyone)
              wall: { here: true, at: [0, -3] },                          only a place: where an arrow comes from
              friend: { betrayer: true } }                                the member of the party it is about
-   `dead: true` lies there, `out: true` is not there yet, `group: { id, not }` is only there where that choice was made for the place (EncounterController offerGroup).
+   `dead: true` lies there, `lies: objectId`: dead when it is over, that object lies on the map where they fell; `out: true` is not there yet, `group: { id, not }` is only there where that choice was made for the place (EncounterController offerGroup).
    Places are [ahead, side] in tiles from where the hero stood when it began: `ahead` towards what was met, `side` to the right of that. Whatever stands in the way there, the
    nearest place that can be walked to is taken instead. [name, ahead, side] is counted from where that one stands. 'from' is the tile the hero came from when the encounter
    caught them (stepping within sight or reach of something), or else the one they stood on: who backs away goes back there.
@@ -21,7 +21,7 @@
    way the hero came to it; `side` to the right of that.
 
    A stage's `play` says what they do, in seconds from the stage's opening (or '+0.5': from when its words are said): play: [[0.4, 'bear', 'look', 'hero'], [0.8, 'bear', 'run', 'hero'], ...]
-     walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', or 'off' (away, out of the picture). `back` goes there facing the way they came
+     walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', 'post' (the tile they themselves stood on when it began), or 'off' (away, out of the picture). `back` goes there facing the way they came
      come   from, to                a cast member who was `out`: from that place, walking to `to`
      look   to                      turn to someone, or 'UP' 'DOWN' 'LEFT' 'RIGHT', or 'away' from the hero
      hop / shake seconds / mark '!' | '?' | '...' | 'heart' | 'anger' | 'note'
@@ -69,14 +69,14 @@ export class Staging {
         for (const [name, c] of Object.entries(cast || {})) {
             if (c.met && (met || !c.at)) {
                 if (!met) continue;
-                this.add(name, { col: met.col, row: met.row, wide: met.w || 1, sprite: c.sprite || met.sprite, frame: met.frame, dir: c.facing || met.facing || 'DOWN', met: true, thing: !met.sprite && !c.sprite, dead: c.dead });
+                this.add(name, { col: met.col, row: met.row, wide: met.w || 1, sprite: c.sprite || met.sprite, frame: met.frame, dir: c.facing || met.facing || 'DOWN', met: true, thing: !met.sprite && !c.sprite, dead: c.dead, lies: c.lies });
                 continue;
             }
             const there = c.find && find(c.find);
             if (c.find && !there && !c.sprite && !c.prop) continue;
             const at = there || this.place(c.at || [2, 0]);
             this.add(name, { col: at.col, row: at.row, wide: at.w || c.wide || 1, sprite: c.sprite || (there && there.sprite) || undefined, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
-                dir: c.facing || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp });
+                dir: c.facing || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp, lies: c.lies });
         }
         // nothing on the map began it (the one beaten in a fight speaks): the hero has turned to who is there
         const there = !met && [...this.actors.values()].find((a) => a.found && !a.thing);
@@ -85,6 +85,7 @@ export class Staging {
 
     add(name, a) {
         const full = { name, wide: 1, state: 'idle', phase: 0, idle: this.actors.size * 0.37, alpha: a.out ? 0 : 1, alphaTo: a.out ? 0 : 1, path: [], hop: 0, shake: 0, mark: null, markT: 0, glow: null, dying: a.dead ? DEATH.frames - 1 : -1, sinks: DEATH.frames - 1, high: 0, ...a, x: a.col, y: a.row };
+        full.post = { col: a.col, row: a.row };
         this.actors.set(name, full);
         return full;
     }
@@ -140,10 +141,10 @@ export class Staging {
         }
         return best || want;
     }
-    /** the way for `a` to `to`: a name (up to beside them), a place, or 'off' */
+    /** the way for `a` to `to`: a name (up to beside them), a place, their own 'post', or 'off' */
     way(a, to) {
         const all = this.reachable(a.col, a.row), who = typeof to === 'string' && this.actors.get(to);
-        const at = who ? { col: who.path.length ? who.path[who.path.length - 1].col : who.col, row: who.path.length ? who.path[who.path.length - 1].row : who.row } : to === 'off' ? null : this.spot(to);
+        const at = to === 'post' ? a.post : who ? { col: who.path.length ? who.path[who.path.length - 1].col : who.col, row: who.path.length ? who.path[who.path.length - 1].row : who.row } : to === 'off' ? null : this.spot(to);
         const h = this.get('hero'), sx = Math.sign(a.x - h.x), sy = Math.sign(a.y - h.y);
         let best = null, least = Infinity;
         for (const n of all.values()) {
@@ -154,6 +155,8 @@ export class Staging {
                 if (!off) continue;
                 d = Math.abs(off - 1) * 3 + n.d * 0.05 + (gx && gy ? 1 : 0);
             } else d = Math.hypot(n.col - at.col, n.row - at.row) * 3 + n.d * 0.05;
+            if (a.lies && this.world.bare && !this.world.bare(n.col, n.row)) d += 1;   // (who is going to lie there does not fall over the furniture)
+            if (a.lies && who && n.col === at.col && n.row < at.row) d += 1;   // (... nor right behind who fells them, where the body would seem to hang on their shoulders)
             if (d < least && (n.d === 0 || !this.taken(n.col, n.row, a))) { least = d; best = n; }
         }
         const path = [];

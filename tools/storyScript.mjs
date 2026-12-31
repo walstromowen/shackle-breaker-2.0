@@ -45,7 +45,7 @@ for (const [set, who] of Object.entries(CAST)) POSE_SETS[set].forEach((p, col) =
 /* ---- plain words ---- */
 const MILESTONES = { nikoli_met: ['you have met Nikoli', 'you have not met Nikoli'], nikoli_told: ['you told Nikoli where Mentoras is', 'you did not tell Nikoli where Mentoras is'],
     brothers_done: ['you fought Jaeger beside Nikoli', 'you did not fight Jaeger beside Nikoli'], pursuer_done: ['you fought Jaeger to free Mentoras', 'you did not fight Jaeger to free Mentoras'],
-    jaeger_spared: ['Jaeger was spared', 'Jaeger was not spared'], stone_to_stranger: ['you gave Mentoras the stone', 'you kept the stone'], stranger_met: ['you have met the hooded man', 'you have not met the hooded man'], darius_slain: ['Darius is dead', 'Darius is alive'] };
+    jaeger_spared: ['Jaeger was spared', 'Jaeger was not spared'], stone_to_stranger: ['you gave Mentoras the stone', 'you kept the stone'], stranger_drew: ['you drew your weapon on him', 'you did not draw your weapon on him'], stranger_met: ['you have met the hooded man', 'you have not met the hooded man'], darius_slain: ['Darius is dead', 'Darius is alive'] };
 const ORDER = { amputators: 'the Amputators', dreamers: 'the Dreamers' }, item = (id) => (I[id] && I[id].name) || nice(id), quest = (id) => (Q[id] && Q[id].name) || nice(id);
 const when = (c) => ({
     has_milestone: () => (MILESTONES[c.id] || [nice(c.id)])[0], lacks_milestone: () => (MILESTONES[c.id] || ['', `not: ${nice(c.id)}`])[1],
@@ -69,7 +69,7 @@ const effect = ({ type, payload: p = {} }) => ({
     GIVE_ITEM: () => `Gives: ${(p.items || [{ id: p.itemId, qty: p.qty }]).map((x) => `${x.qty > 1 ? `${x.qty} ` : ''}${item(x.id)}`).join(', ')}`, REMOVE_ITEM: () => `Takes: ${item(p.itemId)}`,
     JOIN_COVENANT: () => `You join ${ORDER[p.covenantId]}`, RENOUNCE_COVENANT: () => `You leave ${ORDER[p.covenantId]}`, OPEN_TEMPERING: () => 'Opens tempering', AMPUTATOR_QUARRY: () => 'Marks a target on the map',
     TRAVEL: () => `Travel to ${p.to === 'NAMUH' ? 'the Namuh Wastes' : 'the outpost'}`, MODIFY_CORRUPTION: () => `Corruption ${p.amount > 0 ? '+' : ''}${p.amount}`, ADD_TRAIT: () => `May give the trait ${nice(p.traitId)}`,
-    MODIFY_VITALS: () => (p.hp > 900 ? 'Heals the party fully' : `Costs ${['stamina', 'insight', 'hp'].filter((k) => p[k]).map((k) => `${-p[k]}% ${k}`).join(', ')}`), ROLL_LOOT_TABLE: () => 'Gives loot'
+    MODIFY_VITALS: () => (p.hp > 900 ? 'Heals the party fully' : p.spares ? 'You lose half the health you have left' : `Costs ${['stamina', 'insight', 'hp'].filter((k) => p[k]).map((k) => `${-p[k]}% ${k}`).join(', ')}`), ROLL_LOOT_TABLE: () => 'Gives loot'
 }[type] || (() => nice(type)))();
 
 /* ---- a screen ---- */
