@@ -77,7 +77,7 @@ export const codey = {
         taken_2: { displayText: "Codey", image: CODEY_IMG,
             text: "",
             scene: { hold: 2.8, auto: true },
-            play: [[0, "camera", "on", "codey"], [0.1, "codey", "kneel"], [0.8, "codey", "shake", 0.8], [1, "hero", "walk", "codey"], [2, "codey", "look", "hero"]],
+            play: [[0, "camera", "on", "codey"], [0.8, "codey", "shake", 0.8], [1, "hero", "walk", "codey"], [2, "codey", "look", "hero"]],
             decisions: next("taken_3") },
         taken_3: { displayText: "Codey", image: CODEY_IMG,
             text: "A big man. A greatsword. A hood, drawn low. Hands bound at the wrist. Then a skull, and steps going down into the dark.",
@@ -128,7 +128,7 @@ export const pursuer = {
         captive: { displayText: "Jaeger", image: JAEGER_IMG, bgm: "apexPredatorBgm",
             text: "Among the hoard, a broad man in dark Panzerian armour stands waiting, a greatsword in his hands. At his feet, chained and silent, kneels the hooded man.",
             scene: { hold: 2.6, auto: true },
-            play: [[0, "mentoras", "kneel"], [0.3, "camera", "on", "jaeger"], [0.6, "jaeger", "look", "hero"], [1, "jaeger", "glow", "150, 205, 255"], [1.2, "hero", "mark", "!"]],
+            play: [[0, "mentoras", "look", "DOWN"], [0.3, "camera", "on", "jaeger"], [0.6, "jaeger", "look", "hero"], [1, "jaeger", "glow", "150, 205, 255"], [1.2, "hero", "mark", "!"]],
             decisions: next("captive_2") },
         captive_2: { displayText: "Nikoli", image: JAEGER_IMG, text: "\"You come. Good. Nikoli hate to wait.\"", decisions: next("captive_3") },
         captive_3: { displayText: "Mentoras", image: STRANGER_IMG, text: "\"That is not Nikoli. ...Nikoli has fewer teeth.\"",
@@ -160,12 +160,12 @@ export const pursuerWon = {
         fled: { displayText: "Jaeger", image: JAEGER_IMG, bgm: "none",
             text: "",
             scene: { hold: 3.6, auto: true },
-            play: [[0, "mentoras", "kneel"], [0, "jaeger", "kneel"], [0.8, "jaeger", "rise"], [1.4, "jaeger", "back", ["jaeger", 2, 0]], [2, "jaeger", "run", "off"]],
+            play: [[0, "mentoras", "look", "DOWN"], [0, "jaeger", "shake", 0.8], [1.4, "jaeger", "back", ["jaeger", 2, 0]], [2, "jaeger", "run", "off"]],
             decisions: [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "REMOVE_STORY_NPC", payload: { objectId: "JAEGER_CAPTOR" } }, { type: "ADVANCE_STAGE", payload: { stageId: "chains" } }] }] }] },
         chains: { displayText: "Mentoras", image: STRANGER_IMG,
             text: "\"You came. ...I did not expect anyone to.\" [pause] \"Thank you.\"",
             scene: { hold: 2.4 },
-            play: [[0, "hero", "walk", "mentoras"], [1, "mentoras", "sfx", "chainSnap", 0.9], [1.1, "camera", "jolt"], [1.6, "mentoras", "rise"], [2.2, "mentoras", "look", "hero"]],
+            play: [[0, "hero", "walk", "mentoras"], [1, "mentoras", "sfx", "chainSnap", 0.9], [1.1, "camera", "jolt"], [2.2, "mentoras", "look", "hero"]],
             decisions: end("Leave.", [
                 { type: "COMPLETE_QUEST", payload: { questId: "the_pursuer", force: true } },   // (its rewards give "Around the Fire")
                 { type: "START_QUEST", payload: { questId: "heroes_council" } },
@@ -209,7 +209,7 @@ export const COUNCIL_STAGES = {
     council_sit_m1: mentoras("\"Sit. All of you.\" [pause] \"Nikoli, that means you.\"", [{ text: "Sit.", outcomes: [{ weight: 100, results: [
         { type: "ADVANCE_STAGE", payload: { stageId: "council_fire" } }] }] }], { ambience: "fireCrackle", scene: { hold: 0.6 }, play: [[0, "nikoli", "show"], [0, "codey", "show"], [0.2, "stranger", "look", "hero"], ["+0.8", "stranger", "look", "nikoli"]] }),
     council_fire: told("",
-        next("council_fire_m1"), { bgm: "none", scene: { hold: 2.8, auto: true }, play: [[0, "nikoli", "show"], [0, "codey", "show"], [0, "camera", "on", "all"], [0.2, "hero", "walk", "stranger"], [0.6, "nikoli", "kneel"], [1, "screen", "dark", 1, 0.3], [1, "stranger", "glow", "255, 170, 90"]] }),
+        next("council_fire_m1"), { bgm: "none", scene: { hold: 2.8, auto: true }, play: [[0, "nikoli", "show"], [0, "codey", "show"], [0, "camera", "on", "all"], [0.2, "hero", "walk", "stranger"], [1, "screen", "dark", 1, 0.3], [1, "stranger", "glow", "255, 170, 90"]] }),
     council_fire_m1: mentoras("\"The voices are louder every night. They come from somewhere. We all know where.\"", next("council_fire_n1")),
     council_fire_n1: nikoliSays("\"King's stone. In palace, in shrine king build for it.\"", next("council_fire_m2")),
     council_fire_m2: mentoras("\"I tried to break it once.\" [pause] \"It did not break. I did.\"", next("council_codey")),
@@ -235,7 +235,7 @@ export const COUNCIL_STAGES = {
     council_plan_n1: nikoliSays("\"Is good plan. Only one problem: capital. Walls shut, Arc Knights on every gate, and stair under keep, how you say... locked.\"", next("council_plan_m2")),
     council_plan_m2: mentoras("\"The king had the stair sealed when we came back up. Whatever is left of him would not let us near it.\"", next("council_plan_m3")),
     council_plan_m3: mentoras("\"So we do not go through the capital. We go under it.\"", next("council_plan_n2")),
-    council_plan_n2: nikoliSays("\"Ha! Now Commander talk like Panzerian.\"", next("council_halls_n1"), { play: [[0, "nikoli", "rise"], [0.5, "nikoli", "hop"]] }),
+    council_plan_n2: nikoliSays("\"Ha! Now Commander talk like Panzerian.\"", next("council_halls_n1"), { play: [[0.5, "nikoli", "hop"]] }),
 
     // ---- the Panzerian halls, and the Maulwurf ----
     council_halls_n1: nikoliSays("\"Under these mountains are halls of Panzeria. Pillars tall like mountain upside down. Rivers of fire. City of steam and iron. Nikoli's grandmother was born there.\"", next("council_halls_n2")),
@@ -328,7 +328,7 @@ export const outpostYard = {
         yard: stormTold("", [{
             text: "Continue.",
             outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "outpost_garrison_cut" } }, { type: "ADVANCE_STAGE", payload: { stageId: "yard_beast" } }] }]
-        }], { bgm: "none", scene: { hold: 2.4, auto: true }, play: [[0.3, "hero", "look", "mentoras"], [0.8, "mentoras", "kneel"], [1.4, "hero", "mark", "..."]] }),
+        }], { bgm: "none", scene: { hold: 2.4, auto: true }, play: [[0.3, "hero", "look", "mentoras"], [0.8, "mentoras", "look", "DOWN"], [1.4, "hero", "mark", "..."]] }),
         yard_beast: stormTold("", [{
             text: "Stand your ground.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { enemies: ["PANZERKAMFER"], bgm: "apexPredatorBgm", noEscape: true, afterVictory: { encounterId: "outpost_taken" } } }] }]
@@ -383,12 +383,12 @@ export const hallsHatch = {
     },
     stages: {
         shut: hatchTold("An iron hatch is set into the cobbles, the Panzerian tiger cast in it. It is shut fast.", end(), { scene: { hold: 1.6, auto: true }, play: [[0.2, "hero", "sfx", "stoneGrind", 0.4], [0.6, "hero", "mark", "..."]] }),
-        hatch: hatchTold("Nikoli kneels at the hatch, working at its lock with a knife, a bit of wire and a great deal of muttering. Mentoras and Codey keep watch on the walls.", next("hatch_n1"), { scene: { hold: 2.4, auto: true }, play: [[0, "nikoli", "show"], [0.2, "nikoli", "kneel"], [0.6, "nikoli", "sfx", "lockClick", 0.5], [1.4, "nikoli", "sfx", "lockClick", 0.5], [1.6, "nikoli", "mark", "anger"]] }),
+        hatch: hatchTold("Nikoli kneels at the hatch, working at its lock with a knife, a bit of wire and a great deal of muttering. Mentoras and Codey keep watch on the walls.", next("hatch_n1"), { scene: { hold: 2.4, auto: true }, play: [[0, "nikoli", "show"], [0.2, "nikoli", "look", "hatch"], [0.6, "nikoli", "sfx", "lockClick", 0.5], [1.4, "nikoli", "sfx", "lockClick", 0.5], [1.6, "nikoli", "mark", "anger"]] }),
         hatch_n1: nikoliSays("\"Panzerian lock. Very stubborn. Like Panzerian.\"", next("hatch_m1")),
         hatch_m1: mentoras("\"How long?\"", next("hatch_n2"), { play: [[0, "mentoras", "come", [-3, -2], [-1, -1]]] }),
         hatch_n2: nikoliSays("\"Nikoli need time. Go, rest, come back. When you come back, Nikoli open it.\" [pause] \"Probably.\"", end("Leave him to it.", [{ type: "GRANT_MILESTONE", payload: { id: "hatch_found" } }])),
         // back again: it is open, and the three stay above to hold the outpost
-        opened: hatchTold("Iron clanks under the cobbles. Nikoli sits back on his heels as the hatch swings up, and warm air breathes out of the dark below, smelling of smoke and hot stone.", next("opened_n1"), { scene: { hold: 2.8, auto: true }, play: [[0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "nikoli", "kneel"], [0.8, "hatch", "become", "HALLS_HATCH_OPEN"], [0.8, "nikoli", "sfx", "chestCreak", 0.9], [1, "hatch", "glow", "255, 150, 70"], [1.4, "nikoli", "rise"], [2, "nikoli", "hop"]] }),
+        opened: hatchTold("Iron clanks under the cobbles. Nikoli sits back on his heels as the hatch swings up, and warm air breathes out of the dark below, smelling of smoke and hot stone.", next("opened_n1"), { scene: { hold: 2.8, auto: true }, play: [[0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "nikoli", "look", "hatch"], [0.8, "hatch", "become", "HALLS_HATCH_OPEN"], [0.8, "nikoli", "sfx", "chestCreak", 0.9], [1, "hatch", "glow", "255, 150, 70"], [2, "nikoli", "hop"]] }),
         opened_n1: nikoliSays("\"Open! Nikoli tell you. Probably, Nikoli say. Probably is yes.\"", next("opened_m1")),
         opened_m1: mentoras("\"The garrison's stragglers are still in the hills. We hold the outpost, or there is nothing to come back up to.\"", next("opened_n2")),
         opened_n2: nikoliSays("\"You go down first. Find the Maulwurf. Big machine, like mole, nose of drill. You find it, Nikoli come and make it wake.\"", end("\"I'll find it.\"", [{ type: "GRANT_MILESTONE", payload: { id: "hatch_open" } }])),

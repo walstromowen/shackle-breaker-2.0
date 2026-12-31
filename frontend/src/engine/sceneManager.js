@@ -337,7 +337,7 @@ export class SceneManager {
     }
 
     /* An encounter begins. On the map it goes on where the party stands (screens/encounter/mapScene.js), so nothing hides it: the map's own screen gives way, and it plays.
-       After a fight, or from any other screen, the fade that leaves that screen. */
+       After a fight, or from any other screen, that screen's last picture melts into the map: never through black (only an encounter on a map of its own, the prologue, is faded to). */
     _openEncounter(id, context, mp, bgm) {
         if (this.overworldController) this.overworldController.isLocked = true;
         const open = () => {
@@ -349,7 +349,10 @@ export class SceneManager {
             this.changeScene('encounter', { bgm });
         };
         const def = encounterDefinitions[id];
-        if (this.currentScene === 'overworld' && def && !def.ownMap && !this.transitionRenderer.isActive) { this.input.reset(); open(); } else this.transitionRenderer.start(open, 'fade');
+        const t = this.transitionRenderer, covering = t.isActive && t.state !== 'IN';   // (a door's fade that is only clearing by now is no reason for another one)
+        if (!def || def.ownMap || covering) t.start(open, 'fade');
+        else if (this.currentScene === 'overworld') { this.input.reset(); open(); }
+        else { const last = this._layer('_lastPicture'); last.getContext('2d').drawImage(this.canvas, 0, 0); t.start(open, 'melt', { picture: last }); }
     }
 
     /** The scene on the map is over: whoever was in it is the map's again, and the party goes on from where it stands. */

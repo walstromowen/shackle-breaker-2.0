@@ -13,7 +13,7 @@ export const tracksInTheSnow = {
         tracks3: { prop: "ANIMAL_TRACKS", at: [5, 1], out: true },
         blood: { picture: { sheet: "sceneBlood", col: 0, row: 0, size: 64, flat: true }, at: [6, 0], out: true },
         deer: { sprite: "deerSprite", at: [6, -1], out: true, frame: { w: 64, h: 64, feetPad: 1 } },
-        cat: { sprite: "snowLeopardSprite", at: [6, 0], out: true },
+        cat: { sprite: "snowLeopardSprite", at: [6, 0], out: true, dead: true },
         cat2: { sprite: "snowLeopardSprite", at: [8, 3], out: true },
         cat3: { sprite: "snowLeopardSprite", at: [8, -3], out: true },
         trapper1: { sprite: "frozenTrapperSprite", at: [9, -2], out: true },
@@ -299,7 +299,7 @@ export const tracksInTheSnow = {
             image: { col: 2, row: 0 },
             text: "You see a snow leopard lying in the snow ahead. It appears to be injured.",
             scene: { hold: 2.2 },
-            play: [[0, "cat", "show"], [0, "cat", "kneel"], [0.1, "blood", "show"], [0.3, "hero", "walk", [4, 0]], [0.6, "cat", "sfx", "snowLeopardCry", 0.5], [0.8, "camera", "on", "cat"], [1.6, "cat", "shake", 0.8]],
+            play: [[0, "cat", "show"], [0.1, "blood", "show"], [0.3, "hero", "walk", [4, 0]], [0.6, "cat", "sfx", "snowLeopardCry", 0.5], [0.8, "camera", "on", "cat"], [1.6, "cat", "shake", 0.8]],
             decisions: [
                 {
                     text: "[Healing Herb] Tend the Snow Leopard's wounds.",
@@ -448,7 +448,7 @@ export const tracksInTheSnow = {
             image: { col: 2, row: 1 },
             text: "",
             scene: { hold: 3.4, auto: true },
-            play: [[0, "hero", "walk", "cat"], [1.2, "hero", "sfx", "quickStabSfx", 0.7], [1.4, "cat", "fall"], [2.4, "hero", "look", "DOWN"]],
+            play: [[0, "hero", "walk", "cat"], [1.2, "hero", "sfx", "quickStabSfx", 0.7], [1.4, "cat", "shake", 0.5], [2.4, "hero", "look", "DOWN"]],
             decisions: [
                 {
                     text: "Take the pelts.",
@@ -478,7 +478,7 @@ export const tracksInTheSnow = {
             bgm: "plainsBattleBgm",
             text: "",
             scene: { hold: 3.2, auto: true },
-            play: [[0, "hero", "walk", "cat"], [0.8, "trapper2", "come", [9, 0], [8, 0]], [0.9, "trapper2", "shoot", "cat"], [1.3, "cat", "sfx", "arrowHit", 0.9], [1.3, "cat", "fall"], [1.5, "hero", "mark", "!"], [1.6, "trapper1", "come", [9, -3], "hero"], [1.8, "trapper3", "come", [9, 3], "hero"], [1.8, "trapper2", "sfx", "frozenTrapperCry", 0.7], [2, "trapper2", "run", "hero"]],
+            play: [[0, "hero", "walk", "cat"], [0.8, "trapper2", "come", [9, 0], [8, 0]], [0.9, "trapper2", "shoot", "cat"], [1.3, "cat", "sfx", "arrowHit", 0.9], [1.3, "cat", "shake", 0.5], [1.5, "hero", "mark", "!"], [1.6, "trapper1", "come", [9, -3], "hero"], [1.8, "trapper3", "come", [9, 3], "hero"], [1.8, "trapper2", "sfx", "frozenTrapperCry", 0.7], [2, "trapper2", "run", "hero"]],
             decisions: [
                 {
                     text: "Draw your weapon!",

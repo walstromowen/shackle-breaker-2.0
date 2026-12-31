@@ -68,7 +68,7 @@ export const prologue = {
         },
         last_laugh: {
             displayText: "The Prisoners",
-            scene: { beat: "weaken", hold: 3, auto: true, shows: "The madman laughs and cannot stop. The light in his shackles sputters, his legs give under him again and again, and every laugh is weaker than the last" },
+            scene: { beat: "weaken", hold: 3, auto: true, shows: "The madman laughs and cannot stop. The light in his shackles sputters, he staggers out of the line, and every laugh is weaker than the last" },
             left: ADDICT, image: MADMAN_LAUGHS,
             text: "[a sudden explosion of fast, hysterical, howling maniacal laughter] \"Hahahahaha! Hahahaha! [the laughter cracking, suddenly weak, wheezing, choking for breath] Hahaha... haha... [barely alive, a faint, broken, rattling last breath] ha...\"",
             decisions: then("the_fall")

@@ -21,7 +21,7 @@ export class TransitionRenderer {
 
     /**
      * @param {Function} onMidpoint - Callback when screen is fully covered
-     * @param {String} type - 'fade', 'wipe', 'circle', 'flash', 'ethereal', 'silhouette', 'blade'
+     * @param {String} type - 'fade', 'wipe', 'circle', 'flash', 'ethereal', 'silhouette', 'blade', 'melt' (options.picture, the last of the old screen, clears over the new one: no black)
      * @param {Object} options - Override default colors/speeds
      */
     start(onMidpoint, type = 'fade', options = {}) {
@@ -41,6 +41,8 @@ export class TransitionRenderer {
         if (type === 'blade') defaultSpeed = 1.2; // Slower, to let the dramatic greyscale pause sink in
         
         this.speed = options.speed || defaultSpeed;
+        this.picture = options.picture || null;
+        if (type === 'melt') this.progress = 1;   // (nothing to cover first: the next frame is the new screen's)
         this.loading = null;
         this.hold = options.hold || 0;          // seconds the screen stays covered once the midpoint callback has run (a night's sleep)
         this.holdLeft = 0;
@@ -118,6 +120,11 @@ export class TransitionRenderer {
             case 'flash':
                 ctx.globalAlpha = Math.max(0, Math.min(1, this.progress));
                 ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+                break;
+
+            case 'melt':
+                ctx.globalAlpha = Math.max(0, Math.min(1, this.progress));
+                if (this.picture) ctx.drawImage(this.picture, 0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
                 break;
 
             case 'wipe':

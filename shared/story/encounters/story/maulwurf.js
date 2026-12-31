@@ -76,8 +76,8 @@ export const jaegerBridge = story("jaeger_bridge", "The Great Bridge", "warlordH
     });
 
 export const jaegerBridgeWon = story("jaeger_bridge_won", "The Great Bridge", "warlordHeroPortrait", "out", {
-    out: say(poseImage('arc_knight', 'beaten'), "The Great Bridge")("", next("eyes"), { bgm: "none", ambience: "none", scene: { hold: 2.8, auto: true }, play: [[0, "jaeger", "kneel"], [0.8, "knight1", "fall"], [0.8, "knight2", "fall"], [1, "knight1", "sfx", "bodyDrop", 0.8], [1.1, "camera", "jolt"]] }),
-    eyes: bridgeTold("", next("eyes_j1"), { scene: { hold: 2.2, auto: true }, play: [[0, "jaeger", "glow", "190, 90, 255", 1], [0.4, "jaeger", "rise"], [1.2, "jaeger", "look", "hero"], [1.4, "jaeger", "mark", "..."]] }),
+    out: say(poseImage('arc_knight', 'beaten'), "The Great Bridge")("", next("eyes"), { bgm: "none", ambience: "none", scene: { hold: 2.8, auto: true }, play: [[0, "jaeger", "shake", 0.8], [0.8, "knight1", "fall"], [0.8, "knight2", "fall"], [1, "knight1", "sfx", "bodyDrop", 0.8], [1.1, "camera", "jolt"]] }),
+    eyes: bridgeTold("", next("eyes_j1"), { scene: { hold: 2.2, auto: true }, play: [[0, "jaeger", "glow", "190, 90, 255", 1], [1.2, "jaeger", "look", "hero"], [1.4, "jaeger", "mark", "..."]] }),
     eyes_j1: jaegerSays("\"It is quiet.\" [pause] \"You do not know what that is. Quiet.\"", next("eyes_j2")),
     eyes_j2: jaegerSays("\"My brother. He lives?\"", [
         act("\"He's above, holding your outpost.\"", [go("lives_j1")]),
@@ -133,18 +133,18 @@ export const nikoliHalls = story("nikoli_halls", "Nikoli", "warlordHeroPortrait"
         act("\"No. He lives.\"", [go("spare_n1")]),
         act("\"Give him what he asks, Nikoli.\"", [go("mercy")]),
         act("\"He's your brother. You choose.\"", [go("choose")])
-    ], { image: JAEGER_SITS, scene: { hold: 2.2 }, play: [[0, "jaeger", "kneel"], [0.8, "nikoli", "look", "DOWN"], [1.4, "nikoli", "look", "hero"], [1.6, "nikoli", "mark", "?"]] }),
+    ], { image: JAEGER_SITS, scene: { hold: 2.2 }, play: [[0, "jaeger", "look", "DOWN"], [0.8, "nikoli", "look", "DOWN"], [1.4, "nikoli", "look", "hero"], [1.6, "nikoli", "mark", "?"]] }),
     // Nikoli's to decide: he cannot
     choose: hangar("", next("choose_n1"), { scene: { hold: 3.2, auto: true }, play: [[0, "nikoli", "look", "jaeger"], [0.4, "nikoli", "sfx", "unsheathSwordSfx", 0.5], [0.8, "nikoli", "shake", 1.4], [2.4, "nikoli", "mark", "..."]] }),
     choose_n1: nikoliSays("\"Nikoli cannot. Nikoli is sorry, brother. You will have to live.\"", next("spare_j1")),
     // spared
     spare_n1: nikoliSays("\"You hear? You live. Is decided.\"", next("spare_j1")),
-    spare_j1: jaegerSays("\"It will come back.\"", next("spare_n2"), { scene: { hold: 0.8 }, play: [[0, "jaeger", "rise"], [0.7, "jaeger", "look", "nikoli"]] }),
+    spare_j1: jaegerSays("\"It will come back.\"", next("spare_n2"), { scene: { hold: 0.8 }, play: [[0.7, "jaeger", "look", "nikoli"]] }),
     spare_n2: nikoliSays("\"Then stand on bridge, and when it comes, tell it no. You are most stubborn man in Panzeria. Nikoli has been second for whole life.\"", next("stands")),
     stands: hangar("",
         [act("Continue.", [GOOD, grant("maulwurf_heart"), grant("jaeger_spared"), go("need_n1")])], { scene: { hold: 3.6, auto: true }, play: [[0.4, "jaeger", "walk", ["jaeger", -3, 2]], [2.6, "jaeger", "look", "away"], [2.7, "nikoli", "look", "jaeger"]] }),
     // what he asked for
-    mercy: hangar("", next("mercy_j1"), { scene: { hold: 3, auto: true }, play: [[0, "nikoli", "walk", "jaeger"], [0.8, "jaeger", "rise"], [1.5, "jaeger", "look", "nikoli"], [1.6, "nikoli", "mark", "..."]] }),
+    mercy: hangar("", next("mercy_j1"), { scene: { hold: 3, auto: true }, play: [[0, "nikoli", "walk", "jaeger"], [1.5, "jaeger", "look", "nikoli"], [1.6, "nikoli", "mark", "..."]] }),
     mercy_j1: jaegerSays("\"Da.\" [softly] \"I remember.\"", next("mercy_2")),
     mercy_2: hangar("", next("mercy_n1"), { scene: { hold: 4.6, auto: true }, play: [[0, "screen", "dark", 0.8, 1], [1.2, "nikoli", "sfx", "quickStabSfx", 0.5], [1.4, "jaeger", "gone"], [2.8, "screen", "light", 1.2], [3.6, "nikoli", "look", "DOWN"]] }),
     mercy_n1: nikoliSays("\"Take sword. Nikoli has one already.\" [pause] \"Nikoli has one just the same.\"",
@@ -167,7 +167,7 @@ export const nikoliHalls = story("nikoli_halls", "Nikoli", "warlordHeroPortrait"
 
 export const jaegerHalls = story("jaeger_halls", "Jaeger", "warlordHeroPortrait",
     () => (has("dig_done") ? "after_j1" : has("jaeger_spared") ? "guard_j1" : has("nikoli_down") ? "both" : "sits_j1"), {
-    sits_j1: say(JAEGER_SITS, "Jaeger")("\"Still quiet. Go, while it is.\"", end(), { play: [[0, "jaeger", "kneel"], [0.8, "jaeger", "look", "hero"]] }),
+    sits_j1: say(JAEGER_SITS, "Jaeger")("\"Still quiet. Go, while it is.\"", end(), { play: [[0, "jaeger", "look", "DOWN"], [0.8, "jaeger", "look", "hero"]] }),
     both: say(NIKOLI_IMG, "Jaeger")("", end(), { scene: { hold: 1.8, auto: true }, play: [[0.2, "jaeger", "look", "nikoli"], [0.6, "jaeger", "mark", "..."]] }),
     guard_j1: jaegerSays("\"Nothing comes over. Go and dig.\"", end(), { play: [[0, "jaeger", "look", "away"]] }),
     after_j1: jaegerSays("\"It talks at night. I talk back.\" [pause] \"I am very boring. It is losing interest.\"", end(), { play: [[0, "jaeger", "look", "away"], ["+0.6", "jaeger", "look", "hero"]] })
@@ -284,13 +284,13 @@ export const digEngines = story("dig_engines", "The Dig", "objMaulwurf", "drive"
     });
 export const digDeep = story("dig_deep", "The Dig", "objMaulwurf", "tick", {
     // the quiet stop: Nikoli asks, once
-    tick: machine("", next("tick_n1"), { bgm: "none", scene: { hold: 4, auto: true }, play: [[0, "screen", "dark", 0.1, 0.5], [0, "hero", "glow", "255, 120, 60"], [0.4, "nikoli", "kneel"], [0.8, "mentoras", "kneel"], [1.2, "codey", "kneel"], [1.6, "hero", "kneel"], [2.4, "hero", "sfx", "lockClick", 0.2]] }),
+    tick: machine("", next("tick_n1"), { bgm: "none", scene: { hold: 4, auto: true }, play: [[0, "screen", "dark", 0.1, 0.5], [0, "hero", "glow", "255, 120, 60"], [0.4, "nikoli", "look", "DOWN"], [0.8, "mentoras", "look", "DOWN"], [1.2, "codey", "look", "DOWN"], [1.6, "hero", "look", "DOWN"], [2.4, "hero", "sfx", "lockClick", 0.2]] }),
     tick_n1: nikoliSays("[gently] \"Commander. The boy. Jacob.\" [pause] \"Nikoli ask once. Then never again.\"", next("knife"), { play: [[0, "nikoli", "look", "mentoras"]] }),
     knife: codeySigns("", next("knife_m1"), { scene: { hold: 2, auto: true }, play: [[0.2, "codey", "mark", "..."], [0.6, "codey", "look", "mentoras"]] }),
     knife_m1: mentoras("[barely above a whisper] \"The last thing I ever said to him was that he was not good enough.\"", next("coat"), { scene: { hold: 0.8 }, play: [[0, "mentoras", "look", "DOWN"]] }),
-    coat: machine("", next("through"), { scene: { hold: 6, auto: true }, play: [[1, "nikoli", "rise"], [2, "nikoli", "walk", "mentoras"], [3, "mentoras", "glow", "255, 170, 90", 2], [4.2, "nikoli", "walk", [3, 0]]] }),
+    coat: machine("", next("through"), { scene: { hold: 6, auto: true }, play: [[2, "nikoli", "walk", "mentoras"], [3, "mentoras", "glow", "255, 170, 90", 2], [4.2, "nikoli", "walk", [3, 0]]] }),
     // out
-    through: machine("", next("steps"), { effect: "shake", scene: { hold: 2.8, auto: true }, play: [[0, "mentoras", "rise"], [0, "codey", "rise"], [0, "hero", "rise"], [0.6, "camera", "jolt"], [1.2, "nikoli", "look", "hero"], [1.3, "nikoli", "mark", "!"]] }),
+    through: machine("", next("steps"), { effect: "shake", scene: { hold: 2.8, auto: true }, play: [[0.6, "camera", "jolt"], [1.2, "nikoli", "look", "hero"], [1.3, "nikoli", "mark", "!"]] }),
     steps: machine("", next("steps_m1"), { sfx: "whispers", sfxVolume: 0.4, scene: { hold: 3, auto: true }, play: [[0, "hero", "glow", "175, 120, 255"], [0.2, "camera", "on", "hero"], [0.6, "hero", "sfx", "altarDrone", 0.5], [1, "hero", "look", "DOWN"], [1.2, "hero", "mark", "!"]] }),
     steps_m1: mentoras("\"This is the place. Under the capital. Under everything.\"", [act("Continue.", [go("slip")], [NAMUH]), act("Continue.", [go("steps_n1")], [NO_NAMUH])]),
     // the rift: they never get to the steps

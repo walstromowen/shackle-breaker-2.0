@@ -1093,6 +1093,7 @@ export class OverworldController extends BaseController {
                 const obj = wm.getObject(col + dx, row + dy);
                 const radius = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && !this.busyObject(obj) && obj.interaction.triggerRadius;
                 if (!radius) continue;
+                if (obj.interaction.sameRoom && !this.sameRoom(obj, col, row)) continue;
                 const hb = obj.hitbox || { xOffset: 0, yOffset: 0, w: 1, h: 1 };
                 const x0 = dx + hb.xOffset, y0 = dy + hb.yOffset;   // the footprint, relative to the player
                 const gapX = Math.max(0, x0, -(x0 + hb.w - 1)), gapY = Math.max(0, y0, -(y0 + hb.h - 1));
@@ -1110,6 +1111,12 @@ export class OverworldController extends BaseController {
             }
         }
         return zones;
+    }
+
+    /** Is the cell in the room `obj` stands in? (interaction.sameRoom: the madmen in the Hooded Stranger's workshop wait behind a wall from the shop.) */
+    sameRoom(obj, col, row) {
+        const g = this.worldManager.terrain, here = g && g.roomAt ? g.roomAt(col, row) : undefined;
+        return here === undefined || (here !== null && here === g.roomAt(obj.col, obj.row));
     }
 
     /** How many tiles ahead a map character sees now (its `sight`): less while the party hides (Hide: abilities/abilityUses.js); 0 for one with no

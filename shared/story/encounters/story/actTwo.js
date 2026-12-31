@@ -54,7 +54,7 @@ export const actTwo = {
             displayText: "The King's Mage",
             image: { sheet: "encounter_mysterious_altar", col: 0, row: 1 },
             text: "\"Keep it safe until I return.\"",
-            play: [[0, "young", "kneel"], [0.6, "young", "show"], [0.6, "young", "glow", "150, 190, 255", 60], [0.9, "king", "show"], [0.9, "king", "glow", "150, 190, 255", 60], [1.2, "king", "look", "young"], ["+0.4", "king", "walk", "off"]],
+            play: [[0.6, "young", "show"], [0.6, "young", "glow", "150, 190, 255", 60], [0.9, "king", "show"], [0.9, "king", "glow", "150, 190, 255", 60], [1.2, "king", "look", "young"], ["+0.4", "king", "walk", "off"]],
             decisions: next("first_winter")
         },
         first_winter: {

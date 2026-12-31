@@ -178,7 +178,7 @@ export const strangeObelisk = {
       image: { col: 2, row: 0 },
       text: "",
       scene: { hold: 3.4, auto: true },
-      play: [[0, "hero", "walk", "stone"], [0.5, "stone", "sfx", "shockSfx", 0.9], [0.5, "stone", "glow", "220, 60, 60", 3], [0.6, "camera", "jolt"], [0.6, "hero", "shake", 1], [1.2, "hero", "back", [-1, 0]], [1.4, "hero", "kneel"], [2.6, "hero", "rise"]],
+      play: [[0, "hero", "walk", "stone"], [0.5, "stone", "sfx", "shockSfx", 0.9], [0.5, "stone", "glow", "220, 60, 60", 3], [0.6, "camera", "jolt"], [0.6, "hero", "shake", 1], [1.2, "hero", "back", [-1, 0]]],
       decisions: [
         {
           text: "Stumble away from the stone.",
@@ -209,7 +209,7 @@ export const strangeObelisk = {
       image: { col: 2, row: 0 },
       text: "",
       scene: { hold: 3.6, auto: true },
-      play: [[0, "hero", "walk", "stone"], [0.4, "stone", "sfx", "stoneGrind", 1], [0.4, "hero", "shake", 1.2], [1.4, "camera", "jolt"], [1.5, "hero", "back", [-1, 0]], [1.7, "hero", "kneel"], [2.9, "hero", "rise"]],
+      play: [[0, "hero", "walk", "stone"], [0.4, "stone", "sfx", "stoneGrind", 1], [0.4, "hero", "shake", 1.2], [1.4, "camera", "jolt"], [1.5, "hero", "back", [-1, 0]]],
       decisions: [
         {
           text: "Give up the dig.",

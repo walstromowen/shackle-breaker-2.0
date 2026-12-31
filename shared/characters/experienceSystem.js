@@ -64,7 +64,8 @@ export const ExperienceSystem = {
   },
 
   /**
-   * What a successful encounter roll is worth: the only XP an encounter gives (EncounterController.executeLogic awards it to whoever rolled).
+   * What a successful encounter roll is worth: the only XP an encounter gives (EncounterController.executeLogic awards it to whoever rolled),
+   * but for a bonus on top of a roll that was won (AWARD_XP in its successOutcomes).
    * A share of the XP the roller's level takes, so it is worth the same at level 1 and level 100: ROLL_XP.SHARE of a level against
    * DC 12, more against a harder DC and less against an easy one (nothing against DC 0, which cannot fail).
    */

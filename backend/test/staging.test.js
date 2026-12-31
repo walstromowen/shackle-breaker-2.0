@@ -40,7 +40,7 @@ test('every scene on the map calls only for people, places, sounds and pictures 
             if (verb === 'mark' && !MARKS.includes(a1)) say(at, 'mark');
             if (verb === 'sfx' && !sheets.has(a1)) say(at, 'sound');
             if (verb === 'become' && !MAP_OBJECTS[a1]) say(at, 'thing');
-            if (['fall', 'kneel', 'rise'].includes(verb) && cast[who] && cast[who].sprite && !sheets.has(`${cast[who].sprite}Death`)) say(at, `no death ${cast[who].sprite}`);
+            if (['fall', 'rise'].includes(verb) && cast[who] && cast[who].sprite && !sheets.has(`${cast[who].sprite}Death`)) say(at, `no death ${cast[who].sprite}`);
         }
     }
     assert.deepEqual(wrong, []);
@@ -95,10 +95,10 @@ test('the hero, and who is behind them, turn to whoever comes at them, and keep 
     assert.deepEqual(wrong, []);
 });
 
-test('one who falls stays down, one who kneels gets up again, and a stage left early is finished at once', () => {
+test('one who falls stays down, a fall is over before anyone gets up from it, and a stage left early is finished at once', () => {
     const s = scene({ bear: { met: true }, gang: { sprite: 'madmanSprite', at: [6, 1], out: true } });
-    s.open('a', { play: [[0, 'bear', 'fall'], [0, 'hero', 'kneel'], [1.5, 'hero', 'rise'], [30, 'gang', 'come', [6, 1], 'hero']] });
-    run(s, 1.2); assert.equal(s.get('bear').dying, DEATH.frames - 1); assert.equal(s.get('hero').dying, DEATH.knees);
+    s.open('a', { play: [[0, 'bear', 'fall'], [0, 'hero', 'fall'], [0.4, 'hero', 'rise'], [30, 'gang', 'come', [6, 1], 'hero']] });
+    run(s, 1.2); assert.equal(s.get('bear').dying, DEATH.frames - 1); assert.ok(s.get('hero').rising, 'only now');
     run(s, 2); assert.equal(s.get('hero').dying, -1); assert.equal(s.get('gang').out, true);
     s.open('b', {}); assert.equal(s.get('gang').out, false); assert.equal(s.get('bear').dying, DEATH.frames - 1);
 });

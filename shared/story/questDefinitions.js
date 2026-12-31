@@ -52,7 +52,7 @@ export const QuestDefinitions = {
         id: "shackled1",
         name: "Our Neighbors",
         turnIn: "HOODED_STRANGER",
-        description: "You went back to the hooded stranger, still determined. \"We are not the first, you and I.\" Others wear the same iron, and laugh in the grass. He wants you to meet them. \"And when you do, make it quick.\"",
+        description: "The hooded stranger calls them \"our neighbors\": others who wear the same iron, and laugh in the grass. See for yourself what becomes of them, and make it quick.",
         objectives: [
             // any three madmen killed: the ones on the map or any that ambush the party
             { id: "obj_kill_madmen_part_1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3, description: "Kill three madmen" }

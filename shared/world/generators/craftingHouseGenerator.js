@@ -3,7 +3,8 @@ import { CONFIG } from '../../core/constants.js';
 import { biomeFactory } from '../biomeFactory.js';
 import { hashString, makeRng, Furnisher, FURNITURE } from './houseGenerator.js';
 
-/* A single workshop room (9 x 8 cells) with its crafting stations against the north wall. config.craftingStations lists several (the village workshop
+/* A workshop: a single room (9 x 8 cells), or with config.shop two, the shop the door opens on and, through a doorway in its north wall, a larger workshop
+   behind it. The crafting stations stand against the workshop's north wall. config.craftingStations lists several (the village workshop
    has them all, in a row in the middle of the wall); config.craftingStation names a single one, and then the room is dressed for that trade: a hearth
    and barrels for the smith, crates and shelves for the carpenter, and so on (read from the interior type or from the station's id). The layout and
    the dressing are fixed by the interior id. */
@@ -13,8 +14,9 @@ export class CraftingHouseGenerator {
         this.config = config;
         this.TILES = CONFIG.TILE_TYPES;
         this.seed = (seed | 0) ^ hashString(interiorId || type || 'workshop');
-        this.room = { minC: -4, maxC: 4, minR: -7, maxR: 0 };
-        this.bounds = { ...this.room };
+        this.shop = config.shop ? { minC: -5, maxC: 5, minR: -7, maxR: 0 } : null;                                // the front room
+        this.room = this.shop ? { minC: -5, maxC: 5, minR: -16, maxR: -7 } : { minC: -4, maxC: 4, minR: -7, maxR: 0 };   // the workshop (they share the wall between)
+        this.bounds = this.shop ? { ...this.room, maxR: this.shop.maxR } : { ...this.room };
         this._furnish();
     }
 
@@ -32,8 +34,8 @@ export class CraftingHouseGenerator {
     _kind(col, row) {
         const b = this.bounds;
         if (col < b.minC || col > b.maxC || row < b.minR || row > b.maxR) return 'O';
-        if (col === 0 && row === b.maxR) return 'D';
-        if (col > b.minC && col < b.maxC && row > b.minR && row < b.maxR) return 'F';
+        if (col === 0 && (row === b.maxR || row === this.room.maxR)) return 'D';
+        if (col > b.minC && col < b.maxC && row > b.minR && row < b.maxR && row !== this.room.maxR) return 'F';
         return 'W';
     }
 
@@ -42,12 +44,13 @@ export class CraftingHouseGenerator {
         const spawn = this.getEntrySpawnPoint();
         const F = new Furnisher((c, r) => this._kind(c, r), this.bounds, spawn);
         F.reserveDoor({ col: 0, row: room.maxR, dir: 'h' });
+        if (this.shop) F.reserveDoor({ col: 0, row: this.shop.maxR, dir: 'h' });
         const a = F.area(room), cx = (a.c0 + a.c1) / 2, cy = (a.r0 + a.r1) / 2;
         this.stationPos = null;
 
         // (config.rugs: the rugs it may have, [] for none; config.doormat: false for none; config.lamp: what lights it, in two corners; config.litter:
         //  what lies on the floor besides. The crafting tent of a desert fort is bare and grim inside.)
-        if (this.config.doormat !== false) F.place('DOORMAT', 0, room.maxR - 1);
+        if (this.config.doormat !== false) F.place('DOORMAT', 0, this.bounds.maxR - 1);
         const rugs = this.config.rugs || ['RUG_SMALL', 'RUG_GREEN', 'RUG_LONG'];
         const rug = rugs.length ? rand.pick(rugs) : null;
         if (rug) F.placeRugNear(room, rug, cx, cy + 1);
@@ -127,13 +130,31 @@ export class CraftingHouseGenerator {
         for (const c of [a.c0, a.c1 - lw + 1]) if (rand() < 0.9) F.place(lamp, c, a.r1);   // in the two front corners
         for (const id of this.config.litter || []) if (rand() < 0.7) F.placeLitter(room, id, rand);
         if (this.config.lootObject) F.placeOnRing(room, this.config.lootObject, rand);
-        this._placeIntruders(F, a, spawn);
+        if (this.shop) this._furnishShop(F, this.shop, rand);
+        this._placeIntruders(F, a, this.shop ? { col: 0, row: room.maxR - 1 } : spawn);
         this.furniture = F;
     }
 
+    /* The room the door opens on: a counter to one side, shelves and goods along the walls, and the way through to the workshop clear down its middle. */
+    _furnishShop(F, shop, rand) {
+        const a = F.area(shop), side = rand() < 0.5 ? -1 : 1;
+        for (let r = a.r0; r <= a.r1; r++) for (const c of [-1, 0, 1]) F.reserve(c, r);        // (room for a party to stand in)
+        F.placeRugNear(shop, rand.pick(['RUG_LONG', 'RUG_GREEN', 'RUG_SMALL']), 0, (a.r0 + a.r1) / 2);
+        if (F.place('TABLE_LONG', side < 0 ? a.c0 + 1 : a.c1 - 2, a.r0 + 2)) F.place('STOOL', side < 0 ? a.c0 + 1 : a.c1 - 1, a.r0 + 1);   // the counter, and who stood behind it
+        for (const id of ['BOOKSHELF', 'WARDROBE', 'BOOKSHELF']) F.placeOnNorthWall(shop, id, rand);
+        for (const id of ['CRATE', 'BARREL', 'SACKS', 'CRATE_SACK', 'POTTED_PLANT']) if (rand() < 0.8) F.placeOnRing(shop, id, rand);
+        for (const c of [a.c0, a.c1]) F.place('CANDELABRA', c, a.r1);
+    }
+
+    /** the room a cell is in: 'workshop', 'shop', or null in a wall or a doorway. Whoever waits in one is not met from the other (interaction.sameRoom) */
+    roomAt(col, row) {
+        if (this._kind(col, row) !== 'F') return null;
+        return this.shop && row > this.room.maxR ? 'shop' : 'workshop';
+    }
+
     /* config.intruders: who has come for the quest giver (the two madmen of the first meeting). Set down last, so the room is furnished the same with
-       them and without. He was there first and they came in after him: they stand between him and the door, never behind him; a step or two from him,
-       apart from each other, and not on top of whoever comes in at the door (`spawn`). */
+       them and without. He was there first and they came in after him: they stand between him and the way in, never behind him; a step or two from him,
+       apart from each other, and not on top of whoever comes in (`spawn`: the door, or the doorway from the shop). */
     _placeIntruders(F, a, spawn) {
         this.intruderPositions = [];
         const at = this.questGiverPos, far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -143,10 +164,10 @@ export class CraftingHouseGenerator {
             const cells = [];
             for (let r = at[1]; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
                 const p = [c, r], door = far(p, [spawn.col, spawn.row]), near = this.intruderPositions.map((q) => far(p, q));
-                if (door >= 1.4 && far(p, at) >= 1.4) cells.push([p, Math.abs(far(p, at) - 2) + 2 * Math.max(0, 2.2 - Math.min(9, ...near)) + Math.max(0, 2 - door) + (r === at[1] ? 1.5 : 0)]);
+                if (door >= 1.4 && far(p, at) >= 1.4) cells.push([p, Math.abs(far(p, at) - 2) + 2 * Math.max(0, 2.2 - Math.min(9, ...near)) + Math.max(0, 2 - door) + (r === at[1] ? 5 : 0)]);
             }
             cells.sort((x, y) => x[1] - y[1]);
-            // (never in the way: the scene starts as the door shuts, and they are gone when it is over. So a corner that F.place would keep open will do)
+            // (never in the way: the scene starts as the player comes in, and they are gone when it is over. So a corner that F.place would keep open will do)
             const spot = cells.map((x) => x[0]).find(([c, r]) => F.free(c, r) && !F.items.has(`${c},${r}`) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => F.free(c + dc, r + dr)));
             if (spot) { F.items.set(`${spot[0]},${spot[1]}`, id); F.solid.add(`${spot[0]},${spot[1]}`); this.intruderPositions.push(spot); }
         }
@@ -159,6 +180,7 @@ export class CraftingHouseGenerator {
 
     getTileAt(col, row) {
         const t = this._kind(col, row);
+        if (t === 'F' && this.shop && this.roomAt(col, row) === 'workshop' && this.TILES.LAYER_1) return this.TILES.LAYER_1;   // (flagstones under the forge, planks in the shop)
         if (t === 'F' || t === 'D') return this.TILES[this.config.floorTile];
         if (t === 'W') return this.TILES[this.config.wallTile];
         return this.TILES.LAYER_0;

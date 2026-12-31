@@ -242,6 +242,7 @@ test('the first meeting: two madmen in his workshop, and three ways through it, 
     const F = encounterDefinitions.stranger_forge, W = encounterDefinitions.stranger_forge_won;
     assert.equal(F.initialStage, 'forge'); assert.equal(W.initialStage, 'forge_thanks');
     assert.equal(M.FORGE_MADMAN.interaction.id, 'stranger_forge'); assert.ok(M.FORGE_MADMAN.interaction.onArrival && M.FORGE_MADMAN.interaction.triggerRadius >= 6, 'stepping inside is enough');
+    assert.ok(M.FORGE_MADMAN.interaction.sameRoom, 'into the back room, that is: not from the shop');
     assert.deepEqual([...at('forge').goes, ...at('forge_2').goes], ['forge_2', 'forge_3']);
     // helped: the fight, him beside you, then his thanks and the materials
     const [help, watch] = E.stages.forge_3.decisions, fight = help.outcomes[0].results[0];
@@ -257,9 +258,18 @@ test('the first meeting: two madmen in his workshop, and three ways through it, 
         assert.ok(when('stranger', 'look', m) <= when(m, 'run') + 0.15, `he turns to face ${m} as he is attacked`);
     }
     for (const id of ['forge_3', 'forge_throat']) assert.doesNotMatch(E.stages[id].text, /"/, `${id}: only told, he says nothing`);
-    assert.deepEqual(at('forge_watch').goes, ['forge_throat']); assert.deepEqual(at('forge_throat').goes, ['forge_back', 'forge_disarm']);
+    assert.deepEqual(at('forge_watch').goes, ['forge_throat']); assert.deepEqual(E.stages.forge_throat.decisions[0].outcomes[0].results[0].payload.stageId, 'forge_back');
+    // a weapon drawn: a hard roll. Fast enough: experience, and on as ever; too slow: hurt, sent away with nothing, and Our Neighbors begins
+    const draw = E.stages.forge_throat.decisions[1], drawn = draw.successOutcomes[0].results;
+    assert.deepEqual([draw.type, draw.attribute, draw.threshold], ['skill_check', 'dexterity', 18]); assert.match(draw.text, /^\[DEX\]/);
+    assert.ok(drawn.find((r) => r.type === 'AWARD_XP').payload.amount > 0); assert.equal(drawn.at(-1).payload.stageId, 'forge_fair');
+    assert.equal(draw.failureOutcomes[0].results[0].payload.stageId, 'forge_disarm');
     assert.deepEqual([...at('forge_back').goes, ...at('meet_2').goes, ...at('meet_3').goes], ['meet_2', 'meet_3', 'meet_4']);
-    assert.deepEqual([...at('forge_disarm').goes, ...at('forge_fair').goes, ...at('meet_4').goes], ['forge_fair', 'meet_4', 'meet_5']);
+    assert.deepEqual([...at('forge_fair').goes, ...at('meet_4').goes], ['meet_4', 'meet_5']);
+    assert.deepEqual([...at('forge_disarm').goes, ...at('forge_mad').goes, ...at('forge_leave').goes], ['forge_mad', 'forge_leave', 'forge_neighbors'], 'not "Still determined"');
+    freshQuests(); gameState.milestones = []; QuestModel.startQuest(gameState, 'shackled_stranger');
+    quiet(() => EncounterLogic.resolveResults(results('forge_neighbors'), { context: {}, instanceId: 't' }, null));
+    assert.ok(gameState.quests.active.shackled1 && gameState.quests.completed.includes('shackled_stranger')); assert.equal(E.initialStage(), 'waiting_shackled1');
 });
 
 test('a weapon drawn on him costs half the health you have left, never the last of it; and he does not say "Still determined" twice', () => {
@@ -270,6 +280,8 @@ test('a weapon drawn on him costs half the health you have left, never the last 
     draw(); assert.equal(hero.hp, 7);
     hero.hp = 1; draw(); assert.equal(hero.hp, 1, 'alive');
     gameState.quests.completed = ['shackled_stranger'];
+    assert.equal(E.initialStage(), 'offer_shackled1', 'nothing of the kind said when he took it off you');
+    gameState.milestones = ['stranger_drew'];
     assert.equal(E.initialStage(), 'offer_shackled1_2');
     resetWorldForNewGame(); gameState.milestones = [];
     assert.equal(E.initialStage(), 'offer_shackled1', 'anyone else hears it');
@@ -282,7 +294,11 @@ test('the two madmen are in his workshop only until he has been met, each with a
         freshQuests(); QuestModel.startQuest(gameState, 'shackled_stranger');
         const with2 = room(`${i}_${i * 3}`), mad = [...with2.furniture.items].filter(([, id]) => /^FORGE_MADMAN/.test(id));
         assert.equal(mad.length, 2, `room ${i}: both`);
-        const spawn = with2.getEntrySpawnPoint();
+        const door = with2.getEntrySpawnPoint(), spawn = { col: 0, row: with2.room.maxR - 1 };   // the front door, and where one steps into the back room
+        assert.equal(with2.roomAt(door.col, door.row), 'shop'); assert.equal(with2.roomAt(spawn.col, spawn.row), 'workshop'); assert.equal(with2.roomAt(0, with2.room.maxR), null, 'the doorway is neither');
+        for (const [k, id] of with2.furniture.items) if (/^FORGE_MADMAN|HOODED|ANVIL|FORGE$|ENCHANTERS/.test(id)) assert.equal(with2.roomAt(...k.split(',').map(Number)), 'workshop', `room ${i}: ${id} is in the back`);
+        let room4 = 0; for (let r = with2.shop.minR; r < with2.shop.maxR; r++) for (let c = with2.shop.minC; c < with2.shop.maxC; c++) if (with2.furniture.walk(c, r) && !with2.furniture.solid.has(`${c},${r}`) && with2.roomAt(c, r) === 'shop') room4++;
+        assert.ok(room4 >= 20, `room ${i}: the shop holds a whole party of players (${room4} free tiles)`);
         for (const [k] of mad) assert.ok(Number(k.split(',')[1]) > with2.questGiverPos[1], `room ${i}: he was there first; they came in after him, and stand between him and the door`);
         for (const [k] of mad) { const [c, r] = k.split(',').map(Number); assert.ok(Math.hypot(c - spawn.col, r - spawn.row) >= 1.4 && Math.max(Math.abs(c - spawn.col), Math.abs(r - spawn.row)) <= M.FORGE_MADMAN.interaction.triggerRadius); }
         freshQuests(); gameState.quests.completed = ['shackled_stranger'];

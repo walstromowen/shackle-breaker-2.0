@@ -305,10 +305,16 @@ test('encounters give XP only for a successful roll, and what a roll is worth gr
     assert.ok(ExperienceSystem.rollXp(30, 12) > ExperienceSystem.rollXp(5, 12) * 5, 'the amount grows with the level');
     assert.ok(ExperienceSystem.rollXp(10, 15) > ExperienceSystem.rollXp(10, 12) && ExperienceSystem.rollXp(10, 12) > ExperienceSystem.rollXp(10, 8));
     assert.equal(ExperienceSystem.rollXp(10, 0), 0, 'a roll that cannot fail is worth nothing');
-    // no encounter hands out XP by itself
-    const dir = new URL('../../shared/story/encounters/', import.meta.url);
-    const files = fs.readdirSync(dir, { recursive: true }).filter(f => String(f).endsWith('.js'));
-    for (const f of files) assert.ok(!fs.readFileSync(new URL(String(f), dir), 'utf8').includes('AWARD_XP'), `${f} awards no XP of its own`);
+    // no encounter hands out XP by itself: a bonus only on top of a roll that was won (a weapon drawn on the Hooded Stranger in time)
+    const { encounterDefinitions } = await import('../../shared/story/encounterDefinitions.js');
+    const bonuses = [];
+    const look = (x, where, won) => {
+        if (!x || typeof x !== 'object') return;
+        if (x.type === 'AWARD_XP') { assert.ok(won, `${where} awards XP without a roll`); bonuses.push(where); }
+        for (const [k, v] of Object.entries(x)) look(v, where, won || (k === 'successOutcomes' && x.type === 'skill_check' && x.threshold > 0));
+    };
+    for (const [id, e] of Object.entries(encounterDefinitions)) look(e.stages, id, false);
+    assert.deepEqual([...new Set(bonuses)].sort(), ['hooded_stranger', 'stranger_forge', 'stranger_forge_won']);
 });
 
 test('a bigger party meets a bigger group, a lone fighter a smaller one, and more players do not add enemies (PARTY_SCALING)', async () => {

@@ -295,7 +295,7 @@ export const lampInTheDark = {
             image: cave(0, 0),
             text: "\"Four hundred and nine. Four hundred and ten.\"",
             scene: { hold: 0.6 },
-            play: [[0, "man", "kneel"], [0.4, "camera", "on", "man"], [1, "man", "look", "DOWN"]],
+            play: [[0.4, "camera", "on", "man"], [1, "man", "look", "DOWN"]],
             decisions: [
                 { text: "[Torch] Light his lamp for him.", corruption: -3, conditions: [{ type: "has_item", itemId: "torch", qty: 1 }], outcomes: [{ weight: 100, results: [spend("torch"), { type: "ADVANCE_STAGE", payload: { stageId: "lamp_lit" } }] }] },
                 byAbility("radiance", "ATN", "attunement", 7, "Let him see the light he is counting by.", toStage("lamp_lit"), toStage("lamp_out"), { corruption: -3 }),
@@ -312,7 +312,7 @@ export const lampInTheDark = {
             image: LOST,
             text: "\"Oh. They stopped digging, then.\"",
             scene: { hold: 2.8 },
-            play: [[0, "hero", "walk", "man"], [0.8, "lamp", "glow", "255, 190, 110"], [0.9, "man", "rise"], [1.6, "man", "look", "rubble"], [2.2, "man", "mark", "..."]],
+            play: [[0, "hero", "walk", "man"], [0.8, "lamp", "glow", "255, 190, 110"], [1.6, "man", "look", "rubble"], [2.2, "man", "mark", "..."]],
             decisions: end("Show him the way out.", loot(2))
         },
         he_listens: {
@@ -320,7 +320,7 @@ export const lampInTheDark = {
             image: LOST,
             text: "\"They said to count, and they would be through before a thousand.\"",
             scene: { hold: 1 },
-            play: [[0, "hero", "walk", "man"], [0.6, "man", "look", "hero"], [0.8, "man", "mark", "?"], ["+0.6", "man", "rise"], ["+1.2", "man", "look", "rubble"]],
+            play: [[0, "hero", "walk", "man"], [0.6, "man", "look", "hero"], [0.8, "man", "mark", "?"], ["+1.2", "man", "look", "rubble"]],
             decisions: end("Work the seam, and lead him out.", give("iron_ore", 2), loot(1))
         },
         satchel: {
@@ -338,7 +338,7 @@ export const lampInTheDark = {
             image: LOST_WILD,
             text: "\"Who put it out?\" [pause] \"Who put it OUT?\"",
             scene: { hold: 0.8 },
-            play: [[0, "man", "look", "lamp"], [0.3, "man", "mark", "?"], ["+0", "man", "rise"], ["+0.5", "man", "look", "hero"], ["+0.5", "man", "mark", "anger"], ["+0.8", "man", "sfx", "magicAddictCry", 1], ["+0.9", "man", "run", "hero"]],
+            play: [[0, "man", "look", "lamp"], [0.3, "man", "mark", "?"], ["+0.5", "man", "look", "hero"], ["+0.5", "man", "mark", "anger"], ["+0.8", "man", "sfx", "magicAddictCry", 1], ["+0.9", "man", "run", "hero"]],
             decisions: battle("Hold him off!", ["MAGIC_ADDICT"], CAVE_BGM)
         },
         count_goes_on: {

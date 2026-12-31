@@ -107,7 +107,7 @@ const shop = {
 const STAGES = {
     // ---- the first meeting ----
     meet: stage("In the shadow of a great ribcage, where the bones arch over the sand like the timbers of a sunken ship, a man sits cross-legged with a sword across his knees. A wide straw hat hides his eyes; a cloth mask hides the rest. He does not look up.",
-        next("meet_2"), { scene: { hold: 3, auto: true }, play: [[0.2, "kagerou", "kneel"], [0.4, "camera", "on", "kagerou"], [1.2, "hero", "walk", "kagerou"], [2.2, "kagerou", "mark", "..."]] }),
+        next("meet_2"), { scene: { hold: 3, auto: true }, play: [[0.4, "camera", "on", "kagerou"], [1.2, "hero", "walk", "kagerou"], [2.2, "kagerou", "mark", "..."]] }),
     meet_2: stage("\"Ah. A visitor. Forgive me if I do not stand. I have been sitting with this old one for some days now.\"",
         next("meet_2b")),
     meet_2b: stage("\"He does not mind the company. Nor do I. I am Kagerou. I came a long way across the water, and then a long way across the sand, chasing a castle.\"",

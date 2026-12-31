@@ -61,7 +61,7 @@ export const arrowTrap = {
             image: { col: 2, row: 0 },
             text: "",
             scene: { hold: 2.2, auto: true },
-            play: [[0, "west", "shoot", "hero"], [0.15, "east", "shoot", "hero"], [0.5, "hero", "sfx", "arrowHit", 1], [0.5, "camera", "jolt"], [0.5, "hero", "shake", 0.6], [0.8, "hero", "kneel"]],
+            play: [[0, "west", "shoot", "hero"], [0.15, "east", "shoot", "hero"], [0.5, "hero", "sfx", "arrowHit", 1], [0.5, "camera", "jolt"], [0.5, "hero", "shake", 0.6]],
             decisions: [{
                 text: "Pull the arrows out and press on.",
                 outcomes: spend("TRAP_ARROW_SPRUNG", [{ type: "MODIFY_VITALS", payload: { hp: -40, isPercentageOfMax: true, damageType: "pierce" } }])
@@ -114,7 +114,7 @@ export const pitTrap = {
             image: { col: 1, row: 1 },
             text: "",
             scene: { hold: 3.6, auto: true },
-            play: [[0, "hero", "sink", 60, 0.35], [0.4, "hero", "sfx", "bodyDrop", 1], [0.4, "camera", "jolt"], [0.8, "party", "mark", "!"], [1, "screen", "dark", 0.6, 0.85], [2, "hero", "sink", 0, 0.1], [2.2, "screen", "light", 0.6], [2.3, "hero", "kneel"]],
+            play: [[0, "hero", "sink", 60, 0.35], [0.4, "hero", "sfx", "bodyDrop", 1], [0.4, "camera", "jolt"], [0.8, "party", "mark", "!"], [1, "screen", "dark", 0.6, 0.85], [2, "hero", "sink", 0, 0.1], [2.2, "screen", "light", 0.6]],
             decisions: [{
                 text: "Drag yourself out.",
                 outcomes: spend("TRAP_PIT_SPRUNG", [
@@ -170,7 +170,7 @@ export const swingingAxes = {
             image: { col: 0, row: 2 },
             text: "",
             scene: { hold: 2.2, auto: true },
-            play: [[0, "blade1", "shake", 1], [0, "hero", "run", [2, 1]], [0.4, "hero", "sfx", "slashSfx", 1], [0.4, "camera", "jolt"], [0.5, "hero", "kneel"], [0.5, "hero", "shake", 0.6]],
+            play: [[0, "blade1", "shake", 1], [0, "hero", "run", [2, 1]], [0.4, "hero", "sfx", "slashSfx", 1], [0.4, "camera", "jolt"], [0.5, "hero", "shake", 0.6]],
             decisions: [{
                 text: "Get up, holding the wound.",
                 outcomes: spend("TRAP_AXES_SPRUNG", [{ type: "MODIFY_VITALS", payload: { hp: -60, isPercentageOfMax: true, damageType: "slash" } }])

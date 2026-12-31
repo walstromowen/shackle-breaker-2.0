@@ -69,7 +69,7 @@ export const ENCOUNTER_POSES = {
             won_5: "stand", won_m2: "stranger:stand", won_6: "stand" },
     },
     stranger: {
-        "hooded_stranger": { forge: "dagger", forge_3: "dagger", forge_thanks: "stand", forge_watch: "dagger", forge_throat: "dagger", forge_back: "stand", forge_disarm: "dagger", forge_fair: "stand", meet_2: "stand", meet_3: "stand", meet_4: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
+        "hooded_stranger": { forge: "dagger", forge_3: "dagger", forge_thanks: "stand", forge_watch: "dagger", forge_throat: "dagger", forge_back: "stand", forge_disarm: "dagger", forge_mad: "stand", forge_leave: "stand", forge_neighbors: "stand", forge_fair: "stand", meet_2: "stand", meet_3: "stand", meet_4: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
             give_shackled1: "stand", waiting_shackled1: "stand",
             turnin_shackled1: "stand", lore_shackled1: "stand", lore_shackled1_2: "stand", lore_shackled1_3: "stand", lore_shackled1_4: "stand", lore_shackled1_5: "stand", lore_shackled1_6: "stand", lore_shackled1_7: "stand", lore_shackled1_8: "stand",
            

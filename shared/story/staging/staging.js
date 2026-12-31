@@ -25,9 +25,11 @@
      come   from, to                a cast member who was `out`: from that place, walking to `to`
      look   to                      turn to someone, or 'UP' 'DOWN' 'LEFT' 'RIGHT', or 'away' from the hero
      hop / shake seconds / mark '!' | '?' | '...' | 'heart' | 'anger' | 'note'
-     fall / kneel / rise            dies where it stands (its sheet's death: `<sprite>Death`), only sinks to its knees, or gets up from either
+     fall / rise                    dies where it stands (its sheet's death: `<sprite>Death`), or is on its feet again (`rise` waits for the fall to be over).
+                                    A FALL IS SHOWN WHOLE, or not at all: never stopped or turned back half-way. Whoever is hurt, tired or bent over
+                                    something stays on their feet (shake, look DOWN)
                                     NOBODY SPEAKS IN THE MIDDLE OF IT: whoever is beaten, hurt or dying says it on their feet, and the fall comes after the
-                                    words, whole (its own stage). Only who sits or kneels by choice may talk from there (backend/test/speakstanding.test.js)
+                                    words, whole (its own stage). (backend/test/speakstanding.test.js)
      sink   px, seconds             goes down into the ground (sand, water, a pit) by so many pixels of the art; 0 comes out again
      drop   to                      falls out of the sky there, someone who was `out`
      gone / show                    fades out, fades in
@@ -41,9 +43,9 @@
 export const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
 const SPEED = { walk: 2.6, run: 5.4, back: 1.7 };             // tiles a second
 const STRIDE = { walk: 1.6, run: 2.4, back: 1.6 };            // tiles to one round of the walk
-export const DEATH = { frames: 9, rate: 7.5, down: 6, knees: 4 };   // the death sheets (tools/art/deaths.py); `down`: the frame that lies on the ground, `knees`: on its knees
+export const DEATH = { frames: 9, rate: 7.5, down: 6 };   // the death sheets (tools/art/deaths.py); `down`: from this frame on, on the ground
 const REACH = 14, OUT = 11;                                   // how far a path is looked for; how far off is out of the picture
-export const VERBS = ['walk', 'run', 'back', 'come', 'look', 'hop', 'shake', 'mark', 'fall', 'kneel', 'drop', 'sink', 'rise', 'gone', 'show', 'become', 'throw', 'shoot', 'glow', 'sfx', 'on', 'jolt', 'dark', 'light'];
+export const VERBS = ['walk', 'run', 'back', 'come', 'look', 'hop', 'shake', 'mark', 'fall', 'drop', 'sink', 'rise', 'gone', 'show', 'become', 'throw', 'shoot', 'glow', 'sfx', 'on', 'jolt', 'dark', 'light'];
 export const MARKS = ['!', '?', '...', 'heart', 'anger', 'note'];
 
 export const dirTo = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP'));
@@ -84,7 +86,7 @@ export class Staging {
     }
 
     add(name, a) {
-        const full = { name, wide: 1, state: 'idle', phase: 0, idle: this.actors.size * 0.37, alpha: a.out ? 0 : 1, alphaTo: a.out ? 0 : 1, path: [], hop: 0, shake: 0, mark: null, markT: 0, glow: null, dying: a.dead ? DEATH.frames - 1 : -1, sinks: DEATH.frames - 1, high: 0, ...a, x: a.col, y: a.row };
+        const full = { name, wide: 1, state: 'idle', phase: 0, idle: this.actors.size * 0.37, alpha: a.out ? 0 : 1, alphaTo: a.out ? 0 : 1, path: [], hop: 0, shake: 0, mark: null, markT: 0, glow: null, dying: a.dead ? DEATH.frames - 1 : -1, high: 0, ...a, x: a.col, y: a.row };
         full.post = { col: a.col, row: a.row };
         this.actors.set(name, full);
         return full;
@@ -179,7 +181,7 @@ export class Staging {
         this.cues = []; this.later = []; this.dark = this.darkTo;
     }
     /** nothing more is cued, and nobody is on the way anywhere (but those who are leaving) */
-    get still() { return !this.cues.length && !this.later.length && !this.flying.length && [...this.actors.values()].every((a) => (a.leaving || !a.path.length) && !a.high && (a.dying < 0 || (!a.rising && a.dying >= Math.min(a.sinks, DEATH.down)))); }
+    get still() { return !this.cues.length && !this.later.length && !this.flying.length && [...this.actors.values()].every((a) => (a.leaving || !a.path.length) && !a.high && (a.dying < 0 || (!a.rising && !a.gettingUp && a.dying >= DEATH.frames - 1))); }
 
     cue([, who, verb, a1, a2], late = false) {
         if (who === 'camera') { if (verb === 'on') this.focus = a1; else if (verb === 'jolt' && !late) this.jolt = 0.45; return; }
@@ -206,17 +208,17 @@ export class Staging {
             }
             case 'look':
                 this.watch(a, to && !to.party && to.path.length ? a1 : null);
-                if (a.rising) { a.turns = a1; break; }               // (getting up: it turns once it stands)
+                if (a.rising || a.gettingUp) { a.turns = a1; break; }               // (getting up: it turns once it stands)
                 if (a.path.length && to && !a.leaving) a.then = a1;  // (on the way somewhere: it turns when it gets there)
                 if (!a.path.length && a.dying < 0) a.dir = a1 === 'away' ? this.facing(a, this.get('hero'), -1) : DIRS[a1] ? a1 : to ? this.facing(a, to) : a.dir;
                 break;
             case 'hop': a.hop = 0.32; break;
             case 'shake': a.shake = a1 || 0.6; break;
             case 'mark': a.mark = a1; a.markT = a2 || 1.4; a.markAge = 0; break;
-            case 'fall': case 'kneel':
-                this.settle(a); a.x = a.col; a.y = a.row; a.path = []; a.rising = false; a.sinks = verb === 'kneel' ? DEATH.knees : DEATH.frames - 1; a.dying = late ? a.sinks : Math.max(0, a.dying);
+            case 'fall':
+                this.settle(a); a.x = a.col; a.y = a.row; a.path = []; a.rising = a.gettingUp = false; a.dying = late ? DEATH.frames - 1 : Math.max(0, a.dying);
                 break;
-            case 'rise': if (a.dying >= 0) { a.rising = !late; if (late) a.dying = -1; } break;
+            case 'rise': if (a.dying >= 0) { a.gettingUp = !late; if (late) a.dying = -1; } break;
             case 'sink': a.sinkTo = a1 || 0; a.sinkRate = Math.abs(a.sinkTo - (a.sunk || 0)) / Math.max(0.05, a2 || 0.6); if (late) a.sunk = a.sinkTo; break;
             case 'drop': {
                 const p = this.place(to || a1 || [3, 0], a);
@@ -259,7 +261,8 @@ export class Staging {
             if (a.glow) { a.glow.t += dt; if (a.glow.dur && a.glow.t > a.glow.dur) a.glow = null; }
             if (a.high > 0) { a.high = Math.max(0, a.high - dt * 3.2); if (!a.high) this.jolt = 0.45; }
             if (a.dying >= 0) {
-                a.dying = a.rising ? a.dying - dt * DEATH.rate : Math.min(a.sinks, a.dying + dt * DEATH.rate); a.state = 'idle';
+                if (a.gettingUp && a.dying >= DEATH.frames - 1) { a.gettingUp = false; a.rising = true; }   // (down first, all the way)
+                a.dying = a.rising ? a.dying - dt * DEATH.rate : Math.min(DEATH.frames - 1, a.dying + dt * DEATH.rate); a.state = 'idle';
                 if (a.dying >= 0) continue;
                 a.dying = -1; a.rising = false; if (a.turns) { this.act(a, 'look', a.turns); a.turns = null; }                     // (on its feet again: what it was told to do meanwhile, it does now)
             }

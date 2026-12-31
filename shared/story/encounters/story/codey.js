@@ -43,7 +43,7 @@ export const mirageVortex = {
             effect: "shake",
             text: "",
             scene: { hold: 2.6, auto: true },
-            play: [[0, "wright", "kneel"], [0.8, "wright", "rise"], [1.2, "wright", "shake", 1.4], [1.4, "wright", "glow", "235, 205, 140", 1.6]],
+            play: [[1.2, "wright", "shake", 1.4], [1.4, "wright", "glow", "235, 205, 140", 1.6]],
             decisions: next("vortex")
         },
         vortex: {

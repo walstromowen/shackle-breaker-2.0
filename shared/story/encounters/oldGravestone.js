@@ -149,7 +149,7 @@ export const oldGravestone = {
             image: { col: 0, row: 0 },
             text: "",
             scene: { hold: 3.8, auto: true },
-            play: [[0, "hero", "kneel"], [0.4, "hero", "sfx", "whispers", 0.8], [1.4, "hero", "shake", 0.8], [2.4, "hero", "rise"], [3, "hero", "mark", "..."]],
+            play: [[0.4, "hero", "sfx", "whispers", 0.8], [1.4, "hero", "shake", 0.8], [3, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "Walk on.",

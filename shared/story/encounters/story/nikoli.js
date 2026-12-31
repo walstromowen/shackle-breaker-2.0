@@ -213,7 +213,7 @@ const STAGES = {
         } }] }]
     }], { displayText: "Jaeger", bgm: "apexPredatorBgm", play: [["+1", "jaeger", "walk", "hero"], ["+1", "jaeger", "sfx", "unsheathSwordSfx", 0.7]] }),
     // after the fight (brothers_won): Jaeger beaten, gone into the night; the old friends
-    won: stage("", next("won_j1"), { bgm: "none", left: "nikoli:stand", scene: { hold: 3, auto: true }, play: [[0, "jaeger", "show"], [0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "jaeger", "back", [-3, 0]], [1, "jaeger", "kneel"], [1.4, "nikoli", "look", "jaeger"], [1.6, "jaeger", "look", "nikoli"], [2.3, "jaeger", "rise"]] }),
+    won: stage("", next("won_j1"), { bgm: "none", left: "nikoli:stand", scene: { hold: 3, auto: true }, play: [[0, "jaeger", "show"], [0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "jaeger", "back", [-3, 0]], [1, "jaeger", "shake", 0.8], [1.4, "nikoli", "look", "jaeger"], [1.6, "jaeger", "look", "nikoli"]] }),
     won_j1: stage("\"Is not finished, brother.\"", next("won_2"), { displayText: "Jaeger", left: "nikoli:stand" }),
     won_2: stage("", next("won_3"), { scene: { hold: 2.2, auto: true }, play: [[0, "jaeger", "run", "off"], [0.6, "nikoli", "walk", [-1, 1]]] }),
     won_3: stage("\"No. Is not.\"", next("won_4")),

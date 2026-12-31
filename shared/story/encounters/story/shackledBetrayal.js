@@ -40,7 +40,7 @@ export const shackledBetrayal = {
             image: { col: 1, row: 1 },
             text: "",
             scene: { hold: 3.4, auto: true },
-            play: [[0, "friend", "kneel"], [0.6, "friend", "shake", 1.6], [2.4, "friend", "mark", "..."]],
+            play: [[0, "friend", "look", "DOWN"], [0.6, "friend", "shake", 1.6], [2.4, "friend", "mark", "..."]],
             decisions: [
                 {
                     text: "Continue.",
@@ -55,7 +55,7 @@ export const shackledBetrayal = {
             image: { col: 1, row: 1 },
             text: "They are looking at you, and the chains have begun to hum.",
             scene: { hold: 1.4 },
-            play: [[0, "friend", "rise"], [0.8, "friend", "look", "hero"], [0.9, "friend", "glow", "170, 40, 60", 0], [0.9, "friend", "sfx", "glowSwell", 0.7]],
+            play: [[0.8, "friend", "look", "hero"], [0.9, "friend", "glow", "170, 40, 60", 0], [0.9, "friend", "sfx", "glowSwell", 0.7]],
             decisions: [
                 {
                     text: "Kneel beside {betrayer}.",
@@ -134,7 +134,7 @@ export const shackledBetrayalEnd = {
             image: { sheet: "encounter_prologue", col: 0, row: 1 },   // the broken chain
             text: "",
             scene: { hold: 4.6, auto: true },
-            play: [[0, "hero", "walk", "friend"], [1, "hero", "kneel"], [1.4, "hero", "mark", "...", 2], [3.6, "hero", "rise"]],
+            play: [[0, "hero", "walk", "friend"], [1.4, "hero", "mark", "...", 2]],
             decisions: [
                 {
                     text: "Bury what is left and move on.",

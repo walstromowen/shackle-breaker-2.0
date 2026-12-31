@@ -53,9 +53,11 @@ export const INTERIOR_DEFINITIONS = {
         resident: 'CRAZED_SHOPKEEPER_NPC'
     },
     // Inside a village's blacksmith house (SMITHY_DOOR, WORKSHOP_DOOR): every crafting station stands in a row against the north wall, in this order (left to right).
-    // The Hooded Stranger lives in the first one the player walks into.
+    // The Hooded Stranger lives in the first one the player walks into. The door opens on the shop (`shop`); the workshop itself, and he, are in the room behind it:
+    // a whole party of players can come in before anyone goes through to him.
     ABANDONED_WORKSHOP: {
         generatorType: 'CRAFTING_HOUSE',
+        shop: true,
         floorTile: 'LAYER_2',
         wallTile: 'LAYER_3',
         doorObject: 'HOUSE_EXIT_DOOR',

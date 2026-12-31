@@ -99,7 +99,7 @@ export const caveIn = {
             image: { col: 3, row: 0 },
             text: "",
             scene: { hold: 4, auto: true },
-            play: [[0, "hero", "walk", "rubble"], [0.5, "screen", "dark", 0.6, 0.85], [0.6, "rubble", "sfx", "stoneGrind", 0.6], [1.6, "rubble", "sfx", "stoneGrind", 0.4], [2, "rubble", "gone"], [2.4, "screen", "light", 0.6], [2.6, "hero", "kneel"], [2.8, "hero", "mark", "..."]],
+            play: [[0, "hero", "walk", "rubble"], [0.5, "screen", "dark", 0.6, 0.85], [0.6, "rubble", "sfx", "stoneGrind", 0.6], [1.6, "rubble", "sfx", "stoneGrind", 0.4], [2, "rubble", "gone"], [2.4, "screen", "light", 0.6], [2.8, "hero", "mark", "..."]],
             decisions: [
                 {
                     text: "Press on.",
@@ -120,7 +120,7 @@ export const caveIn = {
             image: { col: 0, row: 1 },
             text: "",
             scene: { hold: 2.6, auto: true },
-            play: [[0, "hero", "walk", "rubble"], [0.7, "rubble", "shake", 0.6], [0.9, "hero", "sfx", "rockThud", 1], [0.9, "camera", "jolt"], [1, "hero", "shake", 0.8], [1.1, "hero", "kneel"], [2, "hero", "rise"]],
+            play: [[0, "hero", "walk", "rubble"], [0.7, "rubble", "shake", 0.6], [0.9, "hero", "sfx", "rockThud", 1], [0.9, "camera", "jolt"], [1, "hero", "shake", 0.8]],
             decisions: [
                 {
                     text: "Shake it off and keep digging.",

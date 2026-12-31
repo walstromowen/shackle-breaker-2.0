@@ -1417,7 +1417,7 @@ export class EncounterController extends BaseController {
         entry.consumed = true;
         resultsArray = resultsArray.filter(r => !EncounterLogic.landsWithStage(r));   // (the stage's one outcome: entryResults took every one of these)
       }
-      const logicResponse = EncounterLogic.resolveResults(resultsArray, this.model, this.worldManager, (entryHere && entry.gains) || this.gains || undefined);   // (this.gains: a shared encounter went on before I had closed it)
+      const logicResponse = EncounterLogic.resolveResults(resultsArray, this.model, this.worldManager, (entryHere && entry.gains) || (this.gains && this._tally) || undefined);   // (this.gains: a shared encounter went on before I had closed it)
       if (entryHere) {
         logicResponse.messages.unshift(...entry.messages);
         if (entry.isGameOver) logicResponse.isGameOver = true;
@@ -1453,6 +1453,7 @@ export class EncounterController extends BaseController {
     const isElsewhere = isStartingBattle || logicResponse.isOpeningShop;
     if (isElsewhere) logicResponse.gains.toast();
     this.gains = isElsewhere ? null : logicResponse.gains.finish();
+    this._tally = logicResponse.gains;   // (what this.gains, only its summary, was made from: more can still be added to it)
     const tempering = !!logicResponse.isOpeningTempering;
 
     // whoever fell is out of it: they do not lead, and choose nothing more (a shared encounter's next one is its leader's to name: _leaderReplacesFallen)

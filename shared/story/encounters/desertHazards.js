@@ -60,7 +60,7 @@ export const quicksand = {
         frozen: qs("",
             end("Move on, carefully."), { scene: { hold: 2.6, auto: true }, play: [[0, "hero", "sfx", "iceBoltImpactSfx", 0.7], [0, "pool", "glow", "170, 220, 255", 1.6], [0.8, "hero", "sink", 0, 0.4], [1.3, "hero", "walk", [2, 0]]] }),
         hauled: qs("",
-            end("Move on, carefully.", [{ type: "MODIFY_VITALS", payload: { stamina: -20, isPercentageOfMax: true } }]), { scene: { hold: 3.4, auto: true }, play: [[0, "hero", "shake", 1.2], [0.4, "hero", "sink", 0, 1], [1.5, "hero", "walk", [2, 0]], [2.4, "hero", "kneel"]] }),
+            end("Move on, carefully.", [{ type: "MODIFY_VITALS", payload: { stamina: -20, isPercentageOfMax: true } }]), { scene: { hold: 3.4, auto: true }, play: [[0, "hero", "shake", 1.2], [0.4, "hero", "sink", 0, 1], [1.5, "hero", "walk", [2, 0]]] }),
         crawled: qs("",
             end("Move on, carefully."), { scene: { hold: 3, auto: true }, play: [[0, "hero", "sink", 20, 0.4], [0.8, "hero", "walk", [2, 0]], [1.6, "hero", "sink", 0, 0.6], [2.6, "hero", "sfx", "restSfx", 0.4]] }),
         floated: qs("",
@@ -71,7 +71,7 @@ export const quicksand = {
         roped: qs("",
             end("Move on, carefully.", [{ type: "REMOVE_ITEM", payload: { itemId: "escape_rope", qty: 1 } }]), { scene: { hold: 3, auto: true }, play: [[0, "rock", "show"], [0.3, "hero", "throw", "rock"], [1.2, "hero", "sink", 0, 0.8], [1.6, "hero", "walk", [3, 0]]] }),
         deeper: qs("",
-            end("Move on.", [{ type: "MODIFY_VITALS", payload: { hp: -15, stamina: -30, isPercentageOfMax: true, damageType: "earth" } }]), { scene: { hold: 4, auto: true }, play: [[0, "hero", "shake", 1.2], [0.1, "hero", "sink", 30, 1.2], [1.8, "hero", "sink", 0, 0.8], [2.2, "hero", "walk", [2, 0]], [3, "hero", "kneel"]] })
+            end("Move on.", [{ type: "MODIFY_VITALS", payload: { hp: -15, stamina: -30, isPercentageOfMax: true, damageType: "earth" } }]), { scene: { hold: 4, auto: true }, play: [[0, "hero", "shake", 1.2], [0.1, "hero", "sink", 30, 1.2], [1.8, "hero", "sink", 0, 0.8], [2.2, "hero", "walk", [2, 0]]] })
     }
 };
 
@@ -145,16 +145,16 @@ export const cyclone = {
         calm: cy("",
             [{ text: "Pick it up.", outcomes: insight }], { scene: { hold: 3, auto: true }, play: [[0, "hero", "mark", "..."], [0.4, "storm", "shake", 3], [0.6, "storm", "walk", "off"], [1.6, "hero", "glow", "150, 180, 255", 1.6], [1.6, "hero", "sfx", "gemChime", 0.6]] }),
         thrown: cy("",
-            end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "wind" } }]), { scene: { hold: 3.2, auto: true }, play: [[0, "storm", "run", [1, 0]], [0.4, "hero", "hop"], [0.5, "hero", "run", [-3, 1]], [1, "camera", "jolt"], [1, "hero", "sfx", "bodyDrop", 0.9], [1.1, "hero", "kneel"], [1.2, "storm", "walk", "off"]] }),
+            end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "wind" } }]), { scene: { hold: 3.8, auto: true }, play: [[0, "storm", "run", [1, 0]], [0.4, "hero", "hop"], [0.5, "hero", "run", [-3, 1]], [1, "camera", "jolt"], [1, "hero", "sfx", "bodyDrop", 0.9], [1.1, "hero", "fall"], [1.2, "storm", "walk", "off"], [2.5, "hero", "rise"]] }),
         struck: cy("",
-            end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "lightning" } }]), { scene: { hold: 3.2, auto: true }, play: [[0.4, "storm", "glow", "200, 215, 255", 0.5], [0.5, "hero", "sfx", "lightningStrikeImpactSfx", 0.9], [0.5, "hero", "glow", "200, 215, 255", 0.6], [0.5, "camera", "jolt"], [0.6, "hero", "shake", 0.8], [1.2, "hero", "kneel"], [1.6, "storm", "walk", "off"]] }),
+            end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "lightning" } }]), { scene: { hold: 3.8, auto: true }, play: [[0.4, "storm", "glow", "200, 215, 255", 0.5], [0.5, "hero", "sfx", "lightningStrikeImpactSfx", 0.9], [0.5, "hero", "glow", "200, 215, 255", 0.6], [0.5, "camera", "jolt"], [0.6, "hero", "shake", 0.8], [1.2, "hero", "fall"], [1.6, "storm", "walk", "off"], [2.6, "hero", "rise"]] }),
         swarm: cy("",
             [{ text: "Fight them off!", outcomes: [
                 { weight: 2, results: [swarm(2)] },
                 { weight: 1, results: [swarm(3)] }
             ] }], { scene: { hold: 2.4, auto: true }, play: [[0, "hero", "back", [-1, 0]], [0.4, "storm", "walk", "off"], [0.6, "locust1", "show"], [0.7, "locust2", "show"], [0.8, "locust3", "show"], [0.8, "locust2", "sfx", "shockZapSfx", 0.6], [1.2, "locust2", "run", "hero"], [1, "hero", "mark", "!"]] }),
         shelter: cy("",
-            end("Get up, and go on."), { scene: { hold: 3.4, auto: true }, play: [[0, "hero", "run", [-1, 2]], [0.6, "hero", "kneel"], [0.8, "storm", "shake", 3], [0.8, "storm", "run", "off"], [2.6, "hero", "rise"]] })
+            end("Get up, and go on."), { scene: { hold: 3.8, auto: true }, play: [[0, "hero", "run", [-1, 2]], [0.6, "hero", "fall"], [0.8, "storm", "shake", 3], [0.8, "storm", "run", "off"], [2.6, "hero", "rise"]] })
     }
 };
 
