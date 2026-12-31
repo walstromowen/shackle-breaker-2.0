@@ -7,6 +7,7 @@ import { PartyFollowers } from './partyFollowers.js';
 import { groundLightning } from './groundLightning.js';
 import { drawHeadLabel } from '../../ui/headLabel.js';
 import { events } from '../../../../shared/core/eventBus.js';
+import { DEATH } from '../../../../shared/story/staging/staging.js';
 
 /* A change of weather has no flash: the old weather fades out and the new one fades in (WeatherRenderer). Only lightning flashes. */
 /* Lightning (WeatherRenderer.updateLightning): no bolt is seen, only its light: a fast, hard white flash and a quick flicker after it, all over in a third of a
@@ -224,7 +225,7 @@ export class MapRenderer {
             if (!this.renderList[renderIdx]) this.renderList[renderIdx] = {};
             const item = this.renderList[renderIdx++];
             item.y = (renderY + entityHitboxBottom * TILE_SIZE) * scale;
-            if (entity.entering && entity.entering.above) item.y += TILE_SIZE * scale;   // stepping through a door: in front of it
+            if (entity.entering) item.y += TILE_SIZE * scale;   // going in at a door: over its picture, but only where it is open (drawEntity)
             item.type = 'ENTITY';
             item.data = entity;
             // beneath a natural bridge: before its deck, in their own order
@@ -429,6 +430,7 @@ export class MapRenderer {
        as 'DOWN' / 'RIGHT' / 'UP' / 'LEFT' (default 'DOWN'). The frame is centred on the tile and stands on the bottom edge of it, so the sheet's shadow
        sits exactly where the shadow of every other character sits. */
     drawCharacterObject(obj, sprite, dx, dy, totalTime = 0) {
+        const lain = obj.character.lying && this.loader.get(`${obj.sheet}Death`);
         const { TILE_SIZE, GAME_SCALE } = this.config;
         const scale = GAME_SCALE * this.resScale;
         const fr = obj.character.frame || this.config.CHARACTER_FRAME || {};
@@ -453,13 +455,14 @@ export class MapRenderer {
             }
         }
         const walking = glideT < 1;
+        if (lain) sprite = lain;   // it lies there, on its side: how its fall ends (the last frame of its death sheet, tools/art/deaths.py)
         if (walking) obj._stoodAt = totalTime;
         const idle = obj.character.idle;   // (the order its standing pictures come in, from the moment it stops: the deer)
-        const frame = walking ? Math.floor(totalTime * (A.walkFps || A.idleFps * 2)) % A.frames
+        const frame = lain ? DEATH.frames - 1 : walking ? Math.floor(totalTime * (A.walkFps || A.idleFps * 2)) % A.frames
             : idle ? idle[(Math.floor((totalTime - (obj._stoodAt || 0)) * A.idleFps) + (obj._stoodAt === undefined ? phase * 7 : 0)) % idle.length]
             : (Math.floor(totalTime * A.idleFps) + phase) % A.frames;
         const sx = frame * FW;
-        const sy = ((walking ? A.firstRow.walk : A.firstRow.idle) + dirIndex) * FH;
+        const sy = ((lain ? 0 : walking ? A.firstRow.walk : A.firstRow.idle) + dirIndex) * FH;
         const offX = Math.floor(((FW - TILE_SIZE) / 2 - shiftX) * scale);
         const dW = Math.ceil(FW * scale), dH = Math.ceil(FH * scale);
         const tileBottom = dy + Math.ceil(TILE_SIZE * scale);
@@ -468,7 +471,8 @@ export class MapRenderer {
         this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
         if (obj.alpha !== undefined) this.ctx.globalAlpha = prevAlpha;
         obj._drawn = { image: sprite, sx, sy, fw: FW, fh: FH, x: dx - offX, y: tileBottom - dH + Math.floor(feetPad * dH / FH), kx: dW / FW, ky: dH / FH };
-        obj._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
+        const box = lain ? this.opaqueBounds(sprite, FW, FH, 1, 1, frame, dirIndex) : this.characterBounds(sprite, FW, FH);
+        obj._screenRect = this.screenRectOf(box, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
         // over its head: whom another player is fighting or talking to (OverworldController.markClaimedObjects), or the "!" of a patrol that has seen the player (OverworldController.startApproach)
         const status = obj._busyNote ? obj._busyStatus || 'busy' : obj._alert ? 'alert' : null;
         if (status) this.addHeadLabel({ status, text: obj._busyNote || '' }, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));
@@ -486,19 +490,20 @@ export class MapRenderer {
     }
 
     /* The box around what is drawn of a sheet, in a frame's own pixels: { x0, y0, x1, y1 } over every frame (so the outline does not jump as
-       it animates), from the sheet's pixels; null when they cannot be read. `cols` x `rows` frames of fw x fh, laid out from the top left. */
-    opaqueBounds(image, fw, fh, cols = 1, rows = 1) {
+       it animates), from the sheet's pixels; null when they cannot be read. `cols` x `rows` frames of fw x fh, laid out from the top left
+       (from the frame in column c0, row r0). */
+    opaqueBounds(image, fw, fh, cols = 1, rows = 1, c0 = 0, r0 = 0) {
         if (!this._bounds) this._bounds = new WeakMap();
         let perImage = this._bounds.get(image);
         if (!perImage) { perImage = new Map(); this._bounds.set(image, perImage); }
-        const key = `${fw}x${fh}:${cols}x${rows}`;
+        const key = `${fw}x${fh}:${cols}x${rows}+${c0},${r0}`;
         if (perImage.has(key)) return perImage.get(key);
         let b = null;
         try {
             const px = this._pixelsOf(image);
             if (px) {
                 let x0 = fw, y0 = fh, x1 = -1, y1 = -1;
-                for (let fy = 0; fy < rows; fy++) for (let fx = 0; fx < cols; fx++) {
+                for (let fy = r0; fy < r0 + rows; fy++) for (let fx = c0; fx < c0 + cols; fx++) {
                     for (let y = 0; y < fh; y++) {
                         const gy = fy * fh + y;
                         if (gy >= px.h) break;
@@ -616,15 +621,17 @@ export class MapRenderer {
         const sy = (A.firstRow[state] + dirIndex) * FH;
         const offX = Math.floor(((FW - TILE_SIZE) / 2 - shiftX) * scale);
         const dW = Math.ceil(FW * scale), dH = Math.ceil(FH * scale);
-        // going through a door or into a cave (OverworldController._startEntering): a little further up into the opening, standing in it, in its shadow
+        // going in at a door or a cave mouth (OverworldController._startEntering, doorways.js): on into the opening, and seen only through it
         const ent = entity.entering;
         const shiftY = ent ? Math.floor((ent.oy || 0) * scale) : 0;
         if (ent) dx += Math.floor((ent.ox || 0) * scale);
         const tileBottom = dy + Math.ceil(TILE_SIZE * scale) + shiftY - Math.floor((entity.jump || 0) * scale); // the same screen line drawObject puts the bottom of a 1-tile object on, at any scale
-        if (ent && ent.fade > 0) {
+        if (ent) {
+            const seen = Math.max(0, Math.min(FH, FH - feetPad - Math.floor(ent.sunk))), whole = ent.sunk > 0 ? seen : FH;   // (down a hole: less and less of them over its rim)
             this.ctx.save();
-            this.ctx.filter = `brightness(${Math.max(0.3, 1 - ent.fade * 0.7)})`;   // in the doorway's shadow, still there
-            this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
+            if (ent.clip) this.clipToDoorway(ent.clip, camera, scale);
+            this.ctx.globalAlpha *= ent.alpha;
+            if (whole > 0) this.ctx.drawImage(sprite, sx, sy, FW, whole, dx - offX, tileBottom - (ent.sunk > 0 ? Math.floor(whole * dH / FH) : dH - Math.floor(feetPad * dH / FH)), dW, Math.floor(whole * dH / FH));
             this.ctx.restore();
             entity._screenRect = entity._drawn = null;
             return;
@@ -639,6 +646,21 @@ export class MapRenderer {
         entity._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
         // another player: their name, and what they are busy with, so friends can find each other on the map
         if (entity.label) this.addHeadLabel({ name: entity.label, status: entity.busy }, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));
+    }
+
+    /* What is drawn next shows only through a doorway (doorways.js `clip`, in the map's art px): in its opening and on the ground before it, or, on
+       the way out through a south wall, down to its sill. */
+    clipToDoorway(c, camera, scale) {
+        const g = this.ctx, X = (x) => Math.floor((x - camera.x) * scale), Y = (y) => Math.floor((y - camera.y) * scale), W = this.canvas.width, H = this.canvas.height;
+        g.beginPath();
+        if (c.sill !== undefined) g.rect(0, -H, W, Y(c.sill) + H);
+        else {
+            const l = X(c.l), r = X(c.r), t = Y(c.top), f = Y(c.floor), a = Math.floor(c.arch * scale), d = Math.floor(c.drape * scale), m = (l + r) / 2;
+            if (d) { g.moveTo(l, f); g.lineTo(l, t + d); g.quadraticCurveTo((l + m) / 2, t + d * 0.9, m, t); g.quadraticCurveTo((r + m) / 2, t + d * 0.9, r, t + d); g.lineTo(r, f); g.closePath(); }
+            else { g.moveTo(l, f); g.lineTo(l, t + a); g.quadraticCurveTo(l, t, l + a, t); g.lineTo(r - a, t); g.quadraticCurveTo(r, t, r, t + a); g.lineTo(r, f); g.closePath(); }
+            g.rect(0, f, W, H * 2);
+        }
+        g.clip();
     }
 
     /* the water about the legs of someone wading: a line of foam, and rings going out from it, quicker on the move */

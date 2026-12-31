@@ -198,6 +198,7 @@ export class Staging {
             }
             case 'look':
                 this.watch(a, to && !to.party && to.path.length ? a1 : null);
+                if (a.rising) { a.turns = a1; break; }               // (getting up: it turns once it stands)
                 if (!a.path.length && a.dying < 0) a.dir = a1 === 'away' ? this.facing(a, this.get('hero'), -1) : DIRS[a1] ? a1 : to ? this.facing(a, to) : a.dir;
                 break;
             case 'hop': a.hop = 0.32; break;
@@ -251,7 +252,7 @@ export class Staging {
             if (a.dying >= 0) {
                 a.dying = a.rising ? a.dying - dt * DEATH.rate : Math.min(a.sinks, a.dying + dt * DEATH.rate); a.state = 'idle';
                 if (a.dying >= 0) continue;
-                a.dying = -1; a.rising = false;                      // (on its feet again: what it was told to do meanwhile, it does now)
+                a.dying = -1; a.rising = false; if (a.turns) { this.act(a, 'look', a.turns); a.turns = null; }                     // (on its feet again: what it was told to do meanwhile, it does now)
             }
             this.move(a, dt);
         }

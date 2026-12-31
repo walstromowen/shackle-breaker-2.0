@@ -11,12 +11,13 @@ const WOODEN_FENCE = { sheet: 'objWoodenFence', spriteX: 0, spriteY: 0, width: 1
 
 /* An NPC standing in the world is the character entity itself: it takes the overworld sheet of that entity (ENTITY_DEFINITIONS[entityId].spriteOverworld, the sheet the
    creature walks and runs from) and shows the idle animation of that sheet, rows 0-3 (South, East, North, West), in the direction `facing`. `row` is that row's index within the idle block (0 = the first row
-   of the sheet while the idle block starts there), worked out here so it can be read at a glance and checked by a test; MapRenderer.drawCharacterObject draws that row. */
+   of the sheet while the idle block starts there), worked out here so it can be read at a glance and checked by a test; MapRenderer.drawCharacterObject draws that row.
+   `more`: { lying: true } it lies on the ground instead, as its fall leaves it (its sheet's `<sheet>Death`). */
 const IDLE_ROW_OF = { DOWN: 0, RIGHT: 1, UP: 2, LEFT: 3 };
-const npcBody = (entityId, facing = 'DOWN') => {
+const npcBody = (entityId, facing = 'DOWN', more = {}) => {
     const entity = ENTITY_DEFINITIONS[entityId];
     if (!entity || !entity.spriteOverworld) throw new Error(`[mapObjectDefinitions] an NPC needs a character entity with an overworld sheet, got "${entityId}"`);
-    return { character: { entity: entityId, sheet: entity.spriteOverworld, facing, row: IDLE_ROW_OF[facing] }, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } };
+    return { character: { entity: entityId, sheet: entity.spriteOverworld, facing, row: IDLE_ROW_OF[facing], ...more }, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } };
 };
 
 const SLAB = { spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } };
@@ -343,7 +344,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
             idle: [...Array(12).fill(0), 1, 2, 3, 4, ...[1, 2, 3, 4].flatMap(() => [5, 5, 6, 6, 7, 7, 6, 6]), 4, 3, 2, 1] },
         width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'wild_hunt', triggerRadius: 5 },
         wander: { radius: 5, stepMs: [750, 1050], pauseChance: 0.3, pauseMs: [4000, 11000], turns: 0.06, waypoints: 5 } },
-    DOG_NPC: { ...npcBody('DOG'), interaction: { type: 'ENCOUNTER', id: 'wounded_mutt' } },
+    // (it lies hurt on its side until it is helped up)
+    DOG_NPC: { ...npcBody('DOG', 'LEFT', { lying: true }), interaction: { type: 'ENCOUNTER', id: 'wounded_mutt' } },
     // the madmen wander about where they stand, and stop now and then, as if listening, looking about (WorldManager.tickWanderers).
     // He sees 5 tiles ahead of him, in a cone the way he faces (`sight`): step into it and he has seen you, and it is the fight
     // (seenId: madman_spots_you). Behind him he sees nothing: walk up and interact with him to come upon A Disturbing Sight, with the chances a sneak gives

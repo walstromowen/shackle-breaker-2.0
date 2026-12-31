@@ -220,3 +220,15 @@ test('the disturbing sight: he is overpowered, not stoned from afar, and has som
         assert.ok(stages[id].play.every((c) => !(c[1] === 'hero' && c[2] === 'back')), `${id}: never backwards`);
     }
 });
+
+test('the wounded dog lies on its side on the map as in its scene, and once it is on its feet it faces whoever helped it, from whichever side they came', () => {
+    const dog = encounterDefinitions.wounded_mutt, on = MAP_OBJECTS.DOG_NPC.character;
+    assert.ok(on.lying && on.facing === dog.cast.dog.facing && ['LEFT', 'RIGHT'].includes(on.facing) && dog.cast.dog.dead);
+    for (const [col, row, dir] of [[7, 10, 'RIGHT'], [13, 10, 'LEFT'], [10, 7, 'DOWN'], [10, 13, 'UP']]) {
+        const s = scene(dog.cast, { met: { col, row, w: 1, sprite: 'germanSheepherdSprite' } });
+        s.open('discovery', dog.stages.discovery); for (let i = 0; i < 60; i++) s.update(0.05);
+        assert.ok(s.get('dog').dying >= DEATH.down, 'lying');
+        s.open('offer_help', dog.stages.offer_help); for (let i = 0; i < 80; i++) s.update(0.05);
+        assert.deepEqual([s.get('dog').dying, s.get('dog').dir], [-1, dir]);
+    }
+});

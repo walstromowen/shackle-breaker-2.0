@@ -1,5 +1,6 @@
 import { events } from '../../../../shared/core/eventBus.js';
 import { inCone, sightReach, facingOf } from './patrolSight.js';
+import { depthOf, doorwayOf, entered, wayOf } from './doorways.js';
 import { approachPath } from '../../../../shared/world/patrols.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { EntityFactory } from '../../../../shared/characters/entityFactory.js';
@@ -60,10 +61,8 @@ const MENU_KEYS = {
 };
 const keyLabel = (code) => (code === 'Escape' ? 'Esc' : code.replace(/^Key|^Digit/, ''));
 
-/* Going through a door or into a cave mouth: how far up into the opening the player walks before the warp (in tiles), and how long a cave takes. */
-const ENTER_LIFT = 0.6;
-const ENTER_CAVE_SECONDS = 0.6;
-const ENTER_FADE_FROM = 0.55;   // the part of the way in (0..1) after which the player starts to darken away
+/* A door that swings open: the part of its animation (0..1) after which it is open enough to walk in */
+const DOOR_AJAR = 0.5;
 
 /* A patrol that sees the player: how long it stands with its "!" before it walks, and how long each step takes (seconds). */
 const APPROACH_NOTICE = 0.6;
@@ -919,7 +918,7 @@ export class OverworldController extends BaseController {
     /* Called every update. While standing still (also while the player is locked in a menu or harvesting) the idle clock runs; the walk / run phase is
        advanced by the movement itself, in continueMoving. MapRenderer turns the clock or the phase into a frame of the sheet. */
     updateCharacterAnimation(dt) {
-        if (this.player.isMoving) return;
+        if (this.player.isMoving || (this._entering && !(this._entering.wait > 0))) return;
         if (this.player.animState !== 'idle') this.setAnimIdle(); // a move that ended without a follow-up (blocked, locked, warp...)
         this.player.idleTimer += dt;
     }
@@ -1007,9 +1006,8 @@ export class OverworldController extends BaseController {
             stepOnObj.isAnimating = true;
             stepOnObj.currentFrame = 0;
             stepOnObj.animTimer = 0;
-            // the player steps up into the doorway as the door swings open, in front of it, and darkens in its shadow (the door's own
-            // animation warps when it ends)
-            this._startEntering((stepOnObj.frames || 4) * (stepOnObj.speed || 0.15), true, null);
+            // the door swings open, and the player walks in through it (the door's own animation warps when it ends)
+            this._startEntering(stepOnObj, (stepOnObj.frames || 4) * (stepOnObj.speed || 0.15) * DOOR_AJAR, null);
             events.emit('PLAY_SFX', { id: 'door_open', volume: 0.6, pitch: 1.0 });
             return;
         }
@@ -1018,9 +1016,8 @@ export class OverworldController extends BaseController {
         if (stepOnObj && !(stepOnObj.frames > 1) && stepOnObj.interaction?.type === 'WARP' && stepOnObj.interaction.walkIn) {
             this.isLocked = true;
             this.setAnimIdle();
-            // a cave mouth: the player walks on up into it and stands in the entrance, darkened by its shadow, until the warp
             const warp = { ...stepOnObj.interaction, context: { col: stepOnObj.col, row: stepOnObj.row, objectId: stepOnObj.id } };
-            this._startEntering(ENTER_CAVE_SECONDS, true, () => events.emit('INTERACT', warp));
+            this._startEntering(stepOnObj, 0, () => events.emit('INTERACT', warp));
             return;
         }
 
@@ -1538,27 +1535,28 @@ export class OverworldController extends BaseController {
         };
     }
 
-    /* Going through a door or into a cave: for `seconds` the player walks on up into the opening (ENTER_LIFT of a tile) and stands in it, seen
-       the whole time (in front of the door or the cave's rock), darkening in its shadow (MapRenderer: a darker figure, never a fading one).
-       `then` runs when it is over (the cave's warp; a door warps when its own animation ends). MapRenderer.drawEntity reads player.entering. */
-    _startEntering(seconds, above, then) {
-        this._entering = { t: 0, dur: Math.max(0.1, seconds), above, then };
-        this.player.entering = { ox: 0, oy: 0, fade: 0, above };
+    /* Going in at a door, a cave mouth, a way out (doorways.js): the player walks on at their own pace into the opening of `obj`, hidden by whatever
+       stands round it, and goes on walking until the new map is there (warpTo). `wait` seconds pass first, while a door swings open. `then` runs once
+       they are well inside (a cave's warp; a door warps when its own animation ends). MapRenderer.drawEntity reads player.entering. */
+    _startEntering(obj, wait, then) {
+        const door = doorwayOf(obj, this.config.TILE_SIZE);
+        this._entering = { door, wait, gone: 0, then };
+        this.player.direction = wayOf(door);
+        this.player.prevX = this.player.x; this.player.prevY = this.player.y;
+        this.setAnimIdle();
+        this.player.entering = entered(door, this.player.x, this.player.y, this.config.TILE_SIZE, 0);
     }
 
     _updateEntering(dt) {
         const e = this._entering;
         if (!e) return;
-        e.t += dt;
-        const p = Math.min(1, e.t / e.dur);
-        const ease = p * p * (3 - 2 * p);
-        // on in the way they are walking: up into a door or a cave mouth, down through a house's way out
-        const d = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] }[String(this.player.direction || 'UP').toUpperCase()] || [0, -1];
-        const step = ease * ENTER_LIFT * this.config.TILE_SIZE;
-        // seen walking in first (the door is open by then), darkening in the shadow over the last part of the way
-        const fade = Math.max(0, Math.min(1, (p - ENTER_FADE_FROM) / (1 - ENTER_FADE_FROM)));
-        this.player.entering = { ox: d[0] * step, oy: d[1] * step, fade, above: e.above || d[1] > 0 };
-        if (p >= 1 && e.then) { const then = e.then; e.then = null; then(); }
+        if (e.wait > 0) { e.wait -= dt; return; }
+        const T = this.config.TILE_SIZE, tiles = dt / this.getMoveDuration();
+        e.gone += tiles * T;
+        this.player.animState = 'walk';
+        this.player.animPhase = (this.player.animPhase + tiles / ((this.config.CHARACTER_ANIM || {}).walkTilesPerCycle ?? 2)) % 1;
+        this.player.entering = entered(e.door, this.player.x, this.player.y, T, e.gone);
+        if (e.then && e.gone >= depthOf(e.door)) { const then = e.then; e.then = null; then(); }
     }
 
     warpTo(col, row) {
