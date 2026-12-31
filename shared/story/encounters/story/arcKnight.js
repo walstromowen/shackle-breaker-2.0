@@ -45,7 +45,7 @@ const STAGES = {
     // he turns on you: the fight's music starts here, before the choice, and carries on into the battle unbroken (the same track)
     ak_hold: stage("\"Hold.\" [pause] \"He knows your face.\"",
         next("ak_4"), { bgm: "apexPredatorBgm", play: [[0, "knight", "look", "hero"], [0, "knight", "sfx", "fireballCastSfx", 0.4], [0, "knight", "glow", "255, 140, 50", 4], ["+0.2", "hero", "mark", "!"]] }),
-    ak_4: stage("\"Stand still, shackled one. It is easier this way.\"",
+    ak_4: stage("He lifts his blade and lays its burning edge at your throat. \"Stand still, shackled one. It is easier this way.\"",
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {

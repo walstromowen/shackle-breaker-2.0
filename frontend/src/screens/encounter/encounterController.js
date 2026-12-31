@@ -9,7 +9,7 @@ import { abilityOfChoice, wayOf } from "../../../../shared/abilities/abilityUses
 import { EncounterLogic } from './encounterLogic.js';
 import { LootTableFactory } from "../../../../shared/items/lootTableFactory.js";
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
-import { NARRATION, STAGE_START_TIMER, narrationPlan, textEndTimer, decisionAlpha, decisionsDoneTimer, actionPadding, setVoiceTiming, clearVoiceTiming } from '../../ui/narration.js';
+import { NARRATION, STAGE_START_TIMER, narrationPlan, textEndTimer, decisionAlpha, decisionsStartTimer, actionPadding, setVoiceTiming, clearVoiceTiming } from '../../ui/narration.js';
 import { seedRandom, unseedRandom, withoutSeed } from '../../../../shared/core/random.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { hydrateEntity, serializeEntity } from '../../engine/saveManager.js';
@@ -75,15 +75,12 @@ export class EncounterController extends BaseController {
     this.hasDoneIntro = false;
     this.skipMessageAnimation = false;
     this.inputCooldown = 0.15;
-    // Nothing is skipped by clicking. Skipping ahead takes a deliberate HOLD (NARRATION.HOLD_TO_SKIP) of the button, Enter or Space.
-    this.holdTimer = 0;               // seconds the skip button has been held (0..HOLD_TO_SKIP)
+    // One press hurries what is being told, and only that: the choices come up after it (_hurry). Only the prologue as a whole takes a hold.
     this.prologueHold = 0;            // seconds the "skip the prologue" button (or Escape) has been held
     this.prologueHint = 0;            // a click on that button makes it flare
-    this._holdArmed = false;          // this press began while something was skippable
-    this._wasDown = false;
-    this._swallowClick = false;       // the release of a hold that has just skipped must not also click whatever is under the mouse
+    this._swallowClick = false;       // the release of the hold that skipped the prologue must not also click whatever is under the mouse
     this._swallowTimer = 0;
-    this.hintPulse = 0;               // a click that did nothing makes the "hold to skip" hint flare for a moment
+    this._rest = 0;                   // seconds a screen that goes on by itself still stays, its words brought on by a press
     this.imageTransition = { active: false, timer: 0, duration: 0.4, previousInfo: null, previousPartyMember: null };
     this.rewardQueue = [];
     this.gains = null;                // what the last choice earned, on one screen (encounterGains.js, ui/rewardsBar.js): waiting to be shown, or up
@@ -236,7 +233,7 @@ export class EncounterController extends BaseController {
     this.hasDoneIntro = false;
     this.skipMessageAnimation = false;
     this.inputCooldown = 0.15;
-    this.holdTimer = 0; this._holdArmed = false; this._wasDown = false; this._swallowClick = false; this._swallowTimer = 0; this.hintPulse = 0;
+    this._swallowClick = false; this._swallowTimer = 0; this._rest = 0; this._choicesAt = null;
     this._cueKey = null;              // the stage whose sound cues (sfx / ambience) have been played
     this._sceneKey = this._wentOn = null; this.sceneTime = 0;   // the stage that is watched (_openScene), and for how long
     this._entry = null;               // what the stage on screen did to the party as it appeared (EncounterLogic.entryResults)
@@ -281,7 +278,7 @@ export class EncounterController extends BaseController {
     if (this.textTimer >= NARRATION.TEXT_START) {
       this.hasDoneIntro = true;
     }
-    this._updateHold(dt);
+    this._updateSwallow(dt);
     this._updatePrologueHold(dt);
     
     if (this.imageTransition.active) {
@@ -296,7 +293,7 @@ export class EncounterController extends BaseController {
     }
     
     if (this.actionPhase === 'message') {
-      // A line said after a choice waits for "Continue." (or a hold) before the story moves on. In a shared encounter it moves on by itself,
+      // A line said after a choice waits for "Continue." before the story moves on. In a shared encounter it moves on by itself,
       // so nobody waits on one player.
       const timedOut = this.mp && this.textTimer >= textEndTimer(this.actionMessage) + actionPadding(this.actionMessage);
       if (this.skipMessageAnimation || this._continuePressed || timedOut) {
@@ -320,7 +317,6 @@ export class EncounterController extends BaseController {
         this.rollData.displayVal = this.rollData.d20;
         this.actionPhase = 'hold_base';
         this.rollTimer = 1.0;
-        this.skipMessageAnimation = false;
         events.emit('PLAY_SFX', { id: 'dice_land', volume: 0.7 });
         events.emit('PLAY_SFX', { id: 'coinsJingle', volume: 0.35, pitch: 0.8 });   // (the coin comes to rest)
       } else if (this.rollTickIndex < landing && this.rollElapsed >= ticks[this.rollTickIndex]) {
@@ -340,7 +336,6 @@ export class EncounterController extends BaseController {
       if (this.rollTimer <= 0 || this.skipMessageAnimation) {
         this.actionPhase = 'apply_mod';
         this.rollTimer = 2.5;
-        this.skipMessageAnimation = false;
       }
     } else if (this.actionPhase === 'apply_mod') {
       this.rollTimer -= dt;
@@ -350,7 +345,8 @@ export class EncounterController extends BaseController {
         this.rollData.displayVal = this.rollData.total;
         this.actionPhase = 'result';
         this.rollTimer = 3.5;
-        this.skipMessageAnimation = false;
+        this.skipMessageAnimation = false;      // (a press during the roll brings its result, which stays until the next one)
+        this.inputCooldown = Math.max(this.inputCooldown, 0.4);
         this.executeLogic();
       }
     } else if (this.actionPhase === 'result') {
@@ -902,36 +898,27 @@ export class EncounterController extends BaseController {
     return this.actionPhase === 'message' ? this.actionMessage : this.lastText;
   }
 
-  /** How many choices the stage shows. */
-  _decisionCount() {
-    return this.actionPhase === 'none' ? this._getValidDecisions().length : 0;
-  }
-
   /** A line after a choice, or a reward line, that has finished appearing and now waits for its "Continue." button (not in a shared encounter). */
   _continueReady() {
     if (this.mp || !this.model) return false;
     if (this.actionPhase !== 'message' && this.actionPhase !== 'reward_delay') return false;
-    return decisionAlpha(this.textTimer, 0) >= NARRATION.DECISION_READY;
+    return decisionAlpha(this.textTimer, 0, this._choicesFrom()) >= NARRATION.DECISION_READY;
   }
 
-  /** When (on the textTimer) the first of the stage's choices begins to appear: with its first word. After the list of what was earned, which has their
-   *  place: when that closes. On a scene with a map of its own (the prologue), what is acted out first is watched to its end, and heard. */
+  /** When (on the textTimer) the first of the choices on screen begins to appear: when the words are told, or when a press, or closing the list of
+   *  what was earned, brings them on. (What is acted out holds the timer at the last word until it is over: update.) */
   _choicesFrom() {
-    if (this.actionPhase !== 'none') return NARRATION.TEXT_START;
-    if (this._choicesAt && this._choicesAt.key === `${this.model.instanceId}:${this.model.currentStageId}`) return this._choicesAt.from;
-    const stage = this.model.getCurrentStage && this.model.getCurrentStage();
-    if (!this.map && stage && stage.scene && stage.scene.hold) return textEndTimer(this._currentText()) + NARRATION.DWELL;
-    return NARRATION.TEXT_START;
+    return this._choicesAt && this._choicesAt.key === this._wordsKey() ? this._choicesAt.from : decisionsStartTimer(this._currentText());
   }
 
-  /** Is the list of what the choice earned up? It comes with the stage's words, where its choices will be (at the encounter's end the words are there already). */
+  /** Is the list of what the choice earned up? It comes when the stage's words are told, where its choices will be (at the encounter's end they are told already). */
   _gainsReady() {
     if (this.actionPhase !== 'gains' || !this.gains) return false;
     if (this.gainsEnd) return true;
     const scene = (this.model.getCurrentStage() || {}).scene, on = !this._sceneKey || this._sceneKey === `${this.model.instanceId}:${this.model.currentStageId}`;
     if (scene && (!on || this.sceneTime < (scene.hold || 0))) return false;      // what is acted out first
     if (!this._currentText() && scene) return true;                             // (and nobody says a word)
-    return !!this.lastText && this.textTimer >= NARRATION.TEXT_START;
+    return !!this.lastText && this.textTimer >= textEndTimer(this.lastText);
   }
 
   /** Shows what the choice earned, if anything: then the encounter goes on where it is, or ends (`end`: { payload, tempering }). */
@@ -951,16 +938,16 @@ export class EncounterController extends BaseController {
     this.gainsEnd = null;
     this.inputCooldown = 0.3;
     if (end) { this._finishEncounter(end); return; }
-    // the stage's words stay, or go on, and its choices come up now
+    // the stage's words stay, and its choices come up now
     this.actionPhase = 'none';
     this.skipMessageAnimation = false;
-    this._choicesAt = { key: `${this.model.instanceId}:${this.model.currentStageId}`, from: Math.max(NARRATION.TEXT_START, this.textTimer) };
+    this._choicesNow();
   }
 
   /* The player's press while the bar is due or up. True: it was for the bar. */
   _pressGains() {
     if (this.actionPhase !== 'gains') return false;
-    if (!this._gainsReady()) this.hintPulse = 1;      // the words have not begun, or something is acted out: only a hold hurries them
+    if (!this._gainsReady()) this._hurry();
     else if (this.gainsAge >= REWARDS_MIN_SECONDS) { this.playConfirmSound(); this._dismissGains(); }
     return true;
   }
@@ -986,31 +973,32 @@ export class EncounterController extends BaseController {
     return decisionAlpha(this.textTimer, index, this._choicesFrom()) >= NARRATION.DECISION_READY;
   }
 
-  /** Is there something on screen that is still being revealed (and so can be skipped by holding)? */
+  /** Is something still being told, acted out or rolled, that a press would hurry? */
   _isSkippable() {
     if (!this.model) return false;
     if (this._sceneHolds()) return !!this.map;      // what is acted out on the map can be hurried like any words (the prologue has a way out of its own)
     if (!this.hasDoneIntro) return true;
     switch (this.actionPhase) {
-      case 'message': case 'reward_delay': case 'rolling': case 'hold_base': case 'apply_mod': case 'result': case 'ending_delay':
-        return true;   // (a told line waits for its "Continue.", which a hold also presses)
+      case 'rolling': case 'hold_base': case 'apply_mod': case 'result': case 'ending_delay':
+        return true;
+      case 'message': case 'reward_delay':
+        return !!this.mp || this.textTimer < this._choicesFrom();   // (told, it has its "Continue."; in a shared encounter there is none)
       case 'gains':
         return !this._gainsReady();
       case 'none':
-        if (this.skipMessageAnimation) return false;
-        return this.textTimer < decisionsDoneTimer(this._currentText(), this._decisionCount(), this._choicesFrom());
+        return this._rest > 0 || this.textTimer < this._choicesFrom();
       default:
         return false;
     }
   }
 
-  /** Is the skip control down? The left button (pressed on the canvas), Enter or Space. */
-  _skipControlDown() {
-    const input = this.input;
-    if (!input) return false;
-    if (this._onPrologueButton()) return false;      // a press on the prologue's own button is not a press on the text
-    const keys = input.heldKeys;
-    return !!(input.isMouseDown || (keys && (keys.has('Enter') || keys.has('NumpadEnter') || keys.has('Space'))));
+  /* The one press of an encounter that chooses nothing: a click anywhere, Enter or Space, while something is still going on. True: it hurried it.
+     What comes up cannot be picked before it has faded in, so a double click does not choose. */
+  _hurry() {
+    if (!this._isSkippable()) return false;
+    this.inputCooldown = 0.25;
+    this._skipAhead();
+    return true;
   }
 
   /** Is this the opening prologue? It can be skipped altogether (hold the button, or Escape). */
@@ -1041,64 +1029,46 @@ export class EncounterController extends BaseController {
     }
   }
 
-  _updateHold(dt) {
-    if (this.hintPulse > 0) this.hintPulse = Math.max(0, this.hintPulse - dt * 1.6);
-    const down = this._skipControlDown();
-
-    if (down && !this._wasDown) {          // a fresh press
-      this._holdArmed = this._isSkippable() && this.inputCooldown <= 0;
-      this.holdTimer = 0;
-    }
-    if (down && this._holdArmed && this._isSkippable()) {
-      this.holdTimer += dt;
-      if (this.holdTimer >= NARRATION.HOLD_TO_SKIP) {
-        this._skipAhead();
-        this.holdTimer = 0;
-        this._holdArmed = false;
-        this._swallowClick = true;         // the release of this hold is not a click on a choice
-        this._swallowTimer = 0;
-        this.inputCooldown = 0.2;
-      }
-    } else if (!down) {
-      this.holdTimer = 0;
-      this._holdArmed = false;
-    } else if (!this._isSkippable()) {
-      this.holdTimer = 0;
-    }
-    this._wasDown = down;
-
-    // A hold that ended outside the canvas never produces a click; do not swallow some later, real one
-    if (this._swallowClick && !down) {
-      this._swallowTimer += dt;
-      if (this._swallowTimer > 0.35) this._swallowClick = false;
-    }
+  /* A hold that ended outside the canvas never produces a click; do not swallow some later, real one. */
+  _updateSwallow(dt) {
+    if (!this._swallowClick || (this.input && this.input.isMouseDown)) return;
+    this._swallowTimer += dt;
+    if (this._swallowTimer > 0.35) this._swallowClick = false;
   }
 
-  /** What a completed hold does: the first one finishes the words, the next one brings the choices / the story on. */
-  _skipAhead() {
-    const text = this._currentText();
-    const end = textEndTimer(text);
+  /** The words on screen, on their stage: whose choices _choicesAt is about. */
+  _wordsKey() {
+    return `${this.model.instanceId}:${this.model.currentStageId}:${this._currentText() || ''}`;
+  }
 
-    // acted out on the map: the first hold ends the talking, the next one the acting
-    if (this.map && this.actionPhase === 'none' && (this._sceneHolds() || ((this.model.getCurrentStage() || {}).scene || {}).auto)) {
-      this.hasDoneIntro = true; this._hushVoice();
-      if (text && this.textTimer < end) { this.textTimer = end; return; }
-      this._endScene();
-    }
-    if (!this.hasDoneIntro && this.textTimer < NARRATION.TEXT_START) {
-      this.textTimer = NARRATION.TEXT_START;      // straight into the first words
+  /** The choices come up from this moment on. */
+  _choicesNow() {
+    this._choicesAt = { key: this._wordsKey(), from: Math.max(NARRATION.TEXT_START, this.textTimer) };
+  }
+
+  /* What a press does (_hurry): every word is there, whoever is still at it on the map is done, and the choices come up. A screen that goes on by itself
+     stays long enough to be read (_rest), or until the next press. The dice land on their roll. */
+  _skipAhead() {
+    const text = this._currentText(), end = textEndTimer(text), phase = this.actionPhase, unread = !!text && this.textTimer < end;
+    const { scene } = (this.model.getCurrentStage && this.model.getCurrentStage()) || {}, auto = !!this.map && phase === 'none' && !!(scene && scene.auto);
+    this._hushVoice();                             // nobody goes on saying what is already read
+
+    if (!this.map && !this.hasDoneIntro && this.textTimer < NARRATION.TEXT_START) {
+      this.textTimer = NARRATION.TEXT_START;       // the opening of a scene: straight into the first words
       this.hasDoneIntro = true;
       return;
     }
-    if ((this.actionPhase === 'message' || this.actionPhase === 'none' || this.actionPhase === 'reward_delay' || this.actionPhase === 'gains') && this.textTimer < end) {
-      this.textTimer = end;                        // the words are all there; the story waits for the player to read them
-      this._hushVoice();                           // and nobody goes on saying what is already read
+    this.hasDoneIntro = true;
+    if (phase === 'none' || phase === 'gains' || ((phase === 'message' || phase === 'reward_delay') && (unread || !this.mp))) {
+      if (unread) this.textTimer = end;
+      this._rest = auto && unread ? actionPadding(text) : 0;
+      if (this._rest) return;
+      if (this.map && (phase === 'gains' || auto || this._sceneHolds())) this._endScene();
+      this._choicesNow();
       return;
     }
     this.skipMessageAnimation = true;
-    this._hushVoice();
-    if (this.actionPhase === 'none') this.textTimer = decisionsDoneTimer(text, this._decisionCount(), this._choicesFrom());
-    else this.textTimer = end + actionPadding(text);
+    if (phase === 'message' || phase === 'reward_delay') this.textTimer = end + actionPadding(text);
   }
 
   onClick(hitboxId) {
@@ -1120,7 +1090,8 @@ export class EncounterController extends BaseController {
       return;
     }
 
-    if (hitboxId === 'DECISION_0' && this._continueReady()) { this._pressContinue(); return; }
+    if (hitboxId && hitboxId.startsWith('SCROLL_')) return;
+    if (this._continueReady()) { this._pressContinue(); return; }      // (anywhere on the screen, as with every "Continue.")
 
     if (this.actionPhase === 'none' && hitboxId && hitboxId.startsWith('DECISION_')) {
       const index = parseInt(hitboxId.replace('DECISION_', ''), 10);
@@ -1132,8 +1103,13 @@ export class EncounterController extends BaseController {
       }
     }
 
-    // A click on text that is still appearing (or on a choice that has not appeared yet) hurries it along
-    if (this._isSkippable()) this.hintPulse = 1;      // a click never skips: only a hold does
+    if (this._hurry()) return;
+    const options = this.actionPhase === 'none' ? this._getValidDecisions() : [];
+    if (options.length === 1 && options[0].text === 'Continue.' && this._decisionReady(0)) {
+      this.selectedIndex = 0;
+      this.inputCooldown = 0.4;
+      this.executeSelectedDecision();
+    }
   }
 
   onRightClick(hitboxId) {
@@ -1169,7 +1145,7 @@ export class EncounterController extends BaseController {
     if (this.inputCooldown > 0) return;
 
     if (this.actionPhase === 'wait_for_roll') {
-      if (intent === 'CONFIRM') {
+      if (intent === 'CONFIRM' && !(e && e.repeat)) {
         this.playConfirmSound();
         this.inputCooldown = 0.15;
         this.triggerRoll();
@@ -1184,16 +1160,16 @@ export class EncounterController extends BaseController {
 
     if (this.actionPhase !== 'none') {
       if (intent === 'CONFIRM') {
-        if (e && e.repeat) return;                                           // a held key is the hold-to-skip, handled in update()
+        if (e && e.repeat) return;                                           // (a key held down is one press)
         if (this._continueReady()) { this._pressContinue(); return; }
-        if (this._isSkippable()) this.hintPulse = 1;
+        this._hurry();
       }
       return;
     }
 
     const options = this._getValidDecisions();
     if (!options || options.length === 0) {
-      if (intent === 'CONFIRM' && !(e && e.repeat) && this._isSkippable()) this.hintPulse = 1;
+      if (intent === 'CONFIRM' && !(e && e.repeat)) this._hurry();
       return;
     }
 
@@ -1208,7 +1184,7 @@ export class EncounterController extends BaseController {
 
     // Until the first choice has appeared there is nothing to move through or pick
     if (!this._decisionReady(0)) {
-      if (intent === 'CONFIRM' && !(e && e.repeat) && this._isSkippable()) this.hintPulse = 1;
+      if (intent === 'CONFIRM' && !(e && e.repeat)) this._hurry();
       return;
     }
 
@@ -1220,7 +1196,7 @@ export class EncounterController extends BaseController {
       this.selectedIndex = (this.selectedIndex + 1) % options.length;
       if (this.selectedIndex !== prevIndex) this.playNavSound();
     } else if (intent === 'CONFIRM') {
-      if (!this._decisionReady(this.selectedIndex)) { this.hintPulse = 1; return; }
+      if ((e && e.repeat) || !this._decisionReady(this.selectedIndex)) return;
       this.inputCooldown = 0.4;
       this.executeSelectedDecision(); // plays the confirm sound
     }
@@ -1304,10 +1280,10 @@ export class EncounterController extends BaseController {
 
   triggerRoll() {
     this._hushVoice();   // nobody speaks over the dice (the stage's words, or the choice's, were still being read)
-    // a fresh roll always plays out: a skip left over from holding through the stage's words (or, in a shared encounter, from waiting on the
-    // others' votes) must not land the dice at once. Holding during the roll still skips it.
+    // a fresh roll always plays out: a skip left over from the stage's words (or, in a shared encounter, from waiting on the others' votes),
+    // or the second click of a double click on Roll, must not land the dice at once. A press during the roll does.
     this.skipMessageAnimation = false;
-    this._holdArmed = false;
+    this.inputCooldown = 0.6;
     this.actionPhase = 'rolling';
     this.rollTicks = EncounterLogic.rollTickSchedule();
     this.rollTickIndex = 0;
@@ -1661,7 +1637,7 @@ export class EncounterController extends BaseController {
     const key = stage && stage.scene ? `${this.model.instanceId}:${this.model.currentStageId}` : null;
     if (key === this._sceneKey) return stage && stage.scene;
     if (key && this._sceneKey) { this.textTimer = STAGE_START_TIMER; this.skipMessageAnimation = false; this._choicesAt = null; }
-    this._sceneKey = key; this.sceneTime = 0; this._cutShort = null;
+    this._rest = 0; this._sceneKey = key; this.sceneTime = 0; this._cutShort = null;
     return stage && stage.scene;
   }
 
@@ -1673,8 +1649,9 @@ export class EncounterController extends BaseController {
     if (scene.sfx && was < (scene.at || 0) && this.sceneTime >= (scene.at || 0)) events.emit('PLAY_SFX', { id: scene.sfx, volume: scene.volume ?? 1.0 });
     if (this._entry && this._entry.at && this._entry.key === key && this.sceneTime >= this._entry.at) this._applyEntry();
     const holds = this._sceneHolds();
+    if (this._rest > 0) this._rest -= dt;
     // a screen that is only watched (scene.auto) goes on by itself, once its words are said: its one choice is taken (in a shared encounter: this player's vote)
-    if (scene.auto && !holds && (!this._currentText() || this.textTimer >= textEndTimer(this._currentText())) && !this.covered && this.actionPhase === 'none' && !this.pendingDecision && this._wentOn !== this._sceneKey) {
+    if (scene.auto && !holds && !(this._rest > 0) && (!this._currentText() || this.textTimer >= textEndTimer(this._currentText())) && !this.covered && this.actionPhase === 'none' && !this.pendingDecision && this._wentOn !== this._sceneKey) {
       const only = this._getValidDecisions()[0] || this.model.getAvailableDecisions()[0];
       this._wentOn = this._sceneKey;
       if (this.mp) this._castVote((this.model.getAvailableDecisions() || []).indexOf(only)); else this.beginActionSequence(only);
@@ -1792,8 +1769,6 @@ export class EncounterController extends BaseController {
       hasDoneIntro: this.hasDoneIntro,
       canSkip: this._isSkippable(),
       prologueSkip: this._isPrologue() ? { progress: Math.min(1, this.prologueHold / PROLOGUE_HOLD), pulse: this.prologueHint } : null,
-      holdProgress: Math.min(1, this.holdTimer / NARRATION.HOLD_TO_SKIP),
-      hintPulse: this.hintPulse,
       actionPhase: this.actionPhase,
       rollTimer: this.rollTimer,
       rollSpun: this.rollTicks.length ? Math.min(this.rollElapsed / this.rollTicks[this.rollTicks.length - 1], 1) : 0,   // how far the coin's throw is, 0..1

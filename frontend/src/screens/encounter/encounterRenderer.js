@@ -102,7 +102,7 @@ export class EncounterRenderer {
 
         const {
             imageInfo, transition, text, decisions, gains = null, gainsAge = 0, party = [], currency = 0, skipMessageAnimation,
-            textTimer = 0, choicesFrom = NARRATION.TEXT_START, stageTone = null, stageEffect = null, hasDoneIntro = false, canSkip = false, holdProgress = 0, hintPulse = 0, prologueSkip = null,
+            textTimer = 0, choicesFrom = 0, stageTone = null, stageEffect = null, hasDoneIntro = false, canSkip = false, prologueSkip = null,
             actionPhase, hoveredElement, scrollOffsets, onLayoutUpdate
         } = state;
 
@@ -208,8 +208,8 @@ export class EncounterRenderer {
             this.drawAttributes(ctx, ui, party[0], sceneAlpha * this._foot, attrCells);
         }
 
-        // Skipping is a deliberate act: hold the button / Enter / Space. (The skill-check popup has its own prompt.)
-        if (canSkip && !rolling) this.drawHoldPrompt(ctx, CANVAS_WIDTH - 64, FOOT.y + 58, 'right', holdProgress, hintPulse, 1);
+        // While something is still told or acted out, a press anywhere brings on the rest of it. (The skill-check popup has its own prompt.)
+        if (canSkip && !rolling) this.drawSkipPrompt(ctx, CANVAS_WIDTH - 64, FOOT.y + 58, 'right');
 
         // The prologue can be skipped as a whole: hold this button (or Escape). Top right, out of the way of the words.
         if (prologueSkip && !(scene && scene.beat === 'faint')) {
@@ -459,7 +459,7 @@ export class EncounterRenderer {
 
     /** The skill check: the scene dims and an old coin comes forward with the roll on it, what is added to it on one side and what has to be reached on the other. */
     drawRoll(ctx, ui, state, focusId, W, H) {
-        const { actionPhase, rollData, rollTimer, rollAttribute, rollSpun = 0, holdProgress = 0, hintPulse = 0 } = state;
+        const { actionPhase, rollData, rollTimer, rollAttribute, rollSpun = 0 } = state;
         const { displayVal, mod, dc, isSuccess } = rollData;
         const C = UITheme.colors, w = 900, h = 600, x = (W - w) / 2, y = (H - h) / 2, cx = W / 2, cy = y + 330;
         ctx.save();
@@ -551,7 +551,7 @@ export class EncounterRenderer {
             ui.drawText(isSuccess ? 'Success' : 'Failed', 0, 0, UITheme.fonts.header, verdict, 'center');
             ctx.restore();
         } else {
-            this.drawHoldPrompt(ctx, cx, y + h - 56, 'center', holdProgress, hintPulse, 1);
+            this.drawSkipPrompt(ctx, cx, y + h - 56, 'center');
         }
         ctx.restore();
     }
@@ -805,9 +805,23 @@ export class EncounterRenderer {
         drawEmbers(ctx, now, x0, width, height, alpha, tint);
     }
 
-    /** "Hold to skip" (nothing is skipped by a click, only by a hold) with a ring that fills while the button is held. Faint at rest; a click that did nothing makes it flare. */
-    drawHoldPrompt(ctx, x, y, align, progress, pulse, alpha, text = 'Hold to skip') {
-        const label = text;
+    /** "Click to skip": a quiet word and two chevrons, there only while a press would hurry something (EncounterController._hurry). */
+    drawSkipPrompt(ctx, x, y, align, label = 'Click to skip') {
+        ctx.save();
+        ctx.globalAlpha *= 0.55 + 0.15 * Math.sin(Date.now() / 600);
+        ctx.font = UITheme.fonts.italic;
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = 'left';
+        const tw = ctx.measureText(label).width, totalW = tw + 14 + 20, left = align === 'right' ? x - totalW : x - totalW / 2;
+        ctx.fillStyle = ctx.strokeStyle = UITheme.colors.textHighlight;
+        ctx.fillText(label, left, y);
+        ctx.lineWidth = 2.5; ctx.lineCap = ctx.lineJoin = 'round';
+        for (const cx of [left + tw + 15, left + tw + 25]) { ctx.beginPath(); ctx.moveTo(cx, y - 17); ctx.lineTo(cx + 7, y - 10); ctx.lineTo(cx, y - 3); ctx.stroke(); }
+        ctx.restore();
+    }
+
+    /** The prologue's way out, with a ring that fills while its button is held. Faint at rest; a click on it makes it flare. */
+    drawHoldPrompt(ctx, x, y, align, progress, pulse, alpha, label) {
         const strength = Math.max(0.35 + 0.15 * (0.5 + 0.5 * Math.sin(Date.now() / 600)), pulse, progress > 0 ? 1 : 0);
         ctx.save();
         ctx.globalAlpha = alpha * Math.min(1, strength);

@@ -1,9 +1,7 @@
-// backend/test/encountertapskip.test.js: `npm test`. Encounter text that is still being told is skipped by holding (a click or a tap only makes the
-// "hold to skip" hint flare: encounterController.onClick), and the dice keep their own pace.
+// backend/test/encountertapskip.test.js: `npm test`. What a press does right after a choice, and to the dice (EncounterController._hurry).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EncounterController } from '../../frontend/src/screens/encounter/encounterController.js';
-import { textEndTimer, actionPadding } from '../../frontend/src/ui/narration.js';
 
 const make = () => {
     const input = { heldKeys: new Set(), isMouseDown: false, mouse: { x: 0, y: 0 } };
@@ -15,12 +13,19 @@ const make = () => {
     return c;
 };
 
-test('a click while the dice are rolling does not skip them', () => {
-    const c = make();
-    c.actionPhase = 'rolling';
-    c.rollTimer = 2;
+test('a click while the dice are rolling lands them on their result, which then stays; the second click of a double click on Roll does not', () => {
+    const c = make(); let done = 0, on = 0;
+    c.executeLogic = () => done++; c.applySceneChanges = () => on++;
+    c.rollData = { displayVal: '?', d20: 13, mod: 2, total: 15, dc: 10, isSuccess: true };
+    c.actionPhase = 'wait_for_roll';
+    c.onClick('BTN_ROLL'); c.update(0.1); c.onClick(null); c.update(0.1);
+    assert.equal(c.actionPhase, 'rolling');
+    for (let i = 0; i < 5; i++) c.update(0.1);
     c.onClick(null);
-    assert.equal(c.skipMessageAnimation, false);
+    for (let i = 0; i < 4; i++) c.update(0.02);
+    assert.deepEqual([c.actionPhase, c.rollData.displayVal, done, on], ['result', 15, 1, 0]);
+    c.onClick(null); c.update(0.02);
+    assert.equal(on, 0, 'not gone before it is seen');
 });
 
 test('a click right after choosing a decision does not skip the text that follows', () => {

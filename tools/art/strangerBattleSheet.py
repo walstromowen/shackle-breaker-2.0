@@ -1,10 +1,12 @@
 """The Hooded Stranger's battle sheet (HOODED_STRANGER_ALLY: he fights beside the party against the Arc Knight).
 
 A battle sheet is 16 frames of 128 px to a row; a facing loops through 2 rows (32 frames): the front in rows 0-1, the back (the party's side) in
-rows 4-5 (frontend/src/screens/battle/battleCombatantRenderer.js). He has no drawn animation: each facing is one picture (sources/battle/
-hooded_stranger/front.png, sword drawn; back.png, a three-quarter rear view turned to the top right with the sword out to the right, like
-the party's other battle sprites; both PixelLab generate-with-style-v2 from his old views (*_before_sword.png) and Nikoli's back row, the
-other options in options/) that breathes, its upper body lowered a pixel for half the loop. Rows 2-3 repeat the front.
+rows 4-5 (frontend/src/screens/battle/battleCombatantRenderer.js).
+
+    hooded_stranger/front.png       one picture, sword drawn, that breathes: its upper body lowered a pixel for half the loop (rows 2-3 repeat it)
+    hooded_stranger/back_guard.png  the back, 32 drawn frames: turned to the top right like the party's others, low on bent knees, the sword up in both
+                                    hands, his torn cloak blowing out behind him. The stance is PixelLab's generate-with-style-v2 (styled on back.png, his
+                                    view before it, and two heroes' backs), its loop animate-with-text-v3: 16 frames out, 16 guided back to the first.
 
     python3 tools/art/strangerBattleSheet.py
 """
@@ -34,11 +36,11 @@ def breathe(img, frame):
 
 def main():
     sheet = Image.new('RGBA', (CELL * PER_ROW, CELL * 6), (0, 0, 0, 0))
-    for name, rows in (('front', (0, 2)), ('back', (4,))):
-        img = Image.open(SRC / f'{name}.png').convert('RGBA').resize((CELL, CELL), Image.NEAREST)
-        for base in rows:
-            for f in range(FRAMES):
-                sheet.alpha_composite(breathe(img, f), ((f % PER_ROW) * CELL, (base + f // PER_ROW) * CELL))
+    front = Image.open(SRC / 'front.png').convert('RGBA').resize((CELL, CELL), Image.NEAREST)
+    for base in (0, 2):
+        for f in range(FRAMES):
+            sheet.alpha_composite(breathe(front, f), ((f % PER_ROW) * CELL, (base + f // PER_ROW) * CELL))
+    sheet.alpha_composite(Image.open(SRC / 'back_guard.png').convert('RGBA'), (0, 4 * CELL))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     sheet.save(OUT)
     print(OUT.relative_to(ROOT), sheet.size)

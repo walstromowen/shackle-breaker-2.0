@@ -142,7 +142,7 @@ test('the Blighted March has its own paintings, and the prologue is played in it
     assert.equal(new EncounterModel(encounterDefinitions.treasure_chest).background, null);
 });
 
-test('what is acted out on the map can be hurried: a first hold ends the talking, the next one the acting, and what comes of it comes at once', async () => {
+test('what is acted out on the map can be hurried: on a screen that goes on by itself a first press ends the talking, the next one the acting, and what comes of it comes at once', async () => {
     const { Staging } = await import('../../shared/story/staging/staging.js');
     const { textEndTimer } = await import('../../frontend/src/ui/narration.js');
     const { stages, cast } = encounterDefinitions.madman_spots_you, stage = stages.spotted, went = [];

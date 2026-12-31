@@ -278,7 +278,7 @@ export const ENTITY_DEFINITIONS = {
     /* The Hooded Stranger at the player's side: he fights beside the party against the Arc Knight at his gate (an ally: battleState context.allies,
        story/encounters/story/arcKnight.js). Still only "the Hooded Stranger": who he was is not given away. Mentoras of the old guard, who used no
        magic: a soldier's blade (the legion's shortsword, his own saying in its description), quick and plain, no spells. Art: his "stand" pose
-       (front) and a view from behind (back), still (tools/art/strangerBattleSheet.py). */
+       (front) and, from behind, a low guard with his cloak blowing (tools/art/strangerBattleSheet.py). */
     "HOODED_STRANGER_ALLY": {
         ...HUMANOID_TEMPLATE,
         name: "Hooded Stranger",
