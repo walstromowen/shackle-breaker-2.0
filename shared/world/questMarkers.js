@@ -7,7 +7,7 @@ import { movedNorth } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
- * a place (the madmen, sand stalkers and miragewrights are met anywhere). Each is shown as a golden diamond, for this player alone: on the world map
+ * a place (the magic addicts, sand stalkers and miragewrights are met anywhere). Each is shown as a golden diamond, for this player alone: on the world map
  * (screens/worldMap), on the minimap's rim, and on the overworld as an arrow at the edge of the view, or over the place itself once it is in view
  * (screens/overworld/overworldUIRenderer.js). It is no pin (world/mapMarkers.js): nothing is kept, and it cannot be moved or taken off.
  * The main story's come first, the one furthest on before the others; two that lead to the same place share its marker. A quest listed neither in PLACES
@@ -48,15 +48,21 @@ function placeOf(wm, kind, biome, from) {
 const townOf = (wm, biome, from) => placeOf(wm, 'TOWN', biome, from);
 
 /* the door of a town once the ground round it has been made (`re`: the object's id), else the town's middle */
-function doorIn(wm, at, re) {
+function doorIn(wm, at, re, within = 60) {
     if (!at || !wm.objects || Math.hypot(at[0] - me()[0], at[1] - me()[1]) > 90) return at;
     const doors = [];
-    for (const o of wm.objects.values()) if (o && re.test(o.id) && Math.hypot(o.col - at[0], o.row - at[1]) < 60) doors.push([o.col, o.row]);
+    for (const o of wm.objects.values()) if (o && re.test(o.id) && Math.hypot(o.col - at[0], o.row - at[1]) < within) doors.push([o.col, o.row]);
     return nearest(at, doors) || at;
 }
 
 /* the hooded man's workshop, or while he has none (the first workshop walked into is his) the nearest village */
 const workshop = (wm) => cell(gameState.world.strangerHome) || doorIn(wm, townOf(wm, 'PLAINS', me()), /^WORKSHOP_DOOR/);
+/* "Our Neighbors": the shopkeeper next door to it, then the nearest left of the three madmen he wants gone (WorldManager.noticeShopMadmen) */
+const neighbors = (wm) => {
+    const q = gameState.quests.active.shackled1;
+    if (!(q.progress && q.progress.obj_shopkeeper)) return doorIn(wm, workshop(wm), /^SHOPKEEPER_HOUSE_DOOR$/, 90);
+    return nearest(me(), (q.madmenAt || []).filter((at) => gameState.world.changes[at] === 'SHOP_MADMAN').map(cell));
+};
 const altarCave = () => mouth(gameState.world.strangerAltarCave);
 const fort = (wm) => cell(gameState.world.strangerDesertHome) || doorIn(wm, townOf(wm, 'DESERT', altarCave() || me()), /^FORT_CRAFT_TENT_DOOR/);
 const camp = () => cell(gameState.world.mentorasCamp);
@@ -78,7 +84,7 @@ const PLACES = {
     stranger_garb_iron: workshop,
     stranger_garb_cloth: workshop,
     stranger_garb_leather: workshop,
-    shackled1: null,
+    shackled1: neighbors,
     shackled3: null,
     shackled7: [graves, 'obj_dig_stone'],
     shackled_knight: workshop,

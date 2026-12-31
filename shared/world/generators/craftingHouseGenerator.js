@@ -58,6 +58,10 @@ export class CraftingHouseGenerator {
         const spots = [];
         for (let r = a.r0 + 2; r <= a.r1 - 1; r++) for (let c = a.c0 + 1; c + 1 <= a.c1 - 1; c++) spots.push([c, r, Math.abs(c + 0.5 - cx) + Math.abs(r - cy - 0.5)]);
         spots.sort((p, q) => p[2] - q[2]);
+        // (with a shop in front, who works here stands before the table, face to face with whoever comes in at the doorway, and the floor between them stays
+        //  clear, so that he can walk down it to them and back again: story/encounters/story/hoodedStranger.js, the first meeting)
+        const front = this.shop ? [0, a.r0 + 3] : null;
+        if (front) { spots.unshift(...(rand() < 0.5 ? [-1, 0] : [0, -1]).map((c) => [c, front[1] - 1, 0])); for (let r = front[1]; r < room.maxR; r++) F.reserve(0, r); }
         for (const [c, r] of spots) if (F.place('TABLE_LONG', c, r)) { if (rand() < 0.7) F.place('STOOL', c - 1, r); if (rand() < 0.7) F.place('STOOL', c + 2, r); break; }
 
         // the stations: against the north wall, in the middle, with room to stand in front of each
@@ -101,6 +105,7 @@ export class CraftingHouseGenerator {
         }
         if (this.config.questGiver && !this.questGiverPos) {
             const spots = [[a.c1 - 1, a.r0 + 2], [a.c0 + 1, a.r0 + 2], [a.c1 - 1, a.r0 + 3], [a.c0 + 1, a.r0 + 3], [a.c1, a.r0 + 2], [a.c0, a.r0 + 2], [a.c1 - 2, a.r0 + 3], [a.c0 + 2, a.r0 + 3]];
+            if (front) { F.reserved.delete(`${front[0]},${front[1]}`); spots.unshift(front); }
             for (const id of ids) {
                 for (const [c, r] of spots) {
                     if (F.place(id, c, r)) { if (!this.questGiverPos) this.questGiverPos = [c, r]; break; }
@@ -153,8 +158,8 @@ export class CraftingHouseGenerator {
     }
 
     /* config.intruders: who has come for the quest giver (the two madmen of the first meeting). Set down last, so the room is furnished the same with
-       them and without. He was there first and they came in after him: they stand between him and the way in, never behind him; a step or two from him,
-       apart from each other, and not on top of whoever comes in (`spawn`: the door, or the doorway from the shop). */
+       them and without. He was there first and they came in after him: they stand on the side of him the way in is, never behind him nor right in the middle
+       of his way to it; a step or two from him, apart from each other, and not on top of whoever comes in (`spawn`: the door, or the doorway from the shop). */
     _placeIntruders(F, a, spawn) {
         this.intruderPositions = [];
         const at = this.questGiverPos, far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -163,6 +168,7 @@ export class CraftingHouseGenerator {
         for (const id of this.config.intruders) {
             const cells = [];
             for (let r = at[1]; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
+                if (this.shop && c === at[0]) continue;
                 const p = [c, r], door = far(p, [spawn.col, spawn.row]), near = this.intruderPositions.map((q) => far(p, q));
                 if (door >= 1.4 && far(p, at) >= 1.4) cells.push([p, Math.abs(far(p, at) - 2) + 2 * Math.max(0, 2.2 - Math.min(9, ...near)) + Math.max(0, 2 - door) + (r === at[1] ? 5 : 0)]);
             }
@@ -171,6 +177,9 @@ export class CraftingHouseGenerator {
             const spot = cells.map((x) => x[0]).find(([c, r]) => F.free(c, r) && !F.items.has(`${c},${r}`) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => F.free(c + dc, r + dr)));
             if (spot) { F.items.set(`${spot[0]},${spot[1]}`, id); F.solid.add(`${spot[0]},${spot[1]}`); this.intruderPositions.push(spot); }
         }
+        // (the first of them is the one on the left, the other on the right: each faces him, mapObjectDefinitions.js FORGE_MADMAN, FORGE_MADMAN_2)
+        const [p, q] = this.intruderPositions, [left, right] = this.config.intruders;
+        if (p && q && p[0] > q[0]) { this.intruderPositions = [q, p]; F.items.set(q.join(), left); F.items.set(p.join(), right); }
     }
 
     getBiomeAt(col, row) {

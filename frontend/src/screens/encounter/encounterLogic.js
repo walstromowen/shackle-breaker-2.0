@@ -735,7 +735,7 @@ export class EncounterLogic {
                             const tags = (def && def.tags) || (e && e.state && e.state.tags) || [];
                             return tags.includes('BOSS') || !!(def && def.fallsWith);
                         };
-                        enemyList = Dolos.adjustEncounterGroup(enemyList, { rand: rng, isBoss, fixed: !!(payload.betrayer || payload.noEscape || (Array.isArray(payload.allies) && payload.allies.length)) });
+                        enemyList = Dolos.adjustEncounterGroup(enemyList, { rand: rng, isBoss, fixed: !!(payload.fixed || payload.betrayer || payload.noEscape || (Array.isArray(payload.allies) && payload.allies.length)) });
                         enemyList = capPatrolFight(model.id, enemyList);   // a patrol's fight: never more than three (world/patrols.js)
                     }
                     const battleBgAsset = payload.background || EncounterLogic.placeBackground(worldManager, model.context) || 'default';

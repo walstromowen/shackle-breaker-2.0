@@ -46,7 +46,7 @@ export const prologue = {
             displayText: "Shackled",
             scene: { beat: "enter", hold: 11, auto: true, shows: "An empty road by night, from above. Two hollow legionaries come down it, then the madmen and magic addicts chained behind them, more legionaries at their sides, and you in the line" },
             bgm: "plainsBgmDay",
-            ambience: "thunderstormLoop",   // the storm, all the way through (its claps come with its lightning: prologueMarch.js)
+            ambience: "thunderstormLoop", ambienceVolume: 1.6, ambienceClear: true,   // the storm, all the way through, over the march and the voices alike (its claps come with its lightning: prologueMarch.js)
             text: "",
             decisions: then("almost_there")
         },

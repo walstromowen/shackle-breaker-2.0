@@ -439,6 +439,8 @@ export class LightingRenderer {
             if (daylit > 0 && g.radius > 0 && g.strength > 0) daylight = { hasLight: true, radius: g.radius, maxAlpha: g.strength * daylit };
         }
 
+        if (this.flash > 0) finalA *= 1 - this.flash;   // lightning: the dark lifted for a moment (MapRenderer.lightningLight)
+
         // If completely bright (alpha 0 or less), do nothing
         if (finalA <= 0) return;
 

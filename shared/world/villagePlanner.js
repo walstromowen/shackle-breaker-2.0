@@ -9,6 +9,9 @@ import { STRUCTURES } from './structures.js';
 import { gameState } from '../core/gameState.js';
 import { BIOME_DEFINITIONS, isPlateau } from './biomeDefinitions.js';
 
+/* does this building have a house door to go in by (a side-view house has none)? */
+const hasDoor = (id) => Object.values(STRUCTURES[id].variants || { S: STRUCTURES[id] }).some((v) => v.objects && v.objects.some((row) => row.includes('HOUSE_DOOR_WOODEN')));
+
 /* N, E, S, W: the ways a road can head (the index is the `d` of a road cell) */
 const VILLAGE_DIRS = [
     { c: 0, r: -1 },
@@ -128,19 +131,24 @@ export class VillagePlanner {
         this._planShopkeeper(plan, blueprint);
     }
     /* THE CRAZED SHOPKEEPER (story/encounters/crazedShopkeeper.js): one house of the village (`shopkeeper: true` on the blueprint) is his. Its door
-       becomes SHOPKEEPER_HOUSE_DOOR (the same door, into his house, SHOPKEEPER_HOUSE). Which house is fixed by the village's own salt, so every
-       browser building the world from the seed picks the same one. */
+       becomes SHOPKEEPER_HOUSE_DOOR (the same door, into his house, SHOPKEEPER_HOUSE). It is the one nearest the workshop's door: he lives next door to
+       the Hooded Stranger, who sends the player to him ("Our Neighbors"; _planBuildingsSteps puts a house there first). In a village with no workshop,
+       one picked by the village's own salt. Every browser building the world from the seed picks the same one. */
     _planShopkeeper(plan, bp) {
         if (!bp.shopkeeper) return;
-        const doors = [];
-        for (const key of plan.buildingTiles) if (gameState.world.changes[key] === 'HOUSE_DOOR_WOODEN') doors.push(key);
+        const doors = this._doorsOf(plan, 'HOUSE_DOOR_WOODEN');
         if (!doors.length) return;
-        doors.sort();
-        const key = doors[Math.floor(this.pseudoRandom(plan.salt * 7 + doors.length, plan.salt * 13 + 5) * doors.length) % doors.length];
-        const [c, r] = key.split(',').map(Number);
+        const [shop] = this._doorsOf(plan, 'WORKSHOP_DOOR'), far = (p) => Math.hypot(p[0] - shop[0], p[1] - shop[1]);
+        const [c, r] = shop ? doors.reduce((b, p) => (far(p) < far(b) ? p : b))
+            : doors[Math.floor(this.pseudoRandom(plan.salt * 7 + doors.length, plan.salt * 13 + 5) * doors.length) % doors.length];
+        const key = this._s(c, r);
         if (this.objects.has(key)) this._writeGenerated(c, r, null);
         gameState.world.changes[key] = 'SHOPKEEPER_HOUSE_DOOR';
         this._placeObject(c, r, 'SHOPKEEPER_HOUSE_DOOR');
+    }
+    /* the doors of one kind in the village being planned, [[col, row], ...], always in the same order */
+    _doorsOf(plan, id) {
+        return [...plan.buildingTiles].filter((key) => gameState.world.changes[key] === id).sort().map((key) => key.split(',').map(Number));
     }
     _villageConfig(bp) {
         const width = Math.max(1, Math.round(bp.roadWidth ?? 3));
@@ -711,6 +719,23 @@ export class VillagePlanner {
                 if (total >= cfg.maxBuildings) break;
                 if (weightOn(mod, isVertical(s)) <= 0) continue;
                 if (place(s, mod)) break;
+                if (++tried % 4 === 0) yield;
+            }
+            yield;
+        }
+        /* the shopkeeper's house, next door to the workshop: of the houses with a door to go in by, on the nearest spot to its door that has room for one,
+           on the same level before another (_planShopkeeper gives it to him) */
+        const [shop] = bp.shopkeeper && !plan.nextDoor ? this._doorsOf(plan, 'WORKSHOP_DOOR') : [];
+        if (shop) {
+            const homes = mods.filter((m) => m.prefab !== 'ABANDONED_WORKSHOP' && hasDoor(m.prefab) && (m.max === undefined || m.placed < m.max));
+            const elev = this.getElevation(shop[0], shop[1]);
+            const near = slots.map((s) => { const at = s.road.centres[s.i]; return { s, k: Math.hypot(at.c - shop[0], at.r - shop[1]) + (this._roadElev(plan, s.road) === elev ? 0 : 20) }; })
+                .filter((o) => o.k < 60).sort((a, b) => a.k - b.k);
+            let tried = 0;
+            for (const { s } of near) {
+                if (total >= cfg.maxBuildings) break;
+                const fits = homes.filter((m) => weightOn(m, isVertical(s)) > 0), first = Math.floor(hash(s, 17) * fits.length);
+                if (fits.some((_, n) => place(s, fits[(first + n) % fits.length]))) { plan.nextDoor = true; break; }
                 if (++tried % 4 === 0) yield;
             }
             yield;

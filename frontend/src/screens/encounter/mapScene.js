@@ -85,6 +85,7 @@ export class MapScene {
             a.stays = !!p && Math.hypot(p.x / T - a.x, p.y / T - a.y) < 0.05;                       // (they stand where they stood: the map draws them)
             if (!o) continue;
             const there = world.getObject && world.getObject(o.col, o.row) === o;
+            if (there && !a.thing && a.dying < 0) o._facing = a.dir;                                 // (whoever was spoken to goes on facing the way they were)
             if (!there && a.thing && !a.prop) { a.prop = o.id; a.made = o; }                         // a thing the scene used up: the last that is seen of it
             else if (there && !a.thing && (a.dying >= 0 || a.alpha < 1 || Math.hypot(o.col - a.x, o.row - a.y) > 0.05)) this.back.push(o);   // one the map puts back elsewhere
         }

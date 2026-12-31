@@ -52,10 +52,12 @@ export const QuestDefinitions = {
         id: "shackled1",
         name: "Our Neighbors",
         turnIn: "HOODED_STRANGER",
-        description: "The hooded stranger calls them \"our neighbors\": others who wear the same iron, and laugh in the grass. See for yourself what becomes of them, and make it quick.",
+        description: "The hooded stranger warned you about his neighbors: others who wear the same iron, and laugh in the grass. The shopkeeper next door knows them better than he would like.",
         objectives: [
-            // any three madmen killed: the ones on the map or any that ambush the party
-            { id: "obj_kill_madmen_part_1", type: "kill_enemy", targetId: "MAD_MAN", amount: 3, description: "Kill three madmen" }
+            // the shopkeeper next door to the workshop (world/villagePlanner.js _planShopkeeper) asks for it: story/encounters/crazedShopkeeper.js "neighbors"
+            { id: "obj_shopkeeper", type: "milestone", targetId: "shopkeeper_asked", description: "Visit the shopkeeper next door" },
+            // the three who torment him, and no other madmen: they walk the grass round the village (WorldManager.noticeShopMadmen; map object SHOP_MADMAN)
+            { id: "obj_kill_madmen_part_1", type: "defeat_patrol", targetId: "SHOP_MADMAN", amount: 3, description: "Track down the shopkeeper's three madmen" }
         ],
         rewards: { exp: 70, currency: 50 }
     },

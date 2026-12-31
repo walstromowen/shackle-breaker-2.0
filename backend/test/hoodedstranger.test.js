@@ -113,7 +113,8 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.equal(nextOf0(nextOf0(nextOf0('offer_shackled1'))), 'give_shackled1');
     quiet(() => EncounterLogic.resolveResults(results('give_shackled1'), model, null));
     assert.ok(gameState.quests.active.shackled1, 'he gave the first step');
-    assert.ok(Q.shackled1.objectives.some(o => o.type === 'kill_enemy' && o.targetId === 'MAD_MAN' && o.amount === 3), 'any three madmen killed');
+    assert.deepEqual(Q.shackled1.objectives.map(o => [o.type, o.targetId, o.amount || 1]), [['milestone', 'shopkeeper_asked', 1], ['defeat_patrol', 'SHOP_MADMAN', 3]], 'the shopkeeper next door, then his three madmen');
+    assert.equal(Q.shackled1.turnIn, 'HOODED_STRANGER');
 
     for (const o of Q.shackled1.objectives) QuestModel.updateProgress(gameState, 'shackled1', o.id, o.amount || 1);
     const coins = gameState.party.currency || 0;
@@ -264,8 +265,9 @@ test('the first meeting: two madmen in his workshop, and only who helps him is g
     assert.deepEqual([draw.type, draw.attribute, draw.threshold], ['skill_check', 'dexterity', 18]); assert.match(draw.text, /^\[DEX\]/);
     assert.ok(drawn.find((r) => r.type === 'AWARD_XP').payload.amount > 0); assert.equal(drawn.at(-1).payload.stageId, 'forge_fair');
     assert.equal(draw.failureOutcomes[0].results[0].payload.stageId, 'forge_disarm');
-    assert.deepEqual([...at('forge_back').goes, ...at('meet_2').goes, ...at('meet_3').goes], ['meet_2', 'meet_3', 'meet_4']);
-    assert.deepEqual([...at('forge_fair').goes, ...at('meet_4').goes], ['meet_4', 'forge_leave']);
+    assert.deepEqual([...at('forge_back').goes, ...at('meet_2').goes, ...at('meet_3').goes], ['meet_2', 'meet_3', 'forge_leave']);
+    assert.deepEqual(at('forge_fair').goes, ['forge_leave']);
+    assert.doesNotMatch(JSON.stringify(E.stages), /none to offer/, 'that line is gone');
     assert.deepEqual([...at('forge_disarm').goes, ...at('forge_mad').goes, ...at('forge_leave').goes], ['forge_mad', 'forge_leave', 'forge_neighbors'], 'not "Still determined"');
     const from = (start) => { const seen = new Set(), todo = [start]; while (todo.length) { const id = todo.pop(); if (seen.has(id)) continue; seen.add(id);
         for (const d of E.stages[id].decisions) for (const o of [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])]) for (const r of o.results) if (r.type === 'ADVANCE_STAGE') todo.push(r.payload.stageId); } return seen; };

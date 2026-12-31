@@ -4,6 +4,8 @@
 // frightened, act 2 fraying, act 3 unravelling, act 4 gone over the edge and smiling. His stock grows with the acts too (items/actStock.js).
 // The bracketed cues are for his voice (tools/voice/voices.json SHOPKEEPER): never shown, never read as words.
 import { ActSystem } from '../actSystem.js';
+import { gameState } from '../../core/gameState.js';
+import { next, act, grant, go, END, backAway } from './stageKit.js';
 
 // what his shop always has: the tools a village can't do without, and something for the wounded
 export const SHOPKEEPER_ALWAYS = [{ id: 'pickaxe', qty: 1 }, { id: 'handaxe', qty: 1 }, { id: 'healing_tonic', qty: 3 }];
@@ -25,16 +27,65 @@ const speak = (stageId) => ({
 const leave = (customActionText) => ({ text: 'Leave him be.', customActionText, outcomes: [{ weight: 100, results: [{ type: 'END_ENCOUNTER', payload: null }] }] });
 const switchMember = { text: 'Switch party member.', type: 'switch_character', conditions: [{ type: 'has_other_party_members' }] };
 
+/* "Our Neighbors" (shackled1): the Hooded Stranger sends the player to the shopkeeper next door. He has three madmen after him, and asks the player to track them
+   down (milestone shopkeeper_asked, the quest's first objective; WorldManager.noticeShopMadmen then puts them in the grass round the village). He goes nowhere
+   himself: the player finds and fights them, one by one (shopMadman, below). The three dead, the quest is handed in to the Stranger; he has a word of
+   thanks for whoever looks in on the way. Returns the stage he opens with, or null: nothing of it now. */
+const has = (id) => ActSystem.hasMilestone(id);
+const madmenDown = () => { const q = gameState.quests && gameState.quests.active && gameState.quests.active.shackled1; return q ? (q.progress && q.progress.obj_kill_madmen_part_1) || 0 : -1; };
+const neighborsStage = () => {
+    const down = madmenDown();
+    if (down < 0) return null;
+    if (down >= 3) return 'neighbors_done';
+    return has('shopkeeper_asked') ? 'neighbors_waiting' : 'neighbors';
+};
+const HIDING = { col: 0, row: 0 };   // (behind his counter: the picture of act 1, the only act this is played in)
+
 export const crazedShopkeeper = {
     id: 'crazed_shopkeeper',
     title: 'The Crazed Shopkeeper',
     imageSheet: 'encounter_crazed_shopkeeper',
     // what he is like depends on how far the world has gone: one opening per act
-    initialStage: () => `act${Math.min(4, Math.max(1, ActSystem.getAct()))}`,
+    initialStage: () => neighborsStage() || `act${Math.min(4, Math.max(1, ActSystem.getAct()))}`,
     ambience: 'none',
     // it is acted out on the map, where it happens (story/staging/staging.js)
     cast: { man: { met: true, facing: "DOWN" } },
     stages: {
+        // ---- "Our Neighbors": the three madmen he wants gone ----
+        neighbors: {
+            displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
+            text: "\"[terrified] D-don't come closer! ...You're not laughing.\" [pause] \"Why aren't you laughing?\"",
+            scene: { hold: 0.4 },
+            play: [[0, "man", "look", "hero"], [0.1, "man", "mark", "!"], [0.2, "man", "shake", 2]],
+            decisions: next('neighbors_2'),
+        },
+        neighbors_2: {
+            displayText: 'A Barred Counter', image: HIDING,
+            text: "\"[whispering] There are three of them. They come to my door at night, and they knock, and they laugh.\" [whimpering] \"They know my name.\"",
+            play: [[0, "man", "look", "away"], [0.6, "man", "shake", 1.2], ["+0", "man", "look", "hero"]],
+            decisions: next('neighbors_3'),
+        },
+        neighbors_3: {
+            displayText: 'A Barred Counter', image: HIDING,
+            text: "\"[pleading] Track them down. Please. They're out there in the grass, all three. Make them stop laughing.\"",
+            play: [[0, "man", "look", "hero"], [0.2, "man", "hop"]],
+            decisions: [act('"I will find them."', [grant('shopkeeper_asked'), END]), trade(), switchMember, leave('You leave him behind his counter. He does not come out from it.')],
+        },
+        neighbors_waiting: {
+            displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
+            text: "\"[whispering] There were three. I counted. I can still hear them laughing.\"",
+            scene: { hold: 0.4 },
+            play: [[0, "man", "look", "hero"], [0.2, "man", "shake", 1.5]],
+            decisions: [trade(), switchMember, leave()],
+        },
+        neighbors_done: {
+            displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
+            text: "\"It's quiet.\" [pause] \"It is never quiet.\" [nervous laugh] \"Thank you. Thank you. Now... buy something, and go.\"",
+            scene: { hold: 1 },
+            play: [[0, "man", "look", "away"], [0.2, "man", "mark", "..."], [1, "man", "look", "hero"]],
+            decisions: [trade(), switchMember, leave()],
+        },
+
         // ---- act 1: frightened ----
         act1: {
             displayText: 'A Barred Counter',
@@ -110,5 +161,29 @@ export const crazedShopkeeper = {
             play: [[0, "man", "mark", "..."], [0.8, "man", "look", "LEFT"], [1.2, "man", "look", "RIGHT"], [1.6, "man", "look", "hero"], [1.7, "man", "shake", 1.5]],
             decisions: [trade(), switchMember, leave('You leave. Through the door you hear him thanking the walls.')],
         },
+    },
+};
+
+/* One of his three madmen (map object SHOP_MADMAN), come upon in the grass: what he says depends on how many are down already. A fight with him alone, that can be fled:
+   he is counted, and off the map, only once he is beaten (patrol_down: story/hunts.js). */
+const madman = (text) => ({
+    displayText: 'Madman', tone: 'blood', image: { col: 1, row: 0 }, text, scene: { hold: 1 },
+    play: [[0, "man", "look", "away"], [0.1, "man", "hop"], [0.5, "man", "look", "hero"], [0.5, "man", "mark", "!"], [0.6, "man", "sfx", "madmanCry", 0.5], ["+0", "man", "shake", 0.8]],
+    decisions: [
+        act('Draw your weapon.', [{ type: 'START_BATTLE', payload: { enemies: [{ id: 'MAD_MAN' }], fixed: true, bgm: 'plainsBattleBgm', afterVictory: { encounterId: 'patrol_down' } } }]),
+        act('Back away.', [go('back_away')]),
+    ],
+});
+export const shopMadman = {
+    id: 'shop_madman',
+    title: 'Our Neighbors',
+    imageSheet: 'encounter_a_disturbing_sight',
+    initialStage: () => ['first', 'second', 'third'][Math.min(2, Math.max(0, madmenDown()))],
+    cast: { man: { met: true } },
+    stages: {
+        first: madman("\"[giggling] Knock, knock, shopkeeper! HE say knock until you laugh!\""),
+        second: madman("\"[whispering] He hides behind his candles. HE say candles burn down.\""),
+        third: madman("\"Where did the others go?\" [pause] \"[giggling] HE say they are still laughing. HE say you hear them too.\""),
+        back_away: backAway({ col: 1, row: 0 }, 'Madman'),
     },
 };

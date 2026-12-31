@@ -13,7 +13,7 @@ import { treasureChest } from './encounters/treasureChest.js';
 import { testEncounter } from './encounters/testEncounter.js';
 import { strangeObelisk } from './encounters/strangeObelisk.js';
 import { suspiciousMerchant } from './encounters/suspiciousMerchant.js';
-import { crazedShopkeeper } from './encounters/crazedShopkeeper.js';
+import { crazedShopkeeper, shopMadman } from './encounters/crazedShopkeeper.js';
 import { aftermath } from './encounters/aftermath.js';
 import { ironChest } from './encounters/ironChest.js';
 import { tracksInTheSnow } from './encounters/tracksInTheSnow.js';
@@ -67,6 +67,7 @@ export const encounterDefinitions = {
     [testEncounter.id]: testEncounter,
     [strangeObelisk.id]: strangeObelisk,
     [suspiciousMerchant.id]: suspiciousMerchant,
+    [shopMadman.id]: shopMadman,                 // one of the three madmen he wants gone ("Our Neighbors", shackled1)
     [crazedShopkeeper.id]: crazedShopkeeper,     // the shopkeeper in one house of each village (SHOPKEEPER_HOUSE_DOOR): madder every act
     [aftermath.id]: aftermath,
     [ironChest.id]: ironChest,

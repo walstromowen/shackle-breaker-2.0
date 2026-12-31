@@ -140,7 +140,7 @@ class AudioManager {
         events.on('STOP_MUSIC', (data) => this.stopMusic(data.fadeTime));
 
         // NEW: Event listeners for environmental audio
-        events.on('PLAY_AMBIENCE', (data) => this.playAmbience(data.id, data.fadeTime, data.volume));
+        events.on('PLAY_AMBIENCE', (data) => this.playAmbience(data.id, data.fadeTime, data.volume, data.clear));
         events.on('STOP_AMBIENCE', (data) => this.stopAmbience(data.fadeTime));
     }
 
@@ -434,7 +434,8 @@ class AudioManager {
     // =========================================================
     // NEW: Ambient Audio Methods
     // =========================================================
-    /* volume: 0..1 of the ambience bus (default 1). Asking again for the track that is already playing only eases it to the new volume. */
+    /* volume: 0..1 of the ambience bus (default 1; up to 2 for a storm that is to be heard over everything). `clear`: neither it nor the thunder dips under a
+       voice while it plays (the prologue's storm). Asking again for the track that is already playing only eases it to the new volume. */
     /* One whisper of the voices (shared/story/voices.js, engine/voices.js): the whispers sound at `rate` (pitch and speed), from `pan` (-1 left .. 1
        right), at `volume`, on the ambience channel (its slider sets how loud the voices can get). It fades in and out, so it never clicks. */
     playWhisper(volume = 0.5, rate = 1, pan = 0, key = 'whispers') {
@@ -464,9 +465,10 @@ class AudioManager {
         source.stop(now + length + 0.05);
     }
 
-    playAmbience(key, fadeTime = 2.0, volume = 1.0) { // Longer default fade for weather
+    playAmbience(key, fadeTime = 2.0, volume = 1.0, clear = false) { // Longer default fade for weather
         if (!this.isInitialized || !this.loader) return;
-        const vol = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 1.0;
+        const vol = Number.isFinite(volume) ? Math.max(0, Math.min(2, volume)) : 1.0;
+        this._ambientClear = !!clear && !!key && key !== 'none';
         if (this.currentAmbientId === key) {
             if (this.currentAmbientSource && this.currentAmbientVolume !== vol) {
                 const g = this.currentAmbientSource.gain.gain;
@@ -478,7 +480,7 @@ class AudioManager {
         }
 
         if (this.currentAmbientSource) {
-            this.stopAmbience(fadeTime);
+            this.stopAmbience(fadeTime, true);   // (`clear` is the new one's now)
         }
 
         // If 'none' or missing key is passed, we just stop the current track (handled above)
@@ -647,8 +649,8 @@ class AudioManager {
 
     _duck(on, delay = 0) {
         if (!this.musicDuck) return;
-        const now = this.ctx.currentTime;
-        for (const [{ gain }, low] of [[this.musicDuck, VOICE_DUCK], [this.ambientDuck, AMBIENT_DUCK], [this.thunderDuck, AMBIENT_DUCK]]) {
+        const now = this.ctx.currentTime, weather = this._ambientClear ? 1 : AMBIENT_DUCK;
+        for (const [{ gain }, low] of [[this.musicDuck, VOICE_DUCK], [this.ambientDuck, weather], [this.thunderDuck, weather]]) {
             gain.cancelScheduledValues(now);
             gain.setValueAtTime(gain.value, now + delay);
             gain.linearRampToValueAtTime(on ? low : 1, now + delay + (on ? 0.25 : 1.2));
@@ -684,8 +686,9 @@ class AudioManager {
         this.nightBed = { id: want, source, gain };
     }
 
-    stopAmbience(fadeTime = 2.0) {
+    stopAmbience(fadeTime = 2.0, keepClear = false) {
         if (!this.currentAmbientSource) return;
+        if (!keepClear) this._ambientClear = false;
 
         const { source, gain } = this.currentAmbientSource;
 

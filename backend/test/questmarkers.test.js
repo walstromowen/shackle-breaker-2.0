@@ -39,7 +39,11 @@ test('the marker leads to a village, then to the workshop, the cave, a desert fo
     w.strangerHome = '120_-40';
     assert.deepEqual([questTarget(wm).col, questTarget(wm).row], [120, -40], 'his own workshop, once he has one');
     on('shackled1');
-    assert.equal(questTarget(wm), null, 'the madmen are met anywhere');
+    assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Visit the shopkeeper next door', 120]);
+    Object.assign(gameState.quests.active.shackled1, { progress: { obj_shopkeeper: 1 }, madmenAt: ['150,-40', '118,-20', '90,-40'] });
+    for (const at of ['150,-40', '90,-40']) w.changes[at] = 'SHOP_MADMAN';
+    gameState.player.col = 140; gameState.player.row = -40;
+    assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ["Track down the shopkeeper's three madmen", 150], 'the nearest one left');
     gameState.quests.active.shackled1.progress = Object.fromEntries(QuestDefinitions.shackled1.objectives.map((o) => [o.id, o.amount || 1]));
     assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Return to the Hooded Stranger', 120]);
     w.strangerAltarCave = '200_60'; on('shackled8');

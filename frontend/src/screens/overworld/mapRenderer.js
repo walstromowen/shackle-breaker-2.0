@@ -10,9 +10,11 @@ import { events } from '../../../../shared/core/eventBus.js';
 import { DEATH } from '../../../../shared/story/staging/staging.js';
 
 /* A change of weather has no flash: the old weather fades out and the new one fades in (WeatherRenderer). Only lightning flashes. */
-/* Lightning (WeatherRenderer.updateLightning): no bolt is seen, only its light: a fast, hard white flash and a quick flicker after it, all over in a third of a
-   second; the nearer the strike, the brighter. */
-const LIGHTNING_FLASH = [[0, 0.05, 0.72], [0.08, 0.04, 0.4], [0.14, 0.16, 0.14]];
+/* Lightning (WeatherRenderer.updateLightning): no bolt is seen, only its light: a fast white flash and a quick flicker after it, all over in a third of a
+   second; and for about a second the dark itself is lifted off the land (lightningLight, LightingRenderer.flash), so that all of it is seen, however black the
+   night. The nearer the strike, the brighter. */
+const LIGHTNING_FLASH = [[0, 0.05, 0.4], [0.08, 0.04, 0.26], [0.14, 0.16, 0.1]];
+const LIGHTNING_LIFT = { PEAK: 0.95, HOLD: 0.3, FADE: 0.8, DIP: [0.05, 0.1, 0.45] };   // (DIP: from, to (seconds), how much is left of it between the two flashes)
 let lightning = null;
 events.on('LIGHTNING_STRIKE', ({ distance = 0.5 } = {}) => {
     lightning = { at: performance.now(), strength: 1 - distance * 0.7 };
@@ -24,6 +26,13 @@ export function lightningAlpha(seconds, strength) {
         if (t >= 0 && t < len) a = Math.max(a, peak * strength * (1 - t / len));
     }
     return a;
+}
+/** how much of the night a strike takes away, `seconds` after it: 0 (none) .. PEAK */
+export function lightningLight(seconds, strength) {
+    const L = LIGHTNING_LIFT;
+    if (!(seconds >= 0) || seconds >= L.HOLD + L.FADE) return 0;
+    const left = seconds < L.HOLD ? 1 : 1 - (seconds - L.HOLD) / L.FADE;
+    return Math.min(1, 0.35 + strength * 0.75) * L.PEAK * left * left * (seconds >= L.DIP[0] && seconds < L.DIP[1] ? L.DIP[2] : 1);
 }
 // the shade things stand in (MapRenderer.drawShades): its colour, and how much of the ground it covers
 const SHADE = { INK: [10, 12, 18], ALPHA: 0.42 };
@@ -91,6 +100,7 @@ export class MapRenderer {
         /* ==========================================  Pass 3: LIGHTING  ========================================== */
         if (lightingRenderer && ambientData) {
             const lightObjects = worldManager.getLightObjects(camera, this.canvas.width, this.canvas.height).concat(bolts ? groundLightning.lights() : []);
+            lightingRenderer.flash = bolts ? this.lightningLight() : 0;
             lightingRenderer.render(this.ctx, ambientData, renderCamera, entities, lightObjects, worldManager, interpolationFactor);
         }
         /* Pass 4: lightning */
@@ -99,11 +109,13 @@ export class MapRenderer {
         /* Pass 5: the labels over heads */
         this.drawHeadLabels();
     }
+    /** the light of the last strike on the land now (0: none) */
+    lightningLight() { return lightning ? lightningLight((performance.now() - lightning.at) / 1000, lightning.strength) : 0; }
     drawLightning() {
         if (!lightning) return;
         const t = (performance.now() - lightning.at) / 1000;
         const a = lightningAlpha(t, lightning.strength);
-        if (a <= 0 && t > 0.5) { lightning = null; return; }
+        if (a <= 0 && t > 1.5) { lightning = null; return; }
         if (a <= 0) return;
         const ctx = this.ctx;
         ctx.save();

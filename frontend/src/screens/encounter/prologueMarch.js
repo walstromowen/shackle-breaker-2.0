@@ -93,6 +93,7 @@ export class PrologueMarch {
 }
 
 const NIGHT = { r: 15, g: 15, b: 20, a: 1 };             // the map's own night (TimeSystem's palette): black, but for the lights that are carried through it
+const OVERHEAD = { FIRST: [1.2, 2.5], GAP: [5, 10], FAR: 0.55, LOUD: 1.35 };   // right over them: a strike every few seconds, near, its thunder never long gone
 const STORM = { id: 'THUNDERSTORM', visualEffect: 'particle_rain', intensity: 1 };
 
 /** The overworld's picture of it, by renderers of the overworld's own kinds, made for this (SceneManager: `makeRenderers()` gives { config, map, rain, night }, the
@@ -102,6 +103,7 @@ export class MarchMap {
         Object.assign(this, makeRenderers());
         this.march = new PrologueMarch();
         this.map.drawEntity = drawMan;
+        this.rain.storm = OVERHEAD;
         this.rain.renderIntensity = 1;                   // (it has been raining for ever)
         this.clock = 0;
     }
@@ -121,6 +123,7 @@ export class MarchMap {
         map.renderTerrainPass(this.march, view, bounds, this.clock);
         map.renderSortedPass(this.march, view, bounds, walkers, this.clock, 1);
         this.inStorm(() => this.rain.render(map.ctx, view, this.clock));
+        this.night.flash = map.lightningLight();         // (each strike shows the whole road, and the March round it)
         this.inStorm(() => this.night.render(map.ctx, NIGHT, view, walkers, [], this.march, 1));
         map.drawLightning();
     }

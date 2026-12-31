@@ -408,26 +408,26 @@ export class WeatherRenderer {
 
     /* Lightning while a thunderstorm is overhead (outdoors, the storm mostly faded in). A strike emits LIGHTNING_STRIKE { distance, x } for the
        MapRenderer's flash; its thunder is played after a delay that grows with the distance. Indoors a storm is still heard, muffled and
-       without the flash. */
+       without the flash. `this.storm` { GAP, FIRST, FAR (the farthest a strike is), LOUD } makes it a storm of its own (the prologue's: encounter/prologueMarch.js). */
     updateLightning(dt, stateId) {
         const st = this._lightning || (this._lightning = { next: null, thunder: [] });
         for (const th of st.thunder) th.in -= dt;
         while (st.thunder.length && st.thunder[0].in <= 0) playThunder(st.thunder.shift());
         const dry = stateId === 'DRY_THUNDERSTORM';
-        const storm = dry || stateId === 'THUNDERSTORM';
+        const storm = dry || stateId === 'THUNDERSTORM', own = this.storm;
         if (!storm) { st.next = null; return; }
         const rnd = (r) => r[0] + Math.random() * (r[1] - r[0]);
-        if (st.next === null) st.next = rnd(LIGHTNING.FIRST);
+        if (st.next === null) st.next = rnd((own || LIGHTNING).FIRST);
         const strength = gameState.world.isInterior ? 1 : dry ? (gameState.world.currentWeather.intensity ?? 1) : this.renderIntensity;   // (a dry storm draws nothing of its own to fade in)
         if (strength < 0.5) return;
         st.next -= dt;
         if (st.next > 0) return;
-        st.next = rnd(dry ? LIGHTNING.DRY_GAP : LIGHTNING.GAP);
-        const distance = dry ? 0.3 + Math.random() * 0.7 : Math.random(), x = 0.15 + Math.random() * 0.7;
+        st.next = rnd(dry ? LIGHTNING.DRY_GAP : (own || LIGHTNING).GAP);
+        const distance = dry ? 0.3 + Math.random() * 0.7 : Math.random() * (own ? own.FAR : 1), x = 0.15 + Math.random() * 0.7;
         const indoors = !!gameState.world.isInterior;
         if (!indoors) events.emit('LIGHTNING_STRIKE', { distance, x });
         // its thunder (engine/thunder.js): one of three recordings for the distance, panned to where it struck, echoing; sometimes a second peal
-        st.thunder.push(...thunderFor({ distance, x, indoors }));
+        st.thunder.push(...thunderFor({ distance, x, indoors, clear: !!own, volume: own ? own.LOUD : 1 }));
         st.thunder.sort((a, b) => a.in - b.in);
     }
 

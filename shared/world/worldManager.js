@@ -822,6 +822,48 @@ export class WorldManager {
         this.refreshStoryObjects();
         return at;
     }
+    /** "Our Neighbors" (shackled1): the three madmen the shopkeeper next door wants gone. Asked about once a second on the map while a player has that quest:
+     *  once he has asked (milestone shopkeeper_asked), as many as that player still has to put down walk the open ground round his village, 12 to 28 cells
+     *  from his door, well apart (SHOP_MADMAN; `madmenAt` on the quest: their homes). They are the world's own, seen by every player in it, and taken off
+     *  the map as they fall; when another player's quest has used them up, new ones come. Returns how many it put down. */
+    noticeShopMadmen() {
+        const w = gameState.world, q = gameState.quests && gameState.quests.active && gameState.quests.active.shackled1;
+        if (w.isInterior || !q) return 0;
+        const door = (re, at, within) => { let best = null, d = within;
+            for (const o of this.objects.values()) { const far = o && re.test(o.id) ? Math.hypot(o.col - at[0], o.row - at[1]) : Infinity; if (far > 0.5 && far < d) { d = far; best = [o.col, o.row]; } }
+            return best; };
+        const p = [gameState.player.col, gameState.player.row], progress = q.progress || {};
+        if (!progress.obj_shopkeeper) {
+            // Next door to the workshop that is the Stranger's: a village is built so (villagePlanner.js _planShopkeeper), but he may live in another of its
+            // smithies (the first one walked into is his), and an older world's shopkeeper lives anywhere, or nowhere: then he moves in where he should be
+            const home = String(w.strangerHome || '').split(/[_,]/).map(Number);
+            if (q.nextDoor || home.length !== 2 || !home.every(Number.isFinite) || Math.hypot(home[0] - p[0], home[1] - p[1]) > 20) return 0;
+            const now = door(/^SHOPKEEPER_HOUSE_DOOR$/, home, 90), to = door(/^HOUSE_DOOR_WOODEN$/, home, 90) || (now ? null : door(/^SMITHY_DOOR$/, home, 90));
+            const put = (at, id) => { this.modifyWorld(at[0], at[1], id); this._placeObject(at[0], at[1], id); }, far = (at) => Math.hypot(at[0] - home[0], at[1] - home[1]);
+            q.nextDoor = true;
+            if (to && (!now || far(to) < far(now) - 4)) { if (now) put(now, 'HOUSE_DOOR_WOODEN'); put(to, 'SHOPKEEPER_HOUSE_DOOR'); }
+            return 0;
+        }
+        const alive = (q.madmenAt || []).filter((k) => w.changes[k] === 'SHOP_MADMAN'), left = 3 - (progress.obj_kill_madmen_part_1 || 0) - alive.length;
+        if (left <= 0) return 0;
+        if (this._noMadmen === p.join()) return 0;   // (no room was found from here a moment ago)
+        const at = q.shopAt ? q.shopAt.split(',').map(Number) : door(/^SHOPKEEPER_HOUSE_DOOR$/, p, 90);
+        if (!at || Math.hypot(at[0] - p[0], at[1] - p[1]) > 40) return 0;
+        q.shopAt = at.join();
+        const pool = this._strangerGravePool(at, 12, 28), homes = alive.map((k) => k.split(',').map(Number)), rnd = (k) => this.pseudoRandom(at[0] * 13 + 211 + k * 89, at[1] * 19 + 73 + k * 17);
+        const others = Object.keys(w.changes).filter((k) => w.changes[k] === 'SHOP_MADMAN' && !k.startsWith('INT')).map((k) => k.split(',').map(Number));
+        let put = 0;
+        for (let k = 0; put < left && pool.length && k < 240; k++) {
+            const c = pool[Math.floor(rnd(k) * pool.length) % pool.length], apart = k < 120 ? 14 : k < 200 ? 7 : 3;
+            const twin = others.find((o) => o[0] === c[0] && o[1] === c[1]);
+            if ([...homes, ...(twin ? [] : others)].some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < apart) || Math.hypot(c[0] - p[0], c[1] - p[1]) < 5) continue;
+            if (!twin) { this.modifyWorld(c[0], c[1], 'SHOP_MADMAN'); this._placeObject(c[0], c[1], 'SHOP_MADMAN'); }
+            homes.push(c); put++;
+        }
+        q.madmenAt = homes.map((h) => h.join());
+        this._noMadmen = put ? null : p.join();
+        return put;
+    }
     /** The cave the Hooded Stranger marks on the map after the Arc Knight (world.strangerAltarCave, the world's, picked once), where he waits
      *  outside it for Darius (interiorFactory.js strangerAtAltar; strangerAltarObjects): the nearest cave mouth of the plains (a cave with an altar: not the ice
      *  or desert caves) to his workshop door, within 256 cells (caves are rare), whose cave has room for its altar and whose altar has not been spent. Asked on every
@@ -1285,7 +1327,7 @@ export class WorldManager {
         return null;
     }
     /** Where an old grave of the Stranger's quest can be: open country 18 to 32 cells from his door, walked up to from a side. */
-    _strangerGravePool(door) {
+    _strangerGravePool(door, near = 18, wide = 32) {
         const w = gameState.world;
         const start = [door[0], door[1] + 1];
         const seen = new Map([[`${start[0]},${start[1]}`, 0]]), queue = [start], cands = [];
@@ -1295,11 +1337,11 @@ export class WorldManager {
         for (let i = 0; i < queue.length && i < 30000; i++) {
             const [c, r] = queue[i], d = seen.get(`${c},${r}`);
             const far = Math.hypot(c - door[0], r - door[1]);
-            if (far >= 18 && far <= 32 && wild(c, r) && !castle(c, r)) cands.push([c, r]);
+            if (far >= near && far <= wide && wild(c, r) && !castle(c, r)) cands.push([c, r]);
             if (d >= 80) continue;
             for (const [dc, dr, dir] of D) {
                 const nc = c + dc, nr = r + dr, k = `${nc},${nr}`;
-                if (seen.has(k) || Math.hypot(nc - door[0], nr - door[1]) > 34) continue;
+                if (seen.has(k) || Math.hypot(nc - door[0], nr - door[1]) > wide + 2) continue;
                 if (!this.canMove(c, r, nc, nr, dir)) continue;
                 seen.set(k, d + 1); queue.push([nc, nr]);
             }
@@ -1309,9 +1351,9 @@ export class WorldManager {
         // the yard shut in (something standing in its gate): any open spot in the ring with open ground beside it, so the quest never stalls
         if (!pool.length) {
             const back = { UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT' };
-            for (let r = door[1] - 32; r <= door[1] + 32; r++) for (let c = door[0] - 32; c <= door[0] + 32; c++) {
+            for (let r = door[1] - wide; r <= door[1] + wide; r++) for (let c = door[0] - wide; c <= door[0] + wide; c++) {
                 const far = Math.hypot(c - door[0], r - door[1]);
-                if (far < 18 || far > 32 || !wild(c, r) || castle(c, r)) continue;
+                if (far < near || far > wide || !wild(c, r) || castle(c, r)) continue;
                 if (D.some(([dc, dr, dir]) => this.canMove(c + dc, r + dr, c, r, back[dir]))) pool.push([c, r]);
             }
         }

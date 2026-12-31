@@ -35,6 +35,9 @@ export function retireQuests(state) {
     // the magic addicts (shackled3) now start the search for the stone themselves: a save that handed them in to the Stranger before, and was not
     // given the stone yet, starts it
     if (quests.completed.includes('shackled3') && !quests.active.shackled7 && !quests.completed.includes('shackled7')) QuestModel.startQuest(state, 'shackled7');
+    // "Our Neighbors" was once any three madmen: killed in a save from before the shopkeeper asked for it, it is only to be handed in
+    const n = quests.active.shackled1;
+    if (n && n.progress && n.progress.obj_shopkeeper === undefined && n.progress.obj_kill_madmen_part_1 >= 3) n.progress.obj_shopkeeper = 1;
     // act III's council: a save whose camp story was already over before the council existed (the reunion, the brothers or Mentoras freed) is given it
     const known = (id) => !!quests.active[id] || quests.completed.includes(id);
     if (state === gameState && campSettled() && !storyHas('council_held') && !known('heroes_council')) {

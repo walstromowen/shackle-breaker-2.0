@@ -39,6 +39,7 @@
      sfx    id, volume              (the who is only a name: 'hero')
    and of the whole picture: ['camera', 'on', name | 'all'], ['camera', 'jolt'], ['screen', 'dark' | 'light', seconds, how dark 0..1].
    Whoever comes at the hero (walks or runs to them) is faced by the hero, and by the party behind them, all the way, as soon as they stand still themselves.
+   Whoever was walked up to and spoken to turns to face the hero as it opens, unless that first stage has them do something else (look, walk, run, back, come, fall).
    What a stage shows stays so in the next one. A stage left before its cues are done has them all done at once. */
 export const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
 const SPEED = { walk: 2.6, run: 5.4, back: 1.7 };             // tiles a second
@@ -46,6 +47,7 @@ const STRIDE = { walk: 1.6, run: 2.4, back: 1.6 };            // tiles to one ro
 export const DEATH = { frames: 9, rate: 7.5, down: 6 };   // the death sheets (tools/art/deaths.py); `down`: from this frame on, on the ground
 const REACH = 14, OUT = 11;                                   // how far a path is looked for; how far off is out of the picture
 export const VERBS = ['walk', 'run', 'back', 'come', 'look', 'hop', 'shake', 'mark', 'fall', 'drop', 'sink', 'rise', 'gone', 'show', 'become', 'throw', 'shoot', 'glow', 'sfx', 'on', 'jolt', 'dark', 'light'];
+const TURNS = ['look', 'walk', 'run', 'back', 'come', 'fall'];   // (what says which way someone faces)
 export const MARKS = ['!', '?', '...', 'heart', 'anger', 'note'];
 
 export const dirTo = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP'));
@@ -159,6 +161,7 @@ export class Staging {
             } else d = Math.hypot(n.col - at.col, n.row - at.row) * 3 + n.d * 0.05;
             if (a.lies && this.world.bare && !this.world.bare(n.col, n.row)) d += 1;   // (who is going to lie there does not fall over the furniture)
             if (a.lies && who && n.col === at.col && n.row < at.row) d += 1;   // (... nor right behind who fells them, where the body would seem to hang on their shoulders)
+            if (a.lies && who && !who.hero && ((n.col === at.col && at.col === h.col && (n.row - at.row) * (n.row - h.row) < 0) || (n.row === at.row && at.row === h.row && (n.col - at.col) * (n.col - h.col) < 0))) d += 1;   // (... nor between them and the hero, straight ahead: they may be coming that way next)
             if (d < least && (n.d === 0 || !this.taken(n.col, n.row, a))) { least = d; best = n; }
         }
         const path = [];
@@ -169,10 +172,11 @@ export class Staging {
     /** the stage `id` opens: what it shows is cued (what the last one had left is done now) */
     open(id, stage) {
         for (const c of [...this.cues, ...this.later]) this.cue(c, true);
-        const play = (stage && stage.play) || [], after = (c) => typeof c[0] === 'string';
+        const first = this.stage === null, play = (stage && stage.play) || [], after = (c) => typeof c[0] === 'string';
         this.stage = id; this.t = 0;
         this.cues = play.filter((c) => !after(c)).sort((a, b) => a[0] - b[0]);
         this.later = play.filter(after);                             // what waits for the words
+        if (first) for (const [name, a] of this.actors) if (a.met && a.sprite && !a.thing && a.dying < 0 && !play.some((c) => c[1] === name && TURNS.includes(c[2]))) a.dir = this.facing(a, this.get('hero'));
         if (!this.cues.some((c) => c[1] === 'camera' && c[2] === 'on')) this.focus = null;
     }
     /** cut short: whatever was still cued is done, and the light is what it would have come to */

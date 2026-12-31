@@ -360,9 +360,14 @@ export const MAP_OBJECTS_DEFINITIONS = {
     HOODED_STRANGER_NPC: { ...npcBody('HOODED_STRANGER'), interaction: { type: 'ENCOUNTER', id: 'hooded_stranger' } },
     // the two madmen who have come for him, in his workshop when it is first walked into (InteriorFactory config.intruders): stepping into the back room is the first
     // meeting, not coming in at the door (sameRoom), so that a whole party of players can be in the shop by then (story/encounters/story/hoodedStranger.js stranger_forge), and they are gone from the map when it is over
-    FORGE_MADMAN: { ...npcBody('MAD_MAN'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge', triggerRadius: 6, sameRoom: true, onArrival: true } },
-    FORGE_MADMAN_2: { ...npcBody('MAD_MAN'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge' } },
+    // (one on each side of him, and each turned to him: craftingHouseGenerator.js _placeIntruders)
+    FORGE_MADMAN: { ...npcBody('MAD_MAN', 'RIGHT'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge', triggerRadius: 6, sameRoom: true, onArrival: true } },
+    FORGE_MADMAN_2: { ...npcBody('MAD_MAN', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge' } },
     FORGE_MADMAN_DEAD: { ...npcBody('MAD_MAN', 'DOWN', { lying: true }), isSolid: false },   // ... where they fell, until the player has been out of the door (staging.js `lies`)
+    // one of the three madmen who torment the shopkeeper next door ("Our Neighbors": WorldManager.noticeShopMadmen puts them in the grass round the village): each
+    // is met, and fought, by himself. No patrol (it has no `sight`): it does not come back with a new act
+    SHOP_MADMAN: { ...npcBody('MAD_MAN'), interaction: { type: 'ENCOUNTER', id: 'shop_madman', triggerRadius: 2 },
+        wander: { radius: 2, stepMs: [1100, 1500], pauseChance: 0.35, pauseMs: [1500, 4500], waypoints: 4 } },
     // the desert tent once Codey is back (InteriorFactory.workshopResident): the two of them face to face across it
     HOODED_STRANGER_NPC_LEFT: { ...npcBody('HOODED_STRANGER', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'hooded_stranger' } },
     // Nikoli, the Panzerian general: by the first snowy campfire, later in the Hooded Stranger's old workshop (WorldManager / InteriorFactory put him there)

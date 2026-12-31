@@ -328,6 +328,9 @@ export class SceneManager {
      *  map, its rewards paid and the next step given at once, and the map says so. Never in a fight: a step done there finishes as it ends. */
     _settleQuests() {
         if (this.currentScene !== 'overworld') return;
+        // the three madmen the shopkeeper next door wants gone ("Our Neighbors", shackled1): out in the grass round his village once he has asked (not as the
+        // scene opens: coming out of a house, the village is not loaded yet)
+        if (this.worldManager && this.worldManager.noticeShopMadmen) this.worldManager.noticeShopMadmen();
         for (const d of QuestSystem.settle()) {
             const name = (id) => (QuestDefinitions[id] && QuestDefinitions[id].name) || id;
             const next = d.started.map(name);
