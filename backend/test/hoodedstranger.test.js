@@ -237,7 +237,7 @@ test('the first workshop the player walks into is his, however far away; walking
     resetWorldForNewGame();
 });
 
-test('the first meeting: two madmen in his workshop, and three ways through it, all ending in the materials', () => {
+test('the first meeting: two madmen in his workshop, and only who helps him is given the materials', () => {
     const at = (id) => ({ goes: E.stages[id].decisions.map((d) => (d.outcomes[0].results.find((r) => r.type === 'ADVANCE_STAGE') || { payload: {} }).payload.stageId), stage: E.stages[id] });
     const F = encounterDefinitions.stranger_forge, W = encounterDefinitions.stranger_forge_won;
     assert.equal(F.initialStage, 'forge'); assert.equal(W.initialStage, 'forge_thanks');
@@ -248,7 +248,7 @@ test('the first meeting: two madmen in his workshop, and three ways through it, 
     const [help, watch] = E.stages.forge_3.decisions, fight = help.outcomes[0].results[0];
     assert.equal(fight.type, 'START_BATTLE'); assert.deepEqual(fight.payload.enemies.map((e) => e.id), ['MAD_MAN', 'MAD_MAN']);
     assert.deepEqual(fight.payload.allies, [{ id: 'HOODED_STRANGER_ALLY' }]); assert.equal(fight.payload.afterVictory.encounterId, 'stranger_forge_won');
-    assert.deepEqual(at('forge_thanks').goes, ['meet_4']);
+    assert.deepEqual(at('forge_thanks').goes, ['meet_5'], 'not "If you are looking for help, I have none to offer"');
     assert.ok(W.cast.madman.dead && W.cast.madman2.dead, 'the two of them on the floor');
     // watched: he kills both, and then it is your throat
     assert.equal(watch.outcomes[0].results[0].payload.stageId, 'forge_watch');
@@ -259,32 +259,31 @@ test('the first meeting: two madmen in his workshop, and three ways through it, 
     }
     for (const id of ['forge_3', 'forge_throat']) assert.doesNotMatch(E.stages[id].text, /"/, `${id}: only told, he says nothing`);
     assert.deepEqual(at('forge_watch').goes, ['forge_throat']); assert.deepEqual(E.stages.forge_throat.decisions[0].outcomes[0].results[0].payload.stageId, 'forge_back');
-    // a weapon drawn: a hard roll. Fast enough: experience, and on as ever; too slow: hurt, sent away with nothing, and Our Neighbors begins
+    // a weapon drawn: a hard roll. Fast enough: experience; too slow: hurt. Whoever watched is sent away with nothing, and Our Neighbors begins
     const draw = E.stages.forge_throat.decisions[1], drawn = draw.successOutcomes[0].results;
     assert.deepEqual([draw.type, draw.attribute, draw.threshold], ['skill_check', 'dexterity', 18]); assert.match(draw.text, /^\[DEX\]/);
     assert.ok(drawn.find((r) => r.type === 'AWARD_XP').payload.amount > 0); assert.equal(drawn.at(-1).payload.stageId, 'forge_fair');
     assert.equal(draw.failureOutcomes[0].results[0].payload.stageId, 'forge_disarm');
     assert.deepEqual([...at('forge_back').goes, ...at('meet_2').goes, ...at('meet_3').goes], ['meet_2', 'meet_3', 'meet_4']);
-    assert.deepEqual([...at('forge_fair').goes, ...at('meet_4').goes], ['meet_4', 'meet_5']);
+    assert.deepEqual([...at('forge_fair').goes, ...at('meet_4').goes], ['meet_4', 'forge_leave']);
     assert.deepEqual([...at('forge_disarm').goes, ...at('forge_mad').goes, ...at('forge_leave').goes], ['forge_mad', 'forge_leave', 'forge_neighbors'], 'not "Still determined"');
+    const from = (start) => { const seen = new Set(), todo = [start]; while (todo.length) { const id = todo.pop(); if (seen.has(id)) continue; seen.add(id);
+        for (const d of E.stages[id].decisions) for (const o of [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])]) for (const r of o.results) if (r.type === 'ADVANCE_STAGE') todo.push(r.payload.stageId); } return seen; };
+    const gives = (ids) => [...ids].filter((id) => /GIVE_ITEM/.test(JSON.stringify(E.stages[id].decisions)));
+    assert.deepEqual(gives(from('forge_watch')), [], 'nothing for who watched, however it went on'); assert.ok(from('forge_watch').has('forge_neighbors'));
+    assert.deepEqual(gives(from('forge_thanks')), ['meet_5']);
     freshQuests(); gameState.milestones = []; QuestModel.startQuest(gameState, 'shackled_stranger');
     quiet(() => EncounterLogic.resolveResults(results('forge_neighbors'), { context: {}, instanceId: 't' }, null));
     assert.ok(gameState.quests.active.shackled1 && gameState.quests.completed.includes('shackled_stranger')); assert.equal(E.initialStage(), 'waiting_shackled1');
 });
 
-test('a weapon drawn on him costs half the health you have left, never the last of it; and he does not say "Still determined" twice', () => {
+test('a weapon drawn on him costs half the health you have left, never the last of it', () => {
     freshQuests(); resetWorldForNewGame(); gameState.milestones = [];
     const hero = { hp: 15, maxHp: 20, stamina: 5, maxStamina: 5, insight: 0, maxInsight: 0, traits: [] }, model = { context: {}, instanceId: 't' };
     gameState.party.members = [hero];
     const draw = () => quiet(() => EncounterLogic.resolveResults(results('forge_disarm'), model, null));
     draw(); assert.equal(hero.hp, 7);
     hero.hp = 1; draw(); assert.equal(hero.hp, 1, 'alive');
-    gameState.quests.completed = ['shackled_stranger'];
-    assert.equal(E.initialStage(), 'offer_shackled1', 'nothing of the kind said when he took it off you');
-    gameState.milestones = ['stranger_drew'];
-    assert.equal(E.initialStage(), 'offer_shackled1_2');
-    resetWorldForNewGame(); gameState.milestones = [];
-    assert.equal(E.initialStage(), 'offer_shackled1', 'anyone else hears it');
 });
 
 test('the two madmen are in his workshop only until he has been met, each with a tile of their own, and the room is furnished the same without them', () => {

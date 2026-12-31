@@ -45,7 +45,7 @@ for (const [set, who] of Object.entries(CAST)) POSE_SETS[set].forEach((p, col) =
 /* ---- plain words ---- */
 const MILESTONES = { nikoli_met: ['you have met Nikoli', 'you have not met Nikoli'], nikoli_told: ['you told Nikoli where Mentoras is', 'you did not tell Nikoli where Mentoras is'],
     brothers_done: ['you fought Jaeger beside Nikoli', 'you did not fight Jaeger beside Nikoli'], pursuer_done: ['you fought Jaeger to free Mentoras', 'you did not fight Jaeger to free Mentoras'],
-    jaeger_spared: ['Jaeger was spared', 'Jaeger was not spared'], stone_to_stranger: ['you gave Mentoras the stone', 'you kept the stone'], stranger_drew: ['you drew your weapon on him', 'you did not draw your weapon on him'], stranger_met: ['you have met the hooded man', 'you have not met the hooded man'], darius_slain: ['Darius is dead', 'Darius is alive'] };
+    jaeger_spared: ['Jaeger was spared', 'Jaeger was not spared'], stone_to_stranger: ['you gave Mentoras the stone', 'you kept the stone'], stranger_met: ['you have met the hooded man', 'you have not met the hooded man'], darius_slain: ['Darius is dead', 'Darius is alive'] };
 const ORDER = { amputators: 'the Amputators', dreamers: 'the Dreamers' }, item = (id) => (I[id] && I[id].name) || nice(id), quest = (id) => (Q[id] && Q[id].name) || nice(id);
 const when = (c) => ({
     has_milestone: () => (MILESTONES[c.id] || [nice(c.id)])[0], lacks_milestone: () => (MILESTONES[c.id] || ['', `not: ${nice(c.id)}`])[1],

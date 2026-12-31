@@ -12,12 +12,12 @@
                                         forge_thanks), or stay in the doorway: he needs nobody (forge_watch), and then his dagger is at your throat.
                                         "Get off me!": he sees the shackles and backs off (forge_back, meet_2, meet_3); a weapon drawn (DEX 18):
                                         fast enough, he is impressed (forge_fair: "Still determined, are we?", and experience); too slow, he takes it off you,
-                                        half your health with it, and sends you away (forge_disarm, forge_mad, forge_leave, forge_neighbors: shackled1 starts
-                                        there and then, with no materials). All the others end in meet_4, meet_5: the materials for a chest piece of the player's choosing (iron, cloth or
-                                        leather) and its stranger_garb_ quest; hands in "find him"
-     the chest piece not made yet       waiting_garb: "The bench is in the back."
-     made                               offer_shackled1 .. give_shackled1: "Still determined, are we?" (not said twice: a player who drew on him,
-                                        stranger_drew, comes in at offer_shackled1_2), the garb quest handed in, gives shackled1
+                                        half your health with it (forge_disarm, forge_mad). Only who helped him is given anything (meet_5): the materials
+                                        for a chest piece of the player's choosing (iron, cloth or leather) and its stranger_garb_ quest. Whoever watched is
+                                        sent away with nothing (meet_4, but for the disarmed; forge_leave, forge_neighbors), and shackled1 starts there and
+                                        then. Either way "find him" is handed in
+     helped, the chest piece not made   waiting_garb: "The bench is in the back."
+     made                               offer_shackled1 .. give_shackled1: "Still determined, are we?", the garb quest handed in, gives shackled1
      a step active, objectives done     turnin_<step>: he hears the report (COMPLETE_QUEST: its rewards), lore_<step> and lore_<step>_2: a piece
                                         of the story, then give_<next>: the next step (START_QUEST). After Darius: turnin, lore, lore_2, lore_3, the end.
      a step active, not done yet        waiting_<step> .. waiting_<step>_3: small talk and a reminder of what he asked
@@ -111,8 +111,7 @@ function opening() {
         // the way to the altar, and Darius, only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js);
         // an old save that killed him before the scene after the fight existed is given the way here (offer_shackled8 .. give_shackled8)
         if (id === 'shackled_altar') return 'offer_shackled8';
-        // (he said "Still determined, are we?" already, over the weapon the player drew on him: forge_fair)
-        return id === 'shackled1' && hasMilestone('stranger_drew') ? 'offer_shackled1_2' : `offer_${id}`;
+        return `offer_${id}`;
     }
     if (!hasMilestone('darius_slain')) return 'after_darius';
     // act 2: the desert
@@ -244,8 +243,8 @@ export const hoodedStranger = {
             { text: "Stay in the doorway and watch.", outcomes: toStage("forge_watch") }
         ], { play: [[0, "camera", "on", "all"], [0, "stranger", "look", "madman"], [0.3, "hero", "mark", "!"], ["+0", "hero", "look", "stranger"]] }),
         // he was helped (stranger_forge_won: after the fight, the two of them on the floor)
-        forge_thanks: stage("[catching his breath, sincere] \"Thank you.\" [pause] \"It has been a long time since anyone stood beside me.\"",
-            next("meet_4"), { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
+        forge_thanks: stage("[catching his breath, sincere] \"Thank you.\"",
+            next("meet_5"), { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
         // he was watched: he does not need help
         forge_watch: stage("", next("forge_throat"), {
             scene: { hold: 6.4, auto: true, shows: "The first madman runs at him. One cut, and it is over. He turns to meet the second, and lowers him to the floor. He is not even breathing hard" },
@@ -258,15 +257,13 @@ export const hoodedStranger = {
             { text: "[DEX] Draw your weapon.", type: "skill_check", attribute: "dexterity", threshold: 18,
                 successOutcomes: [{ weight: 100, results: [
                     { type: "AWARD_XP", payload: { amount: DREW_XP } },
-                    { type: "GRANT_MILESTONE", payload: { id: "stranger_drew" } },
                     { type: "ADVANCE_STAGE", payload: { stageId: "forge_fair" } }] }],
                 failureOutcomes: toStage("forge_disarm") }
         ], { play: [[0, "camera", "on", "all"], [0, "stranger", "run", "hero"], [0.5, "stranger", "sfx", "unsheathSwordSfx", 0.7], [0.6, "camera", "jolt"], [0.6, "hero", "shake", 0.5], [0.6, "hero", "mark", "!"]] }),
         // "Get off me!": one of his own, by the wrists
         forge_back: stage("", next("meet_2"), { scene: { hold: 4.2, auto: true, shows: "He looks at your eyes, then down at the shackles on your wrists. The dagger comes away, and he backs up to where he stood" },
             play: [[0, "stranger", "look", "hero"], [0.3, "hero", "glow", SHACKLES, 2.4], [0.9, "stranger", "mark", "!"], [2, "stranger", "back", "post"], [2.4, "stranger", "mark", "..."]] }),
-        // a weapon drawn on him too slowly: he takes it off the player, and half of what health they have; takes them for one more madman, and sends them away with
-        // nothing but a warning, which is the next step of the quest (Our Neighbors) at once: no materials, no chest piece to make first
+        // a weapon drawn on him too slowly: he takes it off the player, and half of what health they have, and takes them for one more madman
         forge_disarm: stage("Your weapon is barely out before he has taken it from you.", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
             { type: "MODIFY_VITALS", payload: { hp: -50, isPercentageOfCurrent: true, damageType: "true", spares: true } },
             { type: "ADVANCE_STAGE", payload: { stageId: "forge_mad" } }
@@ -274,6 +271,8 @@ export const hoodedStranger = {
             play: [[0, "hero", "sfx", "unsheathSwordSfx", 0.8], [0.35, "stranger", "hop"], [0.4, "stranger", "sfx", "slashSfx", 0.8], [0.45, "camera", "jolt"], [1.6, "stranger", "back", "post"]] }),
         forge_mad: stage("[dry chuckle] \"You are a different kind of mad, the kind that will get us both killed.\"",
             next("forge_leave"), { play: [[0, "stranger", "look", "hero"], [0.6, "hero", "look", "stranger"]] }),
+        // whoever only watched is sent away, with nothing but a warning, which is the next step of the quest (Our Neighbors) at once: no materials,
+        // no chest piece to make first
         forge_leave: stage("\"If you have any sanity left, you should leave.\"",
             next("forge_neighbors"), { play: [[0, "stranger", "look", "away"]] }),
         forge_neighbors: stage("\"Lest you end up like our neighbors.\"",
@@ -281,14 +280,14 @@ export const hoodedStranger = {
         // ... or fast enough: it is up before he can take it, he steps back, and he is impressed
         forge_fair: stage("[hmph] \"Still determined, are we? Fair enough.\"",
             next("meet_4"), { scene: { hold: 1.8 }, play: [[0, "hero", "sfx", "unsheathSwordSfx", 0.8], [0.1, "hero", "look", "stranger"], [0.2, "stranger", "mark", "!"], [0.5, "stranger", "back", "post"], ["+0", "stranger", "look", "hero"]] }),
-        // he takes the player for one more doomed man, and is sorry for it
+        // he takes the player for one more doomed man, and is sorry for it; but help he has none
         meet_2: stage("[weary chuckle] \"No lock, I take it? Neither does mine. It seems we share the same fate.\"",
             next("meet_3"), { play: [[0, "stranger", "look", "hero"]] }),
         meet_3: stage("\"Forgive me, I am rather pessimistic these days, yet we all end up laughing sooner or later.\"",
             next("meet_4")),
         meet_4: stage("\"If you are looking for help, I have none to offer other than this: you won't survive long with garb like that.\"",
-            next("meet_5"), { play: [[0, "stranger", "look", "hero"]] }),
-        // he gives the materials for one chest piece of the player's choosing, and the quest to make it at his stations (the anvil, the tailor's bench)
+            next("forge_leave"), { play: [[0, "stranger", "look", "hero"]] }),
+        // helped (forge_thanks): he gives the materials for one chest piece of the player's choosing, and the quest to make it at his stations (the anvil, the tailor's bench)
         meet_5: stage("\"Take what you like and fashion yourself something useful in the back. My shop is your shop.\" [weary chuckle] \"It wasn't mine to begin with.\"",
             [garb("Iron", "iron ingots and fur, for the anvil", "stranger_garb_iron", gift('iron')),
              garb("Cloth", "linen and cotton, for the tailor's bench", "stranger_garb_cloth", gift('cloth')),

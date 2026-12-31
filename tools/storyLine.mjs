@@ -3,7 +3,7 @@
 const P = 'hooded_stranger';
 export const LINE = [
     { act: 'Act I', quest: null, name: 'Shackled', place: 'The Blighted March, at night', bg: 'blightedMarchBattleNightBg', scenes: [['The game opens', 'prologue', 'iron']] },
-    { act: 'Act I', quest: 'shackled_stranger', place: 'A village workshop on the Altus Plains', bg: 'houseInteriorBg', scenes: [['You find the workshop with the lit forge', P, 'forge', { stop: ['forge_watch', 'meet_4'] }], ['You stay in the doorway', P, 'forge_watch', { stop: ['meet_4'] }], ['You helped him, and the fight is won', P, 'forge_thanks', { stop: ['meet_4'] }], ['Whichever it was', P, 'meet_4']] },
+    { act: 'Act I', quest: 'shackled_stranger', place: 'A village workshop on the Altus Plains', bg: 'houseInteriorBg', scenes: [['You find the workshop with the lit forge', P, 'forge', { stop: ['forge_watch'] }], ['You helped him, and the fight is won', P, 'forge_thanks'], ['You stay in the doorway', P, 'forge_watch']] },
     { act: 'Act I', quest: 'stranger_garb_iron', place: 'The back of his shop', bg: 'houseInteriorBg', scenes: [['If you talk to him before making anything', P, 'waiting_garb'], ['You show him what you made', P, 'offer_shackled1']] },
     { act: 'Act I', quest: 'shackled1', place: 'The Altus Plains', bg: 'plainsBattleDayBg', scenes: [['If you talk to him before it is done', P, 'waiting_shackled1'], ['Three madmen dead, you return', P, 'turnin_shackled1']] },
     { act: 'Act I', quest: 'shackled3', place: 'The Altus Plains', bg: 'plainsBattleDuskBg', scenes: [['If you talk to him before it is done', P, 'waiting_shackled3']], after: 'Nobody is told: when the last of the casters dies, the next stage begins by itself.' },

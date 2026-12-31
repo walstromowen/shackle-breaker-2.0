@@ -21,7 +21,7 @@ export const QuestDefinitions = {
     "stranger_garb_iron": {
         id: "stranger_garb_iron",
         name: "Something Useful",
-        description: "The hooded stranger gave you iron and fur. \"You won't survive long with garb like that.\" Make whatever you need of it at the stations in the back of his shop (the anvil works iron). Then show him.",
+        description: "The hooded stranger gave you iron and fur. \"My shop is your shop.\" Make whatever you need of it at the stations in the back of his shop (the anvil works iron). Then show him.",
         turnIn: "HOODED_STRANGER",
         objectives: [
             { id: "obj_craft_iron_armor", type: "craft", targetId: "*", amount: 1, description: "Craft something in the back of his shop" }
@@ -31,7 +31,7 @@ export const QuestDefinitions = {
     "stranger_garb_cloth": {
         id: "stranger_garb_cloth",
         name: "Something Useful",
-        description: "The hooded stranger gave you linen and cotton. \"You won't survive long with garb like that.\" Make whatever you need of it at the stations in the back of his shop (the tailor's bench sews cloth). Then show him.",
+        description: "The hooded stranger gave you linen and cotton. \"My shop is your shop.\" Make whatever you need of it at the stations in the back of his shop (the tailor's bench sews cloth). Then show him.",
         turnIn: "HOODED_STRANGER",
         objectives: [
             { id: "obj_craft_cloth_robe", type: "craft", targetId: "*", amount: 1, description: "Craft something in the back of his shop" }
@@ -41,7 +41,7 @@ export const QuestDefinitions = {
     "stranger_garb_leather": {
         id: "stranger_garb_leather",
         name: "Something Useful",
-        description: "The hooded stranger gave you leather and fur. \"You won't survive long with garb like that.\" Make whatever you need of it at the stations in the back of his shop (the tailor's bench works leather). Then show him.",
+        description: "The hooded stranger gave you leather and fur. \"My shop is your shop.\" Make whatever you need of it at the stations in the back of his shop (the tailor's bench works leather). Then show him.",
         turnIn: "HOODED_STRANGER",
         objectives: [
             { id: "obj_craft_leather_armor", type: "craft", targetId: "*", amount: 1, description: "Craft something in the back of his shop" }
