@@ -1844,6 +1844,18 @@ export const ItemDefinitions = {
     stackable: false,
     maxStack: 1
   },
+  // the shopkeeper's: his brother died with his arms round them ("Never Late": story/encounters/ruinedCarriage.js, crazedShopkeeper.js)
+  "magic_tonics": {
+    id: "magic_tonics",
+    name: "Crate of Magic Tonics",
+    type: "material",
+    description: "Violet bottles packed in straw and a dead man's coat. Not one of them is broken. The shopkeeper will want to count them.",
+    value: 0,
+    icon: { sheet: "iconMagicTonics", col: 0, row: 0, size: 64 },
+    questItem: true,
+    stackable: false,
+    maxStack: 1
+  },
   "plant_fibers": {
     id: "plant_fibers",
     name: "Plant Fibers",

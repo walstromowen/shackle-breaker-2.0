@@ -28,21 +28,22 @@ const speak = (stageId) => ({
 const leave = () => ({ text: 'Leave him be.', outcomes: [{ weight: 100, results: [{ type: 'END_ENCOUNTER', payload: null }] }] });
 const switchMember = { text: 'Switch party member.', type: 'switch_character', conditions: [{ type: 'has_other_party_members' }] };
 
-/* "Our Neighbors" (shackled1): the Hooded Stranger sends the player next door, and the shopkeeper calls out to them when they are in the middle of his shop (map object
-   CRAZED_SHOPKEEPER_NPC: `calls`): they stay where they are. He has madmen after him, and asks the player to be rid of them: that visit done (milestone shopkeeper_asked), his own quest begins,
-   "Knock, Knock" (shackled_madmen: any three madmen, wherever they are met). Told that they are dead he trades (`shopOpen`), and not before: whoever comes in
-   earlier is sent out (`closed`).
+/* "Our Neighbors" (shackled1): the Hooded Stranger sends the player to the neighbours, and this one calls out to them when they are in the middle of his shop (map object
+   CRAZED_SHOPKEEPER_NPC: `calls`): they stay where they are. That is one of the three met (milestone shopkeeper_asked), and his own quest begins, "Never Late"
+   (shopkeepers_brother): his brother went for their magic tonics with the carriage, and has not come back (ruinedCarriage.js "brother"). Told of it he trades (`shopOpen`), and not
+   before: whoever comes in earlier is sent out (`closed`). It is the tonics he misses: he keeps saying it is his brother.
    Returns the stage he opens with, or null: nothing of it now. */
+const BROTHER = 'shopkeepers_brother', TONICS = 'magic_tonics';
 const quest = (id) => (gameState.quests && gameState.quests.active && gameState.quests.active[id]) || null;
-const madmenDown = () => { const q = quest('shackled_madmen'); return q ? (q.progress && q.progress.obj_shop_madmen) || 0 : -1; };
-const shopOpen = () => ActSystem.getAct() >= 2 || (!quest('shackled_madmen') && ((gameState.quests && gameState.quests.completed) || []).some((id) => id === 'shackled_madmen' || id === 'shackled1'));
+const done = (id) => ((gameState.quests && gameState.quests.completed) || []).includes(id);
+const shopOpen = () => ActSystem.getAct() >= 2 || (!quest(BROTHER) && (done(BROTHER) || done('shackled1')));
 const neighborsStage = () => {
-    if (quest('shackled1') && !ActSystem.hasMilestone('shopkeeper_asked')) return 'neighbors';
-    const down = madmenDown();
-    if (down >= 0) return down >= 3 ? 'neighbors_done' : 'neighbors_waiting';
-    return quest('shackled1') ? 'neighbors_waiting' : shopOpen() ? null : 'closed';
+    if (quest('shackled1') && !quest(BROTHER) && !done(BROTHER)) return 'neighbors';
+    if (quest(BROTHER)) return ActSystem.hasMilestone('brother_found') ? 'brother_back' : 'neighbors_waiting';
+    return shopOpen() ? null : 'closed';
 };
-const HIDING = { col: 0, row: 0 };   // (behind his counter: the picture of act 1, the only act this is played in)
+const HIDING = { col: 0, row: 0 }, FRAYING = { col: 1, row: 0 }, GLAD = { col: 2, row: 0 };   // (behind his counter: the picture of act 1; what the want of it does to him; and what it does)
+const VIOLET = '150, 110, 255';   // the light of the tonics
 
 export const crazedShopkeeper = {
     id: 'crazed_shopkeeper',
@@ -54,7 +55,7 @@ export const crazedShopkeeper = {
     // it is acted out on the map, where it happens (story/staging/staging.js)
     cast: { man: { met: true, facing: "DOWN" } },
     stages: {
-        // ---- "Our Neighbors", then "Knock, Knock": the madmen he wants gone ----
+        // ---- "Our Neighbors", then "Never Late": his brother, and the tonics ----
         // the player is in the middle of the room: he calls out
         neighbors: {
             displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
@@ -65,38 +66,57 @@ export const crazedShopkeeper = {
         },
         neighbors_2: {
             displayText: 'A Barred Counter', image: HIDING,
-            text: "\"[whispering] There are three of them. They come to my door at night, and they knock, and they laugh.\" [whimpering] \"They know my name.\"",
+            text: "\"[whispering] My brother took the carriage to fetch the magic tonics. Days ago.\" [pause] \"He is never late. Not with those.\"",
             play: [[0, "man", "look", "away"], [0.6, "man", "shake", 1.2], ["+0", "man", "look", "hero"]],
             decisions: next('neighbors_3'),
         },
         neighbors_3: {
-            displayText: 'A Barred Counter', image: HIDING,
-            text: "\"[pleading] Track them down. Please. They're out there in the grass, all three. Make them stop laughing.\"",
+            displayText: 'A Barred Counter', image: FRAYING,
+            text: "\"[pleading] Find the carriage. Find him.\" [pause] \"[whispering] And bring back the tonics. All of them. Count them.\"",
             play: [[0, "man", "look", "hero"], [0.2, "man", "hop"]],
-            decisions: [act('"I will find them."', [grant('shopkeeper_asked'), END])],
+            decisions: [act('"I will find him."', [grant('shopkeeper_asked'), { type: 'START_QUEST', payload: { questId: BROTHER } }, END])],
         },
         neighbors_waiting: {
-            displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
-            text: "\"[whispering] There were three. I counted. I can still hear them laughing.\"",
+            displayText: 'A Barred Counter', tone: 'cold', image: FRAYING,
+            text: "\"[whispering] Where are the t...\" [pause] \"Where is my brother?\"",
             scene: { hold: 0.4 },
-            play: [[0, "man", "look", "hero"], [0.2, "man", "shake", 1.5]],
+            play: [[0, "man", "look", "hero"], [0.1, "man", "mark", "!"], [0.2, "man", "shake", 1.5]],
             decisions: [leave()],
         },
-        // the three down: his quest is handed in, and the shop is open
-        neighbors_done: {
+        // the carriage found: he hears the glass before he hears the news
+        brother_back: {
             displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
-            text: "\"It's quiet.\" [pause] \"It is never quiet.\"",
-            scene: { hold: 1 },
-            play: [[0, "man", "look", "away"], [0.2, "man", "mark", "..."], [1, "man", "look", "hero"]],
-            decisions: [act('Continue.', [{ type: 'COMPLETE_QUEST', payload: { questId: 'shackled_madmen' } }, go('neighbors_open')])],
+            text: "\"You found the carriage.\" [pause] \"[whispering] You have them. I can hear the glass.\"",
+            scene: { hold: 0.6 },
+            play: [[0, "man", "look", "hero"], [0.1, "man", "mark", "!"], [0.6, "man", "shake", 1.4]],
+            decisions: [act('"Your brother is dead."', [go('brother_dead')]), act('Put the tonics on the counter.', [go('brother_tonics')])],
+        },
+        brother_dead: {
+            displayText: 'A Barred Counter', image: FRAYING,
+            text: "\"[distracted] Yes. Yes, he would be.\" [pause] \"Did any of them break?\"",
+            play: [[0, "man", "look", "hero"], [0.5, "man", "shake", 0.6]],
+            decisions: [act('Put the tonics on the counter.', [go('brother_tonics')])],
+        },
+        // he drinks the first of them where he stands
+        brother_tonics: {
+            displayText: 'A Barred Counter', image: FRAYING, text: '',
+            scene: { hold: 4.4, auto: true, shows: 'The crate is barely on the counter before he has a bottle out of it. He turns his back to drink. Violet light runs up his arms. When he turns round again he has stopped shaking' },
+            play: [[0, "hero", "sfx", "pickupSound", 0.8], [0.2, "man", "hop"], [0.7, "man", "look", "away"], [0.9, "man", "shake", 1], [1.8, "man", "sfx", "gemChime", 0.5], [1.9, "man", "glow", VIOLET, 2.2], [3.6, "man", "look", "hero"], [3.7, "man", "mark", "heart"]],
+            decisions: [act('Continue.', [{ type: 'REMOVE_ITEM', payload: { itemId: TONICS, qty: 1 } }, go('brother_drinks')])],
+        },
+        brother_drinks: {
+            displayText: 'A Barred Counter', image: GLAD,
+            text: "\"[long, shaking breath] There. There it is. All of them.\" [pause] \"He was always so careful with the glass.\"",
+            play: [[0, "man", "look", "hero"]],
+            decisions: [act('"He was your brother."', [{ type: 'COMPLETE_QUEST', payload: { questId: BROTHER, force: true } }, go('neighbors_open')])],
         },
         neighbors_open: {
-            displayText: 'A Barred Counter', image: HIDING,
-            text: "[nervous laugh] \"Thank you. Thank you. Now... buy something, and go.\"",
-            play: [[0, "man", "look", "hero"], [0.1, "man", "hop"]],
+            displayText: 'A Barred Counter', image: GLAD,
+            text: "\"[eerily calm] We always shared them. Half each.\" [pause] \"[pleased] I won't have to count so fast now.\" [pause] \"The shop is open.\"",
+            play: [[0, "man", "look", "away"], [1.6, "man", "look", "hero"]],
             decisions: [trade(), switchMember, leave()],
         },
-        // nobody has rid him of them yet, and he was not sent anyone: he keeps the shop shut
+        // he was not sent anyone: he keeps the shop shut
         closed: {
             displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
             text: "\"[terrified] D-don't come closer! The shop is closed.\" [pause] \"[whispering] They will hear you. Go. Please, go.\"",

@@ -302,7 +302,23 @@ export class HouseGenerator {
                 for (const room of rand.shuffle(others.length ? others : [hall])) if (F.placeOnRing(room, lootObject, rand)) break;
             }
         }
+        // whoever is met in this house (config.neighbors), the last thing placed: the rest of the furnishing is the same without them
+        for (const id of this.config.neighbors || []) this._placeNeighbor(F, hall, id);
         this.furniture = F;
+    }
+
+    /* Somebody stands at the back of the hall with room about them, a few steps from the door: on the free spot furthest up the room with the most open floor round it */
+    _placeNeighbor(F, hall, id) {
+        const a = F.area(hall), cx = (a.c0 + a.c1) / 2, spots = [];
+        for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
+            if (!F.free(c, r) || Math.hypot(c, r - hall.maxR) < 3.5) continue;
+            let open = 0;
+            for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if ((x || y) && F.free(c + x, r + y)) open++;
+            if (!F.free(c, r + 1) && !F.free(c - 1, r) && !F.free(c + 1, r)) continue;   // (nowhere to come up to them from)
+            spots.push([c, r, open * 1.5 - (r - a.r0) * 0.8 - Math.abs(c - cx) * 0.3]);
+        }
+        spots.sort((p, q) => q[2] - p[2]);
+        for (const [c, r] of spots) if (F.place(id, c, r)) return;
     }
 
     /* The hall as a shop (config.shopfront). Along the north wall his goods, on shelves, and a rack of arms; before them, facing the door, the shopkeeper (config.resident:

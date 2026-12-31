@@ -340,8 +340,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
          interaction.sight: it sees that many tiles ahead in a cone, past nothing solid (patrolSight.js): the patrols, the bears; with `straight`, straight ahead alone: the scarecrow. */
     SHADY_MERCHANT_NPC: { ...npcBody('SHADY_MERCHANT'), interaction: { type: 'ENCOUNTER', id: 'suspicious_merchant' } },
     // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act.
-    // `calls`: sent to him by that quest, the player is called out to in the middle of the shop (houseGenerator.js calledAt); else he is spoken to, across the counter
-    CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper', calls: 'shackled1' } },
+    // `calls`: sent to him by that quest (`until` its milestone), the player is called out to in the middle of the shop (houseGenerator.js calledAt); else he is spoken to, across the counter
+    CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper', calls: { quest: 'shackled1', until: 'shopkeeper_asked' } } },
+    // the other two neighbours, each in a house of his own near the workshop (InteriorFactory.neighborsIn), with his back to the door until he is spoken to (story/encounters/neighbors.js)
+    NEIGHBOR_MADMAN: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_madman' } },
+    NEIGHBOR_ADDICT: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_addict' } },
+    NEIGHBOR_ADDICT_DEAD: { ...npcBody('MAGIC_ADDICT', 'DOWN', { lying: true }), isSolid: false },   // (the madman lies there as FORGE_MADMAN_DEAD)
     /* the wild deer (the scatter of the plains and of the Marionette Forest): it wanders about and stops to graze, and once you come within 5 tiles, all the way
        round, the Wild Hunt starts (story/encounters/wildHunt.js). Hunted (or lost) it is gone from the map (DESTROY_OBJECT). It is an animal of the map alone, no
        entity: its sheet (tools/art/deerSprite.py) is laid out as a character's, but stands lower in its frames (`frame`); `idle`: the columns of its standing rows in the order

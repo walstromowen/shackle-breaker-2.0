@@ -14,6 +14,7 @@ import { testEncounter } from './encounters/testEncounter.js';
 import { strangeObelisk } from './encounters/strangeObelisk.js';
 import { suspiciousMerchant } from './encounters/suspiciousMerchant.js';
 import { crazedShopkeeper } from './encounters/crazedShopkeeper.js';
+import { neighborMadman, neighborMadmanWon, neighborAddict, neighborAddictWon } from './encounters/neighbors.js';
 import { aftermath } from './encounters/aftermath.js';
 import { ironChest } from './encounters/ironChest.js';
 import { tracksInTheSnow } from './encounters/tracksInTheSnow.js';
@@ -81,6 +82,7 @@ export const encounterDefinitions = {
     [codeyCape.id]: codeyCape,
     [mysteriousAltar.id]: mysteriousAltar,
     [hoodedStranger.id]: hoodedStranger,   // the Shackled quest giver, in one village workshop
+    ...Object.fromEntries([neighborMadman, neighborMadmanWon, neighborAddict, neighborAddictWon].map((e) => [e.id, e])),   // "Our Neighbors": the other two, in the houses by his workshop
     [strangerForge.id]: strangerForge,         // the first meeting with him: two madmen in his workshop
     [strangerForgeWon.id]: strangerForgeWon,
     [nikoli.id]: nikoli,   // Nikoli, the Panzerian general, hunting for Commander Mentoras (story/encounters/story/nikoli.js)

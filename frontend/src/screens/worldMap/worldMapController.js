@@ -122,7 +122,8 @@ export class WorldMapController extends BaseController {
         this.title = this.interior ? interiorTitle(gameState.world.interiorType) : 'World Map';
         this.explored = this.interior ? interiorExtent(this.worldManager, this.player) : ExploredMap.of();
         this.homes = this.interior || !this.worldManager ? null : realmHomes(this.worldManager.terrain);   // where every continent's name stands, seen or not
-        this.quests = questTargets(this.worldManager);   // where the quests lead (world/questMarkers.js)
+        this.quests = !this.interior && gameState.world.isInterior ? [] : questTargets(this.worldManager);   // (the world looked at from inside a house: that house's are not on it)
+        // where the quests lead (world/questMarkers.js)
         this.scale = this.targetScale = DEFAULT_ZOOM;
         this.anchor = null;
         this.drag = null;

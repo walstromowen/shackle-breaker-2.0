@@ -409,6 +409,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objAnimalTracks: './assets/mapObjects/objAnimalTracks.png',
     objSandTracks: './assets/mapObjects/objSandTracks.png',   // 4 cells: boot prints walking up, right, down, left (tools/art/codeyCape.py)
     objCodeyCapeScrap: './assets/mapObjects/objCodeyCapeScrap.png',
+    iconMagicTonics: './assets/icons/magic_tonics.png',   // the shopkeeper's Crate of Magic Tonics (one 64 px cell)
     iconCodeyCape: './assets/icons/codey_cape.png',   // the Torn Black Cloth item (one 64 px cell)
     objWoodenChest: './assets/mapObjects/objWoodenChest.png',
     objIronChest: './assets/mapObjects/objIronChest.png',

@@ -35,7 +35,6 @@ const grown = (rect, n) => rect && [rect[0] - n, rect[1] - n, rect[2] + n, rect[
 const onOverworld = () => !(gameState.world && gameState.world.isInterior);
 
 export const HUNTS = {
-    // ("Knock, Knock", shackled_madmen, counts any three madmen killed, not the patrols: no hunt)
     // (a legionary walks a round of 6 cells about his home: one may be met just outside the walls, through the gate)
     desert_fort: { quest: 'stranger_fort', down: 'patrol_down', holdGround: true, on: (ctx) => isPatrol(ctx.objectId) && onOverworld() && inRect(grown(fortRect, 6), ctx.col, ctx.row) },
     outpost: { quest: 'storm_outpost', down: 'outpost_garrison_down', on: (ctx) => siegeGarrisonAt(ctx) },

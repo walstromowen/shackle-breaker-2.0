@@ -61,7 +61,7 @@ test('both traders open a shop with their act stock', () => {
 
 test('the shopkeeper is met as the act he is in: frightened, fraying, unravelling, mad; and speaking to him frightens him', () => {
     const keep = gameState.milestones, quests = gameState.quests;
-    gameState.quests = { active: {}, completed: ['shackled1', 'shackled_madmen'], trackedIds: [] };   // (his madmen dead: his shop is open)
+    gameState.quests = { active: {}, completed: ['shackled1', 'shopkeepers_brother'], trackedIds: [] };   // (he has his tonics: his shop is open)
     const enc = encounterDefinitions.crazed_shopkeeper;
     try {
         const order = Object.keys(ACT_DEFINITIONS).map(Number).sort((a, b) => a - b);

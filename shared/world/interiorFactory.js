@@ -26,19 +26,27 @@ const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerat
                            (WorldManager.noticeMentorasCamp); Mentoras, Codey and, unless he was killed, Nikoli (story/heroes.js)
      amputatorGraveyard    Senior Surgeon Osric's seat: the cell he sits on, in the first small graveyard the player comes near in act 1 ("col,row", WorldManager)
      amputatorQuarry       where Surgeon Garrick is, picked when Osric's quest starts ("col,row", WorldManager.pickAmputatorQuarry)
+     neighborHouse1, neighborHouse2   the houses of the other two neighbours ("Our Neighbors"): interior ids of the two houses nearest the workshop that are not
+                           the shopkeeper's (WorldManager.noticeNeighbors); who is in them: neighborsIn
      strangerGrave         the old gravestone the Stranger buried his stone under, picked once his quest is given ("col,row", WorldManager.noticeStrangerGrave)
      strangerAltarCave     the cave with an altar the Stranger marks on the map after the Arc Knight and waits outside, at its mouth, until Darius is
                            handed in: the nearest plains cave whose altar fits (an interior id: its mouth's anchor cell "col_row", WorldManager.noticeStrangerAltar)
      kagerouBones          Kagerou's seat: the cell before the first great skeleton of the desert the player comes near ("col,row", WorldManager.noticeKagerouBones)
      codeyCave             the sand cave Codey's tracks lead to from the desert fort's gate, where a strip of his cape lies ("Tracks in the Sand": the
                            nearest desert cave mouth to the gate that can be walked to; an interior id, its mouth's anchor "col_row", WorldManager.noticeCodeyTracks) */
-export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch'];
+export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2'];
 
 /* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
 export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW']);
 
 // the story's flags belong to the world being played (story/worldStory.js): ActSystem routes them there
 const hasMilestone = (id) => ActSystem.hasMilestone(id);
+
+/* "Our Neighbors": who is in each of the two houses, and the milestone of having dealt with them (story/encounters/neighbors.js) */
+export const NEIGHBORS = [
+    { home: 'neighborHouse1', npc: 'NEIGHBOR_MADMAN', met: 'neighbor_one_met' },
+    { home: 'neighborHouse2', npc: 'NEIGHBOR_ADDICT', met: 'neighbor_two_met' }
+];
 
 export class InteriorFactory {
     /** Called with the interior id when this browser picks the Hooded Stranger's workshop (multiplayerSession sends it to the host). */
@@ -108,6 +116,13 @@ export class InteriorFactory {
             && !(Array.isArray(q.completed) && q.completed.includes('shackled8'));
     }
 
+    /** The neighbours who are in the house `interiorId` now (map object ids): while the visit to them is on (shackled1), until each has been dealt with. */
+    static neighborsIn(interiorId) {
+        const w = gameState.world, q = gameState.quests;
+        if (!w || !interiorId || !(q && q.active && q.active.shackled1)) return [];
+        return NEIGHBORS.filter((n) => w[n.home] === interiorId && !hasMilestone(n.met)).map((n) => n.npc);
+    }
+
     /** Whether there is anything to do at the altar for this player: only while the quest for Darius is on (from the scene after the Arc Knight,
      *  stranger_to_altar, until he is dead). At any other time it is a thing to look at. */
     static altarQuest() { return hasMilestone('stranger_to_altar') && !hasMilestone('darius_slain'); }
@@ -148,6 +163,10 @@ export class InteriorFactory {
             if (resident === 'HOODED_STRANGER_NPC' && gameState.quests && gameState.quests.active && gameState.quests.active.shackled_stranger)
                 config = { ...config, intruders: ['FORGE_MADMAN', 'FORGE_MADMAN_2'] };
         }
+
+        // "Our Neighbors": whoever is left in this house (the furnishing is the same with them or without)
+        const neighbors = config.generatorType === 'HOUSE' ? InteriorFactory.neighborsIn(interiorId) : [];
+        if (neighbors.length) config = { ...config, neighbors };
 
         // Jaeger waits in the hoard of the first catacombs entered, for each player until they have met him (milestone jaeger_met)
         if (type === 'CATACOMBS' && interiorId) {   // (the catacombs themselves: not the sand castle's dungeon, which is built the same way)

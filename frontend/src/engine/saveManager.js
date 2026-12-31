@@ -363,6 +363,7 @@ export const SaveManager = {
                 strangerSnowHome: world.strangerSnowHome || null,       // (old saves: the snowy house act 3 used before Mentoras's camp)
                 amputatorGraveyard: world.amputatorGraveyard || null,   // Senior Surgeon Osric's seat among the graves, "col,row" (WorldManager)
                 amputatorQuarry: world.amputatorQuarry || null,         // where Surgeon Garrick is (WorldManager.pickAmputatorQuarry)
+                neighborHouse1: world.neighborHouse1 || null, neighborHouse2: world.neighborHouse2 || null,   // the houses of the hooded man's other neighbours (WorldManager.noticeNeighbors)
                 strangerGrave: world.strangerGrave || null,             // where the Stranger buried his stone (WorldManager.noticeStrangerGrave)
                 strangerGraveDecoys: clone(world.strangerGraveDecoys || null),   // the two other old graves marked with it, not dug yet
                 strangerAltarCave: world.strangerAltarCave || null,     // the cave whose altar he waits beside (WorldManager.noticeStrangerAltar)
@@ -508,6 +509,7 @@ export const SaveManager = {
             strangerSnowHome: data.world.strangerSnowHome || null,
             amputatorGraveyard: data.world.amputatorGraveyard || null,
             amputatorQuarry: data.world.amputatorQuarry || null,
+            neighborHouse1: data.world.neighborHouse1 || null, neighborHouse2: data.world.neighborHouse2 || null,
             strangerGrave: data.world.strangerGrave || null,
             strangerGraveDecoys: data.world.strangerGraveDecoys || null,
             strangerAltarCave: data.world.strangerAltarCave || null,

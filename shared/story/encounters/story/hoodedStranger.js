@@ -31,12 +31,11 @@
    tells the player his name, Mentoras (from then on he is shown as Mentoras), and codey_back_5 sends the player to his camp outside a
    Panzerian outpost (act 3, from the Kraken's death: WorldManager.noticeMentorasCamp); after_codey .. after_codey_3 afterwards, there.
    A visit before the step is done can be one stage; a hand-in as long as the story needs. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
-   The chain, in order: shackled_stranger (and the chest piece), shackled1 (the shopkeeper next door), shackled_madmen (his three madmen, handed in to
-   him), shackled_return (back to the hooded man), shackled3 (two magic addicts), shackled7 (his stone and
+   The chain, in order: shackled_stranger (and the chest piece), shackled1 (his three neighbours), shackled_return (back to the hooded man), shackled3 (two magic addicts), shackled7 (his stone and
    the legionary), shackled_knight (the Arc Knight at his gate), shackled_altar (find him beside the altar he marks), shackled8 (Darius),
    shackled_sands (meet him in the sands); the journal always holds one of them, and nothing is ever collected from it
    (backend/test/mainquest.test.js) (questDefinitions.js: every step is handed in to him, turnIn: "HOODED_STRANGER", or finishes by itself,
-   autoComplete: the visit next door, the magic addicts and Darius; but for the shopkeeper's own, shackled_madmen).
+   autoComplete: the neighbours, the magic addicts and Darius).
    The magic addicts are not handed in to him: finished, their ravings start shackled7, his stone, buried under one of three old
    gravestones marked on the map (world.strangerGrave, world.strangerGraveDecoys; the graves' own choice, story/encounters/oldGravestone.js).
    Dug up, the player brings it back to him (turnin_shackled7: the first he hears of it, and he knows it at once). That hand-in rouses the King's Arc Knight at his gate
@@ -74,7 +73,7 @@ import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
 import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 import { ARMOR_MATERIALS } from '../../../items/craftingRecipeDefinitions.js';
 
-const CHAIN = ['shackled_stranger', 'shackled1', 'shackled_madmen', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
+const CHAIN = ['shackled_stranger', 'shackled1', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
 const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between his stone and Darius: the knight at his gate, and finding him at the altar
 const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
 const DESERT = ['stranger_fort', 'codey_cape', 'codey1', 'codey3'];   // act 2: the fort he waits in cleared, then the search for Codey
@@ -100,8 +99,7 @@ function opening() {
         // a step not handed in to him (the magic addicts: collected in the journal) only ever gets the reminder
         // (the knight's and the altar's steps: a save already further on, from before these steps existed, goes straight past them)
         if (BRIDGES.includes(id) && !active(id) && CHAIN.slice(CHAIN.indexOf(id) + 1).some(x => active(x) || done(x))) continue;
-        // the shopkeeper's madmen (his to give and to be told of), then back here, where the player is looked over: neither is ever offered (a save from before them is past them)
-        if (id === 'shackled_madmen') { if (active(id)) return 'waiting_shackled1'; continue; }
+        // back from the neighbours, where the player is looked over: never offered (a save from before it is past it)
         if (id === 'shackled_return') { if (active(id)) return 'turnin_shackled_return'; continue; }
         // the knight at the gate: until he is dead, only "he is still out there" (which gives the step to an old save that never had it)
         if (id === 'shackled_knight') { if (hasMilestone('arc_knight_slain')) continue; return 'knight_waits'; }
@@ -305,8 +303,9 @@ export const hoodedStranger = {
         offer_shackled1_2: stage("\"You may have escaped the line, Shackle Breaker,\" [almost mockingly] \"but what does that mean exactly?\"", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
             ...GARB.map(questId => ({ type: "COMPLETE_QUEST", payload: { questId } })),
             { type: "ADVANCE_STAGE", payload: { stageId: "offer_shackled1_3" } }] }] }]),
-        offer_shackled1_3: stage("\"We are not the first, you and I.\" [pause] \"The shopkeeper next door knows our neighbors better than he would like. Pay him a visit.\"", next("give_shackled1")),
-        give_shackled1: give("shackled1", "\"And whatever he asks of you,\" [pause] \"make it quick.\""),
+        offer_shackled1_3: stage("\"We are not the first, you and I.\"", next("offer_shackled1_4")),
+        offer_shackled1_4: stage("\"Perhaps it's time to acquaint you with our neighbors.\"", next("give_shackled1")),
+        give_shackled1: give("shackled1", "\"And when you meet them,\" [pause] \"make it quick.\""),
         ...waiting('shackled1', "\"I'm not quite fond of the neighbors, though I must admit they seem overly fond of me.\""),
         turnin_shackled_return: turnIn("shackled_return", "He looks at your wrists, then at your face. Longer, this time.", "lore_shackled1", { force: true, scene: { hold: 2.6, auto: true }, play: [[0, "stranger", "look", "hero"], [0.6, "stranger", "mark", "..."], [1.4, "stranger", "walk", "hero"]] }),
         lore_shackled1: stage("\"...You are still yourself. Most are not, by now.\"", next("lore_shackled1_2")),

@@ -32,10 +32,10 @@ test('he is one NPC with his own sheet and picture, met by the party together', 
     }
 });
 
-test('every step of the questline is handed in to him but the shopkeeper\'s, the magic addicts and Darius, which finish by themselves and start the next; a new game starts by finding him', () => {
-    const SELF = { shackled1: ['shackled_madmen'], shackled3: ['shackled7'], shackled8: ['shackled_sands'] };   // finish by themselves (autoComplete), and give the next step at once
-    assert.deepEqual([Q.shackled_madmen.turnIn, Q.shackled_madmen.rewards.quests], ['CRAZED_SHOPKEEPER', ['shackled_return']], 'the shopkeeper\'s own: handed in to him, and then back here');
-    for (const id of STRANGER_CHAIN.filter(x => x !== 'shackled_madmen')) {
+test('every step of the questline is handed in to him but the neighbours, the magic addicts and Darius, which finish by themselves and start the next; a new game starts by finding him', () => {
+    const SELF = { shackled1: ['shackled_return'], shackled3: ['shackled7'], shackled8: ['shackled_sands'] };   // finish by themselves (autoComplete), and give the next step at once
+    assert.deepEqual([Q.shopkeepers_brother.turnIn, Q.shopkeepers_brother.rewards.quests], ['CRAZED_SHOPKEEPER', undefined], 'the shopkeeper\'s own: handed in to him, beside the line');
+    for (const id of STRANGER_CHAIN) {
         if (SELF[id]) {
             assert.ok(!Q[id].turnIn && Q[id].autoComplete, `${id}: finishes by itself, nothing to collect in the journal`);
             assert.deepEqual(Q[id].rewards.quests, SELF[id], `${id} starts the next step`);
@@ -77,8 +77,8 @@ test('what he opens with follows the quests: first meeting, a reminder, a hand-i
     gameState.quests = { active: {}, completed: STRANGER_CHAIN.filter(x => x !== 'shackled_sands'), trackedIds: [] };
     assert.equal(E.initialStage(), 'after_darius');
     // every stage an opening can name exists
-    for (const k of ['waiting_shackled1', 'turnin_shackled_return', 'lore_shackled1', 'give_shackled1']) assert.ok(E.stages[k], k);   // (next door, his madmen, and back)
-    for (const id of STRANGER_CHAIN.slice(1).filter(x => !BRIDGES.includes(x) && !['shackled_sands', 'shackled1', 'shackled_madmen', 'shackled_return'].includes(x))) {
+    for (const k of ['waiting_shackled1', 'turnin_shackled_return', 'lore_shackled1', 'give_shackled1']) assert.ok(E.stages[k], k);   // (the neighbours, and back)
+    for (const id of STRANGER_CHAIN.slice(1).filter(x => !BRIDGES.includes(x) && !['shackled_sands', 'shackled1', 'shackled_return'].includes(x))) {
         // (Darius is handed in in the desert and goes straight on into the search for Codey: no lore of its own)
         const kinds = ['waiting', ...(Q[id].turnIn ? ['turnin', ...(id === 'shackled8' ? [] : ['lore'])] : []), ...(id === 'shackled7' ? [] : ['give'])];   // he never gives the stone
         for (const k of kinds) assert.ok(E.stages[`${k}_${id}`], `${k}_${id}`);
@@ -112,12 +112,12 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     quiet(() => EncounterLogic.resolveResults(results('offer_shackled1_2'), model, null));
     assert.ok(gameState.quests.completed.includes('stranger_garb_iron'), 'its quest handed in as he greets you');
     const nextOf0 = (id) => E.stages[id].decisions[0].outcomes[0].results.find(x => x.type === 'ADVANCE_STAGE')?.payload.stageId;
-    assert.equal(nextOf0(nextOf0(nextOf0('offer_shackled1'))), 'give_shackled1');
+    assert.equal(nextOf0(nextOf0(nextOf0(nextOf0('offer_shackled1')))), 'give_shackled1');
     quiet(() => EncounterLogic.resolveResults(results('give_shackled1'), model, null));
     assert.ok(gameState.quests.active.shackled1, 'he gave the first step');
-    assert.deepEqual(Q.shackled1.objectives.map(o => [o.type, o.targetId, o.amount || 1]), [['milestone', 'shopkeeper_asked', 1]], 'to visit the shopkeeper next door, no more');
-    assert.deepEqual([Q.shackled1.autoComplete, Q.shackled1.rewards.quests, Q.shackled_madmen.rewards.quests], [true, ['shackled_madmen'], ['shackled_return']], 'his madmen are his own quest, and then back to the Stranger');
-    delete gameState.quests.active.shackled1; gameState.quests.completed.push('shackled1', 'shackled_madmen'); QuestModel.startQuest(gameState, 'shackled_return');
+    assert.deepEqual(Q.shackled1.objectives.map(o => [o.type, o.targetIds, o.amount || 1]), [['milestone', ['shopkeeper_asked', 'neighbor_one_met', 'neighbor_two_met'], 3]], 'to meet the three neighbours, no more');
+    assert.deepEqual([Q.shackled1.autoComplete, Q.shackled1.rewards.quests], [true, ['shackled_return']], 'and then back to the Stranger');
+    delete gameState.quests.active.shackled1; gameState.quests.completed.push('shackled1'); QuestModel.startQuest(gameState, 'shackled_return');
 
     const r = quiet(() => EncounterLogic.resolveResults(results('turnin_shackled_return'), model, null));
     assert.ok(gameState.quests.completed.includes('shackled_return'), 'coming back is all it asks');
@@ -209,7 +209,7 @@ test('in multiplayer there is still only one: the host\'s world decides, and a j
 });
 
 test('every hand-in tells a new piece of the story before the next step', () => {
-    const handedIn = STRANGER_CHAIN.slice(1).filter(id => Q[id].turnIn && id !== 'shackled_sands' && !BRIDGES.includes(id) && id !== 'shackled_madmen');   // (his madmen: the shopkeeper's. The knight and the altar: handed in by the scenes there)   // (Darius: handed in in the desert, straight on into Codey's search)
+    const handedIn = STRANGER_CHAIN.slice(1).filter(id => Q[id].turnIn && id !== 'shackled_sands' && !BRIDGES.includes(id));   // (the knight and the altar: handed in by the scenes there)   // (Darius: handed in in the desert, straight on into Codey's search)
     const darius = E.stages.turnin_shackled8.decisions[0].outcomes[0].results;
     assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled8' && x.payload.force), 'Darius, for a save from before it finished by itself');
     assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled_sands' && x.payload.force), 'met in the sands: the step handed in');

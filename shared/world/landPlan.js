@@ -917,6 +917,19 @@ export class LandPlan {
         }
         return s.camps;
     }
+    /** The carriage come to grief at the crossroads of a square of the plan (_wreck): the cell it is anchored on, [col, row], or null where there is none.
+     *  In steps: the ground it stands on may have to be worked out first. */
+    *wreckSteps(gx, gy) {
+        const n = this.node(gx, gy);
+        if (n.biome !== 'PLAINS' || n.hold || !CAMPS.CROSSED.includes(n.kind) || !this._ways3(n) || this._h(n.x, n.y, 740) >= CAMPS.WRECK) return null;   // (most squares are ruled out by that alone)
+        const sx = Math.floor(n.x / SHEET), sy = Math.floor(n.y / SHEET);
+        yield;
+        if (!this._sheets.has(sx * 65536 + sy)) yield* this._sheetSteps(sx, sy);
+        const s = this._sheet(sx, sy);
+        this._campsOf(s);
+        const at = s.stood.find((o) => o.kind === 'WRECK' && o.at.x === n.x && o.at.y === n.y);
+        return at ? [at.x, at.y] : null;
+    }
     /* the stretches of a route as places a camp can stand at: the points beside its path, about each of CAMPS.WAYS */
     _wayside(e) {
         if (e.wayside) return e.wayside;

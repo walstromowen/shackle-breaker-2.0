@@ -7,6 +7,7 @@ import { events } from '../core/eventBus.js';
 import { gameState } from '../core/gameState.js';
 import { QuestModel } from './questModel.js';
 import { QuestDefinitions } from './questDefinitions.js';
+import { ActSystem } from './actSystem.js';
 import { campSettled, has as storyHas } from './heroes.js';
 
 let initialised = false;
@@ -35,18 +36,16 @@ export function retireQuests(state) {
     // the magic addicts (shackled3) now start the search for the stone themselves: a save that handed them in to the Stranger before, and was not
     // given the stone yet, starts it
     if (quests.completed.includes('shackled3') && !quests.active.shackled7 && !quests.completed.includes('shackled7')) QuestModel.startQuest(state, 'shackled7');
-    // "Our Neighbors" (shackled1) was once the madmen as well, at first any three of them: they are a step of their own now, the shopkeeper's (shackled_madmen). A save
-    // in the middle of them goes on there, with those already down
-    const n = quests.active.shackled1, kills = n && n.progress && n.progress.obj_kill_madmen_part_1;
-    if (kills !== undefined && kills !== null) {
-        delete n.progress.obj_kill_madmen_part_1;
-        if (n.progress.obj_shopkeeper || (n.progress.obj_shopkeeper === undefined && kills >= 3)) {
-            n.progress.obj_shopkeeper = 1;
-            QuestModel.completeQuest(state, 'shackled1');
-            const m = quests.active.shackled_madmen;
-            if (m) m.progress.obj_shop_madmen = Math.min(3, kills);
-        }
-    }
+    // "Our Neighbors" (shackled1) was once the shopkeeper alone (and before that three madmen as well), and what he asked for was three madmen dead ("Knock, Knock",
+    // shackled_madmen): it is his brother now (shopkeepers_brother), and the hooded man is gone back to beside it
+    const was = quests.completed.includes('shackled_madmen') ? 'done' : quests.active.shackled_madmen ? 'on' : null;
+    delete quests.active.shackled_madmen;
+    quests.completed = quests.completed.filter((id) => id !== 'shackled_madmen');
+    quests.trackedIds = quests.trackedIds.filter((id) => id !== 'shackled_madmen');
+    if (was === 'done' && !quests.completed.includes('shopkeepers_brother')) quests.completed.push('shopkeepers_brother');
+    if (was === 'on') for (const id of ['shopkeepers_brother', 'shackled_return']) if (!quests.active[id] && !quests.completed.includes(id)) QuestModel.startQuest(state, id);
+    const n = quests.active.shackled1;
+    if (n && n.progress && n.progress.obj_neighbors === undefined) n.progress = { obj_neighbors: QuestDefinitions.shackled1.objectives[0].targetIds.filter((id) => ActSystem.hasMilestone(id)).length };
     // act III's council: a save whose camp story was already over before the council existed (the reunion, the brothers or Mentoras freed) is given it
     const known = (id) => !!quests.active[id] || quests.completed.includes(id);
     if (state === gameState && campSettled() && !storyHas('council_held') && !known('heroes_council')) {

@@ -109,6 +109,7 @@ export function resetWorldForNewGame() {
     w.strangerSnowHome = null;     // (old saves: the snowy house act 3 used before Mentoras's camp)
     w.amputatorGraveyard = null;   // nor has Senior Surgeon Osric sat down among the graves (the Amputators)
     w.amputatorQuarry = null;      // nor has Surgeon Garrick been found
+    w.neighborHouse1 = null; w.neighborHouse2 = null;   // nor which houses the hooded man's other neighbours are in
     w.strangerGrave = null;        // nor where the Stranger buried his stone
     w.strangerGraveDecoys = null;  // nor the two other old graves marked with it
     w.strangerAltarCave = null;    // nor the cave with the altar he sends you to after the Arc Knight

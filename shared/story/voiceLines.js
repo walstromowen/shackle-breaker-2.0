@@ -122,7 +122,7 @@ export function shownText(text) {
     const out = raw
         .replace(/\(\(\s*([\s\S]*?)\s*\)\)/g, '$1')
         .replace(CUE, ' ')
-        .split('\n').map(l => l.replace(/[ \t]+/g, ' ').replace(/ ([,.!?;:])/g, '$1').trim()).join('\n')
+        .split('\n').map(l => l.replace(/[ \t]+/g, ' ').replace(/ ([,.!?;:])/g, '$1').replace(/(^|\s)" (?=\S)/g, '$1"').trim()).join('\n')
         .replace(/^\n+|\n+$/g, '');
     return out || (raw.trim() ? '...' : '');
 }

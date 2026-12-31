@@ -5,6 +5,7 @@ import { QuestModel } from '../story/questModel.js';
 import { objectiveText, returnText, nextObjective } from '../story/questWords.js';
 import { movedNorth } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
+import { NEIGHBORS } from './interiorFactory.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
  * a place (the magic addicts, sand stalkers and miragewrights are met anywhere). Each is shown as a golden diamond, for this player alone: on the world map
@@ -57,8 +58,39 @@ function doorIn(wm, at, re, within = 60) {
 
 /* the hooded man's workshop, or while he has none (the first workshop walked into is his) the nearest village */
 const workshop = (wm) => cell(gameState.world.strangerHome) || doorIn(wm, townOf(wm, 'PLAINS', me()), /^WORKSHOP_DOOR/);
-/* the shopkeeper next door to it ("Our Neighbors") */
-const neighbors = (wm) => doorIn(wm, workshop(wm), /^SHOPKEEPER_HOUSE_DOOR$/, 90);
+/* the shopkeeper next door to it ("Our Neighbors"), and the doors of all three of the neighbours who have not been met yet */
+let shopDoor = null;   // { key: the world and the workshop, at: his door, once seen }: from far off it is still his door that is meant, not the workshop's
+const shopkeeper = (wm) => {
+    const home = workshop(wm), at = doorIn(wm, home, /^SHOPKEEPER_HOUSE_DOOR$/, 90), key = `${gameState.seed}:${home}`;
+    if (at !== home) shopDoor = { key, at };
+    return at === home && shopDoor && shopDoor.key === key ? shopDoor.at : at;
+};
+const neighbors = (wm) => {
+    const doors = [has('shopkeeper_asked') ? null : shopkeeper(wm), ...NEIGHBORS.map((n) => (has(n.met) ? null : cell(gameState.world[n.home])))].filter(Boolean);
+    return doors.length ? doors : [workshop(wm)].filter(Boolean);
+};
+/* the carriage the shopkeeper's brother drove: the nearest to the workshop that nobody has emptied yet. Looked for square by square of the plan, a few milliseconds
+   each time it is asked for (null until there is one), from the moment the neighbours are to be met, so that it is known when he asks; kept for the session. */
+let hunt = null;   // { key: the world and the workshop, found: [[col, row, ring] ...], ring: the one looked through now, steps }
+function* wreckSearch(land, from, h) {
+    const gx = Math.floor(from[0] / LAND.CELL), gy = Math.floor(from[1] / LAND.CELL);
+    for (h.ring = 0; h.ring <= 14; h.ring++) for (let k = h.ring, y = -k; y <= k; y++) for (let x = -k; x <= k; x += Math.abs(y) === k || !k ? 1 : 2 * k) {
+        const at = yield* land.wreckSteps(gx + x, gy + y);
+        if (at) h.found.push([...at, k]);
+        yield;
+    }
+}
+const carriage = (wm) => {
+    const land = wm.terrain && wm.terrain.land, from = land && land.wreckSteps && cell(gameState.world.strangerHome);
+    if (!from) return null;
+    const key = `${gameState.seed}:${from}`, changes = gameState.world.changes || {};
+    if (!hunt || hunt.key !== key) { hunt = { key, found: [], ring: 0 }; hunt.steps = wreckSearch(land, from, hunt); }
+    const h = hunt, there = () => h.found.filter(([c, r]) => { const v = changes[`${c},${r}`]; return v === undefined || v === 'RUINED_CARRIAGE'; });
+    // (the ring after the first one's is looked through too: it may hold a nearer one)
+    for (const t0 = performance.now(); h.steps && !there().some((w) => h.ring > w[2] + 1) && performance.now() - t0 < 8;) if (h.steps.next().done) h.steps = null;
+    const at = nearest(from, there());
+    return at && [at[0], at[1]];
+};
 const altarCave = () => mouth(gameState.world.strangerAltarCave);
 const fort = (wm) => cell(gameState.world.strangerDesertHome) || doorIn(wm, townOf(wm, 'DESERT', altarCave() || me()), /^FORT_CRAFT_TENT_DOOR/);
 const camp = () => cell(gameState.world.mentorasCamp);
@@ -81,7 +113,6 @@ const PLACES = {
     stranger_garb_cloth: workshop,
     stranger_garb_leather: workshop,
     shackled1: neighbors,
-    shackled_madmen: null,   // (any madmen, anywhere; then back to him, whom it is handed in to)
     shackled_return: workshop,
     shackled3: null,
     shackled7: [graves, 'obj_dig_stone'],
@@ -107,6 +138,7 @@ export const MAIN_LINE = Object.keys(PLACES);
 /* The side quests that send the player somewhere: `at`, where what they ask for is; `back`, whom they are handed in to. */
 const osric = () => cell(gameState.world.amputatorGraveyard), kagerou = () => cell(gameState.world.kagerouBones), nikoli = () => cell(gameState.world.nikoliCampfire);
 const SIDE = {
+    shopkeepers_brother: { at: carriage, back: shopkeeper },   // (the carriage he drove; then back to his brother)
     amputators_trial: { at: () => cell(gameState.world.amputatorQuarry), back: osric },
     panzerian_war_beast: { back: nikoli },   // (its tracks are come upon anywhere in the high snow)
     kagerou_stalkers: { back: kagerou },
@@ -114,18 +146,33 @@ const SIDE = {
 };
 export const SIDE_LINE = Object.keys(SIDE);
 
-/** [{ questId, name (the quest's), label (the words of what it asks for next), col, row }]; none inside a house or a cave: the places are the overworld's. */
+/* Inside a house: whoever in it a quest under way is about ("Our Neighbors": the neighbour who lives there; the shopkeeper, when his brother has been found) */
+function indoorTargets(wm, active) {
+    const who = [], out = [], at = (id) => { for (const o of (wm.objects && wm.objects.values()) || []) if (o && o.id === id) return o; return null; };
+    if (active.shackled1) who.push(...NEIGHBORS.filter((n) => !has(n.met)).map((n) => ['shackled1', n.npc]), ...(has('shopkeeper_asked') ? [] : [['shackled1', 'CRAZED_SHOPKEEPER_NPC']]));
+    if (active.shopkeepers_brother && QuestModel.checkCompletion(gameState, 'shopkeepers_brother')) who.push(['shopkeepers_brother', 'CRAZED_SHOPKEEPER_NPC']);
+    for (const [questId, id] of who) {
+        const o = at(id), def = QuestDefinitions[questId], next = nextObjective(def, active[questId].progress);
+        if (o) out.push({ questId, name: def.name, label: next ? objectiveText(next) : returnText(def), col: o.col, row: o.row });
+    }
+    return out;
+}
+
+/** [{ questId, name (the quest's), label (the words of what it asks for next), col, row }]: a quest with several places to go to (the neighbours) has one for each.
+ *  Inside a house or a cave: only who in it is asked for (indoorTargets), the places are the overworld's. */
 export function questTargets(worldManager) {
     const active = gameState.quests && gameState.quests.active, out = [];
-    if (!active || !worldManager || gameState.world.isInterior) return out;
+    if (!active || !worldManager) return out;
+    if (gameState.world.isInterior) return indoorTargets(worldManager, active);
+    if (active.shackled1) carriage(worldManager);   // (looked for ahead of time)
     for (const id of [...MAIN_LINE].reverse().concat(SIDE_LINE)) {
         const def = active[id] && QuestDefinitions[id];
         if (!def) continue;
         const back = def.turnIn && QuestModel.checkCompletion(gameState, id), side = SIDE[id], [place, only] = side ? [side.at] : [PLACES[id]].flat();
-        const go = back ? (side ? side.back : def.turnIn === 'CRAZED_SHOPKEEPER' ? neighbors : stranger) : place, at = go && go(worldManager);
-        if (!at || out.some((t) => t.col === at[0] && t.row === at[1])) continue;
+        const go = back ? (side ? side.back : stranger) : place, spot = go && go(worldManager);
         const next = def.objectives.find((o) => o.id === only) || nextObjective(def, active[id].progress);
-        out.push({ questId: id, name: def.name, label: back || !next ? returnText(def) : objectiveText(next), col: at[0], row: at[1] });
+        for (const at of !spot ? [] : Array.isArray(spot[0]) ? spot : [spot]) if (!out.some((t) => t.col === at[0] && t.row === at[1]))
+            out.push({ questId: id, name: def.name, label: back || !next ? returnText(def) : objectiveText(next), col: at[0], row: at[1] });
     }
     return out;
 }

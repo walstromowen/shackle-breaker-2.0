@@ -39,11 +39,16 @@ test('the marker leads to a village, then to the workshop, the cave, a desert fo
     w.strangerHome = '120_-40';
     assert.deepEqual([questTarget(wm).col, questTarget(wm).row], [120, -40], 'his own workshop, once he has one');
     on('shackled1');
-    assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Visit the neighbors', 120]);
-    on('shackled_madmen');
-    assert.equal(questTarget(wm), null, 'any madmen, anywhere: no marker');
-    gameState.quests.active.shackled_madmen.progress = Object.fromEntries(QuestDefinitions.shackled_madmen.objectives.map((o) => [o.id, o.amount || 1]));
-    assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Return to the Crazed Shopkeeper', 120], 'to him, next door');
+    assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Meet the neighbors', 120]);
+    // the three houses, each until whoever is in it has been met; and in the house, whoever is in it
+    const at = () => questTargets(wm).map((t) => [t.label, t.col, t.row]), MEET = 'Meet the neighbors';
+    w.neighborHouse1 = '130_-30'; w.neighborHouse2 = '110_-20';
+    assert.deepEqual(at(), [[MEET, 120, -40], [MEET, 130, -30], [MEET, 110, -20]]);
+    gameState.milestones = ['shopkeeper_asked', 'neighbor_two_met']; assert.deepEqual(at(), [[MEET, 130, -30]]);
+    const kept = wm.objects, inside = (id) => { w.isInterior = true; wm.objects = new Map([['a', { id: 'BARREL', col: 1, row: 1 }], ['b', { id, col: 2, row: -5 }]]); const t = at(); wm.objects = kept; w.isInterior = false; return t; };
+    assert.deepEqual(inside('NEIGHBOR_MADMAN'), [[MEET, 2, -5]]); assert.deepEqual(inside('CRAZED_SHOPKEEPER_NPC'), [], 'he has been met'); assert.deepEqual(inside('CHAIR'), []);
+    gameState.milestones = []; assert.deepEqual(inside('CRAZED_SHOPKEEPER_NPC'), [[MEET, 2, -5]]);
+    w.neighborHouse1 = w.neighborHouse2 = null;
     on('shackled_return');
     assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Go back to the hooded man', 120]);
     w.strangerAltarCave = '200_60'; on('shackled8');
@@ -60,7 +65,7 @@ test('the marker leads to a village, then to the workshop, the cave, a desert fo
     quiet(() => QuestModel.startQuest(gameState, 'shackled_sands'));
     assert.equal(questTarget(wm).questId, 'mentoras_camp');
     w.isInterior = true;
-    assert.equal(questTarget(wm), null, 'indoors there is no marker');
+    assert.equal(questTarget(wm), null, 'indoors there is no marker, but for whoever in the house is meant');
     w.isInterior = false;
 });
 
@@ -68,6 +73,16 @@ test('a side quest that leads somewhere has its marker too, beside the main stor
     const wm = world(777), w = gameState.world, m = wm.terrain.map.centre, start = (id) => quiet(() => QuestModel.startQuest(gameState, id));
     const seen = () => questTargets(wm).map((t) => [t.questId, t.label, t.col, t.row]);
     const done = (id) => { gameState.quests.active[id].progress = Object.fromEntries(QuestDefinitions[id].objectives.map((o) => [o.id, o.amount || 1])); };
+    // the shopkeeper's brother: the nearest carriage to the workshop (looked for a little at a time), the next one once that is emptied, and back to him
+    gameState.quests = { active: {}, completed: [], trackedIds: [] };
+    { const [c, r] = wm.terrain._naturalBiomeAt ? (() => { on('shackled_stranger'); const t = questTarget(wm); return [t.col, t.row]; })() : [0, 0];
+        w.strangerHome = `${c}_${r}`; gameState.quests = { active: {}, completed: [], trackedIds: [] }; start('shopkeepers_brother');
+        const search = () => { for (let i = 0; i < 3000; i++) { const s = seen(); if (s.length) return s[0]; } return null; };
+        const first = search(); assert.ok(first, 'there is one'); assert.equal(first[1], 'Find the brother\'s carriage'); assert.ok(Math.hypot(first[2] - c, first[3] - r) < 500);
+        quiet(() => wm.ensureChunkLoaded(first[2], first[3])); assert.equal(wm.getObject(first[2], first[3]).id, 'RUINED_CARRIAGE', 'and it stands there');
+        w.changes[`${first[2]},${first[3]}`] = 'RUINED_CARRIAGE_LOOTED'; const second = search(); assert.ok(second && (second[2] !== first[2] || second[3] !== first[3]), 'the next one');
+        done('shopkeepers_brother'); assert.deepEqual(seen()[0].slice(0, 2), ['shopkeepers_brother', 'Return to the Crazed Shopkeeper']);
+        gameState.quests = { active: {}, completed: [], trackedIds: [] }; }
     for (const id of SIDE_LINE) assert.ok(QuestDefinitions[id] && !MAIN_LINE.includes(id), id);
     Object.assign(w, { strangerHome: '120_-40', amputatorGraveyard: '10,20', amputatorQuarry: '60,80', nikoliCampfire: '5,-700', kagerouBones: `${m.x},${m.y + 1700}` });
     on('shackled_stranger'); start('amputators_trial'); start('bg_ranger_1');

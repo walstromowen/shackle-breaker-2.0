@@ -710,36 +710,41 @@ export class VillagePlanner {
         const isVertical = (slot) => { const d = slot.road.centres[slot.i].d; return d === 0 || d === 2; };
         const weightOn = (m, vertical) => (vertical ? (m.verticalWeight ?? m.weight ?? 1) : (m.horizontalWeight ?? m.weight ?? 1));
         /* 1. the buildings every village must have (the crafting stations): the first spot that fits, nearest the hub first, with some jitter */
-        for (let m = 0; m < mods.length; m++) {
-            const mod = mods[m];
-            if (!mod.required || mod.placed > 0) continue;
-            const order = slots.map((s) => ({ s, k: s.i + hash(s, 11 + m) * 14 })).sort((a, b) => a.k - b.k);
-            let tried = 0;
-            for (const { s } of order) {
-                if (total >= cfg.maxBuildings) break;
-                if (weightOn(mod, isVertical(s)) <= 0) continue;
-                if (place(s, mod)) break;
-                if (++tried % 4 === 0) yield;
+        const required = function* (which) {
+            for (let m = 0; m < mods.length; m++) {
+                const mod = mods[m];
+                if (!mod.required || mod.placed > 0 || !which(mod)) continue;
+                const order = slots.map((s) => ({ s, k: s.i + hash(s, 11 + m) * 14 })).sort((a, b) => a.k - b.k);
+                let tried = 0;
+                for (const { s } of order) {
+                    if (total >= cfg.maxBuildings) break;
+                    if (weightOn(mod, isVertical(s)) <= 0) continue;
+                    if (place(s, mod)) break;
+                    if (++tried % 4 === 0) yield;
+                }
+                yield;
             }
-            yield;
-        }
-        /* the shopkeeper's house, next door to the workshop: of the houses with a door to go in by, on the nearest spot to its door that has room for one,
-           on the same level before another (_planShopkeeper gives it to him) */
-        const [shop] = bp.shopkeeper && !plan.nextDoor ? this._doorsOf(plan, 'WORKSHOP_DOOR') : [];
+        };
+        const forge = (m) => /^ABANDONED_WORKSHOP/.test(m.prefab);
+        yield* required(forge);
+        /* the neighbours' houses, next door to the workshop ("Our Neighbors": the shopkeeper's, and two more): of the houses with a door to go in by, on the nearest
+           spots to its door that have room for one, on the same level before another (_planShopkeeper gives him the nearest) */
+        const NEIGHBORS = 3, [shop] = bp.shopkeeper && (plan.nextDoor || 0) < NEIGHBORS ? this._doorsOf(plan, 'WORKSHOP_DOOR') : [];
         if (shop) {
             const homes = mods.filter((m) => m.prefab !== 'ABANDONED_WORKSHOP' && hasDoor(m.prefab) && (m.max === undefined || m.placed < m.max));
             const elev = this.getElevation(shop[0], shop[1]);
             const near = slots.map((s) => { const at = s.road.centres[s.i]; return { s, k: Math.hypot(at.c - shop[0], at.r - shop[1]) + (this._roadElev(plan, s.road) === elev ? 0 : 20) }; })
-                .filter((o) => o.k < 60).sort((a, b) => a.k - b.k);
+                .filter((o) => o.k < 110).sort((a, b) => a.k - b.k);
             let tried = 0;
             for (const { s } of near) {
                 if (total >= cfg.maxBuildings) break;
                 const fits = homes.filter((m) => weightOn(m, isVertical(s)) > 0), first = Math.floor(hash(s, 17) * fits.length);
-                if (fits.some((_, n) => place(s, fits[(first + n) % fits.length]))) { plan.nextDoor = true; break; }
+                if (fits.some((_, n) => place(s, fits[(first + n) % fits.length]))) { plan.nextDoor = (plan.nextDoor || 0) + 1; if (plan.nextDoor === NEIGHBORS) break; }
                 if (++tried % 4 === 0) yield;
             }
             yield;
         }
+        yield* required((m) => !forge(m));
         /* 2. everything else, walking outwards from the hub. A spot takes the module it rolled; when that one does not fit (a wider yard against its neighbour, a junction) the
            next roll is tried, up to `tries` times, so a street fills up with no gaps */
         slots.sort((a, b) => a.i - b.i || hash(a, 3) - hash(b, 3));

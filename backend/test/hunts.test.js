@@ -25,20 +25,12 @@ const quests = (active = [], completed = []) => {
 const resultsOf = (enc, stage, i = 0) => { const d = enc.stages[stage].decisions[i]; return (d.outcomes || d.successOutcomes)[0].results; };
 const MADMAN = { col: 10, row: 10, objectId: 'MADMAN_NPC' };
 
-test('"Knock, Knock" counts any three madmen killed, in a fight or on their rounds; their fights are as any other (no hunt)', () => {
-    const [obj] = Q.shackled_madmen.objectives;
-    assert.deepEqual([obj.type, obj.targetId, obj.amount, obj.description, Q.shackled_madmen.turnIn], ['kill_enemy', 'MAD_MAN', 3, 'Kill three madmen', 'CRAZED_SHOPKEEPER']);
-    quiet(() => QuestSystem.init());
+test('a madman met on his rounds is no hunt: his fight is as any other', () => {
     gameState.milestones = [];
-    quests(['shackled_madmen']);
-    assert.equal(huntOf(MADMAN), null, 'no hunt: a madman\'s fight can be fled, and he goes from the map as ever');
+    quests(['shackled1', 'shopkeepers_brother']);
+    assert.equal(huntOf(MADMAN), null, 'his fight can be fled, and he goes from the map as ever');
     const charge = resultsOf(E.a_disturbing_sight, 'discovery');
     assert.equal(huntResults(charge, MADMAN), charge);
-    quiet(() => events.emit('ENEMY_KILLED', { enemyId: 'LEGIONARY', amount: 1 }));
-    quiet(() => events.emit('ENEMY_KILLED', { enemyId: 'MAD_MAN', amount: 2 }));
-    assert.equal(gameState.quests.active.shackled_madmen.progress.obj_shop_madmen, 2);
-    quiet(() => events.emit('ENEMY_KILLED', { enemyId: 'MAD_MAN', amount: 1 }));
-    assert.ok(QuestModel.checkCompletion(gameState, 'shackled_madmen'), 'three dead');
 });
 
 test('after the win: counted, and off the map', () => {

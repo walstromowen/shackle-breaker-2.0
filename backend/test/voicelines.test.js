@@ -31,6 +31,7 @@ test('an acting cue ("[weary chuckle]") is never on screen: it is handed to Elev
     assert.equal(shownText('He stops. [pause 2] [with haste] "Someone is at the gate."'), 'He stops. "Someone is at the gate."');
     assert.equal(shownText('"Ah yes," [sarcastically] "the king\'s rock."'), '"Ah yes," "the king\'s rock."');
     assert.equal(shownText('The door creaks. ((barely)) [pause] Nothing.'), 'The door creaks. barely Nothing.', '(( )) words shown without the marks');
+    assert.equal(shownText('"[whispering] My brother." [pause] "[pleased] The shop is open."'), '"My brother." "The shop is open."', 'no gap after an opening quote');
     assert.equal(shownText('[Deep breathing]'), '...', 'a screen that is only a cue');
     assert.equal(shownText('Plain words.\n\nMore.'), 'Plain words.\n\nMore.');
     // no voiced stage shows a bracket, and every cued line has its cues in the recording

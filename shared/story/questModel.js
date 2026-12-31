@@ -40,9 +40,10 @@ export const QuestModel = {
                             this.updateProgress(state, questId, obj.id, currentAmount);
                         }
                     } 
-                    // a milestone the story grants (a stone dug up: `{ type: 'milestone', targetId }`): done at once if it already has been
+                    // a milestone the story grants (a stone dug up: `{ type: 'milestone', targetId }`): done at once if it already has been;
+                    // `targetIds`, several of them: as far on as there are of them
                     else if (obj.type === 'milestone') {
-                        if (ActSystem.hasMilestone(obj.targetId)) this.updateProgress(state, questId, obj.id, obj.amount || 1);
+                        this._countMilestones(state, questId, obj);
                     }
                     // Retroactive check for party_level (allows auto-complete if already high enough level)
                     else if (obj.type === 'party_level') {
@@ -69,9 +70,15 @@ export const QuestModel = {
         for (const questId of Object.keys((state.quests && state.quests.active) || {})) {
             const def = QuestDefinitions[questId];
             for (const obj of (def && def.objectives) || []) {
-                if (obj.type === 'milestone' && obj.targetId === milestoneId) this.updateProgress(state, questId, obj.id, obj.amount || 1);
+                if (obj.type === 'milestone' && (obj.targetIds || [obj.targetId]).includes(milestoneId)) this._countMilestones(state, questId, obj, milestoneId);
             }
         }
+    },
+    /* An objective's progress, from the milestones there are (`granted`: the one granted just now): all of it for its one `targetId`, one for each of its `targetIds` */
+    _countMilestones(state, questId, obj, granted = null) {
+        const got = (obj.targetIds || [obj.targetId]).filter((id) => id === granted || ActSystem.hasMilestone(id)).length, quest = state.quests.active[questId];
+        const now = obj.targetIds ? got : got ? obj.amount || 1 : 0, had = (quest && quest.progress && quest.progress[obj.id]) || 0;
+        if (now > had) this.updateProgress(state, questId, obj.id, now - had);
     },
 
     updateProgress(state, questId, objectiveId, amountToAdd = 1) {

@@ -21,6 +21,8 @@
                       Or leave him in peace.
      the herd         hunt it down first (hunt), or fight it when the noise brings it: 2 to 4 shackled steeds. Win, and the wagon can be searched at
                       leisure (ruined_carriage_cleared: the purse or the crates, the strongbox, or the dead man's ring, no roll needed).
+     his brother      the shopkeeper's ("Never Late", shopkeepers_brother: crazedShopkeeper.js): while he is looked for he is in the first carriage searched for him, under the canvas
+                      with the tonics (brother); taking them leaves everything else aboard as it was.
    Every haul empties the carriage for good (REPLACE_OBJECT: RUINED_CARRIAGE_LOOTED): the purse 250 to 450 coin; the strongbox 350 coin, a Shmindolyn's
    Draught (eases corruption) and more; or two or three rolls of ruined_carriage_valuables (lootTableDefinitions.js); or the ring. The journal does not:
    the quest is a bonus on top of whatever the party takes.
@@ -83,8 +85,16 @@ const journal = {
     outcomes: toStage("journal")
 };
 
+/* the shopkeeper's brother, and his tonics: before anything else at a carriage, while he is looked for */
+const brother = {
+    text: "Look for the shopkeeper's brother.",
+    conditions: [{ type: "quest_active", id: "shopkeepers_brother" }, { type: "lacks_milestone", id: "brother_found" }],
+    outcomes: toStage("brother")
+};
+
 const stages = {
     discovery: stage("A covered wagon stands abandoned in the tall grass, its canvas stained and its team long gone. The traces hang empty, ending in links of black iron. Fresh hoofprints circle the wagon.", [
+        brother,
         {
             text: "[DEX] Search the wagon bed.",
             type: "skill_check", attribute: "dexterity", threshold: 12,
@@ -108,6 +118,12 @@ const stages = {
         { text: "Hunt down the herd before you search.", outcomes: toStage("hunt") },
         { text: "Leave it be.", outcomes: [{ weight: 100, results: [END] }] }
     ], { scene: { hold: 0.8 }, play: [[0, "camera", "on", "all"]] }),
+
+    // ---- the shopkeeper's brother ----
+    brother: stage("He is under the canvas, days dead, with the shopkeeper's face. His arms are locked round a crate of violet bottles. He used his own coat to keep them from breaking.", [{
+        text: "Take the tonics out of his arms.",
+        outcomes: [{ weight: 1, results: [{ type: "GIVE_ITEM", payload: { itemId: "magic_tonics", qty: 1 } }, { type: "GRANT_MILESTONE", payload: { id: "brother_found" } }, END] }]
+    }], { scene: { hold: 1.8 }, play: [[0, "hero", "walk", "wagon"], [0.9, "wagon", "glow", "150, 110, 255", 2.4], [1, "wagon", "sfx", "gemChime", 0.4], [1.2, "hero", "mark", "!"]] }),
 
     // ---- the dead man ----
     body: stage("He has been dead for days; the cold has kept him. His boots are good and his hands are soft. A ring glints on one swollen finger, sunk deep in the flesh.", [
@@ -148,6 +164,7 @@ const stages = {
 
     // ---- after the herd: the wagon at leisure (ruined_carriage_cleared) ----
     cleared: stage("The last of the steeds goes down in a tangle of chain. The plain is quiet. Nothing is left to hear you, and the wagon is yours to pick over at your leisure.", [
+        brother,
         { text: "Search the wagon bed.", outcomes: searchFinds },
         {
             text: "Take your time over the strongbox.",
