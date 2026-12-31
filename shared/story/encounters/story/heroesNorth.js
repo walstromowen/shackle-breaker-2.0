@@ -348,14 +348,14 @@ export const outpostTaken = {
     cast: {
         hatch: { find: ["HALLS_HATCH"], prop: "HALLS_HATCH", at: [4, 2] },
         tiger: { picture: { sheet: "sceneTiger", col: 0, row: 0, size: 96 }, at: [3, 0] },
-        nikoli: { sprite: "warlordHeroSprite", at: [-1, 1], out: true },
-        mentoras: { sprite: "hoodedStrangerSprite", at: [-1, -1], out: true },
+        nikoli: { sprite: "warlordHeroSprite", at: [-1, 1] },
+        mentoras: { sprite: "hoodedStrangerSprite", at: [-1, -1] },
         codey: { sprite: "nightbladeHeroSprite", at: ["hatch", 2, 0], out: true }
     },
     stages: {
-        taken: stormTold("", next("taken_n1"), { bgm: "none", scene: { hold: 3.6, auto: true }, play: [[0, "tiger", "shake", 0.8], [0.8, "tiger", "sink", 60, 0.8], [0.9, "tiger", "sfx", "bodyDrop", 1], [1, "camera", "jolt"], [1.4, "tiger", "gone"], [1.6, "nikoli", "come", [-6, 1], "hero"], [1.8, "mentoras", "come", [-6, -1], [-1, -1]]] }),
+        taken: stormTold("", next("taken_n1"), { bgm: "none", scene: { hold: 3.6, auto: true }, play: [[0, "tiger", "shake", 0.8], [0.8, "tiger", "sink", 60, 0.8], [0.9, "tiger", "sfx", "bodyDrop", 1], [1, "camera", "jolt"], [1.4, "tiger", "gone"], [2, "nikoli", "look", "hero"], [2.2, "hero", "look", "nikoli"]] }),
         taken_n1: nikoliSays("\"Is ours! Nikoli always want outpost.\"", next("taken_m1"), { play: [[0, "nikoli", "hop"]] }),
-        taken_m1: mentoras("[out of breath] \"...Good enough.\"", next("taken_2"), { play: [[0, "mentoras", "kneel"]] }),
+        taken_m1: mentoras("[out of breath] \"...Good enough.\"", next("taken_2")),
         taken_2: hatchFound("", next("taken_n2"), { scene: { hold: 2.8, auto: true }, play: [[0, "codey", "show"], [0, "camera", "on", "codey"], [0.3, "codey", "hop"], [0.6, "hatch", "glow", "255, 170, 90", 2], [0.8, "codey", "mark", "!"], [1.2, "hero", "walk", "codey"]] }),
         taken_n2: nikoliSays("\"Da. Is there. Way down to halls.\"", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
             { type: "GRANT_MILESTONE", payload: { id: "outpost_stormed" } },

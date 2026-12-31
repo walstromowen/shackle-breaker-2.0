@@ -76,9 +76,9 @@ export const jaegerBridge = story("jaeger_bridge", "The Great Bridge", "warlordH
     });
 
 export const jaegerBridgeWon = story("jaeger_bridge_won", "The Great Bridge", "warlordHeroPortrait", "out", {
-    out: say(poseImage('arc_knight', 'knee'), "The Great Bridge")("", next("eyes"), { bgm: "none", ambience: "none", scene: { hold: 2.8, auto: true }, play: [[0, "jaeger", "kneel"], [0.8, "knight1", "fall"], [0.8, "knight2", "fall"], [1, "knight1", "sfx", "bodyDrop", 0.8], [1.1, "camera", "jolt"]] }),
-    eyes: bridgeTold("", next("eyes_j1"), { scene: { hold: 2.2, auto: true }, play: [[0, "jaeger", "glow", "190, 90, 255", 1], [1.2, "jaeger", "look", "hero"], [1.4, "jaeger", "mark", "..."]] }),
-    eyes_j1: say(JAEGER_SITS, "Jaeger")("\"It is quiet.\" [pause] \"You do not know what that is. Quiet.\"", next("eyes_j2")),
+    out: say(poseImage('arc_knight', 'beaten'), "The Great Bridge")("", next("eyes"), { bgm: "none", ambience: "none", scene: { hold: 2.8, auto: true }, play: [[0, "jaeger", "kneel"], [0.8, "knight1", "fall"], [0.8, "knight2", "fall"], [1, "knight1", "sfx", "bodyDrop", 0.8], [1.1, "camera", "jolt"]] }),
+    eyes: bridgeTold("", next("eyes_j1"), { scene: { hold: 2.2, auto: true }, play: [[0, "jaeger", "glow", "190, 90, 255", 1], [0.4, "jaeger", "rise"], [1.2, "jaeger", "look", "hero"], [1.4, "jaeger", "mark", "..."]] }),
+    eyes_j1: jaegerSays("\"It is quiet.\" [pause] \"You do not know what that is. Quiet.\"", next("eyes_j2")),
     eyes_j2: jaegerSays("\"My brother. He lives?\"", [
         act("\"He's above, holding your outpost.\"", [go("lives_j1")]),
         act("\"Why should I tell you?\"", [go("refuse_j1")])
@@ -87,7 +87,7 @@ export const jaegerBridgeWon = story("jaeger_bridge_won", "The Great Bridge", "w
     refuse_j1: jaegerSays("\"...Good. That is right answer. Keep giving it.\"", next("heart_j1")),
     heart_j1: jaegerSays("\"I took the heart out of the Maulwurf. It told me to. Then it told me to throw it in the fire, and I put it in my coat.\" [pause] \"I think that was me. I would like that to have been me.\"", next("heart_j2")),
     heart_j2: jaegerSays("\"I will sit with the machine. Bring Nikoli. It will wake for him, it is stupid also.\" [pause] \"Bring him soon. Before it finds me again.\"", next("walks")),
-    walks: bridgeTold("", end("Let him go.", [grant("jaeger_halls_won")]), { scene: { hold: 3, auto: true }, play: [[0, "jaeger", "rise"], [1, "jaeger", "walk", "off"], [1.4, "hero", "look", "jaeger"]] })
+    walks: bridgeTold("", end("Let him go.", [grant("jaeger_halls_won")]), { scene: { hold: 3, auto: true }, play: [[0.6, "jaeger", "walk", "off"], [1, "hero", "look", "jaeger"]] })
 }, {
         jaeger: { sprite: "warlordHeroSprite", at: [3, 0] },
         knight1: { sprite: "arcKnightSprite", at: [4, -1] },
@@ -133,20 +133,20 @@ export const nikoliHalls = story("nikoli_halls", "Nikoli", "warlordHeroPortrait"
         act("\"No. He lives.\"", [go("spare_n1")]),
         act("\"Give him what he asks, Nikoli.\"", [go("mercy")]),
         act("\"He's your brother. You choose.\"", [go("choose")])
-    ], { scene: { hold: 2.2 }, play: [[0, "jaeger", "kneel"], [0.8, "nikoli", "look", "DOWN"], [1.4, "nikoli", "look", "hero"], [1.6, "nikoli", "mark", "?"]] }),
+    ], { image: JAEGER_SITS, scene: { hold: 2.2 }, play: [[0, "jaeger", "kneel"], [0.8, "nikoli", "look", "DOWN"], [1.4, "nikoli", "look", "hero"], [1.6, "nikoli", "mark", "?"]] }),
     // Nikoli's to decide: he cannot
     choose: hangar("", next("choose_n1"), { scene: { hold: 3.2, auto: true }, play: [[0, "nikoli", "look", "jaeger"], [0.4, "nikoli", "sfx", "unsheathSwordSfx", 0.5], [0.8, "nikoli", "shake", 1.4], [2.4, "nikoli", "mark", "..."]] }),
     choose_n1: nikoliSays("\"Nikoli cannot. Nikoli is sorry, brother. You will have to live.\"", next("spare_j1")),
     // spared
     spare_n1: nikoliSays("\"You hear? You live. Is decided.\"", next("spare_j1")),
-    spare_j1: say(JAEGER_SITS, "Jaeger")("\"It will come back.\"", next("spare_n2"), { play: [[0, "jaeger", "kneel"]] }),
+    spare_j1: jaegerSays("\"It will come back.\"", next("spare_n2"), { scene: { hold: 0.8 }, play: [[0, "jaeger", "rise"], [0.7, "jaeger", "look", "nikoli"]] }),
     spare_n2: nikoliSays("\"Then stand on bridge, and when it comes, tell it no. You are most stubborn man in Panzeria. Nikoli has been second for whole life.\"", next("stands")),
     stands: hangar("",
-        [act("Continue.", [GOOD, grant("maulwurf_heart"), grant("jaeger_spared"), go("need_n1")])], { scene: { hold: 3.6, auto: true }, play: [[0, "jaeger", "rise"], [0.9, "jaeger", "walk", ["jaeger", -3, 2]], [2.6, "jaeger", "look", "away"], [2.7, "nikoli", "look", "jaeger"]] }),
+        [act("Continue.", [GOOD, grant("maulwurf_heart"), grant("jaeger_spared"), go("need_n1")])], { scene: { hold: 3.6, auto: true }, play: [[0.4, "jaeger", "walk", ["jaeger", -3, 2]], [2.6, "jaeger", "look", "away"], [2.7, "nikoli", "look", "jaeger"]] }),
     // what he asked for
-    mercy: hangar("", next("mercy_j1"), { scene: { hold: 3, auto: true }, play: [[0, "nikoli", "walk", "jaeger"], [0.8, "nikoli", "kneel"], [1.6, "nikoli", "mark", "..."]] }),
+    mercy: hangar("", next("mercy_j1"), { scene: { hold: 3, auto: true }, play: [[0, "nikoli", "walk", "jaeger"], [0.8, "jaeger", "rise"], [1.5, "jaeger", "look", "nikoli"], [1.6, "nikoli", "mark", "..."]] }),
     mercy_j1: jaegerSays("\"Da.\" [softly] \"I remember.\"", next("mercy_2")),
-    mercy_2: hangar("", next("mercy_n1"), { scene: { hold: 4.6, auto: true }, play: [[0, "screen", "dark", 0.8, 1], [1.2, "nikoli", "sfx", "quickStabSfx", 0.5], [1.4, "jaeger", "gone"], [2.6, "nikoli", "rise"], [2.8, "screen", "light", 1.2], [3.6, "nikoli", "look", "DOWN"]] }),
+    mercy_2: hangar("", next("mercy_n1"), { scene: { hold: 4.6, auto: true }, play: [[0, "screen", "dark", 0.8, 1], [1.2, "nikoli", "sfx", "quickStabSfx", 0.5], [1.4, "jaeger", "gone"], [2.8, "screen", "light", 1.2], [3.6, "nikoli", "look", "DOWN"]] }),
     mercy_n1: nikoliSays("\"Take sword. Nikoli has one already.\" [pause] \"Nikoli has one just the same.\"",
         [act("Take it.", [{ type: "REMOVE_STORY_NPC", payload: { objectId: "JAEGER_HALLS" } }, { type: "GIVE_ITEM", payload: { itemId: "panzerian_greatsword", qty: 1 } }, grant("maulwurf_heart"), grant("jaeger_dead"), go("need_n1")])]),
     // the war beast, dead

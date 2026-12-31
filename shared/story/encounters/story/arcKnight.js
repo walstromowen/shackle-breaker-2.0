@@ -17,7 +17,8 @@
    His pictures (encounterPoses.js arc_knight) follow the text: met, he keeps a knight's vigil, the burning sword drawn but planted point-down,
    both hands on the pommel, the helm bowed (gate); "the helm turns toward you", the same stance with the helm raised to look up at you and
    the fire along the blade flaring (turn); "he lifts his blade", the sword drawn and laid at your throat (throat, with the steel's sound);
-   fallen, on one knee (knee). */
+   beaten, still on his feet and facing you, the fire gone from the blade, a hand to his wound (beaten): he says what he has to say standing,
+   and only then falls (the rule for everyone: story/staging/staging.js). The Hooded Stranger, who fought beside you, stands there all along. */
 import { next, toStage, backAway } from '../stageKit.js';
 
 const TITLE = "Arc Knight";
@@ -59,16 +60,17 @@ const STAGES = {
     back_away: backAway(IMG, TITLE),
     // after the fight
     fallen: stage("\"Cold. I had forgotten cold.\"",
-        next("fallen_2"), { bgm: "none", play: [[0, "hero", "look", "knight"], [0, "knight", "look", "hero"], [0.3, "knight", "kneel"], [0.3, "knight", "sfx", "bodyDrop", 0.8], [0.9, "knight", "glow", "90, 130, 220", 1.6], [0.9, "knight", "sfx", "whispers", 0.5]] }),
-    fallen_2: stage("\"He is gone from my head. Do you know how long it has been?\" \"He has others still kneeling. He will send them.\"",
+        next("fallen_2"), { bgm: "none", play: [[0, "hero", "look", "knight"], [0, "knight", "look", "hero"], [0, "stranger", "look", "knight"], [0.3, "knight", "shake", 0.5], [0.9, "knight", "glow", "90, 130, 220", 1.6], [0.9, "knight", "sfx", "whispers", 0.5]] }),
+    fallen_2: stage("\"He is gone from my head. Do you know how long it has been?\" \"He has others still kneeling. He will send them.\"", next("fallen_3"), { bgm: "none" }),
+    fallen_3: stage("",
         [{ text: "Leave him to the dark.", outcomes: [{ weight: 100, results: [
             { type: "GRANT_MILESTONE", payload: { id: "arc_knight_slain" } },   // Dolos wakes (story/dolos.js wake): the voices start at once
             ...OBJECTS.map(objectId => ({ type: "REMOVE_STORY_NPC", payload: { objectId } })),
             { type: "ADVANCE_STAGE", payload: { stageId: "fallen_m1" } }
-        ] }] }], { bgm: "none", play: [["+0.4", "knight", "fall"], ["+1", "knight", "sfx", "bodyDrop", 0.8]] }),
+        ] }] }], { bgm: "none", scene: { hold: 2.6, auto: true }, play: [[0.3, "knight", "fall"], [1, "knight", "sfx", "bodyDrop", 0.8]] }),
     // the hooded man, after the fight he joined: the first whisper comes as he gets his breath back (sfx), and he sees that you hear them too.
     // He goes ahead to the altar he marks on your map (world.strangerAltarCave, WorldManager.noticeStrangerAltar), and is found there (shackled_altar)
-    fallen_m1: mentoras("[hooded man panting] \"That was no ordinary madman.\"", next("fallen_m2"), { sfx: "whisper3", play: [[0, "stranger", "come", [-4, 1], "hero"], [0.6, "hero", "look", "stranger"]] }),
+    fallen_m1: mentoras("[hooded man panting] \"That was no ordinary madman.\"", next("fallen_m2"), { sfx: "whisper3", play: [[0, "stranger", "look", "hero"], [0.3, "hero", "look", "stranger"]] }),
     fallen_m2: mentoras("\"So you hear the voices too now? I can see it in your eyes.\"", next("fallen_m3"), { play: [[0, "hero", "shake", 0.6], [0.4, "stranger", "mark", "!"]] }),
     fallen_m3: mentoras("\"We can't stay here long. Gather your things, we must move quickly.\"", next("fallen_m4"), { play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
     fallen_m4: mentoras(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: end(GO_TO_THE_ALTAR) }], { play: [[0, "stranger", "mark", "..."], ["+0.3", "stranger", "walk", "off"]] })
@@ -90,7 +92,10 @@ export const arcKnight = {
 };
 
 /* Played when the fight is won (START_BATTLE afterVictory) */
-export const arcKnightFallen = { ...arcKnight, id: "arc_knight_fallen", initialStage: "fallen" };
+export const arcKnightFallen = {
+    ...arcKnight, id: "arc_knight_fallen", initialStage: "fallen",
+    cast: { ...arcKnight.cast, stranger: { sprite: "hoodedStrangerSprite", at: [-1, 1] } }   // he fought beside you: he is there
+};
 
 /* Act 2: an Arc Knight on patrol (ARC_KNIGHT_PATROL, rare in the plains). No words: the music of the hunt starts as he sees you, and the only
    thing left is to draw. Beaten, he is gone from the map. */

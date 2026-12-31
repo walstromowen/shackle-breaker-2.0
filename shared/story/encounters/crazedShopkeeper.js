@@ -87,8 +87,8 @@ export const crazedShopkeeper = {
             displayText: 'Minding the Shop',
             image: { col: 3, row: 0 },
             text: "\"[eerily calm] He isn't here. He went into the walls. I'm minding the shop. [sobbing] Don't say it again. It hurts.\"",
-            scene: { hold: 1.6 },
-            play: [[0, "man", "mark", "!"], [0.1, "man", "kneel"], [1.6, "man", "rise"], [2.2, "man", "look", "hero"]],
+            scene: { hold: 1 },
+            play: [[0, "man", "mark", "!"], [0.1, "man", "shake", 1.2], [0.8, "man", "look", "hero"]],
             decisions: [trade(), switchMember, leave('You go quietly. He does not come up from behind the counter.')],
         },
 

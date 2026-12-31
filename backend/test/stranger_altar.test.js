@@ -19,7 +19,7 @@ const quiet = (fn) => { const l = console.log, w = console.warn; console.log = c
 const results = (d) => d.outcomes.flatMap(o => o.results);
 
 test('the knight dead, the hooded man: out of breath, the voices, then the map: find him there (Darius is given beside the altar)', () => {
-    const leave = results(F.stages.fallen_2.decisions[0]);
+    const leave = results(F.stages.fallen_3.decisions[0]);
     assert.ok(leave.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_slain'));
     assert.equal(leave.at(-1).type, 'ADVANCE_STAGE');
     let at = leave.at(-1).payload.stageId;

@@ -213,11 +213,11 @@ const STAGES = {
         } }] }]
     }], { displayText: "Jaeger", bgm: "apexPredatorBgm", play: [["+1", "jaeger", "walk", "hero"], ["+1", "jaeger", "sfx", "unsheathSwordSfx", 0.7]] }),
     // after the fight (brothers_won): Jaeger beaten, gone into the night; the old friends
-    won: stage("", next("won_j1"), { bgm: "none", left: "nikoli:stand", scene: { hold: 3, auto: true }, play: [[0, "jaeger", "show"], [0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "jaeger", "back", [-3, 0]], [1, "jaeger", "kneel"], [1.4, "nikoli", "look", "jaeger"], [1.6, "jaeger", "look", "nikoli"]] }),
-    won_j1: stage("\"Is not finished, brother.\"", next("won_2"), { displayText: "Jaeger", left: "nikoli:stand", play: [[0, "jaeger", "rise"]] }),
+    won: stage("", next("won_j1"), { bgm: "none", left: "nikoli:stand", scene: { hold: 3, auto: true }, play: [[0, "jaeger", "show"], [0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "jaeger", "back", [-3, 0]], [1, "jaeger", "kneel"], [1.4, "nikoli", "look", "jaeger"], [1.6, "jaeger", "look", "nikoli"], [2.3, "jaeger", "rise"]] }),
+    won_j1: stage("\"Is not finished, brother.\"", next("won_2"), { displayText: "Jaeger", left: "nikoli:stand" }),
     won_2: stage("", next("won_3"), { scene: { hold: 2.2, auto: true }, play: [[0, "jaeger", "run", "off"], [0.6, "nikoli", "walk", [-1, 1]]] }),
     won_3: stage("\"No. Is not.\"", next("won_4")),
-    won_4: stage("", next("won_m1"), { scene: { hold: 4, auto: true }, play: [[0, "nikoli", "walk", "mentoras"], [1.4, "nikoli", "kneel"], [2.4, "mentoras", "look", "nikoli"], [2.8, "mentoras", "kneel"]] }),
+    won_4: stage("", next("won_m1"), { scene: { hold: 4, auto: true }, play: [[0, "nikoli", "walk", "mentoras"], [1.4, "nikoli", "look", "mentoras"], [2.4, "mentoras", "look", "nikoli"], [2.8, "nikoli", "mark", "..."]] }),
     won_m1: stage("\"We leave at first light. Both of us.\"", next("won_5"), { displayText: "Mentoras", image: STRANGER_IMG }),
     won_5: stage("\"Old friends, old arguments. Nikoli is right about all of them.\"", next("won_m2")),
     won_m2: stage("\"He is not.\"", next("won_6"), { displayText: "Mentoras", image: STRANGER_IMG }),

@@ -24,6 +24,8 @@
      look   to                      turn to someone, or 'UP' 'DOWN' 'LEFT' 'RIGHT', or 'away' from the hero
      hop / shake seconds / mark '!' | '?' | '...' | 'heart' | 'anger' | 'note'
      fall / kneel / rise            dies where it stands (its sheet's death: `<sprite>Death`), only sinks to its knees, or gets up from either
+                                    NOBODY SPEAKS IN THE MIDDLE OF IT: whoever is beaten, hurt or dying says it on their feet, and the fall comes after the
+                                    words, whole (its own stage). Only who sits or kneels by choice may talk from there (backend/test/speakstanding.test.js)
      sink   px, seconds             goes down into the ground (sand, water, a pit) by so many pixels of the art; 0 comes out again
      drop   to                      falls out of the sky there, someone who was `out`
      gone / show                    fades out, fades in

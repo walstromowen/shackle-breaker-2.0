@@ -465,7 +465,7 @@ export const aDisturbingSight = {
             image: { col: 0, row: 2 },
             text: "\"No no!\" \"No hurt! Me help magic!\" \"Me help!\"",
             scene: { hold: 1, auto: true },
-            play: [[0, "hero", "mark", "anger"], [0.3, "man", "kneel"], [0.5, "man", "shake", 2], ["+0.3", "man", "rise"], ["+0.7", "man", "walk", "hero"]],
+            play: [[0, "hero", "mark", "anger"], [0.3, "man", "back", ["man", 1, 0]], [0.5, "man", "shake", 2], ["+0.7", "man", "walk", "hero"]],
             decisions: [
                 {
                     text: "Command the weeping man to follow.",

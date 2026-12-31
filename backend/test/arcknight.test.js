@@ -48,7 +48,7 @@ test('an Arc Knight: a boss of his own, his art, his scene and fight, voiced, an
     assert.equal(enc.stages.ak_hold.bgm, fight.payload.bgm, 'the battle music starts as he speaks, before you draw, and carries into the fight');
     assert.equal(enc.stages.ak_4.bgm, fight.payload.bgm);
     assert.ok(!enc.stages.ak_meet.bgm, 'not while he is only introduced');
-    const rest = results(encounterDefinitions.arc_knight_fallen.stages.fallen_2.decisions[0]);
+    const rest = results(encounterDefinitions.arc_knight_fallen.stages.fallen_3.decisions[0]);
     assert.ok(rest.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_slain'));
     assert.ok(isWorldFlag('arc_knight_roused') && isWorldFlag('arc_knight_slain'), 'the world\'s story');
     assert.ok(VOICED.arc_knight && VOICED.arc_knight_fallen, 'voiced');

@@ -170,7 +170,7 @@ const STAGES = {
     castle_back_2: stage("\"Tell me. No... wait.\" [pause] \"It is real. That is enough, for today. That is more than I have had in a long time.\"",
         [{ text: "\"It's real.\"", outcomes: [{ weight: 100, results: [{ type: "COMPLETE_QUEST", payload: { questId: KAGEROU_CASTLE } }, { type: "ADVANCE_STAGE", payload: { stageId: "thanks" } }] }] }], { play: [["+0.2", "kagerou", "back", ["hero", 1, 0]]] }),
     thanks: stage("\"Then I am only a man who was right too soon. Thank you, friend. Take these. They were heavy in my pack, and my heart is lighter now.\"",
-        next("offer"), { play: [[0.2, "kagerou", "kneel"], [1.6, "kagerou", "rise"]] }),
+        next("offer"), { play: [[0, "kagerou", "look", "hero"]] }),
 
     // ---- the Dreamers ----
     offer: stage("\"There are others, you know. Not many. Wanderers who have seen what is not there, and would not stop looking. We call ourselves the Dreamers.\"",
@@ -180,7 +180,7 @@ const STAGES = {
     not_yet: stage("\"Of course. A dream cannot be hurried. The offer will keep, as I do.\"",
         [leave()]),
     joined: stage("\"Then welcome, Sleeper. We all begin asleep.\"",
-        next("joined_2"), { play: [[0.2, "kagerou", "kneel"], [1, "kagerou", "rise"]] }),
+        next("joined_2"), { play: [[0, "kagerou", "look", "hero"]] }),
     joined_2: stage("\"Come to me when you need the road's things. And when you dream of the gates, friend... tell me what you saw.\"",
         [shop, leave()]),
     member: stage("\"Ah. A fellow dreamer. Sit, if you like. The shade is wide enough for two.\"",

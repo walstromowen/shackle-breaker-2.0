@@ -15,7 +15,7 @@ export const POSE_SETS = {
     nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikoli: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
     jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "sit"],   // Jaeger, Nikoli's twin, bare-headed from his first meeting on (the older poses, seat .. gauntlet, helmed, are no longer shown; stand: Nikoli's standing picture, the expression serious, frost specks on his skin; sit: the same, seated on a burial chest in the hoard, his greatsword across his knees)
     stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained", "stand"],   // the Hooded Stranger (stand: the lean without the workbench, his picture for all his dialogue)
-    arc_knight: ["gate", "turn", "throat", "knee"],   // the Arc Knight: the vigil (sword planted, helm bowed), the helm raised, the blade at your throat, fallen
+    arc_knight: ["gate", "turn", "throat", "beaten"],   // the Arc Knight: the vigil (sword planted, helm bowed), the helm raised, the blade at your throat, beaten and facing you
     codey: ["watch", "wounded", "sign", "sand", "rise", "crossed"],   // Codey (sand: dropped by the kraken; rise: up again, a nod; crossed: arms folded as the hooded man stands)
     bear: ["grub", "charge", "watch", "rear"],   // the grizzly
     frostbitten: ["back", "noise", "front", "grab", "dead"],   // a frozen warrior on watch
@@ -91,7 +91,7 @@ export const ENCOUNTER_POSES = {
             friends_m: "stand", rescued_m: "stand", after_codey_2: "stand", after_codey_3: "stand" },
     },
     arc_knight: {
-        "arc_knight": { ak_meet: "gate", ak_hold: "turn", ak_4: "throat", fallen: "knee", fallen_2: "knee",
+        "arc_knight": { ak_meet: "gate", ak_hold: "turn", ak_4: "throat", fallen: "beaten", fallen_2: "beaten", fallen_3: "beaten",
             fallen_m1: "stranger:stand", fallen_m2: "stranger:stand", fallen_m3: "stranger:stand", fallen_m4: "stranger:stand" },
     },
     codey: {

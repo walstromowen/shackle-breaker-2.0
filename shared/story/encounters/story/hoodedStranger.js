@@ -312,7 +312,7 @@ export const hoodedStranger = {
                 { type: "COMPLETE_QUEST", payload: { questId: "shackled_sands", force: true } },
                 { type: "ADVANCE_STAGE", payload: { stageId: "desert_meet_2" } }
             ] }]
-        }], { ambience: "none", play: [[0, "camera", "on", "stranger"], [0, "stranger", "kneel"], [0.6, "hero", "walk", "stranger"], ["+0.2", "stranger", "rise"]] }),
+        }], { ambience: "none", play: [[0, "camera", "on", "stranger"], [0.6, "hero", "walk", "stranger"]] }),
 
         // ---- every step handed in, still act 1 (a party's world where the Groveler still kneels) ----
         after_darius: stage("\"Whatever that stone held back, it is loose now. You feel it in the iron.\"", next("after_darius_2")),
