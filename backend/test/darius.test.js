@@ -132,3 +132,11 @@ test('the Crimson Vigil is gone: no encounter, no biome lists it, and its battle
         for (const p of (b.encounters && b.encounters.pools) || []) assert.notEqual(p.id, 'crimson_vigil', `${name} still offers it`);
     }
 });
+
+test('he turns on you where he stands: he never walks through the party to reach the player', () => {
+    for (const id of ['darius_wrath', 'darius_turns']) {
+        const play = stages[id].play;
+        assert.ok(play.some(([, who, verb, to]) => who === 'darius' && verb === 'look' && to === 'hero'), `${id}: he turns around`);
+        assert.ok(!play.some(([, who, verb]) => who === 'darius' && ['walk', 'run', 'back'].includes(verb)), `${id}: and stays put`);
+    }
+});

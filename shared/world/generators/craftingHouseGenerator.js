@@ -132,7 +132,8 @@ export class CraftingHouseGenerator {
     }
 
     /* config.intruders: who has come for the quest giver (the two madmen of the first meeting). Set down last, so the room is furnished the same with
-       them and without: a step or two from him, apart from each other, and not on top of whoever comes in at the door (`spawn`). */
+       them and without. He was there first and they came in after him: they stand between him and the door, never behind him; a step or two from him,
+       apart from each other, and not on top of whoever comes in at the door (`spawn`). */
     _placeIntruders(F, a, spawn) {
         this.intruderPositions = [];
         const at = this.questGiverPos, far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -140,9 +141,9 @@ export class CraftingHouseGenerator {
         F.reserved = new Set();   // (they are only passing through: the floor before a station will do)
         for (const id of this.config.intruders) {
             const cells = [];
-            for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
+            for (let r = at[1]; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
                 const p = [c, r], door = far(p, [spawn.col, spawn.row]), near = this.intruderPositions.map((q) => far(p, q));
-                if (door >= 1.4 && far(p, at) >= 1.4) cells.push([p, Math.abs(far(p, at) - 2) + 2 * Math.max(0, 2.2 - Math.min(9, ...near)) + Math.max(0, 2 - door)]);
+                if (door >= 1.4 && far(p, at) >= 1.4) cells.push([p, Math.abs(far(p, at) - 2) + 2 * Math.max(0, 2.2 - Math.min(9, ...near)) + Math.max(0, 2 - door) + (r === at[1] ? 1.5 : 0)]);
             }
             cells.sort((x, y) => x[1] - y[1]);
             // (never in the way: the scene starts as the door shuts, and they are gone when it is over. So a corner that F.place would keep open will do)

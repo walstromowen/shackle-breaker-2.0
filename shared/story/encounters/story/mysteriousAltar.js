@@ -149,7 +149,7 @@ export const mysteriousAltar = {
         // Written quietly: a man who has waited a very long time for a king who never came, who sees the meteorite in the stranger's hands and takes it for the king's
         // favour. Nothing in it is shown, only said. The altar's drone fades out for the talking and comes back when he turns on you.
         // Darius the Groveler: he speaks to you, the way a boss speaks to the player in a dark fantasy game. He talks with his back to you, kneeling at the
-        // altar, and only turns around on the last stage, right before the fight. No narration but that turn: every stage is his own words, and
+        // altar, and only turns around on the last stage, right before the fight (where he stands: he never walks up to the player, whose party is in the way). No narration but that turn: every stage is his own words, and
         // the screen effects carry what he does. The player never answers ("Continue."). While he talks there is no music at all, only the altar's drone,
         // kept low; his track starts the moment he turns on you, and the fight plays the same track, so it carries on unbroken into the battle.
         darius_rises: {
@@ -230,7 +230,7 @@ export const mysteriousAltar = {
             bgm: "dariusEncounterBgm",   // his track, already playing since the pause, carries on into the fight
             image: { sheet: "encounter_darius_kneeling", col: 0, row: 0 },   // he turns: his face, his eyes, for the first time
             text: "\"No... No, that is not possible! That stone is rightfully... mine!\"",
-            play: [[0.3, "darius", "look", "hero"], [0.5, "darius", "mark", "anger"], ["+0", "darius", "walk", "hero"], ["+0", "darius", "sfx", "dariusCry", 0.9]],   // the recording builds with rage, then turns cold on "mine" (tools/voice/voices.json)
+            play: [[0.3, "darius", "look", "hero"], [0.5, "darius", "mark", "anger"], ["+0", "darius", "sfx", "dariusCry", 0.9]],   // the recording builds with rage, then turns cold on "mine" (tools/voice/voices.json)
             decisions: [
                 {
                     text: "Draw your weapon.",
@@ -251,7 +251,7 @@ export const mysteriousAltar = {
             bgm: "dariusEncounterBgm",
             image: { sheet: "encounter_darius_kneeling", col: 0, row: 0 },
             text: "\"Empty hands! Years on my knees, and they send me a beggar in chains! Heh... heh-heh... HAH! Then you will kneel beside me!\"",
-            play: [[0.3, "darius", "look", "hero"], [0.5, "darius", "mark", "anger"], ["+0", "darius", "walk", "hero"]],   // he snaps: the giggle breaks into a scream
+            play: [[0.3, "darius", "look", "hero"], [0.5, "darius", "mark", "anger"]],   // he snaps: the giggle breaks into a scream
             decisions: [
                 {
                     text: "Draw your weapon.",

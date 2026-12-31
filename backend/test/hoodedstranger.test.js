@@ -252,6 +252,11 @@ test('the first meeting: two madmen in his workshop, and three ways through it, 
     // watched: he kills both, and then it is your throat
     assert.equal(watch.outcomes[0].results[0].payload.stageId, 'forge_watch');
     assert.equal(E.stages.forge_watch.play.filter((c) => c[2] === 'fall').length, 2);
+    for (const m of ['madman', 'madman2']) {
+        const when = (who, verb, to) => E.stages.forge_watch.play.find((c) => c[1] === who && c[2] === verb && (!to || c[3] === to))[0];
+        assert.ok(when('stranger', 'look', m) <= when(m, 'run') + 0.15, `he turns to face ${m} as he is attacked`);
+    }
+    for (const id of ['forge_3', 'forge_throat']) assert.doesNotMatch(E.stages[id].text, /"/, `${id}: only told, he says nothing`);
     assert.deepEqual(at('forge_watch').goes, ['forge_throat']); assert.deepEqual(at('forge_throat').goes, ['forge_back', 'forge_disarm']);
     assert.deepEqual([...at('forge_back').goes, ...at('meet_2').goes, ...at('meet_3').goes], ['meet_2', 'meet_3', 'meet_4']);
     assert.deepEqual([...at('forge_disarm').goes, ...at('forge_fair').goes, ...at('meet_4').goes], ['forge_fair', 'meet_4', 'meet_5']);
@@ -278,6 +283,7 @@ test('the two madmen are in his workshop only until he has been met, each with a
         const with2 = room(`${i}_${i * 3}`), mad = [...with2.furniture.items].filter(([, id]) => /^FORGE_MADMAN/.test(id));
         assert.equal(mad.length, 2, `room ${i}: both`);
         const spawn = with2.getEntrySpawnPoint();
+        for (const [k] of mad) assert.ok(Number(k.split(',')[1]) > with2.questGiverPos[1], `room ${i}: he was there first; they came in after him, and stand between him and the door`);
         for (const [k] of mad) { const [c, r] = k.split(',').map(Number); assert.ok(Math.hypot(c - spawn.col, r - spawn.row) >= 1.4 && Math.max(Math.abs(c - spawn.col), Math.abs(r - spawn.row)) <= M.FORGE_MADMAN.interaction.triggerRadius); }
         freshQuests(); gameState.quests.completed = ['shackled_stranger'];
         const without = room(`${i}_${i * 3}`);
