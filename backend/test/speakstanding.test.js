@@ -7,7 +7,7 @@ import { VERBS, DEATH } from '../../shared/story/staging/staging.js';
 import { segmentsOf } from '../../shared/story/voiceLines.js';
 
 /** a speaker's names in the casts */
-const WHO = { STRANGER: ['stranger', 'mentoras'], ARC_KNIGHT: ['knight'], DARIUS: ['darius', 'old', 'young'], KING: ['king'], SHOPKEEPER: ['man'], LOST_MINER: ['man'], MADMAN: ['man', 'madman', 'madman2', 'him'], MAGIC_ADDICT: ['man', 'addict'] };
+const WHO = { STRANGER: ['stranger', 'mentoras'], ARC_KNIGHT: ['knight'], DARIUS: ['darius', 'old', 'young'], KING: ['king'], SHOPKEEPER: ['man'], LOST_MINER: ['man'], MADMAN: ['man', 'madman', 'madman2', 'him'], MAGIC_ADDICT: ['man', 'addict'], MADWOMAN: ['woman'] };
 const names = (speaker) => WHO[speaker] || [speaker.toLowerCase()];
 const nexts = (stage) => { const out = [], walk = (x) => { if (x && typeof x === 'object') { if (x.type === 'ADVANCE_STAGE') out.push(x.payload.stageId); Object.values(x).forEach(walk); } }; walk(stage.decisions); return out; };
 

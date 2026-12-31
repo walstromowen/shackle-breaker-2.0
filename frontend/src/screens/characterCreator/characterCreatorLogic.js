@@ -469,6 +469,9 @@ export class CharacterCreatorLogic {
         const backgroundQuestId = `bg_${selectedBackground.id.toLowerCase()}_1`;
         QuestModel.startQuest(gameState, backgroundQuestId);
 
+        // 3. ... and someone is weeping near by (story/encounters/weepingWoman.js)
+        QuestModel.startQuest(gameState, 'weeping_woman');
+
         // ---> TRACK QUESTS ON HUD <---
         if (!gameState.quests.trackedIds) {
             gameState.quests.trackedIds = [];

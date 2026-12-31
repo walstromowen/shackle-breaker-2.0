@@ -10,6 +10,7 @@ export const SMALL_THINGS = {
     encounter_mysterious_altar: ['0,0', '0,1', '1,0', '1,1', '2,1'],               // the altar block; not who rises from it
     encounter_catacomb_traps: ['0,1', '1,1', '3,0'],                               // the pit's stakes; not the great blades (nor the arrows and their plate, drawn small)
     encounter_aftermath: ['0,0', '1,0', '3,1'],                                    // the arms left lying, the officer's orders
+    encounter_weeping_woman: ['1,1'],                                              // what was in her blanket
     encounter_prologue: ['0,1', '2,1'],                                            // the broken chain, the shackle on your wrist
     encounter_cave_in: ['2,0', '3,0'],                                             // the tools; not the boulders (nor the chest found in them, drawn small)
     encounter_dry_kraken: ['1,0', '2,0'],                                          // the skull in the sand; not the vortex

@@ -1,0 +1,94 @@
+// "Someone Weeping" (quest weeping_woman; story/encounters/weepingWoman.js): the madwoman near where a new game begins. She stands on the map a short walk from there, with room all round
+// her; nothing gives her away but a roll won; whoever takes her bundle is stabbed; and she is dead once, for good.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
+import { WorldManager } from '../../shared/world/worldManager.js';
+import { MAP_OBJECTS_DEFINITIONS as M } from '../../shared/world/mapObjectDefinitions.js';
+import { questTargets } from '../../shared/world/questMarkers.js';
+import { QuestModel } from '../../shared/story/questModel.js';
+import { QuestSystem } from '../../shared/story/questSystem.js';
+import { QuestDefinitions as Q } from '../../shared/story/questDefinitions.js';
+import { encounterDefinitions as E } from '../../shared/story/encounterDefinitions.js';
+import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
+
+const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
+const fresh = (seed) => { gameState.seed = seed; resetWorldForNewGame(); gameState.world.isInterior = false; gameState.milestones = []; gameState.quests = { active: {}, completed: [], trackedIds: [] }; };
+const S = E.weeping_woman.stages, W = E.weeping_woman_won.stages;
+const all = (d) => ['outcomes', 'successOutcomes', 'failureOutcomes'].flatMap((k) => (d[k] || []).flatMap((o) => o.results));
+const to = (results) => results.filter((r) => r.type === 'ADVANCE_STAGE').map((r) => r.payload.stageId);
+const battle = (stage) => all(S[stage].decisions[0]).find((r) => r.type === 'START_BATTLE').payload;
+
+test('a new game: she is a short walk from where it begins, reachable, free all round, and always the same one', () => {
+    for (const seed of [1, 7, 1000, 20260]) {
+        fresh(seed);
+        const wm = new WorldManager(), p = quiet(() => wm.findSpawnPoint());
+        gameState.player = { ...(gameState.player || {}), ...p };
+        assert.equal(quiet(() => wm.noticeWeepingWoman()), null, 'nobody there without her quest');
+        quiet(() => QuestModel.startQuest(gameState, 'weeping_woman'));
+        const at = quiet(() => wm.noticeWeepingWoman());
+        assert.ok(at, `seed ${seed}`);
+        const far = Math.hypot(at[0] - p.col, at[1] - p.row);
+        assert.ok(far >= 7 && far <= 14, `seed ${seed}: ${far.toFixed(1)} tiles away`);
+        const she = wm.getObjectAt(...at);
+        assert.equal(she.id, 'WEEPING_WOMAN_NPC');
+        for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) {
+            if (r || c) assert.ok(wm.isTileFree(at[0] + c, at[1] + r), `seed ${seed}: she can be walked about`);
+            else assert.ok(!wm.isTileFree(...at), 'and not through');
+        }
+        assert.equal(wm.getBiomeAt(...at).id, 'PLAINS');
+        gameState.player.col += 5;
+        assert.equal(wm.noticeWeepingWoman(), null, 'picked once'); assert.equal(gameState.world.weepingWoman, at.join());
+        assert.deepEqual(quiet(() => questTargets(wm)).map((t) => [t.questId, t.col, t.row]), [['weeping_woman', ...at]], 'and marked');
+    }
+});
+
+test('she waits to be spoken to, and nothing about her says what she is', () => {
+    const o = M.WEEPING_WOMAN_NPC;
+    assert.ok(o.isSolid && o.interaction.id === 'weeping_woman'); assert.ok(!o.interaction.triggerRadius && !o.interaction.sight);
+    const told = [Q.weeping_woman.name, Q.weeping_woman.description, Q.weeping_woman.objectives[0].description, E.weeping_woman.title, S.weeping.text, S.nothing_seen.text, S.only_weeping.text, S.pleads.text, S.a_name.text].join(' ');
+    assert.ok(!/mad|trap|knife|teeth|kill|curse|shackle/i.test(told), told);
+});
+
+test('an intelligence roll and an attunement roll see through her; failed, they say only that she weeps; each is tried once', () => {
+    const roll = (stage, attribute) => S[stage].decisions.find((d) => d.attribute === attribute);
+    const look = roll('weeping', 'intelligence'), listen = roll('weeping', 'attunement'), name = roll('pleads', 'intelligence');
+    assert.deepEqual([look, listen, name].map((d) => [to(d.successOutcomes[0].results)[0], to(d.failureOutcomes[0].results)[0]]), [['tracks', 'nothing_seen'], ['hears', 'only_weeping'], ['no_name', 'a_name']]);
+    for (const d of [look, listen, name]) for (const side of ['successOutcomes', 'failureOutcomes'])
+        assert.ok(d[side][0].results.some((r) => r.type === 'SET_CONTEXT_FLAG' && d.conditions.some((c) => c.type === 'context_flag_not_set' && c.flagId === r.payload.flagId)));
+    // whoever failed one still has the other, and can still walk away: up to the bundle, nobody has to fight her
+    assert.ok(roll('nothing_seen', 'attunement') && roll('only_weeping', 'intelligence'));
+    for (const id of ['weeping', 'tracks', 'nothing_seen', 'hears', 'only_weeping', 'pleads', 'no_name', 'a_name']) assert.ok(S[id].decisions.some((d) => to(all(d)).includes('back')), id);
+    // a failed name leaves only her word for it
+    assert.ok(!S.a_name.decisions.some((d) => to(all(d)).includes('stops')));
+});
+
+test('fooled, the knife is in before the fight; found out, it is she who comes into it hurt, and most of all when she holds herself back', () => {
+    const cut = all(S.knife.decisions[0]).find((r) => r.type === 'MODIFY_VITALS').payload;
+    gameState.party = { ...(gameState.party || {}), members: [{ name: 'A', hp: 3, maxHp: 20, stamina: 5, maxStamina: 5, insight: 0, maxInsight: 0 }] };
+    quiet(() => EncounterLogic.resolveResults([{ type: 'MODIFY_VITALS', payload: cut }], { context: {}, instanceId: 't' }, null));
+    assert.ok(gameState.party.members[0].hp >= 1, 'it never kills');
+    assert.deepEqual(['knife', 'again', 'struck', 'held'].map((s) => battle(s).enemies[0].startingHpPercent || 1), [1, 1, 0.7, 0.5]);
+    for (const s of ['knife', 'again', 'struck', 'held']) {
+        const b = battle(s); assert.ok(b.fixed && b.bgm && b.enemies.length === 1 && b.enemies[0].id === 'MAD_WOMAN'); assert.equal(b.afterVictory.encounterId, 'weeping_woman_won');
+        assert.ok(all(S[s].decisions[0]).some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === 'weeping_woman_turned'));
+        if (s !== 'knife') assert.ok(!all(S[s].decisions[0]).some((r) => r.type === 'MODIFY_VITALS'));
+    }
+    // run from and come back to, she weeps again; but there is no more talking to her
+    const lacks = (d) => (d.conditions || []).some((c) => c.type === 'lacks_milestone' && c.id === 'weeping_woman_turned');
+    assert.deepEqual(S.weeping.decisions.filter((d) => !lacks(d) && d.type !== 'switch_character').map((d) => d.text), ['Draw your weapon.', 'Walk on.']);
+});
+
+test('beaten, whatever is done with what was in the blanket, she is dead for good and the quest is over', () => {
+    for (const d of W.blanket.decisions) {
+        fresh(7); gameState.party = { ...(gameState.party || {}), members: [], inventory: [], currency: 0 };
+        const wm = new WorldManager(); gameState.player = { ...(gameState.player || {}), ...quiet(() => wm.findSpawnPoint()) };
+        quiet(() => QuestModel.startQuest(gameState, 'weeping_woman'));
+        const at = quiet(() => wm.noticeWeepingWoman());
+        quiet(() => EncounterLogic.resolveResults(all(d), { context: {}, instanceId: 't' }, null));
+        wm.refreshStoryObjects();
+        const she = wm.getObjectAt(...at); assert.ok(!she || she.id === 'WEEPING_WOMAN_DEAD'); assert.ok(wm.isTileFree(...at), 'she can be stepped over');
+        assert.ok(quiet(() => QuestSystem.settle()).some((q) => q.questId === 'weeping_woman'), d.text);
+    }
+    assert.ok(W.blanket.decisions.some((d) => d.corruption > 0) && W.blanket.decisions.some((d) => d.corruption < 0));
+});

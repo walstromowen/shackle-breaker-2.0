@@ -122,6 +122,25 @@ export const ENTITY_DEFINITIONS = {
         traitRewards: []
     },
 
+    // The madwoman (story/encounters/weepingWoman.js): a madman's match, quicker with her knife and with less behind it. Met near where a new game begins, alone.
+    "MAD_WOMAN": {
+        ...HUMANOID_TEMPLATE,
+        name: "Madwoman",
+        level: 1,
+        spriteOverworld: "madwomanSprite",
+        spritePortrait: "madwomanPortrait",
+        crySound: "madwomanCry",
+        deathSound: "madwomanCry",
+        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 6, strength: 10, dexterity: 14 },
+        baseStats: { ...HUMANOID_TEMPLATE.baseStats, maxHp: 20, maxStamina: 12, speed: 5 },
+        armedWith: ["dagger"],
+        currencyReward: { min: 2, max: 8 },
+        lootTableId: "madman_drops",
+        abilities: [...REGULAR_HUMANOID_ABILITIES],
+        tags: [...HUMANOID_TEMPLATE.tags],
+        traitRewards: []
+    },
+
     // Frozen trapper: a snowbound hunter, half-lost to the cold and the madness. He fights with his spear and nothing else: its moves (thrust and the
     // rest) come from the item; the cold is in his bones (he shrugs it off), not in his hands. The trio's magic is the Rime Hermit's.
     "FROZEN_TRAPPER": {

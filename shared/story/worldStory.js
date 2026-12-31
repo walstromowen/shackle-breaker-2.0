@@ -26,6 +26,7 @@ export const WORLD_FLAGS = new Set([
     'glacier_open',                      // a way through the Glass Glacier (nothing opens it yet: a later act; fast travel, worldMapController.js)
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
     'stranger_to_altar',                       // after the knight, the Stranger goes ahead to the altar he marked on the map (interiorFactory.js strangerAtAltar)
+    'weeping_woman_turned', 'weeping_woman_done',   // the madwoman near where a new game begins has shown what she is; is dead (story/encounters/weepingWoman.js)
     'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)
     'kagerou_met'                        // Kagerou met, by his great bones in the desert (story/encounters/story/kagerou.js)
 ]);

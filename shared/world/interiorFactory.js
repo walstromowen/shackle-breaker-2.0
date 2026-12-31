@@ -28,13 +28,14 @@ const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerat
      amputatorQuarry       where Surgeon Garrick is, picked when Osric's quest starts ("col,row", WorldManager.pickAmputatorQuarry)
      neighborHouse1, neighborHouse2   the houses of the other two neighbours ("Our Neighbors"): interior ids of the two houses nearest the workshop that are not
                            the shopkeeper's (WorldManager.noticeNeighbors); who is in them: neighborsIn
+     weepingWoman          the madwoman near where the game begins, picked as the player first stands on the map with her quest ("col,row", WorldManager.noticeWeepingWoman)
      strangerGrave         the old gravestone the Stranger buried his stone under, picked once his quest is given ("col,row", WorldManager.noticeStrangerGrave)
      strangerAltarCave     the cave with an altar the Stranger marks on the map after the Arc Knight and waits outside, at its mouth, until Darius is
                            handed in: the nearest plains cave whose altar fits (an interior id: its mouth's anchor cell "col_row", WorldManager.noticeStrangerAltar)
      kagerouBones          Kagerou's seat: the cell before the first great skeleton of the desert the player comes near ("col,row", WorldManager.noticeKagerouBones)
      codeyCave             the sand cave Codey's tracks lead to from the desert fort's gate, where a strip of his cape lies ("Tracks in the Sand": the
                            nearest desert cave mouth to the gate that can be walked to; an interior id, its mouth's anchor "col_row", WorldManager.noticeCodeyTracks) */
-export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2'];
+export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman'];
 
 /* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
 export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW']);

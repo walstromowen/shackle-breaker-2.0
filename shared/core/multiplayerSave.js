@@ -45,6 +45,7 @@ export function worldPart(data) {
             amputatorGraveyard: w.amputatorGraveyard || null,
             amputatorQuarry: w.amputatorQuarry || null,
             neighborHouse1: w.neighborHouse1 || null, neighborHouse2: w.neighborHouse2 || null,
+            weepingWoman: w.weepingWoman || null,
             strangerGrave: w.strangerGrave || null,
             strangerGraveDecoys: w.strangerGraveDecoys || null,
             strangerAltarCave: w.strangerAltarCave || null,

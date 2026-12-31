@@ -615,6 +615,8 @@ ui_icons: './assets/icons/ui_icons.png',
     warlordHeroSprite: './assets/sprites/warlord_hero/warlord_hero_sprite.png',
     nightbladeHeroSprite: './assets/sprites/nightblade_hero/nightblade_hero_sprite.png',
     madmanSprite: './assets/sprites/madman/madman_sprite.png',
+    madwomanSprite: './assets/sprites/madwoman/madwoman_sprite.png',   // the woman weeping near where a new game begins (tools/art/madwoman.py)
+    madwomanKneelSprite: './assets/sprites/madwoman/madwoman_kneel.png',   // ... on her knees over her bundle
     magicAddictSprite: './assets/sprites/magic_addict/magic_addict_sprite.png',   // (tools/art/magicAddictSheet.py)
     osricSprite: './assets/sprites/amputator_osric/osric_sprite.png',       // Senior Surgeon Osric, the old one-armed Amputator on his cane (his first, straw-hat look became Kagerou's)
     garrickSprite: './assets/sprites/amputator_garrick/garrick_sprite.png',
@@ -652,8 +654,10 @@ ui_icons: './assets/icons/ui_icons.png',
     snowLeopardPortrait: './assets/sprites/snow_leopard/snow_leopard_portrait.png',
     caveSpiderPortrait: './assets/sprites/cave_spider/cave_spider_portrait.png',
     madmanPortrait: './assets/sprites/madman/madman_portrait.png',
+    madwomanPortrait: './assets/sprites/madwoman/madwoman_portrait.png',
     // dropping dead on the map: 9 frames a row, down, right, up, left (tools/art/deaths.py, madmanDeath.py); each under the key of its map sheet + "Death"
     madmanSpriteDeath: './assets/sprites/madman/madman_death.png',
+    madwomanSpriteDeath: './assets/sprites/madwoman/madwoman_death.png',
     legionaryHeroSpriteDeath: './assets/sprites/legionary_hero/legionary_hero_death.png',
     legionaryHeroFemaleSpriteDeath: './assets/sprites/legionary_hero/legionary_hero_female_death.png',
     warlordHeroSpriteDeath: './assets/sprites/warlord_hero/warlord_hero_death.png',
@@ -903,6 +907,8 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     altarDrone: './assets/audio/sfx/encounters/story/altar_drone.wav',
     battlefieldWind: './assets/audio/sfx/encounters/battlefield_wind.wav',
     twigSnap: './assets/audio/sfx/encounters/twig_snap.mp3',
+    madwomanWeep: './assets/audio/sfx/encounters/madwoman_weep.mp3',   // (tools/voice/makeMadwomanSounds.sh)
+    blanketRattle: './assets/audio/sfx/encounters/blanket_rattle.mp3',
     stoneGrind: './assets/audio/sfx/encounters/stone_grind.mp3',
     glyphChime: './assets/audio/sfx/encounters/glyph_chime.mp3',
     gemChime: './assets/audio/sfx/encounters/gem_chime.mp3',
@@ -929,6 +935,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     //Encounters
     encounter_wounded_mutt: './assets/icons/encounters/wounded_mutt.png',
     encounter_a_disturbing_sight: './assets/icons/encounters/a_disturbing_sight.png',
+    encounter_weeping_woman: './assets/icons/encounters/weeping_woman.png',   // (story/encounters/weepingWoman.js)
     encounter_frozen_trapper_patrol: './assets/icons/encounters/frozen_trapper_patrol.png',   // 4 x 2 cells of 128: his back, front, dead, walking off, grabbing, robbed, spotting you (story/encounters/frozenTrapperPatrol.js)
     encounter_legionary_patrol: './assets/icons/encounters/legionary_patrol.png',   // 4 x 2 cells of 128: his back, front, dead, walking off, grabbing, robbed, saluting (story/encounters/legionaryPatrol.js)
     encounter_bonfire: './assets/icons/encounters/bonfire.png',
@@ -1108,6 +1115,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     dogCry: './assets/audio/sfx/cries/dog_cry.mp3',
     shackledSteedCry: './assets/audio/sfx/cries/shackled_steed_cry.mp3',
     madmanCry: './assets/audio/sfx/cries/madman_cry.mp3',
+    madwomanCry: './assets/audio/sfx/cries/madwoman_cry.mp3',   // (tools/voice/makeMadwomanSounds.sh)
     magicAddictCry: './assets/audio/sfx/cries/magic_addict_cry.mp3',
     dariusCry: './assets/audio/sfx/cries/darius_cry.mp3',   // Darius the Groveler's own cry (and his death)
     sandStalkerCry: './assets/audio/sfx/cries/sand_stalker_cry.mp3',

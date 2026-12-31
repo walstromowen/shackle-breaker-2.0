@@ -57,6 +57,12 @@ function amputatorObjects(out) {
     if (quarry && !storyHas('garrick_slain')) out.set(quarry, 'GARRICK_NPC');
 }
 
+/* The madwoman near where a new game begins (story/encounters/weepingWoman.js; world.weepingWoman, "col,row"), and what is left of her. */
+function weepingWomanObjects(out) {
+    const [c, r] = String(gameState.world.weepingWoman || '').split(',').map(Number);
+    if (Number.isFinite(c) && Number.isFinite(r)) out.set(`${c},${r}`, storyHas('weeping_woman_done') ? 'WEEPING_WOMAN_DEAD' : 'WEEPING_WOMAN_NPC');
+}
+
 /* Kagerou (story/encounters/story/kagerou.js): on his seat before his great bones in the desert (world.kagerouBones), once claimed, for good. */
 function kagerouObjects(out) {
     const [c, r] = String(gameState.world.kagerouBones || '').split(',').map(Number);
@@ -453,6 +459,7 @@ export class WorldManager {
         if (w.isInterior) return this.terrain && this.terrain.storyObjects ? this.terrain.storyObjects() : out;   // (the Panzerian halls' hangar)
         amputatorObjects(out);
         kagerouObjects(out);
+        weepingWomanObjects(out);
         arcKnightObjects(out);
         strangerGraveObjects(out);
         strangerAltarObjects(out);
@@ -715,6 +722,38 @@ export class WorldManager {
         if (this.terrain && this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0) return false;
         const D = [[0, 1, 'UP'], [0, -1, 'DOWN'], [1, 0, 'LEFT'], [-1, 0, 'RIGHT']];
         return D.some(([dc, dr, dir]) => this.canMove(c + dc, r + dr, c, r, dir));
+    }
+    /** Where the madwoman kneels (world.weepingWoman, the world's, picked once, as a player with her quest, weeping_woman, first stands on the map: the start of a new game):
+     *  a short walk from there, at the edge of what is seen, in the open: level grass, no road or yard, nothing solid all round and no tree before her so that she can be walked
+     *  about, and nobody else near her to be met first. The nearest to 10 steps; with no such spot within 16, further out. [col, row], or null. */
+    noticeWeepingWoman() {
+        const w = gameState.world, q = gameState.quests && gameState.quests.active && gameState.quests.active.weeping_woman, p = gameState.player;
+        if (w.isInterior || w.weepingWoman || !q || !p) return null;
+        for (let r = -32; r <= 32; r += 16) for (let c = -32; c <= 32; c += 16) this.ensureChunkLoaded(p.col + c, p.row + r);
+        const D = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT']], seen = new Map([[`${p.col},${p.row}`, 0]]), todo = [[p.col, p.row]], REACH = 28;
+        for (let i = 0; i < todo.length; i++) {
+            const [c, r] = todo[i], far = seen.get(`${c},${r}`);
+            if (far >= REACH) continue;
+            for (const [dc, dr, dir] of D) if (!seen.has(`${c + dc},${r + dr}`) && this.canMove(c, r, c + dc, r + dr, dir)) { seen.set(`${c + dc},${r + dr}`, far + 1); todo.push([c + dc, r + dr]); }
+        }
+        const others = [...this.objects.values()].filter((o) => o && o.interaction && (o.interaction.type === 'ENCOUNTER' || o._home));
+        const tall = [...this.objects.values()].filter((o) => o && (o.h || 1) >= 3);   // (a tree, a house: whoever is behind one is not seen)
+        const open = (c, r) => {
+            const high = this.getElevation(c, r);
+            if (this.getObjectAt(c, r) || (w.changes || {})[`${c},${r}`] !== undefined || this._storyObjectAt(c, r)) return false;
+            for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+                const x = c + dc, y = r + dr;
+                if (!seen.has(`${x},${y}`) || this.getElevation(x, y) !== high || !this.isTileFree(x, y)) return false;
+            }
+            const biome = this.getBiomeAt(c, r);
+            return !!biome && biome.id === 'PLAINS' && !tall.some((o) => o.row > r && o.row - r <= o.h + 1 && c >= o.col - 2 && c <= o.col + (o.w || 1) + 1) && !others.some((o) => Math.hypot(o.col - c, o.row - r) < 9);
+        };
+        const spots = todo.filter(([c, r]) => Math.hypot(c - p.col, r - p.row) >= 7).map(([c, r]) => [c, r, Math.abs(seen.get(`${c},${r}`) - 10)]).sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+        const at = spots.find(([c, r]) => open(c, r));
+        if (!at) return null;
+        InteriorFactory.claimHome('weepingWoman', `${at[0]},${at[1]}`);
+        this.refreshStoryObjects();
+        return [at[0], at[1]];
     }
     /** Where Surgeon Garrick is (world.amputatorQuarry, the world's, picked once when Osric's quest starts): beside the stones of the nearest OTHER small
      *  graveyard at least GARRICK_GRAVEYARD.MIN cells from Osric's (_farGraveyardSpot); with none within GARRICK_GRAVEYARD.CHUNKS chunks, a free cell out

@@ -428,6 +428,8 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager) respawnPatrols(this.worldManager);
         // a patrol held still for its encounter walks its round again (WorldManager.holdWanderer)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.releaseWanderers) this.worldManager.releaseWanderers();
+        // the madwoman near where a new game begins (weeping_woman): picked as the player first stands there
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeWeepingWoman) this.worldManager.noticeWeepingWoman();
         // the Stranger's grave (his quest shackled7): picked and pinned on the map the first time the player is back outside with it
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeStrangerGrave) this.worldManager.noticeStrangerGrave();
         // the cave with the altar he sent you to after the Arc Knight (Darius, shackled8): picked and pinned on the map, the pin gone once Darius is handed in

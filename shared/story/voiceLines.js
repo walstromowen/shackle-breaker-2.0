@@ -85,6 +85,7 @@ export const SPEAKERS = {
     jaeger: [[/./, 'JAEGER']],
     a_disturbing_sight: [[/./, 'MADMAN']],
     madman_spots_you: [[/./, 'MADMAN']],
+    weeping_woman: [[/./, 'MADWOMAN']],   // (not recorded yet)
     suspicious_merchant: [[/./, 'MADMAN']],
     crazed_shopkeeper: [[/./, 'SHOPKEEPER']],
     aftermath: [[/./, 'SURVIVOR']],
