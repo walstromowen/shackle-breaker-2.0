@@ -91,6 +91,13 @@ test('his house: one door per village (SHOPKEEPER_HOUSE_DOOR), and inside him be
         const F = g.furniture;
         const open = [[c - 1, r], [c + 1, r], [c, r + 1]].some(([x, y]) => F.walk(x, y) && !F.solid.has(x + ',' + y));
         assert.ok(open, `house ${i}: a side of him is open to speak to him from`);
+        // a shop: goods on the wall behind him, his counter before him, wares along the sides, and the middle of the floor left to whoever comes in
+        const hall = g.shopRoom, a = F.area(hall), ids = [...F.items.values()], at = (x, y) => F.objectAt(x, y);
+        assert.deepEqual([c, r], [0, a.r0 + 1], 'a tile from the wall'); assert.ok(/^SHOP_SHELF/.test(at(c, r - 1))); assert.equal(at(c, r + 1), 'SHOP_COUNTER');
+        assert.ok(ids.filter((id) => /^SHOP_SHELF/.test(id)).length >= 5 && ids.filter((id) => /^SHOP_DISPLAY/.test(id)).length >= 2 && ids.includes('SHOP_RACK'), `house ${i}: ${ids}`);
+        for (let y = r + 2; y <= a.r1; y++) for (let x = -3; x <= 3; x++) assert.ok(!F.solid.has(`${x},${y}`), `house ${i}: nothing stands in the middle (${x},${y})`);
+        for (let y = a.r0; y <= a.r1; y++) for (let x = a.c0; x <= a.c1; x++) assert.ok(!/^(CHAIR|STOOL|TABLE_LONG)$/.test(at(x, y) || ''));
+        assert.ok(g.callRow > r + 2 && g.callRow < hall.maxR - 2 && g.calledAt(0, g.callRow) && !g.calledAt(0, hall.maxR - 1) && !g.calledAt(hall.maxC + 3, g.callRow), 'he calls out in the middle of the room');
     }
     const plain = new HouseGenerator(500, 'ABANDONED_HOUSE', INTERIOR_DEFINITIONS.ABANDONED_HOUSE, '0_0');
     assert.equal(plain.residentPos, undefined, 'nobody in an ordinary house');
@@ -141,4 +148,16 @@ test('the shopkeeper always sells a pickaxe, a handaxe and 3 healing tonics, in 
         assert.ok(!s.some(w => fixed.includes(w.id)), `act ${act}: nothing rolled twice`);
         assert.equal(s.length, actPicks('crazed_shopkeeper', act), 'still a full rolled stock besides');
     }
+});
+
+test('he is spoken to across his counter, from anywhere along it', async () => {
+    const { OverworldController } = await import('../../frontend/src/screens/overworld/overworldController.js');
+    const keep = { ...gameState.player }, him = { id: 'CRAZED_SHOPKEEPER_NPC', character: {}, interaction: {} }, desk = { id: 'SHOP_COUNTER', across: true };
+    assert.ok(MAP_OBJECTS_DEFINITIONS.SHOP_COUNTER.across);
+    const faced = (c, r, direction) => {
+        Object.assign(gameState.player, { col: c, row: r });
+        return OverworldController.prototype.getFacedObject.call({ player: { x: c * 32, y: r * 32, direction }, config: { TILE_SIZE: 32 }, worldManager: { getObjectAt: (x, y) => (x === 0 && y === -3 ? him : y === -2 && x >= -2 && x <= 1 ? desk : null) } });
+    };
+    for (let c = -2; c <= 1; c++) assert.equal(faced(c, -1, 'UP'), him, `from ${c}`);
+    assert.equal(faced(3, -1, 'UP'), null); assert.equal(faced(-1, -3, 'RIGHT'), him, 'or beside him'); Object.assign(gameState.player, keep);
 });

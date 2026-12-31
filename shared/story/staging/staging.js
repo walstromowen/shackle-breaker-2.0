@@ -57,7 +57,8 @@ export const dirTo = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT
 const key = (c, r) => `${c},${r}`;
 const step = (v, to, by) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
 
-const BESIDE = [[-1, 1], [-1, -1], [-1, 0], [-2, 0]];   // where the others of a shared encounter stand, [ahead, side] of the one it is about
+// where the others of a shared encounter stand, [ahead, side] of the one it is about: three players of three characters each fit
+const BESIDE = [[-1, 1], [-1, -1], [-1, 0], [-2, 0], [-2, 1], [-2, -1], [-1, 2], [-1, -2]];
 
 export class Staging {
     /** `world`: { canMove(c, r, nc, nr, dir) }; `hero`: { col, row, dir }; `trail`: where the party behind the hero stands, [{ col, row, dir }];

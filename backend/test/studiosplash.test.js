@@ -6,16 +6,19 @@ import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
 import { bootSplash, splashSheets } from '../../frontend/src/ui/loadingScreen.js';
 import { events } from '../../shared/core/eventBus.js';
 import { BootController } from '../../frontend/src/screens/boot/bootController.js';
-import { studioFrame, STUDIO, STUDIO_TIMES as T } from '../../frontend/src/screens/boot/studioSplash.js';
+import { studioFrame, STUDIO, STUDIO_TIMES as T, CELL } from '../../frontend/src/screens/boot/studioSplash.js';
 
 let sent;
 beforeEach(() => { sent = []; events.emit = (id, data) => { sent.push([id, data]); }; mock.timers.reset(); mock.timers.enable({ apis: ['setTimeout'] }); });
 const input = { on() {}, reset() {} };
-const loader = (done, picture = { width: 256, height: 128 }) => ({ done, assets: picture ? { [STUDIO.picture]: picture } : {}, isDone() { return this.done; }, getProgress: () => 0.5 });
+const png = fs.readFileSync(new URL('../../frontend/src/assets/screens/studio_logo.png', import.meta.url)), PICTURE = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) };   // as the file is
+const loader = (done, picture = PICTURE) => ({ done, assets: picture ? { [STUDIO.picture]: picture } : {}, isDone() { return this.done; }, getProgress: () => 0.5 });
 const run = (c, seconds) => { for (let t = 0; t < seconds; t += 1 / 60) c.update(1 / 60); mock.timers.tick(1000); };
 const scenes = () => sent.filter(([id]) => id === 'CHANGE_SCENE').map(([, d]) => d.scene);
 const music = () => sent.filter(([id]) => id === 'PLAY_MUSIC').map(([, d]) => d.id);
 const gongs = () => sent.filter(([id, d]) => id === 'PLAY_SFX' && d.id === STUDIO.gong).length;
+
+test('the picture in the game is the size the screen takes, or it would be passed over', () => assert.deepEqual(PICTURE, { width: CELL * 2, height: CELL }));
 
 test('he sits in the dark until the gong, the name comes after it, and all is dark at the end', () => {
     assert.deepEqual([studioFrame(0).figure, studioFrame(0).name], [0, 0]);

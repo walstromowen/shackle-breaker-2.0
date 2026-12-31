@@ -40,6 +40,8 @@ export const FURNITURE = {
     STOOL: { w: 1, h: 1 }, CHAIR: { w: 1, h: 1 }, SMALL_TABLE: { w: 1, h: 1 }, CANDELABRA: { w: 1, h: 1 },
     TABLE_LONG: { w: 2, h: 1 }, COUNTER: { w: 2, h: 1, wall: true },
     BED_RED: { w: 1, h: 2, wall: true }, BED_BLUE: { w: 1, h: 2, wall: true }, TENT_BEDROLL: { w: 1, h: 2, wall: true },
+    SHOP_COUNTER: { w: 2, h: 1 }, SHOP_SHELF_1: { w: 1, h: 1, wall: true }, SHOP_SHELF_2: { w: 1, h: 1, wall: true }, SHOP_SHELF_3: { w: 1, h: 1, wall: true },
+    SHOP_RACK: { w: 2, h: 1, wall: true }, SHOP_DISPLAY_1: { w: 2, h: 1 }, SHOP_DISPLAY_2: { w: 2, h: 1 },
     BOOKSHELF: { w: 1, h: 1, wall: true }, WARDROBE: { w: 1, h: 1, wall: true }, FIREPLACE: { w: 2, h: 1, wall: true },
     RUG_SMALL: { w: 2, h: 2, ground: true }, RUG_GREEN: { w: 2, h: 2, ground: true }, RUG_LONG: { w: 3, h: 2, ground: true }, DOORMAT: { w: 1, h: 1, ground: true },
     TENT_LANTERN: { w: 1, h: 1 },   // a lantern on a little table (a desert fort's tents)
@@ -194,7 +196,8 @@ export class Furnisher {
 
 /* ===== House generator ===== */
 /* A procedural house: a main hall with the front door, a room behind it, one or two rooms beside it, joined by doorways, every room furnished for
-   what it is (hall, bedroom, study, kitchen, storage). The layout is fixed by the interior id, so a house is the same every time you enter it. */
+   what it is (hall, bedroom, study, kitchen, storage). The layout is fixed by the interior id, so a house is the same every time you enter it.
+   config.shopfront: the hall is a shop instead, always as big (room on its floor for three parties of three), its way to the back in a corner. */
 export class HouseGenerator {
     constructor(seed, type, config, interiorId) {
         this.type = type;
@@ -213,18 +216,18 @@ export class HouseGenerator {
 
     _tryLayout(rand, simple) {
         // --- the hall: the front door is in the middle of its south wall ---
-        const w1 = rand.int(4, 6), h1 = rand.int(3, 5);
+        const shop = !!this.config.shopfront, w1 = shop ? 6 : rand.int(4, 6), h1 = shop ? 6 : rand.int(3, 5);
         const hall = { minC: -w1, maxC: w1, minR: -h1, maxR: h1, kind: 'hall' };
         const rooms = [hall], doors = [];
 
         // --- the room behind (north) ---
         const iw2 = rand.int(5, 9), ih2 = rand.int(4, 6);
-        const minC2 = rand.int(hall.minC - 2, hall.maxC + 2 - (iw2 + 1));
+        const minC2 = shop ? (rand() < 0.5 ? hall.minC - 2 : hall.maxC + 2 - (iw2 + 1)) : rand.int(hall.minC - 2, hall.maxC + 2 - (iw2 + 1));
         const back = { minC: minC2, maxC: minC2 + iw2 + 1, minR: hall.minR - (ih2 + 1), maxR: hall.minR, kind: rand() < 0.6 ? 'bedroom' : rand.pick(['study', 'storage']) };
         const lo = Math.max(hall.minC + 1, back.minC + 1), hi = Math.min(hall.maxC - 1, back.maxC - 1);
         if (hi - lo + 1 < 3) return null;
         rooms.push(back);
-        doors.push({ col: rand.int(lo, hi), row: hall.minR, dir: 'h' });
+        doors.push({ col: shop ? (minC2 < hall.minC ? lo : hi) : rand.int(lo, hi), row: hall.minR, dir: 'h' });
 
         // --- rooms beside the hall ---
         const sides = simple ? [] : (rand() < 0.4 ? [1, -1] : [rand() < 0.5 ? 1 : -1]);
@@ -282,8 +285,8 @@ export class HouseGenerator {
         F.reserveDoor({ col: 0, row: hall.maxR, dir: 'h' });
         for (const d of L.internalDoors) F.reserveDoor(d);
 
-        if (this.config.resident) this._placeResident(F, hall, this.config.resident);
-        this._furnishHall(F, hall, rand);
+        if (this.config.shopfront) this._furnishShop(F, hall, rand);
+        else this._furnishHall(F, hall, rand);
         for (const room of L.rooms) if (room !== hall) this._furnishRoom(F, room, rand);
 
         // the loot chest (every house has one): in one of the rooms away from the front door, in the hall only if none of them has a free spot
@@ -302,27 +305,37 @@ export class HouseGenerator {
         this.furniture = F;
     }
 
-    /* someone who lives here (config.resident: the Crazed Shopkeeper, SHOPKEEPER_HOUSE): against the hall's north wall, near its middle, with a long
-       table before him for his counter and one side left open to speak to him from. Sets residentPos. */
-    _placeResident(F, hall, id) {
-        const a = F.area(hall), mid = Math.round((a.c0 + a.c1) / 2);
-        const cols = [];
-        for (let c = a.c0; c <= a.c1; c++) cols.push(c);
-        cols.sort((x, y) => Math.abs(x - mid) - Math.abs(y - mid) || x - y);
-        const open = (c, r) => F.walk(c, r) && !F.solid.has(c + ',' + r);
-        for (const c of cols) {
-            if (!F.place(id, c, a.r0)) continue;
-            this.residentPos = [c, a.r0];
-            // the counter: a long table in front of him (covering his cell and the one to his left, or to his right), so long as one side stays open
-            for (const tc of [c - 1, c]) {
-                if (!F.place('TABLE_LONG', tc, a.r0 + 1)) continue;
-                if (open(c - 1, a.r0) || open(c + 1, a.r0)) break;
-                F.unplace('TABLE_LONG', tc, a.r0 + 1);
-            }
-            // nothing placed after him may stand beside him: the cells he can be spoken to from stay clear
-            for (const [x, y] of [[c - 1, a.r0], [c + 1, a.r0], [c, a.r0 + 1], [c - 1, a.r0 + 1], [c + 1, a.r0 + 1]]) if (open(x, y)) F.reserve(x, y);
-            return;
+    /* The hall as a shop (config.shopfront). Along the north wall his goods, on shelves, and a rack of arms; before them, facing the door, the shopkeeper (config.resident:
+       residentPos), a tile from the wall, and his counter; down both side walls tables laid out with wares and what came in crates and barrels. The middle of the floor
+       is left to whoever comes in. */
+    _furnishShop(F, hall, rand) {
+        const a = F.area(hall), at = [0, a.r0 + 1];
+        this.shopRoom = hall;
+        this.callRow = Math.round((a.r0 + a.r1) / 2);
+        if (this.config.resident && F.place(this.config.resident, at[0], at[1])) this.residentPos = at;
+        for (const c of [-2, 0]) F.place('SHOP_COUNTER', c, at[1] + 1);
+        for (const c of [-4, 3]) F.place('CANDELABRA', c, at[1] + 1);                                  // a light at each end of it, and a way round between
+        for (let c = -3; c <= 2; c++) F.reserve(c, at[1]);                                             // (his side of it: he can step out, and be stepped up to)
+        for (let r = at[1] + 2; r <= a.r1; r++) for (let c = a.c0 + 2; c <= a.c1 - 2; c++) F.reserve(c, r);   // the floor
+
+        // the wall behind him
+        const shelves = ['SHOP_SHELF_1', 'SHOP_SHELF_2', 'SHOP_SHELF_3'], from = rand.int(0, 2), rack = rand() < 0.5 ? 3 : -4;
+        for (const c of [rack, -1 - rack]) if (F.place('SHOP_RACK', c, a.r0)) break;
+        for (let c = -4; c <= 4; c++) F.place(shelves[(from + c + 6) % 3], c, a.r0);
+        // down the sides, wall to wall opposite each other: a table of wares, what stands beside it, a table
+        const stock = rand.shuffle(['CRATE', 'BARREL', 'SACKS', 'CRATE_SACK', 'BARREL', 'CRATE']);
+        for (const [side, c] of [[0, a.c0], [1, a.c1 - 1]]) {
+            for (const [i, r] of [at[1] + 2, at[1] + 5].entries()) if (F.place(`SHOP_DISPLAY_${((i + side) % 2) + 1}`, c, r)) F.place(stock.pop(), side ? a.c1 : a.c0, r + 1);
+            F.place('CANDELABRA', side ? a.c1 : a.c0, a.r1);
         }
+        F.placeRugNear(hall, 'RUG_LONG', 0, at[1] + 3.5);
+        F.place('DOORMAT', 0, hall.maxR - 1);
+    }
+
+    /** Is the player far enough into the shop to be called out to by whoever keeps it (interaction.calls)? */
+    calledAt(col, row) {
+        const s = this.shopRoom;
+        return !!s && row <= this.callRow && row > s.minR && col > s.minC && col < s.maxC;
     }
 
     _furnishHall(F, hall, rand) {

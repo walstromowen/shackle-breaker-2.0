@@ -4,7 +4,7 @@ import { biomeFactory } from '../biomeFactory.js';
 import { hashString, makeRng, Furnisher, FURNITURE } from './houseGenerator.js';
 
 /* A workshop: a single room (9 x 8 cells), or with config.shop two, the shop the door opens on and, through a doorway in its north wall, a larger workshop
-   behind it. The crafting stations stand against the workshop's north wall. config.craftingStations lists several (the village workshop
+   behind it, with room on its floor for three parties of three and what is played out before them. The crafting stations stand against the workshop's north wall. config.craftingStations lists several (the village workshop
    has them all, in a row in the middle of the wall); config.craftingStation names a single one, and then the room is dressed for that trade: a hearth
    and barrels for the smith, crates and shelves for the carpenter, and so on (read from the interior type or from the station's id). The layout and
    the dressing are fixed by the interior id. */
@@ -14,9 +14,10 @@ export class CraftingHouseGenerator {
         this.config = config;
         this.TILES = CONFIG.TILE_TYPES;
         this.seed = (seed | 0) ^ hashString(interiorId || type || 'workshop');
-        this.shop = config.shop ? { minC: -5, maxC: 5, minR: -7, maxR: 0 } : null;                                // the front room
-        this.room = this.shop ? { minC: -5, maxC: 5, minR: -16, maxR: -7 } : { minC: -4, maxC: 4, minR: -7, maxR: 0 };   // the workshop (they share the wall between)
+        this.shop = config.shop ? { minC: -7, maxC: 7, minR: -7, maxR: 0 } : null;                                // the front room
+        this.room = this.shop ? { minC: -7, maxC: 7, minR: -19, maxR: -7 } : { minC: -4, maxC: 4, minR: -7, maxR: 0 };   // the workshop (they share the wall between)
         this.bounds = this.shop ? { ...this.room, maxR: this.shop.maxR } : { ...this.room };
+        if (this.shop) this.sceneRow = this.room.maxR - 3;   // what waits in the workshop begins this far in (OverworldController.sameRoom): the rest of a party has the floor behind
         this._furnish();
     }
 
@@ -61,7 +62,7 @@ export class CraftingHouseGenerator {
         // (with a shop in front, who works here stands before the table, face to face with whoever comes in at the doorway, and the floor between them stays
         //  clear, so that he can walk down it to them and back again: story/encounters/story/hoodedStranger.js, the first meeting)
         const front = this.shop ? [0, a.r0 + 3] : null;
-        if (front) { spots.unshift(...(rand() < 0.5 ? [-1, 0] : [0, -1]).map((c) => [c, front[1] - 1, 0])); for (let r = front[1]; r < room.maxR; r++) F.reserve(0, r); }
+        if (front) { spots.unshift(...(rand() < 0.5 ? [-1, 0] : [0, -1]).map((c) => [c, front[1] - 1, 0])); for (let r = front[1]; r < room.maxR; r++) for (let c = -4; c <= 4; c++) F.reserve(c, r); }
         for (const [c, r] of spots) if (F.place('TABLE_LONG', c, r)) { if (rand() < 0.7) F.place('STOOL', c - 1, r); if (rand() < 0.7) F.place('STOOL', c + 2, r); break; }
 
         // the stations: against the north wall, in the middle, with room to stand in front of each
@@ -105,7 +106,7 @@ export class CraftingHouseGenerator {
         }
         if (this.config.questGiver && !this.questGiverPos) {
             const spots = [[a.c1 - 1, a.r0 + 2], [a.c0 + 1, a.r0 + 2], [a.c1 - 1, a.r0 + 3], [a.c0 + 1, a.r0 + 3], [a.c1, a.r0 + 2], [a.c0, a.r0 + 2], [a.c1 - 2, a.r0 + 3], [a.c0 + 2, a.r0 + 3]];
-            if (front) { F.reserved.delete(`${front[0]},${front[1]}`); spots.unshift(front); }
+            if (front) { F.reserved.delete(`${front[0]},${front[1]}`); spots.unshift(front); }   // (the rest of the middle of the room is kept bare)
             for (const id of ids) {
                 for (const [c, r] of spots) {
                     if (F.place(id, c, r)) { if (!this.questGiverPos) this.questGiverPos = [c, r]; break; }
@@ -158,8 +159,9 @@ export class CraftingHouseGenerator {
     }
 
     /* config.intruders: who has come for the quest giver (the two madmen of the first meeting). Set down last, so the room is furnished the same with
-       them and without. He was there first and they came in after him: they stand on the side of him the way in is, never behind him nor right in the middle
-       of his way to it; a step or two from him, apart from each other, and not on top of whoever comes in (`spawn`: the door, or the doorway from the shop). */
+       them and without. He was there first and they came in after him: they stand before him, side by side with a tile between them, and a tile between them and him,
+       looking up at him. Where that is not to be had, a step or two from him on the side the way in is, apart from each other, and not on top of whoever comes in
+       (`spawn`: the door, or the doorway from the shop). */
     _placeIntruders(F, a, spawn) {
         this.intruderPositions = [];
         const at = this.questGiverPos, far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
@@ -173,11 +175,12 @@ export class CraftingHouseGenerator {
                 if (door >= 1.4 && far(p, at) >= 1.4) cells.push([p, Math.abs(far(p, at) - 2) + 2 * Math.max(0, 2.2 - Math.min(9, ...near)) + Math.max(0, 2 - door) + (r === at[1] ? 5 : 0)]);
             }
             cells.sort((x, y) => x[1] - y[1]);
+            cells.unshift([[at[0] - 1, at[1] + 2]], [[at[0] + 1, at[1] + 2]]);
             // (never in the way: the scene starts as the player comes in, and they are gone when it is over. So a corner that F.place would keep open will do)
             const spot = cells.map((x) => x[0]).find(([c, r]) => F.free(c, r) && !F.items.has(`${c},${r}`) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dc, dr]) => F.free(c + dc, r + dr)));
             if (spot) { F.items.set(`${spot[0]},${spot[1]}`, id); F.solid.add(`${spot[0]},${spot[1]}`); this.intruderPositions.push(spot); }
         }
-        // (the first of them is the one on the left, the other on the right: each faces him, mapObjectDefinitions.js FORGE_MADMAN, FORGE_MADMAN_2)
+        // (the first of them is the one on the left, the other on the right)
         const [p, q] = this.intruderPositions, [left, right] = this.config.intruders;
         if (p && q && p[0] > q[0]) { this.intruderPositions = [q, p]; F.items.set(q.join(), left); F.items.set(p.join(), right); }
     }

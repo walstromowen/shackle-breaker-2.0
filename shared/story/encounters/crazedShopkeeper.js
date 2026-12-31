@@ -28,8 +28,8 @@ const speak = (stageId) => ({
 const leave = () => ({ text: 'Leave him be.', outcomes: [{ weight: 100, results: [{ type: 'END_ENCOUNTER', payload: null }] }] });
 const switchMember = { text: 'Switch party member.', type: 'switch_character', conditions: [{ type: 'has_other_party_members' }] };
 
-/* "Our Neighbors" (shackled1): the Hooded Stranger sends the player next door, and the shopkeeper speaks as they come in (map object CRAZED_SHOPKEEPER_NPC: onArrival,
-   `calls`). He has madmen after him, and asks the player to be rid of them: that visit done (milestone shopkeeper_asked), his own quest begins,
+/* "Our Neighbors" (shackled1): the Hooded Stranger sends the player next door, and the shopkeeper calls out to them when they are in the middle of his shop (map object
+   CRAZED_SHOPKEEPER_NPC: `calls`): they stay where they are. He has madmen after him, and asks the player to be rid of them: that visit done (milestone shopkeeper_asked), his own quest begins,
    "Knock, Knock" (shackled_madmen: any three madmen, wherever they are met). Told that they are dead he trades (`shopOpen`), and not before: whoever comes in
    earlier is sent out (`closed`).
    Returns the stage he opens with, or null: nothing of it now. */
@@ -37,7 +37,7 @@ const quest = (id) => (gameState.quests && gameState.quests.active && gameState.
 const madmenDown = () => { const q = quest('shackled_madmen'); return q ? (q.progress && q.progress.obj_shop_madmen) || 0 : -1; };
 const shopOpen = () => ActSystem.getAct() >= 2 || (!quest('shackled_madmen') && ((gameState.quests && gameState.quests.completed) || []).some((id) => id === 'shackled_madmen' || id === 'shackled1'));
 const neighborsStage = () => {
-    if (quest('shackled1') && !ActSystem.hasMilestone('shopkeeper_asked')) return 'neighbors_in';
+    if (quest('shackled1') && !ActSystem.hasMilestone('shopkeeper_asked')) return 'neighbors';
     const down = madmenDown();
     if (down >= 0) return down >= 3 ? 'neighbors_done' : 'neighbors_waiting';
     return quest('shackled1') ? 'neighbors_waiting' : shopOpen() ? null : 'closed';
@@ -55,18 +55,12 @@ export const crazedShopkeeper = {
     cast: { man: { met: true, facing: "DOWN" } },
     stages: {
         // ---- "Our Neighbors", then "Knock, Knock": the madmen he wants gone ----
-        // the player has come in, and walks up the room to him, until he cries out
-        neighbors_in: {
-            displayText: 'A Barred Counter', tone: 'cold', image: HIDING, text: '',
-            scene: { hold: 0.5, auto: true, shows: 'You walk in. Someone moves behind the counter' },
-            play: [[0, "camera", "on", "all"], [0, "man", "look", "away"], [0.2, "hero", "walk", ["man", 0, 3]], [0.4, "party", "walk", ["man", 0, 4]]],
-            decisions: next('neighbors'),
-        },
+        // the player is in the middle of the room: he calls out
         neighbors: {
             displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
             text: "\"[terrified] D-don't come closer! ...You're not laughing.\" [pause] \"Why aren't you laughing?\"",
             scene: { hold: 0.4 },
-            play: [[0, "man", "look", "hero"], [0.1, "man", "mark", "!"], [0.2, "man", "shake", 2]],
+            play: [[0, "camera", "on", "all"], [0, "man", "look", "hero"], [0.1, "man", "mark", "!"], [0.2, "man", "shake", 2]],
             decisions: next('neighbors_2'),
         },
         neighbors_2: {

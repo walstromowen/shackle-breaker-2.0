@@ -12,7 +12,8 @@ export const STUDIO = { name: 'MONKEY MASTER', sub: 'GAMES', picture: 'studio_lo
 /** Seconds: he is there, the gong (and the light behind him), the name begins to show (and the music starts), the name in full, it begins to go, it is gone. */
 export const STUDIO_TIMES = { IN: 0.9, GONG: 1.2, WORDS: 1.35, NAME: 2.1, OUT: 4.0, END: 4.8 };
 
-const CELL = 128, SCALE = 4;                    // the picture: two cells, his shape in the dark and against the light (tools/art/studioLogo.py)
+export const CELL = 1024;
+const SIZE = 512;                  // the picture: two cells, his shape in the dark and against the light, smooth-edged (tools/art/studioLogo.py), and how big he is shown
 const NAME_FONT = '600 84px "Cormorant Garamond", Georgia, serif';
 const SUB_FONT = '500 32px "Barlow", system-ui, sans-serif';
 
@@ -43,7 +44,7 @@ function drawSpaced(ctx, text, x, y, gap) {
 }
 
 export function drawStudioSplash(ctx, { W, H, t, picture }) {
-    const f = studioFrame(t), C = UITheme.colors, size = CELL * SCALE;
+    const f = studioFrame(t), C = UITheme.colors, size = SIZE;
     const x = Math.round((W - size) / 2), y = Math.round(H * 0.12), cx = W / 2, cy = y + size * 0.5;
     ctx.save();
     ctx.globalAlpha = 1;
@@ -72,7 +73,8 @@ export function drawStudioSplash(ctx, { W, H, t, picture }) {
     }
 
     if (picture) {
-        ctx.imageSmoothingEnabled = false;
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx.globalAlpha = f.alpha * f.figure;
         ctx.drawImage(picture, 0, 0, CELL, CELL, x, y, size, size);
         if (f.lit > 0) {

@@ -1,4 +1,4 @@
-// "Our Neighbors" (quest shackled1) only asks for a visit: the shopkeeper lives next door to the workshop, speaks as the player comes in, and gives a quest of his own,
+// "Our Neighbors" (quest shackled1) only asks for a visit: the shopkeeper lives next door to the workshop, calls out once the player is in the middle of his shop, and gives a quest of his own,
 // "Knock, Knock" (shackled_madmen): any three madmen to kill. Told that they are dead, he opens his shop; the first meeting's staging in the workshop; and whoever is spoken to turns to face the player.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,10 +55,10 @@ test('what he says follows the quest, and he never offers to come along', () => 
     fresh(5); const S = E.crazed_shopkeeper, at = () => S.initialStage();
     const trades = (id) => S.stages[id].decisions.some((d) => d.type === 'open_shop');
     assert.equal(at(), 'closed', 'nobody has been sent to him yet: his shop is shut'); assert.ok(!trades('closed'));
-    start(); assert.equal(at(), 'neighbors_in');
+    start(); assert.equal(at(), 'neighbors');
     assert.deepEqual([QuestDefinitions.shackled1.description, ...QuestDefinitions.shackled1.objectives.map((o) => o.description)], ['', 'Visit the neighbors'], 'that is all it says');
-    assert.ok(S.stages.neighbors_in.scene.auto && S.stages.neighbors_in.text === '', 'in at the door, and he speaks by himself');
-    assert.deepEqual([M.CRAZED_SHOPKEEPER_NPC.interaction.onArrival, M.CRAZED_SHOPKEEPER_NPC.interaction.calls], [true, 'shackled1']);
+    for (const [id, s] of Object.entries(S.stages)) assert.ok(!(s.play || []).some((c) => ['hero', 'party'].includes(c[1]) && ['walk', 'run'].includes(c[2])), `${id}: nobody is walked up to him`);
+    assert.deepEqual([M.CRAZED_SHOPKEEPER_NPC.interaction.onArrival, M.CRAZED_SHOPKEEPER_NPC.interaction.calls], [undefined, 'shackled1']);
     const yes = S.stages.neighbors_3.decisions[0].outcomes[0].results;
     assert.deepEqual(yes.map((r) => r.type), ['GRANT_MILESTONE', 'END_ENCOUNTER']); assert.equal(yes[0].payload.id, 'shopkeeper_asked');
     gameState.party.members = []; quiet(() => EncounterLogic.resolveResults(yes, { context: {}, instanceId: 't' }, null)); quiet(() => settleQuests(gameState));
@@ -66,7 +66,7 @@ test('what he says follows the quest, and he never offers to come along', () => 
     assert.equal(E.hooded_stranger.initialStage(), 'waiting_shackled1');
     assert.ok(!E.shop_madman && !M.SHOP_MADMAN, 'the madmen are like any others');
     // no trade until he has been told that they are dead
-    assert.ok(!['neighbors_in', 'neighbors', 'neighbors_2', 'neighbors_3', 'neighbors_waiting', 'neighbors_done'].some(trades));
+    assert.ok(!['neighbors', 'neighbors_2', 'neighbors_3', 'neighbors_waiting', 'neighbors_done'].some(trades));
     q.progress.obj_shop_madmen = 3; assert.equal(at(), 'neighbors_done'); assert.equal(E.hooded_stranger.initialStage(), 'waiting_shackled1', 'his to be told first');
     const told = quiet(() => EncounterLogic.resolveResults(S.stages.neighbors_done.decisions[0].outcomes[0].results, { context: {}, instanceId: 't' }, null));
     assert.equal(told.newStageId, 'neighbors_open'); assert.ok(trades('neighbors_open')); assert.equal(at(), 'act1', 'open from now on'); assert.ok(trades('act1'));
@@ -82,32 +82,36 @@ test('a save from when the madmen were part of "Our Neighbors" goes on with them
         const m = gameState.quests.active.shackled_madmen; assert.ok(m && !gameState.quests.active.shackled1);
         assert.equal(m.progress.obj_shop_madmen, kills); assert.equal(at(), kills === 3 ? 'neighbors_done' : 'neighbors_waiting');
     }
-    fresh(5); const early = start(); early.progress = { obj_shopkeeper: 0, obj_kill_madmen_part_1: 0 }; quiet(() => retireQuests(gameState)); assert.equal(at(), 'neighbors_in');
+    fresh(5); const early = start(); early.progress = { obj_shopkeeper: 0, obj_kill_madmen_part_1: 0 }; quiet(() => retireQuests(gameState)); assert.equal(at(), 'neighbors');
     fresh(5); gameState.quests.completed = ['shackled_stranger', 'shackled1']; assert.equal(at(), 'act1'); assert.equal(E.hooded_stranger.initialStage(), 'offer_shackled3');
 });
 
-test('sent to him, stepping into his house is enough; without the quest, or in any other house, nothing happens at the door', () => {
+test('sent to him, he calls out in the middle of his shop, not at the door; without the quest, or in any other house, nothing happens', () => {
     fresh(5); const him = { id: 'CRAZED_SHOPKEEPER_NPC', col: 2, row: -9, interaction: M.CRAZED_SHOPKEEPER_NPC.interaction }, P = OverworldController.prototype;
-    const zones = (residentPos) => P.findEncounterZones.call({ worldManager: { terrain: { residentPos }, getObject: (c, r) => (c === 2 && r === -9 ? him : null) }, busyObject: () => false, sightOf: () => 0, sameLevel: () => true }, 0, 4).size;
+    const calledAt = (c, r) => r <= 1;
+    const zones = (residentPos, row = 1) => P.findEncounterZones.call({ worldManager: { terrain: { residentPos, calledAt }, getObject: (c, r) => (c === 2 && r === -9 ? him : null) }, busyObject: () => false, sightOf: () => 0, sameLevel: () => true }, 0, row).size;
     gameState.world.isInterior = true;
-    assert.equal(zones([2, -9]), 0); start(); assert.equal(zones([2, -9]), 1); assert.equal(zones(undefined), 0);
+    assert.equal(zones([2, -9]), 0); start(); assert.equal(zones([2, -9]), 1); assert.equal(zones([2, -9], 4), 0, 'not at the door'); assert.equal(zones(undefined), 0);
     gameState.world.isInterior = false; assert.equal(zones([2, -9]), 0);
 });
 
-test('the first meeting: they face him as the room is walked into; he comes straight down the room at the hero, and backs straight up to stand before his table', () => {
+test('the first meeting: side by side before him, a tile apart, they look up the room at him; he comes straight down the room at the hero, and backs straight up to stand before his table', () => {
     for (let i = 0; i < 40; i++) {
         fresh(77); quiet(() => QuestModel.startQuest(gameState, 'shackled_stranger')); gameState.world.strangerHome = `${i}_4`; gameState.world.interiorBiome = 'PLAINS';
         const g = quiet(() => InteriorFactory.create(300 + i, 'ABANDONED_WORKSHOP', `${i}_4`)), F = g.furniture, where = (id) => [...F.items].find(([, v]) => v === id)?.[0].split(',').map(Number);
-        const him = where('HOODED_STRANGER_NPC'), one = where('FORGE_MADMAN'), two = where('FORGE_MADMAN_2'), hero = { col: 0, row: g.room.maxR - 1, dir: 'UP' };
-        assert.deepEqual([M.FORGE_MADMAN.character.facing, M.FORGE_MADMAN_2.character.facing], ['RIGHT', 'LEFT']); assert.ok(one[0] < him[0] && two[0] > him[0], 'one on each side, turned to him');
+        const him = where('HOODED_STRANGER_NPC'), one = where('FORGE_MADMAN'), two = where('FORGE_MADMAN_2'), hero = { col: 0, row: g.sceneRow, dir: 'UP' };
+        assert.deepEqual([M.FORGE_MADMAN.character.facing, M.FORGE_MADMAN_2.character.facing], ['UP', 'UP']); assert.deepEqual([one, two], [[him[0] - 1, him[1] + 2], [him[0] + 1, him[1] + 2]], `room ${i}: a tile between them, and a tile between them and him`);
         const table = [him[0], him[1] - 1]; assert.ok(F.solid.has(table.join()), `room ${i}: the table is behind him`); assert.equal(him[0], hero.col);
         const people = [him, one, two].map(String), free = (c, r) => F.walk(c, r) && (!F.solid.has(`${c},${r}`) || people.includes(`${c},${r}`));
         const cast = E.stranger_forge.cast, found = { HOODED_STRANGER_NPC: him, FORGE_MADMAN_2: two };
-        const s = new Staging({ cast, world: { canMove: (c, r, nc, nr) => free(nc, nr), bare: (c, r) => !F.solid.has(`${c},${r}`) }, hero, met: { col: one[0], row: one[1], sprite: 'madmanSprite', facing: 'RIGHT' },
+        const s = new Staging({ cast, world: { canMove: (c, r, nc, nr) => free(nc, nr), bare: (c, r) => !F.solid.has(`${c},${r}`) }, hero, met: { col: one[0], row: one[1], sprite: 'madmanSprite', facing: 'UP' },
             find: (ids) => { const id = ids.find((x) => found[x]); return id ? { object: {}, col: found[id][0], row: found[id][1], sprite: 'x', facing: 'DOWN' } : null; } });
         const play = (id, each = () => {}) => { s.open(id, E.stranger_forge.stages[id]); for (let t = 0; t < 9; t += 0.05) { s.update(0.05, t > 0.2); each(); } };
         const a = s.get('stranger'), h = s.get('hero'), straight = () => assert.equal(a.x, hero.col, `room ${i}: in the middle of the room all the way`);
-        play('forge'); play('forge_2'); play('forge_3'); play('forge_watch'); assert.ok(s.get('madman').dying > 0 && s.get('madman2').dying > 0);
+        play('forge'); assert.deepEqual([s.get('madman').dir, s.get('madman2').dir], ['UP', 'UP']);
+        // three players with three characters each: they all have a place in the room, and none stands before the hero
+        s.join(8); for (let n = 1; n <= 8; n++) { const p = s.get(`party${n}`); assert.ok(p.row >= hero.row && g.roomAt(p.col, p.row) === 'workshop', `room ${i}: ${n} at ${p.col},${p.row}`); }
+        play('forge_2'); play('forge_3'); play('forge_watch'); assert.ok(s.get('madman').dying > 0 && s.get('madman2').dying > 0);
         play('forge_throat', straight); assert.deepEqual([a.col, a.row, a.dir, h.dir], [hero.col, hero.row - 1, 'DOWN', 'UP'], `room ${i}: from the north`);
         play('forge_back', straight); assert.deepEqual([a.col, a.row, a.dir, h.dir], [...him, 'DOWN', 'UP'], `room ${i}: before his table`);
     }

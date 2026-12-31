@@ -1,6 +1,6 @@
 import { BaseController } from '../../engine/baseController.js';
 import { events } from '../../../../shared/core/eventBus.js';
-import { STUDIO, STUDIO_TIMES } from './studioSplash.js';
+import { STUDIO, STUDIO_TIMES, CELL } from './studioSplash.js';
 
 // The boot: first the studio's screen (studioSplash.js), while everything downloads behind it; then, only if that is not done yet, the loading
 // screen (ui/loadingScreen.js), which stays up at least this long (seconds) so its piece of lore can be read.
@@ -24,7 +24,7 @@ export class BootController extends BaseController {
     /* The studio's picture, or null when it is not in (or could not be loaded) */
     _picture() {
         const img = this.loader.assets && this.loader.assets[STUDIO.picture];
-        return img && img.width === 256 ? img : null;
+        return img && img.width === CELL * 2 ? img : null;
     }
 
     update(dt) {

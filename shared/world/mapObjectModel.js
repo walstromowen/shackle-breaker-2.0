@@ -28,6 +28,7 @@ export class MapObjectModel {
         this.isSolid = definition.isSolid || false;
         this.isGround = definition.isGround || false;
         this.underlay = definition.underlay || false;   // a ground object that lies under the other ground objects (a rug under a chair: MapRenderer.renderTerrainPass)
+        this.across = definition.across || false;       // a counter: who stands behind it is spoken to over it (OverworldController.getFacedObject)
         this.isStairs = definition.isStairs || false;
         this.allowedDirections = definition.allowedDirections || null;
         this.interaction = definition.interaction || null;

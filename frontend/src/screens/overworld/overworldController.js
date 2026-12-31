@@ -1100,9 +1100,9 @@ export class OverworldController extends BaseController {
                 if (Math.max(gapX, gapY) <= radius && this.sameLevel(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
-        /* Whoever lives in this house and was told to expect the player (`calls`, the quest that sends them: the shopkeeper next door, "Our Neighbors"): the whole house is his zone */
+        /* Whoever lives in this house and was told to expect the player (`calls`, the quest that sends them: the shopkeeper next door, "Our Neighbors") calls out once they are in the middle of his room */
         const home = gameState.world.isInterior && wm.terrain && wm.terrain.residentPos, host = home && wm.getObject(home[0], home[1]), calls = host && host.interaction && host.interaction.calls;
-        if (calls && gameState.quests && gameState.quests.active && gameState.quests.active[calls] && !this.busyObject(host)) zones.set(zoneKey(host), host);
+        if (calls && wm.terrain.calledAt(col, row) && gameState.quests && gameState.quests.active && gameState.quests.active[calls] && !this.busyObject(host)) zones.set(zoneKey(host), host);
         /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears, the scarecrow): it sees that many tiles ahead, in a cone the way it
            faces (seesPlayer, `ahead`), and nothing beside or behind it. In that cone, the player is in its zone: seen. */
         const MAX_SIGHT = 10;
@@ -1116,9 +1116,11 @@ export class OverworldController extends BaseController {
         return zones;
     }
 
-    /** Is the cell in the room `obj` stands in? (interaction.sameRoom: the madmen in the Hooded Stranger's workshop wait behind a wall from the shop.) */
+    /** Is the cell in the room `obj` stands in? (interaction.sameRoom: the madmen in the Hooded Stranger's workshop wait behind a wall from the shop.) And as far into it
+     *  as the room asks (its `sceneRow`), so that whoever comes in behind the player has the floor to stand on. */
     sameRoom(obj, col, row) {
         const g = this.worldManager.terrain, here = g && g.roomAt ? g.roomAt(col, row) : undefined;
+        if (g && g.sceneRow !== undefined && row > g.sceneRow) return false;
         return here === undefined || (here !== null && here === g.roomAt(obj.col, obj.row));
     }
 
@@ -1472,7 +1474,9 @@ export class OverworldController extends BaseController {
         const lookCol = Math.floor(targetX / TILE_SIZE);
         const lookRow = Math.floor(targetY / TILE_SIZE);
 
-        const obj = this.worldManager.getObjectAt(lookCol, lookRow);
+        let obj = this.worldManager.getObjectAt(lookCol, lookRow);
+        // over a shop's counter (`across`): the one who stands behind it, wherever along it the player is
+        if (obj && obj.across) obj = [0, 1, -1, 2, -2, 3, -3].map((d) => this.worldManager.getObjectAt(2 * lookCol - gameState.player.col + d, 2 * lookRow - gameState.player.row)).find((o) => o && o.character) || obj;
         // Only return it if it has an interaction and isn't currently fading
         if (obj && obj.interaction && !obj.isFading) {
             return obj;

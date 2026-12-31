@@ -339,8 +339,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
                                     you come into range (OverworldController.findEncounterZones).
          interaction.sight: it sees that many tiles ahead in a cone, past nothing solid (patrolSight.js): the patrols, the bears, the scarecrow. */
     SHADY_MERCHANT_NPC: { ...npcBody('SHADY_MERCHANT'), interaction: { type: 'ENCOUNTER', id: 'suspicious_merchant' } },
-    // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act
-    CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper', onArrival: true, calls: 'shackled1' } },   // (sent to him, he speaks as you come in; else when spoken to)
+    // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act.
+    // `calls`: sent to him by that quest, the player is called out to in the middle of the shop (houseGenerator.js calledAt); else he is spoken to, across the counter
+    CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper', calls: 'shackled1' } },
     /* the wild deer (the scatter of the plains and of the Marionette Forest): it wanders about and stops to graze, and once you come within 5 tiles, all the way
        round, the Wild Hunt starts (story/encounters/wildHunt.js). Hunted (or lost) it is gone from the map (DESTROY_OBJECT). It is an animal of the map alone, no
        entity: its sheet (tools/art/deerSprite.py) is laid out as a character's, but stands lower in its frames (`frame`); `idle`: the columns of its standing rows in the order
@@ -358,11 +359,11 @@ export const MAP_OBJECTS_DEFINITIONS = {
         wander: { radius: 3, stepMs: [1100, 1500], pauseChance: 0.35, pauseMs: [1500, 4500], waypoints: 5 } },
     // the quest giver: only ever one, in one village workshop (InteriorFactory picks it: world.strangerHome); talking to him hands out the Shackled questline
     HOODED_STRANGER_NPC: { ...npcBody('HOODED_STRANGER'), interaction: { type: 'ENCOUNTER', id: 'hooded_stranger' } },
-    // the two madmen who have come for him, in his workshop when it is first walked into (InteriorFactory config.intruders): stepping into the back room is the first
-    // meeting, not coming in at the door (sameRoom), so that a whole party of players can be in the shop by then (story/encounters/story/hoodedStranger.js stranger_forge), and they are gone from the map when it is over
-    // (one on each side of him, and each turned to him: craftingHouseGenerator.js _placeIntruders)
-    FORGE_MADMAN: { ...npcBody('MAD_MAN', 'RIGHT'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge', triggerRadius: 6, sameRoom: true, onArrival: true } },
-    FORGE_MADMAN_2: { ...npcBody('MAD_MAN', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge' } },
+    // the two madmen who have come for him, in his workshop when it is first walked into (InteriorFactory config.intruders): coming a few steps into the back room is
+    // the first meeting, not coming in at the door (sameRoom, and the generator's sceneRow), so that a whole party of players has room to be there (story/encounters/story/hoodedStranger.js stranger_forge), and they are gone from the map when it is over
+    // (side by side before him, a tile between them, looking up the room at him: craftingHouseGenerator.js _placeIntruders)
+    FORGE_MADMAN: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge', triggerRadius: 6, sameRoom: true, onArrival: true } },
+    FORGE_MADMAN_2: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge' } },
     FORGE_MADMAN_DEAD: { ...npcBody('MAD_MAN', 'DOWN', { lying: true }), isSolid: false },   // ... where they fell, until the player has been out of the door (staging.js `lies`)
     // the desert tent once Codey is back (InteriorFactory.workshopResident): the two of them face to face across it
     HOODED_STRANGER_NPC_LEFT: { ...npcBody('HOODED_STRANGER', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'hooded_stranger' } },
@@ -443,6 +444,14 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SMALL_TABLE: { sheet: 'objSmallTable', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 3.5, color: '255, 190, 110', maxAlpha: 0.55, flickerSpeed: 0.12, flickerAmp: 0.25 } },
     TABLE_LONG: { sheet: 'objTableLong', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     COUNTER: { sheet: 'objCounter', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    // a shop's: whoever stands behind it is spoken to across it (`across`: OverworldController.getFacedObject)
+    SHOP_COUNTER: { sheet: 'objCounter', spriteX: 0, spriteY: 0, width: 2, height: 1, across: true, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    SHOP_SHELF_1: { sheet: 'objShopShelf1', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    SHOP_SHELF_2: { sheet: 'objShopShelf2', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    SHOP_SHELF_3: { sheet: 'objShopShelf3', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    SHOP_RACK: { sheet: 'objShopRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    SHOP_DISPLAY_1: { sheet: 'objShopDisplay1', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    SHOP_DISPLAY_2: { sheet: 'objShopDisplay2', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     BED_RED: { sheet: 'objBedRed', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 2 } },
     BED_BLUE: { sheet: 'objBedBlue', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 2 } },
     BOOKSHELF: { sheet: 'objBookshelf', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },

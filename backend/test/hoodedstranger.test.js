@@ -299,11 +299,12 @@ test('the two madmen are in his workshop only until he has been met, each with a
         freshQuests(); QuestModel.startQuest(gameState, 'shackled_stranger');
         const with2 = room(`${i}_${i * 3}`), mad = [...with2.furniture.items].filter(([, id]) => /^FORGE_MADMAN/.test(id));
         assert.equal(mad.length, 2, `room ${i}: both`);
-        const door = with2.getEntrySpawnPoint(), spawn = { col: 0, row: with2.room.maxR - 1 };   // the front door, and where one steps into the back room
+        const door = with2.getEntrySpawnPoint(), spawn = { col: 0, row: with2.sceneRow };   // the front door, and where the scene in the back room begins
         assert.equal(with2.roomAt(door.col, door.row), 'shop'); assert.equal(with2.roomAt(spawn.col, spawn.row), 'workshop'); assert.equal(with2.roomAt(0, with2.room.maxR), null, 'the doorway is neither');
         for (const [k, id] of with2.furniture.items) if (/^FORGE_MADMAN|HOODED|ANVIL|FORGE$|ENCHANTERS/.test(id)) assert.equal(with2.roomAt(...k.split(',').map(Number)), 'workshop', `room ${i}: ${id} is in the back`);
-        let room4 = 0; for (let r = with2.shop.minR; r < with2.shop.maxR; r++) for (let c = with2.shop.minC; c < with2.shop.maxC; c++) if (with2.furniture.walk(c, r) && !with2.furniture.solid.has(`${c},${r}`) && with2.roomAt(c, r) === 'shop') room4++;
-        assert.ok(room4 >= 20, `room ${i}: the shop holds a whole party of players (${room4} free tiles)`);
+        const bare = (g, room, from = -Infinity) => { let n = 0; for (let r = Math.max(from, room.minR + 1); r < room.maxR; r++) for (let c = room.minC + 1; c < room.maxC; c++) if (g.furniture.walk(c, r) && !g.furniture.solid.has(`${c},${r}`)) n++; return n; };
+        assert.ok(bare(with2, with2.shop) >= 40 && bare(with2, with2.room, with2.questGiverPos[1]) >= 60, `room ${i}: floor for three parties of three, in the shop and in the workshop`);
+        assert.ok(with2.sceneRow <= with2.room.maxR - 3, 'and it begins a few steps in, with floor behind the player');
         for (const [k] of mad) assert.ok(Number(k.split(',')[1]) > with2.questGiverPos[1], `room ${i}: he was there first; they came in after him, and stand between him and the door`);
         for (const [k] of mad) { const [c, r] = k.split(',').map(Number); assert.ok(Math.hypot(c - spawn.col, r - spawn.row) >= 1.4 && Math.max(Math.abs(c - spawn.col), Math.abs(r - spawn.row)) <= M.FORGE_MADMAN.interaction.triggerRadius); }
         freshQuests(); gameState.quests.completed = ['shackled_stranger'];

@@ -6,10 +6,10 @@
    his own expense (the weather, the anvil, the voices he hears), closes every step he gives.
 
    What he says depends on the player's quests (initialStage below):
-     shackled_stranger active          forge .. forge_fair, meet_2, meet_3, meet_5: the first meeting (its own encounter, stranger_forge: walking into his
-                                        workshop starts it, the madman nearest the door is what is met: map objects FORGE_MADMAN, FORGE_MADMAN_2).
+     shackled_stranger active          forge .. forge_fair, meet_2, meet_3, meet_5: the first meeting (its own encounter, stranger_forge: a few steps into
+                                        his workshop it starts, one of the madmen is what is met: map objects FORGE_MADMAN, FORGE_MADMAN_2).
                                         Two madmen have come to bring him back. Help him (the fight, him beside you; won: stranger_forge_won,
-                                        forge_thanks), or stay in the doorway: he needs nobody (forge_watch), and then he comes straight down the room
+                                        forge_thanks), or stay back: he needs nobody (forge_watch), and then he comes straight down the room
                                         and his dagger is at your throat (he works before the table, face to face with the doorway: craftingHouseGenerator.js).
                                         "Get off me!": he sees the shackles and backs off (forge_back, meet_2, meet_3); a weapon drawn (DEX 15):
                                         fast enough, he backs off and is impressed (forge_drawn, forge_fair: "Still determined, are we?", and experience); too slow, he takes it off you,
@@ -236,7 +236,7 @@ export const hoodedStranger = {
         // ---- the first meeting: two of the shackled have come to take him back (stranger_forge, below) ----
         forge: stage("The forge is still lit. A hooded man stands before it with a dagger in his hand, and two madmen are closing in on him.",
             next("forge_2"), { scene: { hold: 3.2, auto: true, shows: "Inside the workshop, the forge burning. A hooded man stands with a dagger in his hand. Two madmen close in on him, their shackles glowing" },
-                play: [[0, "madman", "show"], [0, "madman2", "show"], [0, "camera", "on", "stranger"], [0, "madman", "look", "stranger"], [0, "madman2", "look", "stranger"], [0, "stranger", "look", "madman"],
+                play: [[0, "madman", "show"], [0, "madman2", "show"], [0, "camera", "on", "all"], [0, "madman", "look", "stranger"], [0, "madman2", "look", "stranger"], [0, "stranger", "look", "madman"],
                     [0.3, "madman", "glow", SHACKLES], [0.3, "madman2", "glow", SHACKLES], [0.5, "stranger", "sfx", "unsheathSwordSfx", 0.5], [1.2, "madman2", "shake", 0.5], [1.7, "stranger", "look", "madman2"], [2.3, "madman", "shake", 0.5], [2.8, "stranger", "look", "madman"]] }),
         forge_2: stage("[frantic, panting, growling] \"HE say you walked away! Nobody walks away! HE say bring you back!\"",
             next("forge_3"), { displayText: "Madman", left: "none", image: { sheet: "encounter_a_disturbing_sight", col: 1, row: 0 },
@@ -245,7 +245,7 @@ export const hoodedStranger = {
             { text: "Draw your weapon and help him.", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
                 enemies: [{ id: "MAD_MAN" }, { id: "MAD_MAN" }], allies: [{ id: "HOODED_STRANGER_ALLY" }], bgm: "plainsBattleBgm", noEscape: true,
                 afterVictory: { encounterId: "stranger_forge_won" } } }] }] },
-            { text: "Stay in the doorway and watch.", outcomes: toStage("forge_watch") }
+            { text: "Stay back and watch.", outcomes: toStage("forge_watch") }
         ], { play: [[0, "camera", "on", "all"], [0, "stranger", "look", "madman"], [0.3, "hero", "mark", "!"], ["+0", "hero", "look", "stranger"]] }),
         // he was helped (stranger_forge_won: after the fight, the two of them on the floor)
         forge_thanks: stage("[catching his breath, sincere] \"Thank you.\"",
@@ -253,7 +253,7 @@ export const hoodedStranger = {
         // he was watched: he does not need help
         forge_watch: stage("", next("forge_throat"), {
             scene: { hold: 6.4, auto: true, shows: "The first madman runs at him. One cut, and it is over. He turns to meet the second, and lowers him to the floor. He is not even breathing hard" },
-            play: [[0, "camera", "on", "stranger"], [0.3, "madman", "sfx", "madmanCry", 0.6], [0.3, "madman", "run", "stranger"], [0.3, "stranger", "look", "madman"], [1, "stranger", "hop"], [1.05, "stranger", "sfx", "slashSfx", 0.8], [1.1, "madman", "shake", 0.35],
+            play: [[0, "camera", "on", "all"], [0.3, "madman", "sfx", "madmanCry", 0.6], [0.3, "madman", "run", "stranger"], [0.3, "stranger", "look", "madman"], [1, "stranger", "hop"], [1.05, "stranger", "sfx", "slashSfx", 0.8], [1.1, "madman", "shake", 0.35],
                 [1.4, "madman", "glow", null], [1.4, "madman", "fall"], [2.1, "madman", "sfx", "bodyDrop", 0.8],
                 [2.6, "madman2", "sfx", "madmanCry", 0.6], [2.6, "madman2", "run", "stranger"], [2.7, "stranger", "look", "madman2"], [3.4, "stranger", "hop"], [3.45, "stranger", "sfx", "slashSfx", 0.7], [3.5, "madman2", "shake", 0.5],
                 [3.9, "madman2", "glow", null], [3.9, "madman2", "fall"], [4.7, "madman2", "sfx", "bodyDrop", 0.5], [5.4, "stranger", "look", "hero"], [5.4, "stranger", "mark", "..."]] }),
@@ -473,7 +473,7 @@ export const hoodedStranger = {
     }
 };
 
-/* The first meeting, as it is walked in on (map objects FORGE_MADMAN: triggerRadius, onArrival): the same screens, begun by the madman nearest the door */
+/* The first meeting, as it is walked in on (map objects FORGE_MADMAN: triggerRadius, onArrival): the same screens, begun by one of the madmen */
 const FIRST = { ...hoodedStranger.cast, stranger: { find: ["HOODED_STRANGER_NPC"], sprite: "hoodedStrangerSprite", at: [2, 0] }, madman: { met: true, sprite: "madmanSprite", lies: "FORGE_MADMAN_DEAD", at: [2, -1] } };
 export const strangerForge = {
     ...hoodedStranger, id: "stranger_forge", title: TITLE, initialStage: "forge",
