@@ -4,10 +4,10 @@ import { drawStudioSplash } from './studioSplash.js';
 // The boot screen: the studio's screen (studioSplash.js), then, while the game's pictures and sounds download: the same loading screen as building the world (ui/loadingScreen.js), with a
 // piece of the world's lore chosen once per launch.
 export class BootRenderer {
-    constructor(canvas, loader = null) {
+    constructor(canvas, loader = null, splash = pickSplash()) {
         this.canvas = canvas;
         this.loader = loader;
-        this.splash = pickSplash();
+        this.splash = splash;   // (chosen as the page opens, so that its picture is among the first things downloaded: main.js)
         this.startedAt = null;
     }
 

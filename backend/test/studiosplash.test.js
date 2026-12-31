@@ -1,6 +1,9 @@
 /* The studio's screen before the title (frontend/src/screens/boot): its order of events, and what the boot does around it. */
 import { test, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
+import { bootSplash, splashSheets } from '../../frontend/src/ui/loadingScreen.js';
 import { events } from '../../shared/core/eventBus.js';
 import { BootController } from '../../frontend/src/screens/boot/bootController.js';
 import { studioFrame, STUDIO, STUDIO_TIMES as T } from '../../frontend/src/screens/boot/studioSplash.js';
@@ -11,6 +14,7 @@ const input = { on() {}, reset() {} };
 const loader = (done, picture = { width: 256, height: 128 }) => ({ done, assets: picture ? { [STUDIO.picture]: picture } : {}, isDone() { return this.done; }, getProgress: () => 0.5 });
 const run = (c, seconds) => { for (let t = 0; t < seconds; t += 1 / 60) c.update(1 / 60); mock.timers.tick(1000); };
 const scenes = () => sent.filter(([id]) => id === 'CHANGE_SCENE').map(([, d]) => d.scene);
+const music = () => sent.filter(([id]) => id === 'PLAY_MUSIC').map(([, d]) => d.id);
 const gongs = () => sent.filter(([id, d]) => id === 'PLAY_SFX' && d.id === STUDIO.gong).length;
 
 test('he sits in the dark until the gong, the name comes after it, and all is dark at the end', () => {
@@ -19,6 +23,26 @@ test('he sits in the dark until the gong, the name comes after it, and all is da
     assert.deepEqual([before.figure, before.lit, before.glow, before.name], [1, 0, 0, 0]);
     assert.deepEqual([named.lit, named.name, named.alpha], [1, 1, 1]);
     assert.equal(end.alpha, 0);
+});
+
+test("the title's music starts as the studio's name begins to show, once; a screen skipped before that starts it at once", () => {
+    const c = new BootController(input, loader(true));
+    run(c, T.WORDS - 0.05); assert.deepEqual([music(), studioFrame(T.WORDS).name], [[], 0]);
+    run(c, 0.1); assert.deepEqual(music(), [STUDIO.music]); assert.ok(studioFrame(c.studioTime).name > 0);
+    run(c, 6); assert.deepEqual(music(), [STUDIO.music]);
+    sent = []; const s = new BootController(input, loader(true)); run(s, 0.5); s.handleMouseDown(5, 5); run(s, 0.05); assert.deepEqual(music(), [STUDIO.music]);
+    const scenesSrc = fs.readFileSync(new URL('../../frontend/src/engine/sceneManager.js', import.meta.url), 'utf8');
+    assert.ok(scenesSrc.includes(`return '${STUDIO.music}'`), 'the very track the title asks for, so it plays on');
+});
+
+test('the item of the first loading screen: its picture is fetched before the hundreds of others, and shows as soon as it is in', async () => {
+    const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8'), manifest = main.slice(main.indexOf('ASSET_MANIFEST = {'), main.indexOf('let sceneManager;'));
+    for (const def of Object.values(ItemDefinitions).filter((d) => d.icon && (d.description || '').length >= 40)) assert.ok(splashSheets({ def }).some((k) => new RegExp(`^\\s*${k}:`, 'm').test(manifest)), `${def.id}: a sheet that is downloaded`);
+    assert.equal(bootSplash(), bootSplash(), 'chosen once'); assert.match(main, /splashSheets\(bootSplash\(\)\)/);
+    globalThis.window = { AudioContext: class {} }; const { AssetLoader } = await import('../../frontend/src/engine/assetLoader.js'), l = new AssetLoader(), order = [];
+    l.loadImage = async (key) => { order.push(key); l.assets[key] = {}; l.loadedCount++; }; l._musicBytes = async () => { order.push('(music)'); return new ArrayBuffer(1); }; l.audioCtx.decodeAudioData = async () => ({});
+    await l.loadAll({ login: 'l.png', a: 'a.png', b: 'b.png', armor: 'c.png', logo: 'd.png', song: '/audio/music/s.mp3' }, ['login'], ['logo', 'armor', 'song']);
+    assert.deepEqual(order.slice(0, 6), ['login', '(music)', 'logo', 'armor', 'a', 'b']);
 });
 
 test('everything downloaded: the studio, one gong, then the title, once', () => {

@@ -17,6 +17,7 @@ export class BootController extends BaseController {
         this.studioTime = 0;
         this.waited = 0;
         this.shown = 0;
+        this.music = false;        // the title's music has been started
         this.cancelSfxOnRightClick = false;
     }
 
@@ -44,6 +45,8 @@ export class BootController extends BaseController {
         const before = this.studioTime;
         this.studioTime += dt;
         if (before < STUDIO_TIMES.GONG && this.studioTime >= STUDIO_TIMES.GONG) events.emit('PLAY_SFX', { id: STUDIO.gong, volume: 0.9 });
+        // the title's music comes up with the studio's name, and goes on into the title (which asks for the same track)
+        if (!this.music && this.studioTime >= STUDIO_TIMES.WORDS) { this.music = true; events.emit('PLAY_MUSIC', { id: STUDIO.music, fadeTime: 0.8 }); }
         if (this.studioTime < STUDIO_TIMES.END) return;
         if (this.loader.isDone()) this._toTitle(0);
         else this.phase = 'loading';

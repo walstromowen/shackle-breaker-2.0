@@ -32,9 +32,10 @@ test('he is one NPC with his own sheet and picture, met by the party together', 
     }
 });
 
-test('every step of the questline is handed in to him but the magic addicts and Darius, which finish by themselves and start the next; a new game starts by finding him', () => {
-    const SELF = { shackled3: ['shackled7'], shackled8: ['shackled_sands'] };   // finish by themselves (autoComplete), and give the next step at once
-    for (const id of STRANGER_CHAIN) {
+test('every step of the questline is handed in to him but the shopkeeper\'s, the magic addicts and Darius, which finish by themselves and start the next; a new game starts by finding him', () => {
+    const SELF = { shackled1: ['shackled_madmen'], shackled3: ['shackled7'], shackled8: ['shackled_sands'] };   // finish by themselves (autoComplete), and give the next step at once
+    assert.deepEqual([Q.shackled_madmen.turnIn, Q.shackled_madmen.rewards.quests], ['CRAZED_SHOPKEEPER', ['shackled_return']], 'the shopkeeper\'s own: handed in to him, and then back here');
+    for (const id of STRANGER_CHAIN.filter(x => x !== 'shackled_madmen')) {
         if (SELF[id]) {
             assert.ok(!Q[id].turnIn && Q[id].autoComplete, `${id}: finishes by itself, nothing to collect in the journal`);
             assert.deepEqual(Q[id].rewards.quests, SELF[id], `${id} starts the next step`);
@@ -76,7 +77,8 @@ test('what he opens with follows the quests: first meeting, a reminder, a hand-i
     gameState.quests = { active: {}, completed: STRANGER_CHAIN.filter(x => x !== 'shackled_sands'), trackedIds: [] };
     assert.equal(E.initialStage(), 'after_darius');
     // every stage an opening can name exists
-    for (const id of STRANGER_CHAIN.slice(1).filter(x => !BRIDGES.includes(x) && x !== 'shackled_sands')) {
+    for (const k of ['waiting_shackled1', 'turnin_shackled_return', 'lore_shackled1', 'give_shackled1']) assert.ok(E.stages[k], k);   // (next door, his madmen, and back)
+    for (const id of STRANGER_CHAIN.slice(1).filter(x => !BRIDGES.includes(x) && !['shackled_sands', 'shackled1', 'shackled_madmen', 'shackled_return'].includes(x))) {
         // (Darius is handed in in the desert and goes straight on into the search for Codey: no lore of its own)
         const kinds = ['waiting', ...(Q[id].turnIn ? ['turnin', ...(id === 'shackled8' ? [] : ['lore'])] : []), ...(id === 'shackled7' ? [] : ['give'])];   // he never gives the stone
         for (const k of kinds) assert.ok(E.stages[`${k}_${id}`], `${k}_${id}`);
@@ -113,14 +115,12 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.equal(nextOf0(nextOf0(nextOf0('offer_shackled1'))), 'give_shackled1');
     quiet(() => EncounterLogic.resolveResults(results('give_shackled1'), model, null));
     assert.ok(gameState.quests.active.shackled1, 'he gave the first step');
-    assert.deepEqual(Q.shackled1.objectives.map(o => [o.type, o.targetId, o.amount || 1]), [['milestone', 'shopkeeper_asked', 1], ['defeat_patrol', 'SHOP_MADMAN', 3]], 'the shopkeeper next door, then his three madmen');
-    assert.equal(Q.shackled1.turnIn, 'HOODED_STRANGER');
+    assert.deepEqual(Q.shackled1.objectives.map(o => [o.type, o.targetId, o.amount || 1]), [['milestone', 'shopkeeper_asked', 1]], 'to visit the shopkeeper next door, no more');
+    assert.deepEqual([Q.shackled1.autoComplete, Q.shackled1.rewards.quests, Q.shackled_madmen.rewards.quests], [true, ['shackled_madmen'], ['shackled_return']], 'his madmen are his own quest, and then back to the Stranger');
+    delete gameState.quests.active.shackled1; gameState.quests.completed.push('shackled1', 'shackled_madmen'); QuestModel.startQuest(gameState, 'shackled_return');
 
-    for (const o of Q.shackled1.objectives) QuestModel.updateProgress(gameState, 'shackled1', o.id, o.amount || 1);
-    const coins = gameState.party.currency || 0;
-    const r = quiet(() => EncounterLogic.resolveResults(results('turnin_shackled1'), model, null));
-    assert.ok(gameState.quests.completed.includes('shackled1'));
-    assert.equal(gameState.party.currency, coins + Q.shackled1.rewards.currency, 'its rewards are paid');
+    const r = quiet(() => EncounterLogic.resolveResults(results('turnin_shackled_return'), model, null));
+    assert.ok(gameState.quests.completed.includes('shackled_return'), 'coming back is all it asks');
     assert.equal(r.newStageId, 'lore_shackled1', 'a piece of the story first');
     const nextOf = (id) => E.stages[id].decisions[0].outcomes[0].results.find(x => x.type === 'ADVANCE_STAGE')?.payload.stageId;
     let at = 'lore_shackled1'; for (let i = 0; i < 20 && at !== 'give_shackled3_pre'; i++) at = nextOf(at);
@@ -137,12 +137,12 @@ test('met together: a step the leader hands in is handed in by every player in i
     try {
         // a player of the party (not leading) whose own step is not done: handed in all the same, with its rewards
         freshQuests();
-        QuestModel.startQuest(gameState, 'shackled1');
+        QuestModel.startQuest(gameState, 'shackled7');
         EncounterLogic.shared = { players: ['lead', 'me'], me: 'me', isLeader: false, roller: null, active: null };
         const coins = gameState.party.currency || 0;
-        quiet(() => EncounterLogic.resolveResults(results('turnin_shackled1'), model, null));
-        assert.ok(gameState.quests.completed.includes('shackled1'), 'handed in with the party');
-        assert.equal(gameState.party.currency, coins + Q.shackled1.rewards.currency, 'and paid');
+        quiet(() => EncounterLogic.resolveResults(results('turnin_shackled7'), model, null));
+        assert.ok(gameState.quests.completed.includes('shackled7'), 'handed in with the party');
+        assert.equal(gameState.party.currency, coins + Q.shackled7.rewards.currency, 'and paid');
         // one who never had the step (joined the party later): it is theirs, handed in at once
         freshQuests();
         quiet(() => EncounterLogic.resolveResults(results('turnin_shackled8'), model, null));
@@ -153,10 +153,10 @@ test('met together: a step the leader hands in is handed in by every player in i
         assert.equal(gameState.party.currency || 0, again);
         // the leader (or a player alone): their own objectives still have to be done
         freshQuests();
-        QuestModel.startQuest(gameState, 'shackled1');
+        QuestModel.startQuest(gameState, 'shackled7');
         EncounterLogic.shared = { players: ['me', 'p2'], me: 'me', isLeader: true, roller: null, active: null };
-        quiet(() => EncounterLogic.resolveResults(results('turnin_shackled1'), model, null));
-        assert.ok(!gameState.quests.completed.includes('shackled1'), 'not done: not handed in');
+        quiet(() => EncounterLogic.resolveResults(results('turnin_shackled7'), model, null));
+        assert.ok(!gameState.quests.completed.includes('shackled7'), 'not done: not handed in');
     } finally { EncounterLogic.shared = null; freshQuests(); }
 });
 
@@ -209,17 +209,18 @@ test('in multiplayer there is still only one: the host\'s world decides, and a j
 });
 
 test('every hand-in tells a new piece of the story before the next step', () => {
-    const handedIn = STRANGER_CHAIN.slice(1).filter(id => Q[id].turnIn && id !== 'shackled_sands' && !BRIDGES.includes(id));   // (the knight and the altar: handed in by the scenes there)   // (Darius: handed in in the desert, straight on into Codey's search)
+    const handedIn = STRANGER_CHAIN.slice(1).filter(id => Q[id].turnIn && id !== 'shackled_sands' && !BRIDGES.includes(id) && id !== 'shackled_madmen');   // (his madmen: the shopkeeper's. The knight and the altar: handed in by the scenes there)   // (Darius: handed in in the desert, straight on into Codey's search)
     const darius = E.stages.turnin_shackled8.decisions[0].outcomes[0].results;
     assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled8' && x.payload.force), 'Darius, for a save from before it finished by itself');
     assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled_sands' && x.payload.force), 'met in the sands: the step handed in');
     assert.equal(darius.find(x => x.type === 'ADVANCE_STAGE').payload.stageId, 'desert_meet_2', 'straight on into the search for Codey');
-    const lore = handedIn.map(id => E.stages[`lore_${id}`].text);
+    const loreOf = (id) => (id === 'shackled_return' ? 'lore_shackled1' : `lore_${id}`);
+    const lore = handedIn.map(id => E.stages[loreOf(id)].text);
     assert.equal(new Set(lore).size, lore.length, 'a different piece each visit');
     for (const id of handedIn) {
         const after = E.stages[`turnin_${id}`].decisions[0].outcomes[0].results;
         assert.ok(after.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === id));
-        assert.ok(after.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === `lore_${id}`), `${id}: his lore comes next`);
+        assert.ok(after.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === loreOf(id)), `${id}: his lore comes next`);
     }
     for (const s of Object.values(E.stages)) assert.ok(s.text.length <= 230, `fits the box: ${s.text.slice(0, 40)}...`);
 });
@@ -262,10 +263,13 @@ test('the first meeting: two madmen in his workshop, and only who helps him is g
     assert.deepEqual(at('forge_watch').goes, ['forge_throat']); assert.deepEqual(E.stages.forge_throat.decisions[0].outcomes[0].results[0].payload.stageId, 'forge_back');
     // a weapon drawn: a hard roll. Fast enough: experience; too slow: hurt. Whoever watched is sent away with nothing, and Our Neighbors begins
     const draw = E.stages.forge_throat.decisions[1], drawn = draw.successOutcomes[0].results;
-    assert.deepEqual([draw.type, draw.attribute, draw.threshold], ['skill_check', 'dexterity', 18]); assert.match(draw.text, /^\[DEX\]/);
-    assert.ok(drawn.find((r) => r.type === 'AWARD_XP').payload.amount > 0); assert.equal(drawn.at(-1).payload.stageId, 'forge_fair');
+    assert.deepEqual([draw.type, draw.attribute, draw.threshold], ['skill_check', 'dexterity', 15]); assert.match(draw.text, /^\[DEX\]/);
+    assert.ok(drawn.find((r) => r.type === 'AWARD_XP').payload.amount > 0); assert.equal(drawn.at(-1).payload.stageId, 'forge_drawn');
     assert.equal(draw.failureOutcomes[0].results[0].payload.stageId, 'forge_disarm');
     assert.deepEqual([...at('forge_back').goes, ...at('meet_2').goes, ...at('meet_3').goes], ['meet_2', 'meet_3', 'forge_leave']);
+    // he backs off first, all the way, without a word; only then he speaks
+    const off = E.stages.forge_drawn; assert.deepEqual([off.text, off.scene.auto, ...at('forge_drawn').goes], ['', true, 'forge_fair']); assert.ok(off.play.some((c) => c[1] === 'stranger' && c[2] === 'back' && c[3] === 'post'));
+    assert.ok(E.stages.forge_fair.play.every((c) => c[2] === 'look')); assert.match(E.stages.forge_fair.text, /Still determined/);
     assert.deepEqual(at('forge_fair').goes, ['forge_leave']);
     assert.doesNotMatch(JSON.stringify(E.stages), /none to offer/, 'that line is gone');
     assert.deepEqual([...at('forge_disarm').goes, ...at('forge_mad').goes, ...at('forge_leave').goes], ['forge_mad', 'forge_leave', 'forge_neighbors'], 'not "Still determined"');

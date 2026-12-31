@@ -961,6 +961,12 @@ export class CanvasUI {
     return null;
   }
 
+  /** The sheet an item's own icon is on, [key], or, when it names none, those its category may be on. */
+  itemSheetKeys(def) {
+    const named = (def.icon && def.icon.sheet) || def.iconSheet;
+    return named ? [named] : CanvasUI.ITEM_SHEET_ALIASES[this.getItemCategory(def)];
+  }
+
   _warnMissingItemSheet(category, tried, usedFallback) {
     const warned = CanvasUI._warnedItemSheets;
     if (warned.has(category)) return;

@@ -82,14 +82,14 @@ export class SettingsRenderer {
         ui.drawRect(x - 38, L.cardY, 1, L.panelY + L.panelH - 36 - L.cardY, 'rgba(226, 218, 200, 0.10)', true);
         ui.drawText(tip.title, x, L.cardY + 40, STAGE_FONT.title, C.textMain, 'left', 'alphabetic', w);
 
-        // the card's rows at a size that fits the panel (the intro line is left to the first-visit card)
+        // the card at a size that fits the panel, its notes under the controls (the intro line is left to the first-visit card)
         const key = `${state.pageSceneId}:${w}`;
         if (!this._tipLayouts) this._tipLayouts = new Map();
         let m = this._tipLayouts.get(key);
         if (!m) {
             const room = L.panelY + L.panelH - 36 - (L.cardY + 84);
-            for (const rowGap of [24, 18, 12, 6]) {   // a page with many rows closes them up until it fits
-                m = measureTip(ui, { ...tip, intro: '' }, { width: w, keyColW: 380, font: 25, lineH: 33, rowGap, capH: 44, capFont: 23, showTitle: false });
+            for (const [font, lineH, rowGap, capH] of [[25, 32, 16, 40], [24, 30, 12, 36], [23, 28, 10, 34], [22, 27, 7, 32], [21, 26, 4, 30]]) {   // a page with much on it closes up until it fits
+                m = measureTip(ui, tip, { width: w, font, lineH, rowGap, capH, capFont: Math.round(capH * 0.55), notes: 'below' });
                 if (m.height <= room) break;
             }
             this._tipLayouts.set(key, m);

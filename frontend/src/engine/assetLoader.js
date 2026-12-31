@@ -29,20 +29,23 @@ export class AssetLoader {
         this.audioCtx = new AudioContext();
     }
 
-    /** Loads the whole manifest ({ key: url }): the keys of `first` alone, before anything else (their promise is `this.firstReady`), then the rest, then the music
-     *  in the background. Resolves when all but the music is in. */
-    async loadAll(manifest, first = []) {
+    /** Loads the whole manifest ({ key: url }): the keys of `first` alone, before anything else (their promise is `this.firstReady`), then the rest (those of `soon` at
+     *  the front; music among them is fetched and decoded at once), then the music in the background. Resolves when all but the music is in. */
+    async loadAll(manifest, first = [], soon = []) {
         const keys = Object.keys(manifest), rest = [];
         for (const key of keys) {
             if (isMusic(manifest[key])) this.music[key] = { url: manifest[key], bytes: null, buffer: null };
             else if (!first.includes(key)) rest.push(key);
         }
+        const place = (key) => (soon.includes(key) ? soon.indexOf(key) : soon.length);
+        rest.sort((a, b) => place(a) - place(b));   // (stable: the others keep the manifest's order)
         const ahead = first.filter((key) => manifest[key]);
         this.totalToLoad = ahead.length + rest.length;
         this.loadedCount = 0;
         const load = (key) => (isAudio(manifest[key]) ? this.loadAudio(key, manifest[key]) : this.loadImage(key, manifest[key]));
         this.firstReady = Promise.all(ahead.map(load));
         await this.firstReady;
+        for (const key of soon) if (this.music[key]) this.getMusic(key);
         await this._queue(rest, load, PARALLEL);
         // (a few at a time, so that a save or a voice line is never kept waiting behind them)
         this.musicReady = this._queue(Object.keys(this.music), (key) => this._musicBytes(key).catch(() => null), 2);

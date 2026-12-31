@@ -60,7 +60,8 @@ test('both traders open a shop with their act stock', () => {
 });
 
 test('the shopkeeper is met as the act he is in: frightened, fraying, unravelling, mad; and speaking to him frightens him', () => {
-    const keep = gameState.milestones;
+    const keep = gameState.milestones, quests = gameState.quests;
+    gameState.quests = { active: {}, completed: ['shackled1', 'shackled_madmen'], trackedIds: [] };   // (his madmen dead: his shop is open)
     const enc = encounterDefinitions.crazed_shopkeeper;
     try {
         const order = Object.keys(ACT_DEFINITIONS).map(Number).sort((a, b) => a - b);
@@ -69,7 +70,7 @@ test('the shopkeeper is met as the act he is in: frightened, fraying, unravellin
             if (ActSystem.getAct() !== act) continue;   // an act reached some other way (a world flag): its opening is checked by name below
             assert.equal(new EncounterModel(enc).currentStageId, `act${act}`);
         }
-    } finally { gameState.milestones = keep; }
+    } finally { gameState.milestones = keep; gameState.quests = quests; }
     for (const n of [1, 2, 3, 4]) {
         const speak = enc.stages[`act${n}`].decisions.find(d => d.text === 'Speak to him.');
         assert.equal(speak.outcomes[0].results[0].payload.stageId, `act${n}_spoken`);

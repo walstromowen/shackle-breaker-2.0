@@ -12,7 +12,7 @@ export const tracksInTheSnow = {
         tracks2: { prop: "ANIMAL_TRACKS", at: [3, 0], out: true },
         tracks3: { prop: "ANIMAL_TRACKS", at: [5, 1], out: true },
         blood: { picture: { sheet: "sceneBlood", col: 0, row: 0, size: 64, flat: true }, at: [6, 0], out: true },
-        deer: { sprite: "deerSprite", at: [6, -1], out: true, frame: { w: 64, h: 64, feetPad: 1 } },
+        deer: { sprite: "deerSprite", grazes: true, at: [6, -1], out: true, frame: { w: 64, h: 64, feetPad: 1 } },
         cat: { sprite: "snowLeopardSprite", at: [6, 0], out: true, dead: true },
         cat2: { sprite: "snowLeopardSprite", at: [8, 3], out: true },
         cat3: { sprite: "snowLeopardSprite", at: [8, -3], out: true },

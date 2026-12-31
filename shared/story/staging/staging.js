@@ -13,6 +13,8 @@
              storm: { picture: { sheet: 'encounter_cyclone', col: 0, row: 0, size: 128 }, at: [6, 0], out: true },   a drawing that is no object of the map (`frames`, `fps`: it moves; `flat`: it lies on the ground, under everyone)
              wall: { here: true, at: [0, -3] },                          only a place: where an arrow comes from
              friend: { betrayer: true } }                                the member of the party it is about
+   `grazes: true` (the deer): standing, its head is down at the grass and stays there; it comes up, once, when something is up (it is marked '!' or '?', shakes,
+   or looks at someone), and goes down again when it looks away.
    `dead: true` lies there, `lies: objectId`: dead when it is over, that object lies on the map where they fell; `out: true` is not there yet, `group: { id, not }` is only there where that choice was made for the place (EncounterController offerGroup).
    Places are [ahead, side] in tiles from where the hero stood when it began: `ahead` towards what was met, `side` to the right of that. Whatever stands in the way there, the
    nearest place that can be walked to is taken instead. [name, ahead, side] is counted from where that one stands. 'from' is the tile the hero came from when the encounter
@@ -33,7 +35,7 @@
      sink   px, seconds             goes down into the ground (sand, water, a pit) by so many pixels of the art; 0 comes out again
      drop   to                      falls out of the sky there, someone who was `out`
      gone / show                    fades out, fades in
-     become  objectId               a thing changes (a chest opens)
+     become  objectId               a thing changes (a chest opens); someone: another sheet (up from their knees)
      throw  target / shoot target   a stone, or an arrow, goes to someone or to a place
      glow   'r, g, b', seconds      a light about it
      sfx    id, volume              (the who is only a name: 'hero')
@@ -43,6 +45,7 @@
    What a stage shows stays so in the next one. A stage left before its cues are done has them all done at once. */
 export const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
 const SPEED = { walk: 2.6, run: 5.4, back: 1.7 };             // tiles a second
+const GRAZE = { down: 5, rate: 7, chew: [5, 5, 6, 6, 7, 7, 6, 6], chewing: 4 };   // a grazer's standing pictures: 0 its head up .. `down` at the grass, then it chews; pictures a second
 const STRIDE = { walk: 1.6, run: 2.4, back: 1.6 };            // tiles to one round of the walk
 export const DEATH = { frames: 9, rate: 7.5, down: 6 };   // the death sheets (tools/art/deaths.py); `down`: from this frame on, on the ground
 const REACH = 14, OUT = 11;                                   // how far a path is looked for; how far off is out of the picture
@@ -73,13 +76,13 @@ export class Staging {
         for (const [name, c] of Object.entries(cast || {})) {
             if (c.met && (met || !c.at)) {
                 if (!met) continue;
-                this.add(name, { col: met.col, row: met.row, wide: met.w || 1, sprite: c.sprite || met.sprite, frame: met.frame, dir: c.facing || met.facing || 'DOWN', met: true, thing: !met.sprite && !c.sprite, dead: c.dead, lies: c.lies });
+                this.add(name, { col: met.col, row: met.row, wide: met.w || 1, sprite: c.sprite || met.sprite, grazes: c.grazes, head: met.head ?? GRAZE.down, frame: met.frame, dir: c.facing || met.facing || 'DOWN', met: true, thing: !met.sprite && !c.sprite, dead: c.dead, lies: c.lies });
                 continue;
             }
             const there = c.find && find(c.find);
             if (c.find && !there && !c.sprite && !c.prop) continue;
             const at = there || this.place(c.at || [2, 0]);
-            this.add(name, { col: at.col, row: at.row, wide: at.w || c.wide || 1, sprite: c.sprite || (there && there.sprite) || undefined, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
+            this.add(name, { col: at.col, row: at.row, wide: at.w || c.wide || 1, sprite: c.sprite || (there && there.sprite) || undefined, grazes: c.grazes, head: GRAZE.down, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
                 dir: c.facing || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp, lies: c.lies });
         }
         // nothing on the map began it (the one beaten in a fight speaks): the hero has turned to who is there
@@ -90,6 +93,7 @@ export class Staging {
     add(name, a) {
         const full = { name, wide: 1, state: 'idle', phase: 0, idle: this.actors.size * 0.37, alpha: a.out ? 0 : 1, alphaTo: a.out ? 0 : 1, path: [], hop: 0, shake: 0, mark: null, markT: 0, glow: null, dying: a.dead ? DEATH.frames - 1 : -1, high: 0, ...a, x: a.col, y: a.row };
         full.post = { col: a.col, row: a.row };
+        if (full.grazes) full.headTo = GRAZE.down;
         this.actors.set(name, full);
         return full;
     }
@@ -195,6 +199,10 @@ export class Staging {
         for (const n of names) { const a = this.actors.get(n); if (a) this.act(a, verb, a1, a2, late); }
     }
     act(a, verb, a1, a2, late) {
+        if (a.grazes) {
+            if (verb === 'look') a.headTo = a1 === 'away' ? GRAZE.down : 0;
+            else if (verb === 'shake' || verb === 'fall' || (verb === 'mark' && (a1 === '!' || a1 === '?'))) a.headTo = 0;
+        }
         const to = typeof a1 === 'string' ? this.actors.get(a1) : null;
         switch (verb) {
             case 'walk': case 'run': case 'back':
@@ -233,7 +241,7 @@ export class Staging {
             case 'show':
                 if (Array.isArray(a1) || to || (a1 && a1.before)) { const p = this.place(to || a1, a); a.col = a.x = p.col; a.row = a.y = p.row; }
                 a.out = false; a.alphaTo = 1; break;
-            case 'become': a.prop = a1; a.made = null; break;
+            case 'become': if (a.sprite && !a.thing) a.sprite = a1; else { a.prop = a1; a.made = null; } break;
             case 'throw': case 'shoot': {
                 const p = to || (Array.isArray(a1) && (({ col, row }) => ({ x: col, y: row }))(this.spot(a1)));
                 if (!p || late) break;
@@ -244,6 +252,8 @@ export class Staging {
             case 'glow': a.glow = a1 ? { rgb: a1, t: 0, dur: a2 || 0 } : null; break;
         }
     }
+    /** which of its standing pictures a grazer shows (undefined: the usual ones, in turn) */
+    standing(a) { return !a.grazes ? undefined : a.head < GRAZE.down ? Math.floor(a.head) : GRAZE.chew[Math.floor(a.idle * GRAZE.chewing) % GRAZE.chew.length]; }
     facing(a, b, sign = 1) { return dirTo((b.x + (b.wide - 1) / 2 - a.x) * sign, (b.y - a.y) * sign) }
     /** someone in the middle of a step stands on the tile they were going to */
     settle(a) { if (a.path.length) { const n = a.path[0]; a.col = n.col; a.row = n.row; } }
@@ -275,7 +285,8 @@ export class Staging {
     }
     move(a, dt) {
         let left = dt * SPEED[a.gait || 'walk'];
-        if (!a.path.length) { const e = a.eye && this.actors.get(a.eye); if (e) a.dir = this.facing(a, e); a.state = 'idle'; a.idle += dt; return; }
+        if (!a.path.length) { const e = a.eye && this.actors.get(a.eye); if (e) a.dir = this.facing(a, e); a.state = 'idle'; a.idle += dt; if (a.grazes) a.head = step(a.head, a.headTo, dt * GRAZE.rate); return; }
+        if (a.grazes) a.head = 0;
         a.phase = (a.phase + left / STRIDE[a.gait]) % 1; a.state = a.gait === 'run' ? 'run' : 'walk';
         while (left > 0 && a.path.length) {
             const n = a.path[0], dx = n.col - a.x, dy = n.row - a.y, d = Math.hypot(dx, dy);

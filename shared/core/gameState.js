@@ -50,6 +50,7 @@ export const gameState = {
         inventory: [],
         currency: 0,
         unlockedCraftingRecipes: [],
+        temperOffers: {},   // recipe id -> the tempers offered for the next weapon made from it (items/tempering.js)
         covenantPurchases: {},   // insights bought of each covenant's face (story/covenants.js): { covenantId: { itemId: n } }
         members: []
     },

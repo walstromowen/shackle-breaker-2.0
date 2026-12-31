@@ -5,6 +5,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { gameState } from '../../shared/core/gameState.js';
 import { ItemFactory } from '../../shared/items/itemFactory.js';
+import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
+import { craftingRecipeDefinitions } from '../../shared/items/craftingRecipeDefinitions.js';
+import { WEAPON_TRAITS } from '../../shared/items/weaponTraits.js';
 import { ENCHANTERS_TABLE } from '../../shared/items/workstations.js';
 import { WorkshopController, recipeCategory, RECIPE_TABS } from '../../frontend/src/screens/workshop/workshopController.js';
 
@@ -89,4 +92,32 @@ test('every crafting screen shares the one layout: a header, three framed panels
         assert.ok(src(f).includes('drawFramedPanel('), `${f} draws its frame the shared way`);
     }
     assert.ok(src('screens/workshop/components/workshopInventoryRenderer.js').includes('drawBagPanel('), 'the bag is the shared bag panel')
+});
+
+test('a weapon is made with one of three tempers, picked first: nothing is spent before, and looking away does not bring others', () => {
+    const r = craftingRecipeDefinitions.recipe_shortsword || Object.values(craftingRecipeDefinitions).find(x => (ItemDefinitions[x.outputItemId] || {}).type === 'weapon');
+    withBag(Object.entries(r.materials), (c) => {
+        gameState.party.currency = 1000; gameState.party.temperOffers = {};
+        quiet(() => c.init({ station: 'all', title: 'Workshop' }));
+        const has = () => gameState.party.inventory.filter(i => i.defId === r.outputItemId);
+        c.selectRecipe(r); assert.ok(c.canCraftSelected && c.getState().asksTemper);
+        quiet(() => c.onClick('BTN_CRAFT'));
+        const offer = c.temperChoice.offer.map(t => t.id);
+        assert.equal(new Set(offer).size, 3, 'three different ones'); assert.ok(offer.every(id => WEAPON_TRAITS[id]));
+        quiet(() => c.onClick('BTN_CRAFT'));
+        assert.equal(has().length, 0, 'none picked: nothing is made'); assert.equal(gameState.party.currency, 1000);
+        c.onRightClick(); assert.equal(c.temperChoice, null, 'back to the recipe, not out of the screen');
+        quiet(() => c.onClick('BTN_CRAFT')); assert.deepEqual(c.temperChoice.offer.map(t => t.id), offer, 'the same three');
+        c.onClick('TEMPER_OPT_nothing'); assert.equal(c.temperChoice.id, null);
+        c.onClick(`TEMPER_OPT_${offer[1]}`); quiet(() => c.onClick('BTN_CRAFT'));
+        assert.deepEqual(has().map(i => i.trait), [offer[1]], 'made, with the one picked'); assert.equal(c.temperChoice, null);
+        assert.ok(!gameState.party.temperOffers[r.id], 'the next one is offered others');
+    });
+    // armour, arrows, supplies: made at once, as before
+    const plain = Object.values(craftingRecipeDefinitions).find(x => (ItemDefinitions[x.outputItemId] || {}).type === 'armor');
+    withBag(Object.entries(plain.materials), (c) => {
+        gameState.party.currency = 1000; quiet(() => c.init({ station: 'all' })); c.selectRecipe(plain);
+        assert.ok(!c.getState().asksTemper); quiet(() => c.onClick('BTN_CRAFT'));
+        assert.ok(gameState.party.inventory.some(i => i.defId === plain.outputItemId) && !c.temperChoice);
+    });
 });

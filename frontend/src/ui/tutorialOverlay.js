@@ -1,6 +1,8 @@
 import { TIPS } from './tutorialData.js';
 import { UITheme } from './UITheme.js';
 import { CanvasUI } from './canvasUI.js';
+import { drawInterfaceIcon } from './statIcons.js';
+import { STAGE_FONT, drawKicker, drawDiamond } from './titleStage.js';
 
 const STORAGE_KEY = 'shackle-breaker:tips';
 // How the card arrives and leaves. The screen is seen first, then the card eases in; closing it eases out before the screen takes over.
@@ -9,6 +11,8 @@ const FADE_IN_SECONDS = 0.6;
 const FADE_OUT_SECONDS = 0.35;
 const IGNORE_INPUT_SECONDS = 0.8;   // counted from the start of the fade-in: a key still held from the last screen (or a double click) must not skip a card unread
 const RISE_PIXELS = 36;             // the card drifts up this far as it fades in (and back down as it fades out)
+const CARD_GLASS = 'rgba(8, 10, 14, 0.94)';
+const NAME_FONT = '600 60px "Cormorant Garamond", Georgia, serif';
 const PLAIN_TOKENS = new Set(['-', '/', 'or']);   // drawn as text between key caps, not as a key cap
 
 /**
@@ -57,118 +61,100 @@ const easeOut = (t) => 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
 const easeIn = (t) => Math.pow(Math.max(0, Math.min(1, t)), 2);
 
 // ============================================================
-// THE CARD'S CONTENT: shared by the pop-up card and the Controls tabs in Settings
+// THE CARD'S CONTENT: shared by the pop-up card and the Controls pages in Settings
 // ============================================================
 
-/** The sizes the pop-up card uses. Settings passes smaller ones to fit a tab. */
+/** The sizes the pop-up card uses. Settings passes smaller ones to fit a page. */
 export const TIP_DEFAULTS = Object.freeze({
-    width: 1180 - 72 * 2,   // the width of the content (the card is this plus its side padding)
-    keyColW: 380,           // the column the key caps are drawn in
-    font: 30,               // the row text
-    lineH: 40,
-    rowGap: 32,
-    capH: 50,               // the key caps
-    capFont: 26,
-    showTitle: true         // the title and its flourish above the intro
+    width: 640,             // one column: the controls, or the notes
+    font: 27,               // the text
+    lineH: 35,
+    rowGap: 20,
+    capH: 42,               // the key caps
+    capFont: 23,
+    notes: 'beside',        // the notes: in a column of their own to the right ('beside'), or under the controls ('below')
+    columnGap: 88
 });
+const KICKER_H = 54;        // the small gold capitals over a group, and the air under them
 
-/** Works out where everything goes, so the caller can size a panel around it before drawing. Returns { height, ... } for drawTip. */
+/** Works out where everything goes, so the caller can size a panel around it before drawing. Returns { height, width, ... } for drawTip. */
 export function measureTip(ui, tip, options = {}) {
     const o = { ...TIP_DEFAULTS, ...options };
-    // the key column is as wide as the widest row of caps (plus a gutter), never wider than `keyColW`: the text sits close to its keys, not across the card
-    const widest = Math.max(0, ...tip.rows.map(r => keysWidth(ui.ctx, r.keys, o)));
-    o.keyColUsed = Math.min(o.keyColW, Math.round(widest + 48));
-    const textW = o.width - o.keyColUsed - 24;
-    const rowFont = UITheme.font(o.font);
-    const introFont = UITheme.font(o.font, { italic: true });
+    // the key column is as wide as the widest row of caps (plus a gutter): the text sits close to its keys, not across the card
+    o.keyColW = Math.round(Math.max(0, ...tip.rows.map(r => keysWidth(ui.ctx, r.keys, o))) + 28);
+    const font = UITheme.font(o.font), head = UITheme.font(o.font, { bold: true });
     const rows = tip.rows.map(row => {
-        const lines = ui.getWrappedLines(row.text, textW, rowFont);
-        return { row, lines, h: Math.max(o.capH + 14, lines.length * o.lineH) };
+        const lines = ui.getWrappedLines(row.text, o.width - o.keyColW, font);
+        return { row, lines, h: Math.max(o.capH, lines.length * o.lineH) };
     });
-    const introLines = tip.intro ? ui.getWrappedLines(tip.intro, o.width, introFont) : [];
-    const headH = (o.showTitle ? 100 : 0) + introLines.length * o.lineH + (introLines.length ? 36 : 0);
-    const rowsH = rows.reduce((sum, r) => sum + r.h, 0) + o.rowGap * Math.max(0, rows.length - 1);
-    return { tip, o, rows, introLines, rowFont, introFont, headH, rowsH, height: headH + rowsH };
+    const notes = (tip.notes || []).map(note => {
+        const lines = ui.getWrappedLines(note.text, o.width - 34, font);
+        return { note, lines, h: (lines.length + 1) * o.lineH };
+    });
+    const sum = (list, gap) => list.reduce((n, r) => n + r.h, 0) + gap * Math.max(0, list.length - 1);
+    const rowsH = KICKER_H + sum(rows, o.rowGap), notesH = notes.length ? KICKER_H + sum(notes, o.rowGap) : 0, beside = o.notes === 'beside';
+    return { tip, o, rows, notes, font, head, rowsH, notesH,
+        width: beside && notes.length ? o.width * 2 + o.columnGap : o.width,
+        height: beside ? Math.max(rowsH, notesH) : rowsH + (notesH ? o.rowGap + 16 + notesH : 0) };
 }
 
-/** Draws a measured tip with its top-left corner at (x, y). */
+/** Draws a measured tip with its top-left corner at (x, y): the controls, and the notes beside or under them. */
 export function drawTip(ctx, ui, m, x, y) {
-    const { o } = m;
-    let cy = y;
-    if (o.showTitle) {
-        ui.drawText(m.tip.title, x + o.width / 2, cy + 40, UITheme.fonts.sectionHeading, UITheme.colors.textHighlight, 'center');
-        ui.drawLineWithGothicFlourish(x, cy + 80, o.width);
-        cy += 100;
-    }
-    m.introLines.forEach(line => {
-        cy += o.lineH;
-        ui.drawText(line, x + o.width / 2, cy, m.introFont, UITheme.colors.textMuted, 'center');
-    });
-    if (m.introLines.length) cy += 36;
-
-    const textX = x + o.keyColUsed + 24;
-    m.rows.forEach(({ row, lines, h }, idx) => {
-        drawKeys(ctx, ui, row.keys, x, cy + 8, o);
-        lines.forEach((line, i) => {
-            ui.drawText(line, textX, cy + 8 + Math.round(o.capH * 0.68) + i * o.lineH, m.rowFont, UITheme.colors.textMain, 'left');
-        });
+    const { o } = m, C = UITheme.colors, base = Math.round(o.lineH * 0.76);
+    drawKicker(ui, 'Controls', x, y + 18, o.width);
+    let cy = y + KICKER_H;
+    for (const { row, lines, h } of m.rows) {
+        drawKeys(ctx, ui, row.keys, x, cy, o);
+        const top = cy + Math.max(0, Math.round((o.capH - lines.length * o.lineH) / 2));   // (one line: level with its keys)
+        lines.forEach((line, i) => ui.drawText(line, x + o.keyColW, top + base + i * o.lineH, m.font, C.textMain, 'left'));
         cy += h + o.rowGap;
-        // a faint rule between rows, halfway down the gap, so each control reads as its own line
-        if (idx < m.rows.length - 1) {
-            ctx.save();
-            ctx.strokeStyle = UITheme.colors.textMuted;
-            ctx.globalAlpha = 0.16;
-            ctx.beginPath();
-            ctx.moveTo(x, Math.round(cy - o.rowGap / 2) + 0.5);
-            ctx.lineTo(x + o.width, Math.round(cy - o.rowGap / 2) + 0.5);
-            ctx.stroke();
-            ctx.restore();
-        }
-    });
+    }
+    if (!m.notes.length) return;
+    const beside = o.notes === 'beside', nx = beside ? x + o.width + o.columnGap : x;
+    let ny = beside ? y : y + m.rowsH + o.rowGap + 16;
+    drawKicker(ui, 'Good to know', nx, ny + 18, o.width);
+    ny += KICKER_H;
+    for (const { note, lines, h } of m.notes) {
+        drawDiamond(ctx, nx + 9, ny + Math.round(o.lineH * 0.52), 6, 0.9);
+        ui.drawText(note.title, nx + 34, ny + base, m.head, C.textHighlight, 'left');
+        lines.forEach((line, i) => ui.drawText(line, nx + 34, ny + base + (i + 1) * o.lineH, m.font, C.textMain, 'left'));
+        ny += h + o.rowGap;
+    }
 }
+
+const CAP_GAP = 8;
+const capWidth = (ctx, key, o) => { const tw = ctx.measureText(key).width; return PLAIN_TOKENS.has(key) ? tw + 6 : Math.max(o.capH, tw + Math.round(o.capH * 0.36) * 2); };
 
 /** How wide a row of key caps is drawn (the same arithmetic as drawKeys). */
 function keysWidth(ctx, keys, o) {
-    const h = o.capH, gap = 10, pad = Math.round(h * 0.36);
     ctx.save();
     ctx.font = UITheme.font(o.capFont, { bold: true });
-    let w = 0;
-    keys.forEach(key => {
-        const tw = ctx.measureText(key).width;
-        w += PLAIN_TOKENS.has(key) ? tw + 14 : Math.max(h, tw + pad * 2) + gap;
-    });
+    const w = keys.reduce((sum, key) => sum + capWidth(ctx, key, o) + CAP_GAP, -CAP_GAP);
     ctx.restore();
-    return Math.max(0, w - gap);
+    return Math.max(0, w);
 }
 
-/** One row's keys as small brass-edged caps, left to right from (x, y), the cap tops at y. */
+/** One row's keys as small rounded caps (the HUD's, ui/hudGlass.js), left to right from (x, y), the cap tops at y. */
 function drawKeys(ctx, ui, keys, x, y, o) {
-    const h = o.capH, gap = 10, pad = Math.round(h * 0.36);
-    const capFont = UITheme.font(o.capFont, { bold: true });
+    const h = o.capH, font = UITheme.font(o.capFont, { bold: true });
     let cx = x;
-    keys.forEach(key => {
+    for (const key of keys) {
         ctx.save();
-        ctx.font = capFont;
-        const tw = ctx.measureText(key).width;
-        ctx.restore();
-        if (PLAIN_TOKENS.has(key)) {
-            ui.drawText(key === '-' ? '–' : key, cx + tw / 2 + 4, y + Math.round(h * 0.72), UITheme.font(o.capFont + 2), UITheme.colors.textMuted, 'center');
-            cx += tw + 14;
-            return;
+        ctx.font = font;
+        const w = capWidth(ctx, key, o), plain = PLAIN_TOKENS.has(key);
+        if (!plain) {
+            ctx.beginPath();
+            ctx.roundRect(cx + 0.5, y + 0.5, w - 1, h - 1, 7);
+            ctx.fillStyle = 'rgba(226, 218, 200, 0.06)';
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = 'rgba(226, 218, 200, 0.38)';
+            ctx.stroke();
         }
-        const w = Math.max(h, tw + pad * 2);
-        ctx.save();
-        ctx.fillStyle = 'rgba(201, 166, 79, 0.10)';
-        ctx.strokeStyle = 'rgba(194, 161, 79, 0.65)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.rect(cx, y, w, h);
-        ctx.fill();
-        ctx.stroke();
         ctx.restore();
-        ui.drawText(key, cx + w / 2, y + Math.round(h * 0.7), capFont, UITheme.colors.textHighlight, 'center');
-        cx += w + gap;
-    });
+        ui.drawText(key === '-' ? '\u2013' : key, cx + w / 2, y + Math.round(h * 0.5 + o.capFont * 0.35), font, plain ? UITheme.colors.textMuted : UITheme.colors.textMain, 'center');
+        cx += w + CAP_GAP;
+    }
 }
 
 /**
@@ -248,36 +234,41 @@ export class TutorialOverlay {
         }
     }
 
-    render(ctx) {
+    /** `loader`: for the screen's own icon beside its name. */
+    render(ctx, loader = null) {
         if (!this.blocking) return;
         const tip = TIPS[this.sceneId];
         const ui = new CanvasUI(ctx);
-        const W = ctx.canvas.width, H = ctx.canvas.height;
-        const v = this.visibility;
+        const C = UITheme.colors, W = ctx.canvas.width, H = ctx.canvas.height, v = this.visibility;
 
-        const panelW = 1180;
-        const padX = 72;
-        const m = measureTip(ui, tip, { width: panelW - padX * 2 });
-        const footH = 120;
-        const panelH = 24 + m.height + footH;
-        const x = Math.round((W - panelW) / 2);
-        const y = Math.round((H - panelH) / 2);
+        const pad = 72, headH = 168, footH = 92;
+        const m = measureTip(ui, tip);
+        const w = m.width + pad * 2, h = headH + m.height + footH;
+        const x = Math.round((W - w) / 2), y = Math.round((H - h) / 2);
 
         ctx.save();
-        ctx.fillStyle = `rgba(0, 0, 0, ${(0.72 * v).toFixed(3)})`;
+        ctx.fillStyle = `rgba(4, 5, 8, ${(0.7 * v).toFixed(3)})`;
         ctx.fillRect(0, 0, W, H);
 
         // the card drifts up into place as it fades in
         ctx.globalAlpha = v;
         ctx.translate(0, Math.round((1 - v) * RISE_PIXELS));
-        ui.drawPopupPanel(x, y, panelW, panelH);
-        drawTip(ctx, ui, m, x + padX, y + 24);
+        ui.drawPanel(x, y, w, h, CARD_GLASS);
 
-        // the prompt arrives a moment after the card, once a key press would actually count
+        // the screen's name, with its icon in the game's menu, and a line of the road under it
+        const icon = tip.icon && loader, tx = x + pad + (icon ? 60 : 0);
+        if (icon) drawInterfaceIcon(ctx, loader, tip.icon, x + pad, y + 46, 40);
+        ui.drawText(tip.title, tx, y + 82, NAME_FONT, C.textMain, 'left');
+        ui.drawText(tip.intro, x + pad, y + 126, UITheme.font(26, { italic: true }), C.textMuted, 'left', 'alphabetic', w - pad * 2);
+        drawTip(ctx, ui, m, x + pad, y + headH);
+
+        // the foot: where to find the card again, and, once a key press would actually count, how to go on
+        const fy = y + h - 36;
+        ui.drawText('Kept under Settings, Controls', x + pad, fy, STAGE_FONT.small, C.textMuted, 'left');
         const ready = this.canDismiss ? Math.min(1, (this.age - IGNORE_INPUT_SECONDS) / 0.4) : 0;
         if (ready > 0) {
             ctx.globalAlpha = v * ready;
-            ui.drawText('Press any key or click to continue', x + panelW / 2, y + panelH - 52, UITheme.font(26, { italic: true }), UITheme.colors.textMuted, 'center');
+            ui.drawText('Press any key to go on', x + w - pad, fy, STAGE_FONT.small, C.textHighlight, 'right');
         }
         ctx.restore();
     }

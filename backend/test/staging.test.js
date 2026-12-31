@@ -14,6 +14,8 @@ const sheets = new Map([...main.matchAll(/^\s*(\w+): '\.\/(assets\/[^']+)'/gm)].
 const open = { canMove: () => true };
 const scene = (cast, more = {}) => new Staging({ cast, world: open, hero: { col: 10, row: 10, dir: 'RIGHT' }, met: { col: 13, row: 10, w: 1, sprite: 'bearSprite' }, ...more });
 const run = (s, t) => { for (let i = 0; i < t * 30; i++) s.update(1 / 30); };
+/** the other sheets someone takes on in a scene (`become`) */
+const changed = (e, who) => Object.values(e.stages || {}).flatMap((s) => s.play || []).filter((c) => c[1] === who && c[2] === 'become').map((c) => c[3]);
 
 test('every scene on the map calls only for people, places, sounds and pictures that exist', () => {
     const wrong = [];
@@ -39,8 +41,8 @@ test('every scene on the map calls only for people, places, sounds and pictures 
             if (verb === 'come' && a2 !== undefined && !place(a2)) say(at, 'where to');
             if (verb === 'mark' && !MARKS.includes(a1)) say(at, 'mark');
             if (verb === 'sfx' && !sheets.has(a1)) say(at, 'sound');
-            if (verb === 'become' && !MAP_OBJECTS[a1]) say(at, 'thing');
-            if (['fall', 'rise'].includes(verb) && cast[who] && cast[who].sprite && !sheets.has(`${cast[who].sprite}Death`)) say(at, `no death ${cast[who].sprite}`);
+            if (verb === 'become' && !(cast[who] && cast[who].sprite ? sheets.has(a1) : MAP_OBJECTS[a1])) say(at, 'thing');
+            if (['fall', 'rise'].includes(verb) && cast[who] && cast[who].sprite && ![cast[who].sprite, ...changed(e, who)].some((x) => sheets.has(`${x}Death`))) say(at, `no death ${cast[who].sprite}`);
         }
     }
     assert.deepEqual(wrong, []);
@@ -232,4 +234,20 @@ test('the wounded dog lies on its side on the map as in its scene, and once it i
         s.open('offer_help', dog.stages.offer_help); for (let i = 0; i < 80; i++) s.update(0.05);
         assert.deepEqual([s.get('dog').dying, s.get('dog').dir], [-1, dir]);
     }
+});
+
+test('the deer keeps its head at the grass through its scenes, and raises it once, only when something is up', () => {
+    const { cast, stages } = encounterDefinitions.wild_hunt, met = { col: 13, row: 10, w: 1, sprite: 'deerSprite', facing: 'RIGHT' }, frames = (s, t) => { const out = []; for (let i = 0; i < t * 30; i++) { s.update(1 / 30); out.push(s.standing(s.get('deer'))); } return out; };
+    const s = scene(cast, { met }); s.open('discovery', stages.discovery);
+    assert.ok(frames(s, 40).every((f) => f >= 5), 'grazing, all the while the player thinks about it');
+    assert.equal(s.standing(s.get('hero')), undefined, 'everyone else breathes as ever');
+    s.open('deep_woods', stages.deep_woods); const f = frames(s, 12), up = f.lastIndexOf(0);
+    assert.ok(up > 0 && f.slice(-150).every((x) => x >= 5), 'it walks on, looks up, and grazes again');
+    for (let i = 1; i < f.length; i++) if (f[i] < 5 && f[i - 1] < 5) assert.ok(Math.abs(f[i] - f[i - 1]) <= 1, 'its head never snaps');
+    const h = scene(cast, { met: { ...met, head: 0 } }); h.open('discovery', stages.discovery); const g = frames(h, 3);
+    assert.ok(g[0] < 2 && g.at(-1) >= 5, 'met with its head up, it lowers it');
+});
+
+test('nothing is told of leaving the shopkeeper: the player is still in his house', () => {
+    for (const [id, st] of Object.entries(encounterDefinitions.crazed_shopkeeper.stages)) for (const d of st.decisions) assert.ok(!d.customActionText, id);
 });

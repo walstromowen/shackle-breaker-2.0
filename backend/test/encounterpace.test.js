@@ -108,6 +108,17 @@ test('a choice that ends the encounter shows what it earned over its last words,
     assert.deepEqual(plain.ended, [{ at: 2 }]);
 });
 
+test('a screen that is only watched is not stopped by the list: it waits until somebody has spoken', async () => {
+    const { c, frame } = await encounter([]);
+    c.map = {}; c.model.stages.after = { text: '', scene: { hold: 1, auto: true }, decisions: [{ text: 'Continue.', outcomes: [] }] };
+    c.gains = { items: [], currency: 0 }; c.model.advanceToStage('after');
+    c._openGains();
+    assert.deepEqual([c.actionPhase, !!c.gains], ['none', true], 'kept, not shown');
+    c.map = null; c.model.advanceToStage('start'); c._openGains();
+    assert.equal(c.actionPhase, 'gains');
+    assert.ok(frame);
+});
+
 test('words that are not gains come first, on one page; a shared encounter closes the summary by itself', async () => {
     const lost = [{ type: 'MODIFY_CURRENCY', payload: { amount: -5 } }, { type: 'ADVANCE_TIME', payload: { hours: 2 } }];
     gameState.world = { ...(gameState.world || {}), time: 600 };

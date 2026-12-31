@@ -1,33 +1,34 @@
 /*
  * screens/boot/studioSplash.js: the studio's screen, once per launch between the login and the title (screens/boot/bootController.js).
  *
- * The old monkey sits in the dark, a shape under a straw hat; a gong is struck, its light falls on him (his eyes stay hidden under the brim), and
- * the studio's name comes up under him; then it all goes dark again. The game goes on downloading behind it. Any key or click ends it.
+ * The monkey sits cross-legged in the dark, meditating, a shape under a straw hat; a gong is struck, its light comes up behind him, and he stands out against it, black, with
+ * only a thin line of it along his edge; the studio's name comes up under him, and with it the title's music, which goes on into the title; then it all goes
+ * dark again. The game goes on downloading behind it. Any key or click ends it.
  */
 import { UITheme } from '../../ui/UITheme.js';
 
-export const STUDIO = { name: 'MONKEY MASTER', sub: 'GAMES', picture: 'studio_logo', gong: 'studioGong' };
+export const STUDIO = { name: 'MONKEY MASTER', sub: 'GAMES', picture: 'studio_logo', gong: 'studioGong', music: 'shackle_breaker_theme_1' };
 
-/** Seconds: he is there, the gong (and the light on him), the name in full, it begins to go, it is gone. */
-export const STUDIO_TIMES = { IN: 0.9, GONG: 1.2, NAME: 2.1, OUT: 4.0, END: 4.8 };
+/** Seconds: he is there, the gong (and the light behind him), the name begins to show (and the music starts), the name in full, it begins to go, it is gone. */
+export const STUDIO_TIMES = { IN: 0.9, GONG: 1.2, WORDS: 1.35, NAME: 2.1, OUT: 4.0, END: 4.8 };
 
-const CELL = 128, SCALE = 4;                    // the picture: two cells, him in the dark and in the light
+const CELL = 128, SCALE = 4;                    // the picture: two cells, his shape in the dark and against the light (tools/art/studioLogo.py)
 const NAME_FONT = '600 84px "Cormorant Garamond", Georgia, serif';
 const SUB_FONT = '500 32px "Barlow", system-ui, sans-serif';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const ease = (v) => { const t = clamp(v); return t * t * (3 - 2 * t); };
 
-/** What shows at `t` seconds, each from 0 to 1: { alpha (everything), figure, lit (the light on him), name, ring (how far the gong's ring has gone), glow }. */
+/** What shows at `t` seconds, each from 0 to 1: { alpha (everything), figure, lit (the light on his edge), name, ring (how far the gong's ring has gone), glow }. */
 export function studioFrame(t) {
     const T = STUDIO_TIMES, since = t - T.GONG;
     return {
         alpha: 1 - ease((t - T.OUT) / (T.END - T.OUT)),
         figure: ease(t / T.IN),
         lit: ease(since / 0.22),
-        name: ease((since - 0.15) / (T.NAME - T.GONG - 0.15)),
+        name: ease((t - T.WORDS) / (T.NAME - T.WORDS)),
         ring: clamp(since / 1.6),
-        glow: since < 0 ? 0 : clamp(since / 0.1) * (0.4 + 0.6 * Math.exp(-since * 1.6)),
+        glow: since < 0 ? 0 : clamp(since / 0.1) * (0.55 + 0.45 * Math.exp(-since * 1.6)),
     };
 }
 
@@ -51,10 +52,11 @@ export function drawStudioSplash(ctx, { W, H, t, picture }) {
 
     // the light behind him
     const warm = ctx.createRadialGradient(cx, cy, 40, cx, cy, 620);
-    warm.addColorStop(0, 'rgba(201,140,60,0.34)');
-    warm.addColorStop(0.5, 'rgba(150,80,40,0.10)');
+    warm.addColorStop(0, 'rgba(236,170,84,0.95)');
+    warm.addColorStop(0.22, 'rgba(212,132,58,0.72)');
+    warm.addColorStop(0.5, 'rgba(150,76,38,0.26)');
     warm.addColorStop(1, 'rgba(120,60,30,0)');
-    ctx.globalAlpha = f.alpha * Math.max(f.figure * 0.3, f.glow);
+    ctx.globalAlpha = f.alpha * Math.max(f.figure * 0.12, f.glow);
     ctx.fillStyle = warm;
     ctx.fillRect(0, 0, W, H);
 

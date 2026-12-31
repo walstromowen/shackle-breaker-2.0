@@ -627,7 +627,7 @@ export class MapRenderer {
         const state = A.firstRow[entity.animState] !== undefined ? entity.animState : 'idle'; // an entity without an animState shows its idle pose
         const dirIndex = Math.max(0, A.directionOrder.indexOf(entity.direction));
         const frame = state === 'idle'
-            ? Math.floor((entity.idleTimer || 0) * A.idleFps) % A.frames
+            ? entity.stand ?? Math.floor((entity.idleTimer || 0) * A.idleFps) % A.frames
             : Math.floor((entity.animPhase || 0) * A.frames) % A.frames;
         const sx = frame * FW;
         const sy = (A.firstRow[state] + dirIndex) * FH;

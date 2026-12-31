@@ -1,5 +1,5 @@
 // backend/test/hunts.test.js: `npm test`. Hunts (shared/story/hunts.js): quests that count the patrols on the map, not the enemies of their fights.
-// While one is on, a hunted patrol's fight cannot be fled and the patrol leaves the map only beaten (patrol_down). The madmen of "Our Neighbors"
+// While one is on, a hunted patrol's fight cannot be fled and the patrol leaves the map only beaten (patrol_down). The madmen of "Knock, Knock"
 // (act 1), the desert fort's hostiles in "Unwelcome Company" (act 2, before the search for Codey), the outpost's garrison (act IV).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,24 +25,20 @@ const quests = (active = [], completed = []) => {
 const resultsOf = (enc, stage, i = 0) => { const d = enc.stages[stage].decisions[i]; return (d.outcomes || d.successOutcomes)[0].results; };
 const MADMAN = { col: 10, row: 10, objectId: 'MADMAN_NPC' };
 
-test('"Our Neighbors" counts the shopkeeper\'s three madmen and no others; the others\' fights are as any other (no hunt)', () => {
-    const [ask, obj] = Q.shackled1.objectives;
-    assert.deepEqual([ask.type, ask.targetId, obj.type, obj.targetId, obj.amount], ['milestone', 'shopkeeper_asked', 'defeat_patrol', 'SHOP_MADMAN', 3]);
+test('"Knock, Knock" counts any three madmen killed, in a fight or on their rounds; their fights are as any other (no hunt)', () => {
+    const [obj] = Q.shackled_madmen.objectives;
+    assert.deepEqual([obj.type, obj.targetId, obj.amount, obj.description, Q.shackled_madmen.turnIn], ['kill_enemy', 'MAD_MAN', 3, 'Kill three madmen', 'CRAZED_SHOPKEEPER']);
     quiet(() => QuestSystem.init());
     gameState.milestones = [];
-    quests(['shackled1']);
+    quests(['shackled_madmen']);
     assert.equal(huntOf(MADMAN), null, 'no hunt: a madman\'s fight can be fled, and he goes from the map as ever');
     const charge = resultsOf(E.a_disturbing_sight, 'discovery');
     assert.equal(huntResults(charge, MADMAN), charge);
+    quiet(() => events.emit('ENEMY_KILLED', { enemyId: 'LEGIONARY', amount: 1 }));
     quiet(() => events.emit('ENEMY_KILLED', { enemyId: 'MAD_MAN', amount: 2 }));
-    assert.ok(!gameState.quests.active.shackled1.progress.obj_kill_madmen_part_1, 'not any madman');
-    const fight = E.shop_madman.stages.first.decisions[0].outcomes[0].results[0];
-    assert.deepEqual([fight.type, fight.payload.enemies, fight.payload.allies, fight.payload.afterVictory.encounterId], ['START_BATTLE', [{ id: 'MAD_MAN' }], undefined, 'patrol_down'], 'one at a time, and nobody fights beside you');
-    assert.equal(huntResults(E.shop_madman.stages.first.decisions[0].outcomes[0].results, { col: 1, row: 1, objectId: 'SHOP_MADMAN' }).length, 1);
-    for (let i = 0; i < 3; i++) quiet(() => events.emit('PATROL_DEFEATED', { objectId: 'SHOP_MADMAN' }));
-    assert.ok(!QuestModel.checkCompletion(gameState, 'shackled1'), 'he has to have asked for it');
-    quiet(() => QuestModel.noteMilestone(gameState, 'shopkeeper_asked'));
-    assert.ok(QuestModel.checkCompletion(gameState, 'shackled1'), 'asked, and three down');
+    assert.equal(gameState.quests.active.shackled_madmen.progress.obj_shop_madmen, 2);
+    quiet(() => events.emit('ENEMY_KILLED', { enemyId: 'MAD_MAN', amount: 1 }));
+    assert.ok(QuestModel.checkCompletion(gameState, 'shackled_madmen'), 'three dead');
 });
 
 test('after the win: counted, and off the map', () => {

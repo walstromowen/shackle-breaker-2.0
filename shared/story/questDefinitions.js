@@ -51,15 +51,35 @@ export const QuestDefinitions = {
     "shackled1": {
         id: "shackled1",
         name: "Our Neighbors",
-        turnIn: "HOODED_STRANGER",
-        description: "The hooded stranger warned you about his neighbors: others who wear the same iron, and laugh in the grass. The shopkeeper next door knows them better than he would like.",
+        autoComplete: true,
+        description: "",   // (the step says no more than its objective)
         objectives: [
-            // the shopkeeper next door to the workshop (world/villagePlanner.js _planShopkeeper) asks for it: story/encounters/crazedShopkeeper.js "neighbors"
-            { id: "obj_shopkeeper", type: "milestone", targetId: "shopkeeper_asked", description: "Visit the shopkeeper next door" },
-            // the three who torment him, and no other madmen: they walk the grass round the village (WorldManager.noticeShopMadmen; map object SHOP_MADMAN)
-            { id: "obj_kill_madmen_part_1", type: "defeat_patrol", targetId: "SHOP_MADMAN", amount: 3, description: "Track down the shopkeeper's three madmen" }
+            // the shopkeeper next door to the workshop (world/villagePlanner.js _planShopkeeper): he speaks as the player comes in (crazedShopkeeper.js "neighbors")
+            { id: "obj_shopkeeper", type: "milestone", targetId: "shopkeeper_asked", description: "Visit the neighbors" }
         ],
-        rewards: { exp: 70, currency: 50 }
+        rewards: { exp: 20, quests: ["shackled_madmen"] }
+    },
+    // The shopkeeper's own: handed in to him, and only then does he trade (crazedShopkeeper.js `shopOpen`)
+    "shackled_madmen": {
+        id: "shackled_madmen",
+        name: "Knock, Knock",
+        turnIn: "CRAZED_SHOPKEEPER",
+        description: "Madmen come to the shopkeeper's door at night, and they knock, and they laugh. Kill three of them, wherever you meet them, then tell the shopkeeper it is quiet. He will not open his shop before that.",
+        objectives: [
+            // any three, met on the road or in a fight: they are madmen like all others, with nothing of their own to say
+            { id: "obj_shop_madmen", type: "kill_enemy", targetId: "MAD_MAN", amount: 3, description: "Kill three madmen" }
+        ],
+        rewards: { exp: 70, currency: 50, quests: ["shackled_return"] }
+    },
+    "shackled_return": {
+        id: "shackled_return",
+        name: "Still Yourself",
+        turnIn: "HOODED_STRANGER",
+        description: "The shopkeeper's door is quiet. The hooded man in the workshop next to it will want to see who came back.",
+        objectives: [
+            { id: "obj_back_to_stranger", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Go back to the hooded man" }
+        ],
+        rewards: { exp: 20 }
     },
     // Not handed in to him: it finishes as the second one falls, and what the last of them raved about starts the search for the stone (shackled7).
     "shackled3": {
@@ -879,7 +899,7 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'mentoras_camp',
+    'shackled1', 'shackled_madmen', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'waking_the_maulwurf', 'the_dig',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'

@@ -395,6 +395,7 @@ export const SaveManager = {
                 inventory: clone(gameState.party.inventory),   // ItemModel.toJSON() -> { defId, instanceId, qty, level }
                 currency: gameState.party.currency || 0,
                 unlockedCraftingRecipes: clone(gameState.party.unlockedCraftingRecipes || []),
+                temperOffers: clone(gameState.party.temperOffers || {}),
                 covenantPurchases: clone(gameState.party.covenantPurchases || {})   // the insights bought of each covenant (story/covenants.js)
             },
             shops: clone(gameState.shops || {}),
@@ -531,6 +532,7 @@ export const SaveManager = {
             inventory,
             currency: data.party.currency || 0,
             unlockedCraftingRecipes: data.party.unlockedCraftingRecipes || [],
+            temperOffers: data.party.temperOffers || {},
             covenantPurchases: data.party.covenantPurchases || {},
             members
         });

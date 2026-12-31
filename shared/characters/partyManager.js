@@ -91,6 +91,7 @@ export const PartyManager = {
         gameState.party.members = [];
         gameState.party.currency = 0;
         gameState.party.inventory = [];
+        gameState.party.temperOffers = {};
 
         // 2. Resolve Equipment
         if (overrides.equipment) {

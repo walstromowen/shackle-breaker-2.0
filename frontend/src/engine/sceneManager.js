@@ -24,6 +24,7 @@ import { TradeController } from '../screens/trade/tradeController.js';
 
 // --- RENDERERS ---
 import { BootRenderer } from '../screens/boot/bootRenderer.js';
+import { bootSplash } from '../ui/loadingScreen.js';
 import { TitleRenderer } from '../screens/title/titleRenderer.js';
 import { MapRenderer } from '../screens/overworld/mapRenderer.js';
 import { PartyFollowers } from '../screens/overworld/partyFollowers.js';
@@ -156,7 +157,7 @@ export class SceneManager {
         this.characterSummaryController = null;
 
         // --- RENDERERS ---
-        this.bootRenderer = new BootRenderer(this.canvas, this.loader);
+        this.bootRenderer = new BootRenderer(this.canvas, this.loader, bootSplash());
         this.titleRenderer = new TitleRenderer(this.canvas, this.config, this.loader);
         this.mapRenderer = new MapRenderer(this.canvas, this.loader, this.config);
         this.lightingRenderer = new LightingRenderer(this.config);
@@ -328,9 +329,9 @@ export class SceneManager {
      *  map, its rewards paid and the next step given at once, and the map says so. Never in a fight: a step done there finishes as it ends. */
     _settleQuests() {
         if (this.currentScene !== 'overworld') return;
-        // the three madmen the shopkeeper next door wants gone ("Our Neighbors", shackled1): out in the grass round his village once he has asked (not as the
+        // the three madmen the shopkeeper next door wants gone ("Knock, Knock", shackled_madmen): out in the grass round his village once he has asked (not as the
         // scene opens: coming out of a house, the village is not loaded yet)
-        if (this.worldManager && this.worldManager.noticeShopMadmen) this.worldManager.noticeShopMadmen();
+        if (this.worldManager && this.worldManager.noticeNeighbors) this.worldManager.noticeNeighbors();
         for (const d of QuestSystem.settle()) {
             const name = (id) => (QuestDefinitions[id] && QuestDefinitions[id].name) || id;
             const next = d.started.map(name);
@@ -1562,7 +1563,7 @@ export class SceneManager {
         const asked = activePlayPrompt(this.currentScene);
         if (asked) drawPlayPrompt(this.ctx, asked, this.input.getMousePosition());
 
-        this.tutorial.render(this.ctx);
+        this.tutorial.render(this.ctx, this.loader);
 
         // the status effect icon under the mouse, on whatever screen drew it this frame: what it does (ui/statusTooltip.js)
         if (this.tutorial.active || this.transitionRenderer.isActive) StatusTips.clear();   // not over a tips card or a scene change

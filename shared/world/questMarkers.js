@@ -57,12 +57,8 @@ function doorIn(wm, at, re, within = 60) {
 
 /* the hooded man's workshop, or while he has none (the first workshop walked into is his) the nearest village */
 const workshop = (wm) => cell(gameState.world.strangerHome) || doorIn(wm, townOf(wm, 'PLAINS', me()), /^WORKSHOP_DOOR/);
-/* "Our Neighbors": the shopkeeper next door to it, then the nearest left of the three madmen he wants gone (WorldManager.noticeShopMadmen) */
-const neighbors = (wm) => {
-    const q = gameState.quests.active.shackled1;
-    if (!(q.progress && q.progress.obj_shopkeeper)) return doorIn(wm, workshop(wm), /^SHOPKEEPER_HOUSE_DOOR$/, 90);
-    return nearest(me(), (q.madmenAt || []).filter((at) => gameState.world.changes[at] === 'SHOP_MADMAN').map(cell));
-};
+/* the shopkeeper next door to it ("Our Neighbors") */
+const neighbors = (wm) => doorIn(wm, workshop(wm), /^SHOPKEEPER_HOUSE_DOOR$/, 90);
 const altarCave = () => mouth(gameState.world.strangerAltarCave);
 const fort = (wm) => cell(gameState.world.strangerDesertHome) || doorIn(wm, townOf(wm, 'DESERT', altarCave() || me()), /^FORT_CRAFT_TENT_DOOR/);
 const camp = () => cell(gameState.world.mentorasCamp);
@@ -85,6 +81,8 @@ const PLACES = {
     stranger_garb_cloth: workshop,
     stranger_garb_leather: workshop,
     shackled1: neighbors,
+    shackled_madmen: null,   // (any madmen, anywhere; then back to him, whom it is handed in to)
+    shackled_return: workshop,
     shackled3: null,
     shackled7: [graves, 'obj_dig_stone'],
     shackled_knight: workshop,
@@ -124,7 +122,7 @@ export function questTargets(worldManager) {
         const def = active[id] && QuestDefinitions[id];
         if (!def) continue;
         const back = def.turnIn && QuestModel.checkCompletion(gameState, id), side = SIDE[id], [place, only] = side ? [side.at] : [PLACES[id]].flat();
-        const go = back ? (side ? side.back : stranger) : place, at = go && go(worldManager);
+        const go = back ? (side ? side.back : def.turnIn === 'CRAZED_SHOPKEEPER' ? neighbors : stranger) : place, at = go && go(worldManager);
         if (!at || out.some((t) => t.col === at[0] && t.row === at[1])) continue;
         const next = def.objectives.find((o) => o.id === only) || nextObjective(def, active[id].progress);
         out.push({ questId: id, name: def.name, label: back || !next ? returnText(def) : objectiveText(next), col: at[0], row: at[1] });

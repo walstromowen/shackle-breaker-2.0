@@ -13,7 +13,7 @@ import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLo
 
 const S = encounterDefinitions.hooded_stranger;
 const K = encounterDefinitions.arc_knight;
-const MAIN = new Set(['shackled_stranger', 'stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather', 'shackled1', 'shackled3', 'shackled7',
+const MAIN = new Set(['shackled_stranger', 'stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather', 'shackled1', 'shackled_madmen', 'shackled_return', 'shackled3', 'shackled7',
     'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'codey_cape', 'codey1', 'codey3', 'mentoras_camp']);
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 const model = { context: {}, instanceId: 'main' };
@@ -37,8 +37,13 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.equal(Q.stranger_garb_iron.turnIn, 'HOODED_STRANGER', 'shown to him, not collected in the journal (which would leave it empty)');
     assert.equal(S.initialStage(), 'offer_shackled1');
     run(S, 'offer_shackled1'); run(S, 'give_shackled1');
+    onMain('the visit next door');
+    finish('shackled1');
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'shackled1', started: ['shackled_madmen'] }], 'the visit made: the shopkeeper\'s own quest, at once');
     onMain('the madmen');
-    finish('shackled1'); run(S, 'turnin_shackled1'); run(S, 'give_shackled3');
+    finish('shackled_madmen'); run(encounterDefinitions.crazed_shopkeeper, 'neighbors_done');
+    onMain('the shopkeeper told');
+    assert.equal(S.initialStage(), 'turnin_shackled_return'); run(S, 'turnin_shackled_return'); run(S, 'give_shackled3');
     onMain('the magic addicts');
     finish('shackled3');
     assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'shackled3', started: ['shackled7'] }], 'finished by itself, and the stone given at once');

@@ -340,7 +340,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
          interaction.sight: it sees that many tiles ahead in a cone, past nothing solid (patrolSight.js): the patrols, the bears, the scarecrow. */
     SHADY_MERCHANT_NPC: { ...npcBody('SHADY_MERCHANT'), interaction: { type: 'ENCOUNTER', id: 'suspicious_merchant' } },
     // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act
-    CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper' } },
+    CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper', onArrival: true, calls: 'shackled1' } },   // (sent to him, he speaks as you come in; else when spoken to)
     /* the wild deer (the scatter of the plains and of the Marionette Forest): it wanders about and stops to graze, and once you come within 5 tiles, all the way
        round, the Wild Hunt starts (story/encounters/wildHunt.js). Hunted (or lost) it is gone from the map (DESTROY_OBJECT). It is an animal of the map alone, no
        entity: its sheet (tools/art/deerSprite.py) is laid out as a character's, but stands lower in its frames (`frame`); `idle`: the columns of its standing rows in the order
@@ -364,10 +364,6 @@ export const MAP_OBJECTS_DEFINITIONS = {
     FORGE_MADMAN: { ...npcBody('MAD_MAN', 'RIGHT'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge', triggerRadius: 6, sameRoom: true, onArrival: true } },
     FORGE_MADMAN_2: { ...npcBody('MAD_MAN', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'stranger_forge' } },
     FORGE_MADMAN_DEAD: { ...npcBody('MAD_MAN', 'DOWN', { lying: true }), isSolid: false },   // ... where they fell, until the player has been out of the door (staging.js `lies`)
-    // one of the three madmen who torment the shopkeeper next door ("Our Neighbors": WorldManager.noticeShopMadmen puts them in the grass round the village): each
-    // is met, and fought, by himself. No patrol (it has no `sight`): it does not come back with a new act
-    SHOP_MADMAN: { ...npcBody('MAD_MAN'), interaction: { type: 'ENCOUNTER', id: 'shop_madman', triggerRadius: 2 },
-        wander: { radius: 2, stepMs: [1100, 1500], pauseChance: 0.35, pauseMs: [1500, 4500], waypoints: 4 } },
     // the desert tent once Codey is back (InteriorFactory.workshopResident): the two of them face to face across it
     HOODED_STRANGER_NPC_LEFT: { ...npcBody('HOODED_STRANGER', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'hooded_stranger' } },
     // Nikoli, the Panzerian general: by the first snowy campfire, later in the Hooded Stranger's old workshop (WorldManager / InteriorFactory put him there)
@@ -409,7 +405,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
         wander: { radius: 6, stepMs: [1000, 1300], pauseChance: 0.25, pauseMs: [1500, 3500], straight: 0.7, waypoints: 4 } },
     BEAR_PATROL: { ...npcBody('BEAR', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'bear_patrol', sight: 5 },
         wander: { radius: 2, stepMs: [1500, 2100], pauseChance: 0.6, pauseMs: [3000, 7000], waypoints: 3 } },
-    GARRICK_NPC: { ...npcBody('AMPUTATOR_GARRICK', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'amputator_garrick', triggerRadius: 2 } },
+    GARRICK_NPC: { ...npcBody('AMPUTATOR_GARRICK', 'LEFT', { sheet: 'garrickKneelSprite' }), interaction: { type: 'ENCOUNTER', id: 'amputator_garrick', triggerRadius: 2 } },
     // Jaeger, posing as his brother Nikoli: in the hoard of the first catacombs the player walks into, until he has been met (InteriorFactory, CatacombGenerator)
     JAEGER_NPC: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'jaeger' } },
     // ---- act 3 (story/heroes.js, story/encounters/story/heroesNorth.js): each player's own story puts these where they are ----

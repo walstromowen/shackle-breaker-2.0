@@ -13,7 +13,7 @@ import { treasureChest } from './encounters/treasureChest.js';
 import { testEncounter } from './encounters/testEncounter.js';
 import { strangeObelisk } from './encounters/strangeObelisk.js';
 import { suspiciousMerchant } from './encounters/suspiciousMerchant.js';
-import { crazedShopkeeper, shopMadman } from './encounters/crazedShopkeeper.js';
+import { crazedShopkeeper } from './encounters/crazedShopkeeper.js';
 import { aftermath } from './encounters/aftermath.js';
 import { ironChest } from './encounters/ironChest.js';
 import { tracksInTheSnow } from './encounters/tracksInTheSnow.js';
@@ -67,7 +67,6 @@ export const encounterDefinitions = {
     [testEncounter.id]: testEncounter,
     [strangeObelisk.id]: strangeObelisk,
     [suspiciousMerchant.id]: suspiciousMerchant,
-    [shopMadman.id]: shopMadman,                 // one of the three madmen he wants gone ("Our Neighbors", shackled1)
     [crazedShopkeeper.id]: crazedShopkeeper,     // the shopkeeper in one house of each village (SHOPKEEPER_HOUSE_DOOR): madder every act
     [aftermath.id]: aftermath,
     [ironChest.id]: ironChest,
@@ -107,7 +106,7 @@ export const encounterDefinitions = {
     [outpostStorm.id]: outpostStorm,
     [outpostBreach.id]: outpostBreach,                   // through the gate: the siege of the garrison (encounters/outpostGarrison.js)
     [outpostGarrisonDown.id]: outpostGarrisonDown,       // one of the garrison beaten: off the map for good
-    [patrolDown.id]: patrolDown,                         // a hunted patrol beaten (a madman for "Our Neighbors", the desert fort's legionaries): counted, off the map
+    [patrolDown.id]: patrolDown,                         // a hunted patrol beaten (a madman for "Knock, Knock", the desert fort's legionaries): counted, off the map
     [outpostYard.id]: outpostYard,
     [outpostTaken.id]: outpostTaken,
     [hallsHatch.id]: hallsHatch,

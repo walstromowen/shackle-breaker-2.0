@@ -7,6 +7,8 @@ import { CONFIG } from "../../shared/core/constants.js";
 import { gameState } from '../../shared/core/gameState.js';
 import { aDisturbingSight } from "../../shared/story/encounters/aDisturbingSight.js";
 import { runAuthGate } from './auth/authGate.js';
+import { STUDIO } from './screens/boot/studioSplash.js';
+import { bootSplash, splashSheets } from './ui/loadingScreen.js';
 
 // Moved to top for clean imports
 const assetLoader = new AssetLoader();
@@ -609,6 +611,7 @@ ui_icons: './assets/icons/ui_icons.png',
     magicAddictSprite: './assets/sprites/magic_addict/magic_addict_sprite.png',   // (tools/art/magicAddictSheet.py)
     osricSprite: './assets/sprites/amputator_osric/osric_sprite.png',       // Senior Surgeon Osric, the old one-armed Amputator on his cane (his first, straw-hat look became Kagerou's)
     garrickSprite: './assets/sprites/amputator_garrick/garrick_sprite.png',
+    garrickKneelSprite: './assets/sprites/amputator_garrick/garrick_kneel.png',   // on his knees, sawing (tools/art/garrickKneel.py)
     kagerouSprite: './assets/sprites/kagerou/kagerou_sprite.png',           // Kagerou, the straw-hat swordsman by the great bones in the desert (story/encounters/story/kagerou.js)
     arcKnightSprite: './assets/sprites/arc_knight/arc_knight_sprite.png',   // made from its 8-direction idle frames (tools/art/overworldSheetFromRotations.py)
     shadyMerchantSprite: './assets/sprites/shady_merchant/shady_merchant_spritesheet.png',
@@ -1161,13 +1164,16 @@ const loadFonts = () => Promise.race([
 
 // what the login screen is made of: loaded alone, before the rest, and waited for
 const LOGIN_ASSETS = ['title_bg'];
+// ... and what comes straight after it: the studio's screen (its picture, its gong, the title's music, which starts on it) and the picture of the item on the first loading
+// screen, which is another each time: it is chosen now, so that only its one sheet has to be in by then, not all of them
+const SOON_ASSETS = [STUDIO.picture, STUDIO.gong, ...splashSheets(bootSplash()), STUDIO.music];
 const LOGIN_WAIT_MS = 12000;   // (at most: a player on a very slow line logs in over a dark page rather than wait any longer)
 
 async function initialize() {
     const fontsReady = loadFonts();
     // 0. Log in / create an account BEFORE the game starts (no boot screen, no canvas yet). The assets download in the background meanwhile,
     //    so by the time the player is through the login the boot screen usually has nothing left to wait for.
-    const assetsReady = assetLoader.loadAll(ASSET_MANIFEST, LOGIN_ASSETS).catch(err => console.error('[main] Asset loading failed:', err));
+    const assetsReady = assetLoader.loadAll(ASSET_MANIFEST, LOGIN_ASSETS, SOON_ASSETS).catch(err => console.error('[main] Asset loading failed:', err));
     await Promise.race([Promise.all([fontsReady, assetLoader.firstReady]), new Promise(resolve => setTimeout(resolve, LOGIN_WAIT_MS))]);
     document.getElementById('starting')?.remove();
     await runAuthGate();

@@ -203,7 +203,7 @@ export const amputatorOsric = {
 const gStage = (text, decisions, extra = {}) => ({ displayText: "Surgeon Garrick", image: GARRICK_IMG, text, decisions, ...extra });
 const GARRICK_STAGES = {
     g_meet: gStage("A thin man crouches in the grass with his back to you, sawing. Not at wood. At his own forearm, slow and patient, just above a ring of old scars. He is humming. The humming turns into a laugh.",
-        next("g_2"), { sfx: "whispers", sfxVolume: 0.35, scene: { hold: 2.8, auto: true }, play: [[0, "garrick", "look", "away"], [0, "garrick", "sink", 11, 0.3], [0.3, "garrick", "shake", 0.7], [0.4, "garrick", "sfx", "stoneGrind", 0.4], [1.2, "garrick", "shake", 0.7], [1.3, "garrick", "sfx", "stoneGrind", 0.4], [2, "hero", "mark", "?"]] }),
+        next("g_2"), { sfx: "whispers", sfxVolume: 0.35, scene: { hold: 2.8, auto: true }, play: [[0, "garrick", "look", "away"], [0.3, "garrick", "shake", 0.7], [0.4, "garrick", "sfx", "stoneGrind", 0.4], [1.2, "garrick", "shake", 0.7], [1.3, "garrick", "sfx", "stoneGrind", 0.4], [2, "hero", "mark", "?"]] }),
     g_2: gStage("\"Osric sent you. Hah! Doctor Osric, Doctor Osric. Thinks I'm going shackled.\"",
         next("g_2b"), { play: [[0.2, "garrick", "mark", "!"]] }),
     g_2b: gStage("\"But listen. Listen! Can you hear it? The chain sings when you cut it. Every link, a little song.\"",
@@ -217,11 +217,11 @@ const GARRICK_STAGES = {
                 bgm: FIGHT_BGM,   // an ordinary fight: the battle music of wherever he is
                 afterVictory: { encounterId: "amputator_garrick_fallen" }
             } }] }]
-        }, { text: "Back away.", outcomes: toStage("back_away") }], { bgm: FIGHT_BGM, scene: { hold: 1.4 }, play: [[0, "garrick", "sink", 0, 0.5], [0.6, "garrick", "look", "hero"], [0.7, "garrick", "mark", "!"], [0.9, "garrick", "walk", "hero"]] }),
+        }, { text: "Back away.", outcomes: toStage("back_away") }], { bgm: FIGHT_BGM, scene: { hold: 1.4 }, play: [[0, "garrick", "become", "garrickSprite"], [0.6, "garrick", "look", "hero"], [0.7, "garrick", "mark", "!"], [0.9, "garrick", "walk", "hero"]] }),
     back_away: backAway(GARRICK_IMG, "Surgeon Garrick"),
     // after the fight: he says it on his feet, and only then falls
     fallen: gStage("\"Tell Doctor Osric... the song was a lie.\"", next("fallen_2"),
-        { bgm: "none", scene: { hold: 1, auto: true }, play: [[0, "garrick", "look", "hero"], [0, "hero", "look", "garrick"]] }),
+        { bgm: "none", scene: { hold: 1, auto: true }, play: [[0, "garrick", "become", "garrickSprite"], [0, "garrick", "look", "hero"], [0, "hero", "look", "garrick"]] }),
     fallen_2: gStage("He sags into the grass, and the saw slips from his fingers. Then he is still.",
         [{ text: "Leave him to the grass.", outcomes: end([
             { type: "GRANT_MILESTONE", payload: { id: "garrick_slain" } },
@@ -237,9 +237,9 @@ export const amputatorGarrick = {
     tone: "cold",
     initialStage: () => (has('garrick_slain') ? 'fallen' : 'g_meet'),
     // it is acted out on the map, where it happens (story/staging/staging.js)
-    cast: { garrick: { met: true, find: ["GARRICK_NPC"], sprite: "garrickSprite", at: [2, 0] } },
+    cast: { garrick: { met: true, find: ["GARRICK_NPC"], sprite: "garrickKneelSprite", at: [2, 0] } },   // (on his knees until he gets up: `become`)
     stages: GARRICK_STAGES
 };
 
 /* Played when the fight is won (START_BATTLE afterVictory) */
-export const amputatorGarrickFallen = { ...amputatorGarrick, id: "amputator_garrick_fallen", initialStage: "fallen" };
+export const amputatorGarrickFallen = { ...amputatorGarrick, id: "amputator_garrick_fallen", initialStage: "fallen", cast: { garrick: { ...amputatorGarrick.cast.garrick, sprite: "garrickSprite" } } };

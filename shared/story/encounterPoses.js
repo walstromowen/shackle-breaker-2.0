@@ -9,7 +9,7 @@
 
 /** each set's poses, in their sheet's order */
 export const POSE_SETS = {
-    garrick: ["back", "shoulder", "listen", "front", "fallen"],   // Surgeon Garrick (shoulder, listen: no longer shown)
+    garrick: ["back", "front", "clear", "fallen"],   // Surgeon Garrick (each edited from his battle portrait; clear: his last sane moment)
     kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou (stand: on his feet, his hat on: he never takes it off)
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric (only `rise` is shown)
     nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikoli: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
@@ -35,7 +35,7 @@ export const POSE_SETS = {
 /** encounter id -> { stage id -> pose (or set:pose) }, by set */
 export const ENCOUNTER_POSES = {
     garrick: {   // (his back until he gets up and comes over to you)
-        "amputator_garrick": { g_meet: "back", g_2: "back", g_2b: "back", g_3: "front", back_away: "front", fallen: "front", fallen_2: "fallen" },
+        "amputator_garrick": { g_meet: "back", g_2: "back", g_2b: "back", g_3: "front", back_away: "front", fallen: "clear", fallen_2: "fallen" },
     },
     kagerou: {
         "kagerou": { meet: "sit", meet_2: "sit", meet_2b: "pat", meet_4: "sit", meet_4b: "hat", meet_5: "dream", lore: "hat", lore_1: "hat",
@@ -69,9 +69,9 @@ export const ENCOUNTER_POSES = {
             won_5: "stand", won_m2: "stranger:stand", won_6: "stand" },
     },
     stranger: {
-        "hooded_stranger": { forge: "dagger", forge_3: "dagger", forge_thanks: "stand", forge_watch: "dagger", forge_throat: "dagger", forge_back: "stand", forge_disarm: "dagger", forge_mad: "stand", forge_leave: "stand", forge_neighbors: "stand", forge_fair: "stand", meet_2: "stand", meet_3: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
+        "hooded_stranger": { forge: "dagger", forge_3: "dagger", forge_thanks: "stand", forge_watch: "dagger", forge_throat: "dagger", forge_back: "stand", forge_disarm: "dagger", forge_mad: "stand", forge_leave: "stand", forge_neighbors: "stand", forge_drawn: "dagger", forge_fair: "stand", meet_2: "stand", meet_3: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
             give_shackled1: "stand", waiting_shackled1: "stand",
-            turnin_shackled1: "stand", lore_shackled1: "stand", lore_shackled1_2: "stand", lore_shackled1_3: "stand", lore_shackled1_4: "stand", lore_shackled1_5: "stand", lore_shackled1_6: "stand", lore_shackled1_7: "stand", lore_shackled1_8: "stand",
+            turnin_shackled_return: "stand", lore_shackled1: "stand", lore_shackled1_2: "stand", lore_shackled1_3: "stand", lore_shackled1_4: "stand", lore_shackled1_5: "stand", lore_shackled1_6: "stand", lore_shackled1_7: "stand", lore_shackled1_8: "stand",
            
             offer_shackled3: "stand",
             offer_shackled3_2: "stand", give_shackled3_pre: "stand", give_shackled3: "stand", waiting_shackled3: "stand",

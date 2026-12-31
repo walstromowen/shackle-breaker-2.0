@@ -214,6 +214,24 @@ export function parseLightColor(c) {
     return v;
 }
 
+/* How dark a weather makes the sky, and in what colour, at its full strength (its `intensity`): a thunderstorm's darker than a rain's, a blizzard's a cold blue-grey (the snow
+   itself is bright), the dry storm of the Glass Glacier a bruised dark, not so deep that the glass and the sand run together. The others leave the light alone. */
+const WEATHER_DARK = {
+    rain: { r: 15, g: 20, b: 35, a: 0.65 },
+    thunderstorm: { r: 15, g: 20, b: 35, a: 0.75 },
+    dry_thunderstorm: { r: 20, g: 24, b: 42, a: 0.55 },
+    blizzard: { r: 70, g: 84, b: 108, a: 0.4 },
+};
+const TURN = 2.5;   // seconds: how slowly the sky follows the weather (a weather that ends at a border, or gives way to another, does so gradually too)
+
+/** Two darknesses at once ({ r, g, b, a }): as dark as the darker of the two, each giving the colour as much as it shows. */
+export function darker(x, y) {
+    const w = x.a + y.a;
+    if (!(y.a > 0) || !(w > 0)) return { r: x.r, g: x.g, b: x.b, a: x.a };
+    const c = (k) => (x[k] * x.a + y[k] * y.a) / w;
+    return { r: c('r'), g: c('g'), b: c('b'), a: Math.max(x.a, y.a) };
+}
+
 export class LightingRenderer {
     constructor(config) {
         this.config = config;
@@ -384,60 +402,42 @@ export class LightingRenderer {
         return { cv, cx, img: cx.createImageData(cols, rows) };
     }
 
-    render(ctx, baseAmbientData, renderCamera, entities, mapObjects = [], worldManager = null, interpolationFactor = 1) {
-        // --- BLEND DAY/NIGHT WITH WEATHER ---
-        let finalR = baseAmbientData.r;
-        let finalG = baseAmbientData.g;
-        let finalB = baseAmbientData.b;
-        let finalA = baseAmbientData.a;
-        const activeWeather = gameState.world.currentWeather;
-
-        if (activeWeather && activeWeather.visualEffect === 'particle_rain') {
-            const intensity = activeWeather.intensity || 1.0;
-            const stormR = 15;
-            const stormG = 20;
-            const stormB = 35;
-            const stormMaxAlpha = String(activeWeather.id).toLowerCase() === 'thunderstorm' ? 0.75 : 0.65;   // a thunderstorm's sky is darker still
-
-            finalR = Math.floor((finalR * (1 - intensity)) + (stormR * intensity));
-            finalG = Math.floor((finalG * (1 - intensity)) + (stormG * intensity));
-            finalB = Math.floor((finalB * (1 - intensity)) + (stormB * intensity));
-            finalA = Math.max(finalA, stormMaxAlpha * intensity);
-        } else if (activeWeather && String(activeWeather.id).toLowerCase() === 'dry_thunderstorm') {
-            // the Glass Glacier: a bruised, rainless dark, not so deep that the glass and the sand run together
-            const intensity = activeWeather.intensity ?? 1.0;
-            finalR = Math.floor((finalR * (1 - intensity)) + (20 * intensity));
-            finalG = Math.floor((finalG * (1 - intensity)) + (24 * intensity));
-            finalB = Math.floor((finalB * (1 - intensity)) + (42 * intensity));
-            finalA = Math.max(finalA, 0.55 * intensity);
-        } else if (activeWeather && activeWeather.visualEffect === 'particle_blizzard') {
-            // a blizzard greys the day into a cold blue-grey dusk (lighter than a rain storm: the snow itself is bright)
-            const intensity = activeWeather.intensity || 1.0;
-            const coldR = 70, coldG = 84, coldB = 108;
-            const coldMaxAlpha = 0.4;
-
-            finalR = Math.floor((finalR * (1 - intensity)) + (coldR * intensity));
-            finalG = Math.floor((finalG * (1 - intensity)) + (coldG * intensity));
-            finalB = Math.floor((finalB * (1 - intensity)) + (coldB * intensity));
-            finalA = Math.max(finalA, coldMaxAlpha * intensity);
+    /** The dark of the weather now, easing after what it is (`now`: ms). A new map, indoors or out, or the first picture after a while (a fight, a menu): at once. */
+    weatherDark(weather, now, map = null) {
+        const def = (weather && WEATHER_DARK[String(weather.id).toLowerCase()]) || null, k = def ? def.a * (weather.intensity ?? 1) : 0;
+        const inside = !!gameState.world.isInterior, st = this._sky, dt = st ? (now - st.at) / 1000 : 0;
+        // (kept as colour x strength, so one sky passes into another without a detour through black or white)
+        const want = def ? { r: def.r * k, g: def.g * k, b: def.b * k, a: k } : { r: 0, g: 0, b: 0, a: 0 };
+        if (!st || st.map !== map || st.inside !== inside || dt > 1 || dt < 0) this._sky = { ...want, at: now, map, inside };
+        else {
+            const e = 1 - Math.exp(-dt / TURN);
+            for (const c of ['r', 'g', 'b', 'a']) st[c] += (want[c] - st[c]) * e;
+            st.at = now;
         }
+        const s = this._sky;
+        return s.a < 0.002 ? { r: 0, g: 0, b: 0, a: 0 } : { r: s.r / s.a, g: s.g / s.a, b: s.b / s.a, a: s.a };
+    }
 
-        // The daytime gloom: the day is never fully bright. Below the gloom's strength the darkness is raised to it (its colour mixed in by weight), and a wide pool
-        // of daylight is cut around the player; the darker the clock / weather already is, the smaller the pool, until at night only the player's own light is left.
-        let daylight = null;
+    /** The dark over the land: the hour's (`clock`), the weather's and the day's gloom, { r, g, b, a, daylight } (`daylight`: the pool of day about the player, or null). None
+     *  of them gives way to another at a stroke: whatever the hour and the weather do, it passes on without a jump. */
+    sky(clock, weather, now, map = null) {
+        let { r, g, b, a } = darker(clock, this.weatherDark(weather, now, map)), daylight = null;
+        /* The daytime gloom: the day is never fully bright. Below the gloom's strength the darkness is raised to it (what is missing is the gloom's own colour), and a wide pool
+           of daylight is cut around the player; the darker the clock / weather already is, the smaller the pool, until at night only the player's own light is left. */
         const gloom = this.currentGloom();
         if (gloom) {
-            const g = gloom;
-            const daylit = Math.min(1, Math.max(0, 1 - finalA * 1.6));
-            if (finalA < g.a) {
-                const wa = finalA, wg = g.a, w = wa + wg;
-                finalR = (finalR * wa + g.rgb[0] * wg) / w;
-                finalG = (finalG * wa + g.rgb[1] * wg) / w;
-                finalB = (finalB * wa + g.rgb[2] * wg) / w;
-                finalA = g.a;
+            const daylit = Math.min(1, Math.max(0, 1 - a * 1.6));
+            if (a < gloom.a) {
+                const k = a / gloom.a, mix = (c, i) => c * k + gloom.rgb[i] * (1 - k);
+                r = mix(r, 0); g = mix(g, 1); b = mix(b, 2); a = gloom.a;
             }
-            if (daylit > 0 && g.radius > 0 && g.strength > 0) daylight = { hasLight: true, radius: g.radius, maxAlpha: g.strength * daylit };
+            if (daylit > 0 && gloom.radius > 0 && gloom.strength > 0) daylight = { hasLight: true, radius: gloom.radius, maxAlpha: gloom.strength * daylit };
         }
+        return { r, g, b, a, daylight };
+    }
+
+    render(ctx, baseAmbientData, renderCamera, entities, mapObjects = [], worldManager = null, interpolationFactor = 1) {
+        let { r: finalR, g: finalG, b: finalB, a: finalA, daylight } = this.sky(baseAmbientData, gameState.world.currentWeather, performance.now(), worldManager);
 
         if (this.flash > 0) finalA *= 1 - this.flash;   // lightning: the dark lifted for a moment (MapRenderer.lightningLight)
 

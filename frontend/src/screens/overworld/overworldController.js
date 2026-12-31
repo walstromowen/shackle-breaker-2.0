@@ -1100,6 +1100,9 @@ export class OverworldController extends BaseController {
                 if (Math.max(gapX, gapY) <= radius && this.sameLevel(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
+        /* Whoever lives in this house and was told to expect the player (`calls`, the quest that sends them: the shopkeeper next door, "Our Neighbors"): the whole house is his zone */
+        const home = gameState.world.isInterior && wm.terrain && wm.terrain.residentPos, host = home && wm.getObject(home[0], home[1]), calls = host && host.interaction && host.interaction.calls;
+        if (calls && gameState.quests && gameState.quests.active && gameState.quests.active[calls] && !this.busyObject(host)) zones.set(zoneKey(host), host);
         /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears, the scarecrow): it sees that many tiles ahead, in a cone the way it
            faces (seesPlayer, `ahead`), and nothing beside or behind it. In that cone, the player is in its zone: seen. */
         const MAX_SIGHT = 10;

@@ -51,7 +51,6 @@ export const VOICED = {
     // the world's encounters: the narrator, and the few who speak
     a_disturbing_sight: [[/./, 'MADMAN']],          // the cursed madmen of the grass and the villages
     madman_spots_you: [[/./, 'MADMAN']],            // one who sees you coming
-    shop_madman: [[/./, 'MADMAN']],                 // one of the shopkeeper's three
     hanging_shroud: [],                             // the hanged of the Marionette Forest: the narrator only
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
@@ -86,7 +85,6 @@ export const SPEAKERS = {
     jaeger: [[/./, 'JAEGER']],
     a_disturbing_sight: [[/./, 'MADMAN']],
     madman_spots_you: [[/./, 'MADMAN']],
-    shop_madman: [[/./, 'MADMAN']],
     suspicious_merchant: [[/./, 'MADMAN']],
     crazed_shopkeeper: [[/./, 'SHOPKEEPER']],
     aftermath: [[/./, 'SURVIVOR']],

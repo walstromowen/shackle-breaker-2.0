@@ -262,12 +262,14 @@ test('Osric keeps a shop once Garrick is at rest: a plain club and mace until Da
 test('Garrick keeps his back to you until he gets up and comes over (the battle music with it); beaten, he speaks on his feet and only then falls', () => {
     const S = GARRICK.stages;
     const pose = (id) => POSE_SETS.garrick[S[id].image.col];
-    assert.deepEqual(['g_meet', 'g_2', 'g_2b', 'g_3', 'fallen', 'fallen_2'].map(pose), ['back', 'back', 'back', 'front', 'front', 'fallen']);
+    assert.deepEqual(['g_meet', 'g_2', 'g_2b', 'g_3', 'fallen', 'fallen_2'].map(pose), ['back', 'back', 'back', 'front', 'clear', 'fallen']);
     assert.ok(Object.values(S).every((st) => st.image.sheet === 'poses_garrick' && !st.image.frames), 'stills, not an animation');
     assert.ok(S.g_3.play.some(([, who, verb, to]) => who === 'garrick' && verb === 'look' && to === 'hero'), 'he turns');
     const cues = (id) => (S[id].play || []).filter(([, who]) => who === 'garrick').map(([, , verb]) => verb);
-    assert.ok(cues('g_meet').includes('sink') && !['g_2', 'g_2b'].some((id) => cues(id).some((v) => ['look', 'sink', 'walk'].includes(v))), 'down, with his back to you, all through what he says there');
-    assert.ok(cues('g_3').includes('sink') && cues('g_3').includes('walk'), 'he gets up and comes over');
+    assert.equal(GARRICK.cast.garrick.sprite, 'garrickKneelSprite'); assert.equal(M.GARRICK_NPC.character.sheet, 'garrickKneelSprite', 'on his knees, on the map already');
+    assert.ok(!Object.keys(S).some((id) => cues(id).includes('sink')), 'a figure on its knees, whole: never one sunk into the ground');
+    assert.ok(!['g_2', 'g_2b'].some((id) => cues(id).some((v) => ['look', 'become', 'walk'].includes(v))), 'down, with his back to you, all through what he says there');
+    assert.deepEqual([cues('g_3')[0], S.g_3.play[0][3]], ['become', 'garrickSprite']); assert.ok(cues('g_3').includes('walk'), 'he gets up and comes over');
     assert.ok(!cues('fallen').some((v) => ['kneel', 'fall'].includes(v)) && S.fallen.scene.auto && cues('fallen_2').includes('fall'), 'he falls after he has spoken');
     assert.doesNotMatch(JSON.stringify(S), /only screaming/);
     assert.ok(S.g_3.bgm && /Battle/i.test(S.g_3.bgm), 'the battle music starts as he turns');

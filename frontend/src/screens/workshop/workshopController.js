@@ -10,8 +10,8 @@ import { ScrollManager } from '../../ui/scrollManager.js';
 import { QuestDefinitions } from '../../../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { canUpgradeAt, ENCHANTERS_TABLE } from '../../../../shared/items/workstations.js';
-import { TEMPERING_STATION, canReroll, rerollFee, rerollTemper } from '../../../../shared/items/tempering.js';
-import { traitOf } from '../../../../shared/items/weaponTraits.js';
+import { TEMPERING_STATION, canReroll, rerollFee, rerollTemper, canTemper, temperOffer, clearTemperOffer } from '../../../../shared/items/tempering.js';
+import { WEAPON_TRAITS, traitOf } from '../../../../shared/items/weaponTraits.js';
 import { canEnchant, makeEnchantment, enchantedName, describeEnchantment, enchantmentsOfElement, ENCHANTMENTS, PHYSICAL_TYPES } from '../../../../shared/items/enchantments.js';
 import { elementOfInsight } from '../../../../shared/abilities/insights.js';
 import { BAG_TABS, bagCategory } from '../../ui/bagPanel.js';
@@ -67,6 +67,7 @@ export class WorkshopController extends BaseController {
         this.availableRecipes = [];
         this.selectedRecipe = null;
         this.canCraftSelected = false;
+        this.temperChoice = null;   // a weapon about to be made: { offer: [tempers], id } (the one picked, or null), else null
         
         // Upgrading State
         this.selectedUpgradeItem = null;
@@ -116,7 +117,7 @@ export class WorkshopController extends BaseController {
     // FOCUS & KEYBOARD (shared standard, see BaseController)
     // ========================================================
     // The things the keyboard cursor may land on
-    static FOCUSABLE = /^(BTN_CLOSE|BTN_CRAFT|BTN_UPGRADE|BTN_ENCHANT|BTN_TEMPER|ENCH_INS_|ENCH_OPT_|TAB_|CAT_|BAG_|RECIPE_|PARTY_ITEM_)/i;
+    static FOCUSABLE = /^(BTN_CLOSE|BTN_CRAFT|BTN_UPGRADE|BTN_ENCHANT|BTN_TEMPER|ENCH_INS_|ENCH_OPT_|TEMPER_OPT_|TAB_|CAT_|BAG_|RECIPE_|PARTY_ITEM_)/i;
 
     _focusables() {
         return this.currentHitboxes.filter(h => WorkshopController.FOCUSABLE.test(h.id));
@@ -197,6 +198,7 @@ export class WorkshopController extends BaseController {
     }
 
     _close() {
+        if (this.temperChoice) { this.temperChoice = null; this.detailsScrollOffset = 0; this.playCancelSound(); return; }   // (back from the tempers to the recipe)
         this.playCancelSound();
         events.emit('CHANGE_SCENE', { scene: 'overworld' });
     }
@@ -211,6 +213,7 @@ export class WorkshopController extends BaseController {
         this.selectedEnchantInsight = null;
         this.selectedEnchantId = null;
         this.canEnchantSelected = false;
+        this.temperChoice = null;
         this.notice = null;
         this.recipeTab = 'all';
         this.bagTab = 'all';
@@ -349,6 +352,7 @@ export class WorkshopController extends BaseController {
     selectRecipe(recipe) {
         this.detailsScrollOffset = 0;
         this.selectedUpgradeItem = null;
+        this.temperChoice = null;
         this.selectedRecipe = recipe;
         this.checkCraftability();
     }
@@ -356,6 +360,7 @@ export class WorkshopController extends BaseController {
     selectUpgradeItem(item) {
         this.detailsScrollOffset = 0;
         this.selectedRecipe = null;
+        this.temperChoice = null;
         this.selectedUpgradeItem = item;
         this.checkUpgradeability();
         this.checkEnchantability();
@@ -505,7 +510,24 @@ export class WorkshopController extends BaseController {
         this.canCraftSelected = canCraft;
     }
 
-    executeCrafting() {
+    /* Craft pressed. A weapon first asks for its temper: the ones offered are shown, nothing is spent until one is picked and Craft is pressed again. */
+    startCrafting() {
+        const r = this.selectedRecipe;
+        if (!canTemper(r.outputItemId)) { this.executeCrafting(); return; }
+        if (!this.temperChoice) {
+            this.temperChoice = { offer: temperOffer(r.id), id: null };
+            this.detailsScrollOffset = 0;
+            this.playConfirmSound();
+            return;
+        }
+        if (!this.temperChoice.id) { this._refuse('Choose a temper first.'); return; }
+        const temper = this.temperChoice.id;
+        clearTemperOffer(r.id);
+        this.temperChoice = null; this.detailsScrollOffset = 0;
+        this.executeCrafting(temper);
+    }
+
+    executeCrafting(temper = null) {
         // 1. Deduct Currency
         gameState.party.currency -= (this.selectedRecipe.currencyCost || 0);
 
@@ -517,7 +539,7 @@ export class WorkshopController extends BaseController {
         // 3. Add Crafted Item
         const outputId = this.selectedRecipe.outputItemId;
         const outputQty = this.selectedRecipe.outputQuantity || 1;
-        InventorySystem.addItem(outputId, outputQty);
+        InventorySystem.addItem(outputId, outputQty, temper ? { trait: temper } : null);
 
         // 4. EMIT CRAFTING EVENT
         events.emit('ITEM_CRAFTED', { itemId: outputId, quantity: outputQty });
@@ -546,7 +568,7 @@ export class WorkshopController extends BaseController {
         }
 
         const learned = ExperienceSystem.awardCraft(gameState.party.members, this.selectedRecipe.materials);
-        this.showNotice(`Crafted ${ItemDefinitions[outputId]?.name || outputId}${outputQty > 1 ? ` x${outputQty}` : ''}.${learned.text}`, 'success');
+        this.showNotice(`Crafted ${temper ? `${WEAPON_TRAITS[temper].name} ` : ''}${ItemDefinitions[outputId]?.name || outputId}${outputQty > 1 ? ` x${outputQty}` : ''}.${learned.text}`, 'success');
 
         // 5. Refresh UI & Play Sound (the confirm click, then the crafting flourish on top of it)
         this.checkCraftability();
@@ -627,7 +649,7 @@ export class WorkshopController extends BaseController {
         }
 
         if (normalizedId === 'BTN_CRAFT') {
-            if (this.canCraftSelected) this.executeCrafting();
+            if (this.canCraftSelected) this.startCrafting();
             else {
                 const r = this.selectedRecipe;
                 const short = r ? shortfall(r.currencyCost, r.materials, id => InventorySystem.countItem(id)) : '';
@@ -645,6 +667,13 @@ export class WorkshopController extends BaseController {
         if (normalizedId.startsWith('ENCH_OPT_')) {
             this.chooseEnchantment(hitboxId.substring(9));
             this.playConfirmSound();
+            return;
+        }
+
+        // the temper of the weapon about to be made
+        if (normalizedId.startsWith('TEMPER_OPT_')) {
+            const id = hitboxId.substring(11);
+            if (this.temperChoice && this.temperChoice.offer.some(t => t.id === id)) { this.temperChoice.id = id; this.playConfirmSound(); }
             return;
         }
 
@@ -901,6 +930,8 @@ export class WorkshopController extends BaseController {
             availableRecipes: this.availableRecipes,
             selectedRecipe: this.selectedRecipe,
             canCraftSelected: this.canCraftSelected,
+            temperChoice: this.temperChoice,
+            asksTemper: !!(this.selectedRecipe && canTemper(this.selectedRecipe.outputItemId)),
             
             selectedUpgradeItem: this.selectedUpgradeItem,
             // Who is wearing the selected item (null if it's in the bag) - looked up live

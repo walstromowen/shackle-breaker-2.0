@@ -54,7 +54,7 @@ export class MapScene {
     }
     known(o) {
         const c = o.character;
-        return { object: o, col: o.col, row: o.row, w: o.w || 1, sprite: c ? o.sheet : null, frame: c ? c.frame : null, facing: o._facing || (c && (c.facing || ['DOWN', 'RIGHT', 'UP', 'LEFT'][c.row])) || 'DOWN' };
+        return { object: o, col: o.col, row: o.row, w: o.w || 1, head: c && c.idle && o._drawn ? Math.min(5, Math.round(o._drawn.sx / o._drawn.fw)) : undefined, sprite: c ? o.sheet : null, frame: c ? c.frame : null, facing: o._facing || (c && (c.facing || ['DOWN', 'RIGHT', 'UP', 'LEFT'][c.row])) || 'DOWN' };
     }
     /** the nearest thing on the map of one of these kinds */
     near(world, ids, at) {
@@ -159,7 +159,7 @@ export class MapScene {
             const sheet = a.hero ? (this.party[0] || {}).spriteOverworld : a.party ? (this.party[a.party] || {}).spriteOverworld : a.betrayer ? (this.context.betrayer || {}).spriteOverworld || this.context.betrayerSprite : a.sprite;
             if (a.alpha <= 0.01 || (!a.prop && !a.picture && !sheet)) continue;
             const jump = a.high > 0 ? a.high * a.high * 260 : a.hop > 0 ? Math.sin((a.hop / 0.32) * Math.PI) * 7 : 0, shiver = a.shake > 0 ? Math.sin(this.clock * 60 + a.x) * 1.4 : 0;
-            Object.assign(e, { x: a.x * T + shiver, y: a.y * T, hitbox: { y: 0.5, h: a.picture && a.picture.flat ? -9 : a.dying >= DEATH.down ? 0.02 : 0.5 }, direction: a.dir, animState: a.state, animPhase: a.phase, idleTimer: a.idle, frame: a.frame || undefined,
+            Object.assign(e, { x: a.x * T + shiver, y: a.y * T, hitbox: { y: 0.5, h: a.picture && a.picture.flat ? -9 : a.dying >= DEATH.down ? 0.02 : 0.5 }, direction: a.dir, animState: a.state, animPhase: a.phase, idleTimer: a.idle, stand: this.staging.standing(a), frame: a.frame || undefined,
                 alpha: a.alpha, remote: true, spriteKey: sheet, isPlayer: !!a.hero, light: a.hero ? this.host.player.light : a.lamp || null, under: a.hero ? this.host.player.under : false, actor: a, jump, sunk: a.sunk || 0 });
             e.draw = a.picture ? (m, x, y) => this.drawPicture(m, a, x, y) : a.prop ? (m, x, y, clock) => this.drawThing(m, a, x, y, clock) : a.dying >= 0 && (this.host.sheet ? this.host.sheet(`${sheet}Death`) : true) ? (m, x, y) => this.drawDying(m, a, sheet, x, y) : null;
             out.push(e);

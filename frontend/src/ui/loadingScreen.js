@@ -47,6 +47,13 @@ export function pickSplash(random = Math.random) {
     return { def, name: def.name, text: desc, quote: '', by: '' };
 }
 
+let boot = null;
+/** The piece of lore of the first loading screen, chosen once per launch, before anything is downloaded: its picture then comes in ahead of the rest (main.js). */
+export const bootSplash = () => boot || (boot = pickSplash());
+
+/** The sheet the item's picture is on (a key of the asset manifest; for one that names no sheet, those its kind of item may be on). */
+export const splashSheets = (splash) => (splash ? CanvasUI.prototype.itemSheetKeys(splash.def) : []);
+
 /**
  * @param {CanvasRenderingContext2D} ctx
  * @param {object} o  { W, H, alpha (0..1: the whole screen fades with the transition), progress (0..1), label, splash, loader, shown (seconds on screen) }
@@ -91,8 +98,8 @@ export function drawLoadingScreen(ctx, o) {
         ctx.fillRect(W / 2 - ICON * 1.2, y - ICON * 0.7, ICON * 2.4, ICON * 2.4);
         ctx.fillStyle = 'rgba(12, 12, 16, 0.9)';
         ctx.fillRect(ix, y, ICON, ICON);
-        // the icon (at boot its sheet may not have arrived yet: a small brass diamond keeps the frame from looking empty)
-        const sheetsReady = loader && (typeof loader.isDone !== 'function' || loader.isDone());
+        // the icon (at boot its own sheet is one of the first files to come; until it is there a small brass diamond keeps the frame from looking empty)
+        const sheetsReady = loader && (typeof loader.isDone !== 'function' || loader.isDone() || splashSheets(splash).some((key) => loader.get(key)));
         const drawn = sheetsReady && ui.drawItemIcon(loader, splash.def, ix, y, ICON);
         if (!drawn) {
             const cx = W / 2, cy = y + ICON / 2, d = 9;

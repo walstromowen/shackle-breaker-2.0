@@ -1,5 +1,5 @@
-// "Our Neighbors" (quest shackled1): the shopkeeper lives next door to the workshop and asks the player to track down three madmen, who are then out in the grass
-// round his village, each by himself; the first meeting's staging in the workshop; and whoever is spoken to turns to face the player.
+// "Our Neighbors" (quest shackled1) only asks for a visit: the shopkeeper lives next door to the workshop, speaks as the player comes in, and gives a quest of his own,
+// "Knock, Knock" (shackled_madmen): any three madmen to kill. Told that they are dead, he opens his shop; the first meeting's staging in the workshop; and whoever is spoken to turns to face the player.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
@@ -7,14 +7,17 @@ import { WorldManager } from '../../shared/world/worldManager.js';
 import { LAND } from '../../shared/world/landPlan.js';
 import { InteriorFactory } from '../../shared/world/interiorFactory.js';
 import { QuestModel } from '../../shared/story/questModel.js';
-import { retireQuests } from '../../shared/story/questSystem.js';
+import { retireQuests, settleQuests } from '../../shared/story/questSystem.js';
 import { Staging } from '../../shared/story/staging/staging.js';
 import { encounterDefinitions as E } from '../../shared/story/encounterDefinitions.js';
+import { QuestDefinitions } from '../../shared/story/questDefinitions.js';
+import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
+import { OverworldController } from '../../frontend/src/screens/overworld/overworldController.js';
 import { MAP_OBJECTS_DEFINITIONS as M } from '../../shared/world/mapObjectDefinitions.js';
 
 const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
 const fresh = (seed) => { gameState.seed = seed; resetWorldForNewGame(); gameState.world.isInterior = false; gameState.milestones = []; gameState.quests = { active: {}, completed: [], trackedIds: [] }; };
-const start = (progress = {}) => { quiet(() => QuestModel.startQuest(gameState, 'shackled1')); Object.assign(gameState.quests.active.shackled1.progress, progress); return gameState.quests.active.shackled1; };
+const start = (id = 'shackled1', progress = {}) => { quiet(() => QuestModel.startQuest(gameState, id)); Object.assign(gameState.quests.active[id].progress, progress); return gameState.quests.active[id]; };
 const changed = (id) => Object.entries(gameState.world.changes).filter(([, v]) => v === id).map(([k]) => k.split(',').map(Number));
 
 /* a village of the plains near the middle of the world, made whole */
@@ -32,47 +35,63 @@ function village(seed) {
 }
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-test('the shopkeeper lives next door; once he has asked, three madmen are out in the grass round his village, apart, and new ones only for those still to find', () => {
+test('the shopkeeper lives next door to the workshop, and stays there', () => {
     assert.ok(LAND.CELL);
     const wm = village(1000), [shop] = wm.here('WORKSHOP_DOOR'), [his] = wm.here('SHOPKEEPER_HOUSE_DOOR'), houses = wm.here('HOUSE_DOOR_WOODEN');
     assert.ok(shop && his); for (const h of houses) assert.ok(far(h, shop) >= far(his, shop), 'no house nearer the workshop than his');
     gameState.world.strangerHome = shop.join('_'); gameState.player = { ...(gameState.player || {}), col: his[0], row: his[1] + 1 };
-    const q = start();
-    assert.equal(wm.noticeShopMadmen(), 0, 'not before he has asked'); assert.equal(changed('SHOP_MADMAN').length, 0);
+    start(); wm.noticeNeighbors();
     assert.ok(houses.length && far(his, shop) < 12); assert.deepEqual(wm.here('SHOPKEEPER_HOUSE_DOOR'), [his], 'he is next door already');
-    q.progress.obj_shopkeeper = 1;
-    assert.equal(quiet(() => wm.noticeShopMadmen()), 3);
-    const mad = changed('SHOP_MADMAN');
-    assert.equal(mad.length, 3); assert.deepEqual(q.madmenAt.slice().sort(), mad.map((m) => m.join()).sort());
-    for (const m of mad) { assert.ok(far(m, his) >= 12 && far(m, his) <= 28, `${far(m, his)} from his door`); assert.equal(wm.getObjectAt(...m)?.id, 'SHOP_MADMAN'); for (const o of mad) if (o !== m) assert.ok(far(o, m) >= 3); }
-    assert.equal(wm.noticeShopMadmen(), 0, 'they are there');
-    // one beaten: two left, and none comes back
-    wm.modifyWorld(...mad[0], null); q.progress.obj_kill_madmen_part_1 = 1;
-    assert.equal(wm.noticeShopMadmen(), 0);
-    // another player's quest took one: there is one more for this player
-    wm.modifyWorld(...mad[1], null);
-    assert.equal(quiet(() => wm.noticeShopMadmen()), 1); assert.equal(changed('SHOP_MADMAN').length, 2);
 });
 
 test('the Stranger in another smithy, or an older world: the shopkeeper moves in next door, once', () => {
     const wm = village(1000), [his] = wm.here('SHOPKEEPER_HOUSE_DOOR'), other = wm.here('HOUSE_DOOR_WOODEN').sort((a, b) => far(b, his) - far(a, his))[0];
     gameState.world.strangerHome = `${other[0] + 2}_${other[1]}`; gameState.player = { ...(gameState.player || {}), col: other[0], row: other[1] + 1 };
-    start(); wm.noticeShopMadmen();
+    start(); wm.noticeNeighbors();
     assert.deepEqual(wm.here('SHOPKEEPER_HOUSE_DOOR'), [other]); assert.equal(gameState.world.changes[his.join()], 'HOUSE_DOOR_WOODEN');
 });
 
 test('what he says follows the quest, and he never offers to come along', () => {
     fresh(5); const S = E.crazed_shopkeeper, at = () => S.initialStage();
-    assert.equal(at(), 'act1'); const q = start(); assert.equal(at(), 'neighbors');
+    const trades = (id) => S.stages[id].decisions.some((d) => d.type === 'open_shop');
+    assert.equal(at(), 'closed', 'nobody has been sent to him yet: his shop is shut'); assert.ok(!trades('closed'));
+    start(); assert.equal(at(), 'neighbors_in');
+    assert.deepEqual([QuestDefinitions.shackled1.description, ...QuestDefinitions.shackled1.objectives.map((o) => o.description)], ['', 'Visit the neighbors'], 'that is all it says');
+    assert.ok(S.stages.neighbors_in.scene.auto && S.stages.neighbors_in.text === '', 'in at the door, and he speaks by himself');
+    assert.deepEqual([M.CRAZED_SHOPKEEPER_NPC.interaction.onArrival, M.CRAZED_SHOPKEEPER_NPC.interaction.calls], [true, 'shackled1']);
     const yes = S.stages.neighbors_3.decisions[0].outcomes[0].results;
     assert.deepEqual(yes.map((r) => r.type), ['GRANT_MILESTONE', 'END_ENCOUNTER']); assert.equal(yes[0].payload.id, 'shopkeeper_asked');
-    gameState.milestones = ['shopkeeper_asked']; q.progress.obj_shopkeeper = 1; assert.equal(at(), 'neighbors_waiting');
-    assert.deepEqual([0, 1, 2].map((n) => { q.progress.obj_kill_madmen_part_1 = n; return E.shop_madman.initialStage(); }), ['first', 'second', 'third']);
-    q.progress.obj_kill_madmen_part_1 = 3; assert.equal(at(), 'neighbors_done'); assert.equal(E.hooded_stranger.initialStage(), 'turnin_shackled1', 'back to the Stranger');
-    delete gameState.quests.active.shackled1; assert.equal(at(), 'act1');
-    // a save from when it was any three madmen: done, and only to be handed in
-    const old = start({ obj_kill_madmen_part_1: 3 }); delete old.progress.obj_shopkeeper; retireQuests(gameState);
-    assert.ok(QuestModel.checkCompletion(gameState, 'shackled1'));
+    gameState.party.members = []; quiet(() => EncounterLogic.resolveResults(yes, { context: {}, instanceId: 't' }, null)); quiet(() => settleQuests(gameState));
+    const q = gameState.quests.active.shackled_madmen; assert.ok(q && gameState.quests.completed.includes('shackled1')); assert.equal(at(), 'neighbors_waiting');
+    assert.equal(E.hooded_stranger.initialStage(), 'waiting_shackled1');
+    assert.ok(!E.shop_madman && !M.SHOP_MADMAN, 'the madmen are like any others');
+    // no trade until he has been told that they are dead
+    assert.ok(!['neighbors_in', 'neighbors', 'neighbors_2', 'neighbors_3', 'neighbors_waiting', 'neighbors_done'].some(trades));
+    q.progress.obj_shop_madmen = 3; assert.equal(at(), 'neighbors_done'); assert.equal(E.hooded_stranger.initialStage(), 'waiting_shackled1', 'his to be told first');
+    const told = quiet(() => EncounterLogic.resolveResults(S.stages.neighbors_done.decisions[0].outcomes[0].results, { context: {}, instanceId: 't' }, null));
+    assert.equal(told.newStageId, 'neighbors_open'); assert.ok(trades('neighbors_open')); assert.equal(at(), 'act1', 'open from now on'); assert.ok(trades('act1'));
+    assert.ok(gameState.quests.active.shackled_return); assert.equal(E.hooded_stranger.initialStage(), 'turnin_shackled_return', 'and back to the Stranger');
+    quiet(() => EncounterLogic.resolveResults(E.hooded_stranger.stages.turnin_shackled_return.decisions[0].outcomes[0].results, { context: {}, instanceId: 't' }, null));
+    assert.ok(gameState.quests.completed.includes('shackled_return')); assert.equal(E.hooded_stranger.initialStage(), 'offer_shackled3');
+});
+
+test('a save from when the madmen were part of "Our Neighbors" goes on with them, those down counted; one already past them trades', () => {
+    const at = () => E.crazed_shopkeeper.initialStage();
+    for (const [progress, kills] of [[{ obj_kill_madmen_part_1: 3 }, 3], [{ obj_shopkeeper: 1, obj_kill_madmen_part_1: 2 }, 2], [{ obj_shopkeeper: 1, obj_kill_madmen_part_1: 0 }, 0]]) {
+        fresh(5); gameState.party.members = []; const old = start(); old.progress = progress; quiet(() => retireQuests(gameState));
+        const m = gameState.quests.active.shackled_madmen; assert.ok(m && !gameState.quests.active.shackled1);
+        assert.equal(m.progress.obj_shop_madmen, kills); assert.equal(at(), kills === 3 ? 'neighbors_done' : 'neighbors_waiting');
+    }
+    fresh(5); const early = start(); early.progress = { obj_shopkeeper: 0, obj_kill_madmen_part_1: 0 }; quiet(() => retireQuests(gameState)); assert.equal(at(), 'neighbors_in');
+    fresh(5); gameState.quests.completed = ['shackled_stranger', 'shackled1']; assert.equal(at(), 'act1'); assert.equal(E.hooded_stranger.initialStage(), 'offer_shackled3');
+});
+
+test('sent to him, stepping into his house is enough; without the quest, or in any other house, nothing happens at the door', () => {
+    fresh(5); const him = { id: 'CRAZED_SHOPKEEPER_NPC', col: 2, row: -9, interaction: M.CRAZED_SHOPKEEPER_NPC.interaction }, P = OverworldController.prototype;
+    const zones = (residentPos) => P.findEncounterZones.call({ worldManager: { terrain: { residentPos }, getObject: (c, r) => (c === 2 && r === -9 ? him : null) }, busyObject: () => false, sightOf: () => 0, sameLevel: () => true }, 0, 4).size;
+    gameState.world.isInterior = true;
+    assert.equal(zones([2, -9]), 0); start(); assert.equal(zones([2, -9]), 1); assert.equal(zones(undefined), 0);
+    gameState.world.isInterior = false; assert.equal(zones([2, -9]), 0);
 });
 
 test('the first meeting: they face him as the room is walked into; he comes straight down the room at the hero, and backs straight up to stand before his table', () => {

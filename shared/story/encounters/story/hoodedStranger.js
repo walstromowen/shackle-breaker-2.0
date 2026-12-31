@@ -11,8 +11,8 @@
                                         Two madmen have come to bring him back. Help him (the fight, him beside you; won: stranger_forge_won,
                                         forge_thanks), or stay in the doorway: he needs nobody (forge_watch), and then he comes straight down the room
                                         and his dagger is at your throat (he works before the table, face to face with the doorway: craftingHouseGenerator.js).
-                                        "Get off me!": he sees the shackles and backs off (forge_back, meet_2, meet_3); a weapon drawn (DEX 18):
-                                        fast enough, he is impressed (forge_fair: "Still determined, are we?", and experience); too slow, he takes it off you,
+                                        "Get off me!": he sees the shackles and backs off (forge_back, meet_2, meet_3); a weapon drawn (DEX 15):
+                                        fast enough, he backs off and is impressed (forge_drawn, forge_fair: "Still determined, are we?", and experience); too slow, he takes it off you,
                                         half your health with it (forge_disarm, forge_mad). Only who helped him is given anything (meet_5): the materials
                                         for a chest piece of the player's choosing (iron, cloth or leather) and its stranger_garb_ quest. Whoever watched is
                                         sent away with nothing (forge_leave, forge_neighbors), and shackled1 starts there and
@@ -31,11 +31,12 @@
    tells the player his name, Mentoras (from then on he is shown as Mentoras), and codey_back_5 sends the player to his camp outside a
    Panzerian outpost (act 3, from the Kraken's death: WorldManager.noticeMentorasCamp); after_codey .. after_codey_3 afterwards, there.
    A visit before the step is done can be one stage; a hand-in as long as the story needs. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
-   The chain, in order: shackled_stranger (and the chest piece), shackled1 (three madmen), shackled3 (two magic addicts), shackled7 (his stone and
+   The chain, in order: shackled_stranger (and the chest piece), shackled1 (the shopkeeper next door), shackled_madmen (his three madmen, handed in to
+   him), shackled_return (back to the hooded man), shackled3 (two magic addicts), shackled7 (his stone and
    the legionary), shackled_knight (the Arc Knight at his gate), shackled_altar (find him beside the altar he marks), shackled8 (Darius),
    shackled_sands (meet him in the sands); the journal always holds one of them, and nothing is ever collected from it
    (backend/test/mainquest.test.js) (questDefinitions.js: every step is handed in to him, turnIn: "HOODED_STRANGER", or finishes by itself,
-   autoComplete: the magic addicts and Darius).
+   autoComplete: the visit next door, the magic addicts and Darius; but for the shopkeeper's own, shackled_madmen).
    The magic addicts are not handed in to him: finished, their ravings start shackled7, his stone, buried under one of three old
    gravestones marked on the map (world.strangerGrave, world.strangerGraveDecoys; the graves' own choice, story/encounters/oldGravestone.js).
    Dug up, the player brings it back to him (turnin_shackled7: the first he hears of it, and he knows it at once). That hand-in rouses the King's Arc Knight at his gate
@@ -73,7 +74,7 @@ import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
 import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 import { ARMOR_MATERIALS } from '../../../items/craftingRecipeDefinitions.js';
 
-const CHAIN = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
+const CHAIN = ['shackled_stranger', 'shackled1', 'shackled_madmen', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
 const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between his stone and Darius: the knight at his gate, and finding him at the altar
 const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
 const DESERT = ['stranger_fort', 'codey_cape', 'codey1', 'codey3'];   // act 2: the fort he waits in cleared, then the search for Codey
@@ -99,6 +100,9 @@ function opening() {
         // a step not handed in to him (the magic addicts: collected in the journal) only ever gets the reminder
         // (the knight's and the altar's steps: a save already further on, from before these steps existed, goes straight past them)
         if (BRIDGES.includes(id) && !active(id) && CHAIN.slice(CHAIN.indexOf(id) + 1).some(x => active(x) || done(x))) continue;
+        // the shopkeeper's madmen (his to give and to be told of), then back here, where the player is looked over: neither is ever offered (a save from before them is past them)
+        if (id === 'shackled_madmen') { if (active(id)) return 'waiting_shackled1'; continue; }
+        if (id === 'shackled_return') { if (active(id)) return 'turnin_shackled_return'; continue; }
         // the knight at the gate: until he is dead, only "he is still out there" (which gives the step to an old save that never had it)
         if (id === 'shackled_knight') { if (hasMilestone('arc_knight_slain')) continue; return 'knight_waits'; }
         // found beside the altar he marked (he is only ever there while you look for him): the step handed in, and Darius given
@@ -161,9 +165,9 @@ const give = (questId, text, answer = "\"I'll see it done.\"") => stage(text, [{
 }]);
 
 /* A step handed in: his words, its rewards, then on to what he lets slip this time. */
-const turnIn = (questId, text, then, extra = {}) => stage(text, [{
+const turnIn = (questId, text, then, { force, ...extra } = {}) => stage(text, [{   // (`force`: talking to him is all it asked)
     text: "Continue.",
-    outcomes: [{ weight: 100, results: [{ type: "COMPLETE_QUEST", payload: { questId } }, { type: "ADVANCE_STAGE", payload: { stageId: then } }] }]
+    outcomes: [{ weight: 100, results: [{ type: "COMPLETE_QUEST", payload: { questId, ...(force && { force }) } }, { type: "ADVANCE_STAGE", payload: { stageId: then } }] }]
 }], extra);
 
 /* A visit before the step is done: three stages of talk (or one), the last one lets you go. */
@@ -255,10 +259,10 @@ export const hoodedStranger = {
                 [3.9, "madman2", "glow", null], [3.9, "madman2", "fall"], [4.7, "madman2", "sfx", "bodyDrop", 0.5], [5.4, "stranger", "look", "hero"], [5.4, "stranger", "mark", "..."]] }),
         forge_throat: stage("Before you can take a step he has crossed the room, and the dagger is at your throat.", [
             { text: "\"Get off me!\"", outcomes: toStage("forge_back") },
-            { text: "[DEX] Draw your weapon.", type: "skill_check", attribute: "dexterity", threshold: 18,
+            { text: "[DEX] Draw your weapon.", type: "skill_check", attribute: "dexterity", threshold: 15,
                 successOutcomes: [{ weight: 100, results: [
                     { type: "AWARD_XP", payload: { amount: DREW_XP } },
-                    { type: "ADVANCE_STAGE", payload: { stageId: "forge_fair" } }] }],
+                    { type: "ADVANCE_STAGE", payload: { stageId: "forge_drawn" } }] }],
                 failureOutcomes: toStage("forge_disarm") }
         ], { play: [[0, "camera", "on", "all"], [0, "stranger", "run", "hero"], [0.5, "stranger", "sfx", "unsheathSwordSfx", 0.7], [0.6, "camera", "jolt"], [0.6, "hero", "shake", 0.5], [0.6, "hero", "mark", "!"]] }),
         // "Get off me!": one of his own, by the wrists
@@ -278,9 +282,11 @@ export const hoodedStranger = {
             next("forge_neighbors"), { play: [[0, "stranger", "look", "away"]] }),
         forge_neighbors: stage("\"Lest you end up like our neighbors.\"",
             [{ text: "Leave.", outcomes: [{ weight: 100, results: [...metHim(), { type: "START_QUEST", payload: { questId: "shackled1" } }, { type: "END_ENCOUNTER", payload: null }] }] }], { play: [[0, "stranger", "look", "madman"], [1.2, "stranger", "look", "hero"]] }),
-        // ... or fast enough: it is up before he can take it, he steps back, and he is impressed
+        // ... or fast enough: it is up before he can take it, and he backs off, all the way to his table; only then he speaks, impressed
+        forge_drawn: stage("", next("forge_fair"), { scene: { hold: 2.2, auto: true, shows: "Your weapon is up before he can take it. He backs away up the room, to stand before his table again" },
+            play: [[0, "hero", "sfx", "unsheathSwordSfx", 0.8], [0.1, "hero", "look", "stranger"], [0.2, "stranger", "mark", "!"], [0.6, "stranger", "back", "post"]] }),
         forge_fair: stage("[hmph] \"Still determined, are we? Fair enough.\"",
-            next("forge_leave"), { scene: { hold: 1.8 }, play: [[0, "hero", "sfx", "unsheathSwordSfx", 0.8], [0.1, "hero", "look", "stranger"], [0.2, "stranger", "mark", "!"], [0.5, "stranger", "back", "post"], ["+0", "stranger", "look", "hero"]] }),
+            next("forge_leave"), { play: [[0, "stranger", "look", "hero"], [0.1, "hero", "look", "stranger"]] }),
         // he takes the player for one more doomed man, and is sorry for it; but help he has none
         meet_2: stage("[weary chuckle] \"No lock, I take it? Neither does mine. It seems we share the same fate.\"",
             next("meet_3"), { play: [[0, "stranger", "look", "hero"]] }),
@@ -302,7 +308,7 @@ export const hoodedStranger = {
         offer_shackled1_3: stage("\"We are not the first, you and I.\" [pause] \"The shopkeeper next door knows our neighbors better than he would like. Pay him a visit.\"", next("give_shackled1")),
         give_shackled1: give("shackled1", "\"And whatever he asks of you,\" [pause] \"make it quick.\""),
         ...waiting('shackled1', "\"I'm not quite fond of the neighbors, though I must admit they seem overly fond of me.\""),
-        turnin_shackled1: turnIn("shackled1", "He looks at your wrists, then at your face. Longer, this time.", "lore_shackled1", { scene: { hold: 2.6, auto: true }, play: [[0, "stranger", "look", "hero"], [0.6, "stranger", "mark", "..."], [1.4, "stranger", "walk", "hero"]] }),
+        turnin_shackled_return: turnIn("shackled_return", "He looks at your wrists, then at your face. Longer, this time.", "lore_shackled1", { force: true, scene: { hold: 2.6, auto: true }, play: [[0, "stranger", "look", "hero"], [0.6, "stranger", "mark", "..."], [1.4, "stranger", "walk", "hero"]] }),
         lore_shackled1: stage("\"...You are still yourself. Most are not, by now.\"", next("lore_shackled1_2")),
         lore_shackled1_2: stage("\"Strange, isn't it? How the shackles seem familiar by now.\" [pause] \"Some would even say ...comforting.\"", next("lore_shackled1_3")),
         lore_shackled1_3: stage("[dry chuckle] \"Never mind that. So you met the neighbors? Lively company, are they not?\"", next("lore_shackled1_4")),

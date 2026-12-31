@@ -927,6 +927,8 @@ export class EncounterController extends BaseController {
       if (end) this._finishEncounter(end);
       return;
     }
+    // a screen that is only watched is not stopped by a list: it is kept (and added to, _tally) until somebody speaks, or it is over
+    if (!end && this.map && ((this.model.getCurrentStage() || {}).scene || {}).auto) { this.actionPhase = 'none'; return; }
     this.gainsEnd = end;
     this.gainsAge = 0;
     this.actionPhase = 'gains';
@@ -1417,7 +1419,7 @@ export class EncounterController extends BaseController {
         entry.consumed = true;
         resultsArray = resultsArray.filter(r => !EncounterLogic.landsWithStage(r));   // (the stage's one outcome: entryResults took every one of these)
       }
-      const logicResponse = EncounterLogic.resolveResults(resultsArray, this.model, this.worldManager, (entryHere && entry.gains) || (this.gains && this._tally) || undefined);   // (this.gains: a shared encounter went on before I had closed it)
+      const logicResponse = EncounterLogic.resolveResults(resultsArray, this.model, this.worldManager, (entryHere && entry.gains) || (this.gains && this._tally) || undefined);   // (this.gains: kept over a screen that is only watched, or a shared encounter went on before I had closed it)
       if (entryHere) {
         logicResponse.messages.unshift(...entry.messages);
         if (entry.isGameOver) logicResponse.isGameOver = true;

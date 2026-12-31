@@ -1,12 +1,30 @@
-/* Rerolling a weapon's temper (items/weaponTraits.js): Codey does it, at his whetstone (the workshop screen's 'tempering' station,
+/* Choosing the temper of a weapon as it is made, and rerolling one (items/weaponTraits.js). The reroll: Codey does it, at his whetstone (the workshop screen's 'tempering' station,
    opened from his conversation). The fee is a share of what the weapon is worth now, so a plain blade is cheap to rework and a fine one
    is not. The new temper is never the one it had. */
 import { gameState } from '../core/gameState.js';
 import { WEAPON_TRAITS, traitOf } from './weaponTraits.js';
+import { rollsVariant } from './dropVariants.js';
 
 export const TEMPERING_STATION = 'tempering';
 export const TEMPER_FEE_SHARE = 0.4;
 export const TEMPER_FEE_MIN = 20;
+
+/* A weapon made at a workshop always has a temper, and the player says which: one of TEMPER_CHOICES offered (the crafting screen). What is offered for a recipe
+   stands until that weapon is made (party.temperOffers, saved): looking away does not bring others. */
+export const TEMPER_CHOICES = 3;
+export const canTemper = (defId) => rollsVariant(defId);
+
+/** The tempers offered for a recipe (their definitions), the same ones until clearTemperOffer. */
+export function temperOffer(recipeId, rand = Math.random) {
+    const offers = gameState.party.temperOffers || (gameState.party.temperOffers = {});
+    const known = (offers[recipeId] || []).filter(id => WEAPON_TRAITS[id]);
+    if (known.length !== TEMPER_CHOICES) {
+        const pool = Object.keys(WEAPON_TRAITS);
+        offers[recipeId] = Array.from({ length: TEMPER_CHOICES }, () => pool.splice(Math.min(pool.length - 1, Math.floor(rand() * pool.length)), 1)[0]);
+    }
+    return offers[recipeId].map(id => WEAPON_TRAITS[id]);
+}
+export function clearTemperOffer(recipeId) { if (gameState.party.temperOffers) delete gameState.party.temperOffers[recipeId]; }
 
 export const canReroll = (item) => !!traitOf(item);
 

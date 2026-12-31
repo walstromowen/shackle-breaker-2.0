@@ -5,7 +5,7 @@
 //   - an enchantment, now and then (ENCHANT_CHANCE, more likely as the acts go on): one of an element's, as the Enchanter's Table would give it
 //     (rollEnchantment), on a weapon that can carry one (canEnchant: not a shield, not a tool without a physical attack);
 //   - a trait, more often (items/weaponTraits.js TRAIT_CHANCE).
-// A weapon bought, crafted or handed over in the story is a plain level-1 one (InventorySystem.addItem).
+// A weapon bought or handed over in the story is a plain level-1 one (InventorySystem.addItem); one that is crafted has a temper the player chooses (items/tempering.js).
 import { ItemDefinitions } from './itemDefinitions.js';
 import { ENCHANTMENTS, rollEnchantment, canEnchant, enchantmentOf } from './enchantments.js';
 import { TRAIT_CHANCE, rollTrait, traitOf } from './weaponTraits.js';

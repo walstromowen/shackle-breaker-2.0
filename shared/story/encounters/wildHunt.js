@@ -8,7 +8,7 @@ export const wildHunt = {
   initialStage: "discovery",
   // it is acted out on the map, where it happens (story/staging/staging.js)
   cast: {
-    deer: { met: true },
+    deer: { met: true, grazes: true },
     stag: { sprite: "grimStagSprite", at: [6, 3], out: true, frame: { w: 64, h: 64, feetPad: 1 } },
     nightmare: { sprite: "poachersNightmareSprite", at: [6, 0], out: true, frame: { w: 96, h: 96, feetPad: 11 } }
   },

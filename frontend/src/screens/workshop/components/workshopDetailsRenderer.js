@@ -82,6 +82,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         const recipe = state.selectedRecipe;
         const outDef = ItemDefinitions[recipe.outputItemId];
         if (!outDef) return;
+        if (state.temperChoice) { this._renderTemperChoice(state, recipe, outDef, x, w, h, hitboxes); return; }
 
         this._previewActor = this._resolvePreviewActor(state);
         this._previewStats = (state && state.derivedStats) || null;
@@ -126,7 +127,37 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
             return yy;
         });
 
-        this._renderMaterialsFooter(state, contentX, viewBottom, contentW, h, recipeMaterials, recipeCost, state.canCraftSelected, 'Craft Item', 'BTN_CRAFT', hitboxes);
+        this._renderMaterialsFooter(state, contentX, viewBottom, contentW, h, recipeMaterials, recipeCost, state.canCraftSelected, state.asksTemper ? 'Choose a Temper' : 'Craft Item', 'BTN_CRAFT', hitboxes);
+    }
+
+    /** A weapon about to be made: the tempers offered (cards to click), what it costs, and the button that makes it with the one picked. */
+    _renderTemperChoice(state, recipe, def, x, w, h, hitboxes) {
+        const contentX = x + this.padding, contentW = w - this.padding * 2, F = UITheme.fonts, C = UITheme.colors;
+        const { offer, id: chosenId } = state.temperChoice, chosen = offer.find(t => t.id === chosenId);
+        const materials = recipe.materials || {}, cost = recipe.currencyCost || 0;
+        const viewTop = this.top, viewBottom = this._footerTop(materials, cost, h) - 14, pad = 18;
+        this._withScrollRegion(state, x, w, viewTop, viewBottom, () => {
+            const scroll = state.detailsScrollOffset || 0;
+            let yy = this._renderItemHeader(chosen ? { ...def, name: `${chosen.name} ${def.name}` } : def, contentX, viewTop, contentW, null) + 20;
+            for (const line of this.ui.getWrappedLines('Choose the temper worked into it. It stays with the weapon.', contentW, F.cardItalic)) {
+                this.ui.drawStyled('cardNote', line, contentX, yy, { baseline: 'top' }); yy += 34;
+            }
+            yy += 8;
+            for (const t of offer) {
+                const id = `TEMPER_OPT_${t.id}`, on = t === chosen;
+                const lines = this.ui.getWrappedLines(t.description, contentW - pad * 2, F.cardSmall), cardH = pad + 38 + lines.length * 30 + pad;
+                this.ui.drawPanel(contentX, yy, contentW, cardH, 'rgba(0,0,0,0.3)');
+                this.ui.drawStateBox(contentX, yy, contentW, cardH, this.ui.flags(id, state.hoveredHitboxId, { selected: on }), { inset: true });
+                this.ui.drawText(t.name, contentX + pad, yy + pad + 16, F.cardTitle, on ? C.textHighlight : C.textMain, 'left', 'middle');
+                if (on) this.ui.drawText('\u2713 chosen', contentX + contentW - pad, yy + pad + 16, F.cardSmall, C.success, 'right', 'middle');
+                lines.forEach((line, i) => this.ui.drawText(line, contentX + pad, yy + pad + 53 + i * 30, F.cardSmall, C.textMain, 'left', 'middle'));
+                const top = Math.max(viewTop, yy - scroll), bottom = Math.min(viewBottom, yy - scroll + cardH);   // (only the part in view can be clicked)
+                if (bottom - top > 8) hitboxes.push({ id, x: contentX, y: top, w: contentW, h: bottom - top, type: 'action' });
+                yy += cardH + 12;
+            }
+            return yy;
+        });
+        this._renderMaterialsFooter(state, contentX, viewBottom, contentW, h, materials, cost, state.canCraftSelected && !!chosen, 'Craft Item', 'BTN_CRAFT', hitboxes);
     }
 
     renderUpgradeDetails(state, x, w, h, hitboxes) {
