@@ -261,10 +261,10 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SCARECROW_POST: { sheet: 'objScarecrowPost', width: 2, height: 2, spriteX: 0, spriteY: 0, isSolid: true, isGround: false, isAnchor: true },
     STRANGE_OBELISK: { sheet: 'objStrangeObelisk', spriteX: 1, spriteY: 4, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, blocksLight: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'strange_obelisk', isRepeatable: false } },
     /* PECULIAR_SCARECROW: a scarecrow bound to a post, two tiles wide and two tall (64 x 64 sheet, its shadow baked in like the trees'; the two base tiles are solid).
-       It has eyes like a patrol's (`sight`: 5 tiles, in a cone, looking south; nothing shows it): stepping into what it sees starts the encounter, once each time
+       It has eyes like a patrol's (`sight`: 4 tiles, `straight`: only the strip right before it, as wide as itself, looking south; nothing shows it): stepping into what it sees starts the encounter, once each time
        (OverworldController.checkEncounterZones). It only stands in abandoned villages, on the verge north of an east-west road
        (structures.js `scarecrows`). */
-    PECULIAR_SCARECROW: { sheet: 'objScarecrow', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'peculiar_scarecrow', sight: 5 } },
+    PECULIAR_SCARECROW: { sheet: 'objScarecrow', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'peculiar_scarecrow', sight: 4, straight: true } },
     /* TOMBSTONE / OLD_GRAVESTONE: the same gravestone twice (GRAVESTONE above). The plain TOMBSTONE is scenery and is the common one; OLD_GRAVESTONE is the rare twin
        that starts the "Old Gravestone" encounter (dig for what was buried, or wake what was). Both stand on the plains (biomeDefinitions.js PLAINS, each its own band). */
     TOMBSTONE: { ...GRAVESTONE },
@@ -337,7 +337,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
        encounter takes the object off the map (DESTROY_OBJECT) when the creature leaves, flees, is fought or joins you.
          interaction.triggerRadius: the encounter also starts by itself when you step within that many tiles of it, in every direction (a square, diagonals too), once each time
                                     you come into range (OverworldController.findEncounterZones).
-         interaction.sight: it sees that many tiles ahead in a cone, past nothing solid (patrolSight.js): the patrols, the bears, the scarecrow. */
+         interaction.sight: it sees that many tiles ahead in a cone, past nothing solid (patrolSight.js): the patrols, the bears; with `straight`, straight ahead alone: the scarecrow. */
     SHADY_MERCHANT_NPC: { ...npcBody('SHADY_MERCHANT'), interaction: { type: 'ENCOUNTER', id: 'suspicious_merchant' } },
     // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act.
     // `calls`: sent to him by that quest, the player is called out to in the middle of the shop (houseGenerator.js calledAt); else he is spoken to, across the counter

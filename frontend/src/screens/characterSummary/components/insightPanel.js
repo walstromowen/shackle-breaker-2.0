@@ -1,7 +1,7 @@
 import { UITheme } from '../../../ui/UITheme.js';
 import { ItemDefinitions } from '../../../../../shared/items/itemDefinitions.js';
 import { AbilityDefinitions } from '../../../../../shared/abilities/abilityDefinitions.js';
-import { INSIGHT_ELEMENTS, INSIGHT_ITEMS, rankOf, maxRank, spellsOfRank, attackAt, attackOf, requirementsForRank } from '../../../../../shared/abilities/insights.js';
+import { INSIGHT_ELEMENTS, INSIGHT_ITEMS, rankOf, maxRank, spellsOfRank, attackAt, attackOf } from '../../../../../shared/abilities/insights.js';
 
 /*
  * The character sheet's Insight tab: how far the character has read into each kind of magic (shared/abilities/insights.js).
@@ -99,12 +99,11 @@ export class InsightPanel {
       const names = spellsOfRank(el, r).map(spellName).join(', ') || 'Stronger magic';
       lines.push({ text: `Rank ${r}   ${names}`, color: r <= rank ? UITheme.colors.textMain : UITheme.colors.textMuted, known: r <= rank });
     }
-    const req = Object.entries(requirementsForRank(el, rank + 1)).map(([a, v]) => `${titleCase(a)} ${v}`).join(', ');
     const atkNow = Object.values(attackOf(member, el)).reduce((a, b) => a + b, 0);
     const next = Math.min(max, rank + 1), atkNext = Object.values(attackAt(el, next)).reduce((a, b) => a + b, 0);
     const foot = [
       atkNow ? `Adds ${atkNow} ${el} attack now` : `Rank ${next} would add ${atkNext} ${el} attack`,
-      rank < max ? `Reading asks ${req || 'nothing'}` : 'Fully understood',
+      ...(rank < max ? [] : ['Fully understood']),
     ];
     const H = PAD + 40 + 14 + lines.length * LINE + 14 + foot.length * 28 + PAD + 8;
     let cx = row.x + row.w + 16;

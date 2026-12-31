@@ -1936,7 +1936,7 @@ export const AbilityDefinitions = {
 
 // Reading an Insight (itemDefinitions: insight_of_fire ...), from the character's page outside a fight: the reader's rank in its element rises by one
 // (AbilitySystem._world_learn_insight, abilities/insights.js). One per element, so the item's useAbility alone says which. With the rank already at its
-// most, or the reader's attributes short of what the next rank asks, nothing happens and the Insight is kept.
+// most, nothing happens and the Insight is kept.
 const INSIGHT_READING = { fire: 'Fire', water: 'Water', earth: 'Earth', lightning: 'Lightning', ice: 'Ice', wind: 'Wind', arcane: 'Arcane', light: 'Light', dark: 'Darkness' };
 // each shows its Insight's own picture (copied into the ability sheet by tools/art/missingAbilityIcons.py)
 const INSIGHT_READING_ICON = { fire: { col: 3, row: 15 }, water: { col: 4, row: 15 }, earth: { col: 5, row: 15 }, lightning: { col: 6, row: 15 }, ice: { col: 7, row: 15 }, wind: { col: 8, row: 15 }, arcane: { col: 9, row: 15 }, light: { col: 10, row: 15 }, dark: { col: 11, row: 15 } };

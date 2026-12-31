@@ -1,5 +1,4 @@
 import { equippedTraits, temperDamage } from '../items/weaponTraits.js';
-import { StatCalculator } from '../characters/statCalculator.js';
 import { isImmuneToStatus } from './statusImmunity.js';
 import { CombatCalculator } from '../battle/combatCalculator.js';
 import { StatusEffectFactory } from './statusEffectFactory.js';
@@ -10,8 +9,7 @@ import { gameState } from '../core/gameState.js';
 import { CorruptionSystem } from '../characters/corruptionSystem.js';
 import { TRAIT_DEFINITIONS } from './traitDefinitions.js';
 import { rng } from '../core/random.js';
-import { INSIGHT_ITEMS, rankOf, maxRank, requirementsForRank, corruptionForRank, spellsOfRank } from './insights.js';
-import { unmetRequirements } from '../items/weaponRequirements.js';
+import { INSIGHT_ITEMS, rankOf, maxRank, corruptionForRank, spellsOfRank } from './insights.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
 import { enchantmentStatuses, STATUS_CHANCE_CAP, enchantedSkill, withEnchantedSkill } from '../items/enchantments.js';
 import { withAmmo, spendAmmo } from '../items/ammo.js';
@@ -523,8 +521,7 @@ export class AbilitySystem {
 
     /* { type: 'learn_insight', element }
        Reading an Insight (abilities/insights.js): the reader's rank in `element` rises by one, teaching that rank's spells and costing its corruption.
-       It does nothing (and the Insight is kept) on someone shackled, at the element's highest rank, or when the reader's attributes fall short of what
-       the next rank asks. Each rank learned is noted in state.insightLog, newest last, for the Shmindolyn's Draught to take back. */
+       It does nothing (and the Insight is kept) on someone shackled, or at the element's highest rank. Each rank learned is noted in state.insightLog, newest last, for the Shmindolyn's Draught to take back. */
     static _world_learn_insight(effect, source, target) {
         const entity = target && (target.originalEntity || target);
         const state = entity && entity.state;
@@ -535,12 +532,6 @@ export class AbilitySystem {
         if (CorruptionSystem.isShackled(entity)) return { success: false, message: `${name} cannot read through the iron.` };
         const rank = rankOf(entity, el);
         if (rank >= maxRank(el)) return { success: false, message: `${name} already knows all the ${book} can teach.` };
-        const attrs = StatCalculator.calculate(entity);
-        const short = unmetRequirements(requirementsForRank(el, rank + 1), attrs);
-        if (short.length) {
-            const need = short.map(u => `${u.attr[0].toUpperCase()}${u.attr.slice(1)} ${u.need} (has ${u.have})`).join(', ');
-            return { success: false, message: `${name} cannot grasp the ${book} yet. Rank ${rank + 1} asks ${need}.` };
-        }
         state.insights = { ...(state.insights || {}), [el]: rank + 1 };
         const r = CorruptionSystem.change(entity, corruptionForRank(rank + 1));
         (state.insightLog = state.insightLog || []).push({ element: el, rank: rank + 1, corruption: r.amount });

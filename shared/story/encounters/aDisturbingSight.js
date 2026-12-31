@@ -8,8 +8,6 @@ export const aDisturbingSight = {
         man: { met: true },
         pack1: { sprite: "madmanSprite", at: [6, -3], out: true },
         pack2: { sprite: "madmanSprite", at: [6, 3], out: true },
-        wolf1: { sprite: "wolfSprite", at: [7, -3], out: true },
-        wolf2: { sprite: "wolfSprite", at: [7, -2], out: true },
         sack: { prop: "SACKS", at: ["man", 0, 1], out: true }
     },
     stages: {
@@ -63,22 +61,14 @@ export const aDisturbingSight = {
                         { type: "context_flag_not_set", flagId: "failed_disturbing_str" },
                         { type: "has_tag", tag: "HUMANOID" }
                     ],
+                    // he is beaten down some and comes back at you, or he gets loose and calls for help: a fight either way
                     successOutcomes: [
-                        { weight: 1, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "a_lucky_strike" } }] },
-                        { weight: 3, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "enraged_lunatic" } }] }
+                        { weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "enraged_lunatic" } }] }
                     ],
                     failureOutcomes: [
-                        { weight: 2, results: [
+                        { weight: 100, results: [
                             { type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_disturbing_str" } },
-                            { type: "ADVANCE_STAGE", payload: { stageId: "spotted" } }
-                        ] },
-                        { weight: 2, results: [
-                            { type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_disturbing_str" } },
-                            { type: "ADVANCE_STAGE", payload: { stageId: "unnoticed_blunder" } }
-                        ] },
-                        { weight: 1, results: [
-                            { type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_disturbing_str" } },
-                            { type: "ADVANCE_STAGE", payload: { stageId: "unintended_targets" } }
+                            { type: "ADVANCE_STAGE", payload: { stageId: "calls_for_help" } }
                         ] }
                     ]
                 },
@@ -187,31 +177,6 @@ export const aDisturbingSight = {
                 }
             ]
         },
-        a_lucky_strike: {
-            displayText: "The Aftermath",
-            image: { col: 1, row: 2 },
-            text: "",
-            scene: { hold: 3.6, auto: true },
-            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.1, "man", "sfx", "bodyDrop", 1], [2.1, "man", "fall"], [2.1, "camera", "jolt"], [3, "hero", "look", "man"]],
-            decisions: [
-                {
-                    text: "Check his pockets.",
-                    conditions: [{ type: "has_tag", tag: "HUMANOID" }],
-                    outcomes: [
-                        {
-                            weight: 100,
-                            results: [
-                                // ADDED: Report the out-of-combat kill to the quest system!
-                                { type: "RECORD_KILL", payload: { enemyId: "MAD_MAN", amount: 1 } },
-                                { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "plains", rolls: 1 } },
-                                { type: "DESTROY_OBJECT" },
-                                { type: "END_ENCOUNTER", payload: null }
-                            ]
-                        }
-                    ]
-                }
-            ]
-        },
         enraged_lunatic: {
             displayText: "Combat",
             tone: "blood",
@@ -224,50 +189,22 @@ export const aDisturbingSight = {
                 {
                     text: "Draw your weapon!",
                     conditions: [{ type: "has_tag", tag: "HUMANOID" }],
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: [{ id: "MAD_MAN", startingHpPercent: 0.5 }] } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: [{ id: "MAD_MAN", startingHpPercent: 0.5 }] } }] }]
                 }
             ]
         },
-        spotted: {
+        calls_for_help: {
             displayText: "Combat",
             tone: "blood",
-            image: { col: 1, row: 0 },
+            image: { col: 2, row: 0 },
             bgm: "plainsBattleBgm",
-            text: "\"Hahaha! Magic no like you!\" \"So me no like neither!\"",
+            text: "\"Alone? Hahaha! Never alone! Magic always listening!\"",
             scene: { hold: 3.6, auto: true },
-            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.2, "man", "hop"], [2.2, "hero", "mark", "!"], ["+0", "man", "sfx", "madmanCry", 1], ["+0", "man", "hop"], ["+0.2", "camera", "jolt"]],
+            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.2, "man", "hop"], [2.2, "man", "look", "away"], [2.3, "man", "mark", "!"], [2.3, "man", "sfx", "madmanCry", 1], ["+0", "pack1", "come", [8, -3], "hero"], ["+0.3", "hero", "mark", "!"], ["+0.3", "man", "look", "hero"]],
             decisions: [
                 {
                     text: "Fight for your life!",
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN"] } }] }]
-                }
-            ]
-        },
-        unnoticed_blunder: {
-            displayText: "A Disturbing Sight",
-            image: { col: 0, row: 1 },
-            text: "\"Eyes down, eyes down! Hee hee!\" \"No help. Magic see you anyway.\"",
-            scene: { hold: 3.6, auto: true },
-            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.2, "hero", "mark", "..."], [2.6, "man", "look", "away"], [3, "man", "shake", 1], ["+0", "man", "shake", 0.7]],
-            decisions: [
-                {
-                    text: "Reassess the situation.",
-                    outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "discovery" } }] }]
-                }
-            ]
-        },
-        unintended_targets: {
-            displayText: "Combat",
-            tone: "blood",
-            image: { col: 1, row: 0 },
-            bgm: "plainsBattleBgm",
-            text: "\"Shhh! Magic tell me where we go!\"",
-            scene: { hold: 4, auto: true },
-            play: [[0, "hero", "walk", "man"], [0.7, "hero", "sfx", "punchSfx", 0.7], [0.7, "man", "look", "hero"], [0.7, "man", "shake", 1.4], [0.7, "hero", "shake", 1.4], [1.4, "hero", "sfx", "punchSfx", 0.6], [2.1, "wolf1", "sfx", "twigSnap", 0.8], [2.2, "man", "look", "away"], [2.2, "man", "mark", "!"], ["+0", "wolf1", "sfx", "wolfCry", 1], ["+0", "wolf1", "come", [8, -3], "hero"], ["+0.2", "wolf2", "come", [8, -2], "hero"], ["+0.2", "man", "run", "off"], ["+0.4", "hero", "mark", "!"]],
-            decisions: [
-                {
-                    text: "Prepare for a fierce fight!",
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "plains_battles_day", difficulty: "hard" } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN", "MAD_MAN"] } }] }]
                 }
             ]
         },

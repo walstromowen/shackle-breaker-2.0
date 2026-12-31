@@ -5,7 +5,7 @@
 // up to its `insight.maxRank` (5). What the ranks give is in the item's `insight` block:
 //   - `spells` by rank: rank 1 teaches spells[1], each further rank the spells listed for it (Wind: Gust, then Downwind at 2...);
 //   - every rank adds the Insight's attack in its element (`attack`, plus `attackGrowth` for each rank above 1), as the old held Insight did at that level;
-//   - every rank asks the same `requirements` of the reader's attributes (they do not rise with the rank), and costs corruption (INSIGHT_CORRUPTION).
+//   - every rank costs corruption (INSIGHT_CORRUPTION). Nothing is asked of the reader's attributes.
 // A character keeps them in state.insights ({ fire: 2, wind: 1 }) and, for the Shmindolyn's Draught (which takes the last rank back), the order they were learned
 // in: state.insightLog ([{ element, corruption }], newest last).
 // What a character's class taught them (the creator's backgrounds: state.classInsights, { earth: 1 }) is the spells alone: the attack comes with the first Insight of
@@ -104,12 +104,6 @@ export function insightAttack(entity) {
         for (const [t, v] of Object.entries(attackOf(entity, el))) out[t] = (out[t] || 0) + v;
     }
     return out;
-}
-
-/** What a rank asks of the reader's attributes: { attunement: 9, intelligence: 7 }. The same at every rank: the power grows, the need does not. */
-export function requirementsForRank(element, rank) {   // eslint-disable-line no-unused-vars
-    const def = insightDef(element);
-    return def ? { ...(def.requirements || {}) } : {};
 }
 
 /** The corruption a rank costs. */

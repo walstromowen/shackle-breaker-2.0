@@ -237,11 +237,11 @@ test('stepping into the scarecrow\'s line of sight tells its encounter where you
     const met = [], on = (d) => met.push(d.context.from);
     events.on('INTERACT', on);
     try {
-        const stepIn = () => { ctrl.cameFrom = { col: 9, row: 11 }; gameState.player.col = 9; gameState.player.row = 12; return P.checkEncounterZones.call(ctrl); };
+        const stepIn = () => { ctrl.cameFrom = { col: 9, row: 12 }; gameState.player.col = 10; gameState.player.row = 12; return P.checkEncounterZones.call(ctrl); };
         assert.equal(stepIn(), true);
-        assert.deepEqual(met, [{ col: 9, row: 11 }]);
-        P.standAt.call(ctrl, 9, 11, 'RIGHT');
-        assert.deepEqual([gameState.player.col, gameState.player.row, ctrl.encounterZones.size], [9, 11, 0]);
+        assert.deepEqual(met, [{ col: 9, row: 12 }]);
+        P.standAt.call(ctrl, 9, 12, 'RIGHT');
+        assert.deepEqual([gameState.player.col, gameState.player.row, ctrl.encounterZones.size], [9, 12, 0]);
         assert.equal(stepIn(), true, 'met again');
         // brought here some other way (a warp, a load): there is no tile to go back to
         ctrl.cameFrom = { col: 40, row: 2 };
@@ -249,7 +249,7 @@ test('stepping into the scarecrow\'s line of sight tells its encounter where you
     } finally { events.off('INTERACT', on); Object.assign(gameState.player, keep); }
 });
 
-test('the scarecrow watches like a patrol: a cone of five tiles before it, from its whole width, nothing solid between; dirt and grass are one level to any eyes', async () => {
+test('the scarecrow sees the four tiles straight before it, as wide as itself, and nothing to the sides: nothing solid between; dirt and grass are one level to any eyes', async () => {
     const { CONFIG } = await import('../../shared/core/constants.js');
     const crow = mapObjectFactory.create('PECULIAR_SCARECROW', 10, 10, BIOME_DEFINITIONS.PLAINS), keep = { ...gameState.player }, L = CONFIG.TILE_TYPES;
     let wall = null, ground = () => L.LAYER_2;
@@ -258,9 +258,9 @@ test('the scarecrow watches like a patrol: a cone of five tiles before it, from 
     const ctrl = Object.assign(Object.create(OverworldController.prototype), { worldManager: wm }), sees = (c, r) => ctrl.findEncounterZones(c, r).size > 0;
     try {
         assert.equal(crow.interaction.triggerLine, undefined);
-        for (const c of [10, 11]) for (let r = 11; r <= 15; r++) assert.ok(sees(c, r), `${c},${r}`);
-        assert.ok(sees(7, 14) && sees(14, 14), 'to the sides, further off');
-        assert.ok(!sees(7, 11) && !sees(10, 16) && !sees(10, 8) && !sees(9, 10), 'not beside it, behind it, or too far');
+        for (const c of [10, 11]) for (let r = 11; r <= 14; r++) assert.ok(sees(c, r), `${c},${r}`);
+        for (const c of [8, 9, 12, 13]) for (let r = 11; r <= 15; r++) assert.ok(!sees(c, r), `${c},${r}: aside`);
+        assert.ok(!sees(10, 15) && !sees(10, 8) && !sees(9, 10), 'not beside it, behind it, or too far');
         wall = [10, 12]; assert.ok(!sees(10, 14) && sees(11, 14), 'a barrel in the way'); wall = null;
         ground = (c, r) => (r >= 13 ? L.LAYER_1 : L.LAYER_2); assert.ok(sees(10, 14), 'on the dirt road, from the grass');
         ground = (c, r) => (r === 12 || r === 13 ? L.LAYER_2 : L.LAYER_1); assert.ok(sees(10, 14), 'over a strip of grass');

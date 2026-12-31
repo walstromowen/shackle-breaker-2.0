@@ -883,7 +883,7 @@ export class OverworldController extends BaseController {
         return !!this.input.run && !this._winded;
     }
 
-    /* Running and wading cost stamina, walking and standing give it back (shared/characters/travelStamina.js). Spent, the party walks until the
+    /* Running and wading cost stamina, walking and standing give it back, by the stamina recovery of each (shared/characters/travelStamina.js). Spent, the party walks until the
        leader has some of it back. */
     _updateStamina(dt) {
         const p = this.player, how = { moving: p.isMoving, running: p.isRunning, wading: p.inWater, sliding: p.sliding };
@@ -895,7 +895,7 @@ export class OverworldController extends BaseController {
         } else if (this._winded && share >= TRAVEL_STAMINA.SECOND_WIND) this._winded = false;
         // the bar over the hotbar: up while it is not full, and a moment longer
         this._staminaShown = share < 1 ? 1.2 : Math.max(0, (this._staminaShown || 0) - dt);
-        this._staminaRate = travelRate(how);
+        this._staminaRate = travelRate(how, PartyManager.getPlayer());
     }
 
     /* For the HUD: the leader's stamina, or null when there is nothing to show. */
@@ -1133,7 +1133,7 @@ export class OverworldController extends BaseController {
     }
 
     /** Would the player be seen by `obj` on the cell (col, row)? Within its sight, in the cone it faces, on its level, nothing between. One wider than a tile
-     *  (the scarecrow) looks out from its whole width. */
+     *  (the scarecrow) looks out from its whole width: it sees the strip of ground before it, as wide as itself. */
     watches(obj, col, row, sight = this.sightOf(obj)) {
         if (!(sight > 0) || !this.sameLevel(obj, col, row)) return false;
         for (let x = obj.col; x < obj.col + (obj.w || 1); x++) {
@@ -1302,12 +1302,13 @@ export class OverworldController extends BaseController {
 
     /** Does a map character see the player: are they in front of it or beside it, not behind it? Behind is the quarter at its back (within
      *  45 degrees of straight behind), by the way it faces (a wanderer: the way it walks or looks, obj._facing). With `mode` 'ahead': only the
-     *  cone in front of it (the eyes of `sight`: patrolSight.js inCone, about 40 degrees to either side of straight ahead). */
+     *  cone in front of it (the eyes of `sight`: patrolSight.js inCone, about 40 degrees to either side of straight ahead; interaction.straight: straight
+     *  ahead alone). */
     seesPlayer(obj, mode = 'around', col = gameState.player.col, row = gameState.player.row, from = obj.col) {
         const [fx, fy] = { DOWN: [0, 1], UP: [0, -1], LEFT: [-1, 0], RIGHT: [1, 0] }[facingOf(obj)] || [0, 1];
         const dx = col - from, dy = row - obj.row;
         const along = dx * fx + dy * fy, across = Math.abs(dx * fy - dy * fx);
-        if (mode === 'ahead') return inCone(along, across);
+        if (mode === 'ahead') return inCone(along, across, !!(obj.interaction && obj.interaction.straight));
         return !(along < 0 && across <= -along);
     }
 

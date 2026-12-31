@@ -222,6 +222,13 @@ test('the disturbing sight: he is overpowered, not stoned from afar, and has som
         assert.deepEqual(stages[id].play[0], [0, 'hero', 'walk', 'man'], `${id}: up to him`);
         assert.ok(stages[id].play.every((c) => !(c[1] === 'hero' && c[2] === 'back')), `${id}: never backwards`);
     }
+    // overpowering him is a fight either way: with him hurt, or with the one who heard him call. No wolves, no second try
+    const battle = (id) => stages[id].decisions[0].outcomes[0].results.find((r) => r.type === 'START_BATTLE').payload, fight = (id) => battle(id).enemies;
+    assert.ok(!battle('enraged_lunatic').tableId && battle('calls_for_help').tableId === 'madman_pack', 'hurt, he is alone; the pack comes when he calls');
+    assert.deepEqual([at(tries[1].successOutcomes), at(tries[1].failureOutcomes)], [['enraged_lunatic'], ['calls_for_help']]);
+    assert.ok(fight('enraged_lunatic').length === 1 && fight('enraged_lunatic')[0].startingHpPercent < 1);
+    assert.deepEqual(fight('calls_for_help'), ['MAD_MAN', 'MAD_MAN']); assert.ok(stages.calls_for_help.play.some((c) => c[1] === 'pack1' && c[2] === 'come'));
+    assert.ok(!/wolf/i.test(JSON.stringify(encounterDefinitions.a_disturbing_sight)));
 });
 
 test('the wounded dog lies on its side on the map as in its scene, and once it is on its feet it faces whoever helped it, from whichever side they came', () => {

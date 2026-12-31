@@ -23,7 +23,7 @@ const UI_TRAITS = ALLOWED_TRAITS.map(key => ({
    touch every attribute, and the Diseased, even in everything:
      on one attribute   it has 19 (Vigor's own has 22), with 10 Vigor to live on
      on a pair          13 and 13 with 10 Vigor; with Vigor in the pair, 16 Vigor and 13
-     all the rest       7: what a build does not use is left at the lowest an Insight or a weapon asks for (6 where even that is never needed)
+     all the rest       7: what a build does not use is left at the lowest a weapon asks for (6 where even that is never needed)
    13, 16, 19 and 22 are where an attribute's bonus to skill rolls goes up (story/encounterRolls.js), so not a point lies idle. Whoever means to use magic
    knows a first Insight's spell of the kind their attribute feeds, at no cost: the spell alone, so no background has more attack than its attributes and
    weapon give (abilities/insights.js classInsights). Every weapon can be wielded from the start. */

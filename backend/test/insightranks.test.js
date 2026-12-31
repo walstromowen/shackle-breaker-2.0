@@ -59,15 +59,12 @@ test('reading raises the rank one at a time: that rank\'s spells, the old weapon
     assert.ok(['gust', 'downwind', 'tempest'].every(id => fighter.abilities.some(a => a.id === id)));
 });
 
-test('every rank asks the same attributes, however deep it goes: short of them, nothing is learned and the Insight is kept', () => {
-    const c = scholar({ intelligence: 7, attunement: 9 });
-    for (let rank = 1; rank <= 5; rank++) assert.ok(read(c, 'fire').success, `rank ${rank} asks only Attunement 9, Intelligence 7`);
-    assert.equal(X.rankOf(c, 'fire'), 5);
-    const weak = scholar({ intelligence: 6, attunement: 9 });
-    const r = read(weak, 'fire');
-    assert.equal(r.success, false);
-    assert.match(r.message, /Rank 1 asks/);
-    assert.equal(X.rankOf(weak, 'fire'), 0);
+test('an Insight asks nothing of the reader: anyone can read it to the last rank, and pays in corruption alone', () => {
+    const c = scholar({ intelligence: 1, attunement: 1 });
+    for (const el of X.INSIGHT_ELEMENTS) { assert.ok(read(c, el).success, el); assert.equal(X.rankOf(c, el), 1); c.state.corruption = 0; if (c.state.stats) c.state.stats.corruption = 0; }
+    const d = scholar({ intelligence: 1, attunement: 1 });
+    for (let rank = 1; rank <= 5; rank++) assert.ok(read(d, 'fire').success, `rank ${rank}`);
+    assert.equal(X.rankOf(d, 'fire'), 5);
 });
 
 test('the enemy casters hold no Insight: they know ranks, deeper each act, and their attack does not change for it', () => {

@@ -24,9 +24,9 @@ const { InventorySystem } = await import(ROOT + '/shared/items/inventorySystem.j
 const { ENTITY_DEFINITIONS } = await import(ROOT + '/shared/characters/entityDefinitions.js');
 const { bossHpFactor, PARTY_SCALING } = await import(ROOT + '/shared/battle/spawnTableFactory.js');
 const { requirementsAt: weaponRequirementsAt } = await import(ROOT + '/shared/items/weaponRequirements.js');
-const { elementOfInsight, requirementsForRank } = await import(ROOT + '/shared/abilities/insights.js');
+const { elementOfInsight } = await import(ROOT + '/shared/abilities/insights.js');
 // an Insight is read, not held (shared/abilities/insights.js): a caster's "weapon level" is their rank in its element, asking the same attributes
-const requirementsAt = (id, level) => { const el = elementOfInsight(id); return el ? requirementsForRank(el, level) : weaponRequirementsAt(id, level); };
+const requirementsAt = (id, level) => (elementOfInsight(id) ? {} : weaponRequirementsAt(id, level));   // (an Insight asks nothing)
 const { BattleController } = await import(ROOT + '/frontend/src/screens/battle/battleController.js');
 const K = { ...JSON.parse(process.env.KNOBS || '{}') };
 const { MAX_LINEUP } = await import(ROOT + '/shared/core/multiplayerParty.js');

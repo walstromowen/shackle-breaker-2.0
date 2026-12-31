@@ -7,7 +7,7 @@ import { fieldAbilityOf, useOf, userOf, costOf } from '../../../shared/abilities
 import { AbilityDefinitions } from '../../../shared/abilities/abilityDefinitions.js';
 import { requirementsOf, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../../../shared/items/weaponRequirements.js';
 import { StatCalculator } from '../../../shared/characters/statCalculator.js';
-import { rankOf, maxRank, requirementsForRank } from '../../../shared/abilities/insights.js';
+import { rankOf, maxRank } from '../../../shared/abilities/insights.js';
 import { enchantmentOf, enchantedName, describeEnchantment } from '../../../shared/items/enchantments.js';
 import { traitOf } from '../../../shared/items/weaponTraits.js';
 import { rarityAt, rarityLabel } from '../../../shared/items/rarity.js';
@@ -284,14 +284,10 @@ export class TooltipSystem {
    * they fall short of is red, and a last line says what that costs. [] for an item without requirements.
    */
   _requirementLines(item, member) {
-    // an Insight (abilities/insights.js): what the NEXT rank asks of this character (rank 1 with no one to read it)
+    // an Insight (abilities/insights.js) asks nothing of its reader, but there is an end to what it can teach
     const insight = (ItemDefinitions[item.defId] || item.definition || {}).insight || null;
-    let rank = 0;
-    if (insight) {
-      rank = (member ? rankOf(member, insight.element) : 0) + 1;
-      if (rank > maxRank(insight.element)) return [{ text: 'Fully learned', color: UITheme.colors.textMuted }, { type: 'spacer' }];
-    }
-    const reqs = insight ? requirementsForRank(insight.element, rank) : requirementsOf(item);
+    if (insight) return member && rankOf(member, insight.element) >= maxRank(insight.element) ? [{ text: 'Fully learned', color: UITheme.colors.textMuted }, { type: 'spacer' }] : [];
+    const reqs = requirementsOf(item);
     const keys = Object.keys(reqs);
     if (keys.length === 0) return [];
 
@@ -304,9 +300,9 @@ export class TooltipSystem {
       return { label: this._statLabel(attr), stat: attr, val: reqs[attr], color: met ? UITheme.colors.textMain : UITheme.colors.failure, met };
     });
 
-    const lines = [{ text: insight ? `RANK ${rank} REQUIRES` : 'REQUIRES', font: UITheme.fonts.statHead, color: UITheme.colors.textMuted }];
+    const lines = [{ text: 'REQUIRES', font: UITheme.fonts.statHead, color: UITheme.colors.textMuted }];
     this._chunkArray(items, 2).forEach(pair => lines.push({ type: 'row', items: pair }));
-    if (items.some(i => !i.met) && !insight) {
+    if (items.some(i => !i.met)) {
       const pct = Math.round((1 - UNMET_REQUIREMENT_DAMAGE_SCALE) * 100);
       lines.push({ text: `Requirements not met: ${pct}% less damage`, color: UITheme.colors.failure });
     }

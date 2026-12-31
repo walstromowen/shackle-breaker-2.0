@@ -424,7 +424,7 @@ export const STRUCTURES = {
         },
 
         /* SCARECROWS: the Peculiar Scarecrow, the only place it is made (see _planStreetScarecrows in worldManager.js). It stands on the verge north of an
-           east-west road, looking south, so the 5 tiles beneath it run across the road. Each step along such a road has `chance` of getting one, no two on a
+           east-west road, looking south, so the 4 tiles beneath it run across the road. Each step along such a road has `chance` of getting one, no two on a
            road are closer than `spacing` steps, and a village has at most `max`. (Three times as common as they were: 0.04 / 14 / 3.) */
         scarecrows: {
             id: 'PECULIAR_SCARECROW',
