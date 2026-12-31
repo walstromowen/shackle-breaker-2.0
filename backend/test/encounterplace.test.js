@@ -141,3 +141,27 @@ test('the Blighted March has its own paintings, and the prologue is played in it
     assert.equal(land.getBiomeAt(0, 0).id, 'CAPITAL_BLIGHT');
     assert.equal(new EncounterModel(encounterDefinitions.treasure_chest).background, null);
 });
+
+test('what is acted out on the map can be hurried: a first hold ends the talking, the next one the acting, and what comes of it comes at once', async () => {
+    const { Staging } = await import('../../shared/story/staging/staging.js');
+    const { textEndTimer } = await import('../../frontend/src/ui/narration.js');
+    const { stages, cast } = encounterDefinitions.madman_spots_you, stage = stages.spotted, went = [];
+    const staging = new Staging({ cast, world: { canMove: () => true }, hero: { col: 0, row: 0, dir: 'RIGHT' }, met: { col: 4, row: 0, w: 1, sprite: 'madmanSprite', facing: 'LEFT' } });
+    const c = Object.create(EncounterController.prototype);
+    c.model = { id: 'madman_spots_you', instanceId: 'x', currentStageId: 'spotted', getCurrentStage: () => stage };
+    Object.assign(c, { actionPhase: 'none', _sceneKey: null, sceneTime: 0, textTimer: 0, hasDoneIntro: false, map: { staging, stageKey: 'x:spotted' }, _currentText: () => stage.text, _decisionCount: () => 1, _hushVoice() {}, _getValidDecisions: () => stage.decisions, beginActionSequence: (d) => went.push(d) });
+    staging.open('spotted', stage); c._runScene(0.1); staging.update(0.1, false);
+    assert.equal(c._sceneHolds(), true); assert.equal(c._isSkippable(), true);
+    c._skipAhead();
+    assert.equal(c.textTimer, textEndTimer(stage.text), 'every word is there');
+    c._runScene(0.1); staging.update(0.1, true); staging.update(0.1, true);
+    assert.deepEqual(went, []); assert.ok(staging.get('man').path.length, 'he comes at you');
+    assert.equal(c._isSkippable(), true); c._skipAhead();
+    c._runScene(0.02); assert.deepEqual(went, [stage.decisions[0]], 'and the fight is on');
+    // a night by the fire cut short: it is slept through all the same
+    const rest = encounterDefinitions.bonfire.stages, [id, slept] = Object.entries(rest).find(([, s]) => EncounterLogic.entryResults(s).some((r) => r.payload && r.payload.at));
+    const night = new Staging({ cast: encounterDefinitions.bonfire.cast, world: { canMove: () => true }, hero: { col: 0, row: 0, dir: 'RIGHT' } }), applied = [];
+    Object.assign(c, { model: { id: 'bonfire', instanceId: 'y', currentStageId: id, getCurrentStage: () => slept }, map: { staging: night, stageKey: `y:${id}` }, _currentText: () => slept.text || '', _entry: { key: `y:${id}`, at: 2.4 }, _applyEntry: () => applied.push(id) });
+    night.open(id, slept); c._runScene(0.1); night.update(0.1, true); c._endScene(); c._runScene(0.02);
+    assert.ok(applied.length && night.dark === 0 && !c._sceneHolds());
+});

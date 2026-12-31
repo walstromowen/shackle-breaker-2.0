@@ -13,7 +13,6 @@ import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js
 import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
 import { AbilitySystem } from '../../shared/abilities/abilitySystem.js';
 import { OverworldController } from '../../frontend/src/screens/overworld/overworldController.js';
-import { patrolSight } from '../../frontend/src/screens/overworld/patrolSight.js';
 import { CharacterSummaryController } from '../../frontend/src/screens/characterSummary/characterSummaryController.js';
 
 function field(faced = null) {
@@ -161,33 +160,30 @@ test("a few of a character's own abilities work on the map: whoever knows it doe
     assert.ok(ow.hiddenFor > 0 && ow.fieldCooldown('hide') > ow.hiddenFor, 'over before it can be used again');
 });
 
-test('Hide draws in the sight of patrols for a while, the ground shown with it; right in front of one you are still seen', () => {
+test('Hide draws in the sight of patrols for a while; right in front of one you are still seen', () => {
     const ow = field(), hero = gameState.party.members[0], wm = ow.worldManager;
     learn(hero, 'hide');
     const patrol = { id: 'P', col: 10, row: 5, _facing: 'DOWN', interaction: { type: 'ENCOUNTER', id: 'legionary_patrol', sight: 5 } };
     Object.assign(wm, { objects: [patrol], getObject: (c, r) => (c === patrol.col && r === patrol.row ? patrol : null), getElevation: () => 0, isSolid: () => false });
-    const shown = () => { ow.updatePatrolSight(1); const lit = new Set(); for (let r = -2; r <= 14; r++) for (let c = 0; c <= 20; c++) if (patrolSight.covers(c, r)) lit.add(`${c},${r}`); return lit; };
     const seenAt = (c, r) => { Object.assign(gameState.player, { col: c, row: r }); return ow.findEncounterZones(c, r).size > 0; };
-    const agree = (why) => {   // what is shown is what counts, cell for cell
-        const lit = shown();
-        for (let r = 0; r <= 11; r++) for (let c = 4; c <= 16; c++) if (c !== 10 || r !== 5) assert.equal(lit.has(`${c},${r}`), seenAt(c, r), `${why}: ${c},${r}`);
+    const cells = () => {   // how many it watches
+        let n = 0;
+        for (let r = 0; r <= 11; r++) for (let c = 4; c <= 16; c++) if (seenAt(c, r)) n++;
         Object.assign(gameState.player, { col: 10, row: 10 });
-        return lit.size;
+        return n;
     };
-    const open = agree('open');
+    const open = cells();
     assert.ok(seenAt(10, 10) && !seenAt(10, 11) && !seenAt(10, 4), 'five tiles ahead, nothing behind');
     InventorySystem.setHotbarSlot(0, 'ability:hide');
     assert.equal(ow.useHotbarSlot(0), true, last(ow));
     assert.equal(ow.sightOf(patrol), 2);
-    const hidden = agree('hidden');
+    const hidden = cells();
     assert.ok(hidden < open / 3);
     assert.ok(seenAt(10, 7) && !seenAt(10, 8));
     ow._tickFieldCooldowns(USES.hide.seconds + 0.1);
     assert.equal(ow.sightOf(patrol), 5);
-    assert.equal(agree('after'), open);
-    patrol.interaction = { type: 'ENCOUNTER', id: 'x', triggerRadius: 2 };
-    ow.updatePatrolSight(1);
-    assert.equal(patrolSight.cones.size, 0, 'no eyes: nothing to show');
+    assert.equal(cells(), open);
+    assert.ok(!('updatePatrolSight' in ow), 'nothing on the map shows where it looks');
 });
 
 test('an encounter choice made with an ability: only for who knows it and can pay, and it costs them that', () => {

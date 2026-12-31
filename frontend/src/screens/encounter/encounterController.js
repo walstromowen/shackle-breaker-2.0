@@ -974,7 +974,8 @@ export class EncounterController extends BaseController {
 
   /** Is there something on screen that is still being revealed (and so can be skipped by holding)? */
   _isSkippable() {
-    if (!this.model || this._sceneHolds()) return false;
+    if (!this.model) return false;
+    if (this._sceneHolds()) return !!this.map;      // what is acted out on the map can be hurried like any words (the prologue has a way out of its own)
     if (!this.hasDoneIntro) return true;
     switch (this.actionPhase) {
       case 'message': case 'reward_delay': case 'rolling': case 'hold_base': case 'apply_mod': case 'result': case 'ending_delay':
@@ -1064,6 +1065,12 @@ export class EncounterController extends BaseController {
     const text = this._currentText();
     const end = textEndTimer(text);
 
+    // acted out on the map: the first hold ends the talking, the next one the acting
+    if (this.map && this.actionPhase === 'none' && (this._sceneHolds() || ((this.model.getCurrentStage() || {}).scene || {}).auto)) {
+      this.hasDoneIntro = true; this._hushVoice();
+      if (text && this.textTimer < end) { this.textTimer = end; return; }
+      this._endScene();
+    }
     if (!this.hasDoneIntro && this.textTimer < NARRATION.TEXT_START) {
       this.textTimer = NARRATION.TEXT_START;      // straight into the first words
       this.hasDoneIntro = true;
@@ -1637,7 +1644,7 @@ export class EncounterController extends BaseController {
     const key = stage && stage.scene ? `${this.model.instanceId}:${this.model.currentStageId}` : null;
     if (key === this._sceneKey) return stage && stage.scene;
     if (key && this._sceneKey) { this.textTimer = STAGE_START_TIMER; this.skipMessageAnimation = false; }
-    this._sceneKey = key; this.sceneTime = 0;
+    this._sceneKey = key; this.sceneTime = 0; this._cutShort = null;
     return stage && stage.scene;
   }
 
@@ -1679,9 +1686,17 @@ export class EncounterController extends BaseController {
     return Math.max(0, Math.min(1, (this.textTimer - NARRATION.TEXT_START) / Math.max(0.1, end - NARRATION.TEXT_START)));
   }
 
+  /** What the stage on screen still has to show is over: what comes of it comes now. */
+  _endScene() {
+    const { scene } = this.model.getCurrentStage(), at = this._entry && this._entry.key === this._sceneKey ? this._entry.at || 0 : 0;
+    this._cutShort = this._sceneKey;
+    this.sceneTime = Math.max(this.sceneTime, (scene && scene.hold) || 0, at);
+    this.map.staging.finish();
+  }
+
   _sceneHolds() {
     const stage = this.model && this.model.getCurrentStage && this.model.getCurrentStage();
-    if (!stage || !stage.scene || this.actionPhase !== 'none') return false;
+    if (!stage || !stage.scene || this.actionPhase !== 'none' || (this._cutShort && this._cutShort === this._sceneKey)) return false;
     // (one that goes on by itself also waits for whoever is still on the way somewhere, within reason)
     return this.sceneTime < (stage.scene.hold || 0) || (!!stage.scene.auto && !!this.map && this.sceneTime > 0 && this.map.stageKey !== null && !this.map.staging.still && this.sceneTime < (stage.scene.hold || 0) + STRAGGLE + textEndTimer(this._currentText() || ''));
   }

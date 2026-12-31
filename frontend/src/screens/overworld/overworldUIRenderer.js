@@ -9,6 +9,7 @@ import { DEV_FLAGS } from '../../../../shared/core/devCommands.js';
 import { PARTY_PULL_RADIUS } from '../../../../shared/core/multiplayerParty.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { drawToasts } from '../../ui/toasts.js';
+import { drawFocusOutline } from './focusOutline.js';
 import { drawNotice } from '../../ui/notice.js';
 import { drawInterfaceIcon } from '../../ui/statIcons.js';
 import { drawStatIcon } from '../../ui/statDisplay.js';
@@ -303,7 +304,8 @@ export class OverworldUIRenderer {
     }
 
     drawInteractionBrackets(ctx, ui, facedObject, camera) {
-        // the map renderer measured what it drew (MapRenderer.screenRectOf): the outline follows the art itself, not its tiles or hitbox
+        // the edge of the picture itself lights up (focusOutline.js); where its pixels cannot be read, a box round it (MapRenderer.screenRectOf)
+        if (drawFocusOutline(ctx, facedObject._drawn)) return;
         if (facedObject._screenRect) return this._drawOutline(ctx, facedObject._screenRect);
         const { TILE_SIZE, GAME_SCALE, OBJECT_SIZE } = this.config;
         const objSize = OBJECT_SIZE || TILE_SIZE;

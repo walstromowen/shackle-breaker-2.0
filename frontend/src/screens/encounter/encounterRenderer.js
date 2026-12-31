@@ -22,17 +22,24 @@ import { NARRATION, STAGE_START_TIMER, narrationPlan, decisionAlpha } from '../.
 import { StatusTips } from '../../ui/statusTooltip.js';
 import { drawStatusIcon, STATUS_ICON } from '../../ui/statusIcon.js';
 import { BattleWeather } from '../../ui/battleWeather.js';
-import { softCell } from '../../ui/softEdges.js';
+import { softCell, drawnRows } from '../../ui/softEdges.js';
 import { ConvoyScene } from './convoyScene.js';
 
 const BONE = [226, 218, 200];        // UITheme.colors.textMain
 const NARRATION_SIZES = [42, 38, 35, 32];   // largest first: the text takes the biggest one that fits the viewport
 
-// Where everything is on the 1920 x 1080 canvas. The place fills the screen; the hero (left) and what they met (right) stand on the line at the top of
-// a dark glass, facing each other; on the glass the story is told on the left, the choices hang on the right, and the attributes run along the foot.
+// Where everything is on the 1920 x 1080 canvas. The place fills the screen; the hero (left) and what they met (right) stand over the line at the top
+// of a dark glass, facing each other; on the glass the story is told on the left, the choices hang on the right, and the attributes run along the foot.
 const BAND_Y = 574;
 const PLATE = { x: 64, y: 32, w: 348 };                                            // the hero's name, vitals and purse
-const FIGURE = { scale: 2, feet: 576, heroX: 560, subjectX: 1400, lift: 48 };       // both figures at twice their pixels, standing on the line; `lift`: a small thing (drawn at its own pixels) sits this much higher, nearer the middle
+// both figures at twice their pixels, halfway down between the hero's card (it ends at `top`) and the line over the words, `feet`, which nothing passes; on the
+// map they stand at the sides: the one on the left under the middle of the card, the other as far from the right
+const FIGURE = { scale: 2, top: 252, feet: 576, heroX: 560, subjectX: 1400, side: PLATE.x + PLATE.w / 2 };
+/* the top of a cell (sx, sy, n x n; drawn at `scale`) whose picture is to have its middle there */
+const figureTop = (sheet, sx, sy, n, scale) => {
+    const [top, bottom] = drawnRows(sheet, sx, sy, n);
+    return Math.round(Math.min((FIGURE.top + FIGURE.feet) / 2 - ((top + bottom) / 2) * scale, FIGURE.feet - bottom * scale));
+};
 /* a shared encounter: the other players' characters behind the hero, a step further off; `x` their middles, in the order filled */
 const LISTENING = 'brightness(0.62)';   // of two characters talking to each other, the one who is not speaking
 const samePicture = (a, b) => !!(a && b && a.sheet === b.sheet && a.col === b.col && a.row === b.row);
@@ -135,7 +142,7 @@ export class EncounterRenderer {
 
         // It is acted out on the map (mapScene.js; the prologue on a march of its own: convoyScene.js). Who speaks in it comes in at the sides (the stage's `left`, or
         // the player's character, and its `image`), and goes again; the glass comes only with words or choices
-        const scene = state.scene, sideways = 260, ease1 = (was, to, rate) => was + (to - was) * Math.min(1, dt * rate);
+        const scene = state.scene, ease1 = (was, to, rate) => was + (to - was) * Math.min(1, dt * rate);
         if (scene && scene.beat) (this.convoy = this.convoy || new ConvoyScene(this.loader, this.mapRenderers)).update(scene, scene.id, dt, [...party.slice(0, 1), ...(state.companions || []).map((c) => c.entity)]);
         else this.convoy = null;
         const talk = this.talkers(scene, scene && scene.speaks ? { left: state.leftInfo || (scene.close ? null : 'player'), right: imageInfo } : {}, dt);
@@ -161,7 +168,7 @@ export class EncounterRenderer {
                 for (const [side, sign, x] of [['left', -1, FIGURE.heroX], ['right', 1, FIGURE.subjectX]]) {
                     const { who, share } = talk[side]; if (!who || share < 0.01) continue;
                     const w = side === 'right' && scene.beat === 'weaken' ? scene.said || 0 : 0, shake = side === 'right' && scene.beat === 'weaken' ? Math.sin(now * 34) * 6 * (1 - w) : 0;   // (he shakes with laughter, and fades with it)
-                    ctx.save(); ctx.translate(sign * (sideways + (1 - share) * 90), shake + 46 * w);
+                    ctx.save(); ctx.translate((side === 'left' ? FIGURE.side : CANVAS_WIDTH - FIGURE.side) - x + sign * (1 - share) * 90, shake + 46 * w);
                     if (who === 'player') { if (party[0]) this.drawHero(ctx, party[0], transition, sceneAlpha * share); }
                     else this.drawPicture(ctx, ui, who, x, sceneAlpha * share * (1 - 0.65 * w * w), { mirror: side === 'left', dim: !!speaking && speaking !== side });
                     ctx.restore();
@@ -613,19 +620,18 @@ export class EncounterRenderer {
         return leftInfo ? 1 - p : p;
     }
 
-    /** One figure of an encounter, standing on the line around `centerX`. */
+    /** One figure of an encounter, around `centerX`. */
     drawPicture(ctx, ui, info, centerX, alpha, { mirror = false, dim = false } = {}) {
         const sheet = info && info.sheet && this.loader ? this.loader.get(info.sheet) : null;
         if (!sheet || alpha <= 0) return;
         // a sheet is a grid of 128 px cells; a picture made at another size names it (image: { sheet, col, row, size: 193 }) and is drawn at the same zoom
         const n = info.size || 128, sx = (info.col || 0) * n, sy = (info.row || 0) * n;
         const scale = pictureScale(info), size = n * scale;
-        const y = FIGURE.feet - (scale === 1 ? FIGURE.lift : 0) - size + Math.max(0, sy + n - (sheet.height || Infinity)) * scale;   // (a picture shorter than its cell still stands on the line)
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.imageSmoothingEnabled = false;
         if (dim) ctx.filter = LISTENING;
-        ctx.translate(centerX, y);
+        ctx.translate(centerX, figureTop(sheet, sx, sy, n, scale));
         if (mirror) ctx.scale(-1, 1);
         const soft = softCell(sheet, sx, sy, n);   // (a picture cut off at its edge fades out there)
         if (soft) ctx.drawImage(soft, -size / 2, 0, size, size);
@@ -648,7 +654,7 @@ export class EncounterRenderer {
             ctx.save();
             ctx.globalAlpha = alpha * baseAlpha;
             ctx.imageSmoothingEnabled = false;
-            ctx.translate(FIGURE.heroX + size / 2, FIGURE.feet - size);
+            ctx.translate(FIGURE.heroX + size / 2, figureTop(sheet, 0, 0, 128, FIGURE.scale));
             ctx.scale(-1, 1);
             if (isCursed(who)) drawCursedPortrait(ctx, sheet, 0, 0, 128, 128, 0, 0, size, size, alpha * baseAlpha);
             else ctx.drawImage(sheet, 0, 0, 128, 128, 0, 0, size, size);

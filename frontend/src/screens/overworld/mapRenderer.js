@@ -5,7 +5,6 @@ import { BridgeRenderer } from './bridgeRenderer.js';
 import { fenceFrame } from '../../../../shared/world/fenceConnections.js';
 import { PartyFollowers } from './partyFollowers.js';
 import { groundLightning } from './groundLightning.js';
-import { patrolSight } from './patrolSight.js';
 import { drawHeadLabel } from '../../ui/headLabel.js';
 import { events } from '../../../../shared/core/eventBus.js';
 
@@ -82,7 +81,6 @@ export class MapRenderer {
         this.renderTerrainPass(worldManager, renderCamera, bounds, totalTime);
         const bolts = !gameState.world.isInterior;   // (the Glass Glacier: groundLightning.js)
         if (bolts) groundLightning.drawGround(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);
-        if (!this.acted) patrolSight.draw(this.ctx, renderCamera.x, renderCamera.y, scale, TILE_SIZE);   // the ground patrols are watching
         /* Pass 2: Vertical/Sorted Elements (Entities, Trees, Walls) */
         this.renderSortedPass(worldManager, renderCamera, bounds, entities, totalTime, interpolationFactor);
         /* ==========================================  Pass 2.5: WEATHER (Rendered before lighting so it gets tinted!)  ========================================== */
@@ -321,7 +319,8 @@ export class MapRenderer {
         } else {
             this.ctx.drawImage(imageSource, sx, 0, fw, fh, dx, drawY, dW, dH);
         }
-        // where the art actually is on screen (every frame of it), for the interaction outline (OverworldUIRenderer.drawInteractionBrackets)
+        // what was drawn, and where on screen, for the outline of what the player faces (OverworldUIRenderer.drawInteractionBrackets, focusOutline.js)
+        obj._drawn = { image: imageSource, sx: 0, sy: 0, fw, fh, frames: Math.max(1, obj.frames || 1), x: dx, y: drawY, kx: dW / fw, ky: dH / fh };
         obj._screenRect = this.screenRectOf(this.opaqueBounds(imageSource, fw, fh, Math.max(1, obj.frames || 1), 1), dx, drawY, dW / fw, dH / fh, dW, dH);
         this.ctx.globalAlpha = prevAlpha;
     }
@@ -468,6 +467,7 @@ export class MapRenderer {
         if (obj.alpha !== undefined) this.ctx.globalAlpha = Math.max(0, Math.min(1, obj.alpha));
         this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
         if (obj.alpha !== undefined) this.ctx.globalAlpha = prevAlpha;
+        obj._drawn = { image: sprite, sx, sy, fw: FW, fh: FH, x: dx - offX, y: tileBottom - dH + Math.floor(feetPad * dH / FH), kx: dW / FW, ky: dH / FH };
         obj._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
         // over its head: whom another player is fighting or talking to (OverworldController.markClaimedObjects), or the "!" of a patrol that has seen the player (OverworldController.startApproach)
         const status = obj._busyNote ? obj._busyStatus || 'busy' : obj._alert ? 'alert' : null;
@@ -626,7 +626,7 @@ export class MapRenderer {
             this.ctx.filter = `brightness(${Math.max(0.3, 1 - ent.fade * 0.7)})`;   // in the doorway's shadow, still there
             this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
             this.ctx.restore();
-            entity._screenRect = null;
+            entity._screenRect = entity._drawn = null;
             return;
         }
         const wade = this.blobTerrain.wading(renderX / TILE_SIZE, renderY / TILE_SIZE);   // art px of them under the water
@@ -635,6 +635,7 @@ export class MapRenderer {
             this.ctx.drawImage(sprite, sx, sy, FW, seen, dx - offX, line - Math.floor(seen * dH / FH), dW, Math.floor(seen * dH / FH));
             if (wade > 0) this.drawRipples(dx + Math.floor(TILE_SIZE * scale / 2), line, scale, wade, state !== 'idle');
         } else this.ctx.drawImage(sprite, sx, sy, FW, FH, dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW, dH);
+        entity._drawn = { image: sprite, sx, sy, fw: FW, fh: FH, x: dx - offX, y: tileBottom - dH + Math.floor(feetPad * dH / FH), kx: dW / FW, ky: dH / FH };
         entity._screenRect = this.screenRectOf(this.characterBounds(sprite, FW, FH), dx - offX, tileBottom - dH + Math.floor(feetPad * dH / FH), dW / FW, dH / FH, dW, dH);
         // another player: their name, and what they are busy with, so friends can find each other on the map
         if (entity.label) this.addHeadLabel({ name: entity.label, status: entity.busy }, dx + Math.floor(TILE_SIZE * scale / 2), tileBottom - dH + Math.floor(feetPad * dH / FH) + this._topPad(sprite, FW, FH, dH));

@@ -68,3 +68,24 @@ export function softCell(img, sx, sy, n) {
     cells.set(key, out);
     return out;
 }
+
+const _rows = new WeakMap();   // image -> Map("sx,sy,n" -> [top, bottom])
+
+/** The first row of the cell (sx, sy, n x n) with anything drawn in it, and the row after the last: [0, n] when it is empty or cannot be read. */
+export function drawnRows(img, sx, sy, n) {
+    let cells = _rows.get(img);
+    if (!cells) _rows.set(img, cells = new Map());
+    const key = `${sx},${sy},${n}`;
+    if (cells.has(key)) return cells.get(key);
+    let out = [0, n];
+    try {
+        const c = document.createElement('canvas'); c.width = c.height = n;
+        const g = c.getContext('2d', { willReadFrequently: true });
+        g.drawImage(img, sx, sy, n, n, 0, 0, n, n);
+        const d = g.getImageData(0, 0, n, n).data, row = (y) => { for (let x = 0; x < n; x++) if (d[(y * n + x) * 4 + 3] > 64) return true; return false; };
+        let top = 0, bottom = n; while (top < n && !row(top)) top++; while (bottom > top && !row(bottom - 1)) bottom--;
+        if (bottom > top) out = [top, bottom];
+    } catch (e) { /* as it is */ }
+    cells.set(key, out);
+    return out;
+}

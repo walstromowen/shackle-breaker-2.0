@@ -158,6 +158,11 @@ export class Staging {
         this.later = play.filter(after);                             // what waits for the words
         if (!this.cues.some((c) => c[1] === 'camera' && c[2] === 'on')) this.focus = null;
     }
+    /** cut short: whatever was still cued is done, and the light is what it would have come to */
+    finish() {
+        for (const c of [...this.cues, ...this.later]) this.cue(c, true);
+        this.cues = []; this.later = []; this.dark = this.darkTo;
+    }
     /** nothing more is cued, and nobody is on the way anywhere (but those who are leaving) */
     get still() { return !this.cues.length && !this.later.length && !this.flying.length && [...this.actors.values()].every((a) => (a.leaving || !a.path.length) && !a.high && (a.dying < 0 || (!a.rising && a.dying >= Math.min(a.sinks, DEATH.down)))); }
 

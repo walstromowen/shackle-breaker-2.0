@@ -62,13 +62,13 @@ test('a beaten patrol that walked off the cell its encounter began on is still t
     assert.ok(Object.keys(gameState.world.fallenPatrols || {}).length >= 1, 'noted as fallen (back with a new act)');
 }));
 
-test('a patrol already in an encounter (held, or claimed by another player) starts no other from its sight, its circle or its line', () => {
+test('a patrol already in an encounter (held, or claimed by another player) starts no other from its sight or its circle', () => {
     const P = OverworldController.prototype;
     assert.equal(P.busyObject({ _held: true, col: 1, row: 1 }), true);
     assert.equal(P.busyObject({ col: 1, row: 1 }), false);
     const src = fs.readFileSync(new URL('../../frontend/src/screens/overworld/overworldController.js', import.meta.url), 'utf8');
     const zones = src.slice(src.indexOf('findEncounterZones('), src.indexOf('checkPatrolSight() {'));
-    assert.equal((zones.match(/this\.busyObject\(obj\)/g) || []).length, 3, 'radius, sight and line zones all skip a busy patrol');
+    assert.equal((zones.match(/this\.busyObject\(obj\)/g) || []).length, 2, 'radius and sight zones both skip a busy patrol');
     const scene = fs.readFileSync(new URL('../../frontend/src/engine/sceneManager.js', import.meta.url), 'utf8');
     assert.ok(scene.includes('holdWanderer(there)') && scene.includes('home: [hc, hr]'), 'its encounter holds it and knows its home');
     assert.ok(scene.includes('releaseWanderers()'), 'and lets it go on the way back to the map');

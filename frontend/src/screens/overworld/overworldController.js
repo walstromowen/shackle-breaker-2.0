@@ -1,5 +1,5 @@
 import { events } from '../../../../shared/core/eventBus.js';
-import { patrolSight, inCone, sightReach, facingOf } from './patrolSight.js';
+import { inCone, sightReach, facingOf } from './patrolSight.js';
 import { approachPath } from '../../../../shared/world/patrols.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { EntityFactory } from '../../../../shared/characters/entityFactory.js';
@@ -8,7 +8,7 @@ import { TimeSystem } from '../../../../shared/world/timeSystem.js';
 import { PartyManager } from '../../../../shared/characters/partyManager.js';
 import { BaseController } from '../../engine/baseController.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
-import { DIFFICULTY_MODIFIERS } from '../../../../shared/core/constants.js';
+import { CONFIG, DIFFICULTY_MODIFIERS } from '../../../../shared/core/constants.js';
 import { QuestDefinitions } from '../../../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../../../shared/story/questModel.js';
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
@@ -69,8 +69,8 @@ const ENTER_FADE_FROM = 0.55;   // the part of the way in (0..1) after which the
 const APPROACH_NOTICE = 0.6;
 const APPROACH_STEP = 0.24;
 
-/* How far from the player the ground a patrol watches is shown (tiles): just past the edges of the screen */
-const SIGHT_SHOWN = { cols: 19, rows: 13 };
+/* The level of open ground for the eye: the dirt and the grass that lies a step over it (walked between freely: WorldManager.canMove) are the same */
+const openLevel = (elev) => (elev === CONFIG.TILE_DEPTH[CONFIG.TILE_TYPES.LAYER_1] ? CONFIG.TILE_DEPTH[CONFIG.TILE_TYPES.LAYER_2] : elev);
 
 /* Which zone an object's is (OverworldController.findEncounterZones): its cell, or for a wanderer (a patrol) its home, so a patrol that walks on
    while the player stays in its sight (after the encounter it started) does not count as a new pair of eyes on every step */
@@ -459,7 +459,6 @@ export class OverworldController extends BaseController {
         this.markClaimedObjects();   // (before the wanderers move: one in another player's fight stands still)
         if (this.worldManager.tickWanderers) this.worldManager.tickWanderers();   // an Arc Knight walking his beat (story/encounters/story/arcKnight.js)
         this.checkPatrolSight();
-        this.updatePatrolSight(dt);
         if (!this.encounterZones) {
             // standing in a zone when the world opens: it does not fire, unless it is an ambush (interaction.onArrival: the Arc Knight waiting outside
             // the Hooded Stranger's door), which does, a moment after the world is there
@@ -1034,7 +1033,7 @@ export class OverworldController extends BaseController {
             return;
         }
 
-        // Lines of sight (`triggerLine` on an ENCOUNTER, e.g. PECULIAR_SCARECROW): stepping onto the cells it sees (5 tiles beneath its base) starts the encounter
+        // stepping into the sight of a patrol or a scarecrow, or too near something, starts its encounter
         if (this.checkEncounterZones()) return;
 
         // ice (WorldManager.isIce, the ice caves' floor): a step onto it slides on the same way until something solid or land stops it; no fight
@@ -1073,12 +1072,8 @@ export class OverworldController extends BaseController {
         return true;
     }
 
-    /* The ENCOUNTER objects the player is in the line of sight of: a Map of "col,row" -> object. An object with `interaction.triggerLine = { direction, length }`
-       (PECULIAR_SCARECROW: down, 5) sees the cells in a straight line from its base, `length` tiles one way, across its whole width: for the two wide scarecrow,
-       'down' is the two columns straight beneath it. Only the player's own row and column are searched, MAX_LINE_LENGTH tiles each way. */
+    /* The ENCOUNTER objects the player is in reach or in sight of: a Map of "col,row" -> object. */
     findEncounterZones(col, row) {
-        const MAX_LINE_LENGTH = 8, MAX_WIDTH = 4;
-        const LOOKING = { down: [0, 1], up: [0, -1], right: [1, 0], left: [-1, 0] };
         const zones = new Map();
         const wm = this.worldManager;
         if (!wm || !wm.getObject) return zones;
@@ -1103,7 +1098,7 @@ export class OverworldController extends BaseController {
                 if (Math.max(gapX, gapY) <= radius && this.sameLevel(obj, col, row)) zones.set(zoneKey(obj), obj);
             }
         }
-        /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears): it sees that many tiles ahead, in a cone the way it
+        /* Eyes (`sight` on an ENCOUNTER: the madmen, the Arc Knights on patrol, the bears, the scarecrow): it sees that many tiles ahead, in a cone the way it
            faces (seesPlayer, `ahead`), and nothing beside or behind it. In that cone, the player is in its zone: seen. */
         const MAX_SIGHT = 10;
         if (wm.ensureChunkLoaded) for (const [ex, ey] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) wm.ensureChunkLoaded(col + ex * MAX_SIGHT, row + ey * MAX_SIGHT);
@@ -1111,22 +1106,6 @@ export class OverworldController extends BaseController {
             for (let dx = -MAX_SIGHT; dx <= MAX_SIGHT; dx++) {
                 const obj = wm.getObject(col + dx, row + dy);
                 if (this.sightOf(obj) && this.watches(obj, col, row)) zones.set(zoneKey(obj), obj);
-            }
-        }
-        for (const [direction, [dx, dy]] of Object.entries(LOOKING)) {
-            if (wm.ensureChunkLoaded) wm.ensureChunkLoaded(col - dx * MAX_LINE_LENGTH, row - dy * MAX_LINE_LENGTH);
-            for (let k = 1; k <= MAX_LINE_LENGTH; k++) {
-                for (let j = 0; j < MAX_WIDTH; j++) {
-                    // j = how many columns the player stands to the right of the object's own column; up and down lines see its whole width, a line to the right starts at its right edge
-                    const ox = dx === 0 ? col - j : (dx > 0 ? col - k - j : col + k);
-                    const obj = wm.getObject(ox, row - dy * k);   // where an object that looks along (dx, dy) would stand
-                    const line = obj && !obj.isFading && obj.interaction && obj.interaction.type === 'ENCOUNTER' && obj.interaction.triggerLine;
-                    if (!line || line.direction !== direction || k > line.length || this.busyObject(obj)) continue;
-                    const w = obj.w || 1;
-                    if (dx === 0 ? j >= w : (dx > 0 ? j !== w - 1 : j > 0)) continue;
-                    if (!this.sameLevel(obj, col, row)) continue;
-                    zones.set(zoneKey(obj), obj);
-                }
             }
         }
         return zones;
@@ -1140,36 +1119,14 @@ export class OverworldController extends BaseController {
         return this.hiddenFor > 0 ? Math.max(1, Math.round(it.sight * USES.hide.sight)) : it.sight;
     }
 
-    /** Would the player be seen by `obj` on the cell (col, row)? Within its sight, in the cone it faces, on its level, nothing between. */
+    /** Would the player be seen by `obj` on the cell (col, row)? Within its sight, in the cone it faces, on its level, nothing between. One wider than a tile
+     *  (the scarecrow) looks out from its whole width. */
     watches(obj, col, row, sight = this.sightOf(obj)) {
-        return sight > 0 && Math.hypot(col - obj.col, row - obj.row) <= sightReach(sight) && this.seesPlayer(obj, 'ahead', col, row) && this.sameLevel(obj, col, row) && this.sightClear(obj, col, row);
-    }
-
-    /* What the patrols near the player are watching, for the map to show (patrolSight.js draws each one's cone). The cells each could see past what
-       stands in the way (whichever way it faces) are worked out again when it steps, and now and then besides (a tree felled, a gate shut). */
-    updatePatrolSight(dt) {
-        const wm = this.worldManager, { col, row } = gameState.player, now = performance.now(), seen = this._watched ||= new WeakMap(), eyes = [];
-        for (const obj of (wm && wm.getActiveObjects ? wm.getActiveObjects() : [])) {
-            if (!obj.interaction || !obj.interaction.sight || Math.abs(obj.col - col) > SIGHT_SHOWN.cols || Math.abs(obj.row - row) > SIGHT_SHOWN.rows) continue;
-            const sight = this.sightOf(obj);
-            if (!sight) continue;
-            const key = `${obj.col},${obj.row}`, far = obj.interaction.sight + 1;
-            let w = seen.get(obj);
-            if (!w || w.key !== key || now > w.until) {
-                w = { key, until: now + 700, open: new Set([key]) };
-                for (let r = obj.row - far; r <= obj.row + far; r++) for (let c = obj.col - far; c <= obj.col + far; c++) {
-                    if (!(wm.isCliffFace && wm.isCliffFace(c, r)) && !(wm.isBlockedByFace && wm.isBlockedByFace(c, r)) && this.sameLevel(obj, c, r) && this.sightClear(obj, c, r)) w.open.add(`${c},${r}`);
-                }
-                seen.set(obj, w);
-            }
-            // (one stepping to its cell is drawn sliding there: mapRenderer, obj._glide)
-            const g = obj._glide, left = g ? Math.max(0, 1 - (now - g.start) / g.dur) : 0;
-            eyes.push({
-                obj, sight, open: w.open, facing: facingOf(obj),
-                x: obj.col + 0.5 + (g ? (g.fromCol - obj.col) * left : 0), y: obj.row + 0.5 + (g ? (g.fromRow - obj.row) * left : 0)
-            });
+        if (!(sight > 0) || !this.sameLevel(obj, col, row)) return false;
+        for (let x = obj.col; x < obj.col + (obj.w || 1); x++) {
+            if (Math.hypot(col - x, row - obj.row) <= sightReach(sight) && this.seesPlayer(obj, 'ahead', col, row, x) && this.sightClear(obj, col, row, x)) return true;
         }
-        patrolSight.update(dt, eyes, wm);
+        return false;
     }
 
     /* A patrol that stepped or turned this frame (WorldManager.tickWanderers: wanderersStirred) so that the player, standing still, is now in its
@@ -1295,26 +1252,26 @@ export class OverworldController extends BaseController {
 
     /** Is the player at (col, row) on the same level of ground as the map object `obj` (the cell it stands on)? A zone (a circle, sight, a line)
      *  only reaches the player on its own level: a deer on the plateau above, or a madman below the cliff, does not start an encounter. On a
-     *  stair (its walkway) the player is between two levels and counts as on either. */
+     *  stair (its walkway) the player is between two levels and counts as on either. Dirt and the grass a step up from it are one level. */
     sameLevel(obj, col, row) {
         const wm = this.worldManager;
         if (!wm || !wm.getElevation || !obj) return true;
         const hb = obj.hitbox || { xOffset: 0, yOffset: 0 };
         const mine = wm.levelOf ? wm.levelOf(col, row, gameState.player.under) : wm.getElevation(col, row), its = wm.getElevation(obj.col + (hb.xOffset || 0), obj.row + (hb.yOffset || 0));
-        if (mine === its) return true;
-        return !!(wm._stairAt && wm._stairAt(col, row)) && Math.abs(mine - its) <= 1;
+        if (openLevel(mine) === openLevel(its)) return true;
+        return !!(wm._stairAt && wm._stairAt(col, row)) && Math.min(Math.abs(mine - its), Math.abs(openLevel(mine) - openLevel(its))) <= 1;
     }
 
     /** Can the eyes at `obj` see the cell (col, row) past what stands between? Along the line between them (Bresenham, the two ends left out) a solid
      *  map object blocks it (a tree, a boulder, a house, a fence; not a character, not anything walked over), and so does a wall: ground rising
      *  higher than both of them, or a cliff face (a castle's walls are cliffs too). Water does not. */
-    sightClear(obj, col, row) {
+    sightClear(obj, col, row, from = obj.col) {
         const wm = this.worldManager;
         if (!wm) return true;
         const objectAt = (c, r) => (wm.getObjectAt ? wm.getObjectAt(c, r) : (wm.getObject ? wm.getObject(c, r) : null));
-        const elev = (c, r) => (wm.getElevation ? wm.getElevation(c, r) : 0);
-        const top = Math.max(elev(obj.col, obj.row), elev(col, row));
-        let x = obj.col, y = obj.row;
+        const elev = (c, r) => (wm.getElevation ? openLevel(wm.getElevation(c, r)) : 0);
+        const top = Math.max(elev(from, obj.row), elev(col, row));
+        let x = from, y = obj.row;
         const dx = Math.abs(col - x), dy = -Math.abs(row - y), sx = x < col ? 1 : -1, sy = y < row ? 1 : -1;
         let err = dx + dy;
         for (let guard = 0; guard < 64; guard++) {
@@ -1333,9 +1290,9 @@ export class OverworldController extends BaseController {
     /** Does a map character see the player: are they in front of it or beside it, not behind it? Behind is the quarter at its back (within
      *  45 degrees of straight behind), by the way it faces (a wanderer: the way it walks or looks, obj._facing). With `mode` 'ahead': only the
      *  cone in front of it (the eyes of `sight`: patrolSight.js inCone, about 40 degrees to either side of straight ahead). */
-    seesPlayer(obj, mode = 'around', col = gameState.player.col, row = gameState.player.row) {
+    seesPlayer(obj, mode = 'around', col = gameState.player.col, row = gameState.player.row, from = obj.col) {
         const [fx, fy] = { DOWN: [0, 1], UP: [0, -1], LEFT: [-1, 0], RIGHT: [1, 0] }[facingOf(obj)] || [0, 1];
-        const dx = col - obj.col, dy = row - obj.row;
+        const dx = col - from, dy = row - obj.row;
         const along = dx * fx + dy * fy, across = Math.abs(dx * fy - dy * fx);
         if (mode === 'ahead') return inCone(along, across);
         return !(along < 0 && across <= -along);
@@ -1519,7 +1476,7 @@ export class OverworldController extends BaseController {
         if (!displayFacedObject && !this.player.isMoving && !this.isLocked) {
             const other = this._playerInFront();
             const r = other && multiplayerSession.remotes.get(other);
-            if (r) displayFacedObject = { interaction: { type: 'PLAYER' }, _screenRect: r.entity._screenRect, col: r.col, row: r.row };
+            if (r) displayFacedObject = { interaction: { type: 'PLAYER' }, _screenRect: r.entity._screenRect, _drawn: r.entity._drawn, col: r.col, row: r.row };
         }
 
         // --- NEW: Hide interaction prompt if missing required harvest tool ---

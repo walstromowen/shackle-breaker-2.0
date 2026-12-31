@@ -1,8 +1,8 @@
-/* The Peculiar Scarecrow (map object PECULIAR_SCARECROW, interaction { type: 'ENCOUNTER', id: 'peculiar_scarecrow', triggerRadius: 5 }).
+/* The Peculiar Scarecrow (map object PECULIAR_SCARECROW, interaction { type: 'ENCOUNTER', id: 'peculiar_scarecrow', sight: 5 }).
    It used to be the long "Midnight Harvest" draft; it is now one short roll.
 
-   The object is two tiles tall and only stands in abandoned villages, on the verge north of an east-west road, looking south. Stepping onto any of the 5 tiles
-   straight beneath its base (its line of sight) starts this encounter (see OverworldController.checkEncounterZones), once per visit: it fires when you step into
+   The object is two tiles tall and only stands in abandoned villages, on the verge north of an east-west road, looking south. Stepping into its line of
+   sight (a cone of 5 tiles before it, like a patrol's) starts this encounter (see OverworldController.checkEncounterZones), once per visit: it fires when you step into
    the line and again only after you have left it.
 
    Art: assets/icons/encounters/peculiar_scarecrow.png registered as `encounter_peculiar_scarecrow`, a 4 x 4 grid of 128 px cells (see encounter_peculiar_scarecrow_template.png):
@@ -32,7 +32,7 @@ export const peculiarScarecrow = {
             displayText: "A Peculiar Scarecrow",
             image: { col: 0, row: 0 },
             text: "A scarecrow stands on a post beside the path, its hat pulled low over a sackcloth face. No crows perch on it.",
-            play: [[0, "camera", "on", "post"], [0.8, "hero", "mark", "?"], ["+0.2", "post", "sfx", "twigSnap", 0.2], ["+0.3", "party", "look", "post"]],
+            play: [[0.8, "hero", "mark", "?"], ["+0.2", "post", "sfx", "twigSnap", 0.2], ["+0.3", "party", "look", "post"]],
             decisions: [
                 {
                     text: "[DEX] Back away from the scarecrow.",
@@ -50,7 +50,7 @@ export const peculiarScarecrow = {
             ]
         },
 
-        back_away: backAway({ col: 0, row: 0 }, "A Peculiar Scarecrow", [[0, "camera", "on", "post"], [0.9, "post", "sfx", "twigSnap", 0.3], [1, "hero", "mark", "..."]]),
+        back_away: backAway({ col: 0, row: 0 }, "A Peculiar Scarecrow", [[0.9, "post", "sfx", "twigSnap", 0.3], [1, "hero", "mark", "..."]]),
 
         it_stirs: {
             displayText: "It Stirs",

@@ -1678,7 +1678,6 @@ export class SceneManager {
         if (acted) Object.assign(state, acted.view());
         const parting = !acted && this.currentScene === 'overworld' && this._parting;   // (the camera is on its way back to the party)
         if (parting) { state.camera = { x: parting.cam.x, y: parting.cam.y }; state.entities = [...state.entities, ...parting.ghosts()]; }
-        this.mapRenderer.acted = !!acted;
         this.overworldController._aheadSpent = 0;   // (a new picture: the world may be planned ahead again)
         const ambientColor = this.timeSystem.getCurrentColorData();
 

@@ -840,8 +840,8 @@ export class VillagePlanner {
             }
         }
     }
-    /* A scarecrow now and then on the verge NORTH of an east-west road (blueprint `scarecrows`), so that the 5 tiles it sees straight beneath it (the
-       PECULIAR_SCARECROW's `triggerLine`, as wide as the scarecrow) run across the road. Same cell rules as the torches, for every tile of its two wide base
+    /* A scarecrow now and then on the verge NORTH of an east-west road (blueprint `scarecrows`), so that what it sees (the PECULIAR_SCARECROW's
+       `sight`: a cone of 5 tiles to the south) lies across the road. Same cell rules as the torches, for every tile of its two wide base
        and the row above it; planned before them. The only place the object is ever made. */
     _planStreetScarecrows(plan, bp) {
         const sc = bp.scarecrows;
