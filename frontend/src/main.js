@@ -461,6 +461,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objCaveEntranceDesert: './assets/mapObjects/objCaveEntranceDesert.png', objCaveEntranceDesertTall: './assets/mapObjects/objCaveEntranceDesertTall.png',
     objCaveEntranceSnow: './assets/mapObjects/objCaveEntranceSnow.png', objCaveEntranceSnowTall: './assets/mapObjects/objCaveEntranceSnowTall.png',
     objAncientSkeleton: './assets/mapObjects/objAncientSkeleton.png',
+    objSkeletonRemains: './assets/mapObjects/objSkeletonRemains.png',
     objCaveExit: './assets/mapObjects/objCaveExit.png',
     objSandCastle: './assets/mapObjects/objSandCastle.png',             // the Sand Castle: the ruin (PixelLab), its gateway, the way out of its halls
     objSandCastleGateway: './assets/mapObjects/objSandCastleGateway.png',

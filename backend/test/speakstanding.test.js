@@ -6,7 +6,7 @@ import { encounterDefinitions as E } from '../../shared/story/encounterDefinitio
 import { segmentsOf } from '../../shared/story/voiceLines.js';
 
 /** who sits or kneels by choice, and may talk from there: encounter -> who */
-const SEATED = { lamp_in_the_dark: 'man', mysterious_altar: 'darius', kagerou: 'kagerou', halls_hatch: 'nikoli', hooded_stranger: 'nikoli', jaeger_halls: 'jaeger', dig_deep: 'nikoli mentoras', pursuer: 'mentoras' };
+const SEATED = { lamp_in_the_dark: 'man', kagerou: 'kagerou', halls_hatch: 'nikoli', hooded_stranger: 'nikoli', jaeger_halls: 'jaeger', dig_deep: 'nikoli mentoras', pursuer: 'mentoras' };
 /** a speaker's names in the casts */
 const WHO = { STRANGER: ['stranger', 'mentoras'], ARC_KNIGHT: ['knight'], DARIUS: ['darius', 'old', 'young'], KING: ['king'], SHOPKEEPER: ['man'], LOST_MINER: ['man'], MADMAN: ['man', 'madman', 'madman2', 'him'], MAGIC_ADDICT: ['man', 'addict'] };
 const names = (speaker) => WHO[speaker] || [speaker.toLowerCase()];

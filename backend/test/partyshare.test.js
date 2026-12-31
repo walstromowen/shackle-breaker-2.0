@@ -18,13 +18,11 @@ test('rewards are split, party-wide things happen to everyone, the rest is the i
     assert.equal(partyMode('MODIFY_CORRUPTION', { amount: 5, target: 'active_character' }), null);
 });
 
-test('the exploding and poisoned chests, the altar\'s smoke and light and the obelisk\'s bad traits reach everyone; its good traits do not', () => {
+test('the exploding and poisoned chests and the obelisk\'s bad traits reach everyone; its good traits do not', () => {
     const chest = resultsOf(encounterDefinitions.treasure_chest);
     assert.ok(chest.some(r => r.type === 'APPLY_STATUS_EFFECT' && r.payload.effectId === 'burn' && partyMode(r.type, r.payload) === 'all'));
     assert.ok(chest.some(r => r.type === 'MODIFY_VITALS' && r.payload.damageType === 'fire' && partyMode(r.type, r.payload) === 'all'));
     assert.ok(chest.some(r => r.type === 'APPLY_STATUS_EFFECT' && r.payload.effectId === 'poison' && partyMode(r.type, r.payload) === 'all'));
-    const altar = resultsOf(encounterDefinitions.mysterious_altar).filter(r => r.type === 'MODIFY_VITALS');
-    assert.ok(altar.length >= 2 && altar.every(r => partyMode(r.type, r.payload) === 'all'));
     const traits = resultsOf(encounterDefinitions.strange_obelisk).filter(r => r.type === 'ADD_TRAIT');
     assert.ok(traits.some(r => r.payload.traitId === 'clumsy' && partyMode(r.type, r.payload) === 'all'));
     assert.ok(traits.some(r => r.payload.traitId === 'quick' && partyMode(r.type, r.payload) === null));

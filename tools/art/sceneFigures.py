@@ -1,6 +1,7 @@
 # The creatures and people who are only on the map while an encounter is acted out there (shared/story/staging/staging.js `cast`): the wolf, the skeleton, the shackled spirit,
 # the hollow harvester, Darius, the shackled steed, the grim stag, the Poacher's Nightmare; in the altar's vision the king and Darius as he was; and the carriage's dead merchant.
 # Each has a map sheet laid out as every character's is (8 frames across; rows idle, walk, run, each facing down, right, up, left) and a death (tools/art/deaths.py).
+# Darius is never off his knees: his standing pose kneels, and he crawls.
 # Drawn by PixelLab from a figure of the map that was there already (edit-images-v2: the madman, the dog, the deer, the bear), then set walking (animate-with-text-v3).
 # sources/scene_figures/<name>.png: 9 frames a row, south, east, north; frame 0 the standing pose (one with no walk of its own has only that frame). West is east mirrored.
 # Run: python3 tools/art/sceneFigures.py && python3 tools/art/deaths.py
@@ -8,7 +9,7 @@ import os
 from PIL import Image
 from deaths import specks
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); SRC = os.path.join(R, 'tools/art/sources/scene_figures')
-LOW = {'shackled_steed': 60, 'grim_stag': 60, 'poachers_nightmare': 82}      # the row they stand on; the others' is 52
+LOW = {'shackled_steed': 60, 'grim_stag': 60, 'poachers_nightmare': 82, 'darius': 81}      # the row they stand on; the others' is 52
 
 
 def shaded(im, n, foot, wide):
@@ -36,7 +37,7 @@ if __name__ == '__main__':
         for d, (take, flip) in enumerate(((0, False), (1, False), (2, False), (1, True))):
             cells = [specks(src.crop((i * n, take * n, i * n + n, take * n + n))) for i in range(frames)]
             if flip: cells = [c.transpose(Image.FLIP_LEFT_RIGHT) for c in cells]
-            wide = (17 if name in ('shackled_steed', 'grim_stag') and take == 1 else 24 if name == 'poachers_nightmare' else 13 if name == 'wolf' and take == 1 else 10)
+            wide = (17 if name in ('shackled_steed', 'grim_stag') and take == 1 else 24 if name == 'poachers_nightmare' else 13 if name == 'wolf' and take == 1 else 22 if name == 'darius' else 10)
             for i in range(8):
                 step = cells[i + 1] if frames > 1 else cells[0]
                 for row, im in ((d, breath(cells[0], i)), (d + 4, step), (d + 8, step)): out.paste(shaded(im, n, foot, wide), (i * n, row * n))

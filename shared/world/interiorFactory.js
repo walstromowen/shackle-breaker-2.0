@@ -108,10 +108,15 @@ export class InteriorFactory {
             && !(Array.isArray(q.completed) && q.completed.includes('shackled8'));
     }
 
-    /** A cave's definition with its altar for certain (the altar among its depth alternatives, always picked): the Stranger's altar cave. */
-    static withAltar(config) {
+    /** Whether there is anything to do at the altar for this player: only while the quest for Darius is on (from the scene after the Arc Knight,
+     *  stranger_to_altar, until he is dead). At any other time it is a thing to look at. */
+    static altarQuest() { return hasMilestone('stranger_to_altar') && !hasMilestone('darius_slain'); }
+
+    /** A cave's definition with its altar for certain (the altar among its depth alternatives, always picked): the Stranger's altar cave.
+     *  `as`: which altar stands there (MYSTERIOUS_ALTAR_QUEST: the one that can be walked up to; CATACOMBS_STAIRS: Darius is dead, the way down open). */
+    static withAltar(config, as = 'MYSTERIOUS_ALTAR') {
         const alt = (config.depthAlternatives || []).find(a => (a.objects || []).some(o => o.id === 'MYSTERIOUS_ALTAR'));
-        return alt ? { ...config, depthAlternatives: [{ ...alt, chance: 1 }] } : config;
+        return alt ? { ...config, depthAlternatives: [{ chance: 1, objects: alt.objects.map(o => (o.id === 'MYSTERIOUS_ALTAR' ? { ...o, id: as } : o)) }] } : config;
     }
 
     /** Whether the plains cave `interiorId` (made from `seed`) has room for its altar: then it can be the Stranger's altar cave. */
@@ -149,7 +154,8 @@ export class InteriorFactory {
         }
 
         // the cave he marked on the map after the Arc Knight: its altar always there (he waits outside, at its mouth: strangerAtAltar)
-        if (type === 'CAVE' && interiorId && gameState.world && gameState.world.strangerAltarCave === interiorId) config = InteriorFactory.withAltar(config);
+        if (type === 'CAVE' && interiorId && gameState.world && gameState.world.strangerAltarCave === interiorId)
+            config = InteriorFactory.withAltar(config, InteriorFactory.altarQuest() ? 'MYSTERIOUS_ALTAR_QUEST' : hasMilestone('darius_slain') ? 'CATACOMBS_STAIRS' : 'MYSTERIOUS_ALTAR');
 
         // the sand cave the tracks from the desert fort lead to ("Tracks in the Sand": WorldManager.noticeCodeyTracks): a strip of Codey's cape
         // lies in it while the player is looking for him and has not picked it up

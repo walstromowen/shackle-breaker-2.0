@@ -24,11 +24,11 @@ export const actTwo = {
     tone: "blood",
     // it is acted out on the map, where it happens (story/staging/staging.js)
     cast: {
-        altar: { find: ["MYSTERIOUS_ALTAR", "MYSTERIOUS_ALTAR_AWAKENED"], prop: "MYSTERIOUS_ALTAR", at: [4, -1] },
-        body: { sprite: "dariusSprite", at: ["altar", -2, 1], dead: true },
-        young: { sprite: "dariusYoungSprite", at: ["altar", -1, 0], out: true, facing: "UP" },
-        king: { sprite: "kingSprite", at: ["altar", -1, 1], out: true },
-        old: { sprite: "dariusSprite", at: ["altar", -1, 0], out: true, facing: "UP" }
+        altar: { find: ["MYSTERIOUS_ALTAR_AWAKENED", "MYSTERIOUS_ALTAR_QUEST", "MYSTERIOUS_ALTAR"], prop: "MYSTERIOUS_ALTAR", wide: 3, at: [4, -1] },
+        body: { sprite: "dariusSprite", frame: { w: 96, h: 96, feetPad: 14 }, at: { before: "altar", by: 1 }, dead: true },
+        young: { sprite: "dariusYoungSprite", at: { before: "altar", by: 1 }, out: true, facing: "UP" },
+        king: { sprite: "kingSprite", at: { before: "altar", by: 1, side: 1 }, out: true },
+        old: { sprite: "dariusSprite", frame: { w: 96, h: 96, feetPad: 14 }, at: { before: "altar", by: 1 }, out: true, facing: "UP" }
     },
     stages: {
         silence: {
@@ -80,7 +80,7 @@ export const actTwo = {
             effect: "jolt",
             text: "",
             scene: { hold: 4.2, auto: true },
-            play: [[0, "camera", "on", "old"], [0, "old", "kneel"], [0.4, "screen", "dark", 0.7, 0.92], [1.1, "young", "gone"], [1.3, "old", "show"], [1.7, "screen", "dark", 0.8, 0.5], [1.7, "old", "glow", "150, 190, 255", 3], [2.4, "old", "shake", 1.2], [2.4, "old", "sfx", "whispers", 0.6]],
+            play: [[0, "camera", "on", "old"], [0.4, "screen", "dark", 0.7, 0.92], [1.1, "young", "gone"], [1.3, "old", "show"], [1.7, "screen", "dark", 0.8, 0.5], [1.7, "old", "glow", "150, 190, 255", 3], [2.4, "old", "shake", 1.2], [2.4, "old", "sfx", "whispers", 0.6]],
             decisions: next("truth")
         },
         // ---- what it means: only what Darius says, and the iron ----

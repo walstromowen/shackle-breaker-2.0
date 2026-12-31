@@ -13,7 +13,14 @@ const ALTAR = [
     { id: 'STANDING_TORCH', dx: -2, dy: -2 },
     { id: 'STANDING_TORCH', dx: 2, dy: -2 },
     { id: 'STANDING_TORCH', dx: -2, dy: 2 },
-    { id: 'STANDING_TORCH', dx: 2, dy: 2 }
+    { id: 'STANDING_TORCH', dx: 2, dy: 2 },
+    // the skeletons of those who came before, lying about it (`loose`: laid down after the rest, each only if there is open floor for it)
+    { id: 'SKELETON_REMAINS_1', dx: -4, dy: 0, w: 2, loose: true },
+    { id: 'SKELETON_REMAINS_2', dx: 3, dy: -1, w: 2, loose: true },
+    { id: 'SKELETON_REMAINS_3', dx: 3, dy: 3, w: 2, loose: true },
+    { id: 'SKELETON_REMAINS_4', dx: -4, dy: 3, w: 2, loose: true },
+    { id: 'SKELETON_REMAINS_2', dx: -2, dy: 5, w: 2, loose: true },
+    { id: 'SKELETON_REMAINS_1', dx: 2, dy: 5, w: 2, loose: true }
 ];
 // the bones of someone who came down here long ago, two cells long; searched, they give up an insight of the cave's own element (ANCIENT_SKELETON)
 const ANCIENT_SKELETON = [{ id: 'ANCIENT_SKELETON', dx: 0, dy: 0, w: 2, h: 1 }];

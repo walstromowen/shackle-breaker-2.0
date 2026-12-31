@@ -144,6 +144,11 @@
     "STRANGER": {
       "id": "goT3UYdM9bhm0n2lmKQx",
       "name": "Edward - British, Dark, Seductive, Low",
+      "next": {
+        "id": "Ppl2J9DyAxbuTpqm6J5W",
+        "name": "Roman General - 40s, Deep, Confident, Grieving",
+        "note": "The voice chosen for Mentoras from now on. His recorded lines are still in the old one: move this id up when he is recorded again."
+      },
       "model": "eleven_v3",
       "settings": {
         "stability": 0.5

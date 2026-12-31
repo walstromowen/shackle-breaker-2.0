@@ -17,6 +17,8 @@
    Places are [ahead, side] in tiles from where the hero stood when it began: `ahead` towards what was met, `side` to the right of that. Whatever stands in the way there, the
    nearest place that can be walked to is taken instead. [name, ahead, side] is counted from where that one stands. 'from' is the tile the hero came from when the encounter
    caught them (stepping within sight or reach of something), or else the one they stood on: who backs away goes back there.
+   { before: name, by, side } is in front of something that has a front (an altar, a gate: they all face down the map), in the middle of it, `by` tiles off, whichever
+   way the hero came to it; `side` to the right of that.
 
    A stage's `play` says what they do, in seconds from the stage's opening (or '+0.5': from when its words are said): play: [[0.4, 'bear', 'look', 'hero'], [0.8, 'bear', 'run', 'hero'], ...]
      walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', or 'off' (away, out of the picture). `back` goes there facing the way they came
@@ -73,7 +75,7 @@ export class Staging {
             const there = c.find && find(c.find);
             if (c.find && !there && !c.sprite && !c.prop) continue;
             const at = there || this.place(c.at || [2, 0]);
-            this.add(name, { col: at.col, row: at.row, wide: at.w || 1, sprite: c.sprite || (there && there.sprite) || undefined, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
+            this.add(name, { col: at.col, row: at.row, wide: at.w || c.wide || 1, sprite: c.sprite || (there && there.sprite) || undefined, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
                 dir: c.facing || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp });
         }
         // nothing on the map began it (the one beaten in a fight speaks): the hero has turned to who is there
@@ -101,6 +103,7 @@ export class Staging {
     /** the tile at [ahead, side] of where the hero stood */
     spot(p) {
         if (p === 'from') return this.from;
+        if (p.before) { const o = this.actors.get(p.before) || this.get('hero'); return { col: Math.round(o.x + (o.wide - 1) / 2) + (p.side || 0), row: Math.round(o.y) + (p.by || 1) }; }
         const from = p.length > 2 && this.actors.get(p[0]), [ahead, side] = p.length > 2 ? p.slice(1) : p, [ax, ay] = DIRS[this.ahead], rx = -ay, ry = ax;
         if (from) return { col: Math.round(from.x + (from.wide - 1) / 2) + ax * ahead + rx * side, row: Math.round(from.y) + ay * ahead + ry * side };
         return { col: this.origin.col + ax * ahead + rx * side, row: this.origin.row + ay * ahead + ry * side };
@@ -129,7 +132,7 @@ export class Staging {
     }
     /** the free tile the hero could reach that is nearest that place */
     place(where, but = null) {
-        const want = Array.isArray(where) ? this.spot(where) : where;
+        const want = Array.isArray(where) || where.before ? this.spot(where) : where;
         let best = null, least = Infinity;
         for (const n of this.reach.values()) {
             const d = Math.hypot(n.col - want.col, n.row - want.row) + (n.d > 9 ? 3 : 0);
@@ -201,6 +204,7 @@ export class Staging {
             case 'look':
                 this.watch(a, to && !to.party && to.path.length ? a1 : null);
                 if (a.rising) { a.turns = a1; break; }               // (getting up: it turns once it stands)
+                if (a.path.length && to && !a.leaving) a.then = a1;  // (on the way somewhere: it turns when it gets there)
                 if (!a.path.length && a.dying < 0) a.dir = a1 === 'away' ? this.facing(a, this.get('hero'), -1) : DIRS[a1] ? a1 : to ? this.facing(a, to) : a.dir;
                 break;
             case 'hop': a.hop = 0.32; break;
@@ -212,13 +216,13 @@ export class Staging {
             case 'rise': if (a.dying >= 0) { a.rising = !late; if (late) a.dying = -1; } break;
             case 'sink': a.sinkTo = a1 || 0; a.sinkRate = Math.abs(a.sinkTo - (a.sunk || 0)) / Math.max(0.05, a2 || 0.6); if (late) a.sunk = a.sinkTo; break;
             case 'drop': {
-                const p = this.place(Array.isArray(a1) ? this.spot(a1) : to || [3, 0], a);
+                const p = this.place(to || a1 || [3, 0], a);
                 a.out = false; a.alpha = a.alphaTo = 1; a.leaving = false; a.path = []; a.col = a.x = p.col; a.row = a.y = p.row; a.high = late ? 0 : 1;
                 break;
             }
             case 'gone': a.alphaTo = 0; if (late) a.alpha = 0; break;
             case 'show':
-                if (Array.isArray(a1) || to) { const p = this.place(Array.isArray(a1) ? this.spot(a1) : to, a); a.col = a.x = p.col; a.row = a.y = p.row; }
+                if (Array.isArray(a1) || to || (a1 && a1.before)) { const p = this.place(to || a1, a); a.col = a.x = p.col; a.row = a.y = p.row; }
                 a.out = false; a.alphaTo = 1; break;
             case 'become': a.prop = a1; a.made = null; break;
             case 'throw': case 'shoot': {

@@ -932,6 +932,7 @@ export class CaveGenerator {
         let alts = this.config.depthAlternatives || [];
         // an ice cave without its island: only the ore of `icePuzzle.otherwise`
         if (this.config.icePuzzle && !this.puzzle && this.config.icePuzzle.otherwise) { base = this.config.icePuzzle.otherwise; alts = []; }
+        /* (`loose: true`: bodies on the floor, not part of the cluster's fit; walked over, laid down once the rest stands) */
         const picked = alts.find((alt, i) => this._hash(0, 0, 9100 + i * 17) < alt.chance);
         const candidates = [];
         if (picked) candidates.push(picked.objects);
@@ -958,7 +959,8 @@ export class CaveGenerator {
             for (let i = 0; i < w; i++) cells.push([o.dx + i, o.dy + 1]);
             return cells;
         };
-        for (const cluster of candidates) {
+        for (const whole of candidates) {
+            const cluster = whole.filter((o) => !o.loose);
             // the square (bounding box) the cluster spans: kept clear of everything else
             const all = cluster.flatMap(footprint);
             const x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0]));
@@ -984,8 +986,12 @@ export class CaveGenerator {
                     for (const [ac, ar] of area) this.reserved.add(`${c + ac},${r + ar}`);
                     // the cell in front of each piece stays clear as well, so a chest between two torches (a row, not a square) can always be walked up to
                     for (const o of cluster) for (const [ac, ar] of frontRow(o)) this.reserved.add(`${c + ac},${r + ar}`);
+                    for (const o of whole) if (o.loose && footprint(o).every(([ac, ar]) => this._lv(c + ac, r + ar) === low && this._groundCell(c + ac, r + ar) && !this.solid.has(`${c + ac},${r + ar}`))) {
+                        this.objects.set(`${c + o.dx},${r + o.dy}`, o.id);
+                        for (const [ac, ar] of footprint(o)) this.reserved.add(`${c + ac},${r + ar}`);
+                    }
                     this.depthSpot = { c, r };
-                    this.depthKind = cluster === base ? 'default' : 'alternative';
+                    this.depthKind = whole === base ? 'default' : 'alternative';
                     return;
                 }
             }
@@ -1017,7 +1023,7 @@ export class CaveGenerator {
     _placeStoryNpc() {
         const id = this.config.storyNpc;
         const s = this.depthSpot;
-        if (!id || !s || this.objects.get(`${s.c - 1},${s.r + 1}`) !== 'MYSTERIOUS_ALTAR') return;
+        if (!id || !s || this.objects.get(`${s.c - 1},${s.r + 1}`) !== 'MYSTERIOUS_ALTAR_QUEST') return;
         const free = (c, r) => !this.solid.has(`${c},${r}`) && !this.objects.has(`${c},${r}`);
         const ground = (c, r) => this._groundCell(c, r) && this._lv(c, r) === this._lv(s.c, s.r) && free(c, r);
         // beside the altar's front corner (the player comes up from the open side), else in front of its corner (the row in front of it is

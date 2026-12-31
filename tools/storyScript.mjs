@@ -81,7 +81,7 @@ const branches = (d) => [['outcomes', ''], ['successOutcomes', 'Success'], ['fai
 const nexts = (id, sid) => (E[id].stages[sid].decisions || []).flatMap((d) => branches(d).flatMap((b) => b.results.filter((r) => r.type === 'ADVANCE_STAGE').map((r) => r.payload.stageId)));
 function screen(id, sid) {
     const s = E[id].stages[sid], left = leftPicture(s.left), who = VOICE[speakerOf(id, sid)], quoted = /"/.test(s.text), told = lines(String(s.text).replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\(\([\s\S]*?\)\)/g, '').replace(/[^\p{L}]/gu, '')).length > 0;
-    return { id: `${id} / ${sid}`, title: s.displayText || '', left: left ? pictureName(left) : 'Player', right: s.scene ? `Watched: ${s.scene.shows}` : pictureName(s.image, E[id].imageSheet),
+    return { id: `${id} / ${sid}`, title: s.displayText || '', left: left ? pictureName(left) : 'Player', right: s.scene && s.scene.shows ? `Watched: ${s.scene.shows}` : s.scene && !s.text ? 'Watched: acted out on the map, without words' : pictureName(s.image, E[id].imageSheet),
         voice: [told || !quoted ? 'Narrator' : '', quoted ? who || 'Narrator' : ''].filter((v, i, a) => v && a.indexOf(v) === i).join(' and '), text: lines(s.text),
         choices: (s.decisions || []).map((d) => ({ text: String(d.text).replace(/\s*\n\s*/g, ' '), only: [...new Set((d.conditions || []).map(when).filter(Boolean))].join('; '), roll: d.type === 'skill_check' ? `${nice(d.attribute)}, ${d.threshold} or more` : '',
             says: d.customActionText || '', goes: branches(d).map((b) => { const to = b.results.find((r) => r.type === 'ADVANCE_STAGE');
@@ -124,8 +124,7 @@ const MORE = [
     [OTHER, 'maulwurf_landed', 'The Maulwurf, in the Namuh Wastes', '', { beast_n1: 'Nikoli beside the machine', stands: 'The machine alone' }],
     [OTHER, 'maulwurf_tunnel', 'The Maulwurf’s tunnel', '', { mouth: 'You look into the tunnel', follow: 'You go in' }],
     [OTHER, 'arc_knight_patrol', 'An Arc Knight on patrol', '', { spotted: 'He sees you' }],
-    [OTHER, 'mysterious_altar', 'The altar, once Darius is dead', '', { awakened: 'You come back to the altar' }],
-    [SIDE, 'mysterious_altar', 'A mysterious altar', 'An altar met in the caves, whether or not the story has led you to it.', { bones_stir: 'The approach goes wrong: the bones', smoke_cloud: 'The approach goes wrong: the smoke', at_the_altar: 'You reach the altar' }],
+    [OTHER, 'mysterious_altar', 'The altar, at other times', '', { awakened: 'You come back to the altar after losing to Darius', hidden_stair: 'Darius is dead (an old save)' }],
     [SIDE, 'old_gravestone', 'An old gravestone', 'Also where his stone is dug up: the marked graves use these screens.', { approach: 'You look at a grave' }],
     [SIDE, 'amputator_osric', 'Senior Surgeon Osric and the Amputators', '', { meet: 'The first meeting', again: 'If you turned him down, and come back', waiting: 'Before Garrick is dead', return: 'Garrick is dead', offer_again: 'He asks again if you will join' }],
     [SIDE, 'amputator_garrick', 'Surgeon Garrick', '', { g_meet: 'You find him', fallen: 'He is beaten' }],

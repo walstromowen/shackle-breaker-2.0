@@ -98,16 +98,16 @@ test('the cave he marks: the nearest plains cave with room for its altar, pinned
             assert.deepEqual(outside, [[at[0] + 1, at[1] + 1]], 'outside the cave, in front of its mouth beside the doorway');
             const cave = InteriorFactory.create(seed, 'CAVE', w.strangerAltarCave);
             const where = (id) => [...cave.objects].filter(([, v]) => v === id).map(([k]) => k.split(',').map(Number));
-            assert.ok(where('MYSTERIOUS_ALTAR').length, 'the altar is there');
+            assert.ok(where('MYSTERIOUS_ALTAR_QUEST').length, 'the altar is there, to be walked up to');
             assert.equal(where('HOODED_STRANGER_NPC').length, 0, 'but he is not beside it');
             assert.equal(InteriorFactory.workshopResident(w.strangerHome), null, 'his workshop empty meanwhile');
 
-            // Darius dead: he is gone from the cave (its altar stays) and the pin comes off; his old workshop stands empty, no word left
+            // Darius dead: he is gone from the cave (its altar gives way to the stair down) and the pin comes off; his old workshop stands empty, no word left
             // behind; he is in the first desert fort's crafting tent entered, where Darius is handed in
             w.changes['story:darius_slain'] = true;
             const after = InteriorFactory.create(seed, 'CAVE', w.strangerAltarCave);
             assert.ok(![...after.objects.values()].includes('HOODED_STRANGER_NPC'), 'not in the cave');
-            assert.ok([...after.objects.values()].includes('MYSTERIOUS_ALTAR'));
+            assert.ok([...after.objects.values()].includes('CATACOMBS_STAIRS'));
             assert.ok(![...wm._storyObjects().values()].includes('HOODED_STRANGER_NPC'), 'gone from its mouth: on to the desert');
             wm.noticeStrangerAltar();
             assert.ok(!getMarkers().some(m => m.col === at[0] && m.row === at[1]), 'the pin off');
