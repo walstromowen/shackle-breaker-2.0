@@ -115,10 +115,10 @@ export function layPaludis(seed) {
     for (let x = SQ.x0; x <= SQ.x1; x++) { keep.add(k(x, SQ.y0)); keep.add(k(x, SQ.y1)); }
     const cellar = [west ? M.x - 3 : M.x + M.w + 1, M.y - 8];   // (two cells across the lane beside it, on the street behind the square)
     objects.set(k(...cellar), 'PALUDIS_CELLAR'); for (const d of [0, 1]) solid.add(k(cellar[0] + d, cellar[1]));
-    for (const x of [-7, 6]) for (const y of [4, 8, 11]) put(x, y, 'STANDING_TORCH');   // (either side of the guards)
+    for (const [x, y] of [[-6, 4], [5, 4], [-7, 8], [6, 8], [-7, 11], [6, 11]]) put(x, y, 'STANDING_TORCH');   // (either side of the guards, clear of the well)
     for (const [x, y] of [[-13, 7], [8, 7], [-10, 11], [5, 11]]) put(x, y, 'MARIONETTE_TREE', 5, 2);   // (the hanged)
     put(-8, 5, 'MARKET_WELL', 2, 2);
-    put(6, 4, 'MARKET_STALL_2', 3, 2); put(11, 5, 'MARKET_STALL_3', 3, 2); put(-14, 5, 'MARKET_STALL_1', 3, 2);
+    put(11, 5, 'MARKET_STALL_3', 3, 2); put(-14, 5, 'MARKET_STALL_1', 3, 2);
 
     /* ---- the houses, row by row ---- */
     const homes = [], corners = [];

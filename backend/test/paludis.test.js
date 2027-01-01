@@ -20,6 +20,7 @@ const results = (d) => d.outcomes.flatMap((o) => o.results);
 test('the town: every door, every street and every man of the watch can be walked to, from the gate, past the guards before the mansion', () => {
     for (let seed = 1; seed <= 24; seed++) {
         const t = layPaludis(seed * 7919), blocked = new Set();
+        for (const id of ['MARKET_WELL', 'MARKET_STALL_1', 'MARKET_STALL_3']) assert.ok([...t.objects.values()].includes(id), `${seed}: ${id} stands in the square`);
         for (const [key, id] of t.objects) {
             const d = D[id]; assert.ok(d, id);
             if (!d.isSolid) continue;
