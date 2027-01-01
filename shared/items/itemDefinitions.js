@@ -1844,6 +1844,18 @@ export const ItemDefinitions = {
     stackable: false,
     maxStack: 1
   },
+  // QUEST ITEM: on one of the two magic addicts ("Sparks of the Mad", questDefinitions.js `find`); shown to the hooded man (hoodedStranger.js turnin_shackled3)
+  "kill_orders": {
+    id: "kill_orders",
+    name: "Bloodied Orders",
+    type: "material",
+    description: "Taken from a dead magic addict, in a hand far steadier than theirs: \"A man in a hood keeps a workshop on the plains. Find him. Kill him.\" The hooded man will want to see it.",
+    value: 0,
+    icon: { sheet: "iconKillOrders", col: 0, row: 0, size: 64 },
+    questItem: true,
+    stackable: false,
+    maxStack: 1
+  },
   // the shopkeeper's: his brother died with his arms round them ("Never Late": story/encounters/ruinedCarriage.js, crazedShopkeeper.js)
   "magic_tonics": {
     id: "magic_tonics",

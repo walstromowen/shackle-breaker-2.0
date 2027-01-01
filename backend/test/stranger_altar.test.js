@@ -117,7 +117,9 @@ test('the cave he marks: the nearest plains cave with room for its altar, pinned
             assert.equal(InteriorFactory.workshopResident('9_9', 'DESERT', 'TENT_WORKSHOP'), 'HOODED_STRANGER_NPC', 'a desert fort\'s crafting tent');
             const H = encounterDefinitions.hooded_stranger;
             gameState.quests.completed = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7'];
-            assert.equal(H.initialStage(), 'waiting_shackled8', 'Darius not yet counted: the reminder');
+            assert.equal(H.initialStage(), 'altar_plan', 'Darius not yet counted: the reminder');
+            gameState.milestones = [...gameState.milestones, 'stranger_stone_dug'];
+            assert.equal(H.initialStage(), 'waiting_shackled8', 'the stone dug up (an older save): he asks for it');
             assert.match(H.stages.turnin_shackled8.text, /^"So the Groveler is dead, then\?"$/);
             assert.match(H.stages.stone_given.text, /Meet me in the sands/);
             w.strangerDesertHome = null;

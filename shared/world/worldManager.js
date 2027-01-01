@@ -69,14 +69,14 @@ function kagerouObjects(out) {
     if (Number.isFinite(c) && Number.isFinite(r)) out.set(`${c},${r}`, 'KAGEROU_NPC');
 }
 
-/* An Arc Knight (story/encounters/story/arcKnight.js): once shackled7 (his stone) is handed in (world flag arc_knight_roused; an older save: the quest done),
+/* An Arc Knight (story/encounters/story/arcKnight.js): once the orders (shackled3) are shown to him (world flag arc_knight_roused; an older save: the quest done),
    he stands in the gate of the Hooded Stranger's yard, facing the house, until he is put down (arc_knight_slain): the only way out, and coming near
    him is the meeting. The workshop's yard (structures.js, a compact smithy yard) is a 7 x 7 fence ring round the door: the door in the middle of the
    house's bottom row, the footpath on the row below it, and ONE gate: south of the door in the bottom fence, or in the east or west fence on the
    footpath's row (the footpath's dirt tells which). While he waits the fence is whole again: a piece the years knocked out (wear) is mended. */
 function arcKnightRoused() {
     if (storyHas('arc_knight_slain')) return false;
-    const done = gameState.quests && Array.isArray(gameState.quests.completed) && gameState.quests.completed.includes('shackled7');
+    const q = gameState.quests, done = q && Array.isArray(q.completed) && (q.completed.includes('shackled7') || (q.completed.includes('shackled3') && !(q.active && q.active.shackled7)));
     return !!(gameState.world.strangerHome && (storyHas('arc_knight_roused') || done));
 }
 export function strangerYardGate(dc, dr) {

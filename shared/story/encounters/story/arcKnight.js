@@ -3,7 +3,7 @@
    The Arc Knights are the king's new royal guard (docs/story.md). In the year leading up to the fall of Altus the king came to rely on them over the
    old guard, Mentoras's, who used no magic: they took the artifact's fire into their weapons and armour, and the old guard was sent home. Now they are
    the guard of the corrupted king, enforcers of his will in the dark lands. "Soldiers with bright blades", the Hooded Stranger calls them (he does not
-   say what he was; nothing here may give him away). This one is just one of them, burning still. Once the player has dug up the Stranger's stone (quest shackled7, "What the Dead Keep") and handed it in, he
+   say what he was; nothing here may give him away). This one is just one of them, burning still. Once the player has shown the Stranger the orders to kill him (quest shackled3, "Sparks of the Mad"), he
    stands in the gate of the Stranger's yard, the only way out (world flag arc_knight_roused; WorldManager arcKnightObjects), and coming near him
    is the meeting: the narrator sees him, he speaks (the fight's music starts), his blade at your throat, the Hooded Stranger comes out of his
    workshop, and the fight, the Stranger beside you (HOODED_STRANGER_ALLY, an ally as Nikoli is in the snow). He is bound to the King's will and has one errand, the player's death; he says no more than

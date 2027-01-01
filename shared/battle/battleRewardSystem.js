@@ -1,5 +1,6 @@
 import { gameState } from '../core/gameState.js';
 import { Bestiary } from '../story/bestiary.js';
+import { QuestModel } from '../story/questModel.js';
 import { ExperienceSystem } from '../characters/experienceSystem.js';
 import { InventorySystem } from '../items/inventorySystem.js';
 import { LootTableFactory } from '../items/lootTableFactory.js';
@@ -108,7 +109,8 @@ export class BattleRewardSystem {
             if (given > 0) messages.push(given === 1 ? 'One item went to another player.' : `${given} items went to the other players.`);
         }
 
-        // 4. Distribute Loot
+        // 4. Distribute Loot (and what a quest finished in this fight has you find on the dead: each player's own, never shared out)
+        droppedItems.push(...QuestModel.findsOwed(gameState));
         if (droppedItems.length > 0) {
             const itemCounts = droppedItems.reduce((acc, id) => {
                 acc[id] = (acc[id] || 0) + 1;

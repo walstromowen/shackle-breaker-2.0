@@ -92,26 +92,29 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 20 }
     },
-    // Not handed in to him: it finishes as the second one falls, and what the last of them raved about starts the search for the stone (shackled7).
+    // Two magic addicts, killed anywhere. One of them carries orders (`find`: an item found once the objectives are done, in the spoils of the fight that
+    // did it, or back on the map: QuestModel.findsOwed), and the player shows them to the hooded man: the hand-in rouses the Arc Knight at his gate.
     "shackled3": {
         id: "shackled3",
         name: "Sparks of the Mad",
-        autoComplete: true,
-        description: "The casters, the scholars and all who practiced the artifact's magic went mad first; the plain folk came after. Darius the Groveler was told to execute them all. Now the mad follow him, blindly, and some still conjure sparks and cannot stop. The hooded man wants Darius dead, and your help to find him. Put two of the mad down, and listen to what they rave about.",
+        turnIn: "HOODED_STRANGER",
+        find: "kill_orders",
+        description: "The casters, the scholars and all who practiced the artifact's magic went mad first; the plain folk came after. Darius the Groveler was told to execute them all. Now the mad follow him, blindly, and some still conjure sparks and cannot stop. The hooded man wants Darius dead, and your help to find him. Put down two of the magic addicts, wherever you meet them, search the bodies, and take what you find to him.",
         objectives: [
-            { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAD_MAN", targetIds: ["MAD_MAN", "MAD_WOMAN", "MAGIC_ADDICT"], amount: 2, description: "Put down the mad who follow Darius" }   // any of them
+            { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2 }
         ],
         rewards: {
-            exp: 410,
-            currency: 200,
+            exp: 1260,   // (with what the search for the stone used to pay: the Arc Knight is next)
+            currency: 550,
             items: [
                 { id: "healing_tonic", amount: 1 },
-                { id: "bedroll", amount: 1 }
-            ],
-            quests: ["shackled7"]
+                { id: "bedroll", amount: 1 },
+                { id: "torch", amount: 3 },
+                { id: "interior_map", amount: 1 }
+            ]
         }
     },
-    // Started when the two madmen are down (shackled3). The stone lies under one of three old gravestones pinned on the map (world.strangerGrave,
+    // No longer a step of the story (shackled3 goes straight on to the knight): nothing starts it, but a save already on it can finish it. The stone lies under one of three old gravestones pinned on the map (world.strangerGrave,
     // world.strangerGraveDecoys, WorldManager.noticeStrangerGrave); digging it up (story/encounters/oldGravestone.js) grants stranger_stone_dug, and
     // the player takes it to the hooded man (turnIn): the hand-in rouses the Arc Knight at his gate.
     "shackled7": {
@@ -131,13 +134,13 @@ export const QuestDefinitions = {
                 { id: "interior_map", amount: 1 }
             ] }
     },
-    // Started by handing in the stone (hoodedStranger.js turnin_shackled7: the knight at the gate); done when he falls (arc_knight_slain, granted in
+    // Started by showing him the orders (hoodedStranger.js turnin_shackled3: a fist on the door); done when he falls (arc_knight_slain, granted in
     // arcKnight.js fallen_2), and handed in by the scene after the fight, which starts shackled_altar.
     "shackled_knight": {
         id: "shackled_knight",
         name: "The Knight at the Gate",
         turnIn: "HOODED_STRANGER",
-        description: "No sooner had you shown the hooded man the stone than he heard someone at the gate of his yard, the only way out. A knight in blackened plate stands there, his sword a bar of living flame. Prepare yourself, then face him.",
+        description: "No sooner had the hooded man read the orders than a fist pounded on his door. A knight in blackened plate stands in the gate of the yard, the only way out, his sword a bar of living flame. Prepare yourself, then face him.",
         objectives: [
             { id: "obj_slay_arc_knight", type: "milestone", targetId: "arc_knight_slain", amount: 1, description: "Face the knight at the gate" }
         ],

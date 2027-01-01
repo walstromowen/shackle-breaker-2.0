@@ -1,6 +1,5 @@
-// backend/test/stranger_stone.test.js: `npm test`. The Hooded Stranger has the stone, and the player is never sent to find one. Handing in shackled3
-// rouses the King's Arc Knight at his gate; once the knight is dead he trusts the player with his stone: buried under an old gravestone he marks on the
-// map (world.strangerGrave), dug up through the Old Gravestone's own encounter (a choice of its own there).
+// backend/test/stranger_stone.test.js: `npm test`. The search for the Hooded Stranger's stone (shackled7) is no longer a step of the story, but a save that
+// was on it can still finish it: buried under an old gravestone marked on the map (world.strangerGrave), dug up through the Old Gravestone's own encounter (a choice of its own there).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState } from '../../shared/core/gameState.js';
@@ -20,21 +19,17 @@ const nextOf = (id) => (E.stages[id].decisions[0].outcomes || []).flatMap(o => o
 const save = () => ({ milestones: gameState.milestones, quests: gameState.quests, changes: gameState.world.changes, grave: gameState.world.strangerGrave, decoys: gameState.world.strangerGraveDecoys, home: gameState.world.strangerHome, markers: gameState.world.mapMarkers });
 const restore = (s) => { gameState.milestones = s.milestones; gameState.quests = s.quests; gameState.world.changes = s.changes; gameState.world.strangerGrave = s.grave; gameState.world.strangerGraveDecoys = s.decoys; gameState.world.strangerHome = s.home; gameState.world.mapMarkers = s.markers; };
 
-test('no step asks the player to find a stone (one legionary, no watchmen): the magic addicts start the search; dug up, it goes back to him, and handing it in rouses the Arc Knight; Darius waits until he is dead', () => {
-    const chain = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled8'].flatMap(id => Q[id].objectives);
-    assert.equal(chain.filter(o => o.targetId === 'LEGIONARY').reduce((n, o) => n + o.amount, 0), 1, 'the whole chain: one legionary');
-    assert.ok(!chain.some(o => o.targetId === 'WATCHMAN'), 'and no watchmen');
-    assert.deepEqual(Q.shackled3.rewards.quests, ['shackled7'], 'the magic addicts start it');
+test('a save on the search for his stone finishes it: dug up, it goes back to him, and handing it in rouses the Arc Knight; Darius waits until he is dead', () => {
     assert.equal(Q.shackled7.turnIn, 'HOODED_STRANGER', 'and it is handed in to him');
     assert.match(Q.shackled7.description, /Three old graves/);
     const kept = save();
     try {
         gameState.milestones = [];
         gameState.world.changes = {};
-        // a save that handed the magic addicts in to him before: the search starts when it loads
         gameState.quests = { active: {}, completed: ['shackled_stranger', 'shackled1', 'shackled3'], trackedIds: [] };
         retireQuests(gameState);
-        assert.ok(gameState.quests.active.shackled7, 'an older save picks up the search');
+        assert.ok(!gameState.quests.active.shackled7, 'nothing starts it any more');
+        QuestModel.startQuest(gameState, 'shackled7');
         assert.equal(E.initialStage(), 'waiting_shackled7', 'meanwhile he only curses the rock');
         // handing in the stone: you show it to him, he knows it, then the knight at his gate, not a new step
         const handIn = E.stages.turnin_shackled7.decisions[0].outcomes[0].results;

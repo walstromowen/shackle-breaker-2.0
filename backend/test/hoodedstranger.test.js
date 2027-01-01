@@ -10,6 +10,8 @@ import { QuestModel } from '../../shared/story/questModel.js';
 import { craftingRecipeDefinitions as R } from '../../shared/items/craftingRecipeDefinitions.js';
 import { QuestSystem } from '../../shared/story/questSystem.js';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
+import { BattleRewardSystem } from '../../shared/battle/battleRewardSystem.js';
+import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
 import { STRANGER_CHAIN } from '../../shared/story/encounters/story/hoodedStranger.js';
 import { InteriorFactory } from '../../shared/world/interiorFactory.js';
 import { MAP_OBJECTS_DEFINITIONS as M } from '../../shared/world/mapObjectDefinitions.js';
@@ -32,8 +34,8 @@ test('he is one NPC with his own sheet and picture, met by the party together', 
     }
 });
 
-test('every step of the questline is handed in to him but the neighbours, the magic addicts and Darius, which finish by themselves and start the next; a new game starts by finding him', () => {
-    const SELF = { shackled1: ['shackled_return'], shackled3: ['shackled7'], shackled8: ['shackled_sands'] };   // finish by themselves (autoComplete), and give the next step at once
+test('every step of the questline is handed in to him but the neighbours and Darius, which finish by themselves and start the next; a new game starts by finding him', () => {
+    const SELF = { shackled1: ['shackled_return'], shackled8: ['shackled_sands'] };   // finish by themselves (autoComplete), and give the next step at once
     assert.deepEqual([Q.shopkeepers_brother.turnIn, Q.shopkeepers_brother.rewards.quests], ['CRAZED_SHOPKEEPER', undefined], 'the shopkeeper\'s own: handed in to him, beside the line');
     for (const id of STRANGER_CHAIN) {
         if (SELF[id]) {
@@ -45,8 +47,7 @@ test('every step of the questline is handed in to him but the neighbours, the ma
         // (but finding him beside the altar: the hand-in there, or facing Darius without him, gives Darius)
         assert.deepEqual(Q[id].rewards.quests || [], id === 'shackled_altar' ? ['shackled8'] : [], `${id} does not start the next step itself`);
     }
-    assert.ok(!Q.shackled3.turnIn, 'the magic addicts: not handed in to him');
-    assert.deepEqual(Q.shackled3.rewards.quests, ['shackled7'], 'and they start the search for the stone');
+    assert.ok(!STRANGER_CHAIN.includes('shackled7') && !Object.values(Q).some(q => (q.rewards?.quests || []).includes('shackled7')), 'the search for his stone: no longer a step, nothing starts it');
     assert.ok(Q.shackled_stranger.objectives.some(o => o.type === 'talk' && o.targetId === 'HOODED_STRANGER'));
     const creator = fs.readFileSync(new URL('../../frontend/src/screens/characterCreator/characterCreatorLogic.js', import.meta.url), 'utf8');
     assert.match(creator, /startQuest\(gameState, 'shackled_stranger'\)/);
@@ -63,10 +64,9 @@ test('what he opens with follows the quests: first meeting, a reminder, a hand-i
     gameState.quests.completed.push('shackled1');
     assert.equal(E.initialStage(), 'waiting_shackled3');
     for (const o of Q.shackled3.objectives) QuestModel.updateProgress(gameState, 'shackled3', o.id, o.amount || 1);
-    assert.equal(E.initialStage(), 'waiting_shackled3', 'done: it finishes by itself on the map, not handed in to him');
+    assert.equal(E.initialStage(), 'turnin_shackled3', 'both dead: "Did you find them?"');
     gameState.quests.completed.push('shackled3'); delete gameState.quests.active.shackled3;
-    assert.equal(E.initialStage(), 'waiting_shackled7', 'the stone: never his to give (the reminder starts it, for a save that missed it)');
-    assert.ok(E.stages.waiting_shackled7.decisions[0].outcomes[0].results.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled7'));
+    assert.equal(E.initialStage(), 'knight_waits', 'then the knight at his gate');
     gameState.quests = { active: {}, completed: [...STRANGER_CHAIN], trackedIds: [] };
     assert.equal(E.initialStage(), 'after_darius');
     // Darius dead: "Meet Me in the Sands" is handed in where he is met next, the desert tent
@@ -80,7 +80,7 @@ test('what he opens with follows the quests: first meeting, a reminder, a hand-i
     for (const k of ['waiting_shackled1', 'turnin_shackled_return', 'lore_shackled1', 'give_shackled1']) assert.ok(E.stages[k], k);   // (the neighbours, and back)
     for (const id of STRANGER_CHAIN.slice(1).filter(x => !BRIDGES.includes(x) && !['shackled_sands', 'shackled1', 'shackled_return'].includes(x))) {
         // (Darius is handed in in the desert and goes straight on into the search for Codey: no lore of its own)
-        const kinds = ['waiting', ...(Q[id].turnIn ? ['turnin', ...(id === 'shackled8' ? [] : ['lore'])] : []), ...(id === 'shackled7' ? [] : ['give'])];   // he never gives the stone
+        const kinds = ['waiting', ...(Q[id].turnIn ? ['turnin', ...(id === 'shackled8' ? [] : ['lore'])] : []), 'give'];
         for (const k of kinds) assert.ok(E.stages[`${k}_${id}`], `${k}_${id}`);
     }
 });
@@ -137,9 +137,28 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.match(Q.shackled3.description, /casters, the scholars and all who practiced the artifact's magic went mad first/);
     quiet(() => EncounterLogic.resolveResults(results('give_shackled3'), model, null));
     assert.ok(gameState.quests.active.shackled3);
-    assert.ok(Q.shackled3.objectives.some(o => o.amount === 2 && ['MAD_MAN', 'MAD_WOMAN', 'MAGIC_ADDICT'].every(id => o.targetIds.includes(id))), 'two of them, whichever');
-    QuestSystem.onEnemyKilled({ enemyId: 'WOLF' }); QuestSystem.onEnemyKilled({ enemyId: 'MAD_WOMAN' });
-    assert.equal(gameState.quests.active.shackled3.progress.obj_kill_magic_addicts, 1, 'a madwoman counts, a wolf does not');
+    assert.deepEqual(Q.shackled3.objectives.map(o => [o.type, o.targetId, o.amount]), [['kill_enemy', 'MAGIC_ADDICT', 2]], 'two magic addicts, anywhere');
+    QuestSystem.onEnemyKilled({ enemyId: 'MAD_MAN' }); QuestSystem.onEnemyKilled({ enemyId: 'MAGIC_ADDICT' });
+    assert.equal(gameState.quests.active.shackled3.progress.obj_kill_magic_addicts, 1, 'only the magic addicts count');
+    assert.deepEqual(QuestModel.findsOwed(gameState), [], 'nothing on the first one');
+
+    // the second falls: orders to kill a man in a hood, among the spoils of that fight, once
+    QuestSystem.onEnemyKilled({ enemyId: 'MAGIC_ADDICT' });
+    const held = () => gameState.party.inventory.filter(i => i.defId === 'kill_orders').length;
+    const won = quiet(() => BattleRewardSystem.processVictory([], []));
+    assert.deepEqual(won.summary.items.map(i => i.id), ['kill_orders'], 'shown with the loot');
+    assert.equal(held(), 1);
+    assert.deepEqual(QuestModel.findsOwed(gameState), [], 'found once');
+    assert.ok(ItemDefinitions.kill_orders.questItem && /man in a hood/.test(ItemDefinitions.kill_orders.description) && !/Mentoras/.test(ItemDefinitions.kill_orders.description));
+    // shown to him: he wants to leave, a fist on the door, and the knight
+    assert.equal(E.initialStage(), 'turnin_shackled3');
+    assert.match(E.stages.turnin_shackled3.text, /Did you find them\? What did you learn\?/);
+    quiet(() => EncounterLogic.resolveResults(results('turnin_shackled3'), model, null));
+    assert.equal(held(), 0, 'handed over');
+    assert.ok(gameState.quests.completed.includes('shackled3') && gameState.quests.active.shackled_knight);
+    assert.deepEqual(walk('lore_shackled3', 'knight_at_gate'), ['lore_shackled3', 'lore_shackled3_2', 'knock', 'knight_at_gate']);
+    assert.match(E.stages.lore_shackled3_2.text, /Gather your things, we need to leave/);
+    assert.ok(!/"/.test(E.stages.knock.text) && E.stages.knock.play.some(([, , verb, id]) => verb === 'sfx' && id === 'doorPound'), 'the narrator, and the sound of it');
 });
 
 test('met together: a step the leader hands in is handed in by every player in it, done or not, had or not; the leader still needs it done', () => {

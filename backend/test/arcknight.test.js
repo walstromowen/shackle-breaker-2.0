@@ -1,5 +1,5 @@
-// backend/test/arcknight.test.js: `npm test`. An Arc Knight, act 1's mini boss: roused when the Hooded Stranger's stone ("What the Dead Keep", shackled7) is
-// handed in, he paces his beat before the Stranger's workshop door (the clock's: every player sees him in the same place) until he is put down.
+// backend/test/arcknight.test.js: `npm test`. An Arc Knight, act 1's mini boss: roused when the Hooded Stranger is shown the orders to kill him (shackled3) and
+// he paces his beat before the Stranger's workshop door (the clock's: every player sees him in the same place) until he is put down.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -52,9 +52,9 @@ test('an Arc Knight: a boss of his own, his art, his scene and fight, voiced, an
     assert.ok(rest.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_slain'));
     assert.ok(isWorldFlag('arc_knight_roused') && isWorldFlag('arc_knight_slain'), 'the world\'s story');
     assert.ok(VOICED.arc_knight && VOICED.arc_knight_fallen, 'voiced');
-    const handIn = results(encounterDefinitions.hooded_stranger.stages.turnin_shackled7.decisions[0]);
-    assert.ok(handIn.some(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'shackled7'));
-    assert.ok(handIn.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_roused'), 'handing in his stone rouses him');
+    const handIn = results(encounterDefinitions.hooded_stranger.stages.turnin_shackled3.decisions[0]);
+    assert.ok(handIn.some(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'shackled3'));
+    assert.ok(handIn.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'arc_knight_roused'), 'showing him the orders rouses the knight');
 });
 
 test('once roused he stands in the gate of the Stranger\'s yard, the only way out (the fence mended round him), until put down', () => {
@@ -65,6 +65,8 @@ test('once roused he stands in the gate of the Stranger\'s yard, the only way ou
     const knight = () => objs().filter(([, id]) => /^ARC_KNIGHT_NPC/.test(id)).map(([k, id]) => `${k} ${id}`);
     assert.deepEqual(knight(), [], 'not before the hand-in');
     gameState.quests.completed = ['shackled7'];
+    assert.deepEqual(knight(), ['40,15 ARC_KNIGHT_NPC']);
+    gameState.quests.completed = ['shackled3'];
     assert.deepEqual(knight(), ['40,15 ARC_KNIGHT_NPC'], 'an older save that handed it in: he is there, in the south gate (three rows below the door)');
     gameState.quests.completed = [];
     gameState.world.changes['story:arc_knight_roused'] = true;

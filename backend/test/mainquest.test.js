@@ -44,11 +44,10 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.equal(S.initialStage(), 'turnin_shackled_return'); run(S, 'turnin_shackled_return'); run(S, 'give_shackled3');
     onMain('the magic addicts');
     finish('shackled3');
-    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'shackled3', started: ['shackled7'] }], 'finished by itself, and the stone given at once');
-    onMain('the stone');
-    finish('shackled7');
-    assert.equal(S.initialStage(), 'turnin_shackled7');
-    run(S, 'turnin_shackled7');
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [], 'the orders are shown to him');
+    onMain('the orders found');
+    assert.equal(S.initialStage(), 'turnin_shackled3');
+    run(S, 'turnin_shackled3');
     assert.ok(gameState.quests.active.shackled_knight, 'the knight at the gate is the next step');
     onMain('the knight at the gate');
     assert.equal(S.initialStage(), 'knight_waits');
@@ -59,8 +58,8 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.ok(gameState.quests.active.shackled_altar, 'after the knight: find the hooded man');
     assert.ok(!gameState.quests.active.shackled8, 'not straight on to Darius');
     onMain('after the knight');
-    assert.equal(S.initialStage(), 'meet_altar', 'found beside the altar');
-    run(S, 'meet_altar', 1);
+    assert.equal(S.initialStage(), 'altar_plan', 'found beside the altar');
+    run(S, 'altar_plan');
     assert.ok(gameState.quests.completed.includes('shackled_altar'));
     assert.ok(gameState.quests.active.shackled8, 'found: he gives Darius');
     onMain('Darius');
@@ -91,7 +90,7 @@ test('walking the main questline, the journal always holds a step of it', () => 
 
 test('nothing on the main questline waits to be collected in the journal: every step is handed in to someone, or finishes by itself', () => {
     for (const id of MAIN) assert.ok(Q[id].turnIn || Q[id].autoComplete, `${id}: handed in in person or finishes by itself`);
-    for (const id of ['shackled3', 'shackled8']) assert.ok(Q[id].autoComplete && Q[id].rewards.quests.length, `${id}: finishes by itself and gives the next step`);
+    for (const id of ['shackled1', 'shackled8']) assert.ok(Q[id].autoComplete && Q[id].rewards.quests.length, `${id}: finishes by itself and gives the next step`);
 });
 
 test('Darius killed and the scene after it skipped (an old save): back on the map, the step finishes by itself and the sands are next', () => {
@@ -124,7 +123,9 @@ test('the knight\'s and the altar\'s steps are skipped by a save already on Dari
     gameState.quests = { active: {}, completed: ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7'], trackedIds: [] };
     QuestModel.startQuest(gameState, 'shackled8');
     milestones(['arc_knight_slain', 'stranger_to_altar']);
-    assert.equal(S.initialStage(), 'waiting_shackled8', 'already on Darius: straight past them');
+    assert.equal(S.initialStage(), 'altar_plan', 'already on Darius: straight past them');
+    milestones(['arc_knight_slain', 'stranger_to_altar', 'stranger_stone_dug']);
+    assert.equal(S.initialStage(), 'waiting_shackled8', 'the stone dug up, in a save from when that was a step: he asks for it');
     milestones(['arc_knight_slain']);
     gameState.quests = { active: {}, completed: ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7'], trackedIds: [] };
     assert.equal(S.initialStage(), 'offer_shackled8', 'the knight killed before the scene after the fight existed: he gives the way to the altar');

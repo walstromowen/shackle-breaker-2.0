@@ -14,7 +14,7 @@ let initialised = false;
 
 /* Quests that were cut, and the quest that took their place. A save made while one of them was in the journal picks up from its successor
    (SaveManager calls retireQuests when it loads). The Shackled chain lost its trips to the dunes and the peaks (shackled4-6): it goes from
-   the magic addicts (shackled3) straight to the legionaries (shackled7); and its second madmen hunt (shackled2): from the first madmen (shackled1)
+   the magic addicts (shackled3) straight to the stone (shackled7, itself no longer a step: finished by a save that is on it); and its second madmen hunt (shackled2): from the first madmen (shackled1)
    straight to the magic addicts. */
 const RETIRED_QUESTS = { shackled2: 'shackled3', shackled4: 'shackled7', shackled5: 'shackled7', shackled6: 'shackled7', codey2: 'codey3',   // codey2, the old road and its crusaders: cut, the search goes straight on to the miragewrights
     the_wrong_side: null, no_one_raises_a_voice: null, the_ones_who_stayed: null, hands_on_the_glass: null,   // the first act IV, in Namuh: taken out, to be written anew
@@ -33,9 +33,6 @@ export function retireQuests(state) {
         quests.trackedIds = quests.trackedIds.filter(id => id !== old);
         if (wasActive && QuestDefinitions[next] && !quests.active[next] && !quests.completed.includes(next)) QuestModel.startQuest(state, next);
     }
-    // the magic addicts (shackled3) now start the search for the stone themselves: a save that handed them in to the Stranger before, and was not
-    // given the stone yet, starts it
-    if (quests.completed.includes('shackled3') && !quests.active.shackled7 && !quests.completed.includes('shackled7')) QuestModel.startQuest(state, 'shackled7');
     // "Our Neighbors" (shackled1) was once the shopkeeper alone (and before that three madmen as well), and what he asked for was three madmen dead ("Knock, Knock",
     // shackled_madmen): it is his brother now (shopkeepers_brother), and the hooded man is gone back to beside it
     const was = quests.completed.includes('shackled_madmen') ? 'done' : quests.active.shackled_madmen ? 'on' : null;
@@ -119,8 +116,8 @@ export const QuestSystem = {
             if (!definition) continue;
 
             definition.objectives.forEach(objective => {
-                // If the event matches the quest objective... (targetId '*': any, "craft anything"; targetIds: any of these)
-                if (objective.type === type && (objective.targetId === targetId || objective.targetId === '*' || (objective.targetIds && objective.targetIds.includes(targetId)))) {
+                // If the event matches the quest objective... (targetId '*': any, "craft anything")
+                if (objective.type === type && (objective.targetId === targetId || objective.targetId === '*')) {
 
                     const progressed = QuestModel.updateProgress(gameState, questId, objective.id, amount);
                     if (progressed) {

@@ -110,7 +110,7 @@ export const mysteriousAltar = {
                     ] }]
                 },
                 {
-                    // neither the stone nor its giving (an old save): he wakes to empty hands as well
+                    // no stone at all (the story no longer has the player find one): he wakes to empty hands as well
                     text: "Approach the altar.",
                     conditions: [{ type: "lacks_item", itemId: "grave_meteorite", qty: 1 }, { type: "lacks_milestone", id: "stone_to_stranger" }, HUMANOID],
                     outcomes: [{ weight: 100, results: [

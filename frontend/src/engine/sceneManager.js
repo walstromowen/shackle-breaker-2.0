@@ -79,6 +79,8 @@ import { QuestDefinitions } from '../../../shared/story/questDefinitions.js';
 import { mirageVortexDue } from '../../../shared/story/storyAmbush.js';
 import { ItemFactory } from '../../../shared/items/itemFactory.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
+import { InventorySystem } from '../../../shared/items/inventorySystem.js';
+import { QuestModel } from '../../../shared/story/questModel.js';
 import { gameState } from '../../../shared/core/gameState.js';
 import { AbilitySystem } from '../../../shared/abilities/abilitySystem.js';
 import { DIFFICULTY_MODIFIERS, DEV_CONSOLE } from '../../../shared/core/constants.js';
@@ -331,6 +333,11 @@ export class SceneManager {
         if (this.currentScene !== 'overworld') return;
         // the hooded man's neighbours, in the three houses nearest his workshop ("Our Neighbors"; not as the scene opens: coming out of a house, the village is not loaded yet)
         if (this.worldManager && this.worldManager.noticeNeighbors) this.worldManager.noticeNeighbors();
+        // what a quest finished out of a won fight (after a retreat, say) has you find on the dead (questDefinitions.js `find`; a won fight: among its spoils)
+        for (const itemId of QuestModel.findsOwed(gameState)) {
+            InventorySystem.addItem(itemId, 1);
+            if (this.overworldController && this.overworldController.showNotice) this.overworldController.showNotice(`Found: ${ItemDefinitions[itemId].name}.`, 'success', 5000);
+        }
         for (const d of QuestSystem.settle()) {
             const name = (id) => (QuestDefinitions[id] && QuestDefinitions[id].name) || id;
             const next = d.started.map(name);

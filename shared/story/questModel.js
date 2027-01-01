@@ -111,6 +111,14 @@ export const QuestModel = {
         });
     },
 
+    /** What a quest has the player find once its objectives are done (`find`, an item id: the orders on one of the dead) and is not in the bag yet: [item ids]. */
+    findsOwed(state) {
+        const bag = (state.party && state.party.inventory) || [];
+        return Object.keys((state.quests && state.quests.active) || {})
+            .filter(id => QuestDefinitions[id] && QuestDefinitions[id].find && this.checkCompletion(state, id))
+            .map(id => QuestDefinitions[id].find).filter(itemId => !bag.some(i => i && i.defId === itemId));
+    },
+
     completeQuest(state, questId) {
         if (!this.checkCompletion(state, questId)) return false;
 

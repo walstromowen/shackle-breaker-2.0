@@ -410,6 +410,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objSandTracks: './assets/mapObjects/objSandTracks.png',   // 4 cells: boot prints walking up, right, down, left (tools/art/codeyCape.py)
     objCodeyCapeScrap: './assets/mapObjects/objCodeyCapeScrap.png',
     iconMagicTonics: './assets/icons/magic_tonics.png',   // the shopkeeper's Crate of Magic Tonics (one 64 px cell)
+    iconKillOrders: './assets/icons/kill_orders.png',   // the Bloodied Orders (one 64 px cell)
     iconCodeyCape: './assets/icons/codey_cape.png',   // the Torn Black Cloth item (one 64 px cell)
     objWoodenChest: './assets/mapObjects/objWoodenChest.png',
     objIronChest: './assets/mapObjects/objIronChest.png',
@@ -896,6 +897,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     prologueMarch: './assets/audio/sfx/encounters/story/prologue/prologue_march.wav',
     prologueWind: './assets/audio/sfx/encounters/story/prologue/prologue_wind.wav',
     prologueMarchWind: './assets/audio/sfx/encounters/story/prologue/prologue_march_wind.mp3',   // the march with the wind 9 dB under it (90 s, both loops line up)
+    doorPound: './assets/audio/sfx/encounters/door_pound.mp3',   // a fist on the hooded man's door
     bodyDrop: './assets/audio/sfx/encounters/story/prologue/body_drop.mp3',
     chainSnap: './assets/audio/sfx/encounters/story/prologue/chain_snap.mp3',
     heartbeat: './assets/audio/sfx/encounters/story/prologue/heartbeat.mp3',

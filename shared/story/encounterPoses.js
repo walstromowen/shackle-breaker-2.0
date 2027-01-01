@@ -76,7 +76,7 @@ export const ENCOUNTER_POSES = {
             offer_shackled3: "stand",
             offer_shackled3_2: "stand", give_shackled3: "stand", waiting_shackled3: "stand",
            
-            knight_at_gate: "stand", knight_waits: "stand",
+            turnin_shackled3: "stand", lore_shackled3: "stand", lore_shackled3_2: "stand", knock: "stand", knight_at_gate: "stand", knight_waits: "stand", altar_plan: "stand", altar_plan_2: "stand",
             waiting_shackled7: "stand",
             turnin_shackled7: "stand", lore_shackled7: "stand",
             lore_shackled7_2: "stand", lore_shackled7_3: "stand", lore_shackled7_4: "stand", offer_shackled8: "stand", offer_shackled8_2: "stand", give_shackled8: "stand", waiting_shackled8: "stand", meet_altar: "stand",
