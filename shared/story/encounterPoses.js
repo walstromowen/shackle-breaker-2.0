@@ -11,6 +11,7 @@
 export const POSE_SETS = {
     garrick: ["back", "front", "clear", "fallen"],   // Surgeon Garrick (each edited from his battle portrait; clear: his last sane moment)
     kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou (stand: on his feet, his hat on: he never takes it off)
+    headhunter: ["front", "hand", "fang", "cold", "bow", "lean", "poacher"],   // Ignacio Cuervo of the Headhunters (cold: no longer smiling); poacher: the last of the nine he sent into the woods (encounters/story/headhunter.js)
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric (only `rise` is shown)
     nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikoli: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
     jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "sit"],   // Jaeger, Nikoli's twin, bare-headed from his first meeting on (the older poses, seat .. gauntlet, helmed, are no longer shown; stand: Nikoli's standing picture, the expression serious, frost specks on his skin; sit: the same, seated on a burial chest in the hoard, his greatsword across his knees)
@@ -44,6 +45,11 @@ export const ENCOUNTER_POSES = {
             sent_castle: "hat", waiting_castle: "sit", castle_back: "stand", castle_back_2: "stand", thanks: "stand", after: "polish",
             offer: "hat", offer_2: "dream", not_yet: "sit", joined: "stand", joined_2: "hat", member: "hat", renounce_ask: "dream", renounced: "sit",
             rejoined: "hat" },
+    },
+    headhunter: {   // (one picture of him for most of what he says; the others where he does something)
+        "headhunter": { calls: "lean", meet: "lean", meet_2: "hand", lore: "front", lore_2: "front", rack: "fang", rack_seen: "fang", rack_seen_2: "cold", rack_unseen: "fang", task: "front", task_2: "front", task_3: "front",
+            why: "front", sent: "front", later: "front", again: "lean", waiting: "lean", bait: "cold", bait_2: "cold", bait_paid: "cold", bait_laughs: "front", bait_same: "cold", bait_worked: "cold", "return": "front", return_2: "front",
+            return_3: "fang", return_4: "front", offer: "front", offer_2: "front", not_yet: "front", joined: "bow", joined_2: "cold", member: "front", renounce_ask: "cold", renounced: "front", rejoined: "front", after: "front" },
     },
     osric: {   // (one picture of him for everything he says: on his feet, leaning on his cane)
         "amputator_osric": { meet: "rise", meet_3: "rise", meet_key: "rise", meet_4: "rise", meet_5: "rise", lore: "rise",
@@ -174,7 +180,7 @@ export function leftPicture(left) {
 }
 
 /** a voice (voiceLines.js SPEAKERS) -> the set of poses of whoever it belongs to, or their battle portrait */
-const FACE_OF = { MADMAN: 'madmanPortrait', MAGIC_ADDICT: 'magicAddictPortrait', NIKOLI: 'nikoli', JAEGER: 'jaeger', STRANGER: 'stranger', OSRIC: 'osric', GARRICK: 'garrick', KAGEROU: 'kagerou', ARC_KNIGHT: 'arc_knight' };
+const FACE_OF = { MADMAN: 'madmanPortrait', MAGIC_ADDICT: 'magicAddictPortrait', NIKOLI: 'nikoli', JAEGER: 'jaeger', STRANGER: 'stranger', OSRIC: 'osric', GARRICK: 'garrick', KAGEROU: 'kagerou', HEADHUNTER: 'headhunter', ARC_KNIGHT: 'arc_knight' };
 
 /** With a character on each side: which of them is speaking, 'left' or 'right'; null when neither is (the narrator, or someone not in the picture). */
 export function speakingSide(speaker, text, left, right) {

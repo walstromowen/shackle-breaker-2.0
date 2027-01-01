@@ -434,8 +434,14 @@ ui_icons: './assets/icons/ui_icons.png',
     objSaltDeposit: './assets/mapObjects/objSaltDeposit.png',
     objAnimalTracks: './assets/mapObjects/objAnimalTracks.png',
     objSandTracks: './assets/mapObjects/objSandTracks.png',   // 4 cells: boot prints walking up, right, down, left (tools/art/codeyCape.py)
+    objNightmareTracks: './assets/mapObjects/objNightmareTracks.png',   // 4 cells: the Poacher's Nightmare's prints, going up, right, down, left (tools/art/headhunter.py)
+    objTrophyRack: './assets/mapObjects/objTrophyRack.png', objNightmareSnare: './assets/mapObjects/objNightmareSnare.png', objNightmareNest: './assets/mapObjects/objNightmareNest.png',
+    objForestCaveEntrance: './assets/mapObjects/objForestCaveEntrance.png', objForestCaveMouth: './assets/mapObjects/objForestCaveMouth.png', objGlowingMushrooms: './assets/mapObjects/objGlowingMushrooms.png',
+    objCaveRoots1: './assets/mapObjects/objCaveRoots1.png', objCaveRoots2: './assets/mapObjects/objCaveRoots2.png', objCaveRoots3: './assets/mapObjects/objCaveRoots3.png',
+    objCaveFern1: './assets/mapObjects/objCaveFern1.png', objCaveFern2: './assets/mapObjects/objCaveFern2.png', objCaveFern3: './assets/mapObjects/objCaveFern3.png',
     objCodeyCapeScrap: './assets/mapObjects/objCodeyCapeScrap.png',
     iconMagicTonics: './assets/icons/magic_tonics.png',   // the shopkeeper's Crate of Magic Tonics (one 64 px cell)
+    iconNightmareHead: './assets/icons/nightmare_head.png',   // the Nightmare's Skull (one 64 px cell)
     iconKillOrders: './assets/icons/kill_orders.png',   // the Bloodied Orders (one 64 px cell)
     iconCodeyCape: './assets/icons/codey_cape.png',   // the Torn Black Cloth item (one 64 px cell)
     objWoodenChest: './assets/mapObjects/objWoodenChest.png',
@@ -532,6 +538,7 @@ ui_icons: './assets/icons/ui_icons.png',
     encounter_sand_king: './assets/icons/encounters/sand_king.png',
     objCaveExitIce: './assets/mapObjects/objCaveExitIce.png',
     objCaveExitDesert: './assets/mapObjects/objCaveExitDesert.png',
+    objCaveExitForest: './assets/mapObjects/objCaveExitForest.png',
     objCatacombsStairs: './assets/mapObjects/objCatacombsStairs.png',   // the hidden staircase under the mysterious altar
     objHallsHatch: './assets/mapObjects/objHallsHatch.png',   // act III: the hatch into the Panzerian halls, in the yard of the outpost by Mentoras's camp
     objHallsHatchOpen: './assets/mapObjects/objHallsHatchOpen.png',   // the same, open: the way down
@@ -701,6 +708,9 @@ ui_icons: './assets/icons/ui_icons.png',
     osricSpriteDeath: './assets/sprites/amputator_osric/osric_death.png',
     garrickSpriteDeath: './assets/sprites/amputator_garrick/garrick_death.png',
     kagerouSpriteDeath: './assets/sprites/kagerou/kagerou_death.png',
+    headhunterSprite: './assets/sprites/headhunter/headhunter_sprite.png',   // Ignacio Cuervo of the Headhunters (tools/art/headhunter.py, as all that is his)
+    headhunterSpriteDeath: './assets/sprites/headhunter/headhunter_death.png',
+    headhunterPortrait: './assets/sprites/headhunter/headhunter_portrait.png',
     arcKnightSpriteDeath: './assets/sprites/arc_knight/arc_knight_death.png',
     shadyMerchantSpriteDeath: './assets/sprites/shady_merchant/shady_merchant_death.png',
     deerSpriteDeath: './assets/sprites/deer/deer_death.png',
@@ -728,6 +738,7 @@ ui_icons: './assets/icons/ui_icons.png',
     shackledSteedSpriteDeath: './assets/sprites/shackled_steed/shackled_steed_death.png',
     grimStagSprite: './assets/sprites/grim_stag/grim_stag_sprite.png',
     poachersNightmareSprite: './assets/sprites/poachers_nightmare/poachers_nightmare_sprite.png',
+    poachersNightmareSpriteDeath: './assets/sprites/poachers_nightmare/poachers_nightmare_death.png',
     kingSprite: './assets/sprites/king/king_sprite.png',
     dariusYoungSprite: './assets/sprites/darius_young/darius_young_sprite.png',
     dariusYoungSpriteDeath: './assets/sprites/darius_young/darius_young_death.png',
@@ -920,6 +931,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     marionetteForestBattleBg: './assets/backgrounds/marionette_forest_battle_bg.png',
     namuhWastesBattleBg: './assets/backgrounds/namuh_wastes_battle_bg.png',
     seaOfGlassBattleBg: './assets/backgrounds/sea_of_glass_battle_bg.png',
+    forestCaveBattleBg: './assets/backgrounds/forest_cave_battle_bg.png',
     desertCaveBattleBg: './assets/backgrounds/desert_cave_battle_bg.png',
     tentInteriorBattleBg: './assets/backgrounds/tent_interior_battle_bg.png', // the desert forts' tents
     tentInteriorSnowBattleBg: './assets/backgrounds/tent_interior_snow_battle_bg.png', // the Panzerian outposts'
@@ -994,6 +1006,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     // the encounters' poses: each stage shows its character as the dialogue has him, a scene as it unfolds (shared/story/encounterPoses.js;
     // tools/art/encounterPoses.py)
     poses_garrick: './assets/icons/encounters/poses/garrick.png',
+    poses_headhunter: './assets/icons/encounters/poses/headhunter.png',
     poses_kagerou: './assets/icons/encounters/poses/kagerou.png',
     poses_osric: './assets/icons/encounters/poses/osric.png',
     poses_nikoli: './assets/icons/encounters/poses/nikoli.png',

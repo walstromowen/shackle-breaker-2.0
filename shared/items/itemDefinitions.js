@@ -1162,6 +1162,120 @@ export const ItemDefinitions = {
     }
   },
 
+  // --- THE HEADHUNTERS' ARMOR SET (tier 3: unique, sold only by Ignacio Cuervo to the sworn Headhunters; story/covenants.js COVENANTS.headhunters.wares) ---
+  // Icons: the armor sheet's column 9 (tools/art/headhunter.py). A hunter's own: dark leather against claws and teeth (slash 13, pierce 13 for the set), little against a
+  // heavy blow (6), the dark at home in it (11 defense, 15% resistance). It is worn to kill: +5% critical chance for the set, and +1 pierce, slash and dark attack a piece.
+  "headhunters_mask": {
+    id: "headhunters_mask",
+    name: "Headhunter's Half-Mask",
+    slot: "head",
+    type: "armor",
+    description: "Black leather over the nose and jaw, worn soft by someone else's breath. What you hunt never sees you smile.",
+    value: 420,
+    icon: { col: 9, row: 0 },
+    tier: 3,
+    defense: { blunt: 1, slash: 2, pierce: 2, dark: 2 },
+    resistance: { ...perPhysType(0.02), ...perMagicType(0.01), dark: 0.03 },
+    attack: { slash: 1, pierce: 1, dark: 1 },
+    combat: { critChance: 0.01 },
+    maxLevel: 5,
+    statGrowth: { defense: { pierce: 1, dark: 1 } },
+    upgradeCosts: {
+      2: { currency: 100, materials: { "leather": 2 } },
+      3: { currency: 250, materials: { "leather": 3, "iron_ingot": 1 } },
+      4: { currency: 450, materials: { "leather": 4, "steel_ingot": 1 } },
+      5: { currency: 700, materials: { "leather": 5, "steel_ingot": 2, "bone": 3 } }
+    }
+  },
+  "headhunters_coat": {
+    id: "headhunters_coat",
+    name: "Headhunter's Coat",
+    slot: "torso",
+    type: "armor",
+    description: "A long crimson duster over a bandolier of fangs, one for each thing that had been called unkillable. The red is the first owner's joke.",
+    value: 1080,
+    icon: { col: 9, row: 1 },
+    tier: 3,
+    defense: { blunt: 2, slash: 4, pierce: 4, dark: 4 },
+    resistance: { ...perPhysType(0.03), ...perMagicType(0.02), dark: 0.05 },
+    attack: { slash: 1, pierce: 1, dark: 1 },
+    combat: { critChance: 0.02, evasion: 1 },
+    maxLevel: 5,
+    statGrowth: { defense: { pierce: 1, dark: 1 } },
+    upgradeCosts: {
+      2: { currency: 250, materials: { "leather": 4 } },
+      3: { currency: 600, materials: { "leather": 5, "iron_ingot": 2 } },
+      4: { currency: 1000, materials: { "leather": 6, "steel_ingot": 2 } },
+      5: { currency: 1600, materials: { "leather": 7, "steel_ingot": 4, "bone": 5 } }
+    }
+  },
+  "headhunters_gloves": {
+    id: "headhunters_gloves",
+    name: "Headhunter's Gloves",
+    slot: "arms",
+    type: "armor",
+    description: "Thin black kid, the trigger finger worn through and mended, and worn through again.",
+    value: 340,
+    icon: { col: 9, row: 2 },
+    tier: 3,
+    defense: { blunt: 1, slash: 2, pierce: 2, dark: 2 },
+    resistance: { ...perPhysType(0.01), ...perMagicType(0.01), dark: 0.02 },
+    attack: { slash: 1, pierce: 1, dark: 1 },
+    combat: { critChance: 0.01 },
+    maxLevel: 5,
+    statGrowth: { defense: { pierce: 1, dark: 1 } },
+    upgradeCosts: {
+      2: { currency: 80, materials: { "leather": 2 } },
+      3: { currency: 200, materials: { "leather": 3, "iron_ingot": 1 } },
+      4: { currency: 350, materials: { "leather": 4, "steel_ingot": 1 } },
+      5: { currency: 550, materials: { "leather": 5, "steel_ingot": 2, "bone": 3 } }
+    }
+  },
+  "headhunters_breeches": {
+    id: "headhunters_breeches",
+    name: "Headhunter's Breeches",
+    slot: "legs",
+    type: "armor",
+    description: "Close-cut black leather with a sheath stitched into each thigh. Neither one is ever empty for long.",
+    value: 690,
+    icon: { col: 9, row: 3 },
+    tier: 3,
+    defense: { blunt: 1, slash: 3, pierce: 3, dark: 2 },
+    resistance: { ...perPhysType(0.02), ...perMagicType(0.01), dark: 0.03 },
+    attack: { slash: 1, pierce: 1, dark: 1 },
+    combat: { critChance: 0.01 },
+    maxLevel: 5,
+    statGrowth: { defense: { pierce: 1, dark: 1 } },
+    upgradeCosts: {
+      2: { currency: 160, materials: { "leather": 3 } },
+      3: { currency: 400, materials: { "leather": 4, "iron_ingot": 1 } },
+      4: { currency: 700, materials: { "leather": 5, "steel_ingot": 2 } },
+      5: { currency: 1100, materials: { "leather": 6, "steel_ingot": 2, "bone": 4 } }
+    }
+  },
+  "headhunters_boots": {
+    id: "headhunters_boots",
+    name: "Headhunter's Boots",
+    slot: "feet",
+    type: "armor",
+    description: "Tall, soft-soled, turned down at the knee. They were made to walk a very long way behind something.",
+    value: 490,
+    icon: { col: 9, row: 4 },
+    tier: 3,
+    defense: { blunt: 1, slash: 2, pierce: 2, dark: 1 },
+    resistance: { ...perPhysType(0.01), ...perMagicType(0.01), dark: 0.02 },
+    attack: { slash: 1, pierce: 1, dark: 1 },
+    combat: { speed: 1, evasion: 1 },
+    maxLevel: 5,
+    statGrowth: { defense: { pierce: 1, dark: 1 } },
+    upgradeCosts: {
+      2: { currency: 110, materials: { "leather": 2 } },
+      3: { currency: 280, materials: { "leather": 3, "iron_ingot": 1 } },
+      4: { currency: 500, materials: { "leather": 4, "steel_ingot": 1 } },
+      5: { currency: 800, materials: { "leather": 5, "steel_ingot": 2, "bone": 3 } }
+    }
+  },
+
   // --- THE ARC KNIGHTS' ARMOR SET (tier 3: dropped, rarely, by Arc Knights; story/encounters/story/arcKnight.js) ---
   // The plate of the king's Arc Knights, his new royal guard (docs/story.md), the artifact's magic worked into the steel: against blows and blades just short of iron (blunt 13, slash
   // 16, pierce 13 and 14% resistance for the set, against iron's 14 / 17 / 14 and 15%), and strong against fire, ice and the arcane (9 defense
@@ -1840,6 +1954,18 @@ export const ItemDefinitions = {
     description: "A strip torn from a black cape, stiff with dried blood. Someone will want to see it.",
     value: 0,
     icon: { sheet: "iconCodeyCape", col: 0, row: 0, size: 64 },
+    questItem: true,
+    stackable: false,
+    maxStack: 1
+  },
+  // QUEST ITEM: off the Poacher's Nightmare ("What the Forest Keeps", questDefinitions.js `find`); it goes onto Ignacio Cuervo's rack (story/encounters/story/headhunter.js)
+  "nightmare_skull": {
+    id: "nightmare_skull",
+    name: "The Nightmare's Skull",
+    type: "material",
+    description: "The stag's skull the Poacher's Nightmare wore for a face, antlers and all. It is heavier than bone should be. There is a hook for it on Ignacio Cuervo's rack.",
+    value: 0,
+    icon: { sheet: "iconNightmareHead", col: 0, row: 0, size: 64 },
     questItem: true,
     stackable: false,
     maxStack: 1

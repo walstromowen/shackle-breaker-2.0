@@ -1,4 +1,5 @@
-/* Every shot at the deer takes an arrow (has_arrow: in the shooter's ammo slot or the bag), spent hit or miss (SPEND_ARROW). */
+/* What frightens the deer is a grim stag. (The Poacher's Nightmare has a hunt of its own: story/encounters/story/headhunter.js.)
+   Every shot at the deer takes an arrow (has_arrow: in the shooter's ammo slot or the bag), spent hit or miss (SPEND_ARROW). */
 import { toStage, backAway } from './stageKit.js';
 
 export const wildHunt = {
@@ -9,8 +10,7 @@ export const wildHunt = {
   // it is acted out on the map, where it happens (story/staging/staging.js)
   cast: {
     deer: { met: true, grazes: true },
-    stag: { sprite: "grimStagSprite", at: [6, 3], out: true, frame: { w: 64, h: 64, feetPad: 1 } },
-    nightmare: { sprite: "poachersNightmareSprite", at: [6, 0], out: true, frame: { w: 96, h: 96, feetPad: 11 } }
+    stag: { sprite: "grimStagSprite", at: [6, 3], out: true, frame: { w: 64, h: 64, feetPad: 1 } }
   },
   stages: {
     discovery: {
@@ -147,11 +147,16 @@ export const wildHunt = {
           threshold: 14,
           conditions: [{ type: "context_flag_not_set", flagId: "failed_wildhunt_hide" }],
           successOutcomes: [
-            { weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "boss_revealed" } }] }
+            { weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "stag_seen" } }] }
           ],
           failureOutcomes: [
-            { weight: 100, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_hide" } }, { type: "ADVANCE_STAGE", payload: { stageId: "boss_surprised" } }] }
+            { weight: 100, results: [{ type: "SET_CONTEXT_FLAG", payload: { flagId: "failed_wildhunt_hide" } }, { type: "ADVANCE_STAGE", payload: { stageId: "startled_stag" } }] }
           ]
+        },
+        {
+          text: "[HNT] Step into the open, and let it come to you.",   // (a Headhunter's: story/covenants.js)
+          conditions: [{ type: "in_covenant", covenant: "headhunters" }],
+          outcomes: toStage("stag_seen")
         },
         {
           text: "[DEX] Shoot the deer and run. (1 arrow)",
@@ -168,80 +173,33 @@ export const wildHunt = {
         }
       ]
     },
-    "boss_revealed": {
-      displayText: "The True Predator",
+    "stag_seen": {
+      displayText: "The Wrong Prey",
       tone: "blood",
-      image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
-      bgm: "poachersNightmareBgm",
-      text: "",
-      scene: { hold: 3, auto: true },
-      play: [[0, "hero", "back", ["hero", -1, 0]], [0.6, "camera", "on", "deer"], [1, "nightmare", "drop", "deer"], [1.3, "deer", "fall"], [1.3, "nightmare", "sfx", "poachersNightmareCry", 1], [1.4, "nightmare", "shake", 0.8], [2.4, "nightmare", "look", "deer"]],
-      decisions: [
-          {
-              text: "Continue.",
-              outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "boss_revealed_2" } }] }]
-          }
-      ]
-    },
-
-    boss_revealed_2: {
-      displayText: "The True Predator",
-      tone: "blood",
-      image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
-      bgm: "poachersNightmareBgm",
-      background: "poachersNightmareBg",
-      text: "",
-      scene: { hold: 2.4, auto: true },
-      play: [[0, "nightmare", "mark", "?"], [0.8, "nightmare", "look", "hero"], [0.9, "nightmare", "mark", "!"], [1.1, "hero", "mark", "!"], [1.5, "nightmare", "run", "hero"]],
+      image: { sheet: "grimStagPortrait", col: 0, row: 0 },
+      text: "A grim stag walks out of the dark with its head low. The deer bolts, and the stag stands looking after it. It has not seen you.",
+      scene: { hold: 3 },
+      play: [[0, "hero", "back", ["hero", -1, 0]], [0.6, "stag", "show", ["deer", 3, 0]], [0.8, "stag", "look", "deer"], [1, "stag", "sfx", "grimStagCry", 0.7], [1.2, "deer", "mark", "!"], [1.3, "deer", "run", "off"], [1.4, "stag", "walk", ["deer", 1, 0]], [3, "stag", "look", "away"], [3.4, "stag", "mark", "..."]],
       decisions: [
         {
-          text: "Charge the monstrosity!",
-          outcomes: [
-            {
-              weight: 100,
-              results: [
-                { type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["POACHERS_NIGHTMARE"], bgm: "poachersNightmareBgm", background: "poachersNightmareBg" } }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    "boss_surprised": {
-      displayText: "The Trap is Sprung",
-      tone: "blood",
-      image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
-      text: "",
-      scene: { hold: 2.6, auto: true },
-      play: [[0, "hero", "sfx", "twigSnap", 1], [0, "camera", "jolt"], [0.3, "deer", "mark", "!"], [0.4, "deer", "run", ["deer", 4, 0]], [1, "nightmare", "drop", ["deer", 1, 0]], [1.3, "deer", "fall"], [1.4, "nightmare", "look", "deer"], [1.4, "nightmare", "shake", 0.7]],
-      decisions: [
-          {
-              text: "Continue.",
-              outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "boss_surprised_3" } }] }]
-          }
-      ]
-    },
-
-    boss_surprised_3: {
-      displayText: "The Trap is Sprung",
-      tone: "blood",
-      image: { sheet: "poachersNightmarePortrait", col: 0, row: 0, size: 192 },
-      text: "",
-      scene: { hold: 2, auto: true },
-      play: [[0, "nightmare", "look", "hero"], [0.1, "nightmare", "mark", "!"], [0.2, "nightmare", "sfx", "poachersNightmareCry", 1], [0.2, "camera", "jolt"], [1, "nightmare", "run", "hero"]],
-      decisions: [
+          text: "Strike before it turns round!",
+          outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: [{ id: "GRIM_STAG", startingStatuses: [{ id: "bleed", duration: 3 }] }], bgm: "plainsBattleBgm" } }] }]
+        },
         {
-          text: "Draw your weapon!",
-          outcomes: [
-            {
-              weight: 100,
-              results: [
-                { type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["POACHERS_NIGHTMARE"], bgm: "poachersNightmareBgm", background: "poachersNightmareBg" } }
-              ]
-            }
-          ]
+          text: "Let it go by.",
+          outcomes: toStage("stag_passes")
         }
-      ]
+      ],
+      bgm: "plainsBattleBgm"
+    },
+    stag_passes: {
+      displayText: "The Wrong Prey",
+      tone: "cold",
+      image: { sheet: "grimStagPortrait", col: 0, row: 0 },
+      text: "",
+      scene: { hold: 2.8, auto: true },
+      play: [[0, "stag", "walk", "off"], [1.8, "hero", "mark", "..."], [1.8, "screen", "light", 1]],
+      decisions: [{ text: "Return to the path.", outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "END_ENCOUNTER", payload: null }] }] }]
     },
     "successful_hunt": {
       displayText: "A Clean Kill",

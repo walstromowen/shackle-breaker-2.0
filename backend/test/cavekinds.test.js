@@ -14,7 +14,7 @@ import { ENTITY_DEFINITIONS } from '../../shared/characters/entityDefinitions.js
 
 const quiet = (fn) => { const log = console.log, warn = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = log; console.warn = warn; } };
 const read = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
-const KINDS = { ICE_CAVE: 'ICE_CAVE_INTERIOR', DESERT_CAVE: 'DESERT_CAVE_INTERIOR' };
+const KINDS = { ICE_CAVE: 'ICE_CAVE_INTERIOR', DESERT_CAVE: 'DESERT_CAVE_INTERIOR', FOREST_CAVE: 'FOREST_CAVE_INTERIOR' };
 
 test('a cave mouth opens into the cave of its biome: ice in the snow, sandstone in the desert, the plain cave elsewhere', () => {
     const warp = MAP_OBJECTS_DEFINITIONS.CAVE_ENTRANCE.interaction;

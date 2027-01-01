@@ -51,6 +51,7 @@ export function worldPart(data) {
             strangerAltarCave: w.strangerAltarCave || null,
             paludis: w.paludis || null,
             kagerouBones: w.kagerouBones || null,
+            headhunterCamp: w.headhunterCamp || null,
             codeyCave: w.codeyCave || null,
             mentorasCamp: w.mentorasCamp || null,
             outpostHatch: w.outpostHatch || null,

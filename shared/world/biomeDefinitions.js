@@ -939,6 +939,23 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
     battles: { rate: 0.01, tables: { day: 'marionette_forest_battles' } },
 };
 
+/* the overgrown cave at the end of the headhunter's trail (interiorDefinitions.js FOREST_CAVE): a cave in the forest's own ground and rock, a green dark with mushrooms for lamps.
+   What lives there: its spiders, the hanged who have crawled in out of the rain, and the rotten */
+BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR = {
+    ...BIOME_DEFINITIONS.CAVE_INTERIOR, id: 'FOREST_CAVE_INTERIOR', name: 'The Overgrown Cave',
+    blobTileset: {
+        ...BIOME_DEFINITIONS.CAVE_INTERIOR.blobTileset,
+        groundTex: { primary: 'swampMatMoss', secondary: 'swampMatMud' },
+        primaryFloor: 'swampPrimaryFloor', secondaryFloor: 'swampSecondaryFloor', secondaryOnLevel: 'swampSecondaryOnLevel',
+        cliffFloor: 'swampCliffFloor', cliffWall: 'swampCliffWall', cliffExt: 'swampCliffExt', cliffExtStep: 'swampCliffExtStep', cliffStairs: 'swampCliffStairs',
+        voidColor: '#030604', depthShade: { from: 6, step: 0.08, max: 0.34, color: '2,10,6' }
+    },
+    ambientLight: { r: 4, g: 16, b: 12, a: 0.86 },
+    battleBackgrounds: { day: 'forestCaveBattleBg', dusk: 'forestCaveBattleBg', night: 'forestCaveBattleBg' },
+    encounters: { ...BIOME_DEFINITIONS.CAVE_INTERIOR.encounters, pools: [] },
+    battles: { ...BIOME_DEFINITIONS.CAVE_INTERIOR.battles, tables: { day: 'forest_cave_battles', dusk: 'forest_cave_battles', night: 'forest_cave_battles' } }
+};
+
 /* the governor's mansion in Vicus Paludis (paludis.js): a castle's rooms, in walnut and crimson damask over an oak parquet (tools/art/mansionInterior.py), by candlelight */
 BIOME_DEFINITIONS.MANSION_INTERIOR = {
     ...BIOME_DEFINITIONS.CASTLE_INTERIOR, id: 'MANSION_INTERIOR', name: "The Governor's Mansion",

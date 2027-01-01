@@ -1,0 +1,214 @@
+// backend/test/headhunter.test.js: `npm test`. Ignacio Cuervo of the Headhunters: his camp, the long trail of the Poacher's Nightmare and its cave (world/headhunter.js), his
+// scenes (story/encounters/story/headhunter.js), his covenant (story/covenants.js) and its hunt between players (engine/multiplayerSocial.js).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { gameState } from '../../shared/core/gameState.js';
+import { events } from '../../shared/core/eventBus.js';
+import { WorldManager } from '../../shared/world/worldManager.js';
+import { InteriorFactory } from '../../shared/world/interiorFactory.js';
+import { LAND } from '../../shared/world/landPlan.js';
+import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefinitions.js';
+import { pickTrail, trailPlan, headhunterObjects, huntGoes, SIGNS, HUNT } from '../../shared/world/headhunter.js';
+import { questTargets } from '../../shared/world/questMarkers.js';
+import { ENTITY_DEFINITIONS } from '../../shared/characters/entityDefinitions.js';
+import { EntityFactory } from '../../shared/characters/entityFactory.js';
+import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
+import { salvageYield } from '../../shared/items/salvage.js';
+import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
+import { QuestDefinitions, STORY_QUESTS } from '../../shared/story/questDefinitions.js';
+import { QuestModel } from '../../shared/story/questModel.js';
+import { setWorldFlag, isWorldFlag } from '../../shared/story/worldStory.js';
+import { Covenants, COVENANTS, HUNT as RULES } from '../../shared/story/covenants.js';
+import { BattleRewardSystem } from '../../shared/battle/battleRewardSystem.js';
+import { multiplayerSocial as social } from '../../frontend/src/engine/multiplayerSocial.js';
+import { multiplayerSession } from '../../frontend/src/engine/multiplayerSession.js';
+import { multiplayer } from '../../frontend/src/engine/multiplayerClient.js';
+import { serializeEntity } from '../../frontend/src/engine/saveManager.js';
+
+const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
+/* `fn` in a world of its own, put back after */
+function fresh(seed, fn) {
+    const was = { seed: gameState.seed, quests: gameState.quests, milestones: gameState.milestones, world: { ...gameState.world }, members: gameState.party.members.slice(), currency: gameState.party.currency, inventory: gameState.party.inventory.slice() };
+    Object.assign(gameState, { seed, quests: { active: {}, completed: [], trackedIds: [] }, milestones: [] });
+    Object.assign(gameState.world, { changes: {}, headhunterCamp: null, isInterior: false });
+    try { return quiet(fn); } finally {
+        Object.assign(gameState, { seed: was.seed, quests: was.quests, milestones: was.milestones }); Object.assign(gameState.world, was.world);
+        gameState.party.members.splice(0, gameState.party.members.length, ...was.members); gameState.party.currency = was.currency; gameState.party.inventory.splice(0, gameState.party.inventory.length, ...was.inventory);
+    }
+}
+/* a world with his camp in it: the first place of the forest, out from the middle of the land, that a trail leads from */
+function campIn(seed, fn) {
+    return fresh(seed, () => {
+        const wm = new WorldManager(), terrain = wm.terrain, land = terrain.land;
+        for (let k = 0; k < 26; k++) for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x += Math.abs(y) === k || !k ? 1 : 2 * k) {
+            if (terrain._naturalBiomeAt((x + 0.5) * LAND.CELL | 0, (y + 0.5) * LAND.CELL | 0).id !== 'MARIONETTE_FOREST') continue;
+            const n = land.node(x, y);
+            if (n.kind !== 'MIRE' || n.biome !== 'MARIONETTE_FOREST') continue;
+            // (walked up to from every side: it is claimed while it is still out of the picture)
+            for (const [dx, dy] of [[36, 0], [-36, 0], [0, 24], [0, -24]]) for (let i = 0; i < 3 && !gameState.world.headhunterCamp; i++) wm.noticeHeadhunter(Math.round(n.x) + dx + i, Math.round(n.y) + dy);
+            if (gameState.world.headhunterCamp) return fn(wm, terrain);
+        }
+        assert.fail('no camp in this world');
+    });
+}
+const take = () => { gameState.quests.active[HUNT] = { progress: {} }; };
+const standing = (terrain) => { const out = new Map(); headhunterObjects(out, terrain); return out; };
+const ids = (out) => new Set([...out.values()].filter(Boolean));
+const cells = (out, id) => [...out].filter(([, v]) => v === id).map(([k]) => k.split(',').map(Number));
+
+test('the trail: a long way through the forest, three signs, and a cave at the end of it', () => {
+    for (const seed of [4242, 77]) campIn(seed, (wm, terrain) => {
+        const p = trailPlan(terrain), prints = p.legs.flat();
+        assert.equal(p.legs.length, 4); assert.equal(p.signs.length, 3);
+        assert.ok(prints.length >= 60, `${seed}: ${prints.length} prints, one every three steps`);
+        assert.ok(p.legs.every((l) => l.length >= 5), `${seed}: each part of it is walked: ${p.legs.map((l) => l.length)}`);
+        assert.ok(Math.hypot(p.door[0] - p.npc[0], p.door[1] - p.npc[1]) > 80, `${seed}: the cave is far off`);
+        for (const [c, r] of [p.npc, p.cave, ...p.signs, ...prints]) assert.equal(terrain._naturalBiomeAt(c, r).id, 'MARIONETTE_FOREST', `${seed}: ${c},${r} is in the forest`);
+        // no gap in it: from each print the next is a few steps on, and a sign lies where a part ends
+        p.legs.forEach((leg, n) => leg.forEach(([c, r], i) => { const to = leg[i + 1]; if (to) assert.ok(Math.hypot(to[0] - c, to[1] - r) <= 12, `${seed}: part ${n}, print ${i}`); }));
+        p.signs.forEach(([c, r], n) => { const e = p.legs[n].at(-1); assert.ok(Math.hypot(e[0] - c, e[1] - r) <= 9, `${seed}: sign ${n + 1} is by the tracks`); });
+        assert.equal(trailPlan(terrain), p, 'worked out once');
+    });
+});
+
+test('what stands along it, as the hunt goes on', () => campIn(4242, (wm, terrain) => {
+    const p = trailPlan(terrain);
+    let now = standing(terrain);
+    assert.deepEqual([...ids(now)].sort(), ['CAMPFIRE', 'HEADHUNTER_NPC_WAITING', 'TROPHY_RACK'], 'before he is met: his camp, and nothing else');
+    setWorldFlag('headhunter_met'); take();
+    now = standing(terrain);
+    assert.ok(ids(now).has('HEADHUNTER_NPC') && !ids(now).has('HEADHUNTER_NPC_WAITING'));
+    SIGNS.forEach((s, n) => {
+        const on = standing(terrain), known = cells(on, s.id);
+        assert.deepEqual(known, [p.signs[n]], `sign ${n + 1}`);
+        assert.deepEqual(huntGoes(terrain), p.signs[n]);
+        assert.ok(!ids(on).has('FOREST_CAVE_ENTRANCE'), 'no cave yet');
+        for (const t of questTargets(wm).filter((q) => q.questId === HUNT)) assert.deepEqual([t.col, t.row], p.signs[n], 'the marker leads from sign to sign');
+        setWorldFlag(s.flag);
+        assert.ok(ids(standing(terrain)).has(s.after), 'it stays as it was left');
+    });
+    now = standing(terrain);
+    assert.deepEqual(cells(now, 'FOREST_CAVE_ENTRANCE'), [p.cave]);
+    assert.deepEqual(huntGoes(terrain), p.door);
+    setWorldFlag('nightmare_poacher_saved');
+    assert.ok(!ids(standing(terrain)).has('NIGHTMARE_POACHER_READ'), 'sent home, he does not lie there');
+    gameState.quests = { active: {}, completed: [HUNT], trackedIds: [] };
+    now = standing(terrain);
+    assert.ok(![...ids(now)].some((id) => /^NIGHTMARE_TRACKS/.test(id)), 'the tracks are gone with the hunt');
+    assert.ok(ids(now).has('FOREST_CAVE_ENTRANCE'), 'the cave is not');
+}));
+
+test('the overgrown cave: the forest gone underground, and the Nightmare before its nest while it is hunted', () => fresh(4242, () => {
+    const made = (seed) => { const cave = InteriorFactory.create(seed, 'FOREST_CAVE', `5_5_${seed}`); return [...cave.objects.values()].filter((o) => typeof o === 'string'); };
+    for (const seed of [3, 1234, 90210]) {
+        gameState.quests.active = {}; gameState.world.changes = {}; gameState.milestones = [];
+        let all = made(seed);
+        assert.ok(all.includes('NIGHTMARE_NEST') && !all.some((id) => /^POACHERS_NIGHTMARE/.test(id)), `${seed}: nobody home`);
+        assert.ok(all.includes('GLOWING_MUSHROOMS') && all.some((id) => /^CAVE_ROOTS/.test(id)) && all.some((id) => /^CAVE_FERN/.test(id)), `${seed}: overgrown`);
+        assert.ok(!all.some((id) => /SKELETON|ORE_DEPOSIT/.test(id)), `${seed}: no mine and no catacomb`);
+        take(); all = made(seed);
+        assert.equal(all.filter((id) => id === 'POACHERS_NIGHTMARE_NPC').length, 1, `${seed}: it is there`);
+        gameState.quests.active[HUNT].progress.obj_kill_nightmare = 1; setWorldFlag('nightmare_slain'); all = made(seed);
+        assert.ok(all.includes('POACHERS_NIGHTMARE_DEAD') && !all.includes('POACHERS_NIGHTMARE_NPC'), `${seed}: it lies there`);
+    }
+}));
+
+test('the quest: the trail, the kill, its skull, and back to him', () => fresh(1, () => {
+    const q = QuestDefinitions[HUNT];
+    assert.ok(STORY_QUESTS.has(HUNT)); assert.equal(q.turnIn, 'HEADHUNTER_IGNACIO'); assert.ok(ItemDefinitions[q.find].questItem);
+    for (const s of SIGNS) assert.ok(isWorldFlag(s.flag) && q.objectives[0].targetIds.includes(s.flag));
+    const h = encounterDefinitions.headhunter, open = () => h.initialStage();
+    assert.equal(open(), 'calls');
+    setWorldFlag('headhunter_met'); assert.equal(open(), 'again');
+    take(); assert.equal(open(), 'waiting');
+    gameState.quests.active[HUNT].progress = { obj_nightmare_trail: 3, obj_kill_nightmare: 1 };
+    assert.ok(QuestModel.checkCompletion(gameState, HUNT)); assert.equal(open(), 'return');
+    gameState.quests = { active: {}, completed: [HUNT], trackedIds: [] };
+    gameState.party.members.splice(0, gameState.party.members.length, EntityFactory.create('HUMANOID', { name: 'Hero', level: 7 }));
+    assert.equal(open(), 'after');
+    Covenants.join('headhunters', gameState.party.members[0]); assert.equal(open(), 'member');
+}));
+
+test('the oath is not offered before the hunt is done, and every sign has its way on', () => {
+    const h = encounterDefinitions.headhunter, joins = (s) => s.decisions.some((d) => JSON.stringify(d.outcomes || []).includes('JOIN_COVENANT'));
+    assert.deepEqual(Object.keys(h.stages).filter((id) => joins(h.stages[id])).sort(), ['after', 'member', 'offer_2']);
+    const to = (id) => JSON.stringify(h.stages[id].decisions);
+    for (const id of ['calls', 'meet_2', 'task_3', 'sent', 'waiting', 'again']) assert.ok(!to(id).includes('"offer'), `${id} does not lead to the oath`);
+    for (const [id, flag] of [['nightmare_snare', 'nightmare_sign_1'], ['nightmare_poacher', 'nightmare_sign_2'], ['nightmare_kill', 'nightmare_sign_3']]) assert.ok(JSON.stringify(encounterDefinitions[id].stages).includes(flag), `${id} can be read`);
+    const fights = JSON.stringify(encounterDefinitions.poachers_nightmare.stages).match(/"POACHERS_NIGHTMARE"/g);
+    assert.equal(fights.length, 2, 'woken, or struck first');
+});
+
+test('the Nightmare is met nowhere else: the deer is frightened by a stag', () => {
+    const holds = Object.values(encounterDefinitions).filter((e) => JSON.stringify(e.stages).includes('"POACHERS_NIGHTMARE"')).map((e) => e.id);
+    assert.deepEqual(holds, ['poachers_nightmare']);
+    const w = JSON.stringify(encounterDefinitions.wild_hunt);
+    assert.ok(!/[Nn]ightmare/.test(w), 'nothing of it is left in the Wild Hunt'); assert.ok(w.includes('stag_seen'));
+});
+
+test('the covenant: five ranks, his armour sold nowhere else, and great heads count for more', () => fresh(1, () => {
+    const cv = COVENANTS.headhunters, hero = EntityFactory.create('HUMANOID', { name: 'Hero', level: 7 });
+    assert.equal(cv.ranks.length, 5); assert.ok(ENTITY_DEFINITIONS[cv.leader]);
+    for (const other of Object.values(COVENANTS)) if (other !== cv) for (const i of cv.insights) assert.ok(!other.insights.includes(i), `${i} is theirs alone`);
+    Covenants.join('headhunters', hero);
+    const wares = Covenants.waresFor('headhunters', 1, hero).map((w) => w.id), set = wares.filter((id) => id.startsWith('headhunters_'));
+    assert.equal(set.length, 5); assert.deepEqual(set.map((id) => ItemDefinitions[id].slot).sort(), ['arms', 'feet', 'head', 'legs', 'torso']);
+    for (const id of set) assert.ok(ItemDefinitions[id].icon.col === 9 && salvageYield({ defId: id, definition: ItemDefinitions[id], level: 1, slot: ItemDefinitions[id].slot }) !== undefined, id);
+    const wolf = { level: 6, tags: ['BEAST'] }, boss = { level: 10, tags: ['BOSS', 'ELITE'] };
+    assert.equal(BattleRewardSystem.reputationFor([wolf, boss]), 16);
+    assert.equal(BattleRewardSystem.reputationFor([wolf, boss], 'dreamers'), 16);
+    assert.equal(BattleRewardSystem.reputationFor([wolf, boss], 'headhunters'), 56);
+}));
+
+/* ------------------------------------------------------------------------------------------ the hunt between players */
+function online(fn) {
+    return fresh(1, () => {
+        const sent = [], began = [], on = (d) => began.push(d), keep = { you: multiplayer.you, send: social._send, scene: social._scene, active: Object.getOwnPropertyDescriptor(multiplayerSession, 'active'), said: social._say };
+        const said = [];
+        multiplayer.you = { id: 'me' }; social._send = (m, to) => sent.push({ m, to }); social._scene = () => 'overworld'; social._say = (t) => said.push(t);
+        Object.assign(social, { outgoing: null, incoming: null, prompt: null, trade: null, battle: null, huntedUntil: 0 }); social.hunted.clear();
+        gameState.party.members.splice(0, gameState.party.members.length, EntityFactory.create('HUMANOID', { name: 'Hero', level: 7 }));
+        gameState.party.currency = 300;
+        events.on('MP_START_BATTLE', on);
+        try { return fn({ sent, began, said, hero: gameState.party.members[0] }); } finally {
+            events.off('MP_START_BATTLE', on); multiplayer.you = keep.you; delete social._send; delete social._scene; delete social._say;
+            Object.assign(social, { outgoing: null, prompt: null, battle: null, duelBackup: null, huntedUntil: 0, _startingMp: null }); social.hunted.clear();
+        }
+    });
+}
+const theirs = (level = 9) => [serializeEntity(EntityFactory.create('HUMANOID', { name: 'Rival', level }))];
+
+test('only a Headhunter is offered the hunt, and the other player is not asked', () => online(({ sent, began, said, hero }) => {
+    social.openPlayerMenu('them'); assert.ok(!social.prompt.options.some((o) => o.id === 'hunt')); social.prompt = null;
+    social.hunt('them'); assert.equal(sent.length, 0, 'not for whoever is not sworn');
+    Covenants.join('headhunters', hero);
+    social.openPlayerMenu('them'); assert.ok(social.prompt.options.some((o) => o.id === 'hunt')); social.prompt.onPick('hunt'); social.prompt = null;
+    assert.deepEqual([sent[0].m.k, sent[0].m.kind, sent[0].m.level, sent[0].to], ['rq', 'hunt', 7, 'them']);
+    social._onAnswer('them', { rid: sent[0].m.rid, ok: true, party: theirs(), level: 9, gold: 60 });
+    const spec = sent[1].m.spec;
+    assert.deepEqual(spec.hunt, { hunter: 'me', bounty: RULES.bounty(9), gold: { me: 300, them: 60 } });
+    assert.ok(spec.noEscape && began[0].context.noEscape, 'nobody runs from it');
+    assert.equal(began[0].context.mp.kind, 'duel'); assert.ok(began[0].context.mp.hunt);
+    // won: they pay what they have, and he stands higher
+    hero.hp = 1; gameState.party.currency = 0;
+    assert.equal(social.battleEnded(began[0].context.mp, { victory: true }), true);
+    assert.equal(gameState.party.currency, 360, 'never more than the loser carries');
+    assert.ok(gameState.party.members[0].hp > 1, 'the party is as it was before it');
+    assert.equal(Covenants.reputationOf(gameState.party.members[0]), RULES.reputation);
+    social.hunt('them'); assert.equal(sent.length, 2, 'not the same one again so soon'); assert.match(said.at(-1), /already/);
+}));
+
+test('whoever is hunted answers at once, pays when they lose, and is left alone for a while', () => online(({ sent, said }) => {
+    const ask = (more = {}) => { social._onRequest('foe', { k: 'rq', rid: 'r', kind: 'hunt', level: 8, ...more }); return sent.at(-1).m; };
+    assert.equal(ask({ level: 13 }).why, 'weak', 'nobody is hunted by someone far above them');
+    social._scene = () => 'encounter'; assert.equal(ask().why, 'busy'); social._scene = () => 'overworld';
+    const yes = ask();
+    assert.ok(yes.ok && yes.party.length === 1 && yes.level === 7 && yes.gold === 300); assert.equal(social.prompt, null, 'nothing is asked'); assert.match(said.at(-1), /come for your head/);
+    assert.equal(ask().why, 'rested');
+    social.duelBackup = social._duelSnapshot();
+    social.battleEnded({ kind: 'duel', bid: 'b', opponent: 'foe', hunt: { hunter: 'foe', bounty: 90, gold: { me: 300, foe: 10 } } }, { victory: false });
+    assert.equal(gameState.party.currency, 210);
+    social.duelBackup = social._duelSnapshot();
+    social.battleEnded({ kind: 'duel', bid: 'c', opponent: 'foe' }, { victory: false });
+    assert.equal(gameState.party.currency, 210, 'a duel is still for nothing, and a hunt called off too');
+}));

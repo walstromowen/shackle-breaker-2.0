@@ -7,7 +7,7 @@ import { InteriorFactory } from '../../shared/world/interiorFactory.js';
 
 const quiet = (fn) => { const log = console.log; console.log = () => {}; try { return fn(); } finally { console.log = log; } };
 const DIRS = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
-const KINDS = ['CAVE', 'ICE_CAVE', 'DESERT_CAVE'];
+const KINDS = ['CAVE', 'ICE_CAVE', 'DESERT_CAVE', 'FOREST_CAVE'];
 gameState.seed = 777; gameState.world.changes = {}; gameState.world.terrainOverrides = {};
 let wm = null;
 const made = {};

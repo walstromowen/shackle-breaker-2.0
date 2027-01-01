@@ -14,6 +14,7 @@ export class MapObjectModel {
         this.frames = definition.frames || 1;
         if (definition.frame !== undefined) this.currentFrame = definition.frame;   // a fixed frame of a sheet of several (a castle tower's way of meeting its walls)
         if (definition.rootBand) this.rootBand = definition.rootBand;   // a tree's lowest art px, its roots: drawn under whoever walks beside it (MapRenderer.renderSortedPass)
+        this.spriteDx = definition.spriteDx || 0;   // ... and this many further right (a fern's drawing is wider than the cell it grows on)
         this.spriteDy = definition.spriteDy || 0;   // drawn this many pixels lower than its cell's bottom edge (a castle tower's foot hangs into the row below)
         this.speed = definition.speed || 0.2;
         if (definition.offbeat) this.offbeat = true;   // two of them do not move in step (MapRenderer)

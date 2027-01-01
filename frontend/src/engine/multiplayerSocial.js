@@ -8,11 +8,14 @@
  *                       every player of the party standing near you (shared/core/multiplayerParty.js says who fights). Spoils are shared: coin split evenly, each item to one of you at random
  *   Challenge to a Duel your party against theirs, each of you choosing for your own side. Nothing is at stake: when it ends both parties are
  *                       put back exactly as they were
- * Every request is a question on the other player's screen (Accept / Decline), and nothing happens without a yes.
+ *   Hunt                only for who leads with a sworn Headhunter (shared/story/covenants.js, HUNT), and never one's own party: a duel nobody is asked
+ *                       about and nobody can run from, with the bounty on the loser at stake. Both parties are put back as they were, then the loser
+ *                       pays. Who has just been hunted, is busy, or is far weaker than the hunter is left alone
+ * Every other request is a question on the other player's screen (Accept / Decline), and nothing happens without a yes.
  *
  * A shared fight (a duel, or a party's fight) is played on every one of its players' browsers from the same seed: see BattleController.
  * The messages (relay, `k`):
- *   rq { rid, kind }             a request: 'trade' | 'party' | 'duel'           rq_ans { rid, ok, why?, party? }   the answer
+ *   rq { rid, kind, level? }     a request: 'trade' | 'party' | 'duel' | 'hunt'  rq_ans { rid, ok, why?, party?, level?, gold? }   the answer (a hunt's: at once, unasked)
  *   tr_offer { v, items, gold }  my offer changed (v counts the changes)         tr_accept { mine, theirs }  I accept these two offers
  *   tr_done / tr_cancel          the trade went through / was called off
  *   grp { leader, members }      a party leader's party, to everyone (members [] = no party)
@@ -31,6 +34,7 @@ import { InventorySystem } from '../../../shared/items/inventorySystem.js';
 import { buildLineup, PARTY_PULL_RADIUS } from '../../../shared/core/multiplayerParty.js';
 import { PartyManager } from '../../../shared/characters/partyManager.js';
 import { CorruptionSystem } from '../../../shared/characters/corruptionSystem.js';
+import { Covenants, COVENANTS, HUNT } from '../../../shared/story/covenants.js';
 import { multiplayer } from './multiplayerClient.js';
 import { WAYPOINT_SHARING, getWaypoints } from '../../../shared/world/waypoints.js';
 import { multiplayerSession } from './multiplayerSession.js';
@@ -71,6 +75,7 @@ const KIND_TEXT = { trade: 'wants to trade with you.', party: 'invites you to th
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const living = (m) => m && !(m.hp <= 0);
+const topLevel = () => Math.max(1, ...(gameState.party.members || []).map((m) => m.level || 1));
 
 class MultiplayerSocial {
     constructor() {
@@ -87,6 +92,8 @@ class MultiplayerSocial {
         this.battle = null;          // the shared fight this player is in: { bid, kind, players, ... }
         this.early = new Map();      // bid -> [picks] that came before the fight was set up
         this.duelBackup = null;      // my party as it was before a duel
+        this.hunted = new Map();     // the players I have hunted -> when I may again (Date.now)
+        this.huntedUntil = 0;        // I have been hunted: nobody hunts me again before this
         this.declined = new Set();   // players who were already busy (in a fight or an encounter) when my shared fight or encounter began: left out of it
         this.claims = new Map();     // "map|col,row" -> { by, until }: map objects in another player's encounter (obj_claim)
         this.myClaim = null;         // the key of the map object my own encounter is about, until I am back on the map
@@ -286,6 +293,7 @@ class MultiplayerSocial {
         if (together && mine.leader === this.me) options.push({ id: 'kick', label: 'Remove from Party' });
         else if (together) options.push({ id: 'leave', label: 'Leave Party' });
         else if (!theirs && (!mine || mine.members.length < MAX_GROUP - 1)) options.push({ id: 'party', label: 'Invite to Party' });   // the leader or any member
+        if (!together && Covenants.hunts(gameState.party.members[0])) options.push({ id: 'hunt', label: 'Hunt for the Bounty' });
         options.push({ id: 'duel', label: 'Challenge to a Duel' }, { id: 'cancel', label: 'Never mind' });
         // a player of my party in an encounter or a fight I was left out of: ask to join it (they are asked; askToJoin)
         const r = multiplayerSession.remotes.get(otherId);
@@ -299,23 +307,54 @@ class MultiplayerSocial {
                 if (id === 'join') this.askToJoin(otherId);
                 else if (id === 'kick') this.removeFromGroup(otherId);
                 else if (id === 'leave') this.leaveGroup();
+                else if (id === 'hunt') this.hunt(otherId);
                 else if (id === 'trade' || id === 'party' || id === 'duel') this.request(otherId, id);
             },
         };
     }
 
-    request(to, kind) {
+    /** I go for another player's head (a Headhunter's: HUNT). They are not asked. */
+    hunt(to) {
+        if (!Covenants.hunts(gameState.party.members[0]) || this.partyPlayers().includes(to)) return;
+        if ((this.hunted.get(to) || 0) > Date.now()) { this._say(`You have hunted ${this.nameOf(to)} already. Let the trail go cold first.`); return; }
+        if (!gameState.party.members.some(living)) return;
+        this.request(to, 'hunt', { level: topLevel() });
+    }
+    /** Another player comes for mine: my answer, at once. */
+    _onHunt(from, d) {
+        const busy = this._scene() !== 'overworld' || this.trade || this.battle || this.incoming;
+        const why = busy ? 'busy' : this.partyPlayers().includes(from) ? 'party' : this.huntedUntil > Date.now() ? 'rested' : !gameState.party.members.some(living) || topLevel() < (Number(d.level) || 1) - HUNT.fair ? 'weak' : null;
+        if (why) { this._send({ k: 'rq_ans', rid: d.rid, ok: false, why }, from); return; }
+        this.prompt = null;
+        this.huntedUntil = Date.now() + HUNT.restMs;
+        this._send({ k: 'rq_ans', rid: d.rid, ok: true, party: gameState.party.members.map(serializeEntity), level: topLevel(), gold: gameState.party.currency || 0 }, from);
+        this._say(`${this.nameOf(from)} of ${COVENANTS.headhunters.name} has come for your head!`);
+    }
+    /** A hunt is over, and my party is back as it was: the bounty goes from the loser to the winner, and the winner's Headhunters stand higher for it. */
+    _settleHunt(hunt, won, opponent) {
+        const name = this.nameOf(opponent), price = Math.max(0, Math.min(hunt.bounty, hunt.gold[won ? opponent : this.me] || 0)), party = gameState.party;
+        party.currency = Math.max(0, (party.currency || 0) + (won ? price : -price));
+        this._say(won ? `You took ${price} coin off ${name}.` : `${name} took ${price} coin off you.`);
+        if (won) for (const m of party.members) {
+            if (!Covenants.hunts(m)) continue;
+            const rose = Covenants.addReputation(m, HUNT.reputation);
+            if (rose) this._say(`${m.name} rose to ${rose} of ${COVENANTS.headhunters.name}!`);
+        }
+    }
+
+    request(to, kind, more = {}) {
         if (this.outgoing) { this._say('Wait for your last request to be answered.'); return; }
         const r = multiplayerSession.remotes.get(to);
         if (r && r.scene !== 'overworld') { this._say(`${this.nameOf(to)} is busy right now.`); return; }
         const rid = newId();
         this.outgoing = { rid, kind, to, until: performance.now() + REQUEST_SECONDS * 1000 };
-        this._send({ k: 'rq', rid, kind }, to);
-        this._say(`Asked ${this.nameOf(to)}…`);
+        this._send({ k: 'rq', rid, kind, ...more }, to);
+        this._say(kind === 'hunt' ? `You go for ${this.nameOf(to)}'s head…` : `Asked ${this.nameOf(to)}…`);
     }
 
     _onRequest(from, d) {
         const kind = d.kind;
+        if (kind === 'hunt') { this._onHunt(from, d); return; }
         if (!KIND_TEXT[kind]) return;
         const busy = this._scene() !== 'overworld' || this.prompt || this.trade || this.battle || this.incoming;
         let why = busy ? 'busy' : null;
@@ -350,7 +389,7 @@ class MultiplayerSocial {
         this.outgoing = null;
         const name = this.nameOf(from);
         if (!d.ok) {
-            this._say(d.why === 'busy' ? `${name} is busy right now.` : d.why === 'in_party' ? `${name} is already in a party.` : d.why === 'timeout' ? `${name} did not answer.` : `${name} said no.`);
+            this._say(d.why === 'busy' ? `${name} is busy right now.` : d.why === 'in_party' ? `${name} is already in a party.` : d.why === 'rested' ? `${name} has only just been hunted.` : d.why === 'weak' ? `${name}'s head is not worth the rope.` : d.why === 'timeout' ? `${name} did not answer.` : `${name} said no.`);
             return;
         }
         if (out.kind === 'trade') this.openTrade(from);
@@ -361,6 +400,10 @@ class MultiplayerSocial {
             if (!this._addToGroup(from)) { this._say('Your party is full.'); return; }
             this._say(`${name} joined your party.`);
         } else if (out.kind === 'duel') this._startDuel(from, d.party || []);
+        else if (out.kind === 'hunt') {
+            this.hunted.set(from, Date.now() + HUNT.restMs);
+            this._startDuel(from, d.party || [], { hunter: this.me, bounty: HUNT.bounty(d.level), gold: { [this.me]: gameState.party.currency || 0, [from]: Math.max(0, Number(d.gold) || 0) } });
+        }
     }
 
     // ================================================================ TRADE
@@ -519,7 +562,8 @@ class MultiplayerSocial {
         this._beginBattle(spec);
     }
 
-    _startDuel(opponent, theirParty) {
+    /** `hunt`: it is no duel but a hunt ({ hunter, bounty, gold: each player's purse as it began }): nobody runs, and the loser pays (_settleHunt) */
+    _startDuel(opponent, theirParty, hunt = null) {
         const ids = [this.me, opponent];
         const spec = {
             bid: newId(), kind: 'duel', seed: (Math.random() * 0xffffffff) >>> 0, authority: this.me, players: ids,
@@ -527,6 +571,7 @@ class MultiplayerSocial {
             sides: { [this.me]: gameState.party.members.map(serializeEntity), [opponent]: theirParty },
             // fought where the challenger stands: that biome's battle background for the hour, and its weather (the same on both screens)
             ...this._here(),
+            ...(hunt ? { hunt, noEscape: true } : {}),
         };
         this._send({ k: 'bt_start', spec }, opponent);
         this._beginBattle(spec);
@@ -634,6 +679,7 @@ class MultiplayerSocial {
             share: spec.kind === 'party' ? { players, me } : null,
             early: (this.early.get(spec.bid) || []).slice(),
             bgm: spec.bgm || null,
+            hunt: spec.hunt || null,
             resume: spec.resume || null,   // let into it in progress (bt_join): as it stood at the start of a round
         };
         this.early.delete(spec.bid);
@@ -876,11 +922,12 @@ class MultiplayerSocial {
     }
 
     /** A shared fight is over (sceneManager BATTLE_ENDED). A duel puts my party back as it was. Returns true if it was a duel. */
-    battleEnded(mp) {
+    battleEnded(mp, { victory = false } = {}) {
         this.battle = null;
         this.declined.clear();
         if (!mp || mp.kind !== 'duel') return false;
         this.restoreDuelBackup();
+        if (mp.hunt) this._settleHunt(mp.hunt, victory, mp.opponent);   // (one called off has none: BattleController._callOffDuel)
         return true;
     }
 

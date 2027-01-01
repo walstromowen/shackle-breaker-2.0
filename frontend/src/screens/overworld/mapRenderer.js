@@ -343,7 +343,7 @@ export class MapRenderer {
        edge is from theirs, in art pixels). */
     _frameOf(obj, image) {
         const S = this.config.OBJECT_SIZE, w = (obj.w || 1) * S;
-        if (!obj.art) return { fw: w, fh: (obj.h || 1) * S, ox: 0 };
+        if (!obj.art) return { fw: w, fh: (obj.h || 1) * S, ox: obj.spriteDx || 0 };
         const fw = Math.floor((image.naturalWidth || image.width) / Math.max(1, obj.frames || 1));
         return { fw, fh: image.naturalHeight || image.height, ox: Math.round((w - fw) / 2) };
     }

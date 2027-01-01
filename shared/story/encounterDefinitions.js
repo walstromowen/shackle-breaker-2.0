@@ -28,6 +28,7 @@ import { tracksInTheSnow } from './encounters/tracksInTheSnow.js';
 import { codeyCape } from './encounters/codeyCape.js';
 import { mysteriousAltar } from './encounters/story/mysteriousAltar.js';
 import { catacombsAltar } from './encounters/story/catacombsAltar.js';
+import { headhunter, nightmareSnare, nightmarePoacher, nightmareKill, poachersNightmareLair, poachersNightmareWon } from './encounters/story/headhunter.js';
 import { altarFollowers, altarFollowersWon } from './encounters/story/altarFollowers.js';
 import { hoodedStranger, strangerForge, strangerForgeWon } from './encounters/story/hoodedStranger.js';
 import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story/nikoli.js';
@@ -149,6 +150,7 @@ export const encounterDefinitions = {
     [hangingShroud.id]: hangingShroud,   // in the trees of the Marionette Forest (AWAKE_MARIONETTE_TREE)
     [glassHands.id]: glassHands,   // in the hollows of the Glass Glacier (encounters/glassHands.js)
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
+    ...Object.fromEntries([headhunter, nightmareSnare, nightmarePoacher, nightmareKill, poachersNightmareLair, poachersNightmareWon].map((e) => [e.id, e])),   // Ignacio Cuervo of the Headhunters, and the hunt he sets (story/encounters/story/headhunter.js)
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,
     [cycloneHeart.id]: cycloneHeart,

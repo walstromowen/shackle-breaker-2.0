@@ -28,6 +28,7 @@ import { OUTPOST_SITES } from './outpostSites.js';
 import { namuhLanding } from './namuhSites.js';
 import { LAND } from './landPlan.js';
 import { PALUDIS, PALUDIS_LETTERS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis, paludisMode, unsearchedHouses } from './paludis.js';
+import { headhunterObjects, pickTrail, plot, trailIn, CAMP_PLOT } from './headhunter.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
 
@@ -449,6 +450,7 @@ export class WorldManager {
         if (w.isInterior) return this.terrain && this.terrain.storyObjects ? this.terrain.storyObjects() : out;   // (the Panzerian halls' hangar)
         amputatorObjects(out);
         kagerouObjects(out);
+        headhunterObjects(out, this.terrain);
         weepingWomanObjects(out);
         arcKnightObjects(out);
         strangerGraveObjects(out);
@@ -524,6 +526,29 @@ export class WorldManager {
         this._greatSkeletons.clear();
         this.refreshStoryObjects();
         return true;
+    }
+    /** Called as each step ends, in the Marionette Forest: the first clearing of it the player comes near (its camp just beyond the screen) that a long enough trail leads on
+     *  from becomes the headhunter's, if he has none yet (world/headhunter.js). */
+    noticeHeadhunter(col, row) {
+        const w = gameState.world, land = this.terrain && this.terrain.land;
+        if (w.headhunterCamp || w.isInterior || !land || (col + row) % 3 || this.getBiomeAt(col, row).id.indexOf('MARIONETTE') !== 0) return false;
+        const gx = Math.floor(col / LAND.CELL), gy = Math.floor(row / LAND.CELL), kept = (this._hunterPlaces ||= new Map());
+        for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
+            const n = land.node(x, y), key = `${x},${y}`;
+            if (n.kind !== 'MIRE' || Math.abs(n.x - col) > 52 || Math.abs(n.y - row) > 42) continue;
+            if (!kept.has(key)) {
+                const trail = pickTrail(this.terrain, x, y), at = trail && plot(this.terrain, Math.round(n.x), Math.round(n.y), ...CAMP_PLOT);
+                kept.set(key, at ? { npc: [at[0] + 2, at[1] - 2], trail } : null);
+            }
+            const spot = kept.get(key);
+            if (!spot) continue;
+            const [dc, dr] = [Math.abs(spot.npc[0] - col), Math.abs(spot.npc[1] - row)];
+            if (dc > NIKOLI_CAMP_SIGHT.cols + 6 || dr > NIKOLI_CAMP_SIGHT.rows || (dc <= 32 && dr <= 20)) continue;
+            InteriorFactory.claimHome('headhunterCamp', [spot.npc, ...spot.trail].map((p) => p.join(',')).join('|'));
+            this.refreshStoryObjects();
+            return true;
+        }
+        return false;
     }
     /** Called every frame on the map: the wanderers near the player go to where the clock has them on their round (see `wander` above).
      *  `now`: the clock (ms), the same on every player's screen. Returns how many moved. `wanderersStirred` is left true when one moved or
@@ -927,7 +952,7 @@ export class WorldManager {
     _paludisSite(col, row) {
         const { WALL: B, STRIP, CAMP } = PALUDIS, box = [B.x0 - STRIP - 4, B.y0 - STRIP - 4, B.x1 + STRIP + 4, CAMP.y + 10];
         const land = this.terrain.land, changes = Object.keys(gameState.world.changes || {}).filter((key) => /^-?\d+,-?\d+$/.test(key)).map((key) => key.split(',').map(Number));
-        const untouched = (c, r) => !changes.some(([x, y]) => x >= c + box[0] && x <= c + box[2] && y >= r + box[1] && y <= r + box[3]);
+        const untouched = (c, r) => !changes.some(([x, y]) => x >= c + box[0] && x <= c + box[2] && y >= r + box[1] && y <= r + box[3]) && !trailIn(this.terrain, c + box[0], r + box[1], c + box[2], r + box[3]);
         const wood = (c, r) => this.terrain._naturalBiomeAt(c, r).id === 'MARIONETTE_FOREST'   /* (its bogs are of it) */ && !(this.terrain.ocean && this.terrain.ocean.river(c, r));
         /* the share of its ground that is good: the forest (or, with no forest about, any level ground) */
         const good = (c, r, ok) => { let n = 0, all = 0; for (let y = box[1]; y <= box[3]; y += 8) for (let x = box[0]; x <= box[2]; x += 8) { all++; if (ok(c + x, r + y)) n++; else if (ok === wood) return 0; } return n / all; };

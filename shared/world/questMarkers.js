@@ -6,6 +6,7 @@ import { objectiveText, returnText, nextObjective } from '../story/questWords.js
 import { movedNorth } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
 import { NEIGHBORS } from './interiorFactory.js';
+import { huntGoes, trailPlan } from './headhunter.js';
 import { paludisPlan, paludisMode, unsearchedHouses, cellarHouses, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
@@ -161,6 +162,7 @@ const SIDE = {
     shopkeepers_brother: { at: carriage, back: shopkeeper },   // (the carriage he drove; then back to his brother)
     amputators_trial: { at: () => cell(gameState.world.amputatorQuarry), back: osric },
     panzerian_war_beast: { back: nikoli },   // (its tracks are come upon anywhere in the high snow)
+    headhunters_trial: { at: (wm) => huntGoes(wm.terrain), back: (wm) => { const p = trailPlan(wm.terrain); return p && p.npc; } },   // (the next sign of the beast, then its cave: world/headhunter.js)
     kagerou_stalkers: { back: kagerou },
     kagerou_castle: { at: (wm) => placeOf(wm, 'RUIN', 'DESERT', kagerou() || me()), back: kagerou },   // (where it rises, in a sandstorm)
 };
@@ -173,6 +175,7 @@ function indoorTargets(wm, active) {
     if (active.paludis_survivors) who.push(['paludis_survivors', 'PALUDIS_TABLE_LETTER']);
     if (active.paludis_cellar) who.push(['paludis_cellar', 'PALUDIS_RUG']); else if (active.shackled8) who.push(['shackled8', 'PALUDIS_CELLAR']);
     if (active.shopkeepers_brother && QuestModel.checkCompletion(gameState, 'shopkeepers_brother')) who.push(['shopkeepers_brother', 'CRAZED_SHOPKEEPER_NPC']);
+    if (active.headhunters_trial) who.push(['headhunters_trial', 'POACHERS_NIGHTMARE_NPC']);
     // (at the bottom of the cave he told of, the two who meet there)
     const met = active.shackled3 && !QuestModel.checkCompletion(gameState, 'shackled3') && wm.terrain && wm.terrain.gatheredAt;
     if (met && met.length) who.push(['shackled3', { col: met[0][0], row: met[0][1] }]);

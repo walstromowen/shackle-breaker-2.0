@@ -73,11 +73,10 @@ export class BattleRewardSystem {
 
         // 2b. Reputation: each sworn member still standing earns it in their covenant, the defeated enemies' levels (at least 1 each), and
         //     climbs its ranks with it (story/covenants.js)
-        const reputation = this.reputationFor(enemyRoster);
         aliveParty.forEach(member => {
             const covenant = Covenants.of(member.originalEntity);
             if (!covenant) return;
-            const rose = Covenants.addReputation(member.originalEntity, reputation);
+            const rose = Covenants.addReputation(member.originalEntity, this.reputationFor(enemyRoster, covenant));
             if (!rose) return;
             messages.push(`${member.name} rose to ${rose} of ${COVENANTS[covenant].name}!`);
             this._entry(summary, member).rank = { rank: rose, covenant: COVENANTS[covenant].name };
@@ -190,11 +189,10 @@ export class BattleRewardSystem {
         aliveParty.forEach(member => {
             if (this._awardXp(summary, member, xpPerMember, topLevel)) messages.push(`${member.name} reached Level ${member.originalEntity.level}!`);
         });
-        const reputation = this.reputationFor(killed);
         aliveParty.forEach(member => {
             const covenant = Covenants.of(member.originalEntity);
             if (!covenant) return;
-            const rose = Covenants.addReputation(member.originalEntity, reputation);
+            const rose = Covenants.addReputation(member.originalEntity, this.reputationFor(killed, covenant));
             if (!rose) return;
             messages.push(`${member.name} rose to ${rose} of ${COVENANTS[covenant].name}!`);
             this._entry(summary, member).rank = { rank: rose, covenant: COVENANTS[covenant].name };
@@ -204,8 +202,10 @@ export class BattleRewardSystem {
     }
 
     /** The covenant reputation a won fight is worth to each sworn member who stands: each enemy's level, at least 1. */
-    static reputationFor(enemyRoster) {
-        return (enemyRoster || []).reduce((n, enemy) => n + Math.max(1, Math.floor((enemy.originalEntity && enemy.originalEntity.level) || enemy.level || 1)), 0);
+    static reputationFor(enemyRoster, covenant = null) {
+        const great = (covenant && COVENANTS[covenant] && COVENANTS[covenant].greatHeads) || 1;   // (the Headhunters: a boss or an elite counts several times over)
+        const times = (enemy) => (great > 1 && ((enemy.originalEntity && enemy.originalEntity.tags) || enemy.tags || []).some((t) => t === 'BOSS' || t === 'ELITE') ? great : 1);
+        return (enemyRoster || []).reduce((n, enemy) => n + times(enemy) * Math.max(1, Math.floor((enemy.originalEntity && enemy.originalEntity.level) || enemy.level || 1)), 0);
     }
 
     static _calculateEnemyXp(enemy) {

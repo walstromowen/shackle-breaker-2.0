@@ -496,6 +496,42 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
+    // THE OVERGROWN CAVE at the end of the headhunter's trail (biome FOREST_CAVE_INTERIOR): spiders, and the forest's own dead
+    // ==========================================
+    "forest_cave_battles": {
+        type: "faction_pool",
+        pools: [
+            {
+                factionId: "wildlife",
+                weight: 55,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 2 },
+                    normal: { minSize: 1, maxSize: 3 },
+                    hard: { minSize: 2, maxSize: 4 },
+                    nightmare: { minSize: 2, maxSize: 5 }
+                },
+                members: [
+                    { id: 'CAVE_SPIDER', weight: 100, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
+                ]
+            },
+            {
+                factionId: "undead",
+                weight: 45,
+                difficultySettings: {
+                    easy: { minSize: 1, maxSize: 1 },
+                    normal: { minSize: 1, maxSize: 2 },
+                    hard: { minSize: 1, maxSize: 3 },
+                    nightmare: { minSize: 2, maxSize: 4 }
+                },
+                members: [
+                    { id: 'HANGING_SHROUD', weight: 55, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
+                    { id: 'ROTTER', weight: 45, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
+
+    // ==========================================
     // CAVE BATTLES (same table at every hour)
     // ==========================================
     "cave_battles": {

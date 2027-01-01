@@ -4,6 +4,7 @@ import { HouseGenerator } from './generators/houseGenerator.js';
 import { CaveGenerator } from './generators/caveGenerator.js';
 import { CraftingHouseGenerator } from './generators/craftingHouseGenerator.js';
 import { CatacombGenerator } from './generators/catacombGenerator.js';
+import { nightmareWaits } from './headhunter.js';
 import { paludisPlan, paludisMode, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 import { QuietHouseGenerator } from './generators/quietHouseGenerator.js';
 import { KeepGenerator, ArmoryGenerator, MansionGenerator } from './generators/castleInteriorGenerator.js';
@@ -39,9 +40,11 @@ const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CR
      paludis               the middle of Vicus Paludis, the walled town in the Marionette Forest, and with it the hooded man's camp and the governor's mansion
                            ("col,row", WorldManager.claimPaludis; world/paludis.js): founded after the Arc Knight
      kagerouBones          Kagerou's seat: the cell before the first great skeleton of the desert the player comes near ("col,row", WorldManager.noticeKagerouBones)
+     headhunterCamp        the camp of Ignacio Cuervo of the Headhunters in the Marionette Forest and the places his quarry's trail goes by ("col,row|gx,gy|...":
+                           world/headhunter.js, WorldManager.noticeHeadhunter)
      codeyCave             the sand cave Codey's tracks lead to from the desert fort's gate, where a strip of his cape lies ("Tracks in the Sand": the
                            nearest desert cave mouth to the gate that can be walked to; an interior id, its mouth's anchor "col_row", WorldManager.noticeCodeyTracks) */
-export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'paludis', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman'];
+export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'paludis', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman', 'headhunterCamp'];
 
 /* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
 export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW', 'TENT_WORKSHOP_MARSH']);
@@ -196,6 +199,12 @@ export class InteriorFactory {
         if (type === 'CAVE' && InteriorFactory.altarCave(interiorId)) {
             config = { ...InteriorFactory.withAltar(config, 'CATACOMBS_ALTAR'), gathered: InteriorFactory.altarFollowers() };
             for (let i = 0; i < 6; i++) { const cave = new GENERATORS[config.generatorType](seed + i, type, config, interiorId); if (i === 5 || [...cave.objects.values()].includes('CATACOMBS_ALTAR')) return cave; }
+        }
+        // the overgrown cave: the beast before its nest while the hunt is on, and lying there once it is dead (dug again from the next seed if there is no room for it)
+        if (type === 'FOREST_CAVE') {
+            const beast = nightmareWaits() ? 'POACHERS_NIGHTMARE_NPC' : hasMilestone('nightmare_slain') ? 'POACHERS_NIGHTMARE_DEAD' : null;
+            if (beast) config = { ...config, depthObjects: [...config.depthObjects, { id: beast, dx: 0, dy: 1 }] };
+            for (let i = 0; i < 6; i++) { const cave = new GENERATORS[config.generatorType](seed + i, type, config, interiorId); if (i === 5 || [...cave.objects.values()].includes('NIGHTMARE_NEST')) return cave; }
         }
         // the governor's mansion in Vicus Paludis: the throne at the head of its hall, the one thing to do there while the quest for Darius is on, and him before it; once he is
         // beaten he lies there, and it is a throne to look at

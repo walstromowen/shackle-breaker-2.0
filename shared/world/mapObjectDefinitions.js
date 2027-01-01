@@ -19,6 +19,8 @@ const npcBody = (entityId, facing = 'DOWN', more = {}) => {
     if (!entity || !entity.spriteOverworld) throw new Error(`[mapObjectDefinitions] an NPC needs a character entity with an overworld sheet, got "${entityId}"`);
     return { character: { entity: entityId, sheet: entity.spriteOverworld, facing, row: IDLE_ROW_OF[facing], ...more }, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } };
 };
+/* a 64 x 64 drawing that stands on one cell, over the middle of it */
+const wide = (sheet, more = {}) => ({ sheet, spriteX: 0, spriteY: 0, width: 2, height: 2, spriteDx: -16, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, ...more });
 
 const SLAB = { spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } };
 const glassCrag = (sheet, w, h) => ({ sheet, spriteX: 0, spriteY: 0, width: w, height: h, isSolid: true, isGround: false, isAnchor: true, blocksLight: 3,
@@ -264,6 +266,25 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SAND_TRACKS_RIGHT: { sheet: 'objSandTracks', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
     SAND_TRACKS_DOWN: { sheet: 'objSandTracks', spriteX: 2, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
     SAND_TRACKS_LEFT: { sheet: 'objSandTracks', spriteX: 3, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
+    /* THE HEADHUNTER'S TRAIL (world/headhunter.js; story/encounters/story/headhunter.js): the Poacher's Nightmare's own prints, one for each way it was going; the three signs along
+       it, each until it has been read and as it is left after; the overgrown cave at the end of it. */
+    ...Object.fromEntries(['UP', 'RIGHT', 'DOWN', 'LEFT'].map((dir, n) => [`NIGHTMARE_TRACKS_${dir}`, { sheet: 'objNightmareTracks', frames: 4, frame: n, spriteX: n, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true }])),
+    NIGHTMARE_SNARE: wide('objNightmareSnare', { interaction: { type: 'ENCOUNTER', id: 'nightmare_snare', triggerRadius: 2, nearOnce: true } }),
+    NIGHTMARE_SNARE_READ: wide('objNightmareSnare'),
+    NIGHTMARE_POACHER: { ...npcBody('POACHER', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'nightmare_poacher', triggerRadius: 3, nearOnce: true } },
+    NIGHTMARE_POACHER_READ: { ...npcBody('POACHER', 'DOWN', { lying: true }), isSolid: false },
+    NIGHTMARE_KILL: { ...npcBody('BEAR', 'RIGHT', { lying: true }), interaction: { type: 'ENCOUNTER', id: 'nightmare_kill', triggerRadius: 2, nearOnce: true } },
+    NIGHTMARE_KILL_READ: { ...npcBody('BEAR', 'RIGHT', { lying: true }), isSolid: false },
+    FOREST_CAVE_ENTRANCE: { sheet: 'objForestCaveEntrance', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true, blocksLight: true,
+        hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 }, { xOffset: 3, yOffset: -1, w: 2, h: 2 }, { xOffset: 2, yOffset: -1, w: 1, h: 1 }] },
+    FOREST_CAVE_MOUTH: { sheet: 'objForestCaveMouth', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },   // (the middle of its bottom row: walked into)
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'FOREST_CAVE', isRepeatable: true, walkIn: true } },
+    // in the cave (interiorDefinitions.js FOREST_CAVE): what grows there, and what sleeps there
+    GLOWING_MUSHROOMS: wide('objGlowingMushrooms', { light: { hasLight: true, radius: 3.4, color: '90, 235, 200', tint: 0.5, maxAlpha: 0.7, flickerSpeed: 0.01, flickerAmp: 0.25 } }),
+    ...Object.fromEntries([1, 2, 3].flatMap((n) => [[`CAVE_ROOTS_${n}`, wide(`objCaveRoots${n}`)], [`CAVE_FERN_${n}`, wide(`objCaveFern${n}`, { isSolid: false })]])),
+    NIGHTMARE_NEST: { sheet: 'objNightmareNest', spriteX: 0, spriteY: 0, width: 4, height: 2, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
+    POACHERS_NIGHTMARE_NPC: { ...npcBody('POACHERS_NIGHTMARE', 'DOWN', { frame: { w: 96, h: 96, feetPad: 11 } }), interaction: { type: 'ENCOUNTER', id: 'poachers_nightmare', triggerRadius: 5 } },
+    POACHERS_NIGHTMARE_DEAD: { ...npcBody('POACHERS_NIGHTMARE', 'DOWN', { lying: true, frame: { w: 96, h: 96, feetPad: 11 } }), isSolid: false },
     // The strip of his cape at the end of the tracks, in the sand cave (CaveGenerator places config.storyItem). Walk onto it.
     CODEY_CAPE_SCRAP: { sheet: 'objCodeyCapeScrap', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'ENCOUNTER', id: 'codey_cape', isRepeatable: false, walkIn: true } },
     
@@ -442,6 +463,11 @@ export const MAP_OBJECTS_DEFINITIONS = {
     OSRIC_NPC: { ...npcBody('AMPUTATOR_OSRIC'), interaction: { type: 'ENCOUNTER', id: 'amputator_osric' } },
     // Kagerou by his great bones in the desert (world.kagerouBones: WorldManager.noticeKagerouBones; story/encounters/story/kagerou.js)
     KAGEROU_NPC: { ...npcBody('KAGEROU'), interaction: { type: 'ENCOUNTER', id: 'kagerou' } },
+    // Ignacio Cuervo of the Headhunters at his camp in the Marionette Forest (world.headhunterCamp: WorldManager.noticeHeadhunter; world/headhunter.js), beside his rack of heads.
+    // Until he has been met he calls out to whoever comes within 4 tiles
+    HEADHUNTER_NPC_WAITING: { ...npcBody('HEADHUNTER_IGNACIO'), interaction: { type: 'ENCOUNTER', id: 'headhunter', triggerRadius: 4 } },
+    HEADHUNTER_NPC: { ...npcBody('HEADHUNTER_IGNACIO'), interaction: { type: 'ENCOUNTER', id: 'headhunter' } },
+    TROPHY_RACK: { sheet: 'objTrophyRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     // an Arc Knight standing in the gate of the Hooded Stranger's yard, facing the house (story/encounters/story/arcKnight.js, WorldManager
     // arcKnightObjects): the only way out. Coming within a tile of him is the meeting (the door is further off than that: walking out is not)
     ARC_KNIGHT_NPC: { ...npcBody('ARC_KNIGHT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'arc_knight', triggerRadius: 1 } },
@@ -791,7 +817,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     FORT_TREBUCHET: { sheet: 'objFortTrebuchet', spriteX: 0, spriteY: 0, width: 4, height: 5, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
     FORT_WEAPON_RACK: { sheet: 'objFortRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     CAVE_EXIT_DOOR: {
-        sheet: { default: 'objCaveExit', ICE_CAVE_INTERIOR: 'objCaveExitIce', DESERT_CAVE_INTERIOR: 'objCaveExitDesert' },
+        sheet: { default: 'objCaveExit', ICE_CAVE_INTERIOR: 'objCaveExitIce', DESERT_CAVE_INTERIOR: 'objCaveExitDesert', FOREST_CAVE_INTERIOR: 'objCaveExitForest' },
         spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true }
     },

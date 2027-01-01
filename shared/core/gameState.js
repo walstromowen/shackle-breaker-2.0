@@ -116,6 +116,7 @@ export function resetWorldForNewGame() {
     w.strangerAltarCave = null;    // (old saves: the cave with the altar he used to send you to after the Arc Knight)
     w.paludis = null;              // nor has anyone come to Vicus Paludis (world/paludis.js)
     w.kagerouBones = null;         // nor has Kagerou sat down by his great bones in the desert
+    w.headhunterCamp = null;       // nor has the headhunter made camp in the Marionette Forest (world/headhunter.js)
     w.codeyCave = null;            // nor the sand cave Codey's tracks lead to
     w.mentorasCamp = null;         // nor Mentoras's camp by a Panzerian outpost (act 3)
     w.outpostHatch = null;         // nor the hatch into the Panzerian halls in that outpost's yard (act III)

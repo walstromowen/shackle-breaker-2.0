@@ -991,6 +991,8 @@ export class OverworldController extends BaseController {
         if (this.worldManager.noticeAmputatorGraveyard) this.worldManager.noticeAmputatorGraveyard(gameState.player.col, gameState.player.row);
         // and the first great skeleton of the desert the player comes near is where Kagerou sits (WorldManager.noticeKagerouBones)
         if (this.worldManager.noticeKagerouBones) this.worldManager.noticeKagerouBones(gameState.player.col, gameState.player.row);
+        // and the first clearing of the Marionette Forest the player comes near is the headhunter's (WorldManager.noticeHeadhunter)
+        if (this.worldManager.noticeHeadhunter) this.worldManager.noticeHeadhunter(gameState.player.col, gameState.player.row);
         const stepOnObj = this.worldManager.getObjectAt(gameState.player.col, gameState.player.row);
         // --- UPDATED: Handle Walk-Over Pickups ---
         if (stepOnObj && stepOnObj.interaction?.type === 'PICKUP' && !stepOnObj.isFading) {

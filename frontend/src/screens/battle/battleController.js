@@ -348,7 +348,7 @@ export class BattleController extends BaseController {
         const mp = this.state.mp;
         if (!isForced && mp && mp.kind === 'duel') {   // a duel is fought with what is on the field
             this.playErrorSound();
-            this.state.message = 'No swapping in a duel.';
+            this.state.message = `No swapping in a ${mp.hunt ? 'hunt' : 'duel'}.`;
             return;
         }
         // a shared fight, a fighter has fallen: their owner picks who steps in; everyone else waits for that pick
@@ -696,7 +696,7 @@ export class BattleController extends BaseController {
         const mp = this.state.mp;
         if (mp && mp.admits) for (const a of mp.admits.splice(0)) multiplayerSocial._send({ k: 'join_no', jid: a.jid, why: 'over' }, a.id);   // (still waiting to be let in)
         unseedRandom();
-        events.emit('BATTLE_ENDED', { victory, fled: !!this.state.fled, mp: mp ? { kind: mp.kind, bid: mp.bid, opponent: mp.opponent || null, authority: mp.authority, me: mp.me, players: (mp.players || []).slice() } : null });
+        events.emit('BATTLE_ENDED', { victory, fled: !!this.state.fled, mp: mp ? { kind: mp.kind, bid: mp.bid, opponent: mp.opponent || null, authority: mp.authority, me: mp.me, hunt: mp.hunt || null, players: (mp.players || []).slice() } : null });
     }
 
     // ================================================================ SHARED (MULTIPLAYER) FIGHTS

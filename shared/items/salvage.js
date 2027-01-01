@@ -25,6 +25,7 @@ const ARMOR_FAMILY = {
     tattered: ['cotton', null],            // rags: a little cotton and nothing else
     artificers: ['linen', 'cotton'],
     dreamers: ['linen', 'cotton'],
+    headhunters: ['leather', 'bone'],
     amputators: ['leather', 'fur'],
     arc_knight: ['iron_ingot', 'fur'],
     panzerian: ['steel_ingot', 'iron_ingot']

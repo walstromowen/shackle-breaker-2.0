@@ -12,6 +12,10 @@
 //   dreamers     THE DREAMERS. Those who chase what the waking call a mirage, and dream of the gates of the Sand Castle. Their face is Kagerou, the
 //                straw-hat swordsman by the great bones in the desert (story/encounters/story/kagerou.js); he offers the oath once his quests are
 //                done (kagerou_stalkers, then kagerou_castle). They sell the insights of light, earth and wind, and the Dreamer's armour, his own.
+//   headhunters  THE HEADHUNTERS. Bounty hunters who pride themselves on taking the head of whatever everyone else is afraid of; when there is nothing worse about, each other's.
+//                Their face is Ignacio Cuervo, by his rack of heads in the Marionette Forest (story/encounters/story/headhunter.js); he offers the oath once the Poacher's Nightmare
+//                is dead (headhunters_trial). They sell the insights of fire, lightning and darkness, and the Headhunter's armour. THE COVENANT OF THE HUNT BETWEEN PLAYERS: whoever's lead
+//                is sworn to it can hunt another player of the world they are in, who cannot refuse (HUNT; engine/multiplayerSocial.js), for the bounty on them.
 //
 // REPUTATION: a sworn character earns reputation in their covenant for each enemy the party defeats while they stand (BattleRewardSystem: the
 // enemy's level, at least 1, for each enemy), and climbs its ranks with it (REPUTATION_RANKS: the reputation each rank needs). It is kept with the
@@ -60,8 +64,28 @@ export const COVENANTS = {
             1: ['dreamers_hat', 'dreamers_coat', 'dreamers_wraps', 'dreamers_hakama', 'dreamers_tabi']
         },
         insights: ['insight_of_light', 'insight_of_earth', 'insight_of_wind']
+    },
+    headhunters: {
+        id: 'headhunters',
+        name: 'The Headhunters',
+        leader: 'HEADHUNTER_IGNACIO',
+        creed: 'Every terror has a neck.',
+        description: "Bounty hunters who live for the fiercest heads in the land, and hang them up by the fire. When there is nothing worse left to hunt, they hunt other hunters.",
+        gift: null,
+        ranks: ['Hound', 'Tracker', 'Stalker', 'Slayer', 'Headtaker'],
+        // the armour its hunters wear, sold nowhere else, from the oath on
+        wares: {
+            1: ['headhunters_mask', 'headhunters_coat', 'headhunters_gloves', 'headhunters_breeches', 'headhunters_boots']
+        },
+        insights: ['insight_of_fire', 'insight_of_lightning', 'insight_of_darkness'],
+        greatHeads: 5,   // a boss or an elite counts this many times over toward its ranks (reputationFor)
+        hunts: true      // its members can hunt other players (HUNT)
     }
 };
+
+/** The hunt between players, for whoever is sworn to a covenant that `hunts`: what the winner takes from the loser (20, and 10 more for each level of the hunted party's highest, never more
+ *  than the loser carries), what the winner's standing grows by, by how many levels a party may be below the hunter's and still be hunted (`fair`), and how long before the same player can be hunted again. */
+export const HUNT = { bounty: (level) => 20 + 10 * Math.max(1, Math.floor(level) || 1), reputation: 40, fair: 5, restMs: 10 * 60 * 1000 };
 
 /* A character's own state (an EntityModel keeps it in .state; a line-up snapshot in a shared encounter is the state itself). */
 const stateOf = (entity) => (entity && (entity.state || entity)) || null;
@@ -76,6 +100,8 @@ export const Covenants = {
     isMember(id, entity) {
         return !!id && this.of(entity) === id;
     },
+    /** May whoever leads with this character hunt other players? */
+    hunts(entity) { const id = this.of(entity); return !!id && !!COVENANTS[id].hunts; },
     /** The character's reputation in their covenant (0 when not sworn). */
     reputationOf(entity) {
         return this.of(entity) ? Math.max(0, stateOf(entity).covenant.rep || 0) : 0;

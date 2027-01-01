@@ -245,6 +245,34 @@ export const INTERIOR_DEFINITIONS = {
         depthObjects: CHEST_AND_TORCHES,
         depthAlternatives: [SKELETON_MOSTLY]
     },
+    /* FOREST_CAVE: the overgrown cave at the end of the headhunter's trail (world/headhunter.js; there is one of it): the Marionette Forest gone underground, moss and mud between
+       walls of its own rock, roots hanging through the roof, ferns, and mushrooms that give the only light. At the bottom of it, where a cave's chest would be, the nest of the
+       Poacher's Nightmare; InteriorFactory.create puts the beast in it, or what is left of it. */
+    FOREST_CAVE: {
+        generatorType: 'CAVE',
+        biome: 'FOREST_CAVE_INTERIOR',
+        floorTile: 'LAYER_1',   // mud
+        wallTile: 'LAYER_5',
+        doorObject: 'CAVE_EXIT_DOOR',
+        roomShape: 2.4,
+        size: { min: 30, max: 40 },
+        mainFloor: { min: 9, max: 11 },   // (room for the beast, and for whoever comes for it)
+        chutes: { min: 0, max: 2 },
+        scatter: [
+            { id: 'WOODEN_CHEST', chance: 0.002 },
+            { id: 'GLOWING_MUSHROOMS', chance: 0.016 },
+            { pool: ['CAVE_ROOTS_1', 'CAVE_ROOTS_2', 'CAVE_ROOTS_3'], chance: 0.02 },
+            { pool: ['SWAMP_BOULDER_1', 'SWAMP_BOULDER_2'], chance: 0.008 },
+            { pool: ['CAVE_FERN_1', 'CAVE_FERN_2', 'CAVE_FERN_3'], chance: 0.055, ground: true },
+            { id: 'BONE_PILE', chance: 0.014, ground: true },
+            { pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'], chance: 0.02, ground: true },
+            { id: 'STICK', chance: 0.012, ground: true }
+        ],
+        depthObjects: [
+            { id: 'NIGHTMARE_NEST', dx: -2, dy: 0, w: 4, h: 2 },
+            { id: 'GLOWING_MUSHROOMS', dx: -4, dy: -1 }, { id: 'GLOWING_MUSHROOMS', dx: 4, dy: -1 }
+        ]
+    },
     /* Inside a ruined castle's keep and its armory (generators/castleInteriorGenerator.js), through their doors (CASTLE_KEEP_DOOR, CASTLE_ARMORY_DOOR):
        stone rooms in the castle's own tiles (biome CASTLE_INTERIOR), the floor cobbled throughout (LAYER_1, the castle's cobbles), its walls the castle's.
        The keep: a pillared great hall and two wings (its treasury's iron chests the best of it); the armory: a hall of counters and lockers, a smithy

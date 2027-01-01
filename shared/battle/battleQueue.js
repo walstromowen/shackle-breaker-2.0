@@ -344,7 +344,7 @@ export function queueVictory(state) {
 
     // A duel between players is for nothing: no XP, no loot (both parties are put back as they were afterwards)
     if (state.mp && state.mp.kind === 'duel') {
-        state.turnQueue.push({ type: TURN_TYPES.MESSAGE_VICTORY, message: `You won the duel against ${state.mp.opponentName || 'your rival'}!` });
+        state.turnQueue.push({ type: TURN_TYPES.MESSAGE_VICTORY, message: state.mp.hunt ? `You have ${state.mp.opponentName || 'your rival'}'s head, and the bounty on it!` : `You won the duel against ${state.mp.opponentName || 'your rival'}!` });
         state.turnQueue.push({ type: TURN_TYPES.BATTLE_END });
         return;
     }
@@ -363,7 +363,7 @@ export function queueDefeat(state) {
     state.turnQueue = [
         // Stalling here as well so the "PARTY SLAIN" banner gets its spotlight
         { type: TURN_TYPES.WAIT, duration: 3.0 },
-        { type: TURN_TYPES.MESSAGE_DEFEAT, message: duel ? `${state.mp.opponentName || 'Your rival'} won the duel.` : `The party has fallen in battle...` },
+        { type: TURN_TYPES.MESSAGE_DEFEAT, message: duel ? `${state.mp.opponentName || 'Your rival'} won the ${state.mp.hunt ? 'hunt, and the bounty on you' : 'duel'}.` : `The party has fallen in battle...` },
         ...scars.map(message => ({ type: TURN_TYPES.MESSAGE_DEFEAT, message })),
         { type: TURN_TYPES.BATTLE_END }
     ];

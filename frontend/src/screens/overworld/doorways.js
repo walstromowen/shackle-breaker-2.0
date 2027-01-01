@@ -21,6 +21,7 @@ export const DOORWAYS = {
     CASTLE_KEEP_DOOR: { l: -31, r: 31, top: 100, arch: 24 },
     CAVE_ENTRANCE: { l: -16, r: 17, top: 77, floor: 22, arch: 6 },
     CAVE_ENTRANCE_TALL: { l: -20, r: 20, top: 94, floor: 40, arch: 10 },
+    FOREST_CAVE_MOUTH: { l: -20, r: 20, top: 62, floor: 10, arch: 16 },
     GLASS_CRAG_MOUTH: { l: -14, r: 17, top: 46, arch: 14 },
     CATACOMBS_STAIRS: { l: -13, r: 13, top: 54, arch: 6 },
     SAND_CASTLE_GATEWAY: { l: -20, r: 20, top: 88, floor: 30, arch: 16 },

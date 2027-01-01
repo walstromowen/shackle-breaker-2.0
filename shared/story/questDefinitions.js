@@ -920,6 +920,22 @@ export const QuestDefinitions = {
             { id: "obj_kagerou_enter", type: "milestone", targetId: "sand_castle_entered", amount: 1, description: "Enter the Sand Castle in a sandstorm" }
         ],
         rewards: { exp: 700, currency: 250, items: [{ id: "healing_tonic", amount: 2 }] }
+    },
+
+    // ========================================================
+    // THE HEADHUNTERS (story/covenants.js, story/encounters/story/headhunter.js, world/headhunter.js): Ignacio Cuervo's hunt, before he offers the covenant's oath
+    // ========================================================
+    "headhunters_trial": {
+        id: "headhunters_trial",
+        name: "What the Forest Keeps",
+        turnIn: "HEADHUNTER_IGNACIO",
+        find: "nightmare_skull",   // (the beast has it on)
+        description: "Ignacio Cuervo, a bounty hunter of the Headhunters, has a fire in the Marionette Forest and an empty hook on his trophy rack. It is for the Poacher's Nightmare, the thing that has emptied these woods of birds and of poachers. Its tracks begin at his camp. Follow them, however far they go, to the cave it sleeps in, and bring him its head.",
+        objectives: [
+            { id: "obj_nightmare_trail", type: "milestone", targetIds: ["nightmare_sign_1", "nightmare_sign_2", "nightmare_sign_3"], amount: 3, description: "Follow the Nightmare's tracks" },
+            { id: "obj_kill_nightmare", type: "kill_enemy", targetId: "POACHERS_NIGHTMARE", amount: 1, description: "Kill the Poacher's Nightmare in its cave" }
+        ],
+        rewards: { exp: 900, currency: 400, items: [{ id: "healing_tonic", amount: 2 }] }
     }
 };
 
@@ -929,5 +945,5 @@ export const STORY_QUESTS = new Set([
     'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'waking_the_maulwurf', 'the_dig',
-    'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'
+    'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle', 'headhunters_trial'
 ]);

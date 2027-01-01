@@ -1002,8 +1002,8 @@ export class SceneManager {
 
         events.on('BATTLE_ENDED', (data) => {
             this.activeBattleBGM = null;
-            // a duel is for nothing: both parties are put back as they were, win or lose, and nobody falls for good
-            if (data.mp && multiplayerSocial.battleEnded(data.mp)) {
+            // a duel is for nothing: both parties are put back as they were, win or lose, and nobody falls for good (after a hunt the loser pays the bounty)
+            if (data.mp && multiplayerSocial.battleEnded(data.mp, data)) {
                 this.pendingAfterVictory = null;
                 events.emit('CHANGE_SCENE', { scene: 'overworld' });
                 return;

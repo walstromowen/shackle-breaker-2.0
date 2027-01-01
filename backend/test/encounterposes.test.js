@@ -28,7 +28,7 @@ test('every pose set is a sheet on disk, one row of 128 px cells, every pose dra
 });
 
 // shown in one picture through all their talk, by choice: the Hooded Stranger stands (his "stand" pose) whatever he says, and so does Osric
-const ONE_PICTURE = new Set(['darius_ledger', 'paludis_letter', 'hooded_stranger', 'jaeger', 'amputator_osric', 'jaeger_bridge_won', 'watchman_patrol']);   // (Jaeger's first meeting: seated or standing, for now (his poses are to be redone))
+const ONE_PICTURE = new Set(['darius_ledger', 'paludis_letter', 'hooded_stranger', 'jaeger', 'amputator_osric', 'jaeger_bridge_won', 'watchman_patrol', 'nightmare_snare', 'nightmare_poacher', 'poachers_nightmare']);   // (Jaeger's first meeting: seated or standing, for now (his poses are to be redone))
 
 test('each listed stage shows its pose, and nobody talks through a long scene in one picture', () => {
     for (const [set, encs] of Object.entries(ENCOUNTER_POSES)) for (const [id, stages] of Object.entries(encs)) for (const [stageId, pose] of Object.entries(stages)) {

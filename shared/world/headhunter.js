@@ -1,0 +1,162 @@
+/* THE HEADHUNTER'S CAMP, AND THE LONG TRAIL (story/encounters/story/headhunter.js). Ignacio Cuervo of the Headhunters has his camp in the Marionette Forest, in the first
+   clearing of it the player comes upon; from it the tracks of the Poacher's Nightmare run from clearing to clearing along the forest's paths, some hundreds of steps, to the mouth of
+   an overgrown cave.
+
+   WHERE. world.headhunterCamp is "col,row|gx,gy|gx,gy|...": where he stands, then the places of the land's plan (landPlan.js, one to an 80 x 80 square) the trail goes by, from
+   his clearing to the cave's: picked once (pickTrail; WorldManager.noticeHeadhunter), the same for everyone in the world. All the rest (trailPlan) is worked out from that and the land.
+   WHAT STANDS THERE (headhunterObjects, story objects: never written into the world's changes):
+     the camp       always: him, his fire, and his trophy rack
+     the trail      while the hunt is on (quest headhunters_trial), a leg at a time: each leg's end is a sign of the beast (SIGNS), and reading it shows the next leg. What has been
+                    read stays as it is.
+     the cave       from the last sign on, for good: FOREST_CAVE_ENTRANCE, and in the middle of it FOREST_CAVE_MOUTH (into the interior FOREST_CAVE, which there is only one of) */
+import { gameState } from '../core/gameState.js';
+import { hasWorldFlag } from '../story/worldStory.js';
+import { paludisPlan } from './paludis.js';
+
+export const HUNT = 'headhunters_trial';
+/* the three signs along the trail, in order: the flag of having read it, what is there until then, and what is left there after */
+export const SIGNS = [
+    { flag: 'nightmare_sign_1', id: 'NIGHTMARE_SNARE', after: 'NIGHTMARE_SNARE_READ' },
+    { flag: 'nightmare_sign_2', id: 'NIGHTMARE_POACHER', after: 'NIGHTMARE_POACHER_READ' },
+    { flag: 'nightmare_sign_3', id: 'NIGHTMARE_KILL', after: 'NIGHTMARE_KILL_READ' }
+];
+const LEGS = [3, 5];          // how many places the trail goes on to, at least and at most
+const PRINT_EVERY = 3;        // steps from one print to the next
+const SIGN_BACK = 13;         // a sign lies this far before the middle of the place it is at, beside the path
+const FOREST = 'MARIONETTE_FOREST';
+
+export const huntOn = () => !!(gameState.quests && gameState.quests.active && gameState.quests.active[HUNT]);
+/** is the beast still to be put down by this player? (another of this world may have done it without them: it is there for them yet) */
+export const nightmareWaits = () => huntOn() && !(((gameState.quests.active[HUNT].progress || {}).obj_kill_nightmare || 0) >= 1);
+export const signsRead = () => SIGNS.filter((s) => hasWorldFlag(s.flag)).length;
+
+const inTown = (c, r, more = 4) => { const t = paludisPlan(); return !!t && c >= t.box[0] - more && c <= t.box[2] + more && r >= t.box[1] - more && r <= t.box[3] + more; };
+const wood = (terrain, c, r) => terrain._naturalBiomeAt(Math.round(c), Math.round(r)).id === FOREST && !(terrain.ocean && terrain.ocean.river(Math.round(c), Math.round(r))) && !inTown(c, r);
+/* the way from place a to place b, two neighbouring squares, as points in order; or null */
+function way(land, a, b) {
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]], back = dx + dy < 0, [gx, gy] = back ? b : a, dir = dy ? 1 : 0;
+    const e = land.joined(gx, gy, dir) && land.edge(gx, gy, dir);
+    return e ? (back ? [...e.pts].reverse() : e.pts) : null;
+}
+/** The places the trail goes by from the place (gx, gy): [[gx, gy], ...], the first of them it; as many as there are up to LEGS[1] more, ending as far off as it can. Null with
+ *  fewer than LEGS[0]. Every step of it is in the forest. */
+export function pickTrail(terrain, gx, gy) {
+    const land = terrain.land, kept = new Map();
+    const whole = (a, b) => {
+        const key = [a, b].map(String).sort().join('|');
+        if (!kept.has(key)) { const pts = way(land, a, b); kept.set(key, !!pts && pts.every(([x, y]) => wood(terrain, x, y))); }
+        return kept.get(key);
+    };
+    const middle = (p) => { const n = land.node(...p); return [n.x, n.y]; }, from = middle([gx, gy]);
+    let best = null, far = -1;
+    const on = (path) => {
+        const at = path[path.length - 1], n = land.node(...at);
+        if (path.length > LEGS[0] && n.kind === 'MIRE') { const d = (path.length - 1) * 1000 + Math.hypot(n.x - from[0], n.y - from[1]); if (d > far) { far = d; best = path; } }
+        if (path.length > LEGS[1]) return;
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+            const to = [at[0] + dx, at[1] + dy];
+            if (path.some((p) => p[0] === to[0] && p[1] === to[1]) || !whole(at, to) || !wood(terrain, ...middle(to))) continue;
+            on([...path, to]);
+        }
+    };
+    on([[gx, gy]]);
+    return best;
+}
+/* level, dry ground with no path over it? */
+const firm = (terrain, c, r) => { const l = terrain.land; return l.levelAt(c, r) >= 1 && l.levelAt(c, r) <= 2 && !l.bogAt(c, r) && wood(terrain, c, r); };
+/** Open ground `w` by `h` cells about the middle (x, y) of a place, off its paths: [col, row] of its bottom left cell, the nearest there is; or null. */
+export function plot(terrain, x, y, w, h, reach = 13) {
+    const spots = [];
+    for (let dr = -reach; dr <= reach; dr++) for (let dc = -reach; dc <= reach; dc++) spots.push([x + dc, y + dr, Math.hypot(dc + w / 2, dr - h / 2)]);
+    spots.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+    const fits = ([c, r]) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!firm(terrain, c + i, r - j) || terrain.land.onPath(c + i, r - j)) return false; return true; };
+    const at = spots.find(fits);
+    return at ? [at[0], at[1]] : null;
+}
+const facing = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : dy > 0 ? 'DOWN' : 'UP');
+
+export const CAMP_PLOT = [6, 5];      // his camp's ground: the rack at the back, he before it, his fire beside him
+export const CAVE_PLOT = [7, 6];      // the cave's: the mouth is 5 wide, the row before it open
+let kept = { key: null, plan: null };
+/** { npc: [col, row], camp: [x0, y0, x1, y1], legs: [[[col, row, facing], ...] x 4], signs: [[col, row] x 3], cave: [col, row] (its mouth's anchor), door: [col, row], clear: [cells kept open] },
+ *  or null before there is one. */
+export function trailPlan(terrain) {
+    const spec = gameState.world && gameState.world.headhunterCamp;
+    if (!spec || !terrain || !terrain.land) return null;
+    const key = `${gameState.seed}|${spec}`;
+    if (kept.key === key && kept.terrain === terrain) return kept.plan;
+    const [npc, ...places] = String(spec).split('|').map((s) => s.split(',').map(Number)), land = terrain.land;
+    const plan = { npc, camp: [npc[0] - 2, npc[1] - 2, npc[0] + 3, npc[1] + 2], legs: [[], [], [], []], signs: [], cave: null, door: null, clear: [] };
+    kept = { key, terrain, plan };
+    // the whole way, a step at a time
+    const steps = [];
+    for (let i = 1; i < places.length; i++) {
+        const pts = way(land, places[i - 1], places[i]) || [];
+        for (let k = 1; k < pts.length; k++) {
+            const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
+            for (let j = 0; j < n; j++) steps.push([Math.round(x0 + (x1 - x0) * j / n), Math.round(y0 + (y1 - y0) * j / n)]);
+        }
+    }
+    // the cave, in the last clearing, and the last steps up to its mouth
+    const last = land.node(...places[places.length - 1]), at = plot(terrain, Math.round(last.x), Math.round(last.y), ...CAVE_PLOT) || [Math.round(last.x) - 3, Math.round(last.y) - 4];
+    plan.cave = [at[0] + 1, at[1] - 1]; plan.door = [plan.cave[0] + 2, plan.cave[1]];
+    const end = [plan.door[0], plan.door[1] + 1], near = steps.reduce((b, p, i) => { const d = Math.hypot(p[0] - end[0], p[1] - end[1]); return d < b[0] ? [d, i] : b; }, [Infinity, 0])[1];
+    steps.length = near + 1;
+    const walk = (to) => { let [c, r] = steps[steps.length - 1] || to; while (c !== to[0] || r !== to[1]) { if (Math.abs(to[0] - c) >= Math.abs(to[1] - r)) c += Math.sign(to[0] - c); else r += Math.sign(to[1] - r); steps.push([c, r]); plan.clear.push([c, r], [c + 1, r], [c, r + 1]); } };
+    walk([end[0], end[1] + 1]); walk(end);
+    // where the signs are: the trail in four, each a little short of a clearing, beside the path
+    const total = steps.length, cuts = [0];
+    for (let n = 1; n <= 3; n++) {
+        const k = Math.round((places.length - 1) * n / 4) || 1, mid = land.node(...places[Math.min(k, places.length - 2)]);
+        let i = steps.reduce((b, p, j) => { const d = Math.hypot(p[0] - mid.x, p[1] - mid.y); return d < b[0] ? [d, j] : b; }, [Infinity, 0])[1] - SIGN_BACK;
+        if (i <= cuts[n - 1] + 30) i = Math.round(total * n / 4);
+        let spot = null;
+        for (let far = 0; far < 24 && !spot; far++) for (const j of [i + far, i - far]) {
+            const p = steps[j];
+            if (spot || !p || j <= cuts[n - 1] + 12) continue;
+            for (const [dx, dy] of [[0, -2], [2, 0], [-2, 0], [0, 2], [0, -3], [3, 0], [-3, 0], [0, 3]]) {
+                const c = p[0] + dx, r = p[1] + dy;
+                if (!spot && firm(terrain, c, r) && !land.onPath(c, r) && !steps.some((q) => q[0] === c && q[1] === r)) { spot = [c, r]; i = j; }
+            }
+        }
+        plan.signs.push(spot || steps[i]);
+        cuts.push(i);
+    }
+    cuts.push(total);
+    for (let n = 0; n < 4; n++) for (let i = cuts[n] + (n ? 2 : 4); i < cuts[n + 1]; i += PRINT_EVERY) {
+        const [c, r] = steps[i], b = steps[Math.min(i + 4, total - 1)], a = steps[Math.max(0, Math.min(i, total - 5))];
+        if (terrain.land.levelAt(c, r) >= 1 && !(c >= plan.camp[0] && c <= plan.camp[2] && r >= plan.camp[1] && r <= plan.camp[3])) plan.legs[n].push([c, r, total - i < 5 ? 'UP' : facing(b[0] - a[0], b[1] - a[1])]);   // (the last of them go in)
+    }
+    return plan;
+}
+/** does the trail, or anything along it, come into this box? (the town of Vicus Paludis, founded later, keeps clear of it: WorldManager._paludisSite) */
+export function trailIn(terrain, x0, y0, x1, y1) {
+    const p = trailPlan(terrain);
+    return !!p && [p.npc, p.cave, ...p.signs, ...p.legs.flat()].some(([c, r]) => c >= x0 && c <= x1 && r >= y0 && r <= y1);
+}
+/* what stands along it now, for this player */
+const box = (out, x0, y0, x1, y1) => { for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) out.set(`${c},${r}`, null); };
+export function headhunterObjects(out, terrain) {
+    const p = trailPlan(terrain);
+    if (!p) return;
+    const set = ([c, r], id) => out.set(`${c},${r}`, id), read = signsRead(), on = huntOn(), [c, r] = p.npc;
+    box(out, ...p.camp);
+    set([c - 1, r - 2], 'TROPHY_RACK'); set([c + 2, r], 'CAMPFIRE');
+    set(p.npc, hasWorldFlag('headhunter_met') ? 'HEADHUNTER_NPC' : 'HEADHUNTER_NPC_WAITING');
+    if (on) for (let n = 0; n <= Math.min(read, 3); n++) for (const [x, y, dir] of p.legs[n]) set([x, y], `NIGHTMARE_TRACKS_${dir}`);
+    p.signs.forEach((at, n) => {
+        if (n >= read && !(on && n === read)) return;
+        box(out, at[0] - 1, at[1] - 1, at[0] + 1, at[1] + 1);
+        set(at, n >= read ? SIGNS[n].id : SIGNS[n].id === 'NIGHTMARE_POACHER' && hasWorldFlag('nightmare_poacher_saved') ? null : SIGNS[n].after);
+    });
+    if (read < 3) return;
+    for (const at of p.clear) if (!out.get(`${at[0]},${at[1]}`)) set(at, null);
+    box(out, p.cave[0] - 1, p.cave[1] - 4, p.cave[0] + 5, p.cave[1] + 1);
+    set(p.cave, 'FOREST_CAVE_ENTRANCE'); set(p.door, 'FOREST_CAVE_MOUTH');
+    if (on) for (const [x, y, dir] of p.legs[3].slice(-2)) if (y > p.cave[1]) set([x, y], `NIGHTMARE_TRACKS_${dir}`);
+}
+/** where the hunt goes next: the sign not read yet, then the cave's mouth ([col, row]); or null */
+export function huntGoes(terrain) {
+    const p = trailPlan(terrain), read = signsRead();
+    return !p ? null : read < 3 ? p.signs[read] : p.door;
+}

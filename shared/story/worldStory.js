@@ -35,6 +35,9 @@ export const WORLD_FLAGS = new Set([
     'weeping_woman_looked', 'weeping_woman_listened', 'weeping_woman_asked', 'weeping_woman_seen', 'weeping_woman_heard',   // what has been tried with her, and what it told
     'weeping_woman_turned', 'weeping_woman_done',   // the madwoman near where a new game begins has shown what she is; is dead (story/encounters/weepingWoman.js)
     'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)
+    'headhunter_met', 'nightmare_sign_1', 'nightmare_sign_2', 'nightmare_sign_3', 'nightmare_slain',   // Ignacio Cuervo met; the signs along the Nightmare's trail; it is dead (story/encounters/story/headhunter.js)
+    'nightmare_told', 'nightmare_poacher_saved',   // ... the last of the poachers has told how it hunts; has been sent home alive
+    'headhunter_bait', 'headhunter_bait_named',   // ... a dying poacher has told what Ignacio uses for bait; he has been told that it is known
     'kagerou_met'                        // Kagerou met, by his great bones in the desert (story/encounters/story/kagerou.js)
 ]);
 

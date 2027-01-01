@@ -370,6 +370,7 @@ export const SaveManager = {
                 strangerAltarCave: world.strangerAltarCave || null,     // (old saves: the cave with the altar he used to send you to)
                 paludis: world.paludis || null,                         // the middle of Vicus Paludis, "col,row" (WorldManager.claimPaludis)
                 kagerouBones: world.kagerouBones || null,               // Kagerou's seat before his great bones in the desert, "col,row" (WorldManager)
+                headhunterCamp: world.headhunterCamp || null,           // the headhunter's camp in the Marionette Forest, and the trail from it (world/headhunter.js)
                 codeyCave: world.codeyCave || null,                     // the sand cave Codey's tracks lead to, its mouth's anchor (WorldManager.noticeCodeyTracks)
                 mentorasCamp: world.mentorasCamp || null,               // act 3: Mentoras's camp, its tent door "col,row" (WorldManager.noticeMentorasCamp)
                 outpostHatch: world.outpostHatch || null,               // act III: the hatch into the halls in that outpost's yard (WorldManager.noticeCampOutpost)
@@ -518,6 +519,7 @@ export const SaveManager = {
             strangerAltarCave: data.world.strangerAltarCave || null,
             paludis: data.world.paludis || null,
             kagerouBones: data.world.kagerouBones || null,
+            headhunterCamp: data.world.headhunterCamp || null,
             codeyCave: data.world.codeyCave || null,
             mentorasCamp: data.world.mentorasCamp || null,
             outpostHatch: data.world.outpostHatch || null,
