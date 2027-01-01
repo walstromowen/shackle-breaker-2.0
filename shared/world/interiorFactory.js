@@ -31,7 +31,7 @@ const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CR
      amputatorQuarry       where Surgeon Garrick is, picked when Osric's quest starts ("col,row", WorldManager.pickAmputatorQuarry)
      neighborHouse1, neighborHouse2   the houses of the other two neighbours ("Our Neighbors"): interior ids of the two houses nearest the workshop that are not
                            the shopkeeper's (WorldManager.noticeNeighbors); who is in them: neighborsIn
-     weepingWoman          the madwoman near where the game begins, picked as the player first stands on the map with her quest ("col,row", WorldManager.noticeWeepingWoman)
+     weepingWoman          the madwoman near where the game begins, picked as the player first stands on the map of a new game ("col,row", WorldManager.noticeWeepingWoman)
      strangerGrave         the old gravestone the Stranger buried his stone under, picked once his quest is given ("col,row", WorldManager.noticeStrangerGrave)
      strangerAltarCave     the plains cave with the altar over the catacombs: the first one the player walks into from Sparks of the Mad on, an interior id, its mouth's
                            anchor cell "col_row" (altarCave, below; in an old save, the cave whose altar Darius used to kneel at)

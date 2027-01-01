@@ -18,6 +18,7 @@ let initialised = false;
    straight to the magic addicts. */
 const RETIRED_QUESTS = { shackled2: 'shackled3', shackled4: 'shackled7', shackled5: 'shackled7', shackled6: 'shackled7', codey2: 'codey3',   // codey2, the old road and its crusaders: cut, the search goes straight on to the miragewrights
     the_wrong_side: null, no_one_raises_a_voice: null, the_ones_who_stayed: null, hands_on_the_glass: null,   // the first act IV, in Namuh: taken out, to be written anew
+    weeping_woman: null,   // "Someone Weeping": nobody is sent to the madwoman near the beginning, she is simply there (encounters/weepingWoman.js)
     act2_red_moon: null };   // "A Dark Truth" (five skeletons after Darius): cut, the line goes straight on to the hooded man in the sands (shackled_sands)
 
 export function retireQuests(state) {

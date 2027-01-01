@@ -8,7 +8,7 @@ import { PHASE, TURN_TYPES } from '../../../../shared/battle/battleConstants.js'
 import { createBattleState, applyRoundEndRecovery, reapplyWeather, commitBattleResults, registerStatusApplication, noEscapeMessage, stripNonBattleAbilities } from '../../../../shared/battle/battleState.js';
 import { CombatantModel } from '../../../../shared/battle/combatantModel.js';
 import { serializeEntity, hydrateEntity } from '../../engine/saveManager.js';
-import { queueOpeningSequence, queueSwap, queueVictory, queueDefeat, sortTurnQueue } from '../../../../shared/battle/battleQueue.js';
+import { queueOpeningSequence, queueSwap, queueVictory, queueDefeat, queueSlaughter, sortTurnQueue } from '../../../../shared/battle/battleQueue.js';
 import { queueEnemyActions } from '../../../../shared/battle/enemyAI.js';
 import { InventorySystem } from '../../../../shared/items/inventorySystem.js';
 import { QuestSystem } from '../../../../shared/story/questSystem.js';
@@ -18,6 +18,7 @@ import { REWARDS_MIN_SECONDS, REWARDS_SHARED_SECONDS } from '../../ui/rewardsBar
 import { seedRandom, unseedRandom, withoutSeed, getRandomState, setRandomState } from '../../../../shared/core/random.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { multiplayer } from '../../engine/multiplayerClient.js';
+import { cheating } from '../../../../shared/core/devFlags.js';
 
 /* A shared multiplayer fight (a duel, or a party of several players): every player's browser plays the same battle from the same seed
    (shared/core/random.js). Each player picks for their own characters only; the others' picks arrive as messages (MP_BATTLE_DECISION),
@@ -80,6 +81,13 @@ export class BattleController extends BaseController {
         // let into a fight in progress (multiplayerSocial bt_join): it stands as the leader's screen had it at the start of this round
         if (context.mp && context.mp.resume) { this._resumeFrom(context.mp.resume); this.timer = 0; return; }
 
+        // /autowin (the dev console): nobody steps in but the party, and the fight is won
+        if (!context.mp && cheating('autowin')) {
+            for (const c of this.state.activeParty) if (c) c.hasEnteredBattle = true;
+            this._slaughter();
+            return;
+        }
+
         const preBattleActionsQueued = queueOpeningSequence(this.state);
 
         if (preBattleActionsQueued) {
@@ -92,6 +100,26 @@ export class BattleController extends BaseController {
         }
 
         this.timer = 0;
+    }
+
+    // ================================================================ THE DEV CONSOLE'S COMMANDS (shared/core/devCommands.js, host.battle)
+    /** The fight under way, for the console: { shared, killAll() }; null when there is none, or it is already decided. */
+    devBattle() {
+        const s = this.state;
+        if (!s || !s.active || s.isPausedForUI || s.rewards || s.fled || [PHASE.VICTORY, PHASE.DEFEAT].includes(s.phase)) return null;
+        return { shared: !!s.mp, killAll: () => this._slaughter() };
+    }
+
+    /** Every enemy falls, whatever the round was doing, and the fight goes on to its victory. How many fell. */
+    _slaughter() {
+        const fell = queueSlaughter(this.state);
+        this._myPicks = [];
+        this._preBattleResolving = false;
+        this.state.selectedAction = null;
+        this.state.message = '';
+        this.state.phase = PHASE.RESOLVE;
+        this.turnManager.processNextTurnInQueue();
+        return fell;
     }
 
     // The keyboard cursor, as a hitbox id: the highlighted ability while choosing an action, the aimed target while choosing a target.

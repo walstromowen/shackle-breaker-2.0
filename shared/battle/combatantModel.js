@@ -8,6 +8,7 @@ import { enchantedSkill, withEnchantedSkill } from '../items/enchantments.js';
 import { StatusEffectFactory } from '../abilities/statusEffectFactory.js';
 import { TraitFactory } from '../abilities/traitFactory.js';
 import { events } from '../core/eventBus.js';
+import { cheating } from '../core/devFlags.js';
 
 export class CombatantModel {
     constructor(entity, teamAllegiance) {
@@ -141,6 +142,7 @@ export class CombatantModel {
     }
 
     modifyResource(resource, amount) {
+        if (resource === 'hp' && amount < 0 && this.team === 'party' && !this.netId && cheating('god')) return 0;   // (/god; never in a fight shared with other players)
         const actualDifference = this.originalEntity.modifyResource(resource, amount);
         
         if (actualDifference !== 0) {

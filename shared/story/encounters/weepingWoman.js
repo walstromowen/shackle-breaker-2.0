@@ -1,12 +1,12 @@
-// "Someone Weeping" (quest weeping_woman, given with the first of the story): the madwoman near where a new game begins (WorldManager.noticeWeepingWoman; map objects
-// WEEPING_WOMAN_NPC, WEEPING_WOMAN_DEAD). She kneels with her face in her hands and weeps, and everything about it, the quest in the journal too, says that she needs
+// "Someone Weeping": the madwoman near where a new game begins (WorldManager.noticeWeepingWoman; map objects
+// WEEPING_WOMAN_NPC, WEEPING_WOMAN_DEAD). No quest leads to her: she is simply there, in sight. She kneels with her face in her hands and weeps, and everything says that she needs
 // help. She is a trap: whoever gives her a hand up does not get it back, and has her knife in them.
 //   [INT] looking first      the tracks: many come to her, none leave. Then it is the player who strikes first
 //   [ATN] listening          the voice in her shackles, and for one breath the woman under it. Then she fights her own arm as well
 //   [INT] asking who for     she does not remember which
 // A roll that fails says nothing of the kind: only that she is alone and weeping. Each can be tried once, for good: what has been tried, and what it told, is the
 // world's (story/worldStory.js), so walking away and coming back gives no second try, and takes nothing away. Nobody has to go near her, and she stays until somebody has.
-// Whoever runs from the fight finds her on her knees again, weeping. Beaten (weeping_woman_won), that ends the quest.
+// Whoever runs from the fight finds her on her knees again, weeping. Beaten (weeping_woman_won), she is dead for good.
 import { act, backAway, end, go, grant, next, off, on, toStage, END } from './stageKit.js';
 
 const TITLE = 'Someone Weeping', SHEET = 'encounter_weeping_woman', SHACKLES = '45, 85, 115';   // their light

@@ -205,7 +205,7 @@ export const DIFFICULTY_LEVELS = {
     NIGHTMARE: 'nightmare'
 };
 
-// DEV_CONSOLE: the developer console, a command line that opens with "/" in the overworld (frontend/src/ui/devConsole.js; the commands are in
+// DEV_CONSOLE: the developer console, a command line that opens with "/" in the overworld and in a battle (frontend/src/ui/devConsole.js; the commands are in
 // core/devCommands.js). It can hand out items, XP, party members and story milestones. A game can only use it if its player turned Cheats on when creating it
 // (the character creator's Cheats row, saved with the game); ENABLED is the master switch: set it to false and there is no console and no Cheats row.
 export const DEV_CONSOLE = {

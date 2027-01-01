@@ -7,6 +7,7 @@ import { events } from '../core/eventBus.js';
 import { AbilityFactory } from '../abilities/abilityFactory.js';
 import { BattleRewardSystem } from './battleRewardSystem.js';
 import { TURN_TYPES } from './battleConstants.js';
+import { registerDeath } from './battleState.js';
 import { StatusEffectFactory } from '../abilities/statusEffectFactory.js';
 
 const ENTER_BATTLE = (actor) => ({
@@ -273,6 +274,21 @@ export function queueDeath(state, combatant) {
         type: TURN_TYPES.MESSAGE_STATUS,
         message: `${combatant.name} has been slain!`
     });
+}
+
+/* Every enemy falls at once, those still waiting to step in too (the dev console's /kill and /autowin). Each death counts as the party leader's: the quests, the spoils and
+   the traits are those of the fight won by hand. Nothing else they would do as they die happens, and the round's turns are dropped: what is left to play is their falling. */
+export function queueSlaughter(state) {
+    const standing = state.enemyRoster.filter(e => e && !e.isDead());
+    const killer = state.partyRoster.find(p => p && !p.isAlly && !p.isDead()) || null;
+    standing.forEach(e => { e.originalEntity.hp = 0; });
+    for (const e of standing) {
+        registerDeath(state, killer, e);
+        queueDeath(state, e);
+    }
+    state.turnQueue = standing.filter(e => state.activeEnemies.includes(e) && e.hasEnteredBattle)
+        .map(e => ({ type: TURN_TYPES.ANIMATION, actor: e, animationId: 'faint', soundId: e.deathSound, duration: 0.45 }));
+    return standing.length;
 }
 
 /* The party takes a new member into a slot. `isForced` = the slot's owner just died (the newcomer steps in right away); otherwise it is a

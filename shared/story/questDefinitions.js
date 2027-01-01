@@ -18,16 +18,6 @@ export const QuestDefinitions = {
     },
     // The first meeting's gift (hoodedStranger.js meet_5): iron, leather or cloth, of the player's choosing, to use as they see fit; make anything
     // at his stations (craft '*': questSystem.js), and show him (handed in as he greets you, offer_shackled1).
-    "weeping_woman": {
-        id: "weeping_woman",
-        name: "Someone Weeping",
-        autoComplete: true,
-        description: "Someone is weeping, not far from where you woke. It sounds like a woman, and it does not stop. She may need help.",   // (it knows no better than the player)
-        objectives: [
-            { id: "obj_weeping_woman", type: "milestone", targetId: "weeping_woman_done", description: "Find whoever is weeping" }
-        ],
-        rewards: { exp: 40 }
-    },
     "stranger_garb_iron": {
         id: "stranger_garb_iron",
         name: "Something Useful",
@@ -936,7 +926,7 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'weeping_woman', 'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'shackled_sands', 'mentoras_camp',
+    'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'waking_the_maulwurf', 'the_dig',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'

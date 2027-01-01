@@ -5,7 +5,7 @@ import { MinimapRenderer } from '../../ui/minimapRenderer.js';
 import { drawQuestDiamond, drawQuestWords } from '../../ui/questDiamond.js';
 import { WorldStatusPlaque, plaqueRect } from './worldStatusPlaque.js';
 import { gameState } from '../../../../shared/core/gameState.js';
-import { DEV_FLAGS } from '../../../../shared/core/devCommands.js';
+import { DEV_FLAGS } from '../../../../shared/core/devFlags.js';
 import { PARTY_PULL_RADIUS } from '../../../../shared/core/multiplayerParty.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { drawToasts } from '../../ui/toasts.js';

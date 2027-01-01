@@ -712,11 +712,11 @@ export class WorldManager {
         const D = [[0, 1, 'UP'], [0, -1, 'DOWN'], [1, 0, 'LEFT'], [-1, 0, 'RIGHT']];
         return D.some(([dc, dr, dir]) => this.canMove(c + dc, r + dr, c, r, dir));
     }
-    /** Where the madwoman kneels (world.weepingWoman, the world's, picked once, as a player with her quest, weeping_woman, first stands on the map: the start of a new game):
-     *  a short walk from there, at the edge of what is seen, in the open: level grass, no road or yard, nothing solid all round and no tree before her so that she can be walked
-     *  about, and nobody else near her to be met first. The nearest to 10 steps; with no such spot within 16, further out. [col, row], or null. */
+    /** Where the madwoman kneels (world.weepingWoman, the world's, picked once, as a player on the first step of the story, shackled_stranger, first stands on the map: the start of
+     *  a new game). No quest leads to her and nothing marks her, so she is close by and in sight from there, in the open: level grass, no road or yard, nothing solid all round and no tree before her so that she can be walked
+     *  about, and nobody else near her to be met first. The nearest to 7 steps; with no such spot in sight, further out. [col, row], or null. */
     noticeWeepingWoman() {
-        const w = gameState.world, q = gameState.quests && gameState.quests.active && gameState.quests.active.weeping_woman, p = gameState.player;
+        const w = gameState.world, q = gameState.quests && gameState.quests.active && gameState.quests.active.shackled_stranger, p = gameState.player;
         if (w.isInterior || w.weepingWoman || !q || !p) return null;
         for (let r = -32; r <= 32; r += 16) for (let c = -32; c <= 32; c += 16) this.ensureChunkLoaded(p.col + c, p.row + r);
         const D = [[0, -1, 'UP'], [0, 1, 'DOWN'], [-1, 0, 'LEFT'], [1, 0, 'RIGHT']], seen = new Map([[`${p.col},${p.row}`, 0]]), todo = [[p.col, p.row]], REACH = 28;
@@ -727,7 +727,7 @@ export class WorldManager {
         }
         const others = [...this.objects.values()].filter((o) => o && o.interaction && (o.interaction.type === 'ENCOUNTER' || o._home));
         const tall = [...this.objects.values()].filter((o) => o && (o.h || 1) >= 3);   // (a tree, a house: whoever is behind one is not seen)
-        const open = (c, r) => {
+        const open = (c, r, near = 9, hides = 1) => {   // `near`, how far off anybody else is; `hides`, how wide of a tree in front of her she keeps
             const high = this.getElevation(c, r);
             if (this.getObjectAt(c, r) || (w.changes || {})[`${c},${r}`] !== undefined || this._storyObjectAt(c, r)) return false;
             for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
@@ -735,10 +735,12 @@ export class WorldManager {
                 if (!seen.has(`${x},${y}`) || this.getElevation(x, y) !== high || !this.isTileFree(x, y)) return false;
             }
             const biome = this.getBiomeAt(c, r);
-            return !!biome && biome.id === 'PLAINS' && !tall.some((o) => o.row > r && o.row - r <= o.h + 1 && c >= o.col - 2 && c <= o.col + (o.w || 1) + 1) && !others.some((o) => Math.hypot(o.col - c, o.row - r) < 9);
+            return !!biome && biome.id === 'PLAINS' && !tall.some((o) => o.row > r && o.row - r <= o.h + hides && c >= o.col - 1 - hides && c <= o.col + (o.w || 1) + hides) && !others.some((o) => Math.hypot(o.col - c, o.row - r) < near);
         };
-        const spots = todo.filter(([c, r]) => Math.hypot(c - p.col, r - p.row) >= 7).map(([c, r]) => [c, r, Math.abs(seen.get(`${c},${r}`) - 10)]).sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
-        const good = spots.filter(([c, r]) => open(c, r)), at = good.find(([c, r]) => !this.getObjectAt(c, r - 1)) || good[0];   // (best with nothing lying behind her head)
+        const inSight = (c, r) => Math.abs(c - p.col) <= 10 && r - p.row >= -5 && r - p.row <= 4;   // (well inside the screen, and not under the hotbar)
+        const spots = todo.filter(([c, r]) => Math.hypot(c - p.col, r - p.row) >= 5).map(([c, r]) => [c, r, Math.abs(seen.get(`${c},${r}`) - 7) + (inSight(c, r) ? 0 : 100)]).sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+        // in sight, in the open; in sight, if only just; only just out of it; and otherwise wherever the first open ground is
+        const close = spots.filter(([c, r]) => inSight(c, r)), good = [close.filter(([c, r]) => open(c, r)), close.filter(([c, r]) => open(c, r, 4, 0)), spots.filter(([c, r]) => Math.hypot(c - p.col, r - p.row) < 12 && open(c, r, 4, 0)), spots.filter(([c, r]) => open(c, r))].find((l) => l.length) || [], at = good.find(([c, r]) => !this.getObjectAt(c, r - 1)) || good[0];   // (best with nothing lying behind her head)
         if (!at) return null;
         InteriorFactory.claimHome('weepingWoman', `${at[0]},${at[1]}`);
         this.refreshStoryObjects();

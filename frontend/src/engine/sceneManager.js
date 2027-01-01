@@ -212,6 +212,7 @@ export class SceneManager {
                 battleSetup: () => this.overworldController.devBattleSetup(),
                 teleport: (target) => this._devTeleport(target),
                 questTargets: () => this.overworldController.getQuestTargets(),
+                battle: () => (this.currentScene === 'battle' ? this.battleController.devBattle() : null),
             },
             onOpen: () => this.input.reset(),
             onClose: () => this.input.reset(),
@@ -437,7 +438,7 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager) respawnPatrols(this.worldManager);
         // a patrol held still for its encounter walks its round again (WorldManager.holdWanderer)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.releaseWanderers) this.worldManager.releaseWanderers();
-        // the madwoman near where a new game begins (weeping_woman): picked as the player first stands there
+        // the madwoman near where a new game begins (encounter weeping_woman): picked as the player first stands there
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeWeepingWoman) this.worldManager.noticeWeepingWoman();
         // the Stranger's grave (his quest shackled7): picked and pinned on the map the first time the player is back outside with it
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeStrangerGrave) this.worldManager.noticeStrangerGrave();
@@ -1096,10 +1097,11 @@ export class SceneManager {
         }
 
         // "/" opens the developer console (in a game with cheats on, or as the chat in a multiplayer world) and T opens the chat, in the overworld when
-        // nothing else has the screen (a scene is not loading, no menu is up)
-        const consoleFree = this.devConsole && !this.devConsole.isOpen && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey
-            && this.currentScene === 'overworld' && !this.overworldController.isLocked && !this.transitionRenderer.isActive && !multiplayerSocial.prompt;
-        if (consoleFree && (gameState.cheats === true || multiplayerSession.active) && e.code === 'Slash' && this.devConsole) {
+        // nothing else has the screen (a scene is not loading, no menu is up). With cheats on, "/" opens it in a battle too (/kill and the like)
+        const keyFree = this.devConsole && !this.devConsole.isOpen && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !this.transitionRenderer.isActive && !multiplayerSocial.prompt;
+        const consoleFree = keyFree && this.currentScene === 'overworld' && !this.overworldController.isLocked;
+        const inBattle = keyFree && gameState.cheats === true && this.currentScene === 'battle' && !!this.battleController.devBattle();
+        if ((inBattle || (consoleFree && (gameState.cheats === true || multiplayerSession.active))) && e.code === 'Slash' && this.devConsole) {
             e.preventDefault();
             this.devConsole.open('/');
             return;

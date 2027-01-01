@@ -14,9 +14,12 @@
 // (use ok / info / fail) and may add `closeConsole: true`. `host` is whatever the screen offers (all optional, so tests run without it):
 //   host.lockWorld()      stops the overworld taking input while a scene it started is loading
 //   host.battleSetup()    { background, weather } for a battle started from where the player stands
+//   host.battle()         the fight under way, or null (BattleController.devBattle): { shared, killAll() }
 //   host.teleport(to)     { ok, message }      host.questTargets()   where the quests under way lead (world/questMarkers.js)
-// In the game only the console runs them (the overworld reads DEV_FLAGS).
+// The console opens in a battle too. There only the commands marked `inBattle` run, and those marked `needsBattle` run nowhere else.
+// In the game only the console runs them. What they switch on is in devFlags.js.
 import { gameState } from './gameState.js';
+import { DEV_FLAGS } from './devFlags.js';
 import { PARTY_PULL_RADIUS } from './multiplayerParty.js';
 import { events } from './eventBus.js';
 import { InventorySystem } from '../items/inventorySystem.js';
@@ -205,16 +208,50 @@ const clockText = (t) => `${String(Math.floor(t / 60) % 24).padStart(2, '0')}:${
 const ATTRIBUTES = ['vigor', 'strength', 'dexterity', 'intelligence', 'attunement'];
 const REVEAL = { usual: 150, most: 600 };   // tiles
 
-/* Things the dev console turns on for the screens to draw (read by the overworld's UI renderer). */
-export const DEV_FLAGS = { showPullRadius: false };
-
 /** What /help lists together, in its order. */
-export const GROUPS = { items: 'Items', party: 'Party', story: 'Story', world: 'World', console: 'Console' };
+export const GROUPS = { battle: 'Battle', items: 'Items', party: 'Party', story: 'Story', world: 'World', console: 'Console' };
+
+/* /autowin and /god: on, off, or the other way from how it is */
+const SWITCH = ['on', 'off'];
+const switchFlag = (flag, word, on, off, usage) => {
+    if (word !== undefined && !SWITCH.includes(norm(word))) return [fail(`Usage: ${usage}`)];
+    DEV_FLAGS[flag] = word === undefined ? !DEV_FLAGS[flag] : norm(word) === 'on';
+    return [ok(DEV_FLAGS[flag] ? on : off)];
+};
 
 const COMMANDS = {
+    /* ---- battle ---- */
+    kill: {
+        group: 'battle', inBattle: true, needsBattle: true,
+        usage: '/kill',
+        summary: 'Every enemy in this battle falls, those still waiting to step in too. You win it as if you had fought it: XP, loot, quests and the story go on.',
+        run(args, host) {
+            const fight = host.battle();
+            if (fight.shared) return [fail('Not in a battle shared with other players.')];
+            const fell = fight.killAll();
+            return { lines: [ok(`${fell} ${fell === 1 ? 'enemy falls' : 'enemies fall'}.`)], closeConsole: true };
+        },
+    },
+
+    autowin: {
+        group: 'battle', inBattle: true,
+        usage: '/autowin [on|off]',
+        summary: 'Win every battle the moment it begins, until you turn it off or reload the page.',
+        run: (args) => switchFlag('autowin', args[0], 'From now on every battle is won as it begins. /autowin off ends it. (Not in battles shared with other players.)', 'Battles are fought again.', COMMANDS.autowin.usage),
+        complete: (i, typed) => (i === 0 ? starting(SWITCH, typed) : []),
+    },
+
+    god: {
+        group: 'battle', inBattle: true,
+        usage: '/god [on|off]',
+        summary: 'The party loses no health in battle, until you turn it off or reload the page.',
+        run: (args) => switchFlag('god', args[0], 'The party loses no health in battle. /god off ends it. (Not in battles shared with other players.)', 'The party can be hurt again.', COMMANDS.god.usage),
+        complete: (i, typed) => (i === 0 ? starting(SWITCH, typed) : []),
+    },
+
     /* ---- items ---- */
     additem: {
-        group: 'items',
+        group: 'items', inBattle: true,
         usage: '/additem <itemId> [quantity] [level=N] [enchant=id] [temper=id]',
         summary: 'Put an item in the bag. A weapon can come with a level, an enchantment and a temper (random rolls one), armor with a level: /additem shortsword level=3 enchant=searing temper=keen',
         run(args) {
@@ -273,7 +310,7 @@ const COMMANDS = {
     },
 
     gold: {
-        group: 'items',
+        group: 'items', inBattle: true,
         usage: '/gold <amount>',
         summary: 'Add (or with a minus, take away) currency.',
         run(args) {
@@ -457,13 +494,14 @@ const COMMANDS = {
     },
 
     heal: {
-        group: 'party',
+        group: 'party', inBattle: true,
         usage: '/heal [member|all]',
         summary: 'Fill health, stamina and insight. (A shackled member stays down until a meteorite frees them.)',
-        run(args) {
-            const picked = pickMembers(args[0] === undefined ? 'all' : args[0]);
+        run(args, host = {}) {
+            const picked = pickMembers(args[0] === undefined ? 'all' : args[0]), fighting = !!(host.battle && host.battle());
             if (picked.error) return [fail(picked.error)];
             return picked.list.map(m => {
+                if (fighting && m.hp <= 0) return info(`${m.name} has fallen and stays down until the battle is over.`);
                 m.hp = m.maxHp;
                 m.stamina = m.maxStamina;
                 m.insight = m.maxInsight;
@@ -474,7 +512,7 @@ const COMMANDS = {
     },
 
     status: {
-        group: 'party',
+        group: 'party', inBattle: true,
         usage: '/status <statusId> [member|all] [level=N] [turns=N]  |  /status clear [member|all]',
         summary: 'Put a status on someone (poison, bleed, burn...), or take them all off.',
         run(args) {
@@ -758,7 +796,7 @@ const COMMANDS = {
     },
 
     seed: {
-        group: 'world',
+        group: 'world', inBattle: true,
         free: true,   // changes nothing: allowed in a game made without Cheats too
         usage: '/seed',
         summary: 'Show the world seed (the one to type into World Seed in the character creator to get this world again).',
@@ -785,7 +823,7 @@ const COMMANDS = {
 
     /* ---- console ---- */
     list: {
-        group: 'console',
+        group: 'console', inBattle: true,
         usage: `/list <${Object.keys(LISTABLE).join('|')}> [filter]`,
         summary: 'Show the ids you can use (only those containing the filter).',
         run(args) {
@@ -801,7 +839,7 @@ const COMMANDS = {
     },
 
     help: {
-        group: 'console',
+        group: 'console', inBattle: true,
         usage: '/help [command]',
         summary: 'List the commands, or explain one.',
         run(args) {
@@ -839,6 +877,9 @@ export const DevCommands = {
         const name = norm(words[0]);
         const command = COMMANDS[name];
         if (!command) return { lines: [fail(`Unknown command "${name}". Type /help for the list.`)], closeConsole: false };
+        const fighting = !!(host.battle && host.battle());
+        if (fighting && !command.inBattle) return { lines: [fail(`/${name} does not work in a battle. These do: ${Object.keys(COMMANDS).filter(n => COMMANDS[n].inBattle).map(n => `/${n}`).join('  ')}`)], closeConsole: false };
+        if (!fighting && command.needsBattle) return { lines: [fail(`/${name} only works in a battle.`)], closeConsole: false };
         let result;
         try {
             result = command.run(words.slice(1), host);

@@ -1,4 +1,4 @@
-// frontend/src/ui/devConsole.js: the developer console, a Minecraft-style command line over the game. Press "/" in the overworld.
+// frontend/src/ui/devConsole.js: the developer console, a Minecraft-style command line over the game. Press "/" in the overworld or in a battle.
 // In a multiplayer world it is the chat too (T opens it empty): a line that does not start with "/" is said to everyone in the world, and
 // what the others say shows here on any screen, then fades. Commands ("/...") still need a game made with Cheats on.
 //

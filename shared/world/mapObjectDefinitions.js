@@ -414,7 +414,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // (seenId: madman_spots_you). Behind him he sees nothing: walk up and interact with him to come upon A Disturbing Sight, with the chances a sneak gives
     MADMAN_NPC: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'a_disturbing_sight', seenId: 'madman_spots_you', sight: 5 },
         wander: { radius: 3, stepMs: [1100, 1500], pauseChance: 0.35, pauseMs: [1500, 4500], waypoints: 5 } },
-    // the madwoman near where a new game begins (WorldManager.noticeWeepingWoman), on her knees over a bundle, weeping: she does nothing until somebody walks up and talks to her
+    // the madwoman near where a new game begins (WorldManager.noticeWeepingWoman), on her knees, weeping: she does nothing until somebody walks up and talks to her
     // (story/encounters/weepingWoman.js). Dead, she lies there
     WEEPING_WOMAN_NPC: { ...npcBody('MAD_WOMAN', 'DOWN', { sheet: 'madwomanKneelSprite' }), interaction: { type: 'ENCOUNTER', id: 'weeping_woman' } },
     WEEPING_WOMAN_DEAD: { ...npcBody('MAD_WOMAN', 'DOWN', { lying: true }), isSolid: false },

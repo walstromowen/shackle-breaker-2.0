@@ -156,7 +156,6 @@ export const MAIN_LINE = Object.keys(PLACES);
 /* The side quests that send the player somewhere: `at`, where what they ask for is; `back`, whom they are handed in to. */
 const osric = () => cell(gameState.world.amputatorGraveyard), kagerou = () => cell(gameState.world.kagerouBones), nikoli = () => cell(gameState.world.nikoliCampfire);
 const SIDE = {
-    weeping_woman: { at: () => cell(gameState.world.weepingWoman) },
     shopkeepers_brother: { at: carriage, back: shopkeeper },   // (the carriage he drove; then back to his brother)
     amputators_trial: { at: () => cell(gameState.world.amputatorQuarry), back: osric },
     panzerian_war_beast: { back: nikoli },   // (its tracks are come upon anywhere in the high snow)
