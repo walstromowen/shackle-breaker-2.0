@@ -752,28 +752,28 @@ export class SceneManager {
                         // a village being planned ahead is finished now, while the overworld is still the world (inside, cells are keyed to the room)
                         if (this.worldManager && this.worldManager.finishPendingWork) this.worldManager.finishPendingWork();
                         const w = gameState.world;
+                        // (`through`: a second way into a house, known by its front door's id: the cellar of the governor's mansion, under the floor of another house. Its rooms are
+                        // those behind that door, and until Darius is dead the way out is back by the cellar; then, by the front)
+                        const town = data.through === 'PALUDIS_MANSION_DOOR' ? paludisPlan() : null, door = town ? { col: town.mansionDoor[0], row: town.mansionDoor[1] } : data.context;
                         if (w.isInterior && w.savedOverworld) {
                             // A way further down from inside an interior (the hidden staircase in a cave, down into the catacombs): the interior we are in
                             // goes on a stack, with the spot at the foot of the stairs, so climbing back up returns to it (the overworld stays saved below it).
                             // The deeper interior's id is the outer one's plus the stair's cell, so its changes are its own and it is the same on every visit.
                             if (!Array.isArray(w.interiorStack)) w.interiorStack = [];
-                            w.interiorStack.push({ type: w.interiorType, id: w.interiorId, seed: gameState.seed, returnCol: gameState.player.col, returnRow: gameState.player.row + 1 });
-                            gameState.seed = gameState.seed + (data.context.col * 73856) + (data.context.row * 19349) + 104729;
-                            w.interiorId = `${w.interiorId}_${data.context.col}_${data.context.row}`;
+                            w.interiorStack.push({ type: w.interiorType, id: w.interiorId, seed: gameState.seed, ...(town ? { returnCol: data.context.col, returnRow: data.context.row + 1 } : { returnCol: gameState.player.col, returnRow: gameState.player.row + 1 }) });
+                            gameState.seed = town ? w.savedOverworld.seed + (door.col * 73856) + (door.row * 19349) : gameState.seed + (data.context.col * 73856) + (data.context.row * 19349) + 104729;
+                            w.interiorId = town ? `${door.col}_${door.row}` : `${w.interiorId}_${data.context.col}_${data.context.row}`;
+                            if (town) w.savedOverworld.front = { col: door.col, row: door.row + 1 };
                         } else {
                             // the biome of the village the door stands in (a workshop's resident can depend on it: InteriorFactory.workshopResident)
                             try { const biome = this.worldManager && this.worldManager.getBiomeAt(data.context.col, data.context.row); w.interiorBiome = (biome && biome.id) || null; }
                             catch (e) { w.interiorBiome = null; }
-                            // (`through`: a second way into a house, known by its front door's id: the cellar of the governor's mansion. Its rooms are those behind that door, and
-                            // until Darius is dead the way out is back by the cellar; then, by the front)
-                            const town = data.through === 'PALUDIS_MANSION_DOOR' ? paludisPlan() : null, door = town ? { col: town.mansionDoor[0], row: town.mansionDoor[1] } : data.context;
                             // Save Overworld state
                             // out again a row below the door (`returnDy` on the warp: another row, the keep's door standing on the terrace itself)
                             w.savedOverworld = {
                                 seed: gameState.seed,
                                 returnCol: data.context.col,
-                                returnRow: data.context.row + (data.returnDy ?? 1),
-                                ...(town && { front: { col: door.col, row: door.row + 1 } })
+                                returnRow: data.context.row + (data.returnDy ?? 1)
                             };
                             w.interiorStack = [];
                             // Shift into interior state
@@ -796,7 +796,7 @@ export class SceneManager {
                         const interiorSpawn = (data.through && this.worldManager.terrain.cellarSpawn && this.worldManager.terrain.cellarSpawn()) || this.worldManager.findSpawnPoint() || { col: 3, row: 5 };
                         this.overworldController.warpTo(interiorSpawn.col, interiorSpawn.row);
                         this.overworldController.isLocked = false;
-                    } else if (data.id === 'exit_interior' && !(data.context && data.context.toWorld) && (gameState.world.interiorStack || []).length) {
+                    } else if (data.id === 'exit_interior' && !(data.context && data.context.toWorld) && (gameState.world.interiorStack || []).length && !(gameState.world.savedOverworld.front && hasWorldFlag('darius_slain'))) {
                         // up the stairs out of a deeper interior (the catacombs): back into the one above it, at the foot of the stairs
                         const back = this._leaveToOuterInterior();
                         this.overworldController.warpTo(back.returnCol, back.returnRow);
@@ -1640,6 +1640,7 @@ export class SceneManager {
     /* Out of a deeper interior (the catacombs) into the one it was entered from (the cave): its seed, type and id come off the stack. Returns the stack entry. */
     _leaveToOuterInterior() {
         const back = gameState.world.interiorStack.pop();
+        if (gameState.world.savedOverworld) delete gameState.world.savedOverworld.front;   // (out of the mansion by its cellar)
         gameState.seed = back.seed;
         gameState.world.interiorType = back.type;
         gameState.world.interiorId = back.id;

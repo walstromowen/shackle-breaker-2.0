@@ -164,18 +164,29 @@ export const QuestDefinitions = {
         id: "paludis_survivors",
         name: "The Quiet Houses",
         turnIn: "HOODED_STRANGER",
-        description: "Vicus Paludis, the walled town north of the camp, was home to thousands. The King left them in the care of their governor, Darius. Now the gate stands open and the streets are silent. Before anything is done about Darius, the hooded man wants to know if anyone is left to save. Go into the houses and look for survivors. Keep away from the square: what is left of the legion stands guard before the mansion.",
+        description: "Vicus Paludis, the walled town north of the camp, was home to thousands. The King left them in the care of their governor, Darius. Now the gate stands open, and only the mad walk its streets. Before anything is done about Darius, the hooded man wants to know if anyone is left to save. Go into the houses and look for survivors. Keep away from the square: what is left of the legion stands guard before the mansion.",
         objectives: [
             { id: "obj_quiet_houses", type: "milestone", targetIds: ["paludis_letter_1", "paludis_letter_2", "paludis_letter_3", "paludis_letter_4", "paludis_letter_5", "paludis_letter_6"], amount: 6, description: "Search the houses for survivors" }
         ],
         rewards: { exp: 450, currency: 150, items: [{ id: "healing_tonic", amount: 2 }], quests: ["shackled8"] }
+    },
+    // Given with shackled8 to whoever means to sneak in (quiet_choice): which of four houses has the cellar (world/paludis.js CELLARS, story/encounters/story/paludisCellar.js). Done when it
+    // is found, or when the doors are stormed after all (paludis_front).
+    "paludis_cellar": {
+        id: "paludis_cellar",
+        name: "Beneath the Floorboards",
+        description: "An old cellar runs beneath the square of Vicus Paludis and comes up inside the governor's mansion. The way down is under the floor of one of four houses: the baker's, the weaver's, the cooper's or the chandler's. The hooded man has seen to it that their doors are open. Look under the rug in the back room of each. The whole watch is out in the streets, so stay out of sight.",
+        objectives: [
+            { id: "obj_cellar", type: "milestone", targetId: "paludis_cellar_found", amount: 1, description: "Find the cellar", list: "cellarHouses" }
+        ],
+        rewards: {}
     },
     // Done when Darius falls (and handed in by "A Dark Truth", story/encounters/story/actTwo.js): the end of act I. Its rewards start shackled_sands.
     "shackled8": {
         id: "shackled8",
         name: "The Groveler",
         autoComplete: true,
-        description: "There is nobody left alive in the houses of Vicus Paludis. Darius was told to keep them safe. When he could not stop the mad, he turned to those who had not gone mad yet, house by house, until the town was quiet. What is left of the legion stands before his mansion, at the heart of the town. Get inside, and put an end to his groveling.",
+        description: "There is nobody left alive in the houses of Vicus Paludis. Darius was told to keep them safe. When he could not stop the mad, he turned to those who had not gone mad yet, house by house, until only the mad were left to walk the streets. What is left of the legion stands before his mansion, at the heart of the town. Get inside, and put an end to his groveling.",
         objectives: [
             { id: "obj_kill_darius", type: "kill_enemy", targetId: "DARIUS_THE_GROVELER", amount: 1 }
         ],
@@ -925,7 +936,7 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'weeping_woman', 'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'shackled_sands', 'mentoras_camp',
+    'weeping_woman', 'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'waking_the_maulwurf', 'the_dig',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'

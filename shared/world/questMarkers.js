@@ -6,7 +6,7 @@ import { objectiveText, returnText, nextObjective } from '../story/questWords.js
 import { movedNorth } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
 import { NEIGHBORS } from './interiorFactory.js';
-import { paludisPlan, paludisMode, unsearchedHouses, lettersFound, PALUDIS_LETTERS } from './paludis.js';
+import { paludisPlan, paludisMode, unsearchedHouses, cellarHouses, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
  * a place (the magic addicts, sand stalkers and miragewrights are met anywhere). Each is shown as a golden diamond, for this player alone: on the world map
@@ -93,16 +93,18 @@ const carriage = (wm) => {
     return at && [at[0], at[1]];
 };
 /* the hooded man by Vicus Paludis (paludis.js): in his camp, or, the houses searched, in the town's main street; the houses not searched yet, from outside the walls its gate;
-   and the way to Darius: he has to be spoken to until the player has chosen how to go in, then the mansion's door (or its cellar) */
+   and the way to Darius: he has to be spoken to until the player has chosen how to go in, then the mansion's door */
 const paludisCamp = () => { const town = paludisPlan(); return town && (paludisMode() === 'search' && lettersFound() >= PALUDIS_LETTERS ? town.meetAt : town.tentDoor); };
 const quietHouses = () => {
     const town = paludisPlan(), left = town && paludisMode() === 'search' && lettersFound() < PALUDIS_LETTERS ? unsearchedHouses() : [], far = ([c, r]) => Math.hypot(c - me()[0], r - me()[1]);
     return !left.length ? paludisCamp() : town.inWalls(...me()) ? left.reduce((a, h) => (far(h) < far(a) ? h : a)) : town.gateway;   // (the nearest one at a time: six labels at once hide the street)
 };
+/* sneaking in: the houses the cellar may be under, each by its name, or the one it is under */
+const cellar = () => { const town = paludisPlan(); return town && paludisMode() === 'sneak' ? (town.inWalls(...me()) ? cellarHouses().map((h) => [...h.at, `The ${h.trade}'s house`]) : town.gateway) : null; };
 const darius = () => {
     const town = paludisPlan(), mode = paludisMode();
     if (!town || mode === 'shut' || mode === 'search') return quietHouses();
-    return !town.inWalls(...me()) ? town.gateway : mode === 'sneak' ? town.cellarAt : town.mansionDoor;
+    return mode === 'sneak' ? cellar() : town.inWalls(...me()) ? town.mansionDoor : town.gateway;
 };
 const fort = (wm) => cell(gameState.world.strangerDesertHome) || doorIn(wm, townOf(wm, 'DESERT', paludisCamp() || me()), /^FORT_CRAFT_TENT_DOOR/);
 const camp = () => cell(gameState.world.mentorasCamp);
@@ -134,6 +136,7 @@ const PLACES = {
     shackled_altar: paludisCamp,
     paludis_survivors: quietHouses,
     shackled8: darius,
+    paludis_cellar: cellar,
     shackled_sands: fort,
     stranger_fort: fort,
     codey_cape: fort,
@@ -167,6 +170,7 @@ function indoorTargets(wm, active) {
     const who = [], out = [], at = (id) => { for (const o of (wm.objects && wm.objects.values()) || []) if (o && o.id === id) return o; return null; };
     if (active.shackled1) who.push(...NEIGHBORS.filter((n) => !has(n.met)).map((n) => ['shackled1', n.npc]), ...(has('shopkeeper_asked') ? [] : [['shackled1', 'CRAZED_SHOPKEEPER_NPC']]));
     if (active.paludis_survivors) who.push(['paludis_survivors', 'PALUDIS_TABLE_LETTER']);
+    if (active.paludis_cellar) who.push(['paludis_cellar', 'PALUDIS_RUG']); else if (active.shackled8) who.push(['shackled8', 'PALUDIS_CELLAR']);
     if (active.shopkeepers_brother && QuestModel.checkCompletion(gameState, 'shopkeepers_brother')) who.push(['shopkeepers_brother', 'CRAZED_SHOPKEEPER_NPC']);
     for (const [questId, id] of who) {
         const o = at(id), def = QuestDefinitions[questId], next = nextObjective(def, active[questId].progress);
@@ -189,7 +193,7 @@ export function questTargets(worldManager) {
         const go = back ? (side ? side.back : stranger) : place, spot = go && go(worldManager);
         const next = def.objectives.find((o) => o.id === only) || nextObjective(def, active[id].progress);
         for (const at of !spot ? [] : Array.isArray(spot[0]) ? spot : [spot]) if (!out.some((t) => t.col === at[0] && t.row === at[1]))
-            out.push({ questId: id, name: def.name, label: back || !next ? returnText(def) : objectiveText(next), col: at[0], row: at[1] });
+            out.push({ questId: id, name: def.name, label: at[2] || (back || !next ? returnText(def) : objectiveText(next)), col: at[0], row: at[1] });
     }
     return out;
 }

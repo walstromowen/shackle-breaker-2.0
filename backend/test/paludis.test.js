@@ -1,9 +1,9 @@
 // backend/test/paludis.test.js: `npm test`. Vicus Paludis (shared/world/paludis.js): the walled town in the Marionette Forest, the hooded man's camp south of it, his scene in
-// the tent, the six houses searched for survivors and the governor's letter in each, the guards before his mansion, and the two ways in: storming it (rank by rank) or its cellar.
+// the tent, the six houses searched for survivors and the governor's letter in each, the guards before his mansion, and the two ways in: storming it (group by group) or the cellar under one of four houses.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState } from '../../shared/core/gameState.js';
-import { layPaludis, paludisPlan, paludisMode, paludisObjectAt, inPaludis, PALUDIS, PALUDIS_LETTERS, unsearchedHouses } from '../../shared/world/paludis.js';
+import { layPaludis, paludisPlan, paludisMode, paludisObjectAt, inPaludis, PALUDIS, PALUDIS_LETTERS, unsearchedHouses, cellarHouses, cellarHouse } from '../../shared/world/paludis.js';
 import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefinitions.js';
 import { WorldManager } from '../../shared/world/worldManager.js';
 import { InteriorFactory } from '../../shared/world/interiorFactory.js';
@@ -12,6 +12,8 @@ import { encounterDefinitions as E } from '../../shared/story/encounterDefinitio
 import { paludisWave } from '../../shared/story/storyAmbush.js';
 import { QuestDefinitions as QUESTS } from '../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../shared/story/questModel.js';
+import { objectiveText } from '../../shared/story/questWords.js';
+import { questTargets } from '../../shared/world/questMarkers.js';
 import { resetWorldForNewGame } from '../../shared/core/gameState.js';
 
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
@@ -41,20 +43,23 @@ test('the town: every door, every street and every man of the watch can be walke
             }
             const doors = [...t.objects].filter(([, id]) => /DOOR/.test(id) && !/TENT/.test(id)).map(([c]) => c.split(',').map(Number));
             assert.ok(doors.length >= 40, `${seed}: ${doors.length} houses, far more than a village's`);
-            for (const [x, y] of doors) assert.equal(seen.has(`${x},${y + 1}`), t.objects.get(`${x},${y}`) !== 'PALUDIS_MANSION_DOOR', `${seed} ${way}: the door at ${x},${y} (the mansion's is out of reach while its guards stand)`);
-            for (const [x, y] of PALUDIS.GUARDS.steps) shut.delete(`${x},${y}`);
-            assert.ok(seen.has('-1,5') && ![[-1, 4], [-1, 3], [-1, 2]].some(([x, y]) => shut.has(`${x},${y}`)), `${seed}: and once they are gone, straight ahead`);
-            for (const [x, y] of t.patrols) assert.ok(seen.has(`${x},${y}`) && t.inBox(x, y), `${seed} ${way}: the patrol at ${x},${y}`);
+            for (const [x, y] of doors) assert.ok(seen.has(`${x},${y + 1}`), `${seed} ${way}: the door at ${x},${y}`);
+            assert.ok(![12, 9, 6, 4, 3, 2].some((y) => shut.has(`-1,${y}`) || shut.has(`0,${y}`)), `${seed}: the way up between the groups is clear`);
+            for (const [x, y] of [...t.patrols, ...t.mad]) assert.ok(seen.has(`${x},${y}`) && t.inBox(x, y), `${seed} ${way}: the patrol at ${x},${y}`);
         }
         assert.ok(t.patrols.length >= 12, `${seed}: ${t.patrols.length} on their rounds`);
-        // six houses can be gone into, all over the town, and the cellar lies beside the mansion, with some of the watch about it
+        assert.ok(t.mad.length >= 17 && new Set(t.mad.map((m) => m[2])).size === 2, `${seed}: ${t.mad.length} of the mad, men and women`);
+        // six houses can be gone into, all over the town, and four more that may have the cellar, one of which has, with some of the watch about them
         assert.equal(t.houses.length, PALUDIS_LETTERS); assert.equal(new Set(t.houses.map(String)).size, 6);
         assert.deepEqual([...t.objects].filter(([, id]) => id === 'PALUDIS_HOUSE_DOOR').map(([c]) => c).sort(), t.houses.map(String).sort());
         assert.ok(![...t.objects.values()].includes('HOUSE_DOOR_WOODEN'), 'no other');
         assert.ok(t.houses.some(([x]) => x < 0) && t.houses.some(([x]) => x > 0) && t.houses.some(([, y]) => y < 0) && t.houses.some(([, y]) => y > 0));
-        const [cx, cy] = t.cellar; assert.equal(t.objects.get(`${cx},${cy}`), 'PALUDIS_CELLAR'); assert.ok(!blocked.has(`${cx},${cy}`) && !blocked.has(`${cx + 1},${cy}`));
-        assert.ok([0, 1].some((d) => [[0, 1], [0, -1]].some(([a, b]) => !blocked.has(`${cx + d + a},${cy + b}`))));
-        const near = t.patrols.map(([x, y]) => Math.abs(x - cx) + Math.abs(y - cy)); assert.ok(near.some((d) => d <= 18) && near.every((d) => d > 4), `${seed}: ${Math.min(...near)}`);
+        assert.deepEqual([t.cellars.length, PALUDIS.TRADES.length], [4, 4]); assert.deepEqual([...t.objects].filter(([, id]) => id === 'PALUDIS_CELLAR_HOUSE_DOOR').map(([c]) => c).sort(), t.cellars.map(String).sort());
+        assert.ok(t.cellars[t.cellar] && new Set([...t.houses, ...t.cellars].map(String)).size === 10 && ![...t.objects.values()].includes('PALUDIS_CELLAR'), 'the cellar is not out in the street');
+        for (const [i, [x, y]] of t.cellars.entries()) for (const [X, Y] of t.cellars.slice(i + 1)) assert.ok(Math.hypot(X - x, Y - y) > 12, `${seed}: not next to each other`);
+        // four groups, apart from each other, two on either side of the way up
+        const G = [...t.guards.keys()].map((g) => g.split(',').map(Number)), groups = []; for (const g of G) { const near = groups.filter((q) => q.some(([x, y]) => Math.max(Math.abs(x - g[0]), Math.abs(y - g[1])) <= 2)); if (near.length) near[0].push(g); else groups.push([g]); }
+        assert.deepEqual(groups.map((g) => g.length), [5, 5, 4, 4]); assert.ok(groups.every((g) => g.every(([x]) => x < -1) || g.every(([x]) => x > 0)));
         assert.ok(t.patrols.every(([x, y]) => Math.abs(x - PALUDIS.MEET[0]) + Math.abs(y - PALUDIS.MEET[1]) > 12), 'nobody where the hooded man waits');
         assert.ok(!t.objects.has(String(PALUDIS.MEET)) && !blocked.has(String(PALUDIS.MEET)));
         assert.ok(t.objects.get(`${PALUDIS.MANSION.x},${PALUDIS.MANSION.y}`) === 'PALUDIS_MANSION');
@@ -105,16 +110,18 @@ test('the ground of the town is the town\'s: what stands there is what was laid 
     flag(wm, 'paludis_storm');
     assert.ok(walk(gc, gr + 1) && walk(gc, gr), 'the gate open');
     const patrols = () => town.patrols.map(([x, y]) => { load(town.c + x, town.r + y); return paludisObjectAt(town.c + x, town.r + y); }).filter((id) => /_PATROL$/.test(id || ''));
-    assert.equal(patrols().length, 0, 'nobody in the streets: they are waiting');
+    assert.equal(patrols().length, 0, 'the watch called in');
+    const mad = () => town.mad.filter(([x, y]) => { load(town.c + x, town.r + y); return /^PALUDIS_MAD/.test(paludisObjectAt(town.c + x, town.r + y) || ''); }).length, doors = () => town.cellarDoors.map((d) => paludisObjectAt(...d));
+    assert.equal(mad(), town.mad.length, 'but the mad walk on');
     flag(wm, 'paludis_sneak');
-    const cellar = () => paludisObjectAt(...town.cellarAt); assert.ok(walk(gc, gr + 1)); assert.equal(cellar(), 'PALUDIS_CELLAR', 'the cellar open');
+    assert.ok(walk(gc, gr + 1)); assert.ok(doors().every((d) => d === 'PALUDIS_CELLAR_HOUSE_DOOR'), 'the four houses open'); assert.equal(mad(), town.mad.length);
     assert.equal(patrols().length, town.patrols.length); assert.deepEqual([...new Set(patrols())].sort(), ['LEGIONARY_PATROL', 'WATCHMAN_PATROL']);
-    // while the houses are searched a few of them are out, and the cellar is shut
-    flag(wm, 'paludis_search'); assert.equal(paludisMode(), 'search'); assert.ok(walk(gc, gr + 1)); assert.equal(patrols().length, PALUDIS.SEARCH_PATROLS); assert.equal(cellar(), 'PALUDIS_CELLAR_SHUT');
-    // the guards: before the mansion until they are beaten, rank by rank
+    // while the houses are searched a few of them are out, and the four houses are shut
+    flag(wm, 'paludis_search'); assert.equal(paludisMode(), 'search'); assert.ok(walk(gc, gr + 1)); assert.equal(patrols().length, PALUDIS.SEARCH_PATROLS); assert.ok(doors().every((d) => d === 'PALUDIS_DOOR_BARRED')); assert.equal(mad(), town.mad.length);
+    // the guards: before the mansion until they are beaten, group by group, and its doors barred behind them
     const guards = () => [...PALUDIS.GUARDS.square, ...PALUDIS.GUARDS.steps].map(([x, y]) => paludisObjectAt(town.c + x, town.r + y)).filter((id) => /^PALUDIS_GUARD_/.test(id || '')).length;
     assert.ok(guards() === 18 && guards() > 15, 'lots of them');
-    for (const [fs, n] of [[[], 0], [['paludis_sneak'], 18], [['paludis_storm'], 18], [['paludis_storm', 'paludis_square_taken'], 8], [['paludis_storm', 'paludis_square_taken', 'paludis_steps_taken'], 0]]) { flag(wm, ...fs); assert.equal(guards(), n, String(fs)); }
+    for (const [fs, n] of [[[], 0], [['paludis_sneak'], 18], [['paludis_storm'], 18], [['paludis_storm', 'paludis_square_taken'], 8], [['paludis_storm', 'paludis_square_taken', 'paludis_steps_taken'], 0]]) { flag(wm, ...fs); assert.equal(guards(), n, String(fs)); assert.equal(paludisObjectAt(...town.mansionDoor), n || !fs.length ? 'PALUDIS_MANSION_DOOR_BARRED' : 'PALUDIS_MANSION_DOOR', String(fs)); }
     flag(wm, 'paludis_sneak');
     // one of the watch killed stays dead
     const [px, py] = town.patrols[0], pc = town.c + px, pr = town.r + py; load(pc, pr);
@@ -139,15 +146,16 @@ test('he asks for survivors first; the letters read, he waits in the street, and
     let at = 'quiet_met'; const said = [];
     while (!S[at].decisions.some((d) => /Storm/.test(d.text))) { said.push(S[at].text); at = results(S[at].decisions.at(-1)).at(-1).payload.stageId; }
     assert.equal(at, 'quiet_choice'); assert.match(said.join(' '), /Did you find anyone.*reads the letters.*told to keep them safe.*every blade he has left/);
-    for (const [stage, then] of [['quiet_choice', ['quiet_go', 'quiet_sneak']], ['camp_choice', ['camp_go', 'camp_go']]]) {
+    for (const [stage, then] of [['quiet_choice', ['quiet_go', 'quiet_sneak']], ['camp_choice', ['camp_go', 'camp_sneak']]]) {
         assert.deepEqual(S[stage].decisions.map((d) => d.text), ['Storm the mansion.', 'Sneak in.']);
         for (const [i, id] of ['paludis_storm', 'paludis_sneak'].entries()) {
             const rs = results(S[stage].decisions[i]);
             assert.ok(rs.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === id));
             assert.ok(rs.some((r) => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'paludis_survivors'), 'which gives Darius');
-            assert.equal(rs.at(-1).payload.stageId, then[i]);
+            assert.equal(rs.at(-1).payload.stageId, then[i]); assert.equal(rs.some((r) => r.type === 'START_QUEST' && r.payload.questId === 'paludis_cellar'), i === 1, 'to sneak in, the cellar has to be found');
         }
     }
+    for (const id of ['quiet_sneak_2', 'camp_sneak_2']) for (const t of PALUDIS.TRADES) assert.ok(S[id].text.includes(`${t}'s`), `${id}: ${t}`);
     assert.match(S.camp_go.text, /Meet me in the sands/); assert.match(S.quiet_go.text, /Meet me in the sands/);
 });
 
@@ -175,36 +183,71 @@ test('the governor\'s letters: one in each house, in the order he wrote them whi
     gameState.world.changes['story:paludis_storm'] = true; assert.equal(street(), null); assert.equal(home(), 'HOODED_STRANGER_NPC');
 }));
 
-test('a house that is searched: nobody alive, two to four laid out side by side, a letter on the table, nothing to take, no fire', () => {
+test('a house that is searched: nobody alive, two to four of the mad dead where they fell, a letter on the table, nothing to take, no fire', () => {
     for (let s = 1; s <= 60; s++) {
         const g = quiet(() => InteriorFactory.create(s * 7919, 'PALUDIS_HOUSE', `${s}_7`)), F = g.furniture, ids = [...F.items.values()];
         assert.equal(ids.filter((id) => id === 'PALUDIS_TABLE_LETTER').length, 1, `house ${s}`);
-        const laid = [...F.items].filter(([, id]) => /^LAID_OUT_/.test(id)).map(([c]) => c.split(',').map(Number));
-        assert.ok(laid.length >= 2 && laid.length <= 4, `house ${s}: ${laid.length}`); assert.equal(new Set(laid.map(([, r]) => r)).size, 1, 'in a row');
+        const dead = ids.filter((id) => /^DEAD_FOLK_/.test(id)).map((id) => D[id].character.entity);
+        assert.ok(dead.length >= 2 && dead.length <= 4, `house ${s}: ${dead.length}`); assert.equal(new Set(dead).size, 2, 'men and women'); assert.ok(F.dead.every(([c, r]) => F.walk(c, r) && !F.solid.has(`${c},${r}`)));
         assert.ok(!ids.some((id) => /CHEST|^FIREPLACE$|^CANDELABRA$|^SMALL_TABLE$|NPC|MADMAN/.test(id)), `house ${s}: ${ids}`);
         assert.ok(F._connected(), `house ${s}`);
         const [c, r] = g.letterAt; assert.ok([[-1, 0], [2, 0], [0, 1], [1, 1]].some(([x, y]) => F.walk(c + x, r + y) && !F.solid.has(`${c + x},${r + y}`)), `house ${s}: the letter in reach`);
     }
 });
 
-test('the square: the guards seen while the houses are searched or the player sneaks in, nobody walks round them; stormed, they are fought rank by rank', () => keeping(() => {
+test('no beds with covered faces anywhere: in the houses of the villages too it is the mad who lie dead, in some of them, never in the way', () => {
+    assert.ok(!Object.keys(D).some((id) => /LAID_OUT/.test(id)));
+    const many = [0, 0, 0, 0];
+    for (let s = 1; s <= 60; s++) {
+        const g = quiet(() => InteriorFactory.create(s * 7919, 'HOUSE_INTERIOR', `${s}_7`)), F = g.furniture; many[F.dead.length]++;
+        assert.ok(F.dead.every(([c, r]) => /^DEAD_FOLK_/.test(F.items.get(`${c},${r}`)) && !D[F.items.get(`${c},${r}`)].isSolid && F.walk(c, r) && !F.solid.has(`${c},${r}`) && !F.reserved.has(`${c},${r}`)), `house ${s}`);
+        // the furnishing is what it was without them
+        const bare = quiet(() => { const h = InteriorFactory.create(s * 7919, 'SHOPKEEPER_HOUSE', `${s}_7`); return h.furniture; }); assert.equal(bare.dead.length, 0, 'none in the shop');
+    }
+    assert.ok(many.every((n) => n > 0) && many[0] < 30, String(many));
+});
+
+test('sneaking in: the cellar is under the rug of one of four houses; each that is looked under leaves the list, and the one that has it leads to the mansion', () => keeping(() => {
+    const wm = found(4242, 'arc_knight_slain', 'stranger_to_altar', 'paludis_sneak'); gameState.world.strangerHome = '0_0'; const w = gameState.world;
+    const town = wm.noticePaludis(), R = E.paludis_rug, at = (i) => { w.interiorId = town.cellarDoors[i].join('_'); return R.initialStage(); };
+    QuestModel.startQuest(gameState, 'paludis_cellar'); QuestModel.startQuest(gameState, 'shackled8'); Object.assign(gameState.player, { col: town.c, row: town.r + 24 });
+    const obj = QUESTS.paludis_cellar.objectives[0], marks = () => questTargets(wm).filter((t) => t.questId === 'paludis_cellar');
+    assert.equal(objectiveText(obj), "Find the cellar under the baker's, the weaver's, the cooper's or the chandler's house");
+    assert.deepEqual(marks().map((m) => m.label).sort(), ["The baker's house", "The chandler's house", "The cooper's house", "The weaver's house"]);
+    const order = [0, 1, 2, 3].filter((i) => i !== town.cellar);
+    for (const [n, i] of order.entries()) {
+        assert.equal(at(i), PALUDIS.TRADES[i]); assert.equal(results(R.stages[PALUDIS.TRADES[i]].decisions[0])[0].payload.stageId, 'bare');
+        assert.ok(results(R.stages.bare.decisions[0]).some((r) => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'PALUDIS_RUG_ASIDE'));
+        w.changes[`INT_${w.interiorId}_1,-6`] = 'PALUDIS_RUG_ASIDE'; assert.equal(cellarHouses().length, 3 - n); assert.equal(marks().length, 3 - n);
+    }
+    assert.equal(at(town.cellar), 'draft'); assert.ok(cellarHouse(w.interiorId).cellar); assert.equal(cellarHouse('1_1'), null);
+    const rs = results(R.stages.down.decisions[0]); for (const [t, p] of [['GRANT_MILESTONE', 'paludis_cellar_found'], ['COMPLETE_QUEST', 'paludis_cellar'], ['REPLACE_OBJECT', 'PALUDIS_CELLAR']]) assert.ok(rs.some((r) => r.type === t && Object.values(r.payload).includes(p)), t);
+    w.changes['story:paludis_cellar_found'] = true; assert.deepEqual(cellarHouses().map((h) => h.at), [town.cellarDoors[town.cellar]]);
+    assert.deepEqual([D.PALUDIS_CELLAR.interaction.roomType, D.PALUDIS_CELLAR.interaction.through], ['MANSION_INTERIOR', 'PALUDIS_MANSION_DOOR']);
+    // the rug in the room behind the hall, planks under it, and floor to stand on below it
+    for (let s = 1; s <= 40; s++) {
+        const g = quiet(() => InteriorFactory.create(s * 7919, 'PALUDIS_CELLAR_HOUSE', `${s}_7`)), F = g.furniture, [c, r] = g.rugAt;
+        assert.equal(F.items.get(`${c},${r}`), 'PALUDIS_RUG'); assert.equal(g.roomAt(c, r), 1); assert.ok(F._connected(), `house ${s}`);
+        assert.ok(!g.letterAt && g.getTileAt(c, r) === g.TILES.LAYER_2 && F.walk(c, r + 1) && !F.solid.has(`${c},${r + 1}`), `house ${s}`);
+    }
+}));
+
+test('the square: the guards seen while the houses are searched or the player sneaks in, nobody walks round them; stormed, they are fought group by group', () => keeping(() => {
     const wm = found(4242, 'arc_knight_slain', 'stranger_to_altar'); gameState.world.strangerHome = '0_0';
-    const town = wm.noticePaludis(), [gc, gr] = town.gateway, door = [town.mansionDoor[0], town.mansionDoor[1] + 2], square = [town.c, town.r + PALUDIS.SQUARE.y1 - 3], away = [town.c, town.r + 24];
+    const town = wm.noticePaludis(), [gc, gr] = town.gateway, door = [town.mansionDoor[0], town.mansionDoor[1] + 2], square = [town.c, town.r + PALUDIS.SQUARE.y1 - 2], away = [town.c, town.r + 24];
     assert.equal(paludisWave(gc, gr + 2), null, 'not before the search'); assert.equal(paludisWave(...square), null);
     flag(wm, 'paludis_search');
     assert.equal(paludisWave(gc, gr + 2), 'paludis_empty'); flag(wm, 'paludis_search', 'paludis_entered'); assert.equal(paludisWave(gc, gr + 1), null, 'once');
     assert.equal(paludisWave(...square), 'paludis_watched'); assert.equal(paludisWave(...square), null, 'turned away from: only on coming again'); paludisWave(...away); assert.equal(paludisWave(...square), 'paludis_watched');
     assert.equal(paludisWave(...door), 'paludis_watched'); assert.equal(paludisWave(...door), 'paludis_watched', 'and always right before the guards');
-    flag(wm, 'paludis_sneak'); assert.equal(paludisWave(...square), 'paludis_front'); assert.equal(paludisWave(...door), 'paludis_front'); assert.equal(paludisWave(...away), null); assert.equal(paludisWave(...town.cellarAt), null, 'the cellar is out of their sight');
+    flag(wm, 'paludis_sneak'); assert.equal(paludisWave(...square), 'paludis_front'); assert.equal(paludisWave(...door), 'paludis_front'); assert.equal(paludisWave(...away), null); for (const [c, r] of town.cellarDoors) assert.equal(paludisWave(c, r + 1), null, 'the houses are out of their sight');
     const over = results(E.paludis_front.stages.front.decisions[1]); assert.ok(over.some((r) => r.payload.id === 'paludis_storm') && over.some((r) => r.payload.encounterId === 'paludis_square'));
     flag(wm, 'paludis_storm'); assert.equal(paludisWave(gc, gr), null); assert.equal(paludisWave(...square), 'paludis_square');
     flag(wm, 'paludis_storm', 'paludis_square_taken'); paludisWave(...away); assert.equal(paludisWave(...square), null); assert.equal(paludisWave(...door), 'paludis_steps');
     flag(wm, 'paludis_storm', 'paludis_square_taken', 'paludis_steps_taken'); assert.equal(paludisWave(...door), null);
     // the fights: three at a time, those who are seen to come, no running once they are on, and each leads to what takes the place
     const fight = (id) => Object.values(E[id].stages).flatMap((s) => s.decisions).flatMap((d) => results(d)).find((r) => r.type === 'START_BATTLE').payload;
-    let n = 1;
-    for (const [id, won] of [['paludis_square', 'paludis_square_2'], ['paludis_square_2', 'paludis_square_won'], ['paludis_steps', 'paludis_steps_2'], ['paludis_steps_2', 'paludis_steps_won']]) {
-        if (id === 'paludis_steps') n = 11;
+    for (let [id, won, n] of [['paludis_square', 'paludis_square_2', 1], ['paludis_square_2', 'paludis_square_won', 6], ['paludis_steps', 'paludis_steps_2', 11], ['paludis_steps_2', 'paludis_steps_won', 15]]) {   // (one fight for each group)
         const f = fight(id);
         assert.ok(f.noEscape && f.bgm && f.enemies.length === 3, id); for (const e of f.enemies) assert.equal(e.id, D[`PALUDIS_GUARD_${n++}`].character.entity, id);
         assert.equal(f.afterVictory.encounterId, won); assert.ok(E[won]);
@@ -238,4 +281,14 @@ test('the watch: seen from behind there are three ways past him, seen first ther
     const d = E.watchman_patrol.stages.unseen.decisions.filter((x) => x.type === 'skill_check');
     assert.deepEqual(d.map((x) => x.attribute), ['strength', 'dexterity', 'intelligence']);
     for (const x of d) assert.equal(x.failureOutcomes[0].results[0].payload.stageId, 'turned');
+});
+
+test('the mad in the streets: each has something of their own to be dealt with, and seen first there is the fight', () => {
+    for (const [id, scene, who] of [['PALUDIS_MADMAN', 'paludis_mad_man', 'MAD_MAN'], ['PALUDIS_MADWOMAN', 'paludis_mad_woman', 'MAD_WOMAN']]) {
+        const o = D[id]; assert.ok(o.wander && o.interaction.sight < D.WATCHMAN_PATROL.interaction.sight, 'they walk, and see less than the watch'); assert.equal(o.character.entity, who);
+        assert.deepEqual([o.interaction.id, o.interaction.seenId], [scene, `${scene}_sees`]);
+        const rolls = E[scene].stages.unseen.decisions.filter((x) => x.type === 'skill_check'); assert.equal(rolls.length, 3); for (const x of rolls) assert.equal(x.failureOutcomes[0].results[0].payload.stageId, 'turned');
+        for (const s of [E[scene].stages.turned, E[`${scene}_sees`].stages.spotted]) assert.deepEqual(results(s.decisions[0]).find((r) => r.type === 'START_BATTLE').payload.enemies, [{ id: who }]);
+    }
+    const ways = (id) => E[id].stages.unseen.decisions.map((d) => d.text); assert.ok(!ways('paludis_mad_man').filter((t) => /^\[/.test(t)).some((t) => ways('paludis_mad_woman').includes(t)));
 });

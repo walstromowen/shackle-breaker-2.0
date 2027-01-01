@@ -96,15 +96,16 @@ export const MAP_OBJECTS_DEFINITIONS = {
     PALUDIS_MANSION: { sheet: 'objPaludisMansion', spriteX: 0, spriteY: 0, width: 12, height: 11, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -2, w: 12, h: 2 }, { xOffset: 0, yOffset: 0, w: 5, h: 1 }, { xOffset: 7, yOffset: 0, w: 5, h: 1 }] },
     PALUDIS_MANSION_DOOR: { sheet: 'objPaludisMansionDoor', spriteX: 0, spriteY: 0, width: 2, height: 3, frames: 4, speed: 0.17, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MANSION_INTERIOR', isRepeatable: true } },
-    /* the mansion's cellar, in the lane beside it: shut, and standing open while the player is sneaking in. It leads into the same rooms as the front door (`through`: SceneManager,
-       MansionGenerator.cellarSpawn) */
-    PALUDIS_CELLAR: { sheet: 'objPaludisCellar', frames: 2, frame: 0, width: 2, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
+    PALUDIS_MANSION_DOOR_BARRED: { sheet: 'objPaludisMansionDoor', spriteX: 0, spriteY: 0, width: 2, height: 3, frames: 4, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },   // (while its guards stand)
+    /* the mansion's cellar: a hole sawn in the floor of one of four houses, under a rug (generators/quietHouseGenerator.js, story/encounters/story/paludisCellar.js). It leads into the
+       same rooms as the front door (`through`: SceneManager, MansionGenerator.cellarSpawn). PALUDIS_RUG: the rug as it lies in all four; _ASIDE: pulled off bare boards */
+    PALUDIS_CELLAR: { sheet: 'objPaludisCellar', frames: 2, frame: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MANSION_INTERIOR', through: 'PALUDIS_MANSION_DOOR', isRepeatable: true, walkIn: true } },
-    PALUDIS_CELLAR_SHUT: { sheet: 'objPaludisCellar', frames: 2, frame: 1, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    PALUDIS_RUG: { sheet: 'objRugGreen', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'paludis_rug', triggerRadius: 1, sameRoom: true } },
+    PALUDIS_RUG_ASIDE: { sheet: 'objPaludisCellar', frames: 2, frame: 1, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
     // the governor's guards before its doors, by number (world/paludis.js GUARDS): one in three is a watchman (story/encounters/story/paludis.js fights them)
     ...Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`PALUDIS_GUARD_${i + 1}`, npcBody(i % 3 === 2 ? 'WATCHMAN' : 'LEGIONARY', 'DOWN')])),
-    // in the houses that are searched (generators/quietHouseGenerator.js): the people who lived there, laid out; the table with the governor's letter on it, and once it has been taken
-    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`LAID_OUT_${i + 1}`, { sheet: 'objLaidOut', frames: 6, frame: i, width: 1, height: 2, isSolid: false, isGround: true, isAnchor: true }])),
+    // in the houses that are searched (generators/quietHouseGenerator.js): the table with the governor's letter on it, and once it has been taken
     PALUDIS_TABLE_LETTER: { sheet: 'objPaludisTableLetter', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'paludis_letter', isRepeatable: true } },
     PALUDIS_TABLE_READ: { sheet: 'objTableLong', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     CASTLE_GATEHOUSE: { sheet: 'objCastleGatehouse', spriteX: 0, spriteY: 0, width: 6, height: 11, frames: 2, frame: 0, castleGate: 'outer', isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
@@ -346,7 +347,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // what has come down: heaps of stone and roof beams, a table snapped in two
     ...Object.fromEntries([0, 1, 2].map((i) => [`MANSION_RUBBLE_${i + 1}`, { sheet: 'objMansionRubble', frames: 3, frame: i, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } }])),
     TABLE_BROKEN: { sheet: 'objTableBroken', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
-    // the people of the town, lying as they fell
+    // the mad, men and women, lying as they fell: in the mansion, the houses of Vicus Paludis and the houses of the villages (houseGenerator.js _layDead)
     ...Object.fromEntries([['MAD_MAN', 'DOWN'], ['MAD_WOMAN', 'UP'], ['MAD_MAN', 'RIGHT'], ['MAD_WOMAN', 'LEFT'], ['MAD_WOMAN', 'DOWN'], ['MAD_MAN', 'UP']].map(([who, facing], i) =>
         [`DEAD_FOLK_${i + 1}`, { ...npcBody(who, facing, { lying: true }), isSolid: false }])),
     // a cold, pale flame, and a hearth long out
@@ -451,6 +452,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_WORKSHOP_MARSH', isRepeatable: true, walkIn: true } },
     WATCHMAN_PATROL: { ...npcBody('WATCHMAN', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'watchman_patrol', seenId: 'watchman_spots_you', sight: 5 },
         wander: { radius: 6, stepMs: [800, 1000], pauseChance: 0.25, pauseMs: [1200, 3000], straight: 0.75, waypoints: 4 } },
+    // the mad in the streets of Vicus Paludis (world/paludis.js MAD): lost in what they are doing, they see only 4 tiles ahead (story/encounters/paludisMad.js)
+    ...Object.fromEntries([['PALUDIS_MADMAN', 'MAD_MAN', 'paludis_mad_man'], ['PALUDIS_MADWOMAN', 'MAD_WOMAN', 'paludis_mad_woman']].map(([id, who, scene]) => [id, { ...npcBody(who, 'DOWN'),
+        interaction: { type: 'ENCOUNTER', id: scene, seenId: `${scene}_sees`, sight: 4 }, wander: { radius: 6, stepMs: [1000, 1500], pauseChance: 0.35, pauseMs: [1200, 4200], waypoints: 5 } }])),
     // a frozen trapper walking his trapline in the open snow of the mountains (biomeDefinitions.js, the snowy mountains' rules). He sees 5 tiles ahead, in a
     // cone the way he faces (`sight`): seen, it is the fight (frozen_trapper_spots_you); walked up to from behind, "A Trapper on the Prowl"
     // (story/encounters/frozenTrapperPatrol.js): assassinate, distract, steal, or walk away. Like every patrol, back with each new act (world/patrols.js)
@@ -535,6 +539,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // Vicus Paludis (world/paludis.js): the door of a house that is searched for survivors, and the doors nobody opens, on its houses and its big ones
     PALUDIS_HOUSE_DOOR: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_HOUSE', isRepeatable: true } },
+    PALUDIS_CELLAR_HOUSE_DOOR: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },   // (one of the four that may have the cellar)
+      interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_CELLAR_HOUSE', isRepeatable: true } },
     PALUDIS_DOOR_BARRED: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     PALUDIS_BIG_DOOR_BARRED: { sheet: 'objBlacksmithDoor', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     /* the same door on the one house of each village the Crazed Shopkeeper keeps (villagePlanner.js _planShopkeeper): it opens into his house */

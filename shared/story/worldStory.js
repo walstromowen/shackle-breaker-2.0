@@ -29,7 +29,8 @@ export const WORLD_FLAGS = new Set([
     'paludis_search', 'paludis_entered',       // Vicus Paludis: he has asked for its houses to be searched (hoodedStranger.js camp_ask_2); its gate has been gone through
     ...[1, 2, 3, 4, 5, 6].map((n) => `paludis_letter_${n}`),   // the governor's letters, one in each of six houses (story/encounters/story/paludisLetters.js)
     'paludis_storm', 'paludis_sneak',          // how the player means to get into his mansion (hoodedStranger.js quiet_choice): one of the two
-    'paludis_square_taken', 'paludis_steps_taken',   // the storming, rank by rank (story/encounters/story/paludis.js)
+    'paludis_cellar_found',                    // sneaking in: the cellar under one of four houses (story/encounters/story/paludisCellar.js)
+    'paludis_square_taken', 'paludis_steps_taken',   // the storming, group by group (story/encounters/story/paludis.js)
     'weeping_woman_looked', 'weeping_woman_listened', 'weeping_woman_asked', 'weeping_woman_seen', 'weeping_woman_heard',   // what has been tried with her, and what it told
     'weeping_woman_turned', 'weeping_woman_done',   // the madwoman near where a new game begins has shown what she is; is dead (story/encounters/weepingWoman.js)
     'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)

@@ -33,6 +33,9 @@ export function makeRng(seed) {
     return rand;
 }
 
+/* the mad who lie dead in a house (map objects DEAD_FOLK_<n>): the men, and the women */
+export const DEAD_FOLK = [['DEAD_FOLK_1', 'DEAD_FOLK_3', 'DEAD_FOLK_6'], ['DEAD_FOLK_2', 'DEAD_FOLK_4', 'DEAD_FOLK_5']];
+
 /* What each map object needs from the layout. w = cells wide; h = cells of floor it occupies (counted up from its anchor, the bottom-left cell);
    wall = it stands against the north wall (its tall sprite overlaps the wall face); ground = a rug (nothing solid, drawn under everything). */
 export const FURNITURE = {
@@ -60,6 +63,7 @@ export class Furnisher {
         this.solid = new Set(); this.ground = new Set(); this.reserved = new Set();
         this.items = new Map();        // 'col,row' (anchor) -> object id
         this.solidIds = [];            // placed solid items: { id, col, row }
+        this.dead = [];                // [col, row] of whoever lies dead on the floor (lay)
         this.baseConnected = this._connected();
     }
     /* a cell the player can stand on: floor that is not the row under a wall's face (that row is blocked in the game); doorway cells are exempt */
@@ -191,6 +195,17 @@ export class Furnisher {
         for (const [c, r] of spots) if (this.place(id, c, r)) return [c, r];
         return null;
     }
+    /* one of the dead (two cells of picture, one of map) on open floor of a room, away from its doorways and from each other, on a rug if need be: never in the way. [col, row] or null */
+    lay(room, id, rng) {
+        const a = this.area(room), open = (c, r) => this.free(c, r) && !(this.items.has(k(c, r)) && !this.ground.has(k(c, r))), spots = [];
+        for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) if (open(c, r) && !this.items.has(k(c, r)) && (open(c - 1, r) || open(c + 1, r))) spots.push([c, r]);
+        const ok = rng.shuffle(spots).filter(([x, y]) => !this.dead.some(([p, q]) => Math.abs(p - x) < 3 && Math.abs(q - y) < 2));
+        // (rather where nothing beside or before them hides them)
+        const [c, r] = ok.find(([x, y]) => open(x - 1, y) && open(x + 1, y) && open(x, y + 1)) || ok[0] || [];
+        if (c === undefined) return null;
+        this.items.set(k(c, r), id); this.dead.push([c, r]);
+        return [c, r];
+    }
     objectAt(col, row) { return this.items.get(k(col, row)) || null; }
 }
 
@@ -304,9 +319,16 @@ export class HouseGenerator {
         }
         // whoever is met in this house (config.neighbors), the last thing placed: the rest of the furnishing is the same without them
         for (const id of this.config.neighbors || []) this._placeNeighbor(F, hall, id);
+        // and the mad who have died in it (config.dead), in two houses of three: one, two, or three of them
+        if (this.config.dead) { const r = makeRng(seed ^ 0x0dead1e5), roll = r(); this._layDead(F, r.shuffle(L.rooms), roll < 0.34 ? 0 : roll < 0.7 ? 1 : roll < 0.92 ? 2 : 3, r); }
         this.furniture = F;
     }
 
+    /* `n` of the mad lying dead where they fell, a man and a woman by turns, in one room after another */
+    _layDead(F, rooms, n, rand) {
+        const first = rand.int(0, 1);
+        for (let i = 0; i < n; i++) for (let j = 0; j < rooms.length; j++) if (F.lay(rooms[(i + j) % rooms.length], rand.pick(DEAD_FOLK[(first + i) % 2]), rand)) break;
+    }
     /** Which room the cell is in (its number; the hall is 0), or null in a wall or a doorway: who is come near only from inside the same room (OverworldController.sameRoom) */
     roomAt(col, row) {
         const i = this.layoutState.rooms.findIndex((r) => col > r.minC && col < r.maxC && row > r.minR && row < r.maxR);

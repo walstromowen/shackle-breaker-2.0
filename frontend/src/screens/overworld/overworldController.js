@@ -1446,6 +1446,7 @@ export class OverworldController extends BaseController {
                     // (the tracker words it: shared/story/questWords.js)
                     return {
                         description: obj.description, // Only pass if hardcoded in the quest def
+                        list: obj.list,
                         type: obj.type,
                         targetId: obj.targetId,
                         targetLevel: obj.targetLevel,

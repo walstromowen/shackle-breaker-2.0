@@ -34,6 +34,7 @@ export const INTERIOR_DEFINITIONS = {
         generatorType: 'HOUSE',
         floorTile: 'LAYER_2',
         wallTile: 'LAYER_3',
+        dead: true,   // (the mad lie dead in some of them: houseGenerator.js _layDead)
         doorObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
@@ -45,10 +46,21 @@ export const INTERIOR_DEFINITIONS = {
         wallTile: 'LAYER_3',
         doorObject: 'HOUSE_EXIT_DOOR'
     },
+    // one of the four that may have the way down to the mansion's cellar (PALUDIS_CELLAR_HOUSE_DOOR): as those, but with a rug in the back room instead of a letter
+    PALUDIS_CELLAR_HOUSE: {
+        generatorType: 'QUIET_HOUSE',
+        biome: 'PALUDIS_HOUSE_INTERIOR',
+        floorTile: 'LAYER_2',
+        wallTile: 'LAYER_3',
+        flagstoneRooms: false,   // (the hole is sawn in planks)
+        rug: 'PALUDIS_RUG',
+        doorObject: 'HOUSE_EXIT_DOOR'
+    },
     ABANDONED_HOUSE: {
         generatorType: 'HOUSE',
         floorTile: 'LAYER_2', // Wooden floor
         wallTile: 'LAYER_3',  // Wooden wall
+        dead: true,   // (the mad lie dead in some of them: houseGenerator.js _layDead)
         doorObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },

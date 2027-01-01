@@ -171,6 +171,7 @@ export class InteriorFactory {
         // "Our Neighbors": whoever is left in this house (the furnishing is the same with them or without)
         const neighbors = config.generatorType === 'HOUSE' ? InteriorFactory.neighborsIn(interiorId) : [];
         if (neighbors.length) config = { ...config, neighbors };
+        if (config.dead && interiorId && NEIGHBORS.some((n) => gameState.world && gameState.world[n.home] === interiorId)) config = { ...config, dead: false };   // (whose dead are their own story's)
 
         // Jaeger waits in the hoard of the first catacombs entered, for each player until they have met him (milestone jaeger_met)
         if (type === 'CATACOMBS' && interiorId) {   // (the catacombs themselves: not the sand castle's dungeon, which is built the same way)

@@ -12,12 +12,14 @@
 
    What changes with the story (paludisMode):
      shut     the hooded man has not asked for anything yet: the gate barred.
-     search   he has asked the player to look for survivors: the gate open, a few of the watch on their rounds in the streets (LEGIONARY_PATROL, WATCHMAN_PATROL), and six houses
-              whose doors open (HOUSES), a letter from the governor in each (story/encounters/story/paludisLetters.js). All six read, the hooded man waits in the main street (MEET).
-     storm    the streets are empty: whoever is left stands before the mansion, and is fought there (story/storyAmbush.js paludisWave).
-     sneak    the whole watch is out in the streets; beside the mansion, its cellar stands open.
-     fallen   Darius is dead: the streets are empty.
-   Before the mansion, from the start until they are beaten, stand the governor's guards (GUARDS): a rank across the square, and a rank across the doors. */
+     search   he has asked the player to look for survivors: the gate open, the watch on its rounds in the streets (LEGIONARY_PATROL, WATCHMAN_PATROL), and six houses whose doors
+              open (HOUSES), a letter from the governor in each (story/encounters/story/paludisLetters.js). All six read, the hooded man waits in the main street (MEET).
+     storm    the watch has been called in: whoever is left stands before the mansion, and is fought there (story/storyAmbush.js paludisWave).
+     sneak    the whole watch is out. Four more houses are open (CELLARS, the baker's, the weaver's ...), and under the floor of one of them, another in every world, lies the cellar
+              that leads into the mansion (PALUDIS_CELLAR; the quest paludis_cellar, story/encounters/story/paludisCellar.js).
+     fallen   Darius is dead, and the watch is gone.
+   The mad walk the streets from the day the gate opens (PALUDIS_MADMAN, PALUDIS_MADWOMAN), whatever else happens there. Before the mansion, until they are beaten, stand the
+   governor's guards in four groups (GUARDS): two in the square, either side of the way up to the doors, and two on either side of the doors, which are barred behind them. */
 import { gameState } from '../core/gameState.js';
 import { hasWorldFlag } from '../story/worldStory.js';
 
@@ -26,11 +28,14 @@ export const PALUDIS = {
     WALL: { x0: -48, y0: -38, x1: 47, y1: 37 }, CUT: [[9, 6], [7, 8], [8, 6], [10, 7]], STRIP: 6, GATE: 6,
     MANSION: { x: -6, y: 1, w: 12, h: 11, door: 5 }, SQUARE: { x0: -15, y0: 2, x1: 14, y1: 12 },
     CAMP: { x: -36, y: 70, fire: [2, 3], r: 9 },   // the tent's door; its clearing's half width
-    PATROLS: 16, SEARCH_PATROLS: 6,   // on their rounds while the player sneaks in; and while the houses are searched
+    PATROLS: 14, SEARCH_PATROLS: 9, MAD: 22,   // on their rounds while the player sneaks in; and while the houses are searched; and the mad, men and women by turns
     HOUSES: [[-34, -23], [30, -23], [-36, 1], [34, 9], [-20, 25], [22, 25]],   // the six that can be gone into: the nearest house to each of these
+    CELLARS: [[-26, 9], [25, -7], [-17, -15], [8, -31]],   // and so the four with a rug over who knows what, whose they were:
+    TRADES: ['baker', 'weaver', 'cooper', 'chandler'],
     MEET: [1, 17],                    // where the hooded man waits once they have been searched
-    /* the guards before the mansion, `PALUDIS_GUARD_<n>` from 1: a rank across the square, from its middle outwards, then one across the doors, and one at either end of that */
-    GUARDS: { square: [[-1, 6], [0, 6], [-2, 6], [1, 6], [-3, 6], [2, 6], [-4, 6], [3, 6], [-5, 6], [4, 6]], steps: [[-1, 3], [0, 3], [-2, 3], [1, 3], [-3, 3], [2, 3], [-4, 2], [3, 2]] },
+    /* the guards before the mansion, `PALUDIS_GUARD_<n>` from 1, in four groups, the first three of each in front: 1-5 and 6-10 in the square, left and right of the way up to
+       the doors, then 11-14 and 15-18 left and right of the doors themselves */
+    GUARDS: { square: [[-3, 9], [-4, 9], [-5, 9], [-3, 7], [-5, 7], [2, 9], [3, 9], [4, 9], [2, 7], [4, 7]], steps: [[-3, 4], [-4, 4], [-5, 4], [-4, 2], [2, 4], [3, 4], [4, 4], [3, 2]] },
 };
 export const PALUDIS_LETTERS = 6;   // one in each house, read in this order whichever house is gone into first (flags paludis_letter_1 ..)
 /** How many of the governor's letters have been found. */
@@ -53,13 +58,13 @@ export function paludisMode() {
     if (hasWorldFlag('darius_slain')) return 'fallen';
     return hasWorldFlag('paludis_storm') ? 'storm' : hasWorldFlag('paludis_sneak') ? 'sneak' : hasWorldFlag('paludis_search') ? 'search' : 'shut';
 }
-/** Who is where in it: that, with which ranks of the guards still stand, and whether the hooded man waits in the street. */
+/** Who is where in it: that, with which of the guards still stand, and whether the hooded man waits in the street. */
 function standing() {
     const mode = paludisMode(), guarded = mode === 'search' || mode === 'storm' || mode === 'sneak';
     return { mode, square: guarded && !hasWorldFlag('paludis_square_taken'), steps: guarded && !hasWorldFlag('paludis_steps_taken'), met: mode === 'search' && lettersFound() >= PALUDIS_LETTERS };
 }
 
-/** Lays the town out round (0, 0): { objects: Map 'x,y' -> id, road: Set, gate, cellar, houses: [[x, y]], patrols: [[x, y, id]], guards: Map 'x,y' -> id }. Pure: the seed is all it has. */
+/** Lays the town out round (0, 0): { objects: Map 'x,y' -> id, road: Set, gate, houses: [[x, y]], cellars: [[x, y]] (of these, the one with the cellar: `cellar`), patrols, mad: [[x, y, id]], guards: Map 'x,y' -> id }. Pure: the seed is all it has. */
 export function layPaludis(seed) {
     const rand = makeRng(seed ^ 0x70616c75);
     const objects = new Map(), solid = new Set(), road = new Set(), keep = new Set();   // (keep: ground nothing may be put down on)
@@ -72,7 +77,7 @@ export function layPaludis(seed) {
     const isWall = (x, y) => inBox(x, y) && !(inBox(x - 1, y) && inBox(x + 1, y) && inBox(x, y - 1) && inBox(x, y + 1) && inBox(x - 1, y - 1) && inBox(x + 1, y - 1) && inBox(x - 1, y + 1) && inBox(x + 1, y + 1));
     const gx = -PALUDIS.GATE / 2, gy = B.y1;
     const inGate = (x, y) => y === gy && x >= gx && x < gx + PALUDIS.GATE;
-    const west = rand() < 0.5; rand.int(5, 6);   // (which side of the mansion its cellar is on; the second number is drawn and left, so that the towns already founded stay as they are)
+    rand(); rand.int(5, 6);   // (drawn and left, so that the towns already founded stay as they are)
     const wall = new Map();
     for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) {
         if (!isWall(x, y) || inGate(x, y)) continue;
@@ -83,8 +88,9 @@ export function layPaludis(seed) {
     objects.set(k(gx, gy), 'FORT_GATE');
     for (let x = gx; x < gx + PALUDIS.GATE; x++) if (x !== -1 && x !== 0) solid.add(k(x, gy));
     // the towers, just inside the gate's piers and the cut corners
+    const post = new Set([...PALUDIS.GUARDS.square, ...PALUDIS.GUARDS.steps].map((at) => k(...at)));   // (where the guards stand)
     const put = (x, y, id, w = 1, h = 1) => {
-        for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) { const c = k(x + dx, y - dy); if (solid.has(c) || keep.has(c) || objects.has(c)) return false; }
+        for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) { const c = k(x + dx, y - dy); if (solid.has(c) || keep.has(c) || objects.has(c) || post.has(c)) return false; }
         objects.set(k(x, y), id);
         for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) solid.add(k(x + dx, y - dy));
         return true;
@@ -113,8 +119,6 @@ export function layPaludis(seed) {
     objects.set(k(M.x + M.door, M.y), 'PALUDIS_MANSION_DOOR');
     for (let y = SQ.y0; y <= SQ.y1; y++) for (let x = -2; x <= 1; x++) keep.add(k(x, y));          // the way up to its door
     for (let x = SQ.x0; x <= SQ.x1; x++) { keep.add(k(x, SQ.y0)); keep.add(k(x, SQ.y1)); }
-    const cellar = [west ? M.x - 3 : M.x + M.w + 1, M.y - 8];   // (two cells across the lane beside it, on the street behind the square)
-    objects.set(k(...cellar), 'PALUDIS_CELLAR'); for (const d of [0, 1]) solid.add(k(cellar[0] + d, cellar[1]));
     for (const [x, y] of [[-6, 4], [5, 4], [-7, 8], [6, 8], [-7, 11], [6, 11]]) put(x, y, 'STANDING_TORCH');   // (either side of the guards, clear of the well)
     for (const [x, y] of [[-13, 7], [8, 7], [-10, 11], [5, 11]]) put(x, y, 'MARIONETTE_TREE', 5, 2);   // (the hanged)
     put(-8, 5, 'MARKET_WELL', 2, 2);
@@ -141,10 +145,11 @@ export function layPaludis(seed) {
             }
         }
     }
-    // the doors: all barred but six
-    const houses = [], away = (h, [x, y]) => Math.hypot(h.x - x, h.y - y);
-    for (const at of PALUDIS.HOUSES) houses.push(homes.filter((h) => !h.big && !houses.includes(h)).reduce((a, h) => (away(h, at) < away(a, at) ? h : a)));
-    for (const h of homes) { objects.set(k(h.x, h.y), houses.includes(h) ? 'PALUDIS_HOUSE_DOOR' : h.big ? 'PALUDIS_BIG_DOOR_BARRED' : 'PALUDIS_DOOR_BARRED'); keep.add(k(h.x, h.y + 1)); }
+    // the doors: all barred but six, and four more while the cellar is looked for
+    const open = [], away = (h, [x, y]) => Math.hypot(h.x - x, h.y - y);
+    for (const at of [...PALUDIS.HOUSES, ...PALUDIS.CELLARS]) open.push(homes.filter((h) => !h.big && !open.includes(h)).reduce((a, h) => (away(h, at) < away(a, at) ? h : a)));
+    const houses = open.slice(0, PALUDIS.HOUSES.length), cellars = open.slice(PALUDIS.HOUSES.length);
+    for (const h of homes) { objects.set(k(h.x, h.y), houses.includes(h) ? 'PALUDIS_HOUSE_DOOR' : cellars.includes(h) ? 'PALUDIS_CELLAR_HOUSE_DOOR' : h.big ? 'PALUDIS_BIG_DOOR_BARRED' : 'PALUDIS_DOOR_BARRED'); keep.add(k(h.x, h.y + 1)); }
 
     /* ---- what lies about: torches at the alleys' mouths, stores against the walls of the houses, the dead in the streets ---- */
     corners.forEach(([x, y], i) => { if (i % 2 === 0) put(x - 1, y, 'STANDING_TORCH'); });
@@ -192,17 +197,22 @@ export function layPaludis(seed) {
     put(C.x - 1, C.y + 4, 'TREE_STUMP'); put(C.x + 4, C.y + 4, 'TREE_STUMP');
     put(C.x + 5, C.y, 'CRATE'); put(C.x + 6, C.y, 'BARREL'); put(C.x - 5, C.y + 1, 'SACKS'); put(C.x - 6, C.y + 2, 'FORT_WEAPON_RACK', 2, 1);
 
-    /* ---- the watch: on the streets' middle rows, each in a chunk of his own, away from the gate and the square; the first of them near the cellar ---- */
+    /* ---- the watch: on the streets' middle rows, each in a chunk of his own, away from the gate and the square; the first of them near the houses that may hold the cellar; and the mad between them ---- */
     const posts = [];
-    for (const y of ROWS) for (let x = B.x0 + 5; x <= B.x1 - 5; x++) if (!solid.has(k(x, y + 2)) && inBox(x, y + 2) && Math.abs(x) + Math.abs(y + 2 - gy) > 15 && Math.abs(x - PALUDIS.MEET[0]) + Math.abs(y + 2 - PALUDIS.MEET[1]) > 12 && !(x >= SQ.x0 - 2 && x <= SQ.x1 + 2 && y + 2 >= SQ.y0 && y + 2 <= SQ.y1)) posts.push([rand() - (((d) => d >= 9 && d <= 16)(Math.abs(x - cellar[0]) + Math.abs(y + 2 - cellar[1])) ? 1 : 0), x, y + 2]);
+    for (const y of ROWS) for (let x = B.x0 + 5; x <= B.x1 - 5; x++) if (!solid.has(k(x, y + 2)) && inBox(x, y + 2) && Math.abs(x) + Math.abs(y + 2 - gy) > 15 && Math.abs(x - PALUDIS.MEET[0]) + Math.abs(y + 2 - PALUDIS.MEET[1]) > 12 && !(x >= SQ.x0 - 2 && x <= SQ.x1 + 2 && y + 2 >= SQ.y0 && y + 2 <= SQ.y1)) posts.push([rand() - (cellars.some((h) => ((d) => d >= 9 && d <= 16)(Math.abs(x - h.x) + Math.abs(y + 2 - h.y))) ? 1 : 0), x, y + 2]);
     posts.sort((a, b) => a[0] - b[0]);
     const patrols = [];
     for (const [, x, y] of posts) {
         if (patrols.length >= PALUDIS.PATROLS) break;
         if (patrols.every(([px, py]) => Math.abs(px - x) + Math.abs(py - y) >= 17)) patrols.push([x, y, patrols.length % 2 ? 'WATCHMAN_PATROL' : 'LEGIONARY_PATROL']);
     }
+    const mad = [], far = ([px, py], x, y, d) => Math.abs(px - x) + Math.abs(py - y) >= d;
+    for (const [, x, y] of posts.sort((a, b) => (a[0] + 1) % 1 - (b[0] + 1) % 1)) {
+        if (mad.length >= PALUDIS.MAD) break;
+        if (mad.every((p) => far(p, x, y, 11)) && patrols.every((p) => far(p, x, y, 7))) mad.push([x, y, mad.length % 2 ? 'PALUDIS_MADWOMAN' : 'PALUDIS_MADMAN']);
+    }
     const guards = new Map([...PALUDIS.GUARDS.square, ...PALUDIS.GUARDS.steps].map(([x, y], i) => [k(x, y), `PALUDIS_GUARD_${i + 1}`]));
-    return { objects, road, ground, solid, isWall, inBox, cellar, houses: houses.map((h) => [h.x, h.y]), patrols, guards, gate: [gx, gy], camp: [C.x, C.y] };
+    return { objects, road, ground, solid, isWall, inBox, houses: houses.map((h) => [h.x, h.y]), cellars: cellars.map((h) => [h.x, h.y]), cellar: (seed >>> 5) % cellars.length, patrols, mad, guards, gate: [gx, gy], camp: [C.x, C.y] };
 }
 
 /* ---- in the world ---- */
@@ -224,7 +234,7 @@ function townAt(c, r, seed) {
     const box = [B.x0 - S, B.y0 - S, B.x1 + S, B.y1 + S];
     const inTown = (x, y) => x >= box[0] && x <= box[2] && y >= box[1] && y <= box[3];
     const has = (col, row) => { const x = col - c, y = row - r; return inTown(x, y) || (y > box[3] && y <= PALUDIS.CAMP.y + 8 && T.ground.has(k(x, y))); };
-    const patrolAt = new Map(T.patrols.map(([x, y, id], i) => [k(x, y), { id, i }])), front = new Set(PALUDIS.GUARDS.square.map(([x, y]) => k(x, y))), meet = k(...PALUDIS.MEET);
+    const patrolAt = new Map(T.patrols.map(([x, y, id], i) => [k(x, y), { id, i }])), madAt = new Map(T.mad.map(([x, y, id]) => [k(x, y), id])), front = new Set(PALUDIS.GUARDS.square.map(([x, y]) => k(x, y))), meet = k(...PALUDIS.MEET);
     return {
         ...T, c, r, has,
         box: [c + box[0], r + box[1], c + box[2], r + PALUDIS.CAMP.y + 8],
@@ -238,15 +248,17 @@ function townAt(c, r, seed) {
             if (T.guards.has(key) && (front.has(key) ? square : steps)) return T.guards.get(key);
             if (met && key === meet) return 'HOODED_STRANGER_NPC';
             const on = patrolAt.get(key); if (on && (mode === 'sneak' || (mode === 'search' && on.i < PALUDIS.SEARCH_PATROLS))) return on.id;
+            if (mode !== 'shut' && madAt.has(key)) return madAt.get(key);
             const id = T.objects.get(key) || null;
-            return id === 'PALUDIS_CELLAR' && mode !== 'sneak' ? 'PALUDIS_CELLAR_SHUT' : id;
+            if (id === 'PALUDIS_MANSION_DOOR' && mode !== 'fallen' && (steps || mode === 'shut')) return 'PALUDIS_MANSION_DOOR_BARRED';
+            return id === 'PALUDIS_CELLAR_HOUSE_DOOR' && mode !== 'sneak' ? 'PALUDIS_DOOR_BARRED' : id;
         },
         tentDoor: [c + T.camp[0], r + T.camp[1]],
         mansionDoor: [c + M.x + M.door, r + M.y],
         gateway: [c - 1, r + T.gate[1]],
-        cellarAt: [c + T.cellar[0], r + T.cellar[1]],
         meetAt: [c + PALUDIS.MEET[0], r + PALUDIS.MEET[1]],
         houseDoors: T.houses.map(([x, y]) => [c + x, r + y]),
+        cellarDoors: T.cellars.map(([x, y]) => [c + x, r + y]),   // (in the order of PALUDIS.TRADES)
     };
 }
 /** What the town has put at a cell: an object id, null (kept empty), or undefined (not the town's ground). */
@@ -256,11 +268,28 @@ export function paludisObjectAt(col, row) {
 }
 /** What the town's ground is made from now: another seal, other ground (WorldManager._settlePaludis). '' without a town. */
 export const paludisSeal = () => (gameState.world && gameState.world.paludis ? `${gameState.world.paludis}|${Object.values(standing()).join()}` : '');
+/* the houses in which `id` has been left, [door "col_row"], from the world's changes */
+const housesWith = (id) => {
+    const all = gameState.world.changes || {}, found = new Set();
+    for (const key in all) if (all[key] === id) found.add((/^INT_(-?\d+_-?\d+)_/.exec(key) || [])[1]);
+    return found;
+};
 /** The houses not searched yet, [[col, row] of the door]: none of their letters has been taken up (it leaves PALUDIS_TABLE_READ in its place, in the world's changes). */
 export function unsearchedHouses() {
     const p = paludisPlan(); if (!p) return [];
-    const read = new Set(Object.entries(gameState.world.changes || {}).filter(([, v]) => v === 'PALUDIS_TABLE_READ').map(([key]) => (/^INT_(-?\d+_-?\d+)_/.exec(key) || [])[1]));
+    const read = housesWith('PALUDIS_TABLE_READ');
     return p.houseDoors.filter(([c, r]) => !read.has(`${c}_${r}`));
+}
+/** The houses the cellar may be under, [{ trade, at: [col, row] of the door }]: once it has been found that one alone; until then those whose rug has not been pulled aside yet. */
+export function cellarHouses() {
+    const p = paludisPlan(); if (!p) return [];
+    const bare = housesWith('PALUDIS_RUG_ASIDE'), all = p.cellarDoors.map((at, i) => ({ trade: PALUDIS.TRADES[i], at }));
+    return hasWorldFlag('paludis_cellar_found') ? [all[p.cellar]] : all.filter(({ at }) => !bare.has(at.join('_')));
+}
+/** The house `interiorId` of those four: { trade, cellar: is it the one }, or null. */
+export function cellarHouse(interiorId) {
+    const p = paludisPlan(), i = p ? p.cellarDoors.findIndex((at) => at.join('_') === interiorId) : -1;
+    return i < 0 ? null : { trade: PALUDIS.TRADES[i], cellar: i === p.cellar };
 }
 /** Is the cell the town's own ground (or the camp's)? */
 export function inPaludis(col, row) {

@@ -121,11 +121,11 @@ export function outpostReturnDue(col = gameState.player && gameState.player.col,
 /* ---- Vicus Paludis (encounters/story/paludis.js) ---- */
 let nearPaludis = null;   // what the player last came near there (a scene one may turn away from springs on coming, not on every step)
 /** The scene that springs on this step in Vicus Paludis, or null: the gate, the first time through it to search the houses; and the square before the mansion, from whichever street:
- *  the guards seen (while the houses are searched, or sneaking in), or fought, rank by rank (the town being stormed). */
+ *  the guards seen (while the houses are searched, or sneaking in), or fought, group by group (the town being stormed). */
 export function paludisWave(col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
     const town = gameState.world && !gameState.world.isInterior && paludisPlan(), mode = town && paludisMode();
     if (!town || mode === 'shut' || mode === 'fallen') { nearPaludis = null; return null; }
-    const x = col - town.c, y = row - town.r, rank = hasWorldFlag('paludis_square_taken') ? 4 : 7, close = Math.abs(x + 0.5) <= 7 && y >= 1 && y <= rank,   // (turned away from, it springs again right before the guards)
+    const x = col - town.c, y = row - town.r, rank = hasWorldFlag('paludis_square_taken') ? 5 : 9, close = Math.abs(x + 0.5) <= 7 && y >= 1 && y <= rank,   // (turned away from, it springs again right before the guards)
           come = (what) => { const came = what && (nearPaludis !== what || close); nearPaludis = what; return came ? what : null; },
           Q = PALUDIS.SQUARE, inSquare = x > Q.x0 && x < Q.x1 && y >= Q.y0 && y < Q.y1;
     if (mode === 'search' && !hasWorldFlag('paludis_entered') && Math.abs(x) <= 2 && Math.abs(row - town.gateway[1]) <= 4) return come('paludis_empty');

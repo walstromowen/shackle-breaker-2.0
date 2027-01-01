@@ -1,11 +1,11 @@
 # tools/art/paludisProps.py: python3 tools/art/paludisProps.py   (from the repository root)
 # What the search of Vicus Paludis needs (shared/world/paludis.js, generators/quietHouseGenerator.js), drawn in PixelLab (tools/art/sources/paludis/):
-#   objLaidOut (6 of 32 x 64): the people of the town, laid out on their backs on a pallet, hands folded over the blanket, a cloth over the face
-#   objPaludisCellar (2 of 64 x 64): the mansion's cellar, its doors open and shut
+#   objPaludisCellar (2 of 64 x 64): the way down to the mansion's cellar, in the floor of a house under a rug; and the same rug dragged off bare boards
 #   objPaludisTableLetter (64 x 32): the long table of a house (objTableLong) with a letter on it
-#   governors_letter (4 of 128 x 128): the encounter's pictures: the letter, and the people of three houses
+#   paludis_rug (3 of 128 x 128): the encounter's pictures of the rug: as it lies, pulled aside, and off the way down
+#   governors_letter (4 of 128 x 128): the encounter's pictures: the letter, and the mad lying dead, by twos
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 SRC, MO = 'tools/art/sources/paludis/', 'frontend/src/assets/mapObjects/'
 
@@ -17,46 +17,70 @@ def crisp(name):
     return Image.fromarray(a)
 
 
-def dim(im, k):
-    a = np.asarray(im).astype(float); g = a[..., :3].mean(-1, keepdims=True)
-    a[..., :3] = (a[..., :3] * .75 + g * .25) * k
-    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+def ladder_and_rug():
+    """Out of the picture drawn for it: the ladder in the hole, and the rug dragged off it."""
+    a = np.asarray(crisp('cellar')).astype(int); r, g, b, al = (a[..., i] for i in range(4)); lum = a[..., :3].sum(-1) / 3
+    green = (al > 0) & (g > r + 3) & (lum > 24); ys, xs = np.mgrid[0:64, 0:64]
+    near = np.zeros_like(green)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1): near |= np.roll(np.roll(green, dy, 0), dx, 1)
+    rug = green | (near & (al > 0) & (lum < 60)) | ((al > 0) & (lum > 120) & (xs < 24) & (ys < 36))   # (its folds, its outline and its fringe)
+    ladder = (al > 0) & ~green & (lum > 46) & (xs >= 27) & (xs <= 48) & (ys >= 16) & (ys <= 46)
+    return a, rug, ladder
 
 
-BLANKETS = [(70, 62, 58), (58, 64, 78), (84, 58, 50), (62, 70, 56), (78, 68, 52), (60, 54, 70)]
+def cellar():
+    """The way down under a rug, 64 x 64 on a house's floor (PALUDIS_CELLAR): the hole is cut in the floor itself, so there is no frame to it. Its planks are 8 px deep and lie as the
+    floor's do (house_interior), each sawn off at a length of its own, the cut end lit and the ground dark under it; the floor round it shows through."""
+    out = np.zeros((64, 64, 4), int); rng = np.random.default_rng(4)
+    rows = [None, (25, 45), (13, 52), (17, 56), (10, 50), (15, 57), (12, 48), None]
+    hole = np.zeros((64, 64), bool)
+    for i, span in enumerate(rows):
+        if not span: continue
+        for y in range(i * 8, i * 8 + 8):
+            j0, j1 = rng.integers(0, 3), rng.integers(0, 3)   # (splintered)
+            hole[y, span[0] + j0:span[1] - j1] = True
+    out[hole] = (7, 5, 5, 255)
+    for y in range(64):
+        for x in range(64):
+            if not hole[y, x]: continue
+            up = next((d for d in range(1, 6) if y - d < 0 or not hole[y - d, x]), None)
+            if up in (1, 2, 3): out[y, x] = ((124, 94, 62), (78, 53, 36), (42, 29, 20))[up - 1] + (255,)   # the thickness of the boards, seen on the far side
+            elif not hole[y, x - 1] or not hole[y, min(63, x + 1)]: out[y, x] = (118, 88, 57, 255)       # a cut end
+    a, rug, ladder = ladder_and_rug()
+    for y, x in zip(*np.where(ladder)):
+        v = a[y, x, :3].sum() / 3; Y = y + 5
+        if Y < 64 and hole[Y, x]: out[Y, x] = (int(v * 1.5), int(v * 1.16), int(v * .8), 255)
+    for y, x in zip(*np.where(rug)):
+        Y, X = y - 2, x - 2
+        if 0 <= Y and 0 <= X: out[Y, X] = tuple(a[y, x, :3]) + (255,)
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8))
 
 
-def laid_out(i):
-    """One of them, 32 x 64: a pale pallet with a pillow, them on it, a blanket drawn up to their folded hands, the cloth over the face."""
-    im = crisp(f'laid_{i + 1}'); im = dim(im.crop(im.getbbox()), .86); im = im.crop((0, 0, im.width, min(im.height, 56)))
-    out = Image.new('RGBA', (32, 64)); d = ImageDraw.Draw(out); x0, x1, y0, y1 = 4, 27, 3, 61
-    d.rounded_rectangle((x0 + 1, y0 + 2, x1 + 2, y1 + 1), 2, fill=(8, 6, 8, 110))
-    d.rounded_rectangle((x0, y0, x1, y1), 2, fill=(132, 122, 104, 255), outline=(34, 28, 26, 255))
-    d.rounded_rectangle((x0 + 3, y0 + 2, x1 - 3, y0 + 14), 3, fill=(168, 158, 138, 255), outline=(88, 78, 66, 255))   # the pillow
-    top = y0 + 2; out.alpha_composite(im, (16 - im.width // 2, top))
-    a = np.asarray(out).copy(); white = (a[..., :3].min(-1) > 190) & (np.arange(64)[:, None] < top + 16)   # the cloth over the face: linen, not paper, falling over its edges
-    ys, xs = np.where(white)
-    if len(ys):
-        l, r, t, b = xs.min(), xs.max(), ys.min(), ys.max(); d = ImageDraw.Draw(out)
-        d.rounded_rectangle((l - 2, t - 1, r + 2, b + 3), 3, fill=(176, 166, 146, 255), outline=(74, 64, 56, 255))
-        d.line((l, t + 3, l + 1, b + 1), fill=(150, 138, 118, 255)); d.line((r - 2, t + 1, r - 1, b), fill=(192, 184, 166, 255)); d.line((l + 4, b + 1, r - 3, b + 1), fill=(150, 138, 118, 255))
-    c = BLANKETS[i]; y = top + 29; dark, lit = tuple(int(v * .62) for v in c), tuple(min(255, int(v * 1.3)) for v in c)
-    d.rounded_rectangle((x0 - 1, y, x1 + 1, y1), 2, fill=(*c, 255), outline=(26, 20, 20, 255))
-    d.rectangle((x0, y + 1, x1, y + 4), fill=(*lit, 255)); d.line((x0, y + 5, x1, y + 5), fill=(*dark, 255))
-    for x, a0, b0 in ((12, 9, 24), (20, 9, 24), (15, 14, 20), (8, 16, 26), (24, 12, 22)): d.line((x, y + a0, x + (1 if x > 15 else -1), min(y1 - 2, y + b0)), fill=(*dark, 255))
-    d.line((13, y1 - 5, 18, y1 - 5), fill=(*lit, 255))   # the feet under it
-    return out
+def rug_aside():
+    """The same rug dragged off bare boards (PALUDIS_RUG_ASIDE)."""
+    a, rug, _ = ladder_and_rug(); out = np.zeros((64, 64, 4), np.uint8)
+    for y, x in zip(*np.where(rug)):
+        if y >= 2 and x >= 2: out[y - 2, x - 2] = tuple(a[y, x, :3]) + (255,)
+    return Image.fromarray(out)
 
 
-laid = Image.new('RGBA', (6 * 32, 64))
-for i in range(6):
-    laid.paste(laid_out(i), (i * 32, 0))
-laid.save(f'{MO}objLaidOut.png', optimize=True)
+def fallen():
+    """The mad lying as they fell, 128 x 128 each, twice the size they have on the map: the last frame of their deaths."""
+    who = {n: Image.open(f'frontend/src/assets/sprites/{n}/{n}_death.png').convert('RGBA') for n in ('madman', 'madwoman')}
+    pics = []
+    for pair in ((('madman', 0, 30, 18), ('madwoman', 2, 2, 50)), (('madwoman', 3, 34, 20), ('madman', 1, -4, 52)), (('madman', 2, 4, 14), ('madwoman', 0, 26, 52))):
+        pic = Image.new('RGBA', (128, 128))
+        for name, row, x, y in pair:
+            im = who[name]; n = im.width // 64; im = im.crop(((n - 1) * 64, row * 64, n * 64, row * 64 + 64)); im = im.crop(im.getbbox()); im = im.resize((im.width * 2, im.height * 2), 0)
+            pic.alpha_composite(im, (max(0, min(x, 128 - im.width)), max(0, min(y, 128 - im.height))))
+        pics.append(pic)
+    return pics
 
-cellar = Image.new('RGBA', (128, 64))
-for i, n in enumerate(('cellar', 'cellar_shut')):
-    im = crisp(n); im = im.crop(im.getbbox()); cellar.alpha_composite(im, (i * 64 + (64 - im.width) // 2, 64 - im.height))
-cellar.save(f'{MO}objPaludisCellar.png', optimize=True)
+
+sheet = Image.new('RGBA', (128, 64))
+sheet.paste(cellar(), (0, 0)); sheet.paste(rug_aside(), (64, 0))
+sheet.save(f'{MO}objPaludisCellar.png', optimize=True)
 
 table = Image.open(f'{MO}objTableLong.png').convert('RGBA')
 note = ['.#######.', '#ooooooo#', '#o.ooo.o#', '#ooooooo#', '#oo..ooo#', '#oooooRR#', '#oooooRR#', '.#######.']
@@ -67,7 +91,10 @@ for y, row in enumerate(note):
 table.save(f'{MO}objPaludisTableLetter.png', optimize=True)
 pic = Image.new('RGBA', (4 * 128, 128))
 pic.alpha_composite(crisp('letter'), (32, 32))
-for i in range(3):
-    for j in (0, 1):
-        pic.alpha_composite(laid_out(i * 2 + j).resize((64, 128), 0), ((i + 1) * 128 + j * 64, 0))
+for i, im in enumerate(fallen()):
+    pic.alpha_composite(im, ((i + 1) * 128, 0))
 pic.save('frontend/src/assets/icons/encounters/story/governors_letter.png', optimize=True)
+pic = Image.new('RGBA', (3 * 128, 128))
+for i, im in enumerate((Image.open(f'{MO}objRugGreen.png').convert('RGBA'), rug_aside(), crisp('cellar'))):
+    im = im.crop(im.getbbox()); pic.alpha_composite(im, (i * 128 + 64 - im.width // 2, 64 - im.height // 2))
+pic.save('frontend/src/assets/icons/encounters/story/paludis_rug.png', optimize=True)

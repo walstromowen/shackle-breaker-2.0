@@ -79,7 +79,8 @@ test('in any house there is room for a neighbour: a few steps from the door, ope
         w.neighborHouse1 = id; const g = InteriorFactory.create(9, 'ABANDONED_HOUSE', id), at = [...g.furniture.items].find(([, o]) => o === 'NEIGHBOR_MADMAN');
         assert.ok(at, `house ${i}`); const [c, r] = at[0].split(',').map(Number), door = g.getEntrySpawnPoint();
         assert.ok(Math.hypot(c - door.col, r - door.row) >= 2.5, `house ${i}`); assert.ok([[0, 1], [1, 0], [-1, 0]].some(([x, y]) => g.furniture.free(c + x, r + y)));
-        assert.deepEqual([...g.furniture.items].filter(([, o]) => !/^NEIGHBOR/.test(o)), [...bare.furniture.items], 'the rest of the house is the same');
+        assert.deepEqual([...g.furniture.items].filter(([, o]) => !/^NEIGHBOR/.test(o)), [...bare.furniture.items].filter(([, o]) => !/^DEAD_FOLK/.test(o)), 'the rest of the house is the same');
+        assert.ok(![...g.furniture.items].some(([, o]) => /^DEAD_FOLK/.test(o)), 'and no dead in the way of the scene');
     }
 });
 

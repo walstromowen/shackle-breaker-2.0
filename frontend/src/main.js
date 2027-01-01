@@ -333,8 +333,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objPaludisMansionDoor: './assets/mapObjects/objPaludisMansionDoor.png',
     objKingsThrone: './assets/mapObjects/objKingsThrone.png',                   // his hall: the king's empty throne, his ledger, the things of a royal house gone to ruin (tools/art/mansionProps.py, mansionInterior.py)
     objDariusLedger: './assets/mapObjects/objDariusLedger.png',
-    objLaidOut: './assets/mapObjects/objLaidOut.png',                       // the search of Vicus Paludis: its people, the mansion's cellar, the table with a letter (tools/art/paludisProps.py)
-    objPaludisCellar: './assets/mapObjects/objPaludisCellar.png',
+    objPaludisCellar: './assets/mapObjects/objPaludisCellar.png',           // Vicus Paludis: the way down to the mansion's cellar, the table with a letter (tools/art/paludisProps.py)
     objPaludisTableLetter: './assets/mapObjects/objPaludisTableLetter.png',
     objRugRoyal: './assets/mapObjects/objRugRoyal.png',
     objBrokenFloor: './assets/mapObjects/objBrokenFloor.png',
@@ -976,6 +975,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     encounter_wild_hunt: './assets/icons/encounters/wild_hunt.png',
     encounter_treasure_chest: './assets/icons/encounters/treasure_chest.png',
     encounter_strange_obelisk: './assets/icons/encounters/strange_obelisk.png',
+    encounterPaludisRug: './assets/icons/encounters/story/paludis_rug.png',   // the rug the cellar may be under (story/encounters/story/paludisCellar.js)
     encounterGovernorsLetter: './assets/icons/encounters/story/governors_letter.png',   // one of Darius's letters (story/encounters/story/paludisLetters.js)
     encounter_mysterious_altar: './assets/icons/encounters/story/mysterious_altar.png',
     encounter_darius_approach: './assets/icons/encounters/story/darius_approach.png',   // Darius on his knees, his back to you, as you find him

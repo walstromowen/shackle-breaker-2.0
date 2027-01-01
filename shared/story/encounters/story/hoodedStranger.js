@@ -160,11 +160,15 @@ function opening() {
 /* The steps up to this one handed in (also by a party member who never had one of them handed in), each of which gives the next (QuestDefinitions: rewards.quests) */
 const behind = (...ids) => ids.map((questId) => ({ type: "COMPLETE_QUEST", payload: { questId, force: true } }));
 /* How the player means to get into the governor's mansion: the world's flag for it; and the search of the houses handed in, which gives Darius (shackled8) */
-const chosen = (flag, then) => [{ weight: 100, results: [
+const chosen = (flag, then, quest = null) => [{ weight: 100, results: [
     { type: "GRANT_MILESTONE", payload: { id: flag } },
     ...behind("shackled_knight", "shackled_altar", "paludis_survivors"),
+    ...(quest ? [{ type: "START_QUEST", payload: { questId: quest } }] : []),
     { type: "ADVANCE_STAGE", payload: { stageId: then } }
 ] }];
+/* the way in for whoever sneaks */
+const CELLAR = "\"Then stay away from the doors. There is an old cellar that runs beneath the square and comes up inside the mansion. The way down is under the floor of one of the houses.\"";
+const WHOSE = "\"The baker's, the weaver's, the cooper's, or the chandler's. I do not know which. I will see to it that their doors are open. Look under the rugs.\"";
 /* what the seal is on, in the governor's own words */
 export const DECREE = "[in Darius the Groveler's voice] \"I, Darius, the King's advisor and governor of the southern Alterian province, hereby decree that all accursed found to have escaped the line are to be brought to Vicus Paludis, where I will interrogate them personally. All other accursed are to be brought to their designated locations, by order of the King.\"";
 
@@ -423,15 +427,19 @@ export const hoodedStranger = {
         quiet_guards: stage("\"The mansion is up ahead, and every blade he has left is standing in front of it.\"", next("quiet_choice"), { play: [[0, "stranger", "look", "UP"], [0.6, "hero", "look", "UP"]] }),
         quiet_choice: stage("\"Getting inside will not be easy, but I will let you choose how to proceed.\"", [
             { text: "Storm the mansion.", outcomes: chosen("paludis_storm", "quiet_go") },
-            { text: "Sneak in.", outcomes: chosen("paludis_sneak", "quiet_sneak") }
+            { text: "Sneak in.", outcomes: chosen("paludis_sneak", "quiet_sneak", "paludis_cellar") }
         ], { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
-        quiet_sneak: stage("\"Then stay away from the doors. There is a cellar beside the mansion. I will see to it that it is open.\"", next("quiet_go")),
+        // (the cellar: story/encounters/story/paludisCellar.js)
+        quiet_sneak: stage(CELLAR, next("quiet_sneak_2")),
+        quiet_sneak_2: stage(WHOSE, next("quiet_go")),
         quiet_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [leave("Leave.")], { play: [["+0.6", "stranger", "walk", "off"]] }),
         // (a party member who was not there when it was settled)
         camp_choice: stage("\"Getting inside will not be easy, but I will let you choose how to proceed.\"", [
             { text: "Storm the mansion.", outcomes: chosen("paludis_storm", "camp_go") },
-            { text: "Sneak in.", outcomes: chosen("paludis_sneak", "camp_go") }
+            { text: "Sneak in.", outcomes: chosen("paludis_sneak", "camp_sneak", "paludis_cellar") }
         ]),
+        camp_sneak: stage(CELLAR, next("camp_sneak_2")),
+        camp_sneak_2: stage(WHOSE, next("camp_go")),
         // (and every later visit, until Darius is dead) a save that dug up his stone is asked for it
         camp_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [
             { text: "Show him the stone.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: toStage("waiting_shackled8_2") },
