@@ -161,7 +161,8 @@ export const TIPS = {
         notes: [
             { title: 'Plant waypoints', text: 'Cut a waypoint stone, set it on open ground, and you can come back to it from anywhere for a fee.' },
             { title: 'Quests are on it', text: 'The gold diamond is where your quest leads.' },
-            { title: 'Zoom all the way out', text: 'Far enough back, every land shows its name.' }
+            { title: 'Zoom all the way out', text: 'Far enough back, every land shows its name.' },
+            { title: 'From indoors, too', text: 'V turns from the world to the place you are in, once you have read an Interior Map there.' }
         ]
     },
 

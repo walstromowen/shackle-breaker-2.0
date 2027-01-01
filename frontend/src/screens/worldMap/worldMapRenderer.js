@@ -8,6 +8,7 @@ import { BLOCK, REGION } from '../../../../shared/world/exploredMap.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefinitions.js';
 import { formatDuration, ORIGINS, waypointOrigin } from '../../../../shared/world/waypoints.js';
+import { asOutside } from '../../../../shared/world/outside.js';
 import { realmOf, realmSpots, realmLabels } from '../../../../shared/world/realms.js';
 import { VIEW } from './worldMapController.js';
 import { multiplayerSession } from '../../engine/multiplayerSession.js';
@@ -94,7 +95,10 @@ export class WorldMapRenderer {
         return m.cv;
     }
 
-    render(ctx, state) {
+    /* (the world looked at from inside a house or a cave is drawn with the world's own seed and coordinates back in place) */
+    render(ctx, state) { if (state.indoors && !state.interior) asOutside(() => this._render(ctx, state)); else this._render(ctx, state); }
+
+    _render(ctx, state) {
         const ui = new CanvasUI(ctx);
         const W = ctx.canvas.width, H = ctx.canvas.height;
         ui.clearScreen(W, H);
@@ -159,9 +163,9 @@ export class WorldMapRenderer {
         if (wm && explored && !state.interior) this._continents(ctx, wm, explored, sx, sy, scale, { left, right, top, bottom }, state.homes);
         this._banners(ctx, state);
         this._pins(ctx, state, scale);
-        this._graves(ctx, sx, sy, scale);
+        if (!state.interior) this._graves(ctx, sx, sy, scale);   // (these two are the overworld's)
         for (const q of [...(state.quests || [])].reverse()) this._quest(ctx, q);   // (the main story's on top)
-        this._others(ctx, sx, sy, scale);
+        if (!state.interior) this._others(ctx, sx, sy, scale);
         this._party(ctx, sx(player.x), sy(player.y), player.direction, scale);
         this._shade(ctx);
         ctx.restore();
@@ -177,12 +181,13 @@ export class WorldMapRenderer {
         this._markerPanel(ctx, ui, state);
         for (const b of state.hitboxes) {
             if (!b.label) continue;
-            const cantPay = b.id === 'btn_fast_travel' && state.travelPlan && !state.travelPlan.affordable;
-            ui.drawButton(b.x, b.y, b.w, b.h, b.label, ui.flags(b.id, state.hoveredHitboxId, cantPay ? { disabled: true } : {}));
+            const off = b.dim || (b.id === 'btn_fast_travel' && state.travelPlan && (state.indoors || !state.travelPlan.affordable));
+            ui.drawButton(b.x, b.y, b.w, b.h, b.label, ui.flags(b.id, state.hoveredHitboxId, { ...(off ? { disabled: true } : {}), selected: !!b.selected }));
+            if (b.selected) { ctx.fillStyle = UITheme.colors.textHighlight; ctx.fillRect(b.x + 1, b.y + b.h - 4, b.w - 2, 3); }   // (the view that is open)
         }
         const hint = state.naming ? 'Type a name  ·  Enter keeps it  ·  Esc leaves it as it was  ·  empty: its own name'
             : state.placing ? 'Click the map to place the marker  ·  Esc or right-click stops'
-            : `Arrows pan  ·  Wheel zooms  ·  F fits  ·  C centers  ·  K marks${state.selectedMarker || (state.selectedWaypoint && !state.selectedWaypoint.owner) ? '  ·  R renames' : ''}${state.interior ? '' : '  ·  T waypoints'}`;
+            : `Arrows pan  ·  Wheel zooms  ·  F fits  ·  C centers  ·  K marks${state.selectedMarker || (state.selectedWaypoint && !state.selectedWaypoint.owner) ? '  ·  R renames' : ''}${state.interior ? '' : '  ·  T waypoints'}${state.indoors ? `  ·  V ${state.interior ? 'world' : 'indoors'}` : ''}`;
         // between the Back button (ends at 348) and the row of buttons (starts at 1020); a long hint takes two lines rather than being squashed
         ctx.font = UITheme.text.hint.font;
         const keys = hint.split('  ·  '), half = Math.ceil(keys.length / 2);

@@ -162,22 +162,13 @@ export class OverworldController extends BaseController {
         events.emit('OPEN_MENU', { tab });
     }
 
-    /* Where the world map opens (the party's spot), or null inside a house or cave with no map of it read. */
+    /* Where the map screen opens: the party's spot, here (inside, on the map of this place; the world's map is opened at the door they came in by: WorldMapController). */
     worldMapData() {
-        const w = gameState.world;
-        if (w.isInterior && !(w.interiorMapId && w.interiorMapId === w.interiorId)) return null;
         return { x: this.camera.x / this.config.TILE_SIZE + 0.5, y: this.camera.y / this.config.TILE_SIZE + 0.5, direction: this.player.direction };
     }
 
-    /* The world map (screens/worldMap): the land the party has seen, with the party on it. Inside a house or cave there is no map to read (the overworld's
-       coordinates do not apply there), so it says so instead. */
+    /* The world map (screens/worldMap): the land the party has seen, with the party on it; from inside a house or a cave, too. */
     openWorldMap() {
-        // inside, the map screen shows this place once its map has been read here (an Interior Map: Read Map); without one, nothing
-        if (!this.worldMapData()) {
-            this.playErrorSound();
-            this.showNotice('You have no map of this place. Read one first.', 'error');
-            return;
-        }
         this.playConfirmSound();
         this.isLocked = true;
         events.emit('OPEN_MENU', { tab: 'map' });

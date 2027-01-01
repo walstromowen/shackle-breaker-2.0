@@ -56,7 +56,7 @@ const DEFAULTS = {
     npc: '#ff4fa0',                // the people standing in the world (the shady merchant, the madman, the wounded dog): a red dot, so they can be found
     buildings: '#7a5a3c',
     colors: { grass: '#5b9448', dirt: '#8c6c47', water: '#3b73a6', rock: '#8f8b82', stair: '#f2e27a' },   // for a biome with no `minimap` block (or a colour missing from it)
-    interior: { void: '#0e0d0b', floor: '#7d6e58' },   // inside an interior with a map: the void round the rooms, and the floor
+    interior: { void: '#0e0d0b', floor: '#7d6e58', rock: '#2b2620' },   // inside an interior with a map: the void round the rooms, the floor, and the rock that rises from it
 };
 
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -116,6 +116,16 @@ export class MinimapRenderer {
         return this._ic;
     }
 
+    /* The palette of a room's biome: its own `minimap` colours, or else its floor's: rising stone, from the floor up (a cave's ledges are no green hills). */
+    _roomPal(biome) {
+        if (biome && BIOME_DEFINITIONS[biome.id] && BIOME_DEFINITIONS[biome.id].minimap) return this._pal(biome);
+        if (!this._roomP) {
+            const src = { ...DEFAULTS.interior, ...((this.config.MINIMAP && this.config.MINIMAP.interior) || {}) };
+            this._roomP = buildPalette({ ...this.cfg.colors, grass: src.floor, dirt: src.floor, rock: src.rock });
+        }
+        return this._roomP;
+    }
+
     /* Is (c, r) a walkable cell of a stair? */
     _stair(wm, c, r) {
         const terrain = wm.terrain;
@@ -146,7 +156,7 @@ export class MinimapRenderer {
             job.st[i] = this._stair(wm, c, r) ? 1 : 0;
             if (gx >= 1 && gx <= CHUNK && gy >= 1 && gy <= CHUNK) {
                 const biome = wm.getBiomeAt(c, r);
-                job.pal[(gy - 1) * CHUNK + gx - 1] = this._pal(biome);
+                job.pal[(gy - 1) * CHUNK + gx - 1] = job.inside ? this._roomPal(biome) : this._pal(biome);
             }
             i++;
         } while (i < N && performance.now() < deadline);

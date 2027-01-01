@@ -3,6 +3,7 @@ import { events } from '../../../../shared/core/eventBus.js';
 import { ExploredMap, BLOCK } from '../../../../shared/world/exploredMap.js';
 import { layerIndex } from '../../../../shared/world/biomeDefinitions.js';
 import { gameState } from '../../../../shared/core/gameState.js';
+import { asOutside, outsideSpot } from '../../../../shared/world/outside.js';
 import { inNamuh } from '../../../../shared/world/namuhSites.js';
 import { ActSystem } from '../../../../shared/story/actSystem.js';
 import { allWaypoints, findWaypoint, planFastTravel, chargeFastTravel, waypointName, renameWaypoint } from '../../../../shared/world/waypoints.js';
@@ -22,7 +23,11 @@ import { makeNotice, noticeView } from '../../ui/notice.js';
  *         Markers (world/mapMarkers.js): K, or the Add Marker button and then a click on the map, pins the tile under the pointer (with the keys, the middle of
  *         the map); a click on a pin picks it, and its Colour / Remove buttons (or Delete) change or take it away.
  *         Names: R (or the Rename button) names the picked pin or one of your own waypoints; type, Enter keeps it, Esc leaves it as it was, and an
- *         empty name gives it back its own ("Marker 3"). While the name box is open it takes every key, so W A S D type instead of panning. The mouse can drag the map, too, and the buttons at the bottom right do the same as the keys.
+ *         empty name gives it back its own ("Marker 3").
+ * Inside: a house or a cave has the same screen with two views, World and Indoors (V, or the buttons under the title). The world's has the party at the door they came
+ *         in by, and everything on it but the fast travel, which takes them being outside; the other shows this place, once its map has been read (an Interior Map).
+ *         It opens on the world, or on the view last looked at in this very place.
+ * While the name box is open it takes every key, so W A S D type instead of panning. The mouse can drag the map, too, and the buttons at the bottom right do the same as the keys.
  * Zoom:   a list of scales (pixels per tile), the world's down to one that shows every continent's name; the picture eases to the chosen one, keeping the point under the mouse (or the middle of the map) where it is.
  *
  * The screen is 1920 x 1080 like the others (the canvas is that size; see UITheme.backButtonBox). VIEW is the map's window. */
@@ -86,6 +91,8 @@ const BUTTONS = [
     { id: 'btn_fit', label: 'Fit All', w: 190 }
 ];
 
+let lastIndoors = null;   // the interior (its id) whose own map was the view last looked at
+
 export class WorldMapController extends BaseController {
     constructor(input) {
         super(input);
@@ -95,7 +102,7 @@ export class WorldMapController extends BaseController {
             Equal: 'ZOOM_IN', NumpadAdd: 'ZOOM_IN', KeyE: 'ZOOM_IN',
             Minus: 'ZOOM_OUT', NumpadSubtract: 'ZOOM_OUT', KeyQ: 'ZOOM_OUT',
             KeyF: 'FIT', KeyC: 'CENTER', Space: 'CENTER', Enter: 'CENTER', KeyT: 'NEXT_WAYPOINT',
-            KeyK: 'ADD_MARKER', Delete: 'REMOVE_MARKER', KeyR: 'RENAME'
+            KeyK: 'ADD_MARKER', KeyV: 'VIEW', Delete: 'REMOVE_MARKER', KeyR: 'RENAME'
         };
         this.worldManager = null;
         this.player = { x: 0, y: 0, direction: 'down' };
@@ -115,14 +122,26 @@ export class WorldMapController extends BaseController {
 
     init(data = {}) {
         fitView();
-        this.worldManager = data.worldManager || null;
-        this.player = { x: Number.isFinite(data.x) ? data.x : 0, y: Number.isFinite(data.y) ? data.y : 0, direction: data.direction || 'down' };
-        // inside a cave or a house whose map has been read: that place's layout, all of it (it is on the map), in place of the world
-        this.interior = !!(gameState.world.isInterior && gameState.world.interiorMapId && gameState.world.interiorMapId === gameState.world.interiorId);
-        this.title = this.interior ? interiorTitle(gameState.world.interiorType) : 'World Map';
+        const w = gameState.world;
+        this.here = { worldManager: data.worldManager || null, player: { x: Number.isFinite(data.x) ? data.x : 0, y: Number.isFinite(data.y) ? data.y : 0, direction: data.direction || 'down' } };
+        this.indoors = !!w.isInterior;
+        this.outside = data.outside || null;   // the overworld, while the party is inside (SceneManager._worldOutside)
+        this.mapped = !!(w.isInterior && w.interiorMapId && w.interiorMapId === w.interiorId);   // the map of this place has been read
+        this._show(this.mapped && lastIndoors === w.interiorId);
+        this.startInKeyboardMode();
+        console.log('[WorldMapController] Initialized');
+    }
+
+    /* The view: this place (`interior`: a cave or a house whose map has been read, all of its layout), or the world, from inside with the party at the door they came in by. */
+    _show(interior) {
+        const door = this.indoors && !interior ? outsideSpot() : null;
+        this.interior = interior;
+        this.worldManager = this.indoors && !interior ? this.outside : this.here.worldManager;
+        this.player = door ? { x: door.col + 0.5, y: door.row + 0.5, direction: 'down' } : this.here.player;
+        this.title = interior ? interiorTitle(gameState.world.interiorType) : 'World Map';
         this.explored = this.interior ? interiorExtent(this.worldManager, this.player) : ExploredMap.of();
-        this.homes = this.interior || !this.worldManager ? null : realmHomes(this.worldManager.terrain);   // where every continent's name stands, seen or not
-        this.quests = !this.interior && gameState.world.isInterior ? [] : questTargets(this.worldManager);   // (the world looked at from inside a house: that house's are not on it)
+        this.homes = this.interior || !this.worldManager ? null : asOutside(() => realmHomes(this.worldManager.terrain));   // where every continent's name stands, seen or not
+        this.quests = this.interior ? questTargets(this.worldManager) : asOutside(() => questTargets(this.worldManager));
         // where the quests lead (world/questMarkers.js)
         this.scale = this.targetScale = DEFAULT_ZOOM;
         this.anchor = null;
@@ -133,8 +152,18 @@ export class WorldMapController extends BaseController {
         this.markerId = null;
         this.naming = null;
         this.centerOnParty();
-        this.startInKeyboardMode();
-        console.log('[WorldMapController] Initialized');
+    }
+
+    /** V, or the two buttons under the title, inside: from the world to this place and back. */
+    toggleView(interior = !this.interior) {
+        if (!this.indoors) return false;
+        if (interior === this.interior) { this.playNavSound(); return false; }
+        if (interior && !this.mapped) { this.playErrorSound(); this.say('You have no map of this place. Read an Interior Map in here first.', 'error'); return false; }
+        this.finishRename(true);
+        this.playConfirmSound();
+        lastIndoors = interior ? gameState.world.interiorId : null;
+        this._show(interior);
+        return true;
     }
 
     /** The scales this map can be seen at: the world from much further off than a cave or a house (or a world without its map). */
@@ -353,7 +382,8 @@ export class WorldMapController extends BaseController {
     say(text, kind = 'info') { this.notice = makeNotice(text, kind); }
 
     /* What a fast travel from where the party stands to the picked waypoint takes: { tiles, cost, minutes, affordable }, or null with nothing picked. */
-    travelPlan() {
+    travelPlan() { return asOutside(() => this._travelPlan()); }
+    _travelPlan() {
         const wp = this.selectedWaypoint();
         if (!wp) return null;
         const from = { col: gameState.player.col, row: gameState.player.row }, land = this.worldManager && this.worldManager.terrain;
@@ -368,6 +398,7 @@ export class WorldMapController extends BaseController {
         const wp = this.selectedWaypoint();
         const plan = this.travelPlan();
         if (!wp || !plan) { this.playErrorSound(); this.say('Pick a waypoint first.', 'error'); return false; }
+        if (this.indoors) { this.playErrorSound(); this.say('Step outside first.', 'error'); return false; }
         if (plan.tiles < 3) { this.playErrorSound(); this.say('You are already there.', 'error'); return false; }
         if (plan.walled) { this.playErrorSound(); this.say('The Glass Glacier stands between. There is no way through it.', 'error'); return false; }
         if (!plan.affordable) { this.playErrorSound(); this.say(`Not enough currency: the trip costs ${plan.cost}.`, 'error'); return false; }
@@ -400,6 +431,8 @@ export class WorldMapController extends BaseController {
             return;
         }
         switch (hitboxId) {
+            case 'view_world': this.toggleView(false); break;
+            case 'view_inside': this.toggleView(true); break;
             case 'btn_fast_travel': this.fastTravel(); break;
             case 'btn_marker':
                 this.placing = !this.placing;
@@ -442,6 +475,7 @@ export class WorldMapController extends BaseController {
             case 'ADD_MARKER': this.markHere(); break;
             case 'REMOVE_MARKER': this.removePicked(); break;
             case 'RENAME': this.startRename(); break;
+            case 'VIEW': this.toggleView(); break;
             case 'ZOOM_IN': if (this.zoomStep(1)) this.playNavSound(); break;
             case 'ZOOM_OUT': if (this.zoomStep(-1)) this.playNavSound(); break;
             case 'FIT': this.playConfirmSound(); this.fit(); break;
@@ -474,6 +508,9 @@ export class WorldMapController extends BaseController {
             hitboxes.push({ id: b.id, x, y, w: b.w, h, zIndex: 10, label: b.label });
             x -= 16;
         }
+        // inside: the world or this place, under the title
+        if (this.indoors) [['view_world', 'World', !this.interior, false], ['view_inside', 'Indoors', this.interior, !this.mapped]].forEach(([id, label, selected, dim], i) =>
+            hitboxes.push({ id, label, selected, dim, x: VIEW.x + 36 + i * 216, y: VIEW.y + 88, w: 204, h: 52, zIndex: 10 }));
         // a hitbox on every banner in view, and the Fast Travel button while one is picked
         const sx = (col) => VIEW.x + VIEW.w / 2 + (col - this.cx) * this.scale, sy = (row) => VIEW.y + VIEW.h / 2 + (row - this.cy) * this.scale;
         const banners = [];
@@ -519,6 +556,7 @@ export class WorldMapController extends BaseController {
             worldManager: this.worldManager,
             explored: this.explored,
             interior: this.interior,
+            indoors: this.indoors,
             title: this.title,
             cx: this.cx, cy: this.cy, scale: this.scale,
             player: this.player,

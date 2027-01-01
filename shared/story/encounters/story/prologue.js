@@ -2,11 +2,11 @@
  *
  * A convoy of madmen and magic addicts chained together marches south through the Blighted March by night, with legionaries who are as shackled as they are, and
  * hollow, ahead and at their sides; the player is one of the line. The madman and the magic addict ahead of the player talk, to each other: the player only
- * overhears it. The madman starts to laugh, weakens as he laughs, and drops dead; nobody takes any notice. The player looks about them, at each thing once. Then the player's own chain breaks, by itself, the rest walk past, and
+ * overhears it: they are on their way to Darius, who will save them. The madman starts to laugh, weakens as he laughs, and drops dead; nobody takes any notice. The player looks about them, at each thing once. Then the player's own chain breaks, by itself, the rest walk past, and
  * the player blacks out alone on the road (and wakes on the plains: the game begins).
  *
  * The prisoners tell it. The narrator speaks only when the player chooses to look at something (the guard, the chains), in the words he always had there. Nobody
- * has a name. Screens where nobody speaks have no words at all (text: "") and go on by themselves.
+ * there has a name; the one they speak of is Darius. Screens where nobody speaks have no words at all (text: "") and go on by themselves.
  *
  * It plays on a map of its own, seen from above, made and drawn as the overworld's March is (frontend/src/screens/encounter/convoyScene.js, prologueMarch.js); it
  * is the same in every game. Who speaks comes in at the sides: `left` the magic addict, `image` a madman (left: "none", nobody faces him). `scene`:
@@ -57,6 +57,14 @@ export const prologue = {
             scene: { beat: "talk", shows: "A magic addict and a madman, chained side by side ahead of you. They talk to each other" },
             left: ADDICT, image: MADMAN,
             text: "[feverish, frantic, panting, words tumbling and growling together] \"Almost there, almost there, almost...\"",
+            decisions: then("to_darius")
+        },
+        // (where the line is going, and why they go gladly: Darius has every one of them put to death. hoodedStranger.js lore_darius, paludis.js)
+        to_darius: {
+            displayText: "The Prisoners",
+            scene: { beat: "talk", shows: "The madman, walking faster, pulling at his chain" },
+            left: ADDICT, image: MADMAN,
+            text: "[feverish, hopeful, panting, tripping over the words] \"We go to Darius! Darius save us. HE say so! Darius save all of us!\"",
             decisions: then("addict_hush")
         },
         addict_hush: {

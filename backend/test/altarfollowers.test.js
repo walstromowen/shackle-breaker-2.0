@@ -34,7 +34,7 @@ test('the cave is looked for a little at a time, before he tells of it, and is t
     assert.ok(at && id && id !== first.join('_')); assert.deepEqual(id.split('_').map(Number), [at[0] - 1, at[1]]); assert.ok(far([at[0] - 1, at[1]]) >= far(first));
     // and it is marked on the map, in the quest's own words, until they are dead; then the way leads back to him
     const marks = () => questTargets(wm).map((t) => [t.label, t.col, t.row]);
-    assert.deepEqual(marks(), [['Kill the two magic addicts in the cave', ...at]]);
+    assert.deepEqual(marks(), [["Find Darius's followers", ...at]]);
     gameState.quests.active.shackled3.progress.obj_kill_magic_addicts = 2; assert.deepEqual(marks(), [['Return to the Hooded Stranger', 100, 60]]);
 });
 

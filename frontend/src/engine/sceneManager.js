@@ -79,6 +79,7 @@ import { QuestDefinitions } from '../../../shared/story/questDefinitions.js';
 import { mirageVortexDue } from '../../../shared/story/storyAmbush.js';
 import { hasWorldFlag } from '../../../shared/story/worldStory.js';
 import { paludisPlan } from '../../../shared/world/paludis.js';
+import { asOutside } from '../../../shared/world/outside.js';
 import { ItemFactory } from '../../../shared/items/itemFactory.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
 import { InventorySystem } from '../../../shared/items/inventorySystem.js';
@@ -560,6 +561,8 @@ export class SceneManager {
                     console.log(`%c[SceneManager] Generating World with finalized seed: ${gameState.seed}`, 'color: #00ff00');
                     if (this.worldManager && this.worldManager.dropPendingWork) this.worldManager.dropPendingWork();   // the old world is gone: never finish its plans in the new one
                     this.worldManager = new WorldManager();
+                    this.outsideWorld = null;
+                    this._worldOutside();   // (a save made indoors: the land outside is made now, while the screen loads, for the world map)
                     this.overworldController = new OverworldController(this.input, this.config, this.worldManager);
                     this.encounterController = new EncounterController(this.input, this.config, this.worldManager);
                     this.battleController = new BattleController(this.input, this.config, this.worldManager);
@@ -626,7 +629,7 @@ export class SceneManager {
                     this.journalController.init();
                 }
                 if (scene === 'world_map') {
-                    this.worldMapController.init({ ...(data || {}), worldManager: this.worldManager });
+                    this.worldMapController.init({ ...(data || {}), worldManager: this.worldManager, outside: this._worldOutside() });
                 }
                 if (scene === 'shop') {
                     this.shopController.init(data || {});
@@ -779,6 +782,7 @@ export class SceneManager {
                                 returnRow: data.context.row + (data.returnDy ?? 1)
                             };
                             w.interiorStack = [];
+                            this.outsideWorld = this.worldManager;   // (kept for the world map, which can be looked at from inside: _worldOutside)
                             // Shift into interior state
                             gameState.seed = gameState.seed + (door.col * 73856) + (door.row * 19349);
                             w.interiorId = `${door.col}_${door.row}`;
@@ -1220,11 +1224,22 @@ export class SceneManager {
         });
     }
 
-    /** The tabs that cannot be opened from here: the Map inside a house or cave with no map of it read. */
+    /** The tabs that cannot be opened from here. */
     _menuDisabled() {
         const off = new Set();
-        if (!(this.overworldController && this.overworldController.worldMapData())) off.add('map');
+        if (!this.overworldController) off.add('map');
         return off;
+    }
+
+    /** The overworld while the party is inside (the world map is looked at from there): the one they left by the door, or, in a save loaded indoors, made again. */
+    _worldOutside() {
+        if (!gameState.world.isInterior || !gameState.world.savedOverworld) return null;
+        if (!this.outsideWorld) {
+            this.outsideWorld = asOutside(() => new WorldManager());
+            const castles = this.outsideWorld.terrain && this.outsideWorld.terrain.castles;
+            if (castles) asOutside(() => castles.castles.prepare());
+        }
+        return this.outsideWorld;
     }
 
     /** Opens a screen of the game menu. viaTab: from another menu screen (no fade); otherwise from the world. Returns false when it cannot open. */
@@ -1665,6 +1680,7 @@ export class SceneManager {
         gameState.world.interiorType = null;
         gameState.world.interiorId = null;
         gameState.world.interiorMapId = null;   // the interior map ends when you leave
+        this.outsideWorld = null;
         this.worldManager = new WorldManager();
         // every controller gets the overworld map back
         this.overworldController.worldManager = this.worldManager;
