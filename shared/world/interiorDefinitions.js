@@ -147,7 +147,7 @@ export const INTERIOR_DEFINITIONS = {
         ],
 
         // The bottom of the deepest room: the ancient skeleton, or (one cave in five) the iron chest between its torches. The mysterious altar
-        // is never rolled (chance 0): there is one in the world, the quest's, in the governor's mansion (MANSION_INTERIOR). The catacombs of an old save are under one (InteriorFactory.withAltar).
+        // is never rolled (chance 0): there is one in the world, over the catacombs, in the cave InteriorFactory.altarCave says.
         depthObjects: CHEST_AND_TORCHES,
         depthAlternatives: [{ chance: 0, objects: ALTAR }, SKELETON_MOSTLY]
     },
@@ -237,13 +237,13 @@ export const INTERIOR_DEFINITIONS = {
         exitObject: 'CASTLE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
-    /* Darius's mansion in Vicus Paludis (world/paludis.js): a hall as the keep's, with the altar where a lord's chair would stand (config.altar: InteriorFactory.create) */
+    /* Darius's mansion in Vicus Paludis (world/paludis.js): a royal house; at the head of its hall the king's empty throne (config.altar: InteriorFactory.create) */
     MANSION_INTERIOR: {
         generatorType: 'MANSION',
         biome: 'MANSION_INTERIOR',
         floorTile: 'LAYER_1',
         wallTile: 'LAYER_3',
-        exitObject: 'CASTLE_EXIT_DOOR',
+        exitObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
     ARMORY_INTERIOR: {
@@ -254,8 +254,8 @@ export const INTERIOR_DEFINITIONS = {
         exitObject: 'CASTLE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
-    /* The catacombs under a mysterious altar: only reached from inside a cave, down the hidden staircase (CATACOMBS_STAIRS) that the altar gives way to once
-       Darius the Groveler is beaten. A dungeon (generators/catacombGenerator.js): built rooms of stone brick and natural caverns joined by halls and tunnels, and a
+    /* The catacombs under a mysterious altar: only reached from inside a cave of the plains (InteriorFactory.altarCave), down the hidden staircase
+       (CATACOMBS_STAIRS) that the altar gives way to once Darius the Groveler is beaten. A dungeon (generators/catacombGenerator.js): built rooms of stone brick and natural caverns joined by halls and tunnels, and a
        main chamber at the far end behind a gate that only opens once a lever has been pulled in each of the dungeon's farthest rooms (world/catacombPuzzle.js);
        past that gate a dark round hall where the Infernus Sentinel (the catacombs' boss, a living statue guarding the doorway to the Infernus kingdom) guards the
        lever of a second gate into the main chamber; and somewhere

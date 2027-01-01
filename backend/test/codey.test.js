@@ -108,7 +108,7 @@ test('he says only what is needed: no direction, nothing named of his past, and 
     assert.match(S.stages.codey_back_5.text, /Panzerian outpost/, 'he sends the player to his camp');
     assert.match(S.stages.desert_meet_3.text, /Namuh/, 'he says what the Namuh are');
     assert.equal(S.stages.desert_meet, undefined, 'no red moon to greet you with: Darius is handed in first (turnin_shackled8), then on to Codey');
-    assert.equal(S.stages.turnin_shackled8.decisions[0].outcomes[0].results.find(r => r.type === 'ADVANCE_STAGE').payload.stageId, 'desert_meet_2');
+    assert.equal(S.stages.turnin_shackled8.decisions[0].outcomes[0].results.find(r => r.type === 'ADVANCE_STAGE').payload.stageId, 'darius_why');
 });
 
 test('the miragewright dead, its sand gathers in the distance, and the Dry Kraken waits there, only there, until it is killed', () => {

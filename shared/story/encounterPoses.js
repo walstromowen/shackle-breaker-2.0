@@ -80,7 +80,7 @@ export const ENCOUNTER_POSES = {
             waiting_shackled7: "stand",
             turnin_shackled7: "stand", lore_shackled7: "stand",
             lore_shackled7_2: "stand", lore_shackled7_3: "stand", lore_shackled7_4: "stand", offer_shackled8: "stand", offer_shackled8_2: "stand", give_shackled8: "stand",
-            waiting_shackled8_2: "stand", waiting_shackled8_3: "stand", stone_given: "stand", turnin_shackled8: "stand",
+            waiting_shackled8_2: "stand", waiting_shackled8_3: "stand", stone_given: "stand", turnin_shackled8: "stand", darius_why: "stand", darius_why_2: "stand",
             after_darius: "stand", after_darius_2: "stand", after_darius_3: "stand",
             desert_meet_2: "stand", desert_meet_3: "stand", desert_meet_4: "stand", desert_who: "stand", waiting_codey_cape: "stand",
             turnin_codey_cape: "stand", lore_codey_cape: "stand", offer_codey1: "stand", offer_codey1_2: "stand", give_codey1: "stand",

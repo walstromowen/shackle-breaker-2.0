@@ -939,8 +939,16 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
     battles: { rate: 0.01, tables: { day: 'marionette_forest_battles' } },
 };
 
-/* the governor's mansion in Vicus Paludis (paludis.js): a castle's rooms */
-BIOME_DEFINITIONS.MANSION_INTERIOR = { ...BIOME_DEFINITIONS.CASTLE_INTERIOR, id: 'MANSION_INTERIOR', name: "The Governor's Mansion" };
+/* the governor's mansion in Vicus Paludis (paludis.js): a castle's rooms, in walnut and crimson damask over an oak parquet (tools/art/mansionInterior.py), by candlelight */
+BIOME_DEFINITIONS.MANSION_INTERIOR = {
+    ...BIOME_DEFINITIONS.CASTLE_INTERIOR, id: 'MANSION_INTERIOR', name: "The Governor's Mansion",
+    blobTileset: {
+        primaryFloor: 'mansionPrimaryFloor', secondaryFloor: 'mansionSecondaryFloor', secondaryOnLevel: 'mansionSecondaryOnLevel', cliffFloor: 'mansionCliffFloor', cliffWall: 'mansionCliffWall',
+        cliffExt: 'mansionCliffExt', cliffShadow: 'mansionCliffShadow', water: false, shadows: true, voidColor: '#0a0605', levelTop: 'void', hashVariants: true
+    },
+    ambientLight: { r: 3, g: 10, b: 13, a: 0.84 },   // the green dark of a drowned house
+    battleBackgrounds: { day: 'mansionBattleBg', dusk: 'mansionBattleBg', night: 'mansionBattleBg' }
+};
 
 /* the hooded man's tent there, by Vicus Paludis (paludis.js): a desert fort's canvas on the forest's mud, the forest's music outside */
 BIOME_DEFINITIONS.TENT_INTERIOR_MARSH = {

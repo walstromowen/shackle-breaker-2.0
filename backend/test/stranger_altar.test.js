@@ -63,7 +63,7 @@ test('Dolos wakes the moment the knight is dead: stirring, and the first whisper
     } finally { gameState.world.changes = keep.changes; gameState.world.time = keep.time; worldSync.ownsWorld = keep.owns; }
 });
 
-test('shown the stone (an old save), he asks for it: given, Darius never feels its light and fights as he is; kept, he fights blessed, his magic strengthened', async () => {
+test('shown the stone (an old save), he asks for it: given or kept, Darius has no part in it', async () => {
     const H = encounterDefinitions.hooded_stranger, A = encounterDefinitions.mysterious_altar;
     assert.equal(H.stages.camp_go.decisions[0].conditions[0].type, 'has_item');
     assert.equal(results(H.stages.camp_go.decisions[0])[0].payload.stageId, 'waiting_shackled8_2');
@@ -76,16 +76,10 @@ test('shown the stone (an old save), he asks for it: given, Darius never feels i
     assert.equal(results(keep).at(-1).payload.stageId, 'stone_given', 'either way: "Meet me in the sands"');
     assert.equal(results(give).at(-1).payload.stageId, 'stone_given');
 
-    // given: the altar opens on Darius without it, and the light is never felt
-    const approach = A.stages.approach.decisions.find(d => /hooded man has the stone/.test(d.text));
-    assert.ok(approach.conditions.some(c => c.type === 'has_milestone' && c.id === 'stone_to_stranger'));
-    const flag = results(approach).find(r => r.type === 'SET_CONTEXT_FLAG').payload.flagId;
-    const late = A.stages.darius_late.decisions;
-    const to = (ctx) => late.find(d => d.conditions.every(c => c.type === 'context_flag_set' ? !!ctx[c.flagId] : !ctx[c.flagId]));
-    assert.equal(results(to({ [flag]: true })).at(-1).payload.stageId, 'darius_turns', 'he only turns on you');
-    assert.equal(results(to({})).at(-1).payload.stageId, 'darius_sees', 'kept: he feels its light');
-    const battle = (sid) => results(A.stages[sid].decisions[0]).find(r => r.type === 'START_BATTLE').payload;
-    assert.equal(battle('darius_turns').tableId, 'darius_boss');
-    assert.ok(!battle('darius_turns').enemyStatuses, 'no buffs');
-    assert.deepEqual(battle('darius_wrath').enemyStatuses.map(s => s.id).sort(), ['attuned', 'blessed', 'enlightened'], 'blessed, and his magic strengthened');
+    // given or kept, it is nothing to Darius: one way up to him, and one fight
+    const on = A.stages.approach.decisions.filter(d => JSON.stringify(d.outcomes || []).includes('darius_rises'));
+    assert.deepEqual(on.map(d => d.text), ['Approach the throne.']);
+    assert.ok(!JSON.stringify(on[0].conditions).includes('grave_meteorite'));
+    const battle = results(A.stages.darius_turns.decisions[0]).find(r => r.type === 'START_BATTLE').payload;
+    assert.equal(battle.tableId, 'darius_boss'); assert.ok(!battle.enemyStatuses, 'no buffs');
 });

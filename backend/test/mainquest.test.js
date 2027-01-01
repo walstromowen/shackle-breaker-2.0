@@ -140,7 +140,7 @@ test('facing Darius at the altar without having found the hooded man still count
     const altar = encounterDefinitions.mysterious_altar;
     const fights = Object.values(altar.stages).flatMap(s => s.decisions || []).flatMap(d => d.outcomes || []).map(o => o.results)
         .filter(rs => rs.some(r => r.type === 'START_BATTLE' && r.payload.tableId === 'darius_boss'));
-    assert.ok(fights.length >= 2);
+    assert.equal(fights.length, 1);
     for (const rs of fights) {
         const i = rs.findIndex(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'shackled_altar' && r.payload.force);
         assert.ok(i >= 0 && i < rs.findIndex(r => r.type === 'START_BATTLE'), 'handed in before the fight, so the kill counts for Darius');

@@ -184,7 +184,7 @@ export const QuestDefinitions = {
         id: "shackled_sands",
         name: "Meet Me in the Sands",
         turnIn: "HOODED_STRANGER",
-        description: "Darius is dead. \"It was never the stone,\" he said at the end. \"Mind what you give.\" Your shackles were warm when you climbed out of the dark, and they have not cooled since. The hooded man went on ahead to the desert. He will be waiting in the crafting tent of a desert fort.",
+        description: "Darius is dead. The king told him to keep the people safe, and the dead do not laugh. \"I kept them safe,\" he said at the end. \"Didn't I?\" Your shackles were warm when you walked out of his hall, and they have not cooled since. The hooded man went on ahead to the desert. He will be waiting in the crafting tent of a desert fort.",
         objectives: [
             { id: "obj_find_stranger_sands", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Find the hooded man in a desert fort's crafting tent" }
         ],

@@ -7,6 +7,7 @@ import { bearPatrol } from './encounters/bearPatrol.js';
 import { legionaryPatrol, legionarySpotsYou } from './encounters/legionaryPatrol.js';
 import { watchmanPatrol, watchmanSpotsYou } from './encounters/watchmanPatrol.js';
 import { PALUDIS_WAVES } from './encounters/story/paludis.js';
+import { dariusLedger } from './encounters/story/dariusLedger.js';
 import { frozenTrapperPatrol, frozenTrapperSpotsYou } from './encounters/frozenTrapperPatrol.js';
 import { outpostSentry, outpostSentrySpotsYou } from './encounters/outpostSentry.js';
 import { bonfire } from './encounters/bonfire.js';
@@ -23,6 +24,7 @@ import { ironChest } from './encounters/ironChest.js';
 import { tracksInTheSnow } from './encounters/tracksInTheSnow.js';
 import { codeyCape } from './encounters/codeyCape.js';
 import { mysteriousAltar } from './encounters/story/mysteriousAltar.js';
+import { catacombsAltar } from './encounters/story/catacombsAltar.js';
 import { hoodedStranger, strangerForge, strangerForgeWon } from './encounters/story/hoodedStranger.js';
 import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story/nikoli.js';
 import { mirageVortex, dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
@@ -63,6 +65,7 @@ export const encounterDefinitions = {
     [legionarySpotsYou.id]: legionarySpotsYou,   // one who sees you coming: the fight
     [watchmanPatrol.id]: watchmanPatrol, [watchmanSpotsYou.id]: watchmanSpotsYou,   // the watch in the streets of Vicus Paludis (WATCHMAN_PATROL)
     ...Object.fromEntries(PALUDIS_WAVES.map((e) => [e.id, e])),   // storming Vicus Paludis, wave by wave
+    [dariusLedger.id]: dariusLedger,   // the book in the hall of its governor's mansion (DARIUS_LEDGER)
     [frozenTrapperPatrol.id]: frozenTrapperPatrol,       // a frozen trapper on the prowl in the snowy mountains, walked up to from behind (FROZEN_TRAPPER_PATROL)
     [frozenTrapperSpotsYou.id]: frozenTrapperSpotsYou,   // one who sees you coming: the fight
     [outpostSentry.id]: outpostSentry,                   // a frozen warrior of a Panzerian outpost's garrison, walked up to from behind (FROSTBITTEN_WARRIOR_PATROL)
@@ -86,6 +89,7 @@ export const encounterDefinitions = {
     [webbedChestWon.id]: webbedChestWon,
     [codeyCape.id]: codeyCape,
     [mysteriousAltar.id]: mysteriousAltar,
+    [catacombsAltar.id]: catacombsAltar,   // the altar in a plains cave, over the catacombs (CATACOMBS_ALTAR)
     [hoodedStranger.id]: hoodedStranger,   // the Shackled quest giver, in one village workshop
     ...Object.fromEntries([neighborMadman, neighborMadmanWon, neighborAddict, neighborAddictWon].map((e) => [e.id, e])),   // "Our Neighbors": the other two, in the houses by his workshop
     [weepingWoman.id]: weepingWoman, [weepingWomanWon.id]: weepingWomanWon,   // the madwoman near where a new game begins

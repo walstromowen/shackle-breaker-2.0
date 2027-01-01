@@ -294,7 +294,7 @@ export class WorldManager {
                             }
                             objId = null;
                         }
-                        if (objId && !objId.includes('DOOR')) {
+                        if (objId && !objId.includes('DOOR') && !MAP_OBJECTS_DEFINITIONS[objId]?.onWall) {   // (a banner hangs on the wall's face, where nothing may stand)
                             const tileId = this.getTileAt(c, r);
                             const isWallTile = typeof this.terrain.isWallCell === 'function' ? this.terrain.isWallCell(c, r) : isPlateau(tileId);
                             if (isWallTile || this.isBlockedByFace(c, r) || this.isCliffFace(c, r)) {

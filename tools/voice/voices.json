@@ -288,7 +288,15 @@
         "You think he is not coming. I can hear it in your silence. And if anyone is found to have kept the stone from me, well... they shall be punished most severely. Heh... heh. Heh heh.": "[cold, measured] You think he is not coming. [pause] I can hear it in your silence. [long pause] [low, grave, emotionless] And if anyone is found to have kept the stone from me, well... [long pause] they shall be punished most severely. [several dry, joyless chuckles under his breath] Heh... heh. Heh heh.",
         "That light at my back... I can feel it. His sign, at last. But he gave it to you. A stranger in chains. Hah.": "[slow, flat] That light at my back... [long pause] I can feel it. [pause] His sign... at last. [long pause] [cold, serious] But he gave it to you. [pause] A stranger... in chains. [one hollow, humourless chuckle] Hah.",
         "It was never the stone. It was what I gave it, a little every night. Mind what you give, chained one. It always counts.": "[dying, a rattling breath] [weak, rasping, almost tender] It was never the stone. [labored breathing] It was what I gave it... [long pause] a little every night. [wheezing breath] [faint, cold warning] Mind what you give, chained one. [pause] [barely a whisper, a last rasping breath] It always counts.",
-        "Empty hands! Years on my knees, and they send me a beggar in chains! Heh... heh-heh... HAH! Then you will kneel beside me!": "[cold, then rising, cracking into rage] Empty hands! [bitter, incredulous] Years on my knees, and they send me a beggar in chains! [unhinged chuckles building] Heh... heh-heh... HAH! [cold, deadly, measured] Then you will kneel beside me!"
+        "Empty hands! Years on my knees, and they send me a beggar in chains! Heh... heh-heh... HAH! Then you will kneel beside me!": "[cold, then rising, cracking into rage] Empty hands! [bitter, incredulous] Years on my knees, and they send me a beggar in chains! [unhinged chuckles building] Heh... heh-heh... HAH! [cold, deadly, measured] Then you will kneel beside me!",
+        "He told me, keep them safe, Darius, and I shall return. So I kept them, every winter, every long dark... or I did. Heh... heh... heh.": "[grave, slow, emotionless] He told me... [pause] keep them safe, Darius, and I shall return. [long pause] So I kept them. Every winter. Every long dark... [long pause] or I did. [low, slow chuckles, trailing off] Heh... heh... heh.",
+        "It was no fault of my own, you see. They would laugh, and laugh, and never stop. Heh heh heh.": "[flat, matter-of-fact] It was no fault of my own, you see. [long pause] They would laugh... and laugh... [pause] and never stop. [quiet chuckles he cannot help] Heh heh heh.",
+        "So many would laugh. Heh heh... so many...": "[distant, haunted] So many would laugh. [a dry chuckle] Heh heh... [trailing off, almost a whisper] so many...",
+        "So I let them rest, the laughing ones. Heh heh... heh. Until... heh... I realized...": "[soft, tender] So I let them rest, the laughing ones. [weak chuckles] Heh heh... heh. [long pause] Until... [a breath] heh... [wonder dawning] I realized...",
+        "The dead do not laugh, friend. They don't laugh! Heh heh... haha, heh heh!": "[hushed, like a secret] The dead do not laugh, friend. [pause] [delighted] They don't laugh! [laughing himself, harder] Heh heh... haha, heh heh!",
+        "So I saved them, all of them! Don't you see? Heh heh! That is how we save them!": "[fervent, rising] So I saved them, all of them! Don't you see? [laughing] Heh heh! [triumphant] That is how we save them!",
+        "And you... you do not laugh. Your eyes are still clear?!": "[suddenly quiet, staring] And you... [long pause] you do not laugh. [astonished, hopeful] Your eyes are still clear?!",
+        "See how quiet they are, my king. Heh... heh.": "[gentle, proud, hushed] See how quiet they are, my king. [a soft, broken chuckle] Heh... heh."
       }
     },
     "NIKOLI": {
@@ -570,7 +578,8 @@
         "stability": 0.5
       },
       "directions": {
-        "Keep it safe until I return.": "[grave, low, trusting] Keep it safe until I return."
+        "Keep it safe until I return.": "[grave, low, trusting] Keep it safe until I return.",
+        "Keep them safe until I return.": "[grave, low, trusting] Keep them safe until I return."
       }
     }
   }

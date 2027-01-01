@@ -48,7 +48,7 @@ export const paludisGateWon = wave("paludis_gate_won", three([LEGION, WATCH, WAT
 
 const SQUARE_FROM = [[0, -8], [0, 8], [8, 0]], SQUARE_TO = [[0, -3], [0, 3], [3, 0]];
 export const paludisSquare = wave("paludis_square", three([WATCH, WATCH, LEGION], SQUARE_TO), {
-    square: stage("The square. The dead hang from the trees on either side of it, and more of them sit where they fell. Boots come running out of every street at once.",
+    square: stage("The square. The dead hang from the trees on either side of it. Boots come running out of every street at once.",
         [fight("Cut your way through.", ["LEGIONARY", "WATCHMAN", "WATCHMAN"], "paludis_square_won")],
         { bgm: BGM, scene: { hold: 2.6 }, play: [[0, "hero", "mark", "!"], [0.2, "hero", "sfx", "watchmanCry", 0.7], ...come(SQUARE_FROM, SQUARE_TO, 0.3)] })
 });

@@ -25,6 +25,8 @@ const glassCrag = (sheet, w, h) => ({ sheet, spriteX: 0, spriteY: 0, width: w, h
     hitboxes: [{ xOffset: 0, yOffset: -1, w, h: 2 }], clearance: { left: 1, right: w, up: h - 1, down: 1 } });
 /* a great tree the hanged are in: 7 cells across and 8 high as it is drawn; it stands on 5, its trunk on 3, a cell up from its lowest root */
 const hangingTree = (sheet) => ({ sheet, spriteX: 0, spriteY: 0, width: 5, height: 8, frames: 8, speed: 0.4, offbeat: true, rootBand: 36, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 3, h: 2 } });
+/* the altar, and, in the governor's mansion, what stands in its place at the head of the hall: the king's empty throne */
+const ALTAR_SHEET = { default: 'objMysteriousAltar', MANSION_INTERIOR: 'objKingsThrone' };
 export const MAP_OBJECTS_DEFINITIONS = {
     // --- GROUND DECORATION ---
     GRASS_COVERAGE_1: { sheet: 'objGrassCoverage1', spriteX: 6, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
@@ -308,14 +310,41 @@ export const MAP_OBJECTS_DEFINITIONS = {
        The world map and the minimap mark it. */
     PLAYER_GRAVE: { ...GRAVESTONE, sheet: 'objCursedGrave', frames: 4, speed: 0.22, interaction: { type: 'GRAVE', isRepeatable: true },
         light: { hasLight: true, radius: 2.5, color: '150, 70, 255', maxAlpha: 0.55, flickerSpeed: 0.08, flickerAmp: 0.25 } },
-    MYSTERIOUS_ALTAR: { sheet: 'objMysteriousAltar', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    MYSTERIOUS_ALTAR: { sheet: ALTAR_SHEET, heightIn: { MANSION_INTERIOR: 4 }, spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
     /* the same altar while the quest for Darius is on (InteriorFactory.altarQuest): only then is there anything to do at it (story/encounters/story/mysteriousAltar.js) */
-    MYSTERIOUS_ALTAR_QUEST: { sheet: 'objMysteriousAltar', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'mysterious_altar' } },
+    MYSTERIOUS_ALTAR_QUEST: { sheet: ALTAR_SHEET, heightIn: { MANSION_INTERIOR: 4 }, spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'mysterious_altar' } },
     /* ... and once the meteorite has been offered at it: it opens on facing Darius, until he is beaten */
-    MYSTERIOUS_ALTAR_AWAKENED: { sheet: 'objMysteriousAltar', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'mysterious_altar' } },
-    
+    MYSTERIOUS_ALTAR_AWAKENED: { sheet: ALTAR_SHEET, heightIn: { MANSION_INTERIOR: 4 }, spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'mysterious_altar' } },
+    /* the altar in the plains cave, over the catacombs (InteriorFactory.altarCave; story/encounters/story/catacombsAltar.js) */
+    CATACOMBS_ALTAR: { sheet: 'objMysteriousAltar', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'catacombs_altar', isRepeatable: true } },
+
     /* who came to the altar before you: skeletons lying where they fell, about it from the start (interiorDefinitions.js ALTAR). Walked over; nothing to take. */
     ...Object.fromEntries([0, 1, 2, 3].map((i) => [`SKELETON_REMAINS_${i + 1}`, { sheet: 'objSkeletonRemains', frames: 4, frame: i, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true }])),
+
+    /* The governor's mansion (MansionGenerator; tools/art/mansionInterior.py, mansionProps.py). Darius on his knees before the king's empty throne: whoever walks up to
+       him walks up to the throne (`standsFor`: OverworldController.getFacedObject); and as he lies there once he is beaten (actTwo.js). */
+    DARIUS_KNEELING: { ...npcBody('DARIUS_THE_GROVELER', 'UP', { frame: { w: 96, h: 96, feetPad: 14 } }), standsFor: 'MYSTERIOUS_ALTAR_QUEST' },
+    DARIUS_DEAD: { ...npcBody('DARIUS_THE_GROVELER', 'DOWN', { lying: true, frame: { w: 96, h: 96, feetPad: 14 } }), isSolid: false },
+    /* his ledger, a small book on a footstool: every name in the town (story/encounters/story/dariusLedger.js) */
+    DARIUS_LEDGER: { sheet: 'objDariusLedger', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'darius_ledger', isRepeatable: true } },
+    // the carpet up to it, worn, torn and burnt through; and where the parquet has fallen in, down to the flagstones
+    ...Object.fromEntries([0, 1, 2].flatMap((i) => [[`RUG_ROYAL_${i + 1}`, 'objRugRoyal'], [`BROKEN_FLOOR_${i + 1}`, 'objBrokenFloor']].map(([id, sheet]) =>
+        [id, { sheet, frames: 3, frame: i, width: 3, height: 2, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } }]))),
+    // suits of armour on their plinths, two whole and two that are not
+    ...Object.fromEntries([0, 1, 2].map((i) => [`ROYAL_ARMOR_${i + 1}`, { sheet: 'objRoyalArmor', frames: 3, frame: i, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } }])),
+    // what has come down: heaps of stone and roof beams, a table snapped in two
+    ...Object.fromEntries([0, 1, 2].map((i) => [`MANSION_RUBBLE_${i + 1}`, { sheet: 'objMansionRubble', frames: 3, frame: i, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } }])),
+    TABLE_BROKEN: { sheet: 'objTableBroken', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    // the people of the town, lying as they fell
+    ...Object.fromEntries([['MAD_MAN', 'DOWN'], ['MAD_WOMAN', 'UP'], ['MAD_MAN', 'RIGHT'], ['MAD_WOMAN', 'LEFT'], ['MAD_WOMAN', 'DOWN'], ['MAD_MAN', 'UP']].map(([who, facing], i) =>
+        [`DEAD_FOLK_${i + 1}`, { ...npcBody(who, facing, { lying: true }), isSolid: false }])),
+    // a cold, pale flame, and a hearth long out
+    CANDELABRA_COLD: { sheet: 'objCandelabraCold', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 4.6, color: '120, 225, 195', tint: 0.6, maxAlpha: 1, glow: 0.07, flickerSpeed: 0.16, flickerAmp: 0.5 } },
+    SMALL_TABLE_DARK: { sheet: 'objSmallTable', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },   // the small table with nothing burning by it
+    FIREPLACE_DEAD: { sheet: 'objFireplaceDead', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    // on its walls: anchored on the lower of the two rows of a wall's face
+    ...Object.fromEntries([0, 1].map((i) => [`ROYAL_BANNER_${i + 1}`, { sheet: 'objRoyalBanner', frames: 2, frame: i, width: 1, height: 2, onWall: true, isSolid: false, isGround: true, isAnchor: true }])),
+    ...Object.fromEntries([0, 1].map((i) => [`ROYAL_PAINTING_${i + 1}`, { sheet: 'objRoyalPainting', frames: 2, frame: i, width: 1, height: 2, onWall: true, isSolid: false, isGround: true, isAnchor: true }])),
 
     // --- HERBS --- (walk over them to pick them up, like the small rocks and the bones)
     HEALING_HERB: { sheet: 'objHealingHerb', spriteX: 9, spriteY: 1, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'healing_herb', amount: 1, maxAmount: 2 } },
@@ -473,7 +502,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     BED_BLUE: { sheet: 'objBedBlue', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 2 } },
     BOOKSHELF: { sheet: 'objBookshelf', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     WARDROBE: { sheet: 'objWardrobe', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'SEARCH', lootTableId: 'container_wardrobe', name: 'wardrobe' } },
-    FIREPLACE: { sheet: 'objFireplace', spriteX: 0, spriteY: 0, width: 2, height: 2, frames: 6, speed: 0.1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, light: { hasLight: true, radius: 7, color: '255, 140, 60', maxAlpha: 0.85, flickerSpeed: 0.1, flickerAmp: 0.3 } },
+    FIREPLACE: { sheet: 'objFireplace', spriteX: 0, spriteY: 0, width: 2, height: 2, frames: 4, speed: 0.1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, light: { hasLight: true, radius: 7, color: '255, 140, 60', maxAlpha: 0.85, flickerSpeed: 0.1, flickerAmp: 0.3 } },
     CANDELABRA: { sheet: 'objCandelabra', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 5, color: '255, 190, 110', maxAlpha: 0.7, flickerSpeed: 0.12, flickerAmp: 0.3 } },
     RUG_SMALL: { sheet: 'objRugSmall', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
     RUG_GREEN: { sheet: 'objRugGreen', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
@@ -549,7 +578,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
         spriteX: 0, spriteY: 0, width: 3, height: 4, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE', SEA_OF_GLASS: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
     },
-    /* The hidden staircase: what the mysterious altar gives way to once Darius the Groveler is beaten (the act_two encounter, or searching any altar in act 2:
+    /* The hidden staircase: what the altar in the plains cave (CATACOMBS_ALTAR) gives way to once Darius the Groveler is beaten (story/encounters/story/catacombsAltar.js:
        REPLACE_OBJECT). The altar's 3 x 3 cells; the stairwell runs down the middle column and its top step (the middle of the bottom row) leads into the
        catacombs under the cave. walkIn: stepping onto it goes down. */
     CATACOMBS_STAIRS: {

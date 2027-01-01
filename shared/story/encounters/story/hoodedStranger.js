@@ -46,9 +46,8 @@
    the heart of Vicus Paludis, the walled town north of the camp, and the player chooses to storm its gate (story/encounters/story/paludis.js) or to sneak in.
    His stone (shackled7, dug up from one of three marked graves) is no longer a step of the story: only a save that was already on that search
    finishes it (waiting_shackled7, turnin_shackled7, then the same knock), and only one that dug it up can show it to him in the camp (camp_go).
-   He asks for the stone (waiting_shackled8_2, _3): a distraction, to get away. Given to him (stone_to_stranger), Darius never feels
-   its light and fights as he is; kept, Darius fights with it in him (story/encounters/story/mysteriousAltar.js STONE_BUFFS). Once given he only
-   sends you on (stone_given: "Meet me in the sands"), and once Darius is dead he is gone from the camp and leaves no word anywhere. Darius's
+   He asks for the stone (waiting_shackled8_2, _3): a distraction, to get away. Given or kept, it is nothing to Darius (story/encounters/story/mysteriousAltar.js).
+   Then he only sends you on (stone_given: "Meet me in the sands"), and once Darius is dead he is gone from the camp and leaves no word anywhere. Darius's
    step finishes with the scene after the fight (actTwo.js, the end of act 1), which gives the next at once, shackled_sands: he is next met in the
    first crafting tent of a desert fort entered (interiorFactory.js workshopResident), where that step is handed in (turnin_shackled8), straight on
    into the search for Codey (desert_meet_2 ..).
@@ -407,8 +406,7 @@ export const hoodedStranger = {
             { text: "Show him the stone.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: toStage("waiting_shackled8_2") },
             leave("Leave.")
         ], { play: [[0, "stranger", "look", "away"], [1, "stranger", "look", "hero"]] }),
-        // the stone: his plan for it. Kept, Darius feels its light and fights with it in him; given, he never feels it and only turns on you (mysteriousAltar.js STONE_BUFFS,
-        // darius_turns)
+        // the stone: his plan for it. Given or kept, Darius has no part in it
         waiting_shackled8_2: stage("\"Good, do not take it out. I did not want to come here, but we need a distraction if we are to escape.\"", next("waiting_shackled8_3")),
         waiting_shackled8_3: stage("\"Give me the stone, and put an end to Darius's groveling.\"", [
             { text: "Give him the stone.", outcomes: [{ weight: 100, results: [
@@ -429,12 +427,15 @@ export const hoodedStranger = {
             outcomes: [{ weight: 100, results: [
                 { type: "COMPLETE_QUEST", payload: { questId: "shackled8", force: true } },
                 { type: "COMPLETE_QUEST", payload: { questId: "shackled_sands", force: true } },
-                { type: "ADVANCE_STAGE", payload: { stageId: "desert_meet_2" } }
+                { type: "ADVANCE_STAGE", payload: { stageId: "darius_why" } }
             ] }]
         }], { ambience: "none", play: [[0, "camera", "on", "stranger"], [0.6, "hero", "walk", "stranger"]] }),
+        // (the nearest he comes to saying that he meant well too, once: docs/story.md)
+        darius_why: stage("\"Did he say why?\"", [{ text: "\"He thought he was saving them.\"", outcomes: toStage("darius_why_2") }]),
+        darius_why_2: stage("[quietly, after a while] \"So did we all.\"", next("desert_meet_2"), { play: [[0, "stranger", "look", "away"], [0.4, "stranger", "mark", "..."], ["+0.6", "stranger", "look", "hero"]] }),
 
         // ---- every step handed in, still act 1 (a party's world where the Groveler still kneels) ----
-        after_darius: stage("\"Whatever that stone held back, it is loose now. You feel it in the iron.\"", next("after_darius_2")),
+        after_darius: stage("\"Whatever he was holding back, it is loose now. You feel it in the iron.\"", next("after_darius_2")),
         after_darius_2: stage("\"I do not know what comes next. ...I rarely do. I simply hide it better than most.\"", next("after_darius_3")),
         after_darius_3: stage("\"Go carefully.\"", [leave("Leave.")]),
 

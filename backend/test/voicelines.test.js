@@ -57,16 +57,14 @@ test('a clip with word timings shows each word when it is said; the chuckles at 
     assert.ok(n.narrationPlan(text).starts[1] < 2, 'timings that do not fit the words are ignored: an even pace');
     n.clearVoiceTiming(text);
     const manifest = JSON.parse(fs.readFileSync(new URL('../../frontend/src/assets/audio/voice/manifest.json', import.meta.url), 'utf8'));
-    // (his line when the stone is with the hooded man, darius_turns: written, not yet recorded; voices are recorded once every stage is settled)
-    const unrecorded = new Set([E.mysterious_altar.stages.darius_turns.text.replace(/^[^"]*"|"$/g, '')]);
-    const darius = linesOf('mysterious_altar', E.mysterious_altar).filter(l => l.speaker === 'DARIUS' && !l.text.startsWith('[') && !unrecorded.has(l.text));
-    assert.ok(darius.length >= 7);
+    // (only the lines that stand as he recorded them: the rest of his scene is written, not yet recorded; voices are recorded once every stage is settled)
+    const darius = linesOf('mysterious_altar', E.mysterious_altar).filter(l => l.speaker === 'DARIUS' && manifest[l.key]);
+    assert.equal(darius.length, 2);
     for (const l of darius) {
         const e = manifest[l.key];
         assert.ok(e && Array.isArray(e.w) && e.w.length === l.text.split(/\s+/).length, `"${l.text.slice(0, 30)}" is timed word by word`);
     }
-    assert.ok(darius.some(l => / Hm-hm\.$/.test(l.text)) && darius.some(l => / Heh\.\.\. heh\. Heh heh\.$/.test(l.text)), 'his chuckles are written out');
-    assert.ok(darius.some(l => /rightfully\.\.\. mine!$/.test(l.text)), 'and his last words before the fight end without one');
+    assert.ok(darius.some(l => / Hm-hm\.$/.test(l.text)) && darius.some(l => / Heh\.$/.test(l.text)), 'his chuckles are written out');
 });
 
 test('a speaker\'s screen that is only a direction is a sound they make, in their voice: Darius\'s deep breathing has a clip', () => {

@@ -124,6 +124,7 @@ const MORE = [
     [OTHER, 'maulwurf_landed', 'The Maulwurf, in the Namuh Wastes', '', { beast_n1: 'Nikoli beside the machine', stands: 'The machine alone' }],
     [OTHER, 'maulwurf_tunnel', 'The Maulwurf’s tunnel', '', { mouth: 'You look into the tunnel', follow: 'You go in' }],
     [OTHER, 'arc_knight_patrol', 'An Arc Knight on patrol', '', { spotted: 'He sees you' }],
+    [OTHER, 'catacombs_altar', 'The altar in a plains cave', 'From Sparks of the Mad on. It opens once Darius is dead.', { found: 'You come upon it' }],
     [OTHER, 'mysterious_altar', 'The altar, at other times', '', { awakened: 'You come back to the altar after losing to Darius', hidden_stair: 'Darius is dead (an old save)' }],
     [SIDE, 'crazed_shopkeeper', 'The crazed shopkeeper', 'When he has no quest for you, by chapter. Until his madmen are dead, his shop is closed.', { closed: 'Act I, before you were sent to him', act1: 'Act I', act2: 'Act II', act3: 'Act III', act4: 'Act IV' }],
     [SIDE, 'old_gravestone', 'An old gravestone', 'Also where his stone is dug up: the marked graves use these screens.', { approach: 'You look at a grave' }],

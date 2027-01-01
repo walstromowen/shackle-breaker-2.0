@@ -106,7 +106,6 @@ export function layPaludis(seed) {
     for (const [x, y] of [[-13, 7], [8, 7], [-10, 11], [5, 11]]) put(x, y, 'MARIONETTE_TREE', 5, 2);   // (the hanged)
     put(-8, 5, 'MARKET_WELL', 2, 2);
     put(6, 4, 'MARKET_STALL_2', 3, 2); put(11, 5, 'MARKET_STALL_3', 3, 2); put(-14, 5, 'MARKET_STALL_1', 3, 2);
-    for (let n = 0, t = 0; n < 7 && t < 90; t++) if (put(rand.int(SQ.x0, SQ.x1 - 1), rand.int(SQ.y0 + 2, SQ.y1 - 1), `FALLEN_SOLDIER_${rand.int(1, 15)}`, 2, 2)) n++;
 
     /* ---- the houses, row by row ---- */
     const homes = [], corners = [];

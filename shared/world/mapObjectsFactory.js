@@ -29,6 +29,7 @@ class MapObjectFactory {
         if (Array.isArray(art)) art = art[(((Math.imul(col, 73856093) ^ Math.imul(row, 19349663)) >>> 0) % art.length)];
         const model = new MapObjectModel(instanceId, col, row, definition, typeId, art || sheet);
         if (art) model.art = true;
+        if (biome && definition.heightIn && definition.heightIn[biome.id]) model.h = definition.heightIn[biome.id];   // (its drawing for this biome is taller)
         return model;
     }
 }

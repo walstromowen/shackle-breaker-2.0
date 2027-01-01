@@ -17,6 +17,7 @@ import { HouseGenerator, Furnisher, FURNITURE, makeRng } from './houseGenerator.
 for (let i = 1; i <= 15; i++) FURNITURE['FALLEN_SOLDIER_' + i] = FURNITURE['FALLEN_SOLDIER_' + i] || { w: 2, h: 2 };
 for (let i = 1; i <= 3; i++) FURNITURE['WHEELBARROW_' + i] = FURNITURE['WHEELBARROW_' + i] || { w: 2, h: 1 };
 const fallen = (rand) => 'FALLEN_SOLDIER_' + rand.int(1, 15);
+const DEAD_FOLK = [1, 2, 3, 4, 5, 6].map((i) => `DEAD_FOLK_${i}`);   // the people of Vicus Paludis, as they fell
 const k = (c, r) => c + ',' + r;
 
 /* rooms either side of a hall, joined to it by a doorway in its side wall (the house generator's rule: a row both can walk to) */
@@ -183,24 +184,72 @@ export class KeepGenerator extends CastleInteriorBase {
 }
 
 /* ===== Darius's mansion in Vicus Paludis ===== */
-/* The keep's hall, with no feast in it: the altar (config.altar) stands at its head, where Darius kneels with his back to the door, and the dead he had brought to him lie down the
-   length of the hall, either side of the runner. */
-for (const id of ['MYSTERIOUS_ALTAR', 'MYSTERIOUS_ALTAR_QUEST', 'MYSTERIOUS_ALTAR_AWAKENED', 'CATACOMBS_STAIRS']) FURNITURE[id] = { w: 3, h: 2 };
+/* The keep's rooms, once a royal house and long gone to ruin (biome MANSION_INTERIOR). At the head of the hall stands the king's empty throne (config.altar: the altar's ids,
+   which wear the throne in here), the torn carpet running up to it from the door, and before it Darius (config.darius: on his knees, his back to the door, while the quest for
+   him is on; lying there once he is beaten). Dead hearths, banners and the kings' portraits along the wall behind it, rusting suits of armour down both sides, tables where
+   they broke; the parquet fallen in to the flagstones, heaps of stone and roof beams, and everywhere, as they fell, the people he kept safe. The only light is a few cold
+   candles. On the way up to him, on a footstool, his ledger (story/encounters/story/dariusLedger.js). */
+for (const id of ['MYSTERIOUS_ALTAR', 'MYSTERIOUS_ALTAR_QUEST', 'MYSTERIOUS_ALTAR_AWAKENED']) FURNITURE[id] = { w: 3, h: 2 };
+for (const id of ['DARIUS_LEDGER', 'DARIUS_KNEELING', 'DARIUS_DEAD', 'ROYAL_ARMOR_1', 'ROYAL_ARMOR_2', 'ROYAL_ARMOR_3', 'CANDELABRA_COLD']) FURNITURE[id] = { w: 1, h: 1 };
+FURNITURE.SMALL_TABLE_DARK = FURNITURE.SMALL_TABLE;
+for (const id of ['MANSION_RUBBLE_1', 'MANSION_RUBBLE_2', 'MANSION_RUBBLE_3', 'TABLE_BROKEN']) FURNITURE[id] = { w: 2, h: 1 };
+for (const i of [1, 2, 3]) FURNITURE[`RUG_ROYAL_${i}`] = FURNITURE[`BROKEN_FLOOR_${i}`] = { w: 3, h: 2, ground: true };
+FURNITURE.FIREPLACE_DEAD = FURNITURE.FIREPLACE;
+const MANSION_RUBBLE = ['MANSION_RUBBLE_1', 'MANSION_RUBBLE_2', 'MANSION_RUBBLE_3'], BROKEN_FLOOR = ['BROKEN_FLOOR_1', 'BROKEN_FLOOR_2', 'BROKEN_FLOOR_3'];
+
 export class MansionGenerator extends KeepGenerator {
+    _tryLayout(rand, simple) {
+        const L = super._tryLayout(rand, simple);
+        if (L) L.pillars = new Set();
+        return L;
+    }
+    /* one of `ids` laid down somewhere in a room where it is walked over and nothing stands: never on the carpet, in a doorway or on the floor kept clear; not beside another */
+    _lay(F, room, ids, n, rand) {
+        const a = F.area(room), near = (c, r) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, y]) => this.laid.has(k(c + x, r + y)));
+        for (let i = 0; n > 0 && i < 60; i++) {
+            const c = rand.int(a.c0 + 1, a.c1 - 1), r = rand.int(a.r0, a.r1), at = k(c, r);
+            if (![c - 1, c, c + 1].every((x) => F.kind(x, r) === 'F' && !F.solid.has(k(x, r))) || !F.free(c, r) || F.items.has(at) || near(c, r) || (room.kind === 'hall' && Math.abs(c) < 2)) continue;
+            F.items.set(at, rand.pick(ids)); this.laid.add(at); n--;
+        }
+    }
+    /* the ruin of a room: the floor fallen in, what has come down on it, bones, and the dead */
+    _litter(F, room, rand, { folk = [1, 3], soldiers = [0, 0], bones = [1, 3], rubble = [1, 2], floor = [1, 2] } = {}) {
+        for (let i = rand.int(...floor); i > 0; i--) F.placeAnywhere(room, rand.pick(BROKEN_FLOOR), rand);
+        for (let i = rand.int(...rubble); i > 0; i--) F.placeOnRing(room, rand.pick(MANSION_RUBBLE), rand);
+        for (let i = rand.int(...soldiers); i > 0; i--) F.placeAnywhere(room, fallen(rand), rand);
+        this._lay(F, room, DEAD_FOLK, rand.int(...folk), rand);
+        this._lay(F, room, ['BONE_PILE', 'BONE_PILE', 'SKELETON_REMAINS_1', 'SKELETON_REMAINS_2', 'SKELETON_REMAINS_3'], rand.int(...bones), rand);
+    }
     _furnish(L, seed) {
         const rand = makeRng(seed ^ 0x6d616e73);
-        const hall = L.room1, F = this._startFurnishing(L), a = F.area(hall), altarRow = a.r0 + 1;
-        F.place(this.config.altar || 'MYSTERIOUS_ALTAR', -1, altarRow);
+        const hall = L.room1, F = this._startFurnishing(L), a = F.area(hall), throneRow = a.r0 + 1;
+        this.laid = new Set();
+        F.place(this.config.altar || 'MYSTERIOUS_ALTAR', -1, throneRow);
+        if (this.config.darius === 'DARIUS_KNEELING') F.place('DARIUS_KNEELING', 0, throneRow + 1);
+        else if (this.config.darius) F.items.set(k(0, throneRow + 1), this.config.darius);
         // open floor before it, for what happens there
-        for (let r = altarRow + 1; r <= altarRow + 5; r++) for (let c = -3; c <= 3; c++) F.reserve(c, r);
-        for (let r = a.r1 - 1; r > altarRow + 1; r -= 2) F.place('RUG_LONG', -1, r);
-        for (const c of [-4, 4]) for (let r = altarRow; r <= a.r1 - 1; r += 4) F.place('STANDING_TORCH', c, r);
-        for (const s of [-1, 1]) F.place('BRAZIER_UNLIT', s * 3, a.r0);
-        for (let r = altarRow + 2; r <= a.r1 - 1; r += 3) for (const s of [-1, 1]) if (rand() < 0.8) F.place(fallen(rand), s > 0 ? 5 : -6, r);
-        for (const c of [a.c0, a.c1]) { F.place('CANDELABRA', c, a.r0); F.place('CANDELABRA', c, a.r1); }
-        this._litter(F, hall, rand, { bodies: [2, 4], bones: [5, 8], barrels: [0, 1] });
+        for (let r = throneRow + 1; r <= throneRow + 5; r++) for (let c = -3; c <= 3; c++) F.reserve(c, r);
+        for (let r = throneRow + 2; r <= a.r1; r += 2) F.place(`RUG_ROYAL_${rand.int(1, 3)}`, -1, r);
+        for (const s of [-1, 1]) {
+            F.place('CANDELABRA_COLD', s * 3, a.r0);
+            F.place('FIREPLACE_DEAD', s > 0 ? 5 : -6, a.r0);
+            for (let r = throneRow + (s > 0 ? 3 : 7); r <= a.r1 - 1; r += 8) F.place('CANDELABRA_COLD', s * 4, r);
+            for (let r = throneRow + 2, i = rand.int(1, 3); r <= a.r1 - 1; r += 4, i++) F.place(`ROYAL_ARMOR_${i % 3 + 1}`, s > 0 ? a.c1 : a.c0, r);
+            const t = s > 0 ? 6 : -7;
+            for (const r of [throneRow + 4, throneRow + 8]) if (r <= a.r1 - 1 && F.place((r - throneRow) / 4 % 2 === (s > 0 ? 1 : 0) ? 'TABLE_BROKEN' : 'TABLE_LONG', t, r)) F.place('CHAIR', t + rand.int(0, 1), r - 1);
+        }
+        for (const c of [3, -3]) if (F.place('DARIUS_LEDGER', c, throneRow + 6)) break;
+        // on the wall behind it, clear of the hearths
+        for (const c of [-4, -2, 2, 4]) F.items.set(k(c, a.r0 - 1), Math.abs(c) === 2 ? `ROYAL_BANNER_${c < 0 ? 2 : 1}` : c < 0 ? 'ROYAL_PAINTING_1' : 'ROYAL_PAINTING_2');
+        for (const s of [-1, 1]) if (F.kind(s * 8, a.r0) === 'F') F.items.set(k(s * 8, a.r0 - 1), 'ROYAL_BANNER_2');
+        this._litter(F, hall, rand, { folk: [7, 9], soldiers: [1, 2], bones: [5, 7], rubble: [4, 5], floor: [4, 6] });
         const wings = L.rooms.filter(r => r !== hall);
         for (const room of wings) this._furnishWing(F, room, rand);
+        // what light there is in the house is cold
+        for (const [at, id] of F.items) {
+            if (id === 'CANDELABRA' || id === 'STANDING_TORCH') F.items.set(at, 'CANDELABRA_COLD');
+            if (id === 'SMALL_TABLE') F.items.set(at, 'SMALL_TABLE_DARK');
+        }
         if (![...F.items.values()].includes('IRON_CHEST')) this._mustPlace(F, [...wings, hall], 'IRON_CHEST', rand);
         this._loot(F, L, rand, wings);
         this.furniture = F;

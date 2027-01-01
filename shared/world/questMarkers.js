@@ -103,11 +103,13 @@ const darius = () => {
 const fort = (wm) => cell(gameState.world.strangerDesertHome) || doorIn(wm, townOf(wm, 'DESERT', paludisCamp() || me()), /^FORT_CRAFT_TENT_DOOR/);
 const camp = () => cell(gameState.world.mentorasCamp);
 const hatch = () => cell(gameState.world.outpostHatch);
-/* the way down to where Jaeger waits: the cave of the catacombs already entered, else the nearest cave whose altar has given way to its hidden stair */
-const catacombs = () => {
+/* the way down to where Jaeger waits: the cave of the catacombs already entered, else the nearest cave whose altar has given way to its hidden stair, else the cave of
+   the altar, and if the player has never come upon it, the nearest cave of the plains (the first one walked into is it: InteriorFactory.altarCave) */
+const catacombs = (wm) => {
     if (gameState.world.jaegerCatacomb) return mouth(gameState.world.jaegerCatacomb);
     const stairs = Object.entries(gameState.world.changes || {}).filter(([, id]) => id === 'CATACOMBS_STAIRS').map(([k]) => /^INT_(-?\d+_-?\d+)_/.exec(k));
-    return nearest(me(), stairs.map((m) => m && mouth(m[1])));
+    const open = nearest(me(), stairs.map((m) => m && mouth(m[1])));
+    return open || (gameState.world.strangerAltarCave ? mouth(gameState.world.strangerAltarCave) : doorIn(wm, placeOf(wm, 'HOLLOW', 'PLAINS', me()), /^CAVE_ENTRANCE/, 30));
 };
 /* where the hooded man is, to hand a quest in to him */
 const stranger = (wm) => (movedNorth() ? camp() : has('darius_slain') ? fort(wm) : has('stranger_to_altar') ? paludisCamp() : workshop(wm));

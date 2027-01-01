@@ -243,7 +243,9 @@ test('every hand-in tells a new piece of the story before the next step', () => 
     const darius = E.stages.turnin_shackled8.decisions[0].outcomes[0].results;
     assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled8' && x.payload.force), 'Darius, for a save from before it finished by itself');
     assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled_sands' && x.payload.force), 'met in the sands: the step handed in');
-    assert.equal(darius.find(x => x.type === 'ADVANCE_STAGE').payload.stageId, 'desert_meet_2', 'straight on into the search for Codey');
+    assert.equal(darius.find(x => x.type === 'ADVANCE_STAGE').payload.stageId, 'darius_why', 'why he did it');
+    assert.match(E.stages.darius_why.decisions[0].text, /saving them/);
+    assert.equal(E.stages.darius_why_2.decisions[0].outcomes[0].results[0].payload.stageId, 'desert_meet_2', 'then on into the search for Codey');
     const loreOf = (id) => (id === 'shackled_return' ? 'lore_shackled1' : `lore_${id}`);
     const lore = handedIn.map(id => E.stages[loreOf(id)].text);
     assert.equal(new Set(lore).size, lore.length, 'a different piece each visit');

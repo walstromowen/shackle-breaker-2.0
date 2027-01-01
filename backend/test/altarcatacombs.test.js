@@ -1,5 +1,5 @@
 // backend/test/altarcatacombs.test.js: `npm test`. The altar is a step of the main quest and nothing else: it can be walked up to only while the quest for
-// Darius is on. There is a catacomb under it: beating Darius uncovers the stair down, and nothing removes the altar without leaving the stair.
+// Darius is on. The way down to the catacombs is not under the king's throne but under the altar in a cave of the plains (catacombsAltar.js), from Sparks of the Mad on.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
@@ -20,20 +20,34 @@ test('the altar is only there for the quest: nothing to roll for, nothing to sea
     const D = altar.stages.approach.decisions;
     assert.ok(!D.some(d => d.type === 'skill_check'));
     const on = D.filter(d => d.outcomes && !/^Leave/.test(d.text));
-    assert.equal(on.length, 3);
+    assert.equal(on.length, 1);
     for (const d of on) assert.ok(JSON.stringify(d.outcomes).includes('darius_rises'), d.text);
     const keep = { m: gameState.milestones, w: gameState.world };
     try {
         // it stands at the head of the hall of the governor's mansion (world/paludis.js)
-        for (const [milestones, id] of [[[], 'MYSTERIOUS_ALTAR'], [['stranger_to_altar'], 'MYSTERIOUS_ALTAR_QUEST'], [['stranger_to_altar', 'darius_slain'], 'CATACOMBS_STAIRS']]) {
+        for (const [milestones, id] of [[[], 'MYSTERIOUS_ALTAR'], [['stranger_to_altar'], 'MYSTERIOUS_ALTAR_QUEST'], [['stranger_to_altar', 'darius_slain'], 'MYSTERIOUS_ALTAR']]) {
             gameState.milestones = milestones; gameState.world = { ...keep.w, changes: Object.fromEntries(milestones.map(m => [`story:${m}`, true])) };
             const hall = InteriorFactory.create(31 * 7919, 'MANSION_INTERIOR', '1_1'), a = hall.layoutState.room1;
             assert.equal(hall.getObjectIdAt(-1, a.minR + 3), id, String(milestones));
+            assert.equal(hall.getObjectIdAt(0, a.minR + 4), [null, 'DARIUS_KNEELING', 'DARIUS_DEAD'][milestones.length], 'him on his knees before it, or lying there');
         }
-        // and an old save that beat him at the altar of a cave keeps its way down
-        gameState.world.strangerAltarCave = 'here';
-        assert.ok([...InteriorFactory.create(31 * 7919, 'CAVE', 'here').objects.values()].includes('CATACOMBS_STAIRS'));
     } finally { gameState.milestones = keep.m; gameState.world = keep.w; }
+});
+
+test('the altar over the catacombs: in the first plains cave walked into from Sparks of the Mad on, and only there', () => {
+    const keep = { m: gameState.milestones, w: gameState.world, q: gameState.quests };
+    const has = (id, type = 'CAVE') => [...InteriorFactory.create(31 * 7919, type, id).objects.values()].includes('CATACOMBS_ALTAR');
+    try {
+        gameState.milestones = []; gameState.world = { ...keep.w, strangerAltarCave: null, interiorBiome: 'PLAINS', changes: { 'INT_5_5_3,3': null } };
+        gameState.quests = { active: { shackled1: {} }, completed: [] };
+        assert.ok(!has('1_1') && !gameState.world.strangerAltarCave, 'not before');
+        gameState.quests = { active: { shackled3: {} }, completed: [] };
+        gameState.world.interiorBiome = 'MARIONETTE_FOREST'; assert.ok(!has('2_2'), 'not in another land');
+        gameState.world.interiorBiome = 'PLAINS'; assert.ok(!has('5_5'), 'not in a cave the player has been at work in');
+        assert.ok(has('3_3')); assert.equal(gameState.world.strangerAltarCave, '3_3');
+        assert.ok(!has('4_4') && has('3_3'), 'that cave, for good');
+        assert.ok([...InteriorFactory.create(61 * 7919 + 13, 'CAVE', '3_3').objects.values()].includes('CATACOMBS_ALTAR'), 'a cave with no room for it is dug again');
+    } finally { gameState.milestones = keep.m; gameState.world = keep.w; gameState.quests = keep.q; }
 });
 
 test('the skeletons lie about it from the start: walked over, never on anything, and the way up to its front is clear', () => {
@@ -46,8 +60,8 @@ test('the skeletons lie about it from the start: walked over, never on anything,
     for (const i of [1, 2, 3, 4]) { const d = MAP_OBJECTS_DEFINITIONS[`SKELETON_REMAINS_${i}`]; assert.ok(d.isGround && !d.isSolid && !d.interaction); }
 });
 
-test('Darius kneels in the middle of the altar\'s front, whichever way the hero came to it', () => {
-    for (const [dx, dy, dir] of [[1, 1, 'UP'], [-1, -1, 'RIGHT'], [3, 0, 'LEFT']]) {
+test('Darius kneels in the middle of the throne\'s front, whichever way the hero came to it', () => {
+    for (const [dx, dy, dir] of [[1, 2, 'UP'], [-1, -1, 'RIGHT'], [3, 0, 'LEFT']]) {
         const met = { col: 10, row: 10, w: 3 }, solid = (c, r) => c >= 10 && c <= 12 && (r === 10 || r === 9);
         const s = new Staging({ cast: altar.cast, met, hero: { col: 10 + dx, row: 10 + dy, dir }, world: { canMove: (a, b, c, r) => !solid(c, r) } });
         s.open('darius_rises', altar.stages.darius_rises); for (let i = 0; i < 150; i++) s.update(1 / 30);
@@ -58,25 +72,23 @@ test('Darius kneels in the middle of the altar\'s front, whichever way the hero 
     assert.ok(!JSON.stringify(altar.stages).match(/"darius","(kneel|rise)"/), 'he is on his knees as he is');
 });
 
-test('beating Darius uncovers the catacombs (A Dark Truth)', () => {
-    assert.ok(Object.values(encounterDefinitions.act_two.stages).some(uncovers), 'beating Darius uncovers it');
+test('the throne never gives way: the altar in the plains does, and only once Darius is dead', () => {
+    assert.ok(!Object.values(encounterDefinitions.act_two.stages).some(uncovers));
+    assert.ok(!JSON.stringify(encounterDefinitions.act_two.stages).includes('CATACOMBS_STAIRS'));
+    const { found, hidden_stair } = encounterDefinitions.catacombs_altar.stages;
+    const [lay, leave] = found.decisions;
+    assert.deepEqual(lay.conditions, [{ type: 'has_milestone', id: 'darius_slain' }]); assert.ok(JSON.stringify(lay.outcomes).includes('hidden_stair') && !leave.conditions);
+    assert.ok(uncovers(hidden_stair)); assert.equal(MAP_OBJECTS_DEFINITIONS.CATACOMBS_ALTAR.interaction.id, 'catacombs_altar');
     assert.equal(MAP_OBJECTS_DEFINITIONS.CATACOMBS_STAIRS.interaction.roomType, 'CATACOMBS');
 });
 
-test('the meteorite is spent once, at the approach: the altar remembers it and opens on Darius again after a lost fight', () => {
-    const approach = altar.stages.approach.decisions.find(d => JSON.stringify(d.conditions || []).includes('meteorite'));
-    const results = approach.outcomes[0].results;
-    assert.ok(results.some(r => r.type === 'REMOVE_ITEM' && r.payload.itemId === 'grave_meteorite'), 'the stone is spent');
-    assert.ok(results.some(r => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'MYSTERIOUS_ALTAR_AWAKENED'), 'the altar is awakened');
+test('a lost fight leaves the altar standing, and an old save\'s awakened altar still opens on Darius', () => {
     const awake = MAP_OBJECTS_DEFINITIONS.MYSTERIOUS_ALTAR_AWAKENED;
     assert.ok(awake && awake.interaction.id === 'mysterious_altar' && awake.sheet === MAP_OBJECTS_DEFINITIONS.MYSTERIOUS_ALTAR.sheet, 'the same altar to look at');
     assert.equal(altar.initialStage({ objectId: 'MYSTERIOUS_ALTAR_AWAKENED' }), 'awakened');
     assert.equal(altar.initialStage({ objectId: 'MYSTERIOUS_ALTAR_QUEST' }), 'approach');
-    const face = altar.stages.awakened.decisions.find(d => d.text === 'Face Darius.');
-    assert.ok(face && !JSON.stringify(face.conditions).includes('meteorite'), 'no second stone needed');
-    assert.ok(JSON.stringify(face.outcomes).includes('darius_rises'));
-    // the fight itself leaves the altar standing: losing it costs nothing more
-    assert.ok(!resultsOf(altar.stages.darius_wrath).some(r => r.type === 'REPLACE_OBJECT' || r.type === 'DESTROY_OBJECT'), 'the altar stays through the fight');
+    assert.ok(JSON.stringify(altar.stages.awakened.decisions.find(d => d.text === 'Face Darius.').outcomes).includes('darius_rises'));
+    assert.ok(!resultsOf(altar.stages.darius_turns).some(r => r.type === 'REPLACE_OBJECT' || r.type === 'DESTROY_OBJECT'), 'the altar stays through the fight');
 });
 
 test('nothing takes the altar away without leaving the stair', () => {

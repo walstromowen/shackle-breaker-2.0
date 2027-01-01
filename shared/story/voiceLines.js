@@ -25,6 +25,7 @@ export const VOICED = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],   // the prisoners of the convoy (and the narrator, where the player looks at something)
     hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
+    catacombs_altar: [],   // the narrator only
     act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING']],
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // act 3: _m1 / _m2 stages are Mentoras, _j1 / _j2 Jaeger
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // the same stages as nikoli: the same clips
@@ -54,7 +55,7 @@ export const VOICED = {
     hanging_shroud: [],                             // the hanged of the Marionette Forest: the narrator only
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
     watchman_patrol: [], watchman_spots_you: [],    // the watch of Vicus Paludis, and the storming of it: the narrator only
-    paludis_gate: [], paludis_gate_2: [], paludis_gate_won: [], paludis_square: [], paludis_square_won: [], paludis_steps: [], paludis_steps_won: [],
+    paludis_gate: [], paludis_gate_2: [], paludis_gate_won: [], paludis_square: [], paludis_square_won: [], paludis_steps: [], paludis_steps_won: [], darius_ledger: [],
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only
     patrol_down: [],             // a hunted patrol beaten (story/hunts.js): the narrator

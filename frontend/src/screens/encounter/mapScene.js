@@ -91,8 +91,8 @@ export class MapScene {
         }
         for (const a of this.staging.actors.values()) {                                             // the dead stay where they fell (cast `lies`), on this player's map
             const rug = world.getObject && world.getObject(a.col, a.row);                            // (on a rug, if that is where they fell)
-            if (!a.lies || a.dying < DEATH.down || a.alpha < 1 || !world._placeObject || (rug && !rug.underlay)) continue;
-            world._placeObject(a.col, a.row, a.lies); const o = world.getObject(a.col, a.row); if (o) { o._facing = a.dir; o._over = rug; a.stays = true; }
+            if (!a.lies || a.dying < DEATH.down || a.alpha < 1 || !world._placeObject || (rug && !rug.underlay && rug !== a.found)) continue;
+            world._placeObject(a.col, a.row, a.lies); const o = world.getObject(a.col, a.row); if (o) { o._facing = a.dir; if (rug !== a.found) o._over = rug; a.stays = true; }
         }
         for (const o of this.back) o._veil = 0;
         for (const o of this.veiled || []) if (!this.back.includes(o)) o._veil = VEIL;

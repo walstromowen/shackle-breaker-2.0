@@ -396,7 +396,7 @@ test('the act 2 story hints at the dark truth through Darius, and never explains
     assert.equal(enc.title, 'A Dark Truth');
     const all = Object.values(enc.stages).map(s => s.text).join(' ');
     assert.ok(enc.cast.darius || enc.cast.young, 'it is his story');
-    assert.match(enc.stages.truth.text, /"It was never the stone[^"]*It always counts\."/, 'the truth only as his last words');
+    assert.match(enc.stages.truth.text, /"I kept them safe, my king\."/, 'the truth only as his last words');
     assert.doesNotMatch(all, /magic|every spell|price|cost/i, 'the narrator explains nothing');
     assert.ok(enc.stages.iron.play.some(([, who, verb]) => who === 'hero' && verb === 'glow'), 'the player feels it in their own iron');
     for (const [id, s] of Object.entries(enc.stages)) assert.doesNotMatch(s.text, /corruption/i, `${id}: told as a story, the word is left to the screens`);

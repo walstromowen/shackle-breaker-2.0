@@ -177,6 +177,13 @@ ui_icons: './assets/icons/ui_icons.png',
     snowyMountainsCliffStairs:      './assets/tilesets/snowy_mountains/cliff_stairs.png',   // after snowyMountainsCliffShadow
 
     /* house interior (no water: LAYER_0 is void) */
+    mansionPrimaryFloor: './assets/tilesets/mansion_interior/primary_floor_blob47.png',
+    mansionSecondaryFloor: './assets/tilesets/mansion_interior/secondary_floor_blob47.png',
+    mansionSecondaryOnLevel: './assets/tilesets/mansion_interior/secondary_floor_on_level.png',
+    mansionCliffFloor: './assets/tilesets/mansion_interior/cliff_blob47_floor.png',
+    mansionCliffWall: './assets/tilesets/mansion_interior/cliff_blob47_wall.png',
+    mansionCliffExt: './assets/tilesets/mansion_interior/cliff_blob47_ext.png',
+    mansionCliffShadow: './assets/tilesets/mansion_interior/cliff_blob47_shadow.png',
     houseInteriorPrimaryFloor:'./assets/tilesets/house_interior/primary_floor_blob47.png',
     houseInteriorSecondaryFloor:'./assets/tilesets/house_interior/secondary_floor_blob47.png',
     houseInteriorSecondaryOnLevel:'./assets/tilesets/house_interior/secondary_floor_on_level.png',
@@ -324,6 +331,17 @@ ui_icons: './assets/icons/ui_icons.png',
     objCastleDoor: './assets/mapObjects/objCastleDoor.png',             // the town house's iron door (tools/art/castleDoor.py)
     objPaludisMansion: './assets/mapObjects/objPaludisMansion.png',         // Darius's mansion in Vicus Paludis and its door, opening (tools/art/mansion.py)
     objPaludisMansionDoor: './assets/mapObjects/objPaludisMansionDoor.png',
+    objKingsThrone: './assets/mapObjects/objKingsThrone.png',                   // his hall: the king's empty throne, his ledger, the things of a royal house gone to ruin (tools/art/mansionProps.py, mansionInterior.py)
+    objDariusLedger: './assets/mapObjects/objDariusLedger.png',
+    objRugRoyal: './assets/mapObjects/objRugRoyal.png',
+    objBrokenFloor: './assets/mapObjects/objBrokenFloor.png',
+    objRoyalArmor: './assets/mapObjects/objRoyalArmor.png',
+    objMansionRubble: './assets/mapObjects/objMansionRubble.png',
+    objTableBroken: './assets/mapObjects/objTableBroken.png',
+    objCandelabraCold: './assets/mapObjects/objCandelabraCold.png',
+    objFireplaceDead: './assets/mapObjects/objFireplaceDead.png',
+    objRoyalBanner: './assets/mapObjects/objRoyalBanner.png',
+    objRoyalPainting: './assets/mapObjects/objRoyalPainting.png',
     objCastleKeepDoor: './assets/mapObjects/objCastleKeepDoor.png',     // the keep's great door, opening (tools/art/castleKeepDoor.py)
     objCastleArmory: './assets/mapObjects/objCastleArmory.png',       // every castle's armory (tools/art/castleTownVariants.py, ARMORY)
     // the castle town's market (tools/art/castleMarket.py)
@@ -902,6 +920,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     desertCaveBattleBg: './assets/backgrounds/desert_cave_battle_bg.png',
     tentInteriorBattleBg: './assets/backgrounds/tent_interior_battle_bg.png', // the desert forts' tents
     tentInteriorSnowBattleBg: './assets/backgrounds/tent_interior_snow_battle_bg.png', // the Panzerian outposts'
+    mansionBattleBg: './assets/backgrounds/mansion_battle_bg.png', // the governor's throne hall (Darius)
     castleInteriorBattleBg: './assets/backgrounds/castle_interior_battle_bg.png', // a ruined castle's keep and armory
     shackle_breaker_theme_1: './assets/audio/music/Shackle_Breaker_Theme_1.mp3',
     shackledMarchBgm: './assets/audio/music/shackled_march.mp3',
@@ -955,8 +974,10 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     encounter_treasure_chest: './assets/icons/encounters/treasure_chest.png',
     encounter_strange_obelisk: './assets/icons/encounters/strange_obelisk.png',
     encounter_mysterious_altar: './assets/icons/encounters/story/mysterious_altar.png',
-    encounter_darius_approach: './assets/icons/encounters/story/darius_approach.png',   // Darius bowed over the altar, as you find him
-    encounter_darius_kneeling: './assets/icons/encounters/story/darius_kneeling.png',   // Darius turned to face you, crowned: only when he turns on you, right before the fight
+    encounter_darius_approach: './assets/icons/encounters/story/darius_approach.png',   // Darius on his knees, his back to you, as you find him
+    encounter_darius_kneeling: './assets/icons/encounters/story/darius_kneeling.png',   // Darius turned to face you: only when he turns on you, right before the fight
+    encounter_darius_young: './assets/icons/encounters/story/darius_young.png',   // as he was, in A Dark Truth's vision, and the king who left him
+    encounter_king: './assets/icons/encounters/story/king.png',
     encounter_darius_defeated: './assets/icons/encounters/story/darius_defeated.png',
     encounter_hooded_stranger: './assets/icons/encounters/story/hooded_stranger.png',   // the Hooded Stranger, arms folded (story/encounters/story/hoodedStranger.js)   // Darius slumped over the altar (act_two)
     encounter_codey_cape: './assets/icons/encounters/story/codey_cape.png',   // the black cape in the sand cave (story/encounters/codeyCape.js)
@@ -1115,7 +1136,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     poachersNightmareBgm: './assets/audio/music/poachers_nightmare.mp3',
     apexPredatorBgm: './assets/audio/music/apex_predator.mp3',
     choirOfTheDeadBgm: './assets/audio/music/choir_of_the_dead.mp3',   // the Infernus Sentinel: from the moment the statue wakes (catacombDepths.js, stage wakes) on into its fight
-    dariusEncounterBgm: './assets/audio/music/darius-final-battle.mp3',   // Darius the Groveler: from the moment he turns on you (mysteriousAltar.js, stage darius_wrath) on into his fight
+    dariusEncounterBgm: './assets/audio/music/darius-final-battle.mp3',   // Darius the Groveler: from the moment he turns on you (mysteriousAltar.js, stage darius_turns) on into his fight
 
     // --- CREATURE CRIES & DEATHS ---
     legionaryCry: './assets/audio/sfx/cries/legionary_cry.mp3',

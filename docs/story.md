@@ -29,7 +29,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
     tell Altus, who took it for surrender.
 - **The Infernus Kingdom**: an ancient kingdom **below the Altus Kingdom**, of the **ancestors of the Alterians**. Long before the book, in the same past age as the tragedy of Namuh, it had the
   artifact too. It embraced it, and the Namuh paid for that first; then its own people went mad with it, and the kingdom was destroyed. Altus is repeating its history without knowing it. The catacombs under the
-  mysterious altar lead down toward it, and an **Infernus Sentinel** guards each doorway (see below).
+  mysterious altar (in a cave of the plains) lead down toward it, and an **Infernus Sentinel** guards each doorway (see below).
   - **How the artifact came back**: it lay where Infernus had left it until **about 10 years before the game**, when an expedition from Altus went down into
     the ruins and brought it up (see "The stones, the artifact and magic").
 - **On the game's world map** (shared/world/realms.js) there are six: the **Altus Kingdom** (the Altus Plains, the Blighted March and the Marionette
@@ -91,10 +91,13 @@ fall, when the player breaks out of the king's chain line. This page is a living
   corrupted by the artifact and Dolos. Uses its magic (lights and quells fire). Turns on Mentoras after the attack on the capital; goes mad; the
   kingdom falls. **SECRET: he becomes Dolos's puppet.**
 - **Darius**: **regional governor** of the central province and **one of the king's advisers**. Arrogant, entitled, a flatterer of the powerful,
-  loves dramatic entrances and name-calling ("Lightweight"). The artifact's eager champion. In the game: the king gave him **one of the stones** (not
-  the artifact) to keep safe until he came back; he lost it, sent his soldiers in the old colors to search for it forever, and kneels at the altar
-  in the caves waiting for a king who never comes. When he sees the glow of the player's stone he takes it for the king's sign that the stranger in
-  chains was entrusted too, and turns on them. (Darius the Groveler, the end of act 2.)
+  loves dramatic entrances and name-calling ("Lightweight"). The artifact's eager champion. In the game: before he shut himself in the
+  capital the king gave him **the people** to keep: *"Keep them safe until I return."* They went mad all the same, and laughed, and never stopped. He put the
+  laughing ones to rest, and in the quiet after it he understood that **the dead do not laugh**: so he saved everyone, the sane with the mad. That is the massacre
+  of **Vicus Paludis**; its dead hang from the trees of the square. He has the accursed who still have their wits brought to him, so as not to come too late. His guilt is
+  that he failed the king; that it was his own artifact that drove them mad he only comes near to on the last page of his ledger ("Mind what you give. It always counts."). He
+  kneels before the king's empty throne in the hall of his mansion, sees that the player's eyes are still clear, and means to save them too. His last words: *"I kept them safe, my king. Didn't I?"*
+  (Darius the Groveler, the end of act 1. He no longer has anything to do with a stone.)
 - **Jaeger Ironson**: Panzerian general, Mentoras's analytical rival; ruthless (a hunt where his four companions froze to death).
   Spring boots, gauntlets. Later corrupted, sent to hunt the escaped Mentoras.
 - **Nikolai Ironson**: Jaeger's brother, Panzerian general. Witty, boyish grin, missing teeth, speaks in the third person in broken Alterian, yet
@@ -135,7 +138,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
 
 - The player is a nameless prisoner in the king's chain line who breaks free (the prologue): a Shackle Breaker, after the fall.
 - The madmen, magic addicts, rotters and hollows are the people of Altus gone mad; the legionaries and watchmen in "the old colors" still march as
-  if the war never ended (Darius's soldiers, searching for his stone).
+  if the war never ended (Darius's soldiers, still holding his town).
 - The catacombs (act 2) end in a dark round hall where an **Infernus Sentinel** stands (one in every catacomb, so never "the"): a living stone statue of a cosmic knight, cracks in its armour
   open onto a moving night sky. It guards the doorway down to Infernus. What the game says so far is short and cryptic: waking, *"Again the light. Again the fall."*; broken, *"Below, they remember."* That Infernus were the Alterians' own ancestors, driven mad by the same
   artifact, is **not stated yet**: keep it for when the story goes down there.

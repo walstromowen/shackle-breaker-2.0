@@ -201,10 +201,7 @@ test('the hidden staircase leads down into the catacombs and their stairway lead
     }
 });
 
-test('the altar gives way to the staircase only after Darius: at the end of A Dark Truth, or (an old save) searched once he is dead', () => {
-    const last = actTwo.stages[Object.keys(actTwo.stages).find(id => JSON.stringify(actTwo.stages[id]).includes('"darius_slain"'))];
-    const res = last.decisions[0].outcomes[0].results;
-    assert.ok(res.some(r => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'CATACOMBS_STAIRS'));
+test('an old save\'s altar gives way to the staircase only once Darius is dead (the plains cave\'s: altarcatacombs.test.js)', () => {
     const search = mysteriousAltar.stages.awakened.decisions.find(d => d.outcomes && JSON.stringify(d.outcomes).includes('hidden_stair'));
     assert.ok(search.conditions.some(c => c.type === 'has_milestone' && c.id === 'darius_slain'), 'only once Darius is beaten');
     assert.ok(JSON.stringify(mysteriousAltar.stages.hidden_stair).includes('CATACOMBS_STAIRS'));

@@ -54,7 +54,7 @@ const NOTES = {
     HANGING_SHROUD: 'First Altus killed the shackled quietly, and called it a fever. When that no longer kept the people calm, it brought them here by the cartload, sewn into sacks. The rope did not finish all of them.',
     SLAG_FIEND: 'A Panzerian blacksmith the curse grafted into his own slag and forge. He is still at work.',
     PANZERKAMFER: 'A war beast plated by Panzerian smiths.',
-    DARIUS_THE_GROVELER: 'He crawled for power and was given it.',
+    DARIUS_THE_GROVELER: 'Told to keep them safe. He kept them quiet.',
     INFERNUS_SENTINEL: 'A furnace given a shape, set to guard the catacombs.',
     JAEGER_SHACKLED: 'Jaeger, going shackled. The knights beside him once broke his army. They move when he moves.',
     ARC_KNIGHT_ESCORT: 'It stands where he stands and stops when he stops. Nothing in the plate but ash.',

@@ -65,15 +65,12 @@ test('every stage that starts a fight without naming a track has music of its ow
     assert.deepEqual(quiet.sort(), []);
 });
 
-test('approaching with the meteorite needs no roll and wakes Darius at once (the meteorite is his: it is spent)', () => {
+test('walking up to the altar needs no roll and wakes Darius at once', () => {
     const roll = stages.approach.decisions.find(d => d.type === 'skill_check');
-    const shortcut = stages.approach.decisions.find(d => /meteorite/i.test(d.text));
-    assert.ok(!roll && shortcut);
-    assert.notEqual(shortcut.type, 'skill_check', 'no roll');
-    assert.ok(shortcut.conditions.some(c => c.type === 'has_item' && c.itemId === 'grave_meteorite'), 'only while the party carries one');
-    const r = results(shortcut);
+    const on = stages.approach.decisions.find(d => d.text === 'Approach the throne.');
+    assert.ok(!roll && on);
+    const r = results(on);
     assert.ok(r.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === 'darius_rises'), 'straight into his scene');
-    assert.ok(r.some(x => x.type === 'REMOVE_ITEM' && x.payload.itemId === 'grave_meteorite'));
     assert.ok(!r.some(x => x.type === 'START_BATTLE'), 'he talks first');
 });
 
