@@ -346,6 +346,7 @@ export class CaveGenerator {
         if (gameState.world.tallTerrain !== false) {
             raiseHeights(this);
             this._reach = this._reachable();
+            for (let i = 0; i < 3 && this._reach.lost.length; i++) { this._pinDown(this._reach); this._reach = this._reachable(); }   // (a ledge left alone up there goes down to the one beside it)
         }
 
         this._moss();

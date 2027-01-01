@@ -1,7 +1,7 @@
 import { BaseController } from '../../engine/baseController.js';
 import { events } from '../../../../shared/core/eventBus.js';
 import { ExploredMap, BLOCK } from '../../../../shared/world/exploredMap.js';
-import { layerIndex } from '../../../../shared/world/biomeDefinitions.js';
+import { BIOME_DEFINITIONS, layerIndex } from '../../../../shared/world/biomeDefinitions.js';
 import { gameState } from '../../../../shared/core/gameState.js';
 import { asOutside, outsideSpot } from '../../../../shared/world/outside.js';
 import { inNamuh } from '../../../../shared/world/namuhSites.js';
@@ -62,11 +62,12 @@ function interiorExtent(wm, player) {
     let minCol = Infinity, maxCol = -Infinity, minRow = Infinity, maxRow = -Infinity;
     const pc = Math.round(player.x), pr = Math.round(player.y);
     if (wm && wm.getTileAt) {
+        const here = wm.getBiomeAt && wm.getBiomeAt(pc, pr), look = here && BIOME_DEFINITIONS[here.id] && BIOME_DEFINITIONS[here.id].minimap, rock = (look && look.voidFrom) || 99;
         for (let r = pr - INTERIOR_SCAN; r <= pr + INTERIOR_SCAN; r += 2) {
             for (let c = pc - INTERIOR_SCAN; c <= pc + INTERIOR_SCAN; c += 2) {
                 let lv;
                 try { lv = layerIndex(wm.getTileAt(c, r)); } catch (e) { lv = 0; }
-                if (lv === 0) continue;   // the void
+                if (lv === 0 || lv >= rock) continue;   // the void
                 if (c < minCol) minCol = c; if (c > maxCol) maxCol = c;
                 if (r < minRow) minRow = r; if (r > maxRow) maxRow = r;
             }

@@ -142,6 +142,8 @@ ui_icons: './assets/icons/ui_icons.png',
     swampCliffExtStep: './assets/tilesets/marionette_forest/cliff_blob47_ext_step.png',
     swampCliffStairs: './assets/tilesets/marionette_forest/cliff_stairs.png',
     swampLitter: './assets/tilesets/marionette_forest/litter.png',
+    // what hangs and grows on the natural cliffs (BlobTerrainRenderer._dressOf; tools/art/cliffDress.py)
+    cliffDressPlains: './assets/tilesets/cliff_dress/plains.png', cliffDressDesert: './assets/tilesets/cliff_dress/desert.png', cliffDressSnow: './assets/tilesets/cliff_dress/snow.png', cliffDressCave: './assets/tilesets/cliff_dress/cave.png', cliffDressIce: './assets/tilesets/cliff_dress/ice.png', cliffDressSandcave: './assets/tilesets/cliff_dress/sandcave.png', cliffDressMarch: './assets/tilesets/cliff_dress/march.png', cliffDressGlass: './assets/tilesets/cliff_dress/glass.png', cliffDressCrater: './assets/tilesets/cliff_dress/crater.png', cliffDressWastes: './assets/tilesets/cliff_dress/wastes.png', cliffDressSwamp: './assets/tilesets/cliff_dress/swamp.png',
     swampBogShallow: './assets/tilesets/marionette_forest/bog_shallow.png',
     swampBogDeep: './assets/tilesets/marionette_forest/bog_deep.png',
     glassPrimaryFloor:      './assets/tilesets/sea_of_glass/primary_floor_blob47.png',

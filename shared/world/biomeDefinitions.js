@@ -76,6 +76,7 @@ export const BIOME_DEFINITIONS = {
             secondaryOnLevel: 'plainsSecondaryOnLevel',
             cliffFloor: 'plainsCliffFloor',
             cliffWall: 'plainsCliffWall',
+            cliffDress: { sheet: 'cliffDressPlains', hang: 0.62, grow: 0.16 },
             cliffExt: 'plainsCliffExt',
             cliffExtStep: 'plainsCliffExtStep' /* two-tall walls (bridgeSites.js) */,
             stackShadows: true,
@@ -253,6 +254,7 @@ export const BIOME_DEFINITIONS = {
             secondaryOnLevel: 'desertSecondaryOnLevel',
             cliffFloor: 'desertCliffFloor',
             cliffWall: 'desertCliffWall',
+            cliffDress: { sheet: 'cliffDressDesert', hang: 0.5, grow: 0.16 },
             cliffExt: 'desertCliffExt',
             cliffExtStep: 'desertCliffExtStep' /* two-tall walls (bridgeSites.js) */,
             stackShadows: true,
@@ -323,6 +325,7 @@ export const BIOME_DEFINITIONS = {
             secondaryOnLevel: 'snowyMountainsSecondaryOnLevel',
             cliffFloor: 'snowyMountainsCliffFloor',
             cliffWall: 'snowyMountainsCliffWall',
+            cliffDress: { sheet: 'cliffDressSnow', hang: 0.66, grow: 0.14 },
             cliffExt: 'snowyMountainsCliffExt',
             cliffExtStep: 'snowyMountainsCliffExtStep' /* two-tall walls (bridgeSites.js) */,
             stackShadows: true,
@@ -514,6 +517,7 @@ export const BIOME_DEFINITIONS = {
             secondaryOnLevel: 'caveInteriorSecondaryOnLevel',
             cliffFloor: 'caveInteriorCliffFloor',
             cliffWall: 'caveInteriorCliffWall',
+            cliffDress: { sheet: 'cliffDressCave', hang: 0.55, grow: 0.14 },
             cliffExt: 'caveInteriorCliffExt',
             cliffExtStep: 'caveInteriorCliffExtStep' /* two-tall cliffs (generators/caveHeights.js) */,
             stackShadows: true,
@@ -558,6 +562,7 @@ export const BIOME_DEFINITIONS = {
             secondaryOnLevel: 'iceCaveSecondaryOnLevel',
             cliffFloor: 'iceCaveCliffFloor',
             cliffWall: 'iceCaveCliffWall',
+            cliffDress: { sheet: 'cliffDressIce', hang: 0.66, grow: 0.16 },
             cliffExt: 'iceCaveCliffExt',
             cliffExtStep: 'iceCaveCliffExtStep' /* two-tall cliffs (generators/caveHeights.js) */,
             stackShadows: true,
@@ -598,6 +603,7 @@ export const BIOME_DEFINITIONS = {
             secondaryOnLevel: 'desertCaveSecondaryOnLevel',
             cliffFloor: 'desertCaveCliffFloor',
             cliffWall: 'desertCaveCliffWall',
+            cliffDress: { sheet: 'cliffDressSandcave', hang: 0.5, grow: 0.14 },
             cliffExt: 'desertCaveCliffExt',
             cliffExtStep: 'desertCaveCliffExtStep' /* two-tall cliffs (generators/caveHeights.js) */,
             stackShadows: true,
@@ -735,7 +741,7 @@ BIOME_DEFINITIONS.CAPITAL_BLIGHT = {
         ...BIOME_DEFINITIONS.PLAINS.blobTileset,
         groundTex: { primary: 'blightMatGrass', secondary: 'blightMatAsh' } /* the plains' own ground, dead and dark (tools/art/blightGround.py) */,
         primaryFloor: 'blightPrimaryFloor', secondaryFloor: 'blightSecondaryFloor', secondaryOnLevel: 'blightSecondaryOnLevel',
-        cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffExt: 'blightCliffExt', cliffExtStep: 'blightCliffExtStep', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
+        cliffFloor: 'blightCliffFloor', cliffWall: 'blightCliffWall', cliffDress: { sheet: 'cliffDressMarch', hang: 0.58, grow: 0.16 }, cliffExt: 'blightCliffExt', cliffExtStep: 'blightCliffExtStep', cliffShadow: 'blightCliffShadow', cliffStairs: 'blightCliffStairs',
         litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'blightLitter' },
     },
     allowedWeather: ['thunderstorm'],
@@ -773,7 +779,7 @@ BIOME_DEFINITIONS.SEA_OF_GLASS = {
         ...BIOME_DEFINITIONS.DESERT.blobTileset,
         groundTex: { primary: 'glassMatGlass', secondary: 'glassMatSand', softEdge: 1 } /* glass at every height; sand only in patches */,
         primaryFloor: 'glassPrimaryFloor', secondaryFloor: 'glassSecondaryFloor', secondaryOnLevel: 'glassSecondaryOnLevel',
-        cliffFloor: 'glassCliffFloor', cliffWall: 'glassCliffWall', cliffExt: 'glassCliffExt', cliffExtStep: 'glassCliffExt', cliffShadow: 'desertCliffShadow', cliffStairs: 'glassCliffStairs',
+        cliffFloor: 'glassCliffFloor', cliffWall: 'glassCliffWall', cliffDress: { sheet: 'cliffDressGlass', hang: 0.5, grow: 0.16 }, cliffExt: 'glassCliffExt', cliffExtStep: 'glassCliffExt', cliffShadow: 'desertCliffShadow', cliffStairs: 'glassCliffStairs',
         stackShadows: true,
         sheer: { tex: 'glassWall', gloom: '3,10,18', top: 'rgba(196,240,244,0.16)' } /* the Glass Glacier's walls: BlobTerrainRenderer */,
     },
@@ -809,7 +815,7 @@ BIOME_DEFINITIONS.CRATERS = {
     blobTileset: {
         groundTex: { primary: 'craterMatAsh', secondary: 'craterMatScorch' },
         primaryFloor: 'craterPrimaryFloor', secondaryFloor: 'craterSecondaryFloor', secondaryOnLevel: 'craterSecondaryOnLevel',
-        cliffFloor: 'craterCliffFloor', cliffWall: 'craterCliffWall', cliffExt: 'craterCliffExt', cliffExtStep: 'craterCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'craterCliffStairs',
+        cliffFloor: 'craterCliffFloor', cliffWall: 'craterCliffWall', cliffDress: { sheet: 'cliffDressCrater', hang: 0.5, grow: 0.16 }, cliffExt: 'craterCliffExt', cliffExtStep: 'craterCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'craterCliffStairs',
         stackShadows: true,
         waterAnim: 'craterWaterAnim', waterInterior: 'craterWaterInterior',
     },
@@ -861,7 +867,7 @@ BIOME_DEFINITIONS.NAMUH_WASTES = {
     blobTileset: {
         groundTex: { primary: 'wastesMatGround', secondary: 'wastesMatPan' },
         primaryFloor: 'wastesPrimaryFloor', secondaryFloor: 'wastesSecondaryFloor', secondaryOnLevel: 'wastesSecondaryOnLevel',
-        cliffFloor: 'wastesCliffFloor', cliffWall: 'wastesCliffWall', cliffExt: 'wastesCliffExt', cliffExtStep: 'wastesCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'wastesCliffStairs',
+        cliffFloor: 'wastesCliffFloor', cliffWall: 'wastesCliffWall', cliffDress: { sheet: 'cliffDressWastes', hang: 0.5, grow: 0.14 }, cliffExt: 'wastesCliffExt', cliffExtStep: 'wastesCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'wastesCliffStairs',
         stackShadows: true,
         waterAnim: 'plainsWaterAnim', waterInterior: 'plainsWaterInterior',
         litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'wastesLitter' },
@@ -908,7 +914,7 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
     blobTileset: {
         groundTex: { primary: 'swampMatMoss', secondary: 'swampMatMud' },
         primaryFloor: 'swampPrimaryFloor', secondaryFloor: 'swampSecondaryFloor', secondaryOnLevel: 'swampSecondaryOnLevel',
-        cliffFloor: 'swampCliffFloor', cliffWall: 'swampCliffWall', cliffExt: 'swampCliffExt', cliffExtStep: 'swampCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'swampCliffStairs',
+        cliffFloor: 'swampCliffFloor', cliffWall: 'swampCliffWall', cliffDress: { sheet: 'cliffDressSwamp', hang: 0.66, grow: 0.18 }, cliffExt: 'swampCliffExt', cliffExtStep: 'swampCliffExtStep', cliffShadow: 'plainsCliffShadow', cliffStairs: 'swampCliffStairs',
         stackShadows: true,
         waterAnim: 'plainsWaterAnim', waterInterior: 'plainsWaterInterior',
         litter: { ...BIOME_DEFINITIONS.PLAINS.blobTileset.litter, sheet: 'swampLitter' },
@@ -947,11 +953,11 @@ BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR = {
         ...BIOME_DEFINITIONS.CAVE_INTERIOR.blobTileset,
         groundTex: { primary: 'swampMatMoss', secondary: 'swampMatMud' },
         primaryFloor: 'swampPrimaryFloor', secondaryFloor: 'swampSecondaryFloor', secondaryOnLevel: 'swampSecondaryOnLevel',
-        cliffFloor: 'swampCliffFloor', cliffWall: 'swampCliffWall', cliffExt: 'swampCliffExt', cliffExtStep: 'swampCliffExtStep', cliffStairs: 'swampCliffStairs',
-        water: true, waterAnim: 'plainsWaterAnim', waterInterior: 'plainsWaterInterior',   // (so its mud and the mud of the stream's banks, FOREST_CAVE_WATER, run into each other as lands do outdoors)
+        cliffFloor: 'swampCliffFloor', cliffWall: 'swampCliffWall', cliffDress: { sheet: 'cliffDressSwamp', hang: 0, grow: 0.2 } /* (its vines are map objects) */, cliffExt: 'swampCliffExt', cliffExtStep: 'swampCliffExtStep', cliffStairs: 'swampCliffStairs',
+        water: true, waterAnim: 'plainsWaterAnim', waterInterior: 'plainsWaterInterior',   // (so its mud and the mud of the stream's banks, FOREST_CAVE_WATER_INTERIOR, run into each other as lands do outdoors)
         voidColor: '#030604', voidFromLayer: 5, depthShade: { from: 4, step: 0.07, max: 0.2, color: '2,10,6' }
     },
-    minimap: { grass: '#36402a', dirt: '#4e3a2c', water: '#1c4f5c', rock: '#22281f', stair: '#c8c8a0' },
+    minimap: { grass: '#36402a', dirt: '#4e3a2c', water: '#1c4f5c', rock: '#3a4434', stair: '#c8c8a0', voidFrom: 5 },
     ambientLight: { r: 5, g: 20, b: 16, a: 0.74 },
     battleBackgrounds: { day: 'forestCaveBattleBg', dusk: 'forestCaveBattleBg', night: 'forestCaveBattleBg' },
     encounters: { ...BIOME_DEFINITIONS.CAVE_INTERIOR.encounters, pools: [] },
@@ -960,8 +966,8 @@ BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR = {
 
 /* the stream through it and its banks (generators/overgrownCaveGenerator.js, as MARIONETTE_BOG is to the forest): waded through, but for the deep of its lake. Mud along it, and water
    clear and cold out of the rock (`look: 'spring'`) */
-BIOME_DEFINITIONS.FOREST_CAVE_WATER = {
-    ...BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR, id: 'FOREST_CAVE_WATER',
+BIOME_DEFINITIONS.FOREST_CAVE_WATER_INTERIOR = {
+    ...BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR, id: 'FOREST_CAVE_WATER_INTERIOR',
     minimap: { ...BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR.minimap, grass: '#4e3a2c', dirt: '#3f8a84', water: '#1c4f5c' },
     blobTileset: { ...BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR.blobTileset, groundTex: { primary: 'swampMatMud', secondary: 'swampMatMud' }, primaryFloor: 'swampSecondaryFloor', sea: { shallow: 'swampBogShallow', deep: 'swampBogDeep', look: 'spring' } }
 };

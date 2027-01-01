@@ -9,7 +9,7 @@
    The seed turns it about left to right, shifts its rooms a little and roughens their walls (the noise in CaveGenerator._roomLevel).
 
    WATER (_flood): `this.water` holds 1 for the shallows, waded through, and 2 for the deep, which nobody crosses. It is the forest's bog drawn by SeaRenderer, so a cell in it or
-   within BANK of it belongs to the biome FOREST_CAVE_WATER: there LAYER_2 is the bank, LAYER_1 the shallows, LAYER_0 the deep. Ledges, stairs and bridges keep off it.
+   within BANK of it belongs to the biome FOREST_CAVE_WATER_INTERIOR: there LAYER_2 is the bank, LAYER_1 the shallows, LAYER_0 the deep. Ledges, stairs and bridges keep off it.
 
    What grows (_dress): vines down the rock faces, reeds and lily pads in the water, mushrooms small to giant, the thickest in the grove; the rest is scattered like any cave's. */
 import { CaveGenerator } from './caveGenerator.js';
@@ -173,7 +173,7 @@ export class OvergrownCaveGenerator extends CaveGenerator {
     }
 
     /* ------------------------------------------------------------------ the generator interface */
-    getBiomeAt(col, row) { return this.water && this._inside(col, row) && this._lv(col, row) < 3 && this._nearWater(col, row) ? biomeFactory.getBiome('FOREST_CAVE_WATER') : super.getBiomeAt(col, row); }
+    getBiomeAt(col, row) { return this.water && this._inside(col, row) && this._lv(col, row) < 3 && this._nearWater(col, row) ? biomeFactory.getBiome('FOREST_CAVE_WATER_INTERIOR') : super.getBiomeAt(col, row); }
     getTileAt(col, row) {
         if (!this._inside(col, row)) return this.TILES['LAYER_' + this.wallN];   // (rock without end: LAYER_0 here is water)
         const w = this.waterAt(col, row);
