@@ -306,14 +306,14 @@ test('an encounter pool marked minAct 2 is only offered in act 2, at the hours i
     }
 });
 
-test('skeletons and floating skulls only ever come in random fights in the catacombs; caves have spiders, rotters, madmen and magic addicts', () => {
+test('skeletons and floating skulls only ever come in random fights in the catacombs; caves have spiders, rotters, the mad and magic addicts', () => {
     const undead = new Set(['SKELETAL_WARRIOR', 'FLOATING_SKULL']);
     for (const [id, table] of Object.entries(SpawnTableDefinitions)) {
         if (!/_battles/.test(id) || id === 'catacombs_battles') continue;
         for (const p of table.pools || []) for (const m of p.members || []) assert.ok(!undead.has(m.id), `${id} has ${m.id}`);
     }
     const cave = new Set(SpawnTableDefinitions.cave_battles.pools.flatMap(p => p.members.map(m => m.id)));
-    assert.deepEqual([...cave].sort(), ['CAVE_SPIDER', 'MAD_MAN', 'MAGIC_ADDICT', 'ROTTER']);
+    assert.deepEqual([...cave].sort(), ['CAVE_SPIDER', 'MAD_MAN', 'MAD_WOMAN', 'MAGIC_ADDICT', 'ROTTER']);
     assert.ok(SpawnTableDefinitions.catacombs_battles.pools.some(p => p.members.some(m => m.id === 'SKELETAL_WARRIOR')));
 });
 

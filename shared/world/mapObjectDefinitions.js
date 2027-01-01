@@ -342,9 +342,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act.
     // `calls`: sent to him by that quest (`until` its milestone), the player is called out to in the middle of the shop (houseGenerator.js calledAt); else he is spoken to, across the counter
     CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper', calls: { quest: 'shackled1', until: 'shopkeeper_asked' } } },
-    // the other two neighbours, each in a house of his own near the workshop (InteriorFactory.neighborsIn), with his back to the door until he is spoken to (story/encounters/neighbors.js)
-    NEIGHBOR_MADMAN: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_madman' } },
-    NEIGHBOR_ADDICT: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_addict' } },
+    // the other two neighbours, each in a house of his own near the workshop (InteriorFactory.neighborsIn), with his back to the door (story/encounters/neighbors.js). Coming within 2 tiles of him, in the same room, starts it, once; after that he is walked up to
+    NEIGHBOR_MADMAN: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_madman', triggerRadius: 2, sameRoom: true, nearOnce: true } },
+    NEIGHBOR_ADDICT: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_addict', triggerRadius: 2, sameRoom: true, nearOnce: true } },
     NEIGHBOR_ADDICT_DEAD: { ...npcBody('MAGIC_ADDICT', 'DOWN', { lying: true }), isSolid: false },   // (the madman lies there as FORGE_MADMAN_DEAD)
     /* the wild deer (the scatter of the plains and of the Marionette Forest): it grazes where it stands and never leaves the spot. Once you come within 5 tiles, all the way
        round, the Wild Hunt starts (story/encounters/wildHunt.js); that happens once (`nearOnce`), and after backing away it starts when you walk up to it and interact with it. Hunted (or lost) it is gone from the map (DESTROY_OBJECT). It is an animal of the map alone, no
@@ -463,7 +463,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     BED_BLUE: { sheet: 'objBedBlue', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 2 } },
     BOOKSHELF: { sheet: 'objBookshelf', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     WARDROBE: { sheet: 'objWardrobe', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'SEARCH', lootTableId: 'container_wardrobe', name: 'wardrobe' } },
-    FIREPLACE: { sheet: 'objFireplace', spriteX: 0, spriteY: 0, width: 2, height: 2, frames: 4, speed: 0.15, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, light: { hasLight: true, radius: 7, color: '255, 140, 60', maxAlpha: 0.85, flickerSpeed: 0.1, flickerAmp: 0.3 } },
+    FIREPLACE: { sheet: 'objFireplace', spriteX: 0, spriteY: 0, width: 2, height: 2, frames: 6, speed: 0.1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, light: { hasLight: true, radius: 7, color: '255, 140, 60', maxAlpha: 0.85, flickerSpeed: 0.1, flickerAmp: 0.3 } },
     CANDELABRA: { sheet: 'objCandelabra', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 5, color: '255, 190, 110', maxAlpha: 0.7, flickerSpeed: 0.12, flickerAmp: 0.3 } },
     RUG_SMALL: { sheet: 'objRugSmall', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
     RUG_GREEN: { sheet: 'objRugGreen', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, underlay: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
@@ -474,49 +474,48 @@ export const MAP_OBJECTS_DEFINITIONS = {
        The generators put it on the row below the doorway cell, so the sprite fills the two wall-face rows; the hitbox (the cell you walk onto) is the doorway cell one row up. isGround draws it under the player, so you stand in front of the door while it opens. */
     HOUSE_EXIT_DOOR: {
       sheet: 'objHouseExitDoor',
-      spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 1 },
+      spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true }
     },
      HOUSE_DOOR_WOODEN: {
       sheet: 'objHouseDoorWooden',
-      spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+      spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'HOUSE_INTERIOR', isRepeatable: true }
     },
     /* the same door on the one house of each village the Crazed Shopkeeper keeps (villagePlanner.js _planShopkeeper): it opens into his house */
     SHOPKEEPER_HOUSE_DOOR: {
       sheet: 'objHouseDoorWooden',
-      spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+      spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'SHOPKEEPER_HOUSE', isRepeatable: true }
     },
     /* the castle town house's door: plates of dark iron, strapped and studded (tools/art/castleDoor.py); it leads into an ordinary house */
     CASTLE_DOOR: {
         sheet: 'objCastleDoor',
-        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'HOUSE_INTERIOR', isRepeatable: true }
     },
     // the armory's door: the same iron door (it swings open as you step in), into the armory (ARMORY_INTERIOR)
     CASTLE_ARMORY_DOOR: {
         sheet: 'objCastleDoor',
-        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'ARMORY_INTERIOR', isRepeatable: true }
     },
     // the way out of the keep and the armory: the iron door seen from inside (as HOUSE_EXIT_DOOR: anchored under the doorway, its hitbox on the doorway cell)
     CASTLE_EXIT_DOOR: {
         sheet: 'objCastleDoor',
-        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 1 },
+        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true }
     },
-    /* the blacksmith's door: the blacksmith's door art on an ordinary house door (it leads into a plain house interior) */
     // a blacksmith house's door: inside, the workshop with every crafting station (the Hooded Stranger lives in the first one entered: InteriorFactory)
     SMITHY_DOOR: {
         sheet: 'objBlacksmithDoor',
-        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'ABANDONED_WORKSHOP', isRepeatable: true }
     },
     /* the door of the village's one required workshop, which is a blacksmith house too (structures.js WORKSHOP): the same door, the same room */
     WORKSHOP_DOOR: {
         sheet: 'objBlacksmithDoor',
-        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 4, speed: 0.15, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'ABANDONED_WORKSHOP', isRepeatable: true }
     },
 

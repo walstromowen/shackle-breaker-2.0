@@ -23,7 +23,8 @@
    way the hero came to it; `side` to the right of that.
 
    A stage's `play` says what they do, in seconds from the stage's opening (or '+0.5': from when its words are said): play: [[0.4, 'bear', 'look', 'hero'], [0.8, 'bear', 'run', 'hero'], ...]
-     walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', 'post' (the tile they themselves stood on when it began), or 'off' (away, out of the picture). `back` goes there facing the way they came
+     walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', 'post' (the tile they themselves stood on when it began), 'off' (away, out of the picture), or, in a house, 'door' (out of it, by its front door).
+                                    'next' is just inside the next room: where somebody can come from. `back` goes there facing the way they came
      come   from, to                a cast member who was `out`: from that place, walking to `to`
      look   to                      turn to someone, or 'UP' 'DOWN' 'LEFT' 'RIGHT', or 'away' from the hero
      hop / shake seconds / mark '!' | '?' | '...' | 'heart' | 'anger' | 'note'
@@ -113,6 +114,8 @@ export class Staging {
     /** the tile at [ahead, side] of where the hero stood */
     spot(p) {
         if (p === 'from') return this.from;
+        if (p === 'door') return this.world.door || this.from;
+        if (p === 'next') return this.world.next || this.spot([4, 2]);
         if (p.before) { const o = this.actors.get(p.before) || this.get('hero'); return { col: Math.round(o.x + (o.wide - 1) / 2) + (p.side || 0), row: Math.round(o.y) + (p.by || 1) }; }
         const from = p.length > 2 && this.actors.get(p[0]), [ahead, side] = p.length > 2 ? p.slice(1) : p, [ax, ay] = DIRS[this.ahead], rx = -ay, ry = ax;
         if (from) return { col: Math.round(from.x + (from.wide - 1) / 2) + ax * ahead + rx * side, row: Math.round(from.y) + ay * ahead + ry * side };
@@ -142,7 +145,7 @@ export class Staging {
     }
     /** the free tile the hero could reach that is nearest that place */
     place(where, but = null) {
-        const want = Array.isArray(where) || where.before ? this.spot(where) : where;
+        const want = Array.isArray(where) || where.before || typeof where === 'string' ? this.spot(where) : where;
         let best = null, least = Infinity;
         for (const n of this.reach.values()) {
             const d = Math.hypot(n.col - want.col, n.row - want.row) + (n.d > 9 ? 3 : 0);
@@ -208,10 +211,10 @@ export class Staging {
         switch (verb) {
             case 'walk': case 'run': case 'back':
                 this.settle(a); if (a.hero) this.backed = a1 === 'from';
-                a.path = this.way(a, a1); a.gait = verb; a.then = to ? a1 : null; a.leaving = a1 === 'off';
+                a.path = this.way(a, a1); a.gait = verb; a.then = to ? a1 : null; a.leaving = a1 === 'off' || a1 === 'door';
                 if (verb !== 'back') this.watch(a, null);
                 if (to && to.hero && verb !== 'back' && !a.party && a.path.length) for (const p of this.actors.values()) if (!p.eye || !this.actors.get(p.eye).path.length) this.watch(p, a.name);
-                if (a1 === 'off' && !a.path.length) a.alphaTo = 0;
+                if (a.leaving && !a.path.length) a.alphaTo = 0;
                 break;
             case 'come': {
                 a.out = false; a.alpha = a.alphaTo = 1; a.leaving = false;

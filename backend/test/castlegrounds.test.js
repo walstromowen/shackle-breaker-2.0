@@ -15,7 +15,7 @@ const { LootTableDefinitions } = await import('../../shared/items/lootTableDefin
 const main = fs.readFileSync(new URL('../../frontend/src/main.js', import.meta.url), 'utf8');
 const asset = (key) => { const m = new RegExp(`\\b${key}:\\s*'\\./(assets/[^']+)'`).exec(main); return m && new URL('../../frontend/src/' + m[1], import.meta.url); };
 
-const FOES = ['LEGIONARY', 'WATCHMAN', 'MAD_MAN', 'MAGIC_ADDICT', 'ROTTER', 'EXECUTIONER', 'ABDUCTOR'];
+const FOES = ['LEGIONARY', 'WATCHMAN', 'MAD_MAN', 'MAD_WOMAN', 'MAGIC_ADDICT', 'ROTTER', 'EXECUTIONER', 'ABDUCTOR'];
 
 test('the castle grounds are their own biome, fighting from their own tables', () => {
     const b = BIOME_DEFINITIONS.CASTLE_GROUNDS;

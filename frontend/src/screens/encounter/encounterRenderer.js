@@ -55,9 +55,8 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const ease = (p) => p * p * (3 - 2 * p);
 const PLACE_FADE_MS = 1200;
 
-// The fate coin of a skill check (tools/art/fateCoin.py): px of a frame and how large they are drawn, frames to a row; its frames: half a turn over itself, the light that
-// runs over it, and it cracking across (how many a second); how many half turns there are in a roll, and how high it is thrown
-const COIN = { cell: 112, scale: 3, cols: 12, turn: 16, gleam: 8, crack: 8, rate: 18, turns: 11, high: 44 };
+// The diamond a skill check is decided in: how far its corners are from its middle, px; the thin frame round it, how far out, and the quarter turns it makes in a roll
+const ROLLER = { r: 122, frame: 146, turns: 9 };
 
 export class EncounterRenderer {
     constructor(config, loader) {
@@ -457,7 +456,7 @@ export class EncounterRenderer {
         ctx.restore();
     }
 
-    /** The skill check: the scene dims and an old coin comes forward with the roll on it, what is added to it on one side and what has to be reached on the other. */
+    /** The skill check: the scene dims and a diamond comes forward with the roll in it, what is added to it on one side and what has to be reached on the other. */
     drawRoll(ctx, ui, state, focusId, W, H) {
         const { actionPhase, rollData, rollTimer, rollAttribute, rollSpun = 0 } = state;
         const { displayVal, mod, dc, isSuccess } = rollData;
@@ -505,37 +504,37 @@ export class EncounterRenderer {
         side('Modifier', mod >= 0 ? `+${mod}` : `${mod}`, cx - 290, actionPhase === 'apply_mod' ? (mod >= 0 ? C.success : C.failure) : C.textMain, modSwell);
         side('Threshold', `${dc}`, cx + 290, C.textMain);
 
-        // the coin, the number on its bare middle: it waits, is thrown and turns over and over, falls back and rocks to rest; at the end the light runs over it, or it cracks
-        const swell = 1 + diceSwell * 0.1 + beat * 0.07, since = done ? 3.5 - rollTimer : 0, now = performance.now() / 1000, T = COIN.turn;
-        let frame = 0, shake = 0, up = 0;
-        if (actionPhase === 'wait_for_roll') up = 3 + Math.sin(now * 1.8) * 3;
-        else if (actionPhase === 'rolling') {
-            const thrown = clamp01(rollSpun / 0.8), rest = clamp01((rollSpun - 0.8) / 0.2);   // (in the air, then two small rocks where it lies)
-            frame = rollSpun < 0.8 ? Math.round((1 - (1 - thrown) ** 1.7) * COIN.turns * T) : Math.round(Math.sin(rest * Math.PI * 4) * 2.4 * (1 - rest));
-            up = rollSpun < 0.8 ? Math.sin(thrown * Math.PI) * COIN.high : Math.abs(Math.sin(rest * Math.PI * 2)) * 9 * (1 - rest);
-        } else if (done && !isSuccess) shake = Math.sin(since * 70) * 7 * Math.max(0, 1 - since / 0.45);
-        frame = ((frame % T) + T) % T;
-        const flat = Math.cos(frame / T * Math.PI);   // how much of its face is seen: the number lies on it
-        if (done) { const k = Math.floor(since * COIN.rate); frame = isSuccess ? (k < COIN.gleam ? T + k : 0) : T + COIN.gleam + Math.min(k, COIN.crack - 1); }
+        // the diamond, the number in it, edged in the gold of the rules; round it a thin frame that turns as the numbers go by and slows with them, until it lies square on it again.
+        // At the end both take the verdict's colour: a success goes out from it in a ring, a failure shakes it
+        const swell = 1 + diceSwell * 0.12 + beat * 0.1, since = done ? 3.5 - rollTimer : 0, now = performance.now() / 1000;
+        const shake = done && !isSuccess ? Math.sin(since * 70) * 7 * Math.max(0, 1 - since / 0.45) : 0;
+        const diamond = (r) => { ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r, 0); ctx.lineTo(0, r); ctx.lineTo(-r, 0); ctx.closePath(); };
+        const tint = (a) => ui.withAlpha(color, a);
         ctx.save();
-        ctx.translate(cx + Math.round(shake), cy);
-        const sheet = this.loader ? this.loader.get('fateCoin') : null, n = COIN.cell, big = n * COIN.scale;
-        ctx.fillStyle = `rgba(0, 0, 0, ${0.5 - up / COIN.high * 0.3})`;   // its shadow, on what it falls to
-        ctx.beginPath(); ctx.ellipse(0, 156, 104 - up * 0.45, 9 - up * 0.04, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.translate(0, -Math.round(up));
+        ctx.translate(cx + shake, cy);
         ctx.scale(swell, swell);
-        if (sheet) {
-            if (done) { ctx.shadowColor = verdict; ctx.shadowBlur = 18 + 34 * beat; }
-            else if (diceSwell > 0) { ctx.shadowColor = verdict; ctx.shadowBlur = 44 * diceSwell; }
-            ctx.imageSmoothingEnabled = false;
-            ctx.drawImage(sheet, (frame % COIN.cols) * n, Math.floor(frame / COIN.cols) * n, n, n, -big / 2, -big / 2, big, big);
+        ctx.lineJoin = 'miter';
+        if (done && isSuccess && since < 0.9) {
+            const k = since / 0.9;
+            ctx.strokeStyle = tint((1 - k) ** 2 * 0.8); ctx.lineWidth = 2;
+            diamond(ROLLER.frame + 70 * (1 - (1 - k) ** 3)); ctx.stroke();
         }
-        if (Math.abs(flat) > 0.16) {
-            ctx.scale(1, Math.abs(flat));
-            ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
-            ctx.shadowBlur = 10;
-            ui.drawText(`${shown}`, 0, 5, UITheme.fonts.display.replace('104px', '88px'), color, 'center', 'middle');
-        }
+        ctx.save();
+        ctx.rotate(actionPhase === 'rolling' ? (1 - (1 - rollSpun) ** 2.4) * ROLLER.turns * Math.PI / 2 : 0);
+        ctx.strokeStyle = tint(actionPhase === 'wait_for_roll' ? 0.3 + Math.sin(now * 2) * 0.1 : 0.4); ctx.lineWidth = 1.25;
+        diamond(ROLLER.frame); ctx.stroke();
+        ctx.fillStyle = tint(0.9);
+        for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) { ctx.save(); ctx.translate(dx * ROLLER.frame, dy * ROLLER.frame); diamond(5); ctx.fill(); ctx.restore(); }
+        ctx.restore();
+        const dark = ctx.createLinearGradient(0, -ROLLER.r, 0, ROLLER.r);
+        dark.addColorStop(0, '#191b22'); dark.addColorStop(1, '#07080b');
+        ctx.save();
+        if (done || diceSwell > 0) { ctx.shadowColor = verdict; ctx.shadowBlur = done ? 22 + 36 * beat : 48 * diceSwell; }
+        ctx.fillStyle = dark; diamond(ROLLER.r); ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = color; ctx.lineWidth = 2.5; diamond(ROLLER.r); ctx.stroke();
+        ctx.strokeStyle = 'rgba(226, 218, 200, 0.16)'; ctx.lineWidth = 1.25; diamond(ROLLER.r - 13); ctx.stroke();
+        ui.drawText(`${shown}`, 0, 5, UITheme.fonts.display.replace('104px', '92px'), color, 'center', 'middle');
         ctx.restore();
 
         if (actionPhase === 'wait_for_roll') {
@@ -544,7 +543,7 @@ export class EncounterRenderer {
             ui.drawButton(b.x, b.y, b.w, b.h, 'Roll', ui.flags('BTN_ROLL', focusId));
         } else if (done) {
             ctx.save();
-            ctx.translate(cx, y + h - 56);
+            ctx.translate(cx, y + h - 36);   // (clear of the frame's lowest corner)
             ctx.scale(1 + beat * 0.08, 1 + beat * 0.08);
             ctx.shadowColor = verdict;
             ctx.shadowBlur = 24 + 24 * beat;

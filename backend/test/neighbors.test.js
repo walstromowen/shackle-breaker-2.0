@@ -14,6 +14,7 @@ import { encounterDefinitions as E } from '../../shared/story/encounterDefinitio
 import { QuestDefinitions } from '../../shared/story/questDefinitions.js';
 import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
 import { OverworldController } from '../../frontend/src/screens/overworld/overworldController.js';
+import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS as M } from '../../shared/world/mapObjectDefinitions.js';
 
 const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
@@ -82,6 +83,16 @@ test('in any house there is room for a neighbour: a few steps from the door, ope
     }
 });
 
+test('he is come near only from inside his own room, never at the front door; and the next room is beyond the nearest doorway, on a floor that can be walked to', () => {
+    fresh(5); start(); const w = gameState.world;
+    for (let i = 0; i < 60; i++) {
+        const id = `${i}_${i * 7}`; w.neighborHouse1 = id; const g = InteriorFactory.create(9, 'ABANDONED_HOUSE', id), [c, r] = [...g.furniture.items].find(([, o]) => o === 'NEIGHBOR_MADMAN')[0].split(',').map(Number);
+        const { door, next } = g.waysOf(c, r); assert.equal(g.roomAt(c, r), 0); assert.equal(g.roomAt(door.col, door.row), 0);
+        assert.ok(Math.max(Math.abs(c - door.col), Math.abs(r - door.row)) > 2, `house ${i}: not as the door opens`);
+        assert.ok(g.roomAt(next.col, next.row) > 0, `house ${i}`); assert.ok(g.furniture.walk ? g.furniture.walk(next.col, next.row) : true, `house ${i}: nothing stands there`);
+    }
+});
+
 test('an older village with one more house has both in it; one with none has nobody else to visit', () => {
     for (const n of [1, 0]) {
         const wm = village(1000), [shop] = wm.here('WORKSHOP_DOOR'), w = gameState.world, near = changed('HOUSE_DOOR_WOODEN').sort((a, b) => far(a, shop) - far(b, shop));
@@ -95,20 +106,34 @@ test('an older village with one more house has both in it; one with none has nob
     }
 });
 
-test('the two who are past talking to: killed, not talked down; and the three met, in any order, finish the quest', () => {
+test('the two others: come near, each can be talked to or killed quietly, each way with a reward of its own; and the three met, in any order, finish the quest', () => {
     fresh(5); gameState.party.members = []; start();
     assert.deepEqual([QuestDefinitions.shackled1.description, ...QuestDefinitions.shackled1.objectives.map((o) => o.description)], ['', 'Meet the neighbors'], 'that is all it says');
-    const foes = new Set();
-    for (const [npc, id, met] of [['NEIGHBOR_MADMAN', 'neighbor_madman', 'neighbor_one_met'], ['NEIGHBOR_ADDICT', 'neighbor_addict', 'neighbor_two_met']]) {
-        assert.equal(M[npc].interaction.id, id); assert.equal(M[npc].character.facing, 'UP', 'he does not turn round for whoever comes in');
-        assert.ok(E[id].stages.house.decisions.every((d) => !d.type), 'no talking him round');
-        assert.equal(results(id, 'house', 1)[0].type, 'END_ENCOUNTER'); assert.equal(results(id, 'house')[0].payload.stageId, 'turns');
-        const [fight] = results(id, 'turns'); assert.equal(fight.type, 'START_BATTLE'); fight.payload.enemies.forEach((e) => foes.add(e.id));
-        assert.equal(fight.payload.afterVictory.encounterId, `${id}_won`); assert.ok(E[`${id}_won`].cast.man.dead && M[E[`${id}_won`].cast.man.lies]);
+    const rewards = new Set(), to = (o) => o.outcomes ? o.outcomes[0].results : o, goes = (rs) => (rs.find((r) => r.type === 'ADVANCE_STAGE') || { payload: {} }).payload.stageId;
+    for (const [npc, id, met, key, enemy] of [['NEIGHBOR_MADMAN', 'neighbor_madman', 'neighbor_one_met', 'neighbor_one', 'MAD_MAN'], ['NEIGHBOR_ADDICT', 'neighbor_addict', 'neighbor_two_met', 'neighbor_two', 'MAGIC_ADDICT']]) {
+        const S = E[id].stages, open = (stage) => S[stage].decisions.filter((d) => d.type !== 'switch_character' && EncounterLogic.checkConditions(d, {})), it = M[npc].interaction;
+        assert.equal(it.id, id); assert.equal(M[npc].character.facing, 'UP', 'he does not turn round for whoever comes in');
+        assert.ok(it.triggerRadius === 2 && it.sameRoom && it.nearOnce, 'it starts on coming near him, once');
+        assert.deepEqual(open('house').map((d) => d.text), ['Talk to him.', '[DEX] Kill him quietly.', '[ATN] Listen to the rest of the house.', 'Back away.']);
+        assert.ok(!/next room|wet|laugh|another/i.test(S.house.text + S.hears_nothing.text), 'only listening tells that there is another');
+        assert.match(S.hears.text, /next room|behind the wall/);
+        gameState.milestones = id === 'neighbor_addict' ? ['neighbor_one_met'] : [];
+        // talked to: the right word, or a fight with both
+        const [answer] = open('talk'); assert.equal(answer.attribute, 'intelligence'); assert.deepEqual([goes(answer.successOutcomes[0].results), goes(answer.failureOutcomes[0].results)], ['answered', 'wrong']);
+        const kill = open('house')[1]; assert.deepEqual([goes(kill.successOutcomes[0].results), goes(kill.failureOutcomes[0].results)], ['quiet', 'turns']);
+        const both = to(S.turns.decisions[0])[0]; assert.equal(goes(to(S.wrong.decisions[0])), 'turns'); assert.deepEqual(both.payload.enemies.map((e) => e.id), [enemy, 'MAD_MAN']);
+        assert.equal(both.payload.afterVictory.encounterId, `${id}_won`); assert.ok(E[`${id}_won`].cast.neighbor.dead && M[E[`${id}_won`].cast.neighbor.lies]);
+        // listened to, once, for good: the other is waited for; else he comes, alone
+        const listen = open('house')[2]; gameState.milestones.push(`${key}_listened`); assert.ok(!open('house').some((d) => d.attribute === 'attunement')); assert.equal(goes(to(open('search')[0])), 'comes'); assert.equal(open('search').length, 1);
+        assert.deepEqual(to(S.comes.decisions[0])[0].payload.enemies, [{ id: 'MAD_MAN' }]);
+        resolve(listen.successOutcomes[0].results.filter((r) => r.type === 'GRANT_MILESTONE')); assert.equal(open('search').length, 1); assert.equal(goes(to(open('search')[0])), 'waits'); assert.ok(!JSON.stringify([S.waits, S.second]).includes('START_BATTLE'));
+        for (const d of [S.answered.decisions[0], S.search.decisions[0]]) { const g = to(d).find((r) => r.type === 'GIVE_ITEM').payload.items; for (const x of g) assert.ok(ItemDefinitions[x.id], x.id); rewards.add(g.map((x) => x.id).join()); }
+        // however it ends, he has been met, once, and is gone from his house
+        for (const end of [to(S.leaves.decisions[0]), to(S.search.decisions[0]), to(S.search.decisions[1]), results(`${id}_won`, 'still')]) assert.ok(end.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === met) && end.some((r) => r.type === 'REMOVE_STORY_NPC' && r.payload.objectId === npc));
         const before = gameState.quests.active.shackled1.progress.obj_neighbors || 0; resolve(results(`${id}_won`, 'still')); resolve([{ type: 'GRANT_MILESTONE', payload: { id: met } }]);
         assert.equal(gameState.quests.active.shackled1.progress.obj_neighbors, before + 1, 'counted once');
     }
-    assert.deepEqual([...foes].sort(), ['MAD_MAN', 'MAGIC_ADDICT', 'ROTTER']);
+    assert.equal(rewards.size, 4, 'four ways, four rewards'); gameState.milestones = ['neighbor_one_met', 'neighbor_two_met'];
     assert.deepEqual(quiet(() => settleQuests(gameState)), [], 'the shopkeeper is still to be met');
     resolve(results('crazed_shopkeeper', 'neighbors_3'));
     assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'shackled1', started: ['shackled_return'] }]);

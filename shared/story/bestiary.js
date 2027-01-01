@@ -13,7 +13,7 @@ export const TIERS = { stats: 1, abilities: 1, resistances: 3, loot: 5 };   // k
 
 const NOTES = {
     MAD_MAN: 'A villager whose mind gave way. Attacks whatever comes near, with whatever is to hand.',
-    MAD_WOMAN: 'She weeps until somebody stops for her. Count the tracks before you kneel.',
+    MAD_WOMAN: 'Quicker than the men, and never without a knife. What she cannot reach with it, she throws it at.',
     FROZEN_TRAPPER: 'A hunter of the snows who never came in from the last storm.',
     FROSTBITTEN_WARRIOR: 'A soldier gone numb in body and mind, armored in his own frost.',
     RIME_HERMIT: 'A recluse who studied the cold until it took him.',

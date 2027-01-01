@@ -69,7 +69,7 @@ export const ACT_DEFINITIONS = {
         enemies: {
             // --- the shackled ---
             MAD_MAN:          { abilities: ['reckless_charge'] },
-            MAD_WOMAN:        { abilities: ['reckless_charge'] },
+            MAD_WOMAN:        { abilities: ['throw_poison_dagger'] },
             ROTTER:           { abilities: ['pounce'], traits: ['tough', 'acidic'] },   // it lunges (no blade moves for the dead either)   // under the blood moon the remains turn acidic: the acid pool they leave behind
             MAGIC_ADDICT:     { abilities: ['drain_life'] },
             HOLLOW_HARVESTER: { abilities: ['drain_life'], traits: ['tough'] },

@@ -72,8 +72,9 @@ const BEAST_TEMPLATE = {
     spritePortrait: "spritesheet",
     crySound: "dogCry",
     deathSound: "dogDeath",
-    statMultipliers: { hpPerVigor: 5, staminaPerDex: 3, insightPerAtt: 0.5 },
-    attributes: { vigor: 8, strength: 8, dexterity: 14, intelligence: 3, attunement: 5 },
+    // no scholars, but every animal has some feeling for the world it lives in (attunement), and insight to go with it: enough to take to an element, taught one
+    statMultipliers: { hpPerVigor: 5, staminaPerDex: 3, insightPerAtt: 1.5 },
+    attributes: { vigor: 8, strength: 8, dexterity: 14, intelligence: 3, attunement: 8 },
     traits: [],
     baseStats: {
         ...BASE_ENTITY.baseStats,
@@ -122,7 +123,8 @@ export const ENTITY_DEFINITIONS = {
         traitRewards: []
     },
 
-    // The madwoman (story/encounters/weepingWoman.js): a madman's match, quicker with her knife and with less behind it. Met near where a new game begins, alone.
+    // The madwoman (story/encounters/weepingWoman.js): a madman's match, quicker with her knife and with less behind it. One is met near where a
+    // new game begins, alone; others run with the madmen (spawnTableDefinitions.js).
     "MAD_WOMAN": {
         ...HUMANOID_TEMPLATE,
         name: "Madwoman",
@@ -136,7 +138,7 @@ export const ENTITY_DEFINITIONS = {
         armedWith: ["dagger"],
         currencyReward: { min: 2, max: 8 },
         lootTableId: "madman_drops",
-        abilities: [...REGULAR_HUMANOID_ABILITIES],
+        abilities: [...REGULAR_HUMANOID_ABILITIES, "throw_dagger"],   // what the knife in her hand grants, and the ones she throws
         tags: [...HUMANOID_TEMPLATE.tags],
         traitRewards: []
     },
@@ -1013,7 +1015,7 @@ export const ENTITY_DEFINITIONS = {
             strength: 9,
             dexterity: 14,
             intelligence: 3,
-            attunement: 6
+            attunement: 8
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
@@ -1062,7 +1064,7 @@ export const ENTITY_DEFINITIONS = {
             strength: 7,
             dexterity: 15,
             intelligence: 2,
-            attunement: 4
+            attunement: 7
         },
         actTraits: [{ id: 'acidic', minAct: 2 }],   // its acid pool on death comes with Act II (after Darius), not in the first act (EntityFactory)
         baseStats: {
@@ -1106,7 +1108,7 @@ export const ENTITY_DEFINITIONS = {
         deathSound: "shackledSteedCry",
         attributes: {
             ...BEAST_TEMPLATE.attributes,
-            vigor: 10, dexterity: 10, strength: 7
+            vigor: 10, dexterity: 10, strength: 7, attunement: 7
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
@@ -1132,10 +1134,10 @@ export const ENTITY_DEFINITIONS = {
         spritePortrait: "hawkPortrait",
         crySound: "hawkCry",
         deathSound: "hawkCry",
-        statMultipliers: { hpPerVigor: 3, staminaPerDex: 3, insightPerAtt: 0.5 },
+        statMultipliers: { hpPerVigor: 3, staminaPerDex: 3, insightPerAtt: 1.5 },
         attributes: {
             ...BEAST_TEMPLATE.attributes,
-            vigor: 7, strength: 7, dexterity: 16, intelligence: 4, attunement: 6
+            vigor: 7, strength: 7, dexterity: 16, intelligence: 4, attunement: 7
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
@@ -1162,11 +1164,11 @@ export const ENTITY_DEFINITIONS = {
         deathSound: "grimStagCry",
         attributes: {
             ...BEAST_TEMPLATE.attributes,
-            vigor: 10, strength: 10, dexterity: 11, intelligence: 5, attunement: 4
+            vigor: 10, strength: 10, dexterity: 11, intelligence: 5, attunement: 10
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
-            maxHp: 20, maxStamina: 25, maxInsight: 10, speed: 11, critical: 0.08,
+            maxHp: 20, maxStamina: 25, maxInsight: 0, speed: 11, critical: 0.08,
             baseDefense: { ...BEAST_TEMPLATE.baseStats.baseDefense, blunt: 4, slash: 3, pierce: 2, earth: 4, dark: 2 },
             baseResistance: { ...BEAST_TEMPLATE.baseStats.baseResistance, earth: 0.25, dark: 0.1, wind: -0.15 },
             baseAttack: { blunt: 4, slash: 2, pierce: 5, earth: 0 }
@@ -1189,7 +1191,7 @@ export const ENTITY_DEFINITIONS = {
         deathSound: "duneMawCry",
         attributes: {
             ...BEAST_TEMPLATE.attributes,
-            vigor: 9, strength: 10, dexterity: 6, intelligence: 2, attunement: 4
+            vigor: 9, strength: 10, dexterity: 6, intelligence: 2, attunement: 6
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
@@ -1218,11 +1220,11 @@ export const ENTITY_DEFINITIONS = {
         deathSound: "duneMawCry",
         attributes: {
             ...BEAST_TEMPLATE.attributes,
-            vigor: 11, strength: 8, dexterity: 7, intelligence: 9, attunement: 6   // tools/playthroughSim.mjs MATCHUP: players win ~41% at level 4, ~83% at 10 (a tougher, rarer foe)
+            vigor: 11, strength: 8, dexterity: 7, intelligence: 9, attunement: 7   // tools/playthroughSim.mjs MATCHUP: players win ~41% at level 4, ~83% at 10 (a tougher, rarer foe)
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
-            maxHp: 16, maxStamina: 12, maxInsight: 20, speed: 6,
+            maxHp: 16, maxStamina: 12, maxInsight: 13, speed: 6,
             baseDefense: { ...BEAST_TEMPLATE.baseStats.baseDefense, slash: 3, pierce: 3, ice: 6, water: 3, fire: -3 },
             baseResistance: { ...BEAST_TEMPLATE.baseStats.baseResistance, ice: 0.5, water: 0.2 },
             baseAttack: { pierce: 4, ice: 4 }
@@ -1248,7 +1250,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
-            maxHp: 11, maxInsight: 25, speed: 20, critical: 0.15,
+            maxHp: 11, maxInsight: 9, speed: 20, critical: 0.15,
             baseDefense: { ...BEAST_TEMPLATE.baseStats.baseDefense, lightning: 6, wind: 4, blunt: 1, earth: -3, water: -3 },
             baseResistance: { ...BEAST_TEMPLATE.baseStats.baseResistance, lightning: 1.0, earth: 0.5, wind: 0.25, water: -0.5 },
             baseAttack: { pierce: 2, lightning: 5, wind: 2 }
@@ -1277,7 +1279,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
-            maxHp: 35, maxStamina: 30, maxInsight: 10, speed: 10, critical: 0.20,
+            maxHp: 35, maxStamina: 30, maxInsight: 2, speed: 10, critical: 0.20,
             maxHpMultiplier: 4.5,   // tuned with tools/krakenSim.mjs (BOSS=POACHERS_NIGHTMARE, level 10)
             baseDefense: { ...BEAST_TEMPLATE.baseStats.baseDefense, blunt: 1, slash: -1, pierce: -1, earth: 6, dark: 5 },
             baseResistance: { ...BEAST_TEMPLATE.baseStats.baseResistance, earth: 0.5, dark: 0.4, fire: -0.3 },
@@ -1305,7 +1307,7 @@ export const ENTITY_DEFINITIONS = {
         spritePortrait: "tigerPortrait",
         crySound: "tigerCry",
         deathSound: "tigerCry",
-        attributes: { ...BEAST_TEMPLATE.attributes, vigor: 11, strength: 12, dexterity: 13, intelligence: 3, attunement: 5 },
+        attributes: { ...BEAST_TEMPLATE.attributes, vigor: 11, strength: 12, dexterity: 13, intelligence: 3, attunement: 8 },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
             maxHp: 14, maxStamina: 18, speed: 8, critical: 0.12,
@@ -1431,7 +1433,7 @@ export const ENTITY_DEFINITIONS = {
         deathSound: "panzerkamferCry",
         attributes: {
             ...BEAST_TEMPLATE.attributes,
-            vigor: 20, strength: 20, dexterity: 10, intelligence: 3, attunement: 6
+            vigor: 20, strength: 20, dexterity: 10, intelligence: 3, attunement: 8
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
@@ -1726,7 +1728,7 @@ export const ENTITY_DEFINITIONS = {
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,
-            maxHp: 80, maxStamina: 40, maxInsight: 20, speed: 5, critical: 0.08,
+            maxHp: 80, maxStamina: 40, maxInsight: 8, speed: 5, critical: 0.08,
             maxHpMultiplier: 1.9,   // tuned with tools/krakenSim.mjs: a world boss well above Darius (wins by sim parties fell from 40-90% to 15-40%)
             baseDefense: {
                 ...BEAST_TEMPLATE.baseStats.baseDefense,
@@ -1761,7 +1763,7 @@ export const ENTITY_DEFINITIONS = {
         weakens: "severed",        // and when the tentacle dies first, the head it belongs to takes a stack of this (battleQueue.queueDeath)
         attributes: {
             ...BEAST_TEMPLATE.attributes,
-            vigor: 10, strength: 14, dexterity: 10, intelligence: 2, attunement: 4
+            vigor: 10, strength: 14, dexterity: 10, intelligence: 2, attunement: 7
         },
         baseStats: {
             ...BEAST_TEMPLATE.baseStats,

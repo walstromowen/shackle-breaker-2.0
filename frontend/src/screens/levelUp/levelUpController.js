@@ -169,7 +169,7 @@ export class LevelUpController extends BaseController {
         this.init({ ...this.routeData, memberIndex: members.indexOf(next), character: next });
     }
 
-    /* Opened from the game menu's Level Up tab: Back leaves the menu for the world, and confirming stays on this screen. */
+    /* Opened from the game menu's Level Up tab: Back leaves the menu for the world (from the party screen it goes back there). Confirming stays on this screen. */
     get fromMenuTab() { return !!(this.routeData && this.routeData.returnScene === 'overworld'); }
 
     handleNavigatingKeys(intent) {
@@ -238,9 +238,7 @@ export class LevelUpController extends BaseController {
     });
     this.member.skillPoints = this.availablePoints;
 
-    // from the game menu the screen stays up, showing the new numbers; from the party screen it goes back there
-    if (this.fromMenuTab) return;
-    this.cancelAndReturn();
+    // the screen stays up, showing the new numbers, until the player leaves it themself (Back, or another tab)
   }
 
     cancelAndReturn() {

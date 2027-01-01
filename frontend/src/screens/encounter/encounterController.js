@@ -1774,7 +1774,7 @@ export class EncounterController extends BaseController {
       prologueSkip: this._isPrologue() ? { progress: Math.min(1, this.prologueHold / PROLOGUE_HOLD), pulse: this.prologueHint } : null,
       actionPhase: this.actionPhase,
       rollTimer: this.rollTimer,
-      rollSpun: this.rollTicks.length ? Math.min(this.rollElapsed / this.rollTicks[this.rollTicks.length - 1], 1) : 0,   // how far the coin's throw is, 0..1
+      rollSpun: this.rollTicks.length ? Math.min(this.rollElapsed / this.rollTicks[this.rollTicks.length - 1], 1) : 0,   // how far the roll has gone, 0..1
       rollData: this.rollData,
       rollAttribute: this.pendingDecision && this.pendingDecision.attribute !== 'none' ? this.pendingDecision.attribute : null,
       mouse: this.mouse,

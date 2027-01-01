@@ -12,10 +12,10 @@
 //   pit     a hole in the ground: walked to this far above that edge, then down into
 const stair = { l: -14, r: 14, top: 87, floor: 26 };
 export const DOORWAYS = {
-    HOUSE_DOOR_WOODEN: { l: -10, r: 11, top: 43 },
-    SHOPKEEPER_HOUSE_DOOR: { l: -10, r: 11, top: 43 },
-    SMITHY_DOOR: { l: -10, r: 12, top: 46 },
-    WORKSHOP_DOOR: { l: -10, r: 12, top: 46 },
+    HOUSE_DOOR_WOODEN: { l: -10, r: 10, top: 37 },
+    SHOPKEEPER_HOUSE_DOOR: { l: -10, r: 10, top: 37 },
+    SMITHY_DOOR: { l: -10, r: 10, top: 37 },
+    WORKSHOP_DOOR: { l: -10, r: 10, top: 37 },
     CASTLE_DOOR: { l: -14, r: 16, top: 48 },
     CASTLE_ARMORY_DOOR: { l: -14, r: 16, top: 48 },
     CASTLE_KEEP_DOOR: { l: -31, r: 31, top: 100, arch: 24 },

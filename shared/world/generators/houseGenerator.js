@@ -307,15 +307,27 @@ export class HouseGenerator {
         this.furniture = F;
     }
 
+    /** Which room the cell is in (its number; the hall is 0), or null in a wall or a doorway: who is come near only from inside the same room (OverworldController.sameRoom) */
+    roomAt(col, row) {
+        const i = this.layoutState.rooms.findIndex((r) => col > r.minC && col < r.maxC && row > r.minR && row < r.maxR);
+        return i < 0 ? null : i;
+    }
+    /** For a scene played in the hall (story/staging/staging.js): where the way out is, and the tile just inside the room next to it that is nearest the cell */
+    waysOf(col, row) {
+        const { room1: hall, internalDoors } = this.layoutState;
+        const inside = internalDoors.map((d) => (d.dir === 'h' ? { col: d.col, row: d.row - 1 } : { col: d.col + (d.col > hall.minC ? 1 : -1), row: d.row }));
+        return { door: this.getEntrySpawnPoint(), next: inside.sort((a, b) => Math.hypot(a.col - col, a.row - row) - Math.hypot(b.col - col, b.row - row))[0] };
+    }
+
     /* Somebody stands at the back of the hall with room about them, a few steps from the door: on the free spot furthest up the room with the most open floor round it */
     _placeNeighbor(F, hall, id) {
-        const a = F.area(hall), cx = (a.c0 + a.c1) / 2, spots = [];
+        const a = F.area(hall), cx = (a.c0 + a.c1) / 2, spots = [], door = this.getEntrySpawnPoint();
         for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
             if (!F.free(c, r) || Math.hypot(c, r - hall.maxR) < 3.5) continue;
             let open = 0;
             for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) if ((x || y) && F.free(c + x, r + y)) open++;
             if (!F.free(c, r + 1) && !F.free(c - 1, r) && !F.free(c + 1, r)) continue;   // (nowhere to come up to them from)
-            spots.push([c, r, open * 1.5 - (r - a.r0) * 0.8 - Math.abs(c - cx) * 0.3]);
+            spots.push([c, r, open * 1.5 - (r - a.r0) * 0.8 - Math.abs(c - cx) * 0.3 - (Math.max(Math.abs(c - door.col), Math.abs(r - door.row)) > 2 ? 0 : 100)]);   // (nor come near as the door opens)
         }
         spots.sort((p, q) => q[2] - p[2]);
         for (const [c, r] of spots) if (F.place(id, c, r)) return;

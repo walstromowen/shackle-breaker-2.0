@@ -12,7 +12,7 @@ test('the knife abilities use the two throw animations (the poison one is shared
     assert.equal(A.item_poison_knife.animationId, 'throw_poison_dagger');
     assert.ok(B.throw_dagger && B.throw_poison_dagger);
     const users = Object.values(A).filter(a => a.animationId === 'throw_dagger' || a.animationId === 'throw_poison_dagger');
-    assert.deepEqual(users.map(a => a.id).sort(), ['item_poison_knife', 'item_throwing_knife', 'throw_poison_dagger']);
+    assert.deepEqual(users.map(a => a.id).sort(), ['item_poison_knife', 'item_throwing_knife', 'throw_dagger', 'throw_poison_dagger']);
 });
 
 test('Throw Poison Dagger is the Poison Knife item\'s throw, paid for with stamina, and the dagger teaches it at level 3 (alongside Low Sweep)', async () => {

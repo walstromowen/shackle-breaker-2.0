@@ -5,6 +5,7 @@
 #
 # The leaf: plates of dark iron, a seam down the middle, three riveted straps across, rows of studs, a ring and a keyhole; lit from the upper
 # left (a lit left and top edge, a dark right one).
+# Run tools/art/doorSwing.py after it: that makes the sheet the game uses, of six frames, from this one's first.
 #   python3 castleDoor.py <out.png>
 import sys
 import numpy as np

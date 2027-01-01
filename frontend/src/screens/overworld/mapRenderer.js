@@ -172,10 +172,11 @@ export class MapRenderer {
         for (let row = bounds.startRow; row < bounds.endRow; row++) {
             for (let col = bounds.startCol; col < bounds.endCol; col++) {
                 const tileData = worldManager.getTileData(col, row);
-                if (tileData.object && tileData.object.isGround) {
+                const ground = tileData.object && (tileData.object.isGround ? tileData.object : tileData.object._over);   // (`_over`: the rug a body lies on, mapScene.js)
+                if (ground) {
                     const dx = Math.floor((col * TILE_SIZE - camX) * scale);
                     const dy = Math.floor((row * TILE_SIZE - camY) * scale);
-                    groundObjectsQueue.push({ obj: tileData.object, dx: dx, dy: dy, sheetId: tileData.objectSheetId });
+                    groundObjectsQueue.push({ obj: ground, dx: dx, dy: dy, sheetId: tileData.objectSheetId });
                 }
             }
         }

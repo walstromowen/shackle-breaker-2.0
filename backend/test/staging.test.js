@@ -21,7 +21,7 @@ test('every scene on the map calls only for people, places, sounds and pictures 
     const wrong = [];
     for (const [id, e] of Object.entries(encounterDefinitions)) {
         const cast = e.cast || {}, can = new Set(['hero', 'party', 'party1', 'party2', 'camera', 'screen', ...Object.keys(cast)]), say = (s, w) => wrong.push(`${id}.${s}: ${w}`);
-        const place = (p) => (p && p.before ? can.has(p.before) : Array.isArray(p) ? p.length === 3 ? can.has(p[0]) : p.length === 2 && p.every(Number.isFinite) : p === 'off' || p === 'from' || p === 'post' || can.has(p) || p in DIRS || p === 'away');
+        const place = (p) => (p && p.before ? can.has(p.before) : Array.isArray(p) ? p.length === 3 ? can.has(p[0]) : p.length === 2 && p.every(Number.isFinite) : p === 'off' || p === 'door' || p === 'next' || p === 'from' || p === 'post' || can.has(p) || p in DIRS || p === 'away');
         for (const [name, c] of Object.entries(cast)) {
             if (c.sprite && !sheets.has(c.sprite)) say(name, `no sheet ${c.sprite}`);
             if (c.sprite && c.dead && !sheets.has(`${c.sprite}Death`)) say(name, `lies there without a death ${c.sprite}`);
@@ -62,7 +62,7 @@ test('every fall is nine frames a row, one row for each way to face', () => {
     let n = 0;
     for (const [key, file] of sheets) {
         if (!/SpriteDeath$/.test(key)) continue;
-        const { width, height } = decodePng(fs.readFileSync(new URL(`../../frontend/src/${file}`, import.meta.url)));
+        const { w: width, h: height } = decodePng(fs.readFileSync(new URL(`../../frontend/src/${file}`, import.meta.url)));
         assert.equal(width / DEATH.frames, height / 4, key); n++;
     }
     assert.ok(n >= 25);
@@ -95,6 +95,13 @@ test('the hero, and who is behind them, turn to whoever comes at them, and keep 
         const hero = t.get('hero'); if (!comes.some((n) => { const a = t.get(n); return !a || hero.dir === t.facing(hero, a); })) wrong.push(`${id}.${k}: ${hero.dir}`);
     }
     assert.deepEqual(wrong, []);
+});
+
+test('in a house somebody can come from the next room, and go out by the front door', () => {
+    const s = scene({ bear: { met: true }, gang: { sprite: 'madmanSprite', at: [6, 1], out: true } }); s.world.next = { col: 15, row: 13 }; s.world.door = { col: 8, row: 15 };
+    s.open('a', { play: [[0, 'bear', 'walk', 'door'], [0, 'gang', 'come', 'next', 'door']] }); s.update(0.01);
+    const g = s.get('gang'), b = s.get('bear'); assert.ok(Math.hypot(g.x - 15, g.y - 13) < 1 && g.alpha === 1); run(s, 8);
+    assert.deepEqual([b.x, b.y, b.alpha], [8, 15, 0], 'out of it, and gone'); assert.equal(g.alpha, 0);
 });
 
 test('one who falls stays down, a fall is over before anyone gets up from it, and a stage left early is finished at once', () => {

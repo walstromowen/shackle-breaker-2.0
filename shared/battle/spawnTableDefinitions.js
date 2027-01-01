@@ -45,6 +45,7 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'ROTTER', weight: 30 },
                     { id: 'MAD_MAN', weight: 50, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 20 },
                     { id: 'SHACKLED_STEED', weight: 20 },
                     { id: 'LEGIONARY', weight: 20, modifiers: { levelOffset: { chance: 0.3, min: -1, max: 2 }, equipment: [{ slot: 'mainHand', items: ['warhammer', 'spear'], chance: 0.5 }], traits: [{ id: 'iron_willed', chance: 0.15 }] } },
                     { id: 'MAGIC_ADDICT', weight: 30 },
@@ -89,6 +90,7 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'ROTTER', weight: 40 },
                     { id: 'MAD_MAN', weight: 30, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 12 },
                     { id: 'SHACKLED_STEED', weight: 20 },
                     { id: 'HOLLOW_HARVESTER', weight: 80, modifiers: { levelOffset: { chance: 0.5, min: 1, max: 2 } } },
                     { id: 'LEGIONARY', weight: 70, modifiers: { levelOffset: { chance: 0.3, min: -1, max: 2 }, equipment: [{ slot: 'mainHand', items: ['warhammer', 'spear'], chance: 0.5 }], traits: [{ id: 'iron_willed', chance: 0.15 }] } },
@@ -364,6 +366,7 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'ROTTER', weight: 60 },
                     { id: 'MAD_MAN', weight: 30, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 12 },
                     { id: 'LEGIONARY', weight: 25, modifiers: { levelOffset: { chance: 0.3, min: -1, max: 2 } } }
                 ]
             },
@@ -424,6 +427,7 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'ROTTER', weight: 60 },
                     { id: 'MAD_MAN', weight: 30, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 12 },
                     { id: 'LEGIONARY', weight: 25, modifiers: { levelOffset: { chance: 0.3, min: -1, max: 2 } } }
                 ]
             },
@@ -471,6 +475,7 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'ROTTER', weight: 60 },
                     { id: 'MAD_MAN', weight: 30, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 12 },
                     { id: 'LEGIONARY', weight: 25, modifiers: { levelOffset: { chance: 0.3, min: -1, max: 2 } } }
                 ]
             },
@@ -522,6 +527,7 @@ export const SpawnTableDefinitions = {
                 members: [
                     { id: 'ROTTER', weight: 35, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
                     { id: 'MAD_MAN', weight: 35, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 }, equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 14, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } },
                     { id: 'MAGIC_ADDICT', weight: 30, modifiers: { levelOffset: { chance: 0.2, min: 1, max: 2 } } }
                 ]
             }
@@ -933,6 +939,7 @@ export const SpawnTableDefinitions = {
                     { id: 'LEGIONARY', weight: 40, modifiers: { levelOffset: { chance: 0.4, min: 0, max: 2 }, equipment: [{ slot: 'mainHand', items: ['warhammer', 'spear'], chance: 0.5 }], traits: [{ id: 'iron_willed', chance: 0.25 }] } },
                     { id: 'MAGIC_ADDICT', weight: 20 },
                     { id: 'MAD_MAN', weight: 20, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 8 },
                     // the night watch walks under the blood moon too (35 in 165 of this pool: about 8% of the blood moon's foes, as on any plains night)
                     { id: 'WATCHMAN', weight: 35 }
                 ]
@@ -1195,6 +1202,7 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'MAD_MAN', weight: 60 },
+                    { id: 'MAD_WOMAN', weight: 24 },
                     { id: 'ROTTER', weight: 40 }
                 ]
             },
@@ -1319,6 +1327,7 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'MAD_MAN', weight: 35, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 14 },
                     { id: 'MAGIC_ADDICT', weight: 30 },
                     { id: 'ROTTER', weight: 25 },
                     { id: 'ABDUCTOR', weight: 10 }
@@ -1361,6 +1370,7 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'MAD_MAN', weight: 25, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 10 },
                     { id: 'MAGIC_ADDICT', weight: 20 },
                     { id: 'ROTTER', weight: 35 },
                     { id: 'ABDUCTOR', weight: 30 }
@@ -1403,6 +1413,7 @@ export const SpawnTableDefinitions = {
                 },
                 members: [
                     { id: 'MAD_MAN', weight: 20, modifiers: { equipment: [{ slot: 'mainHand', items: ['dagger'], chance: 0.7 }] } },
+                    { id: 'MAD_WOMAN', weight: 8 },
                     { id: 'MAGIC_ADDICT', weight: 20 },
                     { id: 'ROTTER', weight: 30 },
                     { id: 'ABDUCTOR', weight: 35 }

@@ -508,6 +508,22 @@ export const AbilityDefinitions = {
         effects: [{ type: "damage", damageType: "pierce", power: 0.8 }],
         statusEffects: [{ id: "poison", chance: 1.0, duration: 3 }]
     },
+    // The Throwing Knife item's throw as a skill: the madwoman's (entityDefinitions.js MAD_WOMAN), who has knives to spare. It costs stamina instead of an item.
+    "throw_dagger": {
+        id: "throw_dagger",
+        name: "Throw Dagger",
+        description: "Throw a dagger at the target.",
+        range: "ranged",
+        tags: ["physical", "projectile", "weapon", "pierce", "dagger"],
+        battleMessage: "{user} throws a dagger at {target}!",
+        icon: { col: 13, row: 2 },
+        animationId: "throw_dagger",
+        targeting: { scope: "enemy", select: "single" },
+        cost: { stamina: 8 },
+        speedModifier: 1.25,
+        accuracy: 0.95,
+        effects: [{ type: "damage", damageType: "pierce", power: 1.0 }]
+    },
     // The Poison Knife item's throw as a dagger skill (taught by the dagger at level 3): same hit, same poison, but it costs stamina instead of using up an item.
     "throw_poison_dagger": {
         id: "throw_poison_dagger",

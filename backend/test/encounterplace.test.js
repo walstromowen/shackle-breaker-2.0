@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
-import { segmentsOf } from '../../shared/story/voiceLines.js';
+import { segmentsOf, speakerOf } from '../../shared/story/voiceLines.js';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
 import { gameState } from '../../shared/core/gameState.js';
 import { events } from '../../shared/core/eventBus.js';
@@ -79,7 +79,7 @@ test('the prologue: the prisoners tell it, the narrator only what the player loo
         const said = segmentsOf('prologue', id, s.text).filter(x => x.text).map(x => x.speaker), who = /addict/.test(id) ? 'MAGIC_ADDICT' : 'MADMAN';
         const face = { MAGIC_ADDICT: s.left, MADMAN: s.image }[who];
         if (LOOKS.includes(id)) assert.ok(said.length && said.every(x => x === 'NARRATOR') && !s.image && !s.left, `${id}: the narrator`);
-        else if (s.text) assert.ok(said.every(x => x === who) && face.sheet === (who === 'MADMAN' ? 'madmanPortrait' : 'magicAddictPortrait'), `${id}: who speaks is seen`);
+        else if (s.text) assert.ok(speakerOf('prologue', id) === who && said.every(x => x === 'MADMAN') && face.sheet === (who === 'MADMAN' ? 'madmanPortrait' : 'magicAddictPortrait'), `${id}: who speaks is seen, and all of them have the madmen's voice`);
         else assert.ok(!s.image && !s.left && (s.scene.auto || id === 'walking'), `${id}: nobody speaks`);
         if (s.scene.auto) assert.ok(s.decisions.length === 1 && s.scene.hold > 0, `${id} goes on by itself, once seen`);
         if (s.scene.at) assert.ok(s.scene.sfx && s.scene.hold > s.scene.at, `${id}: the choices wait until it has happened`);

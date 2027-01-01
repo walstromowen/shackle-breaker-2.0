@@ -86,6 +86,7 @@ export const SPEAKERS = {
     a_disturbing_sight: [[/./, 'MADMAN']],
     madman_spots_you: [[/./, 'MADMAN']],
     weeping_woman: [[/./, 'MADWOMAN']],   // (not recorded yet)
+    neighbor_madman: [[/./, 'MADMAN']], neighbor_addict: [[/^waits$|^comes$/, 'MADMAN'], [/./, 'MAGIC_ADDICT']],   // (not recorded yet)
     suspicious_merchant: [[/./, 'MADMAN']],
     crazed_shopkeeper: [[/./, 'SHOPKEEPER']],
     aftermath: [[/./, 'SURVIVOR']],
@@ -98,6 +99,15 @@ export const SPEAKERS = {
     hermits_fire: [[/./, 'HERMIT']],          // the old man by the fire that gives no heat
     lamp_in_the_dark: [[/./, 'LOST_MINER']]   // the man counting in the dark
 };
+
+/** Whose voice a speaker is read in, where it is not their own: in the prologue the magic addict has the madmen's (those lines are not recorded yet, so they are silent). */
+const READ_BY = { prologue: { MAGIC_ADDICT: 'MADMAN' } };
+
+/** The voice a stage's quoted words are read in (segmentsOf, and so the clips and the recordings); speakerOf says who is talking, and whose picture is lit. */
+export function voiceOf(encounterId, stageId) {
+    const who = speakerOf(encounterId, stageId);
+    return (READ_BY[encounterId] || {})[who] || who;
+}
 
 export function speakerOf(encounterId, stageId) {
     const rules = SPEAKERS[encounterId] || [];
@@ -131,7 +141,7 @@ export function shownText(text) {
 /** The segments of a text: [{ speaker, text }] and [{ pause: seconds }], in order. A segment with an acting cue also has `said`: its words with
  *  the cues where they fall ("[weary chuckle] No lock, I take it?"), what ElevenLabs is given; `text` (its key) is the words alone. */
 export function segmentsOf(encounterId, stageId, text) {
-    const speaker = speakerOf(encounterId, stageId);
+    const speaker = voiceOf(encounterId, stageId);
     const out = [];
     // a speaker's screen that is nothing but a direction ("[Deep breathing]"): a sound they make, voiced as they are
     const only = String(text || '').trim();

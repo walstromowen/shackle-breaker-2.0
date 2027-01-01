@@ -80,6 +80,8 @@ test('the Level Up tab: its own icon on the sheet, opens with or without points,
     assert.match(lu, /KeyQ: 'PREV_MEMBER', KeyE: 'NEXT_MEMBER'/);
     assert.match(lu, /if \(this\.fromMenuTab\) events\.emit\('CHANGE_SCENE', \{ scene: 'overworld' \}\)/);
     assert.match(src('screens/levelUp/levelUpRenderer.js'), /menuTop\(\)/);
+    const commit = lu.slice(lu.indexOf('    commitPoints() {'), lu.indexOf('    cancelAndReturn() {'));
+    assert.ok(commit.length > 100 && !/cancelAndReturn|_goBack|CHANGE_SCENE/.test(commit), 'confirming leaves the screen up, wherever it was opened from');
 });
 
 test('the tab row takes the arrow keys / WASD: Up from the top of a screen reaches it, Left / Right pick, Enter opens, Down goes back', () => {

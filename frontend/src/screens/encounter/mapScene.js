@@ -31,7 +31,7 @@ export class MapScene {
         const there = context.objectId || context.home || Number.isFinite(context.col) ? this.objectAt(world, context, at) : null;
         this.object = there;
         this.staging = new Staging({
-            cast: definition.cast && Object.fromEntries(Object.entries(definition.cast).filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a), bare: (c, r) => !world.getObject(c, r) },
+            cast: definition.cast && Object.fromEntries(Object.entries(definition.cast).filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a), bare: (c, r) => !world.getObject(c, r), ...(world.terrain && world.terrain.waysOf ? world.terrain.waysOf(at.col, at.row) : {}) },
             hero: at, from: context.from || null,
             trail: host.shared ? [] : host.followers.map((f) => ({ col: Math.round(f.x / T), row: Math.round(f.y / T), dir: f.direction })),
             // (what walks about is not on the same tile on every player's screen: in a shared encounter it stands where it was on the leader's)
@@ -90,8 +90,9 @@ export class MapScene {
             else if (there && !a.thing && (a.dying >= 0 || a.alpha < 1 || Math.hypot(o.col - a.x, o.row - a.y) > 0.05)) this.back.push(o);   // one the map puts back elsewhere
         }
         for (const a of this.staging.actors.values()) {                                             // the dead stay where they fell (cast `lies`), on this player's map
-            if (!a.lies || a.dying < DEATH.down || a.alpha < 1 || !world._placeObject || world.getObject(a.col, a.row)) continue;
-            world._placeObject(a.col, a.row, a.lies); const o = world.getObject(a.col, a.row); if (o) { o._facing = a.dir; a.stays = true; }
+            const rug = world.getObject && world.getObject(a.col, a.row);                            // (on a rug, if that is where they fell)
+            if (!a.lies || a.dying < DEATH.down || a.alpha < 1 || !world._placeObject || (rug && !rug.underlay)) continue;
+            world._placeObject(a.col, a.row, a.lies); const o = world.getObject(a.col, a.row); if (o) { o._facing = a.dir; o._over = rug; a.stays = true; }
         }
         for (const o of this.back) o._veil = 0;
         for (const o of this.veiled || []) if (!this.back.includes(o)) o._veil = VEIL;

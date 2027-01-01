@@ -15,7 +15,7 @@ const { QuestDefinitions: Q } = await story('story/questDefinitions.js');
 const { ENTITY_DEFINITIONS: N } = await story('characters/entityDefinitions.js');
 const { ItemDefinitions: I } = await story('items/itemDefinitions.js');
 const { POSE_SETS, leftPicture } = await story('story/encounterPoses.js');
-const { speakerOf } = await story('story/voiceLines.js');
+const { voiceOf } = await story('story/voiceLines.js');
 
 const CAST = { garrick: 'Garrick', kagerou: 'Kagerou', osric: 'Osric', nikoli: 'Nikoli', jaeger: 'Jaeger', stranger: 'Mentoras', arc_knight: 'Arc Knight', codey: 'Codey' };
 const VOICE = { MADMAN: 'Madman', MAGIC_ADDICT: 'Magic addict', NIKOLI: 'Nikoli', STRANGER: 'Mentoras', DARIUS: 'Darius', JAEGER: 'Jaeger', ARC_KNIGHT: 'Arc Knight', OSRIC: 'Osric', GARRICK: 'Garrick', KAGEROU: 'Kagerou', KING: 'The king' };
@@ -80,7 +80,7 @@ const branches = (d) => [['outcomes', ''], ['successOutcomes', 'Success'], ['fai
 });
 const nexts = (id, sid) => (E[id].stages[sid].decisions || []).flatMap((d) => branches(d).flatMap((b) => b.results.filter((r) => r.type === 'ADVANCE_STAGE').map((r) => r.payload.stageId)));
 function screen(id, sid) {
-    const s = E[id].stages[sid], left = leftPicture(s.left), who = VOICE[speakerOf(id, sid)], quoted = /"/.test(s.text), told = lines(String(s.text).replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\(\([\s\S]*?\)\)/g, '').replace(/[^\p{L}]/gu, '')).length > 0;
+    const s = E[id].stages[sid], left = leftPicture(s.left), who = VOICE[voiceOf(id, sid)], quoted = /"/.test(s.text), told = lines(String(s.text).replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\(\([\s\S]*?\)\)/g, '').replace(/[^\p{L}]/gu, '')).length > 0;
     return { id: `${id} / ${sid}`, title: s.displayText || '', left: left ? pictureName(left) : 'Player', right: s.scene && s.scene.shows ? `Watched: ${s.scene.shows}` : s.scene && !s.text ? 'Watched: acted out on the map, without words' : pictureName(s.image, E[id].imageSheet),
         voice: [told || !quoted ? 'Narrator' : '', quoted ? who || 'Narrator' : ''].filter((v, i, a) => v && a.indexOf(v) === i).join(' and '), text: lines(s.text),
         choices: (s.decisions || []).map((d) => ({ text: String(d.text).replace(/\s*\n\s*/g, ' '), only: [...new Set((d.conditions || []).map(when).filter(Boolean))].join('; '), roll: d.type === 'skill_check' ? `${nice(d.attribute)}, ${d.threshold} or more` : '',
