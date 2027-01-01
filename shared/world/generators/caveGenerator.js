@@ -39,7 +39,7 @@ import { CONFIG } from '../../core/constants.js';
 import { gameState } from '../../core/gameState.js';
 import { biomeFactory } from '../biomeFactory.js';
 import { buildIcePuzzle } from './icePuzzle.js';
-import { CavePasses, raiseHeights } from './caveHeights.js';
+import { CavePasses, dropStairs, raiseHeights } from './caveHeights.js';
 import { FIRST_PLATEAU } from '../biomeDefinitions.js';
 
 /* The two ground layers below the first cliff (the cave floor, LAYER_1, and the first ledge, LAYER_2) are one ground to walk on, as
@@ -346,7 +346,13 @@ export class CaveGenerator {
         if (gameState.world.tallTerrain !== false) {
             raiseHeights(this);
             this._reach = this._reachable();
-            for (let i = 0; i < 3 && this._reach.lost.length; i++) { this._pinDown(this._reach); this._reach = this._reachable(); }   // (a ledge left alone up there goes down to the one beside it)
+            for (let i = 0; i < 3 && this._reach.lost.length; i++) {   // a ledge left alone up there goes down to the one beside it, and a stair that led to nothing but it goes too
+                const { comp, lost } = this._reach, alone = [];
+                for (let k = 0; k < comp.length; k++) if (lost.includes(comp[k])) alone.push([(k % this.W) + this.bounds.minC, Math.floor(k / this.W) + this.bounds.minR]);
+                dropStairs(this, alone);
+                this._pinDown(this._reach);
+                this._reach = this._reachable();
+            }
         }
 
         this._moss();

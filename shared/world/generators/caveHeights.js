@@ -37,7 +37,7 @@ function fixedCells(gen) {
     return fixed;
 }
 /* take away the stairs whose pads the cells lie on */
-function dropStairs(gen, cells) {
+export function dropStairs(gen, cells) {
     const on = new Set(cells.map(([c, r]) => c + ',' + r));
     const hit = (s) => (s.pad || []).some(([c0, r0, c1, r1]) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (on.has(c + ',' + r)) return true; return false; });
     const gone = gen.stairs.filter(hit);
