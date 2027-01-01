@@ -32,7 +32,7 @@ const walk = (cave) => {
 const inside = (fn) => { const was = gameState.world.isInterior; gameState.world.isInterior = true; try { fn(); } finally { gameState.world.isInterior = was; } };
 
 test('many caves of every kind have a natural bridge, and most have cliffs two levels tall', () => {
-    for (const type of KINDS) {
+    for (const type of KINDS.filter((t) => t !== 'FOREST_CAVE')) {   // (laid out by hand round its stream: overgrownCaveGenerator.js)
         assert.ok(made[type].filter((c) => c.bridges.passes.length).length >= 3, `${type}: bridges`);
         assert.ok(made[type].filter((c) => c.tallCliffs).length >= 5, `${type}: tall cliffs`);
     }

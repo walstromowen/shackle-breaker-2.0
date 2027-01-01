@@ -2,6 +2,7 @@
 import { INTERIOR_DEFINITIONS } from './interiorDefinitions.js';
 import { HouseGenerator } from './generators/houseGenerator.js';
 import { CaveGenerator } from './generators/caveGenerator.js';
+import { OvergrownCaveGenerator } from './generators/overgrownCaveGenerator.js';
 import { CraftingHouseGenerator } from './generators/craftingHouseGenerator.js';
 import { CatacombGenerator } from './generators/catacombGenerator.js';
 import { nightmareWaits } from './headhunter.js';
@@ -16,7 +17,7 @@ import { gameState } from '../core/gameState.js';
 import { ActSystem } from '../story/actSystem.js';
 import { movedNorth, snowHouseResidents, catacombResidents } from '../story/heroes.js';
 
-const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, CELLAR: CellarGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
+const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, OVERGROWN_CAVE: OvergrownCaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, CELLAR: CellarGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
 
 /* The places in a world that a story character takes as theirs the first time the player comes upon one (saved with the world; in multiplayer
    the host's world decides, see multiplayerSession):

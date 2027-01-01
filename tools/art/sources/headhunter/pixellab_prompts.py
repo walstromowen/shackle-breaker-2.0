@@ -46,3 +46,21 @@ for s in seeds:
     if what=='beast': anim(f'beast_{s}','nightmare.png','dies: the huge shaggy beast with the stag skull head sags, its legs give way, it collapses heavily onto its belly and lies dead and still on the ground',8,s)
     BOY='a frightened poacher of about thirty: a pale stubbled face, thin short brown hair, a torn dark green coat with brass buttons, brown breeches and worn brown boots, both arms wrapped tight round his bleeding middle, bent over and holding himself up'
     if what=='poacher': edit(f'poacher{s}',[poses('stranger',12)],'Turn this hooded man into '+BOY+'. No hood, no sword. Keeping exactly the same size, small head, lean realistic proportions and the same gritty hard-contrast dark fantasy pixel shading with near-black outline, feet in the same spot.',128,s)
+# what grows in the cave (shared/world/generators/overgrownCaveGenerator.js)
+GROW={
+ 'shroomS':('a few tiny pale blue-green glowing mushrooms sprouting straight out of the ground, thin short stems of different lengths, a little moss at their feet, no rock, no stone, no base',32,32,'objCaveFern1'),
+ 'shroomM':('a loose cluster of five pale blue-green glowing cave mushrooms of different heights growing straight out of the soil, slender stems, round caps, a little moss at their feet, no rock, no stone, no base',64,64,'objCaveFern2'),
+ 'shroomL':('one tall pale blue-green glowing mushroom with a broad drooping cap and a thick pale stem, two smaller ones beside it, growing straight out of the soil, a little moss at its foot, no rock, no stone, no base',64,96,'objCaveFern2'),
+ 'shroomG':('a giant glowing cave mushroom as tall as a tree: a massive ribbed pale stem rooted in the soil and a wide domed blue-green glowing cap with lit gills beneath and hanging strands, no rock, no stone, no base',96,128,'objCaveFern2'),
+ 'vine':('long leafy green vines hanging straight down, several strands of uneven length, dense at the top edge and thinning to single trailing strands at the bottom, seen square from the front, nothing behind them, no wall, no rock',32,64,'objCaveFern2'),
+ 'vinew':('a thick curtain of leafy green ivy vines hanging straight down, many strands of uneven length, dense at the top edge and ragged at the bottom, seen square from the front, nothing behind it, no wall, no rock',64,64,'objCaveFern2'),
+ 'ivy':('a flat ragged patch of dark green ivy creeping over the ground, seen from above, many small leaves, thin runners reaching out',64,64,'objCaveFern2'),
+ 'leaf':('a low lush jungle plant with broad dark green leaves spreading from its middle, growing out of the soil, seen square from the front, no pot, no rock',64,64,'objCaveFern2'),
+ 'bloom':('a small patch of wild cave flowers with thin dark green stems and a few faintly glowing violet bell blossoms, growing out of the soil, no rock',32,32,'objCaveFern1'),
+ 'lily':('three dark green lily pads floating flat, one with a small pale closed blossom, seen from above at a slant, no water drawn, no shadow',32,32,'objCaveFern1'),
+ 'log':('a fallen hollow tree trunk lying on its side across the picture, rotten and covered with thick moss, ferns and shelf fungus, seen square from the side, no ground',96,64,'objCaveRoots3'),
+ 'water':('a narrow waterfall pouring straight down from the top edge to the bottom edge, pale teal water in vertical streaks, white foam and spray at its foot, seen square from the front, no rock, no wall, only the water',64,96,'objCaveFern2'),
+}
+if what in GROW:
+    text,w,h,like=GROW[what]
+    for s in seeds: make(f'{what}{s}',text+'. Dark fantasy RPG map object, pixel art, near-black outline, transparent background',w,h,obj(like),s)

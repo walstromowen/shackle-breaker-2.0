@@ -22,6 +22,8 @@ const npcBody = (entityId, facing = 'DOWN', more = {}) => {
 /* a 64 x 64 drawing that stands on one cell, over the middle of it */
 const wide = (sheet, more = {}) => ({ sheet, spriteX: 0, spriteY: 0, width: 2, height: 2, spriteDx: -16, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, ...more });
 
+const shroomLight = (radius, maxAlpha) => ({ hasLight: true, radius, color: '90, 235, 200', tint: 0.5, maxAlpha, flickerSpeed: 0.01, flickerAmp: 0.25 });
+
 const SLAB = { spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } };
 const glassCrag = (sheet, w, h) => ({ sheet, spriteX: 0, spriteY: 0, width: w, height: h, isSolid: true, isGround: false, isAnchor: true, blocksLight: 3,
     hitboxes: [{ xOffset: 0, yOffset: -1, w, h: 2 }], clearance: { left: 1, right: w, up: h - 1, down: 1 } });
@@ -280,7 +282,22 @@ export const MAP_OBJECTS_DEFINITIONS = {
     FOREST_CAVE_MOUTH: { sheet: 'objForestCaveMouth', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },   // (the middle of its bottom row: walked into)
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'FOREST_CAVE', isRepeatable: true, walkIn: true } },
     // in the cave (interiorDefinitions.js FOREST_CAVE): what grows there, and what sleeps there
-    GLOWING_MUSHROOMS: wide('objGlowingMushrooms', { light: { hasLight: true, radius: 3.4, color: '90, 235, 200', tint: 0.5, maxAlpha: 0.7, flickerSpeed: 0.01, flickerAmp: 0.25 } }),
+    // (the mushrooms: a few at your feet, which you walk through, a cluster, a tall one, and a giant like a tree: each gives light by its size)
+    ...Object.fromEntries([1, 2, 3].flatMap((n) => [
+        [`GLOWSHROOM_S${n}`, { sheet: `objGlowshroomS${n}`, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, light: shroomLight(1.7, 0.45) }],
+        [`GLOWSHROOM_M${n}`, wide(`objGlowshroomM${n}`, { light: shroomLight(2.9, 0.6) })],
+        [`GLOWSHROOM_L${n}`, wide(`objGlowshroomL${n}`, { height: 3, light: shroomLight(3.9, 0.7) })],
+        [`GLOWSHROOM_G${n}`, wide(`objGlowshroomG${n}`, { width: 3, height: 4, spriteDx: -32, light: shroomLight(6.5, 0.8) })]])),
+    // vines, on the rock face over their cell (nobody stands there); ivy flat on the ground; what has leaves is walked through; pads on the water; the fall of the spring
+    ...Object.fromEntries([1, 2, 3, 4].flatMap((n) => [
+        [`CAVE_VINES_${n}`, { sheet: `objCaveVines${n}`, onWall: true, spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false }],
+        [`CAVE_VINES_W${n}`, { sheet: `objCaveVinesW${n}`, onWall: true, spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: false }],
+        [`IVY_PATCH_${n}`, { sheet: `objIvyPatch${n}`, spriteX: 0, spriteY: 0, width: 2, height: 2, spriteDx: -16, isSolid: false, isGround: true }],
+        [`CAVE_PLANT_${n}`, wide(`objCavePlant${n}`, { isSolid: false })],
+        [`LILY_PADS_${n}`, { sheet: `objLilyPads${n}`, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true }]])),
+    ...Object.fromEntries([1, 2, 3].map((n) => [`CAVE_BLOOMS_${n}`, { sheet: `objCaveBlooms${n}`, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true }])),
+    ...Object.fromEntries([1, 2].map((n) => [`MOSSY_LOG_${n}`, { sheet: `objMossyLog${n}`, spriteX: 0, spriteY: 0, width: 3, height: 2, spriteDx: -32, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: -1, yOffset: 0, w: 3, h: 1 } }])),
+    CAVE_WATERFALL: { sheet: 'objCaveWaterfall', spriteX: 0, spriteY: 0, width: 2, height: 7, frames: 8, speed: 0.07, isSolid: false, isGround: false },
     ...Object.fromEntries([1, 2, 3].flatMap((n) => [[`CAVE_ROOTS_${n}`, wide(`objCaveRoots${n}`)], [`CAVE_FERN_${n}`, wide(`objCaveFern${n}`, { isSolid: false })]])),
     NIGHTMARE_NEST: { sheet: 'objNightmareNest', spriteX: 0, spriteY: 0, width: 4, height: 2, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
     POACHERS_NIGHTMARE_NPC: { ...npcBody('POACHERS_NIGHTMARE', 'DOWN', { frame: { w: 96, h: 96, feetPad: 11 } }), interaction: { type: 'ENCOUNTER', id: 'poachers_nightmare', triggerRadius: 5 } },
@@ -884,7 +901,7 @@ MAP_OBJECTS_DEFINITIONS.OUTPOST_BRAZIER = MAP_OBJECTS_DEFINITIONS.STANDING_TORCH
    tracks, tufts of grass, plates, traps), so an object that is ground (isGround) only has one if it is named here. A person or a beast has its own. */
 const CROWNS = ['MARIONETTE_TREE', 'AWAKE_MARIONETTE_TREE', 'QUIET_MARIONETTE_TREE', 'CUT_MARIONETTE_TREE', 'PINE_TREE', 'SNOWY_PINE_TREE', 'OAK_TREE_1', 'DEAD_TREE'];
 const STRIPS = /^(WOODEN_FENCE_[HVTB]|FORT_PALISADE_|FORT_GATE$|FORT_BARRICADE_)/;
-const NO_SHADE = /DOOR|EXIT|_ENTRANCE|GATEWAY|CATACOMB|^CASTLE_(TOWER_|KEEP|GATEHOUSE)|^OUTPOST_(TOWER_|GATE_)|^BOSS_LEVER|^FIREPLACE$/;
+const NO_SHADE = /DOOR|EXIT|_ENTRANCE|GATEWAY|CATACOMB|^CASTLE_(TOWER_|KEEP|GATEHOUSE)|^OUTPOST_(TOWER_|GATE_)|^BOSS_LEVER|^FIREPLACE$|^CAVE_(VINES|WATERFALL)/;
 const LOW = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'FLINT_ROCK', 'DESERT_SKULL', 'BONE_PILE', 'HEALING_HERB', 'ALOE_PLANT',
     'COTTON_PLANT', 'WHEAT_PLANT', 'INVIGORATING_HERB', 'ILLUMINATING_HERB', 'STOOL', 'CHAIR'];
 for (const [id, d] of Object.entries(MAP_OBJECTS_DEFINITIONS)) {

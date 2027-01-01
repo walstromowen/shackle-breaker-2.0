@@ -44,8 +44,41 @@ def drop(name, out, size=None):
     im = hard(load(f'{SRC}{name}.png')); b = im.getbbox(); w, h = size or im.size; part = im.crop(b)
     cell = Image.new('RGBA', (w, h)); cell.paste(part, ((w - part.width) // 2, h - part.height)); cell.save(f'{OUT}mapObjects/{out}.png', optimize=True)
 im = hard(load(SRC + 'cave.png')); b = im.getbbox(); cave = Image.new('RGBA', (160, 128)); cave.paste(im.crop((0, 0, 160, b[3])), (0, 128 - b[3])); cave.save(OUT + 'mapObjects/objForestCaveEntrance.png', optimize=True)
-for name, out in (('rack', 'objTrophyRack'), ('snare', 'objNightmareSnare'), ('mushrooms', 'objGlowingMushrooms'), *((f'roots_{i}', f'objCaveRoots{i}') for i in (1, 2, 3)), *((f'fern_{i}', f'objCaveFern{i}') for i in (1, 2, 3))): drop(name, out)
+for name, out in (('rack', 'objTrophyRack'), ('snare', 'objNightmareSnare'), *((f'roots_{i}', f'objCaveRoots{i}') for i in (1, 2, 3)), *((f'fern_{i}', f'objCaveFern{i}') for i in (1, 2, 3))): drop(name, out)
 drop('nest', 'objNightmareNest', (128, 64))
+
+# ---- what grows in the cave (shared/world/generators/overgrownCaveGenerator.js) ----
+def stems(name):   # (the smallest came with a strip of ground across the picture: only the mushrooms, and the line round them)
+    im = hard(load(f'{SRC}{name}.png')); px = im.load(); lit = {(x, y) for y in range(32) for x in range(32) if px[x, y][3] and px[x, y][1] > 88 and px[x, y][2] > 70}
+    out = Image.new('RGBA', im.size); q = out.load()
+    for x, y in lit:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (0, 0)):
+            a, b = x + dx, y + dy
+            if 0 <= a < 32 and 0 <= b < 32 and px[a, b][3] and ((a, b) in lit or sum(px[a, b][:3]) < 150): q[a, b] = px[a, b]
+    b = out.getbbox(); cell = Image.new('RGBA', (32, 32)); cell.paste(out.crop(b), ((32 - b[2] + b[0]) // 2, 30 - b[3] + b[1])); return cell
+for n in (1, 2, 3):
+    stems(f'glowshroom_s_{n}').save(f'{OUT}mapObjects/objGlowshroomS{n}.png', optimize=True)
+    for size in 'mlg': drop(f'glowshroom_{size}_{n}', f'objGlowshroom{size.upper()}{n}')
+    drop(f'blooms_{n}', f'objCaveBlooms{n}')
+for n in (1, 2, 3, 4):
+    for name, out in (('vines', 'objCaveVines'), ('vines_w', 'objCaveVinesW')):
+        im = hard(load(f'{SRC}{name}_{n}.png')); im = Image.merge('RGBA', [b.point(lambda v: min(255, round(v * 1.45)) if v > 24 else v) for b in im.split()[:3]] + [im.getchannel('A')])   # (light enough to stand out from the rock)
+        im.save(f'{OUT}mapObjects/{out}{n}.png', optimize=True)   # (hung from the top of their cells)
+    hard(load(f'{SRC}ivy_{n}.png')).save(f'{OUT}mapObjects/objIvyPatch{n}.png', optimize=True); hard(load(f'{SRC}lily_{n}.png')).save(f'{OUT}mapObjects/objLilyPads{n}.png', optimize=True); drop(f'plant_{n}', f'objCavePlant{n}')
+for n in (1, 2): drop(f'log_{n}', f'objMossyLog{n}')
+# the spring's fall, 7 cells of it: the picture's own streaks running down for ever, its four feet by turns, and the top of it lost in the dark of the roof
+FH, LOOP = 224, 72; falls = [hard(load(f'{SRC}fall_{n}.png')) for n in (1, 2, 3, 4)]; body = falls[0].crop((0, 8, 64, 8 + LOOP)); tail = falls[0].crop((0, 0, 64, 8)); b = body.load()
+BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+sheet = Image.new('RGBA', (64 * 8, FH))
+for f in range(8):
+    cell = Image.new('RGBA', (64, FH)); q = cell.load()
+    for y in range(FH):
+        for x in range(64):
+            k = (y - f * LOOP // 8) % LOOP; p = b[x, k if (BAYER[(y % 4) * 4 + x % 4] / 16 * 20 < k or k > 20) else LOOP - 1 - k]
+            fade = min(1, y / 84)
+            if p[3] and BAYER[(y % 4) * 4 + x % 4] / 16 < fade * 1.6: q[x, y] = tuple(int(v * (0.35 + 0.65 * fade)) for v in p[:3]) + (235,)
+    cell.alpha_composite(falls[f // 2 % 4].crop((0, 80, 64, 96)), (0, FH - 16)); sheet.paste(cell, (f * 64, 0))
+sheet.save(OUT + 'mapObjects/objCaveWaterfall.png', optimize=True)
 
 # the print: only the paw of it, pressed into mud; the way it goes, turned
 im = load(SRC + 'print.png'); px = im.load(); paw = Image.new('RGBA', im.size); q = paw.load()

@@ -27,7 +27,7 @@ test('each kind has its own biome, tileset and fights; the way out is drawn in i
     const main = read('frontend/src/main.js');
     for (const [type, biomeId] of Object.entries(KINDS)) {
         const def = INTERIOR_DEFINITIONS[type], biome = BIOME_DEFINITIONS[biomeId];
-        assert.equal(def.generatorType, 'CAVE');
+        assert.equal(def.generatorType, type === 'FOREST_CAVE' ? 'OVERGROWN_CAVE' : 'CAVE');   // (there is one of that, laid out by hand)
         assert.equal(def.biome, biomeId);
         assert.ok(biome && biome.name, `${biomeId} is a biome with a name`);
         for (const [slot, key] of Object.entries(biome.blobTileset)) {

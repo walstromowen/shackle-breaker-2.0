@@ -340,6 +340,8 @@ export class CaveGenerator {
             if (this.puzzle) this._reach = this._reachable();
         }
 
+        this._flood();
+
         // two-tall cliffs and natural bridges (a world begun before there were any keeps its caves as they are: things in them are remembered by cell)
         if (gameState.world.tallTerrain !== false) {
             raiseHeights(this);
@@ -349,6 +351,10 @@ export class CaveGenerator {
         this._moss();
         this._scatter();
     }
+
+    /* (for a cave of its own, overgrownCaveGenerator.js: its water, once the ground is dug and joined up; what stands in it before the scatter) */
+    _flood() {}
+    _dress() {}
 
     /* corridors between the rooms (nearest-neighbour tree), then canyons between two rooms, then chutes into the rock */
     _planPaths() {
@@ -861,6 +867,7 @@ export class CaveGenerator {
         this._placeGathered();
         this._placeStoryItem();
         if (this.puzzle) this._placePuzzle();
+        this._dress();
         const list = this.config.scatter || (this.config.lootObject ? [this.config.lootObject] : []);
         if (!list.length) return;
         const ruled = list.filter((e) => typeof e === 'object');

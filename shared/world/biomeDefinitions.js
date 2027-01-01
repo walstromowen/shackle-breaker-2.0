@@ -948,12 +948,22 @@ BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR = {
         groundTex: { primary: 'swampMatMoss', secondary: 'swampMatMud' },
         primaryFloor: 'swampPrimaryFloor', secondaryFloor: 'swampSecondaryFloor', secondaryOnLevel: 'swampSecondaryOnLevel',
         cliffFloor: 'swampCliffFloor', cliffWall: 'swampCliffWall', cliffExt: 'swampCliffExt', cliffExtStep: 'swampCliffExtStep', cliffStairs: 'swampCliffStairs',
-        voidColor: '#030604', depthShade: { from: 6, step: 0.08, max: 0.34, color: '2,10,6' }
+        water: true, waterAnim: 'plainsWaterAnim', waterInterior: 'plainsWaterInterior',   // (so its mud and the mud of the stream's banks, FOREST_CAVE_WATER, run into each other as lands do outdoors)
+        voidColor: '#030604', voidFromLayer: 5, depthShade: { from: 4, step: 0.07, max: 0.2, color: '2,10,6' }
     },
-    ambientLight: { r: 4, g: 16, b: 12, a: 0.86 },
+    minimap: { grass: '#36402a', dirt: '#4e3a2c', water: '#1c4f5c', rock: '#22281f', stair: '#c8c8a0' },
+    ambientLight: { r: 5, g: 20, b: 16, a: 0.74 },
     battleBackgrounds: { day: 'forestCaveBattleBg', dusk: 'forestCaveBattleBg', night: 'forestCaveBattleBg' },
     encounters: { ...BIOME_DEFINITIONS.CAVE_INTERIOR.encounters, pools: [] },
     battles: { ...BIOME_DEFINITIONS.CAVE_INTERIOR.battles, tables: { day: 'forest_cave_battles', dusk: 'forest_cave_battles', night: 'forest_cave_battles' } }
+};
+
+/* the stream through it and its banks (generators/overgrownCaveGenerator.js, as MARIONETTE_BOG is to the forest): waded through, but for the deep of its lake. Mud along it, and water
+   clear and cold out of the rock (`look: 'spring'`) */
+BIOME_DEFINITIONS.FOREST_CAVE_WATER = {
+    ...BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR, id: 'FOREST_CAVE_WATER',
+    minimap: { ...BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR.minimap, grass: '#4e3a2c', dirt: '#3f8a84', water: '#1c4f5c' },
+    blobTileset: { ...BIOME_DEFINITIONS.FOREST_CAVE_INTERIOR.blobTileset, groundTex: { primary: 'swampMatMud', secondary: 'swampMatMud' }, primaryFloor: 'swampSecondaryFloor', sea: { shallow: 'swampBogShallow', deep: 'swampBogDeep', look: 'spring' } }
 };
 
 /* the governor's mansion in Vicus Paludis (paludis.js): a castle's rooms, in walnut and crimson damask over an oak parquet (tools/art/mansionInterior.py), by candlelight */

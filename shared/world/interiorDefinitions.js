@@ -245,32 +245,37 @@ export const INTERIOR_DEFINITIONS = {
         depthObjects: CHEST_AND_TORCHES,
         depthAlternatives: [SKELETON_MOSTLY]
     },
-    /* FOREST_CAVE: the overgrown cave at the end of the headhunter's trail (world/headhunter.js; there is one of it): the Marionette Forest gone underground, moss and mud between
-       walls of its own rock, roots hanging through the roof, ferns, and mushrooms that give the only light. At the bottom of it, where a cave's chest would be, the nest of the
+    /* FOREST_CAVE: the overgrown cave at the end of the headhunter's trail (world/headhunter.js; there is one of it, laid out by hand: generators/overgrownCaveGenerator.js): the
+       Marionette Forest gone underground round a stream, vines down its walls, ferns, and mushrooms of every size that give the only light. At the bottom of it, where a cave's chest would be, the nest of the
        Poacher's Nightmare; InteriorFactory.create puts the beast in it, or what is left of it. */
     FOREST_CAVE: {
-        generatorType: 'CAVE',
+        generatorType: 'OVERGROWN_CAVE',
         biome: 'FOREST_CAVE_INTERIOR',
         floorTile: 'LAYER_1',   // mud
         wallTile: 'LAYER_5',
         doorObject: 'CAVE_EXIT_DOOR',
-        roomShape: 2.4,
-        size: { min: 30, max: 40 },
-        mainFloor: { min: 9, max: 11 },   // (room for the beast, and for whoever comes for it)
-        chutes: { min: 0, max: 2 },
+        mossTile: 'LAYER_2',
+        roomShape: 2.2,
+        size: { min: 52, max: 52 },
         scatter: [
-            { id: 'WOODEN_CHEST', chance: 0.002 },
-            { id: 'GLOWING_MUSHROOMS', chance: 0.016 },
-            { pool: ['CAVE_ROOTS_1', 'CAVE_ROOTS_2', 'CAVE_ROOTS_3'], chance: 0.02 },
+            { id: 'WOODEN_CHEST', chance: 0.0025 },
+            { pool: ['GLOWSHROOM_L1', 'GLOWSHROOM_L2', 'GLOWSHROOM_L3'], chance: 0.004 },
+            { pool: ['GLOWSHROOM_M1', 'GLOWSHROOM_M2', 'GLOWSHROOM_M3'], chance: 0.01 },
+            { pool: ['CAVE_ROOTS_1', 'CAVE_ROOTS_2', 'CAVE_ROOTS_3'], chance: 0.014 },
+            { pool: ['MOSSY_LOG_1', 'MOSSY_LOG_2'], chance: 0.006 },
             { pool: ['SWAMP_BOULDER_1', 'SWAMP_BOULDER_2'], chance: 0.008 },
-            { pool: ['CAVE_FERN_1', 'CAVE_FERN_2', 'CAVE_FERN_3'], chance: 0.055, ground: true },
+            { pool: ['GLOWSHROOM_S1', 'GLOWSHROOM_S2', 'GLOWSHROOM_S3'], chance: 0.022, ground: true },
+            { pool: ['IVY_PATCH_1', 'IVY_PATCH_2', 'IVY_PATCH_3', 'IVY_PATCH_4'], chance: 0.05, ground: true },
+            { pool: ['CAVE_PLANT_1', 'CAVE_PLANT_2', 'CAVE_PLANT_3', 'CAVE_PLANT_4'], chance: 0.055, ground: true },
+            { pool: ['CAVE_FERN_1', 'CAVE_FERN_2', 'CAVE_FERN_3'], chance: 0.075, ground: true },
+            { pool: ['CAVE_BLOOMS_1', 'CAVE_BLOOMS_2', 'CAVE_BLOOMS_3'], chance: 0.03, ground: true },
             { id: 'BONE_PILE', chance: 0.014, ground: true },
             { pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'], chance: 0.02, ground: true },
             { id: 'STICK', chance: 0.012, ground: true }
         ],
         depthObjects: [
             { id: 'NIGHTMARE_NEST', dx: -2, dy: 0, w: 4, h: 2 },
-            { id: 'GLOWING_MUSHROOMS', dx: -4, dy: -1 }, { id: 'GLOWING_MUSHROOMS', dx: 4, dy: -1 }
+            { id: 'GLOWSHROOM_L1', dx: -4, dy: -1 }, { id: 'GLOWSHROOM_L2', dx: 4, dy: -1 }
         ]
     },
     /* Inside a ruined castle's keep and its armory (generators/castleInteriorGenerator.js), through their doors (CASTLE_KEEP_DOOR, CASTLE_ARMORY_DOOR):
