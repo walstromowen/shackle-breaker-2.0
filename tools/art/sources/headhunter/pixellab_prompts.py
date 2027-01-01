@@ -50,8 +50,6 @@ for s in seeds:
 GROW={
  'shroomS':('a few tiny pale blue-green glowing mushrooms sprouting straight out of the ground, thin short stems of different lengths, a little moss at their feet, no rock, no stone, no base',32,32,'objCaveFern1'),
  'shroomM':('a loose cluster of five pale blue-green glowing cave mushrooms of different heights growing straight out of the soil, slender stems, round caps, a little moss at their feet, no rock, no stone, no base',64,64,'objCaveFern2'),
- 'shroomL':('one tall pale blue-green glowing mushroom with a broad drooping cap and a thick pale stem, two smaller ones beside it, growing straight out of the soil, a little moss at its foot, no rock, no stone, no base',64,96,'objCaveFern2'),
- 'shroomG':('a giant glowing cave mushroom as tall as a tree: a massive ribbed pale stem rooted in the soil and a wide domed blue-green glowing cap with lit gills beneath and hanging strands, no rock, no stone, no base',96,128,'objCaveFern2'),
  'vine':('long leafy green vines hanging straight down, several strands of uneven length, dense at the top edge and thinning to single trailing strands at the bottom, seen square from the front, nothing behind them, no wall, no rock',32,64,'objCaveFern2'),
  'vinew':('a thick curtain of leafy green ivy vines hanging straight down, many strands of uneven length, dense at the top edge and ragged at the bottom, seen square from the front, nothing behind it, no wall, no rock',64,64,'objCaveFern2'),
  'ivy':('a flat ragged patch of dark green ivy creeping over the ground, seen from above, many small leaves, thin runners reaching out',64,64,'objCaveFern2'),

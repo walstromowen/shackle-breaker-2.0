@@ -282,12 +282,10 @@ export const MAP_OBJECTS_DEFINITIONS = {
     FOREST_CAVE_MOUTH: { sheet: 'objForestCaveMouth', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },   // (the middle of its bottom row: walked into)
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'FOREST_CAVE', isRepeatable: true, walkIn: true } },
     // in the cave (interiorDefinitions.js FOREST_CAVE): what grows there, and what sleeps there
-    // (the mushrooms: a few at your feet, which you walk through, a cluster, a tall one, and a giant like a tree: each gives light by its size)
+    // (the mushrooms: a few at your feet, which you walk through, and a cluster as high as your chest: each gives light by its size)
     ...Object.fromEntries([1, 2, 3].flatMap((n) => [
         [`GLOWSHROOM_S${n}`, { sheet: `objGlowshroomS${n}`, spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, light: shroomLight(1.7, 0.45) }],
-        [`GLOWSHROOM_M${n}`, wide(`objGlowshroomM${n}`, { light: shroomLight(2.9, 0.6) })],
-        [`GLOWSHROOM_L${n}`, wide(`objGlowshroomL${n}`, { height: 3, light: shroomLight(3.9, 0.7) })],
-        [`GLOWSHROOM_G${n}`, wide(`objGlowshroomG${n}`, { width: 3, height: 4, spriteDx: -32, light: shroomLight(6.5, 0.8) })]])),
+        [`GLOWSHROOM_M${n}`, wide(`objGlowshroomM${n}`, { light: shroomLight(3.2, 0.65) })]])),
     // vines, on the rock face over their cell (nobody stands there); ivy flat on the ground; what has leaves is walked through; pads on the water; the fall of the spring
     ...Object.fromEntries([1, 2, 3, 4].flatMap((n) => [
         [`CAVE_VINES_${n}`, { sheet: `objCaveVines${n}`, onWall: true, spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false }],

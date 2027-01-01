@@ -2,7 +2,7 @@
    roof in its north-east corner and the cave has grown up round the stream:
 
         mouth (on a ledge) \                 / the spring
-                            the drowned hall: a lake with an island, a giant mushroom on it
+                            the drowned hall: a lake with an island, mushrooms on it
         the mushroom grove /       |         \
                           the root hollow --- the lair: the nest of the Poacher's Nightmare, the stream ending beside it
 
@@ -11,7 +11,7 @@
    WATER (_flood): `this.water` holds 1 for the shallows, waded through, and 2 for the deep, which nobody crosses. It is the forest's bog drawn by SeaRenderer, so a cell in it or
    within BANK of it belongs to the biome FOREST_CAVE_WATER_INTERIOR: there LAYER_2 is the bank, LAYER_1 the shallows, LAYER_0 the deep. Ledges, stairs and bridges keep off it.
 
-   What grows (_dress): vines down the rock faces, reeds and lily pads in the water, mushrooms small to giant, the thickest in the grove; the rest is scattered like any cave's. */
+   What grows (_dress): vines down the rock faces, reeds and lily pads in the water, mushrooms in two sizes, none taller than a man, the thickest in the grove; the rest is scattered like any cave's. */
 import { CaveGenerator } from './caveGenerator.js';
 import { biomeFactory } from '../biomeFactory.js';
 
@@ -38,8 +38,7 @@ const WAYS = [
 const STREAM = [[31, -28, 2.2], [30, -21, 1.5], [26, -13, 1.2], [18, -8, 1.3], [8, -3, 2], [2, -1, 3], [11, 8, 1.6], [16, 14, 1.2], [21, 20, 1.3], [25, 24, 1.8]];
 const LAKE = { at: [1, -1], rx: 10.5, ry: 7.5 }, ISLAND = { at: [4, 0], r: 2.4 }, FORD = { to: [2, 12], w: 1.8 };
 const POOLS = [{ at: [31, -27], rx: 4.6, ry: 3.4 }, { at: [24, 25], rx: 3.8, ry: 5 }, { at: [-36, 15], rx: 2.6, ry: 2.2 }];
-const S = ['GLOWSHROOM_S1', 'GLOWSHROOM_S2', 'GLOWSHROOM_S3'], M = ['GLOWSHROOM_M1', 'GLOWSHROOM_M2', 'GLOWSHROOM_M3'], L = ['GLOWSHROOM_L1', 'GLOWSHROOM_L2', 'GLOWSHROOM_L3'];
-const GIANTS = ['GLOWSHROOM_G1', 'GLOWSHROOM_G2', 'GLOWSHROOM_G3'];
+const S = ['GLOWSHROOM_S1', 'GLOWSHROOM_S2', 'GLOWSHROOM_S3'], M = ['GLOWSHROOM_M1', 'GLOWSHROOM_M2', 'GLOWSHROOM_M3'];
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
 
 export class OvergrownCaveGenerator extends CaveGenerator {
@@ -135,8 +134,8 @@ export class OvergrownCaveGenerator extends CaveGenerator {
             for (let dr = -reach; dr <= reach; dr++) for (let dc = -reach; dc <= reach; dc++) spots.push([x + dc, y + dr, dc * dc + dr * dr]);
             return spots.sort((a, b) => a[2] - b[2]).find(([c, r]) => stand(c, r, id, apart)) || null;
         };
-        // the giants: on the island, in the grove, in the hollow, by the spring
-        this.giants = [[ISLAND.at, 0], [[-36, 9], 1], [[-9, 29], 2], [[36, -21], 0]].map(([p, n]) => place(this._turned(p), GIANTS[n], 4, 3)).filter(Boolean);
+        // clumps of mushrooms, three together: on the island, in the grove, in the hollow, by the spring
+        this.clumps = [ISLAND.at, [-36, 9], [-9, 29], [36, -21]].map((p) => [[0, 0], [2, 1], [-1, 2]].map(([dx, dy], n) => place(this._turned([p[0] + dx, p[1] + dy]), M[n], 3, 1)).filter(Boolean));
         // the spring, out of the dark of the roof and down the rock into its pool: the column of water stands in the first wet row under the face
         const [sc] = this._turned([31, 0]);
         for (let k = 0; k < 7 && !this.fall; k++) for (const c of k ? [sc - k, sc + k] : [sc]) {
@@ -166,7 +165,7 @@ export class OvergrownCaveGenerator extends CaveGenerator {
             }
             const near = (p, n) => Math.hypot(c - p[0], (r - p[1]) * 0.9) < n;
             if (near(grove, 11)) {
-                if (h < 0.035) stand(c, r, pick(L, c, r, 3006), 1); else if (h < 0.1) stand(c, r, pick(M, c, r, 3007), 1); else if (h < 0.24 && this._groundCell(c, r)) put(c, r, pick(S, c, r, 3008));
+                if (h < 0.1) stand(c, r, pick(M, c, r, 3007), 1); else if (h < 0.24 && this._groundCell(c, r)) put(c, r, pick(S, c, r, 3008));
             } else if (near(hollow, 11) && h < 0.09) stand(c, r, pick(['CAVE_ROOTS_1', 'CAVE_ROOTS_2', 'CAVE_ROOTS_3'], c, r, 3009), 1);
             else if (this._nearWater(c, r, 3) && h < 0.17 && this._groundCell(c, r)) put(c, r, pick(['CAVE_FERN_1', 'CAVE_FERN_2', 'CAVE_FERN_3', 'CAVE_PLANT_1', 'CAVE_PLANT_2', 'CAVE_PLANT_3', 'CAVE_PLANT_4', 'CAVE_BLOOMS_1', ...S], c, r, 3010));
         }

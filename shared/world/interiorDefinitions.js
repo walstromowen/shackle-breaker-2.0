@@ -259,7 +259,6 @@ export const INTERIOR_DEFINITIONS = {
         size: { min: 52, max: 52 },
         scatter: [
             { id: 'WOODEN_CHEST', chance: 0.0025 },
-            { pool: ['GLOWSHROOM_L1', 'GLOWSHROOM_L2', 'GLOWSHROOM_L3'], chance: 0.004 },
             { pool: ['GLOWSHROOM_M1', 'GLOWSHROOM_M2', 'GLOWSHROOM_M3'], chance: 0.01 },
             { pool: ['CAVE_ROOTS_1', 'CAVE_ROOTS_2', 'CAVE_ROOTS_3'], chance: 0.014 },
             { pool: ['MOSSY_LOG_1', 'MOSSY_LOG_2'], chance: 0.006 },
@@ -275,7 +274,7 @@ export const INTERIOR_DEFINITIONS = {
         ],
         depthObjects: [
             { id: 'NIGHTMARE_NEST', dx: -2, dy: 0, w: 4, h: 2 },
-            { id: 'GLOWSHROOM_L1', dx: -4, dy: -1 }, { id: 'GLOWSHROOM_L2', dx: 4, dy: -1 }
+            { id: 'GLOWSHROOM_M1', dx: -4, dy: -1 }, { id: 'GLOWSHROOM_M2', dx: 4, dy: -1 }
         ]
     },
     /* Inside a ruined castle's keep and its armory (generators/castleInteriorGenerator.js), through their doors (CASTLE_KEEP_DOOR, CASTLE_ARMORY_DOOR):

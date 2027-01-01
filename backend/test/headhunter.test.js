@@ -104,7 +104,8 @@ test('the overgrown cave: the forest gone underground, and the Nightmare before 
         gameState.quests.active = {}; gameState.world.changes = {}; gameState.milestones = [];
         let all = made(seed);
         assert.ok(all.includes('NIGHTMARE_NEST') && !all.some((id) => /^POACHERS_NIGHTMARE/.test(id)), `${seed}: nobody home`);
-        assert.ok(['CAVE_ROOTS', 'CAVE_FERN', 'CAVE_PLANT', 'CAVE_VINES', 'IVY_PATCH', 'SWAMP_REEDS', 'LILY_PADS', 'CAVE_WATERFALL', 'GLOWSHROOM_S', 'GLOWSHROOM_M', 'GLOWSHROOM_L', 'GLOWSHROOM_G'].every((k) => all.some((id) => id.startsWith(k))), `${seed}: overgrown`);
+        assert.ok(['CAVE_ROOTS', 'CAVE_FERN', 'CAVE_PLANT', 'CAVE_VINES', 'IVY_PATCH', 'SWAMP_REEDS', 'LILY_PADS', 'CAVE_WATERFALL', 'GLOWSHROOM_S', 'GLOWSHROOM_M'].every((k) => all.some((id) => id.startsWith(k))), `${seed}: overgrown`);
+        assert.ok(!all.some((id) => /GLOWSHROOM_[LG]/.test(id)), `${seed}: no big mushrooms`);
         assert.ok(!all.some((id) => /SKELETON|ORE_DEPOSIT/.test(id)), `${seed}: no mine and no catacomb`);
         take(); all = made(seed);
         assert.equal(all.filter((id) => id === 'POACHERS_NIGHTMARE_NPC').length, 1, `${seed}: it is there`);
@@ -130,12 +131,12 @@ test('its stream: waded from the spring to the lair, its deep crossed by nobody,
             }
             assert.ok(waded > 300 && deep > 20, `${seed}: ${waded} cells waded, ${deep} deep`);
             const near = ([c, r], n) => { for (let y = -n; y <= n; y++) for (let x = -n; x <= n; x++) if (seen.has(`${c + x},${r + y}`)) return true; return false; };
-            for (const [k, id] of cave.objects) if (/CHEST|NIGHTMARE_NPC|GLOWSHROOM_G/.test(id)) assert.ok(near(k.split(',').map(Number), 1), `${seed}: ${id} at ${k}`);
+            for (const [k, id] of cave.objects) if (/CHEST|NIGHTMARE_NPC/.test(id)) assert.ok(near(k.split(',').map(Number), 1), `${seed}: ${id} at ${k}`);
             for (const spot of Object.values(cave.at)) assert.ok(near(spot, 4), `${seed}: every room`);
-            assert.equal(cave.giants.length, 4); assert.ok(near([cave.fall[0], cave.fall[1] + 1], 2), `${seed}: up to the fall`);
+            assert.ok(cave.clumps.every((m) => m.length)); assert.ok(near([cave.fall[0], cave.fall[1] + 1], 2), `${seed}: up to the fall`);
         }
         const size = (k) => D[`GLOWSHROOM_${k}1`]; let last = { height: 0, light: { radius: 0 } };
-        for (const k of 'SMLG') { assert.ok(size(k).height > last.height && size(k).light.radius > last.light.radius, 'the bigger the mushroom the more light'); last = size(k); }
+        for (const k of 'SM') { assert.ok(size(k).height > last.height && size(k).light.radius > last.light.radius, 'the bigger the mushroom the more light'); last = size(k); }
     } finally { gameState.world.isInterior = was; }
 }));
 

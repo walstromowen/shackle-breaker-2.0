@@ -58,7 +58,7 @@ def stems(name):   # (the smallest came with a strip of ground across the pictur
     b = out.getbbox(); cell = Image.new('RGBA', (32, 32)); cell.paste(out.crop(b), ((32 - b[2] + b[0]) // 2, 30 - b[3] + b[1])); return cell
 for n in (1, 2, 3):
     stems(f'glowshroom_s_{n}').save(f'{OUT}mapObjects/objGlowshroomS{n}.png', optimize=True)
-    for size in 'mlg': drop(f'glowshroom_{size}_{n}', f'objGlowshroom{size.upper()}{n}')
+    drop(f'glowshroom_m_{n}', f'objGlowshroomM{n}')
     drop(f'blooms_{n}', f'objCaveBlooms{n}')
 for n in (1, 2, 3, 4):
     for name, out in (('vines', 'objCaveVines'), ('vines_w', 'objCaveVinesW')):

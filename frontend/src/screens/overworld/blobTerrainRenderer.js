@@ -26,7 +26,6 @@
 //   sheer      { tex, gloom, top }: the pack's high ground is one wall, as high as the levels go, and where it faces south its last rows are its face
 //              (terrain.sheerAt: which row from the top): drawn from `tex`, one picture 512 px round, a row for its lip, one for each of its own and one for its
 //              foot. gloom: 'r,g,b' of the dark that lies about its foot; top: a colour laid over the ground on it
-//   cliffDress { sheet, hang, grow }: what hangs and grows on the rock faces that look south (natural cliffs only): see _dressOf
 //   stairRects { kind: [[x, y, w, h], ...] }: the pack's own stair pieces (a castle's stone flights, kind 'C'), in place of STAIR_RECTS
 //   groundTex  { primary, secondary }: image keys of seamless world-space ground textures (512 x 512, stored before a lift of x 1.3 + 8:
 //              tools/art/sources/*_rollout/ground.py). The floor tiles' own grass and dirt are drawn from them, each pixel from the place in the
@@ -1561,9 +1560,6 @@ export class BlobTerrainRenderer {
             }
         }
 
-        // what hangs and grows on the rock (a pack's `cliffDress`)
-        this._drawDress(ctx, c0 - 1, r0 - 2, c1 + 1, r1, px, py, T);   // (a piece hangs up to two rows below its own cell)
-
         // the light on the top of a sheer wall
         for (let i = 0; i < cells.length; i += 3) {
             const c = cells[i], r = cells[i + 1], s = cells[i + 2].pack.sheer;
@@ -1848,47 +1844,6 @@ export class BlobTerrainRenderer {
                     ctx.drawImage(img, di * T, (kind === 'dirt' ? 1 : 0) * T, T, T, Math.round(px(c) + ox), Math.round(py(r) + oy), w, ph(r));
                 }
             }
-        }
-    }
-
-    /* ---- what hangs and grows on the rock -------------------------------------------------------------------------------------------
-       A pack's `cliffDress: { sheet, hang, grow }`: grass and roots over the plains' cliffs, icicles in the snow, dripstone in a cave. The sheet
-       (tools/art/cliffDress.py) has four narrow pieces that fit a face of one level, then four long ones for a face two levels tall (32 x 64 each), under them
-       the same again a cell wider (64 x 64), and under those four small things that grow on the rock itself (32 x 32). Every piece hangs from the top of its cell.
-       `hang` and `grow`: how many of the cells have one where it is thickest; it comes in stretches, with bare rock between them. Picked by the cell's place,
-       so it never shifts; pure decoration, drawn before every object and character. */
-    _faceAt(c, r, pack) {   // the south face whose lip is in this cell: its level, and whether it runs on down over a step; null: none, or one with a stair beside it. `under`: a taller face runs down over its lip
-        const lv = this.info(c, r).lv, low = this.info(c, r + 1);
-        if (!lv || low.lv >= lv || low.water || low.sea >= 0 || this._pack(c, r) !== pack || (pack.sheer && lv >= this._levels - 1)) return null;   // (one great wall has a picture of its own)
-        const terrain = this._wm.terrain;
-        if (terrain && terrain.getStairAt) for (let dy = 0; dy <= 2; dy++) for (let dx = -1; dx <= 1; dx++) if (terrain.getStairAt(c + dx, r + dy)) return null;
-        return { lv, under: this.info(c, r - 1).lv > lv, tall: low.lv > 0 && this.info(c, r + 2).lv < low.lv, bare: pack.levelTop === 'void' || (pack.voidFromLayer !== undefined && lv + 2 >= pack.voidFromLayer) };
-    }
-    _dressOf(c, r, pack) {
-        const D = pack.cliffDress, face = this._faceAt(c, r, pack);
-        if (!face) return null;
-        const roll = (s) => cellHash(c, r, s) % 1000 / 1000, same = (x) => { const f = this._faceAt(x, r, pack); return !!f && f.lv === face.lv && f.tall === face.tall && f.under === face.under; };
-        const thick = face.under ? 0 : Math.max(0, Math.min(1, (valueNoise(c, r, 5.5, 7103) - 0.3) * 2.4)), y = face.bare || face.under ? 2 : 11 + cellHash(c, r, 7109) % 4;
-        // pairs of cells for the wide pieces, begun on another column in every row
-        const pair = (c + cellHash(0, r, 7121)) & 1 ? c - 1 : c, wide = cellHash(pair, r, 7127) % 1000 / 1000 < 0.42 && same(pair) && same(pair + 1);
-        const piece = (s) => cellHash(c, r, s) % 4 + (face.tall && roll(s + 1) < 0.75 ? 4 : 0);
-        const out = [];
-        if (wide) { if (pair === c && roll(7129) < D.hang * thick) out.push([piece(7151) * 2 * 32, 64, 64, 64, 0, y]); }
-        else if (roll(7129) < D.hang * thick * 0.8) out.push([piece(7151) * 32, 0, 32, 64, (roll(7177) * 9 | 0) - 4, y]);
-        if (!out.length && !(wide && pair !== c) && roll(7187) < D.grow) out.push([cellHash(c, r, 7193) % 4 * 32, 128, 32, 32, (roll(7207) * 11 | 0) - 5, y + 6 + cellHash(c, r, 7211) % (face.tall ? 30 : 11)]);
-        // (nothing sticks out past the end of the rock)
-        for (const o of out) if (o[2] === 32) { if (o[4] < 0 && !same(c - 1)) o[4] = 0; if (o[4] > 0 && !same(c + 1)) o[4] = 0; }
-        return out.length ? out : null;
-    }
-    _drawDress(ctx, c0, r0, c1, r1, px, py, T) {
-        for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
-            const p = this.plan(c, r), D = p.pack && p.pack.cliffDress;
-            if (!D || !p.levels) continue;
-            if (p.dress === undefined) p.dress = this._dressOf(c, r, p.pack);
-            const img = p.dress && this.loader.get(D.sheet);
-            if (!img) continue;
-            const x = px(c), y = py(r), k = (px(c + 4) - x) / (4 * T);
-            for (const [sx, sy, w, h, dx, dy] of p.dress) ctx.drawImage(img, sx, sy, w, h, Math.round(x + dx * k), Math.round(y + dy * k), Math.round(w * k), Math.round(h * k));
         }
     }
 
