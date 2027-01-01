@@ -439,8 +439,8 @@ export class SceneManager {
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeWeepingWoman) this.worldManager.noticeWeepingWoman();
         // the Stranger's grave (his quest shackled7): picked and pinned on the map the first time the player is back outside with it
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeStrangerGrave) this.worldManager.noticeStrangerGrave();
-        // the cave with the altar he sent you to after the Arc Knight (Darius, shackled8): picked and pinned on the map, the pin gone once Darius is handed in
-        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeStrangerAltar) this.worldManager.noticeStrangerAltar();
+        // Vicus Paludis and the hooded man's camp by it, from the Arc Knight's death: founded, kept as the story has it, and pinned on the map until Darius is dead
+        if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticePaludis) this.worldManager.noticePaludis();
         // the tracks from the desert fort's gate to the sand cave where a strip of Codey's cape lies (codey_cape)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.noticeCodeyTracks) this.worldManager.noticeCodeyTracks();
         // before that, the fort he waits in to clear (stranger_fort): its walls noted for the hunt, its hostiles counted (story/hunts.js)

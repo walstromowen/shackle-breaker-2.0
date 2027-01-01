@@ -76,10 +76,10 @@ export const ENCOUNTER_POSES = {
             offer_shackled3: "stand",
             offer_shackled3_2: "stand", give_shackled3: "stand", waiting_shackled3: "stand",
            
-            turnin_shackled3: "stand", lore_shackled3: "stand", lore_shackled3_2: "stand", knock: "stand", knight_at_gate: "stand", knight_waits: "stand", altar_plan: "stand", altar_plan_2: "stand",
+            turnin_shackled3: "stand", lore_shackled3: "stand", lore_shackled3_2: "stand", knock: "stand", knight_at_gate: "stand", knight_waits: "stand", camp_meet: "stand", camp_orders: "stand", camp_seal: "stand", camp_listen: "stand", camp_decree: "stand", camp_why: "stand", camp_city: "stand", camp_choice: "stand", camp_go: "stand",
             waiting_shackled7: "stand",
             turnin_shackled7: "stand", lore_shackled7: "stand",
-            lore_shackled7_2: "stand", lore_shackled7_3: "stand", lore_shackled7_4: "stand", offer_shackled8: "stand", offer_shackled8_2: "stand", give_shackled8: "stand", waiting_shackled8: "stand", meet_altar: "stand",
+            lore_shackled7_2: "stand", lore_shackled7_3: "stand", lore_shackled7_4: "stand", offer_shackled8: "stand", offer_shackled8_2: "stand", give_shackled8: "stand",
             waiting_shackled8_2: "stand", waiting_shackled8_3: "stand", stone_given: "stand", turnin_shackled8: "stand",
             after_darius: "stand", after_darius_2: "stand", after_darius_3: "stand",
             desert_meet_2: "stand", desert_meet_3: "stand", desert_meet_4: "stand", desert_who: "stand", waiting_codey_cape: "stand",
@@ -92,7 +92,7 @@ export const ENCOUNTER_POSES = {
     },
     arc_knight: {
         "arc_knight": { ak_meet: "gate", ak_hold: "turn", ak_4: "throat", fallen: "beaten", fallen_2: "beaten", fallen_3: "beaten",
-            fallen_m1: "stranger:stand", fallen_m2: "stranger:stand", fallen_m3: "stranger:stand", fallen_m4: "stranger:stand" },
+            fallen_m1: "stranger:stand", fallen_m2: "stranger:stand", fallen_m3: "stranger:stand" },
     },
     codey: {
         "codey": { standoff: "crossed", idle: "watch", taken: "wounded", taken_2: "wounded", taken_3: "sign", taken_waiting: "sign" },

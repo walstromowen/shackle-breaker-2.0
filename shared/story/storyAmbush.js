@@ -15,10 +15,12 @@
 //                       outpost's walls looses its war beast.
 //   jaeger_bridge       the Great Bridge of the Panzerian halls (generators/hallsGenerator.js), between the great gate and the hangar: Jaeger and two Arc
 //                       Knights stand across it, whichever way it is crossed, until they are beaten (jaeger_halls_won).
+//   paludis_gate, paludis_square, paludis_steps   the storming of Vicus Paludis (encounters/story/paludis.js): each wave where the way to the mansion passes.
 //   outpost_return      "The Mole Wakes": back up in the outpost's yard with the Maulwurf found and Jaeger met: Nikoli goes down (nikoli_down).
 import { gameState } from '../core/gameState.js';
 import { QuestDefinitions } from './questDefinitions.js';
 import { hasWorldFlag } from './worldStory.js';
+import { PALUDIS, paludisPlan, paludisMode } from '../world/paludis.js';
 
 // how near the pinned spot a step must be to wake it (cells, either way): the open sand round the pin
 export const KRAKEN_REACH = 2;
@@ -115,6 +117,24 @@ export function outpostReturnDue(col = gameState.player && gameState.player.col,
         && !(gameState.world && gameState.world.isInterior) && inOutpost(col, row);
 }
 
+/* ---- the storming of Vicus Paludis (encounters/story/paludis.js) ---- */
+let atPaludisGate = false;
+/** The wave that springs on this step while the town is being stormed, or null: at the gate (only on coming up to it: it may be turned away from), then, that one beaten,
+ *  within sight of the square, whichever street leads there, and last before the mansion's doors. */
+export function paludisWave(col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
+    const town = gameState.world && !gameState.world.isInterior && paludisPlan();
+    if (!town || paludisMode() !== 'storm') { atPaludisGate = false; return null; }
+    const x = col - town.c, y = row - town.r, Q = PALUDIS.SQUARE;
+    if (!hasWorldFlag('paludis_gate_taken')) {
+        const near = (Math.abs(x) <= 5 && Math.abs(row - town.gateway[1]) <= 4) || town.inWalls(col, row), came = near && !atPaludisGate;
+        atPaludisGate = near;
+        return came ? 'paludis_gate' : null;
+    }
+    if (!hasWorldFlag('paludis_square_taken')) return x >= Q.x0 - 2 && x <= Q.x1 + 2 && y >= Q.y0 - 2 && y <= Q.y1 + 2 ? 'paludis_square' : null;
+    if (!hasWorldFlag('paludis_steps_taken')) return Math.abs(col - town.mansionDoor[0] - 0.5) <= 2 && row - town.mansionDoor[1] >= 1 && row - town.mansionDoor[1] <= 4 ? 'paludis_steps' : null;
+    return null;
+}
+
 /** The story scene that springs on this step, if any: { id } (BiomeModel.getEncounter). */
 export function storyAmbush(biomeId) {
     if (krakenAmbushDue(biomeId)) return { id: 'dry_kraken_ambush' };
@@ -122,5 +142,7 @@ export function storyAmbush(biomeId) {
     if (outpostYardDue()) return { id: 'outpost_yard' };
     if (jaegerBridgeDue(biomeId)) return { id: 'jaeger_bridge' };
     if (outpostReturnDue()) return { id: 'outpost_return' };
+    const wave = paludisWave();
+    if (wave) return { id: wave };
     return null;
 }

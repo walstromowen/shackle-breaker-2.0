@@ -9,6 +9,7 @@ import { BRIDGE_SITES } from './bridgeSites.js';
 import { isPlateau } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
 import { drain } from './villagePlanner.js';
+import { paludisPlan } from './paludis.js';
 
 // How far ahead the world plans structures while the player walks: first every chunk within NEAR_RADIUS chunks (a chunk is generated when it comes near the
 // view, and asks for the structures of the chunks up to 2 away), then, once the chunks about the view are generated, those within AHEAD_RADIUS.
@@ -50,6 +51,8 @@ export class StructureSpawner {
         const record = this._structureRecord();
         if (record.chunks[key]) return false;
         record.chunks[key] = 1;
+        const town = paludisPlan(), C = this.CHUNK_SIZE;   // (nothing else is built on the ground of Vicus Paludis)
+        if (town && cx * C <= town.box[2] && cx * C + C > town.box[0] && cy * C <= town.box[3] && cy * C + C > town.box[1]) return false;
         /* a save from before the record: a chunk that has anything written in it has had its turn already */
         if (record.legacy && this._chunkHasChanges(cx * this.CHUNK_SIZE, cy * this.CHUNK_SIZE)) return false;
         return true;

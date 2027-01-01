@@ -1,5 +1,6 @@
 // backend/test/questmarkers.test.js: `npm test`. Where the main quest's golden marker stands (shared/world/questMarkers.js), every continent's name on the map from far off
 // (realms.js realmHomes, the world map's far zooms), the weather's own status icons, and the size encounter pictures are drawn at (story/encounterScale.js).
+import { paludisPlan } from '../../shared/world/paludis.js';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,7 +28,7 @@ test('every quest of the main line is a quest there is', () => {
     for (const id of MAIN_LINE) assert.ok(QuestDefinitions[id], id);
 });
 
-test('the marker leads to a village, then to the workshop, the cave, a desert fort and the camp in the snow', () => {
+test('the marker leads to a village, then to the workshop, the hooded man\'s camp, Vicus Paludis, a desert fort and the camp in the snow', () => {
     const wm = world(777), w = gameState.world, m = wm.terrain.map.centre, biome = (t) => wm.terrain._naturalBiomeAt(t.col, t.row).id;
     assert.equal(questTarget(wm), null, 'no quest, no marker');
     on('shackled_stranger');
@@ -51,8 +52,13 @@ test('the marker leads to a village, then to the workshop, the cave, a desert fo
     w.neighborHouse1 = w.neighborHouse2 = null;
     on('shackled_return');
     assert.deepEqual([questTarget(wm).label, questTarget(wm).col], ['Go back to the hooded man', 120]);
-    w.strangerAltarCave = '200_60'; on('shackled8');
-    assert.deepEqual([questTarget(wm).col, questTarget(wm).row], [201, 60]);
+    // his camp, then, the way in chosen, the gate (or the breach in the wall), and once past it the mansion
+    w.paludis = '200,60'; const town = paludisPlan(), here = (...a) => { gameState.milestones = a; const t = questTarget(wm); return [t.col, t.row]; }, me = { ...gameState.player };
+    on('shackled_altar'); assert.deepEqual(here('stranger_to_altar'), town.tentDoor);
+    on('shackled8'); assert.deepEqual(here('stranger_to_altar'), town.tentDoor, 'nothing chosen yet');
+    assert.deepEqual(here('stranger_to_altar', 'paludis_storm'), town.gateway); assert.deepEqual(here('stranger_to_altar', 'paludis_sneak'), town.breachAt);
+    Object.assign(gameState.player, { col: 200, row: 85 }); assert.deepEqual(here('stranger_to_altar', 'paludis_sneak'), town.mansionDoor); Object.assign(gameState.player, me);
+    w.paludis = null;
     gameState.milestones = ['stranger_to_altar', 'darius_slain']; on('shackled_sands');
     const fort = questTarget(wm);
     assert.equal(biome(fort), 'DESERT');
@@ -105,7 +111,7 @@ test('a side quest that leads somewhere has its marker too, beside the main stor
 
 test('the marker says what the quest says: the next thing it asks for, as the tracker and the journal word it', () => {
     const wm = world(777), w = gameState.world;
-    Object.assign(w, { strangerHome: '1_1', strangerAltarCave: '2_2', strangerDesertHome: '3_3', mentorasCamp: '4,4', outpostHatch: '5_5', strangerGrave: '6_6', jaegerCatacomb: '7_7' });
+    Object.assign(w, { strangerHome: '1_1', paludis: '2,2', strangerDesertHome: '3_3', mentorasCamp: '4,4', outpostHatch: '5_5', strangerGrave: '6_6', jaegerCatacomb: '7_7' });
     let shown = 0;
     for (const id of MAIN_LINE) {
         on(id);

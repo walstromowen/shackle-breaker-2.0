@@ -16,11 +16,12 @@ const targets = (o, acc = []) => {
     return acc;
 };
 
+const DECREE = encounterDefinitions.hooded_stranger.stages.camp_decree.text;   // read out as it stands, in one piece
 test('every stage of every encounter is a short paragraph', () => {
     for (const [id, enc] of Object.entries(encounterDefinitions)) {
         for (const [sid, s] of Object.entries(enc.stages)) {
             assert.ok(sentences(s.text) <= 6, `${id}.${sid}: ${sentences(s.text)} sentences`);
-            assert.ok(s.text.length <= 300, `${id}.${sid}: ${s.text.length} characters`);
+            assert.ok(s.text.length <= 300 || s.text === DECREE, `${id}.${sid}: ${s.text.length} characters`);
         }
     }
 });

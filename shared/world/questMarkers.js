@@ -6,6 +6,7 @@ import { objectiveText, returnText, nextObjective } from '../story/questWords.js
 import { movedNorth } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
 import { NEIGHBORS } from './interiorFactory.js';
+import { paludisPlan, paludisMode } from './paludis.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
  * a place (the magic addicts, sand stalkers and miragewrights are met anywhere). Each is shown as a golden diamond, for this player alone: on the world map
@@ -91,8 +92,15 @@ const carriage = (wm) => {
     const at = nearest(from, there());
     return at && [at[0], at[1]];
 };
-const altarCave = () => mouth(gameState.world.strangerAltarCave);
-const fort = (wm) => cell(gameState.world.strangerDesertHome) || doorIn(wm, townOf(wm, 'DESERT', altarCave() || me()), /^FORT_CRAFT_TENT_DOOR/);
+/* the hooded man's camp by Vicus Paludis (paludis.js); and the way to Darius: the camp until the player has chosen how to go in, then the gate (or the breach in the wall),
+   and once inside the walls, the mansion's door */
+const paludisCamp = () => { const town = paludisPlan(); return town && town.tentDoor; };
+const darius = () => {
+    const town = paludisPlan(), mode = paludisMode();
+    if (!town || mode === 'shut') return town && town.tentDoor;
+    return town.inWalls(...me()) && (mode !== 'storm' || has('paludis_gate_taken')) ? town.mansionDoor : mode === 'sneak' ? town.breachAt : town.gateway;
+};
+const fort = (wm) => cell(gameState.world.strangerDesertHome) || doorIn(wm, townOf(wm, 'DESERT', paludisCamp() || me()), /^FORT_CRAFT_TENT_DOOR/);
 const camp = () => cell(gameState.world.mentorasCamp);
 const hatch = () => cell(gameState.world.outpostHatch);
 /* the way down to where Jaeger waits: the cave of the catacombs already entered, else the nearest cave whose altar has given way to its hidden stair */
@@ -102,7 +110,7 @@ const catacombs = () => {
     return nearest(me(), stairs.map((m) => m && mouth(m[1])));
 };
 /* where the hooded man is, to hand a quest in to him */
-const stranger = (wm) => (movedNorth() ? camp() : has('darius_slain') ? fort(wm) : has('stranger_to_altar') ? altarCave() : workshop(wm));
+const stranger = (wm) => (movedNorth() ? camp() : has('darius_slain') ? fort(wm) : has('stranger_to_altar') ? paludisCamp() : workshop(wm));
 
 const graves = () => (has('stranger_stone_dug') ? null : nearest(me(), [gameState.world.strangerGrave, ...(gameState.world.strangerGraveDecoys || [])].map(cell)));
 /* Quest -> where its marker stands, from the start of the story to its end. The marker says what the quest itself says (story/questWords.js): the first
@@ -117,8 +125,8 @@ const PLACES = {
     shackled3: null,
     shackled7: [graves, 'obj_dig_stone'],
     shackled_knight: workshop,
-    shackled_altar: altarCave,
-    shackled8: altarCave,
+    shackled_altar: paludisCamp,
+    shackled8: darius,
     shackled_sands: fort,
     stranger_fort: fort,
     codey_cape: fort,

@@ -367,7 +367,8 @@ export const SaveManager = {
                 weepingWoman: world.weepingWoman || null,
                 strangerGrave: world.strangerGrave || null,             // where the Stranger buried his stone (WorldManager.noticeStrangerGrave)
                 strangerGraveDecoys: clone(world.strangerGraveDecoys || null),   // the two other old graves marked with it, not dug yet
-                strangerAltarCave: world.strangerAltarCave || null,     // the cave whose altar he waits beside (WorldManager.noticeStrangerAltar)
+                strangerAltarCave: world.strangerAltarCave || null,     // (old saves: the cave with the altar he used to send you to)
+                paludis: world.paludis || null,                         // the middle of Vicus Paludis, "col,row" (WorldManager.claimPaludis)
                 kagerouBones: world.kagerouBones || null,               // Kagerou's seat before his great bones in the desert, "col,row" (WorldManager)
                 codeyCave: world.codeyCave || null,                     // the sand cave Codey's tracks lead to, its mouth's anchor (WorldManager.noticeCodeyTracks)
                 mentorasCamp: world.mentorasCamp || null,               // act 3: Mentoras's camp, its tent door "col,row" (WorldManager.noticeMentorasCamp)
@@ -515,6 +516,7 @@ export const SaveManager = {
             strangerGrave: data.world.strangerGrave || null,
             strangerGraveDecoys: data.world.strangerGraveDecoys || null,
             strangerAltarCave: data.world.strangerAltarCave || null,
+            paludis: data.world.paludis || null,
             kagerouBones: data.world.kagerouBones || null,
             codeyCave: data.world.codeyCave || null,
             mentorasCamp: data.world.mentorasCamp || null,

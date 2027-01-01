@@ -146,15 +146,15 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 300 }
     },
-    // Started after the Arc Knight (arcKnight.js fallen_m4): he marks a cave with an altar on the map and goes ahead to wait outside it, at its
-    // mouth (WorldManager.noticeStrangerAltar pins it). Handed in when he is found there (hoodedStranger.js meet_altar), which gives shackled8, Darius.
+    // Started after the Arc Knight (arcKnight.js fallen_m3): the hooded man takes the player to his camp in the Marionette Forest (world/paludis.js; WorldManager.noticePaludis
+    // pins it). Handed in when the player has chosen how to get into the town (hoodedStranger.js camp_choice), which gives shackled8, Darius.
     "shackled_altar": {
         id: "shackled_altar",
-        name: "Meet Me in the Dark",
+        name: "A Fire in the Marionettes",
         turnIn: "HOODED_STRANGER",
-        description: "The knight is dead, and the voices have found you too. \"We can't stay here long.\" The hooded man drew a cave on your map and went on ahead. Gather your things, prepare yourself well, and find him at the mouth of the cave.",
+        description: "The knight is dead, and the voices have found you too. The hooded man has led you out of the plains, to a camp hidden in the Marionette Forest. Speak to him in his tent.",
         objectives: [
-            { id: "obj_find_stranger_altar", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Find the hooded man outside the marked cave" }
+            { id: "obj_find_stranger_altar", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Speak to the hooded man in his tent" }
         ],
         rewards: { exp: 100, quests: ["shackled8"] }
     },
@@ -163,7 +163,7 @@ export const QuestDefinitions = {
         id: "shackled8",
         name: "The Groveler",
         autoComplete: true,
-        description: "The hooded man waits at the mouth of the cave he marked on your map. Deep inside, beside an altar, Darius the Groveler, the governor who lost the king's stone, kneels in the dark. Put an end to his groveling.",
+        description: "The orders were signed by Darius the Groveler, governor of the southern province. He has the accursed brought to Vicus Paludis, the walled town north of the camp, to be interrogated, and nobody walks out again. Get inside, find his mansion at the heart of the town, and put an end to his groveling.",
         objectives: [
             { id: "obj_kill_darius", type: "kill_enemy", targetId: "DARIUS_THE_GROVELER", amount: 1 }
         ],

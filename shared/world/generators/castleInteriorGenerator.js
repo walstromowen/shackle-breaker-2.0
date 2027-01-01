@@ -182,6 +182,31 @@ export class KeepGenerator extends CastleInteriorBase {
     }
 }
 
+/* ===== Darius's mansion in Vicus Paludis ===== */
+/* The keep's hall, with no feast in it: the altar (config.altar) stands at its head, where Darius kneels with his back to the door, and the dead he had brought to him lie down the
+   length of the hall, either side of the runner. */
+for (const id of ['MYSTERIOUS_ALTAR', 'MYSTERIOUS_ALTAR_QUEST', 'MYSTERIOUS_ALTAR_AWAKENED', 'CATACOMBS_STAIRS']) FURNITURE[id] = { w: 3, h: 2 };
+export class MansionGenerator extends KeepGenerator {
+    _furnish(L, seed) {
+        const rand = makeRng(seed ^ 0x6d616e73);
+        const hall = L.room1, F = this._startFurnishing(L), a = F.area(hall), altarRow = a.r0 + 1;
+        F.place(this.config.altar || 'MYSTERIOUS_ALTAR', -1, altarRow);
+        // open floor before it, for what happens there
+        for (let r = altarRow + 1; r <= altarRow + 5; r++) for (let c = -3; c <= 3; c++) F.reserve(c, r);
+        for (let r = a.r1 - 1; r > altarRow + 1; r -= 2) F.place('RUG_LONG', -1, r);
+        for (const c of [-4, 4]) for (let r = altarRow; r <= a.r1 - 1; r += 4) F.place('STANDING_TORCH', c, r);
+        for (const s of [-1, 1]) F.place('BRAZIER_UNLIT', s * 3, a.r0);
+        for (let r = altarRow + 2; r <= a.r1 - 1; r += 3) for (const s of [-1, 1]) if (rand() < 0.8) F.place(fallen(rand), s > 0 ? 5 : -6, r);
+        for (const c of [a.c0, a.c1]) { F.place('CANDELABRA', c, a.r0); F.place('CANDELABRA', c, a.r1); }
+        this._litter(F, hall, rand, { bodies: [2, 4], bones: [5, 8], barrels: [0, 1] });
+        const wings = L.rooms.filter(r => r !== hall);
+        for (const room of wings) this._furnishWing(F, room, rand);
+        if (![...F.items.values()].includes('IRON_CHEST')) this._mustPlace(F, [...wings, hall], 'IRON_CHEST', rand);
+        this._loot(F, L, rand, wings);
+        this.furniture = F;
+    }
+}
+
 /* ===== the armory ===== */
 export class ArmoryGenerator extends CastleInteriorBase {
     _tryLayout(rand, simple = false) {

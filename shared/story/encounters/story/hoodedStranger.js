@@ -32,22 +32,23 @@
    Panzerian outpost (act 3, from the Kraken's death: WorldManager.noticeMentorasCamp); after_codey .. after_codey_3 afterwards, there.
    A visit before the step is done can be one stage; a hand-in as long as the story needs. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
    The chain, in order: shackled_stranger (and the chest piece), shackled1 (his three neighbours), shackled_return (back to the hooded man), shackled3 (two magic addicts,
-   and the orders one of them carries), shackled_knight (the Arc Knight at his gate), shackled_altar (find him beside the altar he marks), shackled8 (Darius),
+   and the orders one of them carries), shackled_knight (the Arc Knight at his gate), shackled_altar (speak to him in his camp by Vicus Paludis), shackled8 (Darius),
    shackled_sands (meet him in the sands); the journal always holds one of them, and nothing is ever collected from it
    (backend/test/mainquest.test.js) (questDefinitions.js: every step is handed in to him, turnIn: "HOODED_STRANGER", or finishes by itself,
    autoComplete: the neighbours and Darius).
    The magic addicts: killed anywhere, one of them carries orders to kill a man in a hood (items kill_orders; questDefinitions.js `find`). Shown to
    him (turnin_shackled3), he wants to leave at once, and a fist pounds on the door (knock). That hand-in rouses the King's Arc Knight at his gate
    (knight_at_gate: he only knows that someone is there, not who, nor who sent him), and until he is dead he only says so (knight_waits). He
-   fights beside the player (arcKnight.js, HOODED_STRANGER_ALLY), and after it gives shackled8, Darius, there (arcKnight.js fallen_m1 .. m4):
-   Dolos has woken, the player hears the voices now, and he marks a cave with an altar on the map and goes ahead to wait beside it
-   (stranger_to_altar; world.strangerAltarCave). An old save that killed the knight before that scene gets it here (offer_shackled8).
+   fights beside the player (arcKnight.js, HOODED_STRANGER_ALLY), and after it (fallen_m1 .. m3: Dolos has woken, the player hears the voices now)
+   takes the player away to a camp in the Marionette Forest, his home from then on in act 1 (stranger_to_altar; world/paludis.js). An old save that
+   killed the knight before that scene gets it here (offer_shackled8).
+   In the camp's tent (camp_meet .. camp_choice): the orders were signed by Darius the Groveler, whose decree he reads out; Darius sits in the mansion at
+   the heart of Vicus Paludis, the walled town north of the camp, and the player chooses to storm its gate (story/encounters/story/paludis.js) or to sneak in.
    His stone (shackled7, dug up from one of three marked graves) is no longer a step of the story: only a save that was already on that search
-   finishes it (waiting_shackled7, turnin_shackled7, then the same knock), and only one that dug it up is asked for it at the altar. Everyone else
-   is given Darius there with no word of a stone (altar_plan).
-   At the altar he asks for the stone (waiting_shackled8 .. _3): a distraction, to get away. Given to him (stone_to_stranger), Darius never feels
+   finishes it (waiting_shackled7, turnin_shackled7, then the same knock), and only one that dug it up can show it to him in the camp (camp_go).
+   He asks for the stone (waiting_shackled8_2, _3): a distraction, to get away. Given to him (stone_to_stranger), Darius never feels
    its light and fights as he is; kept, Darius fights with it in him (story/encounters/story/mysteriousAltar.js STONE_BUFFS). Once given he only
-   sends you on (stone_given: "Meet me in the sands"), and once Darius is dead he is gone from the altar and leaves no word anywhere. Darius's
+   sends you on (stone_given: "Meet me in the sands"), and once Darius is dead he is gone from the camp and leaves no word anywhere. Darius's
    step finishes with the scene after the fight (actTwo.js, the end of act 1), which gives the next at once, shackled_sands: he is next met in the
    first crafting tent of a desert fort entered (interiorFactory.js workshopResident), where that step is handed in (turnin_shackled8), straight on
    into the search for Codey (desert_meet_2 ..).
@@ -71,12 +72,12 @@ import { QuestDefinitions } from '../../questDefinitions.js';
 import { movedNorth, heroesOutcome, campSettled, has as hasMilestone } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
 import { poseImage } from '../../encounterPoses.js';
-import { TO_THE_ALTAR, GO_TO_THE_ALTAR } from './arcKnight.js';
+import { MUST_MOVE, TO_THE_CAMP } from './arcKnight.js';
 import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 import { ARMOR_MATERIALS } from '../../../items/craftingRecipeDefinitions.js';
 
 const CHAIN = ['shackled_stranger', 'shackled1', 'shackled_return', 'shackled3', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
-const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between the orders and Darius: the knight at his gate, and finding him at the altar
+const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between the orders and Darius: the knight at his gate, and finding him in his camp
 const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
 const DESERT = ['stranger_fort', 'codey_cape', 'codey1', 'codey3'];   // act 2: the fort he waits in cleared, then the search for Codey
 const IMG = poseImage('stranger', 'stand');
@@ -106,14 +107,14 @@ function opening() {
         if (id === 'shackled_return') { if (active(id)) return 'turnin_shackled_return'; continue; }
         // the knight at the gate: until he is dead, only "he is still out there" (which gives the step to an old save that never had it)
         if (id === 'shackled_knight') { if (hasMilestone('arc_knight_slain')) continue; return 'knight_waits'; }
-        // found beside the altar he marked (he is only ever there while you look for him): the step handed in, and Darius given
-        if (id === 'shackled_altar' && active(id)) return hasMilestone('stranger_stone_dug') ? 'meet_altar' : 'altar_plan';
+        // in his camp by Vicus Paludis (he is only ever there after the knight): what the orders meant, and, until it is settled, how to get in
+        // (a save on Darius from before there was a camp is taken there first)
+        if ((id === 'shackled_altar' || id === 'shackled8') && active(id)) return !hasMilestone('stranger_to_altar') ? 'offer_shackled8' : hasMilestone('stone_to_stranger') ? 'stone_given' : hasMilestone('paludis_storm') || hasMilestone('paludis_sneak') ? (id === 'shackled8' ? 'camp_go' : 'camp_choice') : 'camp_meet';
         // Darius dead: met in the sands, where the step is handed in (a save that handed Darius in before this step existed goes straight past it)
         if (id === 'shackled_sands') { if (active(id)) return 'turnin_shackled8'; continue; }
         if (active(id) && QuestModel.checkCompletion(gameState, id) && QuestDefinitions[id].turnIn) return `turnin_${id}`;
-        if (active(id) && id === 'shackled8') return hasMilestone('stone_to_stranger') ? 'stone_given' : hasMilestone('stranger_stone_dug') ? 'waiting_shackled8' : 'altar_plan';
         if (active(id)) return `waiting_${id}`;
-        // the way to the altar, and Darius, only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js);
+        // the way to the camp, and Darius, only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js);
         // an old save that killed him before the scene after the fight existed is given the way here (offer_shackled8 .. give_shackled8)
         if (id === 'shackled_altar') return 'offer_shackled8';
         return `offer_${id}`;
@@ -148,12 +149,16 @@ function opening() {
     return 'after_codey';
 }
 
-/* found beside the altar: the knight's step (if a party member never had it handed in) and the search for him handed in; the second gives Darius
-   (shackled_altar's rewards start shackled8) */
-const FOUND_AT_ALTAR = [
+/* How the player means to get into Vicus Paludis: the world's flag for it; the knight's step (if a party member never had it handed in) and the search for the hooded man
+   handed in, the second of which gives Darius (shackled_altar's rewards start shackled8) */
+const chosen = (flag) => [{ weight: 100, results: [
+    { type: "GRANT_MILESTONE", payload: { id: flag } },
     { type: "COMPLETE_QUEST", payload: { questId: "shackled_knight", force: true } },
-    { type: "COMPLETE_QUEST", payload: { questId: "shackled_altar", force: true } }
-];
+    { type: "COMPLETE_QUEST", payload: { questId: "shackled_altar", force: true } },
+    { type: "ADVANCE_STAGE", payload: { stageId: "camp_go" } }
+] }];
+/* what the seal is on, in the governor's own words */
+export const DECREE = "[in Darius the Groveler's voice] \"I, Darius, the King's advisor and governor of the southern Alterian province, hereby decree that all accursed found to have escaped the line are to be brought to Vicus Paludis, where I will interrogate them personally. All other accursed are to be brought to their designated locations, by order of the King.\"";
 
 /* the tracks (desert_meet_4, desert_who): the player's word starts the search */
 const LOOK_FOR_HIM = { text: "\"I'll look for him.\"", outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "codey_cape" } }, { type: "END_ENCOUNTER", payload: null }] }] };
@@ -380,25 +385,30 @@ export const hoodedStranger = {
         // ---- shackled8: Darius, once you have killed the King's knight at his gate ----
         knight_waits: stage("\"He is still out there. The gate is the only way out.\"", [{ text: "Leave.", outcomes: [{ weight: 100, results: [
             { type: "START_QUEST", payload: { questId: "shackled_knight" } }, { type: "END_ENCOUNTER", payload: null }] }] }]),
-        // the old saves' way to Darius (the knight killed before the scene after his fight existed: arcKnight.js fallen_m1 .. m4 gives it there)
+        // the old saves' way to the camp (the knight killed before the scene after his fight existed: arcKnight.js fallen_m3 takes the player there)
         ...offer('shackled8'),
-        give_shackled8: stage(TO_THE_ALTAR, [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [...GO_TO_THE_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }], { play: [[0, "stranger", "mark", "..."]] }),
-        // found at the altar (shackled_altar handed in, which gives shackled8, Darius), and every later visit there
-        altar_plan: stage("\"I did not want to come here, but we need a distraction if we are to escape.\"", [
-            { text: "Continue.", outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "ADVANCE_STAGE", payload: { stageId: "altar_plan_2" } }] }] }
-        ], { play: [[0, "stranger", "sfx", "unsheathSwordSfx", 0.35], [0, "stranger", "look", "hero"], [0.4, "hero", "walk", "stranger"]] }),
-        altar_plan_2: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [leave("Leave.")], { play: [[0, "stranger", "look", "away"], [1, "stranger", "look", "hero"]] }),
-        // a save that dug up his stone: he asks for it, here and on every later visit
-        meet_altar: stage("\"Do you have the stone?\"", [
-            { text: "Continue.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
-            { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [...FOUND_AT_ALTAR, { type: "END_ENCOUNTER", payload: null }] }] }
-        ], { play: [[0, "stranger", "sfx", "unsheathSwordSfx", 0.35], [0, "stranger", "look", "hero"], [0.4, "hero", "walk", "stranger"]] }),
-        // at the altar (he went ahead: interiorFactory.js strangerAtAltar): the stone, and his plan for it. Kept, Darius feels its light and
-        // fights with it in him; given, he never feels it and only turns on you (mysteriousAltar.js STONE_BUFFS, darius_turns)
-        waiting_shackled8: stage("\"Do you have the stone?\"", [
-            { text: "Continue.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "waiting_shackled8_2" } }] }] },
-            { text: "\"Not with me.\"", conditions: [{ type: "lacks_item", itemId: "grave_meteorite", qty: 1 }], outcomes: [{ weight: 100, results: [{ type: "END_ENCOUNTER", payload: null }] }] }
-        ], { play: [[0, "stranger", "sfx", "unsheathSwordSfx", 0.35], [0, "stranger", "look", "hero"], [0.4, "hero", "walk", "stranger"]] }),
+        give_shackled8: stage(MUST_MOVE, [{ text: "Go with him.", outcomes: [{ weight: 100, results: TO_THE_CAMP }] }], { play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
+        // in the tent of his camp, by Vicus Paludis (world/paludis.js): what the orders meant, and the one who signed them. The player chooses how to go in, once and for all
+        // (paludis_storm, paludis_sneak: the town stands accordingly), which hands in the search for him and gives Darius (shackled_altar's rewards start shackled8)
+        camp_meet: stage("\"You made it. Good, we have much to discuss.\"", next("camp_orders"), { play: [[0, "stranger", "look", "hero"], [0.3, "hero", "walk", "stranger"]] }),
+        camp_orders: stage("\"The orders you gave me called for the execution of anyone found escaping the prison convoys.\"", next("camp_seal")),
+        camp_seal: stage("\"Normally I would pay no notice, except that the seal of approval was signed by Darius the Groveler himself.\"", next("camp_listen")),
+        camp_listen: stage("\"Listen to this.\"", next("camp_decree"), { play: [[0.2, "stranger", "mark", "..."]] }),
+        // (one stage, as long as it is: he reads it out as it stands)
+        camp_decree: stage(DECREE, next("camp_why")),
+        camp_why: stage("\"Which brings us to why we are here, at Vicus Paludis.\"", next("camp_city"), { play: [[0, "stranger", "look", "hero"]] }),
+        camp_city: stage("\"What once was a thriving settlement is now the center of an ongoing massacre, and at the heart of such a vile place is where our target resides.\"", next("camp_choice")),
+        camp_choice: stage("\"Getting inside will not be easy, but I will let you choose how to proceed.\"", [
+            { text: "Storm the gate.", outcomes: chosen("paludis_storm") },
+            { text: "Sneak in.", outcomes: chosen("paludis_sneak") }
+        ]),
+        // (and every later visit, until Darius is dead) a save that dug up his stone is asked for it
+        camp_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [
+            { text: "Show him the stone.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: toStage("waiting_shackled8_2") },
+            leave("Leave.")
+        ], { play: [[0, "stranger", "look", "away"], [1, "stranger", "look", "hero"]] }),
+        // the stone: his plan for it. Kept, Darius feels its light and fights with it in him; given, he never feels it and only turns on you (mysteriousAltar.js STONE_BUFFS,
+        // darius_turns)
         waiting_shackled8_2: stage("\"Good, do not take it out. I did not want to come here, but we need a distraction if we are to escape.\"", next("waiting_shackled8_3")),
         waiting_shackled8_3: stage("\"Give me the stone, and put an end to Darius's groveling.\"", [
             { text: "Give him the stone.", outcomes: [{ weight: 100, results: [
@@ -412,7 +422,7 @@ export const hoodedStranger = {
         // behind (no note in his workshop: the player may well wonder whether he was tricked), and is next met in a desert fort's crafting
         // tent (interiorFactory.js workshopResident), where Darius is handed in to him (turnin_shackled8)
         stone_given: stage("\"Go, put an end to it. Meet me in the sands.\"", [leave("Leave.")]),
-        // met in the desert, the first time he is met there (he went on ahead after the altar): "Meet Me in the Sands" handed in (and Darius, for a
+        // met in the desert, the first time he is met there (he went on ahead from the camp): "Meet Me in the Sands" handed in (and Darius, for a
         // save from before that step finished by itself), then on into the search for Codey
         turnin_shackled8: stage("\"So the Groveler is dead, then?\"", [{
             text: "Continue.",

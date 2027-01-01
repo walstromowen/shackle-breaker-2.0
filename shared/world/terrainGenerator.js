@@ -10,6 +10,7 @@ import { RouteNetwork } from './routeNetwork.js';
 import { LandPlan } from './landPlan.js';
 import { Ocean } from './ocean.js';
 import { WORLD_MAP, WorldMap } from './worldMap.js';
+import { paludisPlan, inPaludis } from './paludis.js';
 const STAIR_ROOM = { least: 3, enough: 4, good: 7, apart: 12, twins: 16 };   // open cells before a stair at both ends (_stairRoom): never fewer than `least`; fewer than `enough` only with no other way up so high within `apart` cells; `good` is as many as it would like
 const POOL_LIGHT = { hasLight: true, radius: 6, color: '176, 206, 80', tint: 0.6, maxAlpha: 0.6, glow: 0.02, flickerSpeed: 0.02, flickerAmp: 0.6 };
 
@@ -176,7 +177,7 @@ export class TerrainGenerator {
         if (b.id === 'CRATERS' && this._poolAt(col, row)) return biomeFactory.getBiome('CRATER_POOL');
         if (b.id === 'OCEAN') return this.ocean.river(col, row) ? this._riverIn(col, row) : b;
         if ((b.id !== 'PLAINS' || this._belt(col, row)) && this.glass.has(col, row)) return biomeFactory.getBiome('SEA_OF_GLASS');
-        if (b.id === 'MARIONETTE_FOREST' && this.land && this.land.bogAt(col, row)) return biomeFactory.getBiome('MARIONETTE_BOG');
+        if (b.id === 'MARIONETTE_FOREST' && this.land && this.land.bogAt(col, row) && !inPaludis(col, row)) return biomeFactory.getBiome('MARIONETTE_BOG');
         if (b.id === 'NAMUH_WASTES' && this.land && this.land.ravineAt(col, row)) return biomeFactory.getBiome('NAMUH_RAVINE');
         return b;
     }
@@ -534,10 +535,17 @@ export class TerrainGenerator {
     _getRawElevationLevel(col, row) {
         const key = this._s(col, row);
         { const cl = this.castles.levelAt(col, row); if (cl >= 0) return cl; }   // (a castle's or a Panzerian outpost's cells are its plan's, whatever was written there)
-        if (gameState.world.terrainOverrides[key] !== undefined) {
-            return gameState.world.terrainOverrides[key];
-        }
+        const built = this.builtLevel(col, row, key);
+        if (built !== undefined) return built;
         return this._seedLevel(col, row, key);
+    }
+    /* The level a cell was built to: written there (a village's or a fort's ground, world.terrainOverrides), or part of Vicus Paludis (paludis.js); undefined where
+       the land is as it was */
+    builtLevel(col, row, key = this._s(col, row)) {
+        const made = gameState.world.terrainOverrides[key];
+        if (made !== undefined) return made;
+        const town = paludisPlan();
+        return town ? town.levelAt(col, row) : undefined;
     }
     /* The level the seed alone gives the cell, whatever has been built or changed there (before the slope limit) */
     naturalLevelAt(col, row) {
@@ -704,7 +712,7 @@ export class TerrainGenerator {
     }
     /* the frozen lake that has the cell under its ice, or null (what has been written there since, or a castle's plan, is not its water) */
     _frozenAt(col, row) {
-        return gameState.world.terrainOverrides[this._s(col, row)] === undefined && this.castles.levelAt(col, row) < 0 ? this.frozen.lakeAt(col, row) : null;
+        return this.builtLevel(col, row) === undefined && this.castles.levelAt(col, row) < 0 ? this.frozen.lakeAt(col, row) : null;
     }
     /* Ice underfoot (WorldManager.isIce): a frozen lake */
     /* a bluff over water (LandPlan): its last cell of land. (Not where something was built since.) */
@@ -714,7 +722,7 @@ export class TerrainGenerator {
     nearSheer(col, row) {
         return !!this.land && !!this.map && row > this.map.centre.y + 700 && [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5], [4, 4], [-4, 4], [4, -4], [-4, -4]].some(([x, y]) => this.glass.has(col + x, row + y));
     }
-    bluffAt(col, row) { return !!this.land && this.land.bluffAt(col, row) && gameState.world.terrainOverrides[this._s(col, row)] === undefined; }
+    bluffAt(col, row) { return !!this.land && this.land.bluffAt(col, row) && this.builtLevel(col, row) === undefined; }
     isIce(col, row) {
         return this.getTileAt(col, row) === this.TILES.LAYER_1 && this._getLevel(col, row) === 0 && !!this._frozenAt(col, row);
     }
@@ -722,14 +730,14 @@ export class TerrainGenerator {
         const key = this._s(col, row);
         let level = this._levelCache.get(key);
         if (level === undefined && this.land) {   // (drawn cell by cell already: nothing to step down or tidy)
-            const built = gameState.world.terrainOverrides[key], cl = this.castles.levelAt(col, row);
+            const built = this.builtLevel(col, row, key), cl = this.castles.levelAt(col, row);
             level = cl >= 0 || built === undefined ? this.naturalLevelAt(col, row) : built;
             this._levelCache.set(key, level);
         }
         if (level === undefined) {
             level = this._smoothLevel(col, row, 4);
             // (what has been built stays as it was built)
-            if (level >= 3 && this.tallTerrain && gameState.world.terrainOverrides[key] === undefined && this.castles.levelAt(col, row) < 0 && this.bluffs.raised(col, row, level)) level++;
+            if (level >= 3 && this.tallTerrain && this.builtLevel(col, row, key) === undefined && this.castles.levelAt(col, row) < 0 && this.bluffs.raised(col, row, level)) level++;
             this._levelCache.set(key, level);
         }
         return level;

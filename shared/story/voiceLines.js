@@ -14,7 +14,7 @@
 // None of the marks are shown: the screen gets shownText(text).
 // Quoted runs with no letters ("......") are silence.
 
-const HIS = [[/_n\d$/, 'NIKOLI'], [/^forge_2$/, 'MADMAN'], [/./, 'STRANGER']];
+const HIS = [[/_n\d$/, 'NIKOLI'], [/^camp_decree$/, 'DARIUS'], [/^forge_2$/, 'MADMAN'], [/./, 'STRANGER']];
 const THREE = [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI'], [/_j\d$/, 'JAEGER']];
 const HALLS_STORY = Object.fromEntries(['jaeger_bridge', 'jaeger_bridge_won', 'outpost_return', 'nikoli_halls', 'jaeger_halls', 'great_forge', 'great_forge_won',
     'halls_cistern', 'halls_cistern_won', 'maulwurf', 'dig_kennels', 'dig_engines', 'dig_deep', 'maulwurf_tunnel'].map((id) => [id, THREE]));
@@ -53,6 +53,8 @@ export const VOICED = {
     madman_spots_you: [[/./, 'MADMAN']],            // one who sees you coming
     hanging_shroud: [],                             // the hanged of the Marionette Forest: the narrator only
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
+    watchman_patrol: [], watchman_spots_you: [],    // the watch of Vicus Paludis, and the storming of it: the narrator only
+    paludis_gate: [], paludis_gate_2: [], paludis_gate_won: [], paludis_square: [], paludis_square_won: [], paludis_steps: [], paludis_steps_won: [],
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only
     patrol_down: [],             // a hunted patrol beaten (story/hunts.js): the narrator

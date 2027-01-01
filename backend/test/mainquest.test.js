@@ -53,15 +53,16 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.equal(S.initialStage(), 'knight_waits');
     // the fight won: the scene after it
     run(K, 'fallen_2');
-    run(K, 'fallen_m4');
+    run(K, 'fallen_m3');
     assert.ok(gameState.quests.completed.includes('shackled_knight'));
     assert.ok(gameState.quests.active.shackled_altar, 'after the knight: find the hooded man');
     assert.ok(!gameState.quests.active.shackled8, 'not straight on to Darius');
     onMain('after the knight');
-    assert.equal(S.initialStage(), 'altar_plan', 'found beside the altar');
-    run(S, 'altar_plan');
+    assert.equal(S.initialStage(), 'camp_meet', 'found in his camp');
+    run(S, 'camp_choice');
+    assert.equal(S.initialStage(), 'camp_go');
     assert.ok(gameState.quests.completed.includes('shackled_altar'));
-    assert.ok(gameState.quests.active.shackled8, 'found: he gives Darius');
+    assert.ok(gameState.quests.active.shackled8, 'the way in chosen: he gives Darius');
     onMain('Darius');
     finish('shackled8');
     // the scene after the fight (A Dark Truth): act 2, Darius handed in and the next step given at once
@@ -123,12 +124,14 @@ test('the knight\'s and the altar\'s steps are skipped by a save already on Dari
     gameState.quests = { active: {}, completed: ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7'], trackedIds: [] };
     QuestModel.startQuest(gameState, 'shackled8');
     milestones(['arc_knight_slain', 'stranger_to_altar']);
-    assert.equal(S.initialStage(), 'altar_plan', 'already on Darius: straight past them');
-    milestones(['arc_knight_slain', 'stranger_to_altar', 'stranger_stone_dug']);
-    assert.equal(S.initialStage(), 'waiting_shackled8', 'the stone dug up, in a save from when that was a step: he asks for it');
+    assert.equal(S.initialStage(), 'camp_meet', 'already on Darius: how to get to him');
+    milestones(['arc_knight_slain', 'stranger_to_altar', 'paludis_sneak']);
+    assert.equal(S.initialStage(), 'camp_go', 'the way in chosen: only the reminder');
+    milestones(['arc_knight_slain']);
+    assert.equal(S.initialStage(), 'offer_shackled8', 'on Darius from before there was a camp: taken there first');
     milestones(['arc_knight_slain']);
     gameState.quests = { active: {}, completed: ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7'], trackedIds: [] };
-    assert.equal(S.initialStage(), 'offer_shackled8', 'the knight killed before the scene after the fight existed: he gives the way to the altar');
+    assert.equal(S.initialStage(), 'offer_shackled8', 'the knight killed before the scene after the fight existed: he takes the player to his camp');
     run(S, 'give_shackled8');
     assert.ok(gameState.quests.active.shackled_altar && !gameState.quests.active.shackled8);
 });

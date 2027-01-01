@@ -4,7 +4,8 @@ import { HouseGenerator } from './generators/houseGenerator.js';
 import { CaveGenerator } from './generators/caveGenerator.js';
 import { CraftingHouseGenerator } from './generators/craftingHouseGenerator.js';
 import { CatacombGenerator } from './generators/catacombGenerator.js';
-import { KeepGenerator, ArmoryGenerator } from './generators/castleInteriorGenerator.js';
+import { paludisPlan } from './paludis.js';
+import { KeepGenerator, ArmoryGenerator, MansionGenerator } from './generators/castleInteriorGenerator.js';
 import { SandCastleGenerator } from './generators/sandCastleGenerator.js';
 import { TentGenerator } from './generators/tentGenerator.js';
 import { HallsGenerator } from './generators/hallsGenerator.js';
@@ -12,7 +13,7 @@ import { gameState } from '../core/gameState.js';
 import { ActSystem } from '../story/actSystem.js';
 import { movedNorth, snowHouseResidents, catacombResidents } from '../story/heroes.js';
 
-const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
+const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
 
 /* The places in a world that a story character takes as theirs the first time the player comes upon one (saved with the world; in multiplayer
    the host's world decides, see multiplayerSession):
@@ -30,12 +31,14 @@ const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerat
                            the shopkeeper's (WorldManager.noticeNeighbors); who is in them: neighborsIn
      weepingWoman          the madwoman near where the game begins, picked as the player first stands on the map with her quest ("col,row", WorldManager.noticeWeepingWoman)
      strangerGrave         the old gravestone the Stranger buried his stone under, picked once his quest is given ("col,row", WorldManager.noticeStrangerGrave)
-     strangerAltarCave     the cave with an altar the Stranger marks on the map after the Arc Knight and waits outside, at its mouth, until Darius is
-                           handed in: the nearest plains cave whose altar fits (an interior id: its mouth's anchor cell "col_row", WorldManager.noticeStrangerAltar)
+     strangerAltarCave     (old saves only) the plains cave whose altar Darius used to kneel at: an interior id, its mouth's anchor cell "col_row". Once he is dead
+                           there, its way down to the catacombs is kept
+     paludis               the middle of Vicus Paludis, the walled town in the Marionette Forest, and with it the hooded man's camp and the governor's mansion
+                           ("col,row", WorldManager.claimPaludis; world/paludis.js): founded after the Arc Knight
      kagerouBones          Kagerou's seat: the cell before the first great skeleton of the desert the player comes near ("col,row", WorldManager.noticeKagerouBones)
      codeyCave             the sand cave Codey's tracks lead to from the desert fort's gate, where a strip of his cape lies ("Tracks in the Sand": the
                            nearest desert cave mouth to the gate that can be walked to; an interior id, its mouth's anchor "col_row", WorldManager.noticeCodeyTracks) */
-export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman'];
+export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'paludis', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman'];
 
 /* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
 export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW']);
@@ -76,7 +79,8 @@ export class InteriorFactory {
     }
 
     /** Who stands in the workshop `interiorId` (an NPC map object id, or null), from the world's claims and this player's story:
-     *    act 1             the Hooded Stranger, in his workshop (the first one entered is claimed for him)
+     *    act 1             the Hooded Stranger, in his workshop (the first one entered is claimed for him); after the Arc Knight, in the tent of his camp
+     *                      by Vicus Paludis
      *    act 2             he has gone to the first crafting tent of a desert fort entered in act 2 (`type` TENT_WORKSHOP; `biomeId` is the
      *                      biome its door stands in); his old workshop holds Nikoli if the player told Nikoli where to look, and otherwise
      *                      nothing at all (he left no word: did he trick you?), until he has gone north in act 3. Never both in one place.
@@ -85,9 +89,11 @@ export class InteriorFactory {
         const w = gameState.world;
         if (!w || !interiorId) return null;
         if (!hasMilestone('darius_slain')) {
+            // after the Arc Knight (stranger_to_altar) he has left the workshop for his tent in the Marionette Forest, by Vicus Paludis (world/paludis.js)
+            const town = paludisPlan(), camp = town && town.tentDoor.join('_');
+            if (camp === interiorId) return hasMilestone('stranger_to_altar') ? 'HOODED_STRANGER_NPC' : null;
             InteriorFactory.claimStrangerHome(interiorId);
-            // gone ahead to the altar he marked on the map after the Arc Knight (strangerAtAltar): the workshop stands empty meanwhile
-            return w.strangerHome === interiorId && !InteriorFactory.strangerAtAltar() ? 'HOODED_STRANGER_NPC' : null;
+            return w.strangerHome === interiorId && !(camp && hasMilestone('stranger_to_altar')) ? 'HOODED_STRANGER_NPC' : null;
         }
         // his old workshop: Nikoli waits there once told, until he goes north to find Mentoras (act 3)
         if (w.strangerHome === interiorId) return movedNorth() || !hasMilestone('nikoli_told') ? null : 'NIKOLI_NPC';
@@ -109,14 +115,6 @@ export class InteriorFactory {
         return !inv.some((it) => it && it.defId === 'codey_cape_scrap');
     }
 
-    /** Whether the Hooded Stranger waits outside world.strangerAltarCave (at its mouth, on the overworld: worldManager.js strangerAltarObjects): from the scene after the Arc Knight (stranger_to_altar)
-     *  until Darius is dead (he has gone on to the desert: Darius is handed in to him there) or, an older save, handed in. */
-    static strangerAtAltar() {
-        const q = gameState.quests || {};
-        return !!(gameState.world && gameState.world.strangerAltarCave) && hasMilestone('stranger_to_altar') && !hasMilestone('darius_slain')
-            && !(Array.isArray(q.completed) && q.completed.includes('shackled8'));
-    }
-
     /** The neighbours who are in the house `interiorId` now (map object ids): while the visit to them is on (shackled1), until each has been dealt with. */
     static neighborsIn(interiorId) {
         const w = gameState.world, q = gameState.quests;
@@ -133,13 +131,6 @@ export class InteriorFactory {
     static withAltar(config, as = 'MYSTERIOUS_ALTAR') {
         const alt = (config.depthAlternatives || []).find(a => (a.objects || []).some(o => o.id === 'MYSTERIOUS_ALTAR'));
         return alt ? { ...config, depthAlternatives: [{ chance: 1, objects: alt.objects.map(o => (o.id === 'MYSTERIOUS_ALTAR' ? { ...o, id: as } : o)) }] } : config;
-    }
-
-    /** Whether the plains cave `interiorId` (made from `seed`) has room for its altar: then it can be the Stranger's altar cave. */
-    static altarFits(seed, interiorId) {
-        const config = InteriorFactory.withAltar(INTERIOR_DEFINITIONS.CAVE);
-        const gen = new CaveGenerator(seed, 'CAVE', config, interiorId);
-        return !!(gen.depthSpot && gen.objects && [...gen.objects.values()].includes('MYSTERIOUS_ALTAR'));
     }
 
     static create(seed, interiorType, interiorId) {
@@ -176,9 +167,11 @@ export class InteriorFactory {
             if (who.length) config = { ...config, storyNpc: who };
         }
 
-        // the cave he marked on the map after the Arc Knight: its altar always there (he waits outside, at its mouth: strangerAtAltar)
-        if (type === 'CAVE' && interiorId && gameState.world && gameState.world.strangerAltarCave === interiorId)
-            config = InteriorFactory.withAltar(config, InteriorFactory.altarQuest() ? 'MYSTERIOUS_ALTAR_QUEST' : hasMilestone('darius_slain') ? 'CATACOMBS_STAIRS' : 'MYSTERIOUS_ALTAR');
+        // an old save, Darius dead at the altar of a cave: the way down it opened stays (the catacombs)
+        if (type === 'CAVE' && interiorId && gameState.world && gameState.world.strangerAltarCave === interiorId && hasMilestone('darius_slain'))
+            config = InteriorFactory.withAltar(config, 'CATACOMBS_STAIRS');
+        // the governor's mansion in Vicus Paludis: the altar at the head of its hall, the one thing to do there while the quest for Darius is on
+        if (type === 'MANSION_INTERIOR') config = { ...config, altar: InteriorFactory.altarQuest() ? 'MYSTERIOUS_ALTAR_QUEST' : hasMilestone('darius_slain') ? 'CATACOMBS_STAIRS' : 'MYSTERIOUS_ALTAR' };
 
         // the sand cave the tracks from the desert fort lead to ("Tracks in the Sand": WorldManager.noticeCodeyTracks): a strip of Codey's cape
         // lies in it while the player is looking for him and has not picked it up
@@ -186,7 +179,7 @@ export class InteriorFactory {
             config = { ...config, storyItem: 'CODEY_CAPE_SCRAP' };
 
         const Generator = GENERATORS[config.generatorType];
-        if (!Generator) throw new Error(`[InteriorFactory] ${type} has unknown generatorType "${config.generatorType}" (use HOUSE, CRAFTING_HOUSE, CAVE, CATACOMBS, KEEP, ARMORY or SAND_CASTLE)`);
+        if (!Generator) throw new Error(`[InteriorFactory] ${type} has unknown generatorType "${config.generatorType}" (use HOUSE, CRAFTING_HOUSE, CAVE, CATACOMBS, KEEP, MANSION, ARMORY or SAND_CASTLE)`);
         return new Generator(seed, type, config, interiorId);
     }
 }

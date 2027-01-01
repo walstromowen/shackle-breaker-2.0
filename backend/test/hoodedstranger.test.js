@@ -80,7 +80,7 @@ test('what he opens with follows the quests: first meeting, a reminder, a hand-i
     for (const k of ['waiting_shackled1', 'turnin_shackled_return', 'lore_shackled1', 'give_shackled1']) assert.ok(E.stages[k], k);   // (the neighbours, and back)
     for (const id of STRANGER_CHAIN.slice(1).filter(x => !BRIDGES.includes(x) && !['shackled_sands', 'shackled1', 'shackled_return'].includes(x))) {
         // (Darius is handed in in the desert and goes straight on into the search for Codey: no lore of its own)
-        const kinds = ['waiting', ...(Q[id].turnIn ? ['turnin', ...(id === 'shackled8' ? [] : ['lore'])] : []), 'give'];
+        const kinds = [...(id === 'shackled8' ? [] /* (camp_go) */ : ['waiting']), ...(Q[id].turnIn ? ['turnin', ...(id === 'shackled8' ? [] : ['lore'])] : []), 'give'];
         for (const k of kinds) assert.ok(E.stages[`${k}_${id}`], `${k}_${id}`);
     }
 });
@@ -252,7 +252,7 @@ test('every hand-in tells a new piece of the story before the next step', () => 
         assert.ok(after.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === id));
         assert.ok(after.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === loreOf(id)), `${id}: his lore comes next`);
     }
-    for (const s of Object.values(E.stages)) assert.ok(s.text.length <= 230, `fits the box: ${s.text.slice(0, 40)}...`);
+    for (const s of Object.values(E.stages)) assert.ok(s.text.length <= 230 || s === E.stages.camp_decree /* (a decree, read out) */, `fits the box: ${s.text.slice(0, 40)}...`);
 });
 
 test('he never says outright that magic is behind it', () => {

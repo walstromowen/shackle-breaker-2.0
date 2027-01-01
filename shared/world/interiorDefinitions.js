@@ -135,7 +135,7 @@ export const INTERIOR_DEFINITIONS = {
         ],
 
         // The bottom of the deepest room: the ancient skeleton, or (one cave in five) the iron chest between its torches. The mysterious altar
-        // is never rolled (chance 0): there is one in the world, the quest's, in the cave the Stranger marks (InteriorFactory.withAltar).
+        // is never rolled (chance 0): there is one in the world, the quest's, in the governor's mansion (MANSION_INTERIOR). The catacombs of an old save are under one (InteriorFactory.withAltar).
         depthObjects: CHEST_AND_TORCHES,
         depthAlternatives: [{ chance: 0, objects: ALTAR }, SKELETON_MOSTLY]
     },
@@ -219,6 +219,15 @@ export const INTERIOR_DEFINITIONS = {
        (forge and anvil) and a storeroom. Out through the iron door (CASTLE_EXIT_DOOR); chests roll the castle's loot (biome CASTLE_INTERIOR: 'castle'). */
     KEEP_INTERIOR: {
         generatorType: 'KEEP',
+        biome: 'CASTLE_INTERIOR',
+        floorTile: 'LAYER_1',
+        wallTile: 'LAYER_3',
+        exitObject: 'CASTLE_EXIT_DOOR',
+        lootObject: 'WOODEN_CHEST'
+    },
+    /* Darius's mansion in Vicus Paludis (world/paludis.js): a hall as the keep's, with the altar where a lord's chair would stand (config.altar: InteriorFactory.create) */
+    MANSION_INTERIOR: {
+        generatorType: 'MANSION',
         biome: 'CASTLE_INTERIOR',
         floorTile: 'LAYER_1',
         wallTile: 'LAYER_3',

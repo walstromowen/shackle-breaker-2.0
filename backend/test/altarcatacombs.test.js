@@ -24,11 +24,15 @@ test('the altar is only there for the quest: nothing to roll for, nothing to sea
     for (const d of on) assert.ok(JSON.stringify(d.outcomes).includes('darius_rises'), d.text);
     const keep = { m: gameState.milestones, w: gameState.world };
     try {
+        // it stands at the head of the hall of the governor's mansion (world/paludis.js)
         for (const [milestones, id] of [[[], 'MYSTERIOUS_ALTAR'], [['stranger_to_altar'], 'MYSTERIOUS_ALTAR_QUEST'], [['stranger_to_altar', 'darius_slain'], 'CATACOMBS_STAIRS']]) {
-            gameState.milestones = milestones; gameState.world = { ...keep.w, strangerAltarCave: 'here', changes: Object.fromEntries(milestones.map(m => [`story:${m}`, true])) };
-            const cave = InteriorFactory.create(31 * 7919, 'CAVE', 'here'), { c, r } = cave.depthSpot;
-            assert.equal(cave.getObjectIdAt(c - 1, r + 1), id, String(milestones));
+            gameState.milestones = milestones; gameState.world = { ...keep.w, changes: Object.fromEntries(milestones.map(m => [`story:${m}`, true])) };
+            const hall = InteriorFactory.create(31 * 7919, 'MANSION_INTERIOR', '1_1'), a = hall.layoutState.room1;
+            assert.equal(hall.getObjectIdAt(-1, a.minR + 3), id, String(milestones));
         }
+        // and an old save that beat him at the altar of a cave keeps its way down
+        gameState.world.strangerAltarCave = 'here';
+        assert.ok([...InteriorFactory.create(31 * 7919, 'CAVE', 'here').objects.values()].includes('CATACOMBS_STAIRS'));
     } finally { gameState.milestones = keep.m; gameState.world = keep.w; }
 });
 

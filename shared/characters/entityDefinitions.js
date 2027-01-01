@@ -450,7 +450,7 @@ export const ENTITY_DEFINITIONS = {
         ...HUMANOID_TEMPLATE,
         name: "Watchman",
         level: 1,
-        spriteOverworld: "legionarySprite",
+        spriteOverworld: "watchmanSprite",   // on his round in Vicus Paludis (WATCHMAN_PATROL; tools/art/watchman.py)
         spritePortrait: "watchmanPortrait",
         crySound: "watchmanCry",
         deathSound: "watchmanCry",

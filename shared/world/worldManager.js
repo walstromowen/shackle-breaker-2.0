@@ -26,6 +26,8 @@ import { QuestModel } from '../story/questModel.js';
 import { CASTLE_SITES } from './castleSites.js';
 import { OUTPOST_SITES } from './outpostSites.js';
 import { namuhLanding } from './namuhSites.js';
+import { LAND } from './landPlan.js';
+import { PALUDIS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis } from './paludis.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
 
@@ -138,19 +140,6 @@ function mentorasCampObjects(out) {
 
 /* The hatch into the Panzerian halls (act III, world.outpostHatch: its anchor, "col,row"; WorldManager.noticeCampOutpost): in the yard of the outpost
    by Mentoras's camp, from the council on (stepped onto: halls_hatch, which keeps it shut until the outpost is taken). */
-/* "Meet Me in the Dark" (quest shackled_altar, then Darius): the hooded man waits outside the cave he marked (world.strangerAltarCave, its mouth's
-   anchor "col_row"), just in front of its mouth and to the right of the doorway, until Darius is dead (InteriorFactory.strangerAtAltar); then
-   he has gone on to the desert. */
-export const strangerAtCaveCell = (anchor) => {
-    const [c, r] = String(anchor || '').split(/[_,]/).map(Number);
-    return Number.isFinite(c) && Number.isFinite(r) ? [c + 2, r + 1] : null;
-};
-function strangerAltarObjects(out) {
-    if (!InteriorFactory.strangerAtAltar()) return;
-    const at = strangerAtCaveCell(gameState.world.strangerAltarCave);
-    if (at) out.set(`${at[0]},${at[1]}`, 'HOODED_STRANGER_NPC');
-}
-
 function hallsHatchObjects(out) {
     const at = gameState.world.outpostHatch;
     if (!at || !storyHas('council_held')) return;
@@ -218,6 +207,7 @@ export class WorldManager {
         } else {
             console.log(`%c[WorldManager] Seed: ${this.seed} (Chunked Mode)`, 'color: #00ff00; font-weight: bold;');
             this.terrain = new TerrainGenerator(this.seed);
+            this._paludisSeal = paludisSeal();
         }
     }
     _k(col, row) {
@@ -462,7 +452,6 @@ export class WorldManager {
         weepingWomanObjects(out);
         arcKnightObjects(out);
         strangerGraveObjects(out);
-        strangerAltarObjects(out);
         codeyTrackObjects(out, this._codeyTracks);
         mentorasCampObjects(out);
         hallsHatchObjects(out);
@@ -890,59 +879,86 @@ export class WorldManager {
         InteriorFactory.claimHome('neighborHouse1', houses[0]);
         InteriorFactory.claimHome('neighborHouse2', houses[1] || houses[0]);
     }
-    /** The cave the Hooded Stranger marks on the map after the Arc Knight (world.strangerAltarCave, the world's, picked once), where he waits
-     *  outside it for Darius (interiorFactory.js strangerAtAltar; strangerAltarObjects): the nearest cave mouth of the plains (a cave with an altar: not the ice
-     *  or desert caves) to his workshop door, within 256 cells (caves are rare), whose cave has room for its altar and whose altar has not been spent. Asked on every
-     *  return to the overworld while a player is on the way to him (shackled_altar) or has Darius (shackled8) and has been sent there; puts a gold pin on its doorway on this player's map,
-     *  and takes it off once Darius is dead. [col, row] of the doorway, or null (world.strangerAltarCave is the mouth's anchor, the interior id). */
-    noticeStrangerAltar() {
+    /** Vicus Paludis (world/paludis.js), and the hooded man's camp in the wood south of it: from the Arc Knight's death (stranger_to_altar) the world has one.
+     *  Claimed once for the world (world.paludis, its middle "col,row"), the same place whoever asks: the place of the Marionette Forest nearest the hooded
+     *  man's workshop with nothing but forest all round it, whose own paths then lead to the town; in a world without the planned land, the flattest ground
+     *  near him. Its plan, or null. */
+    claimPaludis() {
         const w = gameState.world;
-        const q = gameState.quests || {};
         if (w.isInterior) return null;
-        const parse = (s) => { const [c, r] = String(s || '').split(/[_,]/).map(Number); return Number.isFinite(c) && Number.isFinite(r) ? [c, r] : null; };
-        const LABEL = 'Meet him here';
-        if (!(q.active && (q.active.shackled8 || q.active.shackled_altar)) || !storyHas('stranger_to_altar') || storyHas('darius_slain')) {
-            // not yet sent, or Darius dead (he has gone on to the sands): no pin
-            const at = parse(w.strangerAltarCave);
-            const pin = at && getMarkers().find(m => m.col === at[0] + 1 && m.row === at[1] && !m.map && m.label === LABEL);
-            if (pin) removeMarker(pin.id);
-            return null;
-        }
-        let at = parse(w.strangerAltarCave);
-        if (!at) {
-            const door = parse(w.strangerHome);
-            if (!door || this._altarSearched === w.strangerHome) return null;   // a search that found nothing is not run again on every return outside
-            this._altarSearched = w.strangerHome;
-            const R = 256, cands = [];
-            for (let r = door[1] - R; r <= door[1] + R; r++)
-                for (let c = (door[0] - R) & ~3; c <= door[0] + R; c += 4) {
-                    const d = Math.hypot(c + 1 - door[0], r - door[1]);
-                    if (d <= R) cands.push([c, r, d]);
-                }
-            cands.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
-            const changes = w.changes || {};
-            let tries = 0;
-            for (const [c, r] of cands) {
-                if (!this._isCaveMouth(c, r)) continue;
-                const biome = this.getBiomeAt(c, r);
-                if (!biome || biome.id === 'SNOWY_MOUNTAINS' || biome.id === 'DESERT' || biome.id === 'SEA_OF_GLASS') continue;   // their caves are ice and sand, with no altar
-                // (a cave is known by its mouth's anchor cell: the walk-in warp carries the object's own col / row, overworldController.js)
-                const id = `${c}_${r}`;
-                if (Object.keys(changes).some(k => k.startsWith(`INT_${id}_`) && changes[k] === 'CATACOMBS_STAIRS')) continue;   // its altar spent
-                // the cave's seed, as the warp into it makes it (engine/sceneManager.js)
-                if (!InteriorFactory.altarFits(gameState.seed + c * 73856 + r * 19349, id)) { if (++tries >= 12) break; continue; }
-                InteriorFactory.claimHome('strangerAltarCave', id);
-                break;
-            }
-            at = parse(w.strangerAltarCave);
+        if (!w.paludis) {
+            if (!storyHas('stranger_to_altar') || storyHas('darius_slain') || this._paludisSearched) return null;
+            this._paludisSearched = true;
+            const [hc, hr] = String(w.strangerHome || '').split(/[_,]/).map(Number), p = gameState.player || {};
+            const at = this._paludisSite(Number.isFinite(hc) ? hc : p.col | 0, Number.isFinite(hr) ? hr : p.row | 0);
             if (!at) return null;
+            InteriorFactory.claimHome('paludis', `${at[0]},${at[1]}`);
         }
-        // the pin on its doorway (the middle of the mouth)
-        if (!getMarkers().some(m => m.col === at[0] + 1 && m.row === at[1] && !m.map)) {
-            const m = addMarker(at[0] + 1, at[1], { color: 'gold' });
-            if (m) m.label = LABEL;
+        this._settlePaludis();
+        return paludisPlan();
+    }
+    _paludisSite(col, row) {
+        const { WALL: B, STRIP, CAMP } = PALUDIS, box = [B.x0 - STRIP - 4, B.y0 - STRIP - 4, B.x1 + STRIP + 4, CAMP.y + 10];
+        const land = this.terrain.land, changes = Object.keys(gameState.world.changes || {}).filter((key) => /^-?\d+,-?\d+$/.test(key)).map((key) => key.split(',').map(Number));
+        const untouched = (c, r) => !changes.some(([x, y]) => x >= c + box[0] && x <= c + box[2] && y >= r + box[1] && y <= r + box[3]);
+        const wood = (c, r) => this.terrain._naturalBiomeAt(c, r).id === 'MARIONETTE_FOREST'   /* (its bogs are of it) */ && !(this.terrain.ocean && this.terrain.ocean.river(c, r));
+        /* the share of its ground that is good: the forest (or, with no forest about, any level ground) */
+        const good = (c, r, ok) => { let n = 0, all = 0; for (let y = box[1]; y <= box[3]; y += 8) for (let x = box[0]; x <= box[2]; x += 8) { all++; if (ok(c + x, r + y)) n++; else if (ok === wood) return 0; } return n / all; };
+        if (land) {
+            const C = LAND.CELL, gx = Math.floor(col / C), gy = Math.floor(row / C), found = [];
+            for (let k = 0, left = -1; k <= 60 && left !== 0; k++) {
+                for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x += Math.abs(y) === k || !k ? 1 : 2 * k) {
+                    if (this.terrain._naturalBiomeAt((gx + x + 0.5) * C | 0, (gy + y + 0.5) * C | 0).id !== 'MARIONETTE_FOREST') continue;
+                    const n = land.node(gx + x, gy + y), c = Math.round(n.x), r = Math.round(n.y);
+                    if (n.kind === 'MIRE') found.push([c, r, Math.hypot(c - col, r - row)]);
+                }
+                found.sort((a, b) => a[2] - b[2]);
+                while (found.length && (found[0][2] <= k * C || left === 1)) { const [c, r] = found.shift(); if (good(c, r, wood) === 1 && untouched(c, r)) return [c, r]; }
+                if (left > 0) left--;
+            }
         }
-        return [at[0] + 1, at[1]];
+        // no such forest: level ground as near as can be, with no water in it
+        let best = null;
+        const level = (c, r) => this.terrain.naturalLevelAt(c, r) === 2 && !/OCEAN/.test(this.terrain.getBiomeAt(c, r).id);
+        for (let k = 3; k <= 14; k++) {
+            for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x += Math.abs(y) === k ? 1 : 2 * k) {
+                const c = col + x * 40, r = row + y * 40, s = good(c, r, level);
+                if ((!best || s > best[2]) && untouched(c, r)) best = [c, r, s];
+            }
+            if (best && best[2] > 0.9) break;
+        }
+        return best;
+    }
+    /* the ground of the town made again when it has just been founded, or things there stand differently (paludis.js paludisMode) */
+    _settlePaludis() {
+        const now = paludisSeal();
+        if (this._paludisSeal === now) return;
+        const founded = !this._paludisSeal;
+        this._paludisSeal = now;
+        const town = paludisPlan();
+        if (!town) return;
+        const [x0, y0, x1, y1] = town.box;
+        if (founded) for (let r = y0 - 2; r <= y1 + 2; r++) for (let c = x0 - 2; c <= x1 + 2; c++) this.terrain.invalidateTile(this._s(c, r));
+        const C = this.CHUNK_SIZE;
+        for (const [key, chunk] of [...this.chunks]) if (chunk.cx * C <= x1 + C && chunk.cx * C + C > x0 - C && chunk.cy * C <= y1 + C && chunk.cy * C + C > y0 - C) this._unloadChunk(key);
+        this._wanderRounds = null;
+    }
+    /** Called on every return to the overworld (SceneManager): founds the town when it is time, keeps it as the story has it, and pins the camp and the town on
+     *  the map in gold until Darius is dead. The plan, or null. */
+    noticePaludis() {
+        const town = this.claimPaludis();
+        if (!town) return null;
+        const pin = (at, label, on) => {
+            const there = getMarkers().find((m) => !m.map && m.label === label);
+            if (there && (!on || there.col !== at[0] || there.row !== at[1])) removeMarker(there.id);
+            if (on && !getMarkers().some((m) => !m.map && m.label === label)) { const m = addMarker(at[0], at[1], { color: 'gold' }); if (m) m.label = label; }
+        };
+        const q = gameState.quests || {}, sent = !!(q.active && (q.active.shackled_altar || q.active.shackled8)) && !storyHas('darius_slain');
+        pin(town.tentDoor, "The hooded man's camp", sent);
+        pin([town.gateway[0], town.gateway[1] + 1], 'Vicus Paludis', sent && !!q.active.shackled8);
+        const old = getMarkers().find((m) => !m.map && m.label === 'Meet him here');   // (an older save: the cave he used to mark)
+        if (old) removeMarker(old.id);
+        return town;
     }
     /** "Tracks in the Sand" (quest codey_cape, story/encounters/story/hoodedStranger.js): a young Namuh's boot prints from the gate of the desert
      *  fort the hooded man waits in (world.strangerDesertHome, its crafting tent's door "col_row") across the sand to the nearest desert cave
@@ -1223,8 +1239,10 @@ export class WorldManager {
     /** The gate of that outpost: [col, row] of the forecourt cell before it, or null (world/questMarkers.js too). */
     campOutpostGate(at = this._campOutpost()) { return at ? [at.ox + (at.plan.w >> 1) - 1, at.oy + at.plan.h] : null; }
     /** Where a story's TRAVEL puts the party down (EncounterLogic, SceneManager): 'NAMUH', by the Maulwurf where the dig came out, or 'OUTPOST', before the
-     *  gate of the outpost over the Panzerian halls. [col, row] on the overworld, or null. */
+     *  gate of the outpost over the Panzerian halls, or 'PALUDIS_CAMP', before the hooded man's tent in the Marionette Forest. [col, row] on the overworld,
+     *  or null. */
     travelSpot(to) {
+        if (to === 'PALUDIS_CAMP') { const town = this.claimPaludis(); return town && [town.tentDoor[0], town.tentDoor[1] + 2]; }
         if (to === 'NAMUH') { const at = namuhLanding(this.terrain); return at && at.land; }
         return to === 'OUTPOST' ? this.campOutpostGate() : null;
     }
@@ -1514,6 +1532,8 @@ export class WorldManager {
             return forcedObjId;
         }
         if (!this.GENERATE_MAP_OBJECTS) return null;
+        const town = paludisObjectAt(col, row);   // Vicus Paludis, and the camp by it (paludis.js)
+        if (town !== undefined) return town;
         // a big object that keeps its ground clear (`clearance`: the sand castle): its own cell, its companions' (its door), and nothing else round it
         const site = this._clearedSiteAt(col, row);
         if (site !== undefined) return site;
@@ -1839,7 +1859,7 @@ export class WorldManager {
     }
     getSolidObjectAt(col, row) {
         let obj = this.getObjectAt(col, row);
-        if (!obj && this.terrain.land) {   // a wood is shut: between two of its rows of trees, under the boughs of the one in front
+        if (!obj && this.terrain.land && !inPaludis(col, row)) {   // a wood is shut: between two of its rows of trees, under the boughs of the one in front
             const a = this.terrain.land.boughAt(col, row);
             if (a) { obj = this.getObjectAt(a[0], a[1]); if (obj && obj.isGround) obj = null; }
         }

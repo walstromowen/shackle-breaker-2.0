@@ -319,6 +319,8 @@ ui_icons: './assets/icons/ui_icons.png',
     objCastleHouseRow: './assets/mapObjects/objCastleHouseRow.png',
     objCastleHouseRuin: './assets/mapObjects/objCastleHouseRuin.png',
     objCastleDoor: './assets/mapObjects/objCastleDoor.png',             // the town house's iron door (tools/art/castleDoor.py)
+    objPaludisMansion: './assets/mapObjects/objPaludisMansion.png',         // Darius's mansion in Vicus Paludis and its door, opening (tools/art/mansion.py)
+    objPaludisMansionDoor: './assets/mapObjects/objPaludisMansionDoor.png',
     objCastleKeepDoor: './assets/mapObjects/objCastleKeepDoor.png',     // the keep's great door, opening (tools/art/castleKeepDoor.py)
     objCastleArmory: './assets/mapObjects/objCastleArmory.png',       // every castle's armory (tools/art/castleTownVariants.py, ARMORY)
     // the castle town's market (tools/art/castleMarket.py)
@@ -649,6 +651,7 @@ ui_icons: './assets/icons/ui_icons.png',
     legionaryPortrait: './assets/sprites/legionary/legionary_portrait.png',
     frozenTrapperSprite: './assets/sprites/frozen_trapper/frozen_trapper_sprite.png',   // the frozen trapper on the prowl (FROZEN_TRAPPER_PATROL): rows 0-3 idle, 4-7 walk (8-11 the walk again)
     frostbittenWarriorSprite: './assets/sprites/frostbitten_warrior/frostbitten_warrior_sprite.png',   // a frozen warrior of a Panzerian outpost's garrison (FROSTBITTEN_WARRIOR_PATROL): PixelLab rotations, tools/art/overworldSheetFromRotations.py
+    watchmanSprite: './assets/sprites/watchman/watchman_sprite.png',   // a watchman on his round in Vicus Paludis (WATCHMAN_PATROL; tools/art/watchman.py)
     legionaryPatrolSprite: './assets/sprites/legionary/legionary_patrol_sprite.png',   // the legionary on patrol (LEGIONARY_PATROL): rows 0-3 idle, 4-7 walk (8-11 the walk again)
     watchmanPortrait: './assets/sprites/watchman/watchman_portrait.png',
     wolfPortrait: './assets/sprites/wolf/wolf_portrait.png',
@@ -679,6 +682,7 @@ ui_icons: './assets/icons/ui_icons.png',
     snowLeopardSpriteDeath: './assets/sprites/snow_leopard/snow_leopard_death.png',
     frozenTrapperSpriteDeath: './assets/sprites/frozen_trapper/frozen_trapper_death.png',
     frostbittenWarriorSpriteDeath: './assets/sprites/frostbitten_warrior/frostbitten_warrior_death.png',
+    watchmanSpriteDeath: './assets/sprites/watchman/watchman_death.png',
     legionaryPatrolSpriteDeath: './assets/sprites/legionary/legionary_patrol_death.png',
     germanSheepherdSpriteDeath: './assets/sprites/dogs/german_sheepherd_death.png',
     hawkSpriteDeath: './assets/sprites/hawk/hawk_death.png',

@@ -5,6 +5,8 @@ import { aDisturbingSight, madmanSpotsYou } from './encounters/aDisturbingSight.
 import { woundedMutt } from './encounters/woundedMutt.js';
 import { bearPatrol } from './encounters/bearPatrol.js';
 import { legionaryPatrol, legionarySpotsYou } from './encounters/legionaryPatrol.js';
+import { watchmanPatrol, watchmanSpotsYou } from './encounters/watchmanPatrol.js';
+import { PALUDIS_WAVES } from './encounters/story/paludis.js';
 import { frozenTrapperPatrol, frozenTrapperSpotsYou } from './encounters/frozenTrapperPatrol.js';
 import { outpostSentry, outpostSentrySpotsYou } from './encounters/outpostSentry.js';
 import { bonfire } from './encounters/bonfire.js';
@@ -59,6 +61,8 @@ export const encounterDefinitions = {
     [madmanSpotsYou.id]: madmanSpotsYou,   // a madman who sees you coming (front or sides): the fight
     [legionaryPatrol.id]: legionaryPatrol,       // a legionary on patrol in a village or a castle, walked up to from behind (LEGIONARY_PATROL)
     [legionarySpotsYou.id]: legionarySpotsYou,   // one who sees you coming: the fight
+    [watchmanPatrol.id]: watchmanPatrol, [watchmanSpotsYou.id]: watchmanSpotsYou,   // the watch in the streets of Vicus Paludis (WATCHMAN_PATROL)
+    ...Object.fromEntries(PALUDIS_WAVES.map((e) => [e.id, e])),   // storming Vicus Paludis, wave by wave
     [frozenTrapperPatrol.id]: frozenTrapperPatrol,       // a frozen trapper on the prowl in the snowy mountains, walked up to from behind (FROZEN_TRAPPER_PATROL)
     [frozenTrapperSpotsYou.id]: frozenTrapperSpotsYou,   // one who sees you coming: the fight
     [outpostSentry.id]: outpostSentry,                   // a frozen warrior of a Panzerian outpost's garrison, walked up to from behind (FROSTBITTEN_WARRIOR_PATROL)

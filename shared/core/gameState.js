@@ -113,7 +113,8 @@ export function resetWorldForNewGame() {
     w.weepingWoman = null;         // nor where the madwoman weeps, near the beginning
     w.strangerGrave = null;        // nor where the Stranger buried his stone
     w.strangerGraveDecoys = null;  // nor the two other old graves marked with it
-    w.strangerAltarCave = null;    // nor the cave with the altar he sends you to after the Arc Knight
+    w.strangerAltarCave = null;    // (old saves: the cave with the altar he used to send you to after the Arc Knight)
+    w.paludis = null;              // nor has anyone come to Vicus Paludis (world/paludis.js)
     w.kagerouBones = null;         // nor has Kagerou sat down by his great bones in the desert
     w.codeyCave = null;            // nor the sand cave Codey's tracks lead to
     w.mentorasCamp = null;         // nor Mentoras's camp by a Panzerian outpost (act 3)
