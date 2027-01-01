@@ -21,6 +21,9 @@ export class TooltipSystem {
     this.PADDING = 29;
     this.ICON_SRC_SIZE = 64; // Icon sprite sheet cell size (upgraded from 32)
     this.ROW_H = 30;         // one row of the item card's tables
+    this.SKILL_ICON = 64;    // a skill's picture, at its own size, in a frame
+    this.SKILL_FRAME = 72;
+    this.SKILL_GAP = 8;
   }
 
   render(state, hitboxes) {
@@ -600,7 +603,7 @@ export class TooltipSystem {
         let gridHeight = 0;
         if (rawLine.sections.table) gridHeight += this._blockHeight(rawLine.sections.table.rows.length, this.ROW_H);
         for (const blk of rawLine.sections.blocks) gridHeight += this._blockHeight(Math.ceil(blk.items.length / this._blockCols(blk)), this.ROW_H);
-        if (rawLine.abilities.length) gridHeight += this._blockHeight(Math.ceil(rawLine.abilities.length / 2), this.ROW_H + 2);
+        if (rawLine.abilities.length) gridHeight += this._skillsHeight(rawLine.abilities.length);
         wrappedLines.push({ ...rawLine });
         contentHeight += gridHeight;
       } else if (rawLine.type === 'spacer') {
@@ -613,9 +616,13 @@ export class TooltipSystem {
         let c = (typeof rawLine === 'object' && rawLine.color) ? rawLine.color : UITheme.colors.textMain;
 
         const iconed = typeof rawLine === 'object' && rawLine.ability;   // a line about an ability: its picture sits to the left
-        const wLines = this.ui.getWrappedLines(textStr, this.WIDTH - (this.PADDING * 2) - (iconed ? 40 : 0), f);
-        wLines.forEach((l, k) => {
-          wrappedLines.push({ text: l, font: f, color: c, ...(iconed ? { indent: 40, icon: k === 0 ? rawLine.ability : null } : {}) });
+        const wLines = this.ui.getWrappedLines(textStr, this.WIDTH - (this.PADDING * 2) - (iconed ? this.SKILL_FRAME + 14 : 0), f);
+        if (iconed) {
+          const h = Math.max(wLines.length * lineHeight, this.SKILL_FRAME);
+          wrappedLines.push({ skill: wLines, font: f, color: c, icon: rawLine.ability, h });
+          contentHeight += h + 10;
+        } else wLines.forEach((l) => {
+          wrappedLines.push({ text: l, font: f, color: c });
           contentHeight += lineHeight;
         });
       }
@@ -711,27 +718,32 @@ export class TooltipSystem {
         curY += lineHeight;
       } else if (lineObj.type === 'sections') {
         curY = this._drawSections(lineObj, tx, curY, bodyFont);
+      } else if (lineObj.skill) {
+        // the framed picture, and the words beside it, both centred on the same line
+        const mid = curY - 20 + lineObj.h / 2, words = lineObj.skill;
+        this._drawAbilityIcon(lineObj.icon, tx + this.PADDING, mid - this.SKILL_FRAME / 2);
+        words.forEach((text, k) => this.ui.drawText(text, tx + this.PADDING + this.SKILL_FRAME + 14, mid + (k - (words.length - 1) / 2) * lineHeight, lineObj.font, lineObj.color, 'left', 'middle'));
+        curY += lineObj.h + 10;
       } else if (lineObj.text) {
         this.ui.ctx.font = lineObj.font || bodyFont;
-        if (lineObj.icon) this._drawAbilityIcon(lineObj.icon, tx + this.PADDING - 1, curY - 25, 32);
-        this.ui.drawText(lineObj.text, tx + this.PADDING + (lineObj.indent || 0), curY, lineObj.font || bodyFont, lineObj.color || UITheme.colors.textMain, "left");
+        this.ui.drawText(lineObj.text, tx + this.PADDING, curY, lineObj.font || bodyFont, lineObj.color || UITheme.colors.textMain, "left");
         curY += lineHeight;
       }
     });
   }
 
-  /* An ability's picture from the ability sheet (the same cells the ability cards use), `size` px square at x, y: a thin frame round it so the sheet's own
-     dark corners read as an icon. An ability with no icon of its own gets the sheet's first cell, as on the cards. */
-  _drawAbilityIcon(icon, x, y, size) {
+  /* An ability's picture from the ability sheet (the same cells the ability cards use), at its own 64 px in the middle of a thin frame whose corner is at x, y. An ability with no icon of its own gets the sheet's first cell, as on the cards. */
+  _drawAbilityIcon(icon, x, y) {
     const sheet = this.loader && (this.loader.get('abilities') || this.loader.get('items'));
     if (!sheet) return;
     const ic = (icon && typeof icon === 'object' && icon.col !== undefined) ? icon : { col: 0, row: 0 };
-    const ctx = this.ui.ctx, src = this.ICON_SRC_SIZE;
+    const ctx = this.ui.ctx, src = this.ICON_SRC_SIZE, size = this.SKILL_FRAME, at = (size - this.SKILL_ICON) / 2;
+    x = Math.round(x); y = Math.round(y);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
     ctx.fillRect(x, y, size, size);
-    ctx.drawImage(sheet, ic.col * src, ic.row * src, src, src, x, y, size, size);
+    ctx.drawImage(sheet, ic.col * src, ic.row * src, src, src, x + at, y + at, this.SKILL_ICON, this.SKILL_ICON);
     ctx.strokeStyle = 'rgba(194, 161, 79, 0.45)';
     ctx.lineWidth = 1;
     ctx.strokeRect(x + 0.5, y + 0.5, size - 1, size - 1);
@@ -765,6 +777,11 @@ export class TooltipSystem {
 
   _blockHeight(rows, rowH) {
     return 38 + (rows - 1) * rowH + 36;
+  }
+
+  // The same for the skills: two to a row, each with its framed picture
+  _skillsHeight(count) {
+    return 26 + Math.ceil(count / 2) * (this.SKILL_FRAME + this.SKILL_GAP) + 18;
   }
 
   /* The item's numbers and skills, laid out like the character sheet's stat table. A block is a muted capitalised heading over a faint rule, then its rows:
@@ -803,14 +820,14 @@ export class TooltipSystem {
     }
     if (lineObj.abilities.length) {
       header(cy, 'Skills');
+      const S = this.SKILL_FRAME, room = colW - S - 12 - 6, LINE = 25;
       lineObj.abilities.forEach((ab, i) => {
-        const x = left + (i % 2) * colW;
-        const by = rowY(cy, Math.floor(i / 2), ROW_H + 2);
-        const textX = x + 40;
-        this._drawAbilityIcon(ab.icon, x - 1, by - 26, 32);
-        this.ui.drawText(ab.name, textX, by, font, ab.color, 'left', 'alphabetic', colW - 40 - 8);
+        const x = left + (i % 2) * colW, top = cy + 26 + Math.floor(i / 2) * (S + this.SKILL_GAP);
+        this._drawAbilityIcon(ab.icon, x, top);
+        const words = this.ui.getWrappedLines(ab.name, room, font).slice(0, 2);   // beside the picture, over two lines when it is long
+        words.forEach((text, k) => this.ui.drawText(text, x + S + 12, top + S / 2 + (k - (words.length - 1) / 2) * LINE, font, ab.color, 'left', 'middle', room));
       });
-      cy += this._blockHeight(Math.ceil(lineObj.abilities.length / 2), ROW_H + 2);
+      cy += this._skillsHeight(lineObj.abilities.length);
     }
     return cy;
   }

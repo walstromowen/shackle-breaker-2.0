@@ -207,10 +207,10 @@ export class JournalRenderer {
             const half = width / 2;
             list.forEach((it, i) => {
                 const ix = left + (i % 2) * half, iy = cy - 32;
-                ui.drawPanel(ix, iy, 64, 64, 'rgba(0,0,0,0.5)');
-                draw(it, ix, iy, 64);   // (the pictures' own size)
-                ui.drawText(it.name, ix + 76, cy + 8, UITheme.fonts.body, UITheme.colors.textMain, 'left', 'alphabetic', half - 84);
-                if (i % 2 === 1 || i === list.length - 1) cy += 76;
+                ui.drawPanel(ix, iy, 72, 72, 'rgba(0,0,0,0.5)');
+                draw(it, ix + 4, iy + 4, 64);   // (the pictures' own size, inside the frame)
+                ui.drawText(it.name, ix + 84, cy + 12, UITheme.fonts.body, UITheme.colors.textMain, 'left', 'alphabetic', half - 92);
+                if (i % 2 === 1 || i === list.length - 1) cy += 82;
             });
         };
         const itemIcon = (it, ix, iy, sz) => ui.drawItemIcon(this.loader, ItemDefinitions[it.id], ix, iy, sz);

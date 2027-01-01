@@ -20,7 +20,8 @@ import { useOf, placesOf } from '../../../shared/abilities/abilityUses.js';
 export const ABILITY_CARD = {
     pad: 20,          // between the card's edge and its content
     icon: 64,         // the ability's picture (the sheet's cells are 64 px: drawn 1:1, on whole pixels)
-    iconGap: 16,
+    frame: 72,        // the frame round it: the picture never lies under its line
+    iconGap: 14,
     effectRowH: 30,
     chipIcon: 24,     // the arrows' picture on their line   // a line of "what it does"
     statRowH: 30,     // a row of the number grid
@@ -90,7 +91,7 @@ export function layoutAbilityCard(ui, ab, w, opts = {}) {
     });
     const effectRows = effectLines.reduce((n, l) => n + Math.max(1, l.length), 0);
 
-    let h = P.pad + P.icon;
+    let h = P.pad + P.frame;
     if (effects.length || statRows) h += P.sectionGap * 2;
     h += effectRows * P.effectRowH;
     if (effects.length && statRows) h += 6;
@@ -134,19 +135,19 @@ export function drawAbilityCard(ui, loader, ab, opts) {
     // --- header: icon | name and cost | type, target, source ---
     const iconX = left, iconY = y + P.pad;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-    ctx.fillRect(iconX, iconY, P.icon, P.icon);
+    ctx.fillRect(iconX, iconY, P.frame, P.frame);
     const sheet = loader && (loader.get('abilities') || loader.get('items'));
     if (sheet) {
         const ic = ab.icon || { col: 0, row: 0 };
         ctx.imageSmoothingEnabled = false;
-        ui.drawSprite(sheet, ic.col * SRC_CELL, ic.row * SRC_CELL, SRC_CELL, SRC_CELL, iconX, iconY, P.icon, P.icon);
+        ui.drawSprite(sheet, ic.col * SRC_CELL, ic.row * SRC_CELL, SRC_CELL, SRC_CELL, iconX + (P.frame - P.icon) / 2, iconY + (P.frame - P.icon) / 2, P.icon, P.icon);
     }
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
-    ctx.strokeRect(iconX + 0.5, iconY + 0.5, P.icon - 1, P.icon - 1);
+    ctx.strokeRect(iconX + 0.5, iconY + 0.5, P.frame - 1, P.frame - 1);
 
-    const textX = iconX + P.icon + P.iconGap;
-    const nameY = iconY + 18;
+    const textX = iconX + P.frame + P.iconGap;
+    const nameY = iconY + 20;
     const cost = abilityCostLabel(ab, opts.member, opts.derivedStats);
     ui.drawText(cost.text, right, nameY, UITheme.fonts.cardSmall, cost.color, 'right', 'middle');
     const costW = (ctx.font = UITheme.fonts.cardSmall, ctx.measureText(cost.text).width);
@@ -154,7 +155,7 @@ export function drawAbilityCard(ui, loader, ab, opts) {
         right - textX - costW - 12);
 
     // the type as a small tag, then who it hits and where it comes from
-    const subY = iconY + P.icon - 16;
+    const subY = iconY + P.frame - 18;
     ctx.font = UITheme.fonts.cardSmall;
     const tagW = ctx.measureText(theme.label).width + 20;
     ctx.fillStyle = `${color}33`;
@@ -166,7 +167,7 @@ export function drawAbilityCard(ui, loader, ab, opts) {
     const meta = `${AbilityPreview.getTargetText(ab.targeting)}  ·  ${source}`;
     ui.drawText(meta, textX + tagW + 12, subY, UITheme.fonts.cardSmall, UITheme.colors.textMuted, 'left', 'middle', right - (textX + tagW + 12));
 
-    let cy = iconY + P.icon;
+    let cy = iconY + P.frame;
     const hairline = (yy) => {
         ctx.save();
         ctx.strokeStyle = color;

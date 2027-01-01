@@ -10,11 +10,11 @@ import { drawStatusIcon, STATUS_ICON } from '../../ui/statusIcon.js';
 import { TooltipSystem } from '../../ui/tooltipSystem.js';
 import { STAGE_FONT, drawCinematicBanner, drawGlassBand, drawDiamond, drawKicker } from '../../ui/titleStage.js';
 
-/* The bar across the foot (216 px): who is choosing and their abilities on the left, what the lit ability does on the right, a hairline between. */
-const FOOT_H = 216;
+/* The bar across the foot (232 px): who is choosing and their abilities on the left, what the lit ability does on the right, a hairline between. */
+const FOOT_H = 232;
 const LEFT = { x: 64, w: 880 };
 const RIGHT = { x: 1008, w: 848 };
-const ICONS = { size: 64, gapX: 16, gapY: 8, top: 72, rows: 2 };
+const ICONS = { size: 72, icon: 64, gapX: 8, gapY: 6, top: 70, rows: 2 };   // a button, and the 64 px picture (its own size) in the middle of it
 const NAME_FONT = '600 32px "Cormorant Garamond", Georgia, serif';
 const WORDS_FONT = '500 40px "Cormorant Garamond", Georgia, serif';     // what happens, told like the story of an encounter
 
@@ -436,8 +436,9 @@ export class BattleHUDRenderer {
       const flags = this.ui.flags(id, state.hoveredElement?.id, { disabled: !canAfford });
       this.ctx.save();
       this.ctx.globalAlpha *= this.ui.stateAlpha(flags);
+      this.ui.drawSlot(x, top, size, size);
       this.ui.drawStateBox(x, top, size, size, flags);
-      this.drawIcon(ability.icon, 'abilities', x, top, size);
+      this.drawIcon(ability.icon, 'abilities', x + (size - ICONS.icon) / 2, top + (size - ICONS.icon) / 2, ICONS.icon);
       this.ctx.restore();
     });
 

@@ -123,12 +123,23 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.ok(gameState.quests.completed.includes('shackled_return'), 'coming back is all it asks');
     assert.equal(r.newStageId, 'lore_shackled1', 'a piece of the story first');
     const nextOf = (id) => E.stages[id].decisions[0].outcomes[0].results.find(x => x.type === 'ADVANCE_STAGE')?.payload.stageId;
-    let at = 'lore_shackled1'; for (let i = 0; i < 20 && at !== 'give_shackled3_pre'; i++) at = nextOf(at);
-    assert.equal(at, 'give_shackled3_pre', 'the story of the artifact, then the next step: the magic addicts');
-    assert.match(E.stages.lore_shackled1_8.text, /come to me at once/);
+    const walk = (from, to) => { const seen = []; for (let at = from; at && seen.length < 20; at = nextOf(at)) { seen.push(at); if (at === to) return seen; } return assert.fail(`${from} does not lead to ${to}`); };
+    walk('lore_shackled1', 'lore_darius');
+    assert.match(E.stages.lore_shackled1_5.text, /cursed plate should have never been found/);
+    assert.doesNotMatch(Object.keys(E.stages).filter(id => /^lore_(shackled1|darius)|^give_shackled3$/.test(id)).map(id => E.stages[id].text).join(' '), /tablet|another world/, 'what the plate is comes later');
+    // who Darius is: asked, or known already; both ways on to "I want him dead"
+    const [known, asked] = E.stages.lore_darius.decisions, to = (d) => d.outcomes[0].results.find(x => x.type === 'ADVANCE_STAGE').payload.stageId;
+    assert.match(known.text, /I know of Darius/); assert.equal(to(known), 'lore_darius_7');
+    assert.match(E.stages.lore_darius_7.text, /I want him dead/);
+    assert.equal(walk(to(asked), 'lore_darius_7').length, 6, 'five stages on who he is');
+    assert.equal(walk('lore_darius_7', 'give_shackled3').length, 4);
+    assert.doesNotMatch(E.stages.lore_darius_8.text, /"/, 'the narrator: he only looks');
+    assert.match(Q.shackled3.description, /casters, the scholars and all who practiced the artifact's magic went mad first/);
     quiet(() => EncounterLogic.resolveResults(results('give_shackled3'), model, null));
     assert.ok(gameState.quests.active.shackled3);
-    assert.ok(Q.shackled3.objectives.some(o => o.targetId === 'MAGIC_ADDICT' && o.amount === 2), 'two of them');
+    assert.ok(Q.shackled3.objectives.some(o => o.amount === 2 && ['MAD_MAN', 'MAD_WOMAN', 'MAGIC_ADDICT'].every(id => o.targetIds.includes(id))), 'two of them, whichever');
+    QuestSystem.onEnemyKilled({ enemyId: 'WOLF' }); QuestSystem.onEnemyKilled({ enemyId: 'MAD_WOMAN' });
+    assert.equal(gameState.quests.active.shackled3.progress.obj_kill_magic_addicts, 1, 'a madwoman counts, a wolf does not');
 });
 
 test('met together: a step the leader hands in is handed in by every player in it, done or not, had or not; the leader still needs it done', () => {

@@ -31,12 +31,12 @@
    tells the player his name, Mentoras (from then on he is shown as Mentoras), and codey_back_5 sends the player to his camp outside a
    Panzerian outpost (act 3, from the Kraken's death: WorldManager.noticeMentorasCamp); after_codey .. after_codey_3 afterwards, there.
    A visit before the step is done can be one stage; a hand-in as long as the story needs. He does not know what causes the curse: he notices things (the clever ones went first) and shrugs.
-   The chain, in order: shackled_stranger (and the chest piece), shackled1 (his three neighbours), shackled_return (back to the hooded man), shackled3 (two magic addicts), shackled7 (his stone and
+   The chain, in order: shackled_stranger (and the chest piece), shackled1 (his three neighbours), shackled_return (back to the hooded man), shackled3 (two of the mad who follow Darius), shackled7 (his stone and
    the legionary), shackled_knight (the Arc Knight at his gate), shackled_altar (find him beside the altar he marks), shackled8 (Darius),
    shackled_sands (meet him in the sands); the journal always holds one of them, and nothing is ever collected from it
    (backend/test/mainquest.test.js) (questDefinitions.js: every step is handed in to him, turnIn: "HOODED_STRANGER", or finishes by itself,
-   autoComplete: the neighbours, the magic addicts and Darius).
-   The magic addicts are not handed in to him: finished, their ravings start shackled7, his stone, buried under one of three old
+   autoComplete: the neighbours, the two madmen and Darius).
+   The two madmen are not handed in to him: finished, their ravings start shackled7, his stone, buried under one of three old
    gravestones marked on the map (world.strangerGrave, world.strangerGraveDecoys; the graves' own choice, story/encounters/oldGravestone.js).
    Dug up, the player brings it back to him (turnin_shackled7: the first he hears of it, and he knows it at once). That hand-in rouses the King's Arc Knight at his gate
    (knight_at_gate: he only knows that someone is there, not who, nor who sent him), and until he is dead he only says so (knight_waits). He
@@ -313,16 +313,28 @@ export const hoodedStranger = {
         lore_shackled1_3: stage("[dry chuckle] \"Never mind that. So you met the neighbors? Lively company, are they not?\"", next("lore_shackled1_4")),
         // the artifact: the mad speak of it, and he steers the player off it (he has the stone buried: shackled7)
         lore_shackled1_4: stage("\"Still, even the mad say true things.\" [pause] \"Just louder than most. They speak of an artifact, do they not?\"", next("lore_shackled1_5")),
-        lore_shackled1_5: stage("\"Ah yes,\" [sarcastically] \"the king's precious rock, entrusted to his finest advisor, the groveling Governor Darius.\"", next("lore_shackled1_6")),
-        lore_shackled1_6: stage("\"The former governor Darius, mind you.\" [dry chuckle] \"At least there is some humor left in this world.\"", next("lore_shackled1_7")),
-        lore_shackled1_7: stage("\"Still, the governor's men, crazed by their own power, search for the artifact. Rumor has it that it has been found.\"", next("lore_shackled1_8")),
-        lore_shackled1_8: stage("[serious] \"If you hear word of this rock, you come to me at once.\"", next("give_shackled3_pre")),
+        // (the plate: a stone tablet from another world. What it is, is for later: here he only curses it)
+        lore_shackled1_5: stage("[with resentment] \"That cursed plate should have never been found.\"", next("lore_shackled1_6"), { play: [[0, "stranger", "look", "away"]] }),
+        lore_shackled1_6: stage("\"A younger me would have sought to destroy such a thing.\"", next("lore_shackled1_7")),
+        lore_shackled1_7: stage("\"I have since given up on that hope.\"", next("lore_shackled1_8")),
+        lore_shackled1_8: stage("\"No, what motivates me is more selfish in nature.\"", next("lore_darius")),
 
-        // ---- shackled3: the spellcasters (he does not know why they went first) ----
-        ...offer('shackled3', 'give_shackled3_pre'),
-        give_shackled3_pre: stage("\"There are others. The ones who cannot stop casting. Healers, scholars, soldiers with bright blades. The clever went strange first. Make of that what you will.\"", next("give_shackled3")),
-        give_shackled3: give("shackled3", "\"Put two of them down. It is a mercy. I would want the same. ...Remind me I said that, when the time comes. I may not take it well.\""),
-        ...waiting('shackled3', "[solemnly] \"Curse that rock. It should never have been found.\""),
+        // ---- shackled3: Darius, whom he wants dead (why, he does not say yet), and the mad who still obey him ----
+        ...offer('shackled3', 'lore_darius'),
+        lore_darius: stage("\"Darius the Groveler, perhaps you have heard of him?\"", [
+            { text: "\"I know of Darius. What of him?\"", outcomes: toStage("lore_darius_7") },
+            { text: "\"Darius the Groveler?\"", outcomes: toStage("lore_darius_2") }
+        ], { play: [[0, "stranger", "look", "hero"]] }),
+        lore_darius_2: stage("[surprised] \"You haven't heard of him? I am touched.\"", next("lore_darius_3"), { play: [[0, "stranger", "mark", "!"]] }),
+        lore_darius_3: stage("\"Darius is the regional governor of this province, and the King's former lapdog.\"", next("lore_darius_4")),
+        lore_darius_4: stage("\"He was originally tasked with executing all of those who showed signs of madness. But these days, he seems to only execute those who have not gone mad.\"", next("lore_darius_5")),
+        lore_darius_5: stage("\"Gone shackled, they say, named for the unnatural shackles placed across the accursed's wrists.\"", next("lore_darius_6")),
+        lore_darius_6: stage("\"The same shackles that bind you and I this day.\"", next("lore_darius_7"), { play: [[0, "hero", "glow", SHACKLES, 2.6], [0, "stranger", "glow", SHACKLES, 2.6]] }),
+        lore_darius_7: stage("\"It is no secret that I want him dead. He has taken more from me than most.\"", next("lore_darius_8")),
+        lore_darius_8: stage("He looks into your eyes for a moment.", next("lore_darius_9"), { play: [[0, "stranger", "look", "hero"], [0.5, "stranger", "mark", "..."]] }),
+        lore_darius_9: stage("\"Good enough. If you too want him killed, then you will need to help me find him.\"", next("give_shackled3")),
+        give_shackled3: give("shackled3", "\"Though mad, his followers still seem to obey him blindly. Put two of them down. It will be a mercy.\""),
+        ...waiting('shackled3', "[solemnly] \"Curse that plate. It should never have been found.\""),
 
         // ---- shackled7: his stone. The magic addicts' ravings start it (questDefinitions: shackled3 rewards); three graves are marked on the
         // map, the stone under one (story/encounters/oldGravestone.js); dug up, the player brings it back to him ----

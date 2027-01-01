@@ -97,9 +97,9 @@ export const QuestDefinitions = {
         id: "shackled3",
         name: "Sparks of the Mad",
         autoComplete: true,
-        description: "The shackles have no keyhole, and the weight on your spirit is as heavy as the iron. The ravings of the mad are not all nonsense: they speak of stones fallen from the sky, and of soldiers in the old colors who search for one still. Many of the mad still conjure sparks and cannot stop. Listen closely, then put them down.",
+        description: "The casters, the scholars and all who practiced the artifact's magic went mad first; the plain folk came after. Darius the Groveler was told to execute them all. Now the mad follow him, blindly, and some still conjure sparks and cannot stop. The hooded man wants Darius dead, and your help to find him. Put two of the mad down, and listen to what they rave about.",
         objectives: [
-            { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2 }
+            { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAD_MAN", targetIds: ["MAD_MAN", "MAD_WOMAN", "MAGIC_ADDICT"], amount: 2, description: "Put down the mad who follow Darius" }   // any of them
         ],
         rewards: {
             exp: 410,
@@ -111,14 +111,14 @@ export const QuestDefinitions = {
             quests: ["shackled7"]
         }
     },
-    // Started when the magic addicts are collected (shackled3). The stone lies under one of three old gravestones pinned on the map (world.strangerGrave,
+    // Started when the two madmen are down (shackled3). The stone lies under one of three old gravestones pinned on the map (world.strangerGrave,
     // world.strangerGraveDecoys, WorldManager.noticeStrangerGrave); digging it up (story/encounters/oldGravestone.js) grants stranger_stone_dug, and
     // the player takes it to the hooded man (turnIn): the hand-in rouses the Arc Knight at his gate.
     "shackled7": {
         id: "shackled7",
         name: "What the Dead Keep",
         turnIn: "HOODED_STRANGER",
-        description: "The last of the casters raved of a stone from the sky, buried in an old grave out where nobody walks. Three old graves near the hooded man's workshop are marked on your map; the stone lies under one of them. A legionary in the old colors is searching for it too: put him down. Dig until you find it, then take it to the hooded man, as he asked.",
+        description: "The last of the mad raved of a stone from the sky, buried in an old grave out where nobody walks. Three old graves near the hooded man's workshop are marked on your map; the stone lies under one of them. A legionary in the old colors is searching for it too: put him down. Dig until you find it, then take it to the hooded man.",
         objectives: [
             { id: "obj_kill_legionary", type: "kill_enemy", targetId: "LEGIONARY", amount: 1 },   // the one hunting for it: the chain's only legionary, and no watchmen
             { id: "obj_dig_stone", type: "milestone", targetId: "stranger_stone_dug", amount: 1, description: "Find the stone under one of the marked graves" }

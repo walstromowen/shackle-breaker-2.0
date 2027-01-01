@@ -55,6 +55,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
 
 ## The stones, the artifact and magic
 
+- **SECRET, for later: the artifact is a stone tablet from another world.** Mentoras calls it "that cursed plate" in act 1 and says no more; the game must not
+  explain the word before the reveal.
 - **The artifact** is the first and **brightest** stone. It fell in an age long past (most people think it came down in their own time, like the
   others) and was found **before the war, about 10 years before the game** (about 5 before the book opens). The king called it a gift and built a palace and a shrine to it.
 - **Where it was found: the expedition into Infernus.** Mentoras, his son **Jacob**, the king and Governor Darius went down into what is
