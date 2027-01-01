@@ -94,7 +94,7 @@ export class MinimapRenderer {
     _pal(id) {
         const src = BIOME_DEFINITIONS[id] && BIOME_DEFINITIONS[id].minimap, key = src ? id : '';
         let p = this._pals.get(key);
-        if (!p) { p = buildPalette({ ...this.cfg.colors, ...src }); p.voidFrom = (src && src.voidFrom) || 99; this._pals.set(key, p); }
+        if (!p) { p = buildPalette({ ...this.cfg.colors, ...src }); this._pals.set(key, p); }
         return p;
     }
 
@@ -127,14 +127,13 @@ export class MinimapRenderer {
             e.cv.height = CHUNK * this.cfg.zoom;
             e.ctx = e.cv.getContext('2d');
         }
-        if (!e.job || e.job.ver !== ver) e.job = { ver, i: 0, lv: new Int8Array(G * G), st: new Uint8Array(G * G), wet: new Uint8Array(G * G), pal: new Array(CHUNK * CHUNK), inside: this._inside };
+        if (!e.job || e.job.ver !== ver) e.job = { ver, i: 0, lv: new Int8Array(G * G), st: new Uint8Array(G * G), pal: new Array(CHUNK * CHUNK), inside: this._inside };
         const job = e.job, N = G * G;
         let i = job.i;
         do {
             const gx = i % G, gy = (i / G) | 0, c = e.cx * CHUNK + gx - 1, r = e.cy * CHUNK + gy - 1;
             job.lv[i] = layerIndex(wm.getTileAt(c, r));      // 0 water, 1 dirt, 2 ground, FIRST_PLATEAU.. the cliff levels, -1 not a terrain level
             job.st[i] = this._stair(wm, c, r) ? 1 : 0;
-            job.wet[i] = job.inside && wm.isWater && wm.isWater(c, r) ? 1 : 0;      // (a stream through a cave)
             if (gx >= 1 && gx <= CHUNK && gy >= 1 && gy <= CHUNK) {
                 const biome = wm.getBiomeAt(c, r);
                 job.pal[(gy - 1) * CHUNK + gx - 1] = this._pal(biome && biome.id);
@@ -167,8 +166,7 @@ export class MinimapRenderer {
                 let rgb;
                 if (stair) rgb = pal.stair;
                 else if (up >= FIRST_PLATEAU && n >= 0 && up > n) rgb = pal.face[up - FIRST_PLATEAU];   // the rock face under the edge of a cliff
-                else if (job.wet[g]) rgb = n === 0 ? pal.water : pal.dirt;
-                else if (inside && (n === 0 || n >= pal.voidFrom)) rgb = iv.void;                 // an interior: level 0 is the void round the rooms, not water (and so is the rock a cave is cut from, `voidFrom` in its `minimap`)
+                else if (inside && n === 0) rgb = iv.void;                 // an interior: level 0 is the void round the rooms, not water
                 else if (inside && (n < 0 || n === 1 || n === 2)) rgb = iv.floor;
                 else if (n < 0 || n === 1) rgb = pal.dirt;
                 else if (n === 0) rgb = pal.water;
