@@ -132,18 +132,23 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.match(known.text, /I know of Darius/); assert.equal(to(known), 'lore_darius_7');
     assert.match(E.stages.lore_darius_7.text, /I want him dead/);
     assert.equal(walk(to(asked), 'lore_darius_7').length, 6, 'five stages on who he is');
-    assert.equal(walk('lore_darius_7', 'give_shackled3').length, 4);
+    assert.equal(walk('lore_darius_7', 'give_shackled3').length, 5);
+    assert.match(E.stages.lore_darius_10.text, /followers meet in a cave on the plains, before an altar of dark stone.*marked it on your map/, 'where they are');
     assert.doesNotMatch(E.stages.lore_darius_8.text, /"/, 'the narrator: he only looks');
     assert.match(Q.shackled3.description, /casters, the scholars and all who practiced the artifact's magic went mad first/);
     quiet(() => EncounterLogic.resolveResults(results('give_shackled3'), model, null));
     assert.ok(gameState.quests.active.shackled3);
-    assert.deepEqual(Q.shackled3.objectives.map(o => [o.type, o.targetId, o.amount]), [['kill_enemy', 'MAGIC_ADDICT', 2]], 'two magic addicts, anywhere');
+    assert.deepEqual(Q.shackled3.objectives.map(o => [o.type, o.targetId, o.amount]), [['kill_enemy', 'MAGIC_ADDICT', 2]], 'two magic addicts');
+    QuestSystem.onEnemyKilled({ enemyId: 'MAGIC_ADDICT' });
+    assert.ok(!gameState.quests.active.shackled3.progress.obj_kill_magic_addicts, 'not one met just anywhere');
+    const w0 = { ...gameState.world }; Object.assign(gameState.world, { isInterior: true, interiorId: '4_4', strangerAltarCave: '4_4' });   // (in the cave he has marked)
     QuestSystem.onEnemyKilled({ enemyId: 'MAD_MAN' }); QuestSystem.onEnemyKilled({ enemyId: 'MAGIC_ADDICT' });
     assert.equal(gameState.quests.active.shackled3.progress.obj_kill_magic_addicts, 1, 'only the magic addicts count');
     assert.deepEqual(QuestModel.findsOwed(gameState), [], 'nothing on the first one');
 
     // the second falls: orders to kill a man in a hood, among the spoils of that fight, once
     QuestSystem.onEnemyKilled({ enemyId: 'MAGIC_ADDICT' });
+    Object.assign(gameState.world, { isInterior: w0.isInterior, interiorId: w0.interiorId, strangerAltarCave: w0.strangerAltarCave });
     const held = () => gameState.party.inventory.filter(i => i.defId === 'kill_orders').length;
     const won = quiet(() => BattleRewardSystem.processVictory([], []));
     assert.deepEqual(won.summary.items.map(i => i.id), ['kill_orders'], 'shown with the loot');

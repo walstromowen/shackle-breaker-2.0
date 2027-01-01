@@ -9,7 +9,7 @@ import { NEIGHBORS } from './interiorFactory.js';
 import { paludisPlan, paludisMode, unsearchedHouses, cellarHouses, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
- * a place (the magic addicts, sand stalkers and miragewrights are met anywhere). Each is shown as a golden diamond, for this player alone: on the world map
+ * a place (the sand stalkers and miragewrights are met anywhere). Each is shown as a golden diamond, for this player alone: on the world map
  * (screens/worldMap), on the minimap's rim, and on the overworld as an arrow at the edge of the view, or over the place itself once it is in view
  * (screens/overworld/overworldUIRenderer.js). It is no pin (world/mapMarkers.js): nothing is kept, and it cannot be moved or taken off.
  * The main story's come first, the one furthest on before the others; two that lead to the same place share its marker. A quest listed neither in PLACES
@@ -92,6 +92,8 @@ const carriage = (wm) => {
     const at = nearest(from, there());
     return at && [at[0], at[1]];
 };
+/* the cave where Darius's followers meet, the altar at its bottom (WorldManager.noticeAltarCave) */
+const altarCave = (wm) => (wm.noticeAltarCave ? wm.noticeAltarCave(0) : null);
 /* the hooded man by Vicus Paludis (paludis.js): in his camp, or, the houses searched, in the town's main street; the houses not searched yet, from outside the walls its gate;
    and the way to Darius: he has to be spoken to until the player has chosen how to go in, then the mansion's door */
 const paludisCamp = () => { const town = paludisPlan(); return town && (paludisMode() === 'search' && lettersFound() >= PALUDIS_LETTERS ? town.meetAt : town.tentDoor); };
@@ -110,7 +112,7 @@ const fort = (wm) => cell(gameState.world.strangerDesertHome) || doorIn(wm, town
 const camp = () => cell(gameState.world.mentorasCamp);
 const hatch = () => cell(gameState.world.outpostHatch);
 /* the way down to where Jaeger waits: the cave of the catacombs already entered, else the nearest cave whose altar has given way to its hidden stair, else the cave of
-   the altar, and if the player has never come upon it, the nearest cave of the plains (the first one walked into is it: InteriorFactory.altarCave) */
+   the altar, and if the world has none, the nearest cave of the plains (the first one walked into is it: InteriorFactory.altarCave) */
 const catacombs = (wm) => {
     if (gameState.world.jaegerCatacomb) return mouth(gameState.world.jaegerCatacomb);
     const stairs = Object.entries(gameState.world.changes || {}).filter(([, id]) => id === 'CATACOMBS_STAIRS').map(([k]) => /^INT_(-?\d+_-?\d+)_/.exec(k));
@@ -130,7 +132,7 @@ const PLACES = {
     stranger_garb_leather: workshop,
     shackled1: neighbors,
     shackled_return: workshop,
-    shackled3: null,
+    shackled3: altarCave,
     shackled7: [graves, 'obj_dig_stone'],
     shackled_knight: workshop,
     shackled_altar: paludisCamp,
@@ -171,6 +173,9 @@ function indoorTargets(wm, active) {
     if (active.paludis_survivors) who.push(['paludis_survivors', 'PALUDIS_TABLE_LETTER']);
     if (active.paludis_cellar) who.push(['paludis_cellar', 'PALUDIS_RUG']); else if (active.shackled8) who.push(['shackled8', 'PALUDIS_CELLAR']);
     if (active.shopkeepers_brother && QuestModel.checkCompletion(gameState, 'shopkeepers_brother')) who.push(['shopkeepers_brother', 'CRAZED_SHOPKEEPER_NPC']);
+    // (at the bottom of the cave he told of, the two who meet there)
+    const met = active.shackled3 && !QuestModel.checkCompletion(gameState, 'shackled3') && wm.terrain && wm.terrain.gatheredAt;
+    if (met && met.length) who.push(['shackled3', { col: met[0][0], row: met[0][1] }]);
     // (in the cellar beneath the square, its far steps, from wherever one stands in it: generators/cellarGenerator.js)
     const steps = active.shackled8 && wm.terrain && wm.terrain.type === 'PALUDIS_CELLAR_TUNNEL' ? wm.terrain.layoutState.stairs : null;
     if (steps) who.push(['shackled8', steps]);

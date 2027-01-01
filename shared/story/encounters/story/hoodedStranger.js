@@ -36,7 +36,7 @@
    shackled_sands (meet him in the sands); the journal always holds one of them, and nothing is ever collected from it
    (backend/test/mainquest.test.js) (questDefinitions.js: every step is handed in to him, turnIn: "HOODED_STRANGER", or finishes by itself,
    autoComplete: the neighbours and Darius).
-   The magic addicts: killed anywhere, one of them carries orders to kill a man in a hood (items kill_orders; questDefinitions.js `find`). Shown to
+   The magic addicts: before the altar in the cave he marks on the map (lore_darius_10; altarFollowers.js), one of them carries orders to kill a man in a hood (items kill_orders; questDefinitions.js `find`). Shown to
    him (turnin_shackled3), he wants to leave at once, and a fist pounds on the door (knock). That hand-in rouses the King's Arc Knight at his gate
    (knight_at_gate: he only knows that someone is there, not who, nor who sent him), and until he is dead he only says so (knight_waits). He
    fights beside the player (arcKnight.js, HOODED_STRANGER_ALLY), and after it (fallen_m1 .. m3: Dolos has woken, the player hears the voices now)
@@ -357,8 +357,10 @@ export const hoodedStranger = {
         lore_darius_6: stage("\"The same shackles that bind you and I this day.\"", next("lore_darius_7"), { play: [[0, "hero", "glow", SHACKLES, 2.6], [0, "stranger", "glow", SHACKLES, 2.6]] }),
         lore_darius_7: stage("\"It is no secret that I want him dead. He has taken more from me than most.\"", next("lore_darius_8")),
         lore_darius_8: stage("He looks into your eyes for a moment.", next("lore_darius_9"), { play: [[0, "stranger", "look", "hero"], [0.5, "stranger", "mark", "..."]] }),
-        lore_darius_9: stage("\"Good enough. If you too want him killed, then you will need to help me find him.\"", next("give_shackled3")),
-        give_shackled3: give("shackled3", "\"Though mad, his followers still seem to obey him blindly. Put two of them down. It will be a mercy.\""),
+        lore_darius_9: stage("\"Good enough. If you too want him killed, then you will need to help me find him.\"", next("lore_darius_10")),
+        // the cave is found and marked as the player comes out of the workshop (WorldManager.noticeAltarCave)
+        lore_darius_10: stage("\"His followers meet in a cave on the plains, before an altar of dark stone. Who raised it, nobody can tell me.\" [pause] \"Here. I have marked it on your map.\"", next("give_shackled3"), { play: [[0, "stranger", "look", "hero"], [0.3, "hero", "mark", "..."]] }),
+        give_shackled3: give("shackled3", "\"Though mad, his followers still seem to obey him blindly. You will find two of them down there. Put them down. It will be a mercy.\""),
         ...waiting('shackled3', "[solemnly] \"Curse that plate. It should never have been found.\""),
 
         // both of them dead: the orders one of them carried, shown to him. He wants to leave at once, and it is too late for that: the hand-in rouses

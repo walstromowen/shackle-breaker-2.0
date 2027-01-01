@@ -399,6 +399,10 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // the other two neighbours, each in a house of his own near the workshop (InteriorFactory.neighborsIn), with his back to the door (story/encounters/neighbors.js). Coming within 2 tiles of him, in the same room, starts it, once; after that he is walked up to
     NEIGHBOR_MADMAN: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_madman', triggerRadius: 2, sameRoom: true, nearOnce: true } },
     NEIGHBOR_ADDICT: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_addict', triggerRadius: 2, sameRoom: true, nearOnce: true } },
+    // two of Darius's followers, magic addicts, before the altar over the catacombs (InteriorFactory.altarFollowers; story/encounters/story/altarFollowers.js): come near, and that is the encounter
+    DARIUS_FOLLOWER: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'altar_followers', triggerRadius: 3 } },
+    DARIUS_FOLLOWER_2: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'altar_followers', triggerRadius: 3 } },
+    DARIUS_FOLLOWER_DEAD: { ...npcBody('MAGIC_ADDICT', 'DOWN', { lying: true }), isSolid: false },
     NEIGHBOR_ADDICT_DEAD: { ...npcBody('MAGIC_ADDICT', 'DOWN', { lying: true }), isSolid: false },   // (the madman lies there as FORGE_MADMAN_DEAD)
     /* the wild deer (the scatter of the plains and of the Marionette Forest): it grazes where it stands and never leaves the spot. Once you come within 5 tiles, all the way
        round, the Wild Hunt starts (story/encounters/wildHunt.js); that happens once (`nearOnce`), and after backing away it starts when you walk up to it and interact with it. Hunted (or lost) it is gone from the map (DESTROY_OBJECT). It is an animal of the map alone, no

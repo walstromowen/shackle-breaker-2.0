@@ -1143,4 +1143,21 @@ export class LandPlan {
     clearAt(c, r) { return this.passesAt(c, r).some((p) => nearPass(p, c, r)); }
     dirtUnder(c, r) { const [s, i] = this._cell(c, r); return (s.mark[i] & 16) !== 0; }
     caveAt(a, r) { const [s] = this._cell(a, r); return s.caves.has(a + ',' + r); }
+    /* The nearest cave to a cell of those that `fits(anchor col, row)`, worked out a few milliseconds a step (as wreckSteps): [col, row] of its mouth's anchor, or null
+       with none within `rings` sheets. */
+    *caveSteps(c, r, fits, rings = 7) {
+        const sx = Math.floor(c / SHEET), sy = Math.floor(r / SHEET);
+        let best = null, far = Infinity;
+        for (let k = 0; k <= rings && far > (k - 1) * SHEET; k++) for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x += Math.abs(y) === k || !k ? 1 : 2 * k) {
+            const key = (sx + x) * 65536 + sy + y, s = this._sheets.get(key) || (yield* this._sheetSteps(sx + x, sy + y));
+            for (const id of s.caves) {
+                const at = id.split(',').map(Number), d = Math.hypot(at[0] + 1 - c, at[1] - r);
+                if (d >= far) continue;
+                yield* this.warmSteps(at[0] - 3, at[1] - 6, at[0] + 6, at[1] + 4);   // (the ground round the mouth, which `fits` looks at, may be the next sheet's)
+                if (fits(at[0], at[1])) { best = at; far = d; }
+            }
+            yield;
+        }
+        return best;
+    }
 }

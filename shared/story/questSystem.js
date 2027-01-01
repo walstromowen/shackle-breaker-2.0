@@ -129,6 +129,7 @@ export const QuestSystem = {
 
             definition.objectives.forEach(objective => {
                 // If the event matches the quest objective... (targetId '*': any, "craft anything")
+                if (objective.where && !(gameState.world.isInterior && gameState.world.interiorId === gameState.world[objective.where])) return;   // (only in that place of the world's)
                 if (objective.type === type && (objective.targetId === targetId || objective.targetId === '*')) {
 
                     const progressed = QuestModel.updateProgress(gameState, questId, objective.id, amount);

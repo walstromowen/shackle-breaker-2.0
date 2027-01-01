@@ -858,6 +858,7 @@ export class CaveGenerator {
         this.reserved = new Set(); // cells kept clear of scatter (the square round the depth cluster)
         this._placeDepth();
         this._placeStoryNpc();
+        this._placeGathered();
         this._placeStoryItem();
         if (this.puzzle) this._placePuzzle();
         const list = this.config.scatter || (this.config.lootObject ? [this.config.lootObject] : []);
@@ -1037,6 +1038,21 @@ export class CaveGenerator {
             this.storyNpcPos = [c, r];
             return;
         }
+    }
+
+    /* Those who have gathered before the altar over the catacombs (config.gathered: two of Darius's followers, or where they fell; interiorFactory.js): a step back from its
+       front, one on either side of the way up to it, which stays free. The ground there is open (the cells right before the altar are, all round). */
+    _placeGathered() {
+        const s = this.depthSpot;
+        this.gatheredAt = [];
+        if (!this.config.gathered || !s || this.objects.get(`${s.c - 1},${s.r + 1}`) !== 'CATACOMBS_ALTAR') return;
+        this.config.gathered.forEach((id, i) => {
+            const c = s.c + (i ? 1 : -1), r = s.r + 3;
+            this.objects.set(`${c},${r}`, id);
+            this.solid.add(`${c},${r}`);
+            this.gatheredAt.push([c, r]);
+        });
+        for (let dr = 2; dr <= 6; dr++) for (let dc = -2; dc <= 2; dc++) this.reserved.add(`${s.c + dc},${s.r + dr}`);
     }
 
     /* ------------------------------------------------------------------ the generator interface */

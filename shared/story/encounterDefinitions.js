@@ -28,6 +28,7 @@ import { tracksInTheSnow } from './encounters/tracksInTheSnow.js';
 import { codeyCape } from './encounters/codeyCape.js';
 import { mysteriousAltar } from './encounters/story/mysteriousAltar.js';
 import { catacombsAltar } from './encounters/story/catacombsAltar.js';
+import { altarFollowers, altarFollowersWon } from './encounters/story/altarFollowers.js';
 import { hoodedStranger, strangerForge, strangerForgeWon } from './encounters/story/hoodedStranger.js';
 import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story/nikoli.js';
 import { mirageVortex, dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
@@ -95,6 +96,7 @@ export const encounterDefinitions = {
     [webbedChestWon.id]: webbedChestWon,
     [codeyCape.id]: codeyCape,
     [mysteriousAltar.id]: mysteriousAltar,
+    [altarFollowers.id]: altarFollowers, [altarFollowersWon.id]: altarFollowersWon,   // Darius's followers before it ("Sparks of the Mad")
     [catacombsAltar.id]: catacombsAltar,   // the altar in a plains cave, over the catacombs (CATACOMBS_ALTAR)
     [hoodedStranger.id]: hoodedStranger,   // the Shackled quest giver, in one village workshop
     ...Object.fromEntries([neighborMadman, neighborMadmanWon, neighborAddict, neighborAddictWon].map((e) => [e.id, e])),   // "Our Neighbors": the other two, in the houses by his workshop

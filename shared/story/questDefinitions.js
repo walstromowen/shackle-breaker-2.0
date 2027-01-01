@@ -82,16 +82,16 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 20 }
     },
-    // Two magic addicts, killed anywhere. One of them carries orders (`find`: an item found once the objectives are done, in the spoils of the fight that
+    // The two magic addicts in the cave he marks on the map (`where`: only a kill there counts; world.strangerAltarCave, story/encounters/story/altarFollowers.js). One of them carries orders (`find`: an item found once the objectives are done, in the spoils of the fight that
     // did it, or back on the map: QuestModel.findsOwed), and the player shows them to the hooded man: the hand-in rouses the Arc Knight at his gate.
     "shackled3": {
         id: "shackled3",
         name: "Sparks of the Mad",
         turnIn: "HOODED_STRANGER",
         find: "kill_orders",
-        description: "The casters, the scholars and all who practiced the artifact's magic went mad first; the plain folk came after. Darius the Groveler was told to execute them all. Now the mad follow him, blindly, and some still conjure sparks and cannot stop. The hooded man wants Darius dead, and your help to find him. Put down two of the magic addicts, wherever you meet them, search the bodies, and take what you find to him.",
+        description: "The casters, the scholars and all who practiced the artifact's magic went mad first; the plain folk came after. Darius the Groveler was told to execute them all. Now the mad follow him, blindly, and some still conjure sparks and cannot stop. The hooded man wants Darius dead, and your help to find him. Two of Darius's followers meet before an altar of dark stone, at the bottom of a cave on the plains that he has marked on your map. Go down, put them both down, search the bodies, and take what you find to him.",
         objectives: [
-            { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2 }
+            { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2, where: "strangerAltarCave", description: "Kill the two magic addicts in the cave" }
         ],
         rewards: {
             exp: 1260,   // (with what the search for the stone used to pay: the Arc Knight is next)

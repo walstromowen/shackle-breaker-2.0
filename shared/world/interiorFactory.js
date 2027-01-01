@@ -33,8 +33,9 @@ const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CR
                            the shopkeeper's (WorldManager.noticeNeighbors); who is in them: neighborsIn
      weepingWoman          the madwoman near where the game begins, picked as the player first stands on the map of a new game ("col,row", WorldManager.noticeWeepingWoman)
      strangerGrave         the old gravestone the Stranger buried his stone under, picked once his quest is given ("col,row", WorldManager.noticeStrangerGrave)
-     strangerAltarCave     the plains cave with the altar over the catacombs: the first one the player walks into from Sparks of the Mad on, an interior id, its mouth's
-                           anchor cell "col_row" (altarCave, below; in an old save, the cave whose altar Darius used to kneel at)
+     strangerAltarCave     the plains cave with the altar over the catacombs, where two of Darius's followers meet: the nearest to the workshop, picked as the hooded man
+                           tells of it (Sparks of the Mad: WorldManager.noticeAltarCave), an interior id, its mouth's anchor cell "col_row" (altarCave, below; in an old
+                           save, the cave whose altar Darius used to kneel at)
      paludis               the middle of Vicus Paludis, the walled town in the Marionette Forest, and with it the hooded man's camp and the governor's mansion
                            ("col,row", WorldManager.claimPaludis; world/paludis.js): founded after the Arc Knight
      kagerouBones          Kagerou's seat: the cell before the first great skeleton of the desert the player comes near ("col,row", WorldManager.noticeKagerouBones)
@@ -136,14 +137,23 @@ export class InteriorFactory {
         return alt ? { ...config, depthAlternatives: [{ chance: 1, objects: alt.objects.map(o => (o.id === 'MYSTERIOUS_ALTAR' ? { ...o, id: as } : o)) }] } : config;
     }
 
-    /** Whether the plains cave `interiorId` is the one with the altar over the catacombs (CATACOMBS_ALTAR; story/encounters/story/catacombsAltar.js). The first one walked into
-     *  from Sparks of the Mad on is it, for good; but never one the player has already changed (its walls mined, its chest opened). */
+    /** Whether the plains cave `interiorId` is the one with the altar over the catacombs (CATACOMBS_ALTAR; story/encounters/story/catacombsAltar.js). He marks it on the
+     *  map (WorldManager.noticeAltarCave); in a world that has none yet, the first one walked into from then on is it, for good; but never one the player has already changed (its
+     *  walls mined, its chest opened). */
     static altarCave(interiorId) {
         const w = gameState.world, q = gameState.quests || {};
         if (!w || !interiorId) return false;
         if (!w.strangerAltarCave && w.interiorBiome === 'PLAINS' && ((q.active && q.active.shackled3) || (q.completed || []).includes('shackled3') || hasMilestone('darius_slain'))
             && !Object.keys(w.changes || {}).some((key) => key.startsWith(`INT_${interiorId}_`))) InteriorFactory.claimHome('strangerAltarCave', interiorId);
         return w.strangerAltarCave === interiorId;
+    }
+
+    /** Who is before that altar: two of Darius's followers while the player is to put them down (story/encounters/story/altarFollowers.js), then the dead; or nobody. */
+    static altarFollowers() {
+        const quest = gameState.quests && gameState.quests.active && gameState.quests.active.shackled3, slain = hasMilestone('altar_followers_slain');
+        // (another player of this world may have put them down without this one, whose quest still asks for it: they are there for this one)
+        if (quest && (!slain || ((quest.progress || {}).obj_kill_magic_addicts || 0) < 2)) return ['DARIUS_FOLLOWER', 'DARIUS_FOLLOWER_2'];
+        return slain ? ['DARIUS_FOLLOWER_DEAD', 'DARIUS_FOLLOWER_DEAD'] : null;
     }
 
     static create(seed, interiorType, interiorId) {
@@ -184,7 +194,7 @@ export class InteriorFactory {
         // the plains cave with the altar over the catacombs
         // (about one cave in a hundred has no room for it on its floor: that one is dug again from the next seed, the same one on every visit)
         if (type === 'CAVE' && InteriorFactory.altarCave(interiorId)) {
-            config = InteriorFactory.withAltar(config, 'CATACOMBS_ALTAR');
+            config = { ...InteriorFactory.withAltar(config, 'CATACOMBS_ALTAR'), gathered: InteriorFactory.altarFollowers() };
             for (let i = 0; i < 6; i++) { const cave = new GENERATORS[config.generatorType](seed + i, type, config, interiorId); if (i === 5 || [...cave.objects.values()].includes('CATACOMBS_ALTAR')) return cave; }
         }
         // the governor's mansion in Vicus Paludis: the throne at the head of its hall, the one thing to do there while the quest for Darius is on, and him before it; once he is

@@ -852,6 +852,31 @@ export class WorldManager {
         this.refreshStoryObjects();
         return at;
     }
+    /** "Sparks of the Mad" (shackled3): the cave of the altar, where two of Darius's followers meet (world.strangerAltarCave, its mouth's anchor "col_row": InteriorFactory.altarCave):
+     *  the nearest cave of the plains to the hooded man's workshop that the player has not been at work in. Asked every frame on the map (SceneManager): it is looked for a few
+     *  milliseconds at a time, from the quest before on, and is the world's once he has told of it. Its doorway [col, row], or null while there is none. */
+    noticeAltarCave(ms = 6) {
+        const w = gameState.world, on = (gameState.quests && gameState.quests.active) || {};
+        if (w.isInterior) return null;
+        const parse = (s) => { const [c, r] = String(s || '').split(/[_,]/).map(Number); return s && Number.isFinite(c) && Number.isFinite(r) ? [c, r] : null; };
+        if (!w.strangerAltarCave) {
+            const land = this.terrain && this.terrain.land, home = parse(w.strangerHome);
+            if (!land || !land.caveSteps || !home || !(on.shackled1 || on.shackled_return || on.shackled3)) return null;   // (a world with no plan: the first plains cave walked into is it)
+            const key = `${gameState.seed}|${w.strangerHome}`;
+            if (!this._altarSeek || this._altarSeek.key !== key) {
+                const worked = new Set(Object.keys(w.changes || {}).map((k) => (/^INT_(-?\d+_-?\d+)_/.exec(k) || [])[1]));
+                this._altarSeek = { key, at: null, steps: land.caveSteps(home[0], home[1], (c, r) => !worked.has(`${c}_${r}`) && this._isCaveMouth(c, r) && this.getBiomeAt(c, r).id === 'PLAINS') };
+            }
+            const seek = this._altarSeek;
+            for (const t0 = performance.now(); seek.steps && performance.now() - t0 < ms;) { const s = seek.steps.next(); if (s.done) { seek.steps = null; seek.at = s.value; } }
+            if (!seek.at || !on.shackled3) return null;
+            const id = seek.at.join('_');
+            if (Object.keys(w.changes || {}).some((k) => k.startsWith(`INT_${id}_`))) { this._altarSeek = null; return null; }   // (been at work in since: another)
+            InteriorFactory.claimHome('strangerAltarCave', id);
+        }
+        const at = parse(w.strangerAltarCave);
+        return at && [at[0] + 1, at[1]];
+    }
     /** "Our Neighbors" (shackled1): the shopkeeper lives next door to the workshop that is the Stranger's, and two more neighbours in the two houses nearest to it after his
      *  (world.neighborHouse1, 2: InteriorFactory.neighborsIn). Asked about once a second on the map while a player is to visit them.
      *  A village is built so (villagePlanner.js), but the Stranger may live in another of its smithies (the first one walked into is his), and an older

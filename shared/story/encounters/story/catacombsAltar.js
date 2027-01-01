@@ -1,5 +1,6 @@
-/* The altar of dark stone in a cave of the plains (CATACOMBS_ALTAR), over the way down to the catacombs. It stands at the bottom of the first plains cave walked into from
-   Sparks of the Mad on (InteriorFactory.altarCave; world.strangerAltarCave), skeletons lying all about it. It has nothing to do with Darius: it opens to whoever dares it.
+/* The altar of dark stone in a cave of the plains (CATACOMBS_ALTAR), over the way down to the catacombs. It stands at the bottom of the plains cave the hooded man marks
+   on the map for Sparks of the Mad (InteriorFactory.altarCave; world.strangerAltarCave), skeletons lying all about it. Two of Darius's followers stand before it until they are put down
+   (altarFollowers.js); the altar has nothing to do with him: it opens to whoever dares it.
 
    Art: encounter_mysterious_altar, a 4 x 4 grid of 128 px cells.
    Flow:  found        -> [VIG] walk up to the altar (a miss: the bones stir, or a cloud of smoke drains stamina and insight)

@@ -322,6 +322,7 @@ export class SceneManager {
     /** About once a second on the map: the night's sound bed follows the clock, the weather and the biome underfoot, and a quest step that
      *  finishes by itself is settled (_settleQuests). */
     _updateNightBed(dt) {
+        if (this.currentScene === 'overworld' && this.worldManager && this.worldManager.noticeAltarCave) this.worldManager.noticeAltarCave();   // the cave he tells of (shackled3): looked for a little at a time
         this._nightBedIn = (this._nightBedIn || 0) - dt;
         if (this._nightBedIn > 0) return;
         this._nightBedIn = 1;

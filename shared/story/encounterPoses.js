@@ -71,7 +71,7 @@ export const ENCOUNTER_POSES = {
     stranger: {
         "hooded_stranger": { forge: "dagger", forge_3: "dagger", forge_thanks: "stand", forge_watch: "dagger", forge_throat: "dagger", forge_back: "stand", forge_disarm: "dagger", forge_mad: "stand", forge_leave: "stand", forge_neighbors: "stand", forge_drawn: "dagger", forge_fair: "stand", meet_2: "stand", meet_3: "stand", meet_5: "stand", waiting_garb: "stand", offer_shackled1: "stand", offer_shackled1_2: "stand", offer_shackled1_3: "stand",
             give_shackled1: "stand", waiting_shackled1: "stand",
-            turnin_shackled_return: "stand", lore_shackled1: "stand", lore_shackled1_2: "stand", lore_shackled1_3: "stand", lore_shackled1_4: "stand", lore_shackled1_5: "stand", lore_shackled1_6: "stand", lore_shackled1_8: "stand", lore_darius: "stand", lore_darius_2: "stand", lore_darius_3: "stand", lore_darius_4: "stand", lore_darius_5: "stand", lore_darius_6: "stand", lore_darius_7: "stand", lore_darius_8: "stand", lore_darius_9: "stand",
+            turnin_shackled_return: "stand", lore_shackled1: "stand", lore_shackled1_2: "stand", lore_shackled1_3: "stand", lore_shackled1_4: "stand", lore_shackled1_5: "stand", lore_shackled1_6: "stand", lore_shackled1_8: "stand", lore_darius: "stand", lore_darius_2: "stand", lore_darius_3: "stand", lore_darius_4: "stand", lore_darius_5: "stand", lore_darius_6: "stand", lore_darius_7: "stand", lore_darius_8: "stand", lore_darius_9: "stand", lore_darius_10: "stand",
            
             offer_shackled3: "stand",
             offer_shackled3_2: "stand", give_shackled3: "stand", waiting_shackled3: "stand",

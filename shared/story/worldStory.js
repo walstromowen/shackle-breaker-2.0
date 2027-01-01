@@ -31,6 +31,7 @@ export const WORLD_FLAGS = new Set([
     'paludis_storm', 'paludis_sneak',          // how the player means to get into his mansion (hoodedStranger.js quiet_choice): one of the two
     'paludis_cellar_found',                    // sneaking in: the cellar under one of four houses (story/encounters/story/paludisCellar.js)
     'paludis_square_taken', 'paludis_steps_taken',   // the storming, group by group (story/encounters/story/paludis.js)
+    'altar_followers_listened', 'altar_followers_heard', 'altar_followers_slain',   // Darius's two followers before the altar in the plains cave (story/encounters/story/altarFollowers.js)
     'weeping_woman_looked', 'weeping_woman_listened', 'weeping_woman_asked', 'weeping_woman_seen', 'weeping_woman_heard',   // what has been tried with her, and what it told
     'weeping_woman_turned', 'weeping_woman_done',   // the madwoman near where a new game begins has shown what she is; is dead (story/encounters/weepingWoman.js)
     'osric_met', 'garrick_slain',        // the Amputators: Senior Surgeon Osric met; Surgeon Garrick put to rest (story/encounters/story/amputators.js)
