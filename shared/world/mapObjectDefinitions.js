@@ -407,6 +407,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     LEGIONARY_PATROL: { ...npcBody('LEGIONARY', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'legionary_patrol', seenId: 'legionary_spots_you', sight: 5 },
         wander: { radius: 6, stepMs: [900, 1200], pauseChance: 0.2, pauseMs: [1200, 3200], straight: 0.75, waypoints: 4 } },
     // a watchman of Vicus Paludis on his round with a crossbow (world/paludis.js, while the player sneaks in): as the legionary (story/encounters/watchmanPatrol.js)
+    PALUDIS_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },   // the hooded man's tent, south of the town
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_WORKSHOP_MARSH', isRepeatable: true, walkIn: true } },
     WATCHMAN_PATROL: { ...npcBody('WATCHMAN', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'watchman_patrol', seenId: 'watchman_spots_you', sight: 5 },
         wander: { radius: 6, stepMs: [800, 1000], pauseChance: 0.25, pauseMs: [1200, 3000], straight: 0.75, waypoints: 4 } },
     // a frozen trapper walking his trapline in the open snow of the mountains (biomeDefinitions.js, the snowy mountains' rules). He sees 5 tiles ahead, in a
@@ -670,12 +672,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
        FORT_PALISADE_n: one stake post of the wall (1 x 3, solid on its cell), frame n of its sheet: n = N 1 + E 2 + S 4 + W 8 for the sides the wall
        goes on (the gate and the towers count as wall), + 16 for the second look (the logs in another order). The planner works the frame out as it
        builds, so a piece always meets the gate and the towers. */
-    ...Object.fromEntries(Array.from({ length: 32 }, (_, n) => [`FORT_PALISADE_${n}`, { sheet: 'objFortPalisade', spriteX: 0, spriteY: 0, width: 1, height: 3, frames: 32, frame: n, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } }])),
+    ...Object.fromEntries(Array.from({ length: 32 }, (_, n) => [`FORT_PALISADE_${n}`, { sheet: { default: 'objFortPalisade', MARIONETTE_FOREST: 'objFortPalisadeMarsh' }, spriteX: 0, spriteY: 0, width: 1, height: 3, frames: 32, frame: n, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } }])),
     // the gate (6 x 6): two log posts on the wall line with the doors flung wide and lying back against them (the two cells either side, solid), the
     // two middle cells clear sand to walk through, a walkway over them; its outer cells are the palisade's straight run, so the wall goes on into it
-    FORT_GATE: { sheet: 'objFortGate', spriteX: 0, spriteY: 0, width: 6, height: 6, isSolid: true, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 0, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
+    FORT_GATE: { sheet: { default: 'objFortGate', MARIONETTE_FOREST: 'objFortGateMarsh' }, spriteX: 0, spriteY: 0, width: 6, height: 6, isSolid: true, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 0, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
     // a watchtower over a corner of the wall (5 x 6, seen square from the front; its legs solid across the bottom two rows, its middle column on the corner)
-    FORT_TOWER: { sheet: 'objFortTower', spriteX: 0, spriteY: 0, width: 5, height: 6, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } },
+    FORT_TOWER: { sheet: { default: 'objFortTower', MARIONETTE_FOREST: 'objFortTowerMarsh' }, spriteX: 0, spriteY: 0, width: 5, height: 6, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } },
     /* the tents (doorway on the middle column of the bottom row; the cell itself is the door object, FORT_TENT_DOOR / FORT_CRAFT_TENT_DOOR):
        a soldier's tent (7 x 5: the canvas solid across the five middle columns of its bottom two rows, its guy ropes on open sand either side),
        and the crafting tent (7 x 6, solid across its bottom two rows), the fort's workshop */
@@ -690,7 +692,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // inside a tent: the way out, a lantern and a bedroll
     /* the way out of a tent, as a cave's: a gap of dusty daylight between the flaps (3 x 2, drawn over the south wall; its middle column the doorway,
        so it is anchored a column to the left: interiorDefinitions `exitDx`), and a light in the gloom */
-    TENT_EXIT_DOOR: { sheet: { default: 'objTentExitDoor', TENT_INTERIOR_SNOW: 'objTentExitDoorSnow' }, spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 1, h: 1 },
+    TENT_EXIT_DOOR: { sheet: { default: 'objTentExitDoor', TENT_INTERIOR_SNOW: 'objTentExitDoorSnow', TENT_INTERIOR_MARSH: 'objTentExitDoorMarsh' }, spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 1, yOffset: -1, w: 1, h: 1 },
         lights: [{ hasLight: true, dx: 1.5, dy: 0.2, radius: 4.2, color: '255, 214, 150', maxAlpha: 0.62, flickerSpeed: 0.02, flickerAmp: 0.05 }],
         interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true } },
     // its light: a battered oil lantern sitting on a rough little table, square to the room and the size of the game's other small tables (1 x 1), a

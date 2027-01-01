@@ -939,6 +939,18 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
     battles: { rate: 0.01, tables: { day: 'marionette_forest_battles' } },
 };
 
+/* the governor's mansion in Vicus Paludis (paludis.js): a castle's rooms */
+BIOME_DEFINITIONS.MANSION_INTERIOR = { ...BIOME_DEFINITIONS.CASTLE_INTERIOR, id: 'MANSION_INTERIOR', name: "The Governor's Mansion" };
+
+/* the hooded man's tent there, by Vicus Paludis (paludis.js): a desert fort's canvas on the forest's mud, the forest's music outside */
+BIOME_DEFINITIONS.TENT_INTERIOR_MARSH = {
+    ...BIOME_DEFINITIONS.TENT_INTERIOR,
+    id: 'TENT_INTERIOR_MARSH',
+    defaultLootTable: BIOME_DEFINITIONS.MARIONETTE_FOREST.defaultLootTable,
+    blobTileset: { ...BIOME_DEFINITIONS.TENT_INTERIOR.blobTileset, primaryFloor: 'tentInteriorMarshPrimaryFloor', secondaryFloor: 'tentInteriorMarshSecondaryFloor', secondaryOnLevel: 'tentInteriorMarshSecondaryOnLevel' },
+    music: BIOME_DEFINITIONS.MARIONETTE_FOREST.music,
+};
+
 /* a bog in it (LandPlan.bogAt): the same land under still brown water (SeaRenderer, `look: 'bog'`), waded through at its edges, too deep in its middle */
 BIOME_DEFINITIONS.MARIONETTE_BOG = {
     ...BIOME_DEFINITIONS.MARIONETTE_FOREST,

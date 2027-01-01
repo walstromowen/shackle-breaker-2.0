@@ -64,11 +64,13 @@ const BESIDE = [[-1, 1], [-1, -1], [-1, 0], [-2, 0], [-2, 1], [-2, -1], [-1, 2],
 export class Staging {
     /** `world`: { canMove(c, r, nc, nr, dir) }; `hero`: { col, row, dir }; `trail`: where the party behind the hero stands, [{ col, row, dir }];
      *  `met`: the thing on the map that began it, or null: { col, row, w, sprite, frame, facing } (sprite: a character); `emit(event, data)` for its sounds */
-    constructor({ cast = null, world, hero, from = null, trail = [], met = null, find = () => null, emit = () => {} }) {
+    constructor({ cast = null, world, hero, from = null, trail = [], met = null, heading = null, find = () => null, emit = () => {} }) {
+        const faced = hero.dir || 'DOWN';
+        if (heading) hero = { ...hero, dir: heading };   // (an encounter with a way of its own: it is ahead, whichever way the hero came)
         this.world = world; this.emit = emit; this.met = met; this.cast = cast;
         const dx = met ? met.col + ((met.w || 1) - 1) / 2 - hero.col : DIRS[hero.dir || 'DOWN'][0], dy = met ? met.row - hero.row : DIRS[hero.dir || 'DOWN'][1];
         this.origin = { col: hero.col, row: hero.row }; this.from = from || this.origin;
-        this.faced = hero.dir || 'DOWN';
+        this.faced = faced;
         this.ahead = dx || dy ? dirTo(dx, dy) : hero.dir || 'DOWN';
         this.actors = new Map(); this.flying = []; this.cues = []; this.later = []; this.t = 0; this.stage = null;
         this.focus = null; this.jolt = 0; this.dark = 0; this.darkTo = 0; this.darkRate = 1;

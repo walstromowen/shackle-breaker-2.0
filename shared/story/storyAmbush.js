@@ -126,11 +126,11 @@ export function paludisWave(col = gameState.player && gameState.player.col, row 
     if (!town || paludisMode() !== 'storm') { atPaludisGate = false; return null; }
     const x = col - town.c, y = row - town.r, Q = PALUDIS.SQUARE;
     if (!hasWorldFlag('paludis_gate_taken')) {
-        const near = (Math.abs(x) <= 5 && Math.abs(row - town.gateway[1]) <= 4) || town.inWalls(col, row), came = near && !atPaludisGate;
+        const near = (Math.abs(x) <= 2 && Math.abs(row - town.gateway[1]) <= 4) || town.inWalls(col, row), came = near && !atPaludisGate;
         atPaludisGate = near;
         return came ? 'paludis_gate' : null;
     }
-    if (!hasWorldFlag('paludis_square_taken')) return x >= Q.x0 - 2 && x <= Q.x1 + 2 && y >= Q.y0 - 2 && y <= Q.y1 + 2 ? 'paludis_square' : null;
+    if (!hasWorldFlag('paludis_square_taken')) return x >= Q.x0 && x <= Q.x1 && y >= Q.y0 && y <= Q.y1 - 2 ? 'paludis_square' : null;   // (out in the open: no house stands in the way of them)
     if (!hasWorldFlag('paludis_steps_taken')) return Math.abs(col - town.mansionDoor[0] - 0.5) <= 2 && row - town.mansionDoor[1] >= 1 && row - town.mansionDoor[1] <= 4 ? 'paludis_steps' : null;
     return null;
 }

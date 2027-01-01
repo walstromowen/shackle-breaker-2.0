@@ -113,6 +113,18 @@ export const INTERIOR_DEFINITIONS = {
         ringProps: ['RUINED_BARREL', 'CRATE', 'SACKS', 'CRATE_SACK', 'BARREL', 'SACKS'],
         rugs: [], doormat: false, lamp: 'TENT_LANTERN', litter: ['BONE_PILE']   // bare, grim, and dim
     },
+    // the hooded man's tent by Vicus Paludis (paludis.js), on the Marionette Forest's mud: biome TENT_INTERIOR_MARSH
+    TENT_WORKSHOP_MARSH: {
+        generatorType: 'CRAFTING_HOUSE',
+        biome: 'TENT_INTERIOR_MARSH',
+        floorTile: 'LAYER_1',
+        wallTile: 'LAYER_3',
+        exitObject: 'TENT_EXIT_DOOR', exitDx: -1,
+        craftingStations: ['ANVIL', 'FORGE', 'CARPENTERS_BENCH', 'STONE_BANKER', 'TAILORS_BENCH', 'ENCHANTERS_TABLE'],
+        wallProps: [],
+        ringProps: ['RUINED_BARREL', 'CRATE', 'SACKS', 'CRATE_SACK', 'BARREL', 'SACKS'],
+        rugs: [], doormat: false, lamp: 'TENT_LANTERN', litter: ['BONE_PILE']
+    },
     CAVE: {
         generatorType: 'CAVE',
         floorTile: 'LAYER_1', // Dirt floor
@@ -228,7 +240,7 @@ export const INTERIOR_DEFINITIONS = {
     /* Darius's mansion in Vicus Paludis (world/paludis.js): a hall as the keep's, with the altar where a lord's chair would stand (config.altar: InteriorFactory.create) */
     MANSION_INTERIOR: {
         generatorType: 'MANSION',
-        biome: 'CASTLE_INTERIOR',
+        biome: 'MANSION_INTERIOR',
         floorTile: 'LAYER_1',
         wallTile: 'LAYER_3',
         exitObject: 'CASTLE_EXIT_DOOR',

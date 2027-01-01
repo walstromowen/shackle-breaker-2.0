@@ -174,7 +174,7 @@ export function layPaludis(seed) {
     for (let x = C.x; x <= C.x + 15; x++) for (let y = C.y + 1; y <= C.y + 2; y++) { ground.add(k(x, y)); road.add(k(x, y)); keep.add(k(x, y)); }
     objects.set(k(C.x - 3, C.y), 'FORT_CRAFT_TENT');
     for (let y = C.y - 1; y <= C.y; y++) for (let x = C.x - 3; x <= C.x + 3; x++) solid.add(k(x, y));
-    objects.set(k(C.x, C.y), 'FORT_CRAFT_TENT_DOOR');
+    objects.set(k(C.x, C.y), 'PALUDIS_TENT_DOOR');
     put(C.x + C.fire[0], C.y + C.fire[1], 'CAMPFIRE');
     put(C.x - 1, C.y + 4, 'TREE_STUMP'); put(C.x + 4, C.y + 4, 'TREE_STUMP');
     put(C.x + 5, C.y, 'CRATE'); put(C.x + 6, C.y, 'BARREL'); put(C.x - 5, C.y + 1, 'SACKS'); put(C.x - 6, C.y + 2, 'FORT_WEAPON_RACK', 2, 1);

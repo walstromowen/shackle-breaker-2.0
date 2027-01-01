@@ -26,6 +26,7 @@ export const DOORWAYS = {
     SAND_CASTLE_GATEWAY: { l: -20, r: 20, top: 88, floor: 30, arch: 16 },
     FORT_TENT_DOOR: { l: -16, r: 16, top: 54, floor: 13, drape: 18 },
     FORT_CRAFT_TENT_DOOR: { l: -12, r: 13, top: 51, floor: 17 },
+    PALUDIS_TENT_DOOR: { l: -12, r: 13, top: 51, floor: 17 },
     OUTPOST_TENT_DOOR: { l: -19, r: 19, top: 60, deep: 0 },
     OUTPOST_COMMAND_TENT_DOOR: { l: -16, r: 16, top: 60, deep: 0 },
     CAVE_EXIT_DOOR: { l: -27, r: 27, top: 88, floor: 22, arch: 18 },

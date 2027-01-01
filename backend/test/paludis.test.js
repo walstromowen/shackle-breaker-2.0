@@ -121,7 +121,7 @@ test('in the tent, in his own words: the orders, the seal, the decree, the town,
 
 test('the storming: two waves at the gate, one in the square, one before the doors, each once and in that order', () => keeping(() => {
     const wm = found(4242, 'arc_knight_slain', 'stranger_to_altar'); gameState.world.strangerHome = '0_0';
-    const town = wm.noticePaludis(), [gc, gr] = town.gateway, door = [town.mansionDoor[0], town.mansionDoor[1] + 2], square = [town.c + PALUDIS.SQUARE.x0, town.r + 12];
+    const town = wm.noticePaludis(), [gc, gr] = town.gateway, door = [town.mansionDoor[0], town.mansionDoor[1] + 2], square = [town.c + PALUDIS.SQUARE.x0, town.r + 10];
     assert.equal(paludisWave(gc, gr + 2), null, 'only when it is stormed');
     flag(wm, 'paludis_sneak'); assert.equal(paludisWave(...square), null);
     flag(wm, 'paludis_storm');

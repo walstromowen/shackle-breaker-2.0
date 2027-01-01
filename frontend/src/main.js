@@ -193,6 +193,9 @@ ui_icons: './assets/icons/ui_icons.png',
     tentInteriorCliffExt: './assets/tilesets/tent_interior/cliff_blob47_ext.png',
     tentInteriorCliffShadow: './assets/tilesets/tent_interior/cliff_blob47_shadow.png',
     // inside the Panzerian outposts' tents: the same canvas, on snow (tools/art/tentInterior.py)
+    tentInteriorMarshPrimaryFloor: './assets/tilesets/tent_interior_marsh/primary_floor_blob47.png',   // the hooded man's tent by Vicus Paludis
+    tentInteriorMarshSecondaryFloor: './assets/tilesets/tent_interior_marsh/secondary_floor_blob47.png',
+    tentInteriorMarshSecondaryOnLevel: './assets/tilesets/tent_interior_marsh/secondary_floor_on_level.png',
     tentInteriorSnowPrimaryFloor: './assets/tilesets/tent_interior_snow/primary_floor_blob47.png',
     tentInteriorSnowSecondaryFloor: './assets/tilesets/tent_interior_snow/secondary_floor_blob47.png',
     tentInteriorSnowSecondaryOnLevel: './assets/tilesets/tent_interior_snow/secondary_floor_on_level.png',
@@ -482,6 +485,10 @@ ui_icons: './assets/icons/ui_icons.png',
     objFortPalisade: './assets/mapObjects/objFortPalisade.png',         // the desert fort (PixelLab, tools/art/desertFort.py): its log wall, 32 frames
     objFortGate: './assets/mapObjects/objFortGate.png',
     objFortTower: './assets/mapObjects/objFortTower.png',
+    objFortPalisadeMarsh: './assets/mapObjects/objFortPalisadeMarsh.png',   // as they stand in the Marionette Forest (tools/art/marshFort.py)
+    objFortGateMarsh: './assets/mapObjects/objFortGateMarsh.png',
+    objFortTowerMarsh: './assets/mapObjects/objFortTowerMarsh.png',
+    objTentExitDoorMarsh: './assets/mapObjects/objTentExitDoorMarsh.png',
     objFortTent: './assets/mapObjects/objFortTent.png',
     objFortBarricade1: './assets/mapObjects/objFortBarricade1.png',
     objFortBarricade2: './assets/mapObjects/objFortBarricade2.png',

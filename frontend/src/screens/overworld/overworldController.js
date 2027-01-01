@@ -25,6 +25,7 @@ import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { collectGrave } from '../../../../shared/world/graves.js';
 import { pullLever } from '../../../../shared/world/catacombPuzzle.js';
 import { questTargets } from '../../../../shared/world/questMarkers.js';
+import { paludisPlan } from '../../../../shared/world/paludis.js';
 import { returnText } from '../../../../shared/story/questWords.js';
 import { castleOf, pullSwitch, pushBlock } from '../../../../shared/world/sandCastlePuzzle.js';
 import { hallsOf, pullHallsSwitch, pushHallsBlock } from '../../../../shared/world/hallsPuzzle.js';
@@ -1546,7 +1547,7 @@ export class OverworldController extends BaseController {
         const weather = gameState.world.currentWeather;
         const minutes = gameState.world.time || 0;
         return {
-            biomeName: biome.name,
+            biomeName: !gameState.world.isInterior && paludisPlan() && paludisPlan().inWalls(gameState.player.col, gameState.player.row) ? 'Vicus Paludis' : biome.name,
             sheltered: !(biome.allowedWeather && biome.allowedWeather.length > 0),   // a house or a cave: no sky, no weather
             day: gameState.world.day || 1,
             minutes,

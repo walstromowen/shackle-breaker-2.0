@@ -216,4 +216,15 @@ rgb = ex[..., :3]; L = rgb @ [0.299, 0.587, 0.114]
 warm = (ex[..., 3] > 0) & (rgb[..., 0] > rgb[..., 2] + 30) & (L > 120)          # the day outside: sand and sky
 ex[..., :3][warm] = np.clip(np.stack([L[warm] * 0.92 + 6, L[warm] * 0.96 + 10, L[warm] * 1.0 + 22], -1), 0, 255)
 Image.fromarray(ex.astype(np.uint8), 'RGBA').save(MO + 'objTentExitDoorSnow.png', optimize=True)
+
+# ---- the hooded man's tent by Vicus Paludis (TENT_INTERIOR_MARSH): the same canvas, pitched on the Marionette Forest's mud; the way out looks on its grey-green day
+MARSH_OUT, FOREST = 'frontend/src/assets/tilesets/tent_interior_marsh/', 'frontend/src/assets/tilesets/marionette_forest/'
+os.makedirs(MARSH_OUT, exist_ok=True)
+for n in ('primary_floor_blob47.png', 'secondary_floor_blob47.png', 'secondary_floor_on_level.png'):
+    im = np.array(Image.open(FOREST + n).convert('RGBA')).astype(float)
+    im[..., :3] = im[..., :3] * 1.12 + np.array([8, 6, 2])   # (trodden and dry: lighter than outside, in a dim place)
+    Image.fromarray(np.clip(im, 0, 255).astype(np.uint8), 'RGBA').save(MARSH_OUT + n, optimize=True)
+ex = np.array(Image.open(MO + 'objTentExitDoor.png').convert('RGBA')).astype(float)
+ex[..., :3][warm] = np.clip(np.stack([L[warm] * 0.52, L[warm] * 0.6 + 4, L[warm] * 0.5 + 4], -1), 0, 255)
+Image.fromarray(ex.astype(np.uint8), 'RGBA').save(MO + 'objTentExitDoorMarsh.png', optimize=True)
 print('ok')

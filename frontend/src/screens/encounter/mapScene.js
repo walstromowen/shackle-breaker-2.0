@@ -32,7 +32,7 @@ export class MapScene {
         this.object = there;
         this.staging = new Staging({
             cast: definition.cast && Object.fromEntries(Object.entries(definition.cast).filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a), bare: (c, r) => !world.getObject(c, r), ...(world.terrain && world.terrain.waysOf ? world.terrain.waysOf(at.col, at.row) : {}) },
-            hero: at, from: context.from || null,
+            hero: at, heading: definition.heading, from: context.from || null,
             trail: host.shared ? [] : host.followers.map((f) => ({ col: Math.round(f.x / T), row: Math.round(f.y / T), dir: f.direction })),
             // (what walks about is not on the same tile on every player's screen: in a shared encounter it stands where it was on the leader's)
             met: there ? { ...this.known(there), ...(host.shared && Number.isFinite(context.col) ? { col: context.col, row: context.row } : {}) } : this.gone(host, context),

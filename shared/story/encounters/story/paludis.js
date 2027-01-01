@@ -18,14 +18,15 @@ const taken = (text, flag) => [{ text, outcomes: [{ weight: 100, results: [{ typ
 const wave = (id, cast, stages) => ({
     id, title: TITLE, imageSheet: "watchmanPortrait", personal: false, tone: "blood", initialStage: Object.keys(stages)[0],
     // it is acted out on the map, where it happens (story/staging/staging.js)
-    cast, stages
+    // ... and every wave is met head on, going north: the gate, the square, the mansion
+    heading: 'UP', cast, stages
 });
-// three of them coming on, from `from` to `to` ([col, row] from the player)
+// three of them coming on, from `from` to `to` ([ahead, side] of the player, who is looking north)
 const three = (sprites, at) => Object.fromEntries(sprites.map((sprite, i) => [`foe${i + 1}`, { sprite, at: at[i], out: true }]));
 const come = (from, to, t = 0.9) => from.map((a, i) => [t + i * 0.15, `foe${i + 1}`, "come", a, to[i]]);
 const fallen = (t = 0) => [1, 2, 3].map((n) => [t, `foe${n}`, "fall"]);
 
-const GATE_FROM = [[0, -9], [-1, -10], [1, -10]], GATE_TO = [[0, -3], [-1, -4], [1, -4]];
+const GATE_FROM = [[9, 0], [10, -1], [10, 1]], GATE_TO = [[3, 0], [4, -1], [4, 1]];
 export const paludisGate = wave("paludis_gate", three([LEGION, LEGION, WATCH], GATE_TO), {
     gate: stage("The gate of Vicus Paludis stands open. Nobody guards it. Past it the lanterns are lit all the way up the street, and there is not a soul under them.",
         next("horn"), { bgm: "none", scene: { hold: 2 }, play: [[0, "hero", "look", "UP"], [0.3, "hero", "mark", "..."]] }),
@@ -36,7 +37,7 @@ export const paludisGate = wave("paludis_gate", three([LEGION, LEGION, WATCH], G
 });
 export const paludisGate2 = wave("paludis_gate_2", {
     ...three([LEGION, WATCH, WATCH], GATE_TO),
-    dead1: { sprite: LEGION, at: [0, -2], dead: true }, dead2: { sprite: LEGION, at: [-2, -3], dead: true }, dead3: { sprite: WATCH, at: [2, -3], dead: true }
+    dead1: { sprite: LEGION, at: [2, 1], dead: true }, dead2: { sprite: LEGION, at: [3, -2], dead: true }, dead3: { sprite: WATCH, at: [3, 2], dead: true }
 }, {
     again: stage("Before you can catch your breath, the horn sounds again.", [fight("Stand your ground.", ["LEGIONARY", "WATCHMAN", "WATCHMAN"], "paludis_gate_won")],
         { bgm: BGM, scene: { hold: 2.4 }, play: [[0, "hero", "sfx", "watchmanCry", 0.7], [0, "camera", "jolt"], [0.2, "hero", "mark", "!"], ...come(GATE_FROM, GATE_TO, 0.3)] })
@@ -45,9 +46,9 @@ export const paludisGateWon = wave("paludis_gate_won", three([LEGION, WATCH, WAT
     won: stage("", taken("Into the city.", "paludis_gate_taken"), { bgm: "none", scene: { hold: 2.6, auto: true }, play: [...[1, 2, 3].map((n) => [0, `foe${n}`, "show"]), ...fallen(0.2), [1.6, "hero", "look", "UP"]] })
 });
 
-const SQUARE_FROM = [[-8, 0], [8, 0], [0, 8]], SQUARE_TO = [[-3, 0], [3, 0], [0, 3]];
+const SQUARE_FROM = [[0, -8], [0, 8], [8, 0]], SQUARE_TO = [[0, -3], [0, 3], [3, 0]];
 export const paludisSquare = wave("paludis_square", three([WATCH, WATCH, LEGION], SQUARE_TO), {
-    square: stage("The square. Posts have been driven into the ground before the mansion, in rows, and there is a name cut into each of them. Boots come running out of every street at once.",
+    square: stage("The square. The dead hang from the trees on either side of it, and more of them sit where they fell. Boots come running out of every street at once.",
         [fight("Cut your way through.", ["LEGIONARY", "WATCHMAN", "WATCHMAN"], "paludis_square_won")],
         { bgm: BGM, scene: { hold: 2.6 }, play: [[0, "hero", "mark", "!"], [0.2, "hero", "sfx", "watchmanCry", 0.7], ...come(SQUARE_FROM, SQUARE_TO, 0.3)] })
 });
@@ -55,7 +56,7 @@ export const paludisSquareWon = wave("paludis_square_won", three([WATCH, WATCH, 
     won: stage("", taken("To the mansion.", "paludis_square_taken"), { bgm: "none", scene: { hold: 2.6, auto: true }, play: [...[1, 2, 3].map((n) => [0, `foe${n}`, "show"]), ...fallen(0.2), [1.6, "hero", "look", "UP"]] })
 });
 
-const STEPS_TO = [[-1, -2], [1, -2], [0, -2]];
+const STEPS_TO = [[2, -1], [2, 1], [2, 0]];
 export const paludisSteps = wave("paludis_steps", three([LEGION, LEGION, LEGION], STEPS_TO), {
     steps: stage("Three legionaries stand shoulder to shoulder before the doors. They do not come down to meet you. Whatever is behind them, they are more afraid of that.",
         [fight("Take the doors.", ["LEGIONARY", "LEGIONARY", "LEGIONARY"], "paludis_steps_won")],
