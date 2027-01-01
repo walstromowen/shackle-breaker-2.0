@@ -324,8 +324,7 @@ export const hoodedStranger = {
         lore_shackled1_4: stage("\"Still, even the mad say true things.\" [pause] \"Just louder than most. They speak of an artifact, do they not?\"", next("lore_shackled1_5")),
         // (the plate: a stone tablet from another world. What it is, is for later: here he only curses it)
         lore_shackled1_5: stage("[with resentment] \"That cursed plate should have never been found.\"", next("lore_shackled1_6"), { play: [[0, "stranger", "look", "away"]] }),
-        lore_shackled1_6: stage("\"A younger me would have sought to destroy such a thing.\"", next("lore_shackled1_7")),
-        lore_shackled1_7: stage("\"I have since given up on that hope.\"", next("lore_shackled1_8")),
+        lore_shackled1_6: stage("\"A younger me would have sought to destroy such a thing.\" [pause] \"I have since given up on that hope.\"", next("lore_shackled1_8")),
         lore_shackled1_8: stage("\"No, what motivates me is more selfish in nature.\"", next("lore_darius")),
 
         // ---- shackled3: Darius, whom he wants dead (why, he does not say yet), and the mad who still obey him ----

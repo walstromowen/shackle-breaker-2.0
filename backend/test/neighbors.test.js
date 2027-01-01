@@ -93,7 +93,7 @@ test('he is come near only from inside his own room, never at the front door; an
     }
 });
 
-test('an older village with one more house has both in it; one with none has nobody else to visit', () => {
+test('an older village with one more house has both in it; one with none sends the player to the nearest house anywhere: all three have to be met', () => {
     for (const n of [1, 0]) {
         const wm = village(1000), [shop] = wm.here('WORKSHOP_DOOR'), w = gameState.world, near = changed('HOUSE_DOOR_WOODEN').sort((a, b) => far(a, shop) - far(b, shop));
         for (const at of near.slice(n)) w.changes[at.join()] = null;
@@ -102,7 +102,11 @@ test('an older village with one more house has both in it; one with none has nob
         const q = start(); q.nextDoor = true; for (let i = 0; i < 10; i++) quiet(() => wm.noticeNeighbors());
         if (n) { assert.deepEqual([w.neighborHouse1, w.neighborHouse2], [near[0].join('_'), near[0].join('_')]); assert.equal(q.progress.obj_neighbors || 0, 0);
             assert.deepEqual([...InteriorFactory.create(1000, 'ABANDONED_HOUSE', w.neighborHouse1).furniture.items].filter(([, o]) => /^NEIGHBOR/.test(o)).map(([, o]) => o).sort(), ['NEIGHBOR_ADDICT', 'NEIGHBOR_MADMAN']); }
-        else assert.equal(q.progress.obj_neighbors, 2, 'the shopkeeper is all there is');
+        else {
+            assert.deepEqual([q.progress.obj_neighbors || 0, gameState.milestones], [0, []], 'nobody is taken as met');
+            const rest = changed('HOUSE_DOOR_WOODEN').sort((a, b) => far(a, shop) - far(b, shop)); if (rest.length) assert.equal(w.neighborHouse1, rest[0].join('_'));
+            else { w.changes[`${shop[0] + 300},${shop[1]}`] = 'HOUSE_DOOR_WOODEN'; quiet(() => wm.noticeNeighbors()); assert.equal(w.neighborHouse1, `${shop[0] + 300}_${shop[1]}`, 'as soon as there is one'); }
+        }
     }
 });
 
@@ -175,7 +179,13 @@ test('the shopkeeper: his brother, and the tonics; he trades once he has them, a
 test('a save from when he had three madmen after him, or from when they were part of "Our Neighbors", goes on with his brother; one already past them trades', () => {
     const at = () => E.crazed_shopkeeper.initialStage(), old = (fn) => { fresh(5); gameState.party.members = []; fn(gameState.quests); quiet(() => retireQuests(gameState)); };
     old((q) => { q.active.shackled_madmen = { progress: { obj_shop_madmen: 2 } }; q.completed = ['shackled1']; q.trackedIds = ['shackled_madmen']; });
-    assert.deepEqual(Object.keys(gameState.quests.active).sort(), ['shackled_return', 'shopkeepers_brother']); assert.equal(at(), 'neighbors_waiting'); assert.equal(E.hooded_stranger.initialStage(), 'turnin_shackled_return');
+    assert.deepEqual(Object.keys(gameState.quests.active).sort(), ['shackled1', 'shopkeepers_brother']); assert.equal(at(), 'neighbors_waiting');
+    assert.equal(gameState.quests.active.shackled1.progress.obj_neighbors, 1, 'the other two are still to be met'); assert.equal(E.hooded_stranger.initialStage(), 'waiting_shackled1');
+    // sent back to him without having met all three: the rest first; with all three met, on
+    old((q) => { q.active.shackled_return = { progress: {} }; q.completed = ['shackled_stranger', 'shackled1', 'shopkeepers_brother']; gameState.milestones = ['neighbor_one_met']; });
+    assert.deepEqual([Object.keys(gameState.quests.active), gameState.quests.active.shackled1.progress.obj_neighbors, at()], [['shackled1'], 2, 'act1']);
+    old((q) => { q.active.shackled_return = { progress: {} }; q.completed = ['shackled_stranger', 'shackled1', 'shopkeepers_brother']; gameState.milestones = ['neighbor_one_met', 'neighbor_two_met']; });
+    assert.deepEqual(Object.keys(gameState.quests.active), ['shackled_return']);
     old((q) => { q.completed = ['shackled_stranger', 'shackled1', 'shackled_madmen']; }); assert.equal(at(), 'act1'); assert.equal(E.hooded_stranger.initialStage(), 'offer_shackled3');
     for (const progress of [{ obj_shopkeeper: 0 }, { obj_shopkeeper: 0, obj_kill_madmen_part_1: 2 }]) {
         old((q) => { q.active.shackled1 = { progress }; }); assert.deepEqual(gameState.quests.active.shackled1.progress, { obj_neighbors: 0 }); assert.equal(at(), 'neighbors');

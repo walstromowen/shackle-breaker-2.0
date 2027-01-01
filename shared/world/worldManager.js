@@ -11,7 +11,7 @@ import { WeatherFactory } from './weatherFactory.js';
 import { TerrainGenerator } from './terrainGenerator.js';
 import { biomeFactory } from './biomeFactory.js';
 /* --- NEW: Import the Factory instead of the old Generator --- */
-import { InteriorFactory, NEIGHBORS } from './interiorFactory.js';
+import { InteriorFactory } from './interiorFactory.js';
 import { VillagePlanner } from './villagePlanner.js';
 import { StructureSpawner } from './structureSpawner.js';
 import { FortPlanner } from './fortPlanner.js';
@@ -865,7 +865,7 @@ export class WorldManager {
      *  (world.neighborHouse1, 2: InteriorFactory.neighborsIn). Asked about once a second on the map while a player is to visit them.
      *  A village is built so (villagePlanner.js), but the Stranger may live in another of its smithies (the first one walked into is his), and an older
      *  world's shopkeeper lives anywhere, or nowhere: then he moves in where he should be, once. Where an older village has only one more house both are in it,
-     *  and where it has none they are nobody to visit: gone already, as far as the quest goes. */
+     *  and where it has none, the nearest house built anywhere is theirs (looked for again until there is one): all three have to be met, there is no way past them. */
     noticeNeighbors() {
         const w = gameState.world, q = gameState.quests && gameState.quests.active && gameState.quests.active.shackled1;
         if (w.isInterior || !q || (q.nextDoor && w.neighborHouse1 && w.neighborHouse2)) return;
@@ -873,22 +873,22 @@ export class WorldManager {
         if (home.length !== 2 || !home.every(Number.isFinite) || Math.hypot(home[0] - p.col, home[1] - p.row) > 20) return;
         const far = (at) => Math.hypot(at[0] - home[0], at[1] - home[1]), put = (at, id) => { this.modifyWorld(at[0], at[1], id); this._placeObject(at[0], at[1], id); };
         // the doors of the village, nearest first: those on the map, and those of the houses built further off (a structure is written into the world's changes)
-        const doors = (id) => {
+        const doors = (id, reach = 110) => {
             const found = new Map();
             for (const o of this.objects.values()) if (o && o.id === id) found.set(`${o.col},${o.row}`, [o.col, o.row]);
             for (const [key, v] of Object.entries(w.changes || {})) if (v === id) { const at = key.split(',').map(Number); if (at.length === 2 && at.every(Number.isFinite)) found.set(key, at); }
-            return [...found.values()].filter((at) => { const f = far(at); return f > 0.5 && f < 110; }).sort((a, b) => far(a) - far(b));
+            return [...found.values()].filter((at) => { const f = far(at); return f > 0.5 && f < reach; }).sort((a, b) => far(a) - far(b));
         };
         if (!q.nextDoor) {
             const now = doors('SHOPKEEPER_HOUSE_DOOR')[0], to = doors('HOUSE_DOOR_WOODEN')[0] || (now ? null : doors('SMITHY_DOOR')[0]);
             q.nextDoor = true;
             if (to && (!now || far(to) < far(now) - 4)) { if (now) put(now, 'HOUSE_DOOR_WOODEN'); put(to, 'SHOPKEEPER_HOUSE_DOOR'); }
         }
-        const houses = doors('HOUSE_DOOR_WOODEN').slice(0, 2).map((at) => `${at[0]}_${at[1]}`);
+        const near = doors('HOUSE_DOOR_WOODEN'), houses = (near.length ? near : doors('HOUSE_DOOR_WOODEN', Infinity)).slice(0, 2).map((at) => `${at[0]}_${at[1]}`);
         if (houses.length < 2 && (this._neighborsAsked = (this._neighborsAsked || 0) + 1) < 8) return;   // (the village may still be building)
+        if (!houses.length) return;
         InteriorFactory.claimHome('neighborHouse1', houses[0]);
         InteriorFactory.claimHome('neighborHouse2', houses[1] || houses[0]);
-        if (!houses.length && !w.neighborHouse1) for (const n of NEIGHBORS) if (ActSystem.grantMilestone(n.met)) QuestModel.noteMilestone(gameState, n.met);
     }
     /** The cave the Hooded Stranger marks on the map after the Arc Knight (world.strangerAltarCave, the world's, picked once), where he waits
      *  outside it for Darius (interiorFactory.js strangerAtAltar; strangerAltarObjects): the nearest cave mouth of the plains (a cave with an altar: not the ice

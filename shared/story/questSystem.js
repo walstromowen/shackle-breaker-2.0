@@ -40,7 +40,18 @@ export function retireQuests(state) {
     quests.completed = quests.completed.filter((id) => id !== 'shackled_madmen');
     quests.trackedIds = quests.trackedIds.filter((id) => id !== 'shackled_madmen');
     if (was === 'done' && !quests.completed.includes('shopkeepers_brother')) quests.completed.push('shopkeepers_brother');
-    if (was === 'on') for (const id of ['shopkeepers_brother', 'shackled_return']) if (!quests.active[id] && !quests.completed.includes(id)) QuestModel.startQuest(state, id);
+    if (was === 'on' && !quests.active.shopkeepers_brother && !quests.completed.includes('shopkeepers_brother')) QuestModel.startQuest(state, 'shopkeepers_brother');
+    // all three neighbours have to be met before he is gone back to: a save sent back to him without having met them all visits the rest first
+    if (state === gameState) {
+        const sentBack = !!quests.active.shackled_return || (was === 'on' && !quests.completed.includes('shackled_return') && !quests.active.shackled1);
+        if ((sentBack || quests.active.shackled1) && (quests.active.shopkeepers_brother || quests.completed.includes('shopkeepers_brother'))) ActSystem.grantMilestone('shopkeeper_asked');
+        if (sentBack && !QuestDefinitions.shackled1.objectives[0].targetIds.every((id) => ActSystem.hasMilestone(id))) {
+            delete quests.active.shackled_return;
+            quests.trackedIds = quests.trackedIds.filter((id) => id !== 'shackled_return');
+            quests.completed = quests.completed.filter((id) => id !== 'shackled1');
+            if (!quests.active.shackled1) QuestModel.startQuest(state, 'shackled1');
+        }
+    }
     const n = quests.active.shackled1;
     if (n && n.progress && n.progress.obj_neighbors === undefined) n.progress = { obj_neighbors: QuestDefinitions.shackled1.objectives[0].targetIds.filter((id) => ActSystem.hasMilestone(id)).length };
     // act III's council: a save whose camp story was already over before the council existed (the reunion, the brothers or Mentoras freed) is given it
