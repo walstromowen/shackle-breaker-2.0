@@ -172,8 +172,11 @@ function indoorTargets(wm, active) {
     if (active.paludis_survivors) who.push(['paludis_survivors', 'PALUDIS_TABLE_LETTER']);
     if (active.paludis_cellar) who.push(['paludis_cellar', 'PALUDIS_RUG']); else if (active.shackled8) who.push(['shackled8', 'PALUDIS_CELLAR']);
     if (active.shopkeepers_brother && QuestModel.checkCompletion(gameState, 'shopkeepers_brother')) who.push(['shopkeepers_brother', 'CRAZED_SHOPKEEPER_NPC']);
+    // (in the cellar beneath the square, its far steps, from wherever one stands in it: generators/cellarGenerator.js)
+    const steps = active.shackled8 && wm.terrain && wm.terrain.type === 'PALUDIS_CELLAR_TUNNEL' ? wm.terrain.layoutState.stairs : null;
+    if (steps) who.push(['shackled8', steps]);
     for (const [questId, id] of who) {
-        const o = at(id), def = QuestDefinitions[questId], next = nextObjective(def, active[questId].progress);
+        const o = typeof id === 'string' ? at(id) : id, def = QuestDefinitions[questId], next = nextObjective(def, active[questId].progress);
         if (o) out.push({ questId, name: def.name, label: next ? objectiveText(next) : returnText(def), col: o.col, row: o.row });
     }
     return out;

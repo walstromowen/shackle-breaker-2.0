@@ -63,7 +63,7 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.ok(gameState.quests.completed.includes('shackled_altar'));
     assert.ok(gameState.quests.active.paludis_survivors && !gameState.quests.active.shackled8, 'the houses first');
     onMain('the quiet houses'); assert.equal(S.initialStage(), 'quiet_waiting');
-    for (let n = 1; n <= 6; n++) { assert.equal(encounterDefinitions.paludis_letter.initialStage(), `find_${n}`); run(encounterDefinitions.paludis_letter, `letter_${n}`); }
+    for (let n = 1; n <= 6; n++) { assert.equal(encounterDefinitions.paludis_letter.initialStage(), `letter_${n}`); run(encounterDefinitions.paludis_letter, `letter_${n}`); }
     assert.ok(Object.values(gameState.quests.active.paludis_survivors.progress).every((n) => n >= 6), 'all six read'); onMain('the letters read');
     assert.equal(S.initialStage(), 'quiet_met');
     run(S, 'quiet_choice');

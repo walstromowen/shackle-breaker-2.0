@@ -1,6 +1,7 @@
 # tools/art/paludisProps.py: python3 tools/art/paludisProps.py   (from the repository root)
 # What the search of Vicus Paludis needs (shared/world/paludis.js, generators/quietHouseGenerator.js), drawn in PixelLab (tools/art/sources/paludis/):
 #   objPaludisCellar (2 of 64 x 64): the way down to the mansion's cellar, a trapdoor in the floor of a house under a rug; and the same rug dragged off bare boards
+#   objPaludisSteps (96 x 96): the steps up at either end of the cellar
 #   objPaludisTableLetter (64 x 32): the long table of a house (objTableLong) with a letter on it
 #   paludis_rug (3 of 128 x 128): the encounter's pictures of the rug: as it lies, pulled aside, and off the way down
 #   governors_letter (4 of 128 x 128): the encounter's pictures: the letter, and the mad lying dead, by twos
@@ -71,3 +72,9 @@ pic = Image.new('RGBA', (3 * 128, 128))
 for i, im in enumerate((Image.open(f'{MO}objRugGreen.png').convert('RGBA'), cut(rug_only=True), cut())):
     im = im.crop(im.getbbox()); pic.alpha_composite(im, (i * 128 + 64 - im.width // 2, 64 - im.height // 2))
 pic.save('frontend/src/assets/icons/encounters/story/paludis_rug.png', optimize=True)
+
+# the steps up at either end of the cellar (generators/cellarGenerator.js): the catacombs' way up, in the castle's stone
+a = np.asarray(Image.open(f'{MO}objCatacombsExit.png').convert('RGBA')).astype(np.float32)
+light = (a[..., :3] @ np.array([0.299, 0.587, 0.114]) / 255 / 0.4)[..., None]
+a[..., :3] = np.array([13, 12, 10]) + np.array([146, 138, 118]) * light
+Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f'{MO}objPaludisSteps.png', optimize=True)

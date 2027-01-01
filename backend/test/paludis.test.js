@@ -14,6 +14,7 @@ import { QuestDefinitions as QUESTS } from '../../shared/story/questDefinitions.
 import { QuestModel } from '../../shared/story/questModel.js';
 import { objectiveText } from '../../shared/story/questWords.js';
 import { questTargets } from '../../shared/world/questMarkers.js';
+import { segmentsOf } from '../../shared/story/voiceLines.js';
 import { resetWorldForNewGame } from '../../shared/core/gameState.js';
 
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
@@ -168,8 +169,8 @@ test('the governor\'s letters: one in each house, in the order he wrote them whi
     const home = () => InteriorFactory.workshopResident(town.tentDoor.join('_'), 'MARIONETTE_FOREST', 'TENT_WORKSHOP'), street = () => paludisObjectAt(...town.meetAt);
     for (const [i, door] of [...town.houseDoors].reverse().entries()) {
         assert.equal(home(), 'HOODED_STRANGER_NPC'); assert.equal(street(), null);
-        assert.equal(L.initialStage(), `find_${i + 1}`);
-        const ways = L.stages[`find_${i + 1}`].decisions; assert.equal(results(ways[0])[0].payload.stageId, `letter_${i + 1}`);
+        assert.equal(L.initialStage(), `letter_${i + 1}`, 'the letter itself: nobody describes the house');
+        assert.deepEqual(segmentsOf('paludis_letter', `letter_${i + 1}`, L.stages[`letter_${i + 1}`].text).map((s) => s.speaker), ['DARIUS'], 'read in his own voice');
         const stage = L.stages[`letter_${i + 1}`], rs = results(stage.decisions[0]); say.push(stage.text);
         assert.ok(stage.text.length <= 300, `letter ${i + 1}: ${stage.text.length}`);
         assert.ok(rs.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === `paludis_letter_${i + 1}`)); assert.ok(rs.some((r) => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'PALUDIS_TABLE_READ'));
@@ -216,14 +217,15 @@ test('sneaking in: the cellar is under the rug of one of four houses; each that 
     assert.deepEqual(marks().map((m) => m.label).sort(), ["The baker's house", "The chandler's house", "The cooper's house", "The weaver's house"]);
     const order = [0, 1, 2, 3].filter((i) => i !== town.cellar);
     for (const [n, i] of order.entries()) {
-        assert.equal(at(i), PALUDIS.TRADES[i]); assert.equal(results(R.stages[PALUDIS.TRADES[i]].decisions[0])[0].payload.stageId, 'bare');
+        assert.equal(at(i), 'rug'); assert.equal(results(R.stages.rug.decisions[0])[0].payload.stageId, 'bare');
         assert.ok(results(R.stages.bare.decisions[0]).some((r) => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'PALUDIS_RUG_ASIDE'));
         w.changes[`INT_${w.interiorId}_1,-6`] = 'PALUDIS_RUG_ASIDE'; assert.equal(cellarHouses().length, 3 - n); assert.equal(marks().length, 3 - n);
     }
-    assert.equal(at(town.cellar), 'draft'); assert.ok(cellarHouse(w.interiorId).cellar); assert.equal(cellarHouse('1_1'), null);
+    assert.equal(at(town.cellar), 'draft'); assert.equal(R.stages.draft.text, R.stages.rug.text, 'nothing to tell it by'); assert.ok(cellarHouse(w.interiorId).cellar); assert.equal(cellarHouse('1_1'), null);
     const rs = results(R.stages.down.decisions[0]); for (const [t, p] of [['GRANT_MILESTONE', 'paludis_cellar_found'], ['COMPLETE_QUEST', 'paludis_cellar'], ['REPLACE_OBJECT', 'PALUDIS_CELLAR']]) assert.ok(rs.some((r) => r.type === t && Object.values(r.payload).includes(p)), t);
     w.changes['story:paludis_cellar_found'] = true; assert.deepEqual(cellarHouses().map((h) => h.at), [town.cellarDoors[town.cellar]]);
-    assert.deepEqual([D.PALUDIS_CELLAR.interaction.roomType, D.PALUDIS_CELLAR.interaction.through], ['MANSION_INTERIOR', 'PALUDIS_MANSION_DOOR']);
+    assert.equal(D.PALUDIS_CELLAR.interaction.roomType, 'PALUDIS_CELLAR_TUNNEL');
+    assert.deepEqual([D.PALUDIS_CELLAR_STAIRS.interaction.roomType, D.PALUDIS_CELLAR_STAIRS.interaction.through], ['MANSION_INTERIOR', 'PALUDIS_MANSION_DOOR']);
     // the rug in the room behind the hall, planks under it, and floor to stand on below it
     for (let s = 1; s <= 40; s++) {
         const g = quiet(() => InteriorFactory.create(s * 7919, 'PALUDIS_CELLAR_HOUSE', `${s}_7`)), F = g.furniture, [c, r] = g.rugAt;
@@ -253,6 +255,41 @@ test('the square: the guards seen while the houses are searched or the player sn
         assert.equal(f.afterVictory.encounterId, won); assert.ok(E[won]);
     }
     for (const [id, f] of [['paludis_square_won', 'paludis_square_taken'], ['paludis_steps_won', 'paludis_steps_taken']]) assert.ok(results(E[id].stages.won.decisions[0]).some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === f));
+}));
+
+test('the cellar is a place of its own: steps up at either end, all of it joined, dark, with nobody alive in it', () => {
+    const sides = new Set();
+    for (let s = 1; s <= 60; s++) {
+        const g = quiet(() => InteriorFactory.create(s * 7919, 'PALUDIS_CELLAR_TUNNEL', `${s}_7_2_-5`)), F = g.furniture, L = g.layoutState, ids = [...F.items.values()], open = (c, r) => F.walk(c, r) && !F.solid.has(`${c},${r}`);
+        assert.ok(F._connected(), `cellar ${s}`); sides.add(L.dir);
+        for (const [at, id] of [[L.exit, 'PALUDIS_CELLAR_EXIT'], [L.stairs, 'PALUDIS_CELLAR_STAIRS']]) {
+            assert.equal(g.getObjectIdAt(at.col - 1, at.row), id); assert.ok(g.isDoorway(at.col, at.row) && g._kind(at.col, at.row - 2) === 'W', 'in a north wall');
+            for (let r = 0; r <= 2; r++) for (let c = -1; c <= 1; c++) assert.ok(open(at.col + c, at.row + r), `cellar ${s}: ${id} stands clear`);
+        }
+        assert.deepEqual(g.getEntrySpawnPoint(), { col: L.exit.col, row: L.exit.row + 1 });
+        const far = Math.hypot(L.stairs.col - L.exit.col, L.stairs.row - L.exit.row); assert.ok(far > 14 && far < 40, `cellar ${s}: ${far}`);
+        assert.ok(ids.filter((id) => /^DEAD_FOLK_/.test(id)).length >= 4 && ids.includes('WOODEN_CHEST') && ids.filter((id) => id === 'TENT_BEDROLL').length >= 3, `cellar ${s}`);
+        assert.ok(!ids.some((id) => /NPC|MADMAN|STANDING_TORCH|^CANDELABRA$|SKULL/.test(id)), `cellar ${s}: ${ids}`);
+    }
+    // the quest's marker, in it: the far steps
+    const g = quiet(() => InteriorFactory.create(7919, 'PALUDIS_CELLAR_TUNNEL', '1_7_2_-5')), q = gameState.quests, inside = gameState.world.isInterior;
+    try { gameState.quests = { active: {}, completed: [] }; gameState.world.isInterior = true; QuestModel.startQuest(gameState, 'shackled8'); assert.deepEqual(questTargets({ terrain: g, objects: new Map() }).map((t) => [t.questId, t.col, t.row]), [['shackled8', g.layoutState.stairs.col, g.layoutState.stairs.row]]); }
+    finally { gameState.quests = q; gameState.world.isInterior = inside; }
+    assert.equal(sides.size, 2); assert.equal(InteriorFactory.create(1, 'PALUDIS_CELLAR_TUNNEL', '1_1').getBiomeAt(0, 0).battles.rate, 0);
+});
+
+test('the mansion over the cellar: come in by it, the trapdoor is open and the front doors barred until Darius is dead; come in by the doors, it lies under a rug', () => keeping(() => {
+    const w = gameState.world, make = (s) => quiet(() => InteriorFactory.create(s * 7919, 'MANSION_INTERIOR', `${s}_1`));
+    for (let s = 1; s <= 30; s++) {
+        w.changes = {}; w.savedOverworld = { seed: 1, front: { col: 1, row: 1 } };
+        const m = make(s), [c, r] = m.trapdoorAt, door = `0,${m.layoutState.room1.maxR + 1}`;
+        assert.equal(m.getObjectIdAt(c, r), 'PALUDIS_CELLAR_TOP'); assert.deepEqual(m.cellarSpawn(), { col: c, row: r + 1 }); assert.ok(m.furniture._connected(), `mansion ${s}`);
+        assert.equal(m.storyObjects().get(door), 'MANSION_DOOR_BARRED'); w.changes['story:darius_slain'] = true; assert.equal(m.storyObjects().get(door), 'HOUSE_EXIT_DOOR');
+        w.changes = {}; w.savedOverworld = { seed: 1 };
+        const f = make(s); assert.deepEqual(f.trapdoorAt, [c, r]); assert.equal(f.getObjectIdAt(c, r), 'RUG_GREEN'); assert.equal(f.storyObjects().size, 0);
+        assert.deepEqual([...f.furniture.items].filter(([at]) => at !== `${c},${r}`), [...m.furniture.items].filter(([at]) => at !== `${c},${r}`), `mansion ${s}: the same rooms either way`);
+    }
+    assert.ok(D.PALUDIS_CELLAR_TOP.interaction.below && !D.MANSION_DOOR_BARRED.interaction);
 }));
 
 test('up from the cellar: open floor in a room of the mansion, not the hall, with a way on', () => {

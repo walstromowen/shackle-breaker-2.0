@@ -57,7 +57,7 @@ export const VOICED = {
     paludis_mad_man: [], paludis_mad_man_sees: [], paludis_mad_woman: [], paludis_mad_woman_sees: [], paludis_rug: [],   // the mad in its streets, and the rugs the cellar may be under
     watchman_patrol: [], watchman_spots_you: [],    // the watch of Vicus Paludis, and the storming of it: the narrator only
     paludis_empty: [], paludis_watched: [], paludis_front: [], paludis_square: [], paludis_square_2: [], paludis_square_won: [], paludis_steps: [], paludis_steps_2: [], paludis_steps_won: [], darius_ledger: [],
-    paludis_letter: [[/^letter_/, 'DARIUS']],   // (his letters to the town: not recorded yet)
+    paludis_letter: [[/^letter_/, 'DARIUS']],   // (his letters to the town)
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only
     patrol_down: [],             // a hunted patrol beaten (story/hunts.js): the narrator
@@ -78,6 +78,7 @@ export const SPEAKERS = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],
     hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
+    paludis_letter: [[/^letter_/, 'DARIUS']],   // his letters to the town
     act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING']],     // his own words: in the vision of his life, and as he dies
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],

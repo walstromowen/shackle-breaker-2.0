@@ -8,13 +8,14 @@ import { paludisPlan, paludisMode, lettersFound, PALUDIS_LETTERS } from './palud
 import { QuietHouseGenerator } from './generators/quietHouseGenerator.js';
 import { KeepGenerator, ArmoryGenerator, MansionGenerator } from './generators/castleInteriorGenerator.js';
 import { SandCastleGenerator } from './generators/sandCastleGenerator.js';
+import { CellarGenerator } from './generators/cellarGenerator.js';
 import { TentGenerator } from './generators/tentGenerator.js';
 import { HallsGenerator } from './generators/hallsGenerator.js';
 import { gameState } from '../core/gameState.js';
 import { ActSystem } from '../story/actSystem.js';
 import { movedNorth, snowHouseResidents, catacombResidents } from '../story/heroes.js';
 
-const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
+const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, CELLAR: CellarGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
 
 /* The places in a world that a story character takes as theirs the first time the player comes upon one (saved with the world; in multiplayer
    the host's world decides, see multiplayerSession):
@@ -190,7 +191,8 @@ export class InteriorFactory {
         // beaten he lies there, and it is a throne to look at
         if (type === 'MANSION_INTERIOR') {
             const quest = InteriorFactory.altarQuest();
-            config = { ...config, altar: quest ? 'MYSTERIOUS_ALTAR_QUEST' : 'MYSTERIOUS_ALTAR', darius: quest ? 'DARIUS_KNEELING' : hasMilestone('darius_slain') ? 'DARIUS_DEAD' : null };
+            config = { ...config, altar: quest ? 'MYSTERIOUS_ALTAR_QUEST' : 'MYSTERIOUS_ALTAR', darius: quest ? 'DARIUS_KNEELING' : hasMilestone('darius_slain') ? 'DARIUS_DEAD' : null,
+                cellar: !!(gameState.world && gameState.world.savedOverworld && gameState.world.savedOverworld.front) };   // (come up into it by the cellar: SceneManager)
         }
 
         // the sand cave the tracks from the desert fort lead to ("Tracks in the Sand": WorldManager.noticeCodeyTracks): a strip of Codey's cape
@@ -199,7 +201,7 @@ export class InteriorFactory {
             config = { ...config, storyItem: 'CODEY_CAPE_SCRAP' };
 
         const Generator = GENERATORS[config.generatorType];
-        if (!Generator) throw new Error(`[InteriorFactory] ${type} has unknown generatorType "${config.generatorType}" (use HOUSE, CRAFTING_HOUSE, CAVE, CATACOMBS, KEEP, MANSION, ARMORY or SAND_CASTLE)`);
+        if (!Generator) throw new Error(`[InteriorFactory] ${type} has unknown generatorType "${config.generatorType}" (use HOUSE, CRAFTING_HOUSE, CAVE, CATACOMBS, KEEP, MANSION, CELLAR, ARMORY or SAND_CASTLE)`);
         return new Generator(seed, type, config, interiorId);
     }
 }

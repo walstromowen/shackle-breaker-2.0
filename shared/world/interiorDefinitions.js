@@ -266,6 +266,14 @@ export const INTERIOR_DEFINITIONS = {
         exitObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
+    // the old cellar from under one of Vicus Paludis's houses to that mansion (generators/cellarGenerator.js): down by PALUDIS_CELLAR, up by PALUDIS_CELLAR_STAIRS
+    PALUDIS_CELLAR_TUNNEL: {
+        generatorType: 'CELLAR',
+        biome: 'PALUDIS_CELLAR_INTERIOR',
+        floorTile: 'LAYER_1',
+        wallTile: 'LAYER_3',
+        lootObject: 'WOODEN_CHEST'
+    },
     ARMORY_INTERIOR: {
         generatorType: 'ARMORY',
         biome: 'CASTLE_INTERIOR',

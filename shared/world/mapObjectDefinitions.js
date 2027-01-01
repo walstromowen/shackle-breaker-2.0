@@ -97,10 +97,18 @@ export const MAP_OBJECTS_DEFINITIONS = {
     PALUDIS_MANSION_DOOR: { sheet: 'objPaludisMansionDoor', spriteX: 0, spriteY: 0, width: 2, height: 3, frames: 4, speed: 0.17, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MANSION_INTERIOR', isRepeatable: true } },
     PALUDIS_MANSION_DOOR_BARRED: { sheet: 'objPaludisMansionDoor', spriteX: 0, spriteY: 0, width: 2, height: 3, frames: 4, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },   // (while its guards stand)
-    /* the mansion's cellar: a trapdoor in the floor of one of four houses, under a rug (generators/quietHouseGenerator.js, story/encounters/story/paludisCellar.js). It leads into the
-       same rooms as the front door (`through`: SceneManager, MansionGenerator.cellarSpawn). PALUDIS_RUG: the rug as it lies in all four; _ASIDE: pulled off bare boards */
+    /* the mansion's cellar: a trapdoor in the floor of one of four houses, under a rug (generators/quietHouseGenerator.js, story/encounters/story/paludisCellar.js). It leads
+       into a tunnel beneath the square (generators/cellarGenerator.js), whose steps come up in the mansion: _EXIT, back up into the house (`returnDy`: below the trapdoor); _STAIRS, on
+       into the same rooms as the front door (`through`: SceneManager, MansionGenerator.cellarSpawn); _TOP, the trapdoor there, and the way back down (`below`: always back by it). PALUDIS_RUG: the rug as it lies in all four; _ASIDE: pulled off bare boards */
     PALUDIS_CELLAR: { sheet: 'objPaludisCellar', frames: 2, frame: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_CELLAR_TUNNEL', returnDy: 1, isRepeatable: true, walkIn: true } },
+    PALUDIS_CELLAR_EXIT: { sheet: 'objPaludisSteps', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
+        interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true, walkIn: true } },
+    PALUDIS_CELLAR_STAIRS: { sheet: 'objPaludisSteps', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MANSION_INTERIOR', through: 'PALUDIS_MANSION_DOOR', isRepeatable: true, walkIn: true } },
+    PALUDIS_CELLAR_TOP: { sheet: 'objPaludisCellar', frames: 2, frame: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
+        interaction: { type: 'WARP', id: 'exit_interior', below: true, isRepeatable: true, walkIn: true } },
+    MANSION_DOOR_BARRED: { sheet: 'objHouseExitDoor', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, frame: 0, isSolid: true, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 1 } },   // (its front doors from inside, while its guards stand)
     PALUDIS_RUG: { sheet: 'objRugGreen', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'paludis_rug', triggerRadius: 1, sameRoom: true } },
     PALUDIS_RUG_ASIDE: { sheet: 'objPaludisCellar', frames: 2, frame: 1, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
     // the governor's guards before its doors, by number (world/paludis.js GUARDS): one in three is a watchman (story/encounters/story/paludis.js fights them)

@@ -12,6 +12,7 @@
          last defence; a smithy off one side (a forge and an anvil, both working) and a storeroom behind. */
 import { biomeFactory } from '../biomeFactory.js';
 import { HouseGenerator, Furnisher, FURNITURE, makeRng } from './houseGenerator.js';
+import { hasWorldFlag } from '../../story/worldStory.js';
 
 // what the castle rooms use from the game's objects that the house catalogue does not know yet: the fallen (2 x 2, solid), wheelbarrows (2 wide)
 for (let i = 1; i <= 15; i++) FURNITURE['FALLEN_SOLDIER_' + i] = FURNITURE['FALLEN_SOLDIER_' + i] || { w: 2, h: 2 };
@@ -31,7 +32,7 @@ function sideRoom(rand, hall, dir, iw, ih, kind) {
     return { room, door: { col: dir > 0 ? hall.maxC : hall.minC, row: rand.int(dlo, dhi), dir: 'v' } };
 }
 
-class CastleInteriorBase extends HouseGenerator {
+export class CastleInteriorBase extends HouseGenerator {
     getBiomeAt() {
         return biomeFactory.getBiome(this.config.biome || 'CASTLE_INTERIOR') || biomeFactory.getBiome('HOUSE_INTERIOR');
     }
@@ -191,6 +192,7 @@ export class KeepGenerator extends CastleInteriorBase {
    candles. On the way up to him, on a footstool, his ledger (story/encounters/story/dariusLedger.js). */
 for (const id of ['MYSTERIOUS_ALTAR', 'MYSTERIOUS_ALTAR_QUEST', 'MYSTERIOUS_ALTAR_AWAKENED']) FURNITURE[id] = { w: 3, h: 2 };
 for (const id of ['DARIUS_LEDGER', 'DARIUS_KNEELING', 'DARIUS_DEAD', 'ROYAL_ARMOR_1', 'ROYAL_ARMOR_2', 'ROYAL_ARMOR_3', 'CANDELABRA_COLD']) FURNITURE[id] = { w: 1, h: 1 };
+FURNITURE.PALUDIS_CELLAR_TOP = { w: 2, h: 2 };   // (kept clear all round, as if it were solid)
 FURNITURE.SMALL_TABLE_DARK = FURNITURE.SMALL_TABLE;
 for (const id of ['MANSION_RUBBLE_1', 'MANSION_RUBBLE_2', 'MANSION_RUBBLE_3', 'TABLE_BROKEN']) FURNITURE[id] = { w: 2, h: 1 };
 for (const i of [1, 2, 3]) FURNITURE[`RUG_ROYAL_${i}`] = FURNITURE[`BROKEN_FLOOR_${i}`] = { w: 3, h: 2, ground: true };
@@ -198,8 +200,9 @@ FURNITURE.FIREPLACE_DEAD = FURNITURE.FIREPLACE;
 const MANSION_RUBBLE = ['MANSION_RUBBLE_1', 'MANSION_RUBBLE_2', 'MANSION_RUBBLE_3'], BROKEN_FLOOR = ['BROKEN_FLOOR_1', 'BROKEN_FLOOR_2', 'BROKEN_FLOOR_3'];
 
 export class MansionGenerator extends KeepGenerator {
-    /** Where one comes up from the cellar (PALUDIS_CELLAR): the clearest floor of the first room off the hall */
+    /** Where one comes up from the cellar (PALUDIS_CELLAR_STAIRS): below the trapdoor; failing that, the clearest floor of the first room off the hall */
     cellarSpawn() {
+        if (this.trapdoorAt) return { col: this.trapdoorAt[0], row: this.trapdoorAt[1] + 1 };
         const F = this.furniture, room = this.layoutState.rooms.find((r) => r !== this.layoutState.room1), a = F.area(room), spots = [];
         for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
             if (!F.walk(c, r) || F.solid.has(k(c, r))) continue;
@@ -231,6 +234,21 @@ export class MansionGenerator extends KeepGenerator {
         this._lay(F, room, DEAD_FOLK, rand.int(...folk), rand);
         this._lay(F, room, ['BONE_PILE', 'BONE_PILE', 'SKELETON_REMAINS_1', 'SKELETON_REMAINS_2', 'SKELETON_REMAINS_3'], rand.int(...bones), rand);
     }
+    /* the trapdoor over the cellar's steps, in a room off the hall, the treasury last: open for whoever came in by it (config.cellar), and under a rug for everyone else */
+    _trapdoor(F, wings) {
+        for (const room of [...wings].sort((p, q) => (p.kind === 'treasury') - (q.kind === 'treasury'))) {
+            const a = F.area(room), spots = [];
+            for (let r = a.r0 + 1; r < a.r1; r++) for (let c = a.c0; c < a.c1; c++) spots.push([c, r, Math.hypot(c + 0.5 - (a.c0 + a.c1) / 2, r - 0.5 - (a.r0 + a.r1) / 2)]);
+            const at = spots.sort((p, q) => p[2] - q[2]).find(([c, r]) => F.free(c, r + 1) && F.place('PALUDIS_CELLAR_TOP', c, r));
+            if (!at) continue;
+            const [c, r] = at; this.trapdoorAt = [c, r];
+            for (let y = -2; y <= 1; y++) for (let x = -1; x <= 2; x++) F.ground.add(k(c + x, r + y));
+            for (let x = 0; x <= 1; x++) F.reserve(c + x, r + 1);
+            return;
+        }
+    }
+    /* come in by the cellar, the front doors are barred against the guards outside until Darius is dead */
+    storyObjects() { return new Map(this.config.cellar && !hasWorldFlag('darius_slain') ? [[k(0, this.layoutState.room1.maxR + 1), 'MANSION_DOOR_BARRED']] : this.config.cellar ? [[k(0, this.layoutState.room1.maxR + 1), this.config.exitObject]] : []); }
     _furnish(L, seed) {
         const rand = makeRng(seed ^ 0x6d616e73);
         const hall = L.room1, F = this._startFurnishing(L), a = F.area(hall), throneRow = a.r0 + 1;
@@ -255,6 +273,7 @@ export class MansionGenerator extends KeepGenerator {
         for (const s of [-1, 1]) if (F.kind(s * 8, a.r0) === 'F') F.items.set(k(s * 8, a.r0 - 1), 'ROYAL_BANNER_2');
         this._litter(F, hall, rand, { folk: [7, 9], soldiers: [1, 2], bones: [5, 7], rubble: [4, 5], floor: [4, 6] });
         const wings = L.rooms.filter(r => r !== hall);
+        this._trapdoor(F, wings);
         for (const room of wings) this._furnishWing(F, room, rand);
         // what light there is in the house is cold
         for (const [at, id] of F.items) {
@@ -263,6 +282,8 @@ export class MansionGenerator extends KeepGenerator {
         }
         if (![...F.items.values()].includes('IRON_CHEST')) this._mustPlace(F, [...wings, hall], 'IRON_CHEST', rand);
         this._loot(F, L, rand, wings);
+        // (last, so that the rooms are the same whichever way one came in)
+        if (this.trapdoorAt && !this.config.cellar) { const [c, r] = this.trapdoorAt; F.items.set(k(c, r), 'RUG_GREEN'); for (let y = 0; y <= 1; y++) for (let x = 0; x <= 1; x++) F.solid.delete(k(c + x, r - y)); }
         this.furniture = F;
     }
 }

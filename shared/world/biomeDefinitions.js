@@ -950,6 +950,14 @@ BIOME_DEFINITIONS.MANSION_INTERIOR = {
     battleBackgrounds: { day: 'mansionBattleBg', dusk: 'mansionBattleBg', night: 'mansionBattleBg' }
 };
 
+/* the cellar beneath its square, from one of the houses to the mansion (generators/cellarGenerator.js): a castle's stone, all but black, and nobody left in it to fight */
+BIOME_DEFINITIONS.PALUDIS_CELLAR_INTERIOR = {
+    ...BIOME_DEFINITIONS.CASTLE_INTERIOR, id: 'PALUDIS_CELLAR_INTERIOR', name: 'Beneath the Square',
+    ambientLight: { r: 2, g: 5, b: 7, a: 0.93 },
+    music: { ...BIOME_DEFINITIONS.CASTLE_INTERIOR.music, day: 'catacombsBgm', night: 'catacombsBgm' },
+    battles: { rate: 0, tables: null }
+};
+
 /* a house of the town that is searched for survivors (generators/quietHouseGenerator.js): a house's rooms, nearly dark, by a few cold candles, the forest's music outside */
 BIOME_DEFINITIONS.PALUDIS_HOUSE_INTERIOR = {
     ...BIOME_DEFINITIONS.HOUSE_INTERIOR, id: 'PALUDIS_HOUSE_INTERIOR', name: 'A Quiet House',

@@ -333,6 +333,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objPaludisMansionDoor: './assets/mapObjects/objPaludisMansionDoor.png',
     objKingsThrone: './assets/mapObjects/objKingsThrone.png',                   // his hall: the king's empty throne, his ledger, the things of a royal house gone to ruin (tools/art/mansionProps.py, mansionInterior.py)
     objDariusLedger: './assets/mapObjects/objDariusLedger.png',
+    objPaludisSteps: './assets/mapObjects/objPaludisSteps.png',             // the steps up at either end of the cellar beneath its square (tools/art/paludisProps.py)
     objPaludisCellar: './assets/mapObjects/objPaludisCellar.png',           // Vicus Paludis: the way down to the mansion's cellar, the table with a letter (tools/art/paludisProps.py)
     objPaludisTableLetter: './assets/mapObjects/objPaludisTableLetter.png',
     objRugRoyal: './assets/mapObjects/objRugRoyal.png',
