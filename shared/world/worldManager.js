@@ -163,7 +163,7 @@ function hallsHatchObjects(out) {
    world's seed and its home (a few waypoints near home, the paths between them, pauses on the way), and where it is on that round is the clock's
    (Date.now, a step every stepMs). wander: { radius, stepMs: [min, max] (the mean is its step), pauseChance (a pause at a step of the way),
    pauseMs: [min, max], straight: 0..1, how far its waypoints lie (a patrol walks long stretches), waypoints,
-   turns: how likely it is to turn at each step of a pause (0.5; the deer, grazing, seldom does) }. */
+   turns: how likely it is to turn at each step of a pause (0.5) }. */
 const WANDER_DIRS = { DOWN: [0, 1], RIGHT: [1, 0], UP: [0, -1], LEFT: [-1, 0] };
 /* a seeded 0..1 generator (mulberry32) from a few integers: the same numbers on every player's screen */
 function seededRng(...ints) {
@@ -749,7 +749,7 @@ export class WorldManager {
             return !!biome && biome.id === 'PLAINS' && !tall.some((o) => o.row > r && o.row - r <= o.h + 1 && c >= o.col - 2 && c <= o.col + (o.w || 1) + 1) && !others.some((o) => Math.hypot(o.col - c, o.row - r) < 9);
         };
         const spots = todo.filter(([c, r]) => Math.hypot(c - p.col, r - p.row) >= 7).map(([c, r]) => [c, r, Math.abs(seen.get(`${c},${r}`) - 10)]).sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
-        const at = spots.find(([c, r]) => open(c, r));
+        const good = spots.filter(([c, r]) => open(c, r)), at = good.find(([c, r]) => !this.getObjectAt(c, r - 1)) || good[0];   // (best with nothing lying behind her head)
         if (!at) return null;
         InteriorFactory.claimHome('weepingWoman', `${at[0]},${at[1]}`);
         this.refreshStoryObjects();

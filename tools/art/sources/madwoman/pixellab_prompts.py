@@ -23,14 +23,14 @@ for s in seeds:
     if what=='poses':
         base=Image.open(D+'front.png').convert('RGBA')
         S='The same woman, same clothes, hair, colours, outline, scale and gritty pixel shading, '
-        for n,t in {'weeping':'now kneeling on the ground, body bent over a small bundle wrapped in a dirty pale blanket that she holds tight in both arms, her wrists and shackles hidden under it, her face hidden behind her hanging hair, weeping. No knife.',
-                    'pleading':'now kneeling on the ground, holding a small bundle wrapped in a dirty pale blanket against her chest with one arm, the other hand reaching out begging, her thin face lifted, tear-streaked, desperate and sad. No knife.',
-                    'smiling':'now kneeling on the ground, a tightly wound roll of dirty pale cloth in one arm, knotted shut, only folds of cloth and nothing else to be seen in it, head tilted, staring straight at the viewer with a very wide calm unnatural smile and blank white eyes. No knife.',
+        for n,t in {'weeping':'now kneeling on the ground, sitting on her heels, back bent, her face buried in both of her hands, long hair hanging down over them, weeping. Both hands cover her face. Nothing in her arms, nothing in her lap. No knife.',
+                    'pleading':'now kneeling on the ground, one empty hand reaching out open to be helped up, the other empty hand pressed to her chest, her thin face lifted, tear-streaked, desperate and sad. Nothing in her arms, nothing in her lap. No knife.',
+                    'smiling':'now kneeling on the ground, leaning forward, one empty hand stretched out in front of her and clenched tight as if gripping a wrist, the other arm behind her back, head tilted, staring with a very wide calm unnatural smile and blank white eyes. Nothing in her arms, nothing in her lap. No knife.',
                     }.items():
             if n in os.environ.get('ONLY',n): edit(f'{n}{s}',[base],S+t,128,s)
 
-    # on the map: on her knees over the bundle, her irons hidden
-    if what=='kneel': edit(f'kneel{s}',[Image.open(f'{D}stand_{r}.png').convert('RGBA') for r in range(4)],'The same woman, same small scale, facing, colours and dark pixel art style with near-black outline, but now kneeling on the ground, sitting on her heels, back bent, head bowed over a small bundle wrapped in a pale dirty blanket that she cradles in her arms. No shackles visible, no feet standing. Her knees rest where her feet were.',64,s)
+    # on the map: on her knees, her face in her hands
+    if what=='kneel': edit(f'kneel{s}',[Image.open(f'{D}stand_{r}.png').convert('RGBA') for r in range(4)],'The same woman, same small scale, facing, colours and dark pixel art style with near-black outline, but now kneeling on the ground, sitting on her heels, back bent, head bowed, her face buried in both of her hands, weeping, hair hanging down. Empty lap, she holds nothing. No feet standing. Her knees rest where her feet were.',64,s)
     # the battle loop, and dropping dead on the map (south, east, north)
     def anim(name,p,act,n): go(name,'/animate-with-text-v3',{'first_frame':pl.b64(Image.open(D+p).convert('RGBA')),'action':act,'frame_count':n,'seed':s,'no_background':True})
     if what=='loop': anim(f'loop{s}','front.png','breathing heavily in place with twitching head and trembling knife hand, hair swaying slightly, feet planted',16)
@@ -38,4 +38,3 @@ for s in seeds:
     if what=='backloop': anim(f'backloop{s}','back.png','breathing heavily in place with twitching head and trembling knife hand, hair swaying slightly, feet planted',16)
     if what.startswith('run'): anim(f'{what}_{s}',f'stand_{what[3]}.png','running forward in place, a full run cycle, legs striding, dress and hair swinging, arms reaching ahead',8)
     if what=='dead': edit(f'dead{s}',[Image.open(D+'front.png').convert('RGBA')],'The same woman, same clothes, hair, colours, outline, scale and gritty pixel shading, now lying dead on her side on the ground, eyes closed, one arm stretched out in its broken shackle. No knife, no blood.',128,s)
-    if what=='teeth': edit(f'teeth{s}',[Image.open(D+'weeping.png').convert('RGBA')],'Only the bundle now, no woman: a dirty pale blanket lying open flat on the ground, and in its folds a small heap of loose human teeth and a few rings. Same colours, near-black outline and gritty pixel shading. Nothing else.',128,s)

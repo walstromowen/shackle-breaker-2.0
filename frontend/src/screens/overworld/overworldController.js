@@ -1158,6 +1158,8 @@ export class OverworldController extends BaseController {
         this.encounterZones = now;
         for (const [key, obj] of now) {
             if (before.has(key)) continue;
+            // (one that is come upon only once, the deer: backed away from, it is left to the player to walk up to it and interact with it)
+            if (obj.interaction.nearOnce) { if (obj._comeUpon) continue; obj._comeUpon = true; }
             this.isLocked = true;
             this.setAnimIdle();
             // one that can see you coming (interaction.seenId: a madman): seen, it is the other encounter (seenId: the fight). One with `sight` is only

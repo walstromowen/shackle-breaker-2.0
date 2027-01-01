@@ -2,8 +2,8 @@
 # hand (sources/madwoman/pixellab_prompts.py); put together here. Her fall is made by deaths.py (sources/deaths/madwoman.png).
 #   sprites/madwoman/madwoman_portrait.png   in battle, laid out as the madman's: rows 0-1 facing, 4-5 from behind; each 17 frames there and 15 back
 #   sprites/madwoman/madwoman_sprite.png     on the map: rows 0-3 standing (down, right, up, left), 4-7 and 8-11 running
-#   sprites/madwoman/madwoman_kneel.png      on her knees, rocking what she holds; every row the same four ways
-#   icons/encounters/weeping_woman.png       (0,0) weeping (1,0) pleading (2,0) smiling (3,0) at you  (0,1) dead (1,1) what was in the blanket
+#   sprites/madwoman/madwoman_kneel.png      on her knees, her face in her hands; every row the same four ways
+#   icons/encounters/weeping_woman.png       (0,0) weeping (1,0) pleading (2,0) smiling (3,0) at you  (0,1) dead
 from PIL import Image
 SRC, OUT = 'tools/art/sources/madwoman/', 'frontend/src/assets/'
 load = lambda p: Image.open(p).convert('RGBA')
@@ -49,6 +49,6 @@ for name, rows in (('sprite', (still, moving, moving)), ('kneel', (down, down, d
     sheet.save(OUT + f'sprites/madwoman/madwoman_{name}.png', optimize=True)
 
 sheet = Image.new('RGBA', (512, 256))
-for i, name in enumerate(('weeping', 'pleading', 'smiling', 'front', 'dead', 'teeth')): sheet.paste(load(f'{SRC}{name}.png'), (i % 4 * 128, i // 4 * 128))
+for i, name in enumerate(('weeping', 'pleading', 'smiling', 'front', 'dead')): sheet.paste(load(f'{SRC}{name}.png'), (i % 4 * 128, i // 4 * 128))
 sheet.save(OUT + 'icons/encounters/weeping_woman.png', optimize=True)
 print('ok')

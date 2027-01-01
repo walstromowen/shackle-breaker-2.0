@@ -1,5 +1,5 @@
 // "Someone Weeping" (quest weeping_woman; story/encounters/weepingWoman.js): the madwoman near where a new game begins. She stands on the map a short walk from there, with room all round
-// her; nothing gives her away but a roll won; whoever takes her bundle is stabbed; and she is dead once, for good.
+// her; nothing gives her away but a roll won; whoever gives her a hand is stabbed; and she is dead once, for good.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState, resetWorldForNewGame } from '../../shared/core/gameState.js';
@@ -48,6 +48,8 @@ test('she waits to be spoken to, and nothing about her says what she is', () => 
     assert.ok(o.isSolid && o.interaction.id === 'weeping_woman'); assert.ok(!o.interaction.triggerRadius && !o.interaction.sight);
     const told = [Q.weeping_woman.name, Q.weeping_woman.description, Q.weeping_woman.objectives[0].description, E.weeping_woman.title, S.weeping.text, S.nothing_seen.text, S.only_weeping.text, S.pleads.text, S.a_name.text].join(' ');
     assert.ok(!/mad|trap|knife|teeth|kill|curse|shackle/i.test(told), told);
+    // she is alone: no child, no bundle, no blanket, anywhere in it
+    assert.ok(!/baby|child|infant|bundle|blanket|cradl/i.test(JSON.stringify([E.weeping_woman, E.weeping_woman_won, Q.weeping_woman])));
 });
 
 test('an intelligence roll and an attunement roll see through her; failed, they say only that she weeps; each is tried once', () => {
@@ -55,12 +57,28 @@ test('an intelligence roll and an attunement roll see through her; failed, they 
     const look = roll('weeping', 'intelligence'), listen = roll('weeping', 'attunement'), name = roll('pleads', 'intelligence');
     assert.deepEqual([look, listen, name].map((d) => [to(d.successOutcomes[0].results)[0], to(d.failureOutcomes[0].results)[0]]), [['tracks', 'nothing_seen'], ['hears', 'only_weeping'], ['no_name', 'a_name']]);
     for (const d of [look, listen, name]) for (const side of ['successOutcomes', 'failureOutcomes'])
-        assert.ok(d[side][0].results.some((r) => r.type === 'SET_CONTEXT_FLAG' && d.conditions.some((c) => c.type === 'context_flag_not_set' && c.flagId === r.payload.flagId)));
+        assert.ok(d[side][0].results.some((r) => r.type === 'GRANT_MILESTONE' && d.conditions.some((c) => c.type === 'lacks_milestone' && c.id === r.payload.id)));
     // whoever failed one still has the other, and can still walk away: up to the bundle, nobody has to fight her
     assert.ok(roll('nothing_seen', 'attunement') && roll('only_weeping', 'intelligence'));
     for (const id of ['weeping', 'tracks', 'nothing_seen', 'hears', 'only_weeping', 'pleads', 'no_name', 'a_name']) assert.ok(S[id].decisions.some((d) => to(all(d)).includes('back')), id);
     // a failed name leaves only her word for it
-    assert.ok(!S.a_name.decisions.some((d) => to(all(d)).includes('stops')));
+    assert.ok(!S.a_name.decisions.some((d) => !d.conditions && to(all(d)).includes('stops')));
+});
+
+test('walking away from her resets nothing: what was tried stays tried, and what it told stays known', () => {
+    const open = (stage) => S[stage].decisions.filter((d) => d.type !== 'switch_character' && EncounterLogic.checkConditions(d, {})).map((d) => `${d.text} > ${to(all(d))[0]}`);
+    const take = (d, side) => quiet(() => EncounterLogic.resolveResults(d[side][0].results.filter((r) => r.type === 'GRANT_MILESTONE'), { context: {}, instanceId: 't' }, null));
+    const roll = (stage, attribute) => S[stage].decisions.find((d) => d.attribute === attribute);
+    const GO = 'Go to her. > pleads', LEAVE = 'Walk on. > back';
+    fresh(7); assert.deepEqual(open('weeping').length, 4);
+    // both failed, left, come back to (a new encounter: nothing of the old one's context): neither can be tried again
+    take(roll('weeping', 'intelligence'), 'failureOutcomes'); take(roll('weeping', 'attunement'), 'failureOutcomes'); take(roll('pleads', 'intelligence'), 'failureOutcomes');
+    assert.deepEqual(open('weeping'), [GO, LEAVE]); assert.ok(!open('pleads').some((d) => d.startsWith('[INT]')));
+    // her tracks seen: known for good; her own voice heard too, that counts for more, and there is one way to draw on her, not two
+    fresh(7); take(roll('weeping', 'intelligence'), 'successOutcomes');
+    assert.deepEqual(open('weeping').slice(0, 2), [GO, 'Draw your weapon. > stops']); assert.equal(open('weeping').length, 4);
+    take(roll('weeping', 'attunement'), 'successOutcomes');
+    assert.deepEqual(open('weeping'), [GO, 'Draw your weapon. > held', LEAVE]);
 });
 
 test('fooled, the knife is in before the fight; found out, it is she who comes into it hurt, and most of all when she holds herself back', () => {
@@ -75,12 +93,12 @@ test('fooled, the knife is in before the fight; found out, it is she who comes i
         if (s !== 'knife') assert.ok(!all(S[s].decisions[0]).some((r) => r.type === 'MODIFY_VITALS'));
     }
     // run from and come back to, she weeps again; but there is no more talking to her
-    const lacks = (d) => (d.conditions || []).some((c) => c.type === 'lacks_milestone' && c.id === 'weeping_woman_turned');
-    assert.deepEqual(S.weeping.decisions.filter((d) => !lacks(d) && d.type !== 'switch_character').map((d) => d.text), ['Draw your weapon.', 'Walk on.']);
+    fresh(7); gameState.milestones = ['weeping_woman_turned', 'weeping_woman_seen', 'weeping_woman_heard'];
+    assert.deepEqual(S.weeping.decisions.filter((d) => EncounterLogic.checkConditions(d, {}) && d.type !== 'switch_character').map((d) => d.text), ['Draw your weapon.', 'Walk on.']);
 });
 
-test('beaten, whatever is done with what was in the blanket, she is dead for good and the quest is over', () => {
-    for (const d of W.blanket.decisions) {
+test('beaten, whatever is done with her rings, she is dead for good and the quest is over', () => {
+    for (const d of W.rings.decisions) {
         fresh(7); gameState.party = { ...(gameState.party || {}), members: [], inventory: [], currency: 0 };
         const wm = new WorldManager(); gameState.player = { ...(gameState.player || {}), ...quiet(() => wm.findSpawnPoint()) };
         quiet(() => QuestModel.startQuest(gameState, 'weeping_woman'));
@@ -90,5 +108,5 @@ test('beaten, whatever is done with what was in the blanket, she is dead for goo
         const she = wm.getObjectAt(...at); assert.ok(!she || she.id === 'WEEPING_WOMAN_DEAD'); assert.ok(wm.isTileFree(...at), 'she can be stepped over');
         assert.ok(quiet(() => QuestSystem.settle()).some((q) => q.questId === 'weeping_woman'), d.text);
     }
-    assert.ok(W.blanket.decisions.some((d) => d.corruption > 0) && W.blanket.decisions.some((d) => d.corruption < 0));
+    assert.ok(W.rings.decisions.some((d) => d.corruption > 0) && W.rings.decisions.some((d) => d.corruption < 0));
 });

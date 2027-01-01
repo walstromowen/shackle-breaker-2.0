@@ -103,11 +103,12 @@ test('his house: one door per village (SHOPKEEPER_HOUSE_DOOR), and inside him be
     assert.equal(plain.residentPos, undefined, 'nobody in an ordinary house');
 });
 
-test('the wild deer wanders, stops to graze, starts the Wild Hunt within 5 tiles all round, and a clean kill is a large haul of leather', () => {
+test('the wild deer grazes where it stands, starts the Wild Hunt within 5 tiles all round (or spoken to), and a clean kill is a large haul of leather', () => {
     const deer = MAP_OBJECTS_DEFINITIONS.DEER;
     assert.equal(deer.interaction.id, 'wild_hunt');
     assert.equal(deer.interaction.triggerRadius, 5);
-    assert.ok(deer.wander && deer.character.sheet && deer.character.idle.every(c => c >= 0 && c < 8));
+    assert.ok(!deer.wander && deer.isSolid, 'it never leaves its spot, and can be walked up to');
+    assert.ok(deer.character.sheet && deer.character.idle.every(c => c >= 0 && c < 8));
     const hunt = encounterDefinitions.wild_hunt.stages.successful_hunt.decisions[0].outcomes[0].results;
     assert.ok(hunt.some(r => r.type === 'DESTROY_OBJECT'), 'the deer is gone once hunted');
     const table = hunt.find(r => r.type === 'ROLL_LOOT_TABLE').payload.lootTableId;
@@ -132,6 +133,20 @@ test('the deer\'s ring is 5 tiles from its whole body, every side (the overworld
             assert.equal(near(c, r), inside, `player at ${c},${r}`);
         }
     } finally { Object.assign(gameState.player, keep); }
+});
+
+test('coming near the deer starts the hunt once; backed away from, it waits to be walked up to and interacted with', async () => {
+    const { events } = await import('../../shared/core/eventBus.js');
+    const { OverworldController } = await import('../../frontend/src/screens/overworld/overworldController.js');
+    const deer = { id: 'DEER', col: 10, row: 10, ...MAP_OBJECTS_DEFINITIONS.DEER }, bear = { id: 'X', col: 30, row: 10, interaction: { type: 'ENCOUNTER', id: 'x', triggerRadius: 5 } };
+    const started = [], note = (d) => started.push(d.id); events.on('INTERACT', note);
+    let near = [];
+    const me = { findEncounterZones: () => new Map(near.map((o) => [o.id, o])), setAnimIdle() {}, seesPlayer: () => true, stepBack: () => null, worldManager: {}, encounterZones: new Map() };
+    const step = (...o) => { near = o; return OverworldController.prototype.checkEncounterZones.call(me); };
+    try {
+        for (let k = 0; k < 3; k++) { step(deer); step(); step(bear); step(); }
+        assert.deepEqual(started, ['wild_hunt', 'x', 'x', 'x'], 'the deer once, any other each time it is come near');
+    } finally { if (events.off) events.off('INTERACT', note); }
 });
 
 test('the shopkeeper always sells a pickaxe, a handaxe and 3 healing tonics, in every act, and the roll never repeats them', async () => {

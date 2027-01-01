@@ -616,7 +616,7 @@ ui_icons: './assets/icons/ui_icons.png',
     nightbladeHeroSprite: './assets/sprites/nightblade_hero/nightblade_hero_sprite.png',
     madmanSprite: './assets/sprites/madman/madman_sprite.png',
     madwomanSprite: './assets/sprites/madwoman/madwoman_sprite.png',   // the woman weeping near where a new game begins (tools/art/madwoman.py)
-    madwomanKneelSprite: './assets/sprites/madwoman/madwoman_kneel.png',   // ... on her knees over her bundle
+    madwomanKneelSprite: './assets/sprites/madwoman/madwoman_kneel.png',   // ... on her knees, weeping
     magicAddictSprite: './assets/sprites/magic_addict/magic_addict_sprite.png',   // (tools/art/magicAddictSheet.py)
     osricSprite: './assets/sprites/amputator_osric/osric_sprite.png',       // Senior Surgeon Osric, the old one-armed Amputator on his cane (his first, straw-hat look became Kagerou's)
     garrickSprite: './assets/sprites/amputator_garrick/garrick_sprite.png',
@@ -908,7 +908,6 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     battlefieldWind: './assets/audio/sfx/encounters/battlefield_wind.wav',
     twigSnap: './assets/audio/sfx/encounters/twig_snap.mp3',
     madwomanWeep: './assets/audio/sfx/encounters/madwoman_weep.mp3',   // (tools/voice/makeMadwomanSounds.sh)
-    blanketRattle: './assets/audio/sfx/encounters/blanket_rattle.mp3',
     stoneGrind: './assets/audio/sfx/encounters/stone_grind.mp3',
     glyphChime: './assets/audio/sfx/encounters/glyph_chime.mp3',
     gemChime: './assets/audio/sfx/encounters/gem_chime.mp3',
