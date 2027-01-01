@@ -95,7 +95,8 @@ test('he says only what is needed: no direction, nothing named of his past, and 
     const before = Object.fromEntries(Object.entries(S.stages).filter(([id]) => !ACT4.test(id)));
     const desert = Object.entries(before).filter(([id]) => /codey|desert/.test(id)).map(([, s]) => s.text).join(' ');
     assert.doesNotMatch(desert, /\b(north|south|east|west)\b/i, 'the desert could lie in any direction');
-    assert.doesNotMatch(JSON.stringify(before), /\b(son|family|Jacob|prison|cell|capital)\b/i);
+    const { camp_orders, ...rest } = before; assert.match(camp_orders.text, /prison convoys/);   // (the player's own, named in the orders: nothing of his)
+    assert.doesNotMatch(JSON.stringify(rest), /\b(son|family|Jacob|prison|cell|capital)\b/i);
     // his name only once Codey is back: he tells it himself (codey_back_4), and is shown by it from then on
     const named = Object.entries(before).filter(([, s]) => /Mentoras/.test(JSON.stringify(s))).map(([id]) => id);
     assert.equal(named.filter(id => !/^(codey_back_[45]|after_codey|sword|friends_m|rescued_m)/.test(id)).length, 0, `named too early: ${named}`);
