@@ -27,7 +27,7 @@ export class MapScene {
     /** `host`: { world, player, followers, biomeAt(col, row) } from the overworld; `met`: the object on the map it began at, or null */
     constructor(host, definition, context = {}, here = () => true) {
         this.host = host; this.context = context;
-        const p = host.player, world = host.world, at = context.stage || { col: Math.round(p.x / T), row: Math.round(p.y / T), dir: p.direction };
+        const p = host.player, world = host.world, at = context.stage || { col: Math.round(p.x / T), row: Math.round(p.y / T), dir: (p.direction || 'DOWN').toUpperCase() };
         const there = context.objectId || context.home || Number.isFinite(context.col) ? this.objectAt(world, context, at) : null;
         this.object = there;
         this.staging = new Staging({

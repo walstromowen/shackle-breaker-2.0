@@ -1,7 +1,7 @@
 /* The prologue as it is seen (shared/story/encounters/story/prologue.js, stage field `scene`), from above, as the overworld is, on a map of its own that is made
    and drawn like the Blighted March (prologueMarch.js). Madmen and magic addicts chained together in two files march south by night, legionaries as shackled as
    they are ahead and at their sides, and the player is one of the file. The madman ahead of them, across from the magic addict the player is chained to, drops dead
-   at the roadside; the player's chain glows, and breaks; the rest walk round them and are gone, and the player falls.
+   at the roadside; farther up the line, unnamed, walk two whom the player will meet later: the hooded man (Mentoras) and, ahead of him, Codey. The player's chain glows, and breaks; the rest walk round them and are gone, and the player falls.
 
    A stage names its beat: scene: { beat, at, sfx }: `at` is the second of the beat at which its event happens (the fall, the break), with its sound
    (EncounterController keeps the clock). Everything is in map pixels (a tile is 32), y growing southwards.
@@ -31,7 +31,7 @@ const LEAVING = { hasLight: true, radius: 3.6, color: CURSE, tint: 0.55, maxAlph
 const mad = (x, row, who, phase) => ({ who, x: x * FILE, row, phase });
 const CONVOY = [
     { who: 'guard', x: -FILE, row: 6, phase: 0.4 }, { who: 'guard', x: FILE, row: 6, phase: 4.3 },
-    mad(-1, 5, 'addict', 2), mad(1, 5, 'mad', 6.1), mad(-1, 4, 'mad', 5.2), mad(1, 4, 'mad', 1.3), mad(-1, 3, 'mad', 0.7), mad(1, 3, 'addict', 3.8),
+    mad(-1, 5, 'addict', 2), mad(1, 5, 'codey', 6.1), mad(-1, 4, 'mentoras', 5.2), mad(1, 4, 'mad', 1.3), mad(-1, 3, 'mad', 0.7), mad(1, 3, 'addict', 3.8),
     mad(-1, 2, 'addict', 6.6), mad(1, 2, 'mad', 2.4), mad(-1, 1, 'addict', 5.5), mad(1, 1, 'mad', 0),
     { who: 'player', x: -FILE, row: 0, phase: 4.6 }, mad(1, 0, 'mad', 7.1),
     mad(-1, -1, 'addict', 2.7), mad(1, -1, 'mad', 0.9), mad(-1, -2, 'mad', 7.4), mad(1, -2, 'addict', 4), mad(-1, -3, 'mad', 5.8), mad(1, -3, 'mad', 1.8),
@@ -40,7 +40,7 @@ const CONVOY = [
 ];
 const DEATH = { sheet: 'madmanSpriteDeath', frames: 9, rate: 6.4, down: 6 };              // how a madman drops: he is on the ground from frame `down` on
 const WEAK_REEL = 0.4;                                                                    // how far out of the line he has staggered when the laugh is out
-const SHEETS = { guard: 'legionaryPatrolSprite', mad: 'madmanSprite', addict: 'magicAddictSprite' };
+const SHEETS = { guard: 'legionaryPatrolSprite', mad: 'madmanSprite', addict: 'magicAddictSprite', mentoras: 'hoodedStrangerSprite', codey: 'nightbladeHeroSprite' };
 const VICTIM = CONVOY.find((m) => m.row === 1 && m.x > 0);
 
 /* where the camera looks in each beat: from the middle of the road, and how many men ahead of the player; and how many screen pixels a map pixel is */

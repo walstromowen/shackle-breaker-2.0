@@ -184,3 +184,12 @@ test('the glass of an encounter is one height all through it, what was earned li
     assert.ok(roll > 0 && plate > roll, 'over the dimmed scene of a roll too');
     assert.equal(src.split('this.drawHeroPlate(ctx').length, 2, 'drawn in one place, whatever is on screen');
 });
+
+test('the convoy of the prologue: the hooded man and Codey are chained in it, well ahead of the player, Codey the farther of the two', async () => {
+    const { ConvoyScene } = await import('../../frontend/src/screens/encounter/convoyScene.js'), scene = new ConvoyScene(null, null);
+    scene.update({ beat: 'enter', t: 0 }, 'a', 0.1, [{ spriteOverworld: 'nightbladeHeroSprite' }]);
+    const at = (who) => scene.men.filter((m) => m.who === who), [mentoras] = at('mentoras'), [codey] = at('codey'), [player] = at('player');
+    assert.equal(at('mentoras').length + at('codey').length, 2);
+    assert.ok(mentoras.row >= 4 && codey.row > mentoras.row && player.row === 0);
+    for (const row of [-3, -2, -1, 0, 1, 2, 3, 4, 5]) assert.equal(scene.men.filter((m) => m.row === row && m.who !== 'guard').length, 2, `two abreast: ${row}`);
+});
