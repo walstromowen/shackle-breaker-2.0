@@ -1240,6 +1240,26 @@ export const SpawnTableDefinitions = {
         }]
     },
 
+    "altar_skeletons": {
+        type: "faction_pool",
+        pools: [{
+            factionId: "supernatural",
+            weight: 100,
+            difficultySettings: {
+                easy: { minSize: 1, maxSize: 2 },
+                normal: { minSize: 2, maxSize: 3 },
+                hard: { minSize: 3, maxSize: 4 },
+                nightmare: { minSize: 4, maxSize: 5 }
+            },
+            members: [
+                { id: 'SKELETAL_WARRIOR', weight: 40 },
+                { id: 'FLOATING_SKULL', weight: 20 },
+                { id: 'ANCIENT_CULTIST', weight: 20 },
+                { id: 'SKELETAL_WARRIOR', weight: 20, modifiers: { levelOffset: { chance: 1, min: 1, max: 2 } } }
+            ]
+        }]
+    },
+
     // Used by mysterious_altar: the boss fight that starts when a fallen meteorite is set on the altar. Darius the Groveler alone.
     "darius_boss": {
         type: "faction_pool",

@@ -950,6 +950,13 @@ BIOME_DEFINITIONS.MANSION_INTERIOR = {
     battleBackgrounds: { day: 'mansionBattleBg', dusk: 'mansionBattleBg', night: 'mansionBattleBg' }
 };
 
+/* a house of the town that is searched for survivors (generators/quietHouseGenerator.js): a house's rooms, nearly dark, by a few cold candles, the forest's music outside */
+BIOME_DEFINITIONS.PALUDIS_HOUSE_INTERIOR = {
+    ...BIOME_DEFINITIONS.HOUSE_INTERIOR, id: 'PALUDIS_HOUSE_INTERIOR', name: 'A Quiet House',
+    ambientLight: { r: 4, g: 9, b: 14, a: 0.8 },
+    music: BIOME_DEFINITIONS.MARIONETTE_FOREST.music
+};
+
 /* the hooded man's tent there, by Vicus Paludis (paludis.js): a desert fort's canvas on the forest's mud, the forest's music outside */
 BIOME_DEFINITIONS.TENT_INTERIOR_MARSH = {
     ...BIOME_DEFINITIONS.TENT_INTERIOR,

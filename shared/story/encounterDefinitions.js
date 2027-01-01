@@ -7,6 +7,7 @@ import { bearPatrol } from './encounters/bearPatrol.js';
 import { legionaryPatrol, legionarySpotsYou } from './encounters/legionaryPatrol.js';
 import { watchmanPatrol, watchmanSpotsYou } from './encounters/watchmanPatrol.js';
 import { PALUDIS_WAVES } from './encounters/story/paludis.js';
+import { paludisLetter } from './encounters/story/paludisLetters.js';
 import { dariusLedger } from './encounters/story/dariusLedger.js';
 import { frozenTrapperPatrol, frozenTrapperSpotsYou } from './encounters/frozenTrapperPatrol.js';
 import { outpostSentry, outpostSentrySpotsYou } from './encounters/outpostSentry.js';
@@ -64,7 +65,8 @@ export const encounterDefinitions = {
     [legionaryPatrol.id]: legionaryPatrol,       // a legionary on patrol in a village or a castle, walked up to from behind (LEGIONARY_PATROL)
     [legionarySpotsYou.id]: legionarySpotsYou,   // one who sees you coming: the fight
     [watchmanPatrol.id]: watchmanPatrol, [watchmanSpotsYou.id]: watchmanSpotsYou,   // the watch in the streets of Vicus Paludis (WATCHMAN_PATROL)
-    ...Object.fromEntries(PALUDIS_WAVES.map((e) => [e.id, e])),   // storming Vicus Paludis, wave by wave
+    ...Object.fromEntries(PALUDIS_WAVES.map((e) => [e.id, e])),   // the gate and the square of Vicus Paludis, and the storming of its mansion, rank by rank
+    [paludisLetter.id]: paludisLetter,   // the governor's letters, in the houses that are searched (PALUDIS_TABLE_LETTER)
     [dariusLedger.id]: dariusLedger,   // the book in the hall of its governor's mansion (DARIUS_LEDGER)
     [frozenTrapperPatrol.id]: frozenTrapperPatrol,       // a frozen trapper on the prowl in the snowy mountains, walked up to from behind (FROZEN_TRAPPER_PATROL)
     [frozenTrapperSpotsYou.id]: frozenTrapperSpotsYou,   // one who sees you coming: the fight

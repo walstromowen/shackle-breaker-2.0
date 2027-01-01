@@ -72,13 +72,14 @@ test('Darius kneels in the middle of the throne\'s front, whichever way the hero
     assert.ok(!JSON.stringify(altar.stages).match(/"darius","(kneel|rise)"/), 'he is on his knees as he is');
 });
 
-test('the throne never gives way: the altar in the plains does, and only once Darius is dead', () => {
+test('the throne never gives way: the altar in the plains does, as soon as its skull is touched, Darius or no Darius', () => {
     assert.ok(!Object.values(encounterDefinitions.act_two.stages).some(uncovers));
     assert.ok(!JSON.stringify(encounterDefinitions.act_two.stages).includes('CATACOMBS_STAIRS'));
-    const { found, hidden_stair } = encounterDefinitions.catacombs_altar.stages;
-    const [lay, leave] = found.decisions;
-    assert.deepEqual(lay.conditions, [{ type: 'has_milestone', id: 'darius_slain' }]); assert.ok(JSON.stringify(lay.outcomes).includes('hidden_stair') && !leave.conditions);
-    assert.ok(uncovers(hidden_stair)); assert.equal(MAP_OBJECTS_DEFINITIONS.CATACOMBS_ALTAR.interaction.id, 'catacombs_altar');
+    const S = encounterDefinitions.catacombs_altar.stages, reach = (from, seen = new Set()) => { if (!seen.has(from)) { seen.add(from); for (const r of resultsOf(S[from])) if (r.type === 'ADVANCE_STAGE') reach(r.payload.stageId, seen); } return seen; };
+    assert.ok(!/darius|meteorite/i.test(JSON.stringify(S)), 'nothing to do with him');
+    const way = reach('found'); for (const id of Object.keys(S)) assert.ok(way.has(id) || id === 'found', `${id} can be come to`);
+    assert.deepEqual(S.found.decisions.filter((d) => d.type === 'skill_check').map((d) => d.attribute), ['vigor']); assert.deepEqual(S.at_the_altar.decisions.filter((d) => d.type === 'skill_check').map((d) => d.attribute), ['intelligence']);
+    assert.ok(uncovers(S.hidden_stair) && uncovers(S.red_glow), 'the skull read rightly, or a fight: either way the stair'); assert.equal(MAP_OBJECTS_DEFINITIONS.CATACOMBS_ALTAR.interaction.id, 'catacombs_altar');
     assert.equal(MAP_OBJECTS_DEFINITIONS.CATACOMBS_STAIRS.interaction.roomType, 'CATACOMBS');
 });
 

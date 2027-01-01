@@ -198,6 +198,17 @@ FURNITURE.FIREPLACE_DEAD = FURNITURE.FIREPLACE;
 const MANSION_RUBBLE = ['MANSION_RUBBLE_1', 'MANSION_RUBBLE_2', 'MANSION_RUBBLE_3'], BROKEN_FLOOR = ['BROKEN_FLOOR_1', 'BROKEN_FLOOR_2', 'BROKEN_FLOOR_3'];
 
 export class MansionGenerator extends KeepGenerator {
+    /** Where one comes up from the cellar (PALUDIS_CELLAR): the clearest floor of the first room off the hall */
+    cellarSpawn() {
+        const F = this.furniture, room = this.layoutState.rooms.find((r) => r !== this.layoutState.room1), a = F.area(room), spots = [];
+        for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) {
+            if (!F.walk(c, r) || F.solid.has(k(c, r))) continue;
+            let open = 0; for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (F.walk(c + x, r + y) && !F.solid.has(k(c + x, r + y))) open++;
+            spots.push([c, r, open - (F.items.has(k(c, r)) ? 3 : 0) - Math.hypot(c - (a.c0 + a.c1) / 2, r - (a.r0 + a.r1) / 2) * 0.1]);
+        }
+        const [c, r] = spots.sort((p, q) => q[2] - p[2])[0] || [this.getEntrySpawnPoint().col, this.getEntrySpawnPoint().row];
+        return { col: c, row: r };
+    }
     _tryLayout(rand, simple) {
         const L = super._tryLayout(rand, simple);
         if (L) L.pillars = new Set();

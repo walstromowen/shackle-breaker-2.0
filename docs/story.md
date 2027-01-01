@@ -29,7 +29,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
     tell Altus, who took it for surrender.
 - **The Infernus Kingdom**: an ancient kingdom **below the Altus Kingdom**, of the **ancestors of the Alterians**. Long before the book, in the same past age as the tragedy of Namuh, it had the
   artifact too. It embraced it, and the Namuh paid for that first; then its own people went mad with it, and the kingdom was destroyed. Altus is repeating its history without knowing it. The catacombs under the
-  mysterious altar (in a cave of the plains) lead down toward it, and an **Infernus Sentinel** guards each doorway (see below).
+  mysterious altar (in a cave of the plains; whoever touches the skull on it uncovers them, from Sparks of the Mad on) lead down toward it, and an **Infernus Sentinel** guards each doorway (see below).
   - **How the artifact came back**: it lay where Infernus had left it until **about 10 years before the game**, when an expedition from Altus went down into
     the ruins and brought it up (see "The stones, the artifact and magic").
 - **On the game's world map** (shared/world/realms.js) there are six: the **Altus Kingdom** (the Altus Plains, the Blighted March and the Marionette
@@ -94,7 +94,10 @@ fall, when the player breaks out of the king's chain line. This page is a living
   loves dramatic entrances and name-calling ("Lightweight"). The artifact's eager champion. In the game: before he shut himself in the
   capital the king gave him **the people** to keep: *"Keep them safe until I return."* They went mad all the same, and laughed, and never stopped. He put the
   laughing ones to rest, and in the quiet after it he understood that **the dead do not laugh**: so he saved everyone, the sane with the mad. That is the massacre
-  of **Vicus Paludis**; its dead hang from the trees of the square. He has the accursed who still have their wits brought to him, so as not to come too late. His guilt is
+  of **Vicus Paludis**; its dead hang from the trees of the square. His decline is told by six letters to the town, found by the player in the houses Mentoras has them search
+  for survivors (there are none; each household lies side by side, hands folded): bread for any house that goes without; the laughing will pass; the King's order to put the mad
+  down, which he carries out himself; there are more every day, and he cannot kill it; the mad are lost, but those who have not begun can still be saved; "I will come to your
+  house tonight. Then you will be safe." What is left of the legion stands guard before his mansion: it is stormed there, or entered by its cellar. He has the accursed who still have their wits brought to him, so as not to come too late. His guilt is
   that he failed the king; that it was his own artifact that drove them mad he only comes near to on the last page of his ledger ("Mind what you give. It always counts."). He
   kneels before the king's empty throne in the hall of his mansion, sees that the player's eyes are still clear, and means to save them too. His last words: *"I kept them safe, my king. Didn't I?"*
   (Darius the Groveler, the end of act 1. He no longer has anything to do with a stone.)

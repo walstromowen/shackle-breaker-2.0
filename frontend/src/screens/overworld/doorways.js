@@ -27,6 +27,8 @@ export const DOORWAYS = {
     FORT_TENT_DOOR: { l: -16, r: 16, top: 54, floor: 13, drape: 18 },
     FORT_CRAFT_TENT_DOOR: { l: -12, r: 13, top: 51, floor: 17 },
     PALUDIS_MANSION_DOOR: { l: -24, r: 24, top: 72, floor: 7, arch: 22 },
+    PALUDIS_HOUSE_DOOR: { l: -10, r: 10, top: 37 },
+    PALUDIS_CELLAR: { l: -15, r: 15, top: 50, floor: 8 },
     PALUDIS_TENT_DOOR: { l: -12, r: 13, top: 51, floor: 17 },
     OUTPOST_TENT_DOOR: { l: -19, r: 19, top: 60, deep: 0 },
     OUTPOST_COMMAND_TENT_DOOR: { l: -16, r: 16, top: 60, deep: 0 },

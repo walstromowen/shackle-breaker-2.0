@@ -56,8 +56,11 @@ test('the marker leads to a village, then to the workshop, the hooded man\'s cam
     w.paludis = '200,60'; const town = paludisPlan(), here = (...a) => { gameState.milestones = a; const t = questTarget(wm); return [t.col, t.row]; }, me = { ...gameState.player };
     on('shackled_altar'); assert.deepEqual(here('stranger_to_altar'), town.tentDoor);
     on('shackled8'); assert.deepEqual(here('stranger_to_altar'), town.tentDoor, 'nothing chosen yet');
-    assert.deepEqual(here('stranger_to_altar', 'paludis_storm'), town.gateway); assert.deepEqual(here('stranger_to_altar', 'paludis_sneak'), town.breachAt);
-    Object.assign(gameState.player, { col: 200, row: 85 }); assert.deepEqual(here('stranger_to_altar', 'paludis_sneak'), town.mansionDoor); Object.assign(gameState.player, me);
+    assert.deepEqual(here('stranger_to_altar', 'paludis_storm'), town.gateway); assert.deepEqual(here('stranger_to_altar', 'paludis_sneak'), town.gateway);
+    on('paludis_survivors'); assert.deepEqual(here('stranger_to_altar', 'paludis_search'), town.gateway, 'the houses: in by the gate');
+    Object.assign(gameState.player, { col: 200, row: 85 }); assert.ok(town.houseDoors.map(String).includes(String(here('stranger_to_altar', 'paludis_search'))), 'the nearest house not searched');
+    assert.deepEqual(here('stranger_to_altar', 'paludis_search', ...[1, 2, 3, 4, 5, 6].map((n) => `paludis_letter_${n}`)), town.meetAt, 'all read: to him, in the street');
+    on('shackled8'); assert.deepEqual(here('stranger_to_altar', 'paludis_storm'), town.mansionDoor); assert.deepEqual(here('stranger_to_altar', 'paludis_sneak'), town.cellarAt); Object.assign(gameState.player, me);
     w.paludis = null;
     gameState.milestones = ['stranger_to_altar', 'darius_slain']; on('shackled_sands');
     const fort = questTarget(wm);

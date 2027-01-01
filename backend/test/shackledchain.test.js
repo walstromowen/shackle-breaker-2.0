@@ -10,7 +10,7 @@ import { STRANGER_CHAIN } from '../../shared/story/encounters/story/hoodedStrang
 const chain = () => STRANGER_CHAIN.slice(1);
 
 test('the chain: the neighbours, two magic addicts, the knight at his gate, finding him at the altar, then Darius (the end of act 1), then the sands; no step asks for a level', () => {
-    assert.deepEqual(chain(), ['shackled1', 'shackled_return', 'shackled3', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands']);
+    assert.deepEqual(chain(), ['shackled1', 'shackled_return', 'shackled3', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'shackled_sands']);
     for (const cut of ['shackled2', 'shackled4', 'shackled5', 'shackled6']) assert.equal(Q[cut], undefined, `${cut} is gone`);
     const targets = chain().flatMap(id => Q[id].objectives.filter(o => o.type === 'kill_enemy').map(o => o.targetId));
     for (const far of ['SAND_STALKER', 'MIRAGEWRIGHT', 'FROZEN_TRAPPER']) assert.ok(!targets.includes(far), `no ${far} hunt`);

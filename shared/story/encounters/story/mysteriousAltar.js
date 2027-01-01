@@ -24,6 +24,7 @@ const fight = () => [{
     results: [
         // facing Darius before finding the hooded man in his camp: the search for him is over all the same (it starts shackled8, so the kill counts)
         { type: "COMPLETE_QUEST", payload: { questId: "shackled_altar", force: true } },
+        { type: "COMPLETE_QUEST", payload: { questId: "paludis_survivors", force: true } },
         // Winning plays the encounter that starts act 2 (story/encounters/story/actTwo.js) before the party is back on the map
         { type: "START_BATTLE", payload: { tableId: "darius_boss", afterVictory: { encounterId: "act_two" }, bgm: "dariusEncounterBgm" } }
     ]

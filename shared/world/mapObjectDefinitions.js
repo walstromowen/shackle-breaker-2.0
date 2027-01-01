@@ -96,6 +96,17 @@ export const MAP_OBJECTS_DEFINITIONS = {
     PALUDIS_MANSION: { sheet: 'objPaludisMansion', spriteX: 0, spriteY: 0, width: 12, height: 11, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -2, w: 12, h: 2 }, { xOffset: 0, yOffset: 0, w: 5, h: 1 }, { xOffset: 7, yOffset: 0, w: 5, h: 1 }] },
     PALUDIS_MANSION_DOOR: { sheet: 'objPaludisMansionDoor', spriteX: 0, spriteY: 0, width: 2, height: 3, frames: 4, speed: 0.17, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MANSION_INTERIOR', isRepeatable: true } },
+    /* the mansion's cellar, in the lane beside it: shut, and standing open while the player is sneaking in. It leads into the same rooms as the front door (`through`: SceneManager,
+       MansionGenerator.cellarSpawn) */
+    PALUDIS_CELLAR: { sheet: 'objPaludisCellar', frames: 2, frame: 0, width: 2, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MANSION_INTERIOR', through: 'PALUDIS_MANSION_DOOR', isRepeatable: true, walkIn: true } },
+    PALUDIS_CELLAR_SHUT: { sheet: 'objPaludisCellar', frames: 2, frame: 1, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    // the governor's guards before its doors, by number (world/paludis.js GUARDS): one in three is a watchman (story/encounters/story/paludis.js fights them)
+    ...Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`PALUDIS_GUARD_${i + 1}`, npcBody(i % 3 === 2 ? 'WATCHMAN' : 'LEGIONARY', 'DOWN')])),
+    // in the houses that are searched (generators/quietHouseGenerator.js): the people who lived there, laid out; the table with the governor's letter on it, and once it has been taken
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map((i) => [`LAID_OUT_${i + 1}`, { sheet: 'objLaidOut', frames: 6, frame: i, width: 1, height: 2, isSolid: false, isGround: true, isAnchor: true }])),
+    PALUDIS_TABLE_LETTER: { sheet: 'objPaludisTableLetter', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'paludis_letter', isRepeatable: true } },
+    PALUDIS_TABLE_READ: { sheet: 'objTableLong', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     CASTLE_GATEHOUSE: { sheet: 'objCastleGatehouse', spriteX: 0, spriteY: 0, width: 6, height: 11, frames: 2, frame: 0, castleGate: 'outer', isSolid: false, isGround: false, isAnchor: true, hitboxes: [] },
     /* the Panzerian war outpost's own towers and gatehouse (world/outpostSites.js; art tools/art/outpostArt.py, PixelLab): stone of many greys
        and blue-greys bound in iron, spiked, the horde's blue, white and gold tiger-claw banners. OUTPOST_TOWER_n: 3 x 6 on its 3 x 3 footprint's
@@ -435,7 +446,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // walked up to from behind, "A Legionary on Patrol" (story/encounters/legionaryPatrol.js): assassinate, distract, steal, or walk away
     LEGIONARY_PATROL: { ...npcBody('LEGIONARY', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'legionary_patrol', seenId: 'legionary_spots_you', sight: 5 },
         wander: { radius: 6, stepMs: [900, 1200], pauseChance: 0.2, pauseMs: [1200, 3200], straight: 0.75, waypoints: 4 } },
-    // a watchman of Vicus Paludis on his round with a crossbow (world/paludis.js, while the player sneaks in): as the legionary (story/encounters/watchmanPatrol.js)
+    // a watchman of Vicus Paludis on his round with a crossbow (world/paludis.js): as the legionary (story/encounters/watchmanPatrol.js)
     PALUDIS_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },   // the hooded man's tent, south of the town
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_WORKSHOP_MARSH', isRepeatable: true, walkIn: true } },
     WATCHMAN_PATROL: { ...npcBody('WATCHMAN', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'watchman_patrol', seenId: 'watchman_spots_you', sight: 5 },
@@ -521,7 +532,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
       spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'HOUSE_INTERIOR', isRepeatable: true }
     },
-    // the doors of Vicus Paludis nobody opens (world/paludis.js), on its houses and its big ones
+    // Vicus Paludis (world/paludis.js): the door of a house that is searched for survivors, and the doors nobody opens, on its houses and its big ones
+    PALUDIS_HOUSE_DOOR: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+      interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_HOUSE', isRepeatable: true } },
     PALUDIS_DOOR_BARRED: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     PALUDIS_BIG_DOOR_BARRED: { sheet: 'objBlacksmithDoor', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
     /* the same door on the one house of each village the Crazed Shopkeeper keeps (villagePlanner.js _planShopkeeper): it opens into his house */
@@ -578,7 +591,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
         spriteX: 0, spriteY: 0, width: 3, height: 4, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'CAVE', roomTypes: { SNOWY_MOUNTAINS: 'ICE_CAVE', DESERT: 'DESERT_CAVE', SEA_OF_GLASS: 'DESERT_CAVE' }, isRepeatable: true, walkIn: true }
     },
-    /* The hidden staircase: what the altar in the plains cave (CATACOMBS_ALTAR) gives way to once Darius the Groveler is beaten (story/encounters/story/catacombsAltar.js:
+    /* The hidden staircase: what the altar in the plains cave (CATACOMBS_ALTAR) gives way to once its skull is touched (story/encounters/story/catacombsAltar.js:
        REPLACE_OBJECT). The altar's 3 x 3 cells; the stairwell runs down the middle column and its top step (the middle of the bottom row) leads into the
        catacombs under the cave. walkIn: stepping onto it goes down. */
     CATACOMBS_STAIRS: {

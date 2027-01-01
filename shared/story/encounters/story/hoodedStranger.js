@@ -70,13 +70,15 @@ import { QuestModel } from '../../questModel.js';
 import { QuestDefinitions } from '../../questDefinitions.js';
 import { movedNorth, heroesOutcome, campSettled, has as hasMilestone } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
+import { lettersFound, PALUDIS_LETTERS } from '../../../world/paludis.js';
 import { poseImage } from '../../encounterPoses.js';
 import { MUST_MOVE, TO_THE_CAMP } from './arcKnight.js';
 import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 import { ARMOR_MATERIALS } from '../../../items/craftingRecipeDefinitions.js';
 
-const CHAIN = ['shackled_stranger', 'shackled1', 'shackled_return', 'shackled3', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
-const BRIDGES = ['shackled_knight', 'shackled_altar'];   // the steps between the orders and Darius: the knight at his gate, and finding him in his camp
+const CHAIN = ['shackled_stranger', 'shackled1', 'shackled_return', 'shackled3', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'shackled_sands'];
+const BRIDGES = ['shackled_knight', 'shackled_altar', 'paludis_survivors'];   // the steps between the orders and Darius: the knight at his gate, finding him in his camp, and the houses of Vicus Paludis
+const TOWN = ['shackled_altar', 'paludis_survivors', 'shackled8'];   // the steps he is met on by Vicus Paludis
 const GARB = ['stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather'];   // the first meeting's chest piece, one of them
 const DESERT = ['stranger_fort', 'codey_cape', 'codey1', 'codey3'];   // act 2: the fort he waits in cleared, then the search for Codey
 const IMG = poseImage('stranger', 'stand');
@@ -108,7 +110,14 @@ function opening() {
         if (id === 'shackled_knight') { if (hasMilestone('arc_knight_slain')) continue; return 'knight_waits'; }
         // in his camp by Vicus Paludis (he is only ever there after the knight): what the orders meant, and, until it is settled, how to get in
         // (a save on Darius from before there was a camp is taken there first)
-        if ((id === 'shackled_altar' || id === 'shackled8') && active(id)) return !hasMilestone('stranger_to_altar') ? 'offer_shackled8' : hasMilestone('stone_to_stranger') ? 'stone_given' : hasMilestone('paludis_storm') || hasMilestone('paludis_sneak') ? (id === 'shackled8' ? 'camp_go' : 'camp_choice') : 'camp_meet';
+        // what he asks first is whether anyone is left alive in the town (camp_ask, which a party member who never heard it is asked too); that answered, how to get in
+        if (TOWN.includes(id) && active(id)) {
+            if (!hasMilestone('stranger_to_altar')) return 'offer_shackled8';
+            if (hasMilestone('stone_to_stranger')) return 'stone_given';
+            if (hasMilestone('paludis_storm') || hasMilestone('paludis_sneak')) return active('shackled8') ? 'camp_go' : 'camp_choice';
+            if (!hasMilestone('paludis_search')) return 'camp_meet';
+            return lettersFound() >= PALUDIS_LETTERS ? 'quiet_met' : id === 'shackled_altar' ? 'camp_ask' : 'quiet_waiting';
+        }
         // Darius dead: met in the sands, where the step is handed in (a save that handed Darius in before this step existed goes straight past it)
         if (id === 'shackled_sands') { if (active(id)) return 'turnin_shackled8'; continue; }
         if (active(id) && QuestModel.checkCompletion(gameState, id) && QuestDefinitions[id].turnIn) return `turnin_${id}`;
@@ -148,13 +157,13 @@ function opening() {
     return 'after_codey';
 }
 
-/* How the player means to get into Vicus Paludis: the world's flag for it; the knight's step (if a party member never had it handed in) and the search for the hooded man
-   handed in, the second of which gives Darius (shackled_altar's rewards start shackled8) */
-const chosen = (flag) => [{ weight: 100, results: [
+/* The steps up to this one handed in (also by a party member who never had one of them handed in), each of which gives the next (QuestDefinitions: rewards.quests) */
+const behind = (...ids) => ids.map((questId) => ({ type: "COMPLETE_QUEST", payload: { questId, force: true } }));
+/* How the player means to get into the governor's mansion: the world's flag for it; and the search of the houses handed in, which gives Darius (shackled8) */
+const chosen = (flag, then) => [{ weight: 100, results: [
     { type: "GRANT_MILESTONE", payload: { id: flag } },
-    { type: "COMPLETE_QUEST", payload: { questId: "shackled_knight", force: true } },
-    { type: "COMPLETE_QUEST", payload: { questId: "shackled_altar", force: true } },
-    { type: "ADVANCE_STAGE", payload: { stageId: "camp_go" } }
+    ...behind("shackled_knight", "shackled_altar", "paludis_survivors"),
+    { type: "ADVANCE_STAGE", payload: { stageId: then } }
 ] }];
 /* what the seal is on, in the governor's own words */
 export const DECREE = "[in Darius the Groveler's voice] \"I, Darius, the King's advisor and governor of the southern Alterian province, hereby decree that all accursed found to have escaped the line are to be brought to Vicus Paludis, where I will interrogate them personally. All other accursed are to be brought to their designated locations, by order of the King.\"";
@@ -396,10 +405,32 @@ export const hoodedStranger = {
         // (one stage, as long as it is: he reads it out as it stands)
         camp_decree: stage(DECREE, next("camp_why")),
         camp_why: stage("\"Which brings us to why we are here, at Vicus Paludis.\"", next("camp_city"), { play: [[0, "stranger", "look", "hero"]] }),
-        camp_city: stage("\"What once was a thriving settlement is now the center of an ongoing massacre, and at the heart of such a vile place is where our target resides.\"", next("camp_choice")),
+        camp_city: stage("\"What once was a thriving settlement is now the center of an ongoing massacre, and at the heart of such a vile place is where our target resides.\"", next("camp_ask")),
+        // (first, whether there is anyone left to save: the quiet houses, story/encounters/story/paludisLetters.js)
+        camp_ask: stage("\"Before we deal with him, there is something I need to know.\"", next("camp_ask_2"), { play: [[0, "stranger", "look", "away"]] }),
+        camp_ask_2: stage("\"There were families in those houses. Search them. If anyone is still alive, bring them to me.\"", [{ text: "\"I'll look for them.\"", outcomes: [{ weight: 100, results: [
+            { type: "GRANT_MILESTONE", payload: { id: "paludis_search" } }, ...behind("shackled_knight", "shackled_altar"), { type: "END_ENCOUNTER", payload: null }] }] }], { play: [[0, "stranger", "look", "hero"]] }),
+        // (a visit before all six have been searched)
+        quiet_waiting: stage("\"Someone must have lived. Keep looking.\"", [leave("Leave.")], { play: [[0, "stranger", "look", "hero"]] }),
+        // all six searched: he has come into the town, and waits in the main street (world/paludis.js MEET)
+        quiet_met: stage("\"Well? Did you find anyone?\"", [
+            { text: "Shake your head.", outcomes: toStage("quiet_letters") },
+            { text: "Hand him the letters.", outcomes: toStage("quiet_letters") }
+        ], { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
+        quiet_letters: stage("He reads the letters where he stands, one after the other. At the last one he stops, and folds it up very small.", next("quiet_enough"),
+            { scene: { hold: 2.4 }, play: [[0, "stranger", "walk", "hero"], [1.2, "stranger", "look", "DOWN"], [1.6, "stranger", "mark", "..."]] }),
+        quiet_enough: stage("\"He was told to keep them safe.\" [quietly] \"I have read enough.\"", next("quiet_guards")),
+        quiet_guards: stage("\"The mansion is up ahead, and every blade he has left is standing in front of it.\"", next("quiet_choice"), { play: [[0, "stranger", "look", "UP"], [0.6, "hero", "look", "UP"]] }),
+        quiet_choice: stage("\"Getting inside will not be easy, but I will let you choose how to proceed.\"", [
+            { text: "Storm the mansion.", outcomes: chosen("paludis_storm", "quiet_go") },
+            { text: "Sneak in.", outcomes: chosen("paludis_sneak", "quiet_sneak") }
+        ], { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
+        quiet_sneak: stage("\"Then stay away from the doors. There is a cellar beside the mansion. I will see to it that it is open.\"", next("quiet_go")),
+        quiet_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [leave("Leave.")], { play: [["+0.6", "stranger", "walk", "off"]] }),
+        // (a party member who was not there when it was settled)
         camp_choice: stage("\"Getting inside will not be easy, but I will let you choose how to proceed.\"", [
-            { text: "Storm the gate.", outcomes: chosen("paludis_storm") },
-            { text: "Sneak in.", outcomes: chosen("paludis_sneak") }
+            { text: "Storm the mansion.", outcomes: chosen("paludis_storm", "camp_go") },
+            { text: "Sneak in.", outcomes: chosen("paludis_sneak", "camp_go") }
         ]),
         // (and every later visit, until Darius is dead) a save that dug up his stone is asked for it
         camp_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [

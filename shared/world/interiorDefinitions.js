@@ -37,6 +37,14 @@ export const INTERIOR_DEFINITIONS = {
         doorObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
+    // a house of Vicus Paludis searched for survivors (PALUDIS_HOUSE_DOOR): nobody is left alive in it, and nothing to take but a letter
+    PALUDIS_HOUSE: {
+        generatorType: 'QUIET_HOUSE',
+        biome: 'PALUDIS_HOUSE_INTERIOR',
+        floorTile: 'LAYER_2',
+        wallTile: 'LAYER_3',
+        doorObject: 'HOUSE_EXIT_DOOR'
+    },
     ABANDONED_HOUSE: {
         generatorType: 'HOUSE',
         floorTile: 'LAYER_2', // Wooden floor
@@ -255,7 +263,7 @@ export const INTERIOR_DEFINITIONS = {
         lootObject: 'WOODEN_CHEST'
     },
     /* The catacombs under a mysterious altar: only reached from inside a cave of the plains (InteriorFactory.altarCave), down the hidden staircase
-       (CATACOMBS_STAIRS) that the altar gives way to once Darius the Groveler is beaten. A dungeon (generators/catacombGenerator.js): built rooms of stone brick and natural caverns joined by halls and tunnels, and a
+       (CATACOMBS_STAIRS) that the altar gives way to once the skull on it has been touched. A dungeon (generators/catacombGenerator.js): built rooms of stone brick and natural caverns joined by halls and tunnels, and a
        main chamber at the far end behind a gate that only opens once a lever has been pulled in each of the dungeon's farthest rooms (world/catacombPuzzle.js);
        past that gate a dark round hall where the Infernus Sentinel (the catacombs' boss, a living statue guarding the doorway to the Infernus kingdom) guards the
        lever of a second gate into the main chamber; and somewhere

@@ -14,7 +14,7 @@ import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLo
 const S = encounterDefinitions.hooded_stranger;
 const K = encounterDefinitions.arc_knight;
 const MAIN = new Set(['shackled_stranger', 'stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather', 'shackled1', 'shackled_return', 'shackled3', 'shackled7',
-    'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'codey_cape', 'codey1', 'codey3', 'mentoras_camp']);
+    'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'shackled_sands', 'codey_cape', 'codey1', 'codey3', 'mentoras_camp']);
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 const model = { context: {}, instanceId: 'main' };
 const run = (enc, stageId, i = 0) => quiet(() => EncounterLogic.resolveResults(enc.stages[stageId].decisions[i].outcomes[0].results, model, null));
@@ -59,9 +59,16 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.ok(!gameState.quests.active.shackled8, 'not straight on to Darius');
     onMain('after the knight');
     assert.equal(S.initialStage(), 'camp_meet', 'found in his camp');
-    run(S, 'camp_choice');
-    assert.equal(S.initialStage(), 'camp_go');
+    run(S, 'camp_ask_2');
     assert.ok(gameState.quests.completed.includes('shackled_altar'));
+    assert.ok(gameState.quests.active.paludis_survivors && !gameState.quests.active.shackled8, 'the houses first');
+    onMain('the quiet houses'); assert.equal(S.initialStage(), 'quiet_waiting');
+    for (let n = 1; n <= 6; n++) { assert.equal(encounterDefinitions.paludis_letter.initialStage(), `find_${n}`); run(encounterDefinitions.paludis_letter, `letter_${n}`); }
+    assert.ok(Object.values(gameState.quests.active.paludis_survivors.progress).every((n) => n >= 6), 'all six read'); onMain('the letters read');
+    assert.equal(S.initialStage(), 'quiet_met');
+    run(S, 'quiet_choice');
+    assert.equal(S.initialStage(), 'camp_go');
+    assert.ok(gameState.quests.completed.includes('paludis_survivors'));
     assert.ok(gameState.quests.active.shackled8, 'the way in chosen: he gives Darius');
     onMain('Darius');
     finish('shackled8');
@@ -125,6 +132,8 @@ test('the knight\'s and the altar\'s steps are skipped by a save already on Dari
     QuestModel.startQuest(gameState, 'shackled8');
     milestones(['arc_knight_slain', 'stranger_to_altar']);
     assert.equal(S.initialStage(), 'camp_meet', 'already on Darius: how to get to him');
+    milestones(['arc_knight_slain', 'stranger_to_altar', 'paludis_search']);
+    assert.equal(S.initialStage(), 'quiet_waiting', 'asked to search the houses');
     milestones(['arc_knight_slain', 'stranger_to_altar', 'paludis_sneak']);
     assert.equal(S.initialStage(), 'camp_go', 'the way in chosen: only the reminder');
     milestones(['arc_knight_slain']);

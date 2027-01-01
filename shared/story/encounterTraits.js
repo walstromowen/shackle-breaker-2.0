@@ -39,6 +39,7 @@ export const ENCOUNTER_TRAITS = {
     'wild_hunt.boss_surprised':           [['clumsy', 0.2, 'snapped a root at the worst moment']],
     'wild_hunt.startled_stag':            [['clumsy', 0.15, 'stepped on a dry branch']],
     'tracks_in_the_snow.deer_escapes':    [['clumsy', 0.15, 'a branch cracked underfoot']],
+    'catacombs_altar.smoke_cloud':       [['sluggish', 0.3, 'pale smoke sank into their limbs']],
     'bonfire.ambush_unseen':              [['myopic', 0.2, 'a stone out of the dark they never saw']],
     'quicksand.deeper':                   [['claustrophobic', 0.25, 'the sand closed over their chest']],
     'pit_trap.fell':                      [['frail', 0.15, 'dropped onto the stakes']],

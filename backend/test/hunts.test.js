@@ -52,7 +52,7 @@ test('"Unwelcome Company": the hooded man\'s first ask in the desert, before Cod
     assert.deepEqual(Q.stranger_fort.objectives.map(o => [o.type, o.targetId, o.description]), [['milestone', 'desert_fort_cleared', 'Eliminate all hostiles in the fort']]);
     assert.ok(resultsOf(S, 'desert_fort_2').some(r => r.type === 'START_QUEST' && r.payload.questId === 'stranger_fort'));
     gameState.milestones = ['act2'];
-    const chain = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands'];
+    const chain = ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'shackled_sands'];
     quests([], chain);
     assert.equal(S.initialStage(), 'desert_meet_2');
     quests(['stranger_fort'], chain);

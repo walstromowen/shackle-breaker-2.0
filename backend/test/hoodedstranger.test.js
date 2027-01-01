@@ -19,7 +19,7 @@ import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLo
 import { events } from '../../shared/core/eventBus.js';
 
 const E = encounterDefinitions.hooded_stranger;
-const BRIDGES = ['shackled_knight', 'shackled_altar'];
+const BRIDGES = ['shackled_knight', 'shackled_altar', 'paludis_survivors'];
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 const freshQuests = () => { gameState.quests = { active: {}, completed: [], trackedIds: [] }; gameState.party.members = []; };
 const results = (stageId) => E.stages[stageId].decisions[0].outcomes[0].results;
@@ -45,7 +45,7 @@ test('every step of the questline is handed in to him but the neighbours and Dar
         }
         assert.equal(Q[id].turnIn, 'HOODED_STRANGER', `${id} is handed in to him`);
         // (but finding him beside the altar: the hand-in there, or facing Darius without him, gives Darius)
-        assert.deepEqual(Q[id].rewards.quests || [], id === 'shackled_altar' ? ['shackled8'] : [], `${id} does not start the next step itself`);
+        assert.deepEqual(Q[id].rewards.quests || [], ({ shackled_altar: ['paludis_survivors'], paludis_survivors: ['shackled8'] })[id] || [], `${id} does not start the next step itself`);
     }
     assert.ok(!STRANGER_CHAIN.includes('shackled7') && !Object.values(Q).some(q => (q.rewards?.quests || []).includes('shackled7')), 'the search for his stone: no longer a step, nothing starts it');
     assert.ok(Q.shackled_stranger.objectives.some(o => o.type === 'talk' && o.targetId === 'HOODED_STRANGER'));

@@ -77,6 +77,8 @@ import { ActSystem } from '../../../shared/story/actSystem.js';
 import { QuestSystem } from '../../../shared/story/questSystem.js';
 import { QuestDefinitions } from '../../../shared/story/questDefinitions.js';
 import { mirageVortexDue } from '../../../shared/story/storyAmbush.js';
+import { hasWorldFlag } from '../../../shared/story/worldStory.js';
+import { paludisPlan } from '../../../shared/world/paludis.js';
 import { ItemFactory } from '../../../shared/items/itemFactory.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
 import { InventorySystem } from '../../../shared/items/inventorySystem.js';
@@ -762,17 +764,21 @@ export class SceneManager {
                             // the biome of the village the door stands in (a workshop's resident can depend on it: InteriorFactory.workshopResident)
                             try { const biome = this.worldManager && this.worldManager.getBiomeAt(data.context.col, data.context.row); w.interiorBiome = (biome && biome.id) || null; }
                             catch (e) { w.interiorBiome = null; }
+                            // (`through`: a second way into a house, known by its front door's id: the cellar of the governor's mansion. Its rooms are those behind that door, and
+                            // until Darius is dead the way out is back by the cellar; then, by the front)
+                            const town = data.through === 'PALUDIS_MANSION_DOOR' ? paludisPlan() : null, door = town ? { col: town.mansionDoor[0], row: town.mansionDoor[1] } : data.context;
                             // Save Overworld state
                             // out again a row below the door (`returnDy` on the warp: another row, the keep's door standing on the terrace itself)
                             w.savedOverworld = {
                                 seed: gameState.seed,
                                 returnCol: data.context.col,
-                                returnRow: data.context.row + (data.returnDy ?? 1)
+                                returnRow: data.context.row + (data.returnDy ?? 1),
+                                ...(town && { front: { col: door.col, row: door.row + 1 } })
                             };
                             w.interiorStack = [];
                             // Shift into interior state
-                            gameState.seed = gameState.seed + (data.context.col * 73856) + (data.context.row * 19349);
-                            w.interiorId = `${data.context.col}_${data.context.row}`;
+                            gameState.seed = gameState.seed + (door.col * 73856) + (door.row * 19349);
+                            w.interiorId = `${door.col}_${door.row}`;
                         }
                         w.isInterior = true;
                         // (`roomTypes`: the kind of room by the biome the door stands in, a cave mouth in the snow leading into an ice cave)
@@ -787,7 +793,7 @@ export class SceneManager {
                         this.encounterController.worldManager = this.worldManager;
                         this.battleController.worldManager = this.worldManager;
 
-                        const interiorSpawn = this.worldManager.findSpawnPoint() || { col: 3, row: 5 };
+                        const interiorSpawn = (data.through && this.worldManager.terrain.cellarSpawn && this.worldManager.terrain.cellarSpawn()) || this.worldManager.findSpawnPoint() || { col: 3, row: 5 };
                         this.overworldController.warpTo(interiorSpawn.col, interiorSpawn.row);
                         this.overworldController.isLocked = false;
                     } else if (data.id === 'exit_interior' && !(data.context && data.context.toWorld) && (gameState.world.interiorStack || []).length) {
@@ -798,9 +804,10 @@ export class SceneManager {
                     } else if (data.id === 'exit_interior') {
                         const saved = this._leaveInterior();
                         if (saved) {
-                            this.overworldController.warpTo(saved.returnCol, saved.returnRow);
+                            const at = saved.front && hasWorldFlag('darius_slain') ? saved.front : { col: saved.returnCol, row: saved.returnRow };
+                            this.overworldController.warpTo(at.col, at.row);
                             this.overworldController.isLocked = false;
-                            this._prebuildWorld(saved.returnCol, saved.returnRow);
+                            this._prebuildWorld(at.col, at.row);
                         }
                     }
 

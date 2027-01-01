@@ -156,14 +156,26 @@ export const QuestDefinitions = {
         objectives: [
             { id: "obj_find_stranger_altar", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Speak to the hooded man in his tent" }
         ],
-        rewards: { exp: 100, quests: ["shackled8"] }
+        rewards: { exp: 100, quests: ["paludis_survivors"] }
+    },
+    // Given in the tent (hoodedStranger.js camp_ask_2): six houses of the town, and in each a letter from its governor (world/paludis.js HOUSES, story/encounters/story/paludisLetters.js).
+    // Handed in to him in the town's main street, where the way into the mansion is chosen (quiet_choice); its rewards start shackled8.
+    "paludis_survivors": {
+        id: "paludis_survivors",
+        name: "The Quiet Houses",
+        turnIn: "HOODED_STRANGER",
+        description: "Vicus Paludis, the walled town north of the camp, was home to thousands. The King left them in the care of their governor, Darius. Now the gate stands open and the streets are silent. Before anything is done about Darius, the hooded man wants to know if anyone is left to save. Go into the houses and look for survivors. Keep away from the square: what is left of the legion stands guard before the mansion.",
+        objectives: [
+            { id: "obj_quiet_houses", type: "milestone", targetIds: ["paludis_letter_1", "paludis_letter_2", "paludis_letter_3", "paludis_letter_4", "paludis_letter_5", "paludis_letter_6"], amount: 6, description: "Search the houses for survivors" }
+        ],
+        rewards: { exp: 450, currency: 150, items: [{ id: "healing_tonic", amount: 2 }], quests: ["shackled8"] }
     },
     // Done when Darius falls (and handed in by "A Dark Truth", story/encounters/story/actTwo.js): the end of act I. Its rewards start shackled_sands.
     "shackled8": {
         id: "shackled8",
         name: "The Groveler",
         autoComplete: true,
-        description: "The orders were signed by Darius the Groveler, governor of the southern province. He has the accursed brought to Vicus Paludis, the walled town north of the camp, to be interrogated, and nobody walks out again. Get inside, find his mansion at the heart of the town, and put an end to his groveling.",
+        description: "There is nobody left alive in the houses of Vicus Paludis. Darius was told to keep them safe. When he could not stop the mad, he turned to those who had not gone mad yet, house by house, until the town was quiet. What is left of the legion stands before his mansion, at the heart of the town. Get inside, and put an end to his groveling.",
         objectives: [
             { id: "obj_kill_darius", type: "kill_enemy", targetId: "DARIUS_THE_GROVELER", amount: 1 }
         ],
@@ -913,7 +925,7 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'weeping_woman', 'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'shackled8', 'shackled_sands', 'mentoras_camp',
+    'weeping_woman', 'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'waking_the_maulwurf', 'the_dig',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle'

@@ -4,7 +4,8 @@ import { HouseGenerator } from './generators/houseGenerator.js';
 import { CaveGenerator } from './generators/caveGenerator.js';
 import { CraftingHouseGenerator } from './generators/craftingHouseGenerator.js';
 import { CatacombGenerator } from './generators/catacombGenerator.js';
-import { paludisPlan } from './paludis.js';
+import { paludisPlan, paludisMode, lettersFound, PALUDIS_LETTERS } from './paludis.js';
+import { QuietHouseGenerator } from './generators/quietHouseGenerator.js';
 import { KeepGenerator, ArmoryGenerator, MansionGenerator } from './generators/castleInteriorGenerator.js';
 import { SandCastleGenerator } from './generators/sandCastleGenerator.js';
 import { TentGenerator } from './generators/tentGenerator.js';
@@ -13,7 +14,7 @@ import { gameState } from '../core/gameState.js';
 import { ActSystem } from '../story/actSystem.js';
 import { movedNorth, snowHouseResidents, catacombResidents } from '../story/heroes.js';
 
-const GENERATORS = { HOUSE: HouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
+const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
 
 /* The places in a world that a story character takes as theirs the first time the player comes upon one (saved with the world; in multiplayer
    the host's world decides, see multiplayerSession):
@@ -91,7 +92,8 @@ export class InteriorFactory {
         if (!hasMilestone('darius_slain')) {
             // after the Arc Knight (stranger_to_altar) he has left the workshop for his tent in the Marionette Forest, by Vicus Paludis (world/paludis.js)
             const town = paludisPlan(), camp = town && town.tentDoor.join('_');
-            if (camp === interiorId) return hasMilestone('stranger_to_altar') ? 'HOODED_STRANGER_NPC' : null;
+            // (the houses searched, he comes into the town to hear what was found: world/paludis.js MEET; the way in chosen, he is back in his tent)
+            if (camp === interiorId) return hasMilestone('stranger_to_altar') && !(paludisMode() === 'search' && lettersFound() >= PALUDIS_LETTERS) ? 'HOODED_STRANGER_NPC' : null;
             InteriorFactory.claimStrangerHome(interiorId);
             return w.strangerHome === interiorId && !(camp && hasMilestone('stranger_to_altar')) ? 'HOODED_STRANGER_NPC' : null;
         }

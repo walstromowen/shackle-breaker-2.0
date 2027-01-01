@@ -55,7 +55,8 @@ export const VOICED = {
     hanging_shroud: [],                             // the hanged of the Marionette Forest: the narrator only
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
     watchman_patrol: [], watchman_spots_you: [],    // the watch of Vicus Paludis, and the storming of it: the narrator only
-    paludis_gate: [], paludis_gate_2: [], paludis_gate_won: [], paludis_square: [], paludis_square_won: [], paludis_steps: [], paludis_steps_won: [], darius_ledger: [],
+    paludis_empty: [], paludis_watched: [], paludis_front: [], paludis_square: [], paludis_square_2: [], paludis_square_won: [], paludis_steps: [], paludis_steps_2: [], paludis_steps_won: [], darius_ledger: [],
+    paludis_letter: [[/^letter_/, 'DARIUS']],   // (his letters to the town: not recorded yet)
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only
     patrol_down: [],             // a hunted patrol beaten (story/hunts.js): the narrator

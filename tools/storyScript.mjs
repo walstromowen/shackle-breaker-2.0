@@ -107,7 +107,7 @@ LINE.forEach((L, i) => {
 /* what the main path does not pass: when each of these screens is heard (a screen not named here is still in the document, under its own name) */
 const OTHER = 'Main quest: other conversations', SIDE = 'Side stories';
 const MORE = [
-    [OTHER, 'hooded_stranger', 'Mentoras, at other times', 'Reminders while a quest is open, what he says after a chapter is done, and versions for old saves.', { offer_shackled3: 'He gives the quest about the casters (an old save)', waiting_shackled7: 'If you talk to him before digging up the stone (an old save)', turnin_shackled7: 'You bring him the stone (an old save)', offer_shackled8: 'He takes you to his camp (an old save)', waiting_shackled8_2: 'You show him the stone (an old save)',
+    [OTHER, 'hooded_stranger', 'Mentoras, at other times', 'Reminders while a quest is open, what he says after a chapter is done, and versions for old saves.', { offer_shackled3: 'He gives the quest about the casters (an old save)', waiting_shackled7: 'If you talk to him before digging up the stone (an old save)', turnin_shackled7: 'You bring him the stone (an old save)', camp_choice: 'In his tent, if you were not there when the way in was chosen', camp_go: 'The way in is chosen, and Darius still lives', offer_shackled8: 'He takes you to his camp (an old save)', waiting_shackled8_2: 'You show him the stone (an old save)',
         after_darius: 'After Darius (an old save)', offer_codey1: 'He asks about the sand stalkers (an old save)', offer_codey3: 'He sends you to the deep desert (an old save)', after_codey: 'After Codey is back', friends_m: 'In his tent, after Nikoli has joined him', rescued_m: 'After you freed him from Jaeger',
         halls_m: 'While the halls below are open', below_m: 'In the halls', awake_m: 'When the Maulwurf is awake', dug_m: 'After the dig' }],
     [OTHER, 'nikoli', 'Nikoli, at other times', '', { beast_waiting: 'If you talk to him before the war beast is dead', beast_done: 'The war beast is dead', again: 'If you talk to him again', told_again: 'If you told him, and talk to him again', workshop: 'You find Mentoras’s workshop with him gone', friends_after: 'In the tent, after the reunion' }],
@@ -124,7 +124,7 @@ const MORE = [
     [OTHER, 'maulwurf_landed', 'The Maulwurf, in the Namuh Wastes', '', { beast_n1: 'Nikoli beside the machine', stands: 'The machine alone' }],
     [OTHER, 'maulwurf_tunnel', 'The Maulwurf’s tunnel', '', { mouth: 'You look into the tunnel', follow: 'You go in' }],
     [OTHER, 'arc_knight_patrol', 'An Arc Knight on patrol', '', { spotted: 'He sees you' }],
-    [OTHER, 'catacombs_altar', 'The altar in a plains cave', 'From Sparks of the Mad on. It opens once Darius is dead.', { found: 'You come upon it' }],
+    [OTHER, 'catacombs_altar', 'The altar in a plains cave', 'In the first plains cave you walk into from Sparks of the Mad on. Touching its skull opens the catacombs.', { found: 'You come upon it' }],
     [OTHER, 'mysterious_altar', 'The altar, at other times', '', { awakened: 'You come back to the altar after losing to Darius', hidden_stair: 'Darius is dead (an old save)' }],
     [SIDE, 'crazed_shopkeeper', 'The crazed shopkeeper', 'When he has no quest for you, by chapter. Until his madmen are dead, his shop is closed.', { closed: 'Act I, before you were sent to him', act1: 'Act I', act2: 'Act II', act3: 'Act III', act4: 'Act IV' }],
     [SIDE, 'old_gravestone', 'An old gravestone', 'Also where his stone is dug up: the marked graves use these screens.', { approach: 'You look at a grave' }],

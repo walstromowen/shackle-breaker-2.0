@@ -27,7 +27,7 @@ import { CASTLE_SITES } from './castleSites.js';
 import { OUTPOST_SITES } from './outpostSites.js';
 import { namuhLanding } from './namuhSites.js';
 import { LAND } from './landPlan.js';
-import { PALUDIS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis } from './paludis.js';
+import { PALUDIS, PALUDIS_LETTERS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis, paludisMode, unsearchedHouses } from './paludis.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
 
@@ -953,9 +953,11 @@ export class WorldManager {
             if (there && (!on || there.col !== at[0] || there.row !== at[1])) removeMarker(there.id);
             if (on && !getMarkers().some((m) => !m.map && m.label === label)) { const m = addMarker(at[0], at[1], { color: 'gold' }); if (m) m.label = label; }
         };
-        const q = gameState.quests || {}, sent = !!(q.active && (q.active.shackled_altar || q.active.shackled8)) && !storyHas('darius_slain');
+        const q = gameState.quests || {}, sent = !!(q.active && (q.active.shackled_altar || q.active.paludis_survivors || q.active.shackled8)) && !storyHas('darius_slain');
+        // (two players of a party who read at the same moment in two houses have read the same letter: every house searched, none is missing)
+        if (paludisMode() === 'search' && !unsearchedHouses().length) for (let n = 1; n <= PALUDIS_LETTERS; n++) if (!storyHas(`paludis_letter_${n}`)) { ActSystem.grantMilestone(`paludis_letter_${n}`); QuestModel.noteMilestone(gameState, `paludis_letter_${n}`); }
         pin(town.tentDoor, "The hooded man's camp", sent);
-        pin([town.gateway[0], town.gateway[1] + 1], 'Vicus Paludis', sent && !!q.active.shackled8);
+        pin([town.gateway[0], town.gateway[1] + 1], 'Vicus Paludis', sent && !q.active.shackled_altar);
         const old = getMarkers().find((m) => !m.map && m.label === 'Meet him here');   // (an older save: the cave he used to mark)
         if (old) removeMarker(old.id);
         return town;
