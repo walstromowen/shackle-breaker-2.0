@@ -1006,7 +1006,7 @@ export class OverworldController extends BaseController {
             this.processPickup(stepOnObj);
         }
         // Existing Warp logic
-        if (stepOnObj && stepOnObj.frames > 1 && stepOnObj.interaction?.type === 'WARP') {
+        if (stepOnObj && stepOnObj.frames > 1 && !stepOnObj.interaction?.walkIn && stepOnObj.interaction?.type === 'WARP') {
             this.isLocked = true;
             stepOnObj.isAnimating = true;
             stepOnObj.currentFrame = 0;
@@ -1017,8 +1017,8 @@ export class OverworldController extends BaseController {
             return;
         }
 
-        // Walk-in warps (cave mouths, `walkIn: true` on the WARP): a single-frame object has no door to open, so stepping onto its doorway cell warps at once
-        if (stepOnObj && !(stepOnObj.frames > 1) && stepOnObj.interaction?.type === 'WARP' && stepOnObj.interaction.walkIn) {
+        // Walk-in warps (cave mouths, `walkIn: true` on the WARP): a single-frame object has no door to open, so stepping onto its doorway cell warps at once (and one whose sheet holds other pictures too, PALUDIS_CELLAR, keeps its own)
+        if (stepOnObj && stepOnObj.interaction?.type === 'WARP' && stepOnObj.interaction.walkIn) {
             this.isLocked = true;
             this.setAnimIdle();
             const warp = { ...stepOnObj.interaction, context: { col: stepOnObj.col, row: stepOnObj.row, objectId: stepOnObj.id } };

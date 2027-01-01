@@ -25,7 +25,7 @@ export const paludisRug = {
         chandler: house("Every candle in the chandler's house was lit at once, hundreds of them, and the wax has run together across the boards. A rug in the back room is stuck fast in it.", "bare"),
         draft: house("The ashes in the hearth are stirring, and there is no wind tonight. The cold air is coming from under the rug.", "down"),
         bare: stage("Bare boards, nailed down tight. The cellar is not here.", [act("Try another house.", [become("PALUDIS_RUG_ASIDE"), END])], { image: { col: 1, row: 0 }, play: [[0, "hero", "sfx", "twigSnap", 0.4]] }),
-        down: stage("The boards have been sawn through. A ladder leads down into the dark, toward the mansion.",
+        down: stage("There is a trapdoor in the boards. Worn steps lead down into the dark, toward the mansion.",
             [act("Clear the way down.", [grant("paludis_cellar_found"), { type: "COMPLETE_QUEST", payload: { questId: "paludis_cellar", force: true } }, become("PALUDIS_CELLAR"), END])],
             { image: { col: 2, row: 0 }, play: [[0, "hero", "sfx", "chestCreak", 0.6], [0.2, "hero", "mark", "!"]] })
     }

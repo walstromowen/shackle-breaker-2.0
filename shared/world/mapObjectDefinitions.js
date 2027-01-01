@@ -97,7 +97,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     PALUDIS_MANSION_DOOR: { sheet: 'objPaludisMansionDoor', spriteX: 0, spriteY: 0, width: 2, height: 3, frames: 4, speed: 0.17, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MANSION_INTERIOR', isRepeatable: true } },
     PALUDIS_MANSION_DOOR_BARRED: { sheet: 'objPaludisMansionDoor', spriteX: 0, spriteY: 0, width: 2, height: 3, frames: 4, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },   // (while its guards stand)
-    /* the mansion's cellar: a hole sawn in the floor of one of four houses, under a rug (generators/quietHouseGenerator.js, story/encounters/story/paludisCellar.js). It leads into the
+    /* the mansion's cellar: a trapdoor in the floor of one of four houses, under a rug (generators/quietHouseGenerator.js, story/encounters/story/paludisCellar.js). It leads into the
        same rooms as the front door (`through`: SceneManager, MansionGenerator.cellarSpawn). PALUDIS_RUG: the rug as it lies in all four; _ASIDE: pulled off bare boards */
     PALUDIS_CELLAR: { sheet: 'objPaludisCellar', frames: 2, frame: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MANSION_INTERIOR', through: 'PALUDIS_MANSION_DOOR', isRepeatable: true, walkIn: true } },

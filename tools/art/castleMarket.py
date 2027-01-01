@@ -1,11 +1,10 @@
-# The castle town's market (castleLayout.js: plan.markets): wooden shop stands and wheelbarrows, abandoned like the rest of the town. In the
+# The castle town's market (castleLayout.js: plan.markets): wooden shop stands, abandoned like the rest of the town. In the
 # game's 3/4 view, light from the upper left, the soft ground shadow the houses have.
 #   objMarketStall1..3   3 x 3 tiles (96 x 96): four posts, a counter of planks with goods on it, a striped canvas awning on top, faded and
 #                        torn; 1 baskets of produce long gone over, 2 crocks and jars, 3 bolts of cloth and sacks (its awning half fallen)
 #   objMarketStallBack   3 x 3: a stand seen from behind (the square's south side, its counter facing north)
 #   objMarketStallSideE/W  2 x 3: a stand seen from its side, its counter facing east (on the square's west side) or west
-#   objWheelbarrow1..3   2 x 2 tiles (its body in the bottom row): a barrow in 3/4 view, 1 heaped with stones, 2 a load of sacks, 3 empty, tipped up
-#   objMarketWell        2 x 3: the square's well, its roof, windlass and bucket
+# (Its wheelbarrows and its well: townProps.py.)
 #   python3 castleMarket.py <out dir>
 import sys, os, math, random
 import numpy as np
@@ -397,152 +396,9 @@ def stall_side(face, seed):
             put(X(u), y, stripes[(y // 4) % 2] * (0.8 if k else 0.62))
     return img
 
-def barrow3d(kind):
-    """a wheelbarrow in 3/4 view, 2 x 2 (its body in the bottom row): a tray of boards seen from above and the side (its inside in shade,
-    its rim lit), the wheel in front with its spokes and iron tyre, the handles running back, a pair of legs; 1 heaped with stones, 2 a load
-    of sacks, 3 empty and tipped up on its wheel"""
-    W, H = 64, 64
-    img = np.zeros((H, W, 4), np.float32)
-    def put(x, y, c):
-        x, y = int(round(x)), int(round(y))
-        if 0 <= x < W and 0 <= y < H: img[y, x, :3] = np.clip(c, 0, 255); img[y, x, 3] = 255
-    tilt = kind == 3
-    lift = 10 if tilt else 0
-    # handles (behind), running back to the right, lit along the top
-    for k in range(22):
-        for side, dy in ((0, 0), (1, 6)):
-            x = 40 + k; y = (40 - lift - k * (0.55 if tilt else 0.18)) + dy
-            put(x, y, WOOD * (1.35 if side == 0 else 1.1)); put(x, y + 1, WOOD_D * 0.75)
-    for (lx, ly) in ((44, 46), (48, 51)):              # the legs
-        for y in range(ly - lift // 2, ly + 10 - (lift if tilt else 0)):
-            put(lx, y, WOOD_D * 1.15); put(lx + 1, y, WOOD_D * 0.75)
-    # the tray: a box, wider at the top; its far wall's inside, its floor, its near side, its rim
-    x0, x1, yt, yb = 10, 48, 30 - lift, 50 - lift // 2
-    for y in range(yt, yb):
-        t = (y - yt) / (yb - yt)
-        a, b = x0 + 5 * t, x1 - 3 * t
-        for x in range(int(a), int(b)):
-            if y < yt + 7:                             # the inside, seen over the rim: the far wall and the floor, in shade
-                c = grain(x, y, 0.55 + 0.04 * (y - yt), seed=3)
-            else:                                      # the near side, boards running along it, darker toward the bottom
-                c = grain(x, y, 1.0 - 0.35 * (t - 0.3), seed=5) * (1.05 - 0.1 * x / W)
-                if (y - yt) % 6 == 1: c = c * 0.65
-            put(x, y, c)
-    for x in range(x0, x1): put(x, yt, WOOD * 1.45); put(x, yt + 1, WOOD * 1.15)          # the far rim
-    for x in range(x0 + 1, x1 - 1): put(x, yt + 7, WOOD * 1.4); put(x, yt + 8, WOOD_D * 0.7)   # the near rim
-    for (ax, ay) in ((x0 + 3, yt + 10), (x1 - 6, yt + 10)):     # iron corner straps
-        for k in range(8): put(ax, ay + k, IRON * 1.3); put(ax + 1, ay + k, IRON * 0.8)
-    # the load
-    if kind == 1:
-        rr = random.Random(5)
-        for i in range(16):
-            sx, sy = x0 + 6 + (i * 7) % 30, yt - 3 + (i * 5) % 8
-            r = rr.uniform(2.2, 3.4)
-            for y in range(int(sy - r) - 1, int(sy + r) + 2):
-                for x in range(int(sx - r) - 1, int(sx + r) + 2):
-                    dx, dy = (x + 0.5 - sx) / r, (y + 0.5 - sy) / (r * 0.85)
-                    d = dx * dx + dy * dy
-                    if d <= 1: put(x, y, STONE * (1.0 + 0.35 * (-dx * 0.6 - dy * 0.8) - 0.2 * d))
-    elif kind == 2:
-        for (sx, sw, col) in ((16, 15, (172, 152, 114)), (28, 14, (156, 138, 104))):
-            for y in range(yt - 9, yt + 6):
-                t = (y - (yt - 9)) / 15
-                hw = sw / 2 * (0.5 + 0.5 * math.sin(math.pi * min(1, t * 0.9 + 0.1)))
-                for x in range(int(sx + sw / 2 - hw), int(sx + sw / 2 + hw) + 1):
-                    dx = (x + 0.5 - sx - sw / 2) / max(1, hw)
-                    put(x, y, np.array(col, np.float32) * (1.0 + 0.4 * (-dx) - 0.15 * t))
-            put(sx + sw / 2, yt - 9, OUT)
-    # the wheel in front: an iron tyre, wooden felloes, spokes, a hub; lit on its upper left
-    wcx, wcy, wr = 10, H - 12 - (0 if not tilt else 2), 10
-    for y in range(wcy - wr - 1, wcy + wr + 2):
-        for x in range(wcx - wr - 1, wcx + wr + 2):
-            dx, dy = x + 0.5 - wcx, (y + 0.5 - wcy)
-            r = math.hypot(dx, dy)
-            if r > wr + 0.5: continue
-            lit = 1.0 + 0.4 * (-(dx / (r + 1e-6)) * 0.6 - (dy / (r + 1e-6)) * 0.8)
-            if r > wr - 1.5: put(x, y, IRON * lit)
-            elif r > wr - 4: put(x, y, WOOD * 0.95 * lit)
-            elif r < 2.2: put(x, y, IRON * (1.3 if dx < 0 else 0.8))
-            else:
-                ang = math.degrees(math.atan2(dy, dx)) % 45
-                if ang < 8: put(x, y, WOOD * 1.1 * lit)
-    for x in range(wcx, x0 + 6): put(x, wcy - 1, WOOD_D); put(x, wcy, WOOD_D * 0.7)   # the axle to the tray
-    return img
-
-def well(seed):
-    """the square's well, 2 x 3: a round shaft of the walls' stone (its top seen as a ring, the dark water deep inside), two posts and a little
-    tiled roof over it, the windlass with its rope and a bucket on the rim"""
-    W, H = 64, 96
-    img = np.zeros((H, W, 4), np.float32)
-    def put(x, y, c):
-        x, y = int(round(x)), int(round(y))
-        if 0 <= x < W and 0 <= y < H: img[y, x, :3] = np.clip(c, 0, 255); img[y, x, 3] = 255
-    cx, ry, rx = 32, 9, 27
-    top_y, foot = 62, H - 4
-    # the shaft's side: courses of stone round a cylinder, lit on the left
-    for x in range(cx - rx, cx + rx + 1):
-        u = (x - cx) / rx
-        if abs(u) > 1: continue
-        bow = ry * math.sqrt(1 - u * u)
-        light = 0.62 + 0.42 * math.cos(math.asin(u) + 0.55)
-        for y in range(int(top_y + bow), int(foot + bow * 0.2)):
-            ly = y - bow
-            course = int((ly - top_y) // 6)
-            arc = rx * math.asin(u)
-            bu = (arc + (4 if course % 2 else 0) + 100) % 10
-            c = STONE * light * (0.94 + 0.06 * ((course * 7 + int((arc + 100) // 10) * 3) % 4) / 3)
-            if (ly - top_y) % 6 < 1 or bu < 1: c = STONE * 0.45 * light
-            put(x, y, c)
-    # its top: the ring of coping round the dark shaft, the water far down catching the sky
-    for y in range(top_y - ry - 1, top_y + ry + 2):
-        for x in range(cx - rx - 1, cx + rx + 2):
-            dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - top_y) / ry
-            d = dx * dx + dy * dy
-            if d > 1: continue
-            dxi, dyi = (x + 0.5 - cx) / (rx - 5), (y + 0.5 - top_y) / (ry - 3)
-            di = dxi * dxi + dyi * dyi
-            if di < 1:
-                c = np.array([16, 14, 14], np.float32) * (1.0 + 0.6 * dyi)
-                if di < 0.12 and dyi > 0: c = np.array([46, 58, 80], np.float32)
-            else: c = STONE * (1.25 - 0.3 * (dy + 1) / 2) * (1.05 - 0.15 * (dx + 1) / 2)
-            put(x, y, c)
-    # the posts and the roof
-    for px in (cx - rx + 2, cx + rx - 5):
-        for y in range(18, top_y + 2):
-            for i in range(4): put(px + i, y, WOOD * (1.4, 1.1, 0.85, 0.6)[i])
-    for y in range(4, 22):                             # a little roof of tiles, two planes, the ridge running across
-        t = (y - 4) / 18
-        for x in range(4, W - 4):
-            v = y - 4
-            row = v // 4
-            su = (x + (row % 2) * 3) % 6
-            c = np.array([118, 112, 108], np.float32) * (1.25 - 0.4 * t) * (0.94 + 0.06 * ((x // 6 + row) % 3))
-            if v % 4 == 0 or su == 0: c = c * 0.6
-            put(x, y, c)
-        put(3, y, OUT); put(W - 4, y, OUT)
-    for x in range(4, W - 4): put(x, 3, np.array([140, 134, 128], np.float32) * 1.3); put(x, 22, OUT); put(x, 21, np.array([118, 112, 108], np.float32) * 0.7)
-    # the windlass: a beam across under the roof, the rope wound on it and down into the shaft
-    for x in range(cx - rx + 4, cx + rx - 4): put(x, 30, WOOD * 1.25); put(x, 31, WOOD * 0.95); put(x, 32, WOOD_D * 0.7)
-    for x in range(cx - 8, cx + 8):
-        for y in range(29, 34):
-            if (x + y) % 2: put(x, y, np.array([176, 156, 116], np.float32) * (1.1 if y < 31 else 0.8))
-    for y in range(34, top_y): put(cx, y, np.array([176, 156, 116], np.float32) * 0.9)
-    for x in range(cx + rx - 4, cx + rx + 2): put(x, 34, WOOD_D)    # the crank
-    for y in range(34, 40): put(cx + rx + 1, y, WOOD_D)
-    # a bucket on the rim
-    bx, by = cx - 18, top_y - 3
-    for y in range(by - 8, by + 1):
-        for x in range(bx - 5, bx + 6):
-            t = (y - (by - 8)) / 8
-            if abs(x - bx) <= 5 - t: put(x, y, WOOD * (1.2 if x < bx else 0.8) * (0.9 if (y - by) % 3 == 0 else 1.0))
-    for x in range(bx - 5, bx + 6): put(x, by - 8, IRON * 1.3)
-    return img
-
 out = sys.argv[1]
 for k in (1, 2, 3): finish(stall(k, 40 + k), os.path.join(out, f'objMarketStall{k}.png'))
 finish(stall_back(7), os.path.join(out, 'objMarketStallBack.png'))
 finish(stall_side(1, 3), os.path.join(out, 'objMarketStallSideE.png'))
 finish(stall_side(-1, 4), os.path.join(out, 'objMarketStallSideW.png'))
-for k in (1, 2, 3): finish(barrow3d(k), os.path.join(out, f'objWheelbarrow{k}.png'))
-finish(well(1), os.path.join(out, 'objMarketWell.png'))
 print('ok')

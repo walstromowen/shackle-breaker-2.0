@@ -38,7 +38,7 @@ export const DOORWAYS = {
     CASTLE_EXIT_DOOR: { sill: 30 },
     TENT_EXIT_DOOR: { sill: 32 },
     HALLS_HATCH_OPEN: { pit: 10 },
-    PALUDIS_CELLAR: { pit: 14 },
+    PALUDIS_CELLAR: { pit: 17 },
 };
 const DEEP = 6, LOST = 14;    // art px in before the figure begins to be lost, and until it is gone
 const RISE = 0.4;             // inside, a step takes them this much of its length up the picture: further in, not up the wall
