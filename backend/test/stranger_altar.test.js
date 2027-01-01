@@ -24,19 +24,20 @@ test('the knight dead, the hooded man: out of breath, the voices, then away with
         seen.push(at);
         at = results(F.stages[at].decisions[0]).find(r => r.type === 'ADVANCE_STAGE')?.payload.stageId;
     }
-    assert.deepEqual(seen, ['fallen_m1', 'fallen_m2', 'fallen_m3']);
+    assert.deepEqual(seen, ['fallen_m1', 'fallen_m2', 'fallen_m3', 'fallen_m4']);
     assert.match(F.stages.fallen_m1.text, /no ordinary madman/);
     assert.equal(F.stages.fallen_m1.sfx.startsWith('whisper'), true, 'the first whisper, as he gets his breath back');
     assert.match(F.stages.fallen_m2.text, /hear the voices too/);
     assert.match(F.stages.fallen_m3.text, /we must move quickly/);
     for (const id of seen) assert.equal(F.stages[id].displayText, 'The Hooded Stranger');
     if (typeof speakerOf === 'function') for (const id of seen) assert.equal(speakerOf('arc_knight_fallen', id), 'STRANGER', 'his voice');
-    const last = results(F.stages.fallen_m3.decisions[0]);
+    assert.match(F.stages.fallen_m4.text, /camp hidden in the Marionette Forest/); assert.ok(F.stages.fallen_m4.play.some(([, who, verb, to]) => who === 'stranger' && verb === 'walk' && to === 'off'), 'he goes ahead');
+    const last = results(F.stages.fallen_m4.decisions[0]);
     assert.ok(last.some(r => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'shackled_knight'), 'the knight at the gate, faced');
     assert.ok(last.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled_altar'), 'the next step: hear him out in his tent');
     assert.ok(!last.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled8'), 'not Darius yet');
     assert.ok(last.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'stranger_to_altar'), 'and his workshop is left behind');
-    assert.deepEqual(last.at(-1), { type: 'TRAVEL', payload: { to: 'PALUDIS_CAMP' } });
+    assert.ok(!last.some(r => r.type === 'TRAVEL') && last.at(-1).type === 'END_ENCOUNTER', 'the player walks there');
 });
 
 test('Dolos wakes the moment the knight is dead: stirring, and the first whisper within seconds', () => {

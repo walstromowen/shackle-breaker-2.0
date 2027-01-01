@@ -40,7 +40,7 @@
    him (turnin_shackled3), he wants to leave at once, and a fist pounds on the door (knock). That hand-in rouses the King's Arc Knight at his gate
    (knight_at_gate: he only knows that someone is there, not who, nor who sent him), and until he is dead he only says so (knight_waits). He
    fights beside the player (arcKnight.js, HOODED_STRANGER_ALLY), and after it (fallen_m1 .. m3: Dolos has woken, the player hears the voices now)
-   takes the player away to a camp in the Marionette Forest, his home from then on in act 1 (stranger_to_altar; world/paludis.js). An old save that
+   goes ahead of the player to a camp in the Marionette Forest, which is marked on the map, his home from then on in act 1 (stranger_to_altar; world/paludis.js). An old save that
    killed the knight before that scene gets it here (offer_shackled8).
    In the camp's tent (camp_meet .. camp_choice): the orders were signed by Darius the Groveler, whose decree he reads out; Darius sits in the mansion at
    the heart of Vicus Paludis, the walled town north of the camp, and the player chooses to storm its gate (story/encounters/story/paludis.js) or to sneak in.
@@ -72,7 +72,7 @@ import { movedNorth, heroesOutcome, campSettled, has as hasMilestone } from '../
 import { toStage, next } from '../stageKit.js';
 import { lettersFound, PALUDIS_LETTERS } from '../../../world/paludis.js';
 import { poseImage } from '../../encounterPoses.js';
-import { MUST_MOVE, TO_THE_CAMP } from './arcKnight.js';
+import { MUST_MOVE, MY_CAMP, TO_THE_CAMP } from './arcKnight.js';
 import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 import { ARMOR_MATERIALS } from '../../../items/craftingRecipeDefinitions.js';
 
@@ -399,9 +399,11 @@ export const hoodedStranger = {
         // ---- shackled8: Darius, once you have killed the King's knight at his gate ----
         knight_waits: stage("\"He is still out there. The gate is the only way out.\"", [{ text: "Leave.", outcomes: [{ weight: 100, results: [
             { type: "START_QUEST", payload: { questId: "shackled_knight" } }, { type: "END_ENCOUNTER", payload: null }] }] }]),
-        // the old saves' way to the camp (the knight killed before the scene after his fight existed: arcKnight.js fallen_m3 takes the player there)
+        // the old saves' way to the camp (the knight killed before the scene after his fight existed: arcKnight.js fallen_m3, fallen_m4)
         ...offer('shackled8'),
-        give_shackled8: stage(MUST_MOVE, [{ text: "Go with him.", outcomes: [{ weight: 100, results: TO_THE_CAMP }] }], { play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
+        give_shackled8: stage(MUST_MOVE, next("give_shackled8_2"), { play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
+        give_shackled8_2: stage(MY_CAMP, [{ text: "\"I'll meet you there.\"", outcomes: [{ weight: 100, results: [...TO_THE_CAMP, { type: "REMOVE_STORY_NPC", payload: { objectId: "HOODED_STRANGER_NPC" } }, { type: "END_ENCOUNTER", payload: null }] }] }],
+            { play: [["+0.6", "stranger", "walk", "door"]] }),
         // in the tent of his camp, by Vicus Paludis (world/paludis.js): what the orders meant, and the one who signed them. The player chooses how to go in, once and for all
         // (paludis_storm, paludis_sneak: the town stands accordingly), which hands in the search for him and gives Darius (shackled_altar's rewards start shackled8)
         camp_meet: stage("\"You made it. Good, we have much to discuss.\"", next("camp_orders"), { play: [[0, "stranger", "look", "hero"], [0.3, "hero", "walk", "stranger"]] }),

@@ -126,10 +126,10 @@ export class BiomeModel {
         return 'dusk';
     }
 
-    getEncounter(currentHour, rateScale = 1) {   // rateScale: as for getBattle
+    getEncounter(currentHour, rateScale = 1, from = null) {   // rateScale: as for getBattle; `from`: { col, row }, the tile this step was taken from
         // a story scene whose time has come (the Dry Kraken, story/storyAmbush.js) springs before any roll of the biome's own
-        const story = storyAmbush(this.id);
-        if (story) return story;
+        const story = storyAmbush(this.id, from);
+        if (story) return from ? { ...story, context: { from: { ...from } } } : story;   // (who turns back from it goes back there)
         // Updated to read directly from the biome's inline encounter pools
         if (!this.encounters || !(this.encounters.rate > 0)) return null;
         if (Math.random() > this.encounters.rate * rateScale) return null;

@@ -25,8 +25,8 @@ export const WORLD_FLAGS = new Set([
     'maulwurf_found', 'nikoli_down', 'maulwurf_heart', 'jaeger_spared', 'jaeger_dead', 'maulwurf_fire', 'maulwurf_water', 'maulwurf_awake', 'dig_done',
     'glacier_open',                      // a way through the Glass Glacier (nothing opens it yet: a later act; fast travel, worldMapController.js)
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
-    'stranger_to_altar',                       // after the knight, the Stranger has taken the player to his camp by Vicus Paludis (world/paludis.js)
-    'paludis_search', 'paludis_entered',       // Vicus Paludis: he has asked for its houses to be searched (hoodedStranger.js camp_ask_2); its gate has been gone through
+    'stranger_to_altar',                       // after the knight, the Stranger has gone ahead to his camp by Vicus Paludis (world/paludis.js)
+    'paludis_search',                          // Vicus Paludis: he has asked for its houses to be searched (hoodedStranger.js camp_ask_2)
     ...[1, 2, 3, 4, 5, 6].map((n) => `paludis_letter_${n}`),   // the governor's letters, one in each of six houses (story/encounters/story/paludisLetters.js)
     'paludis_storm', 'paludis_sneak',          // how the player means to get into his mansion (hoodedStranger.js quiet_choice): one of the two
     'paludis_cellar_found',                    // sneaking in: the cellar under one of four houses (story/encounters/story/paludisCellar.js)

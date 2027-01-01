@@ -1,7 +1,7 @@
-/* Vicus Paludis (world/paludis.js), out in its streets: its gate, its square, and the guards before the governor's mansion. Each springs where the player walks (story/storyAmbush.js paludisWave).
+/* Vicus Paludis (world/paludis.js), out in its streets: the guards in the square before the governor's mansion. Each springs where the player walks (story/storyAmbush.js paludisWave).
 
-     paludis_empty     the gate, the first time through it, to search the houses.
-     paludis_watched   the square while the houses are searched: the guards stand before the mansion in four groups, and there is no way past them yet.
+     paludis_barred    while the houses are searched, each time the player comes near the mansion: the three nearest run across the way, the player steps back the way they came, and the guards go back to their places.
+                       Not a word.
      paludis_front     the same while the player is sneaking in: the doors are not the way; or they are stormed after all.
 
    Storming it ("The Groveler", once the letters have been read and the player has said so to the hooded man: world flag paludis_storm), group by group:
@@ -31,30 +31,31 @@ const BACK = act("Back away.", [go("back")]);
 const charge = (ns, t = 0.5) => each(ns, (g, i) => [[t, g, "look", "hero"], [t + 0.3 + i * 0.15, g, "run", "hero"]]);
 const flee = (ns, t) => each(ns, (g, i) => [[t + i * 0.12, g, "mark", "!"], [t + 0.5 + i * 0.12, g, "run", "off"]]);
 
-export const paludisEmpty = scene("paludis_empty", {}, {
-    gate: stage("The gate of Vicus Paludis stands open, and nobody guards it. Past it the lanterns are lit all the way up the street. Someone is walking from one to the next, and laughing at every one of them.",
-        [act("Go in.", [grant("paludis_entered"), END])], { scene: { hold: 1.6 }, play: [[0, "hero", "look", "UP"], [0.3, "hero", "mark", "..."]] })
-});
+// the horn, and the first three are upon you: `who`, their names in the scene
+const horn = (who) => stage("A horn sounds from the roof. The nearest of them are already running.", [fight("Cut your way through.", [1, 2, 3], "paludis_square_2")],
+    { bgm: BGM, scene: { hold: 2.4 }, play: [[0, "camera", "jolt"], [0, "hero", "sfx", "legionaryCry", 0.7], [0.1, "hero", "sfx", "unsheathSwordSfx", 0.7], ...who.flatMap((g, i) => [[0.5, g, "look", "hero"], [0.8 + i * 0.15, g, "run", "hero"]])] });
 
 // the four groups, by number (world/paludis.js GUARDS): left and right in the square, left and right of the doors; the first three of each are those who fight
 const RANK = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], DOORS = [11, 12, 13, 14, 15, 16, 17, 18];
-export const paludisWatched = scene("paludis_watched", guards(RANK), {
-    watched: stage("Soldiers hold the square before the governor's mansion, in four groups: two out in the open, and two beside the doors. Every blade is drawn, and not one of them makes a sound. The dead hang from the trees around them.",
-        [BACK], { scene: { hold: 1.4 }, play: [[0, "camera", "on", "g1"], [0.6, "hero", "mark", "!"]] }),
-    ...turnBack
+// the three of them nearest the player, whichever way they come: across the way, shoulder to shoulder, and back to their places once the player has given way
+const NEAREST = Object.fromEntries([0, 1, 2].map((nth) => [`b${nth + 1}`, { find: [...RANK, ...DOORS].map(guard), nth }])), BAR = ["b1", "b2", "b3"];
+const bar = [[0, "b1", "mark", "!"], [0.1, "b1", "sfx", "unsheathSwordSfx", 0.5], ...BAR.flatMap((b, i) => [[0.15 + i * 0.08, b, "run", [1, [0, -1, 1][i]]], [0.2 + i * 0.08, b, "look", "hero"]]), [0.5, "hero", "mark", "!"]];
+const giveWay = (t) => [[t, "hero", "back", "from"], [t + 0.1, "party", "back", "from"], ...BAR.map((b, i) => [t + 0.9 + i * 0.12, b, "walk", "post"])];
+export const paludisBarred = scene("paludis_barred", NEAREST, {
+    barred: stage("", [act("Back away.", [END])], { scene: { hold: 2.4, auto: true }, play: [...bar, ...giveWay(1.4)] })
 });
-export const paludisFront = scene("paludis_front", guards(RANK), {
-    front: stage("The guards have not moved. All four groups of them are watching the way up to the doors, and the doors are barred behind them.",
-        [BACK, act("Storm the doors after all.", [grant("paludis_storm"), { type: "COMPLETE_QUEST", payload: { questId: "paludis_cellar", force: true } }, { type: "CHANGE_ENCOUNTER", payload: { encounterId: "paludis_square", stageId: "horn" } }])],
-        { scene: { hold: 1.2 }, play: [[0, "camera", "on", "g1"], [0.5, "hero", "mark", "..."]] }),
-    ...turnBack
+export const paludisFront = scene("paludis_front", NEAREST, {
+    front: stage("The nearest of them step across your way, shoulder to shoulder, and not one of them makes a sound. Behind them the doors are barred.",
+        [BACK, act("Storm the doors after all.", [grant("paludis_storm"), { type: "COMPLETE_QUEST", payload: { questId: "paludis_cellar", force: true } }, go("horn")])],
+        { scene: { hold: 1.4 }, play: bar }),
+    horn: horn(BAR),
+    back: stage("", [act("Back away.", [END])], { scene: { hold: 2, auto: true }, play: giveWay(0) })
 });
 
 export const paludisSquare = scene("paludis_square", guards(RANK), {
     square: stage("Four groups of soldiers stand between you and the governor's doors, every blade drawn. Every face in the square turns toward you at once.",
         [act("Storm the mansion.", [go("horn")]), BACK], { bgm: "none", scene: { hold: 1.6 }, play: [[0, "camera", "on", "g1"], ...each(RANK, (g) => [[0.7, g, "look", "hero"]]), [0.9, "hero", "mark", "!"]] }),
-    horn: stage("A horn sounds from the roof. The nearest of them are already running.", [fight("Cut your way through.", [1, 2, 3], "paludis_square_2")],
-        { bgm: BGM, scene: { hold: 2.4 }, play: [[0, "camera", "jolt"], [0, "hero", "sfx", "legionaryCry", 0.7], [0.1, "hero", "sfx", "unsheathSwordSfx", 0.7], ...charge([1, 2, 3])] }),
+    horn: horn(["g1", "g2", "g3"]),
     ...turnBack
 });
 export const paludisSquare2 = scene("paludis_square_2", guards([4, 5, 6, 7, 8, 9, 10], [1, 2, 3]), {
@@ -79,4 +80,4 @@ export const paludisStepsWon = scene("paludis_steps_won", guards([14, 15, 16, 17
     won: stage("The last two look at each other, and run. Nobody is left between you and the governor.", [act("The doors are yours.", [grant("paludis_steps_taken"), END])],
         { bgm: "none", scene: { hold: 2.6 }, play: [...each([15, 16, 17], (g) => [[0.2, g, "fall"]]), ...flee([14, 18], 1.2)] })
 });
-export const PALUDIS_WAVES = [paludisEmpty, paludisWatched, paludisFront, paludisSquare, paludisSquare2, paludisSquareWon, paludisSteps, paludisSteps2, paludisStepsWon];
+export const PALUDIS_WAVES = [paludisBarred, paludisFront, paludisSquare, paludisSquare2, paludisSquareWon, paludisSteps, paludisSteps2, paludisStepsWon];

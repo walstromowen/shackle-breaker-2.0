@@ -11,6 +11,7 @@
              lord: { find: ['ARC_KNIGHT_NPC'] },                         someone or something of the map, near by, that did not begin it (after a fight: the one beaten)
              codey: { find: ['CODEY_NPC'], sprite: '...', at: [2, 1], out: true },   ... or, when the map has no such one near by, one of the scene's own (a `prop` likewise)
              storm: { picture: { sheet: 'encounter_cyclone', col: 0, row: 0, size: 128 }, at: [6, 0], out: true },   a drawing that is no object of the map (`frames`, `fps`: it moves; `flat`: it lies on the ground, under everyone)
+             g2: { find: GUARDS, nth: 1 },                               the next nearest of them (0: the nearest), where several of a kind stand about
              wall: { here: true, at: [0, -3] },                          only a place: where an arrow comes from
              friend: { betrayer: true } }                                the member of the party it is about
    `grazes: true` (the deer): standing, its head is down at the grass and stays there; it comes up, once, when something is up (it is marked '!' or '?', shakes,
@@ -23,7 +24,7 @@
    way the hero came to it; `side` to the right of that.
 
    A stage's `play` says what they do, in seconds from the stage's opening (or '+0.5': from when its words are said): play: [[0.4, 'bear', 'look', 'hero'], [0.8, 'bear', 'run', 'hero'], ...]
-     walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', 'post' (the tile they themselves stood on when it began), 'off' (away, out of the picture), or, in a house, 'door' (out of it, by its front door).
+     walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', 'post' (the tile they themselves stood on when it began; walked back to, they stand there as they did), 'off' (away, out of the picture), or, in a house, 'door' (out of it, by its front door).
                                     'next' is just inside the next room: where somebody can come from. `back` goes there facing the way they came
      come   from, to                a cast member who was `out`: from that place, walking to `to`
      look   to                      turn to someone, or 'UP' 'DOWN' 'LEFT' 'RIGHT', or 'away' from the hero
@@ -83,7 +84,7 @@ export class Staging {
                 this.add(name, { col: met.col, row: met.row, wide: met.w || 1, sprite: c.sprite || met.sprite, grazes: c.grazes, head: met.head ?? GRAZE.down, frame: met.frame, dir: c.facing || met.facing || 'DOWN', met: true, thing: !met.sprite && !c.sprite, dead: c.dead, lies: c.lies });
                 continue;
             }
-            const there = c.find && find(c.find);
+            const there = c.find && find(c.find, c.nth || 0);
             if (c.find && !there && !c.sprite && !c.prop) continue;
             const at = there || this.place(c.at || [2, 0]);
             this.add(name, { col: at.col, row: at.row, wide: at.w || c.wide || 1, sprite: c.sprite || (there && there.sprite) || undefined, grazes: c.grazes, head: GRAZE.down, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
@@ -96,7 +97,7 @@ export class Staging {
 
     add(name, a) {
         const full = { name, wide: 1, state: 'idle', phase: 0, idle: this.actors.size * 0.37, alpha: a.out ? 0 : 1, alphaTo: a.out ? 0 : 1, path: [], hop: 0, shake: 0, mark: null, markT: 0, glow: null, dying: a.dead ? DEATH.frames - 1 : -1, high: 0, ...a, x: a.col, y: a.row };
-        full.post = { col: a.col, row: a.row };
+        full.post = { col: a.col, row: a.row, dir: full.dir };
         if (full.grazes) full.headTo = GRAZE.down;
         this.actors.set(name, full);
         return full;
@@ -172,7 +173,7 @@ export class Staging {
             if (a.lies && this.world.bare && !this.world.bare(n.col, n.row)) d += 1;   // (who is going to lie there does not fall over the furniture)
             if (a.lies && who && n.col === at.col && n.row < at.row) d += 1;   // (... nor right behind who fells them, where the body would seem to hang on their shoulders)
             if (a.lies && who && !who.hero && ((n.col === at.col && at.col === h.col && (n.row - at.row) * (n.row - h.row) < 0) || (n.row === at.row && at.row === h.row && (n.col - at.col) * (n.col - h.col) < 0))) d += 1;   // (... nor between them and the hero, straight ahead: they may be coming that way next)
-            if (d < least && (n.d === 0 || !this.taken(n.col, n.row, a))) { least = d; best = n; }
+            if (d < least && (n.d === 0 || to === 'post' || !this.taken(n.col, n.row, a))) { least = d; best = n; }
         }
         const path = [];
         for (let n = best; n && n.from; n = n.from) path.unshift({ col: n.col, row: n.row, dir: n.dir });
@@ -213,10 +214,11 @@ export class Staging {
         switch (verb) {
             case 'walk': case 'run': case 'back':
                 this.settle(a); if (a.hero) this.backed = a1 === 'from';
-                a.path = this.way(a, a1); a.gait = verb; a.then = to ? a1 : null; a.leaving = a1 === 'off' || a1 === 'door';
+                a.path = this.way(a, a1); a.gait = verb; a.then = to ? a1 : null; a.stands = a1 === 'post' && verb === 'walk' ? a.post.dir : null; a.leaving = a1 === 'off' || a1 === 'door';
                 if (verb !== 'back') this.watch(a, null);
                 if (to && to.hero && verb !== 'back' && !a.party && a.path.length) for (const p of this.actors.values()) if (!p.eye || !this.actors.get(p.eye).path.length) this.watch(p, a.name);
                 if (a.leaving && !a.path.length) a.alphaTo = 0;
+                if (a.stands && !a.path.length) a.dir = a.stands;
                 break;
             case 'come': {
                 a.out = false; a.alpha = a.alphaTo = 1; a.leaving = false;
@@ -301,7 +303,7 @@ export class Staging {
         }
         const h = this.get('hero');
         if (a.leaving && (!a.path.length || Math.hypot(a.x - h.x, a.y - h.y) > OUT - 2)) a.alphaTo = 0;
-        if (!a.path.length) { a.state = 'idle'; const t = a.then && this.actors.get(a.then); if (t) a.dir = this.facing(a, t); }
+        if (!a.path.length) { a.state = 'idle'; const t = a.then && this.actors.get(a.then); if (t) a.dir = this.facing(a, t); else if (a.stands) a.dir = a.stands; }
     }
 
     /** where the hero and those behind have ended up, or null where they stood all along: { col, row, dir, trail } */

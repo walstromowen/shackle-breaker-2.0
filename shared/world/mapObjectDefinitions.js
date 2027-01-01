@@ -739,12 +739,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // a watchtower over a corner of the wall (5 x 6, seen square from the front; its legs solid across the bottom two rows, its middle column on the corner)
     FORT_TOWER: { sheet: { default: 'objFortTower', MARIONETTE_FOREST: 'objFortTowerMarsh' }, spriteX: 0, spriteY: 0, width: 5, height: 6, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 5, h: 2 } },
     /* the tents (doorway on the middle column of the bottom row; the cell itself is the door object, FORT_TENT_DOOR / FORT_CRAFT_TENT_DOOR):
-       a soldier's tent (7 x 5: the canvas solid across the five middle columns of its bottom two rows, its guy ropes on open sand either side),
-       and the crafting tent (7 x 6, solid across its bottom two rows), the fort's workshop */
+       a soldier's tent (5 x 4) and the crafting tent (7 x 5), the fort's workshop: solid across their bottom two rows where the canvas stands; the outermost
+       column on either side is bare ground in the picture, and is walked on */
     FORT_TENT: { sheet: 'objFortTent', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true,
-        hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 1 }, { xOffset: 0, yOffset: 0, w: 2, h: 1 }, { xOffset: 3, yOffset: 0, w: 2, h: 1 }] },
+        hitboxes: [{ xOffset: 1, yOffset: -1, w: 3, h: 1 }, { xOffset: 1, yOffset: 0, w: 1, h: 1 }, { xOffset: 3, yOffset: 0, w: 1, h: 1 }] },
     FORT_CRAFT_TENT: { sheet: 'objFortCraftTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 5,
-        hitboxes: [{ xOffset: 0, yOffset: -1, w: 7, h: 1 }, { xOffset: 0, yOffset: 0, w: 3, h: 1 }, { xOffset: 4, yOffset: 0, w: 3, h: 1 }] },
+        hitboxes: [{ xOffset: 1, yOffset: -1, w: 5, h: 1 }, { xOffset: 1, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
     FORT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_INTERIOR', isRepeatable: true, walkIn: true } },
     FORT_CRAFT_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
@@ -775,7 +775,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     OUTPOST_TENT: { sheet: 'objOutpostTent', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true,
         hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 1 }, { xOffset: 0, yOffset: 0, w: 2, h: 1 }, { xOffset: 3, yOffset: 0, w: 2, h: 1 }] },
     OUTPOST_COMMAND_TENT: { sheet: 'objOutpostCommandTent', spriteX: 0, spriteY: 0, width: 7, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 5,
-        hitboxes: [{ xOffset: 0, yOffset: -1, w: 7, h: 1 }, { xOffset: 0, yOffset: 0, w: 3, h: 1 }, { xOffset: 4, yOffset: 0, w: 3, h: 1 }] },
+        hitboxes: [{ xOffset: 1, yOffset: -1, w: 5, h: 1 }, { xOffset: 1, yOffset: 0, w: 2, h: 1 }, { xOffset: 4, yOffset: 0, w: 2, h: 1 }] },
     OUTPOST_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'TENT_INTERIOR_SNOW', isRepeatable: true, walkIn: true } },
     OUTPOST_COMMAND_TENT_DOOR: { sheet: 'objFortTentDoor', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },

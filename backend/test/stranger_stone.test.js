@@ -41,11 +41,11 @@ test('a save on the search for his stone finishes it: dug up, it goes back to hi
         assert.equal(E.initialStage(), 'knight_waits', 'while the knight stands at the gate he only says so');
         gameState.world.changes['story:arc_knight_slain'] = true;
         assert.equal(E.initialStage(), 'offer_shackled8');
-        assert.equal(nextOf(nextOf('offer_shackled8')), 'give_shackled8', 'an old save: he takes the player to his camp');
-        const marked = E.stages.give_shackled8.decisions[0].outcomes[0].results;
+        assert.equal(nextOf(nextOf('offer_shackled8')), 'give_shackled8', 'an old save: he sends the player to his camp');
+        const marked = E.stages[nextOf('give_shackled8')].decisions[0].outcomes[0].results;
         assert.ok(marked.some(r => r.type === 'START_QUEST' && r.payload.questId === 'shackled_altar'), 'find him there (he gives Darius in his tent)');
         assert.ok(marked.some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'stranger_to_altar'), 'and has left his workshop');
-        assert.ok(marked.some(r => r.type === 'TRAVEL' && r.payload.to === 'PALUDIS_CAMP'));
+        assert.ok(!marked.some(r => r.type === 'TRAVEL') && marked.at(-1).type === 'END_ENCOUNTER', 'on foot');
     } finally { restore(kept); }
 });
 

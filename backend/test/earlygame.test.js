@@ -7,6 +7,9 @@ import { SpawnTableFactory, ambushCap, AMBUSH_FAIR } from '../../shared/battle/s
 import { capPatrolFight, patrolEncounterIds, MAX_PATROL_ENEMIES } from '../../shared/world/patrols.js';
 import { ItemDefinitions as I } from '../../shared/items/itemDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefinitions.js';
+import { encounterDefinitions as E } from '../../shared/story/encounterDefinitions.js';
+import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
+import { events } from '../../shared/core/eventBus.js';
 
 test('before act 2, and in Dolos\'s respite, an ambush never outnumbers the party\'s fighters', () => {
     for (const f of [1, 2, 3]) {
@@ -58,4 +61,17 @@ test('the first weapon upgrade (to level 2) costs fewer materials than it did, t
         for (const [k, v] of Object.entries(now)) assert.ok(v >= 1 && v <= old[k], `${id}: ${k}`);
     }
     assert.equal(I.dagger.upgradeCosts[2].currency, 50);
+});
+
+test('nobody runs from a patrol: the fight of every one that walks a round and sees you has no escape, and an ordinary fight still has', () => {
+    const fights = (id) => Object.values(E[id].stages).flatMap((s) => s.decisions || []).flatMap((d) => [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])]).flatMap((o) => o.results || []).filter((r) => r.type === 'START_BATTLE');
+    const meet = (id, r) => {
+        let seen = null; const on = (d) => { seen = d; }; events.on('START_BATTLE', on);
+        try { EncounterLogic.resolveResults([r], { id, context: {}, getBgm: () => null, getCurrentStage: () => ({}) }, { getBiomeAt: () => null }); } finally { events.off('START_BATTLE', on); }
+        return seen;
+    };
+    let n = 0;
+    for (const id of patrolEncounterIds()) for (const r of fights(id)) { n++; assert.equal(meet(id, r).noEscape, true, id); }
+    assert.ok(n >= 14, `${n} fights`);
+    assert.equal(meet('grave_digger', { type: 'START_BATTLE', payload: { enemies: ['WOLF'] } }).noEscape, false);
 });

@@ -36,7 +36,7 @@ export class MapScene {
             trail: host.shared ? [] : host.followers.map((f) => ({ col: Math.round(f.x / T), row: Math.round(f.y / T), dir: f.direction })),
             // (what walks about is not on the same tile on every player's screen: in a shared encounter it stands where it was on the leader's)
             met: there ? { ...this.known(there), ...(host.shared && Number.isFinite(context.col) ? { col: context.col, row: context.row } : {}) } : this.gone(host, context),
-            find: (ids) => this.near(world, ids, at), emit: (e, d) => events.emit(e, d),
+            find: (ids, nth) => this.near(world, ids, at, nth), emit: (e, d) => events.emit(e, d),
         });
         this.cam = { x: p.x, y: p.y }; this.clock = 0; this.stageKey = null; this.drawn = new Map(); this.party = [];
     }
@@ -56,14 +56,15 @@ export class MapScene {
         const c = o.character;
         return { object: o, col: o.col, row: o.row, w: o.w || 1, head: c && c.idle && o._drawn ? Math.min(5, Math.round(o._drawn.sx / o._drawn.fw)) : undefined, sprite: c ? o.sheet : null, frame: c ? c.frame : null, facing: o._facing || (c && (c.facing || ['DOWN', 'RIGHT', 'UP', 'LEFT'][c.row])) || 'DOWN' };
     }
-    /** the nearest thing on the map of one of these kinds */
-    near(world, ids, at) {
-        let best = null, least = 13;
+    /** the nearest thing on the map of one of these kinds (`nth`: the next nearest after that, and so on) */
+    near(world, ids, at, nth = 0) {
+        const all = [];
         for (let r = at.row - 8; r <= at.row + 8; r++) for (let c = at.col - 10; c <= at.col + 10; c++) {
             const o = world.getObject(c, r), d = Math.hypot(c - at.col, r - at.row);
-            if (o && ids.includes(o.id) && d < least) { least = d; best = o; }
+            if (o && ids.includes(o.id) && d < 13 && !all.some((a) => a.o === o)) all.push({ o, d });
         }
-        return best && this.known(best);
+        const best = all.sort((a, b) => a.d - b.d)[nth];
+        return best ? this.known(best.o) : null;
     }
     /** whoever was met is drawn here, not by the map, for as long as this is on; so is a thing that is gone, or has become another */
     take() {

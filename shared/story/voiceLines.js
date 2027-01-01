@@ -56,7 +56,7 @@ export const VOICED = {
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
     paludis_mad_man: [], paludis_mad_man_sees: [], paludis_mad_woman: [], paludis_mad_woman_sees: [], paludis_rug: [],   // the mad in its streets, and the rugs the cellar may be under
     watchman_patrol: [], watchman_spots_you: [],    // the watch of Vicus Paludis, and the storming of it: the narrator only
-    paludis_empty: [], paludis_watched: [], paludis_front: [], paludis_square: [], paludis_square_2: [], paludis_square_won: [], paludis_steps: [], paludis_steps_2: [], paludis_steps_won: [], darius_ledger: [],
+    paludis_barred: [], paludis_front: [], paludis_square: [], paludis_square_2: [], paludis_square_won: [], paludis_steps: [], paludis_steps_2: [], paludis_steps_won: [], darius_ledger: [],
     paludis_letter: [[/^letter_/, 'DARIUS']],   // (his letters to the town)
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only

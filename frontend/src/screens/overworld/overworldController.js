@@ -1315,7 +1315,7 @@ export class OverworldController extends BaseController {
         // a party walking together shares its fights (each player's chance is split among the players close enough to be pulled in); a player off on
         // their own (in a cave while the rest are outside) meets the full rate of where they are
         const rateScale = 1 / (1 + multiplayerSocial.nearbyParty().length);
-        const encounterData = biome.getEncounter(currentHour, rateScale);
+        const encounterData = biome.getEncounter(currentHour, rateScale, this.cameFrom);
 
         if (encounterData) {
             console.log(`[Overworld] Encounter triggered in ${biome.id} at hour ${Math.floor(currentHour)}: ${encounterData.id}!`);
@@ -1323,7 +1323,7 @@ export class OverworldController extends BaseController {
             this.player.isMoving = false;
             this.player.moveProgress = 0;
             this.player.animFrame = 0;
-            events.emit('START_ENCOUNTER', { encounterId: encounterData.id, context: encounterData.context });
+            events.emit('START_ENCOUNTER', { encounterId: encounterData.id, context: encounterData.context, ...(encounterData.quiet && { quiet: true }) });
             return;
         }
 

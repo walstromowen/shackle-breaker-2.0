@@ -136,15 +136,15 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 300 }
     },
-    // Started after the Arc Knight (arcKnight.js fallen_m3): the hooded man takes the player to his camp in the Marionette Forest (world/paludis.js; WorldManager.noticePaludis
+    // Started after the Arc Knight (arcKnight.js fallen_m4): the hooded man goes ahead to his camp in the Marionette Forest, and the player walks there (world/paludis.js; WorldManager.noticePaludis
     // pins it). Handed in when the player has chosen how to get into the town (hoodedStranger.js camp_choice), which gives shackled8, Darius.
     "shackled_altar": {
         id: "shackled_altar",
         name: "A Fire in the Marionettes",
         turnIn: "HOODED_STRANGER",
-        description: "The knight is dead, and the voices have found you too. The hooded man has led you out of the plains, to a camp hidden in the Marionette Forest. Speak to him in his tent.",
+        description: "The knight is dead, and the voices have found you too. The hooded man has gone ahead, out of the plains, to a camp hidden in the Marionette Forest. It is marked on your map. Meet him there, in his tent.",
         objectives: [
-            { id: "obj_find_stranger_altar", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Speak to the hooded man in his tent" }
+            { id: "obj_find_stranger_altar", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Meet the hooded man at his camp" }
         ],
         rewards: { exp: 100, quests: ["paludis_survivors"] }
     },

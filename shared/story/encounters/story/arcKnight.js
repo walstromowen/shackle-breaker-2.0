@@ -19,7 +19,7 @@
    the fire along the blade flaring (turn); "he lifts his blade", the sword drawn and laid at your throat (throat, with the steel's sound);
    beaten, still on his feet and facing you, the fire gone from the blade, a hand to his wound (beaten): he says what he has to say standing,
    and only then falls (the rule for everyone: story/staging/staging.js). The Hooded Stranger, who fought beside you, stands there all along. */
-import { next, toStage, backAway } from '../stageKit.js';
+import { next, toStage, backAway, END } from '../stageKit.js';
 
 const TITLE = "Arc Knight";
 const IMG = { col: 0, row: 0 };
@@ -28,15 +28,15 @@ const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: IMG
 const STRANGER_IMG = { sheet: "encounter_hooded_stranger", col: 0, row: 0 };
 const mentoras = (text, decisions, extra = {}) => stage(text, decisions, { displayText: "The Hooded Stranger", image: STRANGER_IMG, bgm: "none", ...extra });
 
-/* The hooded man takes the player with him, out of the plains, to his camp in the Marionette Forest by Vicus Paludis (world/paludis.js; WorldManager.travelSpot
-   PALUDIS_CAMP), where he is found in his tent (shackled_altar; hoodedStranger.js camp_meet). Also hoodedStranger.js give_shackled8, for a save that killed the knight before
+/* The hooded man goes ahead, out of the plains, to his camp in the Marionette Forest by Vicus Paludis (world/paludis.js). The player walks there: it is pinned on the map
+   (WorldManager.noticePaludis), and he is found in his tent (shackled_altar; hoodedStranger.js camp_meet). Also hoodedStranger.js give_shackled8, for a save that killed the knight before
    this scene existed. */
 export const MUST_MOVE = "\"We can't stay here long. Gather your things, we must move quickly.\"";
+export const MY_CAMP = "\"I have a camp hidden in the Marionette Forest. I will go on ahead. I have marked the way on your map.\"";
 export const TO_THE_CAMP = [
     { type: "COMPLETE_QUEST", payload: { questId: "shackled_knight", force: true } },   // the knight at the gate, faced
     { type: "START_QUEST", payload: { questId: "shackled_altar" } },   // find him in his tent (he gives Darius, shackled8, there)
-    { type: "GRANT_MILESTONE", payload: { id: "stranger_to_altar" } },
-    { type: "TRAVEL", payload: { to: "PALUDIS_CAMP" } }
+    { type: "GRANT_MILESTONE", payload: { id: "stranger_to_altar" } }
 ];
 
 const STAGES = {
@@ -68,10 +68,11 @@ const STAGES = {
             { type: "ADVANCE_STAGE", payload: { stageId: "fallen_m1" } }
         ] }] }], { bgm: "none", scene: { hold: 2.6, auto: true }, play: [[0.3, "knight", "fall"], [1, "knight", "sfx", "bodyDrop", 0.8]] }),
     // the hooded man, after the fight he joined: the first whisper comes as he gets his breath back (sfx), and he sees that you hear them too.
-    // He takes you to his camp (TO_THE_CAMP)
+    // He goes ahead to his camp, and you follow on foot (TO_THE_CAMP)
     fallen_m1: mentoras("[hooded man panting] \"That was no ordinary madman.\"", next("fallen_m2"), { sfx: "whisper3", play: [[0, "stranger", "look", "hero"], [0.3, "hero", "look", "stranger"]] }),
     fallen_m2: mentoras("\"So you hear the voices too now? I can see it in your eyes.\"", next("fallen_m3"), { play: [[0, "hero", "shake", 0.6], [0.4, "stranger", "mark", "!"]] }),
-    fallen_m3: mentoras(MUST_MOVE, [{ text: "Go with him.", outcomes: [{ weight: 100, results: TO_THE_CAMP }] }], { play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] })
+    fallen_m3: mentoras(MUST_MOVE, next("fallen_m4"), { play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
+    fallen_m4: mentoras(MY_CAMP, [{ text: "\"I'll meet you there.\"", outcomes: [{ weight: 100, results: [...TO_THE_CAMP, END] }] }], { play: [["+0.6", "stranger", "walk", "off"]] })
 };
 
 export const arcKnight = {

@@ -10,6 +10,7 @@ import { InteriorFactory } from '../../shared/world/interiorFactory.js';
 import { getMarkers } from '../../shared/world/mapMarkers.js';
 import { encounterDefinitions as E } from '../../shared/story/encounterDefinitions.js';
 import { paludisWave } from '../../shared/story/storyAmbush.js';
+import { Staging } from '../../shared/story/staging/staging.js';
 import { QuestDefinitions as QUESTS } from '../../shared/story/questDefinitions.js';
 import { QuestModel } from '../../shared/story/questModel.js';
 import { objectiveText } from '../../shared/story/questWords.js';
@@ -48,6 +49,9 @@ test('the town: every door, every street and every man of the watch can be walke
             assert.ok(![12, 9, 6, 4, 3, 2].some((y) => shut.has(`-1,${y}`) || shut.has(`0,${y}`)), `${seed}: the way up between the groups is clear`);
             for (const [x, y] of [...t.patrols, ...t.mad]) assert.ok(seen.has(`${x},${y}`) && t.inBox(x, y), `${seed} ${way}: the patrol at ${x},${y}`);
         }
+        // the gate's own watch: two before the wall, two behind it, none of them on top of anyone
+        assert.equal(t.gateWatch.length, 4); assert.deepEqual(t.gateWatch.map(([, y]) => y > t.gate[1]), [true, true, false, false]);
+        for (const [x, y] of t.gateWatch) { assert.ok(Math.abs(x) >= 9 && Math.abs(x) <= 16 && Math.abs(y - t.gate[1]) <= 3 && !blocked.has(`${x},${y}`), `${seed}: ${x},${y}`); assert.ok([...t.patrols, ...t.mad].every(([X, Y]) => Math.abs(X - x) + Math.abs(Y - y) >= 4), `${seed}: ${x},${y} has room`); }
         assert.ok(t.patrols.length >= 12, `${seed}: ${t.patrols.length} on their rounds`);
         assert.ok(t.mad.length >= 17 && new Set(t.mad.map((m) => m[2])).size === 2, `${seed}: ${t.mad.length} of the mad, men and women`);
         // six houses can be gone into, all over the town, and four more that may have the cellar, one of which has, with some of the watch about them
@@ -84,9 +88,10 @@ test('founded in the Marionette Forest once the knight is dead, the same place f
     w.strangerHome = '0_0';
     assert.equal(InteriorFactory.workshopResident('0_0'), 'HOODED_STRANGER_NPC');
     w.changes['story:stranger_to_altar'] = true; QuestModel.startQuest(gameState, 'shackled_altar');
-    const at = wm.travelSpot('PALUDIS_CAMP'), town = paludisPlan();
+    const town = wm.noticePaludis(), at = [town.tentDoor[0], town.tentDoor[1] + 2];
     assert.ok(town && w.paludis);
-    assert.deepEqual(at, [town.tentDoor[0], town.tentDoor[1] + 2], 'put down before his tent');
+    assert.equal(wm.travelSpot('PALUDIS_CAMP'), null, 'nobody is carried there: the player walks');
+    for (const [dx, free] of [[-3, true], [-2, false], [-1, false], [1, false], [2, false], [3, true]]) for (const dy of [-1, 0]) assert.equal(!wm.getSolidObjectAt(town.tentDoor[0] + dx, town.tentDoor[1] + dy), free, `the tent, ${dx},${dy}: only the canvas is solid`);
     for (const [c, r] of [at, town.gateway, town.mansionDoor]) assert.equal(wm.getBiomeAt(c, r).id, 'MARIONETTE_FOREST');
     wm.ensureChunkLoaded(...at); assert.ok(!wm.getSolidObjectAt(...at));
     assert.equal(InteriorFactory.workshopResident('0_0'), null, 'his old workshop is empty');
@@ -110,15 +115,15 @@ test('the ground of the town is the town\'s: what stands there is what was laid 
     assert.ok(!walk(gc, gr + 1), 'the gateway is barred');
     flag(wm, 'paludis_storm');
     assert.ok(walk(gc, gr + 1) && walk(gc, gr), 'the gate open');
-    const patrols = () => town.patrols.map(([x, y]) => { load(town.c + x, town.r + y); return paludisObjectAt(town.c + x, town.r + y); }).filter((id) => /_PATROL$/.test(id || ''));
-    assert.equal(patrols().length, 0, 'the watch called in');
+    const patrols = (list = town.patrols) => list.map(([x, y]) => { load(town.c + x, town.r + y); return paludisObjectAt(town.c + x, town.r + y); }).filter((id) => /_PATROL$/.test(id || ''));
+    assert.equal(patrols().length + patrols(town.gateWatch).length, 0, 'the watch called in');
     const mad = () => town.mad.filter(([x, y]) => { load(town.c + x, town.r + y); return /^PALUDIS_MAD/.test(paludisObjectAt(town.c + x, town.r + y) || ''); }).length, doors = () => town.cellarDoors.map((d) => paludisObjectAt(...d));
     assert.equal(mad(), town.mad.length, 'but the mad walk on');
     flag(wm, 'paludis_sneak');
     assert.ok(walk(gc, gr + 1)); assert.ok(doors().every((d) => d === 'PALUDIS_CELLAR_HOUSE_DOOR'), 'the four houses open'); assert.equal(mad(), town.mad.length);
     assert.equal(patrols().length, town.patrols.length); assert.deepEqual([...new Set(patrols())].sort(), ['LEGIONARY_PATROL', 'WATCHMAN_PATROL']);
     // while the houses are searched a few of them are out, and the four houses are shut
-    flag(wm, 'paludis_search'); assert.equal(paludisMode(), 'search'); assert.ok(walk(gc, gr + 1)); assert.equal(patrols().length, PALUDIS.SEARCH_PATROLS); assert.ok(doors().every((d) => d === 'PALUDIS_DOOR_BARRED')); assert.equal(mad(), town.mad.length);
+    flag(wm, 'paludis_search'); assert.equal(paludisMode(), 'search'); assert.ok(walk(gc, gr + 1)); assert.equal(patrols().length, PALUDIS.SEARCH_PATROLS); assert.equal(patrols(town.gateWatch).length, 4, 'and the gate is watched'); assert.ok(doors().every((d) => d === 'PALUDIS_DOOR_BARRED')); assert.equal(mad(), town.mad.length);
     // the guards: before the mansion until they are beaten, group by group, and its doors barred behind them
     const guards = () => [...PALUDIS.GUARDS.square, ...PALUDIS.GUARDS.steps].map(([x, y]) => paludisObjectAt(town.c + x, town.r + y)).filter((id) => /^PALUDIS_GUARD_/.test(id || '')).length;
     assert.ok(guards() === 18 && guards() > 15, 'lots of them');
@@ -239,11 +244,20 @@ test('the square: the guards seen while the houses are searched or the player sn
     const town = wm.noticePaludis(), [gc, gr] = town.gateway, door = [town.mansionDoor[0], town.mansionDoor[1] + 2], square = [town.c, town.r + PALUDIS.SQUARE.y1 - 2], away = [town.c, town.r + 24];
     assert.equal(paludisWave(gc, gr + 2), null, 'not before the search'); assert.equal(paludisWave(...square), null);
     flag(wm, 'paludis_search');
-    assert.equal(paludisWave(gc, gr + 2), 'paludis_empty'); flag(wm, 'paludis_search', 'paludis_entered'); assert.equal(paludisWave(gc, gr + 1), null, 'once');
-    assert.equal(paludisWave(...square), 'paludis_watched'); assert.equal(paludisWave(...square), null, 'turned away from: only on coming again'); paludisWave(...away); assert.equal(paludisWave(...square), 'paludis_watched');
-    assert.equal(paludisWave(...door), 'paludis_watched'); assert.equal(paludisWave(...door), 'paludis_watched', 'and always right before the guards');
-    flag(wm, 'paludis_sneak'); assert.equal(paludisWave(...square), 'paludis_front'); assert.equal(paludisWave(...door), 'paludis_front'); assert.equal(paludisWave(...away), null); for (const [c, r] of town.cellarDoors) assert.equal(paludisWave(c, r + 1), null, 'the houses are out of their sight');
-    const over = results(E.paludis_front.stages.front.decisions[1]); assert.ok(over.some((r) => r.payload.id === 'paludis_storm') && over.some((r) => r.payload.encounterId === 'paludis_square'));
+    const edge = [town.c, town.r + PALUDIS.SQUARE.y1 - 1];
+    for (let r = gr + 6; r >= edge[1]; r--) assert.equal(paludisWave(town.c, r), null, 'in by the gate, up the street and into the square: nothing stops to be told about');
+    for (let n = 0; n < 3; n++) assert.equal(paludisWave(...square), 'paludis_barred', 'near the guards, every time');
+    assert.equal(paludisWave(...door), 'paludis_barred');
+    // whoever tries, from any side, is put back where they came from: nobody gets onto the ground the guards hold
+    const at = (x, y) => [town.c + x, town.r + y], start = at(0, 12), seen = new Set([String(start)]), todo = [start]; let barred = 0;
+    while (todo.length) { const [c, r] = todo.pop(); for (const [dir, dx, dy] of [['UP', 0, -1], ['DOWN', 0, 1], ['LEFT', -1, 0], ['RIGHT', 1, 0]]) {
+        const C = c + dx, R = r + dy; if (seen.has(`${C},${R}`) || Math.abs(C - town.c) > 30 || Math.abs(R - town.r) > 24 || !wm.canMove(c, r, C, R, dir)) continue;
+        if (paludisWave(C, R, { col: c, row: r }) === 'paludis_barred') { barred++; continue; } seen.add(`${C},${R}`); todo.push([C, R]); } }
+    assert.ok(barred >= 20 && seen.size > 500 && seen.has(String(at(-8, 3))) && seen.has(String(at(7, 3))) && seen.has(String(at(-8, -4))), `round the mansion, and up to the guards on every side: ${barred}, ${seen.size}`);
+    for (let y = 1; y <= 10; y++) for (let x = -7; x <= 6; x++) assert.ok(!seen.has(String(at(x, y))), `${x},${y}`);
+    assert.equal(paludisWave(...at(0, 9), { col: town.c, row: town.r + 8 }), null, 'a step away from the doors is let go');
+    flag(wm, 'paludis_sneak'); assert.equal(paludisWave(...edge), null); assert.equal(paludisWave(...square), 'paludis_front'); assert.equal(paludisWave(...door), 'paludis_front'); assert.equal(paludisWave(...away), null); for (const [c, r] of town.cellarDoors) assert.equal(paludisWave(c, r + 1), null, 'the houses are out of their sight');
+    const over = results(E.paludis_front.stages.front.decisions[1]); assert.ok(over.some((r) => r.payload.id === 'paludis_storm') && over.some((r) => r.payload.stageId === 'horn') && E.paludis_front.stages.horn.decisions[0].outcomes[0].results[0].type === 'START_BATTLE');
     flag(wm, 'paludis_storm'); assert.equal(paludisWave(gc, gr), null); assert.equal(paludisWave(...square), 'paludis_square');
     flag(wm, 'paludis_storm', 'paludis_square_taken'); paludisWave(...away); assert.equal(paludisWave(...square), null); assert.equal(paludisWave(...door), 'paludis_steps');
     flag(wm, 'paludis_storm', 'paludis_square_taken', 'paludis_steps_taken'); assert.equal(paludisWave(...door), null);
@@ -328,4 +342,22 @@ test('the mad in the streets: each has something of their own to be dealt with, 
         for (const s of [E[scene].stages.turned, E[`${scene}_sees`].stages.spotted]) assert.deepEqual(results(s.decisions[0]).find((r) => r.type === 'START_BATTLE').payload.enemies, [{ id: who }]);
     }
     const ways = (id) => E[id].stages.unseen.decisions.map((d) => d.text); assert.ok(!ways('paludis_mad_man').filter((t) => /^\[/.test(t)).some((t) => ways('paludis_mad_woman').includes(t)));
+});
+
+test('the way barred: the three nearest guards stand across it, the player steps back the way they came, and the guards go back and stand as they stood', () => {
+    const spots = [...PALUDIS.GUARDS.square, ...PALUDIS.GUARDS.steps], posts = new Set(spots.map(String));
+    for (const [hero, from] of [[[0, 10], [0, 11]], [[-7, 5], [-8, 5]], [[6, 3], [7, 3]], [[-2, 10], [-2, 11]], [[-7, 1], [-7, 0]]]) {
+        const near = spots.map(([col, row]) => ({ col, row, sprite: 'watchmanSprite', facing: 'DOWN', d: Math.hypot(col - hero[0], row - hero[1]) })).sort((a, b) => a.d - b.d);
+        const gone = new Set(near.slice(0, 3).map((g) => `${g.col},${g.row}`)), free = (c, r) => (r >= 2 || c === -7) && !(posts.has(`${c},${r}`) && !gone.has(`${c},${r}`));
+        const dir = hero[0] > from[0] ? 'RIGHT' : hero[0] < from[0] ? 'LEFT' : hero[1] < from[1] ? 'UP' : 'DOWN';
+        const s = new Staging({ cast: E.paludis_barred.cast, world: { canMove: (c, r, C, R) => free(C, R) }, hero: { col: hero[0], row: hero[1], dir }, from: { col: from[0], row: from[1] }, find: (ids, nth) => (ids.length === 18 ? near[nth] : null) });
+        s.open('barred', E.paludis_barred.stages.barred);
+        const run = (t) => { for (let i = 0; i < t * 30; i++) s.update(1 / 30); }, men = ['b1', 'b2', 'b3'].map((n) => s.get(n));
+        run(1.35);
+        assert.ok(men.every((m) => Math.hypot(m.x - hero[0], m.y - hero[1]) < 2.9), `${hero}: they are upon the player`);
+        assert.ok(men.some((m) => Math.abs(m.x - hero[0]) + Math.abs(m.y - hero[1]) < 1.3), `${hero}: one right in the way`);
+        run(6);
+        assert.deepEqual([s.get('hero').col, s.get('hero').row], from); assert.ok(s.still);
+        for (const m of men) assert.ok(m.col === m.post.col && m.row === m.post.row && m.dir === 'DOWN', `${hero}: back at his post, as he stood`);
+    }
 });

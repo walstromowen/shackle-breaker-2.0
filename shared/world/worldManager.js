@@ -1268,10 +1268,8 @@ export class WorldManager {
     /** The gate of that outpost: [col, row] of the forecourt cell before it, or null (world/questMarkers.js too). */
     campOutpostGate(at = this._campOutpost()) { return at ? [at.ox + (at.plan.w >> 1) - 1, at.oy + at.plan.h] : null; }
     /** Where a story's TRAVEL puts the party down (EncounterLogic, SceneManager): 'NAMUH', by the Maulwurf where the dig came out, or 'OUTPOST', before the
-     *  gate of the outpost over the Panzerian halls, or 'PALUDIS_CAMP', before the hooded man's tent in the Marionette Forest. [col, row] on the overworld,
-     *  or null. */
+     *  gate of the outpost over the Panzerian halls. [col, row] on the overworld, or null. */
     travelSpot(to) {
-        if (to === 'PALUDIS_CAMP') { const town = this.claimPaludis(); return town && [town.tentDoor[0], town.tentDoor[1] + 2]; }
         if (to === 'NAMUH') { const at = namuhLanding(this.terrain); return at && at.land; }
         return to === 'OUTPOST' ? this.campOutpostGate() : null;
     }
