@@ -533,6 +533,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
     MENTORAS_CHAINED: { ...npcBody('HOODED_STRANGER'), interaction: { type: 'ENCOUNTER', id: 'pursuer' } },
     // the desert workshop once Mentoras has gone north: an anvil with Codey's mark scratched into it, and a drawing of mountains under snow
     STRANGER_MARK: { sheet: 'objAnvil', spriteX: 6, spriteY: 5, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'stranger_mark' } },
+    /* Nikolai's camp (world/nikolaiCamp.js): his brother's men, dead, and the leopards at them (coming near starts nikolai_camp); the leopards dead, the men can be looked at (nikolai_hunters) */
+    ...Object.fromEntries(['LEFT', 'RIGHT'].map((dir) => [`SNOW_LEOPARD_FEEDING_${dir}`, { ...npcBody('SNOW_LEOPARD', dir), interaction: { type: 'ENCOUNTER', id: 'nikolai_camp', triggerRadius: 4 } }])),
+    SNOW_LEOPARD_DEAD: { ...npcBody('SNOW_LEOPARD', 'RIGHT', { lying: true }), isSolid: false },
+    ...Object.fromEntries(['DOWN', 'LEFT', 'RIGHT'].flatMap((dir, i) => [
+        [`NIKOLAI_HUNTER_EATEN_${i + 1}`, npcBody('FROSTBITTEN_WARRIOR', dir, { lying: true })],
+        [`NIKOLAI_HUNTER_DEAD_${i + 1}`, { ...npcBody('FROSTBITTEN_WARRIOR', dir, { lying: true }), interaction: { type: 'ENCOUNTER', id: 'nikolai_hunters' } }]])),
     SNOW_LEOPARD_STALKING: { ...npcBody('SNOW_LEOPARD', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'nikoli', triggerRadius: 3 } },
 
     // --- ANIMATED ---

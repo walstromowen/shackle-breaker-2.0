@@ -81,6 +81,7 @@ export const SPEAKERS = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],
     hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
+    nikolai_hunters: [[/^order$|^again$/, 'JAEGER']],   // the order his men came with (not recorded yet)
     paludis_letter: [[/^letter_/, 'DARIUS']],   // his letters to the town
     act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$|^letter$/, 'KING'], [/_m\d$/, 'STRANGER']],     // his own words: in the vision of his life, and as he dies
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],

@@ -449,6 +449,8 @@ export class OverworldController extends BaseController {
         this.checkEnvironmentMusic();
         this.markClaimedObjects();   // (before the wanderers move: one in another player's fight stands still)
         if (this.worldManager.tickWanderers) this.worldManager.tickWanderers();   // an Arc Knight walking his beat (story/encounters/story/arcKnight.js)
+        // the camp Mentoras sends the player to (world/nikolaiCamp.js), looked for a little at a time: until he has asked, only while the player stands still
+        if (this.worldManager.noticeNikolaiCamp && (!this.player.isMoving || gameState.quests?.active?.nikolai_camp)) this.worldManager.noticeNikolaiCamp();
         this.checkPatrolSight();
         if (!this.encounterZones) {
             // standing in a zone when the world opens: it does not fire, unless it is an ambush (interaction.onArrival: the Arc Knight waiting outside

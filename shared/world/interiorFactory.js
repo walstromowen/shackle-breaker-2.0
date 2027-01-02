@@ -16,7 +16,7 @@ import { TentGenerator } from './generators/tentGenerator.js';
 import { HallsGenerator } from './generators/hallsGenerator.js';
 import { gameState } from '../core/gameState.js';
 import { ActSystem } from '../story/actSystem.js';
-import { movedNorth, snowHouseResidents, catacombResidents } from '../story/heroes.js';
+import { movedNorth, oldRoad, snowHouseResidents, catacombResidents } from '../story/heroes.js';
 
 const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, OVERGROWN_CAVE: OvergrownCaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, CELLAR: CellarGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
 
@@ -25,6 +25,8 @@ const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CR
      strangerHome          the Hooded Stranger's workshop: the first workshop the player walks into (an interior id, the door's cell "col_row")
      strangerDesertHome    where he goes in act 2: the first desert workshop the player walks into in act 2 (a desert fort's crafting tent)
      nikoliCampfire        Nikoli's camp: the first campfire of the snowy mountains the world puts down near the player ("col,row", WorldManager)
+     nikolaiCamp           where Nikolai camped at the edge of the snow, the cell of his cold fire, picked as the quest for it begins ("col,row", WorldManager.noticeNikolaiCamp;
+                           world/nikolaiCamp.js)
      jaegerCatacomb        where Jaeger waits, posing as Nikoli: the first catacombs the player walks into (an interior id); he stands in its hoard until met
      strangerSnowHome      (old saves only: the snowy house act 3 used before Mentoras's camp; nobody lives there now)
      mentorasCamp          act 3: Mentoras's camp, a crafting tent with a campfire outside a Panzerian outpost's walls, "col,row" of its door
@@ -46,7 +48,7 @@ const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CR
                            world/headhunter.js, WorldManager.noticeHeadhunter)
      codeyCave             the sand cave Codey's tracks lead to from the desert fort's gate, where a strip of his cape lies ("Tracks in the Sand": the
                            nearest desert cave mouth to the gate that can be walked to; an interior id, its mouth's anchor "col_row", WorldManager.noticeCodeyTracks) */
-export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'paludis', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman', 'headhunterCamp'];
+export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'nikolaiCamp', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'paludis', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman', 'headhunterCamp'];
 
 /* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
 export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW', 'TENT_WORKSHOP_MARSH']);
@@ -105,10 +107,11 @@ export class InteriorFactory {
             return w.strangerHome === interiorId && !(camp && hasMilestone('stranger_to_altar')) ? 'HOODED_STRANGER_NPC' : null;
         }
         // his old workshop: Nikoli waits there once told, until he goes north to find Mentoras (act 3)
-        if (w.strangerHome === interiorId) return movedNorth() || !hasMilestone('nikoli_told') ? null : 'NIKOLI_NPC';
+        if (w.strangerHome === interiorId) return movedNorth() || !oldRoad() || !hasMilestone('nikoli_told') ? null : 'NIKOLI_NPC';
         // act 3, Codey back: the tent of Mentoras's camp by the Panzerian outpost (its door "col,row"; the interior id is "col_row"), and whoever this
         // player's story has there (story/heroes.js); a list, placed side by side
         if (w.mentorasCamp && String(w.mentorasCamp).replace(',', '_') === interiorId) { const who = snowHouseResidents(); return who.length ? who : null; }
+        if (!oldRoad()) return null;   // (parted ways over the King's letter: he has gone to look for his wife)
         if (biomeId === 'DESERT' && type === 'TENT_WORKSHOP') InteriorFactory.claimHome('strangerDesertHome', interiorId);   // a desert fort's crafting tent
         // the desert workshop: Mentoras; once the kraken is dead, Codey too (he made his own way back: story/encounters/story/codey.js), the
         // two of them face to face across the tent until the reunion (hoodedStranger.js turnin_codey3); then only the mark scratched into the anvil

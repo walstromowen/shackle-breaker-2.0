@@ -175,7 +175,7 @@ test('his camp: the first snowy campfire the player comes upon (just before it i
     const { NIKOLI_CAMP_SIGHT } = await import('../../shared/world/worldManager.js');
     const w = gameState.world;
     w.nikoliCampfire = null; w.isInterior = false;
-    story();
+    story({ milestones: ['jaeger_met'] });   // (a world on the old road: heroes.js oldRoad)
     const placed = [];
     const fake = (biomeId) => ({ getBiomeAt: () => ({ id: biomeId }), _placeStory: (c, r, id) => placed.push([c, r, id]), _storyObjects: WorldManager.prototype._storyObjects,
         _campfirePlaced: WorldManager.prototype._campfirePlaced, noticeNikoliCampfire: WorldManager.prototype.noticeNikoliCampfire });
@@ -213,7 +213,7 @@ test('his camp: the first snowy campfire the player comes upon (just before it i
 test('the loaded world swaps the scene when the story moves on: the cats leave and Nikoli turns once he has been met', () => {
     const w = gameState.world;
     w.nikoliCampfire = '10,20'; w.isInterior = false;
-    story();
+    story({ milestones: ['jaeger_met'] });
     const objects = new Map(), collision = new Map();
     const host = {
         objects, _collisionMap: collision, _s: (c, r) => `${c},${r}`,

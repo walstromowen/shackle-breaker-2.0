@@ -23,6 +23,11 @@ import { ActSystem } from './actSystem.js';
 // every flag here belongs to the WORLD (story/worldStory.js): in a party everyone sees the same people in the same places
 export const has = (id) => ActSystem.hasMilestone(id);
 
+/** THE OLD ROAD. Act II used to go on from Darius to the desert, with Mentoras, and everything above is that road's. Now Mentoras parts ways with the player over the King's letter
+ *  (mentoras_parted: story/encounters/story/actTwo.js) and sends them to Nikolai's camp (world/nikolaiCamp.js). Only a world that has walked the old road already goes on with it: where
+ *  Darius fell before that parting, or Nikoli or Jaeger has been met. In any other, Nikoli is not at his fire, Jaeger not in the catacombs, and the hooded man not in the sands. */
+export const oldRoad = () => !has('mentoras_parted') && (has('darius_slain') || has('nikoli_met') || has('jaeger_met'));
+
 /** Codey is back with Mentoras (the reunion handed in, by anyone in this world): from now on they are in his camp. */
 export const movedNorth = () => has('kraken_slain') && has('codey_back');
 
@@ -68,6 +73,6 @@ export function hallsPeople() {
 /** Who is in the hoard of Jaeger's catacombs: Jaeger (until met), or, while Mentoras is his prisoner, Jaeger and the chained Mentoras. */
 export function catacombResidents() {
     if (has('mentoras_taken') && !has('pursuer_done')) return ['JAEGER_CAPTOR', 'MENTORAS_CHAINED'];
-    if (!has('jaeger_met')) return ['JAEGER_NPC'];
+    if (!has('jaeger_met') && oldRoad()) return ['JAEGER_NPC'];
     return [];
 }

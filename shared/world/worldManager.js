@@ -1,5 +1,5 @@
 import { CONFIG, BITMASK } from '../core/constants.js';
-import { movedNorth, heroesOutcome, has as storyHas } from '../story/heroes.js';
+import { movedNorth, oldRoad, heroesOutcome, has as storyHas } from '../story/heroes.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { isPlateau, layerIndex } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
@@ -28,6 +28,7 @@ import { OUTPOST_SITES } from './outpostSites.js';
 import { namuhLanding } from './namuhSites.js';
 import { LAND } from './landPlan.js';
 import { PALUDIS, PALUDIS_LETTERS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis, paludisMode, unsearchedHouses } from './paludis.js';
+import { nikolaiCampObjects, pickCamp, CAMP_QUEST } from './nikolaiCamp.js';
 import { headhunterObjects, pickTrail, plot, trailIn, trailPlan, CAMP_PLOT } from './headhunter.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
@@ -458,7 +459,9 @@ export class WorldManager {
         mentorasCampObjects(out);
         hallsHatchObjects(out);
         namuhObjects(out, this.terrain);
-        if (!w.nikoliCampfire) return out;
+        nikolaiCampObjects(out);
+        // (Nikoli by his fire: the old road's (story/heroes.js oldRoad); parted from Mentoras, only for whoever still has to hand in the hunt he set)
+        if (!w.nikoliCampfire || !(oldRoad() || (storyHas('nikoli_met') && gameState.quests?.active?.panzerian_war_beast))) return out;
         // the story's flags belong to the world (story/worldStory.js): everyone in it sees the same scene
         const ms = { includes: (id) => storyHas(id) };
         if (ms.includes('darius_slain') && ms.includes('nikoli_told')) return out;
@@ -524,6 +527,18 @@ export class WorldManager {
         if (!best) return false;
         InteriorFactory.claimHome('kagerouBones', `${best[0] + 2},${best[1] + 1}`);
         this._greatSkeletons.clear();
+        this.refreshStoryObjects();
+        return true;
+    }
+    /** "An Old Acquaintance" (quest nikolai_camp, given as Mentoras parts ways: story/encounters/story/actTwo.js): the camp Nikolai left, if the world has none yet: open ground in the
+     *  clearing of the snow nearest the hooded man's workshop (world/nikolaiCamp.js pickCamp). Called every frame on the map, and looked for a few milliseconds at a time, from the quest
+     *  before it on (Darius), so that it is known by the time he asks. True when this call picked it. */
+    noticeNikolaiCamp(ms = gameState.quests?.active?.[CAMP_QUEST] ? 10 : 4) {
+        const w = gameState.world, q = gameState.quests || {};
+        if (w.isInterior || w.nikolaiCamp || !q.active || !(q.active[CAMP_QUEST] || q.active.shackled8) || !this.terrain || !this.terrain.land) return false;
+        const home = String(w.strangerHome || '').split('_').map(Number);
+        const spot = pickCamp(this.terrain, home.length === 2 && home.every(Number.isFinite) ? home : [0, 0], ms);
+        if (!spot || !q.active[CAMP_QUEST] || !InteriorFactory.claimHome('nikolaiCamp', spot.join(','))) return false;
         this.refreshStoryObjects();
         return true;
     }
@@ -1535,7 +1550,7 @@ export class WorldManager {
      *  camp, if he has none yet. */
     noticeNikoliCampfire(col, row) {
         const w = gameState.world;
-        if (w.nikoliCampfire || w.isInterior || !this._snowyCampfires || !this._snowyCampfires.size) return false;
+        if (w.nikoliCampfire || w.isInterior || !oldRoad() || !this._snowyCampfires || !this._snowyCampfires.size) return false;
         let best = null, bestD = Infinity;
         for (const key of this._snowyCampfires) {
             const [c, r] = key.split(',').map(Number);

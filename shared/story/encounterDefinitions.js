@@ -32,6 +32,7 @@ import { catacombsAltar } from './encounters/story/catacombsAltar.js';
 import { headhunter, nightmareKill, poachersNightmareLair, poachersNightmareWon } from './encounters/story/headhunter.js';
 import { altarFollowers, altarFollowersWon } from './encounters/story/altarFollowers.js';
 import { hoodedStranger, strangerForge, strangerForgeWon } from './encounters/story/hoodedStranger.js';
+import { nikolaiCamp, nikolaiCampWon, nikolaiHunters } from './encounters/story/nikolaiCamp.js';
 import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story/nikoli.js';
 import { mirageVortex, dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
 import { jaeger } from './encounters/story/jaeger.js';
@@ -153,6 +154,7 @@ export const encounterDefinitions = {
     [glassHands.id]: glassHands,   // in the hollows of the Glass Glacier (encounters/glassHands.js)
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     ...Object.fromEntries([headhunter, nightmareKill, poachersNightmareLair, poachersNightmareWon].map((e) => [e.id, e])),   // Ignacio Cuervo of the Headhunters, and the hunt he sets (story/encounters/story/headhunter.js)
+    ...Object.fromEntries([nikolaiCamp, nikolaiCampWon, nikolaiHunters].map((e) => [e.id, e])),   // the camp Nikolai left, and the order his brother's men died with
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,
     [cycloneHeart.id]: cycloneHeart,

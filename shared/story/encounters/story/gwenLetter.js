@@ -1,8 +1,11 @@
-/* The King's letter to Darius: what ends act I and begins act II. It was in the Groveler's sleeve (story/encounters/story/actTwo.js, straight after his fall); a save from before
-   it was there reads it with the hooded man in the sands (hoodedStranger.js old_letter). The King has Gwen Mentoras, the wife of Commander Mentoras, in the capital, and the
-   artifact is given a little more of her every night. From here on the hooded man means to break into the capital, bring her out, and destroy the artifact: he sends the player to
-   regroup in the Shifting Sands. That he is the Commander himself he does not say; what he does say, and does, is left for the player to put together, until he gives his name
-   (codey_back_4, codey_back_gwen). World flag: gwen_letter (worldStory.js). */
+/* The King's letter to Darius: what ends act I and begins act II. It was in the Groveler's sleeve (story/encounters/story/actTwo.js, straight after his fall).
+
+   REBEL_LETTER, as it is now: Gwen Mentoras is alive, and a ranger. She burns the King's convoys, and nobody he sends after her comes back. Mentoras, who was told she "got away" and never heard
+   more, gives the player his name and goes to look for her; the player he sends to Nikolai Ironson (actTwo.js, nikolaiCamp.js). World flags: gwen_letter, mentoras_parted.
+
+   The rest is the OLD ROAD, only for a save that has walked it already (heroes.js oldRoad): there the King holds Gwen in the capital, and the artifact is given a little more of her every night;
+   the hooded man means to break in, bring her out and destroy it, and they regroup in the Shifting Sands (hoodedStranger.js old_letter .., sands_meet, codey_back_gwen). */
+export const REBEL_LETTER = "\"Darius. The woman who burns my convoys has a name: Gwen Mentoras, the wife of Commander Mentoras. She has made rangers out of farmers and deserters, and the men I send after her do not come back. If her husband still lives, he will go to her. See that he does not arrive.\"";
 export const LETTER_SHEET = { sheet: "encounterGovernorsLetter", col: 0, row: 0 };
 export const KINGS_LETTER = "\"Darius. We have found her: Gwen Mentoras, the wife of Commander Mentoras, hiding among the rangers. She is here in the capital now, beside the artifact, and every night it takes a little more of her. He will come for her. If he comes to your door first, keep him there.\"";
 

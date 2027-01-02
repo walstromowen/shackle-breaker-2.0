@@ -1,5 +1,5 @@
-// backend/test/gwen.test.js: `npm test`. What ends act I: the King's letter in Darius's sleeve (story/encounters/story/gwenLetter.js, actTwo.js). Gwen Mentoras is held in the capital; the hooded man
-// means to break in, bring her out and destroy the artifact; they regroup in the Shifting Sands, and act II begins.
+// backend/test/gwen.test.js: `npm test`. What ends act I: the King's letter in Darius's sleeve (story/encounters/story/gwenLetter.js, actTwo.js). Gwen Mentoras is alive, a
+// ranger who burns the King's convoys; Mentoras gives his name, thanks the player and goes to her, and sends the player to Nikolai: act II begins. And the old road, for older saves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
@@ -11,27 +11,27 @@ const A = encounterDefinitions.act_two.stages, S = encounterDefinitions.hooded_s
 const to = (d) => (d.outcomes || []).flatMap((o) => o.results).filter((r) => r.type === 'ADVANCE_STAGE').map((r) => r.payload.stageId)[0];
 const walk = (stages, id, pick = 0) => { const seen = []; while (id && stages[id] && !seen.includes(id)) { seen.push(id); id = to(stages[id].decisions[pick] || stages[id].decisions[0]); } return seen; };
 
-test('Darius fallen, the hooded man comes in, the letter is found, and it ends with the two of them bound for the sands', () => {
-    assert.deepEqual(walk(A, 'falls'), ['falls', 'iron', 'come_m1', 'why_m1', 'why_m2', 'sleeve', 'letter', 'reads', 'away_m1', 'husband_m1', 'plate_m1', 'break_m1', 'sands_m1', 'sands_m2']);
-    assert.equal(to(A.away_m1.decisions[1]), 'plate_m1', 'or nothing is asked of him');
-    assert.match(A.letter.text, /Gwen Mentoras, the wife of Commander Mentoras/);
-    assert.match(A.letter.text, /in the capital now, beside the artifact/);
-    assert.match(A.break_m1.text, /break into the capital.*bring her out.*destroy it/);
-    assert.match(A.sands_m1.text, /Shifting Sands/); assert.match(A.sands_m2.text, /regroup/);
-    const end = A.sands_m2.decisions[0].outcomes[0].results;
-    for (const id of ['gwen_letter', 'darius_slain']) assert.ok(end.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === id), id);
-    assert.ok(end.some((r) => r.type === 'START_QUEST' && r.payload.questId === 'shackled_sands'), 'the next step at once');
-    assert.match(QuestDefinitions.shackled_sands.description, /Gwen Mentoras.*capital.*Shifting Sands/s);
-    assert.ok(isWorldFlag('gwen_letter'), 'the whole party has read it');
+test('Darius fallen, the hooded man comes in, the letter is found: his wife is alive, and he gives his name, and goes to her', () => {
+    const first = ['falls', 'iron', 'come_m1', 'why_m1', 'why_m2', 'sleeve', 'letter', 'reads', 'alive_m1', 'convoys_m1', 'name_m1', 'thanks_m1', 'mean_it_m1', 'cannot_m1', 'nikolai_m1', 'friend_m1', 'differ_m1', 'north_m1', 'yourself_m1', 'parted'];
+    assert.deepEqual(walk(A, 'falls'), first);
+    assert.equal(to(A.alive_m1.decisions[1]), 'convoys_m1', 'or nothing is asked of him');
+    assert.match(A.letter.text, /burns my convoys.*Gwen Mentoras, the wife of Commander Mentoras.*rangers/); assert.doesNotMatch(A.letter.text, /capital/, 'she is not held there');
+    assert.match(A.name_m1.text, /My name is Mentoras\. Gwen is my wife/);
+    for (const id of first) if (/_m\d$/.test(id)) assert.equal(A[id].displayText, first.indexOf(id) > first.indexOf('name_m1') ? 'Mentoras' : 'The Hooded Stranger', id);
+    assert.match(A.thanks_m1.text, /thank you/); assert.match(A.mean_it_m1.text, /You mean it/); assert.match(A.cannot_m1.text, /cannot come with you/);
+    assert.match(A.nikolai_m1.text, /Nikolai Ironson/); assert.match(A.friend_m1.text, /old friend.*acquaintance/); assert.match(A.differ_m1.text, /artifact.*Altus went to war with Panzeria/);
+    const end = A.parted.decisions[0].outcomes[0].results;
+    for (const id of ['gwen_letter', 'mentoras_parted', 'darius_slain']) { assert.ok(end.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === id), id); assert.ok(isWorldFlag(id), `${id}: the whole party's`); }
+    assert.deepEqual(end.filter((r) => r.type === 'START_QUEST').map((r) => r.payload.questId), ['nikolai_camp'], 'the next step at once');
 });
 
-test('he never says it is his own wife until he gives his name; the player may have guessed', () => {
-    for (const [id, s] of Object.entries(A)) if (/_m\d$/.test(id)) assert.ok(s.displayText === 'The Hooded Stranger' && !/my wife|Mentoras/i.test(s.text), id);
+test('the old road, for a save already on it: he gives his name only once Codey is back', () => {
     const ask = S.stages.codey_back_4.decisions[0];
     assert.deepEqual(ask.conditions, [{ type: 'has_milestone', id: 'gwen_letter' }]);
     assert.equal(to(ask), 'codey_back_gwen'); assert.match(S.stages.codey_back_gwen.text, /She is my wife/);
     assert.equal(to(S.stages.codey_back_gwen.decisions[0]), 'codey_back_5');
     assert.match(S.stages.council_gwen_m1.text, /My wife is in there/, 'and she is part of the plan');
+    assert.match(QuestDefinitions.shackled_sands.description, /Gwen Mentoras.*capital.*Shifting Sands/s);
 });
 
 test('in the sands: straight on for whoever read the letter; an old save reads it there', () => {
@@ -46,7 +46,7 @@ test('in the sands: straight on for whoever read the letter; an old save reads i
     assert.deepEqual(walk(S.stages, 'sands_meet'), ['sands_meet', 'desert_meet_2', 'desert_fort', 'desert_fort_2']);
     const old = walk(S.stages, 'turnin_shackled8');
     assert.deepEqual(old, ['turnin_shackled8', 'darius_why', 'darius_why_2', 'old_letter', 'old_letter_2', 'old_letter_3', 'old_letter_4', 'old_letter_5', 'old_letter_6', 'desert_meet_2', 'desert_fort', 'desert_fort_2']);
-    assert.equal(S.stages.old_letter_2.text, A.letter.text, 'the same letter');
+    assert.match(S.stages.old_letter_2.text, /in the capital now, beside the artifact/, 'the letter as it was on that road');
 });
 
 test('money is always called coins on the screen', async () => {

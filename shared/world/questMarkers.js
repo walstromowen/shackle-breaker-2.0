@@ -3,10 +3,11 @@ import { ActSystem } from '../story/actSystem.js';
 import { QuestDefinitions } from '../story/questDefinitions.js';
 import { QuestModel } from '../story/questModel.js';
 import { objectiveText, returnText, nextObjective } from '../story/questWords.js';
-import { movedNorth } from '../story/heroes.js';
+import { movedNorth, oldRoad } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
 import { NEIGHBORS } from './interiorFactory.js';
 import { huntArea, trailPlan } from './headhunter.js';
+import { campArea } from './nikolaiCamp.js';
 import { paludisPlan, paludisMode, unsearchedHouses, cellarArea, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
@@ -125,7 +126,7 @@ const catacombs = (wm) => {
     return open || (gameState.world.strangerAltarCave ? mouth(gameState.world.strangerAltarCave) : doorIn(wm, placeOf(wm, 'HOLLOW', 'PLAINS', me()), /^CAVE_ENTRANCE/, 30));
 };
 /* where the hooded man is, to hand a quest in to him */
-const stranger = (wm) => (movedNorth() ? camp() : has('darius_slain') ? fort(wm) : has('stranger_to_altar') ? paludisCamp() : workshop(wm));
+const stranger = (wm) => (movedNorth() ? camp() : has('darius_slain') ? (oldRoad() ? fort(wm) : null) : has('stranger_to_altar') ? paludisCamp() : workshop(wm));
 
 const graves = () => (has('stranger_stone_dug') ? null : nearest(me(), [gameState.world.strangerGrave, ...(gameState.world.strangerGraveDecoys || [])].map(cell)));
 /* Quest -> where its marker stands, from the start of the story to its end. The marker says what the quest itself says (story/questWords.js): the first
@@ -144,6 +145,7 @@ const PLACES = {
     paludis_survivors: quietHouses,
     shackled8: darius,
     paludis_cellar: cellar,
+    nikolai_camp: campArea,   // (a wide ring, until it has been found)
     shackled_sands: fort,
     stranger_fort: fort,
     codey_cape: fort,

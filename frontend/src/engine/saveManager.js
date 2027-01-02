@@ -358,6 +358,7 @@ export const SaveManager = {
                 mapMarkers: clone(world.mapMarkers || []),   // the player's pins on the map (world/mapMarkers.js)
                 strangerHome: world.strangerHome || null,   // the workshop the Hooded Stranger lives in (InteriorFactory)
                 strangerDesertHome: world.strangerDesertHome || null,   // where he goes in act 2 (InteriorFactory.workshopResident)
+                nikolaiCamp: world.nikolaiCamp || null,                 // the camp he left, "col,row" of its cold fire (world/nikolaiCamp.js)
                 nikoliCampfire: world.nikoliCampfire || null,           // Nikoli's camp, "col,row" of the campfire (WorldManager)
                 jaegerCatacomb: world.jaegerCatacomb || null,           // the catacombs Jaeger waits in (InteriorFactory)
                 strangerSnowHome: world.strangerSnowHome || null,       // (old saves: the snowy house act 3 used before Mentoras's camp)
@@ -508,6 +509,7 @@ export const SaveManager = {
             strangerHome: data.world.strangerHome || null,
             strangerDesertHome: data.world.strangerDesertHome || null,
             nikoliCampfire: data.world.nikoliCampfire || null,
+            nikolaiCamp: data.world.nikolaiCamp || null,
             jaegerCatacomb: data.world.jaegerCatacomb || null,
             strangerSnowHome: data.world.strangerSnowHome || null,
             amputatorGraveyard: data.world.amputatorGraveyard || null,

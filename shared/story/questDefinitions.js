@@ -171,7 +171,7 @@ export const QuestDefinitions = {
         ],
         rewards: {}
     },
-    // Done when Darius falls (and handed in by "A Dark Truth", story/encounters/story/actTwo.js): the end of act I. Its rewards start shackled_sands.
+    // Done when Darius falls (and handed in by "A Dark Truth", story/encounters/story/actTwo.js): the end of act I. Its rewards start nikolai_camp.
     "shackled8": {
         id: "shackled8",
         name: "The Groveler",
@@ -187,10 +187,25 @@ export const QuestDefinitions = {
                 { id: "healing_tonic", amount: 3 },
                 { id: "invigorating_tonic", amount: 2 }
             ],
-            quests: ["shackled_sands"]
+            quests: ["nikolai_camp"]
         }
     },
-    // Act II's first step: Darius is dead, the King's letter about Gwen Mentoras has been read over his body (actTwo.js, gwenLetter.js), and the hooded man has gone ahead to the
+    // Act II's first step: over the King's letter Mentoras has given his name and gone to look for his wife, and sent the player to an old friend (actTwo.js). The camp is somewhere in a wide
+    // ring at the edge of the snow (world/nikolaiCamp.js campArea); what is found there: story/encounters/story/nikolaiCamp.js. The main story stops here for now.
+    "nikolai_camp": {
+        id: "nikolai_camp",
+        name: "An Old Acquaintance",
+        autoComplete: true,
+        description: "The hooded man's name is Mentoras, and the woman who burns the King's convoys is his wife. He has gone to find her. If you mean to destroy the artifact, he said, look for Nikolai Ironson, once a general of Panzeria and once his friend. He used to camp by himself in the north, where the snow begins. Mentoras could only mark the ground roughly: search inside the ring on your map.",
+        objectives: [
+            { id: "obj_camp_found", type: "milestone", targetId: "nikolai_camp_found", amount: 1, description: "Search the edge of the snow for Nikolai's camp" },
+            { id: "obj_camp_cleared", type: "milestone", targetId: "nikolai_camp_cleared", amount: 1, description: "Kill the snow leopards at the camp" },
+            { id: "obj_camp_orders", type: "milestone", targetId: "nikolai_orders_read", amount: 1, description: "Examine the bodies" }
+        ],
+        rewards: { exp: 1150, currency: 500, items: [{ id: "healing_tonic", amount: 3 }, { id: "invigorating_tonic", amount: 2 }] }
+    },
+    // THE OLD ROAD (heroes.js oldRoad), from here to the_dig: only for a save that was on it before Mentoras parted ways with the player.
+    // Darius is dead, the King's letter about Gwen Mentoras has been read over his body (actTwo.js, gwenLetter.js), and the hooded man has gone ahead to the
     // desert ("We regroup there"). He is found in the crafting tent of the first desert fort entered (interiorFactory.js workshopResident): sands_meet hands it in, and goes
     // straight on into the search for Codey.
     "shackled_sands": {
@@ -942,7 +957,7 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'shackled_sands', 'mentoras_camp',
+    'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'nikolai_camp', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'waking_the_maulwurf', 'the_dig',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle', 'headhunters_trial'

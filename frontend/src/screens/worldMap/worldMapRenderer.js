@@ -268,7 +268,9 @@ export class WorldMapRenderer {
 
     /* A quest's place (world/questMarkers.js), on land seen or not: a golden diamond with its words; out of the window, on its edge the way it lies. */
     _quest(ctx, q) {
-        const m = 34, x = Math.max(VIEW.x + m, Math.min(VIEW.x + VIEW.w - m, q.x)), y = Math.max(VIEW.y + m, Math.min(VIEW.y + VIEW.h - m, q.y)), out = x !== q.x || y !== q.y;
+        const m = 34, x = Math.max(VIEW.x + m, Math.min(VIEW.x + VIEW.w - m, q.x)), onY = Math.max(VIEW.y + m, Math.min(VIEW.y + VIEW.h - m, q.y)), out = x !== q.x || onY !== q.y;
+        // (on the edge, up in a corner: under the map's name, or under the place read out there (_caption))
+        const y = out && (x < VIEW.x + 480 || x > VIEW.x + VIEW.w - 420) ? Math.max(onY, VIEW.y + 168) : onY;
         if (q.r) { ctx.save(); ctx.beginPath(); ctx.rect(VIEW.x, VIEW.y, VIEW.w, VIEW.h); ctx.clip(); drawQuestRing(ctx, q.x, q.y, q.r); ctx.restore(); }   // (somewhere in it)
         if (!q.r || out || q.r < 16) drawQuestDiamond(ctx, x, y, 12 + (out ? 0 : Math.sin(performance.now() * 0.004)), out ? Math.atan2(q.y - y, q.x - x) : null);
         const left = x < VIEW.x + 200, right = x > VIEW.x + VIEW.w - 200;

@@ -14,7 +14,7 @@ import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLo
 const S = encounterDefinitions.hooded_stranger;
 const K = encounterDefinitions.arc_knight;
 const MAIN = new Set(['shackled_stranger', 'stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather', 'shackled1', 'shackled_return', 'shackled3', 'shackled7',
-    'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'shackled_sands', 'codey_cape', 'codey1', 'codey3', 'mentoras_camp']);
+    'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'nikolai_camp', 'shackled_sands', 'codey_cape', 'codey1', 'codey3', 'mentoras_camp']);
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 const model = { context: {}, instanceId: 'main' };
 const run = (enc, stageId, i = 0) => quiet(() => EncounterLogic.resolveResults(enc.stages[stageId].decisions[i].outcomes[0].results, model, null));
@@ -73,11 +73,18 @@ test('walking the main questline, the journal always holds a step of it', () => 
     onMain('Darius');
     finish('shackled8');
     // the scene after the fight (A Dark Truth): act 2, Darius handed in and the next step given at once
-    run(encounterDefinitions.act_two, 'sands_m2');
+    run(encounterDefinitions.act_two, 'parted');
     assert.equal(ActSystem.getAct(), 2, 'Darius dead: act 2');
     assert.ok(gameState.quests.completed.includes('shackled8'), 'Darius: nothing to collect in the journal');
-    assert.ok(gameState.quests.active.shackled_sands, 'meet him in the sands');
+    assert.ok(gameState.quests.active.nikolai_camp && !gameState.quests.active.shackled_sands, 'north, to look for Nikolai');
     assert.ok(!gameState.quests.active.act2_red_moon);
+    onMain('Darius dead, on the way to Nikolai\'s camp');
+    run(encounterDefinitions.nikolai_camp, 'turn'); run(encounterDefinitions.nikolai_camp_won, 'still'); run(encounterDefinitions.nikolai_hunters, 'gone');
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'nikolai_camp', started: [] }], 'the order read: done by itself (the story stops here for now)');
+    // the old road: a save that had gone on to the desert before Mentoras parted ways with the player
+    milestones(['arc_knight_slain', 'stranger_to_altar', 'gwen_letter', 'darius_slain']);
+    gameState.quests = { active: {}, completed: gameState.quests.completed.filter((id) => id !== 'nikolai_camp'), trackedIds: [] };
+    QuestModel.startQuest(gameState, 'shackled_sands');
     assert.match(Q.shackled_sands.description, /desert/, 'the journal says where to find him');
     onMain('Darius dead, on the way to the sands');
     assert.equal(S.initialStage(), 'sands_meet');
@@ -101,16 +108,16 @@ test('nothing on the main questline waits to be collected in the journal: every 
     for (const id of ['shackled1', 'shackled8']) assert.ok(Q[id].autoComplete && Q[id].rewards.quests.length, `${id}: finishes by itself and gives the next step`);
 });
 
-test('Darius killed and the scene after it skipped (an old save): back on the map, the step finishes by itself and the sands are next', () => {
+test('Darius killed and the scene after it skipped (an old save): back on the map, the step finishes by itself and Nikolai\'s camp is next', () => {
     milestones([]);
     gameState.quests = { active: {}, completed: ['shackled_stranger', 'shackled1', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar'], trackedIds: [] };
     QuestModel.startQuest(gameState, 'shackled8');
     assert.deepEqual(quiet(() => settleQuests(gameState)), [], 'not before Darius is dead');
     finish('shackled8');
-    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'shackled8', started: ['shackled_sands'] }]);
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'shackled8', started: ['nikolai_camp'] }]);
     assert.equal(ActSystem.owesDarkTruth(gameState), true, 'the scene still plays on the map');
-    run(encounterDefinitions.act_two, 'sands_m2');
-    assert.deepEqual(active(), ['shackled_sands'], 'and does not give anything twice');
+    run(encounterDefinitions.act_two, 'parted');
+    assert.deepEqual(active(), ['nikolai_camp'], 'and does not give anything twice');
     assert.ok(ActSystem.hasMilestone('darius_slain'));
     // a quest that finishes by itself, but is not done: left alone
     gameState.quests = { active: {}, completed: [], trackedIds: [] };
