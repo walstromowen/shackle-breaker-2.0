@@ -132,7 +132,7 @@ const STAGES = {
     told: stage("\"Hood. Da. This is like him.\"",
         next("told_2"), { scene: { hold: 0.8 }, play: [[0, "nikoli", "mark", "..."]] }),
     told_2: stage("\"You do Nikolai great kindness, stranger. Take. Ice remember what rest of us forget.\"",
-        [{ text: "Take it.", outcomes: [{ weight: 100, results: [
+        [{ text: "Look into it.", outcomes: [{ weight: 100, results: [
             { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
             { type: "GRANT_MILESTONE", payload: { id: "nikoli_told" } },
             { type: "ADVANCE_STAGE", payload: { stageId: "beast" } }
@@ -181,7 +181,7 @@ const STAGES = {
     reunion_5: stage("\"Nikolai and Commander walk together now. Old friends, old arguments. Nikolai is right about all of them.\"", next("reunion_m2")),
     reunion_m2: stage("\"He is not.\"", next("reunion_6"), { displayText: "Mentoras", image: STRANGER_IMG, play: [[0, "mentoras", "look", "nikoli"]] }),
     reunion_6: stage("", either("nikoli_told", "reunion_7", "reunion_7u"), { image: CODEY_IMG, scene: { hold: 2.8, auto: true }, play: [[0, "codey", "show"], [0.1, "camera", "on", "codey"], [0.6, "codey", "hop"], [1, "codey", "mark", "..."], [1.8, "mentoras", "look", "away"]] }),
-    reunion_7: stage("\"Take. For finding him. Ice remember what rest of us forget.\"", [{ text: "Take it.", outcomes: end([
+    reunion_7: stage("\"Take. For finding him. Ice remember what rest of us forget.\"", [{ text: "Look into it.", outcomes: end([
         { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
         { type: "GRANT_MILESTONE", payload: { id: "camp_heard" } },
         { type: "COMPLETE_QUEST", payload: { questId: "mentoras_camp", force: true } },
@@ -223,7 +223,7 @@ const STAGES = {
     won_m1: stage("\"We leave at first light. Both of us.\"", next("won_5"), { displayText: "Mentoras", image: STRANGER_IMG }),
     won_5: stage("\"Old friends, old arguments. Nikolai is right about all of them.\"", next("won_m2")),
     won_m2: stage("\"He is not.\"", next("won_6"), { displayText: "Mentoras", image: STRANGER_IMG }),
-    won_6: stage("\"Take. For finding him.\"", [{ text: "Take it.", outcomes: end([
+    won_6: stage("\"Take. For finding him.\"", [{ text: "Look into it.", outcomes: end([
         { type: "GIVE_ITEM", payload: { itemId: "insight_of_ice", qty: 1 } },
         { type: "GRANT_MILESTONE", payload: { id: "camp_heard" } },
         { type: "COMPLETE_QUEST", payload: { questId: "mentoras_camp", force: true } },
