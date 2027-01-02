@@ -1,4 +1,4 @@
-// backend/test/jaeger.test.js: `npm test`. Jaeger, Nikoli's corrupted brother, posing as Nikoli in the hoard of the first catacombs. He looks like Nikoli
+// backend/test/jaeger.test.js: `npm test`. Jaeger, Nikolai's corrupted brother, posing as Nikolai in the hoard of the first catacombs. He looks like Nikolai
 // (his twin: the same picture, more serious and flecked with frost) and speaks like him, more seriously; the clues are in what he says and how, before he asks where Mentoras is.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,16 +30,17 @@ test('the twins: each his own battle sheet, the same back on both, the warlord\'
     try { out = execFileSync('python3', ['-c', py, file('nikoliBattle'), file('jaegerBattle')]).toString().trim(); } catch { return; }
     assert.equal(out, '0 1 1', 'different fronts, one back, both drawn');
     assert.equal(encounterDefinitions.nikoli.imageSheet, J.imageSheet);
-    assert.equal(J.title, 'Nikoli', 'he gives his brother\'s name');
+    assert.equal(J.title, 'Nikolai', 'he gives his brother\'s name');
     assert.equal(M.JAEGER_NPC.interaction.id, 'jaeger');
     assert.equal(J.personal, false, 'the world\'s story: the party near you votes on what he is told');
 });
 
 test('he waits in the hoard of the first catacombs entered, in no other, and not once he has been met', () => {
     resetWorldForNewGame();
-    assert.ok(!jaegerIn(quiet(() => InteriorFactory.create(76, 'CATACOMBS', '4_4'))), 'not in a new game');
+    gameState.milestones = ['darius_slain', 'mentoras_parted'];
+    assert.ok(!jaegerIn(quiet(() => InteriorFactory.create(76, 'CATACOMBS', '4_4'))), 'not after act 1');
     resetWorldForNewGame();
-    gameState.milestones = ['nikoli_met'];   // (a world on the old road: heroes.js oldRoad)
+    gameState.milestones = [];
     assert.ok(STORY_HOMES.includes('jaegerCatacomb'));
     const first = quiet(() => InteriorFactory.create(77, 'CATACOMBS', '5_5'));
     const at = jaegerIn(first);
@@ -53,13 +54,13 @@ test('he waits in the hoard of the first catacombs entered, in no other, and not
     resetWorldForNewGame();
 });
 
-test('the clues come before the question: the even teeth, the cold, no laughter, the slip into "I", and no memory of a player Nikoli fought beside', () => {
+test('the clues come before the question: the even teeth, the cold, no laughter, the slip into "I", and no memory of a player Nikolai fought beside', () => {
     const order = []; let id = 'waiting';
     while (id && id !== 'debt') { order.push(id); id = nexts(J.stages[id]).find(s => s !== 'remember') || null; }
     assert.ok(order.indexOf('ask') > order.indexOf('host'), 'he asks only after the clues');
-    assert.match(J.stages.smile.text, /even teeth/);   // (Nikoli's laugh whistles through the gaps in his teeth)
+    assert.match(J.stages.smile.text, /even teeth/);   // (Nikolai's laugh whistles through the gaps in his teeth)
     assert.ok(J.stages.cold.play.some(([, , verb, key]) => verb === 'sfx' && key === 'ambushColdBreath'), 'the cold that comes off him');
-    assert.match(J.stages.host.text, /but I\.\.\. Nikoli/);
+    assert.match(J.stages.host.text, /but I\.\.\. Nikolai/);
     assert.doesNotMatch(J.stages.host.text, /\[.*laugh|chuckl/, 'he does not laugh');
     gameState.milestones = ['nikoli_met'];
     const met = J.stages.smile.decisions.filter(d => EncounterLogic.checkConditions(d, {})).flatMap(d => d.outcomes[0].results).map(r => r.payload.stageId);
@@ -72,40 +73,35 @@ test('the clues come before the question: the even teeth, the cold, no laughter,
     for (const s of Object.values(J.stages)) for (const d of s.decisions) assert.doesNotMatch(d.text, /Jaeger|brother|teeth|smile/i);
 });
 
-test('two answers: tell him of the hooded man (only once the Stranger is met), or say you do not know the name; never "you are not Nikoli"', () => {
+test('two answers: tell him of the hooded man (only once the Stranger is met), or say you do not know the name; never "you are not Nikolai"', () => {
     const tell = J.stages.debt.decisions[0];
     assert.deepEqual(tell.conditions, [{ type: 'has_milestone', id: 'stranger_met' }], 'someone in this world has met the Stranger');
     assert.deepEqual(J.stages.debt.decisions.map(d => d.text.replace(/^\[[^\]]*\] /, '')), ['"There\'s a hooded man in a village workshop. He might be the one."', '"I don\'t know anyone by that name."']);
     assert.ok(!J.stages.unmasked, 'he is never unmasked to his face');
-    const ends = { told_3: 'jaeger_told', dunno_2: null };
+    const ends = { told_3: 'jaeger_told', goes: null };
     for (const [stageId, flag] of Object.entries(ends)) {
         const r = results(stageId);
         assert.ok(r.some(x => x.type === 'GRANT_MILESTONE' && x.payload.id === 'jaeger_met'), stageId);
-        assert.ok(!r.some(x => ['DESTROY_OBJECT', 'UNPLACE_OBJECT', 'REPLACE_OBJECT'].includes(x.type)), `${stageId}: he does not vanish in front of the player`);
+        assert.ok(r.some(x => x.type === 'REMOVE_STORY_NPC' && x.payload.objectId === 'JAEGER_NPC') && J.stages[stageId].play.some(([, who, verb, to]) => who === 'man' && verb === 'walk' && to === 'off'), `${stageId}: he walks out, and is gone`);
         if (flag) assert.ok(r.some(x => x.type === 'GRANT_MILESTONE' && x.payload.id === flag), `${stageId}: ${flag}`);
     }
-    assert.ok(!results('dunno_2').some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'jaeger_told'), 'not telling him tells him nothing');
-    assert.match(J.stages.dunno_2.text, /Jae\.\.\. Nikoli will find you/, 'told nothing, he nearly gives his own name');
+    assert.ok(!results('goes').some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'jaeger_told'), 'not telling him tells him nothing');
+    assert.match(J.stages.dunno_2.text, /Jae\.\.\. Nikolai will find you/, 'told nothing, he nearly gives his own name');
     assert.doesNotMatch(JSON.stringify(J.stages), /Jaeger/, 'never named, by him or the narrator');
 });
 
-test('he never vanishes: talked to again before the player leaves, he has nothing more to say; on the next visit he has moved on', () => {
-    gameState.milestones = [];
-    assert.equal(J.initialStage(), 'waiting');
-    gameState.milestones = ['jaeger_met'];
-    assert.equal(J.initialStage(), 'again');
-    gameState.milestones = ['jaeger_met', 'jaeger_told'];
-    assert.equal(J.initialStage(), 'again_told');
-    gameState.milestones = [];
-    assert.doesNotMatch(J.stages.told_3.text, /gone|vanish/i);
+test('told, he gives an Insight of Darkness; told nothing, he gives nothing', () => {
+    assert.deepEqual(nexts(J.stages.told_2), ['gift']);
+    assert.ok(results('gift').some(r => r.type === 'GIVE_ITEM' && r.payload.itemId === 'insight_of_darkness' && r.payload.qty === 1));
+    for (const id of ['dunno', 'dunno_2', 'goes']) assert.ok(!results(id).some(r => r.type === 'GIVE_ITEM'), id);
 });
 
-test('voiced: his lines in Nikoli\'s voice, played cold', async () => {
+test('voiced: his lines in Nikolai\'s voice, played cold', async () => {
     assert.deepEqual(VOICED.jaeger, [[/./, 'JAEGER']].map(([r, s]) => [r, s]));
     const fs = await import('node:fs');
     const voices = JSON.parse(fs.readFileSync(new URL('../../tools/voice/voices.json', import.meta.url), 'utf8')).voices;
     assert.equal(voices.JAEGER.id, voices.NIKOLI.id, 'the same voice');
     const lines = linesOf('jaeger', J).filter(l => l.speaker === 'JAEGER');
     assert.ok(lines.length >= 8);
-    for (const l of lines) assert.ok(voices.JAEGER.directions[l.text], `a cue for "${l.text.slice(0, 40)}"`);
+    for (const l of lines) if (l.stageId !== 'gift') assert.ok(voices.JAEGER.directions[l.text], `a cue for "${l.text.slice(0, 40)}"`);
 });

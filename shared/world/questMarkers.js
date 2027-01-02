@@ -163,11 +163,11 @@ const PLACES = {
 export const MAIN_LINE = Object.keys(PLACES);
 
 /* The side quests that send the player somewhere: `at`, where what they ask for is; `back`, whom they are handed in to. */
-const osric = () => cell(gameState.world.amputatorGraveyard), kagerou = () => cell(gameState.world.kagerouBones), nikoli = () => cell(gameState.world.nikoliCampfire);
+const osric = () => cell(gameState.world.amputatorGraveyard), kagerou = () => cell(gameState.world.kagerouBones), nikolai = () => (gameState.world.nikoliCampfire && !(has('darius_slain') && has('mentoras_parted')) ? cell(gameState.world.nikoliCampfire) : campArea());
 const SIDE = {
     shopkeepers_brother: { at: carriage, back: shopkeeper },   // (the carriage he drove; then back to his brother)
     amputators_trial: { at: () => cell(gameState.world.amputatorQuarry), back: osric },
-    panzerian_war_beast: { back: nikoli },   // (its tracks are come upon anywhere in the high snow)
+    panzerian_war_beast: { back: nikolai },   // (its tracks are come upon anywhere in the high snow; with Nikolai taken, what he owed is at his camp: nikolaiCamp.js `owed`)
     headhunters_trial: { at: (wm) => huntArea(wm.terrain), back: (wm) => { const p = trailPlan(wm.terrain); return p && p.npc; } },   // (a wide ring round its tracks, never where they end: world/headhunter.js)
     kagerou_stalkers: { back: kagerou },
     kagerou_castle: { at: (wm) => placeOf(wm, 'RUIN', 'DESERT', kagerou() || me()), back: kagerou },   // (where it rises, in a sandstorm)

@@ -252,7 +252,7 @@ test('the Arc Knights\' armor: a tier 3 set in the armor sheet\'s column 6, just
     for (const t of Object.values(LootTableDefinitions)) if (t !== LootTableDefinitions[E.ARC_KNIGHT.lootTableId]) for (const id of set) assert.ok(!JSON.stringify(t).includes(`"${id}"`), `${id} only from Arc Knights`);
 });
 
-test('the Hooded Stranger comes out of his workshop and fights beside you (an ally, as Nikoli is in the snow): a swordsman, no spells, his own battle sheet', () => {
+test('the Hooded Stranger comes out of his workshop and fights beside you (an ally, as Nikolai is in the snow): a swordsman, no spells, his own battle sheet', () => {
     const ak4 = encounterDefinitions.arc_knight.stages.ak_4;
     assert.doesNotMatch(ak4.text, /workshop door bangs open/, 'the scene does not announce him: he is simply beside you in the fight');
     const fight = results(ak4.decisions[0]).find(r => r.type === 'START_BATTLE');

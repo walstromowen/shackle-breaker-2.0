@@ -32,7 +32,7 @@
    Surgeon, Chief Surgeon ("Doctor" for a surgeon). Osric is a Senior Surgeon, Garrick a Surgeon; whoever takes the oath starts an Orderly,
    and climbs with the reputation they earn in battle (story/covenants.js REPUTATION_RANKS).
 
-   The world's: like Nikoli, his story belongs to the world being played (story/worldStory.js): in a party everyone meets the same Osric, and the players
+   The world's: like Nikolai, his story belongs to the world being played (story/worldStory.js): in a party everyone meets the same Osric, and the players
    near the one who talks to him are pulled in. The oath is each player's own. */
 import { gameState } from '../../../core/gameState.js';
 import { QuestModel } from '../../questModel.js';

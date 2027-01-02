@@ -1,7 +1,7 @@
 // backend/test/act4.test.js: `npm test`. Act III's second half, the way below: around the fire at Mentoras's camp the three heroes plan to take the stone back to
 // the rift it came out of, under the capital (the council: hooded_stranger's council_* stages, heroesNorth.js COUNCIL_STAGES); the way down is
 // under the Panzerian outpost by the camp, so it is stormed (outpost_storm, outpost_yard, outpost_taken: the player's fights alone, the three busy
-// with the rest of the garrison), and in its yard is a hatch into the Panzerian halls (halls_hatch), shut until Nikoli has worked out its lock.
+// with the rest of the garrison), and in its yard is a hatch into the Panzerian halls (halls_hatch), shut until Nikolai has worked out its lock.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -49,7 +49,7 @@ const walk = (enc, from) => {
 const done = (id) => gameState.quests.completed.includes(id);
 const on = (id) => !!gameState.quests.active[id];
 
-test('Jaeger\'s quest is called by his name; Nikoli tracks him to the camp and is there once Mentoras is freed', () => {
+test('Jaeger\'s quest is called by his name; Nikolai tracks him to the camp and is there once Mentoras is freed', () => {
     assert.equal(Q.the_pursuer.name, 'Jaeger');
     assert.ok(Q.the_pursuer.rewards.quests.includes('heroes_council'), 'Mentoras freed: on to the fire');
     for (const enc of ['pursuer', 'pursuer_won']) assert.doesNotMatch(JSON.stringify(E[enc].title || '') + JSON.stringify(Object.values(E[enc].stages).map(s => s.displayText)), /Pursuer/);
@@ -57,12 +57,12 @@ test('Jaeger\'s quest is called by his name; Nikoli tracks him to the camp and i
     assert.equal(campSettled(), true);
 });
 
-test('the council: the stone must go back to the rift under the capital; the expedition comes out a little, Jacob is named by Nikoli and Mentoras goes quiet', () => {
+test('the council: the stone must go back to the rift under the capital; the expedition comes out a little, Jacob is named by Nikolai and Mentoras goes quiet', () => {
     QuestSystem.init();
     story(['friends_met', 'nikoli_met'], { active: ['heroes_council'] });
     assert.equal(ActSystem.getAct(), 3);
     const first = S.initialStage();
-    assert.equal(first, 'council_sit_m1', 'friends: Nikoli is already at the camp');
+    assert.equal(first, 'council_sit_m1', 'friends: Nikolai is already at the camp');
     const seen = walk(S, first);
     assert.ok(seen.includes('council_lore_n1') && seen.includes('council_quiet_m1') && seen.includes('council_plan_m3') && seen.includes('council_halls_n2'));
     assert.equal(seen[seen.length - 1], 'council_end_m1');
@@ -71,7 +71,7 @@ test('the council: the stone must go back to the rift under the capital; the exp
     assert.match(text('council_lore_m1') + text('council_lore_m2'), /capital/i);
     assert.match(text('council_lore_m2'), /rift/i);
     assert.match(text('council_lore_n1'), /Jacob/);
-    assert.equal(speakerOf('hooded_stranger', 'council_lore_n1'), 'NIKOLI', 'Nikoli says it, not Mentoras');
+    assert.equal(speakerOf('hooded_stranger', 'council_lore_n1'), 'NIKOLI', 'Nikolai says it, not Mentoras');
     // Mentoras never names the boy, and says little when he comes up
     for (const id of seen) if (speakerOf('hooded_stranger', id) === 'STRANGER') assert.doesNotMatch(text(id), /\b(Jacob|my son|son)\b/, `${id}: not from him`);
     assert.match(text('council_quiet_m1'), /quietly/);
@@ -85,7 +85,7 @@ test('the council: the stone must go back to the rift under the capital; the exp
     for (const id of seen) assert.ok(S.stages[id].text.length <= 230, `${id}: short`);
 });
 
-test('the pursuer: Nikoli arrives at the camp first (met or not), then the same council', () => {
+test('the pursuer: Nikolai arrives at the camp first (met or not), then the same council', () => {
     story(['jaeger_told', 'jaeger_met', 'pursuer_done'], { completed: [...DESERT_DONE, 'the_pursuer'], active: ['heroes_council'] });
     assert.equal(S.initialStage(), 'council_arrived_u', 'never met: he introduces himself');
     const seen = walk(S, S.initialStage());

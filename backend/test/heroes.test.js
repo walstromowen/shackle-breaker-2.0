@@ -1,5 +1,5 @@
-// backend/test/heroes.test.js: `npm test`. Act 3: the stories of Mentoras, Nikoli and Jaeger come together (story/heroes.js). What the player told the
-// two brothers decides it: friends (Nikoli, or neither), pursuer (Jaeger), brothers (both). Mentoras never dies and never blames the player;
+// backend/test/heroes.test.js: `npm test`. Act 3: the stories of Mentoras, Nikolai and Jaeger come together (story/heroes.js). What the player told the
+// two brothers decides it: friends (Nikolai, or neither), pursuer (Jaeger), brothers (both). Mentoras never dies and never blames the player;
 // nobody vanishes in front of the player; each player's story is their own.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,7 +34,7 @@ test('act 3 begins when the Dry Kraken dies, and keeps act 2\'s world', () => {
 });
 
 test('the three outcomes follow who was told (neither told is "friends" too); Jaeger never met counts as not told', () => {
-    story([]); assert.equal(heroesOutcome(), 'friends', 'Nikoli finds Mentoras on his own');
+    story([]); assert.equal(heroesOutcome(), 'friends', 'Nikolai finds Mentoras on his own');
     story(['nikoli_told']); assert.equal(heroesOutcome(), 'friends');
     story(['jaeger_told']); assert.equal(heroesOutcome(), 'pursuer');
     story(['nikoli_told', 'jaeger_told']); assert.equal(heroesOutcome(), 'brothers');
@@ -43,7 +43,7 @@ test('the three outcomes follow who was told (neither told is "friends" too); Ja
 });
 
 test('who is in the snowy house, outcome by outcome; Mentoras is always there unless Jaeger holds him, and is never killed', () => {
-    story([]); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], 'neither told: Nikoli there all the same');
+    story([]); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], 'neither told: Nikolai there all the same');
     story(['nikoli_told']); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
     story(['nikoli_told', 'friends_met']); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
     story(['nikoli_told', 'jaeger_told']); assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
@@ -51,7 +51,7 @@ test('who is in the snowy house, outcome by outcome; Mentoras is always there un
     story(['jaeger_told', 'jaeger_met', 'mentoras_taken']);   // the wrecked house found (by anyone in this world)
     assert.deepEqual(catacombResidents(), ['JAEGER_CAPTOR', 'MENTORAS_CHAINED'], 'Jaeger holds him in the catacombs');
     story(['jaeger_told', 'jaeger_met', 'pursuer_done'], { completed: [...DESERT_DONE, 'the_pursuer'] });
-    assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], 'freed, he is back, and Nikoli with him (he tracked Jaeger to the camp)');
+    assert.deepEqual(snowHouseResidents(), ['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], 'freed, he is back, and Nikolai with him (he tracked Jaeger to the camp)');
     assert.deepEqual(catacombResidents(), []);
 });
 
@@ -60,7 +60,7 @@ test('the workshops: the camp\'s tent takes them in, the desert workshop keeps o
     const w = gameState.world;
     w.strangerHome = '1_1'; w.strangerDesertHome = '2_2'; w.mentorasCamp = '3,3';
     story(['nikoli_told']);
-    assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), null, 'Nikoli has gone north from the old workshop');
+    assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), null, 'Nikolai has gone north from the old workshop');
     assert.equal(InteriorFactory.workshopResident('2_2', 'DESERT'), 'STRANGER_MARK');
     assert.deepEqual(InteriorFactory.workshopResident('3_3', 'SNOWY_MOUNTAINS', 'TENT_WORKSHOP_SNOW'), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']);
     assert.equal(InteriorFactory.workshopResident('4_4', 'SNOWY_MOUNTAINS'), null, 'no snowy house of their own any more: only the camp');
@@ -90,16 +90,16 @@ test('the workshops: the camp\'s tent takes them in, the desert workshop keeps o
     resetWorldForNewGame();
 });
 
-test('act 4: Nikoli leaves his campfire for Mentoras\'s camp, told or not; only in "pursuer" does he stay by his fire', () => {
+test('act 4: Nikolai leaves his campfire for Mentoras\'s camp, told or not; only in "pursuer" does he stay by his fire', () => {
     gameState.world.nikoliCampfire = '40,60'; gameState.world.isInterior = false;
     const at = () => WorldManager.prototype._storyObjects.call({}).get('40,59');
     story(['nikoli_met']); assert.equal(at(), undefined, 'neither told: gone to the camp');
-    story(['nikoli_met', 'jaeger_told']); assert.equal(at(), 'NIKOLI_NPC', 'pursuer: Nikoli, never told, still waits by his fire');
+    story(['nikoli_met', 'jaeger_told']); assert.equal(at(), 'NIKOLI_NPC', 'pursuer: Nikolai, never told, still waits by his fire');
     story(['nikoli_met'], { completed: DESERT_DONE.slice(0, -1) }); assert.equal(at(), 'NIKOLI_NPC', 'before act 4 moves them north, by his fire');
     gameState.world.nikoliCampfire = null; gameState.milestones = [];
 });
 
-test('no Brother\'s Sword, and nothing says Nikoli died', () => {
+test('no Brother\'s Sword, and nothing says Nikolai died', () => {
     assert.equal(I.brothers_sword, undefined);
     assert.equal(A.last_watch, undefined);
     assert.equal(E.brothers_sword, undefined);
@@ -108,7 +108,7 @@ test('no Brother\'s Sword, and nothing says Nikoli died', () => {
     assert.ok(!JSON.stringify(E.hooded_stranger.stages).includes('brothers_sword'));
 });
 
-test('neither told: Nikoli meets them at the camp all the same, but has no Insight of Ice for the player; told, he thanks them with one', () => {
+test('neither told: Nikolai meets them at the camp all the same, but has no Insight of Ice for the player; told, he thanks them with one', () => {
     const path = (milestones) => {
         story(milestones);
         const ok = (d) => (d.conditions || []).every(c => c.type === 'has_milestone' ? gameState.milestones.includes(c.id) : c.type === 'lacks_milestone' ? !gameState.milestones.includes(c.id) : true);
@@ -151,9 +151,9 @@ test('pursuer: Codey, wounded, starts the quest; Jaeger, beaten in the catacombs
     assert.ok(ENT.JAEGER_BOSS.tags.includes('BOSS'));
 });
 
-test('brothers: Jaeger walks in, the player and Nikoli fight him, he flees; then the old friends travel together', () => {
+test('brothers: Jaeger walks in, the player and Nikolai fight him, he flees; then the old friends travel together', () => {
     const fight = results('nikoli', 'brothers_j2').find(r => r.type === 'START_BATTLE');
-    assert.deepEqual(fight.payload.allies, [{ id: 'NIKOLI' }], 'Nikoli fights beside the player');
+    assert.deepEqual(fight.payload.allies, [{ id: 'NIKOLI' }], 'Nikolai fights beside the player');
     assert.equal(fight.payload.afterVictory.encounterId, 'brothers_won');
     assert.ok(results('brothers_won', 'won_6').some(r => r.type === 'GRANT_MILESTONE' && r.payload.id === 'brothers_done'));
     assert.match(E.brothers_won.stages.won_m1.text, /We leave at first light\. Both of us\./);
@@ -185,21 +185,21 @@ test('the assets: Codey on the male nightblade\'s sheets; every voiced line has 
     for (const id of Object.keys(VOICED)) for (const l of linesOf(id, E[id])) assert.ok(voices[l.speaker], `${id}.${l.stageId}: ${l.speaker}`);
 });
 
-test('act 2: his old workshop holds Nikoli if he was told, else nothing (he left no word); Nikoli gone once he has gone north', () => {
+test('act 2: his old workshop holds Nikolai if he was told, else nothing (he left no word); Nikolai gone once he has gone north', () => {
     resetWorldForNewGame();
     gameState.world.strangerHome = '1_1';
     story([]);
     gameState.milestones = ['darius_slain'];   // act 2, Codey not yet found
-    assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), null, 'no Nikoli: an empty workshop, no note');
+    assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), null, 'no Nikolai: an empty workshop, no note');
     assert.ok(!E.stranger_note, 'the note is gone');
     gameState.milestones = ['darius_slain', 'nikoli_told'];
-    assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), 'NIKOLI_NPC', 'Nikoli tells it instead');
+    assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), 'NIKOLI_NPC', 'Nikolai tells it instead');
     gameState.milestones = ['darius_slain', 'kraken_slain', 'codey_back'];
     assert.equal(InteriorFactory.workshopResident('1_1', 'PLAINS'), null, 'gone north: nothing left there');
     assert.match(E.nikoli.stages.workshop_2.text, /desert/i);
 });
 
-test('in the camp tent, everyone can be walked up to and spoken to: no barrel or crate ever boxes Mentoras, Codey or Nikoli in', async () => {
+test('in the camp tent, everyone can be walked up to and spoken to: no barrel or crate ever boxes Mentoras, Codey or Nikolai in', async () => {
     const { CraftingHouseGenerator } = await import('../../shared/world/generators/craftingHouseGenerator.js');
     const { INTERIOR_DEFINITIONS } = await import('../../shared/world/interiorDefinitions.js');
     for (const ids of [['NIKOLI_NPC', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC']]) {

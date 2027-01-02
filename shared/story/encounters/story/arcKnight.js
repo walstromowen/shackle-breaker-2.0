@@ -6,12 +6,12 @@
    say what he was; nothing here may give him away). This one is just one of them, burning still. Once the player has shown the Stranger the orders to kill him (quest shackled3, "Sparks of the Mad"), he
    stands in the gate of the Stranger's yard, the only way out (world flag arc_knight_roused; WorldManager arcKnightObjects), and coming near him
    is the meeting: the narrator sees him, he speaks (the fight's music starts), his blade at your throat, the Hooded Stranger comes out of his
-   workshop, and the fight, the Stranger beside you (HOODED_STRANGER_ALLY, an ally as Nikoli is in the snow). He is bound to the King's will and has one errand, the player's death; he says no more than
+   workshop, and the fight, the Stranger beside you (HOODED_STRANGER_ALLY, an ally as Nikolai is in the snow). He is bound to the King's will and has one errand, the player's death; he says no more than
    that. Put down, the voice leaves him, and he is gone for good (arc_knight_slain).
    From act 2 others like him are abroad, rare, on patrol in the plains (ARC_KNIGHT_PATROL): they say nothing; coming near one is the fight
    (arcKnightPatrol).
 
-   The world's: like Nikoli and Osric, his story belongs to the world being played (story/worldStory.js): in a party everyone meets the same knight.
+   The world's: like Nikolai and Osric, his story belongs to the world being played (story/worldStory.js): in a party everyone meets the same knight.
    How he talks: as little as he can. A knight of the King's guard on an errand, hollow, the fire crackling in his throat; the narrator gives only what
    he does (the helm turning, the blade lifted), never what he thinks. Only in dying does he say more (fallen).
    His pictures (encounterPoses.js arc_knight) follow the text: met, he keeps a knight's vigil, the burning sword drawn but planted point-down,
@@ -50,7 +50,7 @@ const STAGES = {
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
                 enemies: [{ id: "ARC_KNIGHT", levelOffset: 2 }],
-                allies: [{ id: "HOODED_STRANGER_ALLY" }],   // the Hooded Stranger comes out of his workshop and fights beside you (as Nikoli does in the snow)
+                allies: [{ id: "HOODED_STRANGER_ALLY" }],   // the Hooded Stranger comes out of his workshop and fights beside you (as Nikolai does in the snow)
                 bgm: "apexPredatorBgm",   // a mini boss: a hunt's music, not the plains'
                 afterVictory: { encounterId: "arc_knight_fallen" }
             } }] }]

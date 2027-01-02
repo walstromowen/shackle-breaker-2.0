@@ -23,7 +23,7 @@ const HALLS_STORY = Object.fromEntries(['jaeger_bridge', 'jaeger_bridge_won', 'o
    each stage: a list of [stage id pattern, speaker]. Unquoted words are always the NARRATOR. */
 export const VOICED = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],   // the prisoners of the convoy (and the narrator, where the player looks at something)
-    hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
+    hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikolai speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     catacombs_altar: [],   // the narrator only
     act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING'], [/_m\d$/, 'STRANGER']],
@@ -33,15 +33,15 @@ export const VOICED = {
     codey: [], stranger_mark: [],   // the narrator only
     pursuer: [[/^captive_3$|^freed/, 'STRANGER'], [/./, 'JAEGER']],
     pursuer_won: [[/./, 'STRANGER']],
-    // act III (story/encounters/story/heroesNorth.js): _m1 stages are Mentoras, _n1 Nikoli; Codey signs, and the narrator tells it
+    // act III (story/encounters/story/heroesNorth.js): _m1 stages are Mentoras, _n1 Nikolai; Codey signs, and the narrator tells it
     outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_breach: [[/_m\d$/, 'STRANGER']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     outpost_taken: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], halls_hatch: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
-    // in the halls (story/encounters/story/maulwurf.js): _m1 Mentoras, _n1 Nikoli, _j1 Jaeger
+    // in the halls (story/encounters/story/maulwurf.js): _m1 Mentoras, _n1 Nikolai, _j1 Jaeger
     ...HALLS_STORY,
     mirage_vortex: [],       // the narrator only
     dry_kraken_ambush: [],   // the narrator only: Codey speaks with his hands
     codey_freed: [],
-    jaeger: [[/./, 'JAEGER']],   // Nikoli's brother, posing as him: Nikoli's voice, played cold
+    jaeger: [[/./, 'JAEGER']],   // Nikolai's brother, posing as him: Nikolai's voice, played cold
     arc_knight: [[/_m\d$/, 'STRANGER'], [/./, 'ARC_KNIGHT']],   // an Arc Knight, act 1's mini boss (story/encounters/story/arcKnight.js; its fallen_m stages are the hooded man's)
     arc_knight_fallen: [[/_m\d$/, 'STRANGER'], [/./, 'ARC_KNIGHT']],   // fallen_m1 .. m4: the hooded man, after the fight
     arc_knight_patrol: [],                          // the narrator only: they say nothing
@@ -80,7 +80,7 @@ export const VOICED = {
 /* Who speaks the quoted words of a stage (also used by tools/dialogueScript.mjs for the script's NAME: tags) */
 export const SPEAKERS = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],
-    hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
+    hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikolai speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     nikolai_hunters: [[/^order$|^again$/, 'JAEGER'], [/_m1$/, 'STRANGER']],   // the order his men came with, and Mentoras (not recorded yet)
     paludis_letter: [[/^letter_/, 'DARIUS']],   // his letters to the town
@@ -131,6 +131,7 @@ export function speakerOf(encounterId, stageId) {
 /** The words as they are compared: straight quotes, single spaces, trimmed (a change of spacing or quote style is not a new line). */
 export function normalize(text) {
     return String(text || '')
+        .replace(/\bNikolai\b/g, 'Nikoli')   // (how he was spelled when he was recorded, and how he is said: the clips, and voices.json, are filed under it)
         .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/—/g, ' - ')
         .replace(/\s+/g, ' ').trim();
 }

@@ -726,7 +726,7 @@ export class BattleController extends BaseController {
         for (const d of mp.early || []) if (d.k === 'bt_sync') this._onRemoteSync(d); else if (d.k === 'bt_add') this._onRemoteAdd(d); else this._onRemoteDecision(d);
     }
 
-    // (an ally who only joined for this fight, Nikoli, is nobody's: enemyAI.queueAllyActions picks for them)
+    // (an ally who only joined for this fight, Nikolai, is nobody's: enemyAI.queueAllyActions picks for them)
     _isMine(c) { if (c && c.isAlly) return false; return !this.state.mp || !c || c.netOwner === this.state.mp.me; }
 
     /** The combatants whose picks come from other players this round: their characters on the field who can still act. */

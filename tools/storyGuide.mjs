@@ -13,7 +13,7 @@ const { objectiveText } = await story('story/questWords.js');
 
 import { LINE } from './storyLine.mjs';
 
-const MILESTONES = { nikoli_met: ['you have met Nikoli', 'you never met Nikoli'], nikoli_told: ['you told Nikoli about the hooded man', 'you did not tell Nikoli'], brothers_done: ['you have fought Jaeger before', 'you never fought Jaeger'], pursuer_done: ['you have fought Jaeger before', 'you never fought Jaeger'],
+const MILESTONES = { nikoli_met: ['you have met Nikolai', 'you never met Nikolai'], nikoli_told: ['you told Nikolai about the hooded man', 'you did not tell Nikolai'], brothers_done: ['you have fought Jaeger before', 'you never fought Jaeger'], pursuer_done: ['you have fought Jaeger before', 'you never fought Jaeger'],
     jaeger_spared: ['Jaeger lives', 'Jaeger is dead'], stone_to_stranger: ['the hooded man has the stone', ''], stranger_met: ['', ''], darius_slain: ['', ''] };
 /* a condition in plain words, '' when it says nothing the reader needs, null when the choice belongs to another part of the game */
 const when = (c) => {

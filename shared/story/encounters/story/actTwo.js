@@ -154,9 +154,23 @@ export const actTwo = {
             [{ text: "\"I'm going to destroy that artifact.\"", outcomes: toStage("mean_it_m1") }]),
         mean_it_m1: mentoras("\"I said that once, in better company than this.\" [pause] \"You mean it, though. I can see that you do. Then we are going to the same place, you and I.\"", next("shut_m1"), [[0.2, "stranger", "mark", "..."]]),
         shut_m1: mentoras("\"The King shut the capital behind him, and nobody has walked in since. I know of one man who could get us inside, if he is still alive.\"", next("nikolai_m1")),
-        nikolai_m1: mentoras("\"His name is Nikolai Ironson. He was a general of Panzeria. He talks about himself as if he were standing somewhere else, and he laughs at everything.\"", [{ text: "\"A friend of yours?\"", outcomes: toStage("friend_m1") }]),
+        nikolai_m1: mentoras("\"His name is Nikolai Ironson. He was a general of Panzeria. He talks about himself as if he were standing somewhere else, and he laughs at everything.\"", [
+            { text: "\"A friend of yours?\"", conditions: [{ type: "lacks_milestone", id: "nikoli_met" }], outcomes: toStage("friend_m1") },
+            { text: "\"I know his fire. He is looking for you.\"", conditions: [{ type: "has_milestone", id: "nikoli_met" }], outcomes: toStage("known_m1") },
+            { text: "\"A man by that name asked me about you, in the catacombs.\"", conditions: [{ type: "has_milestone", id: "jaeger_met" }], outcomes: toStage("catacombs_m1") }]),
+        // (the player has met him by his fire: nikoli.js)
+        known_m1: mentoras("\"He would be.\" [pause] \"What did he call me?\"", [{ text: "\"An old friend.\"", outcomes: toStage("friend_m1") }], [[0.2, "stranger", "mark", "..."]]),
+        // (or has met Jaeger, who gave his brother's name: jaeger.js. Nobody has told them so until now)
+        catacombs_m1: mentoras("\"In the catacombs.\" [pause] \"Did he laugh?\"", [{ text: "\"Not once.\"", outcomes: toStage("not_him_m1") }], [[0.1, "stranger", "mark", "!"]]),
+        not_him_m1: mentoras("\"Then that was not Nikolai. He has a brother, Jaeger. You could not tell them apart until one of them smiled.\"", [
+            { text: "\"I told him where to find you.\"", conditions: [{ type: "has_milestone", id: "jaeger_told" }], outcomes: toStage("told_him_m1") },
+            { text: "\"I told him nothing.\"", conditions: [{ type: "lacks_milestone", id: "jaeger_told" }], outcomes: toStage("told_none_m1") }]),
+        told_him_m1: mentoras("\"So that is who went through my workshop.\" [pause] \"He has fooled better than you. If he is this close, Nikolai has less time than I thought.\"", [{ text: "\"And Nikolai is a friend?\"", outcomes: toStage("friend_m1") }], [[0.2, "stranger", "look", "away"], ["+0.6", "stranger", "look", "hero"]]),
+        told_none_m1: mentoras("\"Good. He would have thanked you for it, and then he would have come for me.\" [pause] \"If he is this close, Nikolai has less time than I thought.\"", [{ text: "\"And Nikolai is a friend?\"", outcomes: toStage("friend_m1") }]),
         friend_m1: mentoras("\"An old friend.\" [pause] \"An acquaintance, by the end.\"", next("differ_m1"), [["+0.8", "stranger", "look", "away"]]),
-        differ_m1: mentoras("\"When the artifact was found, he wanted to take it apart and see how it worked. I wanted it back in the ground. We argued about it for a year. Then Altus went to war with Panzeria, and nobody asked either of us again.\"", next("north_m1")),
+        differ_m1: mentoras("\"When the artifact was found, he wanted to take it apart and see how it worked. I wanted it back in the ground. We argued about it for a year. Then Altus went to war with Panzeria, and nobody asked either of us again.\"", [
+            { text: "Continue.", conditions: [{ type: "lacks_milestone", id: "nikoli_met" }], outcomes: toStage("north_m1") },
+            { text: "Continue.", conditions: [{ type: "has_milestone", id: "nikoli_met" }], outcomes: toStage("meet_m1") }]),
         north_m1: mentoras("\"He used to camp by himself in the north, where the snow begins. I will mark it on your map, but only roughly. He never did like to be found.\"", next("meet_m1"), [[0, "stranger", "look", "hero"]]),
         meet_m1: mentoras("\"I will go ahead, and see who still watches the road. Meet me in Panzeria. Whoever finds his camp first waits for the other.\"", next("yourself_m1")),
         yourself_m1: mentoras("\"And stay yourself.\" [pause] \"It is harder than it sounds.\"", [{ text: "\"I'll meet you there.\"", outcomes: toStage("parted") }]),

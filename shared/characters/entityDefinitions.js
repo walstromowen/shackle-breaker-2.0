@@ -323,15 +323,15 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "SOLDIER"]
     },
 
-    /* Nikoli: a general of the Panzerians, the good brother (his brother Jaeger is the corrupted one: docs/story.md). Never fought: he camps beside the first
+    /* Nikolai: a general of the Panzerians, the good brother (his brother Jaeger is the corrupted one: docs/story.md). Never fought: he camps beside the first
        campfire of the snowy mountains the player comes upon (world.nikoliCampfire, WorldManager), fights beside the party against the frozen
        trappers when they first meet (an ally: battleState context.allies), and hunts for Commander Mentoras (story/encounters/story/nikoli.js).
        Art: his own battle sheet (tools/art/brothersBattleSheets.py; his twin Jaeger, JAEGER below, has the same picture and the same back: they look alike
        on purpose); on the map, the Panzerian warlord's sprite. */
     "NIKOLI": {
         ...HUMANOID_TEMPLATE,
-        name: "Nikoli",
-        properName: true,   // "Return to Nikoli", not "the Nikoli" (a quest handed in to him)
+        name: "Nikolai",
+        properName: true,   // "Return to Nikolai", not "the Nikolai" (a quest handed in to him)
         level: 1,
         spriteOverworld: "warlordHeroSprite",
         spritePortrait: "nikoliBattle",
@@ -1574,10 +1574,10 @@ export const ENTITY_DEFINITIONS = {
         tags: ["HUMANOID", "CONSTRUCT", "MAGICAL", "BOSS", "ELITE"]
     },
 
-    /* Jaeger Ironson: Nikoli's brother, a Panzerian general corrupted by the artifact (docs/story.md), hunting Commander Mentoras to kill
-       him. He passes himself off as Nikoli (story/encounters/story/jaeger.js). Not fought yet: only met, in the hoard of the first catacombs.
-       Art: his battle sheet is Nikoli's picture, his twin's, more serious and flecked with frost, with the same back (tools/art/brothersBattleSheets.py);
-       on the map, the Panzerian warlord's sprite, as Nikoli's. */
+    /* Jaeger Ironson: Nikolai's brother, a Panzerian general corrupted by the artifact (docs/story.md), hunting Commander Mentoras to kill
+       him. He passes himself off as Nikolai (story/encounters/story/jaeger.js). Not fought yet: only met, in the hoard of the first catacombs.
+       Art: his battle sheet is Nikolai's picture, his twin's, more serious and flecked with frost, with the same back (tools/art/brothersBattleSheets.py);
+       on the map, the Panzerian warlord's sprite, as Nikolai's. */
     "JAEGER": {
         ...HUMANOID_TEMPLATE,
         name: "Jaeger",
@@ -1590,8 +1590,8 @@ export const ENTITY_DEFINITIONS = {
         tags: [...HUMANOID_TEMPLATE.tags, "PANZERIAN"]
     },
 
-    /* Jaeger as he fights (act 3, story/heroes.js: "Jaeger" in the catacombs, "Brothers" in the snowy house, where Nikoli fights beside the player).
-       A boss: Nikoli's own strength-and-ice build, crueller. He is never killed: beaten, he flees, and comes back later in the story. */
+    /* Jaeger as he fights (act 3, story/heroes.js: "Jaeger" in the catacombs, "Brothers" in the snowy house, where Nikolai fights beside the player).
+       A boss: Nikolai's own strength-and-ice build, crueller. He is never killed: beaten, he flees, and comes back later in the story. */
     "JAEGER_BOSS": {
         ...HUMANOID_TEMPLATE,
         name: "Jaeger",

@@ -359,7 +359,7 @@ export const SaveManager = {
                 strangerHome: world.strangerHome || null,   // the workshop the Hooded Stranger lives in (InteriorFactory)
                 strangerDesertHome: world.strangerDesertHome || null,   // where he goes in act 2 (InteriorFactory.workshopResident)
                 nikolaiCamp: world.nikolaiCamp || null,                 // the camp he left, "col,row" of its cold fire (world/nikolaiCamp.js)
-                nikoliCampfire: world.nikoliCampfire || null,           // Nikoli's camp, "col,row" of the campfire (WorldManager)
+                nikoliCampfire: world.nikoliCampfire || null,           // Nikolai's camp, "col,row" of the campfire (WorldManager)
                 jaegerCatacomb: world.jaegerCatacomb || null,           // the catacombs Jaeger waits in (InteriorFactory)
                 strangerSnowHome: world.strangerSnowHome || null,       // (old saves: the snowy house act 3 used before Mentoras's camp)
                 amputatorGraveyard: world.amputatorGraveyard || null,   // Senior Surgeon Osric's seat among the graves, "col,row" (WorldManager)

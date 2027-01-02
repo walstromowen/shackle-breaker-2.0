@@ -24,14 +24,14 @@ const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CR
    the host's world decides, see multiplayerSession):
      strangerHome          the Hooded Stranger's workshop: the first workshop the player walks into (an interior id, the door's cell "col_row")
      strangerDesertHome    where he goes in act 2: the first desert workshop the player walks into in act 2 (a desert fort's crafting tent)
-     nikoliCampfire        Nikoli's camp: the first campfire of the snowy mountains the world puts down near the player ("col,row", WorldManager)
-     nikolaiCamp           where Nikolai camped at the edge of the snow, the cell of his cold fire, picked as the quest for it begins ("col,row", WorldManager.noticeNikolaiCamp;
+     nikoliCampfire        Nikolai's camp: the first campfire of the snowy mountains the world puts down near the player ("col,row", WorldManager)
+     nikolaiCamp           where Nikolai camps at the edge of the snow, the cell of his fire, picked in act 1 as the player comes near it ("col,row", WorldManager.noticeNikolaiFire, noticeNikolaiCamp;
                            world/nikolaiCamp.js)
-     jaegerCatacomb        where Jaeger waits, posing as Nikoli: the first catacombs the player walks into (an interior id); he stands in its hoard until met
+     jaegerCatacomb        where Jaeger waits, posing as Nikolai: the first catacombs the player walks into (an interior id); he stands in its hoard until met
      strangerSnowHome      (old saves only: the snowy house act 3 used before Mentoras's camp; nobody lives there now)
      mentorasCamp          act 3: Mentoras's camp, a crafting tent with a campfire outside a Panzerian outpost's walls, "col,row" of its door
      outpostHatch          act III: the hatch into the Panzerian halls in that outpost's yard, "col,row" of its anchor (WorldManager.noticeCampOutpost)
-                           (WorldManager.noticeMentorasCamp); Mentoras, Codey and, unless he was killed, Nikoli (story/heroes.js)
+                           (WorldManager.noticeMentorasCamp); Mentoras, Codey and, unless he was killed, Nikolai (story/heroes.js)
      amputatorGraveyard    Senior Surgeon Osric's seat: the cell he sits on, in the first small graveyard the player comes near in act 1 ("col,row", WorldManager)
      amputatorQuarry       where Surgeon Garrick is, picked when Osric's quest starts ("col,row", WorldManager.pickAmputatorQuarry)
      neighborHouse1, neighborHouse2   the houses of the other two neighbours ("Our Neighbors"): interior ids of the two houses nearest the workshop that are not
@@ -92,7 +92,7 @@ export class InteriorFactory {
      *    act 1             the Hooded Stranger, in his workshop (the first one entered is claimed for him); after the Arc Knight, in the tent of his camp
      *                      by Vicus Paludis
      *    act 2             he has gone to the first crafting tent of a desert fort entered in act 2 (`type` TENT_WORKSHOP; `biomeId` is the
-     *                      biome its door stands in); his old workshop holds Nikoli if the player told Nikoli where to look, and otherwise
+     *                      biome its door stands in); his old workshop holds Nikolai if the player told Nikolai where to look, and otherwise
      *                      nothing at all (he left no word: did he trick you?), until he has gone north in act 3. Never both in one place.
      *    act 3             once Codey is back: Mentoras's camp (world.mentorasCamp), its tent holding story/heroes.js snowHouseResidents */
     static workshopResident(interiorId, biomeId = null, type = null) {
@@ -106,12 +106,12 @@ export class InteriorFactory {
             InteriorFactory.claimStrangerHome(interiorId);
             return w.strangerHome === interiorId && !(camp && hasMilestone('stranger_to_altar')) ? 'HOODED_STRANGER_NPC' : null;
         }
-        // his old workshop: Nikoli waits there once told, until he goes north to find Mentoras (act 3)
+        // his old workshop: Nikolai waits there once told, until he goes north to find Mentoras (act 3)
         if (w.strangerHome === interiorId) return movedNorth() || !oldRoad() || !hasMilestone('nikoli_told') ? null : 'NIKOLI_NPC';
         // act 3, Codey back: the tent of Mentoras's camp by the Panzerian outpost (its door "col,row"; the interior id is "col_row"), and whoever this
         // player's story has there (story/heroes.js); a list, placed side by side
         if (w.mentorasCamp && String(w.mentorasCamp).replace(',', '_') === interiorId) { const who = snowHouseResidents(); return who.length ? who : null; }
-        if (!oldRoad()) return null;   // (parted ways over the King's letter: he has gone to look for his wife)
+        if (!oldRoad()) return null;   // (parted ways over the King's letter: he has gone ahead to Nikolai's camp)
         if (biomeId === 'DESERT' && type === 'TENT_WORKSHOP') InteriorFactory.claimHome('strangerDesertHome', interiorId);   // a desert fort's crafting tent
         // the desert workshop: Mentoras; once the kraken is dead, Codey too (he made his own way back: story/encounters/story/codey.js), the
         // two of them face to face across the tent until the reunion (hoodedStranger.js turnin_codey3); then only the mark scratched into the anvil
@@ -178,7 +178,7 @@ export class InteriorFactory {
         // into is his (claimStrangerHome), wherever it is, saved with the world, and he is there on every visit; no other workshop ever has him.
         // In multiplayer the host's world decides, however many players there are: the claim goes to the host (onStrangerHome, set by
         // multiplayerSession), whose answer every player takes, and a guest who joins gets it with the world.
-        // In act 2 he moves on (workshopResident): to the first desert workshop entered, with Nikoli one step behind him.
+        // In act 2 he moves on (workshopResident): to the first desert workshop entered, with Nikolai one step behind him.
         if (WORKSHOPS.has(type) && interiorId) {
             const resident = InteriorFactory.workshopResident(interiorId, gameState.world && gameState.world.interiorBiome, type);
             if (resident) config = { ...config, questGiver: resident };
@@ -194,7 +194,7 @@ export class InteriorFactory {
         // the rugs of Vicus Paludis are looked under only while the cellar is looked for
         if (config.rug && !(paludisMode() === 'sneak' && !hasWorldFlag('paludis_cellar_found'))) config = { ...config, rug: 'PALUDIS_RUG_STILL' };
 
-        // Jaeger waits in the hoard of the first catacombs entered, for each player until they have met him (milestone jaeger_met)
+        // Jaeger waits in the hoard of the first catacombs entered, until he has been met (milestone jaeger_met) or, on the new road, Darius is dead (heroes.js catacombResidents)
         if (type === 'CATACOMBS' && interiorId) {   // (the catacombs themselves: not the sand castle's dungeon, which is built the same way)
             InteriorFactory.claimHome('jaegerCatacomb', interiorId);
             const who = gameState.world && gameState.world.jaegerCatacomb === interiorId ? catacombResidents() : [];

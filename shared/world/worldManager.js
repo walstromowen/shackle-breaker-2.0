@@ -28,7 +28,7 @@ import { OUTPOST_SITES } from './outpostSites.js';
 import { namuhLanding } from './namuhSites.js';
 import { LAND } from './landPlan.js';
 import { PALUDIS, PALUDIS_LETTERS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis, paludisMode, unsearchedHouses } from './paludis.js';
-import { nikolaiCampObjects, pickCamp, CAMP_QUEST } from './nikolaiCamp.js';
+import { nikolaiCampObjects, pickCamp, campNear, CAMP_QUEST, NIKOLAI_AT_HOME } from './nikolaiCamp.js';
 import { headhunterObjects, pickTrail, plot, trailIn, trailPlan, CAMP_PLOT } from './headhunter.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
@@ -43,8 +43,8 @@ const MASK_DIRECTIONS = [
     { c: -1, r: 0, bit: BITMASK.LEFT },
     { c: -1, r: -1, bit: BITMASK.TOP_LEFT },
 ];
-/* How near the player must come to a snowy-mountain campfire for it to become Nikoli's camp: just beyond the edge of the screen (60 x 34 tiles
-   of 32 px on the 1920 x 1080 canvas: 30 to either side, 17 above and below), so the scene is in place, Nikoli at his fire and the cats
+/* How near the player must come to a snowy-mountain campfire for it to become Nikolai's camp: just beyond the edge of the screen (60 x 34 tiles
+   of 32 px on the 1920 x 1080 canvas: 30 to either side, 17 above and below), so the scene is in place, Nikolai at his fire and the cats
    5 tiles north of it, a little before it scrolls into view, and he never pops in where the player can see. */
 export const NIKOLI_CAMP_SIGHT = { cols: 30 + 6, rows: 17 + 6 + 5 };
 /* Surgeon Garrick's graveyard (pickAmputatorQuarry): the nearest other small graveyard at least MIN cells from Osric's, looked for within CHUNKS chunks */
@@ -272,7 +272,7 @@ export class WorldManager {
             for (let c = startCol; c < endCol; c++) {
                 const key = this._s(c, r);
                 if (this._collisionMap.has(key)) continue;
-                // a story character standing here because of this player's story (Nikoli by his campfire): before anything the map would put there
+                // a story character standing here because of this player's story (Nikolai by his campfire): before anything the map would put there
                 const story = storyObjects.get(`${c},${r}`);
                 if (story) { this._placeStory(c, r, story); continue; }
                 if (story === null) continue;   // (kept empty: the ground of Mentoras's camp)
@@ -439,8 +439,8 @@ export class WorldManager {
         }
     }
     /* ---- story characters on the map ----
-       Nikoli makes camp beside the first campfire of the snowy mountains the world puts down near the player (claimed for the world:
-       InteriorFactory.claimHome 'nikoliCampfire'). Until this player has met him, the scene of the meeting stands there: Nikoli just north of the
+       Nikolai makes camp beside the first campfire of the snowy mountains the world puts down near the player (claimed for the world:
+       InteriorFactory.claimHome 'nikoliCampfire'). Until this player has met him, the scene of the meeting stands there: Nikolai just north of the
        fire facing up, and three snow leopards further north stalking down toward him (both start the meeting when the player comes near). Once met,
        the cats are gone and he stands there facing the player, until this player's story sends him on (act 2, once told where to look: then he is in
        the Hooded Stranger's old workshop, InteriorFactory.workshopResident). None of it is written into the world's changes: each player sees the
@@ -460,8 +460,8 @@ export class WorldManager {
         hallsHatchObjects(out);
         namuhObjects(out, this.terrain);
         nikolaiCampObjects(out);
-        // (Nikoli by his fire: the old road's (story/heroes.js oldRoad); parted from Mentoras, only for whoever still has to hand in the hunt he set)
-        if (!w.nikoliCampfire || !(oldRoad() || (storyHas('nikoli_met') && gameState.quests?.active?.panzerian_war_beast))) return out;
+        // (by a campfire of the road: only in a save from before he had a camp of his own (world/nikolaiCamp.js), and there, too, he is gone once Darius is dead, unless it goes on with the old road)
+        if (!w.nikoliCampfire || (storyHas('darius_slain') && !oldRoad())) return out;
         // the story's flags belong to the world (story/worldStory.js): everyone in it sees the same scene
         const ms = { includes: (id) => storyHas(id) };
         if (ms.includes('darius_slain') && ms.includes('nikoli_told')) return out;
@@ -470,14 +470,12 @@ export class WorldManager {
         // act 3: he has found Mentoras's camp, told or not (story/heroes.js "friends"); only in "pursuer" does he still wait by his own fire,
         // until Mentoras is freed (he followed his brother's trail to the camp)
         if (movedNorth() && (heroesOutcome() !== 'pursuer' || storyHas('pursuer_done'))) return out;
-        const met = ms.includes('nikoli_met');
-        out.set(`${c},${r - 1}`, met ? 'NIKOLI_NPC' : 'NIKOLI_NPC_WATCHING');
-        // the cats on the village's north road (the hub's road cells, which hold no objects), the middle one a step further back
-        if (!met) for (const [dc, dr] of [[-1, -4], [0, -5], [1, -4]]) out.set(`${c + dc},${r + dr}`, 'SNOW_LEOPARD_STALKING');
+        // (the cats on the village's north road, the hub's road cells, which hold no objects)
+        for (const [dc, dr, id] of NIKOLAI_AT_HOME()) out.set(`${c + dc},${r + dr}`, id);
         return out;
     }
     /* A gravestone was put down. Before Darius falls (acts 1 and 2), before Osric has a seat, each one outside a castle is a candidate graveyard; noticeAmputatorGraveyard claims
-       the first the player comes near (as with Nikoli's campfire: the world makes the land well beyond the screen). */
+       the first the player comes near (as with Nikolai's campfire: the world makes the land well beyond the screen). */
     _gravestonePlaced(col, row) {
         const w = gameState.world;
         if (w.isInterior || w.amputatorGraveyard || ActSystem.getAct() >= 2) return;
@@ -536,9 +534,19 @@ export class WorldManager {
     noticeNikolaiCamp(ms = gameState.quests?.active?.[CAMP_QUEST] ? 10 : 4) {
         const w = gameState.world, q = gameState.quests || {};
         if (w.isInterior || w.nikolaiCamp || !q.active || !(q.active[CAMP_QUEST] || q.active.shackled8) || !this.terrain || !this.terrain.land) return false;
-        const home = String(w.strangerHome || '').split('_').map(Number);
+        const home = w.nikoliCampfire ? String(w.nikoliCampfire).split(',').map(Number) : String(w.strangerHome || '').split('_').map(Number);
         const spot = pickCamp(this.terrain, home.length === 2 && home.every(Number.isFinite) ? home : [0, 0], ms);
         if (!spot || !q.active[CAMP_QUEST] || !InteriorFactory.claimHome('nikolaiCamp', spot.join(','))) return false;
+        this.refreshStoryObjects();
+        return true;
+    }
+    /** Called as each step ends, until Darius is dead: the first clearing of the snow the player comes near becomes Nikolai's camp, out of sight, if the world has none yet
+     *  (world/nikolaiCamp.js campNear). True when this call picked it. */
+    noticeNikolaiFire(col, row, ms = 3) {
+        const w = gameState.world;
+        if (w.isInterior || w.nikolaiCamp || w.nikoliCampfire || storyHas('darius_slain') || !this.terrain || !this.terrain.land) return false;
+        const spot = campNear(this.terrain, col, row, ms);
+        if (!spot || !InteriorFactory.claimHome('nikolaiCamp', spot.join(','))) return false;
         this.refreshStoryObjects();
         return true;
     }
@@ -1524,7 +1532,7 @@ export class WorldManager {
             this._placeStory(c, r, id);
         }
     }
-    /* A campfire was put down. Nikoli's camp is the first snowy-mountain campfire the PLAYER comes upon, not the first the world happens to make:
+    /* A campfire was put down. Nikolai's camp is the first snowy-mountain campfire the PLAYER comes upon, not the first the world happens to make:
        the world makes the land well beyond the screen, so the first one made was often one the player never saw. So a snowy campfire is only a
        candidate here; noticeNikoliCampfire() claims the first the player walks within NIKOLI_CAMP_SIGHT of. Once claimed, the meeting's scene
        stands there whenever its chunk is made again. */
@@ -1532,7 +1540,7 @@ export class WorldManager {
         const w = gameState.world;
         if (w.isInterior) return;
         if (!w.nikoliCampfire) {
-            // (the fire of Mentoras's camp is never Nikoli's)
+            // (the fire of Mentoras's camp is never Nikolai's)
             if (w.mentorasCamp && w.mentorasCamp === `${col - CAMP.FIRE[0]},${row - CAMP.FIRE[1]}`) return;
             const biome = this.getBiomeAt(col, row);
             if (biome && biome.id === 'SNOWY_MOUNTAINS') (this._snowyCampfires ||= new Set()).add(`${col},${row}`);
@@ -1546,7 +1554,7 @@ export class WorldManager {
         }
     }
 
-    /** Called as each step ends: the nearest snowy campfire within NIKOLI_CAMP_SIGHT of the player (just beyond the screen) becomes Nikoli's
+    /** Called as each step ends: the nearest snowy campfire within NIKOLI_CAMP_SIGHT of the player (just beyond the screen) becomes Nikolai's
      *  camp, if he has none yet. */
     noticeNikoliCampfire(col, row) {
         const w = gameState.world;

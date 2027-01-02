@@ -466,7 +466,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     FORGE_MADMAN_DEAD: { ...npcBody('MAD_MAN', 'DOWN', { lying: true }), isSolid: false },   // ... where they fell, until the player has been out of the door (staging.js `lies`)
     // the desert tent once Codey is back (InteriorFactory.workshopResident): the two of them face to face across it
     HOODED_STRANGER_NPC_LEFT: { ...npcBody('HOODED_STRANGER', 'LEFT'), interaction: { type: 'ENCOUNTER', id: 'hooded_stranger' } },
-    // Nikoli, the Panzerian general: by the first snowy campfire, later in the Hooded Stranger's old workshop (WorldManager / InteriorFactory put him there)
+    // Nikolai, the Panzerian general: by the first snowy campfire, later in the Hooded Stranger's old workshop (WorldManager / InteriorFactory put him there)
     NIKOLI_NPC: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli' } },
     // before the player has met him: he stands just north of his campfire facing up, at the snow leopards stalking down toward him; coming within 3 tiles
     // of him or of a cat starts the meeting (WorldManager._storyObjects puts the scene there, and takes it away once he has been met)
@@ -519,14 +519,14 @@ export const MAP_OBJECTS_DEFINITIONS = {
     BEAR_PATROL: { ...npcBody('BEAR', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'bear_patrol', sight: 5 },
         wander: { radius: 2, stepMs: [1500, 2100], pauseChance: 0.6, pauseMs: [3000, 7000], waypoints: 3 } },
     GARRICK_NPC: { ...npcBody('AMPUTATOR_GARRICK', 'LEFT', { sheet: 'garrickKneelSprite' }), interaction: { type: 'ENCOUNTER', id: 'amputator_garrick', triggerRadius: 2 } },
-    // Jaeger, posing as his brother Nikoli: in the hoard of the first catacombs the player walks into, until he has been met (InteriorFactory, CatacombGenerator)
+    // Jaeger, posing as his brother Nikolai: in the hoard of the first catacombs the player walks into, until he has been met (InteriorFactory, CatacombGenerator)
     JAEGER_NPC: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'jaeger' } },
     // ---- act 3 (story/heroes.js, story/encounters/story/heroesNorth.js): each player's own story puts these where they are ----
     // Codey, with Mentoras in his camp's tent; wounded, the tent wrecked, when Jaeger has taken Mentoras (coming near starts it)
     CODEY_NPC: { ...npcBody('CODEY'), interaction: { type: 'ENCOUNTER', id: 'codey' } },
     CODEY_NPC_RIGHT: { ...npcBody('CODEY', 'RIGHT'), interaction: { type: 'ENCOUNTER', id: 'codey' } },
     CODEY_NPC_WOUNDED: { ...npcBody('CODEY'), interaction: { type: 'ENCOUNTER', id: 'codey', triggerRadius: 3 } },
-    // Nikoli in Mentoras's camp before the reunion (or his brother's arrival) has played: coming near starts it
+    // Nikolai in Mentoras's camp before the reunion (or his brother's arrival) has played: coming near starts it
     NIKOLI_NPC_REUNION: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli', triggerRadius: 3 } },
     // Jaeger in the catacombs' hoard with his prisoner: coming near starts the fight; Mentoras in chains beside him
     JAEGER_CAPTOR: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'pursuer', triggerRadius: 3 } },

@@ -52,7 +52,7 @@ test('no beat is chopped into crumbs: a bare "Continue." stage is never followed
     const outs = (d) => [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])];
     const exempt = new Set(['prologue', 'act_two', 'shackled_betrayal', 'shackled_betrayal_end']);   // told slowly on purpose
     // Darius, and the Hooded Stranger, speak one line at a time, on purpose
-    // as are the act 3 scenes where three of them speak in turn (Nikoli, Mentoras and Jaeger: story/heroes.js)
+    // as are the act 3 scenes where three of them speak in turn (Nikolai, Mentoras and Jaeger: story/heroes.js)
     const slowStage = (id, sid) => (id === 'mysterious_altar' && sid.startsWith('darius_')) || ['hooded_stranger', 'stranger_forge', 'stranger_forge_won'].includes(id) || id === 'jaeger'
         || (['nikoli', 'nikoli_after_battle', 'brothers_won'].includes(id) && /^(reunion|brothers|won)/.test(sid))
         || (/^(jaeger_|outpost_return$|nikoli_halls$|maulwurf$|dig_)/.test(id) && /_[mnj]\d$/.test(sid))   // the halls' scenes (maulwurf.js), spoken in turn as well

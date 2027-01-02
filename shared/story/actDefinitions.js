@@ -103,7 +103,7 @@ export const ACT_DEFINITIONS = {
     },
 
     // Act III begins when the Dry Kraken dies (story/encounters/story/codey.js): Mentoras and Codey go north to the snowy mountains, and what the player
-    // told Nikoli and Jaeger comes to bear (story/heroes.js). The world stays as act II left it (everything not set here comes from the acts before).
+    // told Nikolai and Jaeger comes to bear (story/heroes.js). The world stays as act II left it (everything not set here comes from the acts before).
     3: {
         name: 'Act III',
         milestone: 'kraken_slain',
@@ -123,7 +123,7 @@ export const ACT_DEFINITIONS = {
             SNOW_LEOPARD:     { abilities: ['hit_and_run'], traits: ['quick'] },
             FROZEN_TRAPPER:   { traits: ['quick'] }
         },
-        // Mentoras, Nikoli and Codey have made their plan (heroesNorth.js heroes_council): the outpost, the halls and the dig. A level more; the madmen
+        // Mentoras, Nikolai and Codey have made their plan (heroesNorth.js heroes_council): the outpost, the halls and the dig. A level more; the madmen
         // are as quick as their frenzy, and any enemy may be
         later: {
             milestone: 'council_held',

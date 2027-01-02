@@ -5,14 +5,20 @@
      nikolai_hunters     the dead, looked at: every one of them felled by one blow of a great sword; and the order they came with, from Jaeger Ironson: Nikolai is to be hunted down and
                          killed as a traitor to Panzeria. None of the dead is he. Then Mentoras comes, as he said he would (mentoras_north): Nikolai killed these
                          three, and more of them dragged him off alive, to the halls under the Panzerian outpost. The quest is done; the main story stops there for now.
+                         Looked at again with the war beast dead that Nikolai set the player on in act I (nikoli.js): what he promised for it lies there, ready (owed).
+   In act I he is at this fire himself (world/nikolaiCamp.js, nikoli.js).
    World flags: nikolai_camp_found, nikolai_camp_cleared, nikolai_orders_read (worldStory.js).
    NOT VOICED YET (voiceLines.js): the narrator, Jaeger's letter in Jaeger's voice, and Mentoras (the _m stages). */
 import { poseImage } from '../../encounterPoses.js';
 import { ActSystem } from '../../actSystem.js';
+import { gameState } from '../../../core/gameState.js';
+import { QuestModel } from '../../questModel.js';
 import { say, act, go, grant, on, off, END, backAway } from '../stageKit.js';
 import { LETTER_SHEET } from './gwenLetter.js';
 
 const hasRead = () => ActSystem.hasMilestone('nikolai_orders_read');
+/* the war beast he asked the player to hunt (nikoli.js) is dead, and he is not here to pay for it */
+const BEAST = 'panzerian_war_beast', owed = () => !!gameState.quests?.active?.[BEAST] && QuestModel.checkCompletion(gameState, BEAST);
 const TITLE = "Nikolai's Camp", CAT = { sheet: 'snowLeopardPortrait', col: 0, row: 0 }, BGM = 'snowyMountainsBattleBgm';
 const CATS = ['SNOW_LEOPARD_FEEDING_RIGHT', 'SNOW_LEOPARD_FEEDING_LEFT'], DEAD = (at) => [1, 2, 3].map((n) => `NIKOLAI_HUNTER_${at}_${n}`);
 const cats = say(CAT, TITLE), dead = say(poseImage('frostbitten', 'dead'), TITLE);
@@ -57,7 +63,7 @@ export const nikolaiCampWon = {
 const ORDER = '"By order of General Jaeger Ironson. Nikolai Ironson is a traitor to Panzeria, and no longer a brother of mine. He camps alone at the edge of the snow. Hunt him down, and kill him. Do not stop to hear what he has to say: he will make you laugh, and then he will make you doubt."';
 export const nikolaiHunters = {
     id: 'nikolai_hunters', title: TITLE, imageSheet: 'encounterGovernorsLetter', personal: false, tone: 'cold',
-    initialStage: () => (hasRead() ? 'again' : 'found'),
+    initialStage: () => (!hasRead() ? 'found' : owed() ? 'owed' : 'again'),
     cast: { body: { met: true, dead: true }, fire: { find: ['CAMPFIRE_OUT'] }, stranger: { sprite: 'hoodedStrangerSprite', at: [-10, 2], out: true } },
     stages: {
         found: dead('Panzerian warriors, frozen through before the cats ever found them. It was not the cold that killed them. Each one fell to a single blow, from a very large sword.',
@@ -80,6 +86,8 @@ export const nikolaiHunters = {
         halls_m1: mentoras('"There is a Panzerian outpost in these mountains, and old halls under it. That is where they will have him." [pause] "I will see how many still guard the gate. Then we go in together."',
             [act('"Together, then."', [go('ahead')])]),
         ahead: mentoras('', [act('Continue.', [grant('nikolai_orders_read'), END])], { scene: { hold: 2.6, auto: true, shows: 'He follows the tracks, and the snow closes behind him' }, play: [[0.2, 'stranger', 'walk', 'off'], [1, 'hero', 'look', 'stranger']] }),
+        owed: say({ sheet: 'objCampfireOut', col: 0, row: 0, size: 32 }, TITLE)('Half under the snow by the fire lies a bundle tied with cord. Somebody has cut words into the strap with a knife: "For friend who hunt beast. Nikolai always pay."',
+            [act('Take it.', [{ type: 'COMPLETE_QUEST', payload: { questId: BEAST } }, END])], { scene: { hold: 1 }, play: [[0, 'hero', 'look', 'fire'], [0.5, 'hero', 'mark', '!']] }),
         again: { displayText: 'The Order', image: LETTER_SHEET, sfx: 'pageTurn', sfxVolume: 0.7, text: ORDER, decisions: [act('Fold it away.', [END])] }
     }
 };

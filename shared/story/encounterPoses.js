@@ -1,10 +1,10 @@
 /* ENCOUNTER POSES - who is shown, and how, on each stage of the encounters: a character seen at the angle and in the pose of what is being said
    (his back as he saws, turned to you when he turns, sitting, rising, bowing...), a scene seen as it unfolds. Each set of poses is one sheet,
    one row of 128 px cells in the order below (frontend/src/assets/icons/encounters/poses/<set>.png, registered as `poses_<set>`; PixelLab
-   pictures: tools/art/encounterPoses.py). A character keeps one face through every pose: Nikoli's, Jaeger's, Kagerou's and Codey's poses are each
-   edited from one picture of them (PixelLab edit-image), so the face never turns into someone else's. Nikoli and Jaeger are twins: the same
+   pictures: tools/art/encounterPoses.py). A character keeps one face through every pose: Nikolai's, Jaeger's, Kagerou's and Codey's poses are each
+   edited from one picture of them (PixelLab edit-image), so the face never turns into someone else's. Nikolai and Jaeger are twins: the same
    face, Jaeger's paler, flecked with frost and more serious; the player has to tell the brothers apart by that and by what they say. A stage shows a pose of its own encounter's set by name, or
-   another set's as 'set:pose' (Jaeger and the Hooded Stranger speak in Nikoli's scenes). applyEncounterPoses (encounterDefinitions.js) sets each
+   another set's as 'set:pose' (Jaeger and the Hooded Stranger speak in Nikolai's scenes). applyEncounterPoses (encounterDefinitions.js) sets each
    listed stage's `image`; a stage not listed keeps the one it names. */
 
 /** each set's poses, in their sheet's order */
@@ -13,8 +13,8 @@ export const POSE_SETS = {
     kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou (stand: on his feet, his hat on: he never takes it off)
     headhunter: ["front", "hand", "fang", "cold", "bow", "lean"],   // Ignacio Cuervo of the Headhunters (cold: no longer smiling)
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric (only `rise` is shown)
-    nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikoli: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
-    jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "sit"],   // Jaeger, Nikoli's twin, bare-headed from his first meeting on (the older poses, seat .. gauntlet, helmed, are no longer shown; stand: Nikoli's standing picture, the expression serious, frost specks on his skin; sit: the same, seated on a burial chest in the hoard, his greatsword across his knees)
+    nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikolai: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
+    jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "sit"],   // Jaeger, Nikolai's twin, bare-headed from his first meeting on (the older poses, seat .. gauntlet, helmed, are no longer shown; stand: Nikolai's standing picture, the expression serious, frost specks on his skin; sit: the same, seated on a burial chest in the hoard, his greatsword across his knees)
     stranger: ["lean", "wrists", "listen", "anvil", "stone", "door", "forge", "bowed", "cloth", "sword", "salute", "chained", "stand", "dagger"],   // the Hooded Stranger (stand: the lean without the workbench, his picture for all his dialogue; dagger, and a hand on his sheathed sword: the first meeting)
     arc_knight: ["gate", "turn", "throat", "beaten"],   // the Arc Knight: the vigil (sword planted, helm bowed), the helm raised, the blade at your throat, beaten and facing you
     codey: ["watch", "wounded", "sign", "sand", "rise", "crossed"],   // Codey (sand: dropped by the kraken; rise: up again, a nod; crossed: arms folded as the hooded man stands)
@@ -59,7 +59,7 @@ export const ENCOUNTER_POSES = {
     },
     jaeger: {
         "jaeger": { waiting: "sit", cold: "sit", greet: "stand", smile: "stand", remember: "stand", host: "stand", ask: "stand", debt: "stand",
-            told: "stand", told_2: "stand", told_3: "stand", dunno: "stand", dunno_2: "stand", again: "sit", again_told: "stand" },
+            told: "stand", told_2: "stand", told_3: "stand", dunno: "stand", dunno_2: "stand", gift: "stand", goes: "stand" },
         "pursuer": { captive: "stand", captive_2: "stand", captive_3: "stranger:chained", captive_4: "stand", freed_again: "stranger:stand" },
         "pursuer_won": { fled: "stand" },
     },

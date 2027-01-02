@@ -94,7 +94,7 @@ test('every halls has its great forge and cistern, and room for the story\'s peo
     }
 });
 
-test('who is where: Jaeger by the machine, Nikoli down to it, then all of them, and the outpost empty', () => {
+test('who is where: Jaeger by the machine, Nikolai down to it, then all of them, and the outpost empty', () => {
     reset('council_held', 'kraken_slain');
     assert.deepEqual(hallsPeople(), {});
     ActSystem.grantMilestone('jaeger_halls_won');
@@ -110,7 +110,7 @@ test('who is where: Jaeger by the machine, Nikoli down to it, then all of them, 
     for (const id of Object.values(hallsPeople())) assert.ok(E[D[id].interaction.id]);
 });
 
-test('Nikoli is fetched only once both the Maulwurf and Jaeger have been met', () => {
+test('Nikolai is fetched only once both the Maulwurf and Jaeger have been met', () => {
     reset('maulwurf_found');
     assert.ok(!outpostReturnDue(0, 0));
     assert.ok(results(E.outpost_return.stages.down).some((r) => r.payload && r.payload.id === 'nikoli_down'));

@@ -761,7 +761,7 @@ export class EncounterLogic {
                         context: model.context, bgm: EncounterLogic.resolveBattleBgm(payload.bgm || EncounterLogic.stageBattleBgm(model) || GENERIC_BATTLE_BGM, worldManager),   // the fight's own track, else the music already playing on the stage that led here (so it carries into the battle unbroken), else the biome's battle music
                         // `afterVictory: { encounterId }` plays that encounter when the fight is won, before the overworld (the end of Darius)
                         afterVictory: payload.afterVictory || null,
-                        // `allies: [{ id, levelOffset }]`: who fights beside the party this once (Nikoli), built by the SceneManager at the party's level
+                        // `allies: [{ id, levelOffset }]`: who fights beside the party this once (Nikolai), built by the SceneManager at the party's level
                         allies: Array.isArray(payload.allies) ? payload.allies : null,
                         // `allySlots: n`: only n of them on the field at once, the rest in reserve (the Skirmish: a whole squad at your side)
                         allySlots: Number.isInteger(payload.allySlots) ? payload.allySlots : null,

@@ -435,7 +435,7 @@ export class SceneManager {
         // Saves from inside a house or cave too (SaveManager keeps the way back out), so loading returns to the same room.
         if (sceneName === 'overworld') SaveManager.autosaveSoon();
         if (sceneName === 'overworld') this._showDolosSign();
-        // story characters on the map follow the player's story: after meeting Nikoli the cats are gone and he turns to face you (WorldManager)
+        // story characters on the map follow the player's story: after meeting Nikolai the cats are gone and he turns to face you (WorldManager)
         if (sceneName === 'overworld' && this.worldManager && this.worldManager.refreshStoryObjects) this.worldManager.refreshStoryObjects();
         // patrols killed or sent off in an earlier act are back on their rounds (world/patrols.js): the act was reached here, by another player, or before a load
         if (sceneName === 'overworld' && this.worldManager) respawnPatrols(this.worldManager);
@@ -913,7 +913,7 @@ export class SceneManager {
                 scaledEnemies.push(enemyEntity);
             }
             
-            // `allies: [{ id, levelOffset }]`: fighters who stand with the party this once (Nikoli against the trappers), at the party's own level
+            // `allies: [{ id, levelOffset }]`: fighters who stand with the party this once (Nikolai against the trappers), at the party's own level
             // (no difficulty or act offset: those make the enemies harder, not the friends)
             const allies = (data.allies || []).map(a => {
                 const id = typeof a === 'string' ? a : a.id;
@@ -1016,7 +1016,7 @@ export class SceneManager {
             }
             if (data.victory && !data.fled && after) {
                 // e.g. the end of Darius the Groveler: the act changes in an encounter of its own. The fight is over, so its music is too: unless the
-                // encounter's opening stage picks its own (or silence), the overworld's music comes back (Nikoli thanking you after the snow leopards)
+                // encounter's opening stage picks its own (or silence), the overworld's music comes back (Nikolai thanking you after the snow leopards)
                 const music = this._afterBattleBgm(after.encounterId);
                 // a party's fight: ONE encounter after it, led by the fight's leader, with every player of the fight in it (on the others'
                 // screens it comes from the leader: multiplayerSocial.awaitAfterFight; alone if it never comes)

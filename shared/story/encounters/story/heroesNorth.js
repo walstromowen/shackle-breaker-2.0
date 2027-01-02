@@ -1,5 +1,5 @@
-/* Act 3: where the stories of Mentoras (the Hooded Stranger), Nikoli and Jaeger come together (story/heroes.js says which outcome a player has, and who
-   stands where). Here are the scenes that are not Nikoli's or the Stranger's own (those are in nikoli.js and hoodedStranger.js):
+/* Act 3: where the stories of Mentoras (the Hooded Stranger), Nikolai and Jaeger come together (story/heroes.js says which outcome a player has, and who
+   stands where). Here are the scenes that are not Nikolai's or the Stranger's own (those are in nikoli.js and hoodedStranger.js):
 
      codey            Codey back in the desert tent before the reunion: arms crossed, facing Mentoras across it (standoff); then in Mentoras's camp
                       by the Panzerian outpost: a nod; or, Mentoras taken ("pursuer"), the wrecked tent, Codey wounded, his signs, the quest
@@ -9,8 +9,8 @@
      pursuer_won      Jaeger flees into the dark; the chains broken; Mentoras's thanks. He never blames the player: he does not know.
 
    Act III, "The Way Below" (the second half of the act: story/actDefinitions.js 3 `later`, quests heroes_council, storm_outpost, halls_below):
-     COUNCIL_STAGES   "Around the Fire", in the Hooded Stranger's own conversation (hoodedStranger.js): the three of them at last (in "pursuer", Nikoli has just come in out of the snow on his brother's trail).
-                      The artifact must go back where it was found: a rift in the ruins under the capital. Nikoli lets slip who went down there
+     COUNCIL_STAGES   "Around the Fire", in the Hooded Stranger's own conversation (hoodedStranger.js): the three of them at last (in "pursuer", Nikolai has just come in out of the snow on his brother's trail).
+                      The artifact must go back where it was found: a rift in the ruins under the capital. Nikolai lets slip who went down there
                       with Mentoras (the king, Darius, and his son Jacob), and Mentoras goes quiet: nothing more of it is said. The capital is
                       shut, so they go under it: through the Panzerian halls under the mountains, where the Maulwurf, the Panzerians' digging
                       construct, was left. The way down is under the outpost by the camp. Ends with council_held: the world a step harder.
@@ -21,12 +21,12 @@
      outpost_yard     the last of the garrison down (story/storyAmbush.js outpostYardDue, on the next step inside the walls): the outpost's war
                       beast, a Panzerkamfer, is loosed on the player (no escape). Won: outpost_taken.
      outpost_taken    the outpost is theirs (outpost_stormed); Codey finds the iron hatch before the command tent (HALLS_HATCH).
-     halls_hatch      the hatch: Nikoli at its lock (hatch_found); come back and it is open (hatch_open): the three hold the outpost above,
+     halls_hatch      the hatch: Nikolai at its lock (hatch_found); come back and it is open (hatch_open): the three hold the outpost above,
                       and send the player down alone. From then on the hatch is the way down (HALLS_HATCH_OPEN, into PANZERIAN_HALLS).
      (what waits in the halls, and the Maulwurf: maulwurf.js)
 
    Nobody ever vanishes in front of the player: whoever leaves does it as the scene tells it (REMOVE_STORY_NPC takes them off this player's map only).
-   Voiced (shared/story/voiceLines.js): the narrator, the Stranger, Nikoli and Jaeger (a stage id ending _m1 is Mentoras, _n1 Nikoli). The world's: their story belongs to the world being played (story/worldStory.js);
+   Voiced (shared/story/voiceLines.js): the narrator, the Stranger, Nikolai and Jaeger (a stage id ending _m1 is Mentoras, _n1 Nikolai). The world's: their story belongs to the world being played (story/worldStory.js);
    in a party the players near you are pulled in and vote. */
 import { mentorasTaken, movedNorth, has, heroesOutcome } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
@@ -130,10 +130,10 @@ export const pursuer = {
             scene: { hold: 2.6, auto: true },
             play: [[0, "mentoras", "look", "DOWN"], [0.3, "camera", "on", "jaeger"], [0.6, "jaeger", "look", "hero"], [1, "jaeger", "glow", "150, 205, 255"], [1.2, "hero", "mark", "!"]],
             decisions: next("captive_2") },
-        captive_2: { displayText: "Nikoli", image: JAEGER_IMG, text: "\"You come. Good. Nikoli hate to wait.\"", decisions: next("captive_3") },
-        captive_3: { displayText: "Mentoras", image: STRANGER_IMG, text: "\"That is not Nikoli. ...Nikoli has fewer teeth.\"",
+        captive_2: { displayText: "Nikolai", image: JAEGER_IMG, text: "\"You come. Good. Nikolai hate to wait.\"", decisions: next("captive_3") },
+        captive_3: { displayText: "Mentoras", image: STRANGER_IMG, text: "\"That is not Nikolai. ...Nikolai has fewer teeth.\"",
         play: [[0, "mentoras", "look", "hero"]], decisions: next("captive_4") },
-        captive_4: { displayText: "Nikoli", image: JAEGER_IMG, text: "\"Quiet, Commander.\"",
+        captive_4: { displayText: "Nikolai", image: JAEGER_IMG, text: "\"Quiet, Commander.\"",
         play: [[0, "jaeger", "look", "mentoras"], ["+0.8", "jaeger", "look", "hero"], ["+0.9", "jaeger", "sfx", "unsheathSwordSfx", 0.7]], decisions: [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { enemies: ["JAEGER_BOSS"], bgm: "apexPredatorBgm", noEscape: true, afterVictory: { encounterId: "pursuer_won" } } }] }]
@@ -176,11 +176,11 @@ export const pursuerWon = {
 
 /* ==== Act III: "The Way Below" ==== */
 
-// a stage spoken by one of them, or told: _m stages are Mentoras's words, _n Nikoli's (voiceLines.js SPEAKERS), the rest the narrator's
+// a stage spoken by one of them, or told: _m stages are Mentoras's words, _n Nikolai's (voiceLines.js SPEAKERS), the rest the narrator's
 const say = (img, name) => (text, decisions, extra = {}) => ({ displayText: name, image: img, text, decisions, ...extra });
 const told = say(STRANGER_IMG, "Around the Fire");
 const mentoras = say(STRANGER_IMG, "Mentoras");
-const nikoliSays = say(NIKOLI_IMG, "Nikoli");
+const nikoliSays = say(NIKOLI_IMG, "Nikolai");
 const codeySigns = say(CODEY_IMG, "Codey");
 const either = (id, yes, no) => [
     { text: "Continue.", conditions: [{ type: "has_milestone", id }], outcomes: [{ weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: yes } }] }] },
@@ -188,25 +188,25 @@ const either = (id, yes, no) => [
 ];
 
 /* "Around the Fire": part of the Hooded Stranger's own conversation (hoodedStranger.js opens on it once what waited in the camp is over:
-   story/heroes.js campSettled), so a party goes through it as one. Its stages are council_*; voiceLines.js reads a stage id ending _n1 as Nikoli's.
+   story/heroes.js campSettled), so a party goes through it as one. Its stages are council_*; voiceLines.js reads a stage id ending _n1 as Nikolai's.
    Only what is needed is said: the expedition is named, and who was on it, and Mentoras goes quiet at his son's name; what became of Jacob, and what
    the voices are, are not said (docs/story.md). */
-/** The council's first stage ("pursuer": Nikoli has just come in out of the snow, on his brother's trail: told once, for the world). */
+/** The council's first stage ("pursuer": Nikolai has just come in out of the snow, on his brother's trail: told once, for the world). */
 export const councilOpening = () => (heroesOutcome() === 'pursuer' && !has('nikoli_arrived') ? (has('nikoli_met') ? 'council_arrived' : 'council_arrived_u') : 'council_sit_m1');
 export const COUNCIL_STAGES = {
-    // ---- "pursuer": Nikoli arrives ----
-    council_arrived: told("There is a third man in the tent tonight. Nikoli came in out of the snow an hour ago, following his brother's tracks. They ended at this door. He has not stopped talking since.",
+    // ---- "pursuer": Nikolai arrives ----
+    council_arrived: told("There is a third man in the tent tonight. Nikolai came in out of the snow an hour ago, following his brother's tracks. They ended at this door. He has not stopped talking since.",
         next("council_arrived_n1"), { bgm: "none", scene: { hold: 2.6, auto: true }, play: [[0, "nikoli", "show"], [0, "codey", "show"], [0.2, "nikoli", "look", "stranger"], [0.4, "nikoli", "hop"], [0.9, "nikoli", "mark", "note"], [1.6, "stranger", "mark", "..."]] }),
     council_arrived_u: told("There is a third man in the tent tonight: a broad Panzerian with a gap-toothed grin, a greatsword across his knees. He came in out of the snow an hour ago, following tracks that ended at this door.",
         next("council_arrived_u_n1"), { bgm: "none", scene: { hold: 2.2, auto: true }, play: [[0, "nikoli", "show"], [0, "codey", "show"], [0.3, "camera", "on", "nikoli"], [0.8, "nikoli", "look", "hero"], [1, "nikoli", "mark", "!"]] }),
-    council_arrived_u_n1: nikoliSays("\"Ah! You are one who free Commander from Nikoli's brother. Nikoli is Nikoli. Is pleasure.\"", next("council_arrived_n1")),
-    council_arrived_n1: nikoliSays("\"Nikoli follow Jaeger's trail three days. Trail end here, at Commander's fire. Is not where Nikoli expect to find old friend.\"", next("council_arrived_m1")),
+    council_arrived_u_n1: nikoliSays("\"Ah! You are one who free Commander from Nikolai's brother. Nikolai is Nikolai. Is pleasure.\"", next("council_arrived_n1")),
+    council_arrived_n1: nikoliSays("\"Nikolai follow Jaeger's trail three days. Trail end here, at Commander's fire. Is not where Nikolai expect to find old friend.\"", next("council_arrived_m1")),
     council_arrived_m1: mentoras("\"It is not where I expected to be found. ...By either of you.\"", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
         { type: "GRANT_MILESTONE", payload: { id: "nikoli_arrived" } }, { type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } },
         { type: "ADVANCE_STAGE", payload: { stageId: "council_sit_m1" } }] }] }]),
 
     // ---- the artifact ----
-    council_sit_m1: mentoras("\"Sit. All of you.\" [pause] \"Nikoli, that means you.\"", [{ text: "Sit.", outcomes: [{ weight: 100, results: [
+    council_sit_m1: mentoras("\"Sit. All of you.\" [pause] \"Nikolai, that means you.\"", [{ text: "Sit.", outcomes: [{ weight: 100, results: [
         { type: "ADVANCE_STAGE", payload: { stageId: "council_fire" } }] }] }], { ambience: "fireCrackle", scene: { hold: 0.6 }, play: [[0, "nikoli", "show"], [0, "codey", "show"], [0.2, "stranger", "look", "hero"], ["+0.8", "stranger", "look", "nikoli"]] }),
     council_fire: told("",
         next("council_fire_m1"), { bgm: "none", scene: { hold: 2.8, auto: true }, play: [[0, "nikoli", "show"], [0, "codey", "show"], [0, "camera", "on", "all"], [0.2, "hero", "walk", "stranger"], [1, "screen", "dark", 1, 0.3], [1, "stranger", "glow", "255, 170, 90"]] }),
@@ -224,9 +224,9 @@ export const COUNCIL_STAGES = {
     council_lore_m1: mentoras("\"There are ruins under the capital. Older than the keep. Older than Altus. The old maps call them Infernus. Ten years ago the king went down to see what was left of it, and I went with him.\"", next("council_dead_m1")),
     council_dead_m1: mentoras("\"The world was simpler then. The dead stayed where you put them.\" [pause] \"Down there they got up off the floor. None of us had a word for it. We fought them because they were in front of us.\"", next("council_lore_m2")),
     council_lore_m2: mentoras("\"Deep under, there was a tear in the air. A rift. It hummed, the way the stone hums now. And the stone was lying before it, as if something had set it down.\"", next("council_lore_n1")),
-    council_lore_n1: nikoliSays("\"Nikoli remember. King's expedition. Commander, king himself, Governor Darius. And the boy. Jacob.\"", next("council_quiet")),
+    council_lore_n1: nikoliSays("\"Nikolai remember. King's expedition. Commander, king himself, Governor Darius. And the boy. Jacob.\"", next("council_quiet")),
     council_quiet: told("", next("council_quiet_n1"), { ambience: "fireCrackle", scene: { hold: 3, auto: true }, play: [[0, "stranger", "look", "away"], [0.8, "codey", "look", "stranger"], [2, "codey", "look", "DOWN"]] }),
-    council_quiet_n1: nikoliSays("\"Nikoli was not there. Nikoli only hear.\" [pause] \"Nikoli is sorry, Commander. Nikoli talk too much.\"", next("council_quiet_m1")),
+    council_quiet_n1: nikoliSays("\"Nikolai was not there. Nikolai only hear.\" [pause] \"Nikolai is sorry, Commander. Nikolai talk too much.\"", next("council_quiet_m1")),
     council_quiet_m1: mentoras("[quietly] \"...You do.\"", next("council_quiet_2")),
     council_quiet_2: told("", next("council_plan_m1"), { scene: { hold: 3, auto: true }, play: [[0.4, "stranger", "mark", "..."], [1.4, "nikoli", "look", "DOWN"]] }),
 
@@ -240,7 +240,7 @@ export const COUNCIL_STAGES = {
     council_plan_n2: nikoliSays("\"Ha! Now Commander talk like Panzerian.\"", next("council_halls_n1"), { play: [[0.5, "nikoli", "hop"]] }),
 
     // ---- the Panzerian halls, and the Maulwurf ----
-    council_halls_n1: nikoliSays("\"Under these mountains are halls of Panzeria. Pillars tall like mountain upside down. Rivers of fire. City of steam and iron. Nikoli's grandmother was born there.\"", next("council_halls_n2")),
+    council_halls_n1: nikoliSays("\"Under these mountains are halls of Panzeria. Pillars tall like mountain upside down. Rivers of fire. City of steam and iron. Nikolai's grandmother was born there.\"", next("council_halls_n2")),
     council_halls_n2: nikoliSays("\"In war, Panzerian engineers build machine to dig under walls of Altus. Big construct. They call it Maulwurf. Is mole, in Alterian.\"", next("council_halls_m1")),
     council_halls_m1: mentoras("\"A mole.\"", next("council_halls_n3"), { play: [[0, "stranger", "look", "nikoli"]] }),
     council_halls_n3: nikoliSays("\"Very big mole.\"", next("council_halls_n4")),
@@ -279,8 +279,8 @@ export const outpostStorm = {
         foe3: { sprite: "frozenTrapperSprite", at: [9, 0], out: true }
     },
     stages: {
-        gate: stormTold("Mentoras, Nikoli and Codey are waiting below the outpost's gate, as agreed. Up on the wall, nothing moves. Nikoli is grinning anyway.", next("gate_n1"), { bgm: "none", scene: { hold: 2.2, auto: true }, play: [[0.2, "camera", "on", "all"], [0.8, "mentoras", "look", "hero"], [1, "nikoli", "look", "hero"], [1.2, "nikoli", "hop"]] }),
-        gate_n1: nikoliSays("\"Is good morning for it, da? Cold. Quiet. Nikoli go left, Commander go right, Codey go... wherever Codey go.\"", next("gate_m1"), { play: [["+1.2", "nikoli", "look", "codey"], ["+2", "nikoli", "look", "hero"]] }),
+        gate: stormTold("Mentoras, Nikolai and Codey are waiting below the outpost's gate, as agreed. Up on the wall, nothing moves. Nikolai is grinning anyway.", next("gate_n1"), { bgm: "none", scene: { hold: 2.2, auto: true }, play: [[0.2, "camera", "on", "all"], [0.8, "mentoras", "look", "hero"], [1, "nikoli", "look", "hero"], [1.2, "nikoli", "hop"]] }),
+        gate_n1: nikoliSays("\"Is good morning for it, da? Cold. Quiet. Nikolai go left, Commander go right, Codey go... wherever Codey go.\"", next("gate_m1"), { play: [["+1.2", "nikoli", "look", "codey"], ["+2", "nikoli", "look", "hero"]] }),
         gate_m1: mentoras("\"You take the gate. We keep the rest of them off you. If it goes badly, keep going.\"", next("gate_horn")),
         gate_horn: stormTold("A horn sounds on the wall. The gate's sentries come down to meet you, frost in their beards and nothing in their eyes, and the three of them are already gone into the smoke.", [
             { text: "Charge.", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
@@ -356,7 +356,7 @@ export const outpostTaken = {
     },
     stages: {
         taken: stormTold("", next("taken_n1"), { bgm: "none", scene: { hold: 3.6, auto: true }, play: [[0, "tiger", "shake", 0.8], [0.8, "tiger", "sink", 60, 0.8], [0.9, "tiger", "sfx", "bodyDrop", 1], [1, "camera", "jolt"], [1.4, "tiger", "gone"], [2, "nikoli", "look", "hero"], [2.2, "hero", "look", "nikoli"]] }),
-        taken_n1: nikoliSays("\"Is ours! Nikoli always want outpost.\"", next("taken_m1"), { play: [[0, "nikoli", "hop"]] }),
+        taken_n1: nikoliSays("\"Is ours! Nikolai always want outpost.\"", next("taken_m1"), { play: [[0, "nikoli", "hop"]] }),
         taken_m1: mentoras("[out of breath] \"...Good enough.\"", next("taken_2")),
         taken_2: hatchFound("", next("taken_n2"), { scene: { hold: 2.8, auto: true }, play: [[0, "codey", "show"], [0, "camera", "on", "codey"], [0.3, "codey", "hop"], [0.6, "hatch", "glow", "255, 170, 90", 2], [0.8, "codey", "mark", "!"], [1.2, "hero", "walk", "codey"]] }),
         taken_n2: nikoliSays("\"Da. Is there. Way down to halls.\"", [{ text: "Continue.", outcomes: [{ weight: 100, results: [
@@ -367,7 +367,7 @@ export const outpostTaken = {
     }
 };
 
-/* The iron hatch in the outpost's yard (HALLS_HATCH, walked onto). Before the outpost is taken it is only iron; after, Nikoli at its lock. */
+/* The iron hatch in the outpost's yard (HALLS_HATCH, walked onto). Before the outpost is taken it is only iron; after, Nikolai at its lock. */
 const HATCH_IMG = { sheet: "objHallsHatch", col: 0, row: 0, size: 64 };
 const hatchTold = say(HATCH_IMG, "The Iron Hatch");
 export const hallsHatch = {
@@ -385,15 +385,15 @@ export const hallsHatch = {
     },
     stages: {
         shut: hatchTold("An iron hatch is set into the cobbles, the Panzerian tiger cast in it. It is shut fast.", end(), { scene: { hold: 1.6, auto: true }, play: [[0.2, "hero", "sfx", "stoneGrind", 0.4], [0.6, "hero", "mark", "..."]] }),
-        hatch: hatchTold("Nikoli kneels at the hatch, working at its lock with a knife, a bit of wire and a great deal of muttering. Mentoras and Codey keep watch on the walls.", next("hatch_n1"), { scene: { hold: 2.4, auto: true }, play: [[0, "nikoli", "show"], [0.2, "nikoli", "look", "hatch"], [0.6, "nikoli", "sfx", "lockClick", 0.5], [1.4, "nikoli", "sfx", "lockClick", 0.5], [1.6, "nikoli", "mark", "anger"]] }),
+        hatch: hatchTold("Nikolai kneels at the hatch, working at its lock with a knife, a bit of wire and a great deal of muttering. Mentoras and Codey keep watch on the walls.", next("hatch_n1"), { scene: { hold: 2.4, auto: true }, play: [[0, "nikoli", "show"], [0.2, "nikoli", "look", "hatch"], [0.6, "nikoli", "sfx", "lockClick", 0.5], [1.4, "nikoli", "sfx", "lockClick", 0.5], [1.6, "nikoli", "mark", "anger"]] }),
         hatch_n1: nikoliSays("\"Panzerian lock. Very stubborn. Like Panzerian.\"", next("hatch_m1")),
         hatch_m1: mentoras("\"How long?\"", next("hatch_n2"), { play: [[0, "mentoras", "come", [-3, -2], [-1, -1]]] }),
-        hatch_n2: nikoliSays("\"Nikoli need time. Go, rest, come back. When you come back, Nikoli open it.\" [pause] \"Probably.\"", end("Leave him to it.", [{ type: "GRANT_MILESTONE", payload: { id: "hatch_found" } }])),
+        hatch_n2: nikoliSays("\"Nikolai need time. Go, rest, come back. When you come back, Nikolai open it.\" [pause] \"Probably.\"", end("Leave him to it.", [{ type: "GRANT_MILESTONE", payload: { id: "hatch_found" } }])),
         // back again: it is open, and the three stay above to hold the outpost
-        opened: hatchTold("Iron clanks under the cobbles. Nikoli sits back on his heels as the hatch swings up, and warm air breathes out of the dark below, smelling of smoke and hot stone.", next("opened_n1"), { scene: { hold: 2.8, auto: true }, play: [[0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "nikoli", "look", "hatch"], [0.8, "hatch", "become", "HALLS_HATCH_OPEN"], [0.8, "nikoli", "sfx", "chestCreak", 0.9], [1, "hatch", "glow", "255, 150, 70"], [2, "nikoli", "hop"]] }),
-        opened_n1: nikoliSays("\"Open! Nikoli tell you. Probably, Nikoli say. Probably is yes.\"", next("opened_m1")),
+        opened: hatchTold("Iron clanks under the cobbles. Nikolai sits back on his heels as the hatch swings up, and warm air breathes out of the dark below, smelling of smoke and hot stone.", next("opened_n1"), { scene: { hold: 2.8, auto: true }, play: [[0, "nikoli", "show"], [0, "mentoras", "show"], [0.2, "nikoli", "look", "hatch"], [0.8, "hatch", "become", "HALLS_HATCH_OPEN"], [0.8, "nikoli", "sfx", "chestCreak", 0.9], [1, "hatch", "glow", "255, 150, 70"], [2, "nikoli", "hop"]] }),
+        opened_n1: nikoliSays("\"Open! Nikolai tell you. Probably, Nikolai say. Probably is yes.\"", next("opened_m1")),
         opened_m1: mentoras("\"The garrison's stragglers are still in the hills. We hold the outpost, or there is nothing to come back up to.\"", next("opened_n2")),
-        opened_n2: nikoliSays("\"You go down first. Find the Maulwurf. Big machine, like mole, nose of drill. You find it, Nikoli come and make it wake.\"", end("\"I'll find it.\"", [{ type: "GRANT_MILESTONE", payload: { id: "hatch_open" } }])),
+        opened_n2: nikoliSays("\"You go down first. Find the Maulwurf. Big machine, like mole, nose of drill. You find it, Nikolai come and make it wake.\"", end("\"I'll find it.\"", [{ type: "GRANT_MILESTONE", payload: { id: "hatch_open" } }])),
         waiting: hatchTold("The hatch stands open. A ladder goes down into the warm dark.", end(), { scene: { hold: 0.6 }, play: [[0.2, "hatch", "glow", "255, 150, 70"]] })
     }
 };

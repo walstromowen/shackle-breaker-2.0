@@ -109,15 +109,18 @@ fall, when the player breaks out of the king's chain line. This page is a living
   years, on my knees for him"*, and fights on in a rage: shared/battle/bossPhases.js.)
 - **Jaeger Ironson**: Panzerian general, Mentoras's analytical rival; ruthless (a hunt where his four companions froze to death).
   Spring boots, gauntlets. Later corrupted, sent to hunt the escaped Mentoras.
+  - *In act 1* (story/encounters/story/jaeger.js) he sits among the hoard of the first catacombs the player walks into, **posing as Nikolai**, and asks where Mentoras is. Told, he gives an Insight of Darkness,
+    his own corruption held out like a present. Told or not, he walks out as the talk ends. Mentoras tells the player who that was at the end of act 1, if they speak of him. It changes nothing after that:
+    **he is met again in the Panzerian halls, on the Great Bridge, keeping them from the Maulwurf**.
 - **Nikolai Ironson**: Jaeger's brother, Panzerian general. Witty, boyish grin, missing teeth, speaks in the third person in broken Alterian, yet
   educated at both a Panzerian and an Alterian university. Mentoras's friend. Later joins him and Codey.
-  - *In the game* he is **Nikoli** (story/encounters/story/nikoli.js): he camps by the first campfire of the snowy mountains, hunting for Commander
-    Mentoras, an old friend he did not always agree with. They have **not met again yet**: the Hooded Stranger does not know he is being looked for.
-    In act 2, if the player told him about the hooded man, he waits in the Stranger's old workshop, one step behind. His brother is Jaeger. **All of this is the old road, for older saves.**
-  - *In a new game* he is first heard of from Mentoras at the end of act 1 (*"An old friend."* ... *"An acquaintance, by the end."*): friends who differed over the artifact before Altus and Panzeria went to war, and the
-    one man who could get them into the capital. His camp at the edge of the snow is empty when the player finds it (shared/world/nikolaiCamp.js, story/encounters/story/nikolaiCamp.js): three of Jaeger's men lie
+  - *In act 1* (story/encounters/story/nikoli.js) he can be found at his camp, in the first clearing of the snow the player comes near (shared/world/nikolaiCamp.js), three starving snow leopards closing in on
+    his fire. Helped, he thanks the player, asks after Commander Mentoras, an old friend he did not always agree with (told, he gives an Insight of Ice), and sets them on the Panzerkamfer. He stays by his fire
+    until Darius is dead, told or not: the snow does not let him leave. He and Mentoras have **not met again yet**.
+  - *In act 2* he is gone. He is asked for by Mentoras at the end of act 1 (*"An old friend."* ... *"An acquaintance, by the end."*): friends who differed over the artifact before Altus and Panzeria went to war, and the
+    one man who could get them into the capital. At the same camp he is not by his fire any more (story/encounters/story/nikolaiCamp.js): three of Jaeger's men lie
     dead by a fire cold for days, snow leopards at them, and on one of them is Jaeger's order to hunt him down and kill him as a traitor to Panzeria. Mentoras meets the player there, and reads the rest from the
-    snow: Nikolai killed those three, and others dragged him off alive, to the halls under the Panzerian outpost. New text spells him **Nikolai**; the old lines still say Nikoli.
+    snow: Nikolai killed those three, and others dragged him off alive, to the halls under the Panzerian outpost. (He was spelled Nikoli until now: the ids in the code, and the recordings, still are.)
 - **Elsali / El Shadi, "Codey"**: a Namuh nightblade, about the age Jacob would be now had he lived. Mute, empathetic, quick, and a formidable
   warrior: he was sent to attack Mentoras in the attack on the capital and fought him to a standstill. The king imprisoned them together; after many
   years they were forced to work together to escape. A cautious, hesitant bond built on necessity and respect: they slowly learn to talk (his hand
@@ -157,11 +160,11 @@ fall, when the player breaks out of the king's chain line. This page is a living
   artifact, is **not stated yet**: keep it for when the story goes down there.
 - The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder). Over his body the hooded man reads the King's letter: the one he was looking for is alive, in the capital. He tells the player no more than that she is important to him, gives his true name, and thanks them. They want to get to the same place, he for her and the player for the artifact; the capital is shut, and the one man who could get them in is an old friend, Nikolai Ironson. He goes ahead, and they are to meet in Panzeria. The quest "An Old Acquaintance" shows a wide ring on the map; in it is Nikolai's camp, with snow leopards at the bodies of Jaeger's men, and Jaeger's order; there Mentoras joins the player again. **The main story of a new game stops there for now** (what is meant to come next: "The plan for acts 2 to 5", below). What follows is the old road, walked only by saves that were on it already (heroes.js `oldRoad`): the party regroups in the Shifting Sands and looks for Codey; act 3 begins when the Dry Kraken dies and the heroes go north; from the council around the fire at Mentoras's camp the world is a step harder, still in act 3; act 4 begins when the dig ends in Namuh (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
 - **Act 3, second half: the way below** (story/encounters/story/heroesNorth.js, hoodedStranger.js): once the camp's story is settled (the reunion, the brothers,
-  or Mentoras freed from Jaeger, in which case Nikoli has tracked Jaeger to the camp and arrives first), the three heroes sit around the fire
-  (quest "Around the Fire"). They plan to take the stone back through the rift; Nikoli lets slip who was on the expedition ("And the boy. Jacob.")
+  or Mentoras freed from Jaeger, in which case Nikolai has tracked Jaeger to the camp and arrives first), the three heroes sit around the fire
+  (quest "Around the Fire"). They plan to take the stone back through the rift; Nikolai lets slip who was on the expedition ("And the boy. Jacob.")
   and Mentoras goes quiet. He tells of Infernus, ten years ago, and of the dead getting up, but not what became of his son. The way under the capital is under the Panzerian outpost by the camp: "Storm the
   Outpost" (the gate's sentries, then its war beast, a Panzerkamfer; the player fights alone, the three are busy with the rest of the garrison),
-  then "The Halls Below": a hatch in the yard. Nikoli picks it; he and Mentoras stay up top to hold the yard ("You go down first. Find the
+  then "The Halls Below": a hatch in the yard. Nikolai picks it; he and Mentoras stay up top to hold the yard ("You go down first. Find the
   Maulwurf."), and the player goes down alone.
 - **The Panzerian halls** (world/generators/hallsGenerator.js, world/hallsPuzzle.js; quest "The Maulwurf"): a buried city as big as a biome. Its
   districts stand like castles on rock islands in a sea of flowing, glowing lava, linked by long walled bridges with windows onto the lava. Inside
@@ -170,7 +173,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
   sand castle's, in steam and iron. A lever in the barracks raises the ward gate. Slag blocks pushed onto pressure plates raise gates. Slag pushed
   into the lava of a channel sinks and cools to a crust you can walk on, and two in the right column bridge it. Three valves (foundry, works, clan
   halls) send steam to three gauges at the great gate, and when all three are lit it opens. A reset lever stands at every puzzle room. In the
-  hangar the Maulwurf sleeps cold on its treads: "It will take Nikoli's hands to wake it." What comes after is
+  hangar the Maulwurf sleeps cold on its treads: "It will take Nikolai's hands to wake it." What comes after is
   below. Regular tigers, the beast handlers who still work them, cursed Panzerian armor (steam-driven warlord harness with nobody inside, which nobody told to stop), and slag fiends (Panzerian smiths the curse
   has grown into their own slag and forge) walk its streets.
 - **Jaeger on the Great Bridge** (encounters/story/maulwurf.js): between the great gate and the hangar he stands with an Arc Knight on either side,
@@ -178,12 +181,12 @@ fall, when the player breaks out of the king's chain line. This page is a living
   him: "They stop when I stop. I also found it strange. At first." One voice, in all of them, and he thought it was his. **SECRET: the voice is
   Dolos, and it holds every side of this war; Jaeger is going shackled.** Nobody names it. Beaten, the knights go out with him like one breath, he
   is himself for a while, and he has the Maulwurf's heart: told to burn it, he kept it.
-- **The Mole Wakes**: Nikoli is fetched down from the yard, and the brothers face each other. Jaeger asks Nikoli to finish it "while it is me who
+- **The Mole Wakes**: Nikolai is fetched down from the yard, and the brothers face each other. Jaeger asks Nikolai to finish it "while it is me who
   asks"; the player decides (spared, he holds the hangar's gateway against the voice and everything else; or he is given to the fire). A living
   coal from the great forge, whose master has grown into it, and water from the old cistern, which a suit of it guards: "Nobody drinks." The
   Maulwurf wakes, screaming; Mentoras and Codey come running down. The outpost is lost: "All of them in step."
 - **Only Down**: the dig. Three fights with no rest between them (the old kennels, a suit of cursed Panzerian armor still digging, and dressed black stone far
-  older than Panzeria, carved with a kneeling crowd covering their ears). Then the quiet stop: Nikoli asks about Jacob, once. "The last thing I
+  older than Panzeria, carved with a kneeling crowd covering their ears). Then the quiet stop: Nikolai asks about Jacob, once. "The last thing I
   ever said to him was that he was not good enough." At the end of the
   tunnel the drill turns in open air: a ledge of black dressed stone, steps as tall as a man, one low hum. They never reach the steps. The
   Maulwurf has broken into the rift from the side; the ledge goes, the levers do nothing, and the four of them fall "in a direction that has no

@@ -52,7 +52,7 @@ test('the marker is a wide ring with the camp somewhere in it, until the camp is
 
 test('what stands there: a tent, a cold fire, three dead men and three leopards at them, which lie dead once beaten', () => {
     world(777); gameState.world.nikolaiCamp = null; assert.equal(objects().size, 0);
-    gameState.world.nikolaiCamp = '100,-900';
+    gameState.world.nikolaiCamp = '100,-900'; setWorldFlag('darius_slain');
     for (const id of objects().values()) if (id) assert.ok(M[id], id);
     assert.deepEqual([count(/^OUTPOST_TENT$/), count(/CAMPFIRE_OUT/), count(/HUNTER_EATEN/), count(/LEOPARD_FEEDING/), count(/HUNTER_DEAD|LEOPARD_DEAD/)], [1, 1, 3, 3, 0]);
     assert.equal(M.SNOW_LEOPARD_FEEDING_LEFT.interaction.id, 'nikolai_camp'); assert.ok(M.SNOW_LEOPARD_FEEDING_LEFT.interaction.triggerRadius >= 2, 'coming near is enough');
@@ -87,6 +87,42 @@ test('the leopards: a roll makes the fight easier, and no way past them; then th
 
 test('the old road is only for a save that was on it: a new game, and one parted from Mentoras, never are', () => {
     world(777); assert.equal(oldRoad(), false, 'a new game');
-    for (const id of ['darius_slain', 'nikoli_met', 'jaeger_met']) { world(777); setWorldFlag(id); gameState.milestones.push(id); assert.equal(oldRoad(), true, id); }
+    for (const id of ['nikoli_met', 'jaeger_met']) { setWorldFlag(id); assert.equal(oldRoad(), false, `${id}: act I is the same for everyone`); }
+    setWorldFlag('darius_slain'); assert.equal(oldRoad(), true);
     setWorldFlag('mentoras_parted'); assert.equal(oldRoad(), false);
+});
+
+test('act I: he camps in the first clearing of the snow the player comes near, out of sight, and it is the same camp that is found empty in act II', () => {
+    const wm = world(777), w = gameState.world, land = wm.terrain.land, spot = pickCamp(wm.terrain, [0, 0]);
+    assert.ok(!wm.noticeNikolaiFire(0, 0, Infinity), 'not on the plains');
+    let at = null;   // walk up to a clearing from the south
+    for (let d = 100; d > 0 && !at; d--) if (quiet(() => wm.noticeNikolaiFire(spot[0], spot[1] + d, Infinity))) at = [spot[0], spot[1] + d];
+    assert.ok(at, 'come upon'); const [c, r] = w.nikolaiCamp.split(',').map(Number);
+    assert.ok(Math.abs(c - at[0]) > 30 || Math.abs(r - at[1]) > 22, 'out of sight'); assert.ok(Math.hypot(c - at[0], r - at[1]) < 80, 'and not far');
+    assert.equal(wm.terrain._naturalBiomeAt(c, r).id, SNOW); assert.ok(!land.onPath(c, r));
+    assert.ok(!wm.noticeNikolaiFire(c, r, Infinity), 'once');
+    assert.deepEqual([count(/^NIKOLI_NPC_WATCHING$/), count(/STALKING/), count(/^CAMPFIRE$/), count(/HUNTER|FEEDING/)], [1, 3, 1, 0]);
+    setWorldFlag('nikoli_met'); setWorldFlag('nikoli_told');
+    assert.deepEqual([count(/^NIKOLI_NPC$/), count(/STALKING/), count(/LEOPARD_DEAD/)], [1, 0, 3], 'met, and told: he stays, and the cats lie where they fell');
+    assert.deepEqual(campArea(), [c, r], 'the player knows where it is');
+    setWorldFlag('darius_slain'); setWorldFlag('mentoras_parted');
+    assert.deepEqual([count(/^NIKOLI/), count(/CAMPFIRE_OUT/), count(/HUNTER_EATEN/), count(/FEEDING/), count(/LEOPARD_DEAD/)], [0, 1, 3, 3, 0], 'act II: taken');
+    quiet(() => QuestModel.startQuest(gameState, 'nikolai_camp')); assert.ok(!wm.noticeNikolaiCamp(Infinity)); assert.equal(w.nikolaiCamp, `${c},${r}`);
+});
+
+test('the war beast dead and Nikolai taken: what he promised for it is at his camp', () => {
+    world(777); const H = E.nikolai_hunters; setWorldFlag('nikolai_orders_read');
+    quiet(() => QuestModel.startQuest(gameState, 'panzerian_war_beast')); assert.equal(H.initialStage(), 'again', 'not before it is dead');
+    gameState.quests.active.panzerian_war_beast.progress = { obj_kill_panzerkamfer: 1 }; assert.equal(H.initialStage(), 'owed');
+    assert.ok(results(H.stages.owed.decisions[0]).some((x) => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'panzerian_war_beast'));
+});
+
+test('what was said to the brothers comes back at the end of act I', () => {
+    const A = E.act_two.stages, can = (id, flags) => A[id].decisions.filter((d) => (d.conditions || []).every((c) => flags.includes(c.id) === (c.type === 'has_milestone'))).map((d) => results(d)[0].payload.stageId);
+    assert.deepEqual(can('nikolai_m1', []), ['friend_m1']);
+    assert.deepEqual(can('nikolai_m1', ['nikoli_met']), ['known_m1']);
+    assert.deepEqual(can('nikolai_m1', ['nikoli_met', 'jaeger_met']), ['known_m1', 'catacombs_m1']);
+    assert.deepEqual(can('not_him_m1', ['jaeger_met', 'jaeger_told']), ['told_him_m1']); assert.deepEqual(can('not_him_m1', ['jaeger_met']), ['told_none_m1']);
+    for (const id of ['known_m1', 'told_him_m1', 'told_none_m1']) assert.deepEqual(can(id, []), ['friend_m1'], id);
+    assert.deepEqual(can('differ_m1', []), ['north_m1']); assert.deepEqual(can('differ_m1', ['nikoli_met']), ['meet_m1'], 'no rough mark on the map for someone who has sat by his fire');
 });

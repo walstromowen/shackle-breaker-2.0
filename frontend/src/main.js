@@ -688,8 +688,8 @@ ui_icons: './assets/icons/ui_icons.png',
     crazedShopkeeperSprite: './assets/sprites/crazed_shopkeeper/crazed_shopkeeper_sprite.png',   // tools/art/crazedShopkeeper.py
     infernusSentinelSprite: './assets/sprites/infernus_sentinel/infernus_sentinel_sprite.png',   // the catacombs' boss as its map object draws it (128 px frames, a still statue)
     hoodedStrangerSprite: './assets/sprites/hooded_stranger/hooded_stranger_sprite.png',
-    nikoliBattle: './assets/sprites/nikoli/nikoli_battle.png',   // Nikoli in battle: front (rows 0-1) and back (rows 4-5), the back shared with his twin (tools/art/brothersBattleSheets.py)
-    jaegerBattle: './assets/sprites/jaeger/jaeger_battle.png',   // Jaeger in battle: Nikoli's picture, serious and frost-flecked; the same back as Nikoli's (tools/art/brothersBattleSheets.py)
+    nikoliBattle: './assets/sprites/nikoli/nikoli_battle.png',   // Nikolai in battle: front (rows 0-1) and back (rows 4-5), the back shared with his twin (tools/art/brothersBattleSheets.py)
+    jaegerBattle: './assets/sprites/jaeger/jaeger_battle.png',   // Jaeger in battle: Nikolai's picture, serious and frost-flecked; the same back as Nikolai's (tools/art/brothersBattleSheets.py)
     jaegerShackledBattle: './assets/sprites/jaeger/jaeger_shackled_battle.png',   // going shackled (tools/art/jaegerShackled.py)
     namuhShadowSprite: './assets/sprites/namuh/namuh_shadow_sprite.png',
     namuhShadowBattle: './assets/sprites/namuh/namuh_shadow_battle.png',

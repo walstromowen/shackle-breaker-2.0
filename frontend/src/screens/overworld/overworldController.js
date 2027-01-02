@@ -987,7 +987,8 @@ export class OverworldController extends BaseController {
         gameState.player.under = this.player.under = !!this.player.underNext;
         walkStep();   // walking slowly gives back insight (characters/walkRecovery.js)
 
-        // the first snowy campfire the player comes upon becomes Nikoli's camp (WorldManager.noticeNikoliCampfire)
+        // the first clearing of the snow the player comes near is where Nikolai camps (WorldManager.noticeNikolaiFire); on the old road, the first snowy campfire (noticeNikoliCampfire)
+        if (this.worldManager.noticeNikolaiFire) this.worldManager.noticeNikolaiFire(gameState.player.col, gameState.player.row);
         if (this.worldManager.noticeNikoliCampfire) this.worldManager.noticeNikoliCampfire(gameState.player.col, gameState.player.row);
         // and in act 1, the first small graveyard the player comes upon is where Senior Surgeon Osric waits (WorldManager.noticeAmputatorGraveyard)
         if (this.worldManager.noticeAmputatorGraveyard) this.worldManager.noticeAmputatorGraveyard(gameState.player.col, gameState.player.row);

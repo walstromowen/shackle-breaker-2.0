@@ -1,4 +1,4 @@
-// backend/test/nikoli.test.js: `npm test`. Nikoli, the Panzerian general hunting for Commander Mentoras: where he stands (the first snowy
+// backend/test/nikoli.test.js: `npm test`. Nikolai, the Panzerian general hunting for Commander Mentoras: where he stands (the first snowy
 // campfire; in act 2 the Hooded Stranger's old workshop, while the Stranger moves to the desert), the fight beside him (an ally the party does not
 // control), what he says from visit to visit, the Insight of Ice for telling him, and the Panzerian War Beast quest.
 import { test } from 'node:test';
@@ -31,7 +31,7 @@ const story = ({ milestones = [], completed = [], active = {} } = {}) => {
 const results = (decision) => decision.outcomes[0].results;
 const offered = (stage) => stage.decisions.filter(d => EncounterLogic.checkConditions(d, {})).map(d => d.text);
 
-test('Nikoli is a character with his own battle sheet (the warlord\'s on the map), a map object, and two encounters that are the world\'s', async () => {
+test('Nikolai is a character with his own battle sheet (the warlord\'s on the map), a map object, and two encounters that are the world\'s', async () => {
     const def = ENTITY_DEFINITIONS.NIKOLI;
     assert.equal(def.spriteOverworld, 'warlordHeroSprite');
     assert.equal(def.spritePortrait, 'nikoliBattle');
@@ -60,7 +60,7 @@ test('the first meeting: snow leopards at his fire, and the fight is fought besi
     assert.ok(!JSON.stringify(r).includes('nikoli_met'), 'not met until the fight is won: lost, it can be fought again');
     const battle = r.find(x => x.type === 'START_BATTLE').payload;
     assert.ok(battle.enemies.length >= 2 && battle.enemies.every(e => e === 'SNOW_LEOPARD'), 'snow leopards');
-    assert.deepEqual(battle.allies, [{ id: 'NIKOLI' }], 'Nikoli fights on the party\'s side');
+    assert.deepEqual(battle.allies, [{ id: 'NIKOLI' }], 'Nikolai fights on the party\'s side');
     assert.deepEqual(battle.afterVictory, { encounterId: 'nikoli_after_battle' });
     const walk = N.stages.meet_2.decisions.find(d => /Walk away/.test(d.text));
     assert.ok(walk, 'the player may walk away');
@@ -68,9 +68,9 @@ test('the first meeting: snow leopards at his fire, and the fight is fought besi
     assert.ok(!JSON.stringify(N.stages.walk_away).includes('nikoli_met'), 'and meets him properly another night');
     assert.ok(battle.bgm && battle.noEscape);
     assert.match(AFTER.stages.after.text, /Thank you/, 'he thanks you');
-    assert.match(AFTER.stages.after_2.text, /Nikoli was general/, 'and speaks of himself as Nikoli, as he does in the story');
+    assert.match(AFTER.stages.after_2.text, /Nikolai was general/, 'and speaks of himself as Nikolai, as he does in the story');
     assert.match(AFTER.stages.after_2.text, /Alterian Commander: Mentoras/, 'the man he walks so far to find');
-    assert.match(AFTER.stages.after_2.text, /Nikoli walk long way/, 'in his own broken way: no article, no s on the verb');
+    assert.match(AFTER.stages.after_2.text, /Nikolai walk long way/, 'in his own broken way: no article, no s on the verb');
 });
 
 test('telling him about the hooded man needs the Stranger met; it pays an Insight of Ice, and either answer leads to the war beast', () => {
@@ -89,7 +89,7 @@ test('telling him about the hooded man needs the Stranger met; it pays an Insigh
     assert.ok(!offered(N.stages.again).some(t => /hooded man/.test(t)), 'told once: never asked to tell again');
 });
 
-test('the Panzerian War Beast: asking starts it, killing a Panzerkamfer completes it, and Nikoli hands over another Insight of Ice', () => {
+test('the Panzerian War Beast: asking starts it, killing a Panzerkamfer completes it, and Nikolai hands over another Insight of Ice', () => {
     const quest = Q.panzerian_war_beast;
     assert.equal(quest.name, 'Panzerian War Beast');
     assert.equal(quest.turnIn, 'NIKOLI');
@@ -106,7 +106,7 @@ test('the Panzerian War Beast: asking starts it, killing a Panzerkamfer complete
     story({ milestones: ['nikoli_met', 'nikoli_told', 'darius_slain'], active: { panzerian_war_beast: { progress: { obj_kill_panzerkamfer: 1, obj_beast_level: 1 } } } });
     assert.equal(N.initialStage(), 'beast_done', 'the beast dead: handed in wherever he is');
     assert.ok(results(N.stages.beast_done.decisions[0]).some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'panzerian_war_beast'));
-    assert.equal(ENTITY_DEFINITIONS.NIKOLI.properName, true, '"Return to Nikoli"');
+    assert.equal(ENTITY_DEFINITIONS.NIKOLI.properName, true, '"Return to Nikolai"');
 });
 
 test('in a party of players: everyone who fought beside him has met him, and nobody is offered a quest they already have', () => {
@@ -132,32 +132,32 @@ test('from visit to visit: by the fire until told; in act 2, told, he is in the 
     assert.ok(!/\b(north|south|east|west)\b/i.test(Object.values(N.stages).map(st => st.text).join(' ')), 'no compass directions');
 });
 
-test('the workshops: act 1 the Stranger; act 2 he moves to the first crafting tent of a desert fort entered, and Nikoli (if told) takes his old one', () => {
+test('the workshops: act 1 the Stranger; act 2 he moves to the first crafting tent of a desert fort entered, and Nikolai (if told) takes his old one', () => {
     const w = gameState.world;
     w.strangerHome = null; w.strangerDesertHome = null;
     story();
     assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), 'HOODED_STRANGER_NPC', 'the first workshop is his');
     assert.equal(InteriorFactory.workshopResident('20_20', 'DESERT', 'TENT_WORKSHOP'), null, 'only one of him');
     story({ milestones: ['darius_slain'] });
-    assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), null, 'act 2, Nikoli never told: empty, he left no word');
+    assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), null, 'act 2, Nikolai never told: empty, he left no word');
     assert.equal(InteriorFactory.workshopResident('25_25', 'DESERT', 'ABANDONED_WORKSHOP'), null, 'a desert village\'s workshop: not his');
     assert.equal(InteriorFactory.workshopResident('30_30', 'PLAINS'), null, 'not a desert village: nobody');
     assert.equal(InteriorFactory.workshopResident('20_20', 'DESERT', 'TENT_WORKSHOP'), 'HOODED_STRANGER_NPC', 'the first desert fort\'s crafting tent entered in act 2');
     assert.equal(w.strangerDesertHome, '20_20');
     assert.equal(InteriorFactory.workshopResident('40_40', 'DESERT', 'TENT_WORKSHOP'), null, 'and only that one');
     story({ milestones: ['darius_slain', 'nikoli_told'] });
-    assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), 'NIKOLI_NPC', 'Nikoli, a step behind');
+    assert.equal(InteriorFactory.workshopResident('10_10', 'PLAINS'), 'NIKOLI_NPC', 'Nikolai, a step behind');
     assert.equal(InteriorFactory.workshopResident('20_20', 'DESERT'), 'HOODED_STRANGER_NPC', 'never in the same place');
     w.strangerHome = null; w.strangerDesertHome = null;
 });
 
-test('the Stranger and Nikoli have not met: the Stranger never speaks of him, however far the player has taken Nikoli\'s story', () => {
+test('the Stranger and Nikolai have not met: the Stranger never speaks of him, however far the player has taken Nikolai\'s story', () => {
     const S = encounterDefinitions.hooded_stranger;
     story({ milestones: ['darius_slain', 'nikoli_met', 'nikoli_told'], completed: ['shackled_stranger', 'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8'] });
     assert.equal(S.initialStage(), 'desert_meet_2', 'in act 2 he is in the desert, after someone else');
-    // (act 4's council, around the fire with Nikoli himself, comes long after they have met: heroesNorth.js COUNCIL_STAGES)
+    // (act 4's council, around the fire with Nikolai himself, comes long after they have met: heroesNorth.js COUNCIL_STAGES)
     const before = Object.fromEntries(Object.entries(S.stages).filter(([id]) => !/^(council_|storm_m$|halls_m$|below_m$|awake_m$|dug_m$)/.test(id)));
-    assert.ok(!/Nikoli/.test(JSON.stringify(before)), 'not a word about him');
+    assert.ok(!/Nikolai/.test(JSON.stringify(before)), 'not a word about him');
     // (the one Panzerian thing he speaks of is the outpost his camp stands by)
     const panz = Object.entries(before).filter(([, s]) => /Panzerian/.test(s.text)).map(([id]) => id);
     assert.deepEqual(panz, ['codey_back_5']);
@@ -175,7 +175,7 @@ test('his camp: the first snowy campfire the player comes upon (just before it i
     const { NIKOLI_CAMP_SIGHT } = await import('../../shared/world/worldManager.js');
     const w = gameState.world;
     w.nikoliCampfire = null; w.isInterior = false;
-    story({ milestones: ['jaeger_met'] });   // (a world on the old road: heroes.js oldRoad)
+    story({ milestones: ['darius_slain'] });   // (a world on the old road: heroes.js oldRoad; in act 1 of a new game he has a camp of his own: nikolaicamp.test.js)
     const placed = [];
     const fake = (biomeId) => ({ getBiomeAt: () => ({ id: biomeId }), _placeStory: (c, r, id) => placed.push([c, r, id]), _storyObjects: WorldManager.prototype._storyObjects,
         _campfirePlaced: WorldManager.prototype._campfirePlaced, noticeNikoliCampfire: WorldManager.prototype.noticeNikoliCampfire });
@@ -192,7 +192,7 @@ test('his camp: the first snowy campfire the player comes upon (just before it i
     assert.equal(world.noticeNikoliCampfire(40, 60 + NIKOLI_CAMP_SIGHT.rows), true);
     assert.equal(w.nikoliCampfire, '40,60', 'the one the player came upon, not the first one made');
     assert.deepEqual(placed.sort(), [[39, 56, 'SNOW_LEOPARD_STALKING'], [40, 55, 'SNOW_LEOPARD_STALKING'], [40, 59, 'NIKOLI_NPC_WATCHING'], [41, 56, 'SNOW_LEOPARD_STALKING']],
-        'Nikoli just north of the fire, three cats further north');
+        'Nikolai just north of the fire, three cats further north');
     assert.equal(M.NIKOLI_NPC_WATCHING.character.facing, 'UP', 'he faces up, at the cats');
     assert.equal(M.SNOW_LEOPARD_STALKING.character.facing, 'DOWN', 'they face down, at him');
     for (const id of ['NIKOLI_NPC_WATCHING', 'SNOW_LEOPARD_STALKING']) assert.deepEqual(M[id].interaction, { type: 'ENCOUNTER', id: 'nikoli', triggerRadius: 3 }, `${id}: coming near starts it`);
@@ -210,10 +210,10 @@ test('his camp: the first snowy campfire the player comes upon (just before it i
     w.nikoliCampfire = null;
 });
 
-test('the loaded world swaps the scene when the story moves on: the cats leave and Nikoli turns once he has been met', () => {
+test('the loaded world swaps the scene when the story moves on: the cats leave and Nikolai turns once he has been met', () => {
     const w = gameState.world;
     w.nikoliCampfire = '10,20'; w.isInterior = false;
-    story({ milestones: ['jaeger_met'] });
+    story({ milestones: [] });
     const objects = new Map(), collision = new Map();
     const host = {
         objects, _collisionMap: collision, _s: (c, r) => `${c},${r}`,
@@ -284,6 +284,6 @@ test('in the controller nobody picks for the ally: the party picks, then the rou
         }
         events.off('BATTLE_ENDED', off);
         assert.equal(ended.length, 1, 'the fight ends');
-        assert.ok(bc.state.battleLedger.some(e => e.type === 'ABILITY_USED' && e.actor && e.actor.isAlly), 'and Nikoli fought in it');
+        assert.ok(bc.state.battleLedger.some(e => e.type === 'ABILITY_USED' && e.actor && e.actor.isAlly), 'and Nikolai fought in it');
     });
 });

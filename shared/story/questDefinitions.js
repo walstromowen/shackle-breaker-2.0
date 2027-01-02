@@ -196,7 +196,7 @@ export const QuestDefinitions = {
         id: "nikolai_camp",
         name: "An Old Acquaintance",
         autoComplete: true,
-        description: "The hooded man's name is Mentoras. The one he has been looking for is alive, in the capital, where the artifact is, and nobody has walked in there since the King shut it. He knows of one man who could get you both inside: Nikolai Ironson, once a general of Panzeria and once his friend. He used to camp by himself in the north, where the snow begins. Mentoras could only mark the ground roughly: search inside the ring on your map. He has gone ahead, and will meet you there.",
+        description: "The hooded man's name is Mentoras. The one he has been looking for is alive, in the capital, where the artifact is, and nobody has walked in there since the King shut it. He knows of one man who could get you both inside: Nikolai Ironson, once a general of Panzeria and once his friend. He camps by himself in the north, where the snow begins. If you have not come across his fire already, search inside the ring on your map. Mentoras has gone ahead, and will meet you there.",
         objectives: [
             { id: "obj_camp_found", type: "milestone", targetId: "nikolai_camp_found", amount: 1, description: "Search the edge of the snow for Nikolai's camp" },
             { id: "obj_camp_cleared", type: "milestone", targetId: "nikolai_camp_cleared", amount: 1, description: "Kill the snow leopards at the camp" },
@@ -715,7 +715,7 @@ export const QuestDefinitions = {
         }
     },
 
-    // Nikoli's hunt (story/encounters/story/nikoli.js): he mentions the beast after the snow leopards, and asking about it starts this. Handed in
+    // Nikolai's hunt (story/encounters/story/nikoli.js): he mentions the beast after the snow leopards, and asking about it starts this. Handed in
     // to him wherever he is (by his campfire, or in act 2 the Hooded Stranger's old workshop). The Panzerkamfer is found by following the great
     // tracks in the snow of the mountains (story/encounters/tracksInTheSnow.js).
     // ========================================================
@@ -770,7 +770,7 @@ export const QuestDefinitions = {
     },
     // Act 3: Mentoras sends the player to his camp outside a Panzerian outpost (hoodedStranger.js codey_back_5; pinned by
     // WorldManager.noticeMentorasCamp). Reached (camp_reached: the camp tent entered, interiorFactory.js), what waits there is heard out
-    // (camp_heard): Nikoli's reunion, Jaeger at the door, or the tent wrecked and Codey's signs (nikoli.js, heroesNorth.js), which hand it in
+    // (camp_heard): Nikolai's reunion, Jaeger at the door, or the tent wrecked and Codey's signs (nikoli.js, heroesNorth.js), which hand it in
     // and give the next step themselves: "Around the Fire", or first "Jaeger" when Mentoras has been taken.
     "mentoras_camp": {
         id: "mentoras_camp",
@@ -785,7 +785,7 @@ export const QuestDefinitions = {
     },
 
     // Act 3, "Jaeger only" (story/heroes.js): the camp's tent wrecked, the hooded man taken. Codey's signs point to the catacombs where the player
-    // met "Nikoli". Won when the fight there is won (story/encounters/story/heroesNorth.js hands it in itself, and gives "Around the Fire").
+    // met "Nikolai". Won when the fight there is won (story/encounters/story/heroesNorth.js hands it in itself, and gives "Around the Fire").
     "the_pursuer": {
         id: "the_pursuer",
         name: "Jaeger",
@@ -807,7 +807,7 @@ export const QuestDefinitions = {
         id: "heroes_council",
         name: "Around the Fire",
         turnIn: "HOODED_STRANGER",
-        description: "Mentoras, Nikoli and Codey are together at last, in the tent of Mentoras's camp by the Panzerian outpost. Mentoras wants a word with all of you, around the fire.",
+        description: "Mentoras, Nikolai and Codey are together at last, in the tent of Mentoras's camp by the Panzerian outpost. Mentoras wants a word with all of you, around the fire.",
         objectives: [
             { id: "obj_council", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Talk to Mentoras in his camp" }
         ],
@@ -821,7 +821,7 @@ export const QuestDefinitions = {
         id: "storm_outpost",
         name: "Storm the Outpost",
         autoComplete: true,
-        description: "The way below the capital is under the mountains, through the halls the Panzerians cut long ago, and the way into the halls is under the Panzerian outpost beside Mentoras's camp. Its garrison has gone shackled like everyone else. Meet Mentoras, Nikoli and Codey before its gate, break through it, and eliminate every hostile inside the walls. There will be no running from those fights.",
+        description: "The way below the capital is under the mountains, through the halls the Panzerians cut long ago, and the way into the halls is under the Panzerian outpost beside Mentoras's camp. Its garrison has gone shackled like everyone else. Meet Mentoras, Nikolai and Codey before its gate, break through it, and eliminate every hostile inside the walls. There will be no running from those fights.",
         objectives: [
             { id: "obj_gate", type: "milestone", targetId: "outpost_breached", amount: 1, description: "Break through the outpost's gate" },
             { id: "obj_garrison", type: "milestone", targetId: "outpost_garrison_cut", amount: 1, description: "Eliminate all hostiles in the outpost" },
@@ -829,7 +829,7 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 1500, currency: 400, items: [{ id: "healing_tonic", amount: 2 }], quests: ["halls_below"] }
     },
-    // Given when the outpost falls. Codey found the way down: an iron hatch in the yard (WorldManager.noticeCampOutpost, HALLS_HATCH). Nikoli
+    // Given when the outpost falls. Codey found the way down: an iron hatch in the yard (WorldManager.noticeCampOutpost, HALLS_HATCH). Nikolai
     // works at its lock; come back and it is open (hatch_open, HALLS_HATCH_OPEN), and down there are the halls (PANZERIAN_HALLS: halls_entered).
     "halls_below": {
         id: "halls_below",
@@ -855,18 +855,18 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 2000, currency: 500, items: [{ id: "healing_tonic", amount: 3 }], quests: ["waking_the_maulwurf"] }
     },
-    // The Maulwurf woken (story/encounters/story/maulwurf.js). Jaeger, beaten on the Great Bridge on the way to it, has its heart; Nikoli is fetched from
+    // The Maulwurf woken (story/encounters/story/maulwurf.js). Jaeger, beaten on the Great Bridge on the way to it, has its heart; Nikolai is fetched from
     // the yard above (story/storyAmbush.js outpost_return), and faces his brother; then its fire, from the great forge, and its water, from the cistern.
     // A save that found the Maulwurf before Jaeger stood on the bridge is given this step too (QuestSystem retireQuests), and meets him there.
     "waking_the_maulwurf": {
         id: "waking_the_maulwurf",
         name: "The Mole Wakes",
         autoComplete: true,
-        description: "The Maulwurf stands in the hangar, whole but cold, and it will take Nikoli to wake it. He is above, holding the outpost's yard with Mentoras and Codey. A machine like that needs three things: a living fire, water for its boiler, and a heart.",
+        description: "The Maulwurf stands in the hangar, whole but cold, and it will take Nikolai to wake it. He is above, holding the outpost's yard with Mentoras and Codey. A machine like that needs three things: a living fire, water for its boiler, and a heart.",
         objectives: [
             { id: "obj_bridge", type: "milestone", targetId: "jaeger_halls_won", amount: 1, description: "Cross the Great Bridge between the hangar and the city" },
-            { id: "obj_nikoli", type: "milestone", targetId: "nikoli_down", amount: 1, description: "Fetch Nikoli from the outpost's yard" },
-            { id: "obj_heart", type: "milestone", targetId: "maulwurf_heart", amount: 1, description: "Get the Maulwurf's heart back: talk to Nikoli in the hangar" },
+            { id: "obj_nikoli", type: "milestone", targetId: "nikoli_down", amount: 1, description: "Fetch Nikolai from the outpost's yard" },
+            { id: "obj_heart", type: "milestone", targetId: "maulwurf_heart", amount: 1, description: "Get the Maulwurf's heart back: talk to Nikolai in the hangar" },
             { id: "obj_fire", type: "milestone", targetId: "maulwurf_fire", amount: 1, description: "Take living fire from the great forge in the foundry (west)" },
             { id: "obj_water", type: "milestone", targetId: "maulwurf_water", amount: 1, description: "Fetch water from the old cistern in the clan halls (south-east)" },
             { id: "obj_wake", type: "milestone", targetId: "maulwurf_awake", amount: 1, description: "Wake the Maulwurf" }
@@ -891,7 +891,7 @@ export const QuestDefinitions = {
         id: "panzerian_war_beast",
         name: "Panzerian War Beast",
         turnIn: "NIKOLI",
-        description: "Panzeria sent many Panzerkamfers into the war: snow tigers raised on iron and bound in plate, bred to break shield walls. When the Panzerian army broke, they went wild. Nikoli says one of them hunts the snowy mountains. Follow the great tracks through the high snow, kill the beast, and return to Nikoli.",
+        description: "Panzeria sent many Panzerkamfers into the war: snow tigers raised on iron and bound in plate, bred to break shield walls. When the Panzerian army broke, they went wild. Nikolai says one of them hunts the snowy mountains. Follow the great tracks through the high snow, kill the beast, and return to Nikolai.",
         objectives: [
             { id: "obj_kill_panzerkamfer", type: "kill_enemy", targetId: "PANZERKAMFER", amount: 1, description: "Kill the Panzerkamfer" }
         ],

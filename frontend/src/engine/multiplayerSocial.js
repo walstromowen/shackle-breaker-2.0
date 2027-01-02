@@ -555,7 +555,7 @@ class MultiplayerSocial {
             names: Object.fromEntries(ids.map(id => [id, this.nameOf(id)])),
             lineup: lineup.map(e => ({ ...e, data: parties[e.owner][e.idx] })),
             enemies: enemies.map(serializeEntity), background, weather: weatherSpec(weather), bgm, noEscape, betrayal,
-            allies: (allies || []).map(serializeEntity),   // who fights beside the line-up this once (Nikoli): the same fighter on every screen
+            allies: (allies || []).map(serializeEntity),   // who fights beside the line-up this once (Nikolai): the same fighter on every screen
             allySlots: Number.isInteger(allySlots) ? allySlots : null,   // how many of them take the field at once (battleState.createBattleState)
             afterVictory: afterVictory && afterVictory.encounterId ? { encounterId: afterVictory.encounterId, context: afterVictory.context || {} } : null,
         };

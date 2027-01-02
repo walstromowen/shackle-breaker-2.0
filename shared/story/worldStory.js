@@ -16,13 +16,13 @@ export const WORLD_FLAGS = new Set([
     'mentoras_parted',                   // ... he has given his name and gone north (actTwo.js); in an older world he never did (heroes.js oldRoad)
     'mentoras_north',                    // ... to meet the player at Nikolai's camp (nikolaiCamp.js); for a while he went to look for her instead, and is not there
     'nikolai_camp_found', 'nikolai_camp_cleared', 'nikolai_orders_read',   // Nikolai's camp in the snow: come to, its leopards dead, Jaeger's order read (story/encounters/story/nikolaiCamp.js)
-    'stranger_met',                      // someone has met the Hooded Stranger (what Nikoli and Jaeger can be told)
+    'stranger_met',                      // someone has met the Hooded Stranger (what Nikolai and Jaeger can be told)
     'codey_back',                        // Codey has been brought back to Mentoras (act 3: they go north)
-    'nikoli_met', 'nikoli_told',         // Nikoli
+    'nikoli_met', 'nikoli_told',         // Nikolai
     'jaeger_met', 'jaeger_told',         // Jaeger
     'mentoras_taken', 'pursuer_done',    // "pursuer": Jaeger takes Mentoras; he is freed
     'friends_met', 'brothers_done',      // "friends" / "brothers": the reunion; Jaeger beaten in Mentoras's camp
-    'nikoli_arrived',                    // "pursuer": Nikoli has tracked his brother to Mentoras's camp (story/heroes.js)
+    'nikoli_arrived',                    // "pursuer": Nikolai has tracked his brother to Mentoras's camp (story/heroes.js)
     'outpost_breached',                  // act III: through the outpost's gate; its garrison to cut down (heroesNorth.js outpost_breach)
     'outpost_stormed', 'hatch_found',    // act III: the outpost by the camp taken; the iron hatch to the halls under it found (heroesNorth.js)
     'jaeger_halls_won',                  // act III, in the halls (story/encounters/story/maulwurf.js): Jaeger beaten on the Great Bridge

@@ -14,7 +14,7 @@ export function createBattleState(enemies, context = {}) {
     // a shared multiplayer fight brings its own line-up (several players' characters); otherwise the party is this player's own
     const party = (context.partyEntities || gameState.party.members).map(member => new CombatantModel(member, 'party'));
     const preparedEnemies = enemies.map(enemy => new CombatantModel(enemy, 'enemy'));
-    // `context.allies`: fighters who stand with the party for this one fight (Nikoli against the trappers). They fight on the party's side but
+    // `context.allies`: fighters who stand with the party for this one fight (Nikolai against the trappers). They fight on the party's side but
     // nobody picks for them (enemyAI.queueAllyActions does), they earn nothing, and the fight is lost when only they are left. They take the last
     // places on the field; the party's own members fill the rest, and the others wait in reserve as usual.
     const allies = (context.allies || []).map(a => {

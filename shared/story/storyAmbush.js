@@ -17,7 +17,7 @@
 //                       Knights stand across it, whichever way it is crossed, until they are beaten (jaeger_halls_won).
 //   paludis_barred, paludis_front, paludis_square, paludis_steps   Vicus Paludis (encounters/story/paludis.js): the guards in the square before the governor's mansion,
 //                       who bar the way to it while the houses are searched, and are fought once it is stormed.
-//   outpost_return      "The Mole Wakes": back up in the outpost's yard with the Maulwurf found and Jaeger met: Nikoli goes down (nikoli_down).
+//   outpost_return      "The Mole Wakes": back up in the outpost's yard with the Maulwurf found and Jaeger met: Nikolai goes down (nikoli_down).
 import { gameState } from '../core/gameState.js';
 import { QuestDefinitions } from './questDefinitions.js';
 import { hasWorldFlag } from './worldStory.js';
@@ -112,7 +112,7 @@ export function jaegerBridgeDue(biomeId, col = gameState.player && gameState.pla
     const B = JAEGER_BRIDGE;
     return biomeId === 'PANZERIAN_HALLS_INTERIOR' && col >= B.c0 && col <= B.c1 && row >= B.r0 && row <= B.r1 && !hasWorldFlag('jaeger_halls_won');
 }
-/** True on a step inside the outpost's walls once the player has come back up from the Maulwurf for Nikoli. */
+/** True on a step inside the outpost's walls once the player has come back up from the Maulwurf for Nikolai. */
 export function outpostReturnDue(col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
     return hasWorldFlag('maulwurf_found') && hasWorldFlag('jaeger_halls_won') && !hasWorldFlag('nikoli_down')
         && !(gameState.world && gameState.world.isInterior) && inOutpost(col, row);

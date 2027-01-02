@@ -279,7 +279,7 @@ export const ItemDefinitions = {
       5: { currency: 500, materials: { "steel_ingot": 4, "iron_ingot": 8, "bronze_ingot": 11 } }
     }
   },
-  // The greatsword of the Panzerian officers, forged in the cold: Nikoli carries one (entityDefinitions NIKOLI). A strength weapon whose steel bites
+  // The greatsword of the Panzerian officers, forged in the cold: Nikolai carries one (entityDefinitions NIKOLI). A strength weapon whose steel bites
   // with frost as well as edge. (Icon: a placeholder on the weapon sheet, col 14.)
   "panzerian_greatsword": {
     id: "panzerian_greatsword",

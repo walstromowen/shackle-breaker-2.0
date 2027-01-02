@@ -108,7 +108,7 @@ export const encounterDefinitions = {
     [weepingWoman.id]: weepingWoman, [weepingWomanWon.id]: weepingWomanWon,   // the madwoman near where a new game begins
     [strangerForge.id]: strangerForge,         // the first meeting with him: two madmen in his workshop
     [strangerForgeWon.id]: strangerForgeWon,
-    [nikoli.id]: nikoli,   // Nikoli, the Panzerian general, hunting for Commander Mentoras (story/encounters/story/nikoli.js)
+    [nikoli.id]: nikoli,   // Nikolai, the Panzerian general, hunting for Commander Mentoras (story/encounters/story/nikoli.js)
     [nikoliAfterBattle.id]: nikoliAfterBattle,
     [amputatorOsric.id]: amputatorOsric,   // the Amputators' Senior Surgeon Osric, in the first small graveyard of act 1 (story/encounters/story/amputators.js)
     [arcKnight.id]: arcKnight,   // an Arc Knight, act 1's mini boss, outside the Hooded Stranger's workshop (story/encounters/story/arcKnight.js)
@@ -153,7 +153,7 @@ export const encounterDefinitions = {
     [maulwurfLanded.id]: maulwurfLanded,
     [hangingShroud.id]: hangingShroud,   // in the trees of the Marionette Forest (AWAKE_MARIONETTE_TREE)
     [glassHands.id]: glassHands,   // in the hollows of the Glass Glacier (encounters/glassHands.js)
-    [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikoli, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
+    [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikolai, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     ...Object.fromEntries([headhunter, nightmareKill, poachersNightmareLair, poachersNightmareWon].map((e) => [e.id, e])),   // Ignacio Cuervo of the Headhunters, and the hunt he sets (story/encounters/story/headhunter.js)
     ...Object.fromEntries([nikolaiCamp, nikolaiCampWon, nikolaiHunters].map((e) => [e.id, e])),   // the camp Nikolai left, and the order his brother's men died with
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm

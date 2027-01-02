@@ -1,22 +1,22 @@
-// shared/story/heroes.js: how the stories of Mentoras (the Hooded Stranger), Nikoli and Jaeger come together, and where each of them stands, for
+// shared/story/heroes.js: how the stories of Mentoras (the Hooded Stranger), Nikolai and Jaeger come together, and where each of them stands, for
 // this player (milestones and quests are each player's own: in a party, two players can find the same room holding different people).
 //
-// Who the player told where Commander Mentoras is:   Nikoli (nikoli_told)   Jaeger (jaeger_told, at the catacombs; never met counts as not told)
-//   friends    Nikoli, or       Nikoli has found them: the three heroes in the camp's tent (friends_met once the reunion has played). Told by the
+// Who the player told where Commander Mentoras is:   Nikolai (nikoli_told)   Jaeger (jaeger_told, at the catacombs; never met counts as not told)
+//   friends    Nikolai, or       Nikolai has found them: the three heroes in the camp's tent (friends_met once the reunion has played). Told by the
 //              neither          player, he thanks them with an Insight of Ice; never told, he found Mentoras on his own, and the player goes without
 //                               it (as without the one for telling him, story/encounters/story/nikoli.js).
 //   pursuer    Jaeger only      the camp's tent wrecked, Codey wounded, Mentoras taken (quest the_pursuer, "Jaeger"): Jaeger holds him in the hoard of the
 //                               catacombs where the player first met him. Won, Mentoras is freed (pursuer_done) and goes back; he never blames the player.
-//                               Nikoli, who followed his brother's trail, is waiting in the camp when they get back (nikoli_arrived once the
+//                               Nikolai, who followed his brother's trail, is waiting in the camp when they get back (nikoli_arrived once the
 //                               council has told it: story/encounters/story/heroesNorth.js).
-//   brothers   both             Jaeger followed his brother: in the camp's tent the player and Nikoli fight him (brothers_done), then the three heroes.
+//   brothers   both             Jaeger followed his brother: in the camp's tent the player and Nikolai fight him (brothers_done), then the three heroes.
 //
 // When: act 3 begins when the Dry Kraken dies (kraken_slain). Codey makes his own way back to the desert tent, and the two wait there, face to face,
 // until codey3 is handed in (the reunion, where he tells the player his name and sends them to his camp); after that, between visits, they are in
 // Mentoras's camp: a crafting tent with a campfire outside the walls of the Panzerian outpost nearest the desert tent (world.mentorasCamp,
 // WorldManager.noticeMentorasCamp), the desert workshop left empty but for a mark scratched into its anvil. Nobody ever vanishes in front of the player: they are simply somewhere else the next time.
 //
-// Act III's second half: once what waited in the camp is over (campSettled), the three of them, Mentoras, Nikoli and Codey, are there together whatever the
+// Act III's second half: once what waited in the camp is over (campSettled), the three of them, Mentoras, Nikolai and Codey, are there together whatever the
 // outcome, and Mentoras calls the council (heroesNorth.js heroes_council, council_held).
 import { ActSystem } from './actSystem.js';
 
@@ -24,14 +24,16 @@ import { ActSystem } from './actSystem.js';
 export const has = (id) => ActSystem.hasMilestone(id);
 
 /** THE OLD ROAD. Act II used to go on from Darius to the desert, with Mentoras, and everything above is that road's. Now Mentoras gives his name over the King's letter
- *  (mentoras_parted: story/encounters/story/actTwo.js) and goes ahead to Nikolai's camp, to meet the player there (world/nikolaiCamp.js). Only a world that has walked the old road already goes on with it: where
- *  Darius fell before that parting, or Nikoli or Jaeger has been met. In any other, Nikoli is not at his fire, Jaeger not in the catacombs, and the hooded man not in the sands. */
-export const oldRoad = () => !has('mentoras_parted') && (has('darius_slain') || has('nikoli_met') || has('jaeger_met'));
+ *  (mentoras_parted: story/encounters/story/actTwo.js) and goes ahead to Nikolai's camp, to meet the player there (world/nikolaiCamp.js). Only a world where Darius fell before that parting goes on
+ *  with the old one.
+ *  Act I is the same on both: Nikolai by his fire in the snow (told or not, he stays there until Darius is dead), Jaeger posing as him in the first catacombs. On the new road neither is where he was
+ *  once Darius is dead: Nikolai has been taken (his camp: nikolaiCamp.js), and Jaeger has gone. What was said to them comes back in Mentoras's mouth (actTwo.js, known_m1 to told_him_m1). */
+export const oldRoad = () => !has('mentoras_parted') && has('darius_slain');
 
 /** Codey is back with Mentoras (the reunion handed in, by anyone in this world): from now on they are in his camp. */
 export const movedNorth = () => has('kraken_slain') && has('codey_back');
 
-/** 'friends' | 'pursuer' | 'brothers': what the player's answers to the two brothers have made of it (neither told: friends, Nikoli untold). */
+/** 'friends' | 'pursuer' | 'brothers': what the player's answers to the two brothers have made of it (neither told: friends, Nikolai untold). */
 export function heroesOutcome() {
     const n = has('nikoli_told'), j = has('jaeger_told');
     return n && j ? 'brothers' : j ? 'pursuer' : 'friends';
@@ -40,7 +42,7 @@ export function heroesOutcome() {
 /** Mentoras taken by Jaeger, not yet freed. */
 export const mentorasTaken = () => movedNorth() && heroesOutcome() === 'pursuer' && !has('pursuer_done');
 
-/** What waited in the camp is over: Nikoli's reunion heard ("friends"), Jaeger beaten at the door ("brothers"), or Mentoras freed ("pursuer").
+/** What waited in the camp is over: Nikolai's reunion heard ("friends"), Jaeger beaten at the door ("brothers"), or Mentoras freed ("pursuer").
  *  From then on the three of them are in the camp together, and the council can be held. */
 export function campSettled() {
     if (!movedNorth()) return false;
@@ -48,7 +50,7 @@ export function campSettled() {
     return o === 'brothers' ? has('brothers_done') : o === 'pursuer' ? has('pursuer_done') : has('friends_met');
 }
 
-/** Who stands in the tent of Mentoras's camp (map object ids, in the order they are placed), or [] when it is not theirs yet. Nikoli is there
+/** Who stands in the tent of Mentoras's camp (map object ids, in the order they are placed), or [] when it is not theirs yet. Nikolai is there
  *  in every outcome; in "pursuer" (never told) only once Mentoras is freed: he followed his brother's trail there. */
 export function snowHouseResidents() {
     if (!movedNorth() || has('maulwurf_awake')) return [];   // (act III: the outpost given up, they are all in the halls: hallsPeople)
@@ -60,7 +62,7 @@ export function snowHouseResidents() {
 }
 
 /** In the hangar of the Panzerian halls (story/encounters/story/maulwurf.js; generators/hallsGenerator.js `spots`): { spot: map object id }.
- *  Jaeger, beaten on the bridge, waits by the machine, and, spared, holds the gateway; Nikoli comes down to it; Mentoras and Codey once it wakes. */
+ *  Jaeger, beaten on the bridge, waits by the machine, and, spared, holds the gateway; Nikolai comes down to it; Mentoras and Codey once it wakes. */
 export function hallsPeople() {
     const out = {}, gone = has('namuh_reached');   // (through the rift, in the Maulwurf: aboard it, in Namuh)
     if (has('jaeger_spared')) out.GATEWAY = 'JAEGER_HALLS';
@@ -73,6 +75,6 @@ export function hallsPeople() {
 /** Who is in the hoard of Jaeger's catacombs: Jaeger (until met), or, while Mentoras is his prisoner, Jaeger and the chained Mentoras. */
 export function catacombResidents() {
     if (has('mentoras_taken') && !has('pursuer_done')) return ['JAEGER_CAPTOR', 'MENTORAS_CHAINED'];
-    if (!has('jaeger_met') && oldRoad()) return ['JAEGER_NPC'];
+    if (!has('jaeger_met') && (!has('darius_slain') || oldRoad())) return ['JAEGER_NPC'];
     return [];
 }

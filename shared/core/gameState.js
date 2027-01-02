@@ -105,7 +105,7 @@ export function resetWorldForNewGame() {
     w.mapMarkers = [];   // the player's own pins on the map (world/mapMarkers.js)
     w.strangerHome = null;   // a new world: the Hooded Stranger has not chosen his workshop yet
     w.strangerDesertHome = null;   // nor where he goes in act 2
-    w.nikoliCampfire = null;       // and Nikoli has not made camp
+    w.nikoliCampfire = null;       // and Nikolai has not made camp
     w.nikolaiCamp = null;          // nor has the camp he left been picked (world/nikolaiCamp.js)
     w.jaegerCatacomb = null;       // nor has Jaeger found his catacombs
     w.strangerSnowHome = null;     // (old saves: the snowy house act 3 used before Mentoras's camp)

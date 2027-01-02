@@ -217,11 +217,11 @@ test('act 4: Mentoras\'s camp, a crafting tent and a burning campfire outside th
         const own = new Set([wm._s(c + CAMP.TENT_DX, r), wm._s(c, r), wm._s(c + CAMP.FIRE[0], r + CAMP.FIRE[1])]);
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!own.has(wm._s(x, y))) assert.equal(wm.objects.get(wm._s(x, y)), undefined, `cleared at ${x},${y}`);
         assert.ok(!wm.getObjectAt(c, r + 1) && !wm.getSolidObjectAt(c, r), 'the door can be walked into');
-        assert.equal(w.nikoliCampfire, null, 'its fire is never taken for Nikoli\'s');
+        assert.equal(w.nikoliCampfire, null, 'its fire is never taken for Nikolai\'s');
         assert.ok(getMarkers().some(m => m.col === c && m.row === r + 1 && m.label === "Mentoras's camp"), 'pinned');
         // who is inside: the tent's interior id is its door's cell
         gameState.quests.completed = ['codey3'];
-        assert.deepEqual(InteriorFactory.workshopResident(`${c}_${r}`, 'SNOWY_MOUNTAINS', 'TENT_WORKSHOP_SNOW'), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], 'Nikoli too, told or not');
+        assert.deepEqual(InteriorFactory.workshopResident(`${c}_${r}`, 'SNOWY_MOUNTAINS', 'TENT_WORKSHOP_SNOW'), ['NIKOLI_NPC_REUNION', 'HOODED_STRANGER_NPC', 'CODEY_NPC'], 'Nikolai too, told or not');
         gameState.milestones.push('jaeger_told');
         assert.deepEqual(InteriorFactory.workshopResident(`${c}_${r}`, 'SNOWY_MOUNTAINS', 'TENT_WORKSHOP_SNOW'), ['CODEY_NPC_WOUNDED'], 'pursuer: Mentoras taken');
         // the same camp every time after, for everyone in the world (a new world manager: the same place, the same objects)

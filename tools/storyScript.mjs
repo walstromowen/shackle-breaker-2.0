@@ -17,8 +17,8 @@ const { ItemDefinitions: I } = await story('items/itemDefinitions.js');
 const { POSE_SETS, leftPicture } = await story('story/encounterPoses.js');
 const { voiceOf } = await story('story/voiceLines.js');
 
-const CAST = { headhunter: 'Ignacio Cuervo', garrick: 'Garrick', kagerou: 'Kagerou', osric: 'Osric', nikoli: 'Nikoli', jaeger: 'Jaeger', stranger: 'Mentoras', arc_knight: 'Arc Knight', codey: 'Codey' };
-const VOICE = { MADMAN: 'Madman', MAGIC_ADDICT: 'Magic addict', NIKOLI: 'Nikoli', STRANGER: 'Mentoras', DARIUS: 'Darius', JAEGER: 'Jaeger', ARC_KNIGHT: 'Arc Knight', OSRIC: 'Osric', GARRICK: 'Garrick', KAGEROU: 'Kagerou', HEADHUNTER: 'Ignacio Cuervo', KING: 'The king' };
+const CAST = { headhunter: 'Ignacio Cuervo', garrick: 'Garrick', kagerou: 'Kagerou', osric: 'Osric', nikoli: 'Nikolai', jaeger: 'Jaeger', stranger: 'Mentoras', arc_knight: 'Arc Knight', codey: 'Codey' };
+const VOICE = { MADMAN: 'Madman', MAGIC_ADDICT: 'Magic addict', NIKOLI: 'Nikolai', STRANGER: 'Mentoras', DARIUS: 'Darius', JAEGER: 'Jaeger', ARC_KNIGHT: 'Arc Knight', OSRIC: 'Osric', GARRICK: 'Garrick', KAGEROU: 'Kagerou', HEADHUNTER: 'Ignacio Cuervo', KING: 'The king' };
 /* a picture's own name, where its file's says little */
 const NAMES = { encounter_hooded_stranger: 'Mentoras, in his workshop', nightbladeHeroPortrait: 'Nightblade', warlordHeroPortrait: 'Warlord', jaegerShackledBattle: 'Jaeger, shackled', objHallsHatch: 'Iron hatch, shut', objHallsForge: 'Great forge', objHallsCistern: 'Old cistern', objMaulwurf: 'The Maulwurf',
     warConstructPortrait: 'Cursed Panzerian Armor', panzerkamferPortrait: 'War beast', poses_outpost: ['Outpost, the gate', 'Outpost, the horn', 'Outpost, the breach', 'War beast, dead', 'Iron hatch, open'],
@@ -28,7 +28,7 @@ const NAMES = { encounter_hooded_stranger: 'Mentoras, in his workshop', nightbla
     encounter_old_gravestone: { '0,0': 'Gravestone', '1,0': 'Gravestone with a chest', '2,0': 'Gravestone with a coffin', '3,0': 'Gravestone, a hand', '0,1': 'Spirit' }, dryKrakenPortrait: 'The Dry Kraken', encounter_darius_approach: 'Darius, kneeling', encounter_darius_kneeling: 'Darius, looking up', encounter_darius_defeated: 'Darius, beaten', encounter_maulwurf_tunnel: 'The tunnel', arcKnightPortrait: 'Arc Knight, fighting' };
 const nice = (s) => String(s).replace(/^encounter_|^obj|Portrait$/g, '').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
-/* ---- pictures: 'Nikoli (stand)', or a picture's own name; every one used is shown at the end of the document ---- */
+/* ---- pictures: 'Nikolai (stand)', or a picture's own name; every one used is shown at the end of the document ---- */
 const pictures = new Map();
 function pictureName(img, sheet) {
     if (!img || !(img.sheet || sheet)) return 'Nobody';
@@ -43,8 +43,8 @@ const RETIRED = /^nikoli:h_|^jaeger:(seat|smile|study|rise|gauntlet)$/;   // (th
 for (const [set, who] of Object.entries(CAST)) POSE_SETS[set].forEach((p, col) => !RETIRED.test(`${set}:${p}`) && pictures.set(`${who} (${p})`, { name: `${who} (${p})`, who, pose: p, key: `poses_${set}`, col, row: 0, size: 128 }));
 
 /* ---- plain words ---- */
-const MILESTONES = { nikoli_met: ['you have met Nikoli', 'you have not met Nikoli'], nikoli_told: ['you told Nikoli where Mentoras is', 'you did not tell Nikoli where Mentoras is'],
-    brothers_done: ['you fought Jaeger beside Nikoli', 'you did not fight Jaeger beside Nikoli'], pursuer_done: ['you fought Jaeger to free Mentoras', 'you did not fight Jaeger to free Mentoras'],
+const MILESTONES = { nikoli_met: ['you have met Nikolai', 'you have not met Nikolai'], nikoli_told: ['you told Nikolai where Mentoras is', 'you did not tell Nikolai where Mentoras is'],
+    brothers_done: ['you fought Jaeger beside Nikolai', 'you did not fight Jaeger beside Nikolai'], pursuer_done: ['you fought Jaeger to free Mentoras', 'you did not fight Jaeger to free Mentoras'],
     jaeger_spared: ['Jaeger was spared', 'Jaeger was not spared'], stone_to_stranger: ['you gave Mentoras the stone', 'you kept the stone'], stranger_met: ['you have met the hooded man', 'you have not met the hooded man'], darius_slain: ['Darius is dead', 'Darius is alive'] };
 const ORDER = { amputators: 'the Amputators', dreamers: 'the Dreamers' }, item = (id) => (I[id] && I[id].name) || nice(id), quest = (id) => (Q[id] && Q[id].name) || nice(id);
 const when = (c) => ({
@@ -108,11 +108,10 @@ LINE.forEach((L, i) => {
 const OTHER = 'Main quest: other conversations', SIDE = 'Side stories';
 const MORE = [
     [OTHER, 'hooded_stranger', 'Mentoras, at other times', 'Reminders while a quest is open, what he says after a chapter is done, and versions for old saves.', { offer_shackled3: 'He gives the quest about the casters (an old save)', waiting_shackled7: 'If you talk to him before digging up the stone (an old save)', turnin_shackled7: 'You bring him the stone (an old save)', camp_choice: 'In his tent, if you were not there when the way in was chosen', camp_go: 'The way in is chosen, and Darius still lives', offer_shackled8: 'He takes you to his camp (an old save)', waiting_shackled8_2: 'You show him the stone (an old save)',
-        after_darius: 'After Darius (an old save)', offer_codey1: 'He asks about the sand stalkers (an old save)', offer_codey3: 'He sends you to the deep desert (an old save)', after_codey: 'After Codey is back', friends_m: 'In his tent, after Nikoli has joined him', rescued_m: 'After you freed him from Jaeger',
+        after_darius: 'After Darius (an old save)', offer_codey1: 'He asks about the sand stalkers (an old save)', offer_codey3: 'He sends you to the deep desert (an old save)', after_codey: 'After Codey is back', friends_m: 'In his tent, after Nikolai has joined him', rescued_m: 'After you freed him from Jaeger',
         halls_m: 'While the halls below are open', below_m: 'In the halls', awake_m: 'When the Maulwurf is awake', dug_m: 'After the dig' }],
-    [OTHER, 'nikoli', 'Nikoli, at other times', '', { beast_waiting: 'If you talk to him before the war beast is dead', beast_done: 'The war beast is dead', again: 'If you talk to him again', told_again: 'If you told him, and talk to him again', workshop: 'You find Mentoras’s workshop with him gone', friends_after: 'In the tent, after the reunion' }],
-    [OTHER, 'nikoli_halls', 'Nikoli in the halls', '', { beast_n1: 'Talking to him: the machine is found', both_n1: 'Talking to him: fire and water are both missing', fire_n1: 'Talking to him: the fire is missing', water_n1: 'Talking to him: the water is missing', awake_n1: 'Talking to him: the machine is awake', camp_n1: 'Talking to him at the camp' }],
-    [OTHER, 'jaeger', 'Jaeger, posing as Nikoli', '', { again: 'If you talk to him again', again_told: 'If you told him, and talk to him again' }],
+    [OTHER, 'nikoli', 'Nikolai, at other times', '', { beast_waiting: 'If you talk to him before the war beast is dead', beast_done: 'The war beast is dead', again: 'If you talk to him again', told_again: 'If you told him, and talk to him again', workshop: 'You find Mentoras’s workshop with him gone', friends_after: 'In the tent, after the reunion' }],
+    [OTHER, 'nikoli_halls', 'Nikolai in the halls', '', { beast_n1: 'Talking to him: the machine is found', both_n1: 'Talking to him: fire and water are both missing', fire_n1: 'Talking to him: the fire is missing', water_n1: 'Talking to him: the water is missing', awake_n1: 'Talking to him: the machine is awake', camp_n1: 'Talking to him at the camp' }],
     [OTHER, 'jaeger_halls', 'Jaeger in the halls, if he was spared', '', { sits_j1: 'Talking to him', both: 'Talking to both brothers', guard_j1: 'Talking to him: he stands guard', after_j1: 'Talking to him, after the machine wakes' }],
     [OTHER, 'pursuer', 'Jaeger, the pursuer', '', { freed_again: 'If you talk to Mentoras again after freeing him' }],
     [OTHER, 'codey', 'Codey', '', { standoff: 'He does not know you yet', idle: 'In the tent', below: 'In the halls', below_after: 'In the halls, after the machine wakes' }],
@@ -121,7 +120,7 @@ const MORE = [
     [OTHER, 'maulwurf', 'The Maulwurf', '', { again: 'You look at the machine again', plates: 'You look at its plates' }],
     [OTHER, 'great_forge', 'The great forge', '', { burning: 'You look at it again' }],
     [OTHER, 'halls_cistern', 'The old cistern', '', { cold: 'You look at it again' }],
-    [OTHER, 'maulwurf_landed', 'The Maulwurf, in the Namuh Wastes', '', { beast_n1: 'Nikoli beside the machine', stands: 'The machine alone' }],
+    [OTHER, 'maulwurf_landed', 'The Maulwurf, in the Namuh Wastes', '', { beast_n1: 'Nikolai beside the machine', stands: 'The machine alone' }],
     [OTHER, 'maulwurf_tunnel', 'The Maulwurf’s tunnel', '', { mouth: 'You look into the tunnel', follow: 'You go in' }],
     [OTHER, 'arc_knight_patrol', 'An Arc Knight on patrol', '', { spotted: 'He sees you' }],
     [OTHER, 'catacombs_altar', 'The altar in a plains cave', 'In the cave Mentoras marks on your map for Sparks of the Mad. Touching its skull opens the catacombs.', { found: 'You come upon it' }],

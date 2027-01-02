@@ -21,7 +21,7 @@ export function objectiveText(obj) {
     return VERBS[obj.type] ? VERBS[obj.type](obj) : obj.targetId ? `Objective ${plain(obj.targetId)}` : 'Objective';
 }
 
-/** "Return to the Hooded Stranger", "Return to Nikoli": where a quest whose objectives are all done is handed in. */
+/** "Return to the Hooded Stranger", "Return to Nikolai": where a quest whose objectives are all done is handed in. */
 export function returnText(def) {
     const g = ENTITY_DEFINITIONS[def.turnIn];
     return `Return to ${g ? (g.properName ? g.name : `the ${g.name}`) : 'the quest giver'}`;

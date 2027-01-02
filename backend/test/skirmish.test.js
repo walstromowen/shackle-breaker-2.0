@@ -101,7 +101,7 @@ test('allies held in reserve (allySlots): only so many on the field; a small par
     assert.equal(s.activeParty.filter((c) => c.isAlly).length, 2, 'a party of one: two of them');
     gameState.party.members = make(3);
     s = createBattleState(foes, { allies: allies.slice(0, 1) });
-    assert.equal(s.activeParty.filter((c) => !c.isAlly).length, 2, 'without allySlots, as before: Nikoli and two of the party');
+    assert.equal(s.activeParty.filter((c) => !c.isAlly).length, 2, 'without allySlots, as before: Nikolai and two of the party');
 });
 
 test('each side\'s own fighters drop pieces of its armour set, now and then', async () => {
