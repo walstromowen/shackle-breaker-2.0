@@ -148,15 +148,15 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 100, quests: ["paludis_survivors"] }
     },
-    // Given in the tent (hoodedStranger.js camp_ask_2): six houses of the town, and in each a letter from its governor (world/paludis.js HOUSES, story/encounters/story/paludisLetters.js).
+    // Given in the tent (hoodedStranger.js camp_ask_2): a report of the village: six houses of it, and in each a letter from its governor (world/paludis.js HOUSES, story/encounters/story/paludisLetters.js).
     // Handed in to him in the town's main street, where the way into the mansion is chosen (quiet_choice); its rewards start shackled8.
     "paludis_survivors": {
         id: "paludis_survivors",
         name: "The Quiet Houses",
         turnIn: "HOODED_STRANGER",
-        description: "Vicus Paludis, the walled town north of the camp, was home to thousands. The King left them in the care of their governor, Darius. Now the gate stands open, and only the mad walk its streets. Before anything is done about Darius, the hooded man wants to know if anyone is left to save. Go into the houses and look for survivors. Keep away from the square: what is left of the legion stands guard before the mansion.",
+        description: "Vicus Paludis, the walled town north of the camp, was home to thousands. The King left them in the care of their governor, Darius. Now the gate stands open, and only the mad walk its streets. Before anything is done about Darius, the hooded man wants a report of the village. Go into the houses, and take note of anything that catches your eye. Keep away from the square: what is left of the legion stands guard before the mansion.",
         objectives: [
-            { id: "obj_quiet_houses", type: "milestone", targetIds: ["paludis_letter_1", "paludis_letter_2", "paludis_letter_3", "paludis_letter_4", "paludis_letter_5", "paludis_letter_6"], amount: 6, description: "Search the houses for survivors" }
+            { id: "obj_quiet_houses", type: "milestone", targetIds: ["paludis_letter_1", "paludis_letter_2", "paludis_letter_3", "paludis_letter_4", "paludis_letter_5", "paludis_letter_6"], amount: 6, description: "Search the houses for anything that catches your eye" }
         ],
         rewards: { exp: 450, currency: 150, items: [{ id: "healing_tonic", amount: 2 }], quests: ["shackled8"] }
     },

@@ -110,7 +110,7 @@ function opening() {
         if (id === 'shackled_knight') { if (hasMilestone('arc_knight_slain')) continue; return 'knight_waits'; }
         // in his camp by Vicus Paludis (he is only ever there after the knight): what the orders meant, and, until it is settled, how to get in
         // (a save on Darius from before there was a camp is taken there first)
-        // what he asks first is whether anyone is left alive in the town (camp_ask, which a party member who never heard it is asked too); that answered, how to get in
+        // what he asks first is a report of the village (camp_ask, which a party member who never heard it is asked too); that answered, how to get in
         if (TOWN.includes(id) && active(id)) {
             if (!hasMilestone('stranger_to_altar')) return 'offer_shackled8';
             if (hasMilestone('stone_to_stranger')) return 'stone_given';
@@ -414,15 +414,15 @@ export const hoodedStranger = {
         camp_decree: stage(DECREE, next("camp_why")),
         camp_why: stage("\"Which brings us to why we are here, at Vicus Paludis.\"", next("camp_city"), { play: [[0, "stranger", "look", "hero"]] }),
         camp_city: stage("\"What once was a thriving settlement is now the center of an ongoing massacre, and at the heart of such a vile place is where our target resides.\"", next("camp_ask")),
-        // (first, whether there is anyone left to save: the quiet houses, story/encounters/story/paludisLetters.js)
-        camp_ask: stage("\"Before we deal with him, there is something I need to know.\"", next("camp_ask_2"), { play: [[0, "stranger", "look", "away"]] }),
-        camp_ask_2: stage("\"There were families in those houses. Search them. If anyone is still sane, bring them to me.\"", [{ text: "\"I'll look for them.\"", outcomes: [{ weight: 100, results: [
+        // (first, a report of the village, and of anything in it that catches the eye: the quiet houses, story/encounters/story/paludisLetters.js)
+        camp_ask: stage("\"Before we deal with him, I need to know what we are walking into.\"", next("camp_ask_2"), { play: [[0, "stranger", "look", "away"]] }),
+        camp_ask_2: stage("\"Walk through the village, look inside the houses, and give me a report. Take note of anything that catches your eye.\"", [{ text: "\"I'll take a look around.\"", outcomes: [{ weight: 100, results: [
             { type: "GRANT_MILESTONE", payload: { id: "paludis_search" } }, ...behind("shackled_knight", "shackled_altar"), { type: "END_ENCOUNTER", payload: null }] }] }], { play: [[0, "stranger", "look", "hero"]] }),
         // (a visit before all six have been searched)
-        quiet_waiting: stage("\"Someone must have lived. Keep looking.\"", [leave("Leave.")], { play: [[0, "stranger", "look", "hero"]] }),
+        quiet_waiting: stage("\"That is not much of a report. Keep looking.\"", [leave("Leave.")], { play: [[0, "stranger", "look", "hero"]] }),
         // all six searched: he has come into the town, and waits in the main street (world/paludis.js MEET)
-        quiet_met: stage("\"Well? Did you find anyone?\"", [
-            { text: "Shake your head.", outcomes: toStage("quiet_letters") },
+        quiet_met: stage("\"Well? What is your report?\"", [
+            { text: "\"They have all gone mad. But I found these.\"", outcomes: toStage("quiet_letters") },
             { text: "Hand him the letters.", outcomes: toStage("quiet_letters") }
         ], { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
         quiet_letters: stage("He reads the letters where he stands, one after the other. At the last one he stops, and folds it up very small.", next("quiet_enough"),

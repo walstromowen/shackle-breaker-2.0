@@ -1,5 +1,5 @@
 // backend/test/paludis.test.js: `npm test`. Vicus Paludis (shared/world/paludis.js): the walled town in the Marionette Forest, the hooded man's camp south of it, his scene in
-// the tent, the six houses searched for survivors and the governor's letter in each, the guards before his mansion, and the two ways in: storming it (group by group) or the cellar under one of the houses in its northwest.
+// the tent, the six houses he wants a report of and the governor's letter in each, the guards before his mansion, and the two ways in: storming it (group by group) or the cellar under one of the houses in its northwest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameState } from '../../shared/core/gameState.js';
@@ -143,23 +143,23 @@ test('the ground of the town is the town\'s: what stands there is what was laid 
     assert.ok(inPaludis(gc, gr) && !inPaludis(town.c + 200, town.r));
 }));
 
-test('in the tent, in his own words: the orders, the seal, the decree, the town, and the houses to be searched for anyone still sane', () => {
+test('in the tent, in his own words: the orders, the seal, the decree, the town, and the report he wants of the village', () => {
     const S = E.hooded_stranger.stages, said = [];
     let at = 'camp_meet';
     while (at !== 'camp_ask_2') { assert.equal(S[at].decisions.length, 1); said.push(S[at].text); at = results(S[at].decisions[0]).at(-1).payload.stageId; }
     said.push(S[at].text);
     for (const [i, re] of [/You made it\. Good, we have much to discuss/, /execution of anyone found escaping the prison convoys/, /signed by Darius the Groveler himself/, /Listen to this/,
-        /hereby decree that all accursed .* brought to Vicus Paludis, where I will interrogate them personally/, /why we are here, at Vicus Paludis/, /center of an ongoing massacre/, /something I need to know/, /families in those houses.* bring them to me/].entries()) assert.match(said[i], re);
+        /hereby decree that all accursed .* brought to Vicus Paludis, where I will interrogate them personally/, /why we are here, at Vicus Paludis/, /center of an ongoing massacre/, /what we are walking into/, /give me a report\. Take note of anything that catches your eye/].entries()) assert.match(said[i], re);
     assert.equal(said.length, 9);
 });
 
-test('he asks for survivors first; the letters read, he waits in the street, and there the way into the mansion is chosen', () => {
+test('he asks for a report first; the letters read, he waits in the street, and there the way into the mansion is chosen', () => {
     const S = E.hooded_stranger.stages, asked = results(S.camp_ask_2.decisions[0]);
     assert.ok(asked.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === 'paludis_search')); assert.ok(asked.some((r) => r.type === 'COMPLETE_QUEST' && r.payload.questId === 'shackled_altar'), 'which gives the houses');
     assert.deepEqual(QUESTS.shackled_altar.rewards.quests, ['paludis_survivors']); assert.deepEqual(QUESTS.paludis_survivors.rewards.quests, ['shackled8']);
     let at = 'quiet_met'; const said = [];
     while (!S[at].decisions.some((d) => /Storm/.test(d.text))) { said.push(S[at].text); at = results(S[at].decisions.at(-1)).at(-1).payload.stageId; }
-    assert.equal(at, 'quiet_choice'); assert.match(said.join(' '), /Did you find anyone.*reads the letters.*told to keep them safe.*every blade he has left/);
+    assert.equal(at, 'quiet_choice'); assert.match(said.join(' '), /What is your report.*reads the letters.*told to keep them safe.*every blade he has left/);
     for (const [stage, then] of [['quiet_choice', ['quiet_go', 'quiet_sneak']], ['camp_choice', ['camp_go', 'camp_sneak']]]) {
         assert.deepEqual(S[stage].decisions.map((d) => d.text), ['Storm the mansion.', 'Sneak in.']);
         for (const [i, id] of ['paludis_storm', 'paludis_sneak'].entries()) {

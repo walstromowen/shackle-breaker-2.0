@@ -12,7 +12,7 @@
 
    What changes with the story (paludisMode):
      shut     the hooded man has not asked for anything yet: the gate barred.
-     search   he has asked the player to look for survivors: the gate open, the watch on its rounds at the gate (GATE_WATCH) and in the streets (LEGIONARY_PATROL, WATCHMAN_PATROL), and in six of the
+     search   he has asked the player for a report of the village: the gate open, the watch on its rounds at the gate (GATE_WATCH) and in the streets (LEGIONARY_PATROL, WATCHMAN_PATROL), and in six of the
               houses a letter from the governor (HOUSES; story/encounters/story/paludisLetters.js). All six read, the hooded man waits in the main street (MEET).
      storm    the watch has been called in: whoever is left stands before the mansion, and is fought there (story/storyAmbush.js paludisWave).
      sneak    the whole watch is out. Under the floor of one of the houses in the northwest quarter, another in every world, lies the cellar that leads into the mansion

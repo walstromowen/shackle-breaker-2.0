@@ -20,6 +20,7 @@
    Everything comes from the seed and nothing is stored. A world begun before this (gameState.world.guided) keeps its own land. */
 import { CONFIG } from '../core/constants.js';
 import { neck, nearPass } from './bridgeSites.js';
+import { paludisPlan } from './paludis.js';
 
 export const LAND = {
     CELL: 80,
@@ -74,13 +75,18 @@ const CRATER = { r: [21, 30], GREAT: 60, POOL: [0.3, 0.46], RIM: 11, KINDS: [{ C
    (level 0), drawn by SeaRenderer. */
 const RAVINE = { RUN: 0.007, STEEP: 0.0085, HALF: [11, 12], SPAN: 3.1, HOLDS: { CHEST: 2, RING: 3, BONES: 3, OBELISK: 1, ORE: 2 } };
 const WASTES = 'NAMUH_WASTES';
-/* THE MARIONETTE FOREST (worldMap.js): a swamp, flat, thick with trees, its ways churned to mud. Where a slow noise is over WET lies a bog, waded through, and over
+/* THE MARIONETTE FOREST (worldMap.js): a swamp, thick with trees, its ways churned to mud, and low hills in it (KNOLL). Where a slow noise is over WET lies a bog, waded through, and over
    DEEP nobody can stand in it (the biome MARIONETTE_BOG, drawn by SeaRenderer); about one, over MUD, the ground is mud, and in patches everywhere (SPLASH). THICK:
-   how thick its trees stand at the least, and how much thicker than elsewhere. A path is MUDDY cells wide either way
+   how thick its trees stand at the least, how much thicker than elsewhere, and at the most. A path is MUDDY cells wide either way
    and is never under water. Among its trees stand great ones the hanged turn in in their sacks (MARIONETTE_TREE): one to a plot of PLOT cells,
-   and nothing else grows on it (_hangingTree), HUNG: in how many plots of the thickest wood; and in a ring about some of its places. WAKES: in how many of those trees one of them is not dead (AWAKE_MARIONETTE_TREE, thingAt). */
-const MIRE = { WAKES: 0.12, PLOT: [7, 5], HUNG: 0.75, RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.34, 0.3], HOLDS: { PUPPETS: 4, BONES: 2, HERBS: 2 } };
+   and nothing else grows against it (_hangingTree), HUNG: in how many plots of the thickest wood; and in a ring about some of its places. WAKES: in how many of those trees one of them is not dead (AWAKE_MARIONETTE_TREE, thingAt). */
+const MIRE = { WAKES: 0.12, PLOT: [7, 5], HUNG: 0.75, RUN: 0.034, MUD: 0.13, SPLASH: 0.42, WET: 0.22, DEEP: 0.5, MUDDY: 2.4, THICK: [0.74, 0.5, 0.94], HOLDS: { PUPPETS: 4, BONES: 2, HERBS: 2 } };
 const FOREST = 'MARIONETTE_FOREST', LEVEL = new Set([WASTES, FOREST]);   // (the lands with no rock in them)
+/* THE FOREST'S LOW HILLS (_knoll): one to a PLOT of it at the most, TRIES places for it, the first with room (clear of every path, place and water) taken. HALF: half as
+   wide and half as deep as one is, in cells (whole blocks of BW x BH), the likeliest first. Each is one level up, by a stair on two of its sides; one of the biggest has
+   a second level on it, INNER cells from its middle to the edge of that, with a stair of its own: the ground never rises by more than one level at a time. OUT: how far a
+   stair reaches out, BY: how much ground is left on its other sides. WOOD: how thick the trees stand on top. */
+const KNOLL = { PLOT: [38, 36], HALF: [[16, 12], [12, 9], [12, 9], [8, 9], [12, 6], [8, 6]], TRIES: 30, INNER: [8, 6], OUT: 6, BY: 2, WOOD: 0.96 };
 /* THE GLASS GLACIER (worldMap.js: the band of glass between the Namuh Wastes and everything else): one wall, sheer from the ground to the top level (TOP), that
    nobody climbs, and no way leads through it: Namuh is shut. But there are hollows in it (POCKET: how many of the squares that have room for one), each at the end of one way in, from the land
    outside or from the Wastes, never from both (_pocket: ROOM cells of glass, at least, between one and the other side). FOOT: how far from the glass's own edge the wall stands. Where it faces south its last FACE rows are the face itself (level TOP - 1, sheerAt),
@@ -119,7 +125,7 @@ export class LandPlan {
     constructor(gen, masks) {
         this.gen = gen;
         this.masks = masks;
-        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map(); this._empty = new Map(); this._ways = new Map(); this._ices = new Map(); this._pockets = new Map();
+        this._nodes = new Map(); this._spots = new Map(); this._edges = new Map(); this._around = new Map(); this._sheets = new Map(); this._kinds = new Map(); this._empty = new Map(); this._ways = new Map(); this._ices = new Map(); this._pockets = new Map(); this._knolls = new Map();
     }
     _h(a, b, salt) { return this.gen._hash(a, b, 7000 + salt); }
     _pick(weights, roll) {
@@ -673,6 +679,13 @@ export class LandPlan {
                 });
             }
         }
+        // the forest's low hills
+        const knolls = this._knollsIn(x0, y0, x0 + W, y0 + W), hill = knolls.length > 0;
+        for (const n of knolls) {
+            fill([n.x - n.a, n.y - n.b, n.x + n.a, n.y + n.b], (c, r) => { const t = this._knollAt(n, c, r); if (t) put(c, r, GROUND + t); });
+            n.ramps.forEach(layRamp);
+        }
+        yield;
         const small = [...nodes, ...[...edges].flatMap((e) => e.spurs.map((s) => ({ ...s.n, floor: s.floor })))];
         for (const n of small) if (n.cave && touches(n.cave.box, 3) && this._clearOf(n, n.cave.box)) {
             const { a, r: y, box } = n.cave, f = n.floor || GROUND;
@@ -726,16 +739,16 @@ export class LandPlan {
             else if (!low && f.floor === GROUND + 1 && f.path < 1.35 && !under) mark[i] |= 8;
             if (under && f.path < 1.35) mark[i] |= 16;
             if (f.path < 3.2) mark[i] |= 64;
-            if (!low) continue;
+            if (!low) { if (swamp && !bare) mark[i] |= 2; continue; }   // (the wood goes on over its hills)
             if (!bare && this._biome(c, r) === WASTES && this._ravine(c, r) + small.reduce((m, n) => Math.max(m, 1.6 * ((n.r || 9) + 7 - Math.hypot(c - n.x, r - n.y))), 0) < 0 && this._chasm(c, r)) {
                 if (f.path < RAVINE.SPAN + 0.9 * g.hillDetailNoise.get(c * 0.17 + 20, r * 0.17 + 20)) { span[i] = 1; mark[i] |= 4; }
                 else { lv[i] = 0; mark[i] = 0; deep = true; continue; }
             }
-            if (swamp && !bare && !(mark[i] & 1)) {
+            if (swamp && !bare && !(mark[i] & 1) && !(hill && this._byKnoll(lv, x, y, W))) {
                 // (drier towards a path and about a place)
                 const n = this._mire(c, r) - 0.6 * Math.max(0, 1 - f.path / 6) - small.reduce((m, q) => Math.max(m, 1 - Math.hypot(c - q.x, r - q.y) / ((q.r || 9) + 5)), 0);
                 if (n > MIRE.WET && this._chasm(c, r)) { lv[i] = n > MIRE.DEEP ? 0 : 1; mark[i] = 0; bog[i] = 1; continue; }
-                if (n + 0.3 * g.hillDetailNoise.get(c * 0.13 + 670, r * 0.17 + 670) > MIRE.MUD || g.hillDetailNoise.get(c * 0.09 + 690, r * 0.12 + 690) > MIRE.SPLASH) { lv[i] = 1; continue; }
+                if (n + 0.3 * g.hillDetailNoise.get(c * 0.13 + 670, r * 0.17 + 670) > MIRE.MUD || g.hillDetailNoise.get(c * 0.09 + 690, r * 0.12 + 690) > MIRE.SPLASH) { lv[i] = 1; if (f.path > 3.4) mark[i] |= f.path < 11 ? 34 : 2; continue; }   // (trees stand in its mud too)
             }
             const wet = f.water;
             const sheer = ((wet < 3 && this._biome(c, r) !== 'SNOWY_MOUNTAINS') || this._coast(c, r, 6)) && !bare && f.path > 3 && g.ocean && g.ocean.sheer(c, r) > 0.5;   // (the snow's lakes are ice)
@@ -762,6 +775,64 @@ export class LandPlan {
         const half = a + b * g.hillNoise.get(c * f * 0.7 + ox + 400, r * f * 0.7 + oy + 400);   // (it narrows, closes and opens again as it runs)
         return Math.abs(n) / slope - half + 2.6 * N.get(c * 0.075 + 310, r * 0.075 + 310) + 1.1 * N.get(c * 0.19 + 340, r * 0.19 + 340);
     }
+    /* ---- the forest's low hills (KNOLL) ---- */
+    _knollsIn(c0, r0, c1, r1) {
+        const [w, h] = KNOLL.PLOT, out = [];
+        for (let gy = Math.floor(r0 / h); gy <= Math.floor(r1 / h); gy++) for (let gx = Math.floor(c0 / w) - 1; gx <= Math.floor(c1 / w); gx++) {
+            const key = gx + ',' + gy;
+            let n = this._knolls.get(key);
+            if (n === undefined) { if (this._knolls.size > 4000) this._knolls.clear(); this._knolls.set(key, (n = this._knoll(gx, gy))); }
+            if (n && n.box[0] < c1 && n.box[2] >= c0 && n.box[1] < r1 && n.box[3] >= r0) out.push(n);
+        }
+        return out;
+    }
+    /* the hill of a plot: { x, y, a, b (half its width and depth), inner: [a, b] or null, ramps, box }, or null */
+    _knoll(gx, gy) {
+        const [w, h] = KNOLL.PLOT, x0 = gx * w + Math.floor(this._h(gy, 3, 210) * w), y0 = gy * h;   // (each row of plots begins elsewhere)
+        if (![[0, 0], [w, 0], [0, h], [w, h], [w >> 1, h >> 1]].some(([x, y]) => this._biome(x0 + x, y0 + y) === FOREST)) return null;
+        const town = paludisPlan(), T = town && town.box;
+        for (let i = 0; i < KNOLL.TRIES; i++) {
+            const H = (s) => this._h(gx, gy, 220 + i * 10 + s), [a, b] = KNOLL.HALF[Math.min(KNOLL.HALF.length - 1, Math.floor(i * KNOLL.HALF.length / KNOLL.TRIES + 2 * H(0)))];
+            const inner = a >= 16 && b >= 12 ? KNOLL.INNER : null, across = !inner && b >= 9 && H(3) < 0.5;   // (its stairs: on its west and east, or on its south and north)
+            const A = a + (across ? KNOLL.OUT : KNOLL.BY), B = b + (across ? KNOLL.BY : KNOLL.OUT), x = x0 + A + Math.floor(H(1) * (w - 2 * A)), y = y0 + B + Math.floor(H(2) * (h - 2 * B)), box = [x - A, y - B, x + A, y + B];
+            if (T && box[0] <= T[2] + 2 && box[2] >= T[0] - 2 && box[1] <= T[3] + 2 && box[3] >= T[1] - 2) continue;
+            if (!this._openTo(box)) continue;
+            const ramps = across ? [ramp(x - a, y, 'E', GROUND), ramp(x + a, y, 'W', GROUND)] : [ramp(x + Math.round((H(4) - 0.5) * (a - 6)), y + b, 'N', GROUND), ramp(x + Math.round((H(5) - 0.5) * (a - 6)), y - b, 'S', GROUND)];
+            if (inner) ramps.push(H(6) < 0.5 ? ramp(x - inner[0], y, 'E', GROUND + 1) : ramp(x + inner[0], y, 'W', GROUND + 1));
+            return { x, y, a, b, inner, ramps, box };
+        }
+        return null;
+    }
+    /* how many levels up a cell of one is: an oval with flat sides, each of its corners cut as it likes (its edges on whole blocks, as all rock's are) */
+    _knollAt(n, c, r) {
+        const u = Math.floor((c - n.x) / BW) * BW + BW / 2, v = Math.floor((r - n.y) / BH) * BH + BH / 2, k = 2.1 + 1.6 * this._h(n.x + (u > 0 ? 1 : 0), n.y + (v > 0 ? 1 : 0), 211);
+        const within = (a, b) => Math.abs(u) < a && Math.abs(v) < b && (Math.abs(u) / a) ** k + (Math.abs(v) / b) ** k < 1;
+        return n.inner && within(...n.inner) ? 2 : within(n.a, n.b) ? 1 : 0;
+    }
+    /* forest all through, and nothing in it or by it: no path, no place, no river, nothing built */
+    _openTo([c0, r0, c1, r1]) {
+        const C = LAND.CELL, x = (c0 + c1) >> 1, y = (r0 + r1) >> 1;
+        for (const [c, r] of [[x, y], [c0 - 6, r0 - 6], [c1 + 6, r0 - 6], [c0 - 6, r1 + 6], [c1 + 6, r1 + 6], [x, r0 - 6], [x, r1 + 6], [c0 - 6, y], [c1 + 6, y]]) if (this._biome(c, r) !== FOREST || this._coast(c, r, 9) || this.glacier(c, r)) return false;
+        if (this._built(x, y, 30)) return false;
+        const near = this._near(Math.floor(x / C), Math.floor(y / C)), places = [...near.nodes, ...[...near.edges].flatMap((e) => e.spurs.map((s) => s.n))];
+        for (const n of places) { const d = (n.r || 9) + 2; if (n.x + d > c0 && n.x - d < c1 && n.y + d > r0 && n.y - d < r1) return false; }
+        for (let r = r0; r <= r1; r += 3) for (let c = c0; c <= c1; c += 3) { const f = this._field(c, r, this._near(Math.floor(c / C), Math.floor(r / C))); if (f.path < 4.5 || f.water < 5) return false; }
+        return true;
+    }
+    /* is a cell the swamp's low ground, moss or mud, with more of it on every side? */
+    mireAt(c, r) {
+        const [s, i] = this._cell(c, r);
+        if (!(s.mark[i] & 2) || s.lv[i] > GROUND) return false;
+        for (const d of [-s.W - 1, -s.W, -s.W + 1, -1, 0, 1, s.W - 1, s.W, s.W + 1]) if (s.lv[i + d] < 1 || s.lv[i + d] > GROUND || s.bog[i + d]) return false;
+        return this._biome(c, r) === FOREST && !this._borderIn(c, r, 1);
+    }
+    /* is a cell at the foot of one? (no bog there, and no mud) */
+    _byKnoll(lv, x, y, W) {
+        for (let v = Math.max(0, y - 2); v <= Math.min(W - 1, y + 2); v++) for (let u = Math.max(0, x - 2); u <= Math.min(W - 1, x + 2); u++) if (lv[v * W + u] > GROUND) return true;
+        return false;
+    }
+    /* when a town has been built since (Vicus Paludis): the ground is worked out again, without the hills that stood there */
+    resettle() { this._knolls.clear(); this._sheets.clear(); this._last = null; }
     /* how wet the swamp would be at a cell: MIRE */
     _mire(c, r) { const N = this.gen.hillDetailNoise, f = MIRE.RUN; return N.get(c * f + 610, r * f * 1.3 + 610) + 0.3 * N.get(c * f * 3.1 + 640, r * f * 3.1 + 640); }
     bogAt(c, r) { const [s, i] = this._cell(c, r); return s.bog[i] === 1; }
@@ -1023,7 +1094,7 @@ export class LandPlan {
         if (s.face && s.face[i] >= 0) return null;   // (nothing grows on a sheer wall)
         const camp = this._campsOf(s).get(c + ',' + r);
         if (camp !== undefined) return camp;
-        if (id === 'MARIONETTE_TREE') return [0, 1, 2, 3, 4].every((k) => { const [q, j] = this._cell(c + k, r); return q.lv[j] === GROUND && !(q.mark[j] & 9); }) ? id : null;   // (as wide as it stands: _hangingTree)
+        if (id === 'MARIONETTE_TREE') return [0, 1, 2, 3, 4].every((k) => { const [q, j] = this._cell(c + k, r); return (q.lv[j] === s.lv[i] || (q.lv[j] + s.lv[i] === 1 + GROUND)) && (q.lv[j] >= GROUND || (q.lv[j] === 1 && !q.bog[j])) && !(q.mark[j] & 9); }) ? id : null;   // (as wide as it stands: _hangingTree)
         if (id) return STREWN.test(id) && (mark & 1 || s.mark[i + 1] & 1 || (/_TREE$/.test(id) && (s.lv[i + 1] !== GROUND || s.mark[i + 2] & 1))) ? null : id;   // (none of a place's rocks and ore on the way into it)
         if (mark & 128) return null;   // (nothing on a bluff's edge)
         if (mark & 8) return null;   // (the path over high ground is kept clear)
@@ -1076,12 +1147,12 @@ export class LandPlan {
     /* The plains' woods are open ones, walked through anywhere: a tree or none to every 3 x 2 cells, close together in the copses and along the paths (so a
        path still reads as an avenue), few and far between elsewhere. What else grows on the plains grows between them. */
     _openWood(c, r, trees) {
+        const great = trees === OPEN[FOREST], level = great ? Math.max(GROUND, this.levelAt(c, r)) : GROUND;   // (the forest's stand on its hills too, and in its mud)
         const g = this.gen, by = r >> 1, off = trees === OPEN[WASTES] || trees === OPEN[FOREST] ? Math.floor(this._h(by, 3, 94) * 3) : 0, bx = Math.floor((c + off) / 3),   // (out there no two rows' trees stand in line)
-             wood = (cc) => { const [s, i] = this._cell(cc, r); return (s.mark[i] & 2) !== 0 && s.lv[i] === GROUND; };
-        const great = trees === OPEN[FOREST];
-        if (great) { const t = this._hangingTree(c, r, wood); if (t !== undefined) return t === false ? undefined : t; }
+             wood = (cc) => { const [s, i] = this._cell(cc, r); return (s.mark[i] & 2) !== 0 && (s.lv[i] === level || (great && level === GROUND && s.lv[i] === 1)); };
+        if (great) { const t = this._hangingTree(c, r, wood); if (t !== undefined) return t; }
         const [s, i] = this._cell(c, r), thick = clamp(0.2 + 1.5 * g.clearingNoise.get(c * 0.045 + g.offsetX + 30, r * 0.045 + g.offsetY + 30), 0.07, 0.62) + (s.mark[i] & 32 ? 0.16 : 0);
-        if (this._h(bx, by, 95) >= (great ? Math.max(MIRE.THICK[0], thick + MIRE.THICK[1]) : thick)) return undefined;
+        if (this._h(bx, by, 95) >= (great ? (level > GROUND ? KNOLL.WOOD : clamp(thick + MIRE.THICK[1], MIRE.THICK[0], MIRE.THICK[2])) : thick)) return undefined;
         const id = trees[Math.floor(this._h(bx, by, 96) * trees.length)], wide = id === 'PINE_TREE' ? 2 : 3;
         const x = bx * 3 - off + (wide === 2 ? Math.floor(this._h(bx, by, 97) * 2) : 0), y = by * 2 + Math.floor(this._h(bx, by, 98) * 2);
         if (r !== y || c < x || c >= x + wide || !wood(x) || !wood(x + wide - 1)) return undefined;
@@ -1094,11 +1165,11 @@ export class LandPlan {
         const thick = clamp(0.35 + 1.3 * g.clearingNoise.get((x0 + w / 2) * 0.045 + g.offsetX + 30, (y0 + h / 2) * 0.045 + g.offsetY + 30), 0.2, 1);
         return { hung: this._h(bx, by, 195) < thick * MIRE.HUNG, x: x0 + 1 + Math.floor(this._h(bx, by, 196) * (w - 5)), y: y0 + 2 + Math.floor(this._h(bx, by, 197) * (h - 2)) };
     }
-    /* what of a great tree is on a cell: its id on its anchor, null on the rest of the ground it stands on, false elsewhere in its plot, undefined in a plot without one */
+    /* what of a great tree is on a cell: its id on its anchor, null on the rest of the ground it stands on, undefined elsewhere */
     _hangingTree(c, r, wood) {
         const p = this._plot(c, r);
         if (!p.hung) return undefined;
-        if ((r !== p.y && r !== p.y - 1) || c < p.x || c >= p.x + 5) return false;
+        if ((r !== p.y && r !== p.y - 1) || c < p.x || c >= p.x + 5) return undefined;
         return c === p.x && r === p.y && wood(p.x) && wood(p.x + 4) && !this._byGreat(c, r, 5, true) ? 'MARIONETTE_TREE' : null;
     }
     /* does a tree `wide` cells wide with its anchor on x, y stand against a great one, of a plot or (`placed`: only those) of a place's ring? */

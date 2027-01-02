@@ -1,16 +1,17 @@
-/* IGNACIO CUERVO OF THE HEADHUNTERS, and the hunt he sets (objects HEADHUNTER_NPC_WAITING / HEADHUNTER_NPC, entity HEADHUNTER_IGNACIO). A bounty hunter in a long crimson coat,
+/* IGNACIO CUERVO OF THE HEADHUNTERS, and the hunt he sets (objects HEADHUNTER_NPC_WAITING / HEADHUNTER_NPC, entity HEADHUNTER_IGNACIO). He is walked up to and
+   spoken to, met or not: coming near him starts nothing, and whoever talks to him stands beside him already. A bounty hunter in a long crimson coat,
    camped in the Marionette Forest beside a rack of heads; where he is, and the trail from his fire to the cave, is world/headhunter.js.
 
    WHO HE IS. Charming, unhurried, vain of his work, and quite without pity. The Headhunters take the head of whatever everyone else is afraid of, and when there is nothing worse
    about, each other's (the covenant of the hunt between players: story/covenants.js, engine/multiplayerSocial.js). He is after the Poacher's Nightmare, and he has been finding out
    where it goes by paying poachers to walk ahead of him: nine of them, who were not told what for. Nobody is made to find that out, and he will not say it unless he is asked.
 
-   HOW HE TALKS. Low and warm, as if every sentence were a glass of wine; "amigo", "si"; he never raises his voice and never hurries. Spanish is his first tongue.
+   HOW HE TALKS. Low and warm, as if every sentence were a glass of wine; he never raises his voice and never hurries. Plain English: not a word of Spanish in it.
    Not recorded yet, and no voice made for him. It is to be an original one (nobody real's): a man in his late forties, English with a warm Castilian Spanish accent; deep, husky, velvety, close
    to the ear, unhurried and amused, rolling the r's he likes; every so often the smile goes out of it and there is something very cold underneath.
 
    HOW IT GOES (world flag headhunter_met; quest headhunters_trial, handed in to him):
-     headhunter          calls .. task_3: he hears you coming; who he is (lore), his rack (rack, [ATN] count), what he is hunting (task). "I'll bring you its head" starts the hunt.
+     headhunter          calls .. task_3: he heard you coming; who he is (lore), his rack (rack, [ATN] count), what he is hunting (task). "I'll bring you its head" starts the hunt.
                          waiting: not done yet. return ..: the head goes on the rack; the quest is handed in; the oath is offered.
                          member / after / renounce_ask ..: as Kagerou's and Osric's.
                          bait ..: once a dying poacher has told (headhunter_bait), he can be asked about it, once.
@@ -75,12 +76,12 @@ export const headhunter = {
         // ---- the first meeting ----
         calls: stage('Skulls hang from a rack beside a small fire: a bear, a wolf, something with too many teeth. The man in the crimson coat does not look round at you.',
             next('meet'), { scene: { hold: 1.6 }, play: [[0, 'ignacio', 'look', 'rack'], [0.3, 'camera', 'on', 'rack'], [0.9, 'hero', 'mark', '?']] }),
-        meet: stage('"You walk like a cow, amigo. I have been listening to you since the stream. So has everything else in this forest."',
-            next('meet_2'), { scene: { hold: 0.8 }, play: [[0, 'camera', 'on', 'all'], [0.3, 'ignacio', 'look', 'hero'], [0.4, 'hero', 'walk', ['ignacio', -2, 0]]] }),
+        meet: stage('"You walk like a cow, my friend. I have been listening to you since the stream. So has everything else in this forest."',
+            next('meet_2'), { scene: { hold: 0.8 }, play: [[0, 'camera', 'on', 'all'], [0.3, 'ignacio', 'look', 'hero']] }),
         meet_2: stage('"Ignacio Cuervo, of the Headhunters. You have not heard of us? Good. Then everyone who could have told you is dead, and I did my work well."', ASK),
         lore: stage('"There are orders in this land for saving people. Very noble. Very poor. We are the other kind. We find the thing that everyone is afraid of, and we take off its head."', next('lore_2')),
-        lore_2: stage('"A beast, a knight, a king... to the rope it is all the same. And when there is nothing worse left to hunt?" [pause] "Then, amigo, we hunt each other. One must stay sharp."', ASK),
-        rack: stage('"My saints. I say good night to every one of them. That one took a village. That one took two. And this hook, here, in the middle, is empty."',
+        lore_2: stage('"A beast, a knight, a king... to the rope it is all the same. And when there is nothing worse left to hunt?" [pause] "Then we hunt each other. One must stay sharp."', ASK),
+        rack: stage('"My best work. I say good night to every one of them. That one took a village. That one took two. And this hook, here, in the middle, is empty."',
             [roll('ATN', 'attunement', 12, 'Look closer at the lowest row.', [go('rack_seen')], [go('rack_unseen')]), ...ASK], { play: [[0, 'ignacio', 'look', 'rack'], [0.2, 'camera', 'on', 'rack'], ['+0.3', 'ignacio', 'look', 'hero']] }),
         rack_seen: stage('Under the skulls, where the firelight barely reaches, hang nine little tin badges: the licence a poacher buys from a warden who does not ask. Each has been scratched through, neatly, with a knife.',
             next('rack_seen_2'), { scene: { hold: 0.8 }, play: [[0, 'camera', 'on', 'rack'], [0.2, 'hero', 'mark', '!']] }),
@@ -92,11 +93,11 @@ export const headhunter = {
             next('task_3'), { play: [[0, 'ignacio', 'look', 'hero']] }),
         task_3: stage('"Its tracks begin just there. Follow them, all the way, however long the way is. Somewhere at the end there is a hole in the ground, and it is asleep in it. Bring me that head, and there is gold for you, and perhaps a place at this fire."',
             [takeHunt, act('"Why not go yourself?"', [flag('asked_why'), go('why')], [once('asked_why')]), notNow]),
-        why: stage('"Because I have heads enough, amigo. What I am short of is hands. I want to see what yours do in the dark."', [takeHunt, notNow]),
-        sent: stage('"Sí. I had a feeling about you. Three signs it will leave you, maybe four. When you cannot hear your own feet any more, stop admiring the trees."', [leave('Follow the tracks.')]),
+        why: stage('"Because I have heads enough. What I am short of is hands. I want to see what yours can do."', [takeHunt, notNow]),
+        sent: stage('"Good. I had a feeling about you. Three signs it will leave you, maybe four. When you cannot hear your own feet any more, stop admiring the trees."', [leave('Follow the tracks.')]),
         later: stage('"Of course. It has waited for you this long, and it is very patient. So am I. Only one of us will be polite about it."', [leave()]),
         again: stage('"The cow returns. Have you come for the hunt, or for the company?"', [takeHunt, askBait, leave('"Neither."')]),
-        waiting: stage('"Still breathing? Then you have not found it. Or it has not finished with you. The tracks, amigo. They do not follow themselves."', [askBait, leave()]),
+        waiting: stage('"Still breathing? Then you have not found it. Or it has not finished with you. The tracks, my friend. They do not follow themselves."', [askBait, leave()]),
 
         // ---- what he used for bait: asked once the last of them has told it ----
         bait: stage('"Ah. One of them still had a tongue. That is careless of me."', next('bait_2'), { tone: 'blood', scene: { hold: 1 }, play: [[0, 'ignacio', 'mark', '...'], [0.3, 'ignacio', 'look', 'away'], ['+0.2', 'ignacio', 'look', 'hero']] }),
@@ -105,15 +106,15 @@ export const headhunter = {
             act('"You\'re no better than it is."', [grant(NAMED), soul(-2), go('bait_same')]),
             act('"It worked, didn\'t it?"', [grant(NAMED), soul(4), go('bait_worked')])
         ], { tone: 'blood' }),
-        bait_paid: stage('"Ten silver each, nine of them. Here. You see? I even remember the sum." [pause] "You have a hard hand, amigo. Do not put it on my coat again."', [leave()],
-            { scene: { hold: 1.8 }, play: [[0, 'hero', 'walk', ['ignacio', -2, 0]], [0.3, 'ignacio', 'mark', '!'], [0.9, 'ignacio', 'back', ['ignacio', 1, 0]], [1.5, 'hero', 'sfx', 'pickupSound', 0.6]] }),
+        bait_paid: stage('"Ten silver each, nine of them. Here. You see? I even remember the sum." [pause] "You have a hard hand. Do not put it on my coat again."', [leave()],
+            { scene: { hold: 1.8 }, play: [[0.3, 'ignacio', 'mark', '!'], [0.9, 'ignacio', 'back', ['ignacio', 1, 0]], [1.5, 'hero', 'sfx', 'pickupSound', 0.6]] }),
         bait_laughs: stage('"Oh, that was good. Once more, and this time mean it." [pause] "No? Then mind the rack on your way out. The loud ones hang lowest."', [leave()],
-            { scene: { hold: 1.2 }, play: [[0, 'hero', 'walk', ['ignacio', -2, 0]], [0.7, 'ignacio', 'hop'], [1, 'ignacio', 'hop']] }),
+            { scene: { hold: 1.2 }, play: [[0.7, 'ignacio', 'hop'], [1, 'ignacio', 'hop']] }),
         bait_same: stage('"No. I am much better than it is. It has had these woods for ten years, and I shall have its head by Sunday."', [leave()]),
         bait_worked: stage('"There it is. I have been waiting for that, since you came out of the trees." [pause] "Do not look so pale. It only hurts the first time."', [leave()], { tone: 'blood', play: [[0.2, 'hero', 'glow', '45, 85, 115', 1.6], [0.3, 'hero', 'sfx', 'heartbeat', 0.6]] }),
 
         // ---- the head ----
-        return: stage('"Do not speak. I can smell the moss on you. And under the moss..."', next('return_2'), { scene: { hold: 1.2 }, play: [[0, 'hero', 'walk', ['ignacio', -2, 0]], [0.6, 'ignacio', 'mark', '!'], [0.8, 'ignacio', 'look', 'hero']] }),
+        return: stage('"Do not speak. I can smell the moss on you. And under the moss..."', next('return_2'), { scene: { hold: 1.2 }, play: [[0, 'ignacio', 'look', 'hero'], [0.6, 'ignacio', 'mark', '!']] }),
         return_2: stage('', [act('Hand it over.', [{ type: 'COMPLETE_QUEST', payload: { questId: HUNT } }, go('return_3')])],
             { scene: { hold: 2.6, auto: true, shows: 'The skull is as wide as the two of you. He takes it in both hands' }, play: [[0.1, 'hero', 'hop'], [0.3, 'hero', 'sfx', 'pickupSound', 0.6], [0.5, 'ignacio', 'glow', '200, 40, 50', 1.6], [1.2, 'ignacio', 'look', 'rack'], [1.9, 'ignacio', 'hop']] }),
         return_3: stage('"Look at you, ugly one. Eleven weeks I have dreamed of this face. There. In the middle, with the fire on you."', next('return_4'), { scene: { hold: 0.8 }, play: [[0, 'camera', 'on', 'rack'], [0, 'ignacio', 'look', 'rack']] }),
@@ -124,7 +125,7 @@ export const headhunter = {
         offer_2: stage('"Our law is short. Take the greatest head in the room. If it sits on the shoulders of another hunter, take it just the same. Swear that, and I will dress you, and arm you, and send you after everything that thinks it is the top of the world."',
             [takeOath, retakeOath, SWITCH, act('"Not yet."', [go('not_yet')])]),
         not_yet: stage('"No? Then sleep on it. Lightly, if you take my advice."', [leave()]),
-        joined: stage('"Every terror has a neck. Sí. Welcome, Hound. The greater the head, the higher you will stand with us, so do not waste my time with wolves."', next('joined_2'), { play: [[0, 'ignacio', 'look', 'hero'], [0.2, 'hero', 'glow', '200, 40, 50', 1.6]] }),
+        joined: stage('"Every terror has a neck. Good. Welcome, Hound. The greater the head, the higher you will stand with us, so do not waste my time with wolves."', next('joined_2'), { play: [[0, 'ignacio', 'look', 'hero'], [0.2, 'hero', 'glow', '200, 40, 50', 1.6]] }),
         joined_2: stage('"One thing more. There are other hunters under this moon, and there is a purse on every neck of them. Find one, and you need not ask. A hunt is not a duel: nobody has to say yes." [pause] "And now there is a purse on yours."',
             [shop, leave()], { tone: 'blood' }),
         member: stage('"Ah, my Hound. Come, warm your hands, let me see whose blood that is."', [askBait, shop, takeOath, retakeOath, renounce, SWITCH, leave()], { play: [[0, 'ignacio', 'look', 'hero']] }),
@@ -132,7 +133,7 @@ export const headhunter = {
             act('[Renounce] "Keep your rack."', [{ type: 'RENOUNCE_COVENANT', payload: { covenantId: COVENANT.id } }, go('renounced')]),
             act('"No. I\'m still hunting."', [go('member')])
         ]),
-        renounced: stage('"Then go with God, amigo. And keep off the paths a while. I have some very ambitious friends."', [leave()], { play: [['+0.2', 'ignacio', 'look', 'away']] }),
+        renounced: stage('"Then go. And keep off the paths a while. I have some very ambitious friends."', [leave()], { play: [['+0.2', 'ignacio', 'look', 'away']] }),
         rejoined: stage('"I kept your hook warm. Begin again, Hound. At the bottom, where it is honest."', [shop, leave()]),
         after: stage('"Listen to that. Birds. I had forgotten how loud they are." [pause] "I liked it better before."', [askBait, takeOath, retakeOath, renounce, shop, SWITCH, leave()])
     }

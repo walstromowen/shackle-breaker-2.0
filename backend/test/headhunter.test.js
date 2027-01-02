@@ -239,3 +239,11 @@ test('whoever is hunted answers at once, pays when they lose, and is left alone 
     social.battleEnded({ kind: 'duel', bid: 'c', opponent: 'foe' }, { victory: false });
     assert.equal(gameState.party.currency, 210, 'a duel is still for nothing, and a hunt called off too');
 }));
+
+test('he is walked up to and spoken to, never met by coming near; nobody is moved off from beside him, and he speaks plain English', () => {
+    for (const id of ['HEADHUNTER_NPC_WAITING', 'HEADHUNTER_NPC']) assert.deepEqual(D[id].interaction, { type: 'ENCOUNTER', id: 'headhunter' }, id);
+    for (const [id, s] of Object.entries(encounterDefinitions.headhunter.stages)) {
+        assert.ok(!(s.play || []).some((c) => c[1] === 'hero' && ['walk', 'run', 'back'].includes(c[2])), `${id}: the hero is beside him already`);
+        assert.ok(!/amigo|señor|\bs[ií]\b|[¿¡ñáéíóú]|my saints|in the dark/i.test(JSON.stringify([s.text, s.decisions.map((d) => d.text)])), `${id}: ${s.text}`);
+    }
+});

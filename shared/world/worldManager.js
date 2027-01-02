@@ -990,9 +990,10 @@ export class WorldManager {
         const town = paludisPlan();
         if (!town) return;
         const [x0, y0, x1, y1] = town.box;
-        if (founded) for (let r = y0 - 2; r <= y1 + 2; r++) for (let c = x0 - 2; c <= x1 + 2; c++) this.terrain.invalidateTile(this._s(c, r));
-        const C = this.CHUNK_SIZE;
-        for (const [key, chunk] of [...this.chunks]) if (chunk.cx * C <= x1 + C && chunk.cx * C + C > x0 - C && chunk.cy * C <= y1 + C && chunk.cy * C + C > y0 - C) this._unloadChunk(key);
+        const M = founded ? 52 : 0, Z = this.CHUNK_SIZE, C = Z + M;   // (M: the forest's low hills that reach into it are gone, all of each: LandPlan.resettle)
+        if (founded && this.terrain.land) this.terrain.land.resettle();
+        if (founded) for (let r = y0 - M; r <= y1 + M; r++) for (let c = x0 - M; c <= x1 + M; c++) this.terrain.invalidateTile(this._s(c, r));
+        for (const [key, chunk] of [...this.chunks]) if (chunk.cx * Z <= x1 + C && chunk.cx * Z + Z > x0 - C && chunk.cy * Z <= y1 + C && chunk.cy * Z + Z > y0 - C) this._unloadChunk(key);
         this._wanderRounds = null;
     }
     /** Called on every return to the overworld (SceneManager): founds the town when it is time, keeps it as the story has it, and pins the camp and the town on
@@ -1595,17 +1596,20 @@ export class WorldManager {
         if (this._nearStair(col, row)) return null;
         if (this._bridgeClear(col, row)) return null;
         const myTileId = this.getTileAt(col, row);
-        if (this.isBlockedByFace(col, row) || this.isCliffFace(col, row) || this.isBiomeEdge(col, row)) return null;
-        const tileMask = this.getSpecificMask(col, row, myTileId);
-        if (tileMask !== 255) return null;
+        if (this.isBlockedByFace(col, row) || this.isCliffFace(col, row)) return null;
+        const seam = this.isBiomeEdge(col, row) || this.getSpecificMask(col, row, myTileId) !== 255, mire = seam && !!this.terrain.land && this.terrain.land.mireAt(col, row);   // (in the swamp mud and moss run into each other: a tree stands on the seam as well)
+        if (seam && !mire) return null;
         const biome = this.getBiomeAt(col, row);
         const land = this.terrain.land;   // what the lay of the land sets here: the things a place is there for, the woods, and nothing in the way of a path
         if (land) {
             const thing = land.thingAt(col, row, biome.id);
             if (thing !== undefined) {
                 const d = thing && MAP_OBJECTS_DEFINITIONS[thing];
-                return d && this.isFootprintValid(col, row + Math.min(0, (d.hitbox && d.hitbox.yOffset) || 0), d.width || 1, (d.hitbox && d.hitbox.h) || 1) ? thing : null;
+                const top = row + Math.min(0, (d && d.hitbox && d.hitbox.yOffset) || 0), w = (d && d.width) || 1, h = (d && d.hitbox && d.hitbox.h) || 1;
+                if (d && /_TREE/.test(thing) && land.mireAt(col, row)) return this._mireFits(col, top, w, h) ? thing : null;
+                return d && !mire && this.isFootprintValid(col, top, w, h) ? thing : null;
             }
+            if (mire) return null;
         }
         const objRng = this.pseudoRandom(col + 100, row + 100);
         let spawnCategory = myTileId;
@@ -2088,6 +2092,12 @@ export class WorldManager {
         if (isPlateau(tileId) || this._onLakeIce(col, row)) return false;
         if (this.isBlockedByFace(col, row) || this.isBiomeEdge(col, row)) return false;
         if (this.getSolidObjectAt(col, row)) return false;
+        return true;
+    }
+    /* the same for a tree in the Marionette Forest's swamp, where moss and mud are one ground */
+    _mireFits(col, row, w, h) {
+        for (let r = row; r < row + h; r++) for (let c = col; c < col + w; c++) if (gameState.world.changes[this._s(c, r)] !== undefined || !this.terrain.land.mireAt(c, r)
+            || this._nearStair(c, r) || this.isBlockedByFace(c, r)) return false;
         return true;
     }
     isFootprintValid(col, row, w, h) {

@@ -481,8 +481,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // Kagerou by his great bones in the desert (world.kagerouBones: WorldManager.noticeKagerouBones; story/encounters/story/kagerou.js)
     KAGEROU_NPC: { ...npcBody('KAGEROU'), interaction: { type: 'ENCOUNTER', id: 'kagerou' } },
     // Ignacio Cuervo of the Headhunters at his camp in the Marionette Forest (world.headhunterCamp: WorldManager.noticeHeadhunter; world/headhunter.js), beside his rack of heads.
-    // Until he has been met he calls out to whoever comes within 4 tiles
-    HEADHUNTER_NPC_WAITING: { ...npcBody('HEADHUNTER_IGNACIO'), interaction: { type: 'ENCOUNTER', id: 'headhunter', triggerRadius: 4 } },
+    // Met or not, he is walked up to and spoken to: coming near starts nothing
+    HEADHUNTER_NPC_WAITING: { ...npcBody('HEADHUNTER_IGNACIO'), interaction: { type: 'ENCOUNTER', id: 'headhunter' } },
     HEADHUNTER_NPC: { ...npcBody('HEADHUNTER_IGNACIO'), interaction: { type: 'ENCOUNTER', id: 'headhunter' } },
     TROPHY_RACK: { sheet: 'objTrophyRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     // an Arc Knight standing in the gate of the Hooded Stranger's yard, facing the house (story/encounters/story/arcKnight.js, WorldManager

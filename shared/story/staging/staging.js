@@ -22,6 +22,7 @@
    caught them (stepping within sight or reach of something), or else the one they stood on: who backs away goes back there.
    { before: name, by, side } is in front of something that has a front (an altar, a gate: they all face down the map), in the middle of it, `by` tiles off, whichever
    way the hero came to it; `side` to the right of that.
+   { of: name, to: name, by } is `by` tiles from the one straight towards the other, as the two stand when the cue comes (below 0: straight away from them).
 
    A stage's `play` says what they do, in seconds from the stage's opening (or '+0.5': from when its words are said): play: [[0.4, 'bear', 'look', 'hero'], [0.8, 'bear', 'run', 'hero'], ...]
      walk / run / back  to          someone (stops beside them), a place [ahead, side], 'from', 'post' (the tile they themselves stood on when it began; walked back to, they stand there as they did), 'off' (away, out of the picture), or, in a house, 'door' (out of it, by its front door).
@@ -120,6 +121,10 @@ export class Staging {
         if (p === 'door') return this.world.door || this.from;
         if (p === 'next') return this.world.next || this.spot([4, 2]);
         if (p.before) { const o = this.actors.get(p.before) || this.get('hero'); return { col: Math.round(o.x + (o.wide - 1) / 2) + (p.side || 0), row: Math.round(o.y) + (p.by || 1) }; }
+        if (p.of) {   // `by` tiles from the one it is `of` towards `to` (below 0: away from them), straight, the way they stand from each other now
+            const o = this.actors.get(p.of) || this.get('hero'), t = this.actors.get(p.to) || this.get('hero'), x = Math.max(o.x, Math.min(o.x + o.wide - 1, t.x + (t.wide - 1) / 2));
+            const [dx, dy] = DIRS[dirTo(t.x + (t.wide - 1) / 2 - x, t.y - o.y)]; return { col: x + dx * p.by, row: o.y + dy * p.by };
+        }
         const from = p.length > 2 && this.actors.get(p[0]), [ahead, side] = p.length > 2 ? p.slice(1) : p, [ax, ay] = DIRS[this.ahead], rx = -ay, ry = ax;
         if (from) return { col: Math.round(from.x + (from.wide - 1) / 2) + ax * ahead + rx * side, row: Math.round(from.y) + ay * ahead + ry * side };
         return { col: this.origin.col + ax * ahead + rx * side, row: this.origin.row + ay * ahead + ry * side };
@@ -148,7 +153,7 @@ export class Staging {
     }
     /** the free tile the hero could reach that is nearest that place */
     place(where, but = null) {
-        const want = Array.isArray(where) || where.before || typeof where === 'string' ? this.spot(where) : where;
+        const want = Array.isArray(where) || where.before || where.of || typeof where === 'string' ? this.spot(where) : where;
         let best = null, least = Infinity;
         for (const n of this.reach.values()) {
             const d = Math.hypot(n.col - want.col, n.row - want.row) + (n.d > 9 ? 3 : 0);
@@ -247,7 +252,7 @@ export class Staging {
             }
             case 'gone': a.alphaTo = 0; if (late) a.alpha = 0; break;
             case 'show':
-                if (Array.isArray(a1) || to || (a1 && a1.before)) { const p = this.place(to || a1, a); a.col = a.x = p.col; a.row = a.y = p.row; }
+                if (Array.isArray(a1) || to || (a1 && (a1.before || a1.of))) { const p = this.place(to || a1, a); a.col = a.x = p.col; a.row = a.y = p.row; }
                 a.out = false; a.alphaTo = 1; break;
             case 'become': if (a.sprite && !a.thing) a.sprite = a1; else { a.prop = a1; a.made = null; } break;
             case 'throw': case 'shoot': {

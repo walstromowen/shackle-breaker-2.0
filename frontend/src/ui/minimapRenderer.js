@@ -263,7 +263,7 @@ export class MinimapRenderer {
             const type = o.interaction && o.interaction.type;
             if (o.character && type === 'ENCOUNTER') list.push({ x: x + w / 2, y: y + h / 2, color: this.cfg.npc });
             else if (type && mk[type]) list.push({ x: x + w / 2, y: y + h / 2, color: mk[type] });
-            else if (!type && o.isSolid && w * h >= 6) {
+            else if (!type && o.isSolid && w * h >= 6 && !/_TREE(_\d+)?$/.test(o.id)) {   // (no tree is one, however wide)
                 const crag = String(o.id).startsWith('GLASS_CRAG');   // (a mountain, not a building: the rock of its land, its spires left out)
                 list.push(crag ? { box: true, x: x + 0.5, y: y + h / 2, w: w - 1, h: h / 2, rock: true } : { box: true, x, y, w, h, color: this._pal((wm.getBiomeAt(o.col, o.row) || {}).id).building });
             }

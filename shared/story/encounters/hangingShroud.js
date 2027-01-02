@@ -11,7 +11,10 @@ import { END, say, act, byAbility, toStage, story } from './stageKit.js';
 
 const TITLE = "One of the Hanged", STILL = poseImage('forest', 'still'), AWAKE = poseImage('forest', 'awake'), DOWN = poseImage('forest', 'down'), TAG = poseImage('forest', 'tag');
 const becomes = (objectId) => ({ type: "REPLACE_OBJECT", payload: { objectId } }), CUT = becomes("CUT_MARIONETTE_TREE"), QUIET = becomes("QUIET_MARIONETTE_TREE");
-const fight = [CUT, { type: "START_BATTLE", payload: { tableId: "marionette_forest_battles", bgm: "aDisturbingSightBgm" } }];
+// where it comes down: under the tree on the side they stand, or, when they stand right there (to read its tag), beside them, never behind them. And whoever steps
+// back from it steps away from it, wherever the two of them have got to.
+const DROPS = { of: "tree", to: "hero", by: 0.6 };
+const fight = [CUT, { type: "START_BATTLE", payload: { tableId: "hanging_shroud_falls", bgm: "aDisturbingSightBgm" } }];
 const check = (tag, attribute, threshold, text, success) => ({ text: `[${tag}] ${text}`, type: "skill_check", attribute, threshold, successOutcomes: toStage(success), failureOutcomes: toStage("wakes") });
 const choices = [
     check("DEX", "dexterity", 12, "Cut the rope, and be on top of it before it wakes.", "cut_down"),
@@ -28,10 +31,10 @@ export const hangingShroud = story("hanging_shroud", TITLE, "poses_forest", "sti
     cut_down: say(DOWN, "Cut Down")("The rope parts, and it lands harder than a body should. You kneel on the seams until whatever was waking in there gives up on it. One arm has come out. It lies open in the wet moss, asking for nothing.", [
         { text: "Go through the sack.", corruption: 1, outcomes: [{ weight: 100, results: [{ type: "RECORD_KILL", payload: { enemyId: "HANGING_SHROUD", amount: 1 } }, { type: "ROLL_LOOT_TABLE", payload: { lootTableId: "hanging_shroud_drops", rolls: 1 } }, CUT, END] }] },
         { text: "Fold the arm back in, and leave it closed.", corruption: -2, outcomes: [{ weight: 100, results: [{ type: "RECORD_KILL", payload: { enemyId: "HANGING_SHROUD", amount: 1 } }, CUT, END] }] }
-    ], { sfx: "quickStabSfx", scene: { hold: 2.8 }, play: [[0, "hero", "walk", "tree"], [0.6, "tree", "become", "CUT_MARIONETTE_TREE"], [0.7, "sack", "show"], [0.7, "sack", "sfx", "bodyDrop", 0.9], [0.8, "camera", "jolt"], [1.2, "sack", "shake", 0.8], [2.2, "hero", "look", "sack"]] }),
+    ], { sfx: "quickStabSfx", scene: { hold: 2.8 }, play: [[0, "hero", "walk", "tree"], [0.6, "tree", "become", "CUT_MARIONETTE_TREE"], [0.7, "sack", "show", DROPS], [0.7, "sack", "sfx", "bodyDrop", 0.9], [0.8, "camera", "jolt"], [1.2, "sack", "shake", 0.8], [2.2, "hero", "look", "sack"]] }),
     settles: say(STILL, "It Settles")("", [act("Go, quietly.", [QUIET, END])], { scene: { hold: 3, auto: true }, play: [[0, "tree", "shake", 0.4], [0.8, "hero", "mark", "..."], [1.8, "tree", "become", "QUIET_MARIONETTE_TREE"]] }),
     at_rest: say(STILL, "At Rest")("", [act("Go on your way.", [QUIET, END])], { scene: { hold: 3.4, auto: true }, play: [[0, "hero", "walk", "tree"], [0.6, "tree", "glow", "255, 236, 180", 2.2], [0.7, "tree", "sfx", "glowSwell", 0.6], [2, "tree", "become", "QUIET_MARIONETTE_TREE"]] }),
-    wakes: say(AWAKE, "It Wakes")("", [act("Fight.", fight)], { tone: "blood", scene: { hold: 2.8, auto: true }, play: [[0, "tree", "shake", 0.8], [0.9, "tree", "become", "CUT_MARIONETTE_TREE"], [0.9, "shroud", "show"], [0.9, "shroud", "sfx", "hangingShroudCry", 1], [1, "camera", "jolt"], [1.1, "hero", "mark", "!"], [1.3, "hero", "back", [-1, 0]], [1.8, "shroud", "walk", "hero"]] })
+    wakes: say(AWAKE, "It Wakes")("", [act("Fight.", fight)], { tone: "blood", scene: { hold: 2.8, auto: true }, play: [[0, "tree", "shake", 0.8], [0.9, "tree", "become", "CUT_MARIONETTE_TREE"], [0.9, "shroud", "show", DROPS], [0.9, "shroud", "sfx", "hangingShroudCry", 1], [1, "camera", "jolt"], [1.1, "hero", "mark", "!"], [1.1, "hero", "look", "shroud"], [1.3, "hero", "back", { of: "hero", to: "shroud", by: -1 }], [1.8, "shroud", "walk", "hero"]] })
 }, {
         tree: { met: true },
         sack: { picture: { sheet: "sceneSack", col: 0, row: 0, size: 64 }, at: ["tree", -1, 0], out: true },

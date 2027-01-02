@@ -103,8 +103,23 @@ export const SpawnTableDefinitions = {
     },
 
     // ==========================================
-    // THE MARIONETTE FOREST: the hanged who are not dead, at every hour; also whoever comes down in hanging_shroud. The Craters have no fights yet.
+    // THE MARIONETTE FOREST: the hanged who are not dead, at every hour. The Craters have no fights yet.
     // ==========================================
+    // the one that comes down out of its tree (story/encounters/hangingShroud.js), and up to two more from the trees about it
+    "hanging_shroud_falls": {
+        type: "faction_pool",
+        fixedSize: true,   // one to three, whatever the party
+        pools: [
+            {
+                factionId: "undead",
+                weight: 100,
+                difficultySettings: Object.fromEntries(["easy", "normal", "hard", "nightmare"].map((d) => [d, { minSize: 1, maxSize: 3 }])),
+                members: [
+                    { id: 'HANGING_SHROUD', weight: 100, modifiers: { levelOffset: { chance: 0.25, min: 1, max: 2 } } }
+                ]
+            }
+        ]
+    },
     "marionette_forest_battles": {
         type: "faction_pool",
         pools: [

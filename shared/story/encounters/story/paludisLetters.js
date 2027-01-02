@@ -1,4 +1,4 @@
-/* The Quiet Houses (quest paludis_survivors): the hooded man has the player search six houses of Vicus Paludis for survivors (world/paludis.js HOUSES). Nobody in them is sane. In each
+/* The Quiet Houses (quest paludis_survivors): the hooded man wants a report of the village, and of anything that catches the eye: six houses of Vicus Paludis (world/paludis.js HOUSES). Nobody in them is sane. In each
    the mad lie dead on the floor where they fell, and on the table (PALUDIS_TABLE_LETTER, generators/quietHouseGenerator.js) lies a letter from the governor to his town.
 
    The house is there to be looked at; nobody describes it, or says what it means that all six are empty: the town is not dead, it is mad. Walked up to, the letter is read, in the governor's own voice (voiceLines.js: DARIUS).

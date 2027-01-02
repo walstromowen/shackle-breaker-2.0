@@ -11,6 +11,7 @@ import { TREE_ART } from '../../shared/world/treeArt.js';
 import { BIOME_DEFINITIONS } from '../../shared/world/biomeDefinitions.js';
 import { MAP_OBJECTS_DEFINITIONS } from '../../shared/world/mapObjectDefinitions.js';
 import { SpawnTableDefinitions as SPAWN_TABLES } from '../../shared/battle/spawnTableDefinitions.js';
+import { SpawnTableFactory } from '../../shared/battle/spawnTableFactory.js';
 import { LootTableDefinitions as LOOT_TABLES } from '../../shared/items/lootTableDefinitions.js';
 import { ENTITY_DEFINITIONS as ENTITY } from '../../shared/characters/entityDefinitions.js';
 import { EntityFactory } from '../../shared/characters/entityFactory.js';
@@ -72,20 +73,22 @@ test('it always rains there', () => {
     for (const id of ['MARIONETTE_FOREST', 'MARIONETTE_BOG']) assert.equal(TimeSystem.permanentWeatherFor(id), 'RAIN');
 });
 
-test('flat, muddy and wet: mud and bogs, no cliffs, and trees everywhere, great ones among them with the hanged in them, and in a few of those one who is not dead', () => {
+test('low, muddy and wet: mud and bogs, hills a step or two high that never rise by two levels at once, and trees everywhere, thick, great ones among them with the hanged in them, and in a few of those one who is not dead', () => {
     for (const seed of SEEDS) {
-        const w = world(seed), T = w.terrain, m = T.map.centre, x0 = m.x - 80, y0 = m.y + 860, n = {}, k = { mud: 0, bog: 0, deep: 0, all: 0 }, stands = new Map(), great = [], seen = new Set();
+        const w = world(seed), T = w.terrain, m = T.map.centre, x0 = m.x - 80, y0 = m.y + 860, n = {}, k = { mud: 0, bog: 0, deep: 0, high: 0, all: 0 }, stands = new Map(), great = [], seen = new Set();
         quiet(() => { for (let r = y0; r < y0 + 160; r++) for (let c = x0; c < x0 + 160; c++) {
             const id = T.getBiomeAt(c, r).id, l = T._getLevel(c, r);
             if (!swamp(id)) continue;
-            k.all++; assert.ok(l <= 2, `${seed}: ${c},${r}: level ${l}`);
+            k.all++; assert.ok(l <= 4, `${seed}: ${c},${r}: level ${l}`);
+            if (l > 2) k.high++;
+            for (const [x, y] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) { const q = T._getLevel(c + x, r + y); assert.ok(Math.max(l, q) < 3 || Math.abs(Math.max(l, 2) - Math.max(q, 2)) < 2, `${seed}: ${c},${r}: ${l} beside ${q}`); }
             if (id === 'MARIONETTE_BOG') { k.bog++; if (l === 0) k.deep++; } else if (l === 1) k.mud++;
             const o = w.getObjectAt(c, r);
             if (!o || !o.id || seen.has(o)) continue;
             seen.add(o);   // (it answers for every cell a thing blocks)
             n[o.id] = (n[o.id] || 0) + 1;
             if (!/TREE/.test(o.id)) continue;
-            assert.ok(l === 2, `${o.id} at ${c},${r} on level ${l}`);
+            assert.ok(l >= 1 && id !== 'MARIONETTE_BOG', `${o.id} at ${c},${r} on level ${l}`);
             for (let q = 0; q < MAP_OBJECTS_DEFINITIONS[o.id].width; q++) stands.set(`${o.col + q},${o.row}`, `${o.id} ${o.col},${o.row}`);
             if (/MARIONETTE/.test(o.id)) great.push([o.col, o.row]);
         } });
@@ -95,9 +98,25 @@ test('flat, muddy and wet: mud and bogs, no cliffs, and trees everywhere, great 
         }
         const trees = n.OAK_TREE_1 + n.PINE_TREE + n.DEAD_TREE + n.MARIONETTE_TREE + n.AWAKE_MARIONETTE_TREE, hung = n.MARIONETTE_TREE + n.AWAKE_MARIONETTE_TREE;
         assert.ok(k.mud > k.all * 0.12 && k.bog > k.all * 0.05 && k.bog < k.all * 0.35 && k.deep > 0, `${seed}: ${JSON.stringify(k)}`);
-        assert.ok(trees > k.all * 0.015, `${seed}: ${trees} trees`);
+        assert.ok(trees > k.all * 0.05, `${seed}: ${trees} trees`);
+        assert.ok(k.high > k.all * 0.03 && k.high < k.all * 0.25, `${seed}: ${k.high} cells of its hills`);
         assert.ok(hung > k.all / 600 && hung < trees * 0.25, `${seed}: ${hung} of ${trees} trees on ${k.all} cells`);
         assert.ok(n.AWAKE_MARIONETTE_TREE > 0 && n.AWAKE_MARIONETTE_TREE < hung * 0.3, `${seed}: ${n.AWAKE_MARIONETTE_TREE} of ${hung} awake`);
+    }
+});
+
+test('every low hill is climbed by its stairs, all of its top walked to, and none stands in a path', () => {
+    for (const seed of [777, 1234]) {
+        const w = world(seed), T = w.terrain, L = T.land, m = T.map.centre, hills = quiet(() => L._knollsIn(m.x - 250, m.y + 700, m.x + 250, m.y + 1200));
+        assert.ok(hills.length > 25 && hills.some((n) => n.inner), `${seed}: ${hills.length}`);
+        quiet(() => { for (const n of hills) {
+            const [c0, r0, c1, r1] = n.box, high = [];
+            for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const l = T._getLevel(c, r); if (l > 2) { high.push([c, r, l]); assert.ok(!L.onPath(c, r), `${seed}: a path at ${c},${r}`); } }
+            assert.equal(high.some(([, , l]) => l === 4), !!n.inner);
+            const s = n.ramps[0], from = s.up === 'N' ? [s.x, s.y + 1] : [s.x - 1, s.y], seen = new Set([from + '']), Q = [from];
+            while (Q.length) { const [c, r] = Q.pop(); for (const [x, y, dir] of STEPS) { const a = c + x, b = r + y, k = a + ',' + b; if (a < c0 || a > c1 || b < r0 || b > r1 || seen.has(k) || !w.canMove(c, r, a, b, dir)) continue; seen.add(k); Q.push([a, b]); } }
+            for (const l of n.inner ? [3, 4] : [3]) { const all = high.filter((h) => h[2] === l && !w.getSolidObjectAt(h[0], h[1]) && !w.isCliffFace(h[0], h[1])), got = all.filter((h) => seen.has(h[0] + ',' + h[1])); assert.ok(got.length > all.length * 0.85, `${seed}: ${n.x},${n.y}: ${got.length} of ${all.length} on level ${l}`); }
+        } });
     }
 });
 
@@ -139,6 +158,10 @@ test('all its things are drawn from sheets that are there, and only the hanged a
     for (const id of Object.keys(MAP_OBJECTS_DEFINITIONS).filter((k) => /^SWAMP_/.test(k))) file(MAP_OBJECTS_DEFINITIONS[id].sheet);
     // the hanged who are not dead, in fights and in their trees, and nobody else
     assert.deepEqual([...new Set(SPAWN_TABLES.marionette_forest_battles.pools.flatMap((p) => p.members.map((m) => m.id)))], ['HANGING_SHROUD']);
+    const falls = SPAWN_TABLES.hanging_shroud_falls, sizes = new Set(); assert.ok(falls.fixedSize, 'whatever the party');
+    for (let i = 0; i < 300; i++) for (const d of ['easy', 'normal', 'hard']) { const g = quiet(() => SpawnTableFactory.generateBattle('hanging_shroud_falls', d, { fighters: 3, players: 2 })).enemies; sizes.add(g.length); assert.ok(g.every((e) => e.entityId === 'HANGING_SHROUD' || e.id === 'HANGING_SHROUD')); }
+    assert.deepEqual([...sizes].sort(), [1, 2, 3], 'one to three come down');
+    assert.match(JSON.stringify(encounterDefinitions.hanging_shroud.stages), /hanging_shroud_falls/);
     for (const id of ['MARIONETTE_FOREST', 'MARIONETTE_BOG']) {
         const b = BIOME_DEFINITIONS[id];
         assert.deepEqual(b.battles.tables, { day: 'marionette_forest_battles' }, id);
@@ -169,4 +192,27 @@ test('hanging_shroud: every way out of it leaves the tree changed, and a failed 
     };
     assert.equal(walk(initialStage).size, Object.keys(stages).length);
     assert.ok(stages.wakes.decisions[0].outcomes[0].results.some((x) => x.type === 'START_BATTLE'));
+});
+
+test('one of the Hanged comes down before the tree, or beside whoever stands there; who backs off goes away from it, never towards it', async () => {
+    const { Staging } = await import('../../shared/story/staging/staging.js'), { hangingShroud: H } = await import('../../shared/story/encounters/hangingShroud.js');
+    // (the tree as it stands: five wide, its trunk three by two)
+    const tree = { col: 8, row: 10, w: 5 }, trunk = (c, r) => c >= 9 && c <= 11 && r >= 9 && r <= 10, dirs = { '1,0': 'RIGHT', '-1,0': 'LEFT', '0,1': 'DOWN', '0,-1': 'UP' };
+    const run = (s, id) => { s.open(id, H.stages[id]); for (let i = 0; i < 400; i++) s.update(1 / 60); };
+    for (let y = -4; y <= 3; y++) for (let x = -4; x <= 4; x++) for (const behind of [0, 2]) for (const way of [['wakes'], ['tag', 'wakes'], ['cut_down'], ['tag', 'cut_down']]) {
+        if (trunk(10 + x, 10 + y)) continue;
+        const dx = Math.abs(x) >= Math.abs(y) ? -Math.sign(x) : 0, dy = dx ? 0 : -Math.sign(y), hero = { col: 10 + x, row: 10 + y, dir: dirs[`${dx},${dy}`] };
+        const s = new Staging({ cast: H.cast, met: tree, hero, trail: Array.from({ length: behind }, (_, i) => ({ col: hero.col - dx * (i + 1), row: hero.row - dy * (i + 1), dir: hero.dir })), world: { canMove: (a, b, c, r) => !trunk(c, r) } });
+        const h = s.get('hero'), body = s.get(way.at(-1) === 'wakes' ? 'shroud' : 'sack'), where = `from ${x},${y} with ${behind} behind, ${way}`; run(s, 'stirs');
+        if (way.length > 1) run(s, way[0]);
+        s.open(way.at(-1), H.stages[way.at(-1)]); let fell = null, was = 0;
+        for (let i = 0; i < 400; i++) {
+            s.update(1 / 60); if (body.out) continue;
+            const far = Math.hypot(body.x - h.x, body.y - h.y);
+            if (!fell) { fell = [body.col, body.row]; assert.ok(Math.abs(body.x - 10) < 3.5 && Math.abs(body.y - 9.5) < 2.6, `${where}: it falls by the tree`); }
+            if (body.x === fell[0] && body.y === fell[1] && h.gait === 'back') { assert.ok(far >= was - 1e-6, `${where}: no step back towards it`); was = far; }
+        }
+        assert.ok(Math.hypot(body.x - h.x, body.y - h.y) >= 0.99, `${where}: never on the same tile`);
+        assert.ok(h.dir === s.facing(h, body), `${where}: and it is looked at`);
+    }
 });
