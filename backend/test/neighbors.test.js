@@ -84,7 +84,7 @@ test('in any house there is room for a neighbour: a few steps from the door, ope
     }
 });
 
-test('he is come near only from inside his own room, never at the front door; and the next room is beyond the nearest doorway, on a floor that can be walked to', () => {
+test('he stands in the hall, away from the front door; and the next room is beyond the nearest doorway, on a floor that can be walked to', () => {
     fresh(5); start(); const w = gameState.world;
     for (let i = 0; i < 60; i++) {
         const id = `${i}_${i * 7}`; w.neighborHouse1 = id; const g = InteriorFactory.create(9, 'ABANDONED_HOUSE', id), [c, r] = [...g.furniture.items].find(([, o]) => o === 'NEIGHBOR_MADMAN')[0].split(',').map(Number);
@@ -111,14 +111,14 @@ test('an older village with one more house has both in it; one with none sends t
     }
 });
 
-test('the two others: come near, each can be talked to or killed quietly, each way with a reward of its own; and the three met, in any order, finish the quest', () => {
+test('the two others: walked up to, each can be talked to or killed quietly, each way with a reward of its own; and the three met, in any order, finish the quest', () => {
     fresh(5); gameState.party.members = []; start();
     assert.deepEqual([QuestDefinitions.shackled1.description, ...QuestDefinitions.shackled1.objectives.map((o) => o.description)], ['', 'Meet the neighbors'], 'that is all it says');
     const rewards = new Set(), to = (o) => o.outcomes ? o.outcomes[0].results : o, goes = (rs) => (rs.find((r) => r.type === 'ADVANCE_STAGE') || { payload: {} }).payload.stageId;
     for (const [npc, id, met, key, enemy] of [['NEIGHBOR_MADMAN', 'neighbor_madman', 'neighbor_one_met', 'neighbor_one', 'MAD_MAN'], ['NEIGHBOR_ADDICT', 'neighbor_addict', 'neighbor_two_met', 'neighbor_two', 'MAGIC_ADDICT']]) {
         const S = E[id].stages, open = (stage) => S[stage].decisions.filter((d) => d.type !== 'switch_character' && EncounterLogic.checkConditions(d, {})), it = M[npc].interaction;
         assert.equal(it.id, id); assert.equal(M[npc].character.facing, 'UP', 'he does not turn round for whoever comes in');
-        assert.ok(it.triggerRadius === 2 && it.sameRoom && it.nearOnce, 'it starts on coming near him, once');
+        assert.ok(!it.triggerRadius && !it.sight && !it.onArrival && M[npc].isSolid, 'nothing starts by coming near: he is walked up to and interacted with');
         assert.deepEqual(open('house').map((d) => d.text), ['Talk to him.', '[DEX] Kill him quietly.', '[ATN] Listen to the rest of the house.', 'Back away.']);
         assert.ok(!/next room|wet|laugh|another/i.test(S.house.text + S.hears_nothing.text), 'only listening tells that there is another');
         assert.match(S.hears.text, /next room|behind the wall/);
@@ -131,7 +131,8 @@ test('the two others: come near, each can be talked to or killed quietly, each w
         // listened to, once, for good: the other is waited for; else he comes, alone
         const listen = open('house')[2]; gameState.milestones.push(`${key}_listened`); assert.ok(!open('house').some((d) => d.attribute === 'attunement')); assert.equal(goes(to(open('search')[0])), 'comes'); assert.equal(open('search').length, 1);
         assert.deepEqual(to(S.comes.decisions[0])[0].payload.enemies, [{ id: 'MAD_MAN' }]);
-        resolve(listen.successOutcomes[0].results.filter((r) => r.type === 'GRANT_MILESTONE')); assert.equal(open('search').length, 1); assert.equal(goes(to(open('search')[0])), 'waits'); assert.ok(!JSON.stringify([S.waits, S.second]).includes('START_BATTLE'));
+        resolve(listen.successOutcomes[0].results.filter((r) => r.type === 'GRANT_MILESTONE')); assert.equal(open('search').length, 1); assert.equal(goes(to(open('search')[0])), 'second'); assert.ok(!JSON.stringify(S.second).includes('START_BATTLE'));
+        assert.ok(!S.waits && !S.comes.text && S.comes.scene.auto && !S.second.text, 'the other comes without a word: nobody asks anything from the next room');
         for (const d of [S.answered.decisions[0], S.search.decisions[0]]) { const g = to(d).find((r) => r.type === 'GIVE_ITEM').payload.items; for (const x of g) assert.ok(ItemDefinitions[x.id], x.id); rewards.add(g.map((x) => x.id).join()); }
         // however it ends, he has been met, once, and is gone from his house
         for (const end of [to(S.leaves.decisions[0]), to(S.search.decisions[0]), to(S.search.decisions[1]), results(`${id}_won`, 'still')]) assert.ok(end.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === met) && end.some((r) => r.type === 'REMOVE_STORY_NPC' && r.payload.objectId === npc));
@@ -220,7 +221,12 @@ test('the first meeting: side by side before him, a tile apart, they look up the
         play('forge'); assert.deepEqual([s.get('madman').dir, s.get('madman2').dir], ['UP', 'UP']);
         // three players with three characters each: they all have a place in the room, and none stands before the hero
         s.join(8); for (let n = 1; n <= 8; n++) { const p = s.get(`party${n}`); assert.ok(p.row >= hero.row && g.roomAt(p.col, p.row) === 'workshop', `room ${i}: ${n} at ${p.col},${p.row}`); }
-        play('forge_2'); play('forge_3'); play('forge_watch'); assert.ok(s.get('madman').dying > 0 && s.get('madman2').dying > 0);
+        play('forge_2'); play('forge_3');
+        // one from each side, and he turns to face each of them before he strikes
+        const turned = { madman: null, madman2: null }; play('forge_watch', () => { for (const n of Object.keys(turned)) if (!turned[n] && s.get(n).shake > 0 && s.t > 1) turned[n] = [a.dir, a.facing ? 0 : s.facing(a, s.get(n)), s.facing(s.get(n), a), s.get(n).dir]; });
+        for (const n of Object.keys(turned)) { assert.equal(turned[n][0], turned[n][1], `room ${i}: he faces ${n}`); assert.equal(turned[n][2], turned[n][3], `room ${i}: ${n} faces him`); }
+        assert.notEqual(turned.madman[0], turned.madman2[0], `room ${i}: he turns from one to the other`);
+        assert.ok(s.get('madman').dying > 0 && s.get('madman2').dying > 0);
         play('forge_throat', straight); assert.deepEqual([a.col, a.row, a.dir, h.dir], [hero.col, hero.row - 1, 'DOWN', 'UP'], `room ${i}: from the north`);
         play('forge_back', straight); assert.deepEqual([a.col, a.row, a.dir, h.dir], [...him, 'DOWN', 'UP'], `room ${i}: before his table`);
     }

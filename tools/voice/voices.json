@@ -144,7 +144,7 @@
         "Your weapon is barely out before he has taken it from you.": "[quick, tense] Your weapon is barely out before he has taken it from you.",
         "A fist pounds on the door, hard enough to shake dust from the rafters.": "[sudden, tense] A fist pounds on the door, hard enough to shake dust from the rafters.",
         "The last name in the book is his own, with nothing beside it. Under it he has written: I gave a little of myself for them, every night. Mind what you give. It always counts.": "[low, grave] The last name in the book is his own, with nothing beside it. Under it he has written: [quiet, weary] I gave a little of myself for them, every night. Mind what you give. It always counts.",
-        "Someone is weeping. A woman is on her knees in the grass, alone, with her face in her hands. She does not look up.": "[hushed, uneasy] Someone is weeping. A woman is on her knees in the grass, alone, with her face in her hands. She does not look up.",
+        "Someone is weeping. A woman is alone in the grass, with her face in her hands. She does not look up.": "[hushed, uneasy] Someone is weeping. A woman is alone in the grass, with her face in her hands. She does not look up.",
         "Her fingers close around your wrist. They are very strong. She is not weeping any more.": "[low, sudden chill] Her fingers close around your wrist. They are very strong. She is not weeping any more.",
         "The weeping stops, all at once.": "[dead quiet] The weeping stops, all at once.",
         "It sleeps on its feet before a nest of antlers and small bones. The long arms hang to the ground. Under the skull, something breathes in when you do.": "[whispered, dread] It sleeps on its feet before a nest of antlers and small bones. The long arms hang to the ground. Under the skull, something breathes in when you do.",
@@ -479,9 +479,7 @@
         "No, that is not how they say it.": "[growling, rising] No, that is not how they say it.",
         "Oh,": "[soft, astonished] Oh,",
         "Oh, thank you.": "[weeping with relief] Oh, thank you.",
-        "Then I do not need this any more.": "[gentle, lost] Then I do not need this any more.",
-        "Did they let you in?": "[calling, eager, sly] Did they let you in?",
-        "How many is it now?": "[calling, sly, giggling] How many is it now?"
+        "Then I do not need this any more.": "[gentle, lost] Then I do not need this any more."
       }
     },
     "DOLOS": {

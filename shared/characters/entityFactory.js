@@ -133,6 +133,7 @@ export class EntityFactory {
         entity.templateId = entityId;
         entity.definitionKey = entityId;
 
+        if (finalOverrides.carriesNothing) { entity.state.lootTableId = null; config.lootTableId = config.currencyReward = null; }   // no coins and no things on this one (the woman of weepingWoman.js)
         if (config.lootTableId) entity.state.lootTableId = config.lootTableId;
         if (config.currencyReward) entity.currencyReward = config.currencyReward;
         if (config.xpReward) entity.xpReward = config.xpReward;

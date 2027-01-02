@@ -71,14 +71,14 @@ export const prologue = {
             displayText: "The Prisoners",
             scene: { beat: "talk", shows: "The two of them, still walking" },
             left: ADDICT_LAUGHS, image: MADMAN,
-            text: "[a savage, hissing snarl] \"Shhh! [extremely fast, frantic, panting, gleeful] Magic tell me things. Magic tell me where we go! We go nowhere! [a fast, hysterical, rapid-fire cackle breaking into an animal howl] Hahahaha!\"",
+            text: "[a savage, hissing snarl] \"Shhh! [extremely fast, frantic, panting, gleeful] Magic tell me things. Magic tell me where we go! We go nowhere! [completely unhinged, hysterical shrieking laughter, out of control, gasping for air] Ahahaha! Hahahaha! AHAHAHAHA!\"",
             decisions: then("last_laugh")
         },
         last_laugh: {
             displayText: "The Prisoners",
             scene: { beat: "weaken", hold: 3, auto: true, shows: "The madman laughs and cannot stop. The light in his shackles sputters, he staggers out of the line, and every laugh is weaker than the last" },
             left: ADDICT, image: MADMAN_LAUGHS,
-            text: "[a sudden explosion of fast, hysterical, howling maniacal laughter] \"Hahahahaha! Hahahaha! [the laughter cracking, suddenly weak, wheezing, choking for breath] Hahaha... haha... [barely alive, a faint, broken, rattling last breath] ha...\"",
+            text: "[a sudden explosion of completely unhinged, hysterical laughter, shrieking, out of control] \"AHAHAHAHA! Hahahahaha! [screaming with laughter, gasping for air] AHAHAHA! Hahahaha! [the laughter cracking, suddenly weak, wheezing, choking for breath] Hahaha... haha... [barely alive, a faint, broken, rattling last breath] ha...\"",
             decisions: then("the_fall")
         },
         the_fall: {
@@ -91,7 +91,7 @@ export const prologue = {
             displayText: "The Prisoners",
             scene: { beat: "laugh", shows: "The magic addict, alone now, laughing" },
             left: ADDICT_RAVES,
-            text: "[fast, hysterical, howling, rapid-fire laughter, shrieking with mad joy] \"Hahaha! Hahahahaha!\"",
+            text: "[completely unhinged, hysterical laughter, shrieking with mad joy, out of control] \"Hee hee hee! AHAHAHAHA! [gasping for air, then screaming with laughter] Hahahahaha! AHAHAHAHA!\"",
             decisions: then("walking")
         },
 

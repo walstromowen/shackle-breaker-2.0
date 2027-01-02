@@ -16,6 +16,7 @@ import { STRANGER_CHAIN } from '../../shared/story/encounters/story/hoodedStrang
 import { InteriorFactory } from '../../shared/world/interiorFactory.js';
 import { MAP_OBJECTS_DEFINITIONS as M } from '../../shared/world/mapObjectDefinitions.js';
 import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
+import { shownText } from '../../shared/story/voiceLines.js';
 import { events } from '../../shared/core/eventBus.js';
 
 const E = encounterDefinitions.hooded_stranger;
@@ -259,11 +260,11 @@ test('every hand-in tells a new piece of the story before the next step', () => 
         assert.ok(after.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === id));
         assert.ok(after.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === loreOf(id)), `${id}: his lore comes next`);
     }
-    for (const s of Object.values(E.stages)) assert.ok(s.text.length <= 230 || s === E.stages.camp_decree /* (a decree, read out) */ || s === E.stages.old_letter_2 /* (the King's letter, likewise) */, `fits the box: ${s.text.slice(0, 40)}...`);
+    for (const s of Object.values(E.stages)) assert.ok(shownText(s.text).length <= 230 || s === E.stages.camp_decree /* (a decree, read out) */ || s === E.stages.old_letter_2 /* (the King's letter, likewise) */, `fits the box: ${s.text.slice(0, 40)}...`);
 });
 
 test('he never says outright that magic is behind it', () => {
-    for (const [id, st] of Object.entries(E.stages)) assert.doesNotMatch(st.text, /\bmagic\b/i, `${id}: he only alludes to it`);
+    for (const [id, st] of Object.entries(E.stages)) if (id !== 'forge_2' /* (one of the mad says it) */) assert.doesNotMatch(st.text, /\bmagic\b/i, `${id}: he only alludes to it`);
 });
 
 test('the first workshop the player walks into is his, however far away; walking into another one later changes nothing', () => {

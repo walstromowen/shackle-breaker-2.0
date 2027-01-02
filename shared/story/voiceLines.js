@@ -73,7 +73,7 @@ export const VOICED = {
     hermits_fire: [[/./, 'HERMIT']], iced_patrol: [], under_the_ice: [], lamp_in_the_dark: [[/./, 'LOST_MINER']], webbed_chest: [], webbed_chest_won: [],
     cave_in: [], arrow_trap: [], pit_trap: [], swinging_axes: [], catacomb_vault_door: [], infernus_sentinel: [], infernus_sentinel_fallen: [],
     // the houses by the workshop, the altar's two followers, the weeping woman, and the hunt in the Marionette Forest
-    neighbor_madman: [[/./, 'MADMAN']], neighbor_addict: [[/^waits$|^comes$/, 'MADMAN'], [/./, 'MAGIC_ADDICT']], altar_followers: [[/^hears$/, 'MAGIC_ADDICT']],
+    neighbor_madman: [[/./, 'MADMAN']], neighbor_addict: [[/./, 'MAGIC_ADDICT']], altar_followers: [[/^hears$/, 'MAGIC_ADDICT']],
     weeping_woman: [[/./, 'MADWOMAN']], weeping_woman_won: [], headhunter: [[/./, 'HEADHUNTER']], nightmare_kill: [], poachers_nightmare: [],
     shackled_betrayal: [], shackled_betrayal_end: []   // the narrator only (the carriage's journal and the sentinel's last whisper are read by him)
 };
@@ -104,7 +104,7 @@ export const SPEAKERS = {
     madman_spots_you: [[/./, 'MADMAN']],
     weeping_woman: [[/./, 'MADWOMAN']],
     altar_followers: [[/^hears$/, 'MAGIC_ADDICT']],
-    neighbor_madman: [[/./, 'MADMAN']], neighbor_addict: [[/^waits$|^comes$/, 'MADMAN'], [/./, 'MAGIC_ADDICT']],
+    neighbor_madman: [[/./, 'MADMAN']], neighbor_addict: [[/./, 'MAGIC_ADDICT']],
     suspicious_merchant: [[/./, 'MADMAN']],
     crazed_shopkeeper: [[/./, 'SHOPKEEPER']],
     aftermath: [[/./, 'SURVIVOR']],

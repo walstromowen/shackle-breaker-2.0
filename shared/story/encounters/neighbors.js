@@ -2,11 +2,11 @@
 // NEIGHBOR_MADMAN, NEIGHBOR_ADDICT). The third is the shopkeeper (crazedShopkeeper.js).
 //   neighbor_madman   a madman knocking at a door that is not there; another in the next room
 //   neighbor_addict   a magic addict among his empty bottles; a madman in the next room
-// Come near (interaction.triggerRadius, nearOnce; afterwards he is walked up to), he does not turn round. Each can be dealt with in two ways, and each way has a reward of its own:
+// It begins when he is walked up to and interacted with, never by coming near; he does not turn round. Each can be dealt with in two ways, and each way has a reward of its own:
 //   talk to him   [INT] to say the right thing: he gives what he has, and is gone from the house, and the other with him. The wrong thing: a fight with both
 //   kill him quietly   [DEX]: what he had on him, with no fight. Clumsily: a fight with both
 //   [ATN] listening to the house (once, for good) tells that he is not alone in it. Nothing else says so. Known, the other walks into the knife as well, once he is dead;
-//         not known, he comes out of the next room, and has to be fought
+//         not known, he comes out of the next room, and has to be fought. Either way without a word
 // Dealt with, he has been met: that milestone (neighbor_one_met, neighbor_two_met) is a third of the quest. Whoever runs from the fight with both finds them there again.
 import { act, go, grant, next, on, off, backAway, END } from './stageKit.js';
 
@@ -18,7 +18,7 @@ const give = (...items) => ({ type: 'GIVE_ITEM', payload: { items: items.map(([i
 const roll = (tag, attribute, threshold, text, won, lost, more = {}) => ({ text: `[${tag}] ${text}`, type: 'skill_check', attribute, threshold,
     successOutcomes: [{ weight: 100, results: won }], failureOutcomes: [{ weight: 100, results: lost }], ...more });
 
-function neighbor({ id, npc, enemy, sprite, body, cry, image, wild, glad, met, key, text, play, turns, listen, talk, quiet, asks }) {
+function neighbor({ id, npc, enemy, sprite, body, cry, image, wild, glad, met, key, text, play, turns, listen, talk, quiet }) {
     const LISTENED = `${key}_listened`, HEARD = `${key}_heard`;
     const cast = { neighbor: { met: true, sprite, lies: body }, other: { sprite: 'madmanSprite', lies: 'FORGE_MADMAN_DEAD', at: ['neighbor', 0, 1], out: true } };
     const gone = [grant(met), { type: 'REMOVE_STORY_NPC', payload: { objectId: npc } }];
@@ -44,13 +44,12 @@ function neighbor({ id, npc, enemy, sprite, body, cry, image, wild, glad, met, k
             quiet: stage(image, '', { hold: 2.8, auto: true, shows: `One step behind him, a hand over his mouth, and he is let down to the floor. ${quiet.shows}` },
                 [[0, 'hero', 'walk', 'neighbor'], [0.9, 'hero', 'hop'], [1, 'hero', 'sfx', 'quickStabSfx', 0.7], [1.1, 'neighbor', 'fall'], [2.5, 'hero', 'look', 'neighbor']], [act('Search him.', [go('search')])]),
             search: stage(image, quiet.finds, { hold: 0.5 }, [[0.2, 'hero', 'mark', '...']], [
-                act(quiet.take, [give(...quiet.reward), KILLED(enemy), ...gone, go('waits')], [on(HEARD)]),
+                act(quiet.take, [give(...quiet.reward), KILLED(enemy), ...gone, go('second')], [on(HEARD)]),
                 act(quiet.take, [give(...quiet.reward), KILLED(enemy), ...gone, go('comes')], [off(HEARD)])]),
-            // the other one: waited for, or not
-            waits: stage(MADMAN, asks, { hold: 0.5 }, [[0.2, 'hero', 'look', 'neighbor']], [act('Wait for him.', [go('second')])], { close: true }),
+            // the other one: heard beforehand, or not
             second: stage(MADMAN, '', { hold: 3, auto: true, shows: 'He comes out of the next room to see, and never gets a word out' },
                 [[0, 'other', 'come', 'next', 'hero'], ['+1.6', 'hero', 'look', 'other'], ['+1.8', 'hero', 'hop'], ['+1.9', 'hero', 'sfx', 'quickStabSfx', 0.7], ['+2', 'other', 'fall']], [act('Leave.', [KILLED('MAD_MAN'), END])]),
-            comes: stage(MADMAN, asks, { hold: 0.8 }, [[0.1, 'hero', 'mark', '!'], [0.1, 'hero', 'sfx', 'unsheathSwordSfx', 0.8], [0.3, 'other', 'come', 'next', 'hero'], [0.4, 'other', 'sfx', 'madmanCry', 0.6]],
+            comes: stage(MADMAN, '', { hold: 2.2, auto: true, shows: 'Another one comes running out of the next room' }, [[0.1, 'hero', 'mark', '!'], [0.1, 'hero', 'sfx', 'unsheathSwordSfx', 0.8], [0.3, 'other', 'come', 'next', 'hero'], [0.4, 'other', 'sfx', 'madmanCry', 0.6]],
                 [act('Draw your weapon!', [fight('MAD_MAN')])], { bgm: 'plainsBattleBgm', close: true }),
             // he turns round; and he is not alone in the house
             turns: stage(wild, '', { hold: 2.8, auto: true, shows: turns },
@@ -83,7 +82,6 @@ export const [neighborMadman, neighborMadmanWon] = neighbor({
         leaves: [[0, 'neighbor', 'walk', 'door'], [1.4, 'other', 'come', 'next', 'door'], [1.7, 'hero', 'mark', '!'], [1.8, 'hero', 'look', 'other']]
     },
     quiet: { shows: 'The knocking stops', finds: 'There is a greasy cord around his neck, strung with teeth. Not all of them are his.', take: 'Take the necklace.', reward: [['madmans_tooth_necklace', 1]] },
-    asks: '"Did they let you in?" somebody asks from the next room.',
     turns: 'The knocking stops. He turns round, laughing, and another one comes out of the next room behind him'
 });
 
@@ -103,6 +101,5 @@ export const [neighborAddict, neighborAddictWon] = neighbor({
         leaves: [[0.2, 'neighbor', 'look', 'DOWN'], [0.8, 'neighbor', 'fall'], [2.8, 'other', 'come', 'next', 'door'], [2.9, 'other', 'sfx', 'madmanCry', 0.5], [3, 'hero', 'mark', '!'], [3.1, 'hero', 'look', 'other']]
     },
     quiet: { shows: 'A bottle rolls away over the boards', finds: 'The bottles on the floor are empty. The ones sewn into his coat are not.', take: 'Take the bottles.', reward: [['illuminating_tonic', 3], ['invigorating_tonic', 2]] },
-    asks: '"How many is it now?" somebody asks from the next room, and laughs.',
     turns: 'He looks at the hands of whoever has come in, for a bottle. There is none. The sparks climb his arms, and a madman comes laughing out of the next room'
 });

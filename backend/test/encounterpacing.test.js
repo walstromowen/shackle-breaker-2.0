@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
+import { shownText } from '../../shared/story/voiceLines.js';
 
 // a chuckle written out at the end of a line ("Heh... heh.", "Hm-hm.") is not a sentence of the story
 const LAUGHS = /\s+(?:(?:Heh|heh|Hah|hah|Hm-hm)[.!]*(?:\.\.\.)?\s*)+(?=["]?$|["]\s)/g;
@@ -21,7 +22,7 @@ test('every stage of every encounter is a short paragraph', () => {
     for (const [id, enc] of Object.entries(encounterDefinitions)) {
         for (const [sid, s] of Object.entries(enc.stages)) {
             assert.ok(sentences(s.text) <= 6, `${id}.${sid}: ${sentences(s.text)} sentences`);
-            assert.ok(s.text.length <= 300 || s.text === DECREE, `${id}.${sid}: ${s.text.length} characters`);
+            assert.ok(shownText(s.text).length <= 300 || s.text === DECREE, `${id}.${sid}: ${shownText(s.text).length} characters`);
         }
     }
 });

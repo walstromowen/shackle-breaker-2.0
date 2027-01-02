@@ -436,9 +436,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
     // the Crazed Shopkeeper, behind his counter in his house (interiorDefinitions.js SHOPKEEPER_HOUSE): frightened, and madder each act.
     // `calls`: sent to him by that quest (`until` its milestone), the player is called out to in the middle of the shop (houseGenerator.js calledAt); else he is spoken to, across the counter
     CRAZED_SHOPKEEPER_NPC: { ...npcBody('CRAZED_SHOPKEEPER'), interaction: { type: 'ENCOUNTER', id: 'crazed_shopkeeper', calls: { quest: 'shackled1', until: 'shopkeeper_asked' } } },
-    // the other two neighbours, each in a house of his own near the workshop (InteriorFactory.neighborsIn), with his back to the door (story/encounters/neighbors.js). Coming within 2 tiles of him, in the same room, starts it, once; after that he is walked up to
-    NEIGHBOR_MADMAN: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_madman', triggerRadius: 2, sameRoom: true, nearOnce: true } },
-    NEIGHBOR_ADDICT: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_addict', triggerRadius: 2, sameRoom: true, nearOnce: true } },
+    // the other two neighbours, each in a house of his own near the workshop (InteriorFactory.neighborsIn), with his back to the door (story/encounters/neighbors.js). He has to be walked up to and interacted with.
+    NEIGHBOR_MADMAN: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_madman' } },
+    NEIGHBOR_ADDICT: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_addict' } },
     // two of Darius's followers, magic addicts, before the altar over the catacombs (InteriorFactory.altarFollowers; story/encounters/story/altarFollowers.js): come near, and that is the encounter
     // in the corners of some houses, their faces to the wall (generators/houseGenerator.js _hideLurkers): come near them in the same room, and all of them turn round (story/encounters/houseLurkers.js)
     ...Object.fromEntries(LURKERS.flatMap((who) => LURKER_FACES.map((way) => [`HOUSE_LURKER_${who}_${way}`, { ...npcBody(who, way), interaction: { type: 'ENCOUNTER', id: 'house_ambush', triggerRadius: 3, sameRoom: true } }]))),

@@ -261,13 +261,13 @@ export const hoodedStranger = {
     },
     stages: {
         // ---- the first meeting: two of the shackled have come to take him back (stranger_forge, below) ----
-        forge: stage("The forge is still lit. A hooded man stands before it with a dagger in his hand, and two madmen are closing in on him.",
+        forge: stage("",
             next("forge_2"), { scene: { hold: 3.2, auto: true, shows: "Inside the workshop, the forge burning. A hooded man stands with a dagger in his hand. Two madmen close in on him, their shackles glowing" },
                 play: [[0, "madman", "show"], [0, "madman2", "show"], [0, "camera", "on", "all"], [0, "madman", "look", "stranger"], [0, "madman2", "look", "stranger"], [0, "stranger", "look", "madman"],
                     [0.3, "madman", "glow", SHACKLES], [0.3, "madman2", "glow", SHACKLES], [0.5, "stranger", "sfx", "unsheathSwordSfx", 0.5], [1.2, "madman2", "shake", 0.5], [1.7, "stranger", "look", "madman2"], [2.3, "madman", "shake", 0.5], [2.8, "stranger", "look", "madman"]] }),
-        forge_2: stage("[frantic, panting, growling] \"HE say you walked away! Nobody walks away! HE say bring you back!\"",
+        forge_2: stage("[a sudden explosion of fast, hysterical, howling laughter] \"Hahaha! [snarling, baffled, leaning in] You don't laugh? [frantic, panting, gleeful, extremely fast] Magic make you laugh too! [shrieking, hysterical, rapid-fire cackling] Hahaha!\"",
             next("forge_3"), { displayText: "Madman", left: "none", image: { sheet: "encounter_a_disturbing_sight", col: 1, row: 0 },
-                play: [[0, "camera", "on", "madman"], [0, "madman", "look", "stranger"], [0.1, "madman", "shake", 1.2], [0.2, "madman", "mark", "anger"], ["+0", "madman2", "shake", 0.6]] }),
+                play: [[0, "camera", "on", "madman"], [0, "madman", "look", "stranger"], [0.1, "madman", "shake", 1.6], [0.2, "madman", "mark", "!"], [0.5, "madman", "hop"], [1, "madman", "hop"], [1.1, "madman2", "shake", 1], ["+0", "madman2", "hop"]] }),
         forge_3: stage("The hooded man adjusts his stance and places a hand on the hilt of his sheathed sword.", [
             { text: "Draw your weapon and help him.", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: {
                 enemies: [{ id: "MAD_MAN" }, { id: "MAD_MAN" }], allies: [{ id: "HOODED_STRANGER_ALLY" }], bgm: "plainsBattleBgm", noEscape: true,
@@ -279,11 +279,11 @@ export const hoodedStranger = {
             next("meet_5"), { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
         // he was watched: he does not need help
         forge_watch: stage("", next("forge_throat"), {
-            scene: { hold: 6.4, auto: true, shows: "The first madman runs at him. One cut, and it is over. He turns to meet the second, and lowers him to the floor. He is not even breathing hard" },
-            play: [[0, "camera", "on", "all"], [0.3, "madman", "sfx", "madmanCry", 0.6], [0.3, "madman", "run", "stranger"], [0.3, "stranger", "look", "madman"], [1, "stranger", "hop"], [1.05, "stranger", "sfx", "slashSfx", 0.8], [1.1, "madman", "shake", 0.35],
-                [1.4, "madman", "glow", null], [1.4, "madman", "fall"], [2.1, "madman", "sfx", "bodyDrop", 0.8],
-                [2.6, "madman2", "sfx", "madmanCry", 0.6], [2.6, "madman2", "run", "stranger"], [2.7, "stranger", "look", "madman2"], [3.4, "stranger", "hop"], [3.45, "stranger", "sfx", "slashSfx", 0.7], [3.5, "madman2", "shake", 0.5],
-                [3.9, "madman2", "glow", null], [3.9, "madman2", "fall"], [4.7, "madman2", "sfx", "bodyDrop", 0.5], [5.4, "stranger", "look", "hero"], [5.4, "stranger", "mark", "..."]] }),
+            scene: { hold: 7, auto: true, shows: "The first madman runs at him from one side. He turns to face him. One cut, and it is over. He turns round to the second, coming at him from the other side, and cuts him down as well. He is not even breathing hard" },
+            play: [[0, "camera", "on", "all"], [0.3, "madman", "sfx", "madmanCry", 0.6], [0.3, "madman", "run", ["stranger", 0, -1]], [0.3, "madman", "look", "stranger"], [0.3, "stranger", "look", "madman"], [1, "madman", "look", "stranger"], [1, "stranger", "look", "madman"], [1.1, "stranger", "hop"], [1.15, "stranger", "sfx", "slashSfx", 0.8], [1.2, "madman", "shake", 0.35],
+                [1.5, "madman", "glow", null], [1.5, "madman", "fall"], [2.2, "madman", "sfx", "bodyDrop", 0.8],
+                [2.8, "stranger", "look", "madman2"], [3.2, "madman2", "sfx", "madmanCry", 0.6], [3.2, "madman2", "run", ["stranger", 0, 1]], [3.2, "madman2", "look", "stranger"], [3.9, "madman2", "look", "stranger"], [3.9, "stranger", "look", "madman2"], [4, "stranger", "hop"], [4.05, "stranger", "sfx", "slashSfx", 0.7], [4.1, "madman2", "shake", 0.5],
+                [4.5, "madman2", "glow", null], [4.5, "madman2", "fall"], [5.3, "madman2", "sfx", "bodyDrop", 0.5], [6, "stranger", "look", "hero"], [6, "stranger", "mark", "..."]] }),
         forge_throat: stage("Before you can take a step he has crossed the room, and the dagger is at your throat.", [
             { text: "\"Get off me!\"", outcomes: toStage("forge_back") },
             { text: "[DEX] Draw your weapon.", type: "skill_check", attribute: "dexterity", threshold: 15,

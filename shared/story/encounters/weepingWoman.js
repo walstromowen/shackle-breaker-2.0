@@ -1,13 +1,13 @@
 // "Someone Weeping": the madwoman near where a new game begins (WorldManager.noticeWeepingWoman; map objects
-// WEEPING_WOMAN_NPC, WEEPING_WOMAN_DEAD). No quest leads to her: she is simply there, in sight. She kneels with her face in her hands and weeps, and everything says that she needs
-// help. She is a trap: whoever gives her a hand up does not get it back, and has her knife in them.
+// WEEPING_WOMAN_NPC, WEEPING_WOMAN_DEAD). No quest leads to her: she is simply there, in sight. She has her face in her hands and weeps, and everything says that she needs
+// help. She is a trap: whoever gives her a hand does not get it back, and has her knife in them.
 //   [INT] looking first      the tracks: many come to her, none leave. Then it is the player who strikes first
 //   [ATN] listening          the voice in her shackles, and for one breath the woman under it. Then she fights her own arm as well
 //   [INT] asking who for     she does not remember which
 // A roll that fails says nothing of the kind: only that she is alone and weeping. Each can be tried once, for good: what has been tried, and what it told, is the
 // world's (story/worldStory.js), so walking away and coming back gives no second try, and takes nothing away. Nobody has to go near her, and she stays until somebody has.
-// Whoever runs from the fight finds her on her knees again, weeping. Beaten (weeping_woman_won), she is dead for good.
-import { act, backAway, end, go, grant, next, off, on, toStage, END } from './stageKit.js';
+// Whoever runs from the fight finds her weeping there again. Beaten (weeping_woman_won), she is dead for good, and leaves nothing: no coins, no things, no quest.
+import { act, backAway, go, grant, next, off, on, END } from './stageKit.js';
 
 const TITLE = 'Someone Weeping', SHEET = 'encounter_weeping_woman', SHACKLES = '45, 85, 115';   // their light
 const at = (col, row = 0) => ({ sheet: SHEET, col, row });
@@ -29,10 +29,10 @@ const LOOK = roll('INT', 'intelligence', 11, 'Look before you go any closer.', L
 const LISTEN = roll('ATN', 'attunement', 11, 'Listen to her weep.', LISTENED, HEARD, 'hears', 'only_weeping');
 const TAKE = act('Give her your hand.', [go('takes')]), STEP_BACK = act('Step back.', [go('back')]), WALK_ON = act('Walk on.', [go('back')]);
 
-/* the fight: `her`, how she comes into it. She is alone in it, whatever Dolos has in mind (fixed) */
+/* the fight: `her`, how she comes into it. She is alone in it, whatever Dolos has in mind (fixed), and has nothing on her */
 const fight = (her = {}, hurt = null) => [grant(TURNED), ...(hurt ? [{ type: 'MODIFY_VITALS', payload: { hp: -hurt, isPercentageOfCurrent: true, spares: true } }] : []),
-    { type: 'START_BATTLE', payload: { enemies: [{ id: 'MAD_WOMAN', ...her }], fixed: true, bgm: 'plainsBattleBgm', afterVictory: { encounterId: 'weeping_woman_won' } } }];
-/* up from her knees with the knife, and at the hero */
+    { type: 'START_BATTLE', payload: { enemies: [{ id: 'MAD_WOMAN', carriesNothing: true, ...her }], fixed: true, bgm: 'plainsBattleBgm', afterVictory: { encounterId: 'weeping_woman_won' } } }];
+/* up, with the knife, and at the hero */
 const UP = [[0, 'woman', 'become', 'madwomanSprite'], [0.1, 'woman', 'hop'], [0.1, 'woman', 'sfx', 'madwomanCry', 0.8]];
 const stage = (image, text, scene, play, decisions, extra = {}) => ({ displayText: TITLE, image, text, scene, play, decisions, ...extra });
 const comes = (shows, play, results, hold = 1.9) => stage(KNIFE, '', { hold, auto: true, shows }, play, [act('Draw your weapon!', results)], { tone: 'blood', bgm: 'plainsBattleBgm' });
@@ -40,7 +40,7 @@ const comes = (shows, play, results, hold = 1.9) => stage(KNIFE, '', { hold, aut
 export const weepingWoman = {
     id: 'weeping_woman', title: TITLE, imageSheet: SHEET, personal: false, tone: 'cold', initialStage: 'weeping', cast: { woman: { met: true, sprite: 'madwomanKneelSprite' } },
     stages: {
-        weeping: stage(WEEPING, 'Someone is weeping. A woman is on her knees in the grass, alone, with her face in her hands. She does not look up.', { hold: 1.4 },
+        weeping: stage(WEEPING, 'Someone is weeping. A woman is alone in the grass, with her face in her hands. She does not look up.', { hold: 1.4 },
             [[0, 'camera', 'on', 'all'], [0, 'woman', 'look', 'DOWN'], [0.2, 'woman', 'sfx', 'madwomanWeep', 0.8], [0.9, 'woman', 'shake', 0.3]],
             [...HER, LOOK, LISTEN, SWITCH, WALK_ON]),
 
@@ -64,14 +64,14 @@ export const weepingWoman = {
 
         // --- a hand up ---
         takes: stage(SMILING, 'Her fingers close around your wrist. They are very strong. She is not weeping any more.', { hold: 1.2 },
-            [[0, 'hero', 'walk', 'woman'], [0.6, 'hero', 'sfx', 'heartbeat', 0.8], [0.7, 'hero', 'shake', 0.3], [1.2, 'hero', 'mark', '?']], next('close_enough'), { close: true }),
+            [[0, 'hero', 'walk', 'woman'], [0.6, 'hero', 'sfx', 'heartbeat', 0.8], [0.7, 'hero', 'shake', 0.3], [1.2, 'hero', 'mark', '?']], next('close_enough'), { close: true, bgm: 'plainsBattleBgm' }),
         close_enough: stage(SMILING, '"There," she says. "Now you are close enough."', { hold: 0.5 }, [], next('knife')),
-        knife: comes('She comes up off her knees with a knife, and it is in before you can pull free',
+        knife: comes('She comes up with a knife, and it is in before you can pull free',
             [...UP, [0.45, 'hero', 'sfx', 'quickStabSfx', 1], [0.45, 'hero', 'shake', 0.6], [0.45, 'camera', 'jolt'], [0.9, 'hero', 'back', ['hero', -1, 0]]], fight({}, 30)),
 
         // --- found out ---
         stops: stage(SMILING, 'The weeping stops, all at once. "Oh," she says. "You looked."', { hold: 1 }, [[0, 'hero', 'sfx', 'unsheathSwordSfx', 0.8], [0.4, 'woman', 'look', 'hero']], next('struck')),
-        struck: comes('She comes up off her knees with a knife. The first blow is not hers',
+        struck: comes('She comes up with a knife. The first blow is not hers',
             [...UP, [0.5, 'hero', 'hop'], [0.6, 'hero', 'sfx', 'quickStabSfx', 1], [0.65, 'woman', 'shake', 0.6], [1, 'woman', 'back', ['woman', 1, 0]]], fight({ startingHpPercent: 0.7 })),
         held: comes('A knife comes out of her shawl. She has her own wrist in her other hand, and is holding it down. It does not hold',
             [[0, 'hero', 'sfx', 'unsheathSwordSfx', 0.8], [0, 'woman', 'become', 'madwomanSprite'], [0.2, 'woman', 'glow', SHACKLES, 2], [0.3, 'woman', 'shake', 1.4], [1.8, 'woman', 'sfx', 'madwomanCry', 0.8], [1.9, 'woman', 'hop']],
@@ -82,17 +82,10 @@ export const weepingWoman = {
     }
 };
 
-const HERS = [grant(DONE), go('another')];
+/* Beaten, she is dead for good, and that is the end of it: nothing on her, and nothing more to come of her */
 export const weepingWomanWon = {
     id: 'weeping_woman_won', title: TITLE, imageSheet: SHEET, personal: false, tone: 'cold', initialStage: 'still', cast: { woman: { met: true, sprite: 'madwomanSprite', dead: true } },
     stages: {
-        still: stage(DEAD, '', { hold: 1.8, auto: true, shows: 'She lies where she fell. It is quiet in the grass' }, [[0, 'camera', 'on', 'all'], [0, 'hero', 'look', 'woman'], [0.3, 'hero', 'back', ['hero', -1, 0]]], next('rings')),
-        rings: stage(DEAD, 'There is a string around her neck, and it is full of rings. Some of them came off with the fingers.', { hold: 0.8 },
-            [[0.5, 'hero', 'mark', '...']], [
-                act('Take the rings.', [{ type: 'MODIFY_CURRENCY', payload: { amount: 30 } }, ...HERS]),
-                { ...act('Take the rings, and the gold teeth.', [{ type: 'MODIFY_CURRENCY', payload: { amount: 55 } }, ...HERS]), corruption: 3 },
-                { ...act('Leave them with her, and close her eyes.', HERS), corruption: -3 }
-            ]),
-        another: stage(DEAD, 'Far off, behind the trees, someone else begins to weep.', { hold: 1.2 }, [[0.1, 'hero', 'sfx', 'madwomanWeep', 0.35], [0.5, 'hero', 'look', 'away'], [0.8, 'hero', 'mark', '...']], end('Walk on.'))
+        still: stage(DEAD, '', { hold: 1.8, auto: true, shows: 'She lies where she fell. It is quiet in the grass' }, [[0, 'camera', 'on', 'all'], [0, 'hero', 'look', 'woman'], [0.3, 'hero', 'back', ['hero', -1, 0]]], [act('Continue.', [grant(DONE), END])])
     }
 };

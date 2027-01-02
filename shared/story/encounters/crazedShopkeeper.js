@@ -59,7 +59,7 @@ export const crazedShopkeeper = {
         // the player is in the middle of the room: he calls out
         neighbors: {
             displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
-            text: "\"[terrified] D-don't come closer! ...You're not laughing.\" [pause] \"Why aren't you laughing?\"",
+            text: "\"[high, frightened, hysterical giggling that he cannot stop] Heh... heh heh... ahahaha! [terrified] D-don't come closer! ...You're not laughing.\" [pause] \"Why aren't you laughing?\"",
             scene: { hold: 0.4 },
             play: [[0, "camera", "on", "all"], [0, "man", "look", "hero"], [0.1, "man", "mark", "!"], [0.2, "man", "shake", 2]],
             decisions: next('neighbors_2'),
@@ -119,7 +119,7 @@ export const crazedShopkeeper = {
         // he was not sent anyone: he keeps the shop shut
         closed: {
             displayText: 'A Barred Counter', tone: 'cold', image: HIDING,
-            text: "\"[terrified] D-don't come closer! The shop is closed.\" [pause] \"[whispering] They will hear you. Go. Please, go.\"",
+            text: "\"[high, frightened, hysterical giggling that he cannot stop] Ahaha... heh heh! [terrified] D-don't come closer! The shop is closed.\" [pause] \"[whispering] They will hear you. Go. Please, go.\"",
             scene: { hold: 0.4 },
             play: [[0, "man", "look", "hero"], [0.1, "man", "mark", "!"], [0.2, "man", "shake", 2]],
             decisions: [leave()],

@@ -10,6 +10,9 @@ import { QuestModel } from '../../shared/story/questModel.js';
 import { retireQuests } from '../../shared/story/questSystem.js';
 import { QuestDefinitions as Q } from '../../shared/story/questDefinitions.js';
 import { encounterDefinitions as E } from '../../shared/story/encounterDefinitions.js';
+import { EntityFactory } from '../../shared/characters/entityFactory.js';
+import { CombatantModel } from '../../shared/battle/combatantModel.js';
+import { BattleRewardSystem } from '../../shared/battle/battleRewardSystem.js';
 import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
 
 const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
@@ -98,17 +101,29 @@ test('fooled, the knife is in before the fight; found out, it is she who comes i
     assert.deepEqual(S.weeping.decisions.filter((d) => EncounterLogic.checkConditions(d, {}) && d.type !== 'switch_character').map((d) => d.text), ['Draw your weapon.', 'Walk on.']);
 });
 
-test('beaten, whatever is done with her rings, she is dead for good', () => {
-    for (const d of W.rings.decisions) {
-        fresh(7); gameState.party = { ...(gameState.party || {}), members: [], inventory: [], currency: 0 };
-        const wm = new WorldManager(); gameState.player = { ...(gameState.player || {}), ...quiet(() => wm.findSpawnPoint()) };
-        quiet(() => QuestModel.startQuest(gameState, 'shackled_stranger'));
-        const at = quiet(() => wm.noticeWeepingWoman());
-        quiet(() => EncounterLogic.resolveResults(all(d), { context: {}, instanceId: 't' }, null));
-        wm.refreshStoryObjects();
-        const she = wm.getObjectAt(...at); assert.ok(!she || she.id === 'WEEPING_WOMAN_DEAD'); assert.ok(wm.isTileFree(...at), 'she can be stepped over');
+test('beaten, she is dead for good, and that is all: nothing on her, nothing to take, and nothing more comes of it', () => {
+    assert.deepEqual(Object.keys(W), ['still']); assert.deepEqual([W.still.text, W.still.scene.auto, W.still.decisions.length], ['', true, 1]);
+    assert.deepEqual(all(W.still.decisions[0]), [{ type: 'GRANT_MILESTONE', payload: { id: 'weeping_woman_done' } }, { type: 'END_ENCOUNTER', payload: null }]);
+    fresh(7); gameState.party = { ...(gameState.party || {}), members: [], inventory: [], currency: 0 };
+    const wm = new WorldManager(); gameState.player = { ...(gameState.player || {}), ...quiet(() => wm.findSpawnPoint()) };
+    quiet(() => QuestModel.startQuest(gameState, 'shackled_stranger'));
+    const at = quiet(() => wm.noticeWeepingWoman()), quests = JSON.stringify(gameState.quests);
+    quiet(() => EncounterLogic.resolveResults(all(W.still.decisions[0]), { context: {}, instanceId: 't' }, null));
+    wm.refreshStoryObjects();
+    const she = wm.getObjectAt(...at); assert.ok(!she || she.id === 'WEEPING_WOMAN_DEAD'); assert.ok(wm.isTileFree(...at), 'she can be stepped over');
+    assert.equal(JSON.stringify(gameState.quests), quests);
+    // the fight itself leaves no coins and no things, only what it taught
+    for (const s of ['knife', 'again', 'struck', 'held']) for (let i = 0; i < 20; i++) {
+        const { id, ...more } = battle(s).enemies[0], foe = new CombatantModel(quiet(() => EntityFactory.create(id, more)), 'enemy', 0);
+        const { summary } = quiet(() => BattleRewardSystem.processVictory([], [foe]));
+        assert.deepEqual([summary.currency, summary.items], [0, []], s); assert.ok(summary.xp > 0); assert.deepEqual([gameState.party.currency, gameState.party.inventory], [0, []]);
     }
-    assert.ok(W.rings.decisions.some((d) => d.corruption > 0) && W.rings.decisions.some((d) => d.corruption < 0));
+});
+
+test('her hand taken, the music of the fight begins; and nobody says that she is on her knees', () => {
+    assert.equal(S.takes.bgm, 'plainsBattleBgm'); assert.ok(S.pleads.decisions.some((d) => d.text === 'Give her your hand.' && to(all(d))[0] === 'takes'));
+    for (const id of ['weeping', 'pleads', 'no_name', 'a_name', 'hears']) assert.ok(!S[id].bgm, id);
+    assert.ok(!/knee/i.test(JSON.stringify([E.weeping_woman.stages, E.weeping_woman_won.stages])));
 });
 
 test('there is no quest for her, and a save that had it loses it, and nothing else', () => {
