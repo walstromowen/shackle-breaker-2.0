@@ -73,5 +73,10 @@ test('nobody runs from a patrol: the fight of every one that walks a round and s
     let n = 0;
     for (const id of patrolEncounterIds()) for (const r of fights(id)) { n++; assert.equal(meet(id, r).noEscape, true, id); }
     assert.ok(n >= 14, `${n} fights`);
+    // nor from an enemy who stands on the map: whoever they are, whatever the fight itself says; but from what comes out of a thing, yes
+    for (const id of ['neighbor_madman', 'neighbor_addict', 'weeping_woman', 'altar_followers', 'suspicious_merchant', 'arc_knight', 'arc_knight_fallen', 'amputator_garrick', 'infernus_sentinel', 'sand_king', 'peculiar_scarecrow', 'hanging_shroud', 'skirmish', 'skirmish_alterian_won', 'iced_patrol', 'north_gate', 'outpost_storm']) {
+        assert.ok(fights(id).length, id); for (const r of fights(id)) assert.equal(meet(id, r).noEscape, true, id);
+    }
+    for (const id of ['bonfire', 'treasure_chest', 'old_gravestone', 'ruined_carriage', 'wild_hunt', 'tracks_in_the_snow']) for (const r of fights(id)) assert.equal(meet(id, r).noEscape, false, id);
     assert.equal(meet('grave_digger', { type: 'START_BATTLE', payload: { enemies: ['WOLF'] } }).noEscape, false);
 });

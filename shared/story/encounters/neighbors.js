@@ -7,7 +7,7 @@
 //   kill him quietly   [DEX]: what he had on him, with no fight. Clumsily: a fight with both
 //   [ATN] listening to the house (once, for good) tells that he is not alone in it. Nothing else says so. Known, the other walks into the knife as well, once he is dead;
 //         not known, he comes out of the next room, and has to be fought. Either way without a word
-// Dealt with, he has been met: that milestone (neighbor_one_met, neighbor_two_met) is a third of the quest. Whoever runs from the fight with both finds them there again.
+// Dealt with, he has been met: that milestone (neighbor_one_met, neighbor_two_met) is a third of the quest. Nobody runs from the fight (world/patrols.js nobodyFlees).
 import { act, go, grant, next, on, off, backAway, END } from './stageKit.js';
 
 const TITLE = 'A Neighbor';
@@ -49,7 +49,7 @@ function neighbor({ id, npc, enemy, sprite, body, cry, image, wild, glad, met, k
             // the other one: heard beforehand, or not
             second: stage(MADMAN, '', { hold: 3, auto: true, shows: 'He comes out of the next room to see, and never gets a word out' },
                 [[0, 'other', 'come', 'next', 'hero'], ['+1.6', 'hero', 'look', 'other'], ['+1.8', 'hero', 'hop'], ['+1.9', 'hero', 'sfx', 'quickStabSfx', 0.7], ['+2', 'other', 'fall']], [act('Leave.', [KILLED('MAD_MAN'), END])]),
-            comes: stage(MADMAN, '', { hold: 2.2, auto: true, shows: 'Another one comes running out of the next room' }, [[0.1, 'hero', 'mark', '!'], [0.1, 'hero', 'sfx', 'unsheathSwordSfx', 0.8], [0.3, 'other', 'come', 'next', 'hero'], [0.4, 'other', 'sfx', 'madmanCry', 0.6]],
+            comes: stage(MADMAN, '', { hold: 2.2, auto: true, shows: 'Another one comes running out of the next room' }, [[0.1, 'hero', 'mark', '!'], [0.1, 'hero', 'sfx', 'unsheathSwordSfx', 0.8], [0.3, 'other', 'come', 'next', 'hero'], [0.4, 'hero', 'look', 'other'], [0.4, 'other', 'sfx', 'madmanCry', 0.6]],
                 [act('Draw your weapon!', [fight('MAD_MAN')])], { bgm: 'plainsBattleBgm', close: true }),
             // he turns round; and he is not alone in the house
             turns: stage(wild, '', { hold: 2.8, auto: true, shows: turns },

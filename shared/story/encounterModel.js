@@ -1,4 +1,5 @@
 import { leftPicture } from './encounterPoses.js';
+import { hostileBgm } from './hostileMusic.js';
 
 export class EncounterModel {
     constructor(definition, context = {}, startingStageId = null) {
@@ -65,7 +66,7 @@ export class EncounterModel {
 
     getBgm() {
         const stage = this.getCurrentStage();
-        return stage && stage.bgm ? stage.bgm : null;
+        return (stage && stage.bgm) || hostileBgm(this.stages, this.currentStageId);   // (somebody has turned on the player: the music of the fight to come)
     }
 
     getCurrentText() {

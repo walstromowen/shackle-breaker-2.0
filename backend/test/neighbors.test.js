@@ -240,3 +240,22 @@ test('whoever is walked up to and spoken to turns to face the hero, unless the s
     assert.equal(at(1, 0, cast, { play: [[0, 'man', 'look', 'away']] }), 'DOWN', 'until the cue');
     assert.equal(at(1, 0, { man: { met: true, dead: true } }, {}), 'DOWN', 'not the dead');
 });
+
+test('the other one, running in from the next room, stops with his face to the player, not to the one he came past; and the player has turned to him', () => {
+    fresh(5); start(); const w = gameState.world; let n = 0;
+    for (let i = 0; i < 60; i++) {
+        const house = `${i}_${i * 7}`; w.neighborHouse1 = house; const g = InteriorFactory.create(9, 'ABANDONED_HOUSE', house), [c, r] = [...g.furniture.items].find(([, o]) => o === 'NEIGHBOR_MADMAN')[0].split(',').map(Number);
+        const ways = g.waysOf(c, r), walk = (x, y) => (x === c && y === r ? false : g.furniture.walk ? g.furniture.walk(x, y) : g.furniture.free(x, y));
+        for (const [dx, dy, dir] of [[0, 1, 'UP'], [1, 0, 'LEFT'], [-1, 0, 'RIGHT']]) {
+            if (!walk(c + dx, r + dy)) continue;
+            for (const id of ['neighbor_madman', 'neighbor_addict']) for (const stages of [['turns'], ['quiet', 'search', 'comes']]) {
+                const s = new Staging({ cast: E[id].cast, world: { canMove: (a, b, x, y) => walk(x, y), ...ways }, hero: { col: c + dx, row: r + dy, dir }, met: { col: c, row: r, sprite: 'madmanSprite', facing: 'UP' } });
+                for (const st of stages) { s.open(st, E[id].stages[st]); for (let t = 0; t < 400 && (t < 60 || !s.still); t++) s.update(1 / 30); }
+                const other = s.get('other'), hero = s.get('hero'); n++;
+                assert.ok(!other.out && !other.path.length); assert.equal(other.dir, s.facing(other, hero), `${house} ${id} ${stages.at(-1)}: he faces the player`);
+                if (stages.length > 1) assert.equal(hero.dir, s.facing(hero, other), `${house} ${id}: the player faces him`);
+            }
+        }
+    }
+    assert.ok(n > 300, `${n} tries`);
+});

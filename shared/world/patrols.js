@@ -48,6 +48,24 @@ export function patrolEncounterIds() {
     }
     return patrolEncounters;
 }
+/* Nobody runs from an enemy who stands on the map either: a figure of its own there (a map object with a `character` on its feet), whose encounter comes to a fight. These have no
+   such figure, and are enemies standing there all the same: the scarecrow, the Sand King on his throne, the soldiers of the skirmish, the thing in the hanging tree, the frozen
+   patrol, the sentries at the outpost's gate. A fight out of a thing (a chest, a grave, a campfire's night), or with what comes out of the wild, can still be run from. */
+const STANDING = ['peculiar_scarecrow', 'sand_king', 'skirmish', 'hanging_shroud', 'iced_patrol', 'outpost_storm', 'north_gate'];
+let standing = null;
+export function standingEncounterIds() {
+    if (!standing) {
+        standing = new Set(STANDING);
+        for (const [id, { character, interaction }] of Object.entries(MAP_OBJECTS_DEFINITIONS)) if (character && character.entity && !character.lying && interaction && interaction.type === 'ENCOUNTER' && !isPatrol(id)) standing.add(interaction.id);
+    }
+    return standing;
+}
+/** A fight this encounter starts cannot be fled: a patrol's, or a standing enemy's (or the second round of one: `<id>_won`, `<id>_fallen`). */
+export function nobodyFlees(encounterId) {
+    const id = String(encounterId || ''), ids = standingEncounterIds();
+    return patrolEncounterIds().has(id) || ids.has(id) || (/_(won|fallen)$/.test(id) && [...ids].some((s) => id.startsWith(`${s}_`)));
+}
+
 /** A patrol that fights is gone from the map, won or fled: a patrol encounter's START_BATTLE with no DESTROY_OBJECT gets one. Left alone: a
  *  fight with its own `afterVictory` (the outpost's garrison, a hunted patrol), which takes the patrol only once it is beaten. */
 export function patrolResults(encounterId, results) {

@@ -229,6 +229,7 @@ export class Staging {
                 a.out = false; a.alphaTo = 1; a.alpha = a.fades && !late ? 0 : 1; a.leaving = false;   // (`fades`: out of hiding)
                 const p = this.place(a1 || [7, 0], a); a.col = a.x = p.col; a.row = a.y = p.row; a.path = [];
                 this.act(a, a.comes || 'run', a2 || 'hero');
+                if (!a.then && !a.leaving) a.then = 'hero';   // (wherever they come to a stand: with their face to the player, not to whoever they came past)
                 break;
             }
             case 'look':

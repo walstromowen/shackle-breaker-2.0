@@ -64,7 +64,7 @@ export const TIPS = {
             { title: 'Two things to spend', text: 'Weapon skills cost Stamina, spells cost Insight.' },
             { title: 'Every blow has a type', text: 'Its icon and colour tell you which. Enemies shrug off some types and dread others.' },
             { title: 'Point at a status', text: 'Hover over the small icons beside a fighter to read what they do.' },
-            { title: 'Retreat together', text: 'When one of you retreats, everyone who has not picked yet goes too. Nobody can retreat from a patrol.' }
+            { title: 'Retreat together', text: 'When one retreats, all who have not picked go too. There is no retreat from patrols or standing enemies.' }
         ]
     },
 

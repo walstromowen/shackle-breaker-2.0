@@ -3,7 +3,7 @@
    at it, and it starts again. They have to die: that is the quest, and one of them carries the orders (questDefinitions.js `find`).
      found    [ATN] listen (once, for good): they are saying their orders over, in turns, and the rhythm of it makes a knife easier to place
               [DEX] the nearest one quietly: he falls, and the other fights alone (nobody gets away from that one). Clumsily: both turn round
-              or draw: a fight with both, which can be run from
+              or draw: a fight with both (nobody gets away from that either: world/patrols.js nobodyFlees)
    Afterwards they lie where they fell (altar_followers_slain). */
 import { act, go, grant, on, off, backAway, END } from '../stageKit.js';
 

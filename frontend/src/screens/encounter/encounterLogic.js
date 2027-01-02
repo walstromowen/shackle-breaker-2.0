@@ -14,7 +14,7 @@ import { EntityFactory } from '../../../../shared/characters/entityFactory.js';
 import { CorruptionSystem } from '../../../../shared/characters/corruptionSystem.js';
 import { rng, withoutSeed } from '../../../../shared/core/random.js';
 import { Dolos } from '../../../../shared/story/dolos.js';
-import { capPatrolFight, companyComes, patrolCompany, patrolEncounterIds } from '../../../../shared/world/patrols.js';
+import { capPatrolFight, companyComes, nobodyFlees, patrolCompany, patrolEncounterIds } from '../../../../shared/world/patrols.js';
 import { SCAR_TRAITS } from '../../../../shared/abilities/abilityTraits.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
@@ -765,7 +765,7 @@ export class EncounterLogic {
                         allies: Array.isArray(payload.allies) ? payload.allies : null,
                         // `allySlots: n`: only n of them on the field at once, the rest in reserve (the Skirmish: a whole squad at your side)
                         allySlots: Number.isInteger(payload.allySlots) ? payload.allySlots : null,
-                        noEscape: !!(payload.betrayer || payload.noEscape) || patrolEncounterIds().has(model.id), betrayal,   // (nobody gets away from a patrol either)
+                        noEscape: !!(payload.betrayer || payload.noEscape) || nobodyFlees(model.id), betrayal,   // (nobody gets away from a patrol, or from an enemy standing on the map)
                     });
                     break;
                 }

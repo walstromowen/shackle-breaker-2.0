@@ -70,7 +70,7 @@ export const weepingWoman = {
             [...UP, [0.45, 'hero', 'sfx', 'quickStabSfx', 1], [0.45, 'hero', 'shake', 0.6], [0.45, 'camera', 'jolt'], [0.9, 'hero', 'back', ['hero', -1, 0]]], fight({}, 30)),
 
         // --- found out ---
-        stops: stage(SMILING, 'The weeping stops, all at once. "Oh," she says. "You looked."', { hold: 1 }, [[0, 'hero', 'sfx', 'unsheathSwordSfx', 0.8], [0.4, 'woman', 'look', 'hero']], next('struck')),
+        stops: stage(SMILING, 'The weeping stops, all at once. "Oh," she says. "You looked."', { hold: 1 }, [[0, 'hero', 'sfx', 'unsheathSwordSfx', 0.8], [0.4, 'woman', 'look', 'hero']], next('struck'), { bgm: 'plainsBattleBgm' }),
         struck: comes('She comes up with a knife. The first blow is not hers',
             [...UP, [0.5, 'hero', 'hop'], [0.6, 'hero', 'sfx', 'quickStabSfx', 1], [0.65, 'woman', 'shake', 0.6], [1, 'woman', 'back', ['woman', 1, 0]]], fight({ startingHpPercent: 0.7 })),
         held: comes('A knife comes out of her shawl. She has her own wrist in her other hand, and is holding it down. It does not hold',
