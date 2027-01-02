@@ -69,11 +69,11 @@ export const nikolaiHunters = {
             [act('Keep the order.', [go('comes_m1')], [on('mentoras_north')]), act('Keep the order.', [grant('nikolai_orders_read'), END], [off('mentoras_north')])], { scene: { hold: 1 }, play: [[0, 'camera', 'on', 'fire'], [0.2, 'hero', 'look', 'fire'], [0.8, 'camera', 'on', 'all']] }),
         // ---- Mentoras, who went ahead by another way (actTwo.js) ----
         comes_m1: mentoras('"You found it before I did." [pause] "Good enough."', [act('Hand him the order.', [go('brother_m1')])],
-            { play: [[0, 'stranger', 'come', [-10, 2], 'hero'], [0.4, 'hero', 'look', 'stranger'], [0.5, 'hero', 'mark', '!']] }),
+            { play: [[0, 'stranger', 'come', [10, 0], 'hero'], [0.4, 'hero', 'look', 'stranger'], [0.5, 'hero', 'mark', '!']] }),
         brother_m1: mentoras('"Jaeger Ironson. His own brother." [pause] "He signed it all the same."', [act('"So Nikolai is dead?"', [go('his_work_m1')])],
             { sfx: 'pageTurn', sfxVolume: 0.7, scene: { hold: 1 }, play: [[0, 'hero', 'walk', 'stranger'], [0.7, 'stranger', 'look', 'DOWN']] }),
         his_work_m1: mentoras('"These three are. That is his work. He swings that sword once, and then he apologizes."', [act('Continue.', [go('dragged_m1')])],
-            { play: [[0, 'camera', 'on', 'body'], [0.2, 'stranger', 'look', 'body'], [0.3, 'hero', 'look', 'body']] }),
+            { play: [[0.2, 'stranger', 'look', 'body'], [0.3, 'hero', 'look', 'body']] }),
         dragged_m1: mentoras('"But look at the snow. Somebody heavy was dragged away from here, and it took four men to do it." [pause] "You do not drag a dead man that far."', [act('"They were told to kill him."', [go('need_m1')])],
             { play: [[0, 'camera', 'on', 'all'], [0.2, 'stranger', 'look', 'away'], [0.6, 'stranger', 'mark', '!'], [0.9, 'hero', 'look', 'stranger']] }),
         need_m1: mentoras('"And they took him alive. So somebody needs him for something, and that is the only luck he has."', [act('Continue.', [go('halls_m1')])], { play: [[0, 'stranger', 'look', 'hero']] }),
