@@ -6,6 +6,7 @@ import { OvergrownCaveGenerator } from './generators/overgrownCaveGenerator.js';
 import { CraftingHouseGenerator } from './generators/craftingHouseGenerator.js';
 import { CatacombGenerator } from './generators/catacombGenerator.js';
 import { nightmareWaits } from './headhunter.js';
+import { hasWorldFlag } from '../story/worldStory.js';
 import { paludisPlan, paludisMode, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 import { QuietHouseGenerator } from './generators/quietHouseGenerator.js';
 import { KeepGenerator, ArmoryGenerator, MansionGenerator } from './generators/castleInteriorGenerator.js';
@@ -186,7 +187,9 @@ export class InteriorFactory {
         // "Our Neighbors": whoever is left in this house (the furnishing is the same with them or without)
         const neighbors = config.generatorType === 'HOUSE' ? InteriorFactory.neighborsIn(interiorId) : [];
         if (neighbors.length) config = { ...config, neighbors };
-        if (config.dead && interiorId && NEIGHBORS.some((n) => gameState.world && gameState.world[n.home] === interiorId)) config = { ...config, dead: false };   // (whose dead are their own story's)
+        if (config.dead && interiorId && NEIGHBORS.some((n) => gameState.world && gameState.world[n.home] === interiorId)) config = { ...config, dead: false, lurkers: 0 };   // (whose dead, and whose company, are their own story's)
+        // the rugs of Vicus Paludis are looked under only while the cellar is looked for
+        if (config.rug && !(paludisMode() === 'sneak' && !hasWorldFlag('paludis_cellar_found'))) config = { ...config, rug: 'PALUDIS_RUG_STILL' };
 
         // Jaeger waits in the hoard of the first catacombs entered, for each player until they have met him (milestone jaeger_met)
         if (type === 'CATACOMBS' && interiorId) {   // (the catacombs themselves: not the sand castle's dungeon, which is built the same way)
@@ -207,11 +210,11 @@ export class InteriorFactory {
             if (beast) config = { ...config, depthObjects: [...config.depthObjects, { id: beast, dx: 0, dy: 1 }] };
             for (let i = 0; i < 6; i++) { const cave = new GENERATORS[config.generatorType](seed + i, type, config, interiorId); if (i === 5 || [...cave.objects.values()].includes('NIGHTMARE_NEST')) return cave; }
         }
-        // the governor's mansion in Vicus Paludis: the throne at the head of its hall, the one thing to do there while the quest for Darius is on, and him before it; once he is
-        // beaten he lies there, and it is a throne to look at
+        // the governor's mansion in Vicus Paludis: the throne at the head of its hall, a thing to look at, and before it, while the quest for him is on, Darius; once he is
+        // beaten he lies there
         if (type === 'MANSION_INTERIOR') {
             const quest = InteriorFactory.altarQuest();
-            config = { ...config, altar: quest ? 'MYSTERIOUS_ALTAR_QUEST' : 'MYSTERIOUS_ALTAR', darius: quest ? 'DARIUS_KNEELING' : hasMilestone('darius_slain') ? 'DARIUS_DEAD' : null,
+            config = { ...config, darius: quest ? 'DARIUS_KNEELING' : hasMilestone('darius_slain') ? 'DARIUS_DEAD' : null,
                 cellar: !!(gameState.world && gameState.world.savedOverworld && gameState.world.savedOverworld.front) };   // (come up into it by the cellar: SceneManager)
         }
 

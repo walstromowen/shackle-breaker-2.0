@@ -78,3 +78,16 @@ test('the mad of the prologue are on their way to Darius, to be saved; his follo
     assert.match(stages.to_darius.text, /We go to Darius! Darius save us\./);
     assert.equal(QuestDefinitions.shackled3.objectives[0].description, "Find Darius's followers");
 });
+
+test('the world can be looked at close to anywhere, however far from the party: zoomed in on a far continent, the map stays there', () => {
+    const { map, open } = indoors();
+    open();
+    const far = [...map.homes.values()].map(([c, r]) => [Math.hypot(c - map.player.x, r - map.player.y), c, r]).sort((a, b) => b[0] - a[0])[0];
+    assert.ok(far[0] > 500, 'a long way off');
+    map.targetScale = map.scale = map.zoomLevels()[0]; map.cx = far[1]; map.cy = far[2]; map._clamp();
+    // the wheel over the continent's name, all the way in
+    const at = { x: 960 + (far[1] - map.cx) * map.scale, y: 486 + (far[2] - map.cy) * map.scale };
+    while (map.zoomStep(1, at)) for (let i = 0; i < 90; i++) map.update(1 / 60);
+    assert.equal(map.scale, map.zoomLevels().at(-1));
+    assert.ok(Math.hypot(map.cx - far[1], map.cy - far[2]) < 90, `${[map.cx, map.cy]} is by ${far.slice(1)}`);
+});

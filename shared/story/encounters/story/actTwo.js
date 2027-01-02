@@ -27,7 +27,7 @@ export const actTwo = {
     tone: "blood",
     // it is acted out on the map, where it happens (story/staging/staging.js)
     cast: {
-        altar: { find: ["MYSTERIOUS_ALTAR_AWAKENED", "MYSTERIOUS_ALTAR_QUEST", "MYSTERIOUS_ALTAR"], prop: "MYSTERIOUS_ALTAR", wide: 3, at: [4, -1] },
+        altar: { find: ["MYSTERIOUS_ALTAR_AWAKENED", "MYSTERIOUS_ALTAR"], prop: "MYSTERIOUS_ALTAR", wide: 3, at: [4, -1] },
         young: { sprite: "dariusYoungSprite", at: { before: "altar", by: 1 }, out: true, facing: "UP" },
         king: { sprite: "kingSprite", at: { before: "altar", by: 1, side: 1 }, out: true },
         old: { sprite: "dariusSprite", frame: { w: 96, h: 96, feetPad: 14 }, find: ["DARIUS_KNEELING"], lies: "DARIUS_DEAD", at: { before: "altar", by: 1 }, facing: "UP" },   // as he was beaten, on his knees
@@ -127,7 +127,7 @@ export const actTwo = {
                     outcomes: [{
                         weight: 1,
                         results: [
-                            { type: "REPLACE_OBJECT", payload: { objectId: "MYSTERIOUS_ALTAR" } },   // the throne: nothing to do at it any more (the way down to the catacombs is under the altar in the plains: catacombsAltar.js)
+                            { type: "REPLACE_OBJECT", payload: { objectId: "DARIUS_DEAD" } },   // he lies where he knelt (the way down to the catacombs is under the altar in the plains: catacombsAltar.js)
                             { type: "GRANT_MILESTONE", payload: { id: "darius_slain" } },   // act II (story/actDefinitions.js)
                             { type: "START_QUEST", payload: { questId: "shackled_sands" } },   // the next step, at once: find him in the sands
                             { type: "COMPLETE_QUEST", payload: { questId: "shackled8", force: true } },   // Darius, handed in (its rewards)

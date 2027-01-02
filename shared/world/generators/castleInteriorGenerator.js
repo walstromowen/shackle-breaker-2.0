@@ -185,12 +185,12 @@ export class KeepGenerator extends CastleInteriorBase {
 }
 
 /* ===== Darius's mansion in Vicus Paludis ===== */
-/* The keep's rooms, once a royal house and long gone to ruin (biome MANSION_INTERIOR). At the head of the hall stands the king's empty throne (config.altar: the altar's ids,
+/* The keep's rooms, once a royal house and long gone to ruin (biome MANSION_INTERIOR). At the head of the hall stands the king's empty throne (the altar's ids,
    which wear the throne in here), the torn carpet running up to it from the door, and before it Darius (config.darius: on his knees, his back to the door, while the quest for
    him is on; lying there once he is beaten). Dead hearths, banners and the kings' portraits along the wall behind it, rusting suits of armour down both sides, tables where
    they broke; the parquet fallen in to the flagstones, heaps of stone and roof beams, and everywhere, as they fell, the people he kept safe. The only light is a few cold
    candles. On the way up to him, on a footstool, his ledger (story/encounters/story/dariusLedger.js). */
-for (const id of ['MYSTERIOUS_ALTAR', 'MYSTERIOUS_ALTAR_QUEST', 'MYSTERIOUS_ALTAR_AWAKENED']) FURNITURE[id] = { w: 3, h: 2 };
+for (const id of ['MYSTERIOUS_ALTAR', 'MYSTERIOUS_ALTAR_AWAKENED']) FURNITURE[id] = { w: 3, h: 2 };
 for (const id of ['DARIUS_LEDGER', 'DARIUS_KNEELING', 'DARIUS_DEAD', 'ROYAL_ARMOR_1', 'ROYAL_ARMOR_2', 'ROYAL_ARMOR_3', 'CANDELABRA_COLD']) FURNITURE[id] = { w: 1, h: 1 };
 FURNITURE.PALUDIS_CELLAR_TOP = { w: 2, h: 2 };   // (kept clear all round, as if it were solid)
 FURNITURE.SMALL_TABLE_DARK = FURNITURE.SMALL_TABLE;
@@ -253,7 +253,7 @@ export class MansionGenerator extends KeepGenerator {
         const rand = makeRng(seed ^ 0x6d616e73);
         const hall = L.room1, F = this._startFurnishing(L), a = F.area(hall), throneRow = a.r0 + 1;
         this.laid = new Set();
-        F.place(this.config.altar || 'MYSTERIOUS_ALTAR', -1, throneRow);
+        F.place('MYSTERIOUS_ALTAR', -1, throneRow);
         if (this.config.darius === 'DARIUS_KNEELING') F.place('DARIUS_KNEELING', 0, throneRow + 1);
         else if (this.config.darius) F.items.set(k(0, throneRow + 1), this.config.darius);
         // open floor before it, for what happens there

@@ -21,6 +21,16 @@ export function drawQuestDiamond(ctx, x, y, r, angle = null) {
     ctx.restore();
 }
 
+/** A place that is only known roughly (a quest target's `radius`): a ring of ground round (x, y), `r` pixels across to its edge, in a faint gold */
+export function drawQuestRing(ctx, x, y, r) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 213, 106, 0.2)'; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = DARK; ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = GOLD; ctx.stroke();
+    ctx.restore();
+}
+
 /** Words in the marker's gold on a dark edge, broken onto more lines where they are long. (x, y): the first line's middle, further lines going down (`way` 1) or, over
     a diamond, up (-1: y is then the last line's); 0: all of them about y. Returns how many lines there are. */
 const WIDE = 330, LINE = 24;

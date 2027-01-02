@@ -1,6 +1,5 @@
 import { ENTITY_DEFINITIONS } from '../characters/entityDefinitions.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
-import { cellarHouses } from '../world/paludis.js';
 
 /* THE WORDS OF A QUEST, one place for all who show them: the tracker on the overworld, the journal, and the golden marker on the overworld and the
  * world map (world/questMarkers.js), so that they always say the same. */
@@ -16,13 +15,8 @@ const VERBS = {
     talk: (o) => `Find the ${known(ENTITY_DEFINITIONS, o.targetId)?.name || plain(o.targetId)}`,
 };
 
-/* the places an objective's `list` names, those already ruled out left out */
-const LISTS = { cellarHouses: () => cellarHouses().map((h) => `the ${h.trade}'s`) };
-
 /** The words of one objective: its own ("Find someone who can help"), or worked out from its type and target ("Defeat Wolf"). */
 export function objectiveText(obj) {
-    const where = obj.list ? LISTS[obj.list]() : [];   // ("Find the cellar under the baker's, the cooper's or the chandler's house")
-    if (where.length) return `${obj.description} under ${where.length > 1 ? `${where.slice(0, -1).join(', ')} or ` : ''}${where.at(-1)} house`;
     if (obj.description) return obj.description;
     return VERBS[obj.type] ? VERBS[obj.type](obj) : obj.targetId ? `Objective ${plain(obj.targetId)}` : 'Objective';
 }

@@ -1,4 +1,4 @@
-import { drawQuestDiamond } from './questDiamond.js';
+import { drawQuestDiamond, drawQuestRing } from './questDiamond.js';
 import { gameState } from '../../../shared/core/gameState.js';
 import { multiplayerSession } from '../engine/multiplayerSession.js';
 import { multiplayerSocial } from '../engine/multiplayerSocial.js';
@@ -435,6 +435,12 @@ export class MinimapRenderer {
         for (const quest of [...(state.questTargets || [])].reverse()) {
             const dx = (quest.col + 0.5 - px) * Z, dy = (quest.row + 0.5 - py) * Z, far = Math.hypot(dx, dy), rim = size / 2 - 5;
             const out = round ? far > rim : Math.max(Math.abs(dx), Math.abs(dy)) > rim, k = out ? rim / (round ? far : Math.max(Math.abs(dx), Math.abs(dy))) : 1;
+            if (quest.radius) {   // (somewhere in a ring: the part of it on the map; a diamond on the rim only while none of it is)
+                ctx.save(); ctx.beginPath();
+                if (round) ctx.arc(mx, my, size / 2, 0, Math.PI * 2); else ctx.rect(ix, iy, size, size);
+                ctx.clip(); drawQuestRing(ctx, mx + dx, my + dy, quest.radius * Z); ctx.restore();
+                if (far < rim + quest.radius * Z) continue;
+            }
             drawQuestDiamond(ctx, Math.round(mx + dx * k), Math.round(my + dy * k), 8);
         }
 

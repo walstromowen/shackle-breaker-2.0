@@ -3,6 +3,8 @@
    over their heads, a thrown stone, an arrow, the dark of a night slept through. */
 import { mapObjectFactory } from '../../../../shared/world/mapObjectsFactory.js';
 import { Staging, DEATH } from '../../../../shared/story/staging/staging.js';
+import { companyComes, companyCues, patrolCompany, patrolEncounterIds } from '../../../../shared/world/patrols.js';
+import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { events } from '../../../../shared/core/eventBus.js';
 
 const T = 32, ROWS = { DOWN: 0, RIGHT: 1, UP: 2, LEFT: 3 };
@@ -30,8 +32,10 @@ export class MapScene {
         const p = host.player, world = host.world, at = context.stage || { col: Math.round(p.x / T), row: Math.round(p.y / T), dir: (p.direction || 'DOWN').toUpperCase() };
         const there = context.objectId || context.home || Number.isFinite(context.col) ? this.objectAt(world, context, at) : null;
         this.object = there;
+        this.company = patrolEncounterIds().has(definition.id) ? patrolCompany(context) : [];   // whoever comes to a patrol's help (world/patrols.js)
+        const more = this.company.map((id, i) => [`more${i + 1}`, { sprite: ENTITY_DEFINITIONS[id].spriteOverworld, at: [-4, i ? 4 : -4], out: true, fades: true }]);
         this.staging = new Staging({
-            cast: definition.cast && Object.fromEntries(Object.entries(definition.cast).filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a), bare: (c, r) => !world.getObject(c, r), ...(world.terrain && world.terrain.waysOf ? world.terrain.waysOf(at.col, at.row) : {}) },
+            cast: definition.cast && Object.fromEntries([...Object.entries(definition.cast), ...more].filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a), bare: (c, r) => !world.getObject(c, r), ...(world.terrain && world.terrain.waysOf ? world.terrain.waysOf(at.col, at.row) : {}) },
             hero: at, heading: definition.heading, from: context.from || null,
             trail: host.shared ? [] : host.followers.map((f) => ({ col: Math.round(f.x / T), row: Math.round(f.y / T), dir: f.direction })),
             // (what walks about is not on the same tile on every player's screen: in a shared encounter it stands where it was on the leader's)
@@ -137,10 +141,15 @@ export class MapScene {
     ended() { const p = this.host.player, o = this.staging.origin; return (this.host.shared && !this.staging.backed) || Math.round(p.x / T) !== o.col || Math.round(p.y / T) !== o.row ? null : this.staging.ended(); }
 
     /** `stage` is on screen, for `dt` more seconds; `party`: the characters shown, the one who acts first; `low`: how much of the glass is up, 0..1 */
+    /** the stage as it is acted out: one that goes over into a patrol's fight by itself ends with the others coming out round the party */
+    played(stage) {
+        const fight = this.company.length && stage && stage.scene && stage.scene.auto && (stage.decisions || []).flatMap((d) => d.outcomes || []).flatMap((o) => o.results || []).find((r) => r.type === 'START_BATTLE');
+        return fight && companyComes(fight.payload) ? { ...stage, play: [...(stage.play || []), ...companyCues(this.company)] } : stage;
+    }
     update(dt, stageKey, stage, party, { low = 1, said = true } = {}) {
         this.party = party; this.clock += dt;
         if (this.host.shared) this.staging.join(party.length - 1);   // (the other players' characters; one let in later takes a place too)
-        if (stageKey !== this.stageKey) { this.stageKey = stageKey; this.staging.open(stageKey, stage); }
+        if (stageKey !== this.stageKey) { this.stageKey = stageKey; this.staging.open(stageKey, this.played(stage)); }
         this.staging.update(dt, said);
         this.take(); this.veil(dt);
         const to = this.staging.look(), k = 1 - Math.exp(-LEAN * dt);

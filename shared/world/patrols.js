@@ -14,6 +14,28 @@ export function isPatrol(id) {
     return !!(def && def.wander && def.interaction && def.interaction.sight);
 }
 
+/* One on his round is not always alone: in two of five he is, else one or two more come out of hiding as he falls on the player, and close in round the party (story/staging: the
+   scene's `more1`, `more2`; mapScene.js). Who comes with whom; an Arc Knight and a bear always fight alone. */
+const MAD = ['MAD_MAN', 'MAD_WOMAN', 'MAGIC_ADDICT', 'ROTTER'], GARRISON = ['FROZEN_TRAPPER', 'FROSTBITTEN_WARRIOR'];
+const COMPANY = { MAD_MAN: MAD, MAD_WOMAN: MAD, LEGIONARY: ['LEGIONARY'], WATCHMAN: ['WATCHMAN'], FROZEN_TRAPPER: GARRISON, FROSTBITTEN_WARRIOR: GARRISON };
+const CRIES = { MAD_MAN: 'madmanCry', MAD_WOMAN: 'madwomanCry', MAGIC_ADDICT: 'magicAddictCry', ROTTER: 'rotterCry' };
+const roll = (...n) => { let h = 2166136261; for (const v of n) { h = Math.imul(h ^ (v | 0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); h ^= h >>> 15; } return (h >>> 0) / 4294967296; };
+/** Who comes to the help of the patrol this encounter (`context`: { objectId, col, row }) began at, 0 to 2 entity ids: the same on every player's screen, and another lot each act. */
+export function patrolCompany(context) {
+    const id = context && context.objectId, pool = isPatrol(id) && COMPANY[MAP_OBJECTS_DEFINITIONS[id].character.entity];
+    if (!pool || !Number.isFinite(context.col)) return [];
+    const at = (salt) => roll(gameState.seed || 0, context.col, context.row, id.length, ActSystem.getAct(), salt), n = at(1) < 0.4 ? 0 : at(2) < 0.58 ? 1 : 2;
+    return Array.from({ length: n }, (_, i) => pool[Math.floor(at(3 + i) * pool.length)]);
+}
+/** Do they come to this START_BATTLE? Not where the scene has its own (more than one enemy named), nor to one who is `alone`. */
+export const companyComes = (payload) => !!payload && Array.isArray(payload.enemies) && payload.enemies.length === 1 && !payload.alone;
+/** How they come, as cues (story/staging/staging.js) for the stage that ends in that fight: once its own words are said, out at either side and behind, to stand round the party. */
+export const COMPANY_PLACES = [{ from: [1, -6], to: [-1, -2] }, { from: [-3, 6], to: [-1, 2] }];
+export const companyCues = (company) => company.flatMap((who, i) => {
+    const t = `+${(0.7 + i * 0.35).toFixed(2)}`, { from, to } = COMPANY_PLACES[i], name = `more${i + 1}`;
+    return [[t, name, 'come', from, to], [t, name, 'look', 'hero'], [t, name, 'mark', '!'], [t, name, 'sfx', CRIES[who] || 'unsheathSwordSfx', 0.5]];
+});
+
 /* A patrol's fight never brings more than MAX_PATROL_ENEMIES enemies, whatever its encounter names and Dolos adds (story/dolos.js
    adjustEncounterGroup): EncounterLogic START_BATTLE caps the group of a patrol's encounters (patrolEncounterIds). */
 export const MAX_PATROL_ENEMIES = 3;

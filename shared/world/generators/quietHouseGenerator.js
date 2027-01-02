@@ -2,12 +2,12 @@
    worth taking, and the mad lie dead on the floor of the hall, two to four of them, where they fell (DEAD_FOLK_<n>).
      PALUDIS_HOUSE          one searched for survivors (HOUSES): on the long table in the middle of the hall lies a letter from the governor (PALUDIS_TABLE_LETTER:
                             story/encounters/story/paludisLetters.js).
-     PALUDIS_CELLAR_HOUSE   one of the four the mansion's cellar may be under (CELLARS; config.rug): in the back room a rug, and under it bare boards, or the way down
+     PALUDIS_CELLAR_HOUSE   any other, the mansion's cellar under one of them (config.rug): in the back room a rug, and under it bare boards, or the way down
                             (PALUDIS_RUG: story/encounters/story/paludisCellar.js). */
 import { HouseGenerator, FURNITURE } from './houseGenerator.js';
 
 FURNITURE.PALUDIS_TABLE_LETTER = FURNITURE.TABLE_LONG;
-FURNITURE.PALUDIS_RUG = { w: 2, h: 2 };   // (kept clear all round, as if it were solid: it may turn out to be a hole)
+FURNITURE.PALUDIS_RUG = FURNITURE.PALUDIS_RUG_STILL = { w: 2, h: 2 };   // (kept clear all round, as if it were solid: it may turn out to be a hole)
 const COLD = { CANDELABRA: 'CANDELABRA_COLD', FIREPLACE: 'FIREPLACE_DEAD', SMALL_TABLE: 'SMALL_TABLE_DARK' };
 
 export class QuietHouseGenerator extends HouseGenerator {

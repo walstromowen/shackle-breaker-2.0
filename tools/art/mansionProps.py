@@ -3,7 +3,8 @@
 #   objKingsThrone (96 x 128, a plain old oak chair on two steps of cracked stone): what the altar's ids wear in that hall, objDariusLedger (32 x 32),
 #   objRoyalArmor (3 of 32 x 64, two of them broken), objMansionRubble (3 of 64 x 64), objTableBroken (64 x 64), objRoyalBanner (2, one in rags) and
 #   objRoyalPainting (32 x 64, the two rows of a wall's face, whose picture is 44 px of it, from the 16th down); all of it dimmed by years of dust (DUST)
-#   the encounter pictures (128 x 128): Darius on his knees, bareheaded (his back to you, turned to you, beaten); in battle stance, like every hero's portrait, as he was before
+#   the encounter pictures (128 x 128): Darius on his knees, bareheaded (his back to you, and turned to you with his empty eyes: the first drawings of him, at the altar, with the altar and his
+#   crown taken away; and beaten); in battle stance, like every hero's portrait, as he was before
 #   (the same mantle and armour, whole) and the king
 
 import numpy as np

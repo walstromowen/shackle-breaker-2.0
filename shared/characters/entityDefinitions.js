@@ -264,6 +264,7 @@ export const ENTITY_DEFINITIONS = {
         name: "Rotter",
         level: 1,
         spritePortrait: "rotterPortrait",
+        spriteOverworld: "rotterSprite",   // (on all fours: in the corners of houses, story/encounters/houseLurkers.js)
         crySound: "rotterCry",
         deathSound: "rotterCry",
         attributes: {

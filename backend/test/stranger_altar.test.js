@@ -79,7 +79,7 @@ test('shown the stone (an old save), he asks for it: given or kept, Darius has n
 
     // given or kept, it is nothing to Darius: one way up to him, and one fight
     const on = A.stages.approach.decisions.filter(d => JSON.stringify(d.outcomes || []).includes('darius_rises'));
-    assert.deepEqual(on.map(d => d.text), ['Approach the throne.']);
+    assert.deepEqual(on.map(d => d.text), ['Walk up to him.']);
     assert.ok(!JSON.stringify(on[0].conditions).includes('grave_meteorite'));
     const battle = results(A.stages.darius_turns.decisions[0]).find(r => r.type === 'START_BATTLE').payload;
     assert.equal(battle.tableId, 'darius_boss'); assert.ok(!battle.enemyStatuses, 'no buffs');

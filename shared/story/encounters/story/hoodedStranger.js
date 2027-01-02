@@ -168,7 +168,7 @@ const chosen = (flag, then, quest = null) => [{ weight: 100, results: [
 ] }];
 /* the way in for whoever sneaks */
 const CELLAR = "\"Then stay away from the doors. There is an old cellar that runs beneath the square and comes up inside the mansion. The way down is under the floor of one of the houses.\"";
-const WHOSE = "\"The baker's, the weaver's, the cooper's, or the chandler's. I do not know which. I will see to it that their doors are open. Look under the rugs.\"";
+const WHICH = "\"I do not know which one, only that it is somewhere in the northwest quadrant of the city. Look under the rugs.\"";
 /* what the seal is on, in the governor's own words */
 export const DECREE = "[in Darius the Groveler's voice] \"I, Darius, the King's advisor and governor of the southern Alterian province, hereby decree that all accursed found to have escaped the line are to be brought to Vicus Paludis, where I will interrogate them personally. All other accursed are to be brought to their designated locations, by order of the King.\"";
 
@@ -435,7 +435,7 @@ export const hoodedStranger = {
         ], { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
         // (the cellar: story/encounters/story/paludisCellar.js)
         quiet_sneak: stage(CELLAR, next("quiet_sneak_2")),
-        quiet_sneak_2: stage(WHOSE, next("quiet_go")),
+        quiet_sneak_2: stage(WHICH, next("quiet_go")),
         quiet_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [leave("Leave.")], { play: [["+0.6", "stranger", "walk", "off"]] }),
         // (a party member who was not there when it was settled)
         camp_choice: stage("\"Getting inside will not be easy, but I will let you choose how to proceed.\"", [
@@ -443,7 +443,7 @@ export const hoodedStranger = {
             { text: "Sneak in.", outcomes: chosen("paludis_sneak", "camp_sneak", "paludis_cellar") }
         ]),
         camp_sneak: stage(CELLAR, next("camp_sneak_2")),
-        camp_sneak_2: stage(WHOSE, next("camp_go")),
+        camp_sneak_2: stage(WHICH, next("camp_go")),
         // (and every later visit, until Darius is dead) a save that dug up his stone is asked for it
         camp_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [
             { text: "Show him the stone.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: toStage("waiting_shackled8_2") },

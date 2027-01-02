@@ -1038,7 +1038,7 @@ export class CaveGenerator {
     _placeStoryNpc() {
         const id = this.config.storyNpc;
         const s = this.depthSpot;
-        if (!id || !s || this.objects.get(`${s.c - 1},${s.r + 1}`) !== 'MYSTERIOUS_ALTAR_QUEST') return;
+        if (!id || !s || this.objects.get(`${s.c - 1},${s.r + 1}`) !== 'MYSTERIOUS_ALTAR') return;
         const free = (c, r) => !this.solid.has(`${c},${r}`) && !this.objects.has(`${c},${r}`);
         const ground = (c, r) => this._groundCell(c, r) && this._lv(c, r) === this._lv(s.c, s.r) && free(c, r);
         // beside the altar's front corner (the player comes up from the open side), else in front of its corner (the row in front of it is

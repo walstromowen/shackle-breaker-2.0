@@ -160,14 +160,14 @@ export const QuestDefinitions = {
         ],
         rewards: { exp: 450, currency: 150, items: [{ id: "healing_tonic", amount: 2 }], quests: ["shackled8"] }
     },
-    // Given with shackled8 to whoever means to sneak in (quiet_choice): which of four houses has the cellar (world/paludis.js CELLARS, story/encounters/story/paludisCellar.js). Done when it
+    // Given with shackled8 to whoever means to sneak in (quiet_choice): which house of the northwest quadrant has the cellar (world/paludis.js cellarArea, story/encounters/story/paludisCellar.js). Done when it
     // is found, or when the doors are stormed after all (paludis_front).
     "paludis_cellar": {
         id: "paludis_cellar",
         name: "Beneath the Floorboards",
-        description: "An old cellar runs beneath the square of Vicus Paludis and comes up inside the governor's mansion. The way down is under the floor of one of four houses: the baker's, the weaver's, the cooper's or the chandler's. The hooded man has seen to it that their doors are open. Look under the rug in the back room of each. The whole watch is out in the streets, so stay out of sight.",
+        description: "An old cellar runs beneath the square of Vicus Paludis and comes up inside the governor's mansion. The way down is under the floor of a house somewhere in the northwest quadrant of the city. The hooded man does not know which. Look under the rug in the back room of each. The whole watch is out in the streets, so stay out of sight.",
         objectives: [
-            { id: "obj_cellar", type: "milestone", targetId: "paludis_cellar_found", amount: 1, description: "Find the cellar", list: "cellarHouses" }
+            { id: "obj_cellar", type: "milestone", targetId: "paludis_cellar_found", amount: 1, description: "Find the cellar in the northwest quadrant" }
         ],
         rewards: {}
     },

@@ -231,7 +231,7 @@ test('the disturbing sight: he is overpowered, not stoned from afar, and has som
     }
     // overpowering him is a fight either way: with him hurt, or with the one who heard him call. No wolves, no second try
     const battle = (id) => stages[id].decisions[0].outcomes[0].results.find((r) => r.type === 'START_BATTLE').payload, fight = (id) => battle(id).enemies;
-    assert.ok(!battle('enraged_lunatic').tableId && battle('calls_for_help').tableId === 'madman_pack', 'hurt, he is alone; the pack comes when he calls');
+    assert.ok(!battle('enraged_lunatic').tableId && battle('enraged_lunatic').alone, 'hurt, he is alone; another comes when he calls');
     assert.deepEqual([at(tries[1].successOutcomes), at(tries[1].failureOutcomes)], [['enraged_lunatic'], ['calls_for_help']]);
     assert.ok(fight('enraged_lunatic').length === 1 && fight('enraged_lunatic')[0].startingHpPercent < 1);
     assert.deepEqual(fight('calls_for_help'), ['MAD_MAN', 'MAD_MAN']); assert.ok(stages.calls_for_help.play.some((c) => c[1] === 'pack1' && c[2] === 'come'));

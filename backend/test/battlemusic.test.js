@@ -51,7 +51,9 @@ test('a choice with its own music carries it into the fight it starts (Charge th
     try {
         c.selectedIndex = charge;
         c.pendingDecision = c._getValidDecisions()[charge];
-        c.executeLogic();
+        c.executeLogic(); c.applySceneChanges();
+        // (he is run at first, the music on already, and then it goes over into the fight)
+        assert.equal(c.model.currentStageId, 'charged'); c.pendingDecision = c._getValidDecisions()[0]; c.executeLogic();
     } finally { events.off('START_BATTLE', on); }
     assert.equal(started.length, 1, 'the fight starts');
     const plains = new BiomeModel(BIOME_DEFINITIONS.PLAINS).getMusic(0, true);

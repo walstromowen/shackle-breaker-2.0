@@ -659,6 +659,7 @@ ui_icons: './assets/icons/ui_icons.png',
     nightbladeHeroSprite: './assets/sprites/nightblade_hero/nightblade_hero_sprite.png',
     madmanSprite: './assets/sprites/madman/madman_sprite.png',
     madwomanSprite: './assets/sprites/madwoman/madwoman_sprite.png',   // the woman weeping near where a new game begins (tools/art/madwoman.py)
+    rotterSprite: './assets/sprites/rotter/rotter_sprite.png',   // on all fours, in the corners of houses (tools/art/rotter.py)
     madwomanKneelSprite: './assets/sprites/madwoman/madwoman_kneel.png',   // ... on her knees, weeping
     magicAddictSprite: './assets/sprites/magic_addict/magic_addict_sprite.png',   // (tools/art/magicAddictSheet.py)
     osricSprite: './assets/sprites/amputator_osric/osric_sprite.png',       // Senior Surgeon Osric, the old one-armed Amputator on his cane (his first, straw-hat look became Kagerou's)
@@ -701,6 +702,7 @@ ui_icons: './assets/icons/ui_icons.png',
     madwomanPortrait: './assets/sprites/madwoman/madwoman_portrait.png',
     // dropping dead on the map: 9 frames a row, down, right, up, left (tools/art/deaths.py, madmanDeath.py); each under the key of its map sheet + "Death"
     madmanSpriteDeath: './assets/sprites/madman/madman_death.png',
+    rotterSpriteDeath: './assets/sprites/rotter/rotter_death.png',
     madwomanSpriteDeath: './assets/sprites/madwoman/madwoman_death.png',
     legionaryHeroSpriteDeath: './assets/sprites/legionary_hero/legionary_hero_death.png',
     legionaryHeroFemaleSpriteDeath: './assets/sprites/legionary_hero/legionary_hero_female_death.png',

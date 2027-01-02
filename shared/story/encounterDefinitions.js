@@ -10,6 +10,7 @@ import { PALUDIS_WAVES } from './encounters/story/paludis.js';
 import { paludisLetter } from './encounters/story/paludisLetters.js';
 import { paludisRug } from './encounters/story/paludisCellar.js';
 import { PALUDIS_MAD } from './encounters/paludisMad.js';
+import { houseAmbush } from './encounters/houseLurkers.js';
 import { dariusLedger } from './encounters/story/dariusLedger.js';
 import { frozenTrapperPatrol, frozenTrapperSpotsYou } from './encounters/frozenTrapperPatrol.js';
 import { outpostSentry, outpostSentrySpotsYou } from './encounters/outpostSentry.js';
@@ -72,6 +73,7 @@ export const encounterDefinitions = {
     ...Object.fromEntries(PALUDIS_WAVES.map((e) => [e.id, e])),   // the gate and the square of Vicus Paludis, and the storming of its mansion, group by group
     ...Object.fromEntries(PALUDIS_MAD.map((e) => [e.id, e])),   // the mad in its streets (PALUDIS_MADMAN, PALUDIS_MADWOMAN)
     [paludisRug.id]: paludisRug,   // the rugs the cellar may be under (PALUDIS_RUG)
+    [houseAmbush.id]: houseAmbush,   // whoever waits in the corners of a house (HOUSE_LURKER_*)
     [paludisLetter.id]: paludisLetter,   // the governor's letters, in the houses that are searched (PALUDIS_TABLE_LETTER)
     [dariusLedger.id]: dariusLedger,   // the book in the hall of its governor's mansion (DARIUS_LEDGER)
     [frozenTrapperPatrol.id]: frozenTrapperPatrol,       // a frozen trapper on the prowl in the snowy mountains, walked up to from behind (FROZEN_TRAPPER_PATROL)

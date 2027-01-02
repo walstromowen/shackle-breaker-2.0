@@ -25,7 +25,7 @@ export const aDisturbingSight = {
                     image: { col: 1, row: 0 }, 
                     bgm: "plainsBattleBgm",    
                     outcomes: [
-                        { weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN"] } }] }
+                        { weight: 100, results: [{ type: "ADVANCE_STAGE", payload: { stageId: "charged" } }] }
                     ]
                 },
                 {
@@ -142,7 +142,7 @@ export const aDisturbingSight = {
                 {
                     text: "Draw your weapon!",
                     conditions: [{ type: "has_tag", tag: "HUMANOID" }],
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN"] } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["MAD_MAN"] } }] }]
                 }
             ]
         },
@@ -165,7 +165,7 @@ export const aDisturbingSight = {
                                 { type: "DESTROY_OBJECT" },
                                 {
                                     type: "START_BATTLE", payload: {
-                                        tableId: "madman_pack", enemies: [
+                                        enemies: [
                                             { id: "MAD_MAN", startingHpPercent: 0.5, statusEffects: [{ id: "bleed", duration: 3, power: 5 }] },
                                             "MAD_MAN"
                                         ]
@@ -176,6 +176,17 @@ export const aDisturbingSight = {
                     ]
                 }
             ]
+        },
+        // you go for him as he digs: he hears you too late to run
+        charged: {
+            displayText: "Combat",
+            tone: "blood",
+            image: { col: 1, row: 0 },
+            bgm: "plainsBattleBgm",
+            text: "",
+            scene: { hold: 1.4, auto: true },
+            play: [[0, "hero", "sfx", "unsheathSwordSfx", 0.7], [0.1, "hero", "run", "man"], [0.7, "man", "look", "hero"], [0.7, "man", "mark", "!"], [0.8, "man", "sfx", "madmanCry", 0.7]],
+            decisions: [{ text: "Fight.", outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["MAD_MAN"] } }] }] }]
         },
         enraged_lunatic: {
             displayText: "Combat",
@@ -189,7 +200,7 @@ export const aDisturbingSight = {
                 {
                     text: "Draw your weapon!",
                     conditions: [{ type: "has_tag", tag: "HUMANOID" }],
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: [{ id: "MAD_MAN", startingHpPercent: 0.5 }] } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { alone: true, enemies: [{ id: "MAD_MAN", startingHpPercent: 0.5 }] } }] }]
                 }
             ]
         },
@@ -204,7 +215,7 @@ export const aDisturbingSight = {
             decisions: [
                 {
                     text: "Fight for your life!",
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN", "MAD_MAN"] } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["MAD_MAN", "MAD_MAN"] } }] }]
                 }
             ]
         },
@@ -244,7 +255,7 @@ export const aDisturbingSight = {
                 {
                     text: "Draw your weapon!",
                     conditions: [{ type: "has_tag", tag: "HUMANOID" }],
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN"] } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["MAD_MAN"] } }] }]
                 }
             ]
         },
@@ -352,7 +363,7 @@ export const aDisturbingSight = {
                 {
                     text: "Draw your weapons!",
                     conditions: [{ type: "has_tag", tag: "HUMANOID" }],
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN"] } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["MAD_MAN"] } }] }]
                 }
             ]
         },
@@ -392,7 +403,7 @@ export const aDisturbingSight = {
             decisions: [
                 {
                     text: "Prepare for battle!",
-                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN"] } }] }]
+                    outcomes: [{ weight: 100, results: [{ type: "DESTROY_OBJECT" }, { type: "START_BATTLE", payload: { enemies: ["MAD_MAN"] } }] }]
                 }
             ]
         },
@@ -441,7 +452,7 @@ export const aDisturbingSight = {
                             results: [
                                 { type: "MODIFY_VITALS", payload: { insight: 5 } },
                                 { type: "DESTROY_OBJECT" },
-                                { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN"] } }
+                                { type: "START_BATTLE", payload: { enemies: ["MAD_MAN"] } }
                             ]
                         }
                     ]
@@ -473,7 +484,7 @@ export const madmanSpotsYou = {
                     text: "Draw your weapon.",
                     outcomes: [{ weight: 100, results: [
                         { type: "DESTROY_OBJECT" },
-                        { type: "START_BATTLE", payload: { tableId: "madman_pack", enemies: ["MAD_MAN"], bgm: "plainsBattleBgm" } }
+                        { type: "START_BATTLE", payload: { enemies: ["MAD_MAN"], bgm: "plainsBattleBgm" } }
                     ] }]
                 }
             ]

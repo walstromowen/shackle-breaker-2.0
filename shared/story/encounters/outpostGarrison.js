@@ -5,6 +5,7 @@
      siege_unseen    walked up to from behind: the outpost is roused, there is no slipping past him or sending him off any more. Assassinate him
                      [DEX] (a kill all the same), fight him, or walk away for now (he is still there).
      siege_slain     the quiet kill: searched, and gone from the map.
+     siege_rushed    you go for him: the fight.
      siege_turned    the assassination failed: the fight.
      siege_spotted   (the *_spots_you encounter) seen first: the fight.
 
@@ -42,7 +43,7 @@ export function siegeStages(who) {
                 successOutcomes: toStage("siege_slain"),
                 failureOutcomes: toStage("siege_turned")
             },
-            { text: "Fight him.", outcomes: fight },
+            { text: "Fight him.", outcomes: toStage("siege_rushed") },
             { text: "Switch party member.", type: "switch_character", conditions: [{ type: "has_other_party_members" }] },
             { text: "Walk away, for now.", outcomes: end() }
         ], { bgm: "aDisturbingSightBgm", scene: { hold: 1 }, play: [[0, "man", "look", "away"], [0.5, "man", "mark", "..."]] }),
@@ -55,6 +56,7 @@ export function siegeStages(who) {
                 { type: "DESTROY_OBJECT" }
             ])
         }], { image: who.images.slain, tone: "blood", effect: "blood", sfx: "quickStabSfx", scene: { hold: 2.8, auto: true }, play: [[0, "hero", "walk", "man"], [0.5, "hero", "hop"], [0.6, "hero", "sfx", "quickStabSfx", 0.9], [0.7, "man", "fall"], [2, "hero", "look", "man"]] }),
+        siege_rushed: stage("", [{ text: "Fight.", outcomes: fight }], { image: who.images.front, tone: "blood", bgm: who.bgm, scene: { hold: 1.4, auto: true }, play: [[0, "hero", "sfx", "unsheathSwordSfx", 0.7], [0.1, "hero", "run", "man"], [0.7, "man", "look", "hero"], [0.7, "man", "mark", "!"]] }),
         siege_turned: stage("", [{ text: "Fight.", outcomes: fight }], { image: who.images.front, tone: "blood", effect: "jolt", bgm: who.bgm, scene: { hold: 1.8, auto: true }, play: [[0, "hero", "sfx", "twigSnap", 0.7], [0.4, "man", "look", "hero"], [0.4, "man", "mark", "!"], [0.9, "man", "sfx", "unsheathSwordSfx", 0.6], [1, "man", "run", "hero"]] })
     };
 }

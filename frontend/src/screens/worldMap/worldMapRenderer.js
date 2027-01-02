@@ -1,7 +1,7 @@
 import { CanvasUI } from '../../ui/canvasUI.js';
 import { UITheme } from '../../ui/UITheme.js';
 import { drawNotice } from '../../ui/notice.js';
-import { drawQuestDiamond, drawQuestWords } from '../../ui/questDiamond.js';
+import { drawQuestDiamond, drawQuestRing, drawQuestWords } from '../../ui/questDiamond.js';
 import { MinimapRenderer } from '../../ui/minimapRenderer.js';
 import { HUD_FONT, drawHudText } from '../../ui/hudGlass.js';
 import { BLOCK, REGION } from '../../../../shared/world/exploredMap.js';
@@ -196,8 +196,8 @@ export class WorldMapRenderer {
     }
 
     /* The continents' names (world/realms.js) across what the party has seen of them, in wide capitals as on an old chart: plain from far off, gone close to. A
-       name keeps to the land in view and glides after it; where two would run into each other the one less seen is left out. From further off than a pixel a tile
-       every continent is named, at its own place (realms.js realmHomes): one the party has not been to more faintly. */
+       name keeps to the land in view and glides after it; where two would run into each other the one less seen is left out. A continent the party has not
+       been to is named too, at its own place (realms.js realmHomes), more faintly; and from further off than a pixel a tile so are all of them. */
     _continents(ctx, wm, explored, sx, sy, scale, view, homes) {
         const alpha = Math.min(0.78, (8 - scale) / 4);
         if (alpha <= 0 || !wm.terrain || !explored.regions) return;
@@ -211,9 +211,9 @@ export class WorldMapRenderer {
         ctx.globalAlpha = alpha;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
         let list = realmLabels(q.spots, view);
-        if (homes && scale < 0.99) {
+        if (homes) {
             const far = [...homes].map(([realm, [col, row]]) => ({ realm, col, row, half: 0, faint: !q.spots.has(realm) }));
-            list = scale < 0.6 ? far : [...list, ...far.filter((f) => !list.some((l) => l.realm === f.realm))];
+            list = scale < 0.6 ? far : [...list, ...far.filter((f) => (scale < 0.99 || f.faint) && !list.some((l) => l.realm === f.realm))];
         }
         for (const realm of [...q.at.keys()]) if (!list.some((l) => l.realm === realm)) q.at.delete(realm);   // (out of view: next time it is simply there)
         for (const { realm, col, row, half, faint } of list) {
@@ -268,7 +268,8 @@ export class WorldMapRenderer {
     /* A quest's place (world/questMarkers.js), on land seen or not: a golden diamond with its words; out of the window, on its edge the way it lies. */
     _quest(ctx, q) {
         const m = 34, x = Math.max(VIEW.x + m, Math.min(VIEW.x + VIEW.w - m, q.x)), y = Math.max(VIEW.y + m, Math.min(VIEW.y + VIEW.h - m, q.y)), out = x !== q.x || y !== q.y;
-        drawQuestDiamond(ctx, x, y, 12 + (out ? 0 : Math.sin(performance.now() * 0.004)), out ? Math.atan2(q.y - y, q.x - x) : null);
+        if (q.r) { ctx.save(); ctx.beginPath(); ctx.rect(VIEW.x, VIEW.y, VIEW.w, VIEW.h); ctx.clip(); drawQuestRing(ctx, q.x, q.y, q.r); ctx.restore(); }   // (somewhere in it)
+        if (!q.r || out || q.r < 16) drawQuestDiamond(ctx, x, y, 12 + (out ? 0 : Math.sin(performance.now() * 0.004)), out ? Math.atan2(q.y - y, q.x - x) : null);
         const left = x < VIEW.x + 200, right = x > VIEW.x + VIEW.w - 200;
         drawQuestWords(ctx, q.label, left ? x + 32 : right ? x - 32 : x, left || right ? y : y > VIEW.y + 90 ? y - 34 : y + 36, UITheme.font(20, { bold: true }), left ? 'left' : right ? 'right' : 'center', undefined, left || right ? 0 : y > VIEW.y + 90 ? -1 : 1);
     }

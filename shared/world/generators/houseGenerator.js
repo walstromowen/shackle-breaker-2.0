@@ -33,6 +33,9 @@ export function makeRng(seed) {
     return rand;
 }
 
+/* who waits in the corners of one (map objects HOUSE_LURKER_<who>_<facing>: story/encounters/houseLurkers.js) */
+const LURKERS = ['MAD_MAN', 'MAD_WOMAN', 'ROTTER', 'MAGIC_ADDICT'];
+
 /* the mad who lie dead in a house (map objects DEAD_FOLK_<n>): the men, and the women */
 export const DEAD_FOLK = [['DEAD_FOLK_1', 'DEAD_FOLK_3', 'DEAD_FOLK_6'], ['DEAD_FOLK_2', 'DEAD_FOLK_4', 'DEAD_FOLK_5']];
 
@@ -321,7 +324,30 @@ export class HouseGenerator {
         for (const id of this.config.neighbors || []) this._placeNeighbor(F, hall, id);
         // and the mad who have died in it (config.dead), in two houses of three: one, two, or three of them
         if (this.config.dead) { const r = makeRng(seed ^ 0x0dead1e5), roll = r(); this._layDead(F, r.shuffle(L.rooms), roll < 0.34 ? 0 : roll < 0.7 ? 1 : roll < 0.92 ? 2 : 3, r); }
+        // and last of all whoever waits in its corners (config.lurkers: in what share of the houses)
+        this.lurkers = this.config.lurkers ? this._hideLurkers(F, makeRng(seed ^ 0x10a4ed5)) : [];
         this.furniture = F;
+    }
+
+    /* One, two or three (one most often) in the corners of a single room away from the front door, each in a corner of their own with their face to the wall, in nobody's way: [[col, row, id]].
+       All in one room, so that whoever comes in has all of them to deal with, and no more. */
+    _hideLurkers(F, rand) {
+        if (rand() >= this.config.lurkers) return [];
+        const roll = rand(), many = roll < 0.5 ? 1 : roll < 0.83 ? 2 : 3, rooms = rand.shuffle(this.layoutState.rooms.filter((r) => r !== this.layoutState.room1));
+        for (let n = many; n > 0; n--) for (const room of rooms) {
+            const a = F.area(room), there = [];
+            for (const [x, y] of rand.shuffle([[a.c0, a.r0], [a.c1, a.r0], [a.c0, a.r1], [a.c1, a.r1]])) {
+                if (there.length === n) break;
+                const near = [];
+                for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) { const d = Math.abs(c - x) + Math.abs(r - y); if (d <= 2) near.push([c, r, d]); }
+                const id = `HOUSE_LURKER_${rand.pick(LURKERS)}_${y === a.r0 ? 'UP' : x === a.c0 ? 'LEFT' : 'RIGHT'}`;
+                const spot = near.sort((p, q) => p[2] - q[2]).find(([c, r]) => there.every(([C, R]) => Math.abs(C - c) + Math.abs(R - r) > 1) && F.place(id, c, r));
+                if (spot) there.push([spot[0], spot[1], id]);
+            }
+            if (there.length === n) return there;
+            for (const [c, r, id] of there) F.unplace(id, c, r);
+        }
+        return [];
     }
 
     /* `n` of the mad lying dead where they fell, a man and a woman by turns, in one room after another */

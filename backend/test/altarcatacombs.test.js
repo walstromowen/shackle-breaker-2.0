@@ -1,5 +1,5 @@
-// backend/test/altarcatacombs.test.js: `npm test`. The altar is a step of the main quest and nothing else: it can be walked up to only while the quest for
-// Darius is on. The way down to the catacombs is not under the king's throne but under the altar in a cave of the plains (catacombsAltar.js), from Sparks of the Mad on.
+// backend/test/altarcatacombs.test.js: `npm test`. Darius is a step of the main quest and nothing else: he kneels before the throne only while the quest for
+// him is on, and it is he who is walked up to. The way down to the catacombs is not under the king's throne but under the altar in a cave of the plains (catacombsAltar.js), from Sparks of the Mad on.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
@@ -14,9 +14,9 @@ const altar = encounterDefinitions.mysterious_altar;
 const resultsOf = (stage) => (stage.decisions || []).flatMap(d => [...(d.outcomes || []), ...(d.successOutcomes || []), ...(d.failureOutcomes || [])]).flatMap(o => o.results || []);
 const uncovers = (stage) => resultsOf(stage).some(r => r.type === 'REPLACE_OBJECT' && r.payload && r.payload.objectId === 'CATACOMBS_STAIRS');
 
-test('the altar is only there for the quest: nothing to roll for, nothing to search, one way on, and that is Darius', () => {
+test('the throne is a thing to look at: Darius is who is spoken to, only for the quest, with nothing to roll for and one way on', () => {
     assert.equal(MAP_OBJECTS_DEFINITIONS.MYSTERIOUS_ALTAR.interaction, undefined, 'a thing to look at');
-    assert.equal(MAP_OBJECTS_DEFINITIONS.MYSTERIOUS_ALTAR_QUEST.interaction.id, 'mysterious_altar');
+    assert.equal(MAP_OBJECTS_DEFINITIONS.DARIUS_KNEELING.interaction.id, 'mysterious_altar');
     const D = altar.stages.approach.decisions;
     assert.ok(!D.some(d => d.type === 'skill_check'));
     const on = D.filter(d => d.outcomes && !/^Leave/.test(d.text));
@@ -25,10 +25,10 @@ test('the altar is only there for the quest: nothing to roll for, nothing to sea
     const keep = { m: gameState.milestones, w: gameState.world };
     try {
         // it stands at the head of the hall of the governor's mansion (world/paludis.js)
-        for (const [milestones, id] of [[[], 'MYSTERIOUS_ALTAR'], [['stranger_to_altar'], 'MYSTERIOUS_ALTAR_QUEST'], [['stranger_to_altar', 'darius_slain'], 'MYSTERIOUS_ALTAR']]) {
+        for (const milestones of [[], ['stranger_to_altar'], ['stranger_to_altar', 'darius_slain']]) {
             gameState.milestones = milestones; gameState.world = { ...keep.w, changes: Object.fromEntries(milestones.map(m => [`story:${m}`, true])) };
             const hall = InteriorFactory.create(31 * 7919, 'MANSION_INTERIOR', '1_1'), a = hall.layoutState.room1;
-            assert.equal(hall.getObjectIdAt(-1, a.minR + 3), id, String(milestones));
+            assert.equal(hall.getObjectIdAt(-1, a.minR + 3), 'MYSTERIOUS_ALTAR', String(milestones));
             assert.equal(hall.getObjectIdAt(0, a.minR + 4), [null, 'DARIUS_KNEELING', 'DARIUS_DEAD'][milestones.length], 'him on his knees before it, or lying there');
         }
     } finally { gameState.milestones = keep.m; gameState.world = keep.w; }
@@ -60,14 +60,15 @@ test('the skeletons lie about it from the start: walked over, never on anything,
     for (const i of [1, 2, 3, 4]) { const d = MAP_OBJECTS_DEFINITIONS[`SKELETON_REMAINS_${i}`]; assert.ok(d.isGround && !d.isSolid && !d.interaction); }
 });
 
-test('Darius kneels in the middle of the throne\'s front, whichever way the hero came to it', () => {
-    for (const [dx, dy, dir] of [[1, 2, 'UP'], [-1, -1, 'RIGHT'], [3, 0, 'LEFT']]) {
-        const met = { col: 10, row: 10, w: 3 }, solid = (c, r) => c >= 10 && c <= 12 && (r === 10 || r === 9);
-        const s = new Staging({ cast: altar.cast, met, hero: { col: 10 + dx, row: 10 + dy, dir }, world: { canMove: (a, b, c, r) => !solid(c, r) } });
+test('Darius kneels in the middle of the throne\'s front, whichever way the hero came to him', () => {
+    for (const [dx, dy, dir] of [[1, 2, 'UP'], [0, 1, 'RIGHT'], [2, 1, 'LEFT']]) {
+        const throne = { col: 10, row: 10, w: 3 }, met = { col: 11, row: 11, w: 1, sprite: 'dariusSprite' }, solid = (c, r) => (c >= 10 && c <= 12 && (r === 10 || r === 9)) || (c === 11 && r === 11);
+        const find = (ids) => (ids.includes('MYSTERIOUS_ALTAR') ? throne : ids.includes('DARIUS_KNEELING') ? met : null);
+        const s = new Staging({ cast: altar.cast, met, find, hero: { col: 10 + dx, row: 10 + dy, dir }, world: { canMove: (a, b, c, r) => !solid(c, r) } });
         s.open('darius_rises', altar.stages.darius_rises); for (let i = 0; i < 150; i++) s.update(1 / 30);
         const d = s.get('darius'), h = s.get('hero');
         assert.deepEqual([d.col, d.row, d.dir], [11, 11, 'UP'], `from ${dx},${dy}`);
-        assert.deepEqual([h.col, h.row, h.dir], [11, 13, 'UP']);
+        assert.deepEqual([h.col, h.row, h.dir], [11, 12, 'UP']);
     }
     assert.ok(!JSON.stringify(altar.stages).match(/"darius","(kneel|rise)"/), 'he is on his knees as he is');
 });
@@ -87,7 +88,7 @@ test('a lost fight leaves the altar standing, and an old save\'s awakened altar 
     const awake = MAP_OBJECTS_DEFINITIONS.MYSTERIOUS_ALTAR_AWAKENED;
     assert.ok(awake && awake.interaction.id === 'mysterious_altar' && awake.sheet === MAP_OBJECTS_DEFINITIONS.MYSTERIOUS_ALTAR.sheet, 'the same altar to look at');
     assert.equal(altar.initialStage({ objectId: 'MYSTERIOUS_ALTAR_AWAKENED' }), 'awakened');
-    assert.equal(altar.initialStage({ objectId: 'MYSTERIOUS_ALTAR_QUEST' }), 'approach');
+    assert.equal(altar.initialStage({ objectId: 'DARIUS_KNEELING' }), 'approach');
     assert.ok(JSON.stringify(altar.stages.awakened.decisions.find(d => d.text === 'Face Darius.').outcomes).includes('darius_rises'));
     assert.ok(!resultsOf(altar.stages.darius_turns).some(r => r.type === 'REPLACE_OBJECT' || r.type === 'DESTROY_OBJECT'), 'the altar stays through the fight');
 });

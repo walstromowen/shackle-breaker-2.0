@@ -7,12 +7,12 @@ import { movedNorth } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
 import { NEIGHBORS } from './interiorFactory.js';
 import { huntGoes, trailPlan } from './headhunter.js';
-import { paludisPlan, paludisMode, unsearchedHouses, cellarHouses, lettersFound, PALUDIS_LETTERS } from './paludis.js';
+import { paludisPlan, paludisMode, unsearchedHouses, cellarArea, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
  * a place (the sand stalkers and miragewrights are met anywhere). Each is shown as a golden diamond, for this player alone: on the world map
  * (screens/worldMap), on the minimap's rim, and on the overworld as an arrow at the edge of the view, or over the place itself once it is in view
- * (screens/overworld/overworldUIRenderer.js). It is no pin (world/mapMarkers.js): nothing is kept, and it cannot be moved or taken off.
+ * (screens/overworld/overworldUIRenderer.js). A place that is only known roughly is a ring of ground (`radius`, in tiles): drawn as one on the maps, and the arrow leads into it. It is no pin (world/mapMarkers.js): nothing is kept, and it cannot be moved or taken off.
  * The main story's come first, the one furthest on before the others; two that lead to the same place share its marker. A quest listed neither in PLACES
  * nor in SIDE (the errands of an origin, a hunt for whatever is met) has none. */
 
@@ -102,8 +102,12 @@ const quietHouses = () => {
     const town = paludisPlan(), left = town && paludisMode() === 'search' && lettersFound() < PALUDIS_LETTERS ? unsearchedHouses() : [], far = ([c, r]) => Math.hypot(c - me()[0], r - me()[1]);
     return !left.length ? paludisCamp() : town.inWalls(...me()) ? left.reduce((a, h) => (far(h) < far(a) ? h : a)) : town.gateway;   // (the nearest one at a time: six labels at once hide the street)
 };
-/* sneaking in: the houses the cellar may be under, each by its name, or the one it is under */
-const cellar = () => { const town = paludisPlan(); return town && paludisMode() === 'sneak' ? (town.inWalls(...me()) ? cellarHouses().map((h) => [...h.at, `The ${h.trade}'s house`]) : town.gateway) : null; };
+/* sneaking in: the ring the cellar is somewhere in, or, once it has been found, the house it is under */
+const cellar = () => {
+    const town = paludisPlan(); if (!town || paludisMode() !== 'sneak') return null;
+    const { at, radius } = cellarArea();
+    return town.inWalls(...me()) ? [...at, radius] : town.gateway;
+};
 const darius = () => {
     const town = paludisPlan(), mode = paludisMode();
     if (!town || mode === 'shut' || mode === 'search') return quietHouses();
@@ -189,7 +193,7 @@ function indoorTargets(wm, active) {
     return out;
 }
 
-/** [{ questId, name (the quest's), label (the words of what it asks for next), col, row }]: a quest with several places to go to (the neighbours) has one for each.
+/** [{ questId, name (the quest's), label (the words of what it asks for next), col, row, radius? }]: a quest with several places to go to (the neighbours) has one for each.
  *  Inside a house or a cave: only who in it is asked for (indoorTargets), the places are the overworld's. */
 export function questTargets(worldManager) {
     const active = gameState.quests && gameState.quests.active, out = [];
@@ -203,7 +207,7 @@ export function questTargets(worldManager) {
         const go = back ? (side ? side.back : stranger) : place, spot = go && go(worldManager);
         const next = def.objectives.find((o) => o.id === only) || nextObjective(def, active[id].progress);
         for (const at of !spot ? [] : Array.isArray(spot[0]) ? spot : [spot]) if (!out.some((t) => t.col === at[0] && t.row === at[1]))
-            out.push({ questId: id, name: def.name, label: at[2] || (back || !next ? returnText(def) : objectiveText(next)), col: at[0], row: at[1] });
+            out.push({ questId: id, name: def.name, label: back || !next ? returnText(def) : objectiveText(next), col: at[0], row: at[1], ...(at[2] ? { radius: at[2] } : {}) });
     }
     return out;
 }

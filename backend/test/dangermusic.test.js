@@ -67,7 +67,7 @@ test('every stage that starts a fight without naming a track has music of its ow
 
 test('walking up to the altar needs no roll and wakes Darius at once', () => {
     const roll = stages.approach.decisions.find(d => d.type === 'skill_check');
-    const on = stages.approach.decisions.find(d => d.text === 'Approach the throne.');
+    const on = stages.approach.decisions.find(d => d.text === 'Walk up to him.');
     assert.ok(!roll && on);
     const r = results(on);
     assert.ok(r.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === 'darius_rises'), 'straight into his scene');

@@ -1,5 +1,6 @@
 import { FENCE_FRAMES, FENCE_CONNECT_KEY } from './fenceConnections.js';
 import { ENTITY_DEFINITIONS } from '../characters/entityDefinitions.js';
+import { LURKERS, LURKER_FACES } from '../story/encounters/houseLurkers.js';
 
 /* A fallen soldier's footprint: the 2 x 2 tiles its picture covers, the anchor's and the row above it. */
 const BODY_HITBOX = { xOffset: 0, yOffset: -1, w: 2, h: 2 };
@@ -103,7 +104,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     PALUDIS_MANSION_DOOR_BARRED: { sheet: 'objPaludisMansionDoor', spriteX: 0, spriteY: 0, width: 2, height: 3, frames: 4, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },   // (while its guards stand)
     /* the mansion's cellar: a trapdoor in the floor of one of four houses, under a rug (generators/quietHouseGenerator.js, story/encounters/story/paludisCellar.js). It leads
        into a tunnel beneath the square (generators/cellarGenerator.js), whose steps come up in the mansion: _EXIT, back up into the house (`returnDy`: below the trapdoor); _STAIRS, on
-       into the same rooms as the front door (`through`: SceneManager, MansionGenerator.cellarSpawn); _TOP, the trapdoor there, and the way back down (`below`: always back by it). PALUDIS_RUG: the rug as it lies in all four; _ASIDE: pulled off bare boards */
+       into the same rooms as the front door (`through`: SceneManager, MansionGenerator.cellarSpawn); _TOP, the trapdoor there, and the way back down (`below`: always back by it). PALUDIS_RUG: the rug as it lies in every house that may have it, while it is looked for (_STILL: at any other time, only a rug); _ASIDE: pulled off bare boards */
     PALUDIS_CELLAR: { sheet: 'objPaludisCellar', frames: 2, frame: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_CELLAR_TUNNEL', returnDy: 1, isRepeatable: true, walkIn: true } },
     PALUDIS_CELLAR_EXIT: { sheet: 'objPaludisSteps', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
@@ -114,6 +115,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
         interaction: { type: 'WARP', id: 'exit_interior', below: true, isRepeatable: true, walkIn: true } },
     MANSION_DOOR_BARRED: { sheet: 'objHouseExitDoor', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, frame: 0, isSolid: true, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 1, h: 1 } },   // (its front doors from inside, while its guards stand)
     PALUDIS_RUG: { sheet: 'objRugGreen', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'paludis_rug', triggerRadius: 1, sameRoom: true } },
+    PALUDIS_RUG_STILL: { sheet: 'objRugGreen', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 2, h: 2 } },
     PALUDIS_RUG_ASIDE: { sheet: 'objPaludisCellar', frames: 2, frame: 1, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 0, h: 0 } },
     // the governor's guards before its doors, by number (world/paludis.js GUARDS): one in three is a watchman (story/encounters/story/paludis.js fights them)
     ...Object.fromEntries(Array.from({ length: 18 }, (_, i) => [`PALUDIS_GUARD_${i + 1}`, npcBody(i % 3 === 2 ? 'WATCHMAN' : 'LEGIONARY', 'DOWN')])),
@@ -367,8 +369,6 @@ export const MAP_OBJECTS_DEFINITIONS = {
     PLAYER_GRAVE: { ...GRAVESTONE, sheet: 'objCursedGrave', frames: 4, speed: 0.22, interaction: { type: 'GRAVE', isRepeatable: true },
         light: { hasLight: true, radius: 2.5, color: '150, 70, 255', maxAlpha: 0.55, flickerSpeed: 0.08, flickerAmp: 0.25 } },
     MYSTERIOUS_ALTAR: { sheet: ALTAR_SHEET, heightIn: { MANSION_INTERIOR: 4 }, spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
-    /* the same altar while the quest for Darius is on (InteriorFactory.altarQuest): only then is there anything to do at it (story/encounters/story/mysteriousAltar.js) */
-    MYSTERIOUS_ALTAR_QUEST: { sheet: ALTAR_SHEET, heightIn: { MANSION_INTERIOR: 4 }, spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'mysterious_altar' } },
     /* ... and once the meteorite has been offered at it: it opens on facing Darius, until he is beaten */
     MYSTERIOUS_ALTAR_AWAKENED: { sheet: ALTAR_SHEET, heightIn: { MANSION_INTERIOR: 4 }, spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 }, interaction: { type: 'ENCOUNTER', id: 'mysterious_altar' } },
     /* the altar in the plains cave, over the catacombs (InteriorFactory.altarCave; story/encounters/story/catacombsAltar.js) */
@@ -377,9 +377,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
     /* who came to the altar before you: skeletons lying where they fell, about it from the start (interiorDefinitions.js ALTAR). Walked over; nothing to take. */
     ...Object.fromEntries([0, 1, 2, 3].map((i) => [`SKELETON_REMAINS_${i + 1}`, { sheet: 'objSkeletonRemains', frames: 4, frame: i, width: 2, height: 2, isSolid: false, isGround: true, isAnchor: true }])),
 
-    /* The governor's mansion (MansionGenerator; tools/art/mansionInterior.py, mansionProps.py). Darius on his knees before the king's empty throne: whoever walks up to
-       him walks up to the throne (`standsFor`: OverworldController.getFacedObject); and as he lies there once he is beaten (actTwo.js). */
-    DARIUS_KNEELING: { ...npcBody('DARIUS_THE_GROVELER', 'UP', { frame: { w: 96, h: 96, feetPad: 14 } }), standsFor: 'MYSTERIOUS_ALTAR_QUEST' },
+    /* The governor's mansion (MansionGenerator; tools/art/mansionInterior.py, mansionProps.py). Darius on his knees before the king's empty throne
+       (story/encounters/story/mysteriousAltar.js); and as he lies there once he is beaten (actTwo.js). */
+    DARIUS_KNEELING: { ...npcBody('DARIUS_THE_GROVELER', 'UP', { frame: { w: 96, h: 96, feetPad: 14 } }), interaction: { type: 'ENCOUNTER', id: 'mysterious_altar', isRepeatable: true } },
     DARIUS_DEAD: { ...npcBody('DARIUS_THE_GROVELER', 'DOWN', { lying: true, frame: { w: 96, h: 96, feetPad: 14 } }), isSolid: false },
     /* his ledger, a small book on a footstool: every name in the town (story/encounters/story/dariusLedger.js) */
     DARIUS_LEDGER: { sheet: 'objDariusLedger', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, interaction: { type: 'ENCOUNTER', id: 'darius_ledger', isRepeatable: true } },
@@ -436,6 +436,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     NEIGHBOR_MADMAN: { ...npcBody('MAD_MAN', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_madman', triggerRadius: 2, sameRoom: true, nearOnce: true } },
     NEIGHBOR_ADDICT: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'neighbor_addict', triggerRadius: 2, sameRoom: true, nearOnce: true } },
     // two of Darius's followers, magic addicts, before the altar over the catacombs (InteriorFactory.altarFollowers; story/encounters/story/altarFollowers.js): come near, and that is the encounter
+    // in the corners of some houses, their faces to the wall (generators/houseGenerator.js _hideLurkers): come near them in the same room, and all of them turn round (story/encounters/houseLurkers.js)
+    ...Object.fromEntries(LURKERS.flatMap((who) => LURKER_FACES.map((way) => [`HOUSE_LURKER_${who}_${way}`, { ...npcBody(who, way), interaction: { type: 'ENCOUNTER', id: 'house_ambush', triggerRadius: 3, sameRoom: true } }]))),
     DARIUS_FOLLOWER: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'altar_followers', triggerRadius: 3 } },
     DARIUS_FOLLOWER_2: { ...npcBody('MAGIC_ADDICT', 'UP'), interaction: { type: 'ENCOUNTER', id: 'altar_followers', triggerRadius: 3 } },
     DARIUS_FOLLOWER_DEAD: { ...npcBody('MAGIC_ADDICT', 'DOWN', { lying: true }), isSolid: false },
@@ -589,13 +591,13 @@ export const MAP_OBJECTS_DEFINITIONS = {
       spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'HOUSE_INTERIOR', isRepeatable: true }
     },
-    // Vicus Paludis (world/paludis.js): the door of a house that is searched for survivors, and the doors nobody opens, on its houses and its big ones
+    // Vicus Paludis (world/paludis.js): the doors of the houses with a letter in them, and of the others, small and big, one of which has the cellar under it
     PALUDIS_HOUSE_DOOR: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_HOUSE', isRepeatable: true } },
-    PALUDIS_CELLAR_HOUSE_DOOR: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },   // (one of the four that may have the cellar)
+    PALUDIS_CELLAR_HOUSE_DOOR: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_CELLAR_HOUSE', isRepeatable: true } },
-    PALUDIS_DOOR_BARRED: { sheet: 'objHouseDoorWooden', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
-    PALUDIS_BIG_DOOR_BARRED: { sheet: 'objBlacksmithDoor', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, frame: 0, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
+    PALUDIS_BIG_HOUSE_DOOR: { sheet: 'objBlacksmithDoor', spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+      interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_CELLAR_HOUSE', isRepeatable: true } },
     /* the same door on the one house of each village the Crazed Shopkeeper keeps (villagePlanner.js _planShopkeeper): it opens into his house */
     SHOPKEEPER_HOUSE_DOOR: {
       sheet: 'objHouseDoorWooden',

@@ -410,8 +410,9 @@ export class OverworldUIRenderer {
         const { GAME_SCALE, TILE_SIZE: T } = this.config, W = ctx.canvas.width, H = ctx.canvas.height, scale = GAME_SCALE * (W / 800);
         const x = (quest.col * T - camera.x) * scale + W / 2, y = (quest.row * T - camera.y) * scale + H / 2;
         const dx = x - W / 2, dy = y - H / 2, rx = W * 0.37, ry = H * 0.32, far = Math.hypot(dx / rx, dy / ry);
-        const tiles = Math.round(Math.hypot(dx, dy) / (T * scale));
-        if (far <= 1) {
+        const tiles = Math.round(Math.hypot(dx, dy) / (T * scale)) - (quest.radius || 0);
+        if (quest.radius && tiles <= 0) return;   // (in the ring it is somewhere in: the maps show that)
+        if (far <= 1 && !quest.radius) {
             if (tiles < 2) return;   // (there)
             const at = y - T * scale * 1.6 + Math.sin(performance.now() * 0.004) * 6;
             drawQuestDiamond(ctx, x, at, 13);

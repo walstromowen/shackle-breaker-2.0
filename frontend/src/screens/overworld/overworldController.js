@@ -1475,8 +1475,6 @@ export class OverworldController extends BaseController {
         let obj = this.worldManager.getObjectAt(lookCol, lookRow);
         // over a shop's counter (`across`): the one who stands behind it, wherever along it the player is
         if (obj && obj.across) obj = [0, 1, -1, 2, -2, 3, -3].map((d) => this.worldManager.getObjectAt(2 * lookCol - gameState.player.col + d, 2 * lookRow - gameState.player.row)).find((o) => o && o.character) || obj;
-        // someone who is only part of a greater thing (Darius, before the throne): it is the thing that is walked up to
-        if (obj && obj.standsFor) obj = [[0, -1], [-1, -1], [0, -2], [-1, -2]].map(([c, r]) => this.worldManager.getObjectAt(obj.col + c, obj.row + r)).find((o) => o && o.id === obj.standsFor) || obj;
         // Only return it if it has an interaction and isn't currently fading
         if (obj && obj.interaction && !obj.isFading) {
             return obj;

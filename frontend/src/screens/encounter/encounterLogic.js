@@ -14,7 +14,7 @@ import { EntityFactory } from '../../../../shared/characters/entityFactory.js';
 import { CorruptionSystem } from '../../../../shared/characters/corruptionSystem.js';
 import { rng, withoutSeed } from '../../../../shared/core/random.js';
 import { Dolos } from '../../../../shared/story/dolos.js';
-import { capPatrolFight, patrolEncounterIds } from '../../../../shared/world/patrols.js';
+import { capPatrolFight, companyComes, patrolCompany, patrolEncounterIds } from '../../../../shared/world/patrols.js';
 import { SCAR_TRAITS } from '../../../../shared/abilities/abilityTraits.js';
 import { ENTITY_DEFINITIONS } from '../../../../shared/characters/entityDefinitions.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
@@ -694,6 +694,16 @@ export class EncounterLogic {
                     // nobody is left to fight it (the same choice struck the last of them down): the party has lost already
                     if (gameState.party?.members?.length && !gameState.party.members.some(m => m && m.hp > 0)) { response.isGameOver = true; break; }
                     let enemyList = Array.isArray(payload.enemies) ? [...payload.enemies] : [];
+                    const outnumber = (n) => (n > (gameState.party?.members || []).filter((m) => m && m.hp > 0).length ? -1 : 0);   // (more of them than of the party: each a level lower)
+                    // whoever came to a patrol's help (world/patrols.js)
+                    const onPatrol = patrolEncounterIds().has(model.id);
+                    if (onPatrol && companyComes(payload)) { const more = patrolCompany(model.context); enemyList.push(...more.map((id) => ({ id, levelOffset: outnumber(1 + more.length) }))); }
+                    // `gather: [map object ids]`: whoever of these is on this map fights (its character's entity), and is off it from now on (the lurkers in a house's corners).
+                    if (Array.isArray(payload.gather)) {
+                        const there = worldManager && worldManager.objects ? [...worldManager.objects.values()].filter((o) => o && payload.gather.includes(o.id) && o.character) : [];
+                        enemyList.push(...there.map((o) => ({ id: o.character.entity, levelOffset: outnumber(there.length) })));
+                        for (const o of there) worldManager.modifyWorld(o.col, o.row, null, model.context && model.context.mapId);
+                    }
                     let betrayal = null;
                     // `betrayer: true`: the shackled member this encounter is about (model.context.betrayerIndex) leaves the party for good and is the enemy
                     // (shackled_betrayal.js). They fight at full health in whatever they still wear.
@@ -727,7 +737,7 @@ export class EncounterLogic {
                         }
                     }
                     // Dolos decides how many come (story/dolos.js): one fewer in his respite, more while he stirs or watches. A story set piece
-                    // (a betrayal, a fight with allies, one there is no running from, a boss) is left as it is written.
+                    // (a betrayal, a fight with allies, one there is no running from, a boss), and a patrol's, whose company was seen coming, is left as it is written.
                     {
                         const isBoss = (e) => {
                             const id = typeof e === 'string' ? e : (e && (e.id || e.templateId || (e.state && e.state.templateId)));
@@ -735,7 +745,7 @@ export class EncounterLogic {
                             const tags = (def && def.tags) || (e && e.state && e.state.tags) || [];
                             return tags.includes('BOSS') || !!(def && def.fallsWith);
                         };
-                        enemyList = Dolos.adjustEncounterGroup(enemyList, { rand: rng, isBoss, fixed: !!(payload.fixed || payload.betrayer || payload.noEscape || (Array.isArray(payload.allies) && payload.allies.length)) });
+                        enemyList = Dolos.adjustEncounterGroup(enemyList, { rand: rng, isBoss, fixed: !!(onPatrol || payload.fixed || payload.betrayer || payload.noEscape || (Array.isArray(payload.allies) && payload.allies.length)) });
                         enemyList = capPatrolFight(model.id, enemyList);   // a patrol's fight: never more than three (world/patrols.js)
                     }
                     const battleBgAsset = payload.background || EncounterLogic.placeBackground(worldManager, model.context) || 'default';

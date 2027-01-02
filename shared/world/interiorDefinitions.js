@@ -35,6 +35,7 @@ export const INTERIOR_DEFINITIONS = {
         floorTile: 'LAYER_2',
         wallTile: 'LAYER_3',
         dead: true,   // (the mad lie dead in some of them: houseGenerator.js _layDead)
+        lurkers: 0.45,   // (and in this share of them somebody waits in the corners: _hideLurkers)
         doorObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
@@ -44,9 +45,10 @@ export const INTERIOR_DEFINITIONS = {
         biome: 'PALUDIS_HOUSE_INTERIOR',
         floorTile: 'LAYER_2',
         wallTile: 'LAYER_3',
+        lurkers: 0.5,
         doorObject: 'HOUSE_EXIT_DOOR'
     },
-    // one of the four that may have the way down to the mansion's cellar (PALUDIS_CELLAR_HOUSE_DOOR): as those, but with a rug in the back room instead of a letter
+    // any other house there (PALUDIS_CELLAR_HOUSE_DOOR, PALUDIS_BIG_HOUSE_DOOR): as those, but with a rug in the back room instead of a letter, and under one of them the mansion's cellar
     PALUDIS_CELLAR_HOUSE: {
         generatorType: 'QUIET_HOUSE',
         biome: 'PALUDIS_HOUSE_INTERIOR',
@@ -54,6 +56,7 @@ export const INTERIOR_DEFINITIONS = {
         wallTile: 'LAYER_3',
         flagstoneRooms: false,   // (the hole is sawn in planks)
         rug: 'PALUDIS_RUG',
+        lurkers: 0.5,
         doorObject: 'HOUSE_EXIT_DOOR'
     },
     ABANDONED_HOUSE: {
@@ -61,6 +64,7 @@ export const INTERIOR_DEFINITIONS = {
         floorTile: 'LAYER_2', // Wooden floor
         wallTile: 'LAYER_3',  // Wooden wall
         dead: true,   // (the mad lie dead in some of them: houseGenerator.js _layDead)
+        lurkers: 0.45,
         doorObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
@@ -289,7 +293,7 @@ export const INTERIOR_DEFINITIONS = {
         exitObject: 'CASTLE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
-    /* Darius's mansion in Vicus Paludis (world/paludis.js): a royal house; at the head of its hall the king's empty throne (config.altar: InteriorFactory.create) */
+    /* Darius's mansion in Vicus Paludis (world/paludis.js): a royal house; at the head of its hall the king's empty throne, and him before it (config.darius: InteriorFactory.create) */
     MANSION_INTERIOR: {
         generatorType: 'MANSION',
         biome: 'MANSION_INTERIOR',

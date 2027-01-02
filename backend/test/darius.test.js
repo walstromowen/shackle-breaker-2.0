@@ -1,4 +1,4 @@
-// backend/test/darius.test.js: `npm test`. Darius the Groveler: a short scene at the altar where he alone speaks, then the boss fight (one Darius), with his music from the moment he turns. And the Crimson Vigil is gone.
+// backend/test/darius.test.js: `npm test`. Darius the Groveler: a short scene at the altar where he alone speaks, then the boss fight (one Darius), with his music from the moment the talk turns dark. And the Crimson Vigil is gone.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +19,7 @@ const FACE = 'darius_clear', lastBeat = 'darius_turns';   // he turns round and 
 const SCENE = [...TALK, FACE, lastBeat];
 
 test('walking up to the altar starts the scene, and it plays out screen by screen to the fight', () => {
-    const on = stages.approach.decisions.find(d => d.text === 'Approach the throne.');
+    const on = stages.approach.decisions.find(d => d.text === 'Walk up to him.');
     assert.ok(results(on).some(r => r.type === 'ADVANCE_STAGE' && r.payload.stageId === 'darius_rises'));
     const seen = []; for (let id = 'darius_rises'; id && !seen.includes(id); id = nextOf(id)[0]) seen.push(id);
     assert.deepEqual(seen, SCENE);
@@ -82,24 +82,25 @@ test('the same is told by what is left of the town: the king\'s word in the visi
         // a house in ruins: bones, the dead where they fell, fallen stone and the floor broken through; only cold candles burn in it
         for (const [re, n] of [[/^DEAD_FOLK/, 5], [/^(BONE_PILE|SKELETON)/, 4], [/^MANSION_RUBBLE/, 3], [/^BROKEN_FLOOR/, 3], [/^CANDELABRA_COLD$/, 4]]) assert.ok(ids.filter(id => re.test(id)).length >= n, `mansion ${s}: ${re}`);
         assert.ok(!ids.some(id => MAP_OBJECTS_DEFINITIONS[id].light && id !== 'CANDELABRA_COLD'), `mansion ${s}: no warm light`);
-        // he kneels before the king's throne (no altar in here), and facing him is facing it
+        // he kneels before the king's throne (no altar in here)
         const at = (id) => [...hall.furniture.items].find(([, i]) => i === id)?.[0].split(',').map(Number);
-        const [tc, tr] = at(hall.config.altar), him = at('DARIUS_KNEELING');
-        assert.deepEqual(him || null, hall.config.altar === 'MYSTERIOUS_ALTAR_QUEST' ? [tc + 1, tr + 1] : null, `mansion ${s}`);
+        const [tc, tr] = at('MYSTERIOUS_ALTAR'), him = at('DARIUS_KNEELING');
+        assert.deepEqual(him || null, hall.config.darius === 'DARIUS_KNEELING' ? [tc + 1, tr + 1] : null, `mansion ${s}`);
     }
     const D = MAP_OBJECTS_DEFINITIONS;
-    assert.ok(['MYSTERIOUS_ALTAR', 'MYSTERIOUS_ALTAR_QUEST', 'MYSTERIOUS_ALTAR_AWAKENED'].every(id => D[id].sheet.MANSION_INTERIOR === 'objKingsThrone'));
-    assert.equal(D.DARIUS_KNEELING.standsFor, 'MYSTERIOUS_ALTAR_QUEST');
+    assert.ok(['MYSTERIOUS_ALTAR', 'MYSTERIOUS_ALTAR_AWAKENED'].every(id => D[id].sheet.MANSION_INTERIOR === 'objKingsThrone'));
+    assert.ok(!D.MYSTERIOUS_ALTAR.interaction && D.DARIUS_KNEELING.interaction.id === 'mysterious_altar' && !D.DARIUS_DEAD.interaction, 'it is he who is spoken to, never the throne');
     assert.ok(D.DARIUS_LEDGER.width === 1 && D.DARIUS_LEDGER.height === 1, 'a small book');
     for (const id of ['ROYAL_BANNER_1', 'ROYAL_BANNER_2', 'ROYAL_PAINTING_1', 'ROYAL_PAINTING_2']) assert.ok(D[id].onWall && !D[id].isSolid, id);
 });
 
-test('the music: none at all while he talks (only the altar\'s drone, kept low), silence as he turns, then his track, and the same track carries on into the fight', async () => {
-    for (const id of [...TALK, FACE]) assert.equal(stages[id].bgm, 'none', `${id}: no music`);
+test('the music: none at first (only the altar\'s drone, kept low), then his track as the talk turns dark ("The dead do not laugh, friend"), and the same track carries on into the fight', async () => {
+    const order = [...TALK, FACE, lastBeat], dark = order.indexOf('darius_quiet');
+    assert.ok(dark > 2 && dark < order.length - 2, 'well before he turns on you');
+    order.forEach((id, i) => assert.equal(stages[id].bgm, i < dark ? 'none' : 'dariusEncounterBgm', `${id}: ${i < dark ? 'no music' : 'his track'}`));
     assert.equal(stages.darius_rises.ambience, 'altarDrone');
     assert.ok(stages.darius_rises.ambienceVolume > 0 && stages.darius_rises.ambienceVolume < 0.6, 'a quiet bed');
-    assert.equal(stages[FACE].ambience, 'none');
-    assert.equal(stages[lastBeat].bgm, 'dariusEncounterBgm', 'his track');
+    for (const id of order.slice(dark)) assert.equal(stages[id].ambience, 'none', `${id}: no drone under the music`);
     const start = stages[lastBeat].decisions[0].outcomes[0].results.find(r => r.type === 'START_BATTLE');
     assert.equal(start.payload.tableId, 'darius_boss');
     assert.equal(start.payload.bgm, 'dariusEncounterBgm', 'the fight plays the same track, so it never stops');

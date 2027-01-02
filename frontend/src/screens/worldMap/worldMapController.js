@@ -48,7 +48,7 @@ const PAN_SPEED = 640;           // screen pixels per second while an arrow key 
 const PAN_FAST = 2.5;            // times faster with Shift
 const EASE = 12;                 // how fast the zoom catches up with its target (per second)
 const HOME_ROOM = 500;           // tiles kept in the window to either side of a continent's name, from far off (half of it above and below)
-const MARGIN_TILES = 24;         // how far past the seen land the middle of the map may go
+const MARGIN_TILES = 24;         // how far past the seen land the middle of the map may go (indoors)
 
 /* The name an interior's map is shown under: its type in words ("CAVE" -> "Cave", "ABANDONED_HOUSE" -> "Abandoned House"). */
 function interiorTitle(type) {
@@ -110,7 +110,7 @@ export class WorldMapController extends BaseController {
         this.cx = 0; this.cy = 0;                 // the tile in the middle of the window
         this.scale = DEFAULT_ZOOM;                // pixels per tile now (eases to targetScale)
         this.targetScale = DEFAULT_ZOOM;
-        this.anchor = null;                       // { x, y } screen point the zoom keeps still (null = the middle of the window)
+        this.anchor = null;                       // { x, y, col, row } screen point the zoom keeps still and the tile that was under it when the zooming began (null = the middle of the window)
         this.drag = null;                         // { x, y } while the mouse drags the map
         this.explored = null;
         this.hitboxes = [];
@@ -175,6 +175,7 @@ export class WorldMapController extends BaseController {
     centerOnParty() {
         this.cx = this.player.x;
         this.cy = this.player.y;
+        this.anchor = null;
         this.targetScale = this.scale = Math.max(this.scale, ZOOM_LEVELS[0]);
         this._clamp();
     }
@@ -192,7 +193,8 @@ export class WorldMapController extends BaseController {
         this._clamp();
     }
 
-    /* One step along ZOOM_LEVELS from the current target; `anchor` is the screen point to keep still (the mouse for the wheel). */
+    /* One step along ZOOM_LEVELS from the current target; `anchor` is the screen point to keep still (the mouse for the wheel). The tile first
+       aimed at is the one it goes to, step after step, until the pointer or the map is moved: from far off the map is held in the window, and slides under the pointer. */
     zoomStep(dir, anchor = null) {
         const cur = this.targetScale, levels = this.zoomLevels();
         let next = cur;
@@ -200,7 +202,8 @@ export class WorldMapController extends BaseController {
         else next = [...levels].reverse().find(z => z < cur - 1e-6) ?? levels[0];
         if (next === cur) return false;
         this.targetScale = next;
-        this.anchor = anchor;
+        const x = anchor ? anchor.x : VIEW.x + VIEW.w / 2, y = anchor ? anchor.y : VIEW.y + VIEW.h / 2, was = this.anchor;
+        if (!was || was.x !== x || was.y !== y) this.anchor = { x, y, ...this.tileAt(x, y) };
         return true;
     }
 
@@ -208,9 +211,10 @@ export class WorldMapController extends BaseController {
         const b = this.explored && this.explored.bounds();
         let x0 = Math.min(b ? b.minCol : this.player.x, this.player.x) - MARGIN_TILES, x1 = Math.max(b ? b.maxCol : this.player.x, this.player.x) + MARGIN_TILES;
         let y0 = Math.min(b ? b.minRow : this.player.y, this.player.y) - MARGIN_TILES, y1 = Math.max(b ? b.maxRow : this.player.y, this.player.y) + MARGIN_TILES;
-        if (this.homes && this.scale < 1) {
-            // from far off the map reaches over every continent; and the further off, the less its middle can wander, until the whole of it is in the window
-            const far = Math.min(1, (1 - this.scale) / (1 - FAR_LEVELS[0])), at = [...this.homes.values()];
+        if (this.homes) {
+            // the world's map reaches over every continent, seen or not, however near it is looked at; and the further off than a pixel a tile, the less its
+            // middle can wander, until the whole of it is in the window
+            const far = Math.max(0, Math.min(1, (1 - this.scale) / (1 - FAR_LEVELS[0]))), at = [...this.homes.values()];
             const span = (lo, hi, half) => { const a = lo + half * far, z = hi - half * far; return a < z ? [a, z] : [(lo + hi) / 2, (lo + hi) / 2]; };
             const X = [...at.map(p => p[0] - HOME_ROOM), ...at.map(p => p[0] + HOME_ROOM)], Y = [...at.map(p => p[1] - HOME_ROOM / 2), ...at.map(p => p[1] + HOME_ROOM / 2)];
             [x0, x1] = span(Math.min(x0, ...X), Math.max(x1, ...X), VIEW.w / 2 / this.scale);
@@ -243,12 +247,13 @@ export class WorldMapController extends BaseController {
             const len = Math.hypot(dx, dy), fast = this._held('ShiftLeft', 'ShiftRight') ? PAN_FAST : 1;
             this.cx += (dx / len) * PAN_SPEED * fast * dt / this.scale;
             this.cy += (dy / len) * PAN_SPEED * fast * dt / this.scale;
+            this.anchor = null;
             this.noteKeyboardInput();
         }
         // ease the zoom, keeping the anchor's tile where it is
         if (Math.abs(this.scale - this.targetScale) > 1e-3) {
             const ax = this.anchor ? this.anchor.x : VIEW.x + VIEW.w / 2, ay = this.anchor ? this.anchor.y : VIEW.y + VIEW.h / 2;
-            const before = this.tileAt(ax, ay);
+            const before = this.anchor || this.tileAt(ax, ay);
             this.scale += (this.targetScale - this.scale) * Math.min(1, dt * EASE);
             if (Math.abs(this.scale - this.targetScale) <= 1e-3) this.scale = this.targetScale;
             const after = this.tileAt(ax, ay);
@@ -274,6 +279,7 @@ export class WorldMapController extends BaseController {
         this.cx -= (x - this.drag.x) / this.scale;
         this.cy -= (y - this.drag.y) / this.scale;
         this.drag = { x, y };
+        this.anchor = null;
         this._clamp();
     }
 
@@ -295,7 +301,7 @@ export class WorldMapController extends BaseController {
         this.selectedId = id;
         this.markerId = null;   // a waypoint or a pin, not both
         const wp = this.selectedWaypoint();
-        if (wp) { this.cx = wp.col; this.cy = wp.row; this._clamp(); }
+        if (wp) { this.cx = wp.col; this.cy = wp.row; this.anchor = null; this._clamp(); }
     }
 
     nextWaypoint() {
@@ -553,7 +559,7 @@ export class WorldMapController extends BaseController {
         const hover = this._inView(this.mouse.x, this.mouse.y) && !this.hoveredHitboxId && this.inputMode === 'mouse' ? this.tileAt(this.mouse.x, this.mouse.y) : null;
         return {
             homes: this.homes,
-            quests: (this.quests || []).map((q) => ({ ...q, x: sx(q.col + 0.5), y: sy(q.row + 0.5) })),
+            quests: (this.quests || []).map((q) => ({ ...q, x: sx(q.col + 0.5), y: sy(q.row + 0.5), ...(q.radius ? { r: sx(q.radius) - sx(0) } : {}) })),
             worldManager: this.worldManager,
             explored: this.explored,
             interior: this.interior,
