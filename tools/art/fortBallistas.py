@@ -36,7 +36,8 @@ def match_wood(a, ref):
     return a
 pal = np.array(Image.open(OUT + 'objFortPalisade.png').convert('RGBA'))
 for n, out in (('fort_ballista_s.png', 'objFortBallistaS.png'), ('fort_ballista_e.png', 'objFortBallistaE.png')):
-    im = Image.fromarray(match_wood(np.array(place(load(n), 96, 96)), pal), 'RGBA')
+    im = place(load(n), 96, 96)
+    if n != 'fort_ballista_s.png': im = Image.fromarray(match_wood(np.array(im), pal), 'RGBA')   # (the south one is drawn from the first one: its wood is theirs already)
     im.save(OUT + out, optimize=True)
     if out.endswith('E.png'): im.transpose(Image.FLIP_LEFT_RIGHT).save(OUT + 'objFortBallistaW.png', optimize=True)
 print('ok')

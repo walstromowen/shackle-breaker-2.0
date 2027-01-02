@@ -316,7 +316,7 @@ export class LandPlan {
         this._nodes.set(key, n);
         return n;
     }
-    /* is a place of a kind at (x, y) in the way of the battlements at a crossing of the border river? (not in a world begun before they were built: its places stay, and the walls go round them) */
+    /* is a place of a kind at (x, y) in the way of the battlements at a crossing of the border river? (not in a world begun before they were built: its places stay, and the works go round them) */
     _byCrossing(x, y, kind) {
         const g = this.gen, works = g.warBanks && g.map && g.castles.works, [dx, dy] = CROSSING_CLEAR[kind] || CROSSING_CLEAR.ANY;
         return !!works && kind !== 'JUNCTION' && kind !== 'SHOAL' && kind !== 'ISLE' && works.crossingNear(x, y, dx, dy);
@@ -641,8 +641,8 @@ export class LandPlan {
         const built = g.castles.sitesIn(x0 - 12, y0 - 12, x0 + W + 12, y0 + W + 12).length > 0;
         const nodes = new Set(), edges = new Set();
         for (const [c, r] of [[x0, y0], [x0 + W, y0], [x0, y0 + W], [x0 + W, y0 + W]]) { const a = nearAt(c, r); for (const n of a.nodes) nodes.add(n); for (const e of a.edges) edges.add(e); }
-        const works = g.castles.works && g.castles.works.touches(x0, y0, x0 + W, y0 + W) ? g.castles.works : null;   // (the walls at a crossing of the border river, and the bare level ground about them: borderWorks.js)
-        const own = built || works ? (c, r) => { let l = g.castles.castles.levelAt(c, r); if (l < 0) l = g.castles.outposts.levelAt(c, r); return l >= 0 || !works ? l : works.levelAt(c, r); } : null;   // (a castle's or an outpost's cells are its own)
+        const works = g.castles.works && g.castles.works.touches(x0, y0, x0 + W, y0 + W) ? g.castles.works : null;   // (the battlements at a crossing of the border river stand on bare level ground: borderWorks.js)
+        const own = built ? (c, r) => { const l = g.castles.castles.levelAt(c, r); return l >= 0 ? l : g.castles.outposts.levelAt(c, r); } : null;   // (a castle's or an outpost's cells are its own)
         // the rock, block by block
         for (let y = 0; y < W; y += BH) for (let x = 0; x < W; x += BW) {
             const c = x0 + x + 2, r = y0 + y + 1;

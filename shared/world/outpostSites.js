@@ -365,26 +365,26 @@ export class SiteSet {
         this.castles = new CastleSites(terrain);
         this.outposts = new OutpostSites(terrain);
         this.bridges = new BridgeSites(terrain);   // the two-tall mesas with natural bridges: levels and stairs only (nothing is built there)
-        this.works = new BorderWorks(terrain);      // the walls at the crossings of the border river (borderWorks.js): levels and looks only, no site of their own
+        this.works = new BorderWorks(terrain);      // the spikes and siege weapons at the crossings of the border river (borderWorks.js): no site of their own
     }
     _of(site) { return site && site.kind === 'outpost' ? this.outposts : this.castles; }
-    levelAt(c, r) { let l = this.castles.levelAt(c, r); if (l < 0) l = this.outposts.levelAt(c, r); if (l < 0) l = this.works.levelAt(c, r); return l >= 0 ? l : this.bridges.levelAt(c, r); }
+    levelAt(c, r) { let l = this.castles.levelAt(c, r); if (l < 0) l = this.outposts.levelAt(c, r); return l >= 0 ? l : this.bridges.levelAt(c, r); }
     levelPathAt(c, r) { return this.castles.levelPathAt(c, r) || this.outposts.levelPathAt(c, r); }
     isCastleCell(c, r) { return this.castles.isCastleCell(c, r) || this.outposts.isCastleCell(c, r); }
     /* the biome a castle's or an outpost's own cells take, or null */
-    groundsBiomeAt(c, r) { return this.castles.isCastleCell(c, r) ? 'CASTLE_GROUNDS' : this.outposts.isCastleCell(c, r) ? 'OUTPOST_GROUNDS' : this.works.groundsAt(c, r); }
+    groundsBiomeAt(c, r) { return this.castles.isCastleCell(c, r) ? 'CASTLE_GROUNDS' : this.outposts.isCastleCell(c, r) ? 'OUTPOST_GROUNDS' : null; }
     /* the biome the flat ground of a castle's plateau or an outpost's ground counts as, or null */
     baseBiomeAt(c, r) { return this.castles.levelAt(c, r) >= 0 ? 'CAPITAL_BLIGHT' : this.outposts.levelAt(c, r) >= 0 ? OUTPOST_SITES.BIOME : null; }   // (a castle's plateau: the capital's blight, biomeDefinitions.js)
     /* a wall-walk is flagstones right across: a castle's walls and raised wards, an outpost's walls */
     fullFloorAt(c, r) {
         const l = this.castles.levelAt(c, r);
         if (l >= 0) return l > CASTLE_SITES.BASE;
-        return this.outposts.fullFloorAt(c, r) || this.works.levelAt(c, r) >= 0;
+        return this.outposts.fullFloorAt(c, r);
     }
     gateKindAt(c, r) { return this.castles.gateKindAt(c, r); }
     isGateCell(c, r) { return this.castles.isGateCell(c, r); }
     plainWallAt(c, r) { return this.castles.plainWallAt(c, r) || this.outposts.plainWallAt(c, r); }
-    coverAt(c, r) { return this.castles.coverAt(c, r) || this.outposts.coverAt(c, r) || this.works.bareAt(c, r); }
+    coverAt(c, r) { return this.castles.coverAt(c, r) || this.outposts.coverAt(c, r); }
     stairAt(c, r) { return this.castles.stairAt(c, r) || this.outposts.stairAt(c, r) || this.bridges.stairAt(c, r); }
     siteAt(c, r) { return this.castles.siteAt(c, r) || this.outposts.siteAt(c, r); }
     sitesIn(c0, r0, c1, r1) { return [...this.castles.sitesIn(c0, r0, c1, r1), ...this.outposts.sitesIn(c0, r0, c1, r1)]; }

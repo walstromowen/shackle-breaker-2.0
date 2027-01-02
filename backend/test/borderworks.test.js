@@ -1,4 +1,4 @@
-// backend/test/borderworks.test.js: `npm test`. The battlements at the crossings of the river between Altus and Panzeria (world/borderWorks.js): both banks walled, staked and armed,
+// backend/test/borderworks.test.js: `npm test`. The battlements at the crossings of the river between Altus and Panzeria (world/borderWorks.js): both banks staked and armed, no stone walls,
 // each kept by its own country's soldiers, and the way through them open; and the two still fighting there (story/encounters/borderDuel.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,38 +10,46 @@ import { encounterDefinitions as E } from '../../shared/story/encounterDefinitio
 import { DUELLISTS } from '../../shared/story/encounters/borderDuel.js';
 import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLogic.js';
 
-const BANK = { ALTUS: ['LEGIONARY_PATROL', 'WATCHMAN_PATROL', 'ALTUS_', 'CASTLE_GROUNDS'], PANZERIA: ['FROSTBITTEN_WARRIOR_PATROL', 'FROZEN_TRAPPER_PATROL', 'PANZERIAN_', 'OUTPOST_GROUNDS'] };
+const BANK = { ALTUS: ['LEGIONARY_PATROL', 'WATCHMAN_PATROL', 'ALTUS_'], PANZERIA: ['FROSTBITTEN_WARRIOR_PATROL', 'FROZEN_TRAPPER_PATROL', 'PANZERIAN_'] };
 const K = 4194304, cell = (k) => { const c = Math.floor(k / K + 0.5); return [c, k - c * K]; };
 const world = (seed) => { gameState.seed = seed; gameState.world.changes = {}; gameState.world.isInterior = false; const w = new WorldManager(seed); const c = w.terrain.map.centre; return { w, t: w.terrain, works: w.terrain.castles.works, all: w.terrain.castles.works.within(c.x - 1000, c.y - 900, c.x + 1000, c.y - 300) }; };
 const made = new Map(), get = (seed) => { if (!made.has(seed)) made.set(seed, world(seed)); gameState.seed = seed; return made.get(seed); };
 
-test('every crossing of the border river has battlements, stakes and siege weapons on both banks', () => {
+test('every crossing of the border river has spikes, siege weapons pointed at the other side and 3 to 5 soldiers on both banks', () => {
     for (const seed of [4242, 777]) {
-        const { all } = get(seed);
+        const { all, t } = get(seed);
         assert.ok(all.length >= 12, `${seed}: ${all.length} crossings`);
-        let guards = 0;
+        let engines = 0;
         for (const q of all) {
             assert.deepEqual([q.north, q.south].sort(), ['ALTUS', 'PANZERIA']);
-            for (const [dir, side, runs] of [[-1, q.north, q.northWall], [1, q.south, q.southWall]]) {
-                const at = `${seed} (${q.x},${q.y}) ${side}`;
-                assert.ok((runs || []).reduce((n, e) => n + e.b - e.a + 1, 0) >= 4, `${at}: a wall`);
-                // whose wall a cell is says which bank it is on
-                const mine = [...q.things].filter(([, id]) => id.startsWith(BANK[side][2]) || BANK[side].includes(id)).map(([, id]) => id);
-                assert.ok([...q.wall].some(([, v]) => v.grounds === BANK[side][3]), `${at}: in its own stone`);
-                guards += mine.includes(BANK[side][0]) && mine.includes(BANK[side][1]) ? 1 : 0;
-                const near = (re) => [...q.things].filter(([k, id]) => re.test(id) && (cell(k)[1] - q.y) * dir > -4).length;
-                assert.ok(near(/BARRICADE/) >= 2, `${at}: stakes`);
-                assert.ok(near(/BALLISTA|TREBUCHET/) >= 1, `${at}: a siege weapon`);
+            const on = Object.fromEntries([-1, 1].map((d) => [d, q.on[d].map((k) => [q.things.get(k), ...cell(k)])]));   // what stands on the north bank and on the south one
+            assert.ok(q.box[3] - q.box[1] < 130, `(${q.x},${q.y}): all of it by the crossing`);
+            for (const [dir, side] of [[-1, q.north], [1, q.south]]) {
+                const at = `${seed} (${q.x},${q.y}) ${side}`, own = on[dir].map(([id]) => id);
+                const men = [...q.things.values()].filter((id) => BANK[side].slice(0, 2).includes(id));
+                assert.ok(men.length >= 3 && men.length <= 5, `${at}: ${men.length} soldiers`);
+                assert.equal(new Set(men).size, 2, `${at}: of both kinds`);
+                assert.ok(own.filter((id) => /^FORT_BARRICADE_/.test(id)).length >= 4, `${at}: spikes`);
+                const guns = on[dir].filter(([id]) => /BALLISTA|TREBUCHET/.test(id));
+                assert.ok(guns.length >= 1, `${at}: a siege weapon`);
+                engines += guns.length;
+                for (const [id, c, r] of guns) {
+                    const wide = /TREB/.test(id) ? 2 : 1, way = id.slice(-1).replace(/[12]/, 'N'), [dx, dy] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[way];
+                    assert.ok(way !== (dir > 0 ? 'S' : 'N'), `${at}: ${id} points away from the enemy`);
+                    let hit = false; for (let n = 1; n < 40 && !hit; n++) hit = t.ocean.has(c + wide + dx * n, r + dy * n);
+                    assert.ok(hit, `${at}: ${id} at (${c},${r}) points at the river`);
+                }
             }
             // nobody on the wrong bank: the river is between a side's guards and the other's
             for (const [k, id] of q.things) for (const [side, [a, b]] of Object.entries(BANK)) if (id === a || id === b) { const r = cell(k)[1], foes = [...q.things].filter(([, o]) => BANK[side === 'ALTUS' ? 'PANZERIA' : 'ALTUS'].slice(0, 2).includes(o)).map(([j]) => cell(j)); for (const f of foes) if (Math.abs(f[0] - cell(k)[0]) < 6) assert.ok(side === q.north ? r < f[1] : r > f[1], `(${q.x},${q.y}): ${id} on the other bank`); }
         }
-        assert.ok(guards >= all.length * 2 * 0.9, `${seed}: both sentries on ${guards} of ${all.length * 2} banks`);
+        assert.ok(engines >= all.length * 5, `${seed}: ${engines} siege weapons at ${all.length} crossings`);
+        assert.ok(all.every((q) => !q.wall && ![...q.things.values()].some((id) => /RUBBLE|WALL/.test(id))), 'no stone');
     }
 });
 
-test('the way through them is open, and the walls are not walked through', () => {
-    const { w, t, works, all } = get(4242);
+test('the way through them is open', () => {
+    const { w, t, all } = get(4242);
     for (const q of all.slice(0, 8)) {
         const near = (c, r) => t.land._near(Math.floor(c / 80), Math.floor(r / 80)), path = (c, r) => t.land._field(c, r, near(c, r)).path;
         const from = [q.x, q.y], seen = new Set([from + '']), todo = [from], ends = { [-1]: false, 1: false };
@@ -53,14 +61,13 @@ test('the way through them is open, and the walls are not walked through', () =>
                 seen.add([x, y] + ''); todo.push([x, y]);
             }
         }
-        assert.ok(ends[-1] && ends[1], `(${q.x},${q.y}): through both lines along the way`);
-        for (const k of q.wall.keys()) { const [c, r] = cell(k); assert.equal(works.levelAt(c, r), 3); assert.equal(t.castles.levelAt(c, r), 3, 'the world has it so'); assert.equal(works.objectAt(c, r), null); assert.ok(path(c, r) >= 3); }
+        assert.ok(ends[-1] && ends[1], `(${q.x},${q.y}): through both banks along the way`);
     }
 });
 
 test('they are the same in every game of a seed, and keep off villages, castles and the camp', () => {
     const { all, t } = get(4242), again = world(4242).all;
-    assert.deepEqual(again.map((q) => [q.x, q.y, [...q.things], [...q.wall.keys()]]), all.map((q) => [q.x, q.y, [...q.things], [...q.wall.keys()]]));
+    assert.deepEqual(again.map((q) => [q.x, q.y, [...q.things]]), all.map((q) => [q.x, q.y, [...q.things]]));
     for (const q of all) for (const k of q.clear) { const [c, r] = cell(k); if (t.castles.castles.levelAt(c, r) >= 0 || t.castles.outposts.levelAt(c, r) >= 0) assert.fail(`(${c},${r}) is a castle's`); if (t.ocean.has(c, r)) assert.fail(`(${c},${r}) is water`); }
 });
 

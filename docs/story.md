@@ -53,7 +53,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
   game, act 1's mini boss waits in the Hooded Stranger's yard, and from act 2, after Darius, more of them patrol the plains). They mean nothing to the mad and the
   mad nothing to them: they come for whoever the king wants dead.
 
-**The border river.** Altus and Panzeria were at war once. Wherever a way crosses the river between them, both banks still have their battlements, stakes and siege weapons, all in ruins (world/borderWorks.js). Legionaries and watchmen keep the Altus bank, frostbitten warriors and frozen trappers the Panzerian one. Nobody gives them orders any more: they are hollow, and go on fighting each other for no one. When somebody disturbs two of them at it, both stop at the same moment and turn together (story/encounters/borderDuel.js). That is how the game shows that Dolos moves both sides; nobody in it says so.
+**The border river.** Altus and Panzeria were at war once. Wherever a way crosses the river between them, both banks still have their wooden spikes and siege weapons, half of them wrecks, each pointed at the other side (world/borderWorks.js). Three to five soldiers keep each bank: legionaries and watchmen the Altus one, frostbitten warriors and frozen trappers the Panzerian one. Nobody gives them orders any more: they are hollow, and go on fighting each other for no one. When somebody disturbs two of them at it, both stop at the same moment and turn together (story/encounters/borderDuel.js). That is how the game shows that Dolos moves both sides; nobody in it says so.
 
 ## The stones, the artifact and magic
 
