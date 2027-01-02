@@ -57,8 +57,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
 
 ## The stones, the artifact and magic
 
-- **SECRET, for later: the artifact is a stone tablet from another world.** Mentoras calls it "that cursed plate" in act 1 and says no more; the game must not
-  explain the word before the reveal.
+- **SECRET, for later: the artifact is a stone tablet from another world.** Mentoras calls it "that cursed plate" in act 1 and says no more; **no character
+  explains** the word before the reveal. Only the Insights tell of it (below).
 - **The artifact** is the first and **brightest** stone. It fell in an age long past (most people think it came down in their own time, like the
   others) and was found **before the war, about 10 years before the game** (about 5 before the book opens). The king called it a gift and built a palace and a shrine to it.
 - **Where it was found: the expedition into Infernus.** Mentoras, his son **Jacob**, the king and Governor Darius went down into what is
@@ -74,6 +74,39 @@ fall, when the player breaks out of the king's chain line. This page is a living
 - Those who use the artifact's power go wild-eyed and laugh without end. People who never use it are mocked as **"lightweights"**.
 - **SECRET: Dolos**, an ancient being **from another world**, is trapped inside the artifact and slowly working his way out. He subtly manipulates the king, and
   he pulled the strings of the war (below).
+
+## The truth the Insights tell
+
+Every Insight that is **let in** is heard as an incantation, and under it the next line of the true story is told (shared/abilities/forbiddenTruths.js `THE_TRUTH`,
+ui/revelation.js). Always in this order, whichever Insight it is and whoever of the party takes it in; each player's own count is saved (`gameState.truths`). This is the one
+place where the secrets of the artifact, the madness and Dolos may be told before the story's own scenes come to them: **characters still do not know, and do not say, any of it**.
+Jacob is never named: "the stone kept the son" is as near as it comes. The last line turns on the listener: it was Dolos speaking all along.
+
+1. It did not begin here.
+2. There is another world. It has another sky.
+3. Something was shut away there, in a plate of stone.
+4. The stone fell out of that world, and into yours.
+5. Two lands saw it come down.
+6. One raised an open hand to it, and said: enough.
+7. The other knelt. Its name was Infernus.
+8. Infernus asked, and the stone gave. It always gives.
+9. Someone must always pay. The land that refused paid first.
+10. Its people are shadows now, burnt where they stood.
+11. Then Infernus began to laugh, and could not stop.
+12. The dead kept the stone, in the dark under Altus.
+13. Ten years ago, a king went down and took it from them.
+14. A son went down with him. The stone kept the son.
+15. The king called it a gift, and built a palace for it.
+16. Every Insight is a piece of it, let into you.
+17. That is the madness. It was never a fever.
+18. There is someone inside the stone.
+19. He spoke to the king, in the king's own voice.
+20. No one wanted the war. He did.
+21. Now every side of it moves when he moves.
+22. His name is Dolos.
+23. The stone will not break. But the door it fell through is still open.
+24. He is almost out. Every Insight has helped him.
+25. Who did you think was telling you this?
 
 ## People
 

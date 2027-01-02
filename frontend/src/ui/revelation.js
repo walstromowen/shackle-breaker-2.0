@@ -1,6 +1,7 @@
 // ui/revelation.js: an Insight is not handed over, it is revealed. Whenever one comes to the player (INSIGHT_GAINED, InventorySystem.addItem) the world
 // goes dark, a sky that is not ours opens with the element in it, something whispers, and one truth nobody was meant to know is told (shared/abilities/forbiddenTruths.js).
-// And when one is let in (INSIGHT_LEARNED, AbilitySystem) what calls is heard: its element's incantation, and what it taught is written under it.
+// And when one is let in (INSIGHT_LEARNED, AbilitySystem) what calls is heard: its element's incantation, under it the next line of the true story (THE_TRUTH:
+// always in the same order, whichever Insight it is), and last what it taught.
 // SceneManager owns it as it does the tip cards: while `blocking`, the screen underneath waits and the input is the revelation's.
 import { events } from '../../../shared/core/eventBus.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
@@ -14,6 +15,7 @@ export const REVELATION = {
     WORDS: 1.7,       // the truth begins
     WORD: 0.13,       // from one word of it to the next
     CHANT: 1.0,       // ... of an incantation: as slow as it is spoken
+    AFTER: 0.9,       // from the end of the calling to the truth under it
     NAME: 0.7,        // after the last word: what it is called
     STAYS: 5,         // after the name: it goes by itself
     OUT: 0.7,
@@ -58,7 +60,9 @@ export class Revelation {
     clear() { this.queue = []; this.now = null; }
 
     /** When the sky, the words and the name are all there */
-    _told() { return REVELATION.WORDS + this.now.words.length * this.now.pace + REVELATION.NAME; }
+    _told() { return this._truthAt() + (this.now.truth.length * REVELATION.WORD) + REVELATION.NAME; }
+    /** When the line of the true story begins (at the end of the words, when there is none) */
+    _truthAt() { return REVELATION.WORDS + this.now.words.length * this.now.pace + (this.now.truth.length ? REVELATION.AFTER : 0); }
 
     update(dt, { scene, busy = false } = {}) {
         if (!this.now) {
@@ -67,6 +71,7 @@ export class Revelation {
             this.now = {
                 item, element, t: 0, out: null,
                 words: (learned ? incantationOf(element) : truthOf(element)).split(' '), pace: learned ? REVELATION.CHANT : REVELATION.WORD,
+                truth: learned && learned.truth ? learned.truth.split(' ') : [],
                 title: learned ? `${item.name}, rank ${learned.rank}` : item.name,
                 note: !learned ? null : learned.spells.length ? `${learned.name} learns ${learned.spells.join(' and ')}` : `${learned.name}'s understanding deepens`
             };
@@ -149,7 +154,10 @@ export class Revelation {
             ctx.globalAlpha = all;
         }
 
-        this._words(ctx, n, cx, 770, W - 260, all);
+        if (n.truth.length) {   // the calling above, smaller; what it says below
+            this._words(ctx, n.words, cx, 742, W - 260, all, { at: REVELATION.WORDS, pace: n.pace, size: 34, color: `rgb(${rgb})` });
+            this._words(ctx, n.truth, cx, 822, W - 260, all, { at: this._truthAt(), pace: REVELATION.WORD, size: 50, color: UITheme.colors.textMain });
+        } else this._words(ctx, n.words, cx, 770, W - 260, all, { at: REVELATION.WORDS, pace: n.pace, size: 50, color: UITheme.colors.textMain });
         const told = this._told(), named = ease((n.t - told + REVELATION.NAME) / REVELATION.NAME);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
@@ -169,24 +177,24 @@ export class Revelation {
         ctx.restore();
     }
 
-    /* The truth, word by word, on as many lines as it needs, about (cx, y) */
-    _words(ctx, n, cx, y, max, all) {
-        ctx.font = 'italic 500 50px "Cormorant Garamond", Georgia, serif';
+    /* Words told one by one from the time `at`, on as many lines as they need, about (cx, y) */
+    _words(ctx, words, cx, y, max, all, { at, pace, size, color }) {
+        ctx.font = `italic 500 ${size}px "Cormorant Garamond", Georgia, serif`;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
         const space = ctx.measureText(' ').width, lines = [[]];
         let w = 0;
-        n.words.forEach((word, i) => {
+        words.forEach((word, i) => {
             const ww = ctx.measureText(word).width;
             if (w && w + space + ww > max) { lines.push([]); w = 0; }
             lines[lines.length - 1].push({ word, i, x: w ? w + space : 0 });
             w = (w ? w + space : 0) + ww;
             lines[lines.length - 1].w = w;
         });
-        ctx.fillStyle = UITheme.colors.textMain;
+        ctx.fillStyle = color;
         lines.forEach((line, l) => line.forEach(({ word, i, x }) => {
-            ctx.globalAlpha = all * ease((n.t - REVELATION.WORDS - i * n.pace) / Math.max(0.5, n.pace));
-            ctx.fillText(word, cx - line.w / 2 + x, y + (l - (lines.length - 1) / 2) * 60);
+            ctx.globalAlpha = all * ease((this.now.t - at - i * pace) / Math.max(0.5, pace));
+            ctx.fillText(word, cx - line.w / 2 + x, y + (l - (lines.length - 1) / 2) * size * 1.2);
         }));
     }
 }

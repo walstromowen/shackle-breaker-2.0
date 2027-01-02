@@ -332,6 +332,7 @@ export const SaveManager = {
             cheats: gameState.cheats === true,   // chosen when the game was created: may the developer console and the battle debugger be used
             milestones: clone(gameState.milestones || []),
             bestiary: clone(gameState.bestiary || {}),
+            truths: gameState.truths || 0,   // how much of the true story has been told (abilities/forbiddenTruths.js)
             quests: clone({
                 active: gameState.quests.active,
                 completed: gameState.quests.completed,
@@ -470,6 +471,7 @@ export const SaveManager = {
 
         gameState.milestones = Array.isArray(data.milestones) ? data.milestones : [];   // a save from before the acts: act 1
         gameState.bestiary = data.bestiary && typeof data.bestiary === 'object' ? data.bestiary : {};
+        gameState.truths = Number.isInteger(data.truths) ? data.truths : 0;
 
         gameState.quests = {
             active: data.quests?.active || {},

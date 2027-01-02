@@ -10,6 +10,9 @@ export const gameState = {
     // what has been met and killed (story/bestiary.js): { entityId: { seen, kills } }
     bestiary: {},
 
+    // how much of the true story this player has been told, a line for every Insight let in (abilities/forbiddenTruths.js THE_TRUTH)
+    truths: 0,
+
     // <-- NEW: Quest Tracker
     quests: {
         active: {},       // Keyed by questId, stores current progress
@@ -134,6 +137,7 @@ export function resetWorldForNewGame() {
     w.weatherBiome = null;
     gameState.quests = { active: {}, completed: [], trackedIds: [] };
     gameState.bestiary = {};
+    gameState.truths = 0;
     gameState.multiplayer = { guests: {} };   // a new world has had no visitors
     // the spot the last game ended on means nothing in the new world (0, 0 = "find a spawn point", see OverworldController.createPlayerEntity)
     gameState.player.col = 0;

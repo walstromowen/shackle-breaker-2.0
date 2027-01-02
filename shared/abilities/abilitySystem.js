@@ -10,6 +10,7 @@ import { gameState } from '../core/gameState.js';
 import { CorruptionSystem } from '../characters/corruptionSystem.js';
 import { TRAIT_DEFINITIONS } from './traitDefinitions.js';
 import { rng } from '../core/random.js';
+import { tellTruth } from './forbiddenTruths.js';
 import { INSIGHT_ITEMS, rankOf, maxRank, corruptionForRank, spellsOfRank } from './insights.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
 import { CraftingManager } from '../items/craftingManager.js';
@@ -548,7 +549,7 @@ export class AbilitySystem {
         const r = CorruptionSystem.change(entity, corruptionForRank(rank + 1));
         (state.insightLog = state.insightLog || []).push({ element: el, rank: rank + 1, corruption: r.amount });
         const spells = spellsOfRank(el, rank + 1).map(id => AbilityDefinitions[id]?.name || id);
-        events.emit('INSIGHT_LEARNED', { itemId: INSIGHT_ITEMS[el], name, rank: rank + 1, spells });   // (what calls is heard: ui/revelation.js)
+        events.emit('INSIGHT_LEARNED', { itemId: INSIGHT_ITEMS[el], name, rank: rank + 1, spells, truth: tellTruth(gameState) });   // (what calls is heard, and the next of the true story told: ui/revelation.js)
         const taught = spells.length ? ` ${name} learns ${spells.join(' and ')}.` : ` ${name}'s ${el} magic grows stronger.`;
         return { success: true, message: [`${name} lets the ${book} in (rank ${rank + 1}).${taught}`, ...r.messages].join(' ') };
     }
