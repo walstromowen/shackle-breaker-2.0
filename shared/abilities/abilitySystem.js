@@ -11,6 +11,9 @@ import { TRAIT_DEFINITIONS } from './traitDefinitions.js';
 import { rng } from '../core/random.js';
 import { INSIGHT_ITEMS, rankOf, maxRank, corruptionForRank, spellsOfRank } from './insights.js';
 import { ItemDefinitions } from '../items/itemDefinitions.js';
+import { CraftingManager } from '../items/craftingManager.js';
+import { craftingRecipeDefinitions } from '../items/craftingRecipeDefinitions.js';
+import { knowsRecipe } from '../items/recipes.js';
 import { enchantmentStatuses, STATUS_CHANCE_CAP, enchantedSkill, withEnchantedSkill } from '../items/enchantments.js';
 import { withAmmo, spendAmmo } from '../items/ammo.js';
 
@@ -517,6 +520,14 @@ export class AbilitySystem {
         entity.removeTrait(last);
         const trait = (TRAIT_DEFINITIONS[last] && TRAIT_DEFINITIONS[last].name) || last;
         return { success: true, message: this._fillTemplate(effect.message || '{target} is no longer {trait}.', { target: entity.name, trait }) };
+    }
+
+    /* { type: 'learn_recipe' }: the recipe that was read (ctx.itemId: the item's id is the recipe's) is the party's for good (items/recipes.js) */
+    static _world_learn_recipe(effect, source, target, def, ctx) {
+        const recipe = craftingRecipeDefinitions[ctx.itemId], made = recipe && ItemDefinitions[recipe.outputItemId];
+        if (!made) return { success: false, message: 'Nothing happens.' };
+        if (knowsRecipe(recipe.id) || !CraftingManager.unlockRecipe(gameState, recipe.id)) return { success: false, message: `You already know how to make this: ${made.name}.` };
+        return { success: true, message: `Recipe learned: ${made.name}.` };
     }
 
     /* { type: 'learn_insight', element }

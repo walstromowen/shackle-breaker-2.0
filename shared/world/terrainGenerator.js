@@ -11,6 +11,7 @@ import { LandPlan } from './landPlan.js';
 import { Ocean } from './ocean.js';
 import { WORLD_MAP, WorldMap } from './worldMap.js';
 import { paludisPlan, inPaludis } from './paludis.js';
+import { hillLevel } from './headhunter.js';
 const STAIR_ROOM = { least: 3, enough: 4, good: 7, apart: 12, twins: 16 };   // open cells before a stair at both ends (_stairRoom): never fewer than `least`; fewer than `enough` only with no other way up so high within `apart` cells; `good` is as many as it would like
 const POOL_LIGHT = { hasLight: true, radius: 6, color: '176, 206, 80', tint: 0.6, maxAlpha: 0.6, glow: 0.02, flickerSpeed: 0.02, flickerAmp: 0.6 };
 
@@ -539,13 +540,14 @@ export class TerrainGenerator {
         if (built !== undefined) return built;
         return this._seedLevel(col, row, key);
     }
-    /* The level a cell was built to: written there (a village's or a fort's ground, world.terrainOverrides), or part of Vicus Paludis (paludis.js); undefined where
+    /* The level a cell was built to: written there (a village's or a fort's ground, world.terrainOverrides), part of Vicus Paludis (paludis.js), or the rock of the Nightmare's cave (headhunter.js); undefined where
        the land is as it was */
     builtLevel(col, row, key = this._s(col, row)) {
         const made = gameState.world.terrainOverrides[key];
         if (made !== undefined) return made;
         const town = paludisPlan();
-        return town ? town.levelAt(col, row) : undefined;
+        const level = town ? town.levelAt(col, row) : undefined;
+        return level === undefined ? hillLevel(this, col, row) : level;
     }
     /* The level the seed alone gives the cell, whatever has been built or changed there (before the slope limit) */
     naturalLevelAt(col, row) {

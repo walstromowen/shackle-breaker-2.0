@@ -74,7 +74,7 @@ test('the trail: a long way through the forest, three signs, and a cave at the e
 test('what stands along it, as the hunt goes on', () => campIn(4242, (wm, terrain) => {
     const p = trailPlan(terrain);
     let now = standing(terrain);
-    assert.deepEqual([...ids(now)].sort(), ['CAMPFIRE', 'HEADHUNTER_NPC_WAITING', 'TROPHY_RACK'], 'before he is met: his camp, and nothing else');
+    assert.deepEqual([...ids(now)].sort(), ['CAMPFIRE', 'DEAD_TREE', 'HEADHUNTER_NPC_WAITING', 'OAK_TREE_1', 'TROPHY_RACK'], 'before he is met: his camp, the trees on the rock of the cave, and nothing else');
     setWorldFlag('headhunter_met'); take();
     now = standing(terrain);
     assert.ok(ids(now).has('HEADHUNTER_NPC') && !ids(now).has('HEADHUNTER_NPC_WAITING'));
@@ -89,6 +89,14 @@ test('what stands along it, as the hunt goes on', () => campIn(4242, (wm, terrai
     });
     now = standing(terrain);
     assert.deepEqual(cells(now, 'FOREST_CAVE_ENTRANCE'), [p.cave]);
+    // a mouth in a wall of rock two levels tall, as every cave's is, and the ground about it never higher than one level above what is beside it
+    wm.ensureChunkLoaded(...p.cave); const m = wm.getObject(...p.cave), lv = (c, r) => terrain._getLevel(c, r), [c0, r0, c1, r1] = p.rock;
+    assert.equal(m && m.id, 'FOREST_CAVE_ENTRANCE'); assert.equal(D.FOREST_CAVE_ENTRANCE.interaction.roomType, 'FOREST_CAVE');
+    for (let i = 0; i < 3; i++) assert.deepEqual([1, 0, -1, -2, -3, -4].map((d) => lv(p.cave[0] + i, p.cave[1] + d)), [2, 2, 2, 3, 4, 4], `column ${i}`);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) for (const [x, y] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) assert.ok(Math.abs(lv(c, r) - lv(c + x, r + y)) < 2 , `${c},${r}`);
+    let [c, r] = p.legs[2].at(-1); const seen = new Set([c + ',' + r]), Q = [[c, r]];   // and walked to from the last of the signs
+    while (Q.length && !seen.has(p.door + '')) { [c, r] = Q.shift(); for (const [dir, x, y] of [['UP', 0, -1], ['DOWN', 0, 1], ['LEFT', -1, 0], ['RIGHT', 1, 0]]) { const k = `${c + x},${r + y}`; if (!seen.has(k) && seen.size < 60000 && wm.canMove(c, r, c + x, r + y, dir)) { seen.add(k); Q.push([c + x, r + y]); } } }
+    assert.ok(seen.has(p.door + ''), 'the mouth is walked into');
     assert.deepEqual(huntGoes(terrain), p.door);
     setWorldFlag('nightmare_poacher_saved');
     assert.ok(!ids(standing(terrain)).has('NIGHTMARE_POACHER_READ'), 'sent home, he does not lie there');

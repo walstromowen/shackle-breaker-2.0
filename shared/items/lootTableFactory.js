@@ -1,6 +1,7 @@
 import { LootTableDefinitions, LootExclusionSets } from './lootTableDefinitions.js';
 import { LootTableModel } from './lootTableModel.js';
 import { rng } from '../core/random.js';
+import { pickRecipe } from './recipes.js';
 
 export class LootTableFactory {
     
@@ -32,6 +33,11 @@ export class LootTableFactory {
 
         // Roll the table the requested number of times
         for (let i = 0; i < rollCount; i++) {
+            // a recipe nobody here knows yet (items/recipes.js), never the same one twice in a find: in place of a weighted roll, beside an enemy's drops
+            if (table.recipe && rng() < table.recipe) {
+                const id = pickRecipe(rng(), rawDrops.map(d => d.id));
+                if (id) { rawDrops.push({ id, qty: 1 }); if (table.type === "weighted") continue; }
+            }
             if (table.type === "weighted") {
                 rawDrops.push(...this._rollWeighted(table.items));
             } else if (table.type === "independent") {

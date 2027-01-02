@@ -39,11 +39,11 @@ const GROUND = 2;
 const TREE = { PLAINS: 'PINE_TREE', CAPITAL_BLIGHT: 'DEAD_TREE', NAMUH_WASTES: 'DEAD_TREE', MARIONETTE_FOREST: 'OAK_TREE_1', SNOWY_MOUNTAINS: 'SNOWY_PINE_TREE' };
 const OPEN = { PLAINS: ['PINE_TREE', 'PINE_TREE', 'PINE_TREE', 'OAK_TREE_1'], CAPITAL_BLIGHT: ['DEAD_TREE'], NAMUH_WASTES: ['DEAD_TREE'], MARIONETTE_FOREST: [...Array(4).fill('OAK_TREE_1'), ...Array(3).fill('PINE_TREE'), 'DEAD_TREE', 'DEAD_TREE'] };   // lands whose woods are open: their trees
 const ORES = { PLAINS: ['COAL_DEPOSIT', 'TIN_ORE_DEPOSIT', 'TIN_ORE_DEPOSIT', 'COPPER_ORE_DEPOSIT'], DESERT: ['SALT_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'], SNOWY_MOUNTAINS: ['IRON_ORE_DEPOSIT', 'IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], NAMUH_WASTES: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT'], MARIONETTE_FOREST: ['IRON_ORE_DEPOSIT'], CRATERS: ['IRON_ORE_DEPOSIT', 'COAL_DEPOSIT', 'COPPER_ORE_DEPOSIT'] };
-const HERBS = ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB'], FLOWERS = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED'];
+const HERBS = ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB', 'CHOKING_NETTLE'], FLOWERS = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED'];
 /* CAMPS (_camp): what those who passed through left standing, on open ground clear of the paths. IN: the share of a kind of place that has one (HOLLOW and
    JUNCTION are clearings and crossings with nothing else in them; WAY is a stretch of a route, beside its path: each of WAYS' points along it; CAMP is a side
-   path that leads to nothing else). KINDS: a tent pitched by a fire with its stores; a fire and something to sit on; barrels and crates nobody came back
-   for. TENT: only in the lands people travel. WRECK: at how many of the crossroads (three ways or more meeting on open ground, CROSSED) a carriage came to grief:
+   path that leads to nothing else). KINDS: a tent pitched by a fire with its stores; a fire and something to sit on (not on the plains: every fire there has its
+   tent, and barrels by it); barrels and crates nobody came back for. TENT: only in the lands people travel. WRECK: at how many of the crossroads (three ways or more meeting on open ground, CROSSED) a carriage came to grief:
    the only places one is found. */
 const CAMPS = {
     IN: { CAMP: 1, HOLLOW: 0.75, JUNCTION: 0.6, CHEST: 0.5, HERBS: 0.25, ORE: 0.25, QUARRY: 0.4, MEADOW: 0.5, GROVE: 0.4, WAY: 0.45 },
@@ -1031,9 +1031,9 @@ export class LandPlan {
     _camp(n, s) {
         const H = (q) => this._h(n.x, n.y, 700 + q), share = n.hold ? 0 : CAMPS.IN[n.kind] || 0;
         if (!CAMPS.TENT[n.biome] || H(0) >= share) return null;
-        const first = n.kind === 'CHEST' || n.kind === 'CAMP' ? 'CAMP' : this._pick(CAMPS.KINDS, H(1)), m = H(2) < 0.5 ? 1 : -1, spur = n.gx === undefined;
+        const plains = n.biome === 'PLAINS', roll = n.kind === 'CHEST' || n.kind === 'CAMP' ? 'CAMP' : this._pick(CAMPS.KINDS, H(1)), first = plains && roll === 'FIRE' ? 'CAMP' : roll, m = H(2) < 0.5 ? 1 : -1, spur = n.gx === undefined;
         const spots = n.spots || (spur ? [[0, 0], [0, 2], [-3, 0], [3, 0], [-2, 3], [2, 3], [-3, -3], [3, -3]] : [[-7, 1], [7, 1], [-7, 6], [7, 6], [0, 6], [-8, -4], [8, -4], [-5, 3], [5, 3]]).map(([x, y]) => [x * m, y]);
-        for (const kind of [...new Set([first, ...(first === 'CAMP' ? ['SNUG'] : []), 'FIRE', 'STORES'])]) for (const [dx, dy] of spots) for (const way of [m, -m]) {
+        for (const kind of [...new Set([first, ...(first === 'CAMP' ? ['SNUG'] : []), ...(plains ? [] : ['FIRE']), 'STORES'])]) for (const [dx, dy] of spots) for (const way of [m, -m]) {
             const cells = this._pitch(n, kind, n.x + dx, n.y + dy, way, H, s);
             if (cells) return { kind, x: n.x + dx, y: n.y + dy, cells };
         }
@@ -1043,7 +1043,7 @@ export class LandPlan {
     _pitch(n, kind, x, y, way, H, s) {
         const out = new Map(), need = [], tent = CAMPS.TENT[n.biome], seat = CAMPS.SEAT[n.biome];
         const put = (dx, dy, id) => { out.set((x + dx * way) + ',' + (y + dy), id); need.push([x + dx * way, y + dy]); };
-        const store = (dx, dy, i) => put(dx, dy, CAMPS.STORES[Math.floor(H(20 + i) * CAMPS.STORES.length)]);
+        const plains = n.biome === 'PLAINS', felled = plains && (kind === 'CAMP' || kind === 'SNUG'), store = (dx, dy, i) => put(dx, dy, plains && i < 2 && kind !== 'STORES' ? 'BARREL' : CAMPS.STORES[Math.floor(H(20 + i) * CAMPS.STORES.length)]);
         if (kind === 'WRECK') {
             for (let r = y - 2; r <= y; r++) for (let c = x; c < x + 2; c++) { out.set(c + ',' + r, null); need.push([c, r]); }
             out.set(x + ',' + y, 'RUINED_CARRIAGE');
@@ -1061,7 +1061,7 @@ export class LandPlan {
             out.set((x - 2) + ',' + (y - 2), tent); out.set(x + ',' + (y - 2), tent + '_DOOR');
             put(-2, 1, 'CAMPFIRE');
             if (seat && H(3) < 0.7) put(0, 2, seat);
-            store(2, 0, 0); if (H(4) < 0.6) store(3, 0, 1);
+            store(2, 0, 0); if (plains || H(4) < 0.6) store(3, 0, 1);
         } else if (kind === 'FIRE') {
             put(0, 0, 'CAMPFIRE');
             if (seat) { put(2, 0, seat); if (H(3) < 0.6) put(-1, 2, seat); }
@@ -1074,11 +1074,11 @@ export class LandPlan {
             if (cx < lo || cy < lo || cx > hi || cy > hi) return null;
             if (s.camps.has(c + ',' + r) || s.taken.some((q) => Math.max(Math.abs(c - q.x), Math.abs(r - q.y)) < q.r + (q.kind === 'TOWN' ? 25 : 8))) return null;
             const i = cy * s.W + cx, id = s.things.get(c + ',' + r);
-            if (s.mark[i] & (1 | 2 | 8 | 16 | 128) || (s.face && s.face[i] >= 0) || (id && !STREWN.test(id)) || this.stairAt(c, r) || s.passes.some((q) => nearPass(q, c, r)) || this._borderIn(c, r, 2)) return null;
+            if (s.mark[i] & (1 | (felled ? 0 : 2) | 8 | 16 | 128) || (s.face && s.face[i] >= 0) || (id && !STREWN.test(id)) || this.stairAt(c, r) || s.passes.some((q) => nearPass(q, c, r)) || this._borderIn(c, r, 2)) return null;
             for (let y1 = r - 1; y1 <= r + 1; y1++) for (let x1 = c - 1; x1 <= c + 1; x1++) if (s.lv[(y1 - s.y0) * s.W + x1 - s.x0] !== GROUND) return null;   // (nothing stands on the edge of a floor)
         }
-        // (and nothing growing against it: a tree's trunk is wider than its cell)
-        for (const [c, r] of need) for (let y1 = r - 1; y1 <= r + 1; y1++) for (let x1 = c - 2; x1 <= c + 2; x1++) {
+        // (and nothing growing against it: a tree's trunk is wider than its cell. A tent of the plains may stand in a wood, its trees cut down for it: none in front, whose crown would hide it)
+        for (const [c, r] of need) for (let y1 = r - 1; y1 <= r + (felled ? 4 : 1); y1++) for (let x1 = c - 2; x1 <= c + 2; x1++) {
             const k = x1 + ',' + y1;
             if (!out.has(k) && !s.things.has(k)) out.set(k, null);
         }

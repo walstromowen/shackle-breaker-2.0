@@ -436,7 +436,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objSandTracks: './assets/mapObjects/objSandTracks.png',   // 4 cells: boot prints walking up, right, down, left (tools/art/codeyCape.py)
     objNightmareTracks: './assets/mapObjects/objNightmareTracks.png',   // 4 cells: the Poacher's Nightmare's prints, going up, right, down, left (tools/art/headhunter.py)
     objTrophyRack: './assets/mapObjects/objTrophyRack.png', objNightmareSnare: './assets/mapObjects/objNightmareSnare.png', objNightmareNest: './assets/mapObjects/objNightmareNest.png',
-    objForestCaveEntrance: './assets/mapObjects/objForestCaveEntrance.png', objForestCaveMouth: './assets/mapObjects/objForestCaveMouth.png',
+    objCaveEntranceForestTall: './assets/mapObjects/objCaveEntranceForestTall.png',
     // what grows in the overgrown cave
     objGlowshroomS1: './assets/mapObjects/objGlowshroomS1.png', objGlowshroomS2: './assets/mapObjects/objGlowshroomS2.png', objGlowshroomS3: './assets/mapObjects/objGlowshroomS3.png', objGlowshroomM1: './assets/mapObjects/objGlowshroomM1.png', objGlowshroomM2: './assets/mapObjects/objGlowshroomM2.png', objGlowshroomM3: './assets/mapObjects/objGlowshroomM3.png',
     objCaveVines1: './assets/mapObjects/objCaveVines1.png', objCaveVines2: './assets/mapObjects/objCaveVines2.png', objCaveVines3: './assets/mapObjects/objCaveVines3.png', objCaveVines4: './assets/mapObjects/objCaveVines4.png', objCaveVinesW1: './assets/mapObjects/objCaveVinesW1.png', objCaveVinesW2: './assets/mapObjects/objCaveVinesW2.png', objCaveVinesW3: './assets/mapObjects/objCaveVinesW3.png', objCaveVinesW4: './assets/mapObjects/objCaveVinesW4.png',
@@ -585,6 +585,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objTrapAxesSprung: './assets/mapObjects/objTrapAxesSprung.png',
     objAncientBarrel: './assets/mapObjects/objAncientBarrel.png',       // the catacombs' barrels
     objRuinedBarrel: './assets/mapObjects/objRuinedBarrel.png',
+    objChokingNettle: './assets/mapObjects/objChokingNettle.png',
     objHealingHerb: './assets/mapObjects/objHealingHerb.png',
     objCottonPlant: './assets/mapObjects/objCottonPlant.png',   // a village crop field's cotton (COTTON_PLANT)
     objWheatPlant: './assets/mapObjects/objWheatPlant.png',     // ... and its wheat (WHEAT_PLANT)
@@ -820,6 +821,7 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     weapons: './assets/icons/weapons.png',
     armor: './assets/icons/armor.png',
     consumables: './assets/icons/consumables.png',
+    recipes: './assets/icons/recipes.png',   // the recipes to find and read (tools/art/recipeIcons.py)
     materials: './assets/icons/materials.png',
     abilities: './assets/icons/abilities.png',
     statusEffects: './assets/icons/status_effects.png',

@@ -22,8 +22,9 @@ const PLAINS = quiet(() => around(P, 60, -160, 280)), DESERT = quiet(() => aroun
 test('there are campfires, tents and stores about the plains, the desert and the snow', () => {
     const of = (list, kind) => list.filter((c) => c.kind === kind).length;
     assert.ok(PLAINS.length > 25, `${PLAINS.length}`);
-    for (const k of ['FIRE', 'STORES', 'WRECK']) assert.ok(of(PLAINS, k) > 2, `${k}: ${of(PLAINS, k)}`);
-    assert.ok(of(PLAINS, 'CAMP') + of(PLAINS, 'SNUG') > 2, 'tents');
+    for (const k of ['STORES', 'WRECK']) assert.ok(of(PLAINS, k) > 2, `${k}: ${of(PLAINS, k)}`);
+    assert.ok(of(PLAINS, 'CAMP') + of(PLAINS, 'SNUG') > 8, `${of(PLAINS, 'CAMP')} and ${of(PLAINS, 'SNUG')} tents`);
+    for (const c of PLAINS) { const ids = [...c.cells.values()]; if (ids.includes('CAMPFIRE')) assert.ok(ids.includes('FORT_TENT') && ids.filter((id) => id === 'BARREL').length >= 2, 'no fire of the plains without a tent and barrels'); }
     for (const list of [DESERT, SNOW]) assert.ok(of(list, 'FIRE') > 2 && of(list, 'STORES') > 0 && !of(list, 'WRECK'));
     for (const c of [...PLAINS, ...DESERT, ...SNOW]) {
         const ids = [...c.cells.values()].filter(Boolean);

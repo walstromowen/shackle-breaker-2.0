@@ -3,7 +3,7 @@ import { craftingRecipeDefinitions } from './craftingRecipeDefinitions.js';
 
 export const CraftingManager = {
   
-  // Called when the player consumes a Crafting Scroll
+  // Called when a recipe is read (items/recipes.js, AbilitySystem._world_learn_recipe)
   unlockRecipe(gameState, recipeId) {
     if (!gameState.party.unlockedCraftingRecipes.includes(recipeId)) {
       gameState.party.unlockedCraftingRecipes.push(recipeId);

@@ -260,7 +260,7 @@ export class OverworldController extends BaseController {
         if (!InventorySystem.hasItem(defId)) return fail(`You have no ${def.name}.`);
         if (!AbilitySystem.usableIn(abilityId, 'overworld')) return fail('That can only be used in battle.');
 
-        const { worked, world, text: message } = this._castOnParty(abilityId);
+        const { worked, world, text: message } = this._castOnParty(abilityId, null, defId);
         if (!worked) return fail(message || 'It has no effect.');
 
         InventorySystem.removeItem(defId, 1);
@@ -316,11 +316,11 @@ export class OverworldController extends BaseController {
     }
 
     /* An ability's own effects on whoever of the party it is for, outside a fight. `source`: who does it (none: each their own, as an item is used). */
-    _castOnParty(abilityId, source = null) {
+    _castOnParty(abilityId, source = null, itemId = null) {
         const done = [];
         let failure = '', worked = false, world = false;
         for (const target of this.pickHotbarTargets(abilityId)) {
-            const result = AbilitySystem.execute(abilityId, source || target, target, { context: 'overworld' });
+            const result = AbilitySystem.execute(abilityId, source || target, target, { context: 'overworld', itemId });
             const text = (result.message || '').trim();
             if (result.success) {
                 worked = true;

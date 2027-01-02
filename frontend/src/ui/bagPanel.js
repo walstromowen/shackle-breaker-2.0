@@ -5,7 +5,7 @@
  *
  *   +- Your Bag ------------------- 9 items -+   a framed panel: its name, a note on the right (how many, the open tab)
  *   | < [ALL 9] [sword 2] [shirt 4] [ring 1] > |   icon tabs (All, Weapons, Armor, Accessories, Ammo, Remedies, Tools, Insights,
- *   |                                        |     Materials), each with how many it holds; the row scrolls sideways when they do not all fit
+ *   |                                        |     Recipes, Materials), each with how many it holds; the row scrolls sideways when they do not all fit
  *   | [96px] [96px] [96px] [96px]            |   a grid of 96px slots, as many columns as fit, centred, scrolled
  *   | ...                                    |     in a slot: the stack size bottom right, a piece of gear's level bottom
  *   |                                        |     left, a price or who wears it top left
@@ -35,12 +35,13 @@ export const BAG_TABS = [
     ['remedies', 'Remedies', 'healing_tonic'],
     ['tools', 'Tools', 'torch'],
     ['insights', 'Insights', 'insight_of_fire'],
+    ['recipes', 'Recipes', 'recipe_shortsword'],
     ['materials', 'Materials', 'leather'],
 ];
 
 const GEAR_TYPES = new Set(['weapon', 'armor', 'shield', 'accessory']);
 /* a tab's name for one thing ("1 remedy" in the panel's note) */
-const ONE_OF = { weapons: 'weapon', accessories: 'accessory', remedies: 'remedy', tools: 'tool', insights: 'insight', materials: 'material' };
+const ONE_OF = { weapons: 'weapon', accessories: 'accessory', remedies: 'remedy', tools: 'tool', insights: 'insight', recipes: 'recipe', materials: 'material' };
 /* what heals or cures: herbs, tonics, brews and draughts, bandages, antidotes, aloe */
 const REMEDY = /herb|tonic|brew|draught|bandage|antidote|aloe/;
 
@@ -61,6 +62,7 @@ export function bagCategory(item) {
     if (type === 'ammo') return 'ammo';
     if (type === 'material') return 'materials';
     if (id.startsWith('insight_of_')) return 'insights';
+    if (id.startsWith('recipe_')) return 'recipes';
     if (REMEDY.test(id)) return 'remedies';
     if (item._ref) return 'weapons';   // a piece of gear with no definition to go by
     return 'tools';

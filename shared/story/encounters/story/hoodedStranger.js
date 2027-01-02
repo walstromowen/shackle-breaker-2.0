@@ -230,8 +230,8 @@ const garb = (kind, what, questId, items) => ({
     ] }]
 });
 
-// a chest piece's worth of one kind of armour's materials (items/craftingRecipeDefinitions.js ARMOR_MATERIALS.<kind>.torso)
-const gift = (kind) => Object.entries(ARMOR_MATERIALS[kind].torso).map(([id, qty]) => ({ id, qty }));
+// a chest piece's worth of one kind of armour's materials (items/craftingRecipeDefinitions.js ARMOR_MATERIALS.<kind>.torso), and how to make it
+const gift = (kind) => [...Object.entries(ARMOR_MATERIALS[kind].torso).map(([id, qty]) => ({ id, qty })), { id: { iron: 'recipe_iron_armor', cloth: 'recipe_cloth_robe', leather: 'recipe_leather_armor' }[kind], qty: 1 }];
 
 export const STRANGER_CHAIN = CHAIN;
 export const STRANGER_DESERT = DESERT;
@@ -318,9 +318,9 @@ export const hoodedStranger = {
             next("forge_leave")),
         // helped (forge_thanks): he gives the materials for one chest piece of the player's choosing, and the quest to make it at his stations (the anvil, the tailor's bench)
         meet_5: stage("\"Take what you like and fashion yourself something useful in the back. My shop is your shop.\" [weary chuckle] \"It wasn't mine to begin with.\"",
-            [garb("Iron", "iron ingots and fur, for the anvil", "stranger_garb_iron", gift('iron')),
-             garb("Cloth", "linen and cotton, for the tailor's bench", "stranger_garb_cloth", gift('cloth')),
-             garb("Leather", "leather and fur, for the tailor's bench", "stranger_garb_leather", gift('leather'))], { play: [[0, "stranger", "look", "away"], [1.4, "stranger", "look", "hero"]] }),
+            [garb("Iron", "iron ingots, fur and a recipe, for the anvil", "stranger_garb_iron", gift('iron')),
+             garb("Cloth", "linen, cotton and a recipe, for the tailor's bench", "stranger_garb_cloth", gift('cloth')),
+             garb("Leather", "leather, fur and a recipe, for the tailor's bench", "stranger_garb_leather", gift('leather'))], { play: [[0, "stranger", "look", "away"], [1.4, "stranger", "look", "hero"]] }),
 
         // ---- shackled1 (Our Neighbors): the player comes back, still determined; he sends them to meet the madmen ----
         waiting_garb: stage("\"The bench is in the back. Go on. I will still be here, sadly.\"", [leave()]),

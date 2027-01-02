@@ -1,4 +1,5 @@
 import { AbilityDefinitions } from '../abilities/abilityDefinitions.js';
+import { LOCKED_RECIPES } from './recipes.js';
 // ITEM VALUES (currency): the scale is 5x the old one, so a Shortsword is 100. Every item keeps its price relative to the others.
 // (artifact_of_the_dev, a test item, keeps its 9999.)
 // UPGRADE COSTS (`upgradeCosts`): the materials were all cut by a quarter (rounded, at least 1) so gear can be raised more often; the coin is as it was.
@@ -2005,6 +2006,17 @@ export const ItemDefinitions = {
     maxStack: MAX_STACK
   },
 
+  "choking_nettle": {
+    id: "choking_nettle",
+    name: "Choking Nettle",
+    type: "material",
+    description: "A tall nettle with saw-toothed leaves and fine, pale hairs. Where it stings, the throat begins to close. Boiled down it is a poison. Strained, it is the cure for one.",
+    value: 6,
+    icon: { col: 1, row: 3 },
+    stackable: true,
+    maxStack: MAX_STACK
+  },
+
   // --- CONSUMABLES ---
   "healing_herb": {
     id: "healing_herb",
@@ -2249,7 +2261,7 @@ export const ItemDefinitions = {
     id: "poison_throwing_knife",
     name: "Poison Throwing Knife",
     type: "consumable",
-    description: "A throwing knife coated in a clinging venom. It hits lightly, but the poison keeps working. Used in battle.",
+    description: "A throwing knife coated in boiled choking nettle. It hits lightly, but the poison keeps working. Used in battle.",
     value: 100,
     icon: { col: 8, row: 0 },            // consumables.png
     useAbility: "item_poison_knife",
@@ -2426,10 +2438,10 @@ export const ItemDefinitions = {
     ammo: { power: -0.1, extra: [{ damageType: "fire", attackType: "pierce", power: 0.35 }], statusEffects: [{ id: "burn", chance: 0.3, duration: 3 }], battleMessage: "{user} looses a burning arrow at {target}!" }
   },
   "venom_arrows": {
-    id: "venom_arrows", name: "Venom Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: MAX_STACK,
-    description: "Iron points dipped in a green venom that never quite dries. Loose Arrow: often poisons the target. One is spent each shot.",
+    id: "venom_arrows", name: "Poison Arrows", slot: "ammo", type: "ammo", rarity: "uncommon", stackable: true, maxStack: MAX_STACK,
+    description: "Iron points dipped in boiled choking nettle, a green poison that never quite dries. Loose Arrow: often poisons the target. One is spent each shot.",
     value: 80, icon: { col: 13, row: 1 },
-    ammo: { statusEffects: [{ id: "poison", chance: 0.45, duration: 3 }], battleMessage: "{user} looses a venomed arrow at {target}!" }
+    ammo: { statusEffects: [{ id: "poison", chance: 0.45, duration: 3 }], battleMessage: "{user} looses a poisoned arrow at {target}!" }
   },
   "frost_arrows": {
     id: "frost_arrows", name: "Frost Arrows", slot: "ammo", type: "ammo", rarity: "rare", stackable: true, maxStack: MAX_STACK,
@@ -2457,3 +2469,16 @@ export const ItemDefinitions = {
     combat: { critChance: 0.10, critMultiplier: 0.50, evasion: 1, corruption: 2, speed: 5 }
   }
 };
+
+/* The recipes, as sheets of parchment to find and read (items/recipes.js): one for each that not everyone knows, its id the recipe's own. What it is worth goes by
+   what it makes. Icons: what it makes, drawn on the sheet (tools/art/recipeIcons.py: 10 to a row, in this order). */
+LOCKED_RECIPES.forEach((recipe, i) => {
+  const made = ItemDefinitions[recipe.outputItemId];
+  ItemDefinitions[recipe.id] = {
+    id: recipe.id, name: `Recipe: ${made.name}`, type: "consumable", rarity: "uncommon",
+    description: `A sheet of parchment, much folded: how to make this, step by step: ${made.name}. Read it and your party can make it from then on.`,
+    value: Math.max(40, Math.min(350, Math.round((made.value || 40) / 5 * 2) * 5)),
+    icon: { col: i % 10, row: Math.floor(i / 10) }, iconSheet: "recipes",
+    useAbility: "read_recipe", usability: ["overworld"], stackable: true, maxStack: MAX_STACK
+  };
+});

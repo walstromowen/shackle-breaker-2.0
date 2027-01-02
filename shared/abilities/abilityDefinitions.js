@@ -1951,6 +1951,15 @@ export const AbilityDefinitions = {
     },
 };
 
+// Reading a recipe (items/recipes.js), outside a fight: the party can make what it describes from then on. One ability for them all: which one is the
+// item's own id (ctx.itemId, AbilitySystem._world_learn_recipe). One already known is kept.
+AbilityDefinitions.read_recipe = {
+    id: 'read_recipe', name: 'Read the Recipe', icon: { col: 10, row: 0 },
+    description: 'Learn to make what it describes, for good.',
+    context: 'overworld', range: 'self', tags: ['utility', 'item'], targeting: { scope: 'self', select: 'auto' }, accuracy: 1.0,
+    effects: [{ type: 'learn_recipe' }]
+};
+
 // Reading an Insight (itemDefinitions: insight_of_fire ...), from the character's page outside a fight: the reader's rank in its element rises by one
 // (AbilitySystem._world_learn_insight, abilities/insights.js). One per element, so the item's useAbility alone says which. With the rank already at its
 // most, nothing happens and the Insight is kept.

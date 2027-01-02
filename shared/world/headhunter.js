@@ -8,7 +8,8 @@
      the camp       always: him, his fire, and his trophy rack
      the trail      while the hunt is on (quest headhunters_trial), a leg at a time: each leg's end is a sign of the beast (SIGNS), and reading it shows the next leg. What has been
                     read stays as it is.
-     the cave       from the last sign on, for good: FOREST_CAVE_ENTRANCE, and in the middle of it FOREST_CAVE_MOUTH (into the interior FOREST_CAVE, which there is only one of) */
+     the cave       from the last sign on, for good: FOREST_CAVE_ENTRANCE, a mouth in the rock as every cave's is (into the interior FOREST_CAVE, which there is only one of). The rock it is in stands
+                    there from the day he has his camp (hillLevel, TerrainGenerator.builtLevel): a low terrace, and on it, back from its front by a step, the wall */
 import { gameState } from '../core/gameState.js';
 import { hasWorldFlag } from '../story/worldStory.js';
 import { paludisPlan } from './paludis.js';
@@ -38,8 +39,20 @@ function way(land, a, b) {
     const e = land.joined(gx, gy, dir) && land.edge(gx, gy, dir);
     return e ? (back ? [...e.pts].reverse() : e.pts) : null;
 }
+/* the whole way by those places, a step at a time */
+function stepsAlong(land, places) {
+    const steps = [];
+    for (let i = 1; i < places.length; i++) {
+        const pts = way(land, places[i - 1], places[i]) || [];
+        for (let k = 1; k < pts.length; k++) {
+            const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
+            for (let j = 0; j < n; j++) steps.push([Math.round(x0 + (x1 - x0) * j / n), Math.round(y0 + (y1 - y0) * j / n)]);
+        }
+    }
+    return steps;
+}
 /** The places the trail goes by from the place (gx, gy): [[gx, gy], ...], the first of them it; as many as there are up to LEGS[1] more, ending as far off as it can. Null with
- *  fewer than LEGS[0]. Every step of it is in the forest. */
+ *  fewer than LEGS[0]. Every step of it is in the forest, and there is room for the cave's rock where it ends. */
 export function pickTrail(terrain, gx, gy) {
     const land = terrain.land, kept = new Map();
     const whole = (a, b) => {
@@ -51,7 +64,7 @@ export function pickTrail(terrain, gx, gy) {
     let best = null, far = -1;
     const on = (path) => {
         const at = path[path.length - 1], n = land.node(...at);
-        if (path.length > LEGS[0] && n.kind === 'MIRE') { const d = (path.length - 1) * 1000 + Math.hypot(n.x - from[0], n.y - from[1]); if (d > far) { far = d; best = path; } }
+        if (path.length > LEGS[0] && n.kind === 'MIRE') { const d = (path.length - 1) * 1000 + Math.hypot(n.x - from[0], n.y - from[1]); if (d > far && mouthSpot(terrain, Math.round(n.x), Math.round(n.y), stepsAlong(land, path.slice(-2)))) { far = d; best = path; } }
         if (path.length > LEGS[1]) return;
         for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
             const to = [at[0] + dx, at[1] + dy];
@@ -76,7 +89,38 @@ export function plot(terrain, x, y, w, h, reach = 13) {
 const facing = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : dy > 0 ? 'DOWN' : 'UP');
 
 export const CAMP_PLOT = [6, 5];      // his camp's ground: the rack at the back, he before it, his fire beside him
-export const CAVE_PLOT = [7, 6];      // the cave's: the mouth is 5 wide, the row before it open
+/* the cave's rock, in cells from the middle of its mouth: half as wide as the terrace and as the wall on it, how far back each goes, and the open ground before the mouth */
+const ROCK = { WIDE: 8, DEEP: 11, WALL: 4, BACK: 7, FRONT: 2 }, GROUND = 2;
+const rockBox = ([c, r]) => [c - ROCK.WIDE - 1, r - ROCK.DEEP - 1, c + ROCK.WIDE + 1, r + ROCK.FRONT];
+/** the level of a cell of that rock and of the ground cleared for it, or undefined: never more than one above the cell beside it */
+export function hillLevel(terrain, c, r) {
+    if (!gameState.world || !gameState.world.headhunterCamp) return undefined;
+    const p = trailPlan(terrain);
+    if (!p || !p.rock || c < p.rock[0] || c > p.rock[2] || r < p.rock[1] || r > p.rock[3]) return undefined;
+    const x = Math.abs(c - p.door[0]), y = p.door[1] - r;   // (y: rows behind the mouth's)
+    if (x <= ROCK.WALL && y >= 3 && y <= ROCK.BACK) return GROUND + 2;
+    return x <= ROCK.WIDE - (y > ROCK.DEEP - 3 ? 4 : 0) && y >= 2 && y <= ROCK.DEEP ? GROUND + 1 : GROUND;
+}
+/* where the mouth goes ([col, row] of its middle): the nearest spot to the middle of the last clearing with dry level ground for all of its rock, off the paths, and a dry way up to it
+   from the trail (`steps`; `anyhow`: dry or not); and that way. Null where there is none */
+function mouthSpot(terrain, x, y, steps, reach = 30, anyhow = false) {
+    const land = terrain.land, spots = [], seen = new Map();
+    const dry = (c, r) => { const k = c * 65536 + r; let v = seen.get(k); if (v === undefined) seen.set(k, (v = firm(terrain, c, r))); return v; };
+    for (let dr = -reach; dr <= reach; dr++) for (let dc = -reach; dc <= reach; dc++) if (((x + dc) & 3) === 1) spots.push([x + dc, y + dr, Math.hypot(dc, dr - ROCK.DEEP / 2)]);
+    spots.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+    for (const [c, r] of spots) {
+        const b = rockBox([c, r]);
+        let ok = true;
+        for (let j = b[3]; ok && j >= b[1]; j--) for (let i = b[0]; ok && i <= b[2]; i++) ok = dry(i, j) && !(j <= r && land.onPath(i, j));
+        if (!ok) continue;
+        const end = [c, r + 2], near = steps.reduce((m, p, i) => { const d = Math.hypot(p[0] - end[0], p[1] - end[1]); return d < m[0] ? [d, i] : m; }, [Infinity, 0])[1], walk = [];
+        let [a, q] = steps[near] || end;
+        while (a !== end[0] || q !== end[1]) { if (Math.abs(end[0] - a) >= Math.abs(end[1] - q)) a += Math.sign(end[0] - a); else q += Math.sign(end[1] - q); walk.push([a, q]); }
+        if (!anyhow && walk.some(([i, j]) => !(land.onPath(i, j) || dry(i, j)) || (j <= r && i >= b[0] && i <= b[2] && j >= b[1]))) continue;
+        return { door: [c, r], near, walk: [...walk, [c, r + 1]] };
+    }
+    return null;
+}
 let kept = { key: null, plan: null };
 /** { npc: [col, row], camp: [x0, y0, x1, y1], legs: [[[col, row, facing], ...] x 4], signs: [[col, row] x 3], cave: [col, row] (its mouth's anchor), door: [col, row], clear: [cells kept open] },
  *  or null before there is one. */
@@ -86,24 +130,16 @@ export function trailPlan(terrain) {
     const key = `${gameState.seed}|${spec}`;
     if (kept.key === key && kept.terrain === terrain) return kept.plan;
     const [npc, ...places] = String(spec).split('|').map((s) => s.split(',').map(Number)), land = terrain.land;
-    const plan = { npc, camp: [npc[0] - 2, npc[1] - 2, npc[0] + 3, npc[1] + 2], legs: [[], [], [], []], signs: [], cave: null, door: null, clear: [] };
+    const plan = { npc, camp: [npc[0] - 2, npc[1] - 2, npc[0] + 3, npc[1] + 2], legs: [[], [], [], []], signs: [], cave: null, door: null, rock: null, clear: [] };
     kept = { key, terrain, plan };
     // the whole way, a step at a time
-    const steps = [];
-    for (let i = 1; i < places.length; i++) {
-        const pts = way(land, places[i - 1], places[i]) || [];
-        for (let k = 1; k < pts.length; k++) {
-            const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0)));
-            for (let j = 0; j < n; j++) steps.push([Math.round(x0 + (x1 - x0) * j / n), Math.round(y0 + (y1 - y0) * j / n)]);
-        }
-    }
+    const steps = stepsAlong(land, places);
     // the cave, in the last clearing, and the last steps up to its mouth
-    const last = land.node(...places[places.length - 1]), at = plot(terrain, Math.round(last.x), Math.round(last.y), ...CAVE_PLOT) || [Math.round(last.x) - 3, Math.round(last.y) - 4];
-    plan.cave = [at[0] + 1, at[1] - 1]; plan.door = [plan.cave[0] + 2, plan.cave[1]];
-    const end = [plan.door[0], plan.door[1] + 1], near = steps.reduce((b, p, i) => { const d = Math.hypot(p[0] - end[0], p[1] - end[1]); return d < b[0] ? [d, i] : b; }, [Infinity, 0])[1];
-    steps.length = near + 1;
-    const walk = (to) => { let [c, r] = steps[steps.length - 1] || to; while (c !== to[0] || r !== to[1]) { if (Math.abs(to[0] - c) >= Math.abs(to[1] - r)) c += Math.sign(to[0] - c); else r += Math.sign(to[1] - r); steps.push([c, r]); plan.clear.push([c, r], [c + 1, r], [c, r + 1]); } };
-    walk([end[0], end[1] + 1]); walk(end);
+    const last = land.node(...places[places.length - 1]), lx = Math.round(last.x), ly = Math.round(last.y), leg = steps.length - stepsAlong(land, places.slice(-2)).length;
+    const at = mouthSpot(terrain, lx, ly, steps.slice(leg)) || mouthSpot(terrain, lx, ly, steps.slice(leg), 44, true) || { door: [(lx & ~3) + 1, ly - 8], near: steps.length - leg - 1, walk: [[(lx & ~3) + 1, ly - 7]] };   // (pickTrail has seen to it that there is room: the others are for a trail begun before there was a rock)
+    plan.door = at.door; plan.cave = [at.door[0] - 1, at.door[1]]; plan.rock = rockBox(at.door);
+    steps.length = leg + at.near + 1;
+    for (const [c, r] of at.walk) { steps.push([c, r]); plan.clear.push([c, r], [c + 1, r], [c, r + 1]); }
     // where the signs are: the trail in four, each a little short of a clearing, beside the path
     const total = steps.length, cuts = [0];
     for (let n = 1; n <= 3; n++) {
@@ -132,7 +168,7 @@ export function trailPlan(terrain) {
 /** does the trail, or anything along it, come into this box? (the town of Vicus Paludis, founded later, keeps clear of it: WorldManager._paludisSite) */
 export function trailIn(terrain, x0, y0, x1, y1) {
     const p = trailPlan(terrain);
-    return !!p && [p.npc, p.cave, ...p.signs, ...p.legs.flat()].some(([c, r]) => c >= x0 && c <= x1 && r >= y0 && r <= y1);
+    return !!p && [p.npc, p.cave, [p.rock[0], p.rock[1]], [p.rock[2], p.rock[1]], [p.rock[0], p.rock[3]], [p.rock[2], p.rock[3]], ...p.signs, ...p.legs.flat()].some(([c, r]) => c >= x0 && c <= x1 && r >= y0 && r <= y1);
 }
 /* what stands along it now, for this player */
 const box = (out, x0, y0, x1, y1) => { for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) out.set(`${c},${r}`, null); };
@@ -149,10 +185,12 @@ export function headhunterObjects(out, terrain) {
         box(out, at[0] - 1, at[1] - 1, at[0] + 1, at[1] + 1);
         set(at, n >= read ? SIGNS[n].id : SIGNS[n].id === 'NIGHTMARE_POACHER' && hasWorldFlag('nightmare_poacher_saved') ? null : SIGNS[n].after);
     });
+    // the rock the cave is in, nothing against it, and a tree or two on top
+    box(out, p.rock[0] - 2, p.rock[1], p.rock[2], p.rock[3] + 1);
+    set([p.door[0] - 3, p.door[1] - 5], 'DEAD_TREE'); set([p.door[0] + 1, p.door[1] - 6], 'OAK_TREE_1');
     if (read < 3) return;
     for (const at of p.clear) if (!out.get(`${at[0]},${at[1]}`)) set(at, null);
-    box(out, p.cave[0] - 1, p.cave[1] - 4, p.cave[0] + 5, p.cave[1] + 1);
-    set(p.cave, 'FOREST_CAVE_ENTRANCE'); set(p.door, 'FOREST_CAVE_MOUTH');
+    set(p.cave, 'FOREST_CAVE_ENTRANCE');
     if (on) for (const [x, y, dir] of p.legs[3].slice(-2)) if (y > p.cave[1]) set([x, y], `NIGHTMARE_TRACKS_${dir}`);
 }
 /** where the hunt goes next: the sign not read yet, then the cave's mouth ([col, row]); or null */

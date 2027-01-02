@@ -10,7 +10,7 @@ FOOT = 64 + 26                 # the foot of the wall
 OUT = (31, 19, FOOT)           # the opening in the wall's face: half its width, its top, its foot
 IN = (22, 32, FOOT - 11)       # and where the dark begins, further in
 N, NE, E, SE, S, SW, WW, NW = (1 << i for i in range(8))
-KINDS = {'': ('plains', (74, 56, 40)), 'Desert': ('desert', (124, 96, 62)), 'Snow': ('snowy_mountains', (92, 98, 116)), 'Blight': ('capital_blight', (58, 50, 46))}
+KINDS = {'': ('plains', (74, 56, 40)), 'Desert': ('desert', (124, 96, 62)), 'Snow': ('snowy_mountains', (92, 98, 116)), 'Blight': ('capital_blight', (58, 50, 46)), 'Forest': ('marionette_forest', (52, 54, 38))}
 
 def reduce(m):
     if not (m & N and m & E): m &= ~NE

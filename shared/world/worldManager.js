@@ -28,7 +28,7 @@ import { OUTPOST_SITES } from './outpostSites.js';
 import { namuhLanding } from './namuhSites.js';
 import { LAND } from './landPlan.js';
 import { PALUDIS, PALUDIS_LETTERS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis, paludisMode, unsearchedHouses } from './paludis.js';
-import { headhunterObjects, pickTrail, plot, trailIn, CAMP_PLOT } from './headhunter.js';
+import { headhunterObjects, pickTrail, plot, trailIn, trailPlan, CAMP_PLOT } from './headhunter.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
 const reportChange = (key, value) => { if (worldSync.onLocalChange) worldSync.onLocalChange(key, value); };
 
@@ -208,7 +208,7 @@ export class WorldManager {
         } else {
             console.log(`%c[WorldManager] Seed: ${this.seed} (Chunked Mode)`, 'color: #00ff00; font-weight: bold;');
             this.terrain = new TerrainGenerator(this.seed);
-            this._paludisSeal = paludisSeal();
+            this._paludisSeal = paludisSeal(); this._hunterRock = gameState.world.headhunterCamp || null;
         }
     }
     _k(col, row) {
@@ -531,6 +531,7 @@ export class WorldManager {
      *  from becomes the headhunter's, if he has none yet (world/headhunter.js). */
     noticeHeadhunter(col, row) {
         const w = gameState.world, land = this.terrain && this.terrain.land;
+        this._settleHunterRock();
         if (w.headhunterCamp || w.isInterior || !land || (col + row) % 3 || this.getBiomeAt(col, row).id.indexOf('MARIONETTE') !== 0) return false;
         const gx = Math.floor(col / LAND.CELL), gy = Math.floor(row / LAND.CELL), kept = (this._hunterPlaces ||= new Map());
         for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) {
@@ -545,10 +546,22 @@ export class WorldManager {
             const [dc, dr] = [Math.abs(spot.npc[0] - col), Math.abs(spot.npc[1] - row)];
             if (dc > NIKOLI_CAMP_SIGHT.cols + 6 || dr > NIKOLI_CAMP_SIGHT.rows || (dc <= 32 && dr <= 20)) continue;
             InteriorFactory.claimHome('headhunterCamp', [spot.npc, ...spot.trail].map((p) => p.join(',')).join('|'));
+            this._settleHunterRock();
             this.refreshStoryObjects();
             return true;
         }
         return false;
+    }
+    /* the ground made again where the rock of the Nightmare's cave stands, once the world has one (headhunter.js hillLevel) */
+    _settleHunterRock() {
+        const now = gameState.world.headhunterCamp || null;
+        if (this._hunterRock === now || gameState.world.isInterior) return;
+        this._hunterRock = now;
+        const p = now && trailPlan(this.terrain), C = this.CHUNK_SIZE;
+        if (!p) return;
+        const [x0, y0, x1, y1] = p.rock;
+        for (let r = y0 - 3; r <= y1 + 3; r++) for (let c = x0 - 3; c <= x1 + 3; c++) this.terrain.invalidateTile(this._s(c, r));
+        for (const [key, chunk] of [...this.chunks]) if (chunk.cx * C <= x1 + C && chunk.cx * C + C > x0 - C && chunk.cy * C <= y1 + C && chunk.cy * C + C > y0 - C) this._unloadChunk(key);
     }
     /** Called every frame on the map: the wanderers near the player go to where the clock has them on their round (see `wander` above).
      *  `now`: the clock (ms), the same on every player's screen. Returns how many moved. `wanderersStirred` is left true when one moved or

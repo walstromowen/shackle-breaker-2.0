@@ -30,6 +30,7 @@ export const LootTableDefinitions = {
             { id: "healing_herb", weight: 65, min: 1, max: 2 },
             { id: "invigorating_herb", weight: 40, min: 1, max: 2 },
             { id: "illuminating_herb", weight: 40, min: 1, max: 2 },
+            { id: "choking_nettle", weight: 20, min: 1, max: 3 },
             { id: "kurtus_brew", weight: 5, min: 1, max: 1 },
             { id: "torch", weight: 20, min: 1, max: 2 },
             { id: "throwing_knife", weight: 15, min: 1, max: 3 },
@@ -1407,6 +1408,7 @@ export const LootTableDefinitions = {
 // ==========================================
 // CONTAINERS you search on the map (map objects with `interaction.type: 'SEARCH'`, see world/mapObjectDefinitions.js): each holds what you would
 // expect to find in it. One item per roll; the searcher rolls 1 or 2 times, and now and then finds the thing empty.
+// What everyone can make from the start (torches, tonics, bedrolls: craftingRecipeDefinitions.js KNOWN_RECIPES) and ingots are scarce in all of them.
 // ==========================================
 // A crate: cargo and building stock, and the odd tool.
 LootTableDefinitions.container_crate = {
@@ -1418,11 +1420,11 @@ LootTableDefinitions.container_crate = {
         { id: "coal", weight: 14, min: 1, max: 2 },
         { id: "iron_ore", weight: 10, min: 1, max: 2 },
         { id: "copper_ore", weight: 22, min: 1, max: 3 },     // copper and small keys: much more common in crates and barrels than anywhere else
-        { id: "copper_ingot", weight: 14, min: 1, max: 2 },
+        { id: "copper_ingot", weight: 2, min: 1, max: 2 },
         { id: "small_iron_key", weight: 14, min: 1, max: 1 },
         { id: "tin_ore", weight: 8, min: 1, max: 2 },
-        { id: "iron_ingot", weight: 6, min: 1, max: 2 },
-        { id: "torch", weight: 14, min: 1, max: 2 },
+        { id: "iron_ingot", weight: 1, min: 1, max: 2 },
+        { id: "torch", weight: 2, min: 1, max: 2 },
         { id: "escape_rope", weight: 4, min: 1, max: 1 },
         { id: "pickaxe", weight: 2, min: 1, max: 1 },
         { id: "kurtus_brew", weight: 3, min: 1, max: 1 }      // rare: a bottle someone hid in the cargo
@@ -1437,13 +1439,13 @@ LootTableDefinitions.container_barrel = {
         { id: "kurtus_brew", weight: 2, min: 1, max: 1 },     // rare: a bottle of Kurtus's Brew in among the stores (in every crate and barrel)
         { id: "coal", weight: 12, min: 1, max: 2 },
         { id: "flint", weight: 10, min: 1, max: 2 },
-        { id: "torch", weight: 10, min: 1, max: 2 },
+        { id: "torch", weight: 1.5, min: 1, max: 2 },
         { id: "plant_fibers", weight: 8, min: 1, max: 2 },
         { id: "healing_herb", weight: 8, min: 1, max: 1 },
-        { id: "healing_tonic", weight: 3, min: 1, max: 1 },
+        { id: "healing_tonic", weight: 0.6, min: 1, max: 1 },
         { id: "escape_rope", weight: 3, min: 1, max: 1 },
         { id: "copper_ore", weight: 14, min: 1, max: 2 },     // copper and small keys tucked in among the stores
-        { id: "copper_ingot", weight: 10, min: 1, max: 1 },
+        { id: "copper_ingot", weight: 1.5, min: 1, max: 1 },
         { id: "small_iron_key", weight: 12, min: 1, max: 1 }
     ]
 };
@@ -1453,15 +1455,15 @@ LootTableDefinitions.container_ancient_barrel = {
     items: [
         { id: "bone", weight: 24, min: 1, max: 3 },
         { id: "linen", weight: 18, min: 1, max: 2 },
-        { id: "torch", weight: 14, min: 1, max: 2 },
+        { id: "torch", weight: 2, min: 1, max: 2 },
         { id: "bandage", weight: 12, min: 1, max: 2 },
-        { id: "healing_tonic", weight: 9, min: 1, max: 1 },
-        { id: "invigorating_tonic", weight: 7, min: 1, max: 1 },
-        { id: "illuminating_tonic", weight: 7, min: 1, max: 1 },
+        { id: "healing_tonic", weight: 1.5, min: 1, max: 1 },
+        { id: "invigorating_tonic", weight: 1.2, min: 1, max: 1 },
+        { id: "illuminating_tonic", weight: 1.2, min: 1, max: 1 },
         { id: "antidote", weight: 6, min: 1, max: 1 },
         { id: "illuminating_herb", weight: 6, min: 1, max: 2 },
         { id: "kurtus_brew", weight: 2, min: 1, max: 1 },     // rare
-        { id: "copper_ingot", weight: 10, min: 1, max: 2 },   // grave goods: copper, and the keys to what the dead left locked
+        { id: "copper_ingot", weight: 1.5, min: 1, max: 2 },   // grave goods: copper, and the keys to what the dead left locked
         { id: "small_iron_key", weight: 12, min: 1, max: 1 }
     ]
 };
@@ -1473,7 +1475,7 @@ LootTableDefinitions.container_ruined_barrel = {
         { id: "bone", weight: 22, min: 1, max: 2 },
         { id: "plant_fibers", weight: 12, min: 1, max: 2 },
         { id: "linen", weight: 10, min: 1, max: 1 },
-        { id: "torch", weight: 10, min: 1, max: 1 },
+        { id: "torch", weight: 1.5, min: 1, max: 1 },
         { id: "salt", weight: 6, min: 1, max: 1 },
         { id: "copper_ore", weight: 10, min: 1, max: 2 },
         { id: "small_iron_key", weight: 8, min: 1, max: 1 },
@@ -1492,7 +1494,7 @@ LootTableDefinitions.container_crate_sack = {
         { id: "bandage", weight: 10, min: 1, max: 2 },
         { id: "aloe", weight: 6, min: 1, max: 1 },
         { id: "antidote", weight: 4, min: 1, max: 1 },
-        { id: "copper_ingot", weight: 11, min: 1, max: 1 },
+        { id: "copper_ingot", weight: 1.5, min: 1, max: 1 },
         { id: "small_iron_key", weight: 10, min: 1, max: 1 },
         { id: "kurtus_brew", weight: 2, min: 1, max: 1 }      // rare
     ]
@@ -1508,9 +1510,9 @@ LootTableDefinitions.container_sacks = {
         { id: "leather", weight: 13, min: 1, max: 1 },
         { id: "bandage", weight: 12, min: 1, max: 2 },
         { id: "healing_herb", weight: 10, min: 1, max: 2 },
-        { id: "torch", weight: 10, min: 1, max: 1 },
+        { id: "torch", weight: 1.5, min: 1, max: 1 },
         { id: "throwing_knife", weight: 5, min: 1, max: 2 },
-        { id: "bedroll", weight: 4, min: 1, max: 1 },
+        { id: "bedroll", weight: 0.6, min: 1, max: 1 },
         { id: "small_iron_key", weight: 2, min: 1, max: 1 }
     ]
 };
@@ -1578,6 +1580,17 @@ LootTableDefinitions.castle = {
 // The HOUSE_INTERIOR biome's defaultLootTable is "house"; point it at the house_interior table.
 LootTableDefinitions.house = LootTableDefinitions.house_interior;
 
+/* The chance, each roll, of a recipe the party does not know yet (items/recipes.js): chests most of all, then whoever still had a trade, or a pack.
+   In a crate or a barrel, hardly ever. */
+const RECIPE_CHANCES = {
+    plains: 0.12, desert: 0.12, cave: 0.12, castle: 0.12, house_interior: 0.12, battlefield_loot: 0.08, alterian_officer_loot: 0.1, old_grave_loot: 0.06,
+    ruined_carriage_valuables: 0.1, iron_chest_loot: 0.15,
+    merchant_drops: 0.5, legionary_drops: 0.06, madman_drops: 0.06, magic_addict_drops: 0.05, scorched_vagrant_drops: 0.06, watchman_drops: 0.06,
+    frozen_trapper_drops: 0.06, ancient_cultist_drops: 0.05, arc_knight_drops: 0.2,
+    container_crate: 0.01, container_barrel: 0.01, container_crate_sack: 0.01, container_sacks: 0.02, container_wardrobe: 0.03,
+};
+for (const [id, chance] of Object.entries(RECIPE_CHANCES)) LootTableDefinitions[id].recipe = chance;
+
 /* Items a roll can leave out (a ROLL_LOOT_TABLE payload `exclude`: set names from here and / or plain item ids). A chest is a find, so it never
    hands out the common stuff you trip over on the road: raw wood, fibres, stone, flint and the like, and the tattered rags. */
 export const LootExclusionSets = {
@@ -1589,6 +1602,6 @@ export const LootExclusionSets = {
         'plant_fibers', 'soft_wood', 'hard_wood', 'stone', 'flint', 'sand', 'wheat', 'cotton', 'bone',
         'tattered_hood', 'tattered_shirt', 'tattered_gloves', 'tattered_pants', 'tattered_boots',
         'wooden_club', 'quarterstaff', 'fur', 'salt', 'coal', 'copper_ore', 'tin_ore', 'iron_ore', 'leather', 'torch',
-        'healing_herb', 'invigorating_herb', 'illuminating_herb', 'bandage', 'aloe', 'antidote', 'linen', 'copper_ingot',
+        'healing_herb', 'invigorating_herb', 'illuminating_herb', 'choking_nettle', 'bandage', 'aloe', 'antidote', 'linen', 'copper_ingot',
     ],
 };

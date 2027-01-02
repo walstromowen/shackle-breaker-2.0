@@ -293,7 +293,7 @@ export class CharacterSummaryLogic {
                 return false;
             }
             // context 'overworld' lets the ability's overworld effects run (AbilitySystem skips them in a battle); Minor Heal and the like work the same either way
-            const result = AbilitySystem.execute(abilityId, targetMember, targetMember, { context: 'overworld' });
+            const result = AbilitySystem.execute(abilityId, targetMember, targetMember, { context: 'overworld', itemId: item.defId });
             this.lastUseOk = !!result.success;
             this.lastUseWorld = result.outcome === 'WORLD';
             this.lastUseMessage = (result.message || '').trim() || (result.success ? 'Used.' : 'It has no effect.');

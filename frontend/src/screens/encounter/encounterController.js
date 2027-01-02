@@ -25,7 +25,7 @@ import { huntResults } from '../../../../shared/story/hunts.js';
 import { REWARDS_MIN_SECONDS, REWARDS_SHARED_SECONDS } from '../../ui/rewardsBar.js';
 import { UI_SFX } from '../../ui/uiSfx.js';
 import { MapScene } from './mapScene.js';
-import { rollActStock } from '../../../../shared/items/actStock.js';
+import { rollActStock, rollRecipes } from '../../../../shared/items/actStock.js';
 
 /* A party of several players shares an encounter: every member's browser plays it from the same seed. A choice is a vote (the leader's
    too); when everyone has voted, or VOTE_SECONDS after the first vote, the most votes win and a tie goes the leader's way. The leader
@@ -1256,7 +1256,7 @@ export class EncounterController extends BaseController {
       // (on top of its fixed wares, which the roll never repeats)
       if (selectedDecision.actStock) {
         const fixed = finalWares.map(w => w.id);
-        finalWares = [...finalWares, ...withoutSeed(() => rollActStock(selectedDecision.actStock, ActSystem.getAct(), Math.random, fixed))];
+        finalWares = [...finalWares, ...withoutSeed(() => rollActStock(selectedDecision.actStock, ActSystem.getAct(), Math.random, fixed)), ...withoutSeed(() => rollRecipes(selectedDecision.actStock))];
       }
       if (selectedDecision.lootTableId) {
         const rolls = selectedDecision.rolls || 5;

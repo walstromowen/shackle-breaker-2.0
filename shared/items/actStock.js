@@ -3,15 +3,18 @@
 // An encounter's open_shop decision names a stock (`actStock: 'suspicious_merchant'`); the encounter screen rolls it for the act the player is in
 // (rollActStock) and adds it to the decision's fixed `wares`. Each act carries more (`picks`), and from better pools: the pool of an act is its own
 // list on top of every earlier act's, with the earlier lists' weights scaled by `older` (the cheap things thin out as the dear ones come in).
-// A pick is { id, w (weight), qty: [min, max] } (qty only for things sold by the stack); no item is picked twice in one stock.
+// A pick is { id, w (weight), qty: [min, max] } (qty only for things sold by the stack); no item is picked twice in one stock. `recipes`: how many
+// crafting recipes the party does not know he has besides (items/recipes.js).
+
+import { pickRecipe } from './recipes.js';
 
 export const ACT_STOCK = {
     // the Suspicious Merchant (story/encounters/suspiciousMerchant.js): a madman's cloak of odds and ends, then black-market finds
     suspicious_merchant: {
-        older: 0.5,
+        older: 0.5, recipes: 2,
         acts: {
             1: { picks: 6, pool: [
-                { id: 'healing_herb', w: 6, qty: [2, 4] }, { id: 'invigorating_herb', w: 4, qty: [2, 3] }, { id: 'illuminating_herb', w: 4, qty: [2, 3] },
+                { id: 'healing_herb', w: 6, qty: [2, 4] }, { id: 'invigorating_herb', w: 4, qty: [2, 3] }, { id: 'illuminating_herb', w: 4, qty: [2, 3] }, { id: 'choking_nettle', w: 3, qty: [2, 4] },
                 { id: 'bandage', w: 4, qty: [2, 4] }, { id: 'antidote', w: 3, qty: [1, 3] }, { id: 'torch', w: 3, qty: [1, 2] },
                 { id: 'throwing_knife', w: 3, qty: [2, 4] }, { id: 'hunting_arrows', w: 3, qty: [10, 20] }, { id: 'smoke_bomb', w: 2, qty: [1, 2] },
                 { id: 'dagger', w: 2 }, { id: 'quarterstaff', w: 1.5 }, { id: 'cloth_hood', w: 2 }, { id: 'cloth_gloves', w: 2 }, { id: 'leather_bracers', w: 1.5 }, { id: 'leather_boots', w: 1.5 },
@@ -45,7 +48,7 @@ export const ACT_STOCK = {
     },
     // the Crazed Shopkeeper (story/encounters/crazedShopkeeper.js): what a village shop kept, and then what he has hoarded since the world went wrong
     crazed_shopkeeper: {
-        older: 0.45,
+        older: 0.45, recipes: 3,
         acts: {
             1: { picks: 6, pool: [
                 { id: 'healing_herb', w: 5, qty: [3, 5] }, { id: 'bandage', w: 5, qty: [3, 5] }, { id: 'antidote', w: 3, qty: [2, 3] }, { id: 'torch', w: 4, qty: [2, 3] },
@@ -118,6 +121,16 @@ export function rollActStock(stockId, act, rand = Math.random, exclude = []) {
         pool = pool.filter(p => p !== pick);
         const [lo, hi] = pick.qty || [1, 1];
         out.push({ id: pick.id, qty: lo + Math.floor(rand() * (hi - lo + 1)) });
+    }
+    return out;
+}
+
+/** The recipes a stock has beside its goods: [{ id, qty: 1 }], each one the party neither knows nor carries. */
+export function rollRecipes(stockId, rand = Math.random) {
+    const out = [];
+    for (let n = (ACT_STOCK[stockId] || {}).recipes || 0; n > 0; n--) {
+        const id = pickRecipe(rand(), out.map((o) => o.id));
+        if (id) out.push({ id, qty: 1 });
     }
     return out;
 }

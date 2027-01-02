@@ -279,9 +279,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     NIGHTMARE_POACHER_READ: { ...npcBody('POACHER', 'DOWN', { lying: true }), isSolid: false },
     NIGHTMARE_KILL: { ...npcBody('BEAR', 'RIGHT', { lying: true }), interaction: { type: 'ENCOUNTER', id: 'nightmare_kill', triggerRadius: 2, nearOnce: true } },
     NIGHTMARE_KILL_READ: { ...npcBody('BEAR', 'RIGHT', { lying: true }), isSolid: false },
-    FOREST_CAVE_ENTRANCE: { sheet: 'objForestCaveEntrance', spriteX: 0, spriteY: 0, width: 5, height: 4, isSolid: true, isGround: false, isAnchor: true, blocksLight: true,
-        hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 }, { xOffset: 3, yOffset: -1, w: 2, h: 2 }, { xOffset: 2, yOffset: -1, w: 1, h: 1 }] },
-    FOREST_CAVE_MOUTH: { sheet: 'objForestCaveMouth', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },   // (the middle of its bottom row: walked into)
+    // (the mouth of a cave as every other's, in a wall of the forest's own rock: CAVE_ENTRANCE_TALL, tools/art/caveMouthTall.py)
+    FOREST_CAVE_ENTRANCE: { sheet: 'objCaveEntranceForestTall', spriteX: 0, spriteY: 0, width: 3, height: 4, isSolid: false, isGround: false, isAnchor: true, hitboxes: [{ xOffset: 1, yOffset: 0, w: 1, h: 1 }],
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'FOREST_CAVE', isRepeatable: true, walkIn: true } },
     // in the cave (interiorDefinitions.js FOREST_CAVE): what grows there, and what sleeps there
     // (the mushrooms: a few at your feet, which you walk through, and a cluster as high as your chest: each gives light by its size)
@@ -404,6 +403,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
 
     // --- HERBS --- (walk over them to pick them up, like the small rocks and the bones)
     HEALING_HERB: { sheet: 'objHealingHerb', spriteX: 9, spriteY: 1, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'healing_herb', amount: 1, maxAmount: 2 } },
+    CHOKING_NETTLE: { sheet: 'objChokingNettle', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'choking_nettle', amount: 1, maxAmount: 2 } },  // plains and the Marionette Forest
     ALOE_PLANT: { sheet: 'objAloe', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'aloe', amount: 1, maxAmount: 2 } },  // desert only (biomeDefinitions.js DESERT)
     /* the crops of the villages' fields besides the herbs: cotton (for cloth) and wheat, picked by walking over them like the herbs (structures.js CROP_FIELD) */
     COTTON_PLANT: { sheet: 'objCottonPlant', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'PICKUP', itemId: 'cotton', amount: 1, maxAmount: 2 } },
@@ -902,7 +902,7 @@ MAP_OBJECTS_DEFINITIONS.OUTPOST_BRAZIER = MAP_OBJECTS_DEFINITIONS.STANDING_TORCH
 const CROWNS = ['MARIONETTE_TREE', 'AWAKE_MARIONETTE_TREE', 'QUIET_MARIONETTE_TREE', 'CUT_MARIONETTE_TREE', 'PINE_TREE', 'SNOWY_PINE_TREE', 'OAK_TREE_1', 'DEAD_TREE'];
 const STRIPS = /^(WOODEN_FENCE_[HVTB]|FORT_PALISADE_|FORT_GATE$|FORT_BARRICADE_)/;
 const NO_SHADE = /DOOR|EXIT|_ENTRANCE|GATEWAY|CATACOMB|^CASTLE_(TOWER_|KEEP|GATEHOUSE)|^OUTPOST_(TOWER_|GATE_)|^BOSS_LEVER|^FIREPLACE$|^CAVE_(VINES|WATERFALL)/;
-const LOW = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'FLINT_ROCK', 'DESERT_SKULL', 'BONE_PILE', 'HEALING_HERB', 'ALOE_PLANT',
+const LOW = ['TULIPS_ORANGE', 'TULIPS_WHITE', 'TULIPS_RED', 'SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3', 'FLINT_ROCK', 'DESERT_SKULL', 'BONE_PILE', 'HEALING_HERB', 'CHOKING_NETTLE', 'ALOE_PLANT',
     'COTTON_PLANT', 'WHEAT_PLANT', 'INVIGORATING_HERB', 'ILLUMINATING_HERB', 'STOOL', 'CHAIR'];
 for (const [id, d] of Object.entries(MAP_OBJECTS_DEFINITIONS)) {
     if (d.character || !d.sheet || NO_SHADE.test(id) || (d.isGround && !LOW.includes(id))) continue;
@@ -922,7 +922,7 @@ export const RESPAWN_DAYS = {
     // trees (the stump goes with the cut tree)
     PINE_TREE: TREE_DAYS, SNOWY_PINE_TREE: TREE_DAYS, OAK_TREE_1: TREE_DAYS, DEAD_TREE: TREE_DAYS,
     // herbs and plants
-    HEALING_HERB: HERB_DAYS, ALOE_PLANT: HERB_DAYS, INVIGORATING_HERB: HERB_DAYS, ILLUMINATING_HERB: HERB_DAYS, COTTON_PLANT: HERB_DAYS, WHEAT_PLANT: HERB_DAYS,
+    HEALING_HERB: HERB_DAYS, CHOKING_NETTLE: HERB_DAYS, ALOE_PLANT: HERB_DAYS, INVIGORATING_HERB: HERB_DAYS, ILLUMINATING_HERB: HERB_DAYS, COTTON_PLANT: HERB_DAYS, WHEAT_PLANT: HERB_DAYS,
     TULIPS_ORANGE: HERB_DAYS, TULIPS_WHITE: HERB_DAYS, TULIPS_RED: HERB_DAYS,
     // things lying on the ground
     STICK: SCRAP_DAYS, FLINT_ROCK: SCRAP_DAYS, SMALL_ROCKS_1: SCRAP_DAYS, SMALL_ROCKS_2: SCRAP_DAYS, SMALL_ROCKS_3: SCRAP_DAYS,

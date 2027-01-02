@@ -43,7 +43,6 @@ sheet.save(OUT + 'sprites/headhunter/headhunter_portrait.png', optimize=True)
 def drop(name, out, size=None):
     im = hard(load(f'{SRC}{name}.png')); b = im.getbbox(); w, h = size or im.size; part = im.crop(b)
     cell = Image.new('RGBA', (w, h)); cell.paste(part, ((w - part.width) // 2, h - part.height)); cell.save(f'{OUT}mapObjects/{out}.png', optimize=True)
-im = hard(load(SRC + 'cave.png')); b = im.getbbox(); cave = Image.new('RGBA', (160, 128)); cave.paste(im.crop((0, 0, 160, b[3])), (0, 128 - b[3])); cave.save(OUT + 'mapObjects/objForestCaveEntrance.png', optimize=True)
 for name, out in (('rack', 'objTrophyRack'), ('snare', 'objNightmareSnare'), *((f'roots_{i}', f'objCaveRoots{i}') for i in (1, 2, 3)), *((f'fern_{i}', f'objCaveFern{i}') for i in (1, 2, 3))): drop(name, out)
 drop('nest', 'objNightmareNest', (128, 64))
 

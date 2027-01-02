@@ -5,6 +5,10 @@ export const ARMOR_KINDS = { iron: ['iron_ingot', 'fur'], leather: ['leather', '
 export const ARMOR_MATERIALS = Object.fromEntries(Object.entries(ARMOR_KINDS).map(([kind, [main, bind]]) =>
     [kind, Object.fromEntries(Object.entries(ARMOR_COST).map(([slot, [a, b]]) => [slot, { [main]: a, [bind]: b }]))]));
 
+/* What everyone knows how to make. Every other recipe is `locked` (set at the foot of this file) until someone in the party reads it: the item of the
+   same id, a sheet of parchment (itemDefinitions.js, items/recipes.js). */
+export const KNOWN_RECIPES = ['recipe_healing_tonic', 'recipe_invigorating_tonic', 'recipe_illuminating_tonic', 'recipe_torch', 'recipe_hunting_arrows', 'recipe_waypoint', 'recipe_bedroll'];
+
 // Weapons cost about twice the ingots and wood they once did: a good blade is something to find (or salvage for its metal), not a cheap
 // craft (see items/salvage.js).
 export const craftingRecipeDefinitions = {
@@ -335,7 +339,7 @@ export const craftingRecipeDefinitions = {
     outputItemId: "antidote",
     station: "any",
     materials: {
-      "healing_herb": 2,
+      "choking_nettle": 2,    // a little of what chokes you, boiled and strained
       "salt": 1
     }
   },
@@ -376,7 +380,7 @@ export const craftingRecipeDefinitions = {
     station: "any",
     materials: {
       "throwing_knife": 1,
-      "invigorating_herb": 2  // STAND-IN: the game has no venom material. Boiled down, a heart-racing herb makes a fair toxin. Swap when one exists.
+      "choking_nettle": 2     // boiled down until it clings
     }
   },
   // --- ARROWS (the ammo slot: items/ammo.js). Ten to a batch; the special ones are made from plain hunting arrows ---
@@ -430,7 +434,7 @@ export const craftingRecipeDefinitions = {
     station: "any",
     materials: {
       "hunting_arrows": 10,
-      "invigorating_herb": 3   // STAND-IN, as for the Poison Throwing Knife: there is no venom material yet
+      "choking_nettle": 3      // as for the Poison Throwing Knife
     }
   },
   "recipe_frost_arrows": {
@@ -449,7 +453,7 @@ export const craftingRecipeDefinitions = {
     outputItemId: "bear_trap",
     station: "any",
     materials: {
-      "iron_ore": 2
+      "iron_ingot": 1
     }
   },
   "recipe_interior_map": {
@@ -496,3 +500,5 @@ export const craftingRecipeDefinitions = {
     }
   }
 };
+
+for (const recipe of Object.values(craftingRecipeDefinitions)) if (!KNOWN_RECIPES.includes(recipe.id)) recipe.locked = true;

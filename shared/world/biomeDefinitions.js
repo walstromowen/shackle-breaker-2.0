@@ -108,7 +108,7 @@ export const BIOME_DEFINITIONS = {
                 { chance: 0.003, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
             ],
             [CONFIG.TILE_TYPES.LAYER_2]: [
-                { chance: 0.004, pool: ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB'] },
+                { chance: 0.005, pool: ['HEALING_HERB', 'INVIGORATING_HERB', 'ILLUMINATING_HERB', 'CHOKING_NETTLE'] },
                 { chance: 0.014, id: 'OAK_TREE_1', footprint: 2 },
                 { chance: 0.044, id: 'PINE_TREE' },
                 { chance: 0.008, pool: ['SMALL_ROCKS_1', 'SMALL_ROCKS_2', 'SMALL_ROCKS_3'] },
@@ -928,6 +928,7 @@ BIOME_DEFINITIONS.MARIONETTE_FOREST = {
             { chance: 0.056, id: 'STICK' },
             { chance: 0.105, rangeStart: 0.1, pool: ['SWAMP_BOULDER_1', 'SWAMP_BOULDER_2'] },
             { chance: 0.203, rangeStart: 0.2, id: 'BONE_PILE' },
+            { chance: 0.256, rangeStart: 0.25, id: 'CHOKING_NETTLE' } /* it likes the wet: more of it here than on the plains */,
             { chance: 0.36, rangeStart: 0.3, pool: ['SWAMP_REEDS_1', 'SWAMP_REEDS_2', 'SWAMP_REEDS_3'] },
         ],
         [CONFIG.TILE_TYPES.LAYER_1]: [
