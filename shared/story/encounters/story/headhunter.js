@@ -14,22 +14,21 @@
      headhunter          calls .. task_3: he heard you coming; who he is (lore), his rack (rack, [ATN] count), what he is hunting (task). "I'll bring you its head" starts the hunt.
                          waiting: not done yet. return ..: the head goes on the rack; the quest is handed in; the oath is offered.
                          member / after / renounce_ask ..: as Kagerou's and Osric's.
-                         bait ..: once a dying poacher has told (headhunter_bait), he can be asked about it, once.
-     nightmare_snare     the first sign: a sprung snare with a boot in it
-     nightmare_poacher   the second: the last of the nine, still on his feet. He can be saved with a healing tonic (nightmare_poacher_saved); he tells how the beast hunts (nightmare_told)
-     nightmare_kill      the third: a bear it has opened and not eaten, and its tracks going round behind yours
+                         bait ..: whoever has read the badges on his rack (rack_seen: headhunter_bait) can ask him about them later, once.
+     nightmare_kill      most of the way along its tracks: a bear it has killed and not eaten. Who keeps still sees it go by between the trees, towards its cave, and has learned how it
+                         hunts (nightmare_told)
      poachers_nightmare  the cave: it is asleep before its nest. Come at quietly, it starts the fight bleeding (easier for who knows how it hunts)
-   Reading a sign shows the next part of the trail (flags nightmare_sign_1..3); leaving one unread is always allowed. */
+   Having been at the kill shows the rest of the trail (flag nightmare_sign_3: there were two more signs before it once); turning back from it is always allowed. */
 import { gameState } from '../../../core/gameState.js';
 import { QuestModel } from '../../questModel.js';
 import { ActSystem } from '../../actSystem.js';
 import { toStage, next, act, go, grant, on, off, backAway, END } from '../stageKit.js';
 import { Covenants, COVENANTS } from '../../covenants.js';
-import { HUNT } from '../../../world/headhunter.js';
+import { HUNT, tracksLead } from '../../../world/headhunter.js';
 
 const TITLE = 'Ignacio Cuervo', IMG = { col: 0, row: 0 };
 const COVENANT = COVENANTS.headhunters;
-const MET = 'headhunter_met', BAIT = 'headhunter_bait', NAMED = 'headhunter_bait_named', SAVED = 'nightmare_poacher_saved', TOLD = 'nightmare_told', SLAIN = 'nightmare_slain';
+const MET = 'headhunter_met', BAIT = 'headhunter_bait', NAMED = 'headhunter_bait_named', TOLD = 'nightmare_told', SLAIN = 'nightmare_slain';
 const one = (results) => [{ weight: 100, results }];
 const stage = (text, decisions, extra = {}) => ({ displayText: TITLE, image: IMG, text, decisions, ...extra });
 const roll = (tag, attribute, threshold, text, won, lost, more = {}) => ({ text: `[${tag}] ${text}`, type: 'skill_check', attribute, threshold, successOutcomes: one(won), failureOutcomes: one(lost), ...more });
@@ -84,7 +83,7 @@ export const headhunter = {
         rack: stage('"My best work. I say good night to every one of them. That one took a village. That one took two. And this hook, here, in the middle, is empty."',
             [roll('ATN', 'attunement', 12, 'Look closer at the lowest row.', [go('rack_seen')], [go('rack_unseen')]), ...ASK], { play: [[0, 'ignacio', 'look', 'rack'], [0.2, 'camera', 'on', 'rack'], ['+0.3', 'ignacio', 'look', 'hero']] }),
         rack_seen: stage('Under the skulls, where the firelight barely reaches, hang nine little tin badges: the licence a poacher buys from a warden who does not ask. Each has been scratched through, neatly, with a knife.',
-            next('rack_seen_2'), { scene: { hold: 0.8 }, play: [[0, 'camera', 'on', 'rack'], [0.2, 'hero', 'mark', '!']] }),
+            [act('Continue.', [grant(BAIT), go('rack_seen_2')])], { scene: { hold: 0.8 }, play: [[0, 'camera', 'on', 'rack'], [0.2, 'hero', 'mark', '!']] }),
         rack_seen_2: stage('"You count. Good. Most people only look."', ASK, { play: [[0, 'camera', 'on', 'all'], [0, 'ignacio', 'look', 'hero']] }),
         rack_unseen: stage('"Careful. She still bites."', ASK, { scene: { hold: 0.6 }, play: [[0, 'hero', 'hop'], [0.2, 'hero', 'mark', '...'], [0.3, 'camera', 'on', 'all']] }),
         task: stage('"Listen. Do you hear it? No birds. No crickets. Something lives in these woods that wears the skull of a stag for a face."',
@@ -94,13 +93,13 @@ export const headhunter = {
         task_3: stage('"Its tracks begin just there. Follow them, all the way, however long the way is. Somewhere at the end there is a hole in the ground, and it is asleep in it. Bring me that head, and there is gold for you, and perhaps a place at this fire."',
             [takeHunt, act('"Why not go yourself?"', [flag('asked_why'), go('why')], [once('asked_why')]), notNow]),
         why: stage('"Because I have heads enough. What I am short of is hands. I want to see what yours can do."', [takeHunt, notNow]),
-        sent: stage('"Good. I had a feeling about you. Three signs it will leave you, maybe four. When you cannot hear your own feet any more, stop admiring the trees."', [leave('Follow the tracks.')]),
+        sent: stage('"Good. I had a feeling about you. It walks a long way round, and it does not hurry. When you cannot hear your own feet any more, stop admiring the trees."', [leave('Follow the tracks.')]),
         later: stage('"Of course. It has waited for you this long, and it is very patient. So am I. Only one of us will be polite about it."', [leave()]),
         again: stage('"The cow returns. Have you come for the hunt, or for the company?"', [takeHunt, askBait, leave('"Neither."')]),
         waiting: stage('"Still breathing? Then you have not found it. Or it has not finished with you. The tracks, my friend. They do not follow themselves."', [askBait, leave()]),
 
-        // ---- what he used for bait: asked once the last of them has told it ----
-        bait: stage('"Ah. One of them still had a tongue. That is careless of me."', next('bait_2'), { tone: 'blood', scene: { hold: 1 }, play: [[0, 'ignacio', 'mark', '...'], [0.3, 'ignacio', 'look', 'away'], ['+0.2', 'ignacio', 'look', 'hero']] }),
+        // ---- what he used for bait: asked by whoever has read the nine badges on his rack ----
+        bait: stage('"Ah. You can count, and you can add. That is careless of me."', next('bait_2'), { tone: 'blood', scene: { hold: 1 }, play: [[0, 'ignacio', 'mark', '...'], [0.3, 'ignacio', 'look', 'away'], ['+0.2', 'ignacio', 'look', 'hero']] }),
         bait_2: stage('"I paid them, and I paid first. Ten silver, to walk where I pointed. I did not say what was at the end of it, no. Bait that knows it is bait walks badly."', [
             roll('STR', 'strength', 15, 'Step in close. "Their families get the rest."', [grant(NAMED), soul(-5), { type: 'MODIFY_CURRENCY', payload: { amount: 90 } }, go('bait_paid')], [grant(NAMED), go('bait_laughs')]),
             act('"You\'re no better than it is."', [grant(NAMED), soul(-2), go('bait_same')]),
@@ -139,71 +138,39 @@ export const headhunter = {
     }
 };
 
-/* ---------------------------------------------- THE SIGNS ALONG THE TRAIL ---------------------------------------------- */
+/* ---------------------------------------------- THE KILL ON THE TRAIL ---------------------------------------------- */
 const sign = (id, title, sheet, cast, stages, initialStage = 'found') => ({ id, title, imageSheet: sheet, personal: false, tone: 'cold', initialStage, cast, stages });
 const see = (title, image) => (text, decisions, extra = {}) => ({ displayText: title, image, text, decisions, ...extra });
-const thing = (sheet, size, col = 0) => ({ sheet, col, row: 0, size });
 
-const SNARE = thing('objNightmareSnare', 64), TRACKS = thing('objNightmareTracks', 32), snareStage = see('The Snare', SNARE);
-const onFrom = (n, text = 'Follow the tracks.') => act(text, [grant(`nightmare_sign_${n}`), END]);
-const SNARE_CHOICES = [
-    roll('DEX', 'dexterity', 12, 'Work the trap loose, and keep it.', [flag('snare_tried'), give('bear_trap'), go('taken')], [flag('snare_tried'), { type: 'MODIFY_VITALS', payload: { hp: -12, isPercentageOfMax: true, spares: true } }, go('bitten')], { conditions: [once('snare_tried')] }),
-    roll('ATN', 'attunement', 11, 'Read the ground round it.', [flag('snare_read'), go('read')], [flag('snare_read'), go('read_nothing')], { conditions: [once('snare_read')] }),
-    onFrom(1), SWITCH, act('Turn back.', [go('back')])
-];
-export const nightmareSnare = sign('nightmare_snare', 'The Snare', 'objNightmareSnare', { snare: { met: true } }, {
-    found: snareStage('A snare, sprung and torn out of the ground with its stake still on the chain. There is a boot in it. Nobody came back for the boot.', SNARE_CHOICES, { scene: { hold: 1 }, play: [[0, 'hero', 'look', 'snare'], [0.4, 'hero', 'mark', '!']] }),
-    taken: snareStage('The jaws come open with a groan. The trap is sound: whoever set it knew his business, and it made no difference.', SNARE_CHOICES, { scene: { hold: 1 }, play: [[0, 'hero', 'walk', 'snare'], [0.6, 'hero', 'hop'], [0.7, 'hero', 'sfx', 'pickupSound', 0.6]] }),
-    bitten: snareStage('There was still a little spring left in it.', SNARE_CHOICES, { scene: { hold: 1 }, tone: 'blood', play: [[0, 'hero', 'walk', 'snare'], [0.5, 'camera', 'jolt'], [0.5, 'hero', 'shake', 0.6], [0.5, 'hero', 'sfx', 'twigSnap', 1]] }),
-    read: snareStage('One man went to his knees here. Something stood over him until the mud had set around its feet. Then it walked on, slowly, and he was not with it.', SNARE_CHOICES, { image: TRACKS, scene: { hold: 0.8 }, play: [[0, 'hero', 'look', 'DOWN'], [0.5, 'hero', 'mark', '...']] }),
-    read_nothing: snareStage('Leaves, mud, and the same broad prints going on into the trees.', SNARE_CHOICES, { image: TRACKS, scene: { hold: 0.6 }, play: [[0, 'hero', 'look', 'DOWN'], [0.5, 'hero', 'mark', '?']] }),
-    back: backAway(SNARE, 'The Snare')
-});
-
-const MAN = { sheet: 'poses_headhunter', col: 6, row: 0 }, poacherStage = see('The Last Poacher', MAN);
-const TONIC = 'healing_tonic';
-export const nightmarePoacher = sign('nightmare_poacher', 'The Last Poacher', 'poses_headhunter', { man: { met: true } }, {
-    found: poacherStage('"Don\'t. Don\'t shout. It likes it when you shout."', next('tells'), { scene: { hold: 1.6 }, play: [[0, 'man', 'look', 'hero'], [0.2, 'man', 'shake', 0.6], [0.4, 'hero', 'mark', '!'], [0.6, 'hero', 'walk', ['man', -2, 0]], [1.2, 'man', 'shake', 0.5]] }),
-    tells: poacherStage('"Man in a red coat. Ten silver, he gave us, in the hand, to go and lay snares by the old cave. Nine of us. He never said." [pause] "He knew. He was counting us out on his fingers."',
-        next('hurt'), { scene: { hold: 0.4 }, play: [[0, 'man', 'look', 'hero'], ['+0.1', 'man', 'shake', 0.5]] }),
-    hurt: poacherStage('He has both arms wrapped round his middle, and it is not enough.', [
-        act('[Healing Tonic] Make him drink it.', [{ type: 'REMOVE_ITEM', payload: { itemId: TONIC, qty: 1 } }, grant(BAIT), grant(SAVED), grant(TOLD), soul(-8), go('drinks')], [{ type: 'has_item', itemId: TONIC, qty: 1 }]),
-        roll('INT', 'intelligence', 12, '"How does it hunt?"', [grant(BAIT), grant(TOLD), go('hunts')], [grant(BAIT), go('wanders')]),
-        act('Stay with him.', [grant(BAIT), soul(-3), go('stays')]), SWITCH, act('Turn back.', [go('back')])
-    ], { scene: { hold: 0.5 }, play: [[0, 'man', 'look', 'DOWN'], [0.2, 'man', 'shake', 0.8]] }),
-    hunts: poacherStage('"It don\'t see you. Not if you\'re still. It hears your heart going. Breathe slow, and it\'ll walk right by." [pause] "I couldn\'t breathe slow."', next('falls'), { play: [[0, 'man', 'look', 'hero']] }),
-    wanders: poacherStage('"My brother\'s got the other lamp. He\'ll be along. He\'ll be along in a minute."', next('falls'), { play: [[0, 'man', 'look', 'away']] }),
-    stays: poacherStage('"Ten silver." [pause] "I never even spent it. Here, you have it."', [act('Continue.', [{ type: 'MODIFY_CURRENCY', payload: { amount: 10 } }, go('falls')])], { play: [[0, 'hero', 'walk', 'man'], [0, 'man', 'look', 'hero']] }),
-    falls: poacherStage('', [onFrom(2)], { scene: { hold: 3, auto: true, shows: 'He lets go of his middle, and falls' }, play: [[0, 'man', 'look', 'DOWN'], [0.5, 'man', 'fall'], [2.4, 'hero', 'mark', '...']] }),
-    drinks: poacherStage('"Oh, that\'s... oh. I can feel my feet." [pause] "It hears hearts. It don\'t see you, it hears your heart going. Breathe slow. I\'m going home, and I\'m going to be a baker."',
-        next('goes'), { scene: { hold: 1.2 }, play: [[0, 'hero', 'walk', 'man'], [0.4, 'man', 'glow', '120, 220, 140', 1.6], [0.9, 'man', 'hop'], [1, 'man', 'look', 'hero']] }),
-    goes: poacherStage('', [onFrom(2)], { scene: { hold: 2.6, auto: true, shows: 'He goes back the way he came, as fast as he is able' }, play: [[0, 'man', 'mark', 'heart'], [0.5, 'man', 'run', 'off']] }),
-    back: backAway(MAN, 'The Last Poacher')
-});
-
+const BEAST_FRAME = { w: 160, h: 160, feetPad: 8 };   // (as in mapObjectDefinitions.js)
 const BEAR = { sheet: 'bearPortrait', col: 0, row: 0 }, killStage = see('The Kill', BEAR);
 const KILL_CHOICES = [
-    roll('ATN', 'attunement', 13, 'Hold still, and breathe slowly.', [go('passes')], [go('flushed')]),
-    roll('DEX', 'dexterity', 11, 'Take what hide is left, quickly.', [flag('hide_taken'), give('leather', 4), go('hide')], [flag('hide_taken'), go('flushed')], { conditions: [once('hide_taken')] }),
+    roll('ATN', 'attunement', 13, 'Hold still, and breathe slowly.', [grant(TOLD), go('passes')], [go('flushed')]),
+    roll('DEX', 'dexterity', 11, 'Take the hide, quickly.', [flag('hide_taken'), give('leather', 4), go('hide')], [flag('hide_taken'), go('flushed')], { conditions: [once('hide_taken')] }),
     act('Go on after it.', [go('flushed')]), SWITCH, act('Turn back.', [go('back')])
 ];
-export const nightmareKill = sign('nightmare_kill', 'The Kill', 'bearPortrait', {
-    bear: { met: true, dead: true }, beast: { sprite: 'poachersNightmareSprite', at: [7, 2], out: true, frame: { w: 96, h: 96, feetPad: 11 } }, stag: { sprite: 'grimStagSprite', at: [7, -2], out: true, frame: { w: 64, h: 64, feetPad: 1 } }
-}, {
-    found: killStage('A bear, and a big one, opened from the throat down. Nothing has been eaten. The tracks go once round it, and then they go round behind you.', KILL_CHOICES,
+/* the beast goes by a way off, and along its own tracks towards the cave (tracksLead), so that whoever watches it knows which way to go on */
+const PASSING = { beside: [7, 3], near: [6, 0], on: [11, 0] };
+export const nightmareKill = { ...sign('nightmare_kill', 'The Kill', 'bearPortrait', null, {
+    found: killStage('A big bear lies dead across the tracks, severely slashed. Nothing of it has been eaten. The wood has gone quiet, and something heavy is walking in it.', KILL_CHOICES,
         { scene: { hold: 1.4 }, play: [[0, 'hero', 'look', 'bear'], [0.7, 'hero', 'look', 'away'], [0.8, 'hero', 'mark', '!'], [1, 'hero', 'sfx', 'heartbeat', 0.6]] }),
-    hide: killStage('You are quick about it. The blood is still warm.', KILL_CHOICES, { scene: { hold: 1 }, play: [[0, 'hero', 'walk', 'bear'], [0.6, 'hero', 'hop'], [0.7, 'hero', 'sfx', 'pickupSound', 0.6]] }),
-    passes: { ...killStage('', [onFrom(3)], { tone: 'blood', scene: { hold: 6, auto: true, shows: 'It comes out of the trees on long arms, stops, and turns the skull from side to side. It goes by within reach of you, and away towards its cave' },
-        play: [[0, 'screen', 'dark', 1, 0.4], [0.2, 'hero', 'sfx', 'heartbeat', 0.9], [0.8, 'beast', 'show', [5, 2]], [1, 'beast', 'look', 'hero'], [1.8, 'beast', 'walk', [2, 2]], [3, 'beast', 'mark', '?'], [3.9, 'beast', 'look', 'away'], [4.2, 'beast', 'walk', 'off'], [5.2, 'hero', 'mark', '...'], [5.3, 'screen', 'light', 1]] }), image: { sheet: 'poachersNightmarePortrait', col: 0, row: 0, size: 192 } },
+    hide: killStage('You are quick about it. It is still warm.', KILL_CHOICES, { scene: { hold: 1 }, play: [[0, 'hero', 'walk', 'bear'], [0.6, 'hero', 'hop'], [0.7, 'hero', 'sfx', 'pickupSound', 0.6]] }),
+    passes: { ...killStage('', [act('Go the way it went.', [grant('nightmare_sign_3'), END])], { tone: 'blood', scene: { hold: 10, auto: true, shows: 'Some way off it comes out from between the trees, stops, and turns the skull from side to side. Then it walks on, away through the forest, towards its cave' },
+        play: [[0, 'screen', 'dark', 1, 0.15], [0.1, 'hero', 'look', 'near'], [0.2, 'hero', 'sfx', 'heartbeat', 0.9], [0.5, 'camera', 'on', 'near'], [1.3, 'beast', 'show', 'beside'], [1.6, 'beast', 'walk', 'near'], [3.7, 'beast', 'look', 'hero'], [3.9, 'beast', 'mark', '?'], [4.1, 'hero', 'sfx', 'heartbeat', 0.9], [5.2, 'camera', 'on', 'beast'], [5.3, 'beast', 'walk', 'on'],
+            [7.9, 'beast', 'gone'], [8.3, 'camera', 'on', 'all'], [8.6, 'screen', 'light', 1], [9, 'hero', 'mark', '...']] }), image: { sheet: 'poachersNightmarePortrait', col: 0, row: 0, size: 192 } },
     flushed: { ...killStage('', [act('Draw your weapon!', [grant('nightmare_sign_3'), { type: 'START_BATTLE', payload: { enemies: [{ id: 'GRIM_STAG' }], bgm: 'plainsBattleBgm' } }])], { tone: 'blood', bgm: 'plainsBattleBgm',
         scene: { hold: 4, auto: true, shows: 'Something screams in the trees, and a stag comes out of them mad with fear, straight at you' },
         play: [[0, 'beast', 'sfx', 'poachersNightmareCry', 0.7], [0.1, 'camera', 'jolt'], [0.4, 'hero', 'mark', '!'], [0.9, 'stag', 'come', [7, -2], [3, -1]], [1.8, 'stag', 'sfx', 'grimStagCry', 1], [2.4, 'stag', 'shake', 0.6], [3, 'stag', 'run', 'hero']] }), image: { sheet: 'grimStagPortrait', col: 0, row: 0 } },
     back: backAway(BEAR, 'The Kill')
-});
+}), get cast() {
+    const way = tracksLead() || PASSING, place = (at) => ({ here: true, at });
+    return { bear: { met: true, dead: true }, beast: { sprite: 'poachersNightmareSprite', at: way.beside, out: true, frame: BEAST_FRAME }, stag: { sprite: 'grimStagSprite', at: [7, -2], out: true, frame: { w: 64, h: 64, feetPad: 1 } },
+        beside: place(way.beside), near: place(way.near), on: place(way.on) };
+} };
 
 /* ---------------------------------------------- THE OVERGROWN CAVE ---------------------------------------------- */
 const LAIR = 'The Overgrown Cave', FACE = { sheet: 'poachersNightmarePortrait', col: 0, row: 0, size: 192 }, lair = see(LAIR, FACE);
-const beastCast = { find: ['POACHERS_NIGHTMARE_NPC'], sprite: 'poachersNightmareSprite', frame: { w: 96, h: 96, feetPad: 11 }, at: [3, 0], lies: 'POACHERS_NIGHTMARE_DEAD' };
+const beastCast = { find: ['POACHERS_NIGHTMARE_NPC'], sprite: 'poachersNightmareSprite', frame: BEAST_FRAME, at: [3, 0], lies: 'POACHERS_NIGHTMARE_DEAD' };
 const fight = (statuses) => ({ type: 'START_BATTLE', payload: { enemies: [statuses ? { id: 'POACHERS_NIGHTMARE', startingStatuses: statuses } : { id: 'POACHERS_NIGHTMARE' }], bgm: 'poachersNightmareBgm', noEscape: true, afterVictory: { encounterId: 'poachers_nightmare_won' } } });
 export const poachersNightmareLair = sign('poachers_nightmare', LAIR, 'poachersNightmarePortrait', { beast: beastCast, nest: { find: ['NIGHTMARE_NEST'] } }, {
     found: lair('It sleeps on its feet before a nest of antlers and small bones. The long arms hang to the ground. Under the skull, something breathes in when you do.', [

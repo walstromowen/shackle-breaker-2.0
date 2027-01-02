@@ -8,7 +8,7 @@ import { WorldManager } from '../../shared/world/worldManager.js';
 import { InteriorFactory } from '../../shared/world/interiorFactory.js';
 import { LAND } from '../../shared/world/landPlan.js';
 import { MAP_OBJECTS_DEFINITIONS as D } from '../../shared/world/mapObjectDefinitions.js';
-import { pickTrail, trailPlan, headhunterObjects, huntGoes, SIGNS, HUNT } from '../../shared/world/headhunter.js';
+import { pickTrail, trailPlan, headhunterObjects, huntArea, tracksLead, SIGNS, HUNT } from '../../shared/world/headhunter.js';
 import { questTargets } from '../../shared/world/questMarkers.js';
 import { ENTITY_DEFINITIONS } from '../../shared/characters/entityDefinitions.js';
 import { EntityFactory } from '../../shared/characters/entityFactory.js';
@@ -56,10 +56,10 @@ const standing = (terrain) => { const out = new Map(); headhunterObjects(out, te
 const ids = (out) => new Set([...out.values()].filter(Boolean));
 const cells = (out, id) => [...out].filter(([, v]) => v === id).map(([k]) => k.split(',').map(Number));
 
-test('the trail: a long way through the forest, three signs, and a cave at the end of it', () => {
+test('the trail: a long way through the forest, a kill on it, and a cave at the end of it', () => {
     for (const seed of [4242, 77]) campIn(seed, (wm, terrain) => {
         const p = trailPlan(terrain), prints = p.legs.flat();
-        assert.equal(p.legs.length, 4); assert.equal(p.signs.length, 3);
+        assert.equal(p.legs.length, 2); assert.equal(p.signs.length, 1);
         assert.ok(prints.length >= 60, `${seed}: ${prints.length} prints, one every three steps`);
         assert.ok(p.legs.every((l) => l.length >= 5), `${seed}: each part of it is walked: ${p.legs.map((l) => l.length)}`);
         assert.ok(Math.hypot(p.door[0] - p.npc[0], p.door[1] - p.npc[1]) > 80, `${seed}: the cave is far off`);
@@ -78,12 +78,17 @@ test('what stands along it, as the hunt goes on', () => campIn(4242, (wm, terrai
     setWorldFlag('headhunter_met'); take();
     now = standing(terrain);
     assert.ok(ids(now).has('HEADHUNTER_NPC') && !ids(now).has('HEADHUNTER_NPC_WAITING'));
+    // the marker: one wide ring round the tracks followed now, whose middle is none of the places on the way
+    const ring = (n) => {
+        const [t, ...more] = questTargets(wm).filter((q) => q.questId === HUNT), off = ([c, r]) => Math.hypot(c - t.col, r - t.row);
+        assert.ok(!more.length && t.radius >= 25, `a ring of ${t.radius}`); assert.ok(p.legs[n].every((at) => off(at) < t.radius), 'all of those tracks are in it');
+        for (const at of [...p.signs, p.door]) assert.ok(off(at) > 8 && Math.abs(off(at) - t.radius) > 6, 'neither its middle nor its rim tells where they lead');
+    };
     SIGNS.forEach((s, n) => {
         const on = standing(terrain), known = cells(on, s.id);
         assert.deepEqual(known, [p.signs[n]], `sign ${n + 1}`);
-        assert.deepEqual(huntGoes(terrain), p.signs[n]);
         assert.ok(!ids(on).has('FOREST_CAVE_ENTRANCE'), 'no cave yet');
-        for (const t of questTargets(wm).filter((q) => q.questId === HUNT)) assert.deepEqual([t.col, t.row], p.signs[n], 'the marker leads from sign to sign');
+        ring(n);
         setWorldFlag(s.flag);
         assert.ok(ids(standing(terrain)).has(s.after), 'it stays as it was left');
     });
@@ -94,12 +99,15 @@ test('what stands along it, as the hunt goes on', () => campIn(4242, (wm, terrai
     assert.equal(m && m.id, 'FOREST_CAVE_ENTRANCE'); assert.equal(D.FOREST_CAVE_ENTRANCE.interaction.roomType, 'FOREST_CAVE');
     for (let i = 0; i < 3; i++) assert.deepEqual([1, 0, -1, -2, -3, -4].map((d) => lv(p.cave[0] + i, p.cave[1] + d)), [2, 2, 2, 3, 4, 4], `column ${i}`);
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) for (const [x, y] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) assert.ok(Math.abs(lv(c, r) - lv(c + x, r + y)) < 2 , `${c},${r}`);
-    let [c, r] = p.legs[2].at(-1); const seen = new Set([c + ',' + r]), Q = [[c, r]];   // and walked to from the last of the signs
+    let [c, r] = p.legs[SIGNS.length - 1].at(-1); const seen = new Set([c + ',' + r]), Q = [[c, r]];   // and walked to from the last of the signs
     while (Q.length && !seen.has(p.door + '')) { [c, r] = Q.shift(); for (const [dir, x, y] of [['UP', 0, -1], ['DOWN', 0, 1], ['LEFT', -1, 0], ['RIGHT', 1, 0]]) { const k = `${c + x},${r + y}`; if (!seen.has(k) && seen.size < 60000 && wm.canMove(c, r, c + x, r + y, dir)) { seen.add(k); Q.push([c + x, r + y]); } } }
     assert.ok(seen.has(p.door + ''), 'the mouth is walked into');
-    assert.deepEqual(huntGoes(terrain), p.door);
-    setWorldFlag('nightmare_poacher_saved');
-    assert.ok(!ids(standing(terrain)).has('NIGHTMARE_POACHER_READ'), 'sent home, he does not lie there');
+    ring(1);
+    // it is seen going the way the tracks go on, a way off
+    const way = tracksLead(), far = (a, b) => Math.hypot(a.col - b[0], a.row - b[1]);
+    assert.ok(far(way.near, p.signs[0]) >= 6 && far(way.beside, p.signs[0]) >= 5, 'not within reach'); assert.ok(far(way.on, p.signs[0]) > far(way.near, p.signs[0]) + 3, 'and away');
+    assert.ok([way.near, way.on].every((at) => p.legs[1].some((t) => t[0] === at.col && t[1] === at.row)), 'on its own tracks');
+    const cast = encounterDefinitions.nightmare_kill.cast; assert.deepEqual([cast.beast.at, cast.on.at], [way.beside, way.on]);
     gameState.quests = { active: {}, completed: [HUNT], trackedIds: [] };
     now = standing(terrain);
     assert.ok(![...ids(now)].some((id) => /^NIGHTMARE_TRACKS/.test(id)), 'the tracks are gone with the hunt');
@@ -156,7 +164,7 @@ test('the quest: the trail, the kill, its skull, and back to him', () => fresh(1
     assert.equal(open(), 'calls');
     setWorldFlag('headhunter_met'); assert.equal(open(), 'again');
     take(); assert.equal(open(), 'waiting');
-    gameState.quests.active[HUNT].progress = { obj_nightmare_trail: 3, obj_kill_nightmare: 1 };
+    gameState.quests.active[HUNT].progress = { obj_nightmare_trail: 1, obj_kill_nightmare: 1 };
     assert.ok(QuestModel.checkCompletion(gameState, HUNT)); assert.equal(open(), 'return');
     gameState.quests = { active: {}, completed: [HUNT], trackedIds: [] };
     gameState.party.members.splice(0, gameState.party.members.length, EntityFactory.create('HUMANOID', { name: 'Hero', level: 7 }));
@@ -169,7 +177,7 @@ test('the oath is not offered before the hunt is done, and every sign has its wa
     assert.deepEqual(Object.keys(h.stages).filter((id) => joins(h.stages[id])).sort(), ['after', 'member', 'offer_2']);
     const to = (id) => JSON.stringify(h.stages[id].decisions);
     for (const id of ['calls', 'meet_2', 'task_3', 'sent', 'waiting', 'again']) assert.ok(!to(id).includes('"offer'), `${id} does not lead to the oath`);
-    for (const [id, flag] of [['nightmare_snare', 'nightmare_sign_1'], ['nightmare_poacher', 'nightmare_sign_2'], ['nightmare_kill', 'nightmare_sign_3']]) assert.ok(JSON.stringify(encounterDefinitions[id].stages).includes(flag), `${id} can be read`);
+    for (const [id, flag] of [['nightmare_kill', 'nightmare_sign_3']]) assert.ok(JSON.stringify(encounterDefinitions[id].stages).includes(flag), `${id} can be read`);
     const fights = JSON.stringify(encounterDefinitions.poachers_nightmare.stages).match(/"POACHERS_NIGHTMARE"/g);
     assert.equal(fights.length, 2, 'woken, or struck first');
 });

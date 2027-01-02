@@ -932,7 +932,7 @@ export const QuestDefinitions = {
         find: "nightmare_skull",   // (the beast has it on)
         description: "Ignacio Cuervo, a bounty hunter of the Headhunters, has a fire in the Marionette Forest and an empty hook on his trophy rack. It is for the Poacher's Nightmare, the thing that has emptied these woods of birds and of poachers. Its tracks begin at his camp. Follow them, however far they go, to the cave it sleeps in, and bring him its head.",
         objectives: [
-            { id: "obj_nightmare_trail", type: "milestone", targetIds: ["nightmare_sign_1", "nightmare_sign_2", "nightmare_sign_3"], amount: 3, description: "Follow the Nightmare's tracks" },
+            { id: "obj_nightmare_trail", type: "milestone", targetIds: ["nightmare_sign_3"], amount: 1, description: "Follow the Nightmare's tracks" },
             { id: "obj_kill_nightmare", type: "kill_enemy", targetId: "POACHERS_NIGHTMARE", amount: 1, description: "Kill the Poacher's Nightmare in its cave" }
         ],
         rewards: { exp: 900, currency: 400, items: [{ id: "healing_tonic", amount: 2 }] }

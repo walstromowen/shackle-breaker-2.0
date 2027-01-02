@@ -2,7 +2,8 @@
 # here; his fall is made by deaths.py (sources/deaths/headhunter.png), his poses by encounterPoses.py (sources/encounter_poses/headhunter).
 #   sprites/headhunter/headhunter_sprite.png     on the map: rows 0-3 standing (down, right, up, left), 4-7 and 8-11 walking
 #   sprites/headhunter/headhunter_portrait.png   laid out as everyone's is: rows 0-1 facing, 4-5 from behind (the same: nobody fights him), 17 frames there and 15 back, breathing
-#   mapObjects/obj*.png                          the cave's mouth, his trophy rack, the sprung trap, the prints of the beast, and what grows in the cave
+#   mapObjects/obj*.png                          the cave's mouth, his trophy rack, the prints of the beast, and what grows in the cave
+#   (the beast itself on the map: sources/headhunter/beast_prompts.py, sceneFigures.py and deaths.py)
 #   icons/nightmare_head.png, icons/armor.png    the trophy he asks for; the Headhunter's armour, column 9
 from PIL import Image
 SRC, OUT = 'tools/art/sources/headhunter/', 'frontend/src/assets/'
@@ -43,7 +44,7 @@ sheet.save(OUT + 'sprites/headhunter/headhunter_portrait.png', optimize=True)
 def drop(name, out, size=None):
     im = hard(load(f'{SRC}{name}.png')); b = im.getbbox(); w, h = size or im.size; part = im.crop(b)
     cell = Image.new('RGBA', (w, h)); cell.paste(part, ((w - part.width) // 2, h - part.height)); cell.save(f'{OUT}mapObjects/{out}.png', optimize=True)
-for name, out in (('rack', 'objTrophyRack'), ('snare', 'objNightmareSnare'), *((f'roots_{i}', f'objCaveRoots{i}') for i in (1, 2, 3)), *((f'fern_{i}', f'objCaveFern{i}') for i in (1, 2, 3))): drop(name, out)
+for name, out in (('rack', 'objTrophyRack'), *((f'roots_{i}', f'objCaveRoots{i}') for i in (1, 2, 3)), *((f'fern_{i}', f'objCaveFern{i}') for i in (1, 2, 3))): drop(name, out)
 drop('nest', 'objNightmareNest', (128, 64))
 
 # ---- what grows in the cave (shared/world/generators/overgrownCaveGenerator.js) ----
@@ -79,18 +80,33 @@ for f in range(8):
     cell.alpha_composite(falls[f // 2 % 4].crop((0, 80, 64, 96)), (0, FH - 16)); sheet.paste(cell, (f * 64, 0))
 sheet.save(OUT + 'mapObjects/objCaveWaterfall.png', optimize=True)
 
-# the print: only the paw of it, pressed into mud; the way it goes, turned
-im = load(SRC + 'print.png'); px = im.load(); paw = Image.new('RGBA', im.size); q = paw.load()
-inside = [(x, y) for y in range(20, 48) for x in range(18, 48) if px[x, y][3] and sum(px[x, y][:3]) < 190 and (x - 32.5) ** 2 + (y - 34) ** 2 < 210]   # (not its rim, nor the corners outside)
-for x, y in inside: q[x, y] = (26, 18, 13, 235)
-for x, y in inside:
-    if not q[x, y + 1][3]: q[x, y + 1] = (112, 88, 66, 170)      # the lower lip of it catches the light
-box = paw.getbbox(); paw = paw.crop(box)
-k = 26 / max(paw.size); paw = paw.resize((round(paw.width * k), round(paw.height * k)), Image.NEAREST)
+# the print: a stag's, cloven, two long toes that meet at the tip and the two dew claws behind them, pressed deep into mud, and far bigger than any stag's: two of them, one foot
+# before the other, as it walks; the way it goes, turned. Drawn by hand, a letter a pixel: # the hollow, : its shallower edge, - the lip of mud pushed up behind it, which catches the light
+HOOF = ["....#....#....",
+        "....##..##....",
+        "...:##..##:...",
+        "...###..###...",
+        "..:###..###:..",
+        "..####..####..",
+        "..####..####..",
+        "..####..####..",
+        "..####..####..",
+        "..:###..###:..",
+        "...-##..##-...",
+        "....-....-....",
+        "..............",
+        ".##........##.",
+        ".##........##.",
+        ".:-........-:."]
+INK = {'#': (24, 17, 12, 240), ':': (44, 33, 24, 215), '-': (122, 98, 72, 190)}
+hoof = Image.new('RGBA', (14, 16))
+for y, line in enumerate(HOOF):
+    for x, k in enumerate(line):
+        if k in INK: hoof.putpixel((x, y), INK[k])
+pair = Image.new('RGBA', (32, 32)); pair.alpha_composite(hoof, (17, 0)); pair.alpha_composite(hoof, (1, 16))
 sheet = Image.new('RGBA', (128, 32))
-for i, angle in enumerate((0, 270, 180, 90)):   # up, right, down, left
-    p = paw.rotate(angle, expand=True); sheet.alpha_composite(p, (i * 32 + (32 - p.width) // 2, (32 - p.height) // 2))
-sheet.save(OUT + 'mapObjects/objNightmareTracks.png', optimize=True); print('print', box, paw.size)
+for i, angle in enumerate((0, 270, 180, 90)): sheet.alpha_composite(pair.rotate(angle), (i * 32, 0))   # up, right, down, left
+sheet.save(OUT + 'mapObjects/objNightmareTracks.png', optimize=True)
 
 # ---- icons ----
 hard(load(SRC + 'head.png')).save(OUT + 'icons/nightmare_head.png', optimize=True)

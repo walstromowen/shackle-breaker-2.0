@@ -6,7 +6,7 @@ import { objectiveText, returnText, nextObjective } from '../story/questWords.js
 import { movedNorth } from '../story/heroes.js';
 import { LAND } from './landPlan.js';
 import { NEIGHBORS } from './interiorFactory.js';
-import { huntGoes, trailPlan } from './headhunter.js';
+import { huntArea, trailPlan } from './headhunter.js';
 import { paludisPlan, paludisMode, unsearchedHouses, cellarArea, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
@@ -166,7 +166,7 @@ const SIDE = {
     shopkeepers_brother: { at: carriage, back: shopkeeper },   // (the carriage he drove; then back to his brother)
     amputators_trial: { at: () => cell(gameState.world.amputatorQuarry), back: osric },
     panzerian_war_beast: { back: nikoli },   // (its tracks are come upon anywhere in the high snow)
-    headhunters_trial: { at: (wm) => huntGoes(wm.terrain), back: (wm) => { const p = trailPlan(wm.terrain); return p && p.npc; } },   // (the next sign of the beast, then its cave: world/headhunter.js)
+    headhunters_trial: { at: (wm) => huntArea(wm.terrain), back: (wm) => { const p = trailPlan(wm.terrain); return p && p.npc; } },   // (a wide ring round its tracks, never where they end: world/headhunter.js)
     kagerou_stalkers: { back: kagerou },
     kagerou_castle: { at: (wm) => placeOf(wm, 'RUIN', 'DESERT', kagerou() || me()), back: kagerou },   // (where it rises, in a sandstorm)
 };

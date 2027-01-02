@@ -686,7 +686,7 @@ export const ItemDefinitions = {
     type: "armor",
     description: "Tattered gloves. Better than bare hands.",
     value: 10,
-    icon: { col: 1, row: 2 },
+    icon: { col: 0, row: 2 },
     defense: { fire: 1 },
     resistance: { earth: 0.02 }
   },
@@ -739,10 +739,10 @@ export const ItemDefinitions = {
   },
   "cloth_robe": {
     id: "cloth_robe",
-    name: "Cloth Robe",
+    name: "Cloth Shirt",
     slot: "torso",
     type: "armor",
-    description: "A woven robe sewn through with warding thread. Poor against a blade, and very good against a spell.",
+    description: "A long-sleeved shirt of faded blue, sewn through with warding thread. Poor against a blade, and very good against a spell.",
     value: 300,
     icon: { col: 1, row: 1 },
     tier: 1,

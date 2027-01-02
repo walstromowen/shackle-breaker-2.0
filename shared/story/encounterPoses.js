@@ -11,7 +11,7 @@
 export const POSE_SETS = {
     garrick: ["back", "front", "clear", "fallen"],   // Surgeon Garrick (each edited from his battle portrait; clear: his last sane moment)
     kagerou: ["sit", "pat", "hat", "hand", "dream", "stand", "polish"],   // Kagerou (stand: on his feet, his hat on: he never takes it off)
-    headhunter: ["front", "hand", "fang", "cold", "bow", "lean", "poacher"],   // Ignacio Cuervo of the Headhunters (cold: no longer smiling); poacher: the last of the nine he sent into the woods (encounters/story/headhunter.js)
+    headhunter: ["front", "hand", "fang", "cold", "bow", "lean"],   // Ignacio Cuervo of the Headhunters (cold: no longer smiling)
     osric: ["sharpen", "look", "tap", "chuckle", "grief", "rise", "give", "weigh"],   // Senior Surgeon Osric (only `rise` is shown)
     nikoli: ["h_back", "h_shoulder", "h_wipe", "h_talk", "h_laugh", "h_give", "h_kneel", "talk", "kneel", "laugh", "pack", "chain", "story", "alarm", "weary", "give", "stand", "cats"],   // Nikoli: bare-headed, his black-bearded face, from the first meeting in the snow on (the h_ poses, helmed, are no longer shown; stand: standing still, the big black beard; cats: his back to us, facing the snow leopards beyond the firelight: the first frame of his battle sheet's back view, tools/art/brothersBattleSheets.py)
     jaeger: ["seat", "smile", "study", "rise", "gauntlet", "door", "wounded", "captive", "stand", "sit"],   // Jaeger, Nikoli's twin, bare-headed from his first meeting on (the older poses, seat .. gauntlet, helmed, are no longer shown; stand: Nikoli's standing picture, the expression serious, frost specks on his skin; sit: the same, seated on a burial chest in the hoard, his greatsword across his knees)

@@ -435,7 +435,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objAnimalTracks: './assets/mapObjects/objAnimalTracks.png',
     objSandTracks: './assets/mapObjects/objSandTracks.png',   // 4 cells: boot prints walking up, right, down, left (tools/art/codeyCape.py)
     objNightmareTracks: './assets/mapObjects/objNightmareTracks.png',   // 4 cells: the Poacher's Nightmare's prints, going up, right, down, left (tools/art/headhunter.py)
-    objTrophyRack: './assets/mapObjects/objTrophyRack.png', objNightmareSnare: './assets/mapObjects/objNightmareSnare.png', objNightmareNest: './assets/mapObjects/objNightmareNest.png',
+    objTrophyRack: './assets/mapObjects/objTrophyRack.png', objNightmareNest: './assets/mapObjects/objNightmareNest.png',
     objCaveEntranceForestTall: './assets/mapObjects/objCaveEntranceForestTall.png',
     // what grows in the overgrown cave
     objGlowshroomS1: './assets/mapObjects/objGlowshroomS1.png', objGlowshroomS2: './assets/mapObjects/objGlowshroomS2.png', objGlowshroomS3: './assets/mapObjects/objGlowshroomS3.png', objGlowshroomM1: './assets/mapObjects/objGlowshroomM1.png', objGlowshroomM2: './assets/mapObjects/objGlowshroomM2.png', objGlowshroomM3: './assets/mapObjects/objGlowshroomM3.png',

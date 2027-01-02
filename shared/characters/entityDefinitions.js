@@ -551,17 +551,6 @@ export const ENTITY_DEFINITIONS = {
         deathSound: "watchmanCry",
         abilities: [...REGULAR_HUMANOID_ABILITIES]
     },
-    // the last of the poachers Ignacio sent into the forest (nightmare_poacher). Never fought.
-    "POACHER": {
-        ...HUMANOID_TEMPLATE,
-        name: "Poacher",
-        level: 1,
-        spriteOverworld: "wagonerSprite",
-        crySound: "watchmanCry",
-        deathSound: "watchmanCry",
-        abilities: [...REGULAR_HUMANOID_ABILITIES]
-    },
-
     /* THE AMPUTATORS (story/covenants.js, story/encounters/story/amputators.js): a covenant of the not-yet-shackled who would stop the curse by cutting
        the shackles off the afflicted, and the limb with them when the iron will not give. Most of them wear the proof: a stump, a hook, a wooden leg.
        Slightly mad, all of them; none shackled. Art: borrowed for now (Osric the watchman's hunter look, Garrick the madman's). */

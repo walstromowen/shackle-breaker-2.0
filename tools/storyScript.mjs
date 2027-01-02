@@ -18,7 +18,7 @@ const { POSE_SETS, leftPicture } = await story('story/encounterPoses.js');
 const { voiceOf } = await story('story/voiceLines.js');
 
 const CAST = { headhunter: 'Ignacio Cuervo', garrick: 'Garrick', kagerou: 'Kagerou', osric: 'Osric', nikoli: 'Nikoli', jaeger: 'Jaeger', stranger: 'Mentoras', arc_knight: 'Arc Knight', codey: 'Codey' };
-const VOICE = { MADMAN: 'Madman', MAGIC_ADDICT: 'Magic addict', NIKOLI: 'Nikoli', STRANGER: 'Mentoras', DARIUS: 'Darius', JAEGER: 'Jaeger', ARC_KNIGHT: 'Arc Knight', OSRIC: 'Osric', GARRICK: 'Garrick', KAGEROU: 'Kagerou', HEADHUNTER: 'Ignacio Cuervo', POACHER: 'The last poacher', KING: 'The king' };
+const VOICE = { MADMAN: 'Madman', MAGIC_ADDICT: 'Magic addict', NIKOLI: 'Nikoli', STRANGER: 'Mentoras', DARIUS: 'Darius', JAEGER: 'Jaeger', ARC_KNIGHT: 'Arc Knight', OSRIC: 'Osric', GARRICK: 'Garrick', KAGEROU: 'Kagerou', HEADHUNTER: 'Ignacio Cuervo', KING: 'The king' };
 /* a picture's own name, where its file's says little */
 const NAMES = { encounter_hooded_stranger: 'Mentoras, in his workshop', nightbladeHeroPortrait: 'Nightblade', warlordHeroPortrait: 'Warlord', jaegerShackledBattle: 'Jaeger, shackled', objHallsHatch: 'Iron hatch, shut', objHallsForge: 'Great forge', objHallsCistern: 'Old cistern', objMaulwurf: 'The Maulwurf',
     warConstructPortrait: 'Cursed Panzerian Armor', panzerkamferPortrait: 'War beast', poses_outpost: ['Outpost, the gate', 'Outpost, the horn', 'Outpost, the breach', 'War beast, dead', 'Iron hatch, open'],
@@ -132,9 +132,7 @@ const MORE = [
     [SIDE, 'amputator_garrick', 'Surgeon Garrick', '', { g_meet: 'You find him', fallen: 'He is beaten' }],
     [SIDE, 'kagerou', 'Kagerou and the Dreamers', '', { meet: 'The first meeting', again: 'If you turned him down, and come back', waiting: 'Before the first task is done', return: 'The first task is done', waiting_castle: 'Before the Sand Castle is done', castle_back: 'The Sand Castle is done', after: 'Afterwards' }],
     [SIDE, 'headhunter', 'Ignacio Cuervo and the Headhunters', '', { calls: 'The first meeting', again: 'If you turned him down, and come back', waiting: 'Before the Nightmare is dead', return: 'The Nightmare is dead', member: 'One of the Headhunters', after: 'Afterwards' }],
-    [SIDE, 'nightmare_snare', 'The Nightmare\'s trail: the snare', '', { found: 'The first sign' }],
-    [SIDE, 'nightmare_poacher', 'The Nightmare\'s trail: the last poacher', '', { found: 'The second sign' }],
-    [SIDE, 'nightmare_kill', 'The Nightmare\'s trail: the kill', '', { found: 'The third sign' }],
+    [SIDE, 'nightmare_kill', 'The Nightmare\'s trail: the kill', '', { found: 'You come upon it' }],
     [SIDE, 'poachers_nightmare', 'The Poacher\'s Nightmare', '', { found: 'In the overgrown cave' }],
     [SIDE, 'poachers_nightmare_won', 'The Poacher\'s Nightmare', '', { still: 'It is beaten' }],
     [SIDE, 'shackled_betrayal', 'A companion is shackled', 'When someone in your party loses their mind to the shackle.', { awake: 'At night, at the camp' }],

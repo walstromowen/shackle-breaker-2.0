@@ -270,13 +270,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SAND_TRACKS_RIGHT: { sheet: 'objSandTracks', spriteX: 1, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
     SAND_TRACKS_DOWN: { sheet: 'objSandTracks', spriteX: 2, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
     SAND_TRACKS_LEFT: { sheet: 'objSandTracks', spriteX: 3, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true },
-    /* THE HEADHUNTER'S TRAIL (world/headhunter.js; story/encounters/story/headhunter.js): the Poacher's Nightmare's own prints, one for each way it was going; the three signs along
-       it, each until it has been read and as it is left after; the overgrown cave at the end of it. */
+    /* THE HEADHUNTER'S TRAIL (world/headhunter.js; story/encounters/story/headhunter.js): the Poacher's Nightmare's own prints, a stag's but far bigger, one pair for each way it
+       was going; the bear it has killed, until it has been looked at and as it is left after; the overgrown cave at the end of it. */
     ...Object.fromEntries(['UP', 'RIGHT', 'DOWN', 'LEFT'].map((dir, n) => [`NIGHTMARE_TRACKS_${dir}`, { sheet: 'objNightmareTracks', frames: 4, frame: n, spriteX: n, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true }])),
-    NIGHTMARE_SNARE: wide('objNightmareSnare', { interaction: { type: 'ENCOUNTER', id: 'nightmare_snare', triggerRadius: 2, nearOnce: true } }),
-    NIGHTMARE_SNARE_READ: wide('objNightmareSnare'),
-    NIGHTMARE_POACHER: { ...npcBody('POACHER', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'nightmare_poacher', triggerRadius: 3, nearOnce: true } },
-    NIGHTMARE_POACHER_READ: { ...npcBody('POACHER', 'DOWN', { lying: true }), isSolid: false },
     NIGHTMARE_KILL: { ...npcBody('BEAR', 'RIGHT', { lying: true }), interaction: { type: 'ENCOUNTER', id: 'nightmare_kill', triggerRadius: 2, nearOnce: true } },
     NIGHTMARE_KILL_READ: { ...npcBody('BEAR', 'RIGHT', { lying: true }), isSolid: false },
     // (the mouth of a cave as every other's, in a wall of the forest's own rock: CAVE_ENTRANCE_TALL, tools/art/caveMouthTall.py)
@@ -299,8 +295,8 @@ export const MAP_OBJECTS_DEFINITIONS = {
     CAVE_WATERFALL: { sheet: 'objCaveWaterfall', spriteX: 0, spriteY: 0, width: 2, height: 7, frames: 8, speed: 0.07, isSolid: false, isGround: false },
     ...Object.fromEntries([1, 2, 3].flatMap((n) => [[`CAVE_ROOTS_${n}`, wide(`objCaveRoots${n}`)], [`CAVE_FERN_${n}`, wide(`objCaveFern${n}`, { isSolid: false })]])),
     NIGHTMARE_NEST: { sheet: 'objNightmareNest', spriteX: 0, spriteY: 0, width: 4, height: 2, isSolid: false, isGround: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
-    POACHERS_NIGHTMARE_NPC: { ...npcBody('POACHERS_NIGHTMARE', 'DOWN', { frame: { w: 96, h: 96, feetPad: 11 } }), interaction: { type: 'ENCOUNTER', id: 'poachers_nightmare', triggerRadius: 5 } },
-    POACHERS_NIGHTMARE_DEAD: { ...npcBody('POACHERS_NIGHTMARE', 'DOWN', { lying: true, frame: { w: 96, h: 96, feetPad: 11 } }), isSolid: false },
+    POACHERS_NIGHTMARE_NPC: { ...npcBody('POACHERS_NIGHTMARE', 'DOWN', { frame: { w: 160, h: 160, feetPad: 8 } }), interaction: { type: 'ENCOUNTER', id: 'poachers_nightmare', triggerRadius: 5 } },
+    POACHERS_NIGHTMARE_DEAD: { ...npcBody('POACHERS_NIGHTMARE', 'DOWN', { lying: true, frame: { w: 160, h: 160, feetPad: 8 } }), isSolid: false },
     // The strip of his cape at the end of the tracks, in the sand cave (CaveGenerator places config.storyItem). Walk onto it.
     CODEY_CAPE_SCRAP: { sheet: 'objCodeyCapeScrap', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: false, isGround: true, interaction: { type: 'ENCOUNTER', id: 'codey_cape', isRepeatable: false, walkIn: true } },
     

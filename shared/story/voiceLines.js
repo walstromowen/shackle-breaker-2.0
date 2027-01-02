@@ -103,7 +103,7 @@ export const SPEAKERS = {
     amputator_garrick: [[/./, 'GARRICK']],
     amputator_garrick_fallen: [[/./, 'GARRICK']],
     kagerou: [[/./, 'KAGEROU']],
-    headhunter: [[/./, 'HEADHUNTER']], nightmare_poacher: [[/./, 'POACHER']],   // (not recorded yet)
+    headhunter: [[/./, 'HEADHUNTER']],   // (not recorded yet)
     hermits_fire: [[/./, 'HERMIT']],          // the old man by the fire that gives no heat
     lamp_in_the_dark: [[/./, 'LOST_MINER']]   // the man counting in the dark
 };

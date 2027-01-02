@@ -12,7 +12,7 @@
              codey: { find: ['CODEY_NPC'], sprite: '...', at: [2, 1], out: true },   ... or, when the map has no such one near by, one of the scene's own (a `prop` likewise)
              storm: { picture: { sheet: 'encounter_cyclone', col: 0, row: 0, size: 128 }, at: [6, 0], out: true },   a drawing that is no object of the map (`frames`, `fps`: it moves; `flat`: it lies on the ground, under everyone)
              g2: { find: GUARDS, nth: 1 },                               the next nearest of them (0: the nearest), where several of a kind stand about
-             wall: { here: true, at: [0, -3] },                          only a place: where an arrow comes from
+             wall: { here: true, at: [0, -3] },                          only a place: where an arrow comes from (`at` a tile of the map, { col, row }: just there, however far)
              friend: { betrayer: true } }                                the member of the party it is about
    `grazes: true` (the deer): standing, its head is down at the grass and stays there; it comes up, once, when something is up (it is marked '!' or '?', shakes,
    or looks at someone), and goes down again when it looks away.
@@ -87,7 +87,7 @@ export class Staging {
             }
             const there = c.find && find(c.find, c.nth || 0);
             if (c.find && !there && !c.sprite && !c.prop) continue;
-            const at = there || this.place(c.at || [2, 0]);
+            const at = there || (c.here && c.at && Number.isFinite(c.at.col) ? c.at : this.place(c.at || [2, 0]));
             this.add(name, { col: at.col, row: at.row, wide: at.w || c.wide || 1, sprite: c.sprite || (there && there.sprite) || undefined, grazes: c.grazes, head: GRAZE.down, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
                 dir: c.facing || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, fades: c.fades, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp, lies: c.lies });
         }
