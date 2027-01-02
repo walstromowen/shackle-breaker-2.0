@@ -4,6 +4,8 @@
 //   node tools/voice/generateVoices.mjs --generate      record the missing clips (and drop clips no line uses any more)
 //   node tools/voice/generateVoices.mjs --generate --only STRANGER     one voice only
 //   node tools/voice/generateVoices.mjs --generate --encounter prologue     one encounter's lines only (no old clip is dropped)
+//   node tools/voice/generateVoices.mjs --generate --jobs 4      four lines at a time
+//   node tools/voice/generateVoices.mjs --generate --keys <file.json>     only the lines whose keys the file lists (no old clip is dropped)
 //   node tools/voice/generateVoices.mjs --align [--only DARIUS]      word timings for clips that have none (each new clip gets them as it is made)
 //   node tools/voice/generateVoices.mjs --generate --raw <dir>   use <dir>/<line key>.mp3 (an untreated take, e.g. downloaded from the
 //                                                    ElevenLabs history) instead of recording: re-treats a take without paying for it again
@@ -57,7 +59,8 @@ if (process.env.HTTPS_PROXY && !process.env.NODE_USE_ENV_PROXY) {
     process.exit(r.status ?? 1);
 }
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
-import { VOICED, linesOf } from '../../shared/story/voiceLines.js';
+import { VOICED, linesOf, lineKey, normalize } from '../../shared/story/voiceLines.js';
+import { ENTITY_DEFINITIONS } from '../../shared/characters/entityDefinitions.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT_DIR = path.join(ROOT, 'frontend', 'src', 'assets', 'audio', 'voice');
@@ -154,12 +157,13 @@ async function wordTimes(audio, text) {
     return words.map(w => Math.round(w.start * 100) / 100);
 }
 
-async function tts(voiceId, text, settings, model = CONFIG.model) {
+async function tts(voiceId, text, settings, model = CONFIG.model, tries = 10) {
     const res = await fetch(`${API}/${voiceId}?output_format=${CONFIG.outputFormat || 'mp3_44100_128'}`, {
         method: 'POST',
         headers: { 'xi-api-key': KEY, 'content-type': 'application/json', accept: 'audio/mpeg' },
         body: JSON.stringify({ text, model_id: model, voice_settings: settings || CONFIG.defaultSettings })
     });
+    if (res.status === 429 && tries > 0) { await new Promise(r => setTimeout(r, 3000)); return tts(voiceId, text, settings, model, tries - 1); }   // (too many at once: in a moment)
     if (!res.ok) throw new Error(`ElevenLabs ${res.status}: ${(await res.text()).slice(0, 300)}`);
     return Buffer.from(await res.arrayBuffer());
 }
@@ -289,11 +293,13 @@ const cutOff = (audio) => endLevel(audio) > CUT_DB;
 function finish(audio) {
     return ffmpegAf(audio, `areverse,afade=t=in:d=${FADE},areverse,apad=pad_dur=${TAIL}`);
 }
-/** One part's take, recorded again while it stops mid-sound (up to TAKES in all): the one that ends most cleanly. */
+/** One part's take, recorded again while it stops mid-sound (up to TAKES in all): the one that ends most cleanly. Asked for again, it is asked
+ *  to fall silent after the words (make(true)), which a take that ran out of breath does not do by itself. */
 async function cleanTake(make) {
     let best = null, bestEnd = Infinity;
     for (let n = 0; n < TAKES; n++) {
-        const take = await make();
+        let take = await make(n > 0);
+        if (n > 0) take = ffmpegAf(take, 'areverse,silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.15,areverse');   // (the quiet it was asked to end in)
         const end = endLevel(take);
         if (end < bestEnd) { best = take; bestEnd = end; }
         if (end <= CUT_DB) break;
@@ -310,11 +316,15 @@ async function record(l) {
     for (const p of parts) {
         const v = CONFIG.voices[p.voice];
         if (!v) throw new Error(`No voice ${p.voice} in tools/voice/voices.json (a part of ${l.speaker}'s "${l.text.slice(0, 40)}")`);
-        const take = applyFx(v.fx, await cleanTake(() => tts(v.id, respell(p.text), v.settings || CONFIG.defaultSettings, v.model || CONFIG.model)));
+        const take = applyFx(v.fx, await cleanTake((quiet) => tts(v.id, respell(p.text) + (quiet && (v.model || CONFIG.model) === 'eleven_v3' ? ' [long pause] [silence]' : ''), v.settings || CONFIG.defaultSettings, v.model || CONFIG.model)));
         takes.push({ audio: parts.length > 1 ? levelClip(trimmed(take)) : take, hush: !!v.hush });
     }
     return joined(takes);
 }
+
+/* What a boss says in battle as it changes from one phase to the next (shared/battle/bossPhases.js `says`): keyed as the battle screen looks them up. */
+const BATTLE_LINES = Object.values(ENTITY_DEFINITIONS).flatMap(e => (e.phases || []).flatMap(p => [].concat(p.says || [])))
+    .filter(s => s.speaker).map(s => { const text = normalize(s.text.replace(/"/g, '')); return { speaker: s.speaker, text, key: lineKey(s.speaker, text) }; });
 
 async function main() {
     if (opt('--sample')) {
@@ -325,6 +335,7 @@ async function main() {
     }
     const only = opt('--only'), scene = opt('--encounter');
     if (scene && !VOICED[scene]) throw new Error(`${scene} is not a voiced encounter`);
+    const keys = opt('--keys') && new Set(JSON.parse(fs.readFileSync(opt('--keys'), 'utf8')));
     const inScene = new Set(scene ? linesOf(scene, encounterDefinitions[scene]).map(l => l.key) : []);
     const lines = [];
     const seen = new Set();
@@ -332,6 +343,7 @@ async function main() {
         if (!encounterDefinitions[id]) { console.warn(`(no encounter ${id})`); continue; }
         for (const l of linesOf(id, encounterDefinitions[id])) if (!seen.has(l.key)) { seen.add(l.key); lines.push(l); }
     }
+    for (const l of BATTLE_LINES) if (!seen.has(l.key)) { seen.add(l.key); lines.push(l); }
     for (const l of lines) if (!CONFIG.voices[l.speaker]) throw new Error(`No voice for ${l.speaker} in tools/voice/voices.json`);
 
     fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -347,7 +359,7 @@ async function main() {
     const have = (l) => fileIn(manifest[l.key]) === fileOf(l) && fs.existsSync(path.join(OUT_DIR, fileOf(l)));
     // --recut: a clip not yet finished whose take stops mid-sound is recorded again
     const recut = (l) => flag('--recut') && have(l) && !manifest[l.key].t && cutOff(fs.readFileSync(path.join(OUT_DIR, fileOf(l))));
-    const missing = lines.filter(l => (!only || l.speaker === only) && (!scene || inScene.has(l.key)) && (!have(l) || recut(l)));
+    const missing = lines.filter(l => (!keys || keys.has(l.key)) && (!only || l.speaker === only) && (!scene || inScene.has(l.key)) && (!have(l) || recut(l)));
     const chars = missing.reduce((n, l) => n + spokenText(l).length, 0);
     const bySpeaker = {};
     for (const l of missing) bySpeaker[l.speaker] = (bySpeaker[l.speaker] || 0) + spokenText(l).length;
@@ -402,7 +414,7 @@ async function main() {
         return;
     }
     let done = 0;
-    for (const l of missing) {
+    const one = async (l) => {
         const v = CONFIG.voices[l.speaker];
         const rawFile = opt('--raw') && path.join(opt('--raw'), `${l.key}.mp3`);
         const rec = rawFile && fs.existsSync(rawFile) ? { audio: applyFx(v.fx, fs.readFileSync(rawFile)), hush: [] } : await record(l);
@@ -415,9 +427,11 @@ async function main() {
         done++;
         console.log(`  [${done}/${missing.length}] ${l.speaker}: ${l.text.slice(0, 70)}${l.text.length > 70 ? '...' : ''}`);
         fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 1));   // after every clip: an interrupted run keeps what it made
-    }
+    };
+    const queue = [...missing];
+    await Promise.all(Array.from({ length: Number(opt('--jobs')) || 1 }, async () => { while (queue.length) await one(queue.shift()); }));
     // clips no line uses any more (the words changed, or the voice did)
-    if (scene) { console.log(`Recorded ${done} clips.`); return; }
+    if (scene || keys) { console.log(`Recorded ${done} clips.`); return; }
     const used = new Set(lines.map(fileOf));
     for (const key of Object.keys(manifest)) if (!seen.has(key)) delete manifest[key];
     for (const f of fs.readdirSync(OUT_DIR)) if (f.endsWith('.mp3') && !used.has(f)) fs.unlinkSync(path.join(OUT_DIR, f));
@@ -425,4 +439,4 @@ async function main() {
     console.log(`Recorded ${done} clips.`);
 }
 
-main().catch(e => { console.error(e.message); process.exit(1); });
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e.message); process.exit(1); });

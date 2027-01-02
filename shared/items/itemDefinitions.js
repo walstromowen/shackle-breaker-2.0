@@ -2234,7 +2234,7 @@ export const ItemDefinitions = {
     id: "waypoint",
     name: "Waypoint",
     type: "consumable",
-    description: "A cairn, a pole and a bundle of tattered cloth, rolled up for the road. Plant it on the ground in front of you and it unfurls in the colours of your people, standing there for good: open the world map and fast travel back to it, for a price in currency and a stretch of time that grow with the distance. Cannot be planted indoors.",
+    description: "A cairn, a pole and a bundle of tattered cloth, rolled up for the road. Plant it on the ground in front of you and it unfurls in the colours of your people, standing there for good: open the world map and fast travel back to it, for a price in coins and a stretch of time that grow with the distance. Cannot be planted indoors.",
     value: 900,
     icon: { col: 9, row: 1 },            // consumables.png
     useAbility: "place_waypoint",        // usable from the item menu AND placeable on the hotbar (the effect is defined by that ability)

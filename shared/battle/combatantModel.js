@@ -57,6 +57,9 @@ export class CombatantModel {
     getAttack(type) { return this.stats.attack?.[type] || 0; }
     getDefense(type) { return this.stats.defense?.[type] || 0; }
 
+    /* Its moves, read off it again: a boss in a new phase has others (battle/bossPhases.js). */
+    refreshAbilities() { this.abilities = this._extractAndResolveAbilities(); }
+
     // ---> NEW: Tag & Immunity Evaluation <---
     getActiveTags() {
         const activeTags = new Set(this.originalEntity.tags || []);

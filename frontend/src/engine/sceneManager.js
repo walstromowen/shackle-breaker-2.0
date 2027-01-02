@@ -106,6 +106,7 @@ import { dropGrave } from '../../../shared/world/graves.js';
 import { encounterDefinitions } from '../../../shared/story/encounterDefinitions.js';
 import { audioManager } from './audioManager.js';
 import { StatusTips } from '../ui/statusTooltip.js';
+import { coins } from '../../../shared/items/shortfall.js';
 
 export class SceneManager {
     constructor(canvas, assetLoader, config) {
@@ -484,6 +485,13 @@ export class SceneManager {
             }
         });
 
+        // the music changes within a fight (a boss's next phase: battle/bossPhases.js), and stays so if the fight is left and come back to
+        events.on('BATTLE_MUSIC', ({ id }) => {
+            if (!this.currentScene || this.currentScene !== 'battle') return;
+            this.activeBattleBGM = id;
+            events.emit('PLAY_MUSIC', { id, fadeTime: 1.5 });
+        });
+
         // A stage that calls for silence (bgm: 'none', see the prologue's broken chain) stops the music, so nothing is "current" any more: the next scene
         // (the overworld) must start its own track again even when it is the very track that was playing before the silence.
         events.on('STOP_MUSIC', () => {
@@ -492,49 +500,39 @@ export class SceneManager {
             }
         });
 
-        // GAME_OVER: the whole party has fallen (a lost battle, a deadly encounter). Fade to black, then back to the title screen.
+        // GAME_OVER: the whole party has fallen (a lost battle, a deadly encounter), alone or in a multiplayer world: never the title screen. Its bag and
+        // coin stay behind in a grave where it fell (world/graves.js), and it wakes at its last rest point (a bonfire, a bedroll; the world's
+        // starting spot when it has never rested) with a quarter of its health.
         // Anything that used to emit CHANGE_SCENE { scene: 'game_over' } ends up here too.
         events.on('GAME_OVER', () => {
             if (this.gameOverActive) return;
             this.gameOverActive = true;
-            // In a multiplayer world the title screen would mean leaving it (and for the host, closing it for everyone). The party's bag and
-            // coin stay behind in a grave where it fell (world/graves.js: only its owner can dig it up), and the party wakes at its last rest
-            // point (a bonfire, a bedroll; the world's starting spot when it has never rested) with a quarter of its health.
-            if (multiplayerSession.active) {
-                this.transitionRenderer.start(() => {
-                    this.input.reset();
-                    this.activeBattleBGM = null;
-                    this.activeEncounterBGM = null;
-                    const p = gameState.player;
-                    const me = multiplayerSocial.me;
-                    const grave = this.worldManager ? dropGrave(this.worldManager, p.col, p.row, me, multiplayerSocial.nameOf(me)) : null;
-                    for (const m of gameState.party.members || []) {
-                        if (!m) continue;
-                        if (m.clearAllStatusEffects) m.clearAllStatusEffects();
-                        m.hp = Math.max(1, Math.ceil((m.maxHp || 1) / 4));
-                    }
-                    if (gameState.world.isInterior) this._leaveInterior();
-                    const spot = p.respawn || this.worldManager.findSpawnPoint();
-                    this.overworldController.warpTo(spot.col, spot.row);
-                    this.overworldController.isLocked = false;
-                    this._prebuildWorld(spot.col, spot.row);
-                    multiplayerSession._say(grave
-                        ? `Your party was beaten. Your bag${grave.currency ? ` and ${grave.currency} coin` : ''} lie in a grave where you fell.`
-                        : 'Your party was beaten, but woke where it last rested.');
-                    this.changeScene('overworld');
-                    this.gameOverActive = false;
-                }, 'fade', { speed: 0.5, color: '#000000' });
-                return;
-            }
-            events.emit('STOP_AMBIENCE', { fadeTime: 1.5 });
             this.transitionRenderer.start(() => {
                 this.input.reset();
                 this.activeBattleBGM = null;
                 this.activeEncounterBGM = null;
-                this.titleController.refreshSaveState();   // "Load Game" picks up the last autosave
-                this.changeScene('title');
+                const p = gameState.player;
+                const shared = multiplayerSession.active;
+                const me = shared ? multiplayerSocial.me : null;
+                const leader = (gameState.party.members || [])[0];
+                const grave = this.worldManager ? dropGrave(this.worldManager, p.col, p.row, me, me ? multiplayerSocial.nameOf(me) : (leader && leader.name) || null) : null;
+                for (const m of gameState.party.members || []) {
+                    if (!m) continue;
+                    if (m.clearAllStatusEffects) m.clearAllStatusEffects();
+                    m.hp = Math.max(1, Math.ceil((m.maxHp || 1) / 4));
+                }
+                if (gameState.world.isInterior) this._leaveInterior();
+                const spot = p.respawn || this.worldManager.findSpawnPoint();
+                this.overworldController.warpTo(spot.col, spot.row);
+                this.overworldController.isLocked = false;
+                this._prebuildWorld(spot.col, spot.row);
+                const who = shared ? 'Your party was' : 'You were';
+                multiplayerSession._say(grave
+                    ? `${who} beaten. Your bag${grave.currency ? ` and ${coins(grave.currency)}` : ''} lie in a grave where you fell.`
+                    : `${who} beaten, but woke where you last rested.`);
+                this.changeScene('overworld');   // (which saves the game: what was lost stays lost)
                 this.gameOverActive = false;
-            }, 'fade', { speed: 0.5, color: '#000000' });   // about two seconds to black, two seconds back up on the title
+            }, 'fade', { speed: 0.5, color: '#000000' });
         });
 
         events.on('CHANGE_SCENE', ({ scene, data }) => {
@@ -894,6 +892,7 @@ export class SceneManager {
                 }
 
                 const enemyEntity = EntityFactory.create(enemyId, factoryOverrides);
+                if (bossOrLimb) enemyEntity.state.bossShare = bossHpFactor(multiplayerSocial.playerCount());   // (its later phases get the same share: battle/bossPhases.js)
                 // its moves come with the act, not its level (EntityModel.abilities): a level 12 madman in act I swings his weapon's first moves only
                 if (!bossOrLimb) enemyEntity.state.actAbilityCap = ActSystem.getAct();
                 // statuses it starts the fight with (an encounter's `enemyStatuses`: battle/combatantModel.js _applyStartingStatuses)

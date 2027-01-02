@@ -231,7 +231,9 @@ export const COUNCIL_STAGES = {
     council_quiet_2: told("", next("council_plan_m1"), { scene: { hold: 3, auto: true }, play: [[0.4, "stranger", "mark", "..."], [1.4, "nikoli", "look", "DOWN"]] }),
 
     // ---- the plan: not through the capital, under it ----
-    council_plan_m1: mentoras("\"The rift. If it is still there, the stone goes back through it. And the voices with it, I hope. That is the plan.\"", next("council_plan_n1"), { play: [[0, "stranger", "look", "hero"]] }),
+    council_plan_m1: mentoras("\"The rift. If it is still there, the stone goes back through it. And the voices with it, I hope. That is the plan.\"", next("council_gwen_m1"), { play: [[0, "stranger", "look", "hero"]] }),
+    // (the King's letter: gwenLetter.js)
+    council_gwen_m1: mentoras("\"My wife is in there beside it.\" [pause] \"She comes out first.\"", next("council_plan_n1")),
     council_plan_n1: nikoliSays("\"Is good plan. Only one problem: capital. Walls shut, Arc Knights on every gate, and stair under keep, how you say... locked.\"", next("council_plan_m2")),
     council_plan_m2: mentoras("\"The king had the stair sealed when we came back up. Whatever is left of him would not let us near it.\"", next("council_plan_m3")),
     council_plan_m3: mentoras("\"So we do not go through the capital. We go under it.\"", next("council_plan_n2")),

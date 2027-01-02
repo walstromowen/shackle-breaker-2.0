@@ -46,13 +46,13 @@ export class TradeRenderer {
             ...L.mine, hitboxes, focusId: focus,
             title: 'You Offer', items: state.mine, slotId: (o) => `mine_${o.iid}`, hitboxExtra: () => ({ zIndex: 10 }),
             emptyText: 'Click an item in your bag',
-            footLabel: 'Coin', footValue: state.myGold, hint: 'Click to take back',
+            footLabel: 'Coins', footValue: state.myGold, hint: 'Click to take back',
         });
         drawBagPanel(ui, this.loader, {
             ...L.theirs, hitboxes: [], focusId: null,
             title: `${state.partnerName} Offers`, items: state.theirs,
             emptyText: 'Nothing yet',
-            footLabel: 'Coin', footValue: state.theirGold,
+            footLabel: 'Coins', footValue: state.theirGold,
         });
 
         // who has said yes

@@ -9,6 +9,7 @@ import { getActivePool, registerAbilityUse, registerStatusApplication, registerD
 import { StatusEffectFactory } from '../abilities/statusEffectFactory.js';
 import { InventorySystem } from '../items/inventorySystem.js';
 import { rng } from '../core/random.js';
+import { applyPhase } from './bossPhases.js';
 import { summonFamiliar, familiarTurn, guardFor, transform } from './summons.js';
 
 /* Plays a battle's turn queue (`state.turnQueue`) one turn at a time: abilities, damage, status effects, deaths, messages and animations.
@@ -90,6 +91,19 @@ export class TurnManager {
                     if (ft) this.state.turnQueue.unshift({ type: TURN_TYPES.EXECUTE_ACTION, ...ft });
                 }
                 return this.processNextTurnInQueue();
+            case TURN_TYPES.PHASE_LINE:
+                this.state.message = turn.message;
+                this.state.activeAnimation = { id: 'phase_line', duration: turn.duration, actor: turn.actor };
+                events.emit('BATTLE_LINE', { speaker: turn.speaker, text: turn.message, hold: this.state.activeAnimation });
+                return;
+            case TURN_TYPES.PHASE_CHANGE: {
+                const risen = applyPhase(this.state, turn.actor);
+                if (!risen) return this.processNextTurnInQueue();
+                const { phase, message } = risen;
+                this._handleStandaloneAnimation({ actor: turn.actor, animationId: phase.riseAnimation || 'phase_rise', duration: phase.seconds, message, soundId: phase.sound?.id || turn.actor.crySound, volume: phase.sound?.volume, pitch: phase.sound?.pitch });
+                if (phase.transition && this.state.activeAnimation) this.state.activeAnimation.transition = phase.transition;
+                return;
+            }
             case TURN_TYPES.PROMPT_REINFORCEMENT:
                 return this.host.requestPartySwap(true, turn.slotIndex);
             case TURN_TYPES.BATTLE_END:

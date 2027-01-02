@@ -403,7 +403,7 @@ export class EncounterController extends BaseController {
     return { fallen, next };
   }
 
-  /** The party is down, as in a lost battle: the red banner, then what is left to say, then the game over (or, in a multiplayer world, the grave). */
+  /** The party is down, as in a lost battle: the red banner, then what is left to say, then the game over (the grave, and waking at the last rest: SceneManager). */
   _startDefeat(messages = []) {
     this.gains = null;
     this.gainsEnd = null;

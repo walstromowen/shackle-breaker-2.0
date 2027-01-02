@@ -646,6 +646,39 @@ export const BattleAnimationDefinitions = {
         ],
         target: { flash: flash(0, 0.9, 'sepia(80%) brightness(200%) blur(4px)') }
     }),
+    // A boss with another phase in it (battle/bossPhases.js), struck down: it buckles and holds there. It does not come apart (that is "faint").
+    "phase_fall": anim(1.7, {
+        seconds: true,
+        audio: [sfx(0.05, 'earthquake1Sfx', { volume: 0.7, pitch: 0.8 })],
+        actor: wobble(0, 0.7, 14, { flash: flash(0, 0.25, 'brightness(260%)') }),
+        vfx: [
+            burst(0.05, { count: 14, color: '#8d8478', shape: 'puff', scale: 0.9, grow: 1.2, minSpeed: 30, maxSpeed: 130, minLife: 0.6, maxLife: 1.1, gravity: -20, glow: false, area: [170, 26], offsetY: 90, blend: 'normal', envelope: true })
+        ]
+    }),
+    // ... then what is left in it gathers: the field darkens, embers come up out of the ground around it, and it starts to shake.
+    "phase_gather": anim(2.0, {
+        seconds: true,
+        audio: [sfx(0, 'heartbeat', { volume: 1 }), sfx(1.0, 'heartbeat', { volume: 1, pitch: 1.2 }), sfx(0.9, 'earthquake2Sfx', { volume: 0.5, pitch: 0.7 })],
+        background: background(0, 2.0, 'current', 'brightness(38%) saturate(70%)'),
+        actor: wobble(0.5, 2.0, 9, { flash: flash(1.1, 2.0, 'brightness(135%) saturate(150%) drop-shadow(0 0 14px #ff4a2a)') }),
+        vfx: [
+            ...repeat(0.1, 16, 0.11, (t, i) => burst(t, { at: 'source', count: 3 + (i >> 2), color: i % 3 ? '#ff5a2e' : '#ffb25a', scale: 0.5, scaleJitter: 0.5, area: [330, 40], offsetY: 130, angle: 270, cone: 24, minSpeed: 90, maxSpeed: 260, minLife: 0.6, maxLife: 1.1, gravity: -60, envelope: true })),
+            ...[0, 2.094, 4.189].map(phase => orbit(0.7, { at: 'source', life: 1.2, turns: 1.6, radius: 190, squash: 0.45, phase, scale: 0.6, color: '#ff6a3a', offsetY: 10 }))
+        ]
+    }),
+    // ... and it gets up as something worse. (What it turns into is drawn from here on; a `transition` sheet plays over the first half.)
+    "phase_rise": anim(2.6, {
+        seconds: true,
+        audio: [sfx(0, 'cinematicBoom', { volume: 0.9 }), sfx(0.3, 'earthquake3Sfx', { volume: 0.9 })],
+        background: background(0, 2.2, 'current', 'brightness(50%) saturate(150%) sepia(35%) hue-rotate(-28deg)'),
+        actor: wobble(1.15, 2.0, 12, { flash: flash(0, 0.3, 'brightness(300%) saturate(40%)') }),
+        vfx: [
+            burst(0, { at: 'source', count: 40, color: '#ff6a3a', shape: 'streak', length: 70, scale: 0.8, minSpeed: 320, maxSpeed: 820, minLife: 0.25, maxLife: 0.5 }),
+            burst(0, { at: 'source', count: 26, color: '#8d8478', shape: 'puff', scale: 1.2, grow: 1.8, minSpeed: 120, maxSpeed: 380, minLife: 0.7, maxLife: 1.3, glow: false, area: [200, 30], offsetY: 110, blend: 'normal', envelope: true }),
+            burst(1.15, { at: 'source', count: 34, color: '#ffb25a', scale: 0.7, minSpeed: 240, maxSpeed: 620, minLife: 0.3, maxLife: 0.7, offsetY: -60 }),
+            ...repeat(0.3, 14, 0.14, t => burst(t, { at: 'source', count: 5, color: '#ff5a2e', scale: 0.5, scaleJitter: 0.5, area: [260, 60], offsetY: 110, angle: 270, cone: 30, minSpeed: 120, maxSpeed: 340, minLife: 0.6, maxLife: 1.1, gravity: -90, envelope: true }))
+        ]
+    }),
     "fire_punch": anim(1.5, {
         audio: [sfx(0.15, 'firePunchSfx', { volume: 1 })],
         actor: lunge(0, 0.2, 110, { flash: flash(0, 0.2, 'brightness(150%) sepia(100%) hue-rotate(15deg) saturate(400%)') }),

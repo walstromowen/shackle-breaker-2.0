@@ -10,6 +10,7 @@ import { portraitFrame } from './animatedPortrait.js';
 import { isCursed, drawCursedPortrait } from './curseOverlay.js';
 import { ItemDefinitions } from '../../../shared/items/itemDefinitions.js';
 import { TRAIT_DEFINITIONS } from '../../../shared/abilities/traitDefinitions.js';
+import { coins } from '../../../shared/items/shortfall.js';
 
 export const REWARDS_BAR_H = 216;   // the message bar's own height
 export const REWARDS_MIN_SECONDS = 0.35;    // how long it takes no input for: a click meant for what came before does not close it unread
@@ -220,7 +221,7 @@ export function drawRewardsBar(ui, loader, s, { x, y, w, h }, hitboxes, hovered,
     };
     const hasXp = s.xp > 0 || s.kind === 'victory' || s.kind === 'escape';
     if (hasXp) total('xp', `${s.xp} XP`, null, top + 80);
-    if (s.currency > 0 || s.found > 0) total('coin', `${s.currency} coin`, s.found > 0 ? `of ${s.found} found` : null, top + (hasXp ? 122 : 80));
+    if (s.currency > 0 || s.found > 0) total('coin', coins(s.currency), s.found > 0 ? `of ${s.found} found` : null, top + (hasXp ? 122 : 80));
 
     // the party: one row of up to three, or two rows of smaller ones; without loot (a retreat) they have the items' room too,
     // and with nobody in it (an encounter that gave only things) the items have theirs
@@ -259,7 +260,7 @@ export function drawRewardsPanel(ui, loader, s, { x, y, w, h }, hitboxes, hovere
     const ctx = ui.ctx, C = UITheme.colors, hits = [], n = s.members.length, gap = 28;
     ui.drawText(HEADINGS[s.kind] || HEADINGS.gained, x, y + 32, UITheme.fonts.sectionHeading, C.textHighlight);
     let right = x + w;
-    for (const [mark, text] of [s.currency > 0 && ['coin', `${s.currency} coin`], s.xp > 0 && ['xp', `${s.xp} XP`]].filter(Boolean)) {
+    for (const [mark, text] of [s.currency > 0 && ['coin', coins(s.currency)], s.xp > 0 && ['xp', `${s.xp} XP`]].filter(Boolean)) {
         ui.drawText(text, right, y + 32, F.name, C.textMain, 'right');
         right -= width(ctx, text, F.name) + 26;
         drawMark(ctx, mark, right, y + 22, 13);

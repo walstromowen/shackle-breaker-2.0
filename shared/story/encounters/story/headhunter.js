@@ -7,7 +7,7 @@
    where it goes by paying poachers to walk ahead of him: nine of them, who were not told what for. Nobody is made to find that out, and he will not say it unless he is asked.
 
    HOW HE TALKS. Low and warm, as if every sentence were a glass of wine; he never raises his voice and never hurries. Plain English: not a word of Spanish in it.
-   Not recorded yet, and no voice made for him. It is to be an original one (nobody real's): a man in his late forties, English with a warm Castilian Spanish accent; deep, husky, velvety, close
+   His voice (tools/voice/voices.json HEADHUNTER) is an original one, nobody real's: a man in his late forties, English with a warm Mediterranean accent; deep, husky, velvety, close
    to the ear, unhurried and amused, rolling the r's he likes; every so often the smile goes out of it and there is something very cold underneath.
 
    HOW IT GOES (world flag headhunter_met; quest headhunters_trial, handed in to him):
@@ -90,7 +90,7 @@ export const headhunter = {
             next('task_2'), { scene: { hold: 1.6 }, play: [[0, 'ignacio', 'look', 'away'], [0.5, 'hero', 'look', 'UP'], [1.1, 'hero', 'look', 'ignacio'], [1.3, 'hero', 'mark', '...']] }),
         task_2: stage('"The Poacher\'s Nightmare. The poachers named it. It was the last thing most of them did. It does not eat what it kills, you know. It only likes to be feared." [pause] "We have this in common."',
             next('task_3'), { play: [[0, 'ignacio', 'look', 'hero']] }),
-        task_3: stage('"Its tracks begin just there. Follow them, all the way, however long the way is. Somewhere at the end there is a hole in the ground, and it is asleep in it. Bring me that head, and there is gold for you, and perhaps a place at this fire."',
+        task_3: stage('"Its tracks begin just there. Follow them, all the way, however long the way is. Somewhere at the end there is a hole in the ground, and it is asleep in it. Bring me that head, and there are coins for you, and perhaps a place at this fire."',
             [takeHunt, act('"Why not go yourself?"', [flag('asked_why'), go('why')], [once('asked_why')]), notNow]),
         why: stage('"Because I have heads enough. What I am short of is hands. I want to see what yours can do."', [takeHunt, notNow]),
         sent: stage('"Good. I had a feeling about you. It walks a long way round, and it does not hurry. When you cannot hear your own feet any more, stop admiring the trees."', [leave('Follow the tracks.')]),
@@ -100,12 +100,12 @@ export const headhunter = {
 
         // ---- what he used for bait: asked by whoever has read the nine badges on his rack ----
         bait: stage('"Ah. You can count, and you can add. That is careless of me."', next('bait_2'), { tone: 'blood', scene: { hold: 1 }, play: [[0, 'ignacio', 'mark', '...'], [0.3, 'ignacio', 'look', 'away'], ['+0.2', 'ignacio', 'look', 'hero']] }),
-        bait_2: stage('"I paid them, and I paid first. Ten silver, to walk where I pointed. I did not say what was at the end of it, no. Bait that knows it is bait walks badly."', [
+        bait_2: stage('"I paid them, and I paid first. Ten coins, to walk where I pointed. I did not say what was at the end of it, no. Bait that knows it is bait walks badly."', [
             roll('STR', 'strength', 15, 'Step in close. "Their families get the rest."', [grant(NAMED), soul(-5), { type: 'MODIFY_CURRENCY', payload: { amount: 90 } }, go('bait_paid')], [grant(NAMED), go('bait_laughs')]),
             act('"You\'re no better than it is."', [grant(NAMED), soul(-2), go('bait_same')]),
             act('"It worked, didn\'t it?"', [grant(NAMED), soul(4), go('bait_worked')])
         ], { tone: 'blood' }),
-        bait_paid: stage('"Ten silver each, nine of them. Here. You see? I even remember the sum." [pause] "You have a hard hand. Do not put it on my coat again."', [leave()],
+        bait_paid: stage('"Ten coins each, nine of them. Here. You see? I even remember the sum." [pause] "You have a hard hand. Do not put it on my coat again."', [leave()],
             { scene: { hold: 1.8 }, play: [[0.3, 'ignacio', 'mark', '!'], [0.9, 'ignacio', 'back', ['ignacio', 1, 0]], [1.5, 'hero', 'sfx', 'pickupSound', 0.6]] }),
         bait_laughs: stage('"Oh, that was good. Once more, and this time mean it." [pause] "No? Then mind the rack on your way out. The loud ones hang lowest."', [leave()],
             { scene: { hold: 1.2 }, play: [[0.7, 'ignacio', 'hop'], [1, 'ignacio', 'hop']] }),
@@ -142,7 +142,7 @@ export const headhunter = {
 const sign = (id, title, sheet, cast, stages, initialStage = 'found') => ({ id, title, imageSheet: sheet, personal: false, tone: 'cold', initialStage, cast, stages });
 const see = (title, image) => (text, decisions, extra = {}) => ({ displayText: title, image, text, decisions, ...extra });
 
-const BEAST_FRAME = { w: 160, h: 160, feetPad: 8 };   // (as in mapObjectDefinitions.js)
+const BEAST_FRAME = { w: 120, h: 120, feetPad: 6 };   // (as in mapObjectDefinitions.js)
 const BEAR = { sheet: 'bearPortrait', col: 0, row: 0 }, killStage = see('The Kill', BEAR);
 const KILL_CHOICES = [
     roll('ATN', 'attunement', 13, 'Hold still, and breathe slowly.', [grant(TOLD), go('passes')], [go('flushed')]),

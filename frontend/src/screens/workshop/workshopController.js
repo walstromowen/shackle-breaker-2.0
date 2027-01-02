@@ -289,7 +289,7 @@ export class WorkshopController extends BaseController {
                 const have = InventorySystem.countItem(matId);
                 if (have < n) { need = `${n - have} ${(ItemDefinitions[matId] || {}).name || matId}`; break; }
             }
-            if (!need && coins < (r.currencyCost || 0)) need = `${(r.currencyCost || 0) - coins} currency`;
+            if (!need && coins < (r.currencyCost || 0)) need = `${(r.currencyCost || 0) - coins} coins`;
             out[r.id] = { ready: !need, need };
         }
         return out;

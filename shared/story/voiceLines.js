@@ -26,7 +26,7 @@ export const VOICED = {
     hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     catacombs_altar: [],   // the narrator only
-    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING']],
+    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$|^letter$/, 'KING'], [/_m\d$/, 'STRANGER']],
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // act 3: _m1 / _m2 stages are Mentoras, _j1 / _j2 Jaeger
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // the same stages as nikoli: the same clips
     brothers_won: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
@@ -70,6 +70,9 @@ export const VOICED = {
     quicksand: [], cyclone: [], cyclone_heart: [], ruined_carriage: [], ruined_carriage_cleared: [], peculiar_scarecrow: [], old_gravestone: [],
     hermits_fire: [[/./, 'HERMIT']], iced_patrol: [], under_the_ice: [], lamp_in_the_dark: [[/./, 'LOST_MINER']], webbed_chest: [], webbed_chest_won: [],
     cave_in: [], arrow_trap: [], pit_trap: [], swinging_axes: [], catacomb_vault_door: [], infernus_sentinel: [], infernus_sentinel_fallen: [],
+    // the houses by the workshop, the altar's two followers, the weeping woman, and the hunt in the Marionette Forest
+    neighbor_madman: [[/./, 'MADMAN']], neighbor_addict: [[/^waits$|^comes$/, 'MADMAN'], [/./, 'MAGIC_ADDICT']], altar_followers: [[/^hears$/, 'MAGIC_ADDICT']],
+    weeping_woman: [[/./, 'MADWOMAN']], weeping_woman_won: [], headhunter: [[/./, 'HEADHUNTER']], nightmare_kill: [], poachers_nightmare: [],
     shackled_betrayal: [], shackled_betrayal_end: []   // the narrator only (the carriage's journal and the sentinel's last whisper are read by him)
 };
 
@@ -79,7 +82,7 @@ export const SPEAKERS = {
     hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     paludis_letter: [[/^letter_/, 'DARIUS']],   // his letters to the town
-    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING']],     // his own words: in the vision of his life, and as he dies
+    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$|^letter$/, 'KING'], [/_m\d$/, 'STRANGER']],     // his own words: in the vision of his life, and as he dies
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
     brothers_won: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
@@ -91,9 +94,9 @@ export const SPEAKERS = {
     jaeger: [[/./, 'JAEGER']],
     a_disturbing_sight: [[/./, 'MADMAN']],
     madman_spots_you: [[/./, 'MADMAN']],
-    weeping_woman: [[/./, 'MADWOMAN']],   // (not recorded yet)
-    altar_followers: [[/^hears$/, 'MAGIC_ADDICT']],   // (not recorded yet)
-    neighbor_madman: [[/./, 'MADMAN']], neighbor_addict: [[/^waits$|^comes$/, 'MADMAN'], [/./, 'MAGIC_ADDICT']],   // (not recorded yet)
+    weeping_woman: [[/./, 'MADWOMAN']],
+    altar_followers: [[/^hears$/, 'MAGIC_ADDICT']],
+    neighbor_madman: [[/./, 'MADMAN']], neighbor_addict: [[/^waits$|^comes$/, 'MADMAN'], [/./, 'MAGIC_ADDICT']],
     suspicious_merchant: [[/./, 'MADMAN']],
     crazed_shopkeeper: [[/./, 'SHOPKEEPER']],
     aftermath: [[/./, 'SURVIVOR']],
@@ -103,12 +106,12 @@ export const SPEAKERS = {
     amputator_garrick: [[/./, 'GARRICK']],
     amputator_garrick_fallen: [[/./, 'GARRICK']],
     kagerou: [[/./, 'KAGEROU']],
-    headhunter: [[/./, 'HEADHUNTER']],   // (not recorded yet)
+    headhunter: [[/./, 'HEADHUNTER']],
     hermits_fire: [[/./, 'HERMIT']],          // the old man by the fire that gives no heat
     lamp_in_the_dark: [[/./, 'LOST_MINER']]   // the man counting in the dark
 };
 
-/** Whose voice a speaker is read in, where it is not their own: in the prologue the magic addict has the madmen's (those lines are not recorded yet, so they are silent). */
+/** Whose voice a speaker is read in, where it is not their own: in the prologue the magic addict has the madmen's. */
 const READ_BY = { prologue: { MAGIC_ADDICT: 'MADMAN' } };
 
 /** The voice a stage's quoted words are read in (segmentsOf, and so the clips and the recordings); speakerOf says who is talking, and whose picture is lit. */

@@ -58,6 +58,6 @@ test('the label over a head: the same words for a player and for a patrol, a nam
 
 test('what the party is short of, in words', () => {
     gameState.party.currency = 30;
-    assert.equal(shortfall(50, { iron_ingot: 3 }, () => 1), '20 more coin, 2 more Iron Ingot');
+    assert.equal(shortfall(50, { iron_ingot: 3 }, () => 1), '20 more coins, 2 more Iron Ingot');
     assert.equal(shortfall(30, { iron_ingot: 1 }, () => 1), '');
 });

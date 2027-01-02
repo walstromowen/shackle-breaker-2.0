@@ -640,7 +640,7 @@ export class AbilitySystem {
         const amount = effect.amount || 0;
         if (!amount) return { success: false, message: '' };
         gameState.party.currency = (gameState.party.currency || 0) + amount;
-        return { success: true, message: this._fillTemplate(effect.message || 'You gain {amount} currency.', { amount }) };
+        return { success: true, message: this._fillTemplate(effect.message || 'You gain {amount} coins.', { amount }) };
     }
 
     static _fillTemplate(template, vars) {

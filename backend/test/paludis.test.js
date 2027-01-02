@@ -170,7 +170,7 @@ test('he asks for a report first; the letters read, he waits in the street, and 
         }
     }
     for (const id of ['quiet_sneak_2', 'camp_sneak_2']) assert.match(S[id].text, /somewhere in the northwest quadrant of the city/, id);
-    assert.match(S.camp_go.text, /Meet me in the sands/); assert.match(S.quiet_go.text, /Meet me in the sands/);
+    assert.match(S.camp_go.text, /I will find you when it is done/); assert.match(S.quiet_go.text, /I will find you when it is done/);
 });
 
 test('the governor\'s letters: one in each house, in the order he wrote them whichever house is first, from a man who feeds his town to one who ends it', () => keeping(() => {

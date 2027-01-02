@@ -382,7 +382,7 @@ function _drawFoot(ui, x, y, w, h, opts) {
     ui.drawLine(x + 16, y, x + w - 16, y, UITheme.colors.border, 1);
     const my = y + h / 2 + 1;
     let left = x + 24;
-    const label = opts.currency !== undefined ? 'Currency' : opts.footLabel;
+    const label = opts.currency !== undefined ? 'Coins' : opts.footLabel;
     const value = opts.currency !== undefined ? opts.currency : opts.footValue;
     if (value !== undefined) {
         ui.drawText(label || '', left, my, UITheme.fonts.cardSmall, UITheme.colors.textMuted, 'left', 'middle');

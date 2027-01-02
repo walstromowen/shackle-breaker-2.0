@@ -69,7 +69,7 @@ test('what he opens with follows the quests: first meeting, a reminder, a hand-i
     assert.equal(E.initialStage(), 'knight_waits', 'then the knight at his gate');
     gameState.quests = { active: {}, completed: [...STRANGER_CHAIN], trackedIds: [] };
     assert.equal(E.initialStage(), 'after_darius');
-    // Darius dead: "Meet Me in the Sands" is handed in where he is met next, the desert tent
+    // Darius dead: the step is handed in where he is met next, the desert tent (the King's letter read over Darius's body, or, in an old save, only there)
     gameState.quests = { active: {}, completed: STRANGER_CHAIN.filter(x => x !== 'shackled_sands'), trackedIds: [] };
     QuestModel.startQuest(gameState, 'shackled_sands');
     assert.equal(E.initialStage(), 'turnin_shackled8');
@@ -250,7 +250,7 @@ test('every hand-in tells a new piece of the story before the next step', () => 
     assert.ok(darius.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === 'shackled_sands' && x.payload.force), 'met in the sands: the step handed in');
     assert.equal(darius.find(x => x.type === 'ADVANCE_STAGE').payload.stageId, 'darius_why', 'why he did it');
     assert.match(E.stages.darius_why.decisions[0].text, /saving them/);
-    assert.equal(E.stages.darius_why_2.decisions[0].outcomes[0].results[0].payload.stageId, 'desert_meet_2', 'then on into the search for Codey');
+    assert.equal(E.stages.darius_why_2.decisions[0].outcomes[0].results[0].payload.stageId, 'old_letter', 'then the King\'s letter, which such a save never saw');
     const loreOf = (id) => (id === 'shackled_return' ? 'lore_shackled1' : `lore_${id}`);
     const lore = handedIn.map(id => E.stages[loreOf(id)].text);
     assert.equal(new Set(lore).size, lore.length, 'a different piece each visit');
@@ -259,7 +259,7 @@ test('every hand-in tells a new piece of the story before the next step', () => 
         assert.ok(after.some(x => x.type === 'COMPLETE_QUEST' && x.payload.questId === id));
         assert.ok(after.some(x => x.type === 'ADVANCE_STAGE' && x.payload.stageId === loreOf(id)), `${id}: his lore comes next`);
     }
-    for (const s of Object.values(E.stages)) assert.ok(s.text.length <= 230 || s === E.stages.camp_decree /* (a decree, read out) */, `fits the box: ${s.text.slice(0, 40)}...`);
+    for (const s of Object.values(E.stages)) assert.ok(s.text.length <= 230 || s === E.stages.camp_decree /* (a decree, read out) */ || s === E.stages.old_letter_2 /* (the King's letter, likewise) */, `fits the box: ${s.text.slice(0, 40)}...`);
 });
 
 test('he never says outright that magic is behind it', () => {

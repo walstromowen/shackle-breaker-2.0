@@ -697,7 +697,7 @@ export class EncounterRenderer {
         const key = who.name || 'active_char';
         [['hp', who.hp, who.maxHp], ['stamina', who.stamina, who.maxStamina], ['insight', who.insight || 0, who.maxInsight || 100]]
             .forEach(([id, now, max], i) => drawVital(ui, this.loader, id, this.getAnimatedValue(`${key}_${id}`, now), max, x, y + 88 + i * 32, w, { color: C.textMain }));
-        ui.drawText('Currency', x, y + 200, UITheme.fonts.cardSmall, C.textMuted);
+        ui.drawText('Coins', x, y + 200, UITheme.fonts.cardSmall, C.textMuted);
         ui.drawText(`${currency}`, x + w, y + 200, UITheme.fonts.statValue, C.textHighlight, 'right');
         this.drawStatusEffects(ctx, ui, effects, x, y + 220, w);
         ctx.restore();

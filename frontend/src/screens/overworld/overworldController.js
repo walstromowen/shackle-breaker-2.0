@@ -753,9 +753,9 @@ export class OverworldController extends BaseController {
                 return;
             }
 
-            // --- A grave a beaten party left behind (multiplayer): its owner digs up their bag and coin ---
+            // --- A grave a beaten party left behind: its owner digs up their bag and coin ---
             if (obj.interaction.type === 'GRAVE') {
-                const r = collectGrave(this.worldManager, obj.col, obj.row, multiplayerSocial.me);
+                const r = collectGrave(this.worldManager, obj.col, obj.row, multiplayerSocial.me, multiplayerSession.role === 'guest');
                 if (!r.ok) { this.showNotice(r.message, false); return; }
                 for (const { id, qty } of r.items) this.createItemToast(id, qty);
                 this.showNotice(r.message, true);

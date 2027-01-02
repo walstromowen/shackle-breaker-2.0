@@ -12,6 +12,7 @@ import { StatCalculator } from '../../../../../shared/characters/statCalculator.
 import { requirementsAt, requirementRows, UNMET_REQUIREMENT_DAMAGE_SCALE } from '../../../../../shared/items/weaponRequirements.js';
 import { enchantedName } from '../../../../../shared/items/enchantments.js';
 import { rarityAt } from '../../../../../shared/items/rarity.js';
+import { coins } from '../../../../../shared/items/shortfall.js';
 
 // Stat table typography/spacing. Rows are laid out on their vertical middle, and the row height
 // is sized to the font so text never touches the row above or below.
@@ -429,7 +430,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
         // the fee and the button, pinned to the foot of the column
         const btnH = 64, btnY = this.bottom - btnH - 12;
         const owned = (gameState.party && gameState.party.currency) || 0;
-        this.ui.drawStyled('body', `Fee: ${info.fee} Currency`, contentX, btnY - 30, { color: info.canPay ? UITheme.colors.textHighlight : UITheme.colors.failure, baseline: 'middle' });
+        this.ui.drawStyled('body', `Fee: ${coins(info.fee)}`, contentX, btnY - 30, { color: info.canPay ? UITheme.colors.textHighlight : UITheme.colors.failure, baseline: 'middle' });
         this.ui.drawStyled('label', `(Owned: ${owned})`, contentX + contentW, btnY - 30, { align: 'right', baseline: 'middle' });
         this.ui.drawButton(contentX, btnY, contentW, btnH, 'Reroll Temper',
             this.ui.flags('BTN_TEMPER', state.hoveredHitboxId, { disabled: !info.canPay }),
@@ -491,7 +492,7 @@ export class WorkshopDetailsRenderer extends WorkshopBaseRenderer {
             this.ui.drawText(entries.length ? 'Materials' : 'Cost', x, yy + 24, F.cardTitle, C.textHighlight, 'left', 'middle');
             if (currencyCost > 0) {   // (what the party has is at the foot of the bag)
                 const money = gameState.party ? (gameState.party.currency || 0) : (state.partyCurrency || 0);
-                this.ui.drawText(`${currencyCost} currency`, x + w, yy + 24, F.cardTitle, money >= currencyCost ? C.textMain : C.failure, 'right', 'middle');
+                this.ui.drawText(coins(currencyCost), x + w, yy + 24, F.cardTitle, money >= currencyCost ? C.textMain : C.failure, 'right', 'middle');
             }
             yy += 48;
         }

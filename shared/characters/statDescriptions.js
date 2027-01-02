@@ -118,7 +118,7 @@ export const STAT_KEYS = ['level', 'xp', 'currency', 'skillPoints', 'maxHp', 'ma
 const TYPED_STATS = ['attack', 'defense', 'resistance'];
 
 const STAT_NAMES = {
-    level: 'Level', xp: 'Experience', currency: 'Currency', skillPoints: 'Skill Points',
+    level: 'Level', xp: 'Experience', currency: 'Coins', skillPoints: 'Skill Points',
     maxHp: 'Max Health', maxStamina: 'Max Stamina', maxInsight: 'Max Insight',
     hpRecovery: 'Health Recovery', staminaRecovery: 'Stamina Recovery', insightRecovery: 'Insight Recovery',
     speed: 'Speed', accuracy: 'Accuracy', evasion: 'Evasion', critChance: 'Critical', critMultiplier: 'Critical Damage', corruption: 'Corruption',

@@ -190,14 +190,14 @@ export const QuestDefinitions = {
             quests: ["shackled_sands"]
         }
     },
-    // Act II's first step: Darius is dead and the hooded man has gone ahead to the desert ("Meet me in the sands", hoodedStranger.js stone_given). He
-    // is found in the crafting tent of the first desert fort entered (interiorFactory.js workshopResident): turnin_shackled8 hands it in, and goes
+    // Act II's first step: Darius is dead, the King's letter about Gwen Mentoras has been read over his body (actTwo.js, gwenLetter.js), and the hooded man has gone ahead to the
+    // desert ("We regroup there"). He is found in the crafting tent of the first desert fort entered (interiorFactory.js workshopResident): sands_meet hands it in, and goes
     // straight on into the search for Codey.
     "shackled_sands": {
         id: "shackled_sands",
-        name: "Meet Me in the Sands",
+        name: "Regroup in the Shifting Sands",
         turnIn: "HOODED_STRANGER",
-        description: "Darius is dead. The king told him to keep the people safe, and the dead do not laugh. \"I kept them safe,\" he said at the end. \"Didn't I?\" Your shackles were warm when you walked out of his hall, and they have not cooled since. The hooded man went on ahead to the desert. He will be waiting in the crafting tent of a desert fort.",
+        description: "Darius is dead. In his sleeve was a letter from the King: Gwen Mentoras, the wife of Commander Mentoras, is held in the capital beside the artifact, and every night it takes a little more of her. The hooded man read it twice. He means to break into the capital, bring her out, and destroy the artifact. First you regroup in the Shifting Sands: he will be waiting in the crafting tent of a desert fort.",
         objectives: [
             { id: "obj_find_stranger_sands", type: "talk", targetId: "HOODED_STRANGER", amount: 1, description: "Find the hooded man in a desert fort's crafting tent" }
         ],
@@ -507,7 +507,7 @@ export const QuestDefinitions = {
     "bg_thief_2": {
         id: "bg_thief_2",
         name: "The Glowing Stash",
-        description: "Gold was traded for glowing things that sicken all who hold them. What honest valuables remain are few.",
+        description: "Coins were traded for glowing things that sicken all who hold them. What honest valuables remain are few.",
         objectives: [
             { id: "obj_thf2", type: "obtain_item", targetId: "healing_herb", amount: 2 }
         ],

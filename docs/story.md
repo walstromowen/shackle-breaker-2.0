@@ -82,7 +82,9 @@ fall, when the player breaks out of the king's chain line. This page is a living
     Genuine, never cruel, very hard on himself; tells only what is needed and nothing of his own story outright (the player pieces it together).
     Not overconfident. A dry, dark humour, always at his own expense. His grief for Jacob stays hidden until the very end of the desert questline.
 - **Gwen Mentoras**: his wife. Joyful, wise, a hunter and healer, later a ranger; bow and arrows. After the Namuh attack she flees with their
-  younger son to the rangers and searches for Cornelius.
+  younger son to the rangers and searches for Cornelius. **She is caught there**: when the game begins she is held in the capital, beside the artifact, which takes a little
+  more of her every night. The King writes it to Darius (the letter in the dead man's sleeve, the end of act 1: story/encounters/story/gwenLetter.js) and means her for bait:
+  *"He will come for her. If he comes to your door first, keep him there."*
 - **The Mentoras sons**: two. **Jacob** is the elder; the **younger son** has no name yet (he flees with Gwen to the rangers).
 - **Jacob Mentoras**: their elder son, dead five years when the book opens. On the expedition that brought the artifact back (about 10 years before the game),
   the artifact **absorbed** him, after the battle with the undead. Mentoras's last words to him were harsh: "Not good enough."
@@ -100,7 +102,8 @@ fall, when the player breaks out of the king's chain line. This page is a living
   house tonight. Then you will be safe." What is left of the legion stands guard before his mansion: it is stormed there, or entered by its cellar. He has the accursed who still have their wits brought to him, so as not to come too late. His guilt is
   that he failed the king; that it was his own artifact that drove them mad he only comes near to on the last page of his ledger ("Mind what you give. It always counts."). He
   kneels before the king's empty throne in the hall of his mansion, sees that the player's eyes are still clear, and means to save them too. His last words: *"I kept them safe, my king. Didn't I?"*
-  (Darius the Groveler, the end of act 1. He no longer has anything to do with a stone.)
+  (Darius the Groveler, the end of act 1. He no longer has anything to do with a stone. He is fought twice over: cut down on his knees, he gets off them, *"On my knees... All these
+  years, on my knees for him"*, and fights on in a rage: shared/battle/bossPhases.js.)
 - **Jaeger Ironson**: Panzerian general, Mentoras's analytical rival; ruthless (a hunt where his four companions froze to death).
   Spring boots, gauntlets. Later corrupted, sent to hunt the escaped Mentoras.
 - **Nikolai Ironson**: Jaeger's brother, Panzerian general. Witty, boyish grin, missing teeth, speaks in the third person in broken Alterian, yet
@@ -130,7 +133,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
    banner"): the war between the ancient allies Altus and Panzeria, and the newly discovered Namuh. Mentoras and a
    nightblade fight to a standstill; the king breaks it up with the artifact's magic and binds the nightblade and a Panzerian general in magical
    chains. Mentoras scolds the king and tries to destroy the artifact; the king stops him and sends him to prison with them.
-4. The king sends Jaeger after Gwen and her younger son; they escape to the rangers.
+4. The king sends Jaeger after Gwen and her younger son; they escape to the rangers. That is what Mentoras was told ("They told me she got away"). Later she is found and taken.
 5. **The fall of the Altus Kingdom**: the people go mad from gluttony and magic; the mad fill the prisons, then the kingdom becomes mindless
    hollows. Dolos rules through the king.
 6. Years later, Mentoras breaks out with Codey (the Shackle Breakers). Jaeger hunts them. Nikolai joins them.
@@ -145,7 +148,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
 - The catacombs (act 2) end in a dark round hall where an **Infernus Sentinel** stands (one in every catacomb, so never "the"): a living stone statue of a cosmic knight, cracks in its armour
   open onto a moving night sky. It guards the doorway down to Infernus. What the game says so far is short and cryptic: waking, *"Again the light. Again the fall."*; broken, *"Below, they remember."* That Infernus were the Alterians' own ancestors, driven mad by the same
   artifact, is **not stated yet**: keep it for when the story goes down there.
-- The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder; the desert, and the search for Codey); act 3 begins when the Dry Kraken dies and the heroes go north; from the council around the fire at Mentoras's camp the world is a step harder, still in act 3; act 4 begins when the dig ends in Namuh (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
+- The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder; the desert, and the search for Codey). Over his body the hooded man reads the King's letter: he had given up on destroying the artifact, and now he means to break into the capital, bring Gwen out and destroy it. He does not say that she is his wife (*"I knew her husband"*) until he gives his name, once Codey is found. The party regroups in the Shifting Sands; act 3 begins when the Dry Kraken dies and the heroes go north; from the council around the fire at Mentoras's camp the world is a step harder, still in act 3; act 4 begins when the dig ends in Namuh (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
 - **Act 3, second half: the way below** (story/encounters/story/heroesNorth.js, hoodedStranger.js): once the camp's story is settled (the reunion, the brothers,
   or Mentoras freed from Jaeger, in which case Nikoli has tracked Jaeger to the camp and arrives first), the three heroes sit around the fire
   (quest "Around the Fire"). They plan to take the stone back through the rift; Nikoli lets slip who was on the expedition ("And the boy. Jacob.")

@@ -50,6 +50,7 @@ import { TIERS } from '../story/bestiary.js';
 import { TimeSystem } from '../world/timeSystem.js';
 import { WeatherDefinitions } from '../world/weatherDefinitions.js';
 import { ExploredMap } from '../world/exploredMap.js';
+import { coins } from '../items/shortfall.js';
 
 const ok = (text) => ({ kind: 'ok', text });
 const info = (text) => ({ kind: 'info', text });
@@ -309,16 +310,16 @@ const COMMANDS = {
         },
     },
 
-    gold: {
+    coins: {
         group: 'items', inBattle: true,
-        usage: '/gold <amount>',
-        summary: 'Add (or with a minus, take away) currency.',
+        usage: '/coins <amount>',
+        summary: 'Add (or with a minus, take away) coins.',
         run(args) {
             const amount = toInt(args[0]);
-            if (amount === null || amount === 0) return [fail('Usage: /gold <amount>   (a minus takes it away)')];
+            if (amount === null || amount === 0) return [fail('Usage: /coins <amount>   (a minus takes it away)')];
             if (typeof gameState.party.currency === 'undefined') gameState.party.currency = 0;
             gameState.party.currency = Math.max(0, gameState.party.currency + amount);
-            return [ok(`The party now has ${gameState.party.currency} currency.`)];
+            return [ok(`The party now has ${coins(gameState.party.currency)}.`)];
         },
     },
 

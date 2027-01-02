@@ -83,7 +83,7 @@ test('/god: the party loses no health in battle, the enemies still do; never wit
 test('in a battle only the commands that are safe there run; /heal does not raise the fallen', () => clean(() => {
     const bc = begin([['WOLF', 5]]), [a, b] = gameState.party.members;
     for (const line of ['/tp quest', '/encounter woundedMutt', '/battle wolf', '/act 2', '/dismiss 2', '/quest']) assert.match(run(line, bc).lines[0].text, /does not work in a battle/, line);
-    for (const line of ['/help', '/list items sword', '/additem copper_ore 2', '/gold 5']) assert.notEqual(run(line, bc).lines[0].kind, 'error', line);
+    for (const line of ['/help', '/list items sword', '/additem copper_ore 2', '/coins 5']) assert.notEqual(run(line, bc).lines[0].kind, 'error', line);
     a.hp = 1; b.hp = 0; run('/heal', bc); assert.equal(a.hp, a.maxHp); assert.equal(b.hp, 0);
     run('/heal', null); assert.equal(b.hp, b.maxHp);
 }));

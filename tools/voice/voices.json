@@ -137,17 +137,23 @@
         "It smells you.": "[whispering, tense] It smells you.",
         "A smile. Straight, even teeth.": "[low, uneasy] A smile. Straight, even teeth.",
         "Below, they remember.": "[whispering, dying breath] Below, they remember.",
-        "A skull. Steps, going down.": "[low, slow] A skull. Steps, going down."
+        "A skull. Steps, going down.": "[low, slow] A skull. Steps, going down.",
+        "Something pale shows in the dead man's sleeve. It is a letter, folded small, and read so often that it has worn through at the creases. The seal on it is the King's.": "[quiet, measured] Something pale shows in the dead man's sleeve. It is a letter, folded small, and read so often that it has worn through at the creases. The seal on it is the King's.",
+        "He reads it once, and then again. His hand closes, slowly, until the paper tears.": "[hushed] He reads it once, and then again. [low] His hand closes, slowly, until the paper tears.",
+        "Before you can take a step he has crossed the room, and the dagger is at your throat.": "[sudden, tense] Before you can take a step he has crossed the room, and the dagger is at your throat.",
+        "Your weapon is barely out before he has taken it from you.": "[quick, tense] Your weapon is barely out before he has taken it from you.",
+        "A fist pounds on the door, hard enough to shake dust from the rafters.": "[sudden, tense] A fist pounds on the door, hard enough to shake dust from the rafters.",
+        "The last name in the book is his own, with nothing beside it. Under it he has written: I gave a little of myself for them, every night. Mind what you give. It always counts.": "[low, grave] The last name in the book is his own, with nothing beside it. Under it he has written: [quiet, weary] I gave a little of myself for them, every night. Mind what you give. It always counts.",
+        "Someone is weeping. A woman is on her knees in the grass, alone, with her face in her hands. She does not look up.": "[hushed, uneasy] Someone is weeping. A woman is on her knees in the grass, alone, with her face in her hands. She does not look up.",
+        "Her fingers close around your wrist. They are very strong. She is not weeping any more.": "[low, sudden chill] Her fingers close around your wrist. They are very strong. She is not weeping any more.",
+        "The weeping stops, all at once.": "[dead quiet] The weeping stops, all at once.",
+        "It sleeps on its feet before a nest of antlers and small bones. The long arms hang to the ground. Under the skull, something breathes in when you do.": "[whispered, dread] It sleeps on its feet before a nest of antlers and small bones. The long arms hang to the ground. Under the skull, something breathes in when you do.",
+        "A big bear lies dead across the tracks, severely slashed. Nothing of it has been eaten. The wood has gone quiet, and something heavy is walking in it.": "[low, dread building] A big bear lies dead across the tracks, severely slashed. Nothing of it has been eaten. The wood has gone quiet, and something heavy is walking in it."
       }
     },
     "STRANGER": {
-      "id": "goT3UYdM9bhm0n2lmKQx",
-      "name": "Edward - British, Dark, Seductive, Low",
-      "next": {
-        "id": "Ppl2J9DyAxbuTpqm6J5W",
-        "name": "Roman General - 40s, Deep, Confident, Grieving",
-        "note": "The voice chosen for Mentoras from now on. His recorded lines are still in the old one: move this id up when he is recorded again."
-      },
+      "id": "Ppl2J9DyAxbuTpqm6J5W",
+      "name": "Roman General - 40s, Deep, Confident, Grieving: Commander Mentoras, the hooded man",
       "model": "eleven_v3",
       "settings": {
         "stability": 0.5
@@ -266,7 +272,56 @@
         "There are tales of powerful sand stalkers, miragewrights as they are called, with the power of illusion.": "[low, storytelling, measured] There are tales of powerful sand stalkers, miragewrights as they are called, with the power of illusion.",
         "Legend has it that killing said creature will reveal the desert as it once was.": "[measured, low] Legend has it that killing said creature will reveal the desert as it once was.",
         "So you hear the voices too now? I can see it in your eyes.": "[low, searching, uneasy] So you hear the voices too now? [quiet] I can see it in your eyes.",
-        "We can't stay here long. Gather your things, we must move quickly.": "[urgent, low, brisk] We can't stay here long. Gather your things, we must move quickly."
+        "We can't stay here long. Gather your things, we must move quickly.": "[urgent, low, brisk] We can't stay here long. Gather your things, we must move quickly.",
+        "If you have any sanity left, you should leave.": "[cold, final] If you have any sanity left, you should leave.",
+        "Lest you end up like our neighbors.": "[low, grim] Lest you end up like our neighbors.",
+        "Perhaps it's time to acquaint you with our neighbors.": "[dry, darkly amused] Perhaps it's time to acquaint you with our neighbors.",
+        "And when you meet them,": "[low, serious] And when you meet them,",
+        "A younger me would have sought to destroy such a thing.": "[quiet, wistful] A younger me would have sought to destroy such a thing.",
+        "I have since given up on that hope.": "[flat, weary] I have since given up on that hope.",
+        "No, what motivates me is more selfish in nature.": "[low, a hard edge] No, what motivates me is more selfish in nature.",
+        "Darius the Groveler, perhaps you have heard of him?": "[probing, cold] Darius the Groveler, perhaps you have heard of him?",
+        "Darius is the regional governor of this province, and the King's former lapdog.": "[measured, contemptuous] Darius is the regional governor of this province, and the King's former lapdog.",
+        "He was originally tasked with executing all of those who showed signs of madness. But these days, he seems to only execute those who have not gone mad.": "[grim, storytelling] He was originally tasked with executing all of those who showed signs of madness. [dark irony] But these days, he seems to only execute those who have not gone mad.",
+        "Gone shackled, they say, named for the unnatural shackles placed across the accursed's wrists.": "[low, measured] Gone shackled, they say, named for the unnatural shackles placed across the accursed's wrists.",
+        "The same shackles that bind you and I this day.": "[quiet] The same shackles that bind you and I this day.",
+        "It is no secret that I want him dead. He has taken more from me than most.": "[cold, controlled anger] It is no secret that I want him dead. [quieter, grieving] He has taken more from me than most.",
+        "Good enough. If you too want him killed, then you will need to help me find him.": "[firm] Good enough. If you too want him killed, then you will need to help me find him.",
+        "His followers meet in a cave on the plains, before an altar of dark stone. Who raised it, nobody can tell me.": "[low, conspiratorial] His followers meet in a cave on the plains, before an altar of dark stone. Who raised it, nobody can tell me.",
+        "Here. I have marked it on your map.": "[brisk] Here. I have marked it on your map.",
+        "Though mad, his followers still seem to obey him blindly. You will find two of them down there. Put them down. It will be a mercy.": "[measured] Though mad, his followers still seem to obey him blindly. You will find two of them down there. [grim] Put them down. [quiet, heavy] It will be a mercy.",
+        "Did you find them? What did you learn?": "[urgent, intent] Did you find them? What did you learn?",
+        "You made it. Good, we have much to discuss.": "[relieved, low] You made it. Good, we have much to discuss.",
+        "The orders you gave me called for the execution of anyone found escaping the prison convoys.": "[measured, serious] The orders you gave me called for the execution of anyone found escaping the prison convoys.",
+        "Normally I would pay no notice, except that the seal of approval was signed by Darius the Groveler himself.": "[dry, then grave] Normally I would pay no notice, except that the seal of approval was signed by Darius the Groveler himself.",
+        "Listen to this.": "[quiet] Listen to this.",
+        "Which brings us to why we are here, at Vicus Paludis.": "[grave] Which brings us to why we are here, at Vicus Paludis.",
+        "What once was a thriving settlement is now the center of an ongoing massacre, and at the heart of such a vile place is where our target resides.": "[low, controlled anger] What once was a thriving settlement is now the center of an ongoing massacre, and at the heart of such a vile place is where our target resides.",
+        "Before we deal with him, I need to know what we are walking into.": "[firm, a commander] Before we deal with him, I need to know what we are walking into.",
+        "Walk through the village, look inside the houses, and give me a report. Take note of anything that catches your eye.": "[calm, a commander giving orders] Walk through the village, look inside the houses, and give me a report. Take note of anything that catches your eye.",
+        "That is not much of a report. Keep looking.": "[dry, stern] That is not much of a report. Keep looking.",
+        "Well? What is your report?": "[expectant, clipped] Well? What is your report?",
+        "The mansion is up ahead, and every blade he has left is standing in front of it.": "[low, tense] The mansion is up ahead, and every blade he has left is standing in front of it.",
+        "Getting inside will not be easy, but I will let you choose how to proceed.": "[measured] Getting inside will not be easy, but I will let you choose how to proceed.",
+        "Then stay away from the doors. There is an old cellar that runs beneath the square and comes up inside the mansion. The way down is under the floor of one of the houses.": "[low, hushed] Then stay away from the doors. There is an old cellar that runs beneath the square and comes up inside the mansion. The way down is under the floor of one of the houses.",
+        "I do not know which one, only that it is somewhere in the northwest quadrant of the city. Look under the rugs.": "[low] I do not know which one, only that it is somewhere in the northwest quadrant of the city. [dry] Look under the rugs.",
+        "Put an end to Darius's groveling. I will find you when it is done.": "[cold, resolute] Put an end to Darius's groveling. I will find you when it is done.",
+        "Go, put an end to it. I will find you when it is done.": "[urgent, low] Go, put an end to it. I will find you when it is done.",
+        "I have a camp hidden in the Marionette Forest. I will go on ahead. I have marked the way on your map.": "[low, brisk] I have a camp hidden in the Marionette Forest. I will go on ahead. I have marked the way on your map.",
+        "Did he say why?": "[quiet, restrained] Did he say why?",
+        "I knew her husband.": "[very quiet, evasive] I knew her husband.",
+        "He was not there when they came for her.": "[low, ashamed, barely holding together] He was not there when they came for her.",
+        "All these years I have run from that cursed plate.": "[low, bitter] All these years I have run from that cursed plate.",
+        "I am done running.": "[cold, resolute] I am done running.",
+        "We are going to break into the capital, you and I. We bring her out. Then I destroy it, and it never takes anyone again.": "[low, burning with resolve] We are going to break into the capital, you and I. We bring her out. [harder] Then I destroy it, and it never takes anyone again.",
+        "But the gates are sealed, and two of us will not open them. There is someone I trust, out in the Shifting Sands.": "[steadier, planning] But the gates are sealed, and two of us will not open them. There is someone I trust, out in the Shifting Sands.",
+        "We regroup there. Look for me in the crafting tent of a desert fort.": "[brisk, a commander] We regroup there. Look for me in the crafting tent of a desert fort.",
+        "Do not be long.": "[quiet, urgent] Do not be long."
+      },
+      "before": {
+        "id": "goT3UYdM9bhm0n2lmKQx",
+        "name": "Edward - British, Dark, Seductive, Low",
+        "note": "His voice before; the lines after act I are still recorded in it."
       }
     },
     "DARIUS": {
@@ -302,7 +357,10 @@
         "The dead do not laugh, friend. They don't laugh! Heh heh... haha, heh heh!": "[hushed, like a secret] The dead do not laugh, friend. [pause] [delighted] They don't laugh! [laughing himself, harder] Heh heh... haha, heh heh!",
         "So I saved them, all of them! Don't you see? Heh heh! That is how we save them!": "[fervent, rising] So I saved them, all of them! Don't you see? [laughing] Heh heh! [triumphant] That is how we save them!",
         "And you... you do not laugh. Your eyes are still clear?!": "[suddenly quiet, staring] And you... [long pause] you do not laugh. [astonished, hopeful] Your eyes are still clear?!",
-        "See how quiet they are, my king. Heh... heh.": "[gentle, proud, hushed] See how quiet they are, my king. [a soft, broken chuckle] Heh... heh."
+        "See how quiet they are, my king. Heh... heh.": "[gentle, proud, hushed] See how quiet they are, my king. [a soft, broken chuckle] Heh... heh.",
+        "I kept them safe, my king.": "[dying, weak, rasping] I kept them safe, my king.",
+        "Didn't I?": "[fading, like a child asking] Didn't I?",
+        "On my knees... All these years, on my knees for him. And you would cut me down on them?! No! NO!": "[rasping, furious, fast, spitting the words out] On my knees! All these years, on my knees for him! And you would cut me down on them?! [screaming] No! NO!"
       }
     },
     "NIKOLI": {
@@ -380,7 +438,7 @@
       "name": "Anguished Madman (Shackle Breaker): designed for him, a cursed townsman half-dead in constant agony, like a zombie that still remembers being a man: low, guttural, ragged and rasping, groaning and choking between words, wet snarling breaths, anguished moaning and pleading broken by deranged laughter that turns into howls of pain; the ghoul treatment takes him lower still, faster, and a growl beneath every word, as if he were turning into a beast: frantic, maniacal and animal; whenever he laughs it is fast and hysterical. Rarely, Dolos speaks through him (DOLOS, a part of the line)",
       "model": "eleven_v3",
       "settings": {
-        "stability": 0.0
+        "stability": 0
       },
       "fx": "ghoul",
       "directions": {
@@ -414,7 +472,16 @@
         "Alone? Hahaha! Never alone! Magic always listening!": "[a savage, animal snarl] Alone? [a fast, hysterical, barking laugh] Hahaha! [frantic, growling, extremely fast] Never alone! Magic always listening!",
         "Eyes down, eyes down! Hee hee! No help. Magic see you anyway.": "[sing-song, frantic, panting, extremely fast] Eyes down, eyes down! [a fast, hysterical, rapid-fire giggle] Hee hee! [a low, bestial growl] No help. Magic see you anyway.",
         "Where?! Hahaha! Where iron go! Where iron always go!": "[shrieking, frantic] Where?! [fast, hysterical, howling laughter] Hahaha! [extremely fast, panting, growling, words tumbling over each other] Where iron go! Where iron always go!",
-        "Hee hee! Found you! Magic say open you up!": "[a fast, hysterical, rapid-fire giggle] Hee hee! [shrieking, frantic, a bestial snarl] Found you! [extremely fast, growling, slavering] Magic say open you up!"
+        "Hee hee! Found you! Magic say open you up!": "[a fast, hysterical, rapid-fire giggle] Hee hee! [shrieking, frantic, a bestial snarl] Found you! [extremely fast, growling, slavering] Magic say open you up!",
+        "Somebody is home,": "[sing-song, hushed, anguished] Somebody is home,",
+        "I can hear them. I have been so polite, and nobody lets me in.": "[whimpering, polite] I can hear them. I have been so polite, and nobody lets me in.",
+        "No.": "[sudden, flat] No.",
+        "No, that is not how they say it.": "[growling, rising] No, that is not how they say it.",
+        "Oh,": "[soft, astonished] Oh,",
+        "Oh, thank you.": "[weeping with relief] Oh, thank you.",
+        "Then I do not need this any more.": "[gentle, lost] Then I do not need this any more.",
+        "Did they let you in?": "[calling, eager, sly] Did they let you in?",
+        "How many is it now?": "[calling, sly, giggling] How many is it now?"
       }
     },
     "DOLOS": {
@@ -493,16 +560,24 @@
       "name": "Magic addict (Shackle Breaker): the Anguished Madman's voice and ghoul treatment (MADMAN), as he is: quick, gleeful and conspiratorial, giggling at what only he can hear",
       "model": "eleven_v3",
       "settings": {
-        "stability": 0.0
+        "stability": 0
       },
-      "fx": "ghoul"
+      "fx": "ghoul",
+      "directions": {
+        "Nineteen,": "[muttering, obsessive] Nineteen,",
+        "There were twenty. There were always twenty. Who drank it?": "[whimpering, then sharp suspicion] There were twenty. There were always twenty. [hissing] Who drank it?",
+        "It was you.": "[sudden cold certainty] It was you.",
+        "A man in a hood,": "[whispering, entranced] A man in a hood,",
+        "A workshop on the plains,": "[whispering, entranced] A workshop on the plains,",
+        "Find him. Kill him.": "[whispering, feverish] Find him. [savage] Kill him."
+      }
     },
     "GARRICK": {
       "id": "ZjDHfsZevqh1uofWe33d",
       "name": "Surgeon Garrick (Shackle Breaker): the Anguished Madman's voice and ghoul treatment (MADMAN): a surgeon going shackled (mad), the madness already in his throat, giggling, sing-song and shrill between the growls",
       "model": "eleven_v3",
       "settings": {
-        "stability": 0.0
+        "stability": 0
       },
       "fx": "ghoul",
       "directions": {
@@ -541,7 +616,16 @@
       "name": "Crazed Shopkeeper (Shackle Breaker): designed for him, a thin village shopkeeper in his fifties, utterly terrified: a reedy, trembling tenor, breathless and quick, stammering and whimpering, cracking into panic, whispering when afraid of being overheard; madder each act, giggling and sobbing at once by the end (story/encounters/crazedShopkeeper.js)",
       "model": "eleven_v3",
       "settings": {
-        "stability": 0.0
+        "stability": 0
+      },
+      "directions": {
+        "Why aren't you laughing?": "[trembling, suspicious] Why aren't you laughing?",
+        "He is never late. Not with those.": "[whispering, fretful] He is never late. Not with those.",
+        "Where is my brother?": "[catching himself, too loud] Where is my brother?",
+        "You found the carriage.": "[breathless] You found the carriage.",
+        "Did any of them break?": "[sudden, desperate] Did any of them break?",
+        "He was always so careful with the glass.": "[dreamy, fond] He was always so careful with the glass.",
+        "The shop is open.": "[bright, hollow] The shop is open."
       }
     },
     "HERMIT": {
@@ -585,7 +669,84 @@
       },
       "directions": {
         "Keep it safe until I return.": "[grave, low, trusting] Keep it safe until I return.",
-        "Keep them safe until I return.": "[grave, low, trusting] Keep them safe until I return."
+        "Keep them safe until I return.": "[grave, low, trusting] Keep them safe until I return.",
+        "Darius. We have found her: Gwen Mentoras, the wife of Commander Mentoras, hiding among the rangers. She is here in the capital now, beside the artifact, and every night it takes a little more of her. He will come for her. If he comes to your door first, keep him there.": "[grave, cold, unhurried] Darius. We have found her: Gwen Mentoras, the wife of Commander Mentoras, hiding among the rangers. [pause] She is here in the capital now, beside the artifact, and every night it takes a little more of her. [pause] [low, certain] He will come for her. If he comes to your door first, keep him there."
+      }
+    },
+    "HEADHUNTER": {
+      "id": "h2HnnBkd1yV40TrcVdLD",
+      "name": "Ignacio Cuervo of the Headhunters (Shackle Breaker): designed for him, a bounty hunter in his late forties, a warm, low, smoky baritone with a soft Mediterranean accent: charming, unhurried, amused, and quietly dangerous",
+      "model": "eleven_v3",
+      "settings": {
+        "stability": 0.5
+      },
+      "directions": {
+        "You walk like a cow, my friend. I have been listening to you since the stream. So has everything else in this forest.": "[amused, warm] You walk like a cow, my friend. I have been listening to you since the stream. [lower] So has everything else in this forest.",
+        "Ignacio Cuervo, of the Headhunters. You have not heard of us? Good. Then everyone who could have told you is dead, and I did my work well.": "[courtly, charming] Ignacio Cuervo, of the Headhunters. You have not heard of us? [pleased] Good. Then everyone who could have told you is dead, and I did my work well.",
+        "There are orders in this land for saving people. Very noble. Very poor. We are the other kind. We find the thing that everyone is afraid of, and we take off its head.": "[unhurried, wry] There are orders in this land for saving people. Very noble. Very poor. [lower, savouring it] We are the other kind. We find the thing that everyone is afraid of, and we take off its head.",
+        "A beast, a knight, a king... to the rope it is all the same. And when there is nothing worse left to hunt?": "[velvety] A beast, a knight, a king... to the rope it is all the same. [pause] And when there is nothing worse left to hunt?",
+        "Then we hunt each other. One must stay sharp.": "[smiling, dangerous] Then we hunt each other. One must stay sharp.",
+        "My best work. I say good night to every one of them. That one took a village. That one took two. And this hook, here, in the middle, is empty.": "[proud, tender] My best work. I say good night to every one of them. That one took a village. That one took two. [quieter, longing] And this hook, here, in the middle, is empty.",
+        "You count. Good. Most people only look.": "[impressed, cool] You count. Good. Most people only look.",
+        "Careful. She still bites.": "[sudden, amused] Careful. She still bites.",
+        "Listen. Do you hear it? No birds. No crickets. Something lives in these woods that wears the skull of a stag for a face.": "[hushed] Listen. [pause] Do you hear it? No birds. No crickets. [low, intimate] Something lives in these woods that wears the skull of a stag for a face.",
+        "The Poacher's Nightmare. The poachers named it. It was the last thing most of them did. It does not eat what it kills, you know. It only likes to be feared.": "[low, relishing it] The Poacher's Nightmare. The poachers named it. [dry] It was the last thing most of them did. [quieter] It does not eat what it kills, you know. It only likes to be feared.",
+        "We have this in common.": "[a low chuckle] We have this in common.",
+        "Its tracks begin just there. Follow them, all the way, however long the way is. Somewhere at the end there is a hole in the ground, and it is asleep in it. Bring me that head, and there are coins for you, and perhaps a place at this fire.": "[inviting, unhurried] Its tracks begin just there. Follow them, all the way, however long the way is. Somewhere at the end there is a hole in the ground, and it is asleep in it. Bring me that head, and there are coins for you, and perhaps a place at this fire.",
+        "Because I have heads enough. What I am short of is hands. I want to see what yours can do.": "[amused] Because I have heads enough. What I am short of is hands. [low] I want to see what yours can do.",
+        "Good. I had a feeling about you. It walks a long way round, and it does not hurry. When you cannot hear your own feet any more, stop admiring the trees.": "[pleased, warm] Good. I had a feeling about you. It walks a long way round, and it does not hurry. When you cannot hear your own feet any more, stop admiring the trees.",
+        "Of course. It has waited for you this long, and it is very patient. So am I. Only one of us will be polite about it.": "[silky, patient] Of course. It has waited for you this long, and it is very patient. So am I. Only one of us will be polite about it.",
+        "The cow returns. Have you come for the hunt, or for the company?": "[delighted, teasing] The cow returns. Have you come for the hunt, or for the company?",
+        "Still breathing? Then you have not found it. Or it has not finished with you. The tracks, my friend. They do not follow themselves.": "[mock surprise, amused] Still breathing? Then you have not found it. Or it has not finished with you. The tracks, my friend. They do not follow themselves.",
+        "Ah. You can count, and you can add. That is careless of me.": "[the charm gone still] Ah. You can count, and you can add. [cool] That is careless of me.",
+        "I paid them, and I paid first. Ten coins, to walk where I pointed. I did not say what was at the end of it, no. Bait that knows it is bait walks badly.": "[matter-of-fact, cold] I paid them, and I paid first. Ten coins, to walk where I pointed. I did not say what was at the end of it, no. [quiet] Bait that knows it is bait walks badly.",
+        "Ten coins each, nine of them. Here. You see? I even remember the sum.": "[grudging, amused] Ten coins each, nine of them. Here. You see? I even remember the sum.",
+        "You have a hard hand. Do not put it on my coat again.": "[quiet, dangerous] You have a hard hand. Do not put it on my coat again.",
+        "Oh, that was good. Once more, and this time mean it.": "[laughs warmly] Oh, that was good. Once more, and this time mean it.",
+        "No? Then mind the rack on your way out. The loud ones hang lowest.": "[softly threatening] No? Then mind the rack on your way out. The loud ones hang lowest.",
+        "No. I am much better than it is. It has had these woods for ten years, and I shall have its head by Sunday.": "[calm, certain] No. I am much better than it is. It has had these woods for ten years, and I shall have its head by Sunday.",
+        "There it is. I have been waiting for that, since you came out of the trees.": "[pleased, intimate] There it is. I have been waiting for that, since you came out of the trees.",
+        "Do not look so pale. It only hurts the first time.": "[gentle, amused] Do not look so pale. It only hurts the first time.",
+        "Do not speak. I can smell the moss on you. And under the moss...": "[hushed, rapt] Do not speak. I can smell the moss on you. [lower] And under the moss...",
+        "Look at you, ugly one. Eleven weeks I have dreamed of this face. There. In the middle, with the fire on you.": "[tender, adoring] Look at you, ugly one. Eleven weeks I have dreamed of this face. [savouring it] There. In the middle, with the fire on you.",
+        "It screamed at the end, no? They do. And you?": "[curious, low] It screamed at the end, no? They do. [softly] And you?",
+        "It does not matter. When they ask me, I will say that you did not.": "[warm, kind] It does not matter. When they ask me, I will say that you did not.",
+        "I will say this once, because I like you. We do not recruit. We notice. And I have noticed you, all the way there and all the way back.": "[serious, warm] I will say this once, because I like you. We do not recruit. We notice. [low] And I have noticed you, all the way there and all the way back.",
+        "Our law is short. Take the greatest head in the room. If it sits on the shoulders of another hunter, take it just the same. Swear that, and I will dress you, and arm you, and send you after everything that thinks it is the top of the world.": "[low, solemn] Our law is short. Take the greatest head in the room. If it sits on the shoulders of another hunter, take it just the same. [rising, seductive] Swear that, and I will dress you, and arm you, and send you after everything that thinks it is the top of the world.",
+        "No? Then sleep on it. Lightly, if you take my advice.": "[amused, silky] No? Then sleep on it. Lightly, if you take my advice.",
+        "Every terror has a neck. Good. Welcome, Hound. The greater the head, the higher you will stand with us, so do not waste my time with wolves.": "[proud, ceremonial] Every terror has a neck. [warm] Good. Welcome, Hound. The greater the head, the higher you will stand with us, so do not waste my time with wolves.",
+        "One thing more. There are other hunters under this moon, and there is a purse on every neck of them. Find one, and you need not ask. A hunt is not a duel: nobody has to say yes.": "[confiding, low] One thing more. There are other hunters under this moon, and there is a purse on every neck of them. Find one, and you need not ask. A hunt is not a duel: nobody has to say yes.",
+        "And now there is a purse on yours.": "[smiling, dangerous] And now there is a purse on yours.",
+        "Ah, my Hound. Come, warm your hands, let me see whose blood that is.": "[warm, delighted] Ah, my Hound. Come, warm your hands, let me see whose blood that is.",
+        "You want your neck back?": "[cool, quiet] You want your neck back?",
+        "I will not stop you. But what you have hunted for me stays on my rack, and your name comes down off it. If you come back, you come back a Hound.": "[level, unsmiling] I will not stop you. But what you have hunted for me stays on my rack, and your name comes down off it. If you come back, you come back a Hound.",
+        "Then go. And keep off the paths a while. I have some very ambitious friends.": "[soft, dangerous] Then go. And keep off the paths a while. [amused] I have some very ambitious friends.",
+        "I kept your hook warm. Begin again, Hound. At the bottom, where it is honest.": "[warm, teasing] I kept your hook warm. Begin again, Hound. At the bottom, where it is honest.",
+        "Listen to that. Birds. I had forgotten how loud they are.": "[quiet, wistful] Listen to that. Birds. I had forgotten how loud they are.",
+        "I liked it better before.": "[dry, low] I liked it better before."
+      }
+    },
+    "MADWOMAN": {
+      "id": "NxekxpRcV1DUdLTF81Ob",
+      "name": "The weeping woman (Shackle Breaker): designed for her, thin, hoarse and breathy, worn raw from crying, with an eerie calm beneath it",
+      "model": "eleven_v3",
+      "settings": {
+        "stability": 0.5
+      },
+      "directions": {
+        "Run,": "[urgent, terrified whisper] Run,",
+        "I cannot hold it. Run.": "[strained, choking, desperate whisper] I cannot hold it. Run.",
+        "Please.": "[weeping, weak] Please.",
+        "I have walked so far, and I cannot get up. You have a kind face. Help me up. Only give me your hand.": "[sobbing, pleading] I have walked so far, and I cannot get up. [sniffling] You have a kind face. Help me up. [too soft] Only give me your hand.",
+        "For whom?": "[weeping stops, puzzled] For whom?",
+        "For the last one,": "[quiet, eerie calm] For the last one,",
+        "He had a kind face, too.": "[tender, wrong] He had a kind face, too.",
+        "My husband,": "[too quickly, brightly] My husband,",
+        "They took him away in irons. Help me up. Please.": "[weeping again] They took him away in irons. [pleading] Help me up. Please.",
+        "There,": "[soft, satisfied] There,",
+        "Now you are close enough.": "[cold whisper, smiling] Now you are close enough.",
+        "Oh,": "[flat, all weeping gone] Oh,",
+        "You looked.": "[cold, delighted whisper] You looked."
       }
     }
   }

@@ -12,6 +12,7 @@ import { worldSync } from '../core/worldSync.js';
 export const WORLD_FLAGS = new Set([
     'darius_slain', 'kraken_slain', 'council_held', 'namuh_reached',   // the acts (story/actDefinitions.js: II, III, its later half, IV)
     'act2', 'act3',                      // what older saves called them (OLD_NAMES)
+    'gwen_letter',                       // the King's letter to Darius has been read: Gwen Mentoras is held in the capital (story/encounters/story/gwenLetter.js)
     'stranger_met',                      // someone has met the Hooded Stranger (what Nikoli and Jaeger can be told)
     'codey_back',                        // Codey has been brought back to Mentoras (act 3: they go north)
     'nikoli_met', 'nikoli_told',         // Nikoli

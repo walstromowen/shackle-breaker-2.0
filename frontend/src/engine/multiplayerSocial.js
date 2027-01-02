@@ -42,6 +42,7 @@ import { serializeEntity, hydrateEntity, hydrateItem } from './saveManager.js';
 import { WeatherFactory } from '../../../shared/world/weatherFactory.js';
 import { QuestDefinitions, STORY_QUESTS } from '../../../shared/story/questDefinitions.js';
 import { encounterDefinitions } from '../../../shared/story/encounterDefinitions.js';
+import { coins } from '../../../shared/items/shortfall.js';
 /* The screens a party member cannot be pulled away from: a fight, an encounter or a trade of their own (and the title or the creator). From any
    other (the map, a menu: the inventory, the character page, the journal, the world map, a workshop) they are pulled in. */
 const PULL_BLOCKING_SCENES = new Set(['battle', 'encounter', 'trade', 'title', 'boot', 'character-creator']);
@@ -334,7 +335,7 @@ class MultiplayerSocial {
     _settleHunt(hunt, won, opponent) {
         const name = this.nameOf(opponent), price = Math.max(0, Math.min(hunt.bounty, hunt.gold[won ? opponent : this.me] || 0)), party = gameState.party;
         party.currency = Math.max(0, (party.currency || 0) + (won ? price : -price));
-        this._say(won ? `You took ${price} coin off ${name}.` : `${name} took ${price} coin off you.`);
+        this._say(won ? `You took ${coins(price)} off ${name}.` : `${name} took ${coins(price)} off you.`);
         if (won) for (const m of party.members) {
             if (!Covenants.hunts(m)) continue;
             const rose = Covenants.addReputation(m, HUNT.reputation);

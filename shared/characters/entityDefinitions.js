@@ -1280,7 +1280,7 @@ export const ENTITY_DEFINITIONS = {
         ...BEAST_TEMPLATE,
         name: "Poacher's Nightmare",
         level: 1,
-        frameSize: 192,
+        frameSize: 256,
         spriteOverworld: "poachersNightmareSprite",
         spritePortrait: "poachersNightmarePortrait",
         crySound: "poachersNightmareCry",
@@ -1486,7 +1486,7 @@ export const ENTITY_DEFINITIONS = {
             ...HUMANOID_TEMPLATE.baseStats,
             maxHp: 84, maxStamina: 40, maxInsight: 60, speed: 5,   // stamina enough for an Earthquake (30), which Spirit Reap refills from the party
             critical: 0.1,
-            maxHpMultiplier: 2,   // twice the health his level and vigor give: tuned for three players (fewer get less: PARTY_SCALING.BOSS_HP_BY_PLAYERS)
+            maxHpMultiplier: 1.1,   // with his second phase's 0.85 (`phases`), about twice the health his level and vigor give: tuned for three players (fewer get less: PARTY_SCALING.BOSS_HP_BY_PLAYERS)
             // A boss: blows glance off him. Every kind of attack loses a good share against him (resistance comes off before armour), so no single
             // hit takes a big bite. Light is still his weakness, and less so than it was.
             baseDefense: {
@@ -1509,6 +1509,20 @@ export const ENTITY_DEFINITIONS = {
         // his moveset, exactly: Spirit Reap tears at a hero's stamina and feeds his own, Cleanse throws off whatever the party puts on him, Bless mends him
         // over five turns, Arcane Blast, and Earthquake shakes the whole party. ("rest" is only the AI's fallback when he can afford nothing.)
         abilities: ["rest", "spirit_reap", "cleanse", "bless", "arcane_blast", "earthquake"],
+        // Cut down on his knees, he gets off them (battle/bossPhases.js). No more mending and no more cleansing: he is past caring what is done to him.
+        // He swings the scepter on its broken chain at whoever is nearest, and takes back with Soul Harvest and Drain Life what is cut out of him.
+        phases: [{
+            name: "Darius the Unbowed",
+            spritePortrait: "dariusRagePortrait", frameSize: 288, shadowFrame: 192, battlePortraitFramesFront: 8,
+            transition: { sprite: "dariusRageRise", frames: 9, frameSize: 288 },
+            falls: "Darius sags over his own hands, and does not move.",
+            says: { speaker: "DARIUS", text: "\"On my knees... All these years, on my knees for him. And you would cut me down on them?! No! NO!\"" },
+            rises: "{was} gets off his knees!",
+            sound: { id: "dariusCry", volume: 1.3, pitch: 0.72 },
+            baseStats: { maxHpMultiplier: 0.85, speed: 11, critical: 0.1, baseAttack: { blunt: 7, arcane: 6, dark: 2 } },
+            abilities: { remove: ["cleanse", "bless"], add: ["wild_swing", "soul_harvest", "drain_life"] },
+            statusEffects: [{ id: "enraged", duration: 99 }]
+        }],
         tags: [...HUMANOID_TEMPLATE.tags, "BOSS", "ELITE", "MAGICAL"]
     },
 

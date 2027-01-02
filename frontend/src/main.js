@@ -497,7 +497,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objMysteriousAltar: './assets/mapObjects/objMysteriousAltar.png',
     objScarecrow: './assets/mapObjects/objScarecrow.png',
     objTombstone: './assets/mapObjects/objTombstone.png',
-    objCursedGrave: './assets/mapObjects/objCursedGrave.png',   // a beaten multiplayer party's grave (PLAYER_GRAVE): the tombstone, cursed
+    objCursedGrave: './assets/mapObjects/objCursedGrave.png',   // a beaten party's grave (PLAYER_GRAVE): the tombstone, cursed
     objCaveEntrance: './assets/mapObjects/objCaveEntrance.png', objCaveEntranceTall: './assets/mapObjects/objCaveEntranceTall.png', objCaveEntranceBlightTall: './assets/mapObjects/objCaveEntranceBlightTall.png',
     objCaveEntranceDesert: './assets/mapObjects/objCaveEntranceDesert.png', objCaveEntranceDesertTall: './assets/mapObjects/objCaveEntranceDesertTall.png',
     objCaveEntranceSnow: './assets/mapObjects/objCaveEntranceSnow.png', objCaveEntranceSnowTall: './assets/mapObjects/objCaveEntranceSnowTall.png',
@@ -817,6 +817,8 @@ rimeHermitPortrait: './assets/sprites/rime_hermit/rime_hermit_portrait.png',
 shadyMerchantPortrait: './assets/sprites/shady_merchant/shady_merchant_portrait.png',
 thunderLocustPortrait: './assets/sprites/thunder_locust/thunder_locust_portrait.png',
 dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_groveler_portrait.png',
+    dariusRagePortrait: './assets/sprites/darius_the_groveler/darius_rage_portrait.png',   // his second phase, on his feet (tools/art/dariusRage.py)
+    dariusRageRise: './assets/sprites/darius_the_groveler/darius_rage_rise.png',
 // UI / Icon Atlases
     weapons: './assets/icons/weapons.png',
     armor: './assets/icons/armor.png',

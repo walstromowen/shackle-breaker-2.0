@@ -9,7 +9,7 @@ import os
 from PIL import Image
 from deaths import specks
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); SRC = os.path.join(R, 'tools/art/sources/scene_figures')
-LOW = {'shackled_steed': 60, 'grim_stag': 60, 'poachers_nightmare': 152, 'darius': 81}      # the row they stand on; the others' is 52
+LOW = {'shackled_steed': 60, 'grim_stag': 60, 'poachers_nightmare': 112, 'darius': 81}      # the row they stand on; the others' is 52
 
 
 def shaded(im, n, foot, wide):
@@ -37,7 +37,7 @@ if __name__ == '__main__':
         for d, (take, flip) in enumerate(((0, False), (1, False), (2, False), (1, True))):
             cells = [specks(src.crop((i * n, take * n, i * n + n, take * n + n))) for i in range(frames)]
             if flip: cells = [c.transpose(Image.FLIP_LEFT_RIGHT) for c in cells]
-            wide = (17 if name in ('shackled_steed', 'grim_stag') and take == 1 else (44 if take != 1 else 58) if name == 'poachers_nightmare' else 13 if name == 'wolf' and take == 1 else 22 if name == 'darius' else 10)
+            wide = (17 if name in ('shackled_steed', 'grim_stag') and take == 1 else (33 if take != 1 else 44) if name == 'poachers_nightmare' else 13 if name == 'wolf' and take == 1 else 22 if name == 'darius' else 10)
             for i in range(8):
                 step = cells[i + 1] if frames > 1 else cells[0]
                 for row, im in ((d, breath(cells[0], i)), (d + 4, step), (d + 8, step)): out.paste(shaded(im, n, foot, wide), (i * n, row * n))

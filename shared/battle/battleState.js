@@ -5,6 +5,7 @@
 import { gameState } from '../core/gameState.js';
 import { CombatantModel } from './combatantModel.js';
 import { PHASE } from './battleConstants.js';
+import { nextPhaseOf } from './bossPhases.js';
 import { StatusEffectFactory } from '../abilities/statusEffectFactory.js';
 
 /* A fresh battle: the party and the enemies as combatants, the first `maxActive` of each on the field, the rest in reserve. */
@@ -154,5 +155,6 @@ export function registerAbilityUse(state, action, actor, target) {
 }
 
 export function registerDeath(state, killer, killed) {
+    if (nextPhaseOf(killed)) return;   // it gets up again (bossPhases.js): nobody's kill yet
     registerBattleEvent(state, { type: 'DEATH', killer, killed });
 }

@@ -47,8 +47,8 @@
    His stone (shackled7, dug up from one of three marked graves) is no longer a step of the story: only a save that was already on that search
    finishes it (waiting_shackled7, turnin_shackled7, then the same knock), and only one that dug it up can show it to him in the camp (camp_go).
    He asks for the stone (waiting_shackled8_2, _3): a distraction, to get away. Given or kept, it is nothing to Darius (story/encounters/story/mysteriousAltar.js).
-   Then he only sends you on (stone_given: "Meet me in the sands"), and once Darius is dead he is gone from the camp and leaves no word anywhere. Darius's
-   step finishes with the scene after the fight (actTwo.js, the end of act 1), which gives the next at once, shackled_sands: he is next met in the
+   Then he only sends you on (stone_given), and once Darius is dead he is gone from the camp and leaves no word anywhere. Darius's
+   step finishes with the scene after the fight (actTwo.js, the end of act 1), at which he reads the King's letter about Gwen Mentoras (gwenLetter.js), and which gives the next at once, shackled_sands: he is next met in the
    first crafting tent of a desert fort entered (interiorFactory.js workshopResident), where that step is handed in (turnin_shackled8), straight on
    into the search for Codey (desert_meet_2 ..).
    At first he is a man who has accepted his own madness to come,
@@ -72,6 +72,7 @@ import { movedNorth, heroesOutcome, campSettled, has as hasMilestone } from '../
 import { toStage, next } from '../stageKit.js';
 import { lettersFound, PALUDIS_LETTERS } from '../../../world/paludis.js';
 import { poseImage } from '../../encounterPoses.js';
+import { LETTER_SHEET, KINGS_LETTER, GOT_AWAY, KNOW_HER, HER_HUSBAND, DONE_RUNNING, BREAK_IN } from './gwenLetter.js';
 import { MUST_MOVE, MY_CAMP, TO_THE_CAMP } from './arcKnight.js';
 import { COUNCIL_STAGES, councilOpening } from './heroesNorth.js';
 import { ARMOR_MATERIALS } from '../../../items/craftingRecipeDefinitions.js';
@@ -119,7 +120,7 @@ function opening() {
             return lettersFound() >= PALUDIS_LETTERS ? 'quiet_met' : id === 'shackled_altar' ? 'camp_ask' : 'quiet_waiting';
         }
         // Darius dead: met in the sands, where the step is handed in (a save that handed Darius in before this step existed goes straight past it)
-        if (id === 'shackled_sands') { if (active(id)) return 'turnin_shackled8'; continue; }
+        if (id === 'shackled_sands') { if (active(id)) return hasMilestone('gwen_letter') ? 'sands_meet' : 'turnin_shackled8'; continue; }
         if (active(id) && QuestModel.checkCompletion(gameState, id) && QuestDefinitions[id].turnIn) return `turnin_${id}`;
         if (active(id)) return `waiting_${id}`;
         // the way to the camp, and Darius, only for someone who has faced the King's knight at his gate (story/encounters/story/arcKnight.js);
@@ -436,7 +437,7 @@ export const hoodedStranger = {
         // (the cellar: story/encounters/story/paludisCellar.js)
         quiet_sneak: stage(CELLAR, next("quiet_sneak_2")),
         quiet_sneak_2: stage(WHICH, next("quiet_go")),
-        quiet_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [leave("Leave.")], { play: [["+0.6", "stranger", "walk", "off"]] }),
+        quiet_go: stage("\"Put an end to Darius's groveling. I will find you when it is done.\"", [leave("Leave.")], { play: [["+0.6", "stranger", "walk", "off"]] }),
         // (a party member who was not there when it was settled)
         camp_choice: stage("\"Getting inside will not be easy, but I will let you choose how to proceed.\"", [
             { text: "Storm the mansion.", outcomes: chosen("paludis_storm", "camp_go") },
@@ -445,7 +446,7 @@ export const hoodedStranger = {
         camp_sneak: stage(CELLAR, next("camp_sneak_2")),
         camp_sneak_2: stage(WHICH, next("camp_go")),
         // (and every later visit, until Darius is dead) a save that dug up his stone is asked for it
-        camp_go: stage("\"Put an end to Darius's groveling. Meet me in the sands.\"", [
+        camp_go: stage("\"Put an end to Darius's groveling. I will find you when it is done.\"", [
             { text: "Show him the stone.", conditions: [{ type: "has_item", itemId: "grave_meteorite", qty: 1 }], outcomes: toStage("waiting_shackled8_2") },
             leave("Leave.")
         ], { play: [[0, "stranger", "look", "away"], [1, "stranger", "look", "hero"]] }),
@@ -462,9 +463,9 @@ export const hoodedStranger = {
         // the stone given (or kept: either way it is up to you now): Darius is yours, and he goes on ahead to the desert; he leaves no word
         // behind (no note in his workshop: the player may well wonder whether he was tricked), and is next met in a desert fort's crafting
         // tent (interiorFactory.js workshopResident), where Darius is handed in to him (turnin_shackled8)
-        stone_given: stage("\"Go, put an end to it. Meet me in the sands.\"", [leave("Leave.")]),
-        // met in the desert, the first time he is met there (he went on ahead from the camp): "Meet Me in the Sands" handed in (and Darius, for a
-        // save from before that step finished by itself), then on into the search for Codey
+        stone_given: stage("\"Go, put an end to it. I will find you when it is done.\"", [leave("Leave.")]),
+        // met in the desert by a save on its way there from before the King's letter was in the story (the others: sands_meet, below): the step handed in (and Darius, for a
+        // save from before that step finished by itself), the letter read here, then on into the search for Codey
         turnin_shackled8: stage("\"So the Groveler is dead, then?\"", [{
             text: "Continue.",
             outcomes: [{ weight: 100, results: [
@@ -475,7 +476,24 @@ export const hoodedStranger = {
         }], { ambience: "none", play: [[0, "camera", "on", "stranger"], [0.6, "hero", "walk", "stranger"]] }),
         // (the nearest he comes to saying that he meant well too, once: docs/story.md)
         darius_why: stage("\"Did he say why?\"", [{ text: "\"He thought he was saving them.\"", outcomes: toStage("darius_why_2") }]),
-        darius_why_2: stage("[quietly, after a while] \"So did we all.\"", next("desert_meet_2"), { play: [[0, "stranger", "look", "away"], [0.4, "stranger", "mark", "..."], ["+0.6", "stranger", "look", "hero"]] }),
+        darius_why_2: stage("[quietly, after a while] \"So did we all.\"", next("old_letter"), { play: [[0, "stranger", "look", "away"], [0.4, "stranger", "mark", "..."], ["+0.6", "stranger", "look", "hero"]] }),
+
+        // (the letter that is otherwise found in Darius's sleeve: gwenLetter.js. He has been there and taken it)
+        old_letter: stage("He takes a letter from his coat, creased and torn across, with the King's seal on it. He holds it out, and looks at the wall of the tent while you read.", next("old_letter_2"), { sfx: "pageTurn", sfxVolume: 0.7, play: [[0, "stranger", "look", "hero"], [1.4, "stranger", "look", "away"]] }),
+        old_letter_2: stage(KINGS_LETTER, next("old_letter_3"), { displayText: "The King's Letter", image: LETTER_SHEET }),
+        old_letter_3: stage(GOT_AWAY, [{ text: KNOW_HER, outcomes: toStage("old_letter_4") }, { text: "Say nothing.", outcomes: toStage("old_letter_5") }]),
+        old_letter_4: stage(HER_HUSBAND, next("old_letter_5")),
+        old_letter_5: stage(DONE_RUNNING, next("old_letter_6"), { play: [["+0.4", "stranger", "look", "hero"]] }),
+        old_letter_6: stage(BREAK_IN, [{ text: "Continue.", outcomes: [{ weight: 100, results: [{ type: "GRANT_MILESTONE", payload: { id: "gwen_letter" } }, { type: "ADVANCE_STAGE", payload: { stageId: "desert_meet_2" } }] }] }]),
+        // the letter read over Darius's body (actTwo.js): they regroup here, and the step is handed in
+        sands_meet: stage("\"You made it. Good.\" [pause] \"Every night we lose is one more night she is in there.\"", [{
+            text: "Continue.",
+            outcomes: [{ weight: 100, results: [
+                { type: "COMPLETE_QUEST", payload: { questId: "shackled8", force: true } },
+                { type: "COMPLETE_QUEST", payload: { questId: "shackled_sands", force: true } },
+                { type: "ADVANCE_STAGE", payload: { stageId: "desert_meet_2" } }
+            ] }]
+        }], { ambience: "none", play: [[0, "camera", "on", "stranger"], [0.2, "stranger", "look", "hero"], [0.6, "hero", "walk", "stranger"]] }),
 
         // ---- every step handed in, still act 1 (a party's world where the Groveler still kneels) ----
         after_darius: stage("\"Whatever he was holding back, it is loose now. You feel it in the iron.\"", next("after_darius_2")),
@@ -484,7 +502,7 @@ export const hoodedStranger = {
 
         // ==== act 2, the desert workshop: "The Hands That Speak" ====
         // ---- the first visit (after the hand-in, turnin_shackled8): the quiet voices, and Codey ----
-        desert_meet_2: stage("\"He won't be missed. Nevertheless, his death will distract the realm.\"", next("desert_fort")),
+        desert_meet_2: stage("\"Darius won't be missed. Nevertheless, his death will distract the realm.\"", next("desert_fort")),
         // "Unwelcome Company" (stranger_fort): the legionaries still walking the fort, every one inside its walls killed (shared/story/hunts.js), then Codey
         desert_fort: stage("[glancing at the tent flap] \"Before anything else. The legionaries out there still walk this fort as though it were theirs. They have not found me yet.\"", next("desert_fort_2"), { play: [[0, "stranger", "look", "DOWN"], [1, "stranger", "look", "hero"]] }),
         desert_fort_2: stage("\"I would rather they never do. Clear them out, every one inside these walls. Then we talk.\"", [{
@@ -494,7 +512,7 @@ export const hoodedStranger = {
         ...waiting('stranger_fort', "[quietly] \"They are still out there. I can hear their boots.\""),
         turnin_stranger_fort: turnIn("stranger_fort", "The fort is quiet when you step back into the tent. He has heard it too.", "lore_stranger_fort", { scene: { hold: 2, auto: true }, play: [[0, "stranger", "look", "away"], [1.2, "stranger", "look", "hero"]] }),
         lore_stranger_fort: stage("\"Good.\" [pause] \"Now. The reason I came.\"", next("desert_meet_3")),
-        desert_meet_3: stage("\"I need someone found, a young Namuh.\"", next("desert_meet_4")),
+        desert_meet_3: stage("\"We will not get into the capital alone. I need someone found, a young Namuh.\"", next("desert_meet_4")),
         // the tracks from the gate to the nearest sand cave (codey_cape: WorldManager.noticeCodeyTracks), a strip of his cape in it
         desert_meet_4: stage("\"I told him to meet me here, but he has not returned. Search for him, he should not be far.\"", [
             LOOK_FOR_HIM,
@@ -538,7 +556,8 @@ export const hoodedStranger = {
         codey_back_2: stage("", next("codey_back_3"), { scene: { hold: 2.8, auto: true }, play: [[0, "camera", "on", "codey"], [0, "codey", "show"], [0.2, "codey", "mark", "anger"], [0.8, "codey", "shake", 0.8], [1.8, "codey", "look", "away"]] }),
         codey_back_3: stage("[talking to the player now] \"...You... came back!\" [pause] [annoyed] \"Unlike someone else.\"", next("codey_back_4"), { play: [[0, "stranger", "look", "hero"], ["+0", "stranger", "look", "codey"]] }),
         // his name, at last: from here on the player knows him as Mentoras (NAMED)
-        codey_back_4: named("\"Thank you... I mean it...\" [uncomfortably] \"My name is Mentoras, by the way.\" [pause] \"You can call me that.\"", next("codey_back_5"), { play: [[0, "stranger", "walk", "hero"]] }),
+        codey_back_4: named("\"Thank you... I mean it...\" [uncomfortably] \"My name is Mentoras, by the way.\" [pause] \"You can call me that.\"", [{ text: "\"Mentoras. Like the name in the letter.\"", conditions: [{ type: "has_milestone", id: "gwen_letter" }], outcomes: toStage("codey_back_gwen") }, ...next("codey_back_5")], { play: [[0, "stranger", "walk", "hero"]] }),
+        codey_back_gwen: named("[quietly] \"She is my wife.\" [pause] \"So now you know why I am in such a hurry.\"", next("codey_back_5"), { play: [[0, "stranger", "look", "away"], [0.6, "codey", "look", "stranger"], ["+0.4", "stranger", "look", "hero"]] }),
         // act 3 (the Kraken dead): he and Codey leave the sands for his camp by a Panzerian outpost (WorldManager.noticeMentorasCamp)
         codey_back_5: named("\"We are done with these sands. There is a Panzerian outpost in the snowy mountains. Meet me at the tent outside its walls. Look for the fire.\"",
             [{ text: "\"I'll be there.\"", outcomes: [{ weight: 100, results: [{ type: "START_QUEST", payload: { questId: "mentoras_camp" } }, { type: "END_ENCOUNTER", payload: null }] }] }]),

@@ -92,7 +92,9 @@ test('each conversation leads where it should: meeting to codey1, each hand-in t
 test('he says only what is needed: no direction, nothing named of his past, and his grief slips out once, at the reunion', () => {
     // (until act 4: around the fire (council_*, heroesNorth.js COUNCIL_STAGES) the expedition under the capital comes out, Jacob with it)
     const ACT4 = /^(council_|storm_m$|halls_m$|below_m$|awake_m$|dug_m$)/;
-    const before = Object.fromEntries(Object.entries(S.stages).filter(([id]) => !ACT4.test(id)));
+    // and the King's letter names Gwen Mentoras and the capital (gwenLetter.js; gwen.test.js): what he says of it gives away nothing but that he cares
+    const LETTER = /^(old_letter|desert_meet_3$|codey_back_gwen$)/;
+    const before = Object.fromEntries(Object.entries(S.stages).filter(([id]) => !ACT4.test(id) && !LETTER.test(id)));
     const desert = Object.entries(before).filter(([id]) => /codey|desert/.test(id)).map(([, s]) => s.text).join(' ');
     assert.doesNotMatch(desert, /\b(north|south|east|west)\b/i, 'the desert could lie in any direction');
     const { camp_orders, ...rest } = before; assert.match(camp_orders.text, /prison convoys/);   // (the player's own, named in the orders: nothing of his)

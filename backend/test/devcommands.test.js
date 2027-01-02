@@ -91,11 +91,11 @@ test('/awardxp gives XP through ExperienceSystem: to the leader, a number, part 
     assert.match(text(run('/awardxp 5 an')), /more than one/);
 });
 
-test('/gold, /heal and /corruption use the game\'s own rules', () => {
+test('/coins, /heal and /corruption use the game\'s own rules', () => {
     freshParty('Hero', 'Friend');
-    run('/gold 50'); assert.equal(gameState.party.currency, 50);
-    run('/gold -80'); assert.equal(gameState.party.currency, 0, 'never below nothing');
-    assert.deepEqual(kinds(run('/gold 0')), ['error']);
+    run('/coins 50'); assert.equal(gameState.party.currency, 50);
+    run('/coins -80'); assert.equal(gameState.party.currency, 0, 'never below nothing');
+    assert.deepEqual(kinds(run('/coins 0')), ['error']);
 
     const [hero, friend] = gameState.party.members;
     hero.hp = 1; friend.hp = 1; hero.stamina = 0; hero.insight = 0;

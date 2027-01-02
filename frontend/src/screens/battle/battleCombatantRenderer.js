@@ -56,7 +56,7 @@ export class BattleCombatantRenderer {
             if (!isEnteringRightNow) return false; 
         } 
         
-        if (entity.hp > 0) return true; 
+        if (entity.hp > 0 || entity._changingPhase) return true;   // (a boss between two phases stands there at no health: battle/bossPhases.js)
         
         if (anim) { 
             if (anim.actor === entity) return true; 
@@ -248,7 +248,8 @@ export class BattleCombatantRenderer {
             
             this.ctx.save(); 
             this.ctx.globalAlpha = alpha; 
-            this.drawShadow(x, y, size); 
+            const under = entity.originalEntity?.state?.shadowFrame;   // (a tall picture with its feet where a smaller one had them)
+            this.drawShadow(x, y, under ? under * this.SPRITE_SCALE : size); 
             
             if (filter !== 'none') { 
                 this.ctx.filter = filter; 
@@ -270,6 +271,7 @@ export class BattleCombatantRenderer {
                 const currentFrame = Math.floor((now + entity.battleAnimOffset) / this.ANIMATION_SPEED) % maxFrames; 
                 const srcX = (currentFrame % framesPerRow) * frameSize; 
                 
+                if (this._drawTransition(entity, anim, progress, maxFrames, x, y)) { this.ctx.restore(); return; }
                 // --- 2 ROWS OF 16 LOGIC (Per Facing) --- 
                 // Enemies (Front facing) use rows 0-1. Players (Back facing) use rows 4-5.
                 // (an enemy fighting on the party's side, a Skirmish's squad: its sheet has no back view, so it is drawn from the front, mirrored
@@ -303,6 +305,22 @@ export class BattleCombatantRenderer {
             this.ctx.restore(); 
         }); 
     } 
+
+    /* A boss getting up as what it is in its next phase (battle/bossPhases.js `transition`): the frames of it changing, once through over the first
+       half of the animation, its new sheet starting from its first frame where they end. True while they are what is drawn. */
+    _drawTransition(entity, anim, progress, maxFrames, x, y) {
+        const t = anim && anim.actor === entity && anim.transition;
+        const until = t ? t.until ?? 0.5 : 0;
+        if (!t || progress >= until) return false;
+        const img = this.loader.get ? this.loader.get(t.sprite) : this.loader.getAsset(t.sprite);
+        if (!img) return false;
+        const cycle = maxFrames * this.ANIMATION_SPEED;
+        entity.battleAnimOffset = cycle - (performance.now() % cycle);   // (its idle begins where this leaves off)
+        const fs = t.frameSize || entity.frameSize || this.FRAME_SIZE, size = Math.floor(fs * this.SPRITE_SCALE);
+        const frame = Math.min(t.frames - 1, Math.floor(progress / until * t.frames));
+        this.ui.drawSprite(img, frame * fs, 0, fs, fs, x - size / 2, y - size / 2, size, size);
+        return true;
+    }
 
     /* Has this battle sheet a back view (rows 4-5, the party's side)? An enemy's sheet has only its front (rows 0-1). Looked at once per image. */
     _hasBackRows(img, frameSize, framesPerRow) {

@@ -83,7 +83,8 @@ export const TIPS = {
         notes: [
             { title: 'Three fight, the rest wait', text: 'The first three stand in battle. Those behind them are the reserve.' },
             { title: 'The first one leads', text: 'You walk the map as them, and they speak in encounters.' },
-            { title: 'Tools are shared', text: 'An axe or pickaxe carried by anyone is enough for a tree or a rock.' }
+            { title: 'Tools are shared', text: 'An axe or pickaxe carried by anyone is enough for a tree or a rock.' },
+            { title: 'Falling is not the end', text: 'Beaten, you wake where you last rested. Your bag waits in a grave where you fell.' }
         ]
     },
 
@@ -169,7 +170,7 @@ export const TIPS = {
     shop: {
         label: 'Shop',
         title: 'Shop',
-        intro: 'Coin is coin, even to the cursed.',
+        intro: 'Coins are coins, even to the cursed.',
         rows: [
             { keys: ['W', 'A', 'S', 'D'], text: 'Move through the wares and your bag' },
             { keys: ['Space'], text: 'Open an item\u2019s choices: buy or sell, one or many' },

@@ -225,7 +225,7 @@ test('Darius leads to the encounter that starts act 2, and that encounter grants
     for (const stage of Object.values(actTwo.stages)) {
         for (const d of stage.decisions) for (const o of d.outcomes || []) for (const r of o.results) if (r.type === 'GRANT_MILESTONE') granted.push(r.payload.id);
     }
-    assert.deepEqual(granted, [ACT_DEFINITIONS[2].milestone]);
+    assert.deepEqual(granted, ['gwen_letter', ACT_DEFINITIONS[2].milestone]);   // (the King's letter read: gwenLetter.js)
 });
 
 test('every encounter an act asks for exists, with all its stages wired up', () => {

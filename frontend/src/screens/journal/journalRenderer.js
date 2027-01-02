@@ -349,7 +349,7 @@ export class JournalRenderer {
         }
 
         if (def.rewards.currency) {
-            drawRewardRow("Gold", `+${def.rewards.currency}`, (ix, iy, s) => {
+            drawRewardRow("Coins", `+${def.rewards.currency}`, (ix, iy, s) => {
                 ui.drawStyled('heading', "$", ix + s / 2, iy + s / 2 + 6, { align: 'center' });
             });
         }

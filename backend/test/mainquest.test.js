@@ -73,15 +73,15 @@ test('walking the main questline, the journal always holds a step of it', () => 
     onMain('Darius');
     finish('shackled8');
     // the scene after the fight (A Dark Truth): act 2, Darius handed in and the next step given at once
-    run(encounterDefinitions.act_two, 'iron');
+    run(encounterDefinitions.act_two, 'sands_m2');
     assert.equal(ActSystem.getAct(), 2, 'Darius dead: act 2');
     assert.ok(gameState.quests.completed.includes('shackled8'), 'Darius: nothing to collect in the journal');
     assert.ok(gameState.quests.active.shackled_sands, 'meet him in the sands');
     assert.ok(!gameState.quests.active.act2_red_moon);
     assert.match(Q.shackled_sands.description, /desert/, 'the journal says where to find him');
     onMain('Darius dead, on the way to the sands');
-    assert.equal(S.initialStage(), 'turnin_shackled8');
-    run(S, 'turnin_shackled8');
+    assert.equal(S.initialStage(), 'sands_meet');
+    run(S, 'sands_meet');
     assert.ok(gameState.quests.completed.includes('shackled_sands'));
     run(S, 'desert_meet_4', 0);
     onMain('the tracks');
@@ -109,7 +109,7 @@ test('Darius killed and the scene after it skipped (an old save): back on the ma
     finish('shackled8');
     assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'shackled8', started: ['shackled_sands'] }]);
     assert.equal(ActSystem.owesDarkTruth(gameState), true, 'the scene still plays on the map');
-    run(encounterDefinitions.act_two, 'iron');
+    run(encounterDefinitions.act_two, 'sands_m2');
     assert.deepEqual(active(), ['shackled_sands'], 'and does not give anything twice');
     assert.ok(ActSystem.hasMilestone('darius_slain'));
     // a quest that finishes by itself, but is not done: left alone

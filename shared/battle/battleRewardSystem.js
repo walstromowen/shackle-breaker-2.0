@@ -8,6 +8,7 @@ import { rng } from '../core/random.js';
 import { ABILITY_TRAIT_CHANCE, SCAR_TRAITS, scarForAbility } from '../abilities/abilityTraits.js';
 import { Dolos } from '../story/dolos.js';
 import { Covenants, COVENANTS } from '../story/covenants.js';
+import { coins } from '../items/shortfall.js';
 
 export class BattleRewardSystem {
     /**
@@ -89,12 +90,12 @@ export class BattleRewardSystem {
             const oddTo = players[Math.floor(rng() * players.length)];
             const mine = each + (oddTo === share.me ? totalCurrency - each * players.length : 0);
             gameState.party.currency = (gameState.party.currency || 0) + mine;
-            messages.push(`The party found ${totalCurrency} currency: your share is ${mine}.`);
+            messages.push(`The party found ${coins(totalCurrency)}: your share is ${mine}.`);
             summary.currency = mine;
             summary.found = totalCurrency;
         } else if (totalCurrency > 0) {
             gameState.party.currency = (gameState.party.currency || 0) + totalCurrency;
-            messages.push(`The party found ${totalCurrency} currency!`);
+            messages.push(`The party found ${coins(totalCurrency)}!`);
             summary.currency = totalCurrency;
         }
         if (players && droppedItems.length > 0) {

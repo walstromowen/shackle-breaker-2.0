@@ -560,7 +560,7 @@ export const aftermath = {
             decisions: [
                 {
                     // Needs the has_currency condition added to EncounterLogic.checkConditions
-                    text: "[50 currency] \"Perhaps some incentive?\"",
+                    text: "[50 coins] \"Perhaps some incentive?\"",
                     conditions: [{ type: "has_currency", amount: 50 }],
                     outcomes: [
                         {
@@ -583,7 +583,7 @@ export const aftermath = {
         // A bribe always works. The recruit is the last thing that happens, with no payment or XP message riding on the same result
         // (the same shape the other recruit stages use), so nothing can cut the recruit short.
         survivor_bribed: {
-            displayText: "Coin Talks",
+            displayText: "Coins Talk",
             tone: "gold",
             image: { col: 1, row: 1 },
             text: "\"Fine.\" \"Put like that, I suppose I can find the time. Lead on.\"",

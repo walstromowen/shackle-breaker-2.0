@@ -8,6 +8,7 @@ import { AbilityFactory } from '../abilities/abilityFactory.js';
 import { BattleRewardSystem } from './battleRewardSystem.js';
 import { TURN_TYPES } from './battleConstants.js';
 import { registerDeath } from './battleState.js';
+import { nextPhaseOf, queuePhaseChange, endPhases } from './bossPhases.js';
 import { StatusEffectFactory } from '../abilities/statusEffectFactory.js';
 
 const ENTER_BATTLE = (actor) => ({
@@ -168,6 +169,7 @@ function fallsWithOf(c) {
    and queue the faint animation, the death traits and the "has been slain" line, all at the front of the queue. */
 export function queueDeath(state, combatant) {
     if (combatant._deathHandled) return;
+    if (nextPhaseOf(combatant)) { queuePhaseChange(state, combatant); return; }   // a boss with a phase left does not die of it
     combatant._deathHandled = true;
 
     // summons (battle/summons.js): a familiar crumbles (no kill, no slot to fill); one that had a familiar takes it down with it
@@ -209,6 +211,9 @@ export function queueDeath(state, combatant) {
         events.emit('ENEMY_KILLED', {
             enemyId: combatant.templateId || combatant.definitionKey || combatant.name
         });
+        // (a boss that became another creature on the way down was the first one too: a quest for its head is done)
+        const first = defOf(combatant).firstForm;
+        if (first && first !== combatant.templateId) events.emit('ENEMY_KILLED', { enemyId: first });
     }
 
     state.turnQueue = state.turnQueue.filter(turn =>
@@ -281,7 +286,7 @@ export function queueDeath(state, combatant) {
 export function queueSlaughter(state) {
     const standing = state.enemyRoster.filter(e => e && !e.isDead());
     const killer = state.partyRoster.find(p => p && !p.isAlly && !p.isDead()) || null;
-    standing.forEach(e => { e.originalEntity.hp = 0; });
+    standing.forEach(e => { endPhases(e); e.originalEntity.hp = 0; });
     for (const e of standing) {
         registerDeath(state, killer, e);
         queueDeath(state, e);
@@ -358,7 +363,7 @@ export function queueVictory(state) {
 
 export function queueDefeat(state) {
     const duel = state.mp && state.mp.kind === 'duel';
-    // the fallen may carry scars out of it (a multiplayer world carries on after a defeat; alone, the game goes back to the last save anyway); never from a duel
+    // the fallen may carry scars out of it (the game goes on after a defeat: SceneManager GAME_OVER); never from a duel
     const scars = duel ? [] : BattleRewardSystem.processDeathScars(state.battleLedger);
     state.turnQueue = [
         // Stalling here as well so the "PARTY SLAIN" banner gets its spotlight

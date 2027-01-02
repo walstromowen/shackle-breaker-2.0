@@ -1,17 +1,18 @@
-// backend/test/dariushp.test.js: `npm test`. Darius the Groveler has twice the health his level and vigor give (baseStats.maxHpMultiplier 2),
-// at every level, in battle too, and starts the fight at full health. Nobody else is touched.
+// backend/test/dariushp.test.js: `npm test`. Darius the Groveler has about twice the health his level and vigor give, shared out over his two phases
+// (baseStats.maxHpMultiplier; battle/bossPhases.js), at every level, in battle too, and starts the fight at full health. Nobody else is touched.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EntityFactory } from '../../shared/characters/entityFactory.js';
 import { ENTITY_DEFINITIONS as EntityDefinitions } from '../../shared/characters/entityDefinitions.js';
 import { CombatantModel } from '../../shared/battle/combatantModel.js';
 
-test('Darius has double health at every level, full at the start of the fight, in battle too', () => {
-    assert.equal(EntityDefinitions.DARIUS_THE_GROVELER.baseStats.maxHpMultiplier, 2);
+test('Darius has about double health over his two phases at every level, full at the start of the fight, in battle too', () => {
+    const first = EntityDefinitions.DARIUS_THE_GROVELER.baseStats.maxHpMultiplier, both = first + EntityDefinitions.DARIUS_THE_GROVELER.phases[0].baseStats.maxHpMultiplier;
+    assert.ok(first > 1 && both >= 1.9 && both <= 2.2, `${both} over both`);
     for (const level of [5, 15, 25]) {
         const darius = EntityFactory.create('DARIUS_THE_GROVELER', level);
         const plain = EntityFactory.create('DARIUS_THE_GROVELER', { level, baseStats: { ...EntityDefinitions.DARIUS_THE_GROVELER.baseStats, maxHpMultiplier: 1 } });
-        assert.ok(Math.abs(darius.maxHp - plain.maxHp * 2) <= 1, `level ${level}: ${darius.maxHp} is twice ${plain.maxHp}`);
+        assert.ok(Math.abs(darius.maxHp - plain.maxHp * first) <= 1, `level ${level}: ${darius.maxHp} is ${first} times ${plain.maxHp}`);
         assert.equal(darius.hp, darius.maxHp, 'full health');
         const inFight = new CombatantModel(darius).stats.maxHp;
         assert.equal(typeof inFight === 'object' ? inFight.total : inFight, darius.maxHp, 'the same in a fight');
@@ -38,7 +39,7 @@ test('a status someone else puts on a boss lasts half as long; its own buffs, en
     assert.equal(put(darius, 'bleed', hero), 2);
 });
 
-test('bosses are tuned for three players: with two (the same six fighters) they have nine tenths of their health, alone half (Darius solo is as before the doubling)', async () => {
+test('bosses are tuned for three players: with two (the same six fighters) they have nine tenths of their health, alone half', async () => {
     const { bossHpFactor, PARTY_SCALING } = await import('../../shared/battle/spawnTableFactory.js');
     assert.deepEqual([1, 2, 3, 4].map(n => bossHpFactor(n)), [0.5, 0.9, 1, 1]);
     assert.equal(PARTY_SCALING.BOSS_HP_BY_PLAYERS.length, 3);
@@ -49,8 +50,6 @@ test('bosses are tuned for three players: with two (the same six fighters) they 
     assert.equal(three, EntityFactory.create('DARIUS_THE_GROVELER', 15).maxHp, 'three players: as tuned');
     assert.ok(Math.abs(two - three * 0.9) <= 1, `two players: ${two} of ${three}`);
     assert.ok(Math.abs(one - three * 0.5) <= 1, `alone: ${one} of ${three}`);
-    const undoubled = EntityFactory.create('DARIUS_THE_GROVELER', { level: 15, baseStats: { ...def.baseStats, maxHpMultiplier: 1 } }).maxHp;
-    assert.ok(Math.abs(one - undoubled) <= 1, 'alone he has the health he had before it was doubled');
     assert.equal(build(1).hp, one, 'full health at the start');
 });
 

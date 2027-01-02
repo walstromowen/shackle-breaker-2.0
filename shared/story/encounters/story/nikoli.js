@@ -102,7 +102,6 @@ const STAGES = {
         [{
             text: "Draw your weapon.",
             outcomes: [{ weight: 100, results: [
-                { type: "GRANT_MILESTONE", payload: { id: "nikoli_met" } },
                 { type: "START_BATTLE", payload: {
                     enemies: ["SNOW_LEOPARD", "SNOW_LEOPARD", "SNOW_LEOPARD"],
                     allies: [{ id: "NIKOLI" }],

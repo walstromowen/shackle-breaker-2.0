@@ -8,6 +8,7 @@ import { TRAIT_DEFINITIONS } from '../../../../shared/abilities/traitDefinitions
 import { StatusEffectDefinitions, HARMFUL_STATUS_IDS, statusDescription } from '../../../../shared/abilities/statusEffectDefinitions.js';
 import { pushItemToast, pushTextToast } from '../../ui/toasts.js';
 import { UITheme } from '../../ui/UITheme.js';
+import { coins } from '../../../../shared/items/shortfall.js';
 
 const titled = (id) => String(id).split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 const traitName = (id) => TRAIT_DEFINITIONS[id]?.name || titled(id);
@@ -83,6 +84,6 @@ export class EncounterGains {
         if (!s) return;
         if (s.xp > 0) pushTextToast(`+${s.xp} XP`, UITheme.colors.textHighlight);
         s.items.forEach(({ id, qty }) => pushItemToast(id, qty));
-        if (s.currency > 0) pushTextToast(`+${s.currency} coins`, UITheme.colors.textHighlight);
+        if (s.currency > 0) pushTextToast(`+${coins(s.currency)}`, UITheme.colors.textHighlight);
     }
 }

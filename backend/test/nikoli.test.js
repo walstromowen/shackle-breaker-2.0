@@ -57,7 +57,7 @@ test('the first meeting: snow leopards at his fire, and the fight is fought besi
     assert.equal(N.initialStage(), 'meet');
     const draw = N.stages.meet_2.decisions[0];
     const r = results(draw);
-    assert.deepEqual(r[0], { type: 'GRANT_MILESTONE', payload: { id: 'nikoli_met' } });
+    assert.ok(!JSON.stringify(r).includes('nikoli_met'), 'not met until the fight is won: lost, it can be fought again');
     const battle = r.find(x => x.type === 'START_BATTLE').payload;
     assert.ok(battle.enemies.length >= 2 && battle.enemies.every(e => e === 'SNOW_LEOPARD'), 'snow leopards');
     assert.deepEqual(battle.allies, [{ id: 'NIKOLI' }], 'Nikoli fights on the party\'s side');

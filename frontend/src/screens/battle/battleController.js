@@ -18,6 +18,8 @@ import { REWARDS_MIN_SECONDS, REWARDS_SHARED_SECONDS } from '../../ui/rewardsBar
 import { seedRandom, unseedRandom, withoutSeed, getRandomState, setRandomState } from '../../../../shared/core/random.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
 import { multiplayer } from '../../engine/multiplayerClient.js';
+import { audioManager } from '../../engine/audioManager.js';
+import { lineKey } from '../../../../shared/story/voiceLines.js';
 import { cheating } from '../../../../shared/core/devFlags.js';
 
 /* A shared multiplayer fight (a duel, or a party of several players): every player's browser plays the same battle from the same seed
@@ -60,6 +62,14 @@ export class BattleController extends BaseController {
         events.on('MP_BATTLE_DECLINE', () => this._tryResolveShared());
         events.on('MP_BATTLE_ADD', (d) => this._onRemoteAdd(d));   // a player let into the fight: their characters join the line-up
         events.on('MP_PLAYER_AWAY', ({ id }) => this._onAway(id));   // a player's connection dropped (multiplayerSocial._onRoom)
+
+        // a boss speaks between two of its phases (shared/battle/bossPhases.js): recorded, the line stays up for as long as it is said
+        events.on('BATTLE_LINE', ({ speaker, text, hold }) => {
+            const clip = speaker && audioManager.voiceClip(lineKey(speaker, text.replace(/"/g, '')));   // (the quote marks are not read)
+            if (!clip) return;
+            if (clip.d) hold.duration = clip.d + 0.6;
+            audioManager.playVoice([{ file: clip.f, hush: clip.h }]);
+        });
 
         // Statuses announce themselves on the event bus (combatantModel.js); the ledger keeps them for the trait checks after a win
         events.on('ON_STATUS_APPLIED', (data) => {
@@ -157,7 +167,7 @@ export class BattleController extends BaseController {
     }
 
     /* The end of a fight waits for the player: any click, or a confirm or cancel key, closes the summary of what it earned, or cuts the
-       victory banner short. True when there was something to go on from. */
+       victory banner short (or what a boss says between two phases). True when there was something to go on from. */
     _advance() {
         const s = this.state;
         if (!s?.active || s.isPausedForUI) return false;
@@ -169,6 +179,8 @@ export class BattleController extends BaseController {
             return true;
         }
         if (s.phase === PHASE.VICTORY && s.activeAnimation?.skippable) { this.timer = s.activeAnimation.duration; return true; }
+        // a boss's words between two phases, like any other: the player may go on before they are all said
+        if (s.activeAnimation?.id === 'phase_line' && this.timer > 0.4) { this.timer = s.activeAnimation.duration; audioManager.stopVoice(); return true; }
         return false;
     }
 

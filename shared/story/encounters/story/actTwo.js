@@ -5,16 +5,20 @@
  * A last light on the king's throne shows Darius's life, without a word of explanation: the king leaves his people with him; some of them laugh and cannot stop; he
  * goes to them, one after the other, and it is quiet; then he looks at the ones who were not laughing. When the light comes back they all lie still, and he is
  * pleased. He ends as the player found him. Beaten, he says his last words on his knees (truth), and falls after them (falls). Then the player's shackles are
- * warm. What that means is left to the player and to the screens (corruption, shown from act 2 on: characters/corruptionSystem.js), and all over the town the
+ * warm (iron). The hooded man comes in after the noise, and there is a letter from the King in the dead man's sleeve: Gwen Mentoras is held in the capital (gwenLetter.js). He
+ * means to break in, bring her out and destroy the artifact, and they are to regroup in the Shifting Sands: with that act II begins. What that means is left to the player and to the screens (corruption, shown from act 2 on: characters/corruptionSystem.js), and all over the town the
  * mad laugh. (That magic counts what is given to it: on the last page of his ledger, dariusLedger.js.)
  * From then on the world is in act 2 (story/actDefinitions.js): the spawn tables hold their act 2 entries and enemies are stronger. No blood moon
  * (it waits for a later act: actDefinitions.js BLOOD_MOON).
  *
- * Voiced (shared/story/voiceLines.js): the narrator, and Darius's own words (long_dark in the vision, truth as he dies), the king.
+ * Voiced (shared/story/voiceLines.js): the narrator, and Darius's own words (long_dark in the vision, truth as he dies), the king, and the hooded man (the _m stages).
  * The stage fields are explained at the top of story/encounters/story/prologue.js.
  */
 import { toStage, next } from '../stageKit.js';
+import { poseImage } from '../../encounterPoses.js';
+import { LETTER_SHEET, KINGS_LETTER, GOT_AWAY, KNOW_HER, HER_HUSBAND, DONE_RUNNING, BREAK_IN } from './gwenLetter.js';
 
+const hooded = (text, decisions, play = [], extra = {}) => ({ displayText: "The Hooded Stranger", image: poseImage("stranger", "stand"), text, decisions, play, ...extra });
 const FOLK = ["folk1", "folk2", "folk3", "folk4"];
 
 export const actTwo = {
@@ -35,7 +39,8 @@ export const actTwo = {
         folk1: { sprite: "madmanSprite", at: { before: "altar", by: 2, side: -2 }, out: true, facing: "UP" },
         folk2: { sprite: "madwomanSprite", at: { before: "altar", by: 2, side: 2 }, out: true, facing: "UP" },
         folk3: { sprite: "wagonerSprite", at: { before: "altar", by: 1, side: -3 }, out: true, facing: "UP" },
-        folk4: { sprite: "crazedShopkeeperSprite", at: { before: "altar", by: 1, side: 3 }, out: true, facing: "UP" }
+        folk4: { sprite: "crazedShopkeeperSprite", at: { before: "altar", by: 1, side: 3 }, out: true, facing: "UP" },
+        stranger: { sprite: "hoodedStrangerSprite", at: [-9, 0], out: true }   // he comes up the hall behind the player, once it is over
     },
     stages: {
         silence: {
@@ -121,13 +126,43 @@ export const actTwo = {
             text: "Your shackles are warm. They have never been warm before. Out in the town, behind every boarded window, many voices begin to laugh at once.",
             scene: { hold: 3.6 },
             play: [[0, "hero", "glow", "255, 110, 50", 30], [0.2, "hero", "mark", "!"], [0.4, "hero", "shake", 1.4]],
-            decisions: [
+            decisions: next("come_m1")
+        },
+        // ---- the hooded man, and the King's letter (gwenLetter.js) ----
+        come_m1: hooded("\"So the Groveler is dead, then?\"", next("why_m1"), [[0, "camera", "on", "all"], [0.2, "stranger", "come", [-9, 0], "hero"]], { bgm: "none" }),
+        why_m1: hooded("\"Did he say why?\"", [{ text: "\"He thought he was saving them.\"", outcomes: toStage("why_m2") }], [[0, "hero", "look", "stranger"], [0.3, "stranger", "look", "old"]]),
+        why_m2: hooded("[quietly, after a while] \"So did we all.\"", next("sleeve"), [[0.4, "stranger", "mark", "..."]]),
+        sleeve: {
+            displayText: "The King's Letter",
+            image: LETTER_SHEET,
+            text: "Something pale shows in the dead man's sleeve. It is a letter, folded small, and read so often that it has worn through at the creases. The seal on it is the King's.",
+            play: [[0, "camera", "on", "old"], [0.3, "hero", "look", "old"], [0.4, "hero", "mark", "!"]],
+            decisions: [{ text: "Take the letter.", outcomes: toStage("letter") }]
+        },
+        letter: {
+            displayText: "The King's Letter",
+            image: LETTER_SHEET,
+            sfx: "pageTurn",
+            sfxVolume: 0.7,
+            text: KINGS_LETTER,
+            play: [[0, "camera", "on", "all"]],
+            decisions: [{ text: "Hand him the letter.", outcomes: toStage("reads") }]
+        },
+        reads: hooded("He reads it once, and then again. His hand closes, slowly, until the paper tears.", next("away_m1"),
+            [[0, "hero", "look", "stranger"], [0, "stranger", "look", "hero"], [0.5, "stranger", "look", "DOWN"], [1.6, "stranger", "mark", "..."], [2.6, "stranger", "shake", 1.2]], { scene: { hold: 2.8 } }),
+        away_m1: hooded(GOT_AWAY, [{ text: KNOW_HER, outcomes: toStage("husband_m1") }, { text: "Say nothing.", outcomes: toStage("plate_m1") }], [[0, "stranger", "look", "away"]]),
+        husband_m1: hooded(HER_HUSBAND, next("plate_m1")),
+        plate_m1: hooded(DONE_RUNNING, next("break_m1"), [["+0.4", "stranger", "look", "hero"]]),
+        break_m1: hooded(BREAK_IN, next("sands_m1"), [[0, "stranger", "look", "hero"]], { sfx: "heartbeat" }),
+        sands_m1: hooded("\"But the gates are sealed, and two of us will not open them. There is someone I trust, out in the Shifting Sands.\"", next("sands_m2")),
+        sands_m2: hooded("\"We regroup there. Look for me in the crafting tent of a desert fort.\" [pause] \"Do not be long.\"", [
                 {
-                    text: "Your shackles are warm. Walk toward the light.",
+                    text: "\"I'll meet you there.\"",
                     outcomes: [{
                         weight: 1,
                         results: [
                             { type: "REPLACE_OBJECT", payload: { objectId: "DARIUS_DEAD" } },   // he lies where he knelt (the way down to the catacombs is under the altar in the plains: catacombsAltar.js)
+                            { type: "GRANT_MILESTONE", payload: { id: "gwen_letter" } },    // what the hooded man now means to do, and why
                             { type: "GRANT_MILESTONE", payload: { id: "darius_slain" } },   // act II (story/actDefinitions.js)
                             { type: "START_QUEST", payload: { questId: "shackled_sands" } },   // the next step, at once: find him in the sands
                             { type: "COMPLETE_QUEST", payload: { questId: "shackled8", force: true } },   // Darius, handed in (its rewards)
@@ -135,7 +170,6 @@ export const actTwo = {
                         ]
                     }]
                 }
-            ]
-        }
+            ], [["+0.6", "stranger", "walk", "off"]])
     }
 };

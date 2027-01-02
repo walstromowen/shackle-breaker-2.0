@@ -115,7 +115,7 @@ export class WorldMapController extends BaseController {
         this.explored = null;
         this.hitboxes = [];
         this.selectedId = null;                   // the waypoint picked on the map (its id), or null
-        this.notice = null;                       // (ui/notice.js) a line the map shows for a moment ("not enough currency")
+        this.notice = null;                       // (ui/notice.js) a line the map shows for a moment ("not enough coins")
         this.placing = false;                     // after Add Marker: the next click on the map puts a pin there
         this.markerId = null;                     // the pin picked on the map (its id), or null
         this.naming = null;                       // { kind: 'marker' | 'waypoint', id, input: TextEntry } while a name is being typed
@@ -408,7 +408,7 @@ export class WorldMapController extends BaseController {
         if (this.indoors) { this.playErrorSound(); this.say('Step outside first.', 'error'); return false; }
         if (plan.tiles < 3) { this.playErrorSound(); this.say('You are already there.', 'error'); return false; }
         if (plan.walled) { this.playErrorSound(); this.say('The Glass Glacier stands between. There is no way through it.', 'error'); return false; }
-        if (!plan.affordable) { this.playErrorSound(); this.say(`Not enough currency: the trip costs ${plan.cost}.`, 'error'); return false; }
+        if (!plan.affordable) { this.playErrorSound(); this.say(`Not enough coins: the trip costs ${plan.cost}.`, 'error'); return false; }
         if (!chargeFastTravel(plan)) { this.playErrorSound(); return false; }
         this.playConfirmSound();
         events.emit('CHANGE_SCENE', { scene: 'overworld', data: { fastTravel: { id: wp.id, minutes: plan.minutes } } });

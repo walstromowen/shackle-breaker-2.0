@@ -10,6 +10,7 @@ import { MAP_OBJECTS_DEFINITIONS } from '../../../../shared/world/mapObjectDefin
 import { formatDuration, ORIGINS, waypointOrigin } from '../../../../shared/world/waypoints.js';
 import { asOutside } from '../../../../shared/world/outside.js';
 import { realmOf, realmSpots, realmLabels } from '../../../../shared/world/realms.js';
+import { coins } from '../../../../shared/items/shortfall.js';
 import { VIEW } from './worldMapController.js';
 import { multiplayerSession } from '../../engine/multiplayerSession.js';
 import { multiplayerSocial } from '../../engine/multiplayerSocial.js';
@@ -397,7 +398,7 @@ export class WorldMapRenderer {
         ui.endClip();
     }
 
-    /* Bottom left of the window, while a waypoint is picked: where it is, what the trip costs in currency and time, and the Fast Travel button (drawn with the other buttons). */
+    /* Bottom left of the window, while a waypoint is picked: where it is, what the trip costs in coins and time, and the Fast Travel button (drawn with the other buttons). */
     _travelPanel(ctx, ui, state) {
         const wp = state.selectedWaypoint, plan = state.travelPlan, p = state.panel;
         drawNotice(ui, state.notice, ctx.canvas.width / 2);
@@ -406,7 +407,7 @@ export class WorldMapRenderer {
         if (state.naming && state.naming.kind === 'waypoint') this._nameBox(ctx, ui, state.naming);
         else ui.drawStyled('subtitle', wp.name, p.x + 24, p.y + 44, { align: 'left', maxWidth: p.w - 48 });
         ui.drawStyled('label', `${plan.tiles} tiles away  ·  ${formatDuration(plan.minutes)}`, p.x + 24, p.y + 80, { align: 'left' });
-        ui.drawStyled('label', `Cost: ${plan.cost}  (you have ${state.currency})`, p.x + 24, p.y + 112, plan.affordable ? { align: 'left' } : { align: 'left', color: '#e8806a' });
+        ui.drawStyled('label', `Cost: ${coins(plan.cost)}  (you have ${state.currency})`, p.x + 24, p.y + 112, plan.affordable ? { align: 'left' } : { align: 'left', color: '#e8806a' });
     }
 
     /* The waypoint and marker panel's plate: the theme's panel, with a fine rule over the row of buttons. */

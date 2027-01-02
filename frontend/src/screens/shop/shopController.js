@@ -11,6 +11,7 @@ import { ShopLogic } from './shopLogic.js';
 import { ItemDefinitions } from '../../../../shared/items/itemDefinitions.js';
 import { QuantityPrompt } from '../../ui/quantityPrompt.js';
 import { BAG_TABS, filterBag, bagTabs, stepTab } from '../../ui/bagPanel.js';
+import { coins } from '../../../../shared/items/shortfall.js';
 
 export class ShopController extends BaseController {
     constructor(input, data) {
@@ -352,7 +353,7 @@ export class ShopController extends BaseController {
             max: have,
             value: 1,
             confirmLabel: n => `Sell ${n}`,
-            detail: n => `${n * each} ${n * each === 1 ? 'coin' : 'coins'}`,
+            detail: n => coins(n * each),
             onConfirm: n => {
                 this._transactionSound(this.logic.sellItem(item, n));
                 this._validateIndices();
@@ -369,7 +370,7 @@ export class ShopController extends BaseController {
             max: most,
             value: 1,
             confirmLabel: n => `Buy ${n}`,
-            detail: n => `${n * each} ${n * each === 1 ? 'coin' : 'coins'}`,
+            detail: n => coins(n * each),
             onConfirm: n => {
                 this._transactionSound(this.logic.buyItem(item, n));
                 this._validateIndices();

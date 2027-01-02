@@ -26,5 +26,7 @@ export const TURN_TYPES = {
     EXECUTE_ACTION: 'EXECUTE_ACTION',
     APPLY_STATUS_EFFECT: 'APPLY_STATUS_EFFECT',
     WEATHER_INTRO: 'WEATHER_INTRO',
-    WAIT: 'WAIT'
+    WAIT: 'WAIT',
+    PHASE_LINE: 'PHASE_LINE',       // a boss says something as it changes (bossPhases.js)
+    PHASE_CHANGE: 'PHASE_CHANGE'    // ... and gets up again
 };

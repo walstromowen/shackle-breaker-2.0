@@ -187,7 +187,7 @@ const stages = {
         text: "Take what you can carry.",
         outcomes: [{ weight: 1, results: [{ type: "ROLL_LOOT_TABLE", payload: { lootTableId: "ruined_carriage_valuables", minRolls: 2, maxRolls: 3 } }, LOOTED, END] }]
     }], { scene: { hold: 1.8, auto: true }, play: [[0, "hero", "walk", "wagon"], [0.8, "hero", "sfx", "pickupSound", 0.8], [0.8, "hero", "mark", "!"]] }),
-    strongbox_open: stage("The lock gives with a crack. The strongbox is full: coin to the brim, a sealed draught glowing amber in its straw, Shmindolyn's mark on the wax, and a merchant's papers wrapped around something heavier.", [{
+    strongbox_open: stage("The lock gives with a crack. The strongbox is full: coins to the brim, a sealed draught glowing amber in its straw, Shmindolyn's mark on the wax, and a merchant's papers wrapped around something heavier.", [{
         text: "Empty it.",
         outcomes: [{ weight: 1, results: [
             { type: "MODIFY_CURRENCY", payload: { amount: 350 } },

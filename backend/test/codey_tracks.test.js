@@ -119,7 +119,7 @@ test('he sends you after the boy, and the cloth handed in sends you after the sa
         gameState.milestones = ['act2'];
         gameState.quests = { active: {}, completed: ['shackled_stranger', 'shackled1', 'shackled2', 'shackled3', 'shackled7', 'shackled8'], trackedIds: [] };
         assert.equal(S.initialStage(), 'desert_meet_2');
-        assert.match(S.stages.desert_meet_2.text, /He won't be missed\. Nevertheless, his death will distract the realm\./);
+        assert.match(S.stages.desert_meet_2.text, /Darius won't be missed\. Nevertheless, his death will distract the realm\./);
         assert.match(S.stages.desert_meet_3.text, /I need someone found, a young Namuh\./);
         assert.match(S.stages.desert_meet_4.text, /I told him to meet me here, but he has not returned\. Search for him, he should not be far\./);
         QuestModel.startQuest(gameState, 'codey_cape');
