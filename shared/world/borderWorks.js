@@ -93,8 +93,21 @@ export class BorderWorks {
         for (let gy = Math.floor(r0 / C); gy <= Math.floor(r1 / C); gy++) for (let gx = Math.floor(c0 / C); gx <= Math.floor(c1 / C); gx++) for (const w of this.worksIn(gx, gy)) if (w.x >= c0 && w.x <= c1 && w.y >= r0 && w.y <= r1) out.push(w);
         return out;
     }
+    /* The same, worked out a few milliseconds a step, for the squares about one (LandPlan.warmSteps: on the loading screen and ahead of the player) */
+    *warmSteps(gx, gy) {
+        if (!this.terrain.map) return;
+        for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) if (!this._crossings.has(x + ',' + y)) { this.crossingsIn(x, y); yield; }
+        for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) if (!this._works.has(x + ',' + y)) {
+            const out = [];
+            for (const q of this.crossingsIn(x, y)) for (const dy of [-24, 24]) for (const dx of [-24, 24]) yield* this.terrain.land.placeSteps(Math.floor((q.x + dx) / C), Math.floor((q.y + dy) / C));
+            for (const q of this.crossingsIn(x, y)) out.push(yield* this._planSteps(q, x, y));
+            this._works.set(x + ',' + y, out);
+            yield;
+        }
+    }
+    _plan(q, gx, gy) { const steps = this._planSteps(q, gx, gy); for (;;) { const s = steps.next(); if (s.done) return s.value; } }
     /* The works of one crossing: { x, y, north, south, wall: Map cell -> { grounds, bare (no parapet) }, clear: Set of cells, things: Map cell -> id, box } */
-    _plan(q, gx, gy) {
+    *_planSteps(q, gx, gy) {
         const t = this.terrain, land = t.land, rivers = t.ocean.rivers, salt = q.x * 7 + q.y * 13;
         const H = (n, m = 0) => t._hash(q.x + m * 31, q.y - m * 17, 9300 + n);
         const w = { ...q, wall: new Map(), clear: new Set(), things: new Map(), cells: new Map(), box: null, salt };
@@ -115,6 +128,7 @@ export class BorderWorks {
             while (n < 20 && (t.ocean.has(c, r) || t.ocean.has(c, r + dir))) { r += dir; n++; }
             if (n < 20) bank[dir].set(c, r);
         }
+        yield;
         const nearAt = (c, r) => land._near(Math.floor(c / C), Math.floor(r / C)), sites = t.castles;
         const places = nearAt(q.x, q.y), spots = [...places.nodes, ...places.edges.flatMap((e) => e.spurs.map((s) => s.n))].filter((n) => Math.abs(n.x - q.x) < 75 && Math.abs(n.y - q.y) < 85);
         const ramps = [...places.edges.flatMap((e) => [...e.ramps, ...(e.arches || [e.arch]).filter(Boolean)]), ...spots.flatMap((n) => n.ramps || [])].map((p) => p.box).filter(Boolean);
@@ -153,7 +167,9 @@ export class BorderWorks {
                 if (!open(c, r)) continue;
                 const x = Math.floor(c / BW) * BW, y = Math.floor(r / BH) * BH;
                 for (let j = y; j < y + BH; j++) for (let i = x; i < x + BW; i++) if (open(i, j)) w.clear.add(key(i, j));
+                if (d === B.DEEP && !(c & 7)) yield;
             }
+            yield;
             const level = (c, r) => w.clear.has(key(c, r));
             // the wall: stretches of it, each straight, as far from the water as its columns need, broken by the way and by the years
             const ends = [], rowsOf = (base) => Array.from({ length: B.THICK }, (_, i) => base + dir * (B.LINE + i));
@@ -174,6 +190,7 @@ export class BorderWorks {
                 c = b + 1;
                 if (H(s + 40 + n) < B.BREACH) { c += 2 + Math.floor(2 * H(s + 60 + n)); last = null; }
             }
+            yield;
             // what joins what; then its ends crumble, and its parapet
             const runs = ends.reduce((l, e) => { const p = l[l.length - 1]; if (p && p.b === e.a - 1 && p.base === e.base) p.b = e.b; else l.push({ ...e }); return l; }, []);
             runs.forEach((e, n) => {
@@ -186,6 +203,7 @@ export class BorderWorks {
             const at = (c, d, wide = 1) => over(c, c + wide - 1) + dir * d, shut = (d, deep) => (dir > 0 ? d + deep - 1 : d);   // (a thing's lowest row, its nearest to the river d up from the water)
             // stakes along the water
             for (let c = lo, n = 0; c < hi; n++) { c += H(s + 160 + n) < 0.72 && put(`FORT_BARRICADE_${1 + Math.floor(2 * H(s + 180 + n))}`, c, at(c, B.STAKES, 2), 2, 1, { tall: 2 }) ? 2 + Math.floor(1.6 * H(s + 200 + n)) : 1; }
+            yield;
             // the siege weapons: one each side of the way, aimed across it, and a trebuchet behind the wall
             const guns = side.guns[dir > 0 ? 'N' : 'S'];
             for (const way of [-1, 1]) {
@@ -197,11 +215,13 @@ export class BorderWorks {
                 const way = i < 11 ? behind : -behind, c = (way < 0 ? q.x - 9 : q.x + 6) + way * (i % 11);
                 if (put(engine, c, at(c, shut(B.CAMP - (dir > 0 ? 0 : 2), 2), 4), 4, 2, { tall: dir > 0 ? 3 : 2 })) break;
             }
+            yield;
             // its banners, by the way through the wall
             for (const way of [-1, 1]) for (let i = 4; i < 9; i++) { const c = q.x + way * i - (way < 0 ? 1 : 0); if (put(side.banner, c, at(c, dir > 0 ? B.LINE + B.THICK + 3 : B.LINE + B.THICK + 1, 2), 2, 1, { tall: 3 })) break; }
             // the fallen stone, in the breaches and at the wall's foot
             for (let n = 0, left = 4; n < 26 && left; n++) { const c = lo + Math.floor(H(s + 240 + n) * (hi - lo)); if (put(side.rubble + '_' + (1 + (n & 1)), c, at(c, B.LINE - 1 + Math.floor(4 * H(s + 270 + n)), 2), 2, 1, { tall: 2 })) left--; }
             for (let n = 0, left = 2; n < 20 && left; n++) { const c = lo + Math.floor(H(s + 300 + n) * (hi - lo)); if (put(n & 1 ? 'FORT_WEAPON_RACK' : 'BARREL', c, at(c, B.LINE + B.THICK + 3 + Math.floor(3 * H(s + 320 + n)), 2), n & 1 ? 2 : 1, 1)) left--; }
+            yield;
             // who keeps it: one between the water and the wall, one behind, either side of the way
             const turn = H(s + 340) < 0.5 ? -1 : 1;
             for (const [who, way, d] of [[side.front, turn, B.LINE - 3], [side.rear, -turn, B.LINE + B.THICK + 3]])
@@ -214,12 +234,12 @@ export class BorderWorks {
         if (H(900) < B.DUEL) {
             const sand = (c, r) => (t.ocean.has(c, r) ? t.ocean.river(c, r) && t.ocean.depthAt(c, r, path(c, r)) === 2 : open(c, r)) && !taken.has(key(c, r)) && !w.wall.has(key(c, r));
             let best = null;
-            for (let r = q.y - 16; r <= q.y + 16; r++) for (let c = q.x - 9; c <= q.x + 8; c++) {
+            for (let r = q.y - 16; r <= q.y + 16; r++) { if (!(r & 3)) yield; for (let c = q.x - 9; c <= q.x + 8; c++) {
                 const p = [path(c, r), path(c + 1, r)], lo = Math.min(...p), hi = Math.max(...p);
                 if (lo < 1.9 || hi > 7 || !mine(c) || !mine(c + 1) || ![[c, r], [c + 1, r], [c - 1, r], [c + 2, r], [c, r + 1], [c + 1, r + 1]].every(([x, y]) => sand(x, y))) continue;
                 const cost = Math.abs(r - q.y) + 2 * Math.abs(lo - 2.6) + 3 * H(901, c * 3 + r);
                 if (!best || cost < best[2]) best = [c, r, cost];
-            }
+            } }
             if (best) {
                 const [c, r] = best, left = H(902) < 0.5 ? q.north : q.south, right = left === q.north ? q.south : q.north;
                 w.things.set(key(c, r), SIDES[left].duel + '_RIGHT'); w.things.set(key(c + 1, r), SIDES[right].duel + '_LEFT');

@@ -236,6 +236,11 @@ export class OutpostSites {
         this._last = site;
         return site;
     }
+    /* the sites of the regions in a box looked for, one a step */
+    *siteSteps(c0, r0, c1, r1) {
+        const R = OUTPOST_SITES.REGION;
+        for (let ry = Math.floor(r0 / R); ry <= Math.floor(r1 / R); ry++) for (let rx = Math.floor(c0 / R); rx <= Math.floor(c1 / R); rx++) { const t = performance.now(); this._site(rx, ry); if (performance.now() - t > 0.5) yield; }
+    }
     sitesIn(c0, r0, c1, r1) {
         const R = OUTPOST_SITES.REGION, B = OUTPOST_SITES.BOX, out = [];
         for (let ry = Math.floor(r0 / R); ry <= Math.floor(r1 / R); ry++)

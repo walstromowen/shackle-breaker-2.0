@@ -386,7 +386,8 @@ export class LandPlan {
     /* the lines of the routes that could run through a square, whatever their places are (known before any place is: borderWorks.js) */
     coursesNear(gx, gy) {
         const out = [], at = (x, y) => this._gateIn(x, y) || this._spot(x, y);
-        for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) for (const d of [0, 1]) if (this.joined(x, y, d)) out.push(this._course(x, y, d, at(x, y), at(x + (d ? 0 : 1), y + d)));
+        // (a route keeps to its two places' squares and bows at most half a square to the side: only those next to this one count, so no castle far off has to be planned for it)
+        for (let y = gy - 1; y <= gy + 1; y++) for (let x = gx - 1; x <= gx + 1; x++) for (const d of [0, 1]) if ((d ? y : x) <= (d ? gy : gx) && this.joined(x, y, d)) out.push(this._course(x, y, d, at(x, y), at(x + (d ? 0 : 1), y + d)));
         return out;
     }
     edge(gx, gy, dir) {
@@ -603,23 +604,39 @@ export class LandPlan {
     /* The sheets that reach into the box (cells) worked out before anything asks for them, a few milliseconds a step (StructureSpawner: on the loading screen and ahead
        of the player), with the places and ways about them */
     *warmSteps(c0, r0, c1, r1) {
-        const C = LAND.CELL;
-        for (let gy = Math.floor(r0 / C); gy <= Math.floor(r1 / C); gy++) for (let gx = Math.floor(c0 / C); gx <= Math.floor(c1 / C); gx++) if (!this._around.has(gx + ',' + gy)) {
-            for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) if (!this._nodes.has(x + ',' + y)) { this.node(x, y); yield; }
-            this._near(gx, gy);
-            yield;
-        }
         for (let sy = Math.floor(r0 / SHEET); sy <= Math.floor(r1 / SHEET); sy++) for (let sx = Math.floor(c0 / SHEET); sx <= Math.floor(c1 / SHEET); sx++) {
             const key = sx * 65536 + sy, have = this._sheets.get(key);
             if (have) { this._sheets.delete(key); this._sheets.set(key, have); }   // (in use: kept longest)
             else yield* this._sheetSteps(sx, sy);
         }
     }
+    /* the places, ways and river crossings about a box, without the land itself (asked for first: an outpost looks for its summit among them) */
+    *warmPlaces(c0, r0, c1, r1) {
+        const C = LAND.CELL, works = this.gen.castles.works;
+        for (let gy = Math.floor(r0 / C); gy <= Math.floor(r1 / C); gy++) for (let gx = Math.floor(c0 / C); gx <= Math.floor(c1 / C); gx++) {
+            yield* this.placeSteps(gx, gy);
+            if (works) yield* works.warmSteps(gx, gy);
+        }
+    }
+    /* the places and ways about one square of the plan, one at a time (and the outposts and the river crossings they ask after) */
+    *placeSteps(gx, gy) {
+        if (this._around.has(gx + ',' + gy)) return;
+        const C = LAND.CELL, { outposts, works } = this.gen.castles;
+        if (outposts) yield* outposts.siteSteps((gx - 4) * C, (gy - 4) * C, (gx + 5) * C, (gy + 5) * C);
+        for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) if (!this._nodes.has(x + ',' + y)) {
+            this._gateIn(x, y); yield;
+            if (works) for (const d of [-1, 0, 1]) { works.crossingsIn(x, y + d); yield; }
+            this.node(x, y); yield;
+        }
+        this._near(gx, gy);
+        yield;
+    }
     /* one sheet, in steps; it is kept only once it is whole */
     *_sheetSteps(sx, sy) {
         const key = sx * 65536 + sy;
         const g = this.gen, x0 = sx * SHEET - PAD, y0 = sy * SHEET - PAD, W = SHEET + 2 * PAD;
         const lv = new Int8Array(W * W).fill(GROUND), mark = new Uint8Array(W * W);   // mark: 1 path, 2 wood, 128 a bluff over water, 64 a path's verge, 32 wood beside a path, 4 kept bare, 8 path on a level
+        yield* this.warmPlaces(x0, y0, x0 + W, y0 + W);
         const C = LAND.CELL, nearAt = (c, r) => this._near(Math.floor(c / C), Math.floor(r / C));
         const built = g.castles.sitesIn(x0 - 12, y0 - 12, x0 + W + 12, y0 + W + 12).length > 0;
         const nodes = new Set(), edges = new Set();

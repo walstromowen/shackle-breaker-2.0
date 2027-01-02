@@ -131,6 +131,7 @@ export class TerrainGenerator {
     *warmSteps(c0, r0, c1, r1) {
         const { castles, outposts } = this.castles || {};
         if (castles && !castles.ready && castles.sitesIn(c0, r0, c1, r1).length) { castles.prepare(); yield; }
+        if (this.land) yield* this.land.warmPlaces(c0, r0, c1, r1);
         if (outposts) for (let r = r0; r < r1 + 75; r += 75) for (let c = c0; c < c1 + 75; c += 75) {
             const site = outposts.siteAt(Math.min(c, c1), Math.min(r, r1));
             if (site && !site.data && !site.building) outposts._data(site);

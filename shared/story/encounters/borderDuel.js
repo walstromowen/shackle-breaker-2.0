@@ -36,7 +36,7 @@ export const borderDuel = {
             { ...legionary(0, 1), tone: 'blood', bgm: BGM, scene: { hold: 2.4, auto: true }, play: [[0, 'hero', 'walk', 'man'], [0.7, 'hero', 'hop'], [0.8, 'hero', 'sfx', 'quickStabSfx', 0.9], [0.9, 'man', 'shake', 0.6], [1.1, 'other', 'shake', 0.6], [1.5, 'man', 'look', 'hero'], [1.5, 'other', 'look', 'hero']] }),
         robbed: both('You cut one purse, and then the other. Nobody looks down. Then both of them lower their weapons, at the same moment, and walk away.', [act('Count your take.', [{ type: 'MODIFY_CURRENCY', payload: { amount: 30 } }, GONE, END])],
             { ...legionary(1, 1), scene: { hold: 3.4 }, play: [[0, 'hero', 'hop'], [0.1, 'hero', 'sfx', 'coinsJingle', 0.4], ...swings(0.2, 2), [1.9, 'man', 'walk', 'off'], [1.9, 'other', 'walk', 'off']] }),
-        turned: both('Both blades stop at once. Both heads turn, together.', [act('Fight them both.', fight())],
+        turned: both('Both of them stop at once. Both heads turn, together.', [act('Fight them both.', fight())],
             { ...legionary(1, 0), tone: 'blood', bgm: BGM, scene: { hold: 1.4 }, play: [[0.3, 'man', 'look', 'hero'], [0.3, 'other', 'look', 'hero'], [0.9, 'man', 'mark', '!'], [0.9, 'other', 'mark', '!'], [1.1, 'man', 'sfx', 'unsheathSwordSfx', 0.6]] })
     }
 };
