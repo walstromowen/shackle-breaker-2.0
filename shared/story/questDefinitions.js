@@ -191,7 +191,7 @@ export const QuestDefinitions = {
         }
     },
     // Act II's first step: over the King's letter Mentoras has given his name and gone ahead to Panzeria, to look for an old friend who could get them into the capital (actTwo.js). The camp is somewhere in a wide
-    // ring at the edge of the snow (world/nikolaiCamp.js campArea); what is found there: story/encounters/story/nikolaiCamp.js. The main story stops here for now.
+    // ring at the edge of the snow (world/nikolaiCamp.js campArea); what is found there: story/encounters/story/nikolaiCamp.js.
     "nikolai_camp": {
         id: "nikolai_camp",
         name: "An Old Acquaintance",
@@ -202,7 +202,21 @@ export const QuestDefinitions = {
             { id: "obj_camp_cleared", type: "milestone", targetId: "nikolai_camp_cleared", amount: 1, description: "Kill the snow leopards at the camp" },
             { id: "obj_camp_orders", type: "milestone", targetId: "nikolai_orders_read", amount: 1, description: "Examine the bodies" }
         ],
-        rewards: { exp: 1150, currency: 500, items: [{ id: "healing_tonic", amount: 3 }, { id: "invigorating_tonic", amount: 2 }] }
+        rewards: { exp: 1150, currency: 500, items: [{ id: "healing_tonic", amount: 3 }, { id: "invigorating_tonic", amount: 2 }], quests: ["frozen_towns"] }
+    },
+    // He was dragged off alive, through three towns of Panzeria, whose people went mad laughing at their work and never went in out of the cold (world/frozenTowns.js; story/encounters/story/frozenTowns.js).
+    // He left a sign in each. The main story stops here for now.
+    "frozen_towns": {
+        id: "frozen_towns",
+        name: "Nobody Goes Inside",
+        autoComplete: true,
+        description: "Nikolai Ironson was taken alive. Four men dragged him from his camp, along a road with three towns on it: Holzheim, Aschfeld and Hohenfest. Look for any sign of him in each of them. Mentoras has gone over the ridge to find out where the road ends, and he has warned you: the people up here are as mad as those of Altus, and it is a good deal colder.",
+        objectives: [
+            { id: "obj_frozen_holzheim", type: "milestone", targetId: "frozen_sign_1", amount: 1, description: "Search Holzheim for a sign of Nikolai" },
+            { id: "obj_frozen_aschfeld", type: "milestone", targetId: "frozen_sign_2", amount: 1, description: "Search Aschfeld for a sign of Nikolai" },
+            { id: "obj_frozen_hohenfest", type: "milestone", targetId: "frozen_sign_3", amount: 1, description: "Search Hohenfest for a sign of Nikolai" }
+        ],
+        rewards: { exp: 1500, currency: 600, items: [{ id: "healing_tonic", amount: 3 }, { id: "invigorating_tonic", amount: 3 }] }
     },
     // THE OLD ROAD (heroes.js oldRoad), from here to the_dig: only for a save that was on it before Mentoras parted ways with the player.
     // Darius is dead, the King's letter about Gwen Mentoras has been read over his body (actTwo.js, gwenLetter.js), and the hooded man has gone ahead to the
@@ -957,7 +971,7 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'nikolai_camp', 'shackled_sands', 'mentoras_camp',
+    'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'nikolai_camp', 'frozen_towns', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'waking_the_maulwurf', 'the_dig',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle', 'headhunters_trial'

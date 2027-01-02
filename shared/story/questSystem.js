@@ -8,7 +8,7 @@ import { gameState } from '../core/gameState.js';
 import { QuestModel } from './questModel.js';
 import { QuestDefinitions } from './questDefinitions.js';
 import { ActSystem } from './actSystem.js';
-import { campSettled, has as storyHas } from './heroes.js';
+import { campSettled, has as storyHas, oldRoad } from './heroes.js';
 
 let initialised = false;
 
@@ -69,6 +69,8 @@ export function retireQuests(state) {
     }
     // the Maulwurf found in a save from before its waking was written: the next step
     if (quests.completed.includes('the_maulwurf') && !known('waking_the_maulwurf')) QuestModel.startQuest(state, 'waking_the_maulwurf');
+    // Nikolai's camp seen to in a save from before the three frozen towns were written: the next step
+    if (state === gameState && quests.completed.includes('nikolai_camp') && !oldRoad() && !known('frozen_towns')) QuestModel.startQuest(state, 'frozen_towns');
     // a step that now finishes by itself, done in a save from before (Darius dead, waiting to be handed in): finished now, and the next step given
     settleQuests(state);
 }

@@ -936,11 +936,12 @@ export class VillagePlanner {
             }
         }
     }
-    /* The village's madmen (blueprint `madmen`): each "A Disturbing Sight", on the verge beside a straight road, the same cell rules as the graves,
+    /* (`madmen.pool`: one of several instead, by its own roll: the townsfolk frozen at their work in the villages of the snow)
+       The village's madmen (blueprint `madmen`): each "A Disturbing Sight", on the verge beside a straight road, the same cell rules as the graves,
        their own rolls (so they do not stand where the graves would), at most `max` to a village. Kept in the world's changes like the graves. */
     _planMadmen(plan, bp) {
         const mc = bp.madmen;
-        if (!mc || !mc.chance || !MAP_OBJECTS_DEFINITIONS[mc.id]) return;
+        if (!mc || !mc.chance || !(mc.pool || [mc.id]).every((id) => MAP_OBJECTS_DEFINITIONS[id])) return;
         const offOf = (rd) => this._rad(plan, rd) + 1;
         const spacing = mc.spacing ?? 10;
         let placed = 0;
@@ -959,8 +960,9 @@ export class VillagePlanner {
                 if (plan.roadOwner.has(key) || plan.hubTiles.has(key) || plan.buildingTiles.has(key)) continue;
                 if (gameState.world.changes[key] !== undefined || this._builtOn(key)) continue;
                 if (this.getElevation(c, r) !== this._roadElev(plan, road) || this.isBlockedByFace(c, r) || this.isCliffFace(c, r) || this._nearStair(c, r)) continue;
-                this._writeGenerated(c, r, mc.id);
-                this._placeObject(c, r, mc.id);
+                const id = mc.pool ? mc.pool[Math.floor(this.pseudoRandom(c * 173 + plan.salt, r * 179 + 11) * mc.pool.length)] : mc.id;
+                this._writeGenerated(c, r, id);
+                this._placeObject(c, r, id);
                 last = i;
                 placed++;
             }

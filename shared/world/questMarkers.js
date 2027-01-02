@@ -8,6 +8,7 @@ import { LAND } from './landPlan.js';
 import { NEIGHBORS } from './interiorFactory.js';
 import { huntArea, trailPlan } from './headhunter.js';
 import { campArea } from './nikolaiCamp.js';
+import { townArea } from './frozenTowns.js';
 import { paludisPlan, paludisMode, unsearchedHouses, cellarArea, lettersFound, PALUDIS_LETTERS } from './paludis.js';
 
 /* WHERE THE QUESTS GO NEXT - questTargets(worldManager): the places on the overworld the quests under way send the player to, one for each quest that names
@@ -146,6 +147,7 @@ const PLACES = {
     shackled8: darius,
     paludis_cellar: cellar,
     nikolai_camp: campArea,   // (a wide ring, until it has been found)
+    frozen_towns: townArea,   // (a ring round the town whose sign is still to be found)
     shackled_sands: fort,
     stranger_fort: fort,
     codey_cape: fort,

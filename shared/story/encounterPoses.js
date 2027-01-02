@@ -19,6 +19,7 @@ export const POSE_SETS = {
     arc_knight: ["gate", "turn", "throat", "beaten"],   // the Arc Knight: the vigil (sword planted, helm bowed), the helm raised, the blade at your throat, beaten and facing you
     codey: ["watch", "wounded", "sign", "sand", "rise", "crossed"],   // Codey (sand: dropped by the kraken; rise: up again, a nod; crossed: arms folded as the hooded man stands)
     bear: ["grub", "charge", "watch", "rear"],   // the grizzly
+    frozen: ["chop", "cloak", "fiddle", "dance", "hands", "block", "mug", "hearth", "fire", "mead"],   // the frozen townsfolk of Panzeria, what Nikolai left among them (story/frozenTowns.js), and a mead hall's hearth (meadHearth.js)
     frostbitten: ["back", "noise", "front", "grab", "dead"],   // a frozen warrior on watch
     quicksand: ["sink", "haul", "crawl", "float", "rope", "deep"],   // the quicksand
     cyclone: ["arm", "eye", "thrown", "struck", "swarm", "shelter", "gift"],   // the cyclone

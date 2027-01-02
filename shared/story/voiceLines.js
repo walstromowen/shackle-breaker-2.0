@@ -52,6 +52,7 @@ export const VOICED = {
     // the world's encounters: the narrator, and the few who speak
     a_disturbing_sight: [[/./, 'MADMAN']],          // the cursed madmen of the grass and the villages
     madman_spots_you: [[/./, 'MADMAN']],            // one who sees you coming
+    mead_hearth: [],                                // the hearth of a Panzerian mead hall: the narrator only
     hanging_shroud: [],                             // the hanged of the Marionette Forest: the narrator only
     legionary_patrol: [], legionary_spots_you: [],  // the legionaries on patrol: the narrator only
     paludis_mad_man: [], paludis_mad_man_sees: [], paludis_mad_woman: [], paludis_mad_woman_sees: [], paludis_rug: [], house_ambush: [],   // the mad in its streets, and the rugs the cellar may be under
@@ -82,6 +83,9 @@ export const SPEAKERS = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],
     hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikolai speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
+    // the three frozen towns (not recorded yet): Nikolai's words where he left them, Mentoras, and the townsfolk
+    holzheim: [[/^alive$/, 'MADMAN'], [/./, 'NIKOLI']], aschfeld: [[/^warm$/, 'MADWOMAN'], [/./, 'NIKOLI']], aschfeld_won: [[/./, 'NIKOLI']],
+    hohenfest: [[/_m1$/, 'STRANGER'], [/^music$/, 'MADMAN'], [/./, 'NIKOLI']], hohenfest_won: [[/_m1$/, 'STRANGER']], jaeger_notice: [[/./, 'JAEGER']],
     nikolai_hunters: [[/^order$|^again$/, 'JAEGER'], [/_m1$/, 'STRANGER']],   // the order his men came with, and Mentoras (not recorded yet)
     paludis_letter: [[/^letter_/, 'DARIUS']],   // his letters to the town
     act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING'], [/_m\d$/, 'STRANGER']],     // his own words: in the vision of his life, and as he dies

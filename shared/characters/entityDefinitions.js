@@ -143,6 +143,51 @@ export const ENTITY_DEFINITIONS = {
         traitRewards: []
     },
 
+    // The frozen townsfolk of Panzeria (world/frozenTowns.js): gone mad at their work as Altus did, and never come in out of the cold. Most of them stand where it took them; these still
+    // move. Stiff, slow and very hard to kill; the cold does nothing to them any more, and fire does.
+    "FROZEN_TOWNSMAN": {
+        ...HUMANOID_TEMPLATE,
+        name: "Frozen Townsman",
+        level: 1,
+        spriteOverworld: "frozenTownsmanSprite",
+        spritePortrait: "frozenTownsmanPortrait",
+        crySound: "madmanCry",
+        deathSound: "madmanCry",
+        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 11, strength: 11, dexterity: 8 },
+        baseStats: {
+            ...HUMANOID_TEMPLATE.baseStats, maxHp: 20, maxStamina: 12, speed: 3,
+            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 1, pierce: 1, ice: 3, fire: -2 },
+            baseResistance: { ice: 0.5, fire: -0.3 }
+        },
+        armedWith: ["handaxe"],
+        currencyReward: { min: 3, max: 10 },
+        lootTableId: "madman_drops",
+        abilities: [...REGULAR_HUMANOID_ABILITIES],
+        tags: [...HUMANOID_TEMPLATE.tags, "SNOW"],
+        traitRewards: []
+    },
+    "FROZEN_TOWNSWOMAN": {
+        ...HUMANOID_TEMPLATE,
+        name: "Frozen Townswoman",
+        level: 1,
+        spriteOverworld: "frozenTownswomanSprite",
+        spritePortrait: "frozenTownswomanPortrait",
+        crySound: "madwomanCry",
+        deathSound: "madwomanCry",
+        attributes: { ...HUMANOID_TEMPLATE.attributes, vigor: 10, strength: 10, dexterity: 10 },
+        baseStats: {
+            ...HUMANOID_TEMPLATE.baseStats, maxHp: 20, maxStamina: 12, speed: 4,
+            baseDefense: { ...HUMANOID_TEMPLATE.baseStats.baseDefense, slash: 1, blunt: 1, ice: 3, fire: -2 },
+            baseResistance: { ice: 0.5, fire: -0.3 }
+        },
+        armedWith: ["spear"],
+        currencyReward: { min: 3, max: 10 },
+        lootTableId: "madman_drops",
+        abilities: [...REGULAR_HUMANOID_ABILITIES],
+        tags: [...HUMANOID_TEMPLATE.tags, "SNOW"],
+        traitRewards: []
+    },
+
     // Frozen trapper: a snowbound hunter, half-lost to the cold and the madness. He fights with his spear and nothing else: its moves (thrust and the
     // rest) come from the item; the cold is in his bones (he shrugs it off), not in his hands. The trio's magic is the Rime Hermit's.
     "FROZEN_TRAPPER": {

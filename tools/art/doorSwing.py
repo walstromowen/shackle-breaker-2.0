@@ -14,6 +14,9 @@ FRAMES, W, H = 6, 32, 64
 DOORS = {
     'objHouseDoorWooden': ('objAbandonedHouse1', 64, (6, 27, 26, 63), False),
     'objBlacksmithDoor': ('objAbandonedSmithy', 64, (6, 27, 26, 63), False),
+    'objHouseDoorWoodenSnow': ('objAbandonedHouse1Snow', 64, (6, 27, 26, 63), False),     # (the houses of Panzeria: tools/art/frozenTowns.py)
+    'objBlacksmithDoorSnow': ('objAbandonedSmithySnow', 64, (6, 27, 26, 63), False),
+    'objMeadHallDoor': ('objMeadHall', 128, (7, 31, 28, 63), False),
     'objCastleDoor': ('objCastleDoor', 0, (0, 16, 32, 62), True),
     'objHouseExitDoor': ('objHouseExitDoor', 0, (4, 15, 28, 56), True),
 }

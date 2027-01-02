@@ -16,6 +16,8 @@ export const WORLD_FLAGS = new Set([
     'mentoras_parted',                   // ... he has given his name and gone north (actTwo.js); in an older world he never did (heroes.js oldRoad)
     'mentoras_north',                    // ... to meet the player at Nikolai's camp (nikolaiCamp.js); for a while he went to look for her instead, and is not there
     'nikolai_camp_found', 'nikolai_camp_cleared', 'nikolai_orders_read',   // Nikolai's camp in the snow: come to, its leopards dead, Jaeger's order read (story/encounters/story/nikolaiCamp.js)
+    'frozen_sign_1', 'frozen_sign_2', 'frozen_sign_3',   // the three frozen towns (world/frozenTowns.js): Nikolai's sign in each has been read
+    'frozen_down_1', 'frozen_down_2', 'frozen_down_3', 'frozen_rest_1',   // ... those who still moved there were put down; the woodcutter lay down by himself
     'stranger_met',                      // someone has met the Hooded Stranger (what Nikolai and Jaeger can be told)
     'codey_back',                        // Codey has been brought back to Mentoras (act 3: they go north)
     'nikoli_met', 'nikoli_told',         // Nikolai

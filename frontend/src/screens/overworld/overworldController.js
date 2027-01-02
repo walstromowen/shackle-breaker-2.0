@@ -451,6 +451,8 @@ export class OverworldController extends BaseController {
         if (this.worldManager.tickWanderers) this.worldManager.tickWanderers();   // an Arc Knight walking his beat (story/encounters/story/arcKnight.js)
         // the camp Mentoras sends the player to (world/nikolaiCamp.js), looked for a little at a time: until he has asked, only while the player stands still
         if (this.worldManager.noticeNikolaiCamp && (!this.player.isMoving || gameState.quests?.active?.nikolai_camp)) this.worldManager.noticeNikolaiCamp();
+        // ... and the frozen towns Nikolai was dragged through from there (world/frozenTowns.js), each made over as it comes into the world
+        if (this.worldManager.noticeFrozenTowns && (!this.player.isMoving || gameState.world.frozenTowns || gameState.quests?.active?.frozen_towns)) this.worldManager.noticeFrozenTowns();
         this.checkPatrolSight();
         if (!this.encounterZones) {
             // standing in a zone when the world opens: it does not fire, unless it is an ambush (interaction.onArrival: the Arc Knight waiting outside

@@ -227,6 +227,7 @@ const HOUSE_SIZES = {
     ABANDONED_SMITHY_LEFT: { w: 5, h: 5 }, ABANDONED_SMITHY_RIGHT: { w: 5, h: 5 },
     CRAFTING_HOUSE_LEFT: { w: 6, h: 6 }, CRAFTING_HOUSE_RIGHT: { w: 6, h: 6 },
     STABLE: { w: 8, h: 5 },   // the houses' height, longer (no door: it is not entered)
+    MEAD_HALL: { w: 9, h: 7, doorIdx: 4 },
 };
 
 function houseSpec(house, door, props) {
@@ -250,6 +251,10 @@ const SMITHY_SPEC = houseSpec('ABANDONED_SMITHY', 'SMITHY_DOOR', [[2, 5, 'BARREL
 
 /* the stable: its stalls open onto the yard, which is its paddock (no door, no interior) */
 const STABLE_SPEC = houseSpec('STABLE', null, [[2, 5, 'SACKS'], [5, 5, 'BARREL']]);
+
+/* Panzeria keeps no stables: where a village of Altus has one, a village of the snow has its mead hall, where everybody would have sat out the winter. Its tables are laid, its hearth was never lit, and
+   nobody is in it (generators/meadHallGenerator.js) */
+const MEAD_HALL_SPEC = houseSpec('MEAD_HALL', 'MEAD_HALL_DOOR', [[2, 5, 'BARREL'], [5, 5, 'FIREWOOD_STACK']]);
 
 /* the workshop is a blacksmith house (ABANDONED_SMITHY): every blacksmith house holds every crafting station, and the Hooded Stranger lives in the
    first one the player walks into (InteriorFactory.claimStrangerHome). Each village has at least this one; the stone house is no longer built */
@@ -278,7 +283,7 @@ function buildingSet(suffix, t) {
         [n('ABANDONED_STONE_HOUSE')]: yard({ ...STONE_HOUSE_SPEC, ...b, props: t.stone }),
         [n('ABANDONED_SMITHY')]: yard({ ...SMITHY_SPEC, ...b, props: t.smithy }),
         [n('ABANDONED_WORKSHOP')]: yard({ ...WORKSHOP('WORKSHOP_DOOR', t.workshop), ...b }),
-        [n('ABANDONED_STABLE')]: yard({ ...STABLE_SPEC, ...b, props: t.stable || STABLE_SPEC.props }),
+        ...(t.hall ? { [n('MEAD_HALL')]: yard({ ...MEAD_HALL_SPEC, ...b, props: t.hall }) } : { [n('ABANDONED_STABLE')]: yard({ ...STABLE_SPEC, ...b, props: t.stable || STABLE_SPEC.props }) }),
         ...side('ABANDONED_HOUSE', 'ABANDONED_HOUSE_1', 0), ...side('ABANDONED_HOUSE', 'ABANDONED_HOUSE_1', 1),
         ...side('ABANDONED_STONE_HOUSE', 'ABANDONED_STONE_HOUSE', 0), ...side('ABANDONED_STONE_HOUSE', 'ABANDONED_STONE_HOUSE', 1),
         ...side('ABANDONED_SMITHY', 'ABANDONED_SMITHY', 0), ...side('ABANDONED_SMITHY', 'ABANDONED_SMITHY', 1),
@@ -297,7 +302,8 @@ function villageModules(suffix) {
         { prefab: n('ABANDONED_COTTAGE'), weight: 3, verticalWeight: 1 },
         { prefab: n('ABANDONED_FARMHOUSE'), weight: 2, verticalWeight: 0.8 },
         { prefab: n('ABANDONED_HUT'), weight: 2, verticalWeight: 0.8 },
-        { prefab: n('ABANDONED_STABLE'), weight: 1.4, verticalWeight: 0.6, required: true, max: 2 },   // a stable in every village that has room for one (now and then two)
+        suffix === 'SNOWY' ? { prefab: n('MEAD_HALL'), weight: 1.4, verticalWeight: 0.6, required: true, max: 1 }   // one mead hall in every village of the snow that has room for it
+            : { prefab: n('ABANDONED_STABLE'), weight: 1.4, verticalWeight: 0.6, required: true, max: 2 },   // a stable in every village that has room for one (now and then two)
         ...sides('ABANDONED_HOUSE', 3.5),
         // (no other blacksmith houses, nor their side views: a village has exactly one, its required workshop, lit, where the Hooded Stranger lives)
     ];
@@ -524,6 +530,7 @@ Object.assign(STRUCTURES, {
     }),
     ...buildingSet('SNOWY', {
         base: { scatterPool: SNOWY_DECOR, scatterChance: 0.3, fenceBreak: 0.18 },
+        hall: MEAD_HALL_SPEC.props,
         house: [[2, 5, 'SNOWY_TREE_STUMP'], [5, 5, 'BARREL']],
         cottage: [[2, 5, 'SACKS'], [5, 5, 'SNOWY_TREE_STUMP']],
         farmhouse: [[2, 5, 'BARREL'], [4, 5, 'CRATE'], [5, 5, 'SACKS']],
@@ -700,6 +707,10 @@ Object.assign(STRUCTURES, {
 STRUCTURES.ABANDONED_VILLAGE_SNOWY = {
     ...PLAINS_VILLAGE,
     centerPrefab: 'ABANDONED_CENTER_SNOWY',
+    /* Panzeria laughs as Altus does, but up here it is cold: its people went on with what they were doing, and never went inside (world/frozenTowns.js). They stand along the streets where the
+       cold took them, and one of their own trappers walks his round among them */
+    madmen: { pool: ['BUCKET_1', 'BUCKET_2', 'SHOVEL_1', 'SHOVEL_2', 'SWEEP_1', 'SWEEP_2', 'CHOP_1', 'CHOP_2', 'SLUMP_1', 'SLUMP_2', 'SIT_1', 'SIT_2', 'TOAST_1', 'TOAST_2', 'SMITH'].map((p) => `FROZEN_FOLK_${p}`), chance: 0.2, spacing: 5, max: 12 },
+    patrol: { id: 'FROZEN_TRAPPER_PATROL' },
     modules: [
         ...villageModules('SNOWY'),
         { prefab: 'ABANDONED_WORKSHOP_SNOWY', weight: 1.5, required: true, max: 1 },     // no crop fields: the ground is frozen

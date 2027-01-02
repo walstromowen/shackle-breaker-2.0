@@ -23,6 +23,12 @@ const npcBody = (entityId, facing = 'DOWN', more = {}) => {
 /* a 64 x 64 drawing that stands on one cell, over the middle of it */
 const wide = (sheet, more = {}) => ({ sheet, spriteX: 0, spriteY: 0, width: 2, height: 2, spriteDx: -16, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, ...more });
 
+/* a building of the villages: in the snow it is Panzeria's own (tools/art/frozenTowns.py), on the same ground and with its door in the same place */
+const snowy = (sheet) => ({ default: sheet, SNOWY_MOUNTAINS: `${sheet}Snow` });
+/* a house burnt down (Aschfeld: world/frozenTowns.js): nobody goes in any more */
+const burnt = (sheet) => ({ sheet, spriteX: 0, spriteY: 0, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 2, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] });
+const folk = { interaction: { type: 'ENCOUNTER', id: 'frozen_folk' } };
+
 const shroomLight = (radius, maxAlpha) => ({ hasLight: true, radius, color: '90, 235, 200', tint: 0.5, maxAlpha, flickerSpeed: 0.01, flickerAmp: 0.25 });
 
 const SLAB = { spriteX: 0, spriteY: 0, width: 2, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } };
@@ -64,12 +70,12 @@ export const MAP_OBJECTS_DEFINITIONS = {
     /* The houses are painted on a 32 px grid with the door gap (one door wide, 1.5 tiles tall, down to the bottom edge) cut into the front wall; the door object (HOUSE_DOOR_WOODEN / WORKSHOP_DOOR)
        is placed in that gap by the yard (structures.js). The object's cell is the bottom-left tile of the sprite. Only the walls are solid: the bottom two rows, except the gap, whose own
        door object is the way in (the one cell above it is wall). The roof rows above are not solid, so you can walk behind a house and it draws over you. */
-    ABANDONED_HOUSE_1: { sheet: 'objAbandonedHouse1', spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 } /* the wall left of the door */, { xOffset: 2, yOffset: -1, w: 1, h: 1 } /* the wall above the door */, { xOffset: 3, yOffset: -1, w: 2, h: 2 } /* the wall right of the door */] },
+    ABANDONED_HOUSE_1: { sheet: snowy('objAbandonedHouse1'), spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 } /* the wall left of the door */, { xOffset: 2, yOffset: -1, w: 1, h: 1 } /* the wall above the door */, { xOffset: 3, yOffset: -1, w: 2, h: 2 } /* the wall right of the door */] },
     /* the stone-walled house: the same size, door gap and walls as ABANDONED_HOUSE_1, with fieldstone instead of planks. Dark, like every house but the blacksmith's
        (it was the lit workshop once; villages no longer build it, but the ones already in a world stay, unlit) */
-    ABANDONED_STONE_HOUSE: { sheet: 'objAbandonedStoneHouse', spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 }, { xOffset: 2, yOffset: -1, w: 1, h: 1 }, { xOffset: 3, yOffset: -1, w: 2, h: 2 }] },
+    ABANDONED_STONE_HOUSE: { sheet: snowy('objAbandonedStoneHouse'), spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 }, { xOffset: 2, yOffset: -1, w: 1, h: 1 }, { xOffset: 3, yOffset: -1, w: 2, h: 2 }] },
     /* the workshop: a main gable (5 wide, with the door) and a lower side wing (3 wide) */
-    CRAFTING_HOUSE: { sheet: 'objCraftingHouse', spriteX: 5, spriteY: 7, width: 7, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 }, { xOffset: 2, yOffset: -1, w: 1, h: 1 }, { xOffset: 3, yOffset: -1, w: 4, h: 2 } /* the wall right of the door, wing included */] },
+    CRAFTING_HOUSE: { sheet: snowy('objCraftingHouse'), spriteX: 5, spriteY: 7, width: 7, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 }, { xOffset: 2, yOffset: -1, w: 1, h: 1 }, { xOffset: 3, yOffset: -1, w: 4, h: 2 } /* the wall right of the door, wing included */] },
     /* the blacksmith's house: house A's size and door gap in fieldstone under a slate roof; its door (the blacksmith's door art) leads into the workshop with every crafting
        station, where the Hooded Stranger lives. The only lit house: its window glows and its chimney smoulders (in the art), and it gives off a warm light at the window,
        on the ground before it (the wall itself blocks light) and above the chimney (`lights` on ABANDONED_SMITHY: tiles from its top left) */
@@ -168,7 +174,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
     MARKET_STALL_1: { sheet: 'objMarketStall1', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
     MARKET_STALL_2: { sheet: 'objMarketStall2', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
     MARKET_STALL_3: { sheet: 'objMarketStall3', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
-    ABANDONED_SMITHY: { sheet: 'objAbandonedSmithy',
+    ABANDONED_SMITHY: { sheet: snowy('objAbandonedSmithy'),
         lights: [
             { hasLight: true, dx: 1.35, dy: 4.15, radius: 2.4, maxAlpha: 0.5, color: '255, 165, 75', flickerAmp: 0.14, flickerSpeed: 0.07 },
             { hasLight: true, dx: 1.35, dy: 5.1, radius: 2.2, maxAlpha: 0.42, color: '255, 160, 70', flickerAmp: 0.14, flickerSpeed: 0.07 },
@@ -176,17 +182,19 @@ export const MAP_OBJECTS_DEFINITIONS = {
         ], spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 2, h: 2 }, { xOffset: 2, yOffset: -1, w: 1, h: 1 }, { xOffset: 3, yOffset: -1, w: 2, h: 2 }] },
     /* THE SIDE VIEWS: the same houses seen from the side, for the plots beside a north-south road (the gable with the door faces the road, so only the long wall shows). They have no
        door: the whole wall (the bottom two rows) is solid and the house is a sealed shell. Left / Right differ only in where the chimney and the windows are. Each is as tall as its front view. */
-    ABANDONED_HOUSE_1_LEFT: { sheet: 'objAbandonedHouse1Left', spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
-    ABANDONED_HOUSE_1_RIGHT: { sheet: 'objAbandonedHouse1Right', spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
-    ABANDONED_STONE_HOUSE_LEFT: { sheet: 'objAbandonedStoneHouseLeft', spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
-    ABANDONED_STONE_HOUSE_RIGHT: { sheet: 'objAbandonedStoneHouseRight', spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
-    ABANDONED_SMITHY_LEFT: { sheet: 'objAbandonedSmithyLeft', spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
-    ABANDONED_SMITHY_RIGHT: { sheet: 'objAbandonedSmithyRight', spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
+    ABANDONED_HOUSE_1_LEFT: { sheet: snowy('objAbandonedHouse1Left'), spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
+    ABANDONED_HOUSE_1_RIGHT: { sheet: snowy('objAbandonedHouse1Right'), spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
+    ABANDONED_STONE_HOUSE_LEFT: { sheet: snowy('objAbandonedStoneHouseLeft'), spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
+    ABANDONED_STONE_HOUSE_RIGHT: { sheet: snowy('objAbandonedStoneHouseRight'), spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
+    ABANDONED_SMITHY_LEFT: { sheet: snowy('objAbandonedSmithyLeft'), spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
+    ABANDONED_SMITHY_RIGHT: { sheet: snowy('objAbandonedSmithyRight'), spriteX: 5, spriteY: 7, width: 5, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 5, h: 2 }] },
     /* the village stable: the houses' scale (their wall height, planks and thatch), only longer: 8 x 5 (its wall about 6.5 tiles, with the houses' soft
        shadow at its foot in the margin either side), a row of empty horse stalls with shut half-doors. Not entered: the whole front is solid */
-    STABLE: { sheet: 'objStable', spriteX: 5, spriteY: 7, width: 8, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 8, h: 2 }] },
-    CRAFTING_HOUSE_LEFT: { sheet: 'objCraftingHouseLeft', spriteX: 5, spriteY: 7, width: 6, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 6, h: 2 }] },
-    CRAFTING_HOUSE_RIGHT: { sheet: 'objCraftingHouseRight', spriteX: 5, spriteY: 7, width: 6, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 6, h: 2 }] },
+    STABLE: { sheet: snowy('objStable'), spriteX: 5, spriteY: 7, width: 8, height: 5, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 8, h: 2 }] },
+    /* a Panzerian village's mead hall (structures.js MEAD_HALL_SPEC): log walls hung with shields, a second gable over the first; the door in the middle of it (MEAD_HALL_DOOR) */
+    MEAD_HALL: { sheet: 'objMeadHall', spriteX: 5, spriteY: 7, width: 9, height: 7, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 4, h: 2 }, { xOffset: 4, yOffset: -1, w: 1, h: 1 }, { xOffset: 5, yOffset: -1, w: 4, h: 2 }] },
+    CRAFTING_HOUSE_LEFT: { sheet: snowy('objCraftingHouseLeft'), spriteX: 5, spriteY: 7, width: 6, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 6, h: 2 }] },
+    CRAFTING_HOUSE_RIGHT: { sheet: snowy('objCraftingHouseRight'), spriteX: 5, spriteY: 7, width: 6, height: 6, isSolid: true, isGround: false, isAnchor: true, blocksLight: 6, hitboxes: [{ xOffset: 0, yOffset: -1, w: 6, h: 2 }] },
 
     // --- STRUCTURES / FENCES ---
     /* The wooden fence: six names for one connecting piece (a post with rails towards its neighbours, see fenceConnections.js). The names stay so
@@ -539,6 +547,22 @@ export const MAP_OBJECTS_DEFINITIONS = {
     ...Object.fromEntries(['DOWN', 'LEFT', 'RIGHT'].flatMap((dir, i) => [
         [`NIKOLAI_HUNTER_EATEN_${i + 1}`, npcBody('FROSTBITTEN_WARRIOR', dir, { lying: true })],
         [`NIKOLAI_HUNTER_DEAD_${i + 1}`, { ...npcBody('FROSTBITTEN_WARRIOR', dir, { lying: true }), interaction: { type: 'ENCOUNTER', id: 'nikolai_hunters' } }]])),
+    /* The frozen towns (world/frozenTowns.js; story/encounters/story/frozenTowns.js), and the villages of the snow: the townsfolk standing where the cold took them, one drawing each
+       (the digit: there are two of most); those who still move, and those lying dead; what Nikolai and Jaeger left there */
+    ...Object.fromEntries(['CHOP_1', 'CHOP_2', 'BUCKET_1', 'BUCKET_2', 'SHOVEL_1', 'SHOVEL_2', 'SWEEP_1', 'SWEEP_2', 'SLUMP_1', 'SLUMP_2', 'SIT_1', 'SIT_2', 'TOAST_1', 'TOAST_2', 'DANCE_1', 'DANCE_2', 'HANDS_1', 'HANDS_2', 'FIDDLE', 'SMITH']
+        .map((pose) => [`FROZEN_FOLK_${pose}`, wide(`objFrozen${pose[0]}${pose.slice(1).toLowerCase().replace('_', '')}`, folk)])),
+    ...Object.fromEntries(['MAN', 'WOMAN'].flatMap((who) => [[`FROZEN_TOWNS${who}_DEAD`, { ...npcBody(`FROZEN_TOWNS${who}`, 'RIGHT', { lying: true }), isSolid: false }],
+        ...['UP', 'DOWN', 'LEFT', 'RIGHT'].map((way) => [`FROZEN_WAKER_${who}_${way}`, { ...npcBody(`FROZEN_TOWNS${who}`, way), ...folk }])])),
+    ...Object.fromEntries([1, 2, 3].map((n) => [`JAEGER_NOTICE_${n}`, wide('objNoticeBoardSnow', { interaction: { type: 'ENCOUNTER', id: 'jaeger_notice' } })])),
+    FIREWOOD_STACK: wide('objFirewoodStack'),
+    FESTIVAL_POLE: wide('objFestivalPole', { height: 4 }),
+    ...Object.fromEntries([['', { type: 'ENCOUNTER' }], ['_SHUT', null]].flatMap(([shut, met]) => [
+        // (`_SHUT`: the sign of the town before has not been read yet)
+        [`NIKOLAI_SIGN_BLOCK${shut}`, { sheet: 'objCarvedBlock', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, ...(met && { interaction: { ...met, id: 'holzheim' } }) }],
+        [`NIKOLAI_SIGN_CLOAK${shut}`, wide('objFrozenCloak', met ? { interaction: { ...met, id: 'aschfeld' } } : folk)],
+        [`NIKOLAI_SIGN_FEAST${shut}`, { sheet: 'objFrozenFeast', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 3, h: 1 }, ...(met && { interaction: { ...met, id: 'hohenfest' } }) }]])),
+    BURNT_HOUSE_1: burnt('objBurntHouse1'), BURNT_HOUSE_1_LEFT: burnt('objBurntHouse1Left'), BURNT_HOUSE_1_RIGHT: burnt('objBurntHouse1Right'),
+    BURNT_STONE_HOUSE: burnt('objBurntStoneHouse'), BURNT_STONE_HOUSE_LEFT: burnt('objBurntStoneHouseLeft'), BURNT_STONE_HOUSE_RIGHT: burnt('objBurntStoneHouseRight'),
     SNOW_LEOPARD_STALKING: { ...npcBody('SNOW_LEOPARD', 'DOWN'), interaction: { type: 'ENCOUNTER', id: 'nikoli', triggerRadius: 3 } },
 
     // --- ANIMATED ---
@@ -562,6 +586,16 @@ export const MAP_OBJECTS_DEFINITIONS = {
     SMALL_TABLE: { sheet: 'objSmallTable', spriteX: 0, spriteY: 0, width: 1, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 }, light: { hasLight: true, radius: 3.5, color: '255, 190, 110', maxAlpha: 0.55, flickerSpeed: 0.12, flickerAmp: 0.25 } },
     TABLE_LONG: { sheet: 'objTableLong', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     COUNTER: { sheet: 'objCounter', spriteX: 0, spriteY: 0, width: 2, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
+    /* in a mead hall (generators/meadHallGenerator.js): the long tables, laid and frosted over; its benches; the chief's high seat; and the hearth, laid with dry wood, snow on it from the smoke
+       hole above, the only light in there. It was never lit: the player can (encounters/meadHearth.js), and it burns from then on */
+    MEAD_TABLE: { sheet: 'objMeadTable', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 3, h: 1 } },
+    MEAD_BENCH_1: { sheet: 'objMeadBench1', spriteX: 0, spriteY: 0, width: 3, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 3, h: 1 } },
+    MEAD_BENCH_2: { sheet: 'objMeadBench2', spriteX: 0, spriteY: 0, width: 3, height: 1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 3, h: 1 } },
+    HIGH_SEAT: { sheet: 'objHighSeat', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 3, h: 1 } },
+    MEAD_HEARTH: { sheet: 'objMeadHearth', spriteX: 0, spriteY: 0, width: 3, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 },
+        interaction: { type: 'ENCOUNTER', id: 'mead_hearth', isRepeatable: true }, light: { hasLight: true, radius: 6, color: '150, 180, 225', maxAlpha: 0.5, flickerSpeed: 0.01, flickerAmp: 0.05 } },
+    MEAD_HEARTH_LIT: { sheet: 'objMeadHearthLit', spriteX: 0, spriteY: 0, width: 3, height: 2, frames: 32, speed: 0.1, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 },
+        light: { hasLight: true, radius: 10, color: '255, 130, 50', maxAlpha: 0.85, flickerSpeed: 0.1, flickerAmp: 0.35 } },
     // a shop's: whoever stands behind it is spoken to across it (`across`: OverworldController.getFacedObject)
     SHOP_COUNTER: { sheet: 'objCounter', spriteX: 0, spriteY: 0, width: 2, height: 1, across: true, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     SHOP_SHELF_1: { sheet: 'objShopShelf1', spriteX: 0, spriteY: 0, width: 1, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 } },
@@ -589,7 +623,7 @@ export const MAP_OBJECTS_DEFINITIONS = {
       interaction: { type: 'WARP', id: 'exit_interior', isRepeatable: true }
     },
      HOUSE_DOOR_WOODEN: {
-      sheet: 'objHouseDoorWooden',
+      sheet: snowy('objHouseDoorWooden'),
       spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'HOUSE_INTERIOR', isRepeatable: true }
     },
@@ -602,9 +636,15 @@ export const MAP_OBJECTS_DEFINITIONS = {
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'PALUDIS_CELLAR_HOUSE', isRepeatable: true } },
     /* the same door on the one house of each village the Crazed Shopkeeper keeps (villagePlanner.js _planShopkeeper): it opens into his house */
     SHOPKEEPER_HOUSE_DOOR: {
-      sheet: 'objHouseDoorWooden',
+      sheet: snowy('objHouseDoorWooden'),
       spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
       interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'SHOPKEEPER_HOUSE', isRepeatable: true }
+    },
+    // a mead hall's door (MEAD_HALL_INTERIOR)
+    MEAD_HALL_DOOR: {
+        sheet: 'objMeadHallDoor',
+        spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
+        interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'MEAD_HALL_INTERIOR', isRepeatable: true }
     },
     /* the castle town house's door: plates of dark iron, strapped and studded (tools/art/castleDoor.py); it leads into an ordinary house */
     CASTLE_DOOR: {
@@ -626,13 +666,13 @@ export const MAP_OBJECTS_DEFINITIONS = {
     },
     // a blacksmith house's door: inside, the workshop with every crafting station (the Hooded Stranger lives in the first one entered: InteriorFactory)
     SMITHY_DOOR: {
-        sheet: 'objBlacksmithDoor',
+        sheet: snowy('objBlacksmithDoor'),
         spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'ABANDONED_WORKSHOP', isRepeatable: true }
     },
     /* the door of the village's one required workshop, which is a blacksmith house too (structures.js WORKSHOP): the same door, the same room */
     WORKSHOP_DOOR: {
-        sheet: 'objBlacksmithDoor',
+        sheet: snowy('objBlacksmithDoor'),
         spriteX: 0, spriteY: 7, width: 1, height: 2, frames: 6, speed: 0.1, isSolid: false, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 1, h: 1 },
         interaction: { type: 'WARP', id: 'procedural_room_trigger', roomType: 'ABANDONED_WORKSHOP', isRepeatable: true }
     },

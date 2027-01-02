@@ -28,6 +28,7 @@ import { OUTPOST_SITES } from './outpostSites.js';
 import { namuhLanding } from './namuhSites.js';
 import { LAND } from './landPlan.js';
 import { PALUDIS, PALUDIS_LETTERS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis, paludisMode, unsearchedHouses } from './paludis.js';
+import { frozenTownObjects, pickTowns, townsKnown, FROZEN_QUEST } from './frozenTowns.js';
 import { nikolaiCampObjects, pickCamp, campNear, CAMP_QUEST, NIKOLAI_AT_HOME } from './nikolaiCamp.js';
 import { headhunterObjects, pickTrail, plot, trailIn, trailPlan, CAMP_PLOT } from './headhunter.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
@@ -460,6 +461,7 @@ export class WorldManager {
         hallsHatchObjects(out);
         namuhObjects(out, this.terrain);
         nikolaiCampObjects(out);
+        frozenTownObjects(out, this);
         // (by a campfire of the road: only in a save from before he had a camp of his own (world/nikolaiCamp.js), and there, too, he is gone once Darius is dead, unless it goes on with the old road)
         if (!w.nikoliCampfire || (storyHas('darius_slain') && !oldRoad())) return out;
         // the story's flags belong to the world (story/worldStory.js): everyone in it sees the same scene
@@ -537,6 +539,24 @@ export class WorldManager {
         const home = w.nikoliCampfire ? String(w.nikoliCampfire).split(',').map(Number) : String(w.strangerHome || '').split('_').map(Number);
         const spot = pickCamp(this.terrain, home.length === 2 && home.every(Number.isFinite) ? home : [0, 0], ms);
         if (!spot || !q.active[CAMP_QUEST] || !InteriorFactory.claimHome('nikolaiCamp', spot.join(','))) return false;
+        this.refreshStoryObjects();
+        return true;
+    }
+    /** "Nobody Goes Inside" (quest frozen_towns): the three towns Nikolai was dragged through, picked from his camp on (world/frozenTowns.js pickTowns; looked for a little at a time, from the
+     *  quest before it on), and each made over as soon as it has been built near the player. Called every frame on the map. True when the map changed. */
+    noticeFrozenTowns(ms = gameState.quests?.active?.[FROZEN_QUEST] ? 8 : 3) {
+        const w = gameState.world, q = (gameState.quests || {}).active;
+        if (w.isInterior || !q || !this.terrain || !this.terrain.land) return false;
+        if (w.frozenTowns) {
+            if ((this._townWait = (this._townWait || 0) + 1) % 20 && ms !== Infinity) return false;   // (a town takes a while to be built: looked at now and then)
+            const had = this._townsPlaced || 0, now = townsKnown(this);
+            if (now === had) return false;
+            this._townsPlaced = now; this.refreshStoryObjects();
+            return now > had;
+        }
+        if (!w.nikolaiCamp || !(q[FROZEN_QUEST] || q[CAMP_QUEST])) return false;
+        const towns = pickTowns(this, w.nikolaiCamp.split(',').map(Number), ms);
+        if (!towns || !q[FROZEN_QUEST] || !InteriorFactory.claimHome('frozenTowns', towns.map((t) => t.join(',')).join('|'))) return false;
         this.refreshStoryObjects();
         return true;
     }
@@ -1523,12 +1543,11 @@ export class WorldManager {
             this._unplaceObject(c, r);
             had.delete(key);
         }
-        const inside = !!gameState.world.isInterior;
         for (const [key, id] of want) {
             if (had.get(key) === id) continue;
             const [c, r] = key.split(',').map(Number);
             if (id === null) { this._unplaceObject(c, r); had.set(key, null); continue; }   // (a cell kept empty: what the world put there goes)
-            if (inside) this._unplaceObject(c, r);   // (the Maulwurf gives way to its tunnel)
+            this._unplaceObject(c, r);   // (the Maulwurf gives way to its tunnel; a house of Aschfeld to what is left of it)
             this._placeStory(c, r, id);
         }
     }

@@ -153,7 +153,13 @@ Jacob is never named: "the stone kept the son" is as near as it comes. The last 
   - *In act 2* he is gone. He is asked for by Mentoras at the end of act 1 (*"An old friend."* ... *"An acquaintance, by the end."*): friends who differed over the artifact before Altus and Panzeria went to war, and the
     one man who could get them into the capital. At the same camp he is not by his fire any more (story/encounters/story/nikolaiCamp.js): three of Jaeger's men lie
     dead by a fire cold for days, snow leopards at them, and on one of them is Jaeger's order to hunt him down and kill him as a traitor to Panzeria. Mentoras meets the player there, and reads the rest from the
-    snow: Nikolai killed those three, and others dragged him off alive, to the halls under the Panzerian outpost. (He was spelled Nikoli until now: the ids in the code, and the recordings, still are.)
+    snow: Nikolai killed those three, and others dragged him off alive, along a road with three towns on it. Mentoras goes over the ridge to find out where it ends; the player takes the towns.
+  - **The three frozen towns** (quest "Nobody Goes Inside"; shared/world/frozenTowns.js, story/encounters/story/frozenTowns.js). Panzeria went mad as Altus did, laughing; its people went on with what they
+    were doing, and when the cold came nobody went inside. They are not in ice: they stand where it took them, at the chopping block, with the broom, around the ashes. Not all of them are dead.
+    *Holzheim* split firewood up to the roofs and never lit any. *Aschfeld* burnt its houses, one after another, to keep warm. In *Hohenfest* a wedding is still being danced. Nikolai left a joke in each, and
+    General Jaeger an order on each square, from *"Light your hearths, bar your doors"* to *"Nobody is to go inside. Nobody is cold."* In Hohenfest Mentoras comes back: the road ends at the Panzerian outpost
+    and the old halls under it, and they will go in together.
+  - Every village of the snow has its frozen townsfolk, its own houses, and, instead of a stable, a **mead hall**: tables laid, the hearth laid and never lit, nobody in it. The player can light it. (He was spelled Nikoli until now: the ids in the code, and the recordings, still are.)
 - **Elsali / El Shadi, "Codey"**: a Namuh nightblade, about the age Jacob would be now had he lived. Mute, empathetic, quick, and a formidable
   warrior: he was sent to attack Mentoras in the attack on the capital and fought him to a standstill. The king imprisoned them together; after many
   years they were forced to work together to escape. A cautious, hesitant bond built on necessity and respect: they slowly learn to talk (his hand

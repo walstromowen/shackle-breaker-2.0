@@ -17,8 +17,8 @@ test('every way in and out has its opening', () => {
 
 test('a door that swings has a picture for every step of it, and nothing round its leaf moves (tools/art/doorSwing.py)', () => {
     const swings = doors.filter((id) => DEFS[id].frames > 1 && DEFS[id].width === 1); assert.ok(swings.length >= 7);
-    for (const id of swings) {
-        const d = DEFS[id], { w: width, h: height, px: pixels } = decodePng(fs.readFileSync(new URL(`../../frontend/src/assets/mapObjects/${d.sheet}.png`, import.meta.url)));
+    for (const id of swings) for (const sheet of typeof DEFS[id].sheet === 'string' ? [DEFS[id].sheet] : Object.values(DEFS[id].sheet)) {
+        const d = { ...DEFS[id], sheet }, { w: width, h: height, px: pixels } = decodePng(fs.readFileSync(new URL(`../../frontend/src/assets/mapObjects/${d.sheet}.png`, import.meta.url)));
         assert.equal(width, d.frames * T, id); assert.equal(height, 64, id); assert.ok(Math.abs(d.frames * d.speed - 0.6) < 1e-6, `${id}: as long as ever`);
         const px = (f, x, y) => pixels.subarray((y * width + f * T + x) * 4, (y * width + f * T + x) * 4 + 4).join(), still = d.sheet === 'objHouseExitDoor' ? [[1, 30], [30, 30], [16, 12]] : d.sheet === 'objCastleDoor' ? [[16, 63], [3, 62]] : [[2, 40], [29, 40], [16, 23]];
         for (const [x, y] of still) for (let f = 1; f < d.frames; f++) assert.equal(px(f, x, y), px(0, x, y), `${id}: its frame at ${x},${y}`);

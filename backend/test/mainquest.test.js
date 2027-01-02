@@ -14,7 +14,7 @@ import { EncounterLogic } from '../../frontend/src/screens/encounter/encounterLo
 const S = encounterDefinitions.hooded_stranger;
 const K = encounterDefinitions.arc_knight;
 const MAIN = new Set(['shackled_stranger', 'stranger_garb_iron', 'stranger_garb_cloth', 'stranger_garb_leather', 'shackled1', 'shackled_return', 'shackled3', 'shackled7',
-    'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'nikolai_camp', 'shackled_sands', 'codey_cape', 'codey1', 'codey3', 'mentoras_camp']);
+    'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'nikolai_camp', 'frozen_towns', 'shackled_sands', 'codey_cape', 'codey1', 'codey3', 'mentoras_camp']);
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 const model = { context: {}, instanceId: 'main' };
 const run = (enc, stageId, i = 0) => quiet(() => EncounterLogic.resolveResults(enc.stages[stageId].decisions[i].outcomes[0].results, model, null));
@@ -80,10 +80,13 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.ok(!gameState.quests.active.act2_red_moon);
     onMain('Darius dead, on the way to Nikolai\'s camp');
     run(encounterDefinitions.nikolai_camp, 'turn'); run(encounterDefinitions.nikolai_camp_won, 'still'); run(encounterDefinitions.nikolai_hunters, 'ahead');
-    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'nikolai_camp', started: [] }], 'the order read: done by itself (the story stops here for now)');
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'nikolai_camp', started: ['frozen_towns'] }], 'the order read: done by itself, and on to the three towns');
+    onMain('on the road through the frozen towns');
+    for (const id of ['holzheim', 'aschfeld', 'hohenfest']) run(encounterDefinitions[id], { holzheim: 'tracks', aschfeld: 'soup', hohenfest: 'ahead' }[id]);
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'frozen_towns', started: [] }], 'the three signs read: done by itself (the story stops here for now)');
     // the old road: a save that had gone on to the desert before Mentoras parted ways with the player
     milestones(['arc_knight_slain', 'stranger_to_altar', 'gwen_letter', 'darius_slain']);
-    gameState.quests = { active: {}, completed: gameState.quests.completed.filter((id) => id !== 'nikolai_camp'), trackedIds: [] };
+    gameState.quests = { active: {}, completed: gameState.quests.completed.filter((id) => id !== 'nikolai_camp' && id !== 'frozen_towns'), trackedIds: [] };
     QuestModel.startQuest(gameState, 'shackled_sands');
     assert.match(Q.shackled_sands.description, /desert/, 'the journal says where to find him');
     onMain('Darius dead, on the way to the sands');

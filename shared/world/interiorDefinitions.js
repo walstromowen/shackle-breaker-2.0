@@ -39,6 +39,14 @@ export const INTERIOR_DEFINITIONS = {
         doorObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
+    // the mead hall of a Panzerian village (MEAD_HALL_DOOR): one long room, everything ready for the winter, and nobody came in
+    MEAD_HALL_INTERIOR: {
+        generatorType: 'MEAD_HALL',
+        floorTile: 'LAYER_2',
+        wallTile: 'LAYER_3',
+        doorObject: 'HOUSE_EXIT_DOOR',
+        lootObject: 'WOODEN_CHEST'
+    },
     // a house of Vicus Paludis searched for survivors (PALUDIS_HOUSE_DOOR): nobody is at home, and nothing to take but a letter
     PALUDIS_HOUSE: {
         generatorType: 'QUIET_HOUSE',

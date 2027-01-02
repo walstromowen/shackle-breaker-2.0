@@ -4,7 +4,7 @@
      nikolai_camp_won    they lie dead, and nobody comes out of the tent
      nikolai_hunters     the dead, looked at: every one of them felled by one blow of a great sword; and the order they came with, from Jaeger Ironson: Nikolai is to be hunted down and
                          killed as a traitor to Panzeria. None of the dead is he. Then Mentoras comes, as he said he would (mentoras_north): Nikolai killed these
-                         three, and more of them dragged him off alive, to the halls under the Panzerian outpost. The quest is done; the main story stops there for now.
+                         three, and more of them dragged him off alive, along a road with three towns on it. The player is to look for him there (frozenTowns.js) while Mentoras finds out where the road ends.
                          Looked at again with the war beast dead that Nikolai set the player on in act I (nikoli.js): what he promised for it lies there, ready (owed).
    In act I he is at this fire himself (world/nikolaiCamp.js, nikoli.js).
    World flags: nikolai_camp_found, nikolai_camp_cleared, nikolai_orders_read (worldStory.js).
@@ -82,10 +82,12 @@ export const nikolaiHunters = {
             { play: [[0.2, 'stranger', 'look', 'body'], [0.3, 'hero', 'look', 'body']] }),
         dragged_m1: mentoras('"But look at the snow. Somebody heavy was dragged away from here, and it took four men to do it." [pause] "You do not drag a dead man that far."', [act('"They were told to kill him."', [go('need_m1')])],
             { play: [[0, 'camera', 'on', 'all'], [0.2, 'stranger', 'look', 'away'], [0.6, 'stranger', 'mark', '!'], [0.9, 'hero', 'look', 'stranger']] }),
-        need_m1: mentoras('"And they took him alive. So somebody needs him for something, and that is the only luck he has."', [act('Continue.', [go('halls_m1')])], { play: [[0, 'stranger', 'look', 'hero']] }),
-        halls_m1: mentoras('"There is a Panzerian outpost in these mountains, and old halls under it. That is where they will have him." [pause] "I will see how many still guard the gate. Then we go in together."',
-            [act('"Together, then."', [go('ahead')])]),
-        ahead: mentoras('', [act('Continue.', [grant('nikolai_orders_read'), END])], { scene: { hold: 2.6, auto: true, shows: 'He follows the tracks, and the snow closes behind him' }, play: [[0.2, 'stranger', 'walk', 'off'], [1, 'hero', 'look', 'stranger']] }),
+        need_m1: mentoras('"And they took him alive. So somebody needs him for something, and that is the only luck he has."', [act('Continue.', [go('towns_m1')])], { play: [[0, 'stranger', 'look', 'hero']] }),
+        towns_m1: mentoras('"The snow has filled the rest. But there is one road a cart can take from here, and three towns on it. Holzheim, Aschfeld, Hohenfest." [pause] "Somebody there will have seen him."', [act('"And if nobody did?"', [go('worse_m1')])],
+            { play: [[0, 'camera', 'on', 'all'], [0.3, 'stranger', 'look', 'away'], [1.2, 'stranger', 'look', 'hero']] }),
+        worse_m1: mentoras('"Then he will have left something behind. He cannot help himself." [pause] "I should warn you. Panzeria is no better off than Altus. They are laughing up here too, and it is a good deal colder."', [act('Continue.', [go('split_m1')])]),
+        split_m1: mentoras('"You take the towns. I will go over the ridge and find out where that road ends."', [act('"Be careful."', [go('ahead')])]),
+        ahead: mentoras('', [act('Continue.', [grant('nikolai_orders_read'), END])], { scene: { hold: 2.6, auto: true, shows: 'He climbs toward the ridge, and the snow closes behind him' }, play: [[0.2, 'stranger', 'walk', 'off'], [1, 'hero', 'look', 'stranger']] }),
         owed: say({ sheet: 'objCampfireOut', col: 0, row: 0, size: 32 }, TITLE)('Half under the snow by the fire lies a bundle tied with cord. Somebody has cut words into the strap with a knife: "For friend who hunt beast. Nikolai always pay."',
             [act('Take it.', [{ type: 'COMPLETE_QUEST', payload: { questId: BEAST } }, END])], { scene: { hold: 1 }, play: [[0, 'hero', 'look', 'fire'], [0.5, 'hero', 'mark', '!']] }),
         again: { displayText: 'The Order', image: LETTER_SHEET, sfx: 'pageTurn', sfxVolume: 0.7, text: ORDER, decisions: [act('Fold it away.', [END])] }

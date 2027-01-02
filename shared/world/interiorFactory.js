@@ -13,12 +13,13 @@ import { KeepGenerator, ArmoryGenerator, MansionGenerator } from './generators/c
 import { SandCastleGenerator } from './generators/sandCastleGenerator.js';
 import { CellarGenerator } from './generators/cellarGenerator.js';
 import { TentGenerator } from './generators/tentGenerator.js';
+import { MeadHallGenerator } from './generators/meadHallGenerator.js';
 import { HallsGenerator } from './generators/hallsGenerator.js';
 import { gameState } from '../core/gameState.js';
 import { ActSystem } from '../story/actSystem.js';
 import { movedNorth, oldRoad, snowHouseResidents, catacombResidents } from '../story/heroes.js';
 
-const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, OVERGROWN_CAVE: OvergrownCaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, CELLAR: CellarGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, PANZERIAN_HALLS: HallsGenerator };
+const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CRAFTING_HOUSE: CraftingHouseGenerator, CAVE: CaveGenerator, OVERGROWN_CAVE: OvergrownCaveGenerator, CATACOMBS: CatacombGenerator, KEEP: KeepGenerator, MANSION: MansionGenerator, CELLAR: CellarGenerator, ARMORY: ArmoryGenerator, SAND_CASTLE: SandCastleGenerator, TENT: TentGenerator, MEAD_HALL: MeadHallGenerator, PANZERIAN_HALLS: HallsGenerator };
 
 /* The places in a world that a story character takes as theirs the first time the player comes upon one (saved with the world; in multiplayer
    the host's world decides, see multiplayerSession):
@@ -27,6 +28,7 @@ const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CR
      nikoliCampfire        Nikolai's camp: the first campfire of the snowy mountains the world puts down near the player ("col,row", WorldManager)
      nikolaiCamp           where Nikolai camps at the edge of the snow, the cell of his fire, picked in act 1 as the player comes near it ("col,row", WorldManager.noticeNikolaiFire, noticeNikolaiCamp;
                            world/nikolaiCamp.js)
+     frozenTowns           the three frozen towns he was dragged through ("gx,gy|gx,gy|gx,gy": world/frozenTowns.js)
      jaegerCatacomb        where Jaeger waits, posing as Nikolai: the first catacombs the player walks into (an interior id); he stands in its hoard until met
      strangerSnowHome      (old saves only: the snowy house act 3 used before Mentoras's camp; nobody lives there now)
      mentorasCamp          act 3: Mentoras's camp, a crafting tent with a campfire outside a Panzerian outpost's walls, "col,row" of its door
@@ -48,7 +50,7 @@ const GENERATORS = { HOUSE: HouseGenerator, QUIET_HOUSE: QuietHouseGenerator, CR
                            world/headhunter.js, WorldManager.noticeHeadhunter)
      codeyCave             the sand cave Codey's tracks lead to from the desert fort's gate, where a strip of his cape lies ("Tracks in the Sand": the
                            nearest desert cave mouth to the gate that can be walked to; an interior id, its mouth's anchor "col_row", WorldManager.noticeCodeyTracks) */
-export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'nikolaiCamp', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'paludis', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman', 'headhunterCamp'];
+export const STORY_HOMES = ['strangerHome', 'strangerDesertHome', 'nikoliCampfire', 'nikolaiCamp', 'frozenTowns', 'jaegerCatacomb', 'strangerSnowHome', 'amputatorGraveyard', 'amputatorQuarry', 'strangerGrave', 'strangerAltarCave', 'paludis', 'kagerouBones', 'codeyCave', 'mentorasCamp', 'outpostHatch', 'neighborHouse1', 'neighborHouse2', 'weepingWoman', 'headhunterCamp'];
 
 /* the rooms with every crafting station, where the Hooded Stranger can live: a village's blacksmith house, and a desert fort's crafting tent */
 export const WORKSHOPS = new Set(['ABANDONED_WORKSHOP', 'TENT_WORKSHOP', 'TENT_WORKSHOP_SNOW', 'TENT_WORKSHOP_MARSH']);

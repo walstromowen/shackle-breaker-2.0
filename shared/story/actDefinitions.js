@@ -97,6 +97,8 @@ export const ACT_DEFINITIONS = {
             // --- snowy mountains ---
             SNOW_LEOPARD:     { abilities: ['hit_and_run'] },
             FROZEN_TRAPPER:   {},
+            FROZEN_TOWNSMAN:  { abilities: ['cleave'], traits: ['tough'] },
+            FROZEN_TOWNSWOMAN: { traits: ['tough'] },
             FROSTBITTEN_WARRIOR: { abilities: ['shield_bash', 'cleave'], traits: ['tough'] },
             RIME_HERMIT:      { abilities: ['frost_ward'] }
         }

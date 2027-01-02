@@ -42,6 +42,7 @@ export function worldPart(data) {
             strangerDesertHome: w.strangerDesertHome || null,   // and the others of InteriorFactory.STORY_HOMES
             nikoliCampfire: w.nikoliCampfire || null,
             nikolaiCamp: w.nikolaiCamp || null,
+            frozenTowns: w.frozenTowns || null,
             jaegerCatacomb: w.jaegerCatacomb || null,
             strangerSnowHome: w.strangerSnowHome || null,
             amputatorGraveyard: w.amputatorGraveyard || null,

@@ -33,6 +33,7 @@ import { headhunter, nightmareKill, poachersNightmareLair, poachersNightmareWon 
 import { altarFollowers, altarFollowersWon } from './encounters/story/altarFollowers.js';
 import { hoodedStranger, strangerForge, strangerForgeWon } from './encounters/story/hoodedStranger.js';
 import { nikolaiCamp, nikolaiCampWon, nikolaiHunters } from './encounters/story/nikolaiCamp.js';
+import { FROZEN_TOWN_SCENES } from './encounters/story/frozenTowns.js';
 import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story/nikoli.js';
 import { mirageVortex, dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
 import { jaeger } from './encounters/story/jaeger.js';
@@ -44,6 +45,7 @@ import { jaegerBridge, jaegerBridgeWon, outpostReturn, nikoliHalls, jaegerHalls,
     digKennels, digEngines, digDeep, maulwurfTunnel, maulwurfLanded } from './encounters/story/maulwurf.js';
 import { glassHands } from './encounters/glassHands.js';
 import { hangingShroud } from './encounters/hangingShroud.js';
+import { meadHearth } from './encounters/meadHearth.js';
 import { outpostGarrisonDown } from './encounters/outpostGarrison.js';
 import { patrolDown } from './hunts.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
@@ -151,10 +153,12 @@ export const encounterDefinitions = {
     [digDeep.id]: digDeep,
     [maulwurfTunnel.id]: maulwurfTunnel,
     [maulwurfLanded.id]: maulwurfLanded,
+    [meadHearth.id]: meadHearth,   // in the mead hall of a village of the snow (MEAD_HEARTH)
     [hangingShroud.id]: hangingShroud,   // in the trees of the Marionette Forest (AWAKE_MARIONETTE_TREE)
     [glassHands.id]: glassHands,   // in the hollows of the Glass Glacier (encounters/glassHands.js)
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikolai, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     ...Object.fromEntries([headhunter, nightmareKill, poachersNightmareLair, poachersNightmareWon].map((e) => [e.id, e])),   // Ignacio Cuervo of the Headhunters, and the hunt he sets (story/encounters/story/headhunter.js)
+    ...Object.fromEntries(FROZEN_TOWN_SCENES.map((e) => [e.id, e])),   // the three towns of Panzeria he was dragged through
     ...Object.fromEntries([nikolaiCamp, nikolaiCampWon, nikolaiHunters].map((e) => [e.id, e])),   // the camp Nikolai left, and the order his brother's men died with
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,

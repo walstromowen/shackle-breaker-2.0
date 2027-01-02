@@ -21,8 +21,11 @@ test('every house, front and side, is a solid 32 px grid sprite that is loaded b
     for (const id of [...FRONTS, ...SIDES]) {
         const d = D[id];
         assert.ok(d, `${id} is defined`);
-        assert.ok(mainJs.includes(`${d.sheet}: './assets/mapObjects/${d.sheet}.png'`), `${d.sheet} is loaded by main.js`);
-        assert.deepEqual(pngSize(d.sheet), [d.width * 32, d.height * 32], `${id}: the picture is ${d.width} x ${d.height} tiles`);
+        assert.equal(d.sheet.SNOWY_MOUNTAINS, `${d.sheet.default}Snow`, `${id}: Panzeria builds its own`);
+        for (const sheet of Object.values(d.sheet)) {
+            assert.ok(mainJs.includes(`${sheet}: './assets/mapObjects/${sheet}.png'`), `${sheet} is loaded by main.js`);
+            assert.deepEqual(pngSize(sheet), [d.width * 32, d.height * 32], `${id}: the picture is ${d.width} x ${d.height} tiles`);
+        }
         assert.ok(d.isSolid && !d.isGround && d.isAnchor);
     }
 });
@@ -76,7 +79,7 @@ test('the door of a front yard is on the bottom row of its house and has a footp
     }
 });
 
-test('every module of every village exists, the side houses stand only beside north-south streets, and the one workshop (a blacksmith house) and a stable are required', () => {
+test('every module of every village exists, the side houses stand only beside north-south streets, and the one workshop (a blacksmith house) and a stable (in the snow: a mead hall) are required', () => {
     for (const id of ['ABANDONED_VILLAGE', 'ABANDONED_VILLAGE_SNOWY']) {
         const mods = STRUCTURES[id].modules;
         for (const m of mods) assert.ok(STRUCTURES[m.prefab], `${id}: ${m.prefab} exists`);
@@ -84,7 +87,7 @@ test('every module of every village exists, the side houses stand only beside no
         assert.equal(sides.length, 2, `${id}: the plank house's two side modules (no side smithies, no stone houses)`);
         assert.ok(!mods.some(m => /^ABANDONED_STONE_HOUSE/.test(m.prefab)), `${id}: no plain stone house`);
         const required = mods.filter(m => m.required);
-        assert.deepEqual(required.map(m => m.prefab.replace(/_(DESERT|SNOWY)$/, '')).sort(), ['ABANDONED_STABLE', 'ABANDONED_WORKSHOP'], `${id}: the workshop and a stable`);
+        assert.deepEqual(required.map(m => m.prefab.replace(/_(DESERT|SNOWY)$/, '')).sort(), /SNOWY/.test(id) ? ['ABANDONED_WORKSHOP', 'MEAD_HALL'] : ['ABANDONED_STABLE', 'ABANDONED_WORKSHOP'], `${id}: the workshop and a stable, or a mead hall`);
         const workshopMod = required.find(m => /WORKSHOP/.test(m.prefab));
         const workshop = STRUCTURES[workshopMod.prefab];
         assert.ok(JSON.stringify(workshop).includes('ABANDONED_SMITHY') && !JSON.stringify(workshop).includes('ABANDONED_STONE_HOUSE'), `${id}: the workshop is a blacksmith house`);
@@ -92,6 +95,7 @@ test('every module of every village exists, the side houses stand only beside no
         for (const m of mods.filter(x => !/_SIDE_/.test(x.prefab))) assert.ok((m.horizontalWeight ?? m.weight) > 0, `${m.prefab} may stand beside an east-west street`);
         assert.ok(!mods.some(m => /SMITHY/.test(m.prefab)), `${id}: no blacksmith house but the workshop`);
         assert.equal(workshopMod.max, 1, `${id}: one blacksmith house per village`);
+        if (/SNOWY/.test(id)) { assert.ok(!mods.some(m => /STABLE/.test(m.prefab)), 'Panzeria keeps no stables'); continue; }
         const stable = required.find(m => /STABLE/.test(m.prefab));
         assert.ok(stable.max <= 2, `${id}: a stable or two, no more`);
         assert.ok(JSON.stringify(STRUCTURES[stable.prefab]).includes('"STABLE"'), `${id}: the stable's yard holds the stable`);

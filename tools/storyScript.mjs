@@ -122,6 +122,7 @@ const MORE = [
     [OTHER, 'halls_cistern', 'The old cistern', '', { cold: 'You look at it again' }],
     [OTHER, 'maulwurf_landed', 'The Maulwurf, in the Namuh Wastes', '', { beast_n1: 'Nikolai beside the machine', stands: 'The machine alone' }],
     [OTHER, 'maulwurf_tunnel', 'The Maulwurf’s tunnel', '', { mouth: 'You look into the tunnel', follow: 'You go in' }],
+    [OTHER, 'frozen_folk', 'The frozen townsfolk of Panzeria', 'Anyone who stands in the streets of a town in the snow.', { chop: 'At the chopping block', bucket: 'With the buckets', shovel: 'With a shovel', sweep: 'With a broom', slump: 'Sat down in the snow', sit: 'On a stool', toast: 'With a mug', dance: 'Dancing', hands: 'By a dead fire', fiddle: 'The fiddler', smith: 'At the anvil', cloak: 'The old woman', waker: 'One who still breathes' }],
     [OTHER, 'arc_knight_patrol', 'An Arc Knight on patrol', '', { spotted: 'He sees you' }],
     [OTHER, 'catacombs_altar', 'The altar in a plains cave', 'In the cave Mentoras marks on your map for Sparks of the Mad. Touching its skull opens the catacombs.', { found: 'You come upon it' }],
     [OTHER, 'mysterious_altar', 'The altar, at other times', '', { awakened: 'You come back to the altar after losing to Darius', hidden_stair: 'Darius is dead (an old save)' }],
