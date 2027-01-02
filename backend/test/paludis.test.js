@@ -176,13 +176,14 @@ test('the governor\'s letters: one in each house, in the order he wrote them whi
         assert.equal(home(), 'HOODED_STRANGER_NPC'); assert.equal(street(), null);
         assert.equal(L.initialStage(), `letter_${i + 1}`, 'the letter itself: nobody describes the house');
         assert.deepEqual(segmentsOf('paludis_letter', `letter_${i + 1}`, L.stages[`letter_${i + 1}`].text).map((s) => s.speaker), ['DARIUS'], 'read in his own voice');
-        const stage = L.stages[`letter_${i + 1}`], rs = results(stage.decisions[0]); say.push(stage.text);
+        const stage = L.stages[`letter_${i + 1}`], rs = results(stage.decisions[0]); say.push(stage.text); assert.ok(rs.some((r) => r.type === 'END_ENCOUNTER') && !rs.some((r) => r.type === 'ADVANCE_STAGE'), 'the letter and nothing after it');
         assert.ok(stage.text.length <= 300, `letter ${i + 1}: ${stage.text.length}`);
         assert.ok(rs.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === `paludis_letter_${i + 1}`)); assert.ok(rs.some((r) => r.type === 'REPLACE_OBJECT' && r.payload.objectId === 'PALUDIS_TABLE_READ'));
         gameState.world.changes[`story:paludis_letter_${i + 1}`] = true; gameState.world.changes[`INT_${door.join('_')}_0,3`] = 'PALUDIS_TABLE_READ';
         assert.equal(unsearchedHouses().length, 5 - i);
     }
     for (const [i, re] of [/bread at the mansion/, /It will pass/, /King has ordered that the mad be put down/, /I cannot kill this thing/, /The mad are lost already.*The dead do not laugh/, /Then you will be safe/].entries()) assert.match(say[i], re);
+    assert.ok(![...Object.values(L.stages).map((s) => s.text), QUESTS.shackled8.description].some((t) => /left alive/.test(t)), 'the town is mad, not dead');
     assert.equal(home(), null); assert.equal(street(), 'HOODED_STRANGER_NPC', 'he has come to hear it');
     // two of a party who read the same letter at the same moment: every house searched, none is missing
     delete gameState.world.changes['story:paludis_letter_4']; assert.equal(street(), null); wm.noticePaludis(); assert.equal(street(), 'HOODED_STRANGER_NPC');

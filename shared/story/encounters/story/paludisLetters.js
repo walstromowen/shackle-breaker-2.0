@@ -1,13 +1,13 @@
-/* The Quiet Houses (quest paludis_survivors): the hooded man has the player search six houses of Vicus Paludis for anyone still alive (world/paludis.js HOUSES). There is nobody. In each
+/* The Quiet Houses (quest paludis_survivors): the hooded man has the player search six houses of Vicus Paludis for survivors (world/paludis.js HOUSES). Nobody in them is sane. In each
    the mad lie dead on the floor where they fell, and on the table (PALUDIS_TABLE_LETTER, generators/quietHouseGenerator.js) lies a letter from the governor to his town.
 
-   The house is there to be looked at; nobody describes it. Walked up to, the letter is read, in the governor's own voice (voiceLines.js: DARIUS).
+   The house is there to be looked at; nobody describes it, or says what it means that all six are empty: the town is not dead, it is mad. Walked up to, the letter is read, in the governor's own voice (voiceLines.js: DARIUS).
    The letters are read in the order they were written, whichever house is gone into first: the encounter opens on the one after the last that was found (flags paludis_letter_1 .. 6).
    They go from a man who keeps his door open day and night, by way of the King's order to put the mad down, which he tries to carry out, and cannot, to the one thing he still
    thinks he can do for the people who have not begun to laugh.
 
    A letter taken up leaves the table bare (PALUDIS_TABLE_READ, in the world's changes, by which the quest's markers know a house that has been searched). */
-import { act, go, say, END, story } from '../stageKit.js';
+import { act, say, END, story } from '../stageKit.js';
 import { lettersFound, PALUDIS_LETTERS } from '../../../world/paludis.js';
 
 const letter = say({ col: 0, row: 0 }, "The Governor's Letter");
@@ -24,8 +24,7 @@ const LETTERS = [
 const stages = Object.fromEntries(LETTERS.map((words, i) => [`letter_${i + 1}`, letter(words, [act("Put the letter away.", [
     { type: "GRANT_MILESTONE", payload: { id: `paludis_letter_${i + 1}` } },
     { type: "REPLACE_OBJECT", payload: { objectId: "PALUDIS_TABLE_READ" } },
-    i + 1 === PALUDIS_LETTERS ? go("none") : END])], { sfx: "pageTurn", sfxVolume: 0.7, scene: { hold: 0.6 }, play: [[0, "hero", "look", "table"]] })]));
-stages.none = letter("Six houses. Six letters. There is no one left alive to bring back.", [act("Go and tell the hooded man.", [END])], { play: [[0.2, "hero", "mark", "..."]] });
+    END])], { sfx: "pageTurn", sfxVolume: 0.7, scene: { hold: 0.6 }, play: [[0, "hero", "look", "table"]] })]));
 for (const s of Object.values(stages)) s.close = true;
 
 export const paludisLetter = {

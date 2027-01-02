@@ -38,7 +38,7 @@ export const INTERIOR_DEFINITIONS = {
         doorObject: 'HOUSE_EXIT_DOOR',
         lootObject: 'WOODEN_CHEST'
     },
-    // a house of Vicus Paludis searched for survivors (PALUDIS_HOUSE_DOOR): nobody is left alive in it, and nothing to take but a letter
+    // a house of Vicus Paludis searched for survivors (PALUDIS_HOUSE_DOOR): nobody is at home, and nothing to take but a letter
     PALUDIS_HOUSE: {
         generatorType: 'QUIET_HOUSE',
         biome: 'PALUDIS_HOUSE_INTERIOR',

@@ -176,7 +176,7 @@ export const QuestDefinitions = {
         id: "shackled8",
         name: "The Groveler",
         autoComplete: true,
-        description: "There is nobody left alive in the houses of Vicus Paludis. Darius was told to keep them safe. When he could not stop the mad, he turned to those who had not gone mad yet, house by house, until only the mad were left to walk the streets. What is left of the legion stands before his mansion, at the heart of the town. Get inside, and put an end to his groveling.",
+        description: "There is nobody sane left in Vicus Paludis. Darius was told to keep them safe. When he could not stop the mad, he turned to those who had not gone mad yet, house by house, until only the mad were left to walk the streets. What is left of the legion stands before his mansion, at the heart of the town. Get inside, and put an end to his groveling.",
         objectives: [
             { id: "obj_kill_darius", type: "kill_enemy", targetId: "DARIUS_THE_GROVELER", amount: 1 }
         ],
