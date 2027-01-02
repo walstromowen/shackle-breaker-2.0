@@ -143,7 +143,7 @@ test('the ground of the town is the town\'s: what stands there is what was laid 
     assert.ok(inPaludis(gc, gr) && !inPaludis(town.c + 200, town.r));
 }));
 
-test('in the tent, in his own words: the orders, the seal, the decree, the town, and the houses to be searched for anyone still alive', () => {
+test('in the tent, in his own words: the orders, the seal, the decree, the town, and the houses to be searched for anyone still sane', () => {
     const S = E.hooded_stranger.stages, said = [];
     let at = 'camp_meet';
     while (at !== 'camp_ask_2') { assert.equal(S[at].decisions.length, 1); said.push(S[at].text); at = results(S[at].decisions[0]).at(-1).payload.stageId; }

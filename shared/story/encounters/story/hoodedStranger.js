@@ -416,7 +416,7 @@ export const hoodedStranger = {
         camp_city: stage("\"What once was a thriving settlement is now the center of an ongoing massacre, and at the heart of such a vile place is where our target resides.\"", next("camp_ask")),
         // (first, whether there is anyone left to save: the quiet houses, story/encounters/story/paludisLetters.js)
         camp_ask: stage("\"Before we deal with him, there is something I need to know.\"", next("camp_ask_2"), { play: [[0, "stranger", "look", "away"]] }),
-        camp_ask_2: stage("\"There were families in those houses. Search them. If anyone is still alive, bring them to me.\"", [{ text: "\"I'll look for them.\"", outcomes: [{ weight: 100, results: [
+        camp_ask_2: stage("\"There were families in those houses. Search them. If anyone is still sane, bring them to me.\"", [{ text: "\"I'll look for them.\"", outcomes: [{ weight: 100, results: [
             { type: "GRANT_MILESTONE", payload: { id: "paludis_search" } }, ...behind("shackled_knight", "shackled_altar"), { type: "END_ENCOUNTER", payload: null }] }] }], { play: [[0, "stranger", "look", "hero"]] }),
         // (a visit before all six have been searched)
         quiet_waiting: stage("\"Someone must have lived. Keep looking.\"", [leave("Leave.")], { play: [[0, "stranger", "look", "hero"]] }),
