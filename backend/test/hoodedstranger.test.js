@@ -35,7 +35,7 @@ test('he is one NPC with his own sheet and picture, met by the party together', 
 });
 
 test('every step of the questline is handed in to him but the neighbours and Darius, which finish by themselves and start the next; a new game starts by finding him', () => {
-    const SELF = { shackled1: ['shackled_return'], shackled8: ['shackled_sands'] };   // finish by themselves (autoComplete), and give the next step at once
+    const SELF = { shackled1: ['shackled_return'], shackled8: ['nikolai_camp'] };   // finish by themselves (autoComplete), and give the next step at once
     assert.deepEqual([Q.shopkeepers_brother.turnIn, Q.shopkeepers_brother.rewards.quests], ['CRAZED_SHOPKEEPER', undefined], 'the shopkeeper\'s own: handed in to him, beside the line');
     for (const id of STRANGER_CHAIN) {
         if (SELF[id]) {

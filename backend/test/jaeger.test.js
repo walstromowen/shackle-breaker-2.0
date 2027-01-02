@@ -37,7 +37,9 @@ test('the twins: each his own battle sheet, the same back on both, the warlord\'
 
 test('he waits in the hoard of the first catacombs entered, in no other, and not once he has been met', () => {
     resetWorldForNewGame();
-    gameState.milestones = [];
+    assert.ok(!jaegerIn(quiet(() => InteriorFactory.create(76, 'CATACOMBS', '4_4'))), 'not in a new game');
+    resetWorldForNewGame();
+    gameState.milestones = ['nikoli_met'];   // (a world on the old road: heroes.js oldRoad)
     assert.ok(STORY_HOMES.includes('jaegerCatacomb'));
     const first = quiet(() => InteriorFactory.create(77, 'CATACOMBS', '5_5'));
     const at = jaegerIn(first);
