@@ -72,8 +72,15 @@ test('the leopards: a roll makes the fight easier, and no way past them; then th
     assert.equal(H.initialStage(), 'found');
     assert.match(H.stages.order.text, /General Jaeger Ironson.*Nikolai Ironson is a traitor to Panzeria.*Hunt him down, and kill him/);
     assert.match(H.stages.gone.text, /None of them is Nikolai/);
+    // Mentoras comes, and tells from the tracks that Nikolai was taken alive; in a world where he went elsewhere, the order is the end of it
+    const by = (flag) => H.stages.gone.decisions.find((d) => d.conditions[0].type === flag), to = (d) => results(d).find((x) => x.type === 'ADVANCE_STAGE')?.payload.stageId;
+    assert.deepEqual(results(by('lacks_milestone')).map((x) => x.type), ['GRANT_MILESTONE', 'END_ENCOUNTER']);
+    const seen = []; for (let id = to(by('has_milestone')); id; id = to(H.stages[id].decisions[0])) { seen.push(id); if (id !== 'ahead') assert.equal(speakerOf('nikolai_hunters', id), 'STRANGER', id); }
+    assert.deepEqual(seen, ['comes_m1', 'brother_m1', 'his_work_m1', 'dragged_m1', 'need_m1', 'halls_m1', 'ahead']);
+    assert.match(H.stages.halls_m1.text, /old halls under it.*we go in together/);
+    assert.ok(results(H.stages.ahead.decisions[0]).some((x) => x.type === 'GRANT_MILESTONE' && x.payload.id === 'nikolai_orders_read'));
     setWorldFlag('nikolai_orders_read'); assert.equal(H.initialStage(), 'again', 'it can be read again');
-    for (const id of ['mentoras_parted', 'nikolai_camp_found', 'nikolai_camp_cleared', 'nikolai_orders_read']) assert.ok(isWorldFlag(id), id);
+    for (const id of ['mentoras_parted', 'mentoras_north', 'nikolai_camp_found', 'nikolai_camp_cleared', 'nikolai_orders_read']) assert.ok(isWorldFlag(id), id);
     assert.ok(Q.nikolai_camp.autoComplete && !Q.nikolai_camp.turnIn);
     assert.equal(speakerOf('nikolai_hunters', 'order'), 'JAEGER');
 });

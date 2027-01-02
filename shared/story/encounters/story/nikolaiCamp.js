@@ -3,12 +3,13 @@
                          there is one fewer. Both are rolls.
      nikolai_camp_won    they lie dead, and nobody comes out of the tent
      nikolai_hunters     the dead, looked at: every one of them felled by one blow of a great sword; and the order they came with, from Jaeger Ironson: Nikolai is to be hunted down and
-                         killed as a traitor to Panzeria. None of the dead is he. The quest is done.
+                         killed as a traitor to Panzeria. None of the dead is he. Then Mentoras comes, as he said he would (mentoras_north): Nikolai killed these
+                         three, and more of them dragged him off alive, to the halls under the Panzerian outpost. The quest is done; the main story stops there for now.
    World flags: nikolai_camp_found, nikolai_camp_cleared, nikolai_orders_read (worldStory.js).
-   NOT VOICED YET (voiceLines.js): the narrator, and Jaeger's letter in Jaeger's voice. */
+   NOT VOICED YET (voiceLines.js): the narrator, Jaeger's letter in Jaeger's voice, and Mentoras (the _m stages). */
 import { poseImage } from '../../encounterPoses.js';
 import { ActSystem } from '../../actSystem.js';
-import { say, act, go, grant, END, backAway } from '../stageKit.js';
+import { say, act, go, grant, on, off, END, backAway } from '../stageKit.js';
 import { LETTER_SHEET } from './gwenLetter.js';
 
 const hasRead = () => ActSystem.hasMilestone('nikolai_orders_read');
@@ -16,6 +17,7 @@ const TITLE = "Nikolai's Camp", CAT = { sheet: 'snowLeopardPortrait', col: 0, ro
 const CATS = ['SNOW_LEOPARD_FEEDING_RIGHT', 'SNOW_LEOPARD_FEEDING_LEFT'], DEAD = (at) => [1, 2, 3].map((n) => `NIKOLAI_HUNTER_${at}_${n}`);
 const cats = say(CAT, TITLE), dead = say(poseImage('frostbitten', 'dead'), TITLE);
 const cat = (nth, at, more = {}) => ({ find: CATS, nth, sprite: 'snowLeopardSprite', at, lies: 'SNOW_LEOPARD_DEAD', ...more });
+const mentoras = say(poseImage('stranger', 'stand'), 'Mentoras');
 const SWITCH = { text: 'Switch party member.', type: 'switch_character', conditions: [{ type: 'has_other_party_members' }] };
 const roll = (tag, attribute, threshold, text, won, lost) => ({ text: `[${tag}] ${text}`, type: 'skill_check', attribute, threshold, successOutcomes: [{ weight: 100, results: won }], failureOutcomes: [{ weight: 100, results: lost }] });
 const fight = (enemies) => ({ type: 'START_BATTLE', payload: { enemies, bgm: BGM, noEscape: true, afterVictory: { encounterId: 'nikolai_camp_won' } } });
@@ -56,7 +58,7 @@ const ORDER = '"By order of General Jaeger Ironson. Nikolai Ironson is a traitor
 export const nikolaiHunters = {
     id: 'nikolai_hunters', title: TITLE, imageSheet: 'encounterGovernorsLetter', personal: false, tone: 'cold',
     initialStage: () => (hasRead() ? 'again' : 'found'),
-    cast: { body: { met: true, dead: true }, fire: { find: ['CAMPFIRE_OUT'] } },
+    cast: { body: { met: true, dead: true }, fire: { find: ['CAMPFIRE_OUT'] }, stranger: { sprite: 'hoodedStrangerSprite', at: [-10, 2], out: true } },
     stages: {
         found: dead('Panzerian warriors, frozen through before the cats ever found them. It was not the cold that killed them. Each one fell to a single blow, from a very large sword.',
             [act('Search the bodies.', [go('glove')]), act('Leave them.', [END])], { scene: { hold: 1 }, play: [[0, 'hero', 'look', 'body'], [0.5, 'hero', 'mark', '...']] }),
@@ -64,7 +66,20 @@ export const nikolaiHunters = {
             [act('Read it.', [go('order')])], { scene: { hold: 0.8 }, play: [[0, 'hero', 'hop'], [0.1, 'hero', 'sfx', 'pickupSound', 0.6], [0.4, 'hero', 'mark', '!']] }),
         order: { displayText: 'The Order', image: LETTER_SHEET, sfx: 'pageTurn', sfxVolume: 0.7, text: ORDER, decisions: [act('Continue.', [go('gone')])] },
         gone: say({ sheet: 'objCampfireOut', col: 0, row: 0, size: 32 }, TITLE)('You turn over the last of the dead. None of them is Nikolai. His fire has been cold for days.',
-            [act('Keep the order.', [grant('nikolai_orders_read'), END])], { scene: { hold: 1 }, play: [[0, 'camera', 'on', 'fire'], [0.2, 'hero', 'look', 'fire'], [0.8, 'camera', 'on', 'all']] }),
+            [act('Keep the order.', [go('comes_m1')], [on('mentoras_north')]), act('Keep the order.', [grant('nikolai_orders_read'), END], [off('mentoras_north')])], { scene: { hold: 1 }, play: [[0, 'camera', 'on', 'fire'], [0.2, 'hero', 'look', 'fire'], [0.8, 'camera', 'on', 'all']] }),
+        // ---- Mentoras, who went ahead by another way (actTwo.js) ----
+        comes_m1: mentoras('"You found it before I did." [pause] "Good enough."', [act('Hand him the order.', [go('brother_m1')])],
+            { play: [[0, 'stranger', 'come', [-10, 2], 'hero'], [0.4, 'hero', 'look', 'stranger'], [0.5, 'hero', 'mark', '!']] }),
+        brother_m1: mentoras('"Jaeger Ironson. His own brother." [pause] "He signed it all the same."', [act('"So Nikolai is dead?"', [go('his_work_m1')])],
+            { sfx: 'pageTurn', sfxVolume: 0.7, scene: { hold: 1 }, play: [[0, 'hero', 'walk', 'stranger'], [0.7, 'stranger', 'look', 'DOWN']] }),
+        his_work_m1: mentoras('"These three are. That is his work. He swings that sword once, and then he apologizes."', [act('Continue.', [go('dragged_m1')])],
+            { play: [[0, 'camera', 'on', 'body'], [0.2, 'stranger', 'look', 'body'], [0.3, 'hero', 'look', 'body']] }),
+        dragged_m1: mentoras('"But look at the snow. Somebody heavy was dragged away from here, and it took four men to do it." [pause] "You do not drag a dead man that far."', [act('"They were told to kill him."', [go('need_m1')])],
+            { play: [[0, 'camera', 'on', 'all'], [0.2, 'stranger', 'look', 'away'], [0.6, 'stranger', 'mark', '!'], [0.9, 'hero', 'look', 'stranger']] }),
+        need_m1: mentoras('"And they took him alive. So somebody needs him for something, and that is the only luck he has."', [act('Continue.', [go('halls_m1')])], { play: [[0, 'stranger', 'look', 'hero']] }),
+        halls_m1: mentoras('"There is a Panzerian outpost in these mountains, and old halls under it. That is where they will have him." [pause] "I will see how many still guard the gate. Then we go in together."',
+            [act('"Together, then."', [go('ahead')])]),
+        ahead: mentoras('', [act('Continue.', [grant('nikolai_orders_read'), END])], { scene: { hold: 2.6, auto: true, shows: 'He follows the tracks, and the snow closes behind him' }, play: [[0.2, 'stranger', 'walk', 'off'], [1, 'hero', 'look', 'stranger']] }),
         again: { displayText: 'The Order', image: LETTER_SHEET, sfx: 'pageTurn', sfxVolume: 0.7, text: ORDER, decisions: [act('Fold it away.', [END])] }
     }
 };

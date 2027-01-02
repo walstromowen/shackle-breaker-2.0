@@ -79,7 +79,7 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.ok(gameState.quests.active.nikolai_camp && !gameState.quests.active.shackled_sands, 'north, to look for Nikolai');
     assert.ok(!gameState.quests.active.act2_red_moon);
     onMain('Darius dead, on the way to Nikolai\'s camp');
-    run(encounterDefinitions.nikolai_camp, 'turn'); run(encounterDefinitions.nikolai_camp_won, 'still'); run(encounterDefinitions.nikolai_hunters, 'gone');
+    run(encounterDefinitions.nikolai_camp, 'turn'); run(encounterDefinitions.nikolai_camp_won, 'still'); run(encounterDefinitions.nikolai_hunters, 'ahead');
     assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'nikolai_camp', started: [] }], 'the order read: done by itself (the story stops here for now)');
     // the old road: a save that had gone on to the desert before Mentoras parted ways with the player
     milestones(['arc_knight_slain', 'stranger_to_altar', 'gwen_letter', 'darius_slain']);

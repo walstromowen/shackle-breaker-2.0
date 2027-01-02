@@ -26,7 +26,7 @@ export const VOICED = {
     hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
     catacombs_altar: [],   // the narrator only
-    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$|^letter$/, 'KING'], [/_m\d$/, 'STRANGER']],
+    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING'], [/_m\d$/, 'STRANGER']],
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // act 3: _m1 / _m2 stages are Mentoras, _j1 / _j2 Jaeger
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],   // the same stages as nikoli: the same clips
     brothers_won: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
@@ -82,9 +82,9 @@ export const SPEAKERS = {
     prologue: [[/addict/, 'MAGIC_ADDICT'], [/./, 'MADMAN']],
     hooded_stranger: HIS, stranger_forge: HIS, stranger_forge_won: HIS,   // (act III's council: Nikoli speaks in its council_*_n1 stages; the first meeting: a madman in forge_2)
     mysterious_altar: [[/^darius_/, 'DARIUS']],
-    nikolai_hunters: [[/^order$|^again$/, 'JAEGER']],   // the order his men came with (not recorded yet)
+    nikolai_hunters: [[/^order$|^again$/, 'JAEGER'], [/_m1$/, 'STRANGER']],   // the order his men came with, and Mentoras (not recorded yet)
     paludis_letter: [[/^letter_/, 'DARIUS']],   // his letters to the town
-    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$|^letter$/, 'KING'], [/_m\d$/, 'STRANGER']],     // his own words: in the vision of his life, and as he dies
+    act_two: [[/^long_dark$|^truth$/, 'DARIUS'], [/^the_mage$/, 'KING'], [/_m\d$/, 'STRANGER']],     // his own words: in the vision of his life, and as he dies
     nikoli: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
     nikoli_after_battle: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],
     brothers_won: [[/_m\d$/, 'STRANGER'], [/_j\d$/, 'JAEGER'], [/./, 'NIKOLI']],

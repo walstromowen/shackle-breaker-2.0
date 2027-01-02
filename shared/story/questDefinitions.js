@@ -89,7 +89,7 @@ export const QuestDefinitions = {
         name: "Sparks of the Mad",
         turnIn: "HOODED_STRANGER",
         find: "kill_orders",
-        description: "The casters, the scholars and all who practiced the artifact's magic went mad first; the plain folk came after. Darius the Groveler was told to execute them all. Now the mad follow him, blindly, and some still conjure sparks and cannot stop. The hooded man wants Darius dead, and your help to find him. Two of Darius's followers meet before an altar of dark stone, at the bottom of a cave on the plains that he has marked on your map. Go down, put them both down, search the bodies, and take what you find to him.",
+        description: "The casters, the scholars and all who practiced the artifact's magic went mad first; the plain folk came after. Darius the Groveler was told to execute them all. Now the mad follow him, blindly, and some still conjure sparks and cannot stop. The hooded man wants Darius dead. He is looking for someone important to him, too, and thinks that Darius knows where they are. Two of Darius's followers meet before an altar of dark stone, at the bottom of a cave on the plains that he has marked on your map. Go down, put them both down, search the bodies, and take what you find to him.",
         objectives: [
             { id: "obj_kill_magic_addicts", type: "kill_enemy", targetId: "MAGIC_ADDICT", amount: 2, where: "strangerAltarCave", description: "Find Darius's followers" }
         ],
@@ -190,13 +190,13 @@ export const QuestDefinitions = {
             quests: ["nikolai_camp"]
         }
     },
-    // Act II's first step: over the King's letter Mentoras has given his name and gone to look for his wife, and sent the player to an old friend (actTwo.js). The camp is somewhere in a wide
+    // Act II's first step: over the King's letter Mentoras has given his name and gone ahead to Panzeria, to look for an old friend who could get them into the capital (actTwo.js). The camp is somewhere in a wide
     // ring at the edge of the snow (world/nikolaiCamp.js campArea); what is found there: story/encounters/story/nikolaiCamp.js. The main story stops here for now.
     "nikolai_camp": {
         id: "nikolai_camp",
         name: "An Old Acquaintance",
         autoComplete: true,
-        description: "The hooded man's name is Mentoras, and the woman who burns the King's convoys is his wife. He has gone to find her. If you mean to destroy the artifact, he said, look for Nikolai Ironson, once a general of Panzeria and once his friend. He used to camp by himself in the north, where the snow begins. Mentoras could only mark the ground roughly: search inside the ring on your map.",
+        description: "The hooded man's name is Mentoras. The one he has been looking for is alive, in the capital, where the artifact is, and nobody has walked in there since the King shut it. He knows of one man who could get you both inside: Nikolai Ironson, once a general of Panzeria and once his friend. He used to camp by himself in the north, where the snow begins. Mentoras could only mark the ground roughly: search inside the ring on your map. He has gone ahead, and will meet you there.",
         objectives: [
             { id: "obj_camp_found", type: "milestone", targetId: "nikolai_camp_found", amount: 1, description: "Search the edge of the snow for Nikolai's camp" },
             { id: "obj_camp_cleared", type: "milestone", targetId: "nikolai_camp_cleared", amount: 1, description: "Kill the snow leopards at the camp" },

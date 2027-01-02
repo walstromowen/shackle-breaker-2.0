@@ -12,8 +12,9 @@ import { worldSync } from '../core/worldSync.js';
 export const WORLD_FLAGS = new Set([
     'darius_slain', 'kraken_slain', 'council_held', 'namuh_reached',   // the acts (story/actDefinitions.js: II, III, its later half, IV)
     'act2', 'act3',                      // what older saves called them (OLD_NAMES)
-    'gwen_letter',                       // the King's letter to Darius has been read: Gwen Mentoras is alive, and a rebel (story/encounters/story/gwenLetter.js)
-    'mentoras_parted',                   // ... he has given his name and gone to look for her (actTwo.js); in an older world he never did (heroes.js oldRoad)
+    'gwen_letter',                       // the King's letter to Darius has been read: Gwen Mentoras is alive, held in the capital (story/encounters/story/gwenLetter.js)
+    'mentoras_parted',                   // ... he has given his name and gone north (actTwo.js); in an older world he never did (heroes.js oldRoad)
+    'mentoras_north',                    // ... to meet the player at Nikolai's camp (nikolaiCamp.js); for a while he went to look for her instead, and is not there
     'nikolai_camp_found', 'nikolai_camp_cleared', 'nikolai_orders_read',   // Nikolai's camp in the snow: come to, its leopards dead, Jaeger's order read (story/encounters/story/nikolaiCamp.js)
     'stranger_met',                      // someone has met the Hooded Stranger (what Nikoli and Jaeger can be told)
     'codey_back',                        // Codey has been brought back to Mentoras (act 3: they go north)

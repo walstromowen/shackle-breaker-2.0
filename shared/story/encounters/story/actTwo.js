@@ -5,10 +5,11 @@
  * A last light on the king's throne shows Darius's life, without a word of explanation: the king leaves his people with him; some of them laugh and cannot stop; he
  * goes to them, one after the other, and it is quiet; then he looks at the ones who were not laughing. When the light comes back they all lie still, and he is
  * pleased. He ends as the player found him. Beaten, he says his last words on his knees (truth), and falls after them (falls). Then the player's shackles are
- * warm (iron). The hooded man comes in after the noise, and there is a letter from the King in the dead man's sleeve: Gwen Mentoras is alive, a ranger, and burns his
- * convoys (gwenLetter.js). He gives the player his name, Mentoras, thanks them, and goes to look for her; he sees that they mean to destroy the artifact, and sends them to an old
- * friend, Nikolai Ironson of Panzeria (quest nikolai_camp): with that act II begins. What the vision means is left to the player and to the screens (corruption, shown from act 2 on: characters/corruptionSystem.js), and all over the town the
- * mad laugh. (That magic counts what is given to it: on the last page of his ledger, dariusLedger.js.)
+ * warm (iron). The hooded man comes in after the noise, and there is a letter from the King in the dead man's sleeve. He has it out of the player's hand before they can read
+ * it: whoever he has been looking for is alive, in the capital. Who she is he does not say, only that she is important to him (she is Gwen, his wife: gwenLetter.js). He gives his
+ * name, Mentoras, and thanks the player; the two of them want to get to the same place, and he knows one man who could get them in: Nikolai Ironson of Panzeria (quest nikolai_camp).
+ * He goes ahead, and they are to meet there (nikolaiCamp.js): with that act II begins. What the vision means is left to the player and to the screens (corruption, shown from act 2 on:
+ * characters/corruptionSystem.js), and all over the town the mad laugh. (That magic counts what is given to it: on the last page of his ledger, dariusLedger.js.)
  * From then on the world is in act 2 (story/actDefinitions.js): the spawn tables hold their act 2 entries and enemies are stronger. No blood moon
  * (it waits for a later act: actDefinitions.js BLOOD_MOON).
  *
@@ -17,7 +18,7 @@
  */
 import { toStage, next } from '../stageKit.js';
 import { poseImage } from '../../encounterPoses.js';
-import { LETTER_SHEET, REBEL_LETTER } from './gwenLetter.js';
+import { LETTER_SHEET } from './gwenLetter.js';
 
 const hooded = (text, decisions, play = [], extra = {}) => ({ displayText: "The Hooded Stranger", image: poseImage("stranger", "stand"), text, decisions, play, ...extra });
 // ... from the moment he has given his name
@@ -140,40 +141,35 @@ export const actTwo = {
             image: LETTER_SHEET,
             text: "Something pale shows in the dead man's sleeve. It is a letter, folded small, and read so often that it has worn through at the creases. The seal on it is the King's.",
             play: [[0, "camera", "on", "old"], [0.3, "hero", "look", "old"], [0.4, "hero", "mark", "!"]],
-            decisions: [{ text: "Take the letter.", outcomes: toStage("letter") }]
+            decisions: [{ text: "Take the letter.", outcomes: toStage("reads") }]
         },
-        letter: {
-            displayText: "The King's Letter",
-            image: LETTER_SHEET,
-            sfx: "pageTurn",
-            sfxVolume: 0.7,
-            text: REBEL_LETTER,
-            play: [[0, "camera", "on", "all"]],
-            decisions: [{ text: "Hand him the letter.", outcomes: toStage("reads") }]
-        },
-        reads: hooded("He reads it once. Then his eyes go back to one line of it, and stay there, and he forgets to breathe.", next("alive_m1"),
-            [[0, "hero", "look", "stranger"], [0, "stranger", "look", "hero"], [0.5, "stranger", "look", "DOWN"], [1.8, "stranger", "mark", "..."]], { scene: { hold: 2.8 } }),
-        alive_m1: hooded("[barely a whisper] \"She is alive.\"", [{ text: "\"You know her?\"", outcomes: toStage("convoys_m1") }, { text: "Say nothing.", outcomes: toStage("convoys_m1") }], [["+0.3", "stranger", "look", "away"]]),
-        convoys_m1: hooded("[a short, cracked laugh] \"Burning the King's convoys.\" [pause] \"Of course she is.\"", next("name_m1"), [[0.1, "stranger", "shake", 0.8]]),
-        name_m1: hooded("\"You have come all this way on my word, and never once asked what I am called.\" [pause] \"My name is Mentoras. Gwen is my wife.\"", next("thanks_m1"), [[0, "stranger", "look", "hero"]], { sfx: "heartbeat" }),
+        // (what it says is his own: the player never reads it)
+        reads: hooded("He has it out of your hand before you can open it. He reads it once. Then his eyes go back to one line of it, and stay there, and he forgets to breathe.", next("alive_m1"),
+            [[0, "camera", "on", "all"], [0, "stranger", "walk", "hero"], [0.7, "hero", "look", "stranger"], [0.9, "stranger", "look", "DOWN"], [2.2, "stranger", "mark", "..."]], { scene: { hold: 2.8 }, sfx: "pageTurn", sfxVolume: 0.7 }),
+        alive_m1: hooded("[barely a whisper] \"She is alive.\"", [{ text: "\"The one you have been looking for?\"", outcomes: toStage("important_m1") }, { text: "Say nothing.", outcomes: toStage("capital_m1") }], [["+0.3", "stranger", "look", "away"]]),
+        important_m1: hooded("\"Yes.\" [pause] \"I told you she was important to me. Leave it at that.\"", next("capital_m1"), [[0.3, "stranger", "mark", "..."]]),
+        capital_m1: hooded("\"The King has her in the capital, beside that cursed plate.\" [pause] \"All this time, I was looking in the wrong place.\"", next("name_m1"), [[0.1, "stranger", "shake", 0.8]]),
+        name_m1: hooded("\"You have come all this way on my word, and never once asked what I am called.\" [pause] \"My name is Mentoras.\"", next("thanks_m1"), [[0, "stranger", "look", "hero"]], { sfx: "heartbeat" }),
         thanks_m1: mentoras("[uncomfortably] \"I would never have found this without you. So... thank you.\" [pause] \"I do not say that often. I expect it shows.\"",
-            [{ text: "\"Go and find her. I'm going to destroy that artifact.\"", outcomes: toStage("mean_it_m1") }]),
-        mean_it_m1: mentoras("\"I said that once, in better company than this.\" [pause] \"You mean it, though. I can see that you do, so I will not waste my breath talking you out of it.\"", next("cannot_m1"), [[0.2, "stranger", "mark", "..."]]),
-        cannot_m1: mentoras("\"But I cannot come with you. I left her once because of that cursed thing. I will not do it twice.\"", next("nikolai_m1")),
-        nikolai_m1: mentoras("\"Look for a man called Nikolai Ironson. He was a general of Panzeria. He talks about himself as if he were standing somewhere else, and he laughs at everything.\"", [{ text: "\"A friend of yours?\"", outcomes: toStage("friend_m1") }]),
+            [{ text: "\"I'm going to destroy that artifact.\"", outcomes: toStage("mean_it_m1") }]),
+        mean_it_m1: mentoras("\"I said that once, in better company than this.\" [pause] \"You mean it, though. I can see that you do. Then we are going to the same place, you and I.\"", next("shut_m1"), [[0.2, "stranger", "mark", "..."]]),
+        shut_m1: mentoras("\"The King shut the capital behind him, and nobody has walked in since. I know of one man who could get us inside, if he is still alive.\"", next("nikolai_m1")),
+        nikolai_m1: mentoras("\"His name is Nikolai Ironson. He was a general of Panzeria. He talks about himself as if he were standing somewhere else, and he laughs at everything.\"", [{ text: "\"A friend of yours?\"", outcomes: toStage("friend_m1") }]),
         friend_m1: mentoras("\"An old friend.\" [pause] \"An acquaintance, by the end.\"", next("differ_m1"), [["+0.8", "stranger", "look", "away"]]),
         differ_m1: mentoras("\"When the artifact was found, he wanted to take it apart and see how it worked. I wanted it back in the ground. We argued about it for a year. Then Altus went to war with Panzeria, and nobody asked either of us again.\"", next("north_m1")),
-        north_m1: mentoras("\"He used to camp by himself in the north, where the snow begins. I will mark it on your map, but only roughly. He never did like to be found.\"", next("yourself_m1"), [[0, "stranger", "look", "hero"]]),
-        yourself_m1: mentoras("\"And stay yourself.\" [pause] \"It is harder than it sounds.\"", [{ text: "\"Find her, Mentoras.\"", outcomes: toStage("parted") }]),
-        // he goes to look for her, and the player is on their own
+        north_m1: mentoras("\"He used to camp by himself in the north, where the snow begins. I will mark it on your map, but only roughly. He never did like to be found.\"", next("meet_m1"), [[0, "stranger", "look", "hero"]]),
+        meet_m1: mentoras("\"I will go ahead, and see who still watches the road. Meet me in Panzeria. Whoever finds his camp first waits for the other.\"", next("yourself_m1")),
+        yourself_m1: mentoras("\"And stay yourself.\" [pause] \"It is harder than it sounds.\"", [{ text: "\"I'll meet you there.\"", outcomes: toStage("parted") }]),
+        // he goes ahead, and the player is on their own until the camp
         parted: mentoras("", [{
             text: "Continue.",
             outcomes: [{
                 weight: 1,
                 results: [
                     { type: "REPLACE_OBJECT", payload: { objectId: "DARIUS_DEAD" } },   // he lies where he knelt (the way down to the catacombs is under the altar in the plains: catacombsAltar.js)
-                    { type: "GRANT_MILESTONE", payload: { id: "gwen_letter" } },      // Gwen Mentoras is alive, and a rebel
-                    { type: "GRANT_MILESTONE", payload: { id: "mentoras_parted" } },  // he has given his name and gone to her: the old road through the desert is not taken (heroes.js oldRoad)
+                    { type: "GRANT_MILESTONE", payload: { id: "gwen_letter" } },      // the one he was looking for is alive, in the capital
+                    { type: "GRANT_MILESTONE", payload: { id: "mentoras_parted" } },  // he has given his name and gone north: the old road through the desert is not taken (heroes.js oldRoad)
+                    { type: "GRANT_MILESTONE", payload: { id: "mentoras_north" } },   // and he will be at Nikolai's camp (nikolaiCamp.js)
                     { type: "GRANT_MILESTONE", payload: { id: "darius_slain" } },     // act II (story/actDefinitions.js)
                     { type: "START_QUEST", payload: { questId: "nikolai_camp" } },    // the next step, at once: Nikolai's camp, somewhere at the edge of the snow (world/nikolaiCamp.js)
                     { type: "COMPLETE_QUEST", payload: { questId: "shackled8", force: true } },   // Darius, handed in (its rewards)

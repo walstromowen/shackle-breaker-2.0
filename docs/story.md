@@ -84,9 +84,10 @@ fall, when the player breaks out of the king's chain line. This page is a living
     Genuine, never cruel, very hard on himself; tells only what is needed and nothing of his own story outright (the player pieces it together).
     Not overconfident. A dry, dark humour, always at his own expense. His grief for Jacob stays hidden until the very end of the desert questline.
 - **Gwen Mentoras**: his wife. Joyful, wise, a hunter and healer, later a ranger; bow and arrows. After the Namuh attack she flees with their
-  younger son to the rangers, and becomes one of them. **She is alive when the game begins, a rebel**: from the woods, never the capital, she burns the King's convoys, and is a real
-  trouble to him. The King writes it to Darius (the letter in the dead man's sleeve, the end of act 1: story/encounters/story/gwenLetter.js). Mentoras goes to look for her there and then.
-  (Older saves that had gone past that letter: she was caught, and is held in the capital beside the artifact. That road is kept for them only: heroes.js `oldRoad`.)
+  younger son to the rangers, and becomes one of them. **She is alive when the game begins, the King's captive**: he found her among the rangers, and keeps her in the capital beside the artifact.
+  She is why Mentoras hunts Darius: whoever the King holds, Darius was told where. To the player he says only that he is looking for someone important to him. The King's letter in the dead man's sleeve
+  (the end of act 1: story/encounters/story/actTwo.js) tells him where she is; he reads it himself, and still does not say who she is. **That she is Gwen, his wife, is for him to tell later.**
+  (On the old road, for older saves, the player read the letter: gwenLetter.js, heroes.js `oldRoad`.)
 - **The Mentoras sons**: two. **Jacob** is the elder; the **younger son** has no name yet (he flees with Gwen to the rangers).
 - **Jacob Mentoras**: their elder son, dead five years when the book opens. On the expedition that brought the artifact back (about 10 years before the game),
   the artifact **absorbed** him, after the battle with the undead. Mentoras's last words to him were harsh: "Not good enough."
@@ -113,9 +114,10 @@ fall, when the player breaks out of the king's chain line. This page is a living
   - *In the game* he is **Nikoli** (story/encounters/story/nikoli.js): he camps by the first campfire of the snowy mountains, hunting for Commander
     Mentoras, an old friend he did not always agree with. They have **not met again yet**: the Hooded Stranger does not know he is being looked for.
     In act 2, if the player told him about the hooded man, he waits in the Stranger's old workshop, one step behind. His brother is Jaeger. **All of this is the old road, for older saves.**
-  - *In a new game* he is first heard of from Mentoras at the end of act 1 (*"An old friend."* ... *"An acquaintance, by the end."*): friends who differed over the artifact before Altus and Panzeria went to war. His
-    camp at the edge of the snow is empty when the player finds it (shared/world/nikolaiCamp.js, story/encounters/story/nikolaiCamp.js): three of Jaeger's men lie dead by a fire cold for
-    days, snow leopards at them, and on one of them is Jaeger's order to hunt him down and kill him as a traitor to Panzeria. New text spells him **Nikolai**; the old lines still say Nikoli.
+  - *In a new game* he is first heard of from Mentoras at the end of act 1 (*"An old friend."* ... *"An acquaintance, by the end."*): friends who differed over the artifact before Altus and Panzeria went to war, and the
+    one man who could get them into the capital. His camp at the edge of the snow is empty when the player finds it (shared/world/nikolaiCamp.js, story/encounters/story/nikolaiCamp.js): three of Jaeger's men lie
+    dead by a fire cold for days, snow leopards at them, and on one of them is Jaeger's order to hunt him down and kill him as a traitor to Panzeria. Mentoras meets the player there, and reads the rest from the
+    snow: Nikolai killed those three, and others dragged him off alive, to the halls under the Panzerian outpost. New text spells him **Nikolai**; the old lines still say Nikoli.
 - **Elsali / El Shadi, "Codey"**: a Namuh nightblade, about the age Jacob would be now had he lived. Mute, empathetic, quick, and a formidable
   warrior: he was sent to attack Mentoras in the attack on the capital and fought him to a standstill. The king imprisoned them together; after many
   years they were forced to work together to escape. A cautious, hesitant bond built on necessity and respect: they slowly learn to talk (his hand
@@ -138,7 +140,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
    banner"): the war between the ancient allies Altus and Panzeria, and the newly discovered Namuh. Mentoras and a
    nightblade fight to a standstill; the king breaks it up with the artifact's magic and binds the nightblade and a Panzerian general in magical
    chains. Mentoras scolds the king and tries to destroy the artifact; the king stops him and sends him to prison with them.
-4. The king sends Jaeger after Gwen and her younger son; they escape to the rangers. Mentoras hears nothing more of her until the King's letter to Darius.
+4. The king sends Jaeger after Gwen and her younger son; they escape to the rangers. Years later the King finds her there, and takes her to the capital. Mentoras hears nothing of her until the King's letter to Darius.
 5. **The fall of the Altus Kingdom**: the people go mad from gluttony and magic; the mad fill the prisons, then the kingdom becomes mindless
    hollows. Dolos rules through the king.
 6. Years later, Mentoras breaks out with Codey (the Shackle Breakers). Jaeger hunts them. Nikolai joins them.
@@ -153,7 +155,7 @@ fall, when the player breaks out of the king's chain line. This page is a living
 - The catacombs (act 2) end in a dark round hall where an **Infernus Sentinel** stands (one in every catacomb, so never "the"): a living stone statue of a cosmic knight, cracks in its armour
   open onto a moving night sky. It guards the doorway down to Infernus. What the game says so far is short and cryptic: waking, *"Again the light. Again the fall."*; broken, *"Below, they remember."* That Infernus were the Alterians' own ancestors, driven mad by the same
   artifact, is **not stated yet**: keep it for when the story goes down there.
-- The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder). Over his body the hooded man reads the King's letter: Gwen Mentoras is alive, and burning the King's convoys. He gives the player his true name, says that she is his wife, thanks them, and goes to find her. He sees that the player means to destroy the artifact; he cannot come along, but he sends them north to an old friend, Nikolai Ironson. The quest "An Old Acquaintance" shows a wide ring on the map; in it is Nikolai's camp, with snow leopards at the bodies of Jaeger's men, and Jaeger's order. **The main story of a new game stops there for now.** What follows is the old road, walked only by saves that were on it already (heroes.js `oldRoad`): the party regroups in the Shifting Sands and looks for Codey; act 3 begins when the Dry Kraken dies and the heroes go north; from the council around the fire at Mentoras's camp the world is a step harder, still in act 3; act 4 begins when the dig ends in Namuh (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
+- The acts: act 1 runs until Darius dies (the voices start inside it, when the first of the King's Arc Knights dies: Dolos turns his eye to the party); act 2 begins with Darius's death (the world a little harder). Over his body the hooded man reads the King's letter: the one he was looking for is alive, in the capital. He tells the player no more than that she is important to him, gives his true name, and thanks them. They want to get to the same place, he for her and the player for the artifact; the capital is shut, and the one man who could get them in is an old friend, Nikolai Ironson. He goes ahead, and they are to meet in Panzeria. The quest "An Old Acquaintance" shows a wide ring on the map; in it is Nikolai's camp, with snow leopards at the bodies of Jaeger's men, and Jaeger's order; there Mentoras joins the player again. **The main story of a new game stops there for now** (what is meant to come next: "The plan for acts 2 to 5", below). What follows is the old road, walked only by saves that were on it already (heroes.js `oldRoad`): the party regroups in the Shifting Sands and looks for Codey; act 3 begins when the Dry Kraken dies and the heroes go north; from the council around the fire at Mentoras's camp the world is a step harder, still in act 3; act 4 begins when the dig ends in Namuh (story/actDefinitions.js). The blood moon is held back for a later act. The main quest never pauses: each step is handed in to someone in person, or finishes by itself and puts the next in the journal. The quests keep their own pace. Corruption is the cost of learning magic (Insights) and of cruel choices; the shackles take those who give too much. The game never explains it outright: Darius's last words and the warm shackles hint at it.
 - **Act 3, second half: the way below** (story/encounters/story/heroesNorth.js, hoodedStranger.js): once the camp's story is settled (the reunion, the brothers,
   or Mentoras freed from Jaeger, in which case Nikoli has tracked Jaeger to the camp and arrives first), the three heroes sit around the fire
   (quest "Around the Fire"). They plan to take the stone back through the rift; Nikoli lets slip who was on the expedition ("And the boy. Jacob.")
@@ -191,3 +193,19 @@ fall, when the player breaks out of the king's chain line. This page is a living
   the outpost whenever they like, and its tunnel in the hangar leads down again. Nobody can walk into Namuh, or sail to it: the **Glass Glacier**
   closes it on every side, coast and all. Its hollows can be explored from outside, and in some there are the shadows of open hands in the glass,
   small ones too, but none leads through. The world is a little harder from the landing on (story/actDefinitions.js, act 4).
+
+## The plan for acts 2 to 5 (a draft: nothing of it is built for a new game beyond Nikolai's camp)
+
+What pulls it all along: **Mentoras wants to get into the capital for Gwen, the player for the artifact**, and the King has shut it. Every act is the next way in, or what stood in it.
+
+1. **Act 2, Panzeria.** The player meets Mentoras at Nikolai's camp; Nikolai was taken alive to the halls under the outpost. The two of them storm the outpost **together** and go down together: **one trip to
+   the halls**, at the end of which Nikolai is free and the Maulwurf awake. Nikolai was hunted because he would not wake it for the King; he was kept alive because nobody else can. Jaeger waits on the Great Bridge.
+   They dig for the capital. (The scenes of the old road are there to be reused: the siege, the bridge, the waking of the Maulwurf, the dig. Codey is not with them yet.)
+2. **Act 3, Namuh.** The dig breaks into the rift and throws them out in Namuh, shut in by the Glass Glacier, the Maulwurf broken. There they learn what the artifact did to a whole people, and that it cannot be
+   broken, only sent back through the door it came out of. Codey finds them, and knows the one way out: the tunnels the **Dry Kraken** bores under the glacier to reach the desert.
+   As they come up into the sand it takes Codey, and they fight it to get him back.
+3. **Act 4, Infernus.** Codey leads them under the capital, to the place where the expedition found the artifact. The truth of it comes out there, where it happened: another world, Infernus that
+   embraced it, Namuh that paid; and Mentoras says at last who he left behind, both of them: Jacob, and Gwen. A voice out of the rift answers him.
+4. **Act 5, the capital.** Up from below, into the keep: Gwen freed, the King, the artifact taken, and carried back down to the rift. Dolos (see "The story, in order", 7).
+
+Open: whether Gwen is freed before Infernus, so that she is there for the truth; what became of the younger son.

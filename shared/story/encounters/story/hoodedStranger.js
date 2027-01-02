@@ -356,7 +356,9 @@ export const hoodedStranger = {
         lore_darius_4: stage("\"He was originally tasked with executing all of those who showed signs of madness. But these days, he seems to only execute those who have not gone mad.\"", next("lore_darius_5")),
         lore_darius_5: stage("\"Gone shackled, they say, named for the unnatural shackles placed across the accursed's wrists.\"", next("lore_darius_6")),
         lore_darius_6: stage("\"The same shackles that bind you and I this day.\"", next("lore_darius_7"), { play: [[0, "hero", "glow", SHACKLES, 2.6], [0, "stranger", "glow", SHACKLES, 2.6]] }),
-        lore_darius_7: stage("\"It is no secret that I want him dead. He has taken more from me than most.\"", next("lore_darius_8")),
+        lore_darius_7: stage("\"It is no secret that I want him dead. He has taken more from me than most.\"", next("lore_darius_who")),
+        // (why he looks for Darius at all: no more than this until the King's letter, actTwo.js)
+        lore_darius_who: stage("\"He is also the only lead I have. I am looking for someone.\" [pause] \"Someone important to me. If the King has them, Darius was told where.\"", next("lore_darius_8"), { play: [[0, "stranger", "look", "away"], [0.6, "stranger", "mark", "..."]] }),
         lore_darius_8: stage("He looks into your eyes for a moment.", next("lore_darius_9"), { play: [[0, "stranger", "look", "hero"], [0.5, "stranger", "mark", "..."]] }),
         lore_darius_9: stage("\"Good enough. If you too want him killed, then you will need to help me find him.\"", next("lore_darius_10")),
         // the cave is found and marked as the player comes out of the workshop (WorldManager.noticeAltarCave)
@@ -428,7 +430,8 @@ export const hoodedStranger = {
         ], { play: [[0, "stranger", "look", "hero"], [0.2, "hero", "look", "stranger"]] }),
         quiet_letters: stage("He reads the letters where he stands, one after the other. At the last one he stops, and folds it up very small.", next("quiet_enough"),
             { scene: { hold: 2.4 }, play: [[0, "stranger", "walk", "hero"], [1.2, "stranger", "look", "DOWN"], [1.6, "stranger", "mark", "..."]] }),
-        quiet_enough: stage("\"He was told to keep them safe.\" [quietly] \"I have read enough.\"", next("quiet_guards")),
+        quiet_enough: stage("\"He was told to keep them safe.\" [quietly] \"I have read enough.\"", next("quiet_papers")),
+        quiet_papers: stage("\"The King still writes to him. Whatever he wrote last, do not let it burn.\" [pause] \"I need to see it.\"", next("quiet_guards"), { play: [[0, "stranger", "look", "hero"]] }),
         quiet_guards: stage("\"The mansion is up ahead, and every blade he has left is standing in front of it.\"", next("quiet_choice"), { play: [[0, "stranger", "look", "UP"], [0.6, "hero", "look", "UP"]] }),
         quiet_choice: stage("\"Getting inside will not be easy, but I will let you choose how to proceed.\"", [
             { text: "Storm the mansion.", outcomes: chosen("paludis_storm", "quiet_go") },

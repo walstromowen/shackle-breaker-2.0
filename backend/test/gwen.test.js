@@ -1,5 +1,5 @@
-// backend/test/gwen.test.js: `npm test`. What ends act I: the King's letter in Darius's sleeve (story/encounters/story/gwenLetter.js, actTwo.js). Gwen Mentoras is alive, a
-// ranger who burns the King's convoys; Mentoras gives his name, thanks the player and goes to her, and sends the player to Nikolai: act II begins. And the old road, for older saves.
+// backend/test/gwen.test.js: `npm test`. What ends act I: the King's letter in Darius's sleeve (story/encounters/story/gwenLetter.js, actTwo.js). The hooded man reads it himself, and says only
+// that the one he was looking for is alive, in the capital, and important to him; he gives his name, and is to meet the player in Panzeria: act II begins. And the old road, for older saves.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { encounterDefinitions } from '../../shared/story/encounterDefinitions.js';
@@ -11,17 +11,24 @@ const A = encounterDefinitions.act_two.stages, S = encounterDefinitions.hooded_s
 const to = (d) => (d.outcomes || []).flatMap((o) => o.results).filter((r) => r.type === 'ADVANCE_STAGE').map((r) => r.payload.stageId)[0];
 const walk = (stages, id, pick = 0) => { const seen = []; while (id && stages[id] && !seen.includes(id)) { seen.push(id); id = to(stages[id].decisions[pick] || stages[id].decisions[0]); } return seen; };
 
-test('Darius fallen, the hooded man comes in, the letter is found: his wife is alive, and he gives his name, and goes to her', () => {
-    const first = ['falls', 'iron', 'come_m1', 'why_m1', 'why_m2', 'sleeve', 'letter', 'reads', 'alive_m1', 'convoys_m1', 'name_m1', 'thanks_m1', 'mean_it_m1', 'cannot_m1', 'nikolai_m1', 'friend_m1', 'differ_m1', 'north_m1', 'yourself_m1', 'parted'];
+test('he looks for Darius to find someone important to him, and says no more than that', () => {
+    assert.match(S.stages.lore_darius_who.text, /looking for someone.*important to me.*Darius was told where/);
+    assert.match(S.stages.quiet_papers.text, /The King still writes to him.*I need to see it/);
+    for (const id of ['lore_darius_who', 'quiet_papers']) assert.doesNotMatch(S.stages[id].text, /wife|Gwen|\bher\b/, id);
+});
+
+test('Darius fallen, the hooded man comes in and reads the letter: she is alive, in the capital; he gives his name, and they are to meet in Panzeria', () => {
+    const first = ['falls', 'iron', 'come_m1', 'why_m1', 'why_m2', 'sleeve', 'reads', 'alive_m1', 'important_m1', 'capital_m1', 'name_m1', 'thanks_m1', 'mean_it_m1', 'shut_m1', 'nikolai_m1', 'friend_m1', 'differ_m1', 'north_m1', 'meet_m1', 'yourself_m1', 'parted'];
     assert.deepEqual(walk(A, 'falls'), first);
-    assert.equal(to(A.alive_m1.decisions[1]), 'convoys_m1', 'or nothing is asked of him');
-    assert.match(A.letter.text, /burns my convoys.*Gwen Mentoras, the wife of Commander Mentoras.*rangers/); assert.doesNotMatch(A.letter.text, /capital/, 'she is not held there');
-    assert.match(A.name_m1.text, /My name is Mentoras\. Gwen is my wife/);
+    assert.equal(to(A.alive_m1.decisions[1]), 'capital_m1', 'or nothing is asked of him');
+    assert.match(A.important_m1.text, /important to me\. Leave it at that/); assert.match(A.capital_m1.text, /The King has her in the capital/);
+    assert.doesNotMatch(JSON.stringify(A), /Gwen|wife|husband/, 'who she is, he keeps to himself');
+    assert.match(A.name_m1.text, /My name is Mentoras/);
     for (const id of first) if (/_m\d$/.test(id)) assert.equal(A[id].displayText, first.indexOf(id) > first.indexOf('name_m1') ? 'Mentoras' : 'The Hooded Stranger', id);
-    assert.match(A.thanks_m1.text, /thank you/); assert.match(A.mean_it_m1.text, /You mean it/); assert.match(A.cannot_m1.text, /cannot come with you/);
+    assert.match(A.thanks_m1.text, /thank you/); assert.match(A.mean_it_m1.text, /going to the same place/); assert.match(A.shut_m1.text, /one man who could get us inside/); assert.match(A.meet_m1.text, /Meet me in Panzeria/);
     assert.match(A.nikolai_m1.text, /Nikolai Ironson/); assert.match(A.friend_m1.text, /old friend.*acquaintance/); assert.match(A.differ_m1.text, /artifact.*Altus went to war with Panzeria/);
     const end = A.parted.decisions[0].outcomes[0].results;
-    for (const id of ['gwen_letter', 'mentoras_parted', 'darius_slain']) { assert.ok(end.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === id), id); assert.ok(isWorldFlag(id), `${id}: the whole party's`); }
+    for (const id of ['gwen_letter', 'mentoras_parted', 'mentoras_north', 'darius_slain']) { assert.ok(end.some((r) => r.type === 'GRANT_MILESTONE' && r.payload.id === id), id); assert.ok(isWorldFlag(id), `${id}: the whole party's`); }
     assert.deepEqual(end.filter((r) => r.type === 'START_QUEST').map((r) => r.payload.questId), ['nikolai_camp'], 'the next step at once');
 });
 

@@ -132,7 +132,7 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
     assert.match(known.text, /I know of Darius/); assert.equal(to(known), 'lore_darius_7');
     assert.match(E.stages.lore_darius_7.text, /I want him dead/);
     assert.equal(walk(to(asked), 'lore_darius_7').length, 6, 'five stages on who he is');
-    assert.equal(walk('lore_darius_7', 'give_shackled3').length, 5);
+    assert.equal(walk('lore_darius_7', 'give_shackled3').length, 6);
     assert.match(E.stages.lore_darius_10.text, /followers meet in a cave on the plains, before an altar of dark stone.*marked it on your map/, 'where they are');
     assert.doesNotMatch(E.stages.lore_darius_8.text, /"/, 'the narrator: he only looks');
     assert.match(Q.shackled3.description, /casters, the scholars and all who practiced the artifact's magic went mad first/);
