@@ -26,6 +26,7 @@ function fits(terrain, c, r) {
     if (level < 1) return false;
     for (let y = r + y0 - 1; y <= r + y1 + 1; y++) for (let x = c + x0 - 1; x <= c + x1 + 1; x++) {
         if (land.levelAt(x, y) !== level || land.onPath(x, y) || land.stairAt(x, y) || terrain._naturalBiomeAt(x, y).id !== SNOW) return false;
+        if (terrain.castles && terrain.castles.works && terrain.castles.works.clearAt(x, y)) return false;
         if (terrain.castles && (terrain.castles.isCastleCell(x, y) || (terrain.castles.groundsBiomeAt && terrain.castles.groundsBiomeAt(x, y)))) return false;
     }
     for (let y = r + y0 - 2; y <= r + y1 + 6; y++) for (let x = c + x0 - 7; x <= c + x1 + 2; x++) if (/TENT|CARRIAGE|CAMPFIRE|CAVE|WAYPOINT|CHEST/.test(land.thingAt(x, y, SNOW) || '')) return false;

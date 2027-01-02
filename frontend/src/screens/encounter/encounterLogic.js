@@ -449,6 +449,11 @@ export class EncounterLogic {
                     } else if (ctx && ctx.col !== undefined && ctx.row !== undefined) {
                         const o = worldManager.getObjectAt ? worldManager.getObjectAt(ctx.col, ctx.row) : null;
                         worldManager.modifyWorld(ctx.col, ctx.row, null, ctx.mapId);
+                        // `beside`: and whoever of these ids stands on a cell next to it (the other of a pair: encounters/borderDuel.js)
+                        if (payload && payload.beside && worldManager.getObjectAt) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
+                            const n = worldManager.getObjectAt(ctx.col + x, ctx.row + y);
+                            if (n && payload.beside.includes(n.id)) worldManager.modifyWorld(ctx.col + x, ctx.row + y, null, ctx.mapId);
+                        }
                         // a patrol (a madman, a legionary, an Arc Knight, a bear) comes back when a new act begins (world/patrols.js)
                         if (o && o.id) { const home = o._home || [ctx.col, ctx.row]; notePatrolFallen(o.id, home[0], home[1], gameState.world.isInterior ? (gameState.world.interiorId || null) : null); }
                         // a wanderer (a madman, an Arc Knight on patrol) away from its home cell: the home is cleared too, or it would be made there again

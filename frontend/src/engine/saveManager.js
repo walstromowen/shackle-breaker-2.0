@@ -380,6 +380,7 @@ export const SaveManager = {
                 castlesBuilt: clone(world.castlesBuilt || {}),   // the castles whose objects are written into the world (StructureSpawner._buildCastle)
                 guided: world.guided === true,   // whether its land is places joined by routes (landPlan.js)
                 tallTerrain: world.tallTerrain === true,   // whether it has cliffs two levels tall (bluffs.js, bridgeSites.js)
+                warBanks: world.warBanks === true,   // whether the banks at the border river's crossings were kept free for their battlements (borderWorks.js)
                 meadowBelt: world.meadowBelt === true,   // whether the plains run between desert and snow (TerrainGenerator.meadowBelt)
                 castleGatesOpened: clone(world.castleGatesOpened || {}),   // the castles whose inner gate has been opened
                 weather: serializeWeather(world.currentWeather),
@@ -531,6 +532,7 @@ export const SaveManager = {
             castlesBuilt: data.world.castlesBuilt || {},
             guided: data.world.guided === true,
             tallTerrain: data.world.tallTerrain === true,
+            warBanks: data.world.warBanks === true,
             meadowBelt: data.world.meadowBelt === true,   // (a save made before they did keeps the land it was played on)
             castleGatesOpened: data.world.castleGatesOpened || {},
             currentWeather: weather,           // null -> WorldManager creates clear skies

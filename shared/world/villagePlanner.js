@@ -279,6 +279,7 @@ export class VillagePlanner {
         if (this._stairBlocksRoad(c, r)) return false;
         if (this._clearedSiteAt(c, r) !== undefined) return false;   // never through the sand castle's ground
         if (this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0) return false;   // nor a castle's or a Panzerian outpost's
+        if (this.terrain.castles && this.terrain.castles.works && this.terrain.castles.works.clearAt(c, r)) return false;   // nor the banks of the border river where it is crossed (borderWorks.js)
         return true;
     }
     /* can the road `road` have a centre at (c, r)? `step` is the index that centre would get on the road */

@@ -47,6 +47,7 @@ import { hangingShroud } from './encounters/hangingShroud.js';
 import { outpostGarrisonDown } from './encounters/outpostGarrison.js';
 import { patrolDown } from './hunts.js';
 import { ruinedCarriage, ruinedCarriageCleared } from './encounters/ruinedCarriage.js';
+import { borderDuel } from './encounters/borderDuel.js';
 import { skirmish, skirmishAllWon, skirmishAlterianWon, skirmishPanzerianWon } from './encounters/skirmish.js';
 import { quicksand, cyclone, cycloneHeart } from './encounters/desertHazards.js';
 import { prologue } from './encounters/story/prologue.js';
@@ -158,6 +159,7 @@ export const encounterDefinitions = {
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,
     [cycloneHeart.id]: cycloneHeart,
+    [borderDuel.id]: borderDuel,   // the two still fighting at a crossing of the border river (encounters/borderDuel.js)
     [skirmish.id]: skirmish,   // an Alterian legion's assault on a Panzerian outpost: take them all on, join a side, or watch (encounters/skirmish.js)
     [skirmishAllWon.id]: skirmishAllWon,
     [skirmishAlterianWon.id]: skirmishAlterianWon,

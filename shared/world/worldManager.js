@@ -1615,6 +1615,15 @@ export class WorldManager {
         if (!this.GENERATE_MAP_OBJECTS) return null;
         const town = paludisObjectAt(col, row);   // Vicus Paludis, and the camp by it (paludis.js)
         if (town !== undefined) return town;
+        const works = this.terrain.castles && this.terrain.castles.works;   // the battlements at a crossing of the border river (borderWorks.js), and the bare ground about them
+        if (works && !this._onWorks) {
+            const thing = works.objectAt(col, row);
+            if (thing !== undefined) return thing;
+            if (works.clearAt(col, row)) {   // (grass and flowers are all that grows there)
+                this._onWorks = true;
+                try { const id = this._getRawProceduralId(col, row), d = id && MAP_OBJECTS_DEFINITIONS[id]; return d && d.isGround && !d.isSolid ? id : null; } finally { this._onWorks = false; }
+            }
+        }
         // a big object that keeps its ground clear (`clearance`: the sand castle): its own cell, its companions' (its door), and nothing else round it
         const site = this._clearedSiteAt(col, row);
         if (site !== undefined) return site;

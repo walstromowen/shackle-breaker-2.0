@@ -47,6 +47,7 @@ export class TerrainGenerator {
         this._biomeCache = new Map();
         this._meetCache = new Map();
         /* the plains run between desert and snow (biomeFactory.determineBiome's belt); not in a world begun before they did, whose land stays as it is */
+        this.warBanks = !(gameState.world && gameState.world.warBanks === false);   // (the places beside the border river's battlements make room for them: LandPlan._byCrossing)
         this.meadowBelt = !(gameState.world && gameState.world.meadowBelt === false);
         this._rawElevCache = new Map();
         this._poolCache = new Map(); this._blightCache = new Map();

@@ -533,6 +533,7 @@ export class StructureSpawner {
                 if ((biomeId && here.id !== biomeId) || here.river) return false;   // (nor by a river's water)
                 if (this._clearedSiteAt && this._clearedSiteAt(c, r) !== undefined) return false;   // the ground the sand castle keeps clear
                 if (this.terrain.castles && this.terrain.castles.levelAt(c, r) >= 0) return false;   // a castle's or a Panzerian outpost's ground
+                if (this.terrain.castles && this.terrain.castles.works && this.terrain.castles.works.clearAt(c, r)) return false;   // nor the banks of the border river where it is crossed (borderWorks.js)
             }
         }
         return !this._higherNear(col, row, w, h, baseElev);

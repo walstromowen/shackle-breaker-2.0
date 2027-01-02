@@ -37,6 +37,7 @@ export const gameState = {
         waypoints: [],       // the banners the party has planted: { id, col, row, biome } (shared/world/waypoints.js)
         structureChunks: {}, // chunks ('cx,cy') whose village / graveyard has been generated, so a reload never builds them again (structureSpawner.js)
         castlesBuilt: {},    // the ruined castles ('rx,ry' of their region) whose objects have been written into the world (castleSites.js)
+        warBanks: true,      // the banks at the crossings of the border river are kept free for the battlements there (world/borderWorks.js); false in a world begun before they were
         meadowBelt: true,    // the plains run between desert and snow (TerrainGenerator.meadowBelt); false in a world begun before they did
         guided: true,        // the land is places joined by routes (landPlan.js); false in a world begun before it was
         tallTerrain: true,   // cliffs two levels tall: bluffs over the caves and mesas with natural bridges (bluffs.js, bridgeSites.js); false in a world begun before them
@@ -124,6 +125,7 @@ export function resetWorldForNewGame() {
     w.structureChunks = {};
     w.castlesBuilt = {};
     w.meadowBelt = true;
+    w.warBanks = true;
     w.tallTerrain = true;
     w.guided = true;
     w.castleGatesOpened = {};

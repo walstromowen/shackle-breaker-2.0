@@ -528,6 +528,16 @@ ui_icons: './assets/icons/ui_icons.png',
     objFortBallista1: './assets/mapObjects/objFortBallista1.png',   // the fort's war machines (PixelLab, tools/art/desertFort.py)
     objFortBallista2: './assets/mapObjects/objFortBallista2.png',
     objFortTrebuchet: './assets/mapObjects/objFortTrebuchet.png',
+    // the battlements at the crossings of the border river (world/borderWorks.js; tools/art/borderWorks.py)
+    objBallistaWreck: './assets/mapObjects/objBallistaWreck.png',
+    objBallistaWreckS: './assets/mapObjects/objBallistaWreckS.png',
+    objTrebuchetWreck: './assets/mapObjects/objTrebuchetWreck.png',
+    objAltusWarBanner: './assets/mapObjects/objAltusWarBanner.png',
+    objPanzerianWarBanner: './assets/mapObjects/objPanzerianWarBanner.png',
+    objAltusRubble1: './assets/mapObjects/objAltusRubble1.png',
+    objAltusRubble2: './assets/mapObjects/objAltusRubble2.png',
+    objPanzerianRubble1: './assets/mapObjects/objPanzerianRubble1.png',
+    objPanzerianRubble2: './assets/mapObjects/objPanzerianRubble2.png',
     objFortBallistaS: './assets/mapObjects/objFortBallistaS.png',   // ballistas aiming south, east and west (tools/art/fortBallistas.py)
     objFortBallistaE: './assets/mapObjects/objFortBallistaE.png',
     objFortBallistaW: './assets/mapObjects/objFortBallistaW.png',

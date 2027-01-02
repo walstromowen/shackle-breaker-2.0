@@ -60,6 +60,7 @@ export const VOICED = {
     paludis_letter: [[/^letter_/, 'DARIUS']],   // (his letters to the town)
     frozen_trapper_patrol: [], frozen_trapper_spots_you: [],  // the frozen trappers on the prowl: the narrator only
     frostbitten_warrior_patrol: [], frostbitten_warrior_spots_you: [],  // the outposts' frozen warriors on watch: the narrator only
+    border_duel: [],             // the two still at it by the border river: the narrator (not recorded yet)
     patrol_down: [],             // a hunted patrol beaten (story/hunts.js): the narrator
     outpost_garrison_down: [],   // one of the besieged outpost's garrison beaten (encounters/outpostGarrison.js): the narrator
     sand_king: [], sand_king_fallen: [],  // the Sand Castle's king: the narrator only

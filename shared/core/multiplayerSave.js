@@ -34,6 +34,7 @@ export function worldPart(data) {
             castlesBuilt: w.castlesBuilt || {},
             guided: w.guided === true,   // (a world begun before the land was planned keeps its own)
             tallTerrain: w.tallTerrain === true,   // (nor has it bluffs or mesas)
+            warBanks: w.warBanks === true,   // (a world begun before the border river's battlements keeps the places beside them)
             meadowBelt: w.meadowBelt === true,   // (a world begun before the plains ran between desert and snow keeps its land)
             castleGatesOpened: w.castleGatesOpened || {},
             weather: w.weather || null,

@@ -834,6 +834,16 @@ export const MAP_OBJECTS_DEFINITIONS = {
     FORT_BALLISTA_E: { sheet: 'objFortBallistaE', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
     FORT_BALLISTA_W: { sheet: 'objFortBallistaW', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
     FORT_TREBUCHET: { sheet: 'objFortTrebuchet', spriteX: 0, spriteY: 0, width: 4, height: 5, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
+    /* the battlements at the crossings of the border river between Altus and Panzeria (borderWorks.js): siege weapons wrecked where they stood, both kingdoms' banners in rags, the
+       fallen stone of their walls, and their dead */
+    BALLISTA_WRECK: { sheet: 'objBallistaWreck', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    BALLISTA_WRECK_S: { sheet: 'objBallistaWreckS', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    TREBUCHET_WRECK: { sheet: 'objTrebuchetWreck', spriteX: 0, spriteY: 0, width: 4, height: 5, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 } },
+    ...Object.fromEntries([['ALTUS_WAR_BANNER', 'objAltusWarBanner', 3], ['PANZERIAN_WAR_BANNER', 'objPanzerianWarBanner', 3], ['ALTUS_RUBBLE_1', 'objAltusRubble1', 2], ['ALTUS_RUBBLE_2', 'objAltusRubble2', 2],
+        ['PANZERIAN_RUBBLE_1', 'objPanzerianRubble1', 2], ['PANZERIAN_RUBBLE_2', 'objPanzerianRubble2', 2]].map(([id, sheet, height]) => [id, { sheet, spriteX: 0, spriteY: 0, width: 2, height, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } }])),
+    ...Object.fromEntries([['LEGIONARY', 'LEGIONARY', 'DOWN'], ['WATCHMAN', 'WATCHMAN', 'LEFT'], ['WARRIOR', 'FROSTBITTEN_WARRIOR', 'DOWN'], ['TRAPPER', 'FROZEN_TRAPPER', 'RIGHT']].map(([name, who, way]) => [`BORDER_DEAD_${name}`, { ...npcBody(who, way, { lying: true }), isSolid: false }])),
+    /* ... and those who are at it still, a legionary and a frozen warrior (`spar`: how MapRenderer.drawCharacterObject moves them); walked up to, story/encounters/borderDuel.js */
+    ...Object.fromEntries([['LEGIONARY', 'LEGIONARY'], ['WARRIOR', 'FROSTBITTEN_WARRIOR']].flatMap(([name, who]) => ['LEFT', 'RIGHT'].map((way) => [`BORDER_DUEL_${name}_${way}`, { ...npcBody(who, way, { spar: true }), interaction: { type: 'ENCOUNTER', id: 'border_duel' } }]))),
     FORT_WEAPON_RACK: { sheet: 'objFortRack', spriteX: 0, spriteY: 0, width: 2, height: 2, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: 0, w: 2, h: 1 } },
     CAVE_EXIT_DOOR: {
         sheet: { default: 'objCaveExit', ICE_CAVE_INTERIOR: 'objCaveExitIce', DESERT_CAVE_INTERIOR: 'objCaveExitDesert', FOREST_CAVE_INTERIOR: 'objCaveExitForest' },

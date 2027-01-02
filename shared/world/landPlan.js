@@ -104,6 +104,7 @@ const DRY = { LAKE: 'BONES', MEADOW: 'RUIN', GROVE: 'RUIN', FIELD: 'BONES', GRAV
 const RADIUS = { TOWN: 35, HOLLOW: 13, QUARRY: 13, GROVE: 12, GRAVE: 12, FIELD: 17, MEADOW: 21, SPAN: 29, SUMMIT: 33, JUNCTION: 9, RUIN: 17, BONES: 13, GATE: 14, ISLE: 0, SHOAL: 0, WASTE: 12, MIRE: 12, POCKET: 12 };
 const ISLES = { CHEST: 4, OBELISK: 1, HERBS: 2, BONES: 1, ORE: 2 };   // what an island in the sea has in its middle
 
+const CROSSING_CLEAR = { TOWN: [44, 62], LAKE: [36, 52], SUMMIT: [44, 62], SPAN: [40, 56], ANY: [26, 46] };   // how near the middle of a crossing of the border river none of a kind lies
 const ROOM = { TOWN: 0.8, SPAN: 0.92, SUMMIT: 0.94, RUIN: 0.85, GATE: 0.8, BONES: 0.75 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -292,6 +293,7 @@ export class LandPlan {
         if (gate) n.kind = 'GATE';
         else if (site && this._built(x, y, 14)) n.kind = 'NONE';
         else if (site) n.kind = 'JUNCTION';   // (its box: nothing else is built there)
+        else if (this._byCrossing(x, y, n.kind)) n.kind = 'JUNCTION';   // (the banks there are taken: borderWorks.js)
         else if (this.gen.glass.has(x, y)) { n.kind = this._pocket(gx, gy) ? 'POCKET' : 'NONE'; n.hold = this._pick(GLACIER.HOLDS, H(17)); }
         n.r = RADIUS[n.kind] || 0;
         if (n.kind === 'ISLE') {   // (a clearing in its wood)
@@ -313,6 +315,11 @@ export class LandPlan {
         else if (n.kind === 'HOLLOW') n.cave = this._cave(x, y - 6);
         this._nodes.set(key, n);
         return n;
+    }
+    /* is a place of a kind at (x, y) in the way of the battlements at a crossing of the border river? (not in a world begun before they were built: its places stay, and the walls go round them) */
+    _byCrossing(x, y, kind) {
+        const g = this.gen, works = g.warBanks && g.map && g.castles.works, [dx, dy] = CROSSING_CLEAR[kind] || CROSSING_CLEAR.ANY;
+        return !!works && kind !== 'JUNCTION' && kind !== 'SHOAL' && kind !== 'ISLE' && works.crossingNear(x, y, dx, dy);
     }
     /* the foot of a castle's or an outpost's stair, where the ways that lead to it arrive, if it lies in the square */
     _gateIn(gx, gy) {
@@ -367,6 +374,21 @@ export class LandPlan {
     }
 
     // ---- routes ----
+    /* the line a route takes from one place to the next: { pts, len, N } */
+    _course(gx, gy, dir, [ax, ay], [bx, by]) {
+        const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, bow = (this._h(gx * 2 + dir, gy, 31) - 0.5) * 0.7 * len, N = 14, pts = [];
+        for (let i = 0; i <= N; i++) {
+            const u = i / N, w = 4 * u * (1 - u), k = bow * w * 0.6 + 7 * Math.min(1, w * 1.6) * this.gen.hillDetailNoise.get(u * 3.1 + gx * 5.3 + dir * 40, gy * 3.7 + 11.5);
+            pts.push([ax + dx * u + nx * k, ay + dy * u + ny * k]);
+        }
+        return { pts, len, N };
+    }
+    /* the lines of the routes that could run through a square, whatever their places are (known before any place is: borderWorks.js) */
+    coursesNear(gx, gy) {
+        const out = [], at = (x, y) => this._gateIn(x, y) || this._spot(x, y);
+        for (let y = gy - 2; y <= gy + 2; y++) for (let x = gx - 2; x <= gx + 2; x++) for (const d of [0, 1]) if (this.joined(x, y, d)) out.push(this._course(x, y, d, at(x, y), at(x + (d ? 0 : 1), y + d)));
+        return out;
+    }
     edge(gx, gy, dir) {
         const key = gx + ',' + gy + ',' + dir;
         let e = this._edges.get(key);
@@ -375,12 +397,7 @@ export class LandPlan {
         if (!this.joined(gx, gy, dir)) return null;
         const A = this.node(gx, gy), B = this.node(gx + (dir ? 0 : 1), gy + (dir ? 1 : 0)), g = this.gen;
         const H = (s) => this._h(gx * 2 + dir, gy, 30 + s);
-        const dx = B.x - A.x, dy = B.y - A.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, bow = (H(1) - 0.5) * 0.7 * len, N = 14;
-        const pts = [];
-        for (let i = 0; i <= N; i++) {
-            const u = i / N, w = 4 * u * (1 - u), k = bow * w * 0.6 + 7 * Math.min(1, w * 1.6) * g.hillDetailNoise.get(u * 3.1 + gx * 5.3 + dir * 40, gy * 3.7 + 11.5);
-            pts.push([A.x + dx * u + nx * k, A.y + dy * u + ny * k]);
-        }
+        const { pts, len, N } = this._course(gx, gy, dir, [A.x, A.y], [B.x, B.y]);
         const at = (u) => { const t = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(t)), f = t - i; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; };
         const mid = at(0.5), biome = this._biome(...mid), rocky = this.rock(...mid) > 0, iced = [0.1, 0.3, 0.5, 0.7, 0.9].some((u) => this.glacier(...at(u)));
         e = { key, from: A, to: B, pts, at, len, biome, rocky, kind: rocky ? 'canyon' : 'forest', hw: (rocky ? 5 + H(2) * 3.6 : 4.6 + H(2) * 1.8) + (biome === 'DESERT' ? 1.5 : 0), ramps: [], spurs: [], arch: null };
@@ -454,6 +471,7 @@ export class LandPlan {
             if (biome !== e.biome || !LAND.TOP[biome] || (e.arches || [e.arch]).some((q) => q && Math.hypot(p[0] - q.c0 - 4, p[1] - q.r0) < 20) || e.ramps.some((q) => Math.hypot(p[0] - q.x, p[1] - q.y) < 14)) continue;
             if ([[-9, 0], [9, 0], [0, -9], [0, 9]].some(([dx, dy]) => this._biome(x + dx, y + dy) !== biome) || g.glass.has(x, y) || (biome === WASTES && this._ravine(x, y) < 14) || g.castles.sitesIn(x - 14, y - 14, x + 14, y + 14).length) continue;
             const kind = !LEVEL.has(biome) && p[1] > y + 3 && H(15) < CAVES ? 'CAVE' : this._pick(SPURS[biome === 'DESERT' ? 'dry' : biome === 'CRATERS' ? 'crater' : biome === WASTES ? 'waste' : biome === FOREST ? 'mire' : this.rock(x, y) > 0 ? 'rock' : 'wood'], H(13));
+            if (this._byCrossing(x, y, 'ANY')) continue;
             const n = { x, y, kind, biome, r: kind === 'GRAVE' ? 9 : 7.5, id: e.key + 's' };
             if (kind === 'CAVE') n.cave = this._cave(x, y - 3);
             const w = 4 * (H(14) - 0.5), pts = [];
@@ -606,7 +624,8 @@ export class LandPlan {
         const built = g.castles.sitesIn(x0 - 12, y0 - 12, x0 + W + 12, y0 + W + 12).length > 0;
         const nodes = new Set(), edges = new Set();
         for (const [c, r] of [[x0, y0], [x0 + W, y0], [x0, y0 + W], [x0 + W, y0 + W]]) { const a = nearAt(c, r); for (const n of a.nodes) nodes.add(n); for (const e of a.edges) edges.add(e); }
-        const own = built ? (c, r) => { const l = g.castles.castles.levelAt(c, r); return l >= 0 ? l : g.castles.outposts.levelAt(c, r); } : null;   // (a castle's or an outpost's cells are its own)
+        const works = g.castles.works && g.castles.works.touches(x0, y0, x0 + W, y0 + W) ? g.castles.works : null;   // (the walls at a crossing of the border river, and the bare level ground about them: borderWorks.js)
+        const own = built || works ? (c, r) => { let l = g.castles.castles.levelAt(c, r); if (l < 0) l = g.castles.outposts.levelAt(c, r); return l >= 0 || !works ? l : works.levelAt(c, r); } : null;   // (a castle's or an outpost's cells are its own)
         // the rock, block by block
         for (let y = 0; y < W; y += BH) for (let x = 0; x < W; x += BW) {
             const c = x0 + x + 2, r = y0 + y + 1;
@@ -617,6 +636,8 @@ export class LandPlan {
             // where two lands meet the ground lies low
             const border = this._borderIn(c, r, 3) || this._borderIn(c, r, 5);
             if (m > 0 && border) { m = -1; f.floor = GROUND; }
+            const kept = works && works.clearAt(c, r);
+            if (kept) { m = -1; f.floor = GROUND; }
             let level = f.floor;
             const rock = this.rock(c, r);
             if (this.glacier(c, r)) { if (m > 0 && this._iceWall(c, r) && [0, 1, 2, 3].every((i) => [0, 1, 2].every((j) => this.glacier(x0 + x + i, y0 + y + j)))) level = GLACIER.TOP; }
@@ -625,7 +646,7 @@ export class LandPlan {
                 level = clamp(LAND.WALL + (f.floor > GROUND ? 1 : 0) + (deep > 0 ? 1 + Math.floor(deep / 8) : 0), LAND.WALL, Math.max(LAND.WALL, LAND.TOP[biome] || LAND.WALL));
                 if (f.rim < CRATER.RIM) level = Math.max(level, LAND.WALL + 1);
             }
-            for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) lv[(y + j) * W + x + i] = level;
+            for (let j = 0; j < BH; j++) for (let i = 0; i < BW; i++) { lv[(y + j) * W + x + i] = level; if (kept) mark[(y + j) * W + x + i] = 4; }
             if (x + BW >= W && y % (4 * BH) === 0) yield;
         }
         yield;

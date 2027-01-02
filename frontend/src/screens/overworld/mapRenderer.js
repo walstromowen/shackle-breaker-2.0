@@ -467,7 +467,11 @@ export class MapRenderer {
                 dy += Math.round((obj._glide.fromRow - obj.row) * tile * (1 - glideT));
             }
         }
-        const walking = glideT < 1;
+        // one of two who fight each other for ever (borderWorks.js): he throws himself at the other, they take it in turns
+        const beat = obj.character.spar ? (totalTime / 1.5 + (obj.character.facing === 'LEFT' ? 0.5 : 0) + (obj.row || 0) * 0.37) % 1 : 1, lunging = beat < 0.34;
+        if (lunging) dx += Math.round(Math.sin(beat / 0.34 * Math.PI) * 9 * scale) * (obj.character.facing === 'LEFT' ? -1 : 1);
+        else if (beat > 0.55 && beat < 0.68) dx += Math.round(3 * scale) * (obj.character.facing === 'LEFT' ? 1 : -1);   // (and is struck)
+        const walking = glideT < 1 || lunging;
         if (lain) sprite = lain;   // it lies there, on its side: how its fall ends (the last frame of its death sheet, tools/art/deaths.py)
         if (walking) obj._stoodAt = totalTime;
         const idle = obj.character.idle;   // (the order its standing pictures come in, from the moment it stops: the deer)
