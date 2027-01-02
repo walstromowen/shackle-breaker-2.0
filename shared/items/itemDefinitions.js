@@ -1502,7 +1502,7 @@ export const ItemDefinitions = {
     name: "Leather Helmet",
     slot: "head",
     type: "armor",
-    description: "A boiled leather cap.",
+    description: "A weathered hood and cowl over a boiled leather cap.",
     value: 150,
     icon: { col: 2, row: 0 },
     tier: 1,
