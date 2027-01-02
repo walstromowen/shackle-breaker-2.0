@@ -402,9 +402,9 @@ export class CharacterCreatorLogic {
 
         const keep = CREATION_DATA.KEEPSAKES[this.state.keepsakeIdx];
         if (keep.items) {
-            keep.items.forEach(i => InventorySystem.addItem(i.id, i.qty));
+            keep.items.forEach(i => InventorySystem.addItem(i.id, i.qty, null, { quiet: true }));
         } else if (keep.itemId) {
-            InventorySystem.addItem(keep.itemId, 1);
+            InventorySystem.addItem(keep.itemId, 1, null, { quiet: true });
         }
 
         const comp = CREATION_DATA.COMPANIONS[this.state.companionIdx];

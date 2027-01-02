@@ -129,7 +129,7 @@ export const cyclone = {
             }
         ], { bgm: BGM, effect: "shake", scene: { hold: 2 }, play: [[0, "storm", "shake", 6], [0.2, "storm", "walk", [4, 0]], [0.4, "hero", "mark", "!"], [0.6, "storm", "glow", "150, 180, 255", 0.3], [0.7, "storm", "sfx", "shockZapSfx", 0.4], [1.6, "storm", "glow", "150, 180, 255", 0.3]] }),
         seized: cy("",
-            [{ text: "Look at what you hold.", outcomes: insight }], { scene: { hold: 3.8, auto: true }, play: [[0, "storm", "shake", 4], [0, "hero", "walk", [3, 0]], [1, "hero", "shake", 1], [1.8, "hero", "glow", "150, 180, 255", 1.6], [1.9, "hero", "sfx", "gemChime", 0.6], [2, "hero", "back", [0, 0]], [2.4, "storm", "walk", "off"]] }),
+            [{ text: "Look into it.", outcomes: insight }], { scene: { hold: 3.8, auto: true }, play: [[0, "storm", "shake", 4], [0, "hero", "walk", [3, 0]], [1, "hero", "shake", 1], [1.8, "hero", "glow", "150, 180, 255", 1.6], [1.9, "hero", "sfx", "gemChime", 0.6], [2, "hero", "back", [0, 0]], [2.4, "storm", "walk", "off"]] }),
         // through the eye, to its heart: a great swarm of thunder locusts guards what the storm carries. Win, and it is yours (cyclone_heart)
         eye: cy("You run with the gusts, and then you are through, into the eye. Deeper in, at the cyclone's heart, lightning gathers around something bright, and a great swarm of thunder locusts wheels about it, crackling.", [
             { text: "Fight your way into its heart.", outcomes: [{ weight: 100, results: [{ type: "START_BATTLE", payload: { enemies: Array(6).fill("THUNDER_LOCUST"), bgm: BGM, afterVictory: { encounterId: "cyclone_heart" } } }] }] },
@@ -143,7 +143,7 @@ export const cyclone = {
         slipped: cy("",
             end("Get up, and go on."), { scene: { hold: 3, auto: true }, play: [[0, "hero", "run", [7, 3]], [0.4, "storm", "shake", 2], [0.8, "storm", "walk", "off"], [1.6, "hero", "look", "storm"]] }),
         calm: cy("",
-            [{ text: "Pick it up.", outcomes: insight }], { scene: { hold: 3, auto: true }, play: [[0, "hero", "mark", "..."], [0.4, "storm", "shake", 3], [0.6, "storm", "walk", "off"], [1.6, "hero", "glow", "150, 180, 255", 1.6], [1.6, "hero", "sfx", "gemChime", 0.6]] }),
+            [{ text: "Look closer.", outcomes: insight }], { scene: { hold: 3, auto: true }, play: [[0, "hero", "mark", "..."], [0.4, "storm", "shake", 3], [0.6, "storm", "walk", "off"], [1.6, "hero", "glow", "150, 180, 255", 1.6], [1.6, "hero", "sfx", "gemChime", 0.6]] }),
         thrown: cy("",
             end("Get up.", [{ type: "MODIFY_VITALS", payload: { hp: -20, isPercentageOfMax: true, damageType: "wind" } }]), { scene: { hold: 3.8, auto: true }, play: [[0, "storm", "run", [1, 0]], [0.4, "hero", "hop"], [0.5, "hero", "run", [-3, 1]], [1, "camera", "jolt"], [1, "hero", "sfx", "bodyDrop", 0.9], [1.1, "hero", "fall"], [1.2, "storm", "walk", "off"], [2.5, "hero", "rise"]] }),
         struck: cy("",
@@ -172,6 +172,6 @@ export const cycloneHeart = {
     },
     stages: {
         stilled: cy("",
-            [{ text: "Look at what you hold.", outcomes: insight }], { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "storm", "shake", 1], [0.8, "storm", "gone"], [1.4, "hero", "glow", "150, 180, 255", 2], [1.4, "hero", "sfx", "gemChime", 0.6]] })
+            [{ text: "Look into it.", outcomes: insight }], { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "storm", "shake", 1], [0.8, "storm", "gone"], [1.4, "hero", "glow", "150, 180, 255", 2], [1.4, "hero", "sfx", "gemChime", 0.6]] })
     }
 };

@@ -476,10 +476,10 @@ export const ItemDefinitions = {
     id: "insight_of_fire",
     name: "Insight of Fire",
     type: "consumable",
-    description: "An insight into a firey truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about fire that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 0, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_fire",
     usability: ["overworld"],
     stackable: true,
@@ -496,10 +496,10 @@ export const ItemDefinitions = {
     id: "insight_of_water",
     name: "Insight of Water",
     type: "consumable",
-    description: "An insight into a watery truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about water that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 1, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_water",
     usability: ["overworld"],
     stackable: true,
@@ -516,10 +516,10 @@ export const ItemDefinitions = {
     id: "insight_of_earth",
     name: "Insight of Earth",
     type: "consumable",
-    description: "An insight into an earthy truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about the earth that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 2, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_earth",
     usability: ["overworld"],
     stackable: true,
@@ -536,10 +536,10 @@ export const ItemDefinitions = {
     id: "insight_of_lightning",
     name: "Insight of Lightning",
     type: "consumable",
-    description: "An insight into an electrifying truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about lightning that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 3, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_lightning",
     usability: ["overworld"],
     stackable: true,
@@ -556,10 +556,10 @@ export const ItemDefinitions = {
     id: "insight_of_ice",
     name: "Insight of Ice",
     type: "consumable",
-    description: "An insight into a frozen truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about ice that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 4, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_ice",
     usability: ["overworld"],
     stackable: true,
@@ -576,10 +576,10 @@ export const ItemDefinitions = {
     id: "insight_of_wind",
     name: "Insight of Wind",
     type: "consumable",
-    description: "An insight into a booming truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about the wind that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 5, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_wind",
     usability: ["overworld"],
     stackable: true,
@@ -596,10 +596,10 @@ export const ItemDefinitions = {
     id: "insight_of_arcane",
     name: "Insight of Arcane",
     type: "consumable",
-    description: "An insight into an arcane truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about the arcane that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 6, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_arcane",
     usability: ["overworld"],
     stackable: true,
@@ -616,10 +616,10 @@ export const ItemDefinitions = {
     id: "insight_of_light",
     name: "Insight of Light",
     type: "consumable",
-    description: "An insight into a luminous truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about light that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 7, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_light",
     usability: ["overworld"],
     stackable: true,
@@ -636,10 +636,10 @@ export const ItemDefinitions = {
     id: "insight_of_darkness",
     name: "Insight of Darkness",
     type: "consumable",
-    description: "An insight into a shadowy truth. Read it to learn of it: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
+    description: "A truth about the dark that nobody was meant to know. Let it in, and it does not leave: the first teaches its first spell, and each one after deepens your understanding (rank 2 to 5), teaching more and strengthening the magic. Each costs some of your soul.",
     value: 100,
     icon: { col: 8, row: 1 },
-    iconSheet: "weapons",            // its art is on the weapons sheet, from when it was held
+    iconSheet: "weapons",            // (its element before a sky that is not ours: tools/art/sources/insights)
     useAbility: "read_insight_dark",
     usability: ["overworld"],
     stackable: true,

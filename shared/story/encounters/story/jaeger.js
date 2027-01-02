@@ -75,9 +75,9 @@ export const jaeger = {
             next("told_2"), { play: [[0, "man", "mark", "..."]] }),
         told_2: stage("\"Thank you, my friend. You have been more helpful than you know.\"",
             next("gift")),
-        // (his own corruption, held out like a present)
-        gift: stage("\"Take. Nikolai find this in dark. Sit with it long enough, and it start to make sense.\" [pause] \"Everything start to make sense.\"",
-            [{ text: "Take it.", outcomes: [{ weight: 100, results: [{ type: "GIVE_ITEM", payload: { itemId: "insight_of_darkness", qty: 1 } }, { type: "ADVANCE_STAGE", payload: { stageId: "told_3" } }] }] }],
+        // (his own corruption, let into somebody else: nothing changes hands, ui/revelation.js shows it)
+        gift: stage("\"Come. Listen. In dark, it speak to Nikolai every night now.\" [pause] \"Listen long enough, and everything start to make sense.\"",
+            [{ text: "Listen.", outcomes: [{ weight: 100, results: [{ type: "GIVE_ITEM", payload: { itemId: "insight_of_darkness", qty: 1 } }, { type: "ADVANCE_STAGE", payload: { stageId: "told_3" } }] }] }],
             { play: [[0, "man", "glow", "120, 60, 170"], [0.3, "man", "sfx", "ambushColdBreath", 0.5], [0.6, "hero", "shake", 0.4]] }),
         told_3: stage("",
             done("Let him pass.", ["jaeger_told"]), { scene: { hold: 3.4, auto: true, shows: "He takes up his sword, and walks out" }, play: [[0, "man", "sfx", "unsheathSwordSfx", 0.5], [0.5, "man", "walk", "off"], [1.3, "hero", "look", "man"], [2.2, "hero", "mark", "..."]] }),

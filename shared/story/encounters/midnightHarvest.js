@@ -303,11 +303,11 @@ export const midnightHarvest = {
         lay_to_rest: {
             displayText: "Laid to Rest",
             image: { col: 2, row: 1 },
-            text: "As you read the last name, the thread unravels on its own. Pale wisps lift from the straw, the wheat and the coat's lining, dozens and then hundreds, thinning into the moonlight. The scarecrow slumps into a pile of old clothes and nothing else. Something small and bright lies in the dirt at its feet.",
+            text: "As you read the last name, the thread unravels on its own. Pale wisps lift from the straw, the wheat and the coat's lining, dozens and then hundreds, thinning into the moonlight. The scarecrow slumps into a pile of old clothes and nothing else. Where it stood, something pale and bright is left hanging in the air, with stars in it.",
             decisions: [
                 {
-                    text: "Pick up the bright object.",
-                    customActionText: "You kneel and close a hand around the faintly glowing object.",
+                    text: "Look into it.",
+                    customActionText: "You look, and it lets you.",
                     outcomes: [
                         {
                             weight: 100,

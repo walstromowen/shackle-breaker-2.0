@@ -71,7 +71,7 @@ export function collectGrave(wm, col, row, me, guest = false) {
     for (const saved of g.items || []) {
         const def = ItemDefinitions[saved.defId];
         if (!def) continue;
-        if (def.stackable) InventorySystem.addItem(saved.defId, saved.qty || 1);
+        if (def.stackable) InventorySystem.addItem(saved.defId, saved.qty || 1, null, { quiet: true });
         else {
             const item = ItemFactory.createItem(saved.defId, saved);
             if (item) gameState.party.inventory.push(item);

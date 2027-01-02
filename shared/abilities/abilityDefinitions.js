@@ -1969,7 +1969,7 @@ const INSIGHT_READING_ICON = { fire: { col: 3, row: 15 }, water: { col: 4, row: 
 for (const [element, name] of Object.entries(INSIGHT_READING)) {
     AbilityDefinitions[`read_insight_${element}`] = {
         id: `read_insight_${element}`,
-        name: `Read the Insight of ${name}`,
+        name: `Let in the Insight of ${name}`,
         icon: INSIGHT_READING_ICON[element],
         description: `Learn of ${name.toLowerCase()}: the first teaches its first spell, each one after deepens the understanding. Each costs corruption.`,
         context: "overworld",                       // never offered in a battle

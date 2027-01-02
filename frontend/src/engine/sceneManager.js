@@ -49,6 +49,7 @@ import { TradeRenderer } from '../screens/trade/tradeRenderer.js';
 import { CanvasUI } from '../ui/canvasUI.js';
 import { UITheme } from '../ui/UITheme.js';
 import { TutorialOverlay } from '../ui/tutorialOverlay.js';
+import { Revelation } from '../ui/revelation.js';
 import { MenuHub, menuTabFor, stepMenuTab, drawMenuTabs } from '../ui/menuTabs.js';
 import { UI_SFX, UI_SFX_VOLUME, uiPitch } from '../ui/uiSfx.js';
 
@@ -203,6 +204,7 @@ export class SceneManager {
         // First-visit control tips (see ui/tutorialOverlay.js). Off until the player reaches the overworld after the prologue (or loads a save),
         // and off again on the title screen, so the prologue, the character creator and the title menus never show one.
         this.tutorial = new TutorialOverlay();
+        this.revelation = new Revelation();
         // The debug overlay ("~" on any screen; main.js hands it the game loop for its frame timing)
         this.debugOverlayRenderer = new DebugOverlayRenderer();
         this._tipsReady = false;
@@ -957,6 +959,7 @@ export class SceneManager {
 
         // LOAD_GAME { slot? }: restores a save into gameState, then enters the overworld with a freshly built world.
         events.on('LOAD_GAME', async ({ slot, fromGame } = {}) => {
+            this.revelation.clear();
             // Loading from inside a running game: first keep the current position in the autosave, so nothing played since the last
             // autosave is lost (SaveManager.loadFromSlot then copies that autosave into the 'previous' slot).
             if (fromGame && slot && slot !== AUTOSAVE_SLOT && SaveManager.canSaveNow()) await SaveManager.autosave();
@@ -1089,6 +1092,12 @@ export class SceneManager {
             return;
         }
         if (this.transitionRenderer.isActive && this.transitionRenderer.state === 'FADE_OUT') return;
+
+        if (this.revelation.blocking) {
+            if (e.preventDefault) e.preventDefault();
+            if (!e.repeat && !/^(Shift|Control|Alt|Meta|CapsLock)/.test(e.code)) this.revelation.press();
+            return;
+        }
 
         // A tip card is up: it takes every key. Any key but a bare modifier (or a held key repeating) eases it out once it has been up a moment.
         if (this.tutorial.blocking) {
@@ -1412,7 +1421,15 @@ export class SceneManager {
             events.emit('START_ENCOUNTER', { encounterId: 'act_two', context: {}, noShare: true });   // (this player's own: the party saw it already)
         }
 
-        const cardWasUp = this.tutorial.blocking;
+        // an Insight came: it is revealed before anything else goes on (ui/revelation.js), and the screen underneath waits as it does for a tip card
+        const seen = this.revelation.blocking;
+        if (!this.tutorial.blocking) this.revelation.update(dt, { scene: this.currentScene, busy: this.transitionRenderer.isActive });
+        if (this.revelation.blocking) {
+            if (click || rightClick) this.revelation.press();
+            this.transitionRenderer.update(dt);
+            return;
+        }
+        const cardWasUp = this.tutorial.blocking || seen;
         this.tutorial.update(dt, { sceneBusy: this.transitionRenderer.isActive });
         if (this.tutorial.blocking) {
             if ((click || rightClick) && this.tutorial.canDismiss) this._dismissTutorial();
@@ -1596,10 +1613,11 @@ export class SceneManager {
         const asked = activePlayPrompt(this.currentScene);
         if (asked) drawPlayPrompt(this.ctx, asked, this.input.getMousePosition());
 
+        this.revelation.render(this.ctx, this.loader);
         this.tutorial.render(this.ctx, this.loader);
 
         // the status effect icon under the mouse, on whatever screen drew it this frame: what it does (ui/statusTooltip.js)
-        if (this.tutorial.active || this.transitionRenderer.isActive) StatusTips.clear();   // not over a tips card or a scene change
+        if (this.tutorial.active || this.revelation.blocking || this.transitionRenderer.isActive) StatusTips.clear();   // not over a tips card or a scene change
         else StatusTips.drawHovered(this.ctx, this.input.getMousePosition());
 
         this.transitionRenderer.render(this.ctx);

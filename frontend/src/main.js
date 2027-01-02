@@ -9,6 +9,7 @@ import { aDisturbingSight } from "../../shared/story/encounters/aDisturbingSight
 import { runAuthGate } from './auth/authGate.js';
 import { STUDIO } from './screens/boot/studioSplash.js';
 import { bootSplash, splashSheets } from './ui/loadingScreen.js';
+import { INSIGHT_ELEMENTS } from '../../shared/abilities/insights.js';
 
 // Moved to top for clean imports
 const assetLoader = new AssetLoader();
@@ -1001,6 +1002,8 @@ dariusTheGrovelerPortrait:'./assets/sprites/darius_the_groveler/darius_the_grove
     whisper4: './assets/audio/sfx/voices/whisper_4.mp3',
     whisper5: './assets/audio/sfx/voices/whisper_5.mp3',
     whisper6: './assets/audio/sfx/voices/whisper_6.mp3',
+    // the incantations heard as an Insight is let in, one for each element (ui/revelation.js; tools/voice/makeIncantations.sh)
+    ...Object.fromEntries(INSIGHT_ELEMENTS.map(el => [`incantation_${el}`, `./assets/audio/sfx/voices/incantation_${el}.mp3`])),
     hoofbeats: './assets/audio/sfx/encounters/hoofbeats.mp3',
     snowSteps: './assets/audio/sfx/encounters/snow_steps.mp3',
 

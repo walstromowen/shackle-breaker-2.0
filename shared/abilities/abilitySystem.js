@@ -1,3 +1,4 @@
+import { events } from '../core/eventBus.js';
 import { equippedTraits, temperDamage } from '../items/weaponTraits.js';
 import { isImmuneToStatus } from './statusImmunity.js';
 import { CombatCalculator } from '../battle/combatCalculator.js';
@@ -540,15 +541,16 @@ export class AbilitySystem {
         const book = (ItemDefinitions[INSIGHT_ITEMS[el]] || {}).name || 'the Insight';
         const name = entity?.name || 'They';
         if (!state || !INSIGHT_ITEMS[el]) return { success: false, message: 'Nothing happens.' };
-        if (CorruptionSystem.isShackled(entity)) return { success: false, message: `${name} cannot read through the iron.` };
+        if (CorruptionSystem.isShackled(entity)) return { success: false, message: `${name} hears nothing through the iron.` };
         const rank = rankOf(entity, el);
-        if (rank >= maxRank(el)) return { success: false, message: `${name} already knows all the ${book} can teach.` };
+        if (rank >= maxRank(el)) return { success: false, message: `${name} already knows all the ${book} can show.` };
         state.insights = { ...(state.insights || {}), [el]: rank + 1 };
         const r = CorruptionSystem.change(entity, corruptionForRank(rank + 1));
         (state.insightLog = state.insightLog || []).push({ element: el, rank: rank + 1, corruption: r.amount });
         const spells = spellsOfRank(el, rank + 1).map(id => AbilityDefinitions[id]?.name || id);
+        events.emit('INSIGHT_LEARNED', { itemId: INSIGHT_ITEMS[el], name, rank: rank + 1, spells });   // (what calls is heard: ui/revelation.js)
         const taught = spells.length ? ` ${name} learns ${spells.join(' and ')}.` : ` ${name}'s ${el} magic grows stronger.`;
-        return { success: true, message: [`${name} reads the ${book} (rank ${rank + 1}).${taught}`, ...r.messages].join(' ') };
+        return { success: true, message: [`${name} lets the ${book} in (rank ${rank + 1}).${taught}`, ...r.messages].join(' ') };
     }
 
     /* { type: 'forget_insight', message?, nothingToForget?, shackledMessage? }

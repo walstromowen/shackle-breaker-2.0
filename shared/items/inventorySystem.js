@@ -9,7 +9,7 @@ import { QuestModel } from '../story/questModel.js';
 import { QuestDefinitions } from '../story/questDefinitions.js';
 import { ActSystem } from '../story/actSystem.js';
 import { rollWeaponVariant, rollsVariant, variantName } from './dropVariants.js';
-// import { events } from '../core/eventBus.js'; // Uncomment if you want to emit an event when quests complete!
+import { events } from '../core/eventBus.js';
 
 export const InventorySystem = {
     /**
@@ -50,7 +50,8 @@ export const InventorySystem = {
         return out;
     },
 
-    addItem(defId, amount = 1, extraState = null) {
+    /** `quiet`: nothing new comes to the player (their own things back, what they set out with): an Insight is not revealed (INSIGHT_GAINED, ui/revelation.js). */
+    addItem(defId, amount = 1, extraState = null, { quiet = false } = {}) {
         const inventory = gameState.party.inventory;
         const def = ItemDefinitions[defId];
         if (!def) {
@@ -61,6 +62,7 @@ export const InventorySystem = {
         // Store the original amount being added for quest tracking, 
         // since the 'amount' variable gets decremented in the loop below.
         const amountAdded = amount;
+        if (def.insight && !quiet) events.emit('INSIGHT_GAINED', { itemId: defId });
 
         const isStackable = def.stackable || false;
         const maxStack = def.maxStack || 1;
