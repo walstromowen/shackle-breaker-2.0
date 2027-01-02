@@ -93,7 +93,7 @@ export class WorkshopRecipeRenderer extends WorkshopBaseRenderer {
         const rowX = x + 16;
         const rowW = w - 32 - (needsBar ? UITheme.scrollbar.width + 8 : 0);
 
-        if (!recipes.length) this.ui.drawStyled('empty', 'Nothing to make here', x + w / 2, listTop + 60);
+        if (!recipes.length) this.ui.drawStyled('empty', 'No recipes known for this yet', x + w / 2, listTop + 60);
 
         this.ui.startClip(x, listTop, w, listH);
         recipes.forEach((recipe, i) => {

@@ -1419,7 +1419,7 @@ LootTableDefinitions.container_crate = {
         { id: "stone", weight: 14, min: 1, max: 3 },
         { id: "coal", weight: 14, min: 1, max: 2 },
         { id: "iron_ore", weight: 10, min: 1, max: 2 },
-        { id: "copper_ore", weight: 22, min: 1, max: 3 },     // copper and small keys: much more common in crates and barrels than anywhere else
+        { id: "copper_ore", weight: 32, min: 1, max: 3 },     // copper and small keys: much more common in crates and barrels than anywhere else
         { id: "copper_ingot", weight: 2, min: 1, max: 2 },
         { id: "small_iron_key", weight: 14, min: 1, max: 1 },
         { id: "tin_ore", weight: 8, min: 1, max: 2 },
@@ -1455,15 +1455,16 @@ LootTableDefinitions.container_ancient_barrel = {
     items: [
         { id: "bone", weight: 24, min: 1, max: 3 },
         { id: "linen", weight: 18, min: 1, max: 2 },
-        { id: "torch", weight: 2, min: 1, max: 2 },
+        { id: "torch", weight: 1.5, min: 1, max: 2 },
         { id: "bandage", weight: 12, min: 1, max: 2 },
-        { id: "healing_tonic", weight: 1.5, min: 1, max: 1 },
-        { id: "invigorating_tonic", weight: 1.2, min: 1, max: 1 },
-        { id: "illuminating_tonic", weight: 1.2, min: 1, max: 1 },
+        { id: "healing_tonic", weight: 1, min: 1, max: 1 },
+        { id: "invigorating_tonic", weight: 1, min: 1, max: 1 },
+        { id: "illuminating_tonic", weight: 1, min: 1, max: 1 },
         { id: "antidote", weight: 6, min: 1, max: 1 },
         { id: "illuminating_herb", weight: 6, min: 1, max: 2 },
         { id: "kurtus_brew", weight: 2, min: 1, max: 1 },     // rare
-        { id: "copper_ingot", weight: 1.5, min: 1, max: 2 },   // grave goods: copper, and the keys to what the dead left locked
+        { id: "copper_ore", weight: 6, min: 1, max: 2 },
+        { id: "copper_ingot", weight: 1, min: 1, max: 2 },   // grave goods: copper, and the keys to what the dead left locked
         { id: "small_iron_key", weight: 12, min: 1, max: 1 }
     ]
 };
@@ -1494,6 +1495,7 @@ LootTableDefinitions.container_crate_sack = {
         { id: "bandage", weight: 10, min: 1, max: 2 },
         { id: "aloe", weight: 6, min: 1, max: 1 },
         { id: "antidote", weight: 4, min: 1, max: 1 },
+        { id: "copper_ore", weight: 9, min: 1, max: 2 },
         { id: "copper_ingot", weight: 1.5, min: 1, max: 1 },
         { id: "small_iron_key", weight: 10, min: 1, max: 1 },
         { id: "kurtus_brew", weight: 2, min: 1, max: 1 }      // rare

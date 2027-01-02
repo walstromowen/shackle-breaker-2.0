@@ -134,7 +134,7 @@ test('searching gives items from the table, can come up empty, and is determinis
                 const got = LootTableFactory.searchContainer(table);
                 if (!got.length) empty++; else full++;
                 assert.ok(got.length <= 2);
-                for (const g of got) { assert.ok(allowed.has(g.id), `${table}: ${g.id}`); assert.ok(g.qty >= 1); }
+                for (const g of got) { assert.ok(allowed.has(g.id) || (T[table].recipe && /^recipe_/.test(g.id)), `${table}: ${g.id}`); assert.ok(g.qty >= 1); }
             }
             assert.ok(empty > 0 && full > empty, `${table}: sometimes empty, usually not (${empty}/${full})`);
         }

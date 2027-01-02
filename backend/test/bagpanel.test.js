@@ -11,14 +11,14 @@ const src = (p) => fs.readFileSync(new URL('../../frontend/src/' + p, import.met
 test('the bag tabs sort every kind of thing, and count each', () => {
     const items = [{ defId: 'shortsword', level: 2 }, { defId: 'leather', qty: 9 }, { defId: 'healing_tonic', qty: 3 }, { defId: 'iron_ingot', qty: 2 },
         { id: 'hunting_arrows', qty: 20 }, { defId: 'tattered_shirt' }, { defId: 'nobles_ring' }, { defId: 'torch', qty: 2 }, { defId: 'insight_of_fire' },
-        { defId: 'wooden_buckler' }, { defId: 'bandage' }, { defId: 'small_iron_key' }];
+        { defId: 'wooden_buckler' }, { defId: 'bandage' }, { defId: 'small_iron_key' }, { defId: 'recipe_linen' }];
     assert.deepEqual(items.map(bagCategory), ['weapons', 'materials', 'remedies', 'materials', 'ammo', 'armor', 'accessories', 'tools', 'insights',
-        'weapons', 'remedies', 'tools']);
+        'weapons', 'remedies', 'tools', 'recipes']);
     assert.equal(bagCategory({ id: 'x', _ref: { type: 'armor' } }), 'armor', 'a crafting screen\'s gear goes by what it is');
     assert.deepEqual(filterBag(items, 'materials').map(i => i.defId), ['leather', 'iron_ingot']);
-    assert.equal(filterBag(items, 'all').length, 12);
-    assert.deepEqual(bagTabs(items).map(t => [t.id, t.count]), [['all', 12], ['weapons', 2], ['armor', 1], ['accessories', 1], ['ammo', 1],
-        ['remedies', 2], ['tools', 2], ['insights', 1], ['materials', 2]]);
+    assert.equal(filterBag(items, 'all').length, 13);
+    assert.deepEqual(bagTabs(items).map(t => [t.id, t.count]), [['all', 13], ['weapons', 2], ['armor', 1], ['accessories', 1], ['ammo', 1],
+        ['remedies', 2], ['tools', 2], ['insights', 1], ['recipes', 1], ['materials', 2]]);
     assert.ok(BAG_TABS.length >= 8, 'more tabs than fit, so the row scrolls');
     assert.equal(stepTab(BAG_TABS, 'all', -1), 'materials', 'Q from the first tab wraps to the last');
     assert.equal(stepTab(BAG_TABS, 'materials', 1), 'all');

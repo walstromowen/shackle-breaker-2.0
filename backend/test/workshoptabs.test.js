@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { LOCKED_RECIPES } from '../../shared/items/recipes.js';
 import { gameState } from '../../shared/core/gameState.js';
 import { ItemFactory } from '../../shared/items/itemFactory.js';
 import { ItemDefinitions } from '../../shared/items/itemDefinitions.js';
@@ -14,8 +15,9 @@ import { WorkshopController, recipeCategory, RECIPE_TABS } from '../../frontend/
 const quiet = (fn) => { const l = console.log, w = console.warn; console.log = console.warn = () => {}; try { return fn(); } finally { console.log = l; console.warn = w; } };
 
 function withBag(items, fn) {
-    const keep = { inventory: gameState.party.inventory, members: gameState.party.members, currency: gameState.party.currency };
+    const keep = { inventory: gameState.party.inventory, members: gameState.party.members, currency: gameState.party.currency, unlockedCraftingRecipes: gameState.party.unlockedCraftingRecipes };
     gameState.party.members = [];
+    gameState.party.unlockedCraftingRecipes = LOCKED_RECIPES.map((r) => r.id);   // every recipe read (items/recipes.js)
     gameState.party.inventory = items.map(([id, qty]) => ItemFactory.createItem(id, qty ? { qty } : {}));
     gameState.party.currency = 100;
     try {
@@ -74,7 +76,7 @@ test('the bag\'s tabs: every kind of thing; a click picks from the tab that is o
     c.onClick('PARTY_ITEM_0');
     assert.equal(c.selectedUpgradeItem && (c.selectedUpgradeItem.defId || c.selectedUpgradeItem.id), 'shortsword', 'the first of the open tab');
     const st = c.getState();
-    assert.deepEqual(st.bagTabs.map(t => [t.id, t.count]), [['all', 3], ['weapons', 1], ['armor', 0], ['accessories', 0], ['ammo', 0], ['remedies', 1], ['tools', 0], ['insights', 0], ['materials', 1]]);
+    assert.deepEqual(st.bagTabs.map(t => [t.id, t.count]), [['all', 3], ['weapons', 1], ['armor', 0], ['accessories', 0], ['ammo', 0], ['remedies', 1], ['tools', 0], ['insights', 0], ['recipes', 0], ['materials', 1]]);
     assert.equal(st.partyInventory.length, 3, 'the materials footer still counts the whole bag');
     // the Enchanter's Table: weapons and Insights
     gameState.party.inventory.push(ItemFactory.createItem('insight_of_fire', { qty: 1 }));

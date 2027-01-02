@@ -100,7 +100,7 @@ test('the first meeting hands in "find him" and gives the first step; a hand-in 
         const recipe = R[recipes[questId]];
         assert.equal(Q[questId].objectives[0].targetId, '*', `${questId}: make anything`);
         const given = Object.fromEntries(rs.find(x => x.type === 'GIVE_ITEM').payload.items.map(i => [i.id, i.qty]));
-        assert.deepEqual(given, recipe.materials, `${questId}: exactly enough to make it`);
+        assert.deepEqual(given, { ...recipe.materials, [recipe.id]: 1 }, `${questId}: exactly enough to make it, and the recipe`);
     }
     quiet(() => EncounterLogic.resolveResults(choices[0].outcomes[0].results, model, null));
     assert.ok(gameState.quests.completed.includes('shackled_stranger'));

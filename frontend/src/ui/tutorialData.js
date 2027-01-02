@@ -196,11 +196,10 @@ export const TIPS = {
             { keys: ['Esc'], text: 'Step back, or close' }
         ],
         notes: [
-            { title: 'Recipes are found', text: 'You know how to make a few things. The rest are on parchment, in chests and shops: read one to learn it for good.' },
+            { title: 'Recipes are found', text: 'You can make only a few things at first. Chests and shops have more recipes: read one to learn it for good.' },
             { title: 'Choose the temper', text: 'Every weapon you make is offered three tempers. Pick one before it is made.' },
             { title: 'Each station has its trade', text: 'Anvil, forge, carpenter\u2019s bench, tailor\u2019s bench, stone cutter and enchanter\u2019s table.' },
-            { title: 'Upgrade anywhere', text: 'Your own bag makes supplies and upgrades gear, wherever you are.' },
-            { title: 'Work teaches', text: 'Crafting gives a little experience.' }
+            { title: 'Upgrade anywhere', text: 'Your own bag makes supplies and upgrades gear, wherever you are. Crafting gives a little experience.' }
         ]
     },
 
