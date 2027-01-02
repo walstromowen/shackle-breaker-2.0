@@ -68,7 +68,7 @@
 import { gameState } from '../../../core/gameState.js';
 import { QuestModel } from '../../questModel.js';
 import { QuestDefinitions } from '../../questDefinitions.js';
-import { movedNorth, heroesOutcome, campSettled, has as hasMilestone } from '../../heroes.js';
+import { movedNorth, heroesOutcome, campSettled, newRoad, has as hasMilestone } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
 import { lettersFound, PALUDIS_LETTERS } from '../../../world/paludis.js';
 import { poseImage } from '../../encounterPoses.js';
@@ -129,7 +129,9 @@ function opening() {
         return `offer_${id}`;
     }
     if (!hasMilestone('darius_slain')) return 'after_darius';
-    // act 2: the desert
+    // act 2, on the new road (story/encounters/story/roadNorth.js): at his fire by the outpost's gate, until they go in together; and in the hangar, once the Maulwurf is awake
+    if (newRoad()) return hasMilestone('maulwurf_awake') ? 'north_mole' : 'north_fire';
+    // act 2, on the old road: the desert
     for (const id of DESERT) {
         if (done(id)) continue;
         // (a save already on the sand stalkers when the tracks came in: the tracks are behind it; one already searching for Codey when the fort
@@ -574,6 +576,9 @@ export const hoodedStranger = {
         ...COUNCIL_STAGES,
         storm_m: named("\"Before the outpost's gate, when you are ready. We will be there.\"", [leave("Leave.")]),
         halls_m: named("\"Nikolai says the lock will open. Nikolai also says he is good at cards.\"", [leave("Leave.")]),
+        // on the new road: by his fire, and beside the Maulwurf
+        north_fire: named("\"Sit. It is a small fire, but it is the only one on this side of the wall.\" [pause] \"When you are warm, we go in by the gate.\"", [leave("Leave.")]),
+        north_mole: named("\"Rest while you can. When it moves, we move.\" [pause] \"He has given it a name. I did not ask what it was.\"", [leave("Leave.")]),
         // while the Maulwurf is woken, and after the dig (maulwurf.js)
         below_m: named("\"He has been down there an hour. I can hear him talking to it from up here. Go. Before it starts answering.\"", [leave("Leave.")]),
         awake_m: named("\"I have been in worse machines. I have been in worse company.\" [pause] \"Not both at once.\"", [leave("Leave.")]),

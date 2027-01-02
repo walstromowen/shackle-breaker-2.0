@@ -29,6 +29,7 @@ export const WORLD_FLAGS = new Set([
     'outpost_stormed', 'hatch_found',    // act III: the outpost by the camp taken; the iron hatch to the halls under it found (heroesNorth.js)
     'jaeger_halls_won',                  // act III, in the halls (story/encounters/story/maulwurf.js): Jaeger beaten on the Great Bridge
     'maulwurf_found', 'nikoli_down', 'maulwurf_heart', 'jaeger_spared', 'jaeger_dead', 'maulwurf_fire', 'maulwurf_water', 'maulwurf_awake', 'dig_done',
+    'nikolai_freed', 'halls_first_look',   // act II, the one trip (story/encounters/story/roadNorth.js): the city under the outpost first seen with Mentoras; Nikolai let out of his cage
     'glacier_open',                      // a way through the Glass Glacier (nothing opens it yet: a later act; fast travel, worldMapController.js)
     'arc_knight_roused', 'arc_knight_slain',   // an Arc Knight paces outside the Stranger's workshop; put down (story/encounters/story/arcKnight.js)
     'stranger_to_altar',                       // after the knight, the Stranger has gone ahead to his camp by Vicus Paludis (world/paludis.js)

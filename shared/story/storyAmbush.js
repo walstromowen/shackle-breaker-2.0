@@ -17,6 +17,9 @@
 //                       Knights stand across it, whichever way it is crossed, until they are beaten (jaeger_halls_won).
 //   paludis_barred, paludis_front, paludis_square, paludis_steps   Vicus Paludis (encounters/story/paludis.js): the guards in the square before the governor's mansion,
 //                       who bar the way to it while the houses are searched, and are fought once it is stormed.
+//   north_gate, north_beast, north_landing, north_cage, north_bridge   the same places on the new road (heroes.js newRoad; quests road_outpost, road_halls, road_maulwurf), where Mentoras goes
+//                       with the player: the gate, the yard once its garrison is down, the foot of the ladder, Nikolai's cage in the barracks (noteCage), and the Great Bridge
+//                       (story/encounters/story/roadNorth.js).
 //   outpost_return      "The Mole Wakes": back up in the outpost's yard with the Maulwurf found and Jaeger met: Nikolai goes down (nikoli_down).
 import { gameState } from '../core/gameState.js';
 import { QuestDefinitions } from './questDefinitions.js';
@@ -65,6 +68,11 @@ export function krakenAmbushDue(biomeId, col = gameState.player && gameState.pla
     return !!at && Math.abs(col - at[0]) <= KRAKEN_REACH && Math.abs(row - at[1]) <= KRAKEN_REACH;
 }
 
+/* the quest to take the outpost under way, on either road, and the outpost not yet taken */
+const storming = () => !!(activeQuest('storm_outpost') || activeQuest('road_outpost')) && !hasWorldFlag('outpost_stormed');
+const newRoad = () => hasWorldFlag('mentoras_parted');   // (heroes.js)
+const inHalls = (biomeId) => biomeId === 'PANZERIAN_HALLS_INTERIOR';
+
 // how near the outpost's gate a step must be to start the storming (cells, either way)
 export const OUTPOST_REACH = 2;
 let outpostGate = null, atGate = false;
@@ -81,7 +89,7 @@ export function outpostStormDue(col = gameState.player && gameState.player.col, 
         && Math.abs(row - g[1]) <= OUTPOST_REACH;
     const came = near && !atGate;
     atGate = near;
-    return came && !!activeQuest('storm_outpost') && !hasWorldFlag('outpost_stormed');
+    return came && storming();
 }
 
 /* ---- the siege of the outpost ("Storm the Outpost"): its walls and what is left of its garrison, noted by WorldManager.noticeCampOutpost ---- */
@@ -91,9 +99,9 @@ export function noteOutpostRect(rect) { outpostRect = Array.isArray(rect) ? [...
 /** How many of its garrison (its patrols) still stand, counted while the siege is on; null when not counted. */
 export function noteOutpostGarrison(n) { garrisonLeft = Number.isFinite(n) ? n : null; }
 export const outpostGarrisonLeft = () => garrisonLeft;
-const inOutpost = (col, row) => !!outpostRect && col >= outpostRect[0] && col <= outpostRect[2] && row >= outpostRect[1] && row <= outpostRect[3];
-/** The siege is on: "Storm the Outpost" under way, and the outpost not yet taken. */
-export const siegeOn = () => !!activeQuest('storm_outpost') && !hasWorldFlag('outpost_stormed');
+export const inOutpost = (col, row) => !!outpostRect && col >= outpostRect[0] && col <= outpostRect[2] && row >= outpostRect[1] && row <= outpostRect[3];
+/** The siege is on: "Storm the Outpost" (on the new road, "Where the Road Ends") under way, and the outpost not yet taken. */
+export const siegeOn = () => storming();
 /** Is the patrol met at `ctx` ({ col, row }: an encounter's context) one of the garrison of the outpost under siege? Then there is no slipping past
  *  it any more: it is fought, the fight cannot be fled, and it leaves the map only beaten (encounters/outpostGarrison.js). */
 export function siegeGarrisonAt(ctx) {
@@ -112,9 +120,20 @@ export function jaegerBridgeDue(biomeId, col = gameState.player && gameState.pla
     const B = JAEGER_BRIDGE;
     return biomeId === 'PANZERIAN_HALLS_INTERIOR' && col >= B.c0 && col <= B.c1 && row >= B.r0 && row <= B.r1 && !hasWorldFlag('jaeger_halls_won');
 }
+/* ---- Nikolai's cage, in the halls' barracks beside the lever of the ward's gate (new road) ---- */
+let cage = null;
+// how near the cage, or the lever beside it, a step must be (steps walked): there is no reaching the lever past it
+export const CAGE_REACH = 6, LEVER_REACH = 2;
+/** The ground it is met on: a Set of "col,row" (generators/hallsGenerator.js cageGround), or null. */
+export function noteCage(at) { cage = at || null; }
+/** True on a step that brings the player to the cage, until Nikolai is out of it. */
+export const cageDue = (biomeId, col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) =>
+    inHalls(biomeId) && newRoad() && !!cage && !hasWorldFlag('nikolai_freed') && cage.has(`${col},${row}`);
+/** True on the first step in the halls with Mentoras. */
+export const landingDue = (biomeId) => inHalls(biomeId) && newRoad() && hasWorldFlag('outpost_stormed') && !hasWorldFlag('halls_first_look');
 /** True on a step inside the outpost's walls once the player has come back up from the Maulwurf for Nikolai. */
 export function outpostReturnDue(col = gameState.player && gameState.player.col, row = gameState.player && gameState.player.row) {
-    return hasWorldFlag('maulwurf_found') && hasWorldFlag('jaeger_halls_won') && !hasWorldFlag('nikoli_down')
+    return !newRoad() && hasWorldFlag('maulwurf_found') && hasWorldFlag('jaeger_halls_won') && !hasWorldFlag('nikoli_down')
         && !(gameState.world && gameState.world.isInterior) && inOutpost(col, row);
 }
 
@@ -141,9 +160,12 @@ export function paludisWave(col = gameState.player && gameState.player.col, row 
 /** The story scene that springs on this step, if any: { id, quiet: it starts without a sound of its own } (BiomeModel.getEncounter). `from`: as in paludisWave. */
 export function storyAmbush(biomeId, from = null) {
     if (krakenAmbushDue(biomeId)) return { id: 'dry_kraken_ambush' };
-    if (outpostStormDue()) return { id: 'outpost_storm' };
-    if (outpostYardDue()) return { id: 'outpost_yard' };
-    if (jaegerBridgeDue(biomeId)) return { id: 'jaeger_bridge' };
+    const road = newRoad();
+    if (outpostStormDue()) { if (!road) return { id: 'outpost_storm' }; if (!hasWorldFlag('outpost_breached')) return { id: 'north_gate', quiet: true }; }
+    if (outpostYardDue()) return { id: road ? 'north_beast' : 'outpost_yard' };
+    if (landingDue(biomeId)) return { id: 'north_landing', quiet: true };
+    if (cageDue(biomeId)) return { id: 'north_cage', quiet: true };
+    if (jaegerBridgeDue(biomeId)) return { id: road ? 'north_bridge' : 'jaeger_bridge' };
     if (outpostReturnDue()) return { id: 'outpost_return' };
     const wave = paludisWave(undefined, undefined, from);
     if (wave) return wave === 'paludis_barred' ? { id: wave, quiet: true } : { id: wave };

@@ -1,5 +1,5 @@
 import { CONFIG, BITMASK } from '../core/constants.js';
-import { movedNorth, oldRoad, heroesOutcome, has as storyHas } from '../story/heroes.js';
+import { movedNorth, newRoad, roadNorth, oldRoad, heroesOutcome, has as storyHas } from '../story/heroes.js';
 import { MAP_OBJECTS_DEFINITIONS } from './mapObjectDefinitions.js';
 import { isPlateau, layerIndex } from './biomeDefinitions.js';
 import { gameState } from '../core/gameState.js';
@@ -28,7 +28,7 @@ import { OUTPOST_SITES } from './outpostSites.js';
 import { namuhLanding } from './namuhSites.js';
 import { LAND } from './landPlan.js';
 import { PALUDIS, PALUDIS_LETTERS, paludisPlan, paludisObjectAt, paludisSeal, inPaludis, paludisMode, unsearchedHouses } from './paludis.js';
-import { frozenTownObjects, pickTowns, townsKnown, FROZEN_QUEST } from './frozenTowns.js';
+import { frozenTownObjects, pickTowns, roadEnd, townsKnown, FROZEN_QUEST } from './frozenTowns.js';
 import { nikolaiCampObjects, pickCamp, campNear, CAMP_QUEST, NIKOLAI_AT_HOME } from './nikolaiCamp.js';
 import { headhunterObjects, pickTrail, plot, trailIn, trailPlan, CAMP_PLOT } from './headhunter.js';
 import { addMarker, getMarkers, removeMarker } from './mapMarkers.js';
@@ -145,7 +145,7 @@ function mentorasCampObjects(out) {
    by Mentoras's camp, from the council on (stepped onto: halls_hatch, which keeps it shut until the outpost is taken). */
 function hallsHatchObjects(out) {
     const at = gameState.world.outpostHatch;
-    if (!at || !storyHas('council_held')) return;
+    if (!at || !(storyHas('council_held') || roadNorth())) return;
     const [c, r] = String(at).split(',').map(Number);
     if (Number.isFinite(c) && Number.isFinite(r)) out.set(`${c},${r}`, storyHas('hatch_open') ? 'HALLS_HATCH_OPEN' : 'HALLS_HATCH');
 }
@@ -1289,14 +1289,15 @@ export class WorldManager {
         }
         return null;
     }
-    /** Act 3 (story/heroes.js movedNorth: Codey brought back): Mentoras's camp, if the world has none yet. At the reunion he tells the player to meet
+    /** On the new road (story/heroes.js roadNorth), from the last of the three frozen towns on: his tent and his fire by the Panzerian outpost nearest that town, where the road ends.
+     *  Act 3 of the old one (movedNorth: Codey brought back): Mentoras's camp, if the world has none yet. At the reunion he tells the player to meet
      *  him at a tent outside a Panzerian outpost: the outpost nearest his desert tent (or the player), and on its flat ground outside the walls,
      *  near the way out of its gate, a clear patch of snow for the tent and its campfire (claimed for the world: world.mentorasCamp, the tent
      *  door "col,row"; the tent and the fire are story objects, nothing is written into the world's changes). Pinned on the map, in gold.
      *  Called on every return to the overworld (SceneManager). The door, or null. */
     noticeMentorasCamp() {
         const w = gameState.world;
-        if (w.isInterior || !movedNorth()) return null;
+        if (w.isInterior || !(movedNorth() || roadNorth())) return null;
         if (!w.mentorasCamp) {
             if (this._campSearched) return null;   // (nowhere fit: not again this session)
             this._campSearched = true;
@@ -1324,7 +1325,7 @@ export class WorldManager {
      *  Returns { gate, hatch } ([col, row] each, hatch null until claimed), or null. */
     noticeCampOutpost() {
         const w = gameState.world;
-        if (w.isInterior || !w.mentorasCamp || !storyHas('council_held')) { if (!w.isInterior) { noteOutpostGate(null); noteOutpostRect(null); noteOutpostGarrison(null); } return null; }
+        if (w.isInterior || !w.mentorasCamp || !(storyHas('council_held') || roadNorth())) { if (!w.isInterior) { noteOutpostGate(null); noteOutpostRect(null); noteOutpostGarrison(null); } return null; }
         const at = this._campOutpost();
         if (!at) { noteOutpostGate(null); noteOutpostRect(null); noteOutpostGarrison(null); return null; }
         const { site, plan, ox, oy } = at;
@@ -1333,6 +1334,14 @@ export class WorldManager {
         // the siege (story/storyAmbush.js): its walls, and how many of its garrison still stand (the war beast comes when none do)
         noteOutpostRect([ox, oy, ox + plan.w - 1, oy + plan.h - 1]);
         noteOutpostGarrison(siegeOn() ? this.outpostGarrison(at).length : null);
+        // on the new road Mentoras lies in wait before this one: no legion is trying its walls (fortPlanner.js: the Skirmish)
+        if (roadNorth() && !this._gateQuiet) {
+            this._gateQuiet = true;
+            const c = ox + (plan.w >> 1) - 2, r = oy + plan.h + 11;
+            this.ensureChunkLoaded(c, r);
+            const o = this.getObject(c, r);
+            if (o && o.id === 'SKIRMISH') this.modifyWorld(o.col, o.row, null);
+        }
         if (!w.outpostHatch) {
             const spot = this._hatchSpot(at);
             if (spot && InteriorFactory.claimHome('outpostHatch', `${spot[0]},${spot[1]}`)) this.refreshStoryObjects();
@@ -1422,7 +1431,7 @@ export class WorldManager {
         const sites = this.terrain && this.terrain.castles && this.terrain.castles.outposts;
         if (!sites) return null;
         const w = gameState.world, p = gameState.player || {};
-        const home = w.strangerDesertHome ? String(w.strangerDesertHome).split('_').map(Number) : null;
+        const home = newRoad() ? roadEnd(this) : w.strangerDesertHome ? String(w.strangerDesertHome).split('_').map(Number) : null;
         const [fc, fr] = home && home.every(Number.isFinite) ? home : [p.col | 0, p.row | 0];
         const R = OUTPOST_SITES.REGION, B = OUTPOST_SITES.BOX;
         const dist = (s) => Math.hypot(s.bx + B / 2 - fc, s.by + B / 2 - fr);

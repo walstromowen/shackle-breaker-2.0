@@ -28,7 +28,7 @@
    Nobody ever vanishes in front of the player: whoever leaves does it as the scene tells it (REMOVE_STORY_NPC takes them off this player's map only).
    Voiced (shared/story/voiceLines.js): the narrator, the Stranger, Nikolai and Jaeger (a stage id ending _m1 is Mentoras, _n1 Nikolai). The world's: their story belongs to the world being played (story/worldStory.js);
    in a party the players near you are pulled in and vote. */
-import { mentorasTaken, movedNorth, has, heroesOutcome } from '../../heroes.js';
+import { mentorasTaken, movedNorth, newRoad, has, heroesOutcome } from '../../heroes.js';
 import { toStage, next } from '../stageKit.js';
 import { poseImage } from '../../encounterPoses.js';
 
@@ -376,14 +376,17 @@ export const hallsHatch = {
     imageSheet: "objHallsHatch",
     personal: false,
     tone: "cold",
-    initialStage: () => (!has('outpost_stormed') ? 'shut' : !has('hatch_found') ? 'hatch' : !has('hatch_open') ? 'opened' : 'waiting'),
+    initialStage: () => (!has('outpost_stormed') ? 'shut' : newRoad() && !has('hatch_open') ? 'north_key' : !has('hatch_found') ? 'hatch' : !has('hatch_open') ? 'opened' : 'waiting'),
     // it is acted out on the map, where it happens (story/staging/staging.js)
     cast: {
         hatch: { met: true },
         nikoli: { sprite: "warlordHeroSprite", at: ["hatch", 0, 2], out: true },
-        mentoras: { sprite: "hoodedStrangerSprite", at: [-1, -1], out: true }
+        mentoras: { sprite: "hoodedStrangerSprite", at: [-1, -1], out: true, walks: true }
     },
     stages: {
+        // on the new road (roadNorth.js): the key was on the war beast's collar, and Mentoras goes down with the player
+        north_key: hatchTold("The key turns as if somebody had oiled the lock this morning. The hatch swings up, and warm air breathes out of the dark, smelling of smoke and hot stone.", next("north_key_m1"), { scene: { hold: 2.6 }, play: [[0, "hero", "walk", "hatch"], [0.2, "hatch", "sfx", "lockClick", 0.8], [0.9, "hatch", "sfx", "chestCreak", 0.9], [1, "hatch", "become", "HALLS_HATCH_OPEN"], [1.2, "hatch", "glow", "255, 150, 70"], [1.4, "mentoras", "show"], [1.5, "mentoras", "walk", "hero"]] }),
+        north_key_m1: mentoras("\"Once I stayed at the top of a hole like this one, and let somebody go down it without me.\" [pause] \"Not again. After you, or before you, but not behind.\"", end("\"Together, then.\"", [{ type: "GRANT_MILESTONE", payload: { id: "hatch_found" } }, { type: "GRANT_MILESTONE", payload: { id: "hatch_open" } }]), { play: [[0, "mentoras", "look", "DOWN"], [1, "mentoras", "look", "hero"]] }),
         shut: hatchTold("An iron hatch is set into the cobbles, the Panzerian tiger cast in it. It is shut fast.", end(), { scene: { hold: 1.6, auto: true }, play: [[0.2, "hero", "sfx", "stoneGrind", 0.4], [0.6, "hero", "mark", "..."]] }),
         hatch: hatchTold("Nikolai kneels at the hatch, working at its lock with a knife, a bit of wire and a great deal of muttering. Mentoras and Codey keep watch on the walls.", next("hatch_n1"), { scene: { hold: 2.4, auto: true }, play: [[0, "nikoli", "show"], [0.2, "nikoli", "look", "hatch"], [0.6, "nikoli", "sfx", "lockClick", 0.5], [1.4, "nikoli", "sfx", "lockClick", 0.5], [1.6, "nikoli", "mark", "anger"]] }),
         hatch_n1: nikoliSays("\"Panzerian lock. Very stubborn. Like Panzerian.\"", next("hatch_m1")),

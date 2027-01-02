@@ -236,7 +236,23 @@ Jacob is never named: "the stone kept the son" is as near as it comes. The last 
   closes it on every side, coast and all. Its hollows can be explored from outside, and in some there are the shadows of open hands in the glass,
   small ones too, but none leads through. The world is a little harder from the landing on (story/actDefinitions.js, act 4).
 
-## The plan for acts 2 to 5 (a draft: nothing of it is built for a new game beyond Nikolai's camp)
+## Act 2, the one trip (built: encounters/story/roadNorth.js, story/companions.js)
+
+Where the road of the three frozen towns ends, by the Panzerian outpost nearest the last of them, Mentoras has his tent and a fire.
+
+- **Where the Road Ends.** He is waiting under the wall by the gate: "Nikolai sings when he is cold, and when he is hungry, and when he is asked not to. I have listened for two nights." Jaeger's own order held up
+  to the sentries, the horn-blower reached over the wall, or knocked off it with a stone: two to fight, not three. Then the garrison, every one of them, and the war beast. The key to the halls is on its collar.
+- **Mentoras goes along** from the gate on, and Nikolai from his cage on: they walk at the end of the party's line, fight in every fight (one of them on the field beside two of the party, both beside one), and are
+  in every scene. Out of the gate they wait there.
+- **The City Under the Ice.** Nikolai is in the barracks, in a tiger's cage ("Tiger was very upset"), by the lever of the ward's gate. The bars bent or the keys taken, he fights too; the tiger stared down, it walks off and only
+  its keeper fights. Jaeger signed the order to kill him, then came himself and caged him instead, and stands there every night without saying why. Nikolai knows what the Maulwurf wants: fire, water, and its heart,
+  which is in Jaeger's coat.
+- **The Mole Wakes.** Jaeger on the Great Bridge with two Arc Knights, his brother and Mentoras before him. What was told him in act 1 comes back ("You told me where he sleeps. I went there, and he was gone. I put
+  everything back where it was"). Nikolai's voice, or his own order read to him, reaches him for a moment, and he fights weaker. Beaten, he is himself; the brothers, the heart, and the player decides (spared, he stands at the
+  end of the bridge; or Nikolai does what he asks). The Maulwurf wakes, and must eat coal for days before it can dig. **The main quest stops there for now**; next is the dig.
+- The old road (fetching Nikolai down from the yard, Codey with them) is only for saves that were on it.
+
+## The plan for acts 2 to 5 (a draft: of it, act 2 is built up to the waking of the Maulwurf)
 
 What pulls it all along: **Mentoras wants to get into the capital for Gwen, the player for the artifact**, and the King has shut it. Every act is the next way in, or what stood in it.
 

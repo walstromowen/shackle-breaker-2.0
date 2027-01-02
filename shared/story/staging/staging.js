@@ -87,9 +87,9 @@ export class Staging {
             }
             const there = c.find && find(c.find, c.nth || 0);
             if (c.find && !there && !c.sprite && !c.prop) continue;
-            const at = there || (c.here && c.at && Number.isFinite(c.at.col) ? c.at : this.place(c.at || [2, 0]));
+            const at = c.stands || there || (c.here && c.at && Number.isFinite(c.at.col) ? c.at : this.place(c.at || [2, 0]));
             this.add(name, { col: at.col, row: at.row, wide: at.w || c.wide || 1, sprite: c.sprite || (there && there.sprite) || undefined, grazes: c.grazes, head: GRAZE.down, prop: there ? undefined : c.prop, frame: c.frame || (there && there.frame) || undefined, found: there ? there.object : null, betrayer: c.betrayer,
-                dir: c.facing || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, fades: c.fades, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp, lies: c.lies });
+                dir: c.facing || (c.stands && c.stands.dir) || (there && there.facing) || dirTo(hero.col - at.col, hero.row - at.row), dead: c.dead, out: !there && c.out, picture: c.picture, here: c.here, fades: c.fades, sunk: 0, sinkTo: 0, sinkRate: 20, thing: !!c.picture || !!c.here || (!!c.prop && !there) || !!(there && !there.sprite && !c.sprite), lamp: c.lamp, lies: c.lies });
         }
         // nothing on the map began it (the one beaten in a fight speaks): the hero has turned to who is there
         const there = !met && [...this.actors.values()].find((a) => a.found && !a.thing);

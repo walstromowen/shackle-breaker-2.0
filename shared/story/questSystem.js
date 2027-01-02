@@ -71,6 +71,8 @@ export function retireQuests(state) {
     if (quests.completed.includes('the_maulwurf') && !known('waking_the_maulwurf')) QuestModel.startQuest(state, 'waking_the_maulwurf');
     // Nikolai's camp seen to in a save from before the three frozen towns were written: the next step
     if (state === gameState && quests.completed.includes('nikolai_camp') && !oldRoad() && !known('frozen_towns')) QuestModel.startQuest(state, 'frozen_towns');
+    // and the three towns seen to, before what is at the end of the road was written
+    if (state === gameState && quests.completed.includes('frozen_towns') && !oldRoad() && !known('road_outpost')) QuestModel.startQuest(state, 'road_outpost');
     // a step that now finishes by itself, done in a save from before (Darius dead, waiting to be handed in): finished now, and the next step given
     settleQuests(state);
 }

@@ -97,6 +97,8 @@ export const SPEAKERS = {
     outpost_storm: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], outpost_breach: [[/_m\d$/, 'STRANGER']], outpost_yard: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     outpost_taken: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']], halls_hatch: [[/_m\d$/, 'STRANGER'], [/_n\d$/, 'NIKOLI']],
     ...HALLS_STORY,
+    // the outpost and the halls on the new road (story/encounters/story/roadNorth.js; not recorded yet)
+    ...Object.fromEntries(['north_gate', 'north_breach', 'north_beast', 'north_taken', 'north_landing', 'north_cage', 'north_cage_won', 'north_cage_tame', 'north_bridge', 'north_bridge_won'].map((id) => [id, THREE])),
     jaeger: [[/./, 'JAEGER']],
     a_disturbing_sight: [[/./, 'MADMAN']],
     madman_spots_you: [[/./, 'MADMAN']],

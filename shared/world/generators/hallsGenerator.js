@@ -36,7 +36,8 @@ import { biomeFactory } from '../biomeFactory.js';
 import { gameState } from '../../core/gameState.js';
 import { ActSystem } from '../../story/actSystem.js';
 import { QuestModel } from '../../story/questModel.js';
-import { hallsPeople } from '../../story/heroes.js';
+import { hallsPeople, newRoad } from '../../story/heroes.js';
+import { noteCage, CAGE_REACH, LEVER_REACH } from '../../story/storyAmbush.js';
 import { resetHalls, HP } from '../hallsPuzzle.js';
 import { solvePush } from './sandCastleGenerator.js';
 
@@ -408,21 +409,22 @@ export class HallsGenerator {
         const base = this._targets, front = [];
         this._targets = () => [...base(), ...front];
         const free = (c, r) => this._walkable(c, r) && this._free(c, r) && !this.keepClear.has(`${c},${r}`) && !this.decorCells.has(`${c},${r}`) && !this._inPuzzle(c, r);
-        const place = (d, id) => {
+        // (`w` cells wide, nearest to `to`; no id: the ground is only kept free for it)
+        const place = (d, id, w = 4, to = [d.cx, d.cy]) => {
             const at = [];
             for (let r = d.y0 + 4; r <= d.y1 - 4; r++) for (let c = d.x0 + 3; c <= d.x1 - 6; c++) {
                 let ok = true;
-                for (let y = r - 1; ok && y <= r + 1; y++) for (let x = c; ok && x < c + 4; x++) ok = free(x, y);
-                if (ok) at.push([Math.hypot(c + 2 - d.cx, r - d.cy), c, r]);
+                for (let y = r - 1; ok && y <= r + 1; y++) for (let x = c; ok && x < c + w; x++) ok = free(x, y);
+                if (ok) at.push([Math.hypot(c + 2 - to[0], r - to[1]), c, r]);
             }
             at.sort((a, b) => a[0] - b[0]);
             for (const [, c, r] of at) {
                 const cells = [];
-                for (let y = r - 1; y <= r; y++) for (let x = c; x < c + 4; x++) cells.push(`${x},${y}`);
+                for (let y = r - 1; y <= r; y++) for (let x = c; x < c + w; x++) cells.push(`${x},${y}`);
                 cells.forEach((k) => this.decorCells.add(k));
                 front.push([c + 1, r + 1], [c + 2, r + 1]);
                 if (this._reachable(this._targets())) {
-                    this._put(c, r, id);
+                    if (id) this._put(c, r, id);
                     cells.forEach((k) => this.keepClear.add(k));
                     return { c, r };
                 }
@@ -433,6 +435,9 @@ export class HallsGenerator {
         };
         this.forge = place(D.FOUNDRY, 'HALLS_FORGE');
         this.cistern = place(D.CLAN, 'HALLS_CISTERN');
+        // Nikolai's cage, by the lever of the ward's gate (storyObjects stands it there on the new road)
+        const lever = this.halls.levers.find((l) => l.gate === 'ward') || this.halls.levers[0];
+        this.cage = place(D.BARRACKS, null, 3, [lever.c, lever.r + 1]);
         const M = this.maulwurf, taken = new Set();
         const near = (c, r) => {
             for (let k = 0; k < 9; k++) for (let dy = -k; dy <= k; dy++) for (let dx = -k; dx <= k; dx++) {
@@ -831,6 +836,7 @@ export class HallsGenerator {
     storyObjects() {
         const out = new Map();
         for (const [spot, id] of Object.entries(hallsPeople())) out.set(this.spots[spot].join(','), id);
+        if (this.cage && newRoad()) out.set(`${this.cage.c},${this.cage.r}`, ActSystem.hasMilestone('nikolai_freed') ? 'HALLS_CAGE_OPEN' : 'NIKOLAI_CAGE');
         if (ActSystem.hasMilestone('dig_done')) out.set(`${this.maulwurf.c},${this.maulwurf.r}`, 'MAULWURF_TUNNEL');
         return out;
     }
@@ -858,8 +864,21 @@ export class HallsGenerator {
        (milestone halls_entered: the quest The Halls Below) */
     onEnter(wm) {
         resetHalls(wm);
+        noteCage(this.cageGround());
         if (!ActSystem.hasMilestone('halls_entered')) ActSystem.grantMilestone('halls_entered');
         QuestModel.noteMilestone(gameState, 'halls_entered');
+    }
+    /** The ground Nikolai's cage is met on (story/storyAmbush.js cageDue): the cells within CAGE_REACH steps of its front, and LEVER_REACH of the lever beside it. Walked, not measured: not through a wall. */
+    cageGround() {
+        const out = new Set(), lever = this.halls.levers.find((l) => l.gate === 'ward'), inCage = (c, r) => c >= this.cage.c && c < this.cage.c + 3 && r <= this.cage.r && r > this.cage.r - 2;
+        for (const [at, n] of this.cage ? [[[this.cage.c + 1, this.cage.r + 1], CAGE_REACH], [lever && [lever.c, lever.r + 1], LEVER_REACH]] : []) {
+            let edge = at ? [at] : []; const seen = new Set(edge.map(String));
+            for (let k = 0; k <= n; k++) {
+                edge.forEach((p) => out.add(String(p)));
+                edge = edge.flatMap(([c, r]) => [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]).filter(([c, r]) => this._walkable(c, r) && !inCage(c, r) && !seen.has(`${c},${r}`) && seen.add(`${c},${r}`));
+            }
+        }
+        return out.size ? out : null;
     }
     invalidateTile() {}
     clearCacheForKeys() {}

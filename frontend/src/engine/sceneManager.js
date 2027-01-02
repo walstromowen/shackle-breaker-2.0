@@ -108,6 +108,7 @@ import { encounterDefinitions } from '../../../shared/story/encounterDefinitions
 import { audioManager } from './audioManager.js';
 import { StatusTips } from '../ui/statusTooltip.js';
 import { coins } from '../../../shared/items/shortfall.js';
+import { companionAllies } from '../../../shared/story/companions.js';
 
 export class SceneManager {
     constructor(canvas, assetLoader, config) {
@@ -361,7 +362,7 @@ export class SceneManager {
         const open = () => {
             const o = this.overworldController;
             const lineup = () => PartyFollowers.lineup(gameState.party.members, (key) => !!this.loader.get(key));   // who is on the map: the leader and the two behind
-            this.encounterController.mapHost = () => o && { world: this.worldManager, player: o.player, lineup, followers: o.followers.entities.slice(0, lineup().length - 1), biomeAt: (c, r) => this.worldManager.getBiomeAt(c, r), sheet: (key) => this.loader.get(key) };
+            this.encounterController.mapHost = () => o && { world: this.worldManager, player: o.player, lineup, followers: o.followers.entities.slice(0, lineup().length - 1), companions: o.companionsHere(), biomeAt: (c, r) => this.worldManager.getBiomeAt(c, r), sheet: (key) => this.loader.get(key) };
             this.encounterController.start(id, context, mp);
             this.activeEncounterBGM = bgm;
             this.changeScene('encounter', { bgm });
@@ -402,7 +403,7 @@ export class SceneManager {
             if (this.currentScene !== 'overworld') return;
             const o = this.overworldController;
             o.syncFollowers(0);
-            l.map.leave([o.player, ...o.followers.entities]);
+            l.map.leave([o.player, ...o.followers.entities], Object.fromEntries(o.companionsHere().map((c, i) => [c.name, o.followers.entities.filter((e) => e.remote && e.spriteKey)[i]])));
             this._parting = l.map;
         }
         const map = this._parting;
@@ -915,13 +916,15 @@ export class SceneManager {
                 scaledEnemies.push(enemyEntity);
             }
             
+            // where someone goes with the party for a stretch of the story (story/companions.js), every fight is fought with them, one of them on the field at a time beside two of the party
+            if (!(data.allies && data.allies.length)) { const along = companionAllies(); if (along.length) data = { ...data, allies: along, allySlots: 1 }; }
             // `allies: [{ id, levelOffset }]`: fighters who stand with the party this once (Nikolai against the trappers), at the party's own level
             // (no difficulty or act offset: those make the enemies harder, not the friends)
             const allies = (data.allies || []).map(a => {
                 const id = typeof a === 'string' ? a : a.id;
                 if (!ENTITY_DEFINITIONS[id]) { console.warn(`[SceneManager] no entity "${id}" to fight beside the party`); return null; }
                 const level = Math.max(1, PartyManager.getHighestLevel() + ((a && a.levelOffset) || 0));
-                return EntityFactory.create(id, { level });
+                return EntityFactory.create(id, a && a.name ? { level, name: a.name } : { level });
             }).filter(Boolean);
 
             // a party of players: a fight I start pulls in the party near me (a fight out of a shared encounter: that encounter's players), played on

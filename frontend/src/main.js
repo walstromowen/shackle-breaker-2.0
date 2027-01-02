@@ -631,6 +631,7 @@ ui_icons: './assets/icons/ui_icons.png',
     objHallsGauge: './assets/mapObjects/objHallsGauge.png',
     objHallsGaugeLit: './assets/mapObjects/objHallsGaugeLit.png',
     objMaulwurf: './assets/mapObjects/objMaulwurf.png',
+    objHallsCageNikolai: './assets/mapObjects/objHallsCageNikolai.png', objHallsCageOpen: './assets/mapObjects/objHallsCageOpen.png',   // (tools/art/hallsCage.py)
     objHallsForge: './assets/mapObjects/objHallsForge.png',   // (tools/art/hallsDigProps.py)
     objHallsCistern: './assets/mapObjects/objHallsCistern.png',
     objHallsTunnel: './assets/mapObjects/objHallsTunnel.png',

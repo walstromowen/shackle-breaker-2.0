@@ -155,6 +155,8 @@ export function frozenTownObjects(out, wm) {
 }
 /** how many of the towns are known by now (WorldManager.noticeFrozenTowns makes one over as soon as it has been built) */
 export const townsKnown = (wm) => places().filter((p) => town(wm, p)).length;
+/** Where the road through them ends: [col, row] of the last town, or null */
+export function roadEnd(wm) { const p = places()[TOWNS.length - 1], n = p && wm.terrain && wm.terrain.land && wm.terrain.land.node(...p); return n ? [Math.round(n.x), Math.round(n.y)] : null; }
 /** What the quest's marker shows: [col, row, radius], the town whose sign is still to be found. Null while they have not been picked */
 export function townArea(wm) {
     const i = TOWNS.findIndex((t) => !hasWorldFlag(t.flag)), p = places()[i];

@@ -35,6 +35,11 @@ export class PartyFollowers {
         return out;
     }
 
+    /** Who walks on behind the party's own line without being of the party (story/companions.js): the sheets of `sprites`, in the places after the `own` first ones. The rest of the line is empty. */
+    follow(own, sprites) {
+        this.entities.forEach((e, k) => { const sheet = k >= own ? sprites[k - own] : null; e.remote = k >= own; e.spriteKey = sheet || null; });
+    }
+
     constructor(tileSize, count = PartyFollowers.COUNT) {
         this.T = tileSize;
         this.count = count;

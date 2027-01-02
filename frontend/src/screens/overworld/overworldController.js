@@ -36,6 +36,8 @@ import { groundLightning } from './groundLightning.js';
 import { headStatusText } from '../../ui/headLabel.js';
 import { walkStep } from '../../../../shared/characters/walkRecovery.js';
 import { tickTravel, staminaShare, travelRate, TRAVEL_STAMINA } from '../../../../shared/characters/travelStamina.js';
+import { COMPANIONS, companions, waiting } from '../../../../shared/story/companions.js';
+import { outpostGateAt } from '../../../../shared/story/storyAmbush.js';
 import { USES, useOf, fieldAbilityOf, fieldEntry, hotbarDef, carriedTool, userOf, shortOf, payCost } from '../../../../shared/abilities/abilityUses.js';
 
 /* Multiplayer: the question box (another player's request, or what to do with the player in front of you), centred on the screen */
@@ -84,7 +86,7 @@ export class OverworldController extends BaseController {
         this.config = config;
         this.worldManager = worldManager;
         this.player = this.createPlayerEntity();
-        this.followers = new PartyFollowers(this.config.TILE_SIZE); // the next two party members, walking behind the player (see partyFollowers.js)
+        this.followers = new PartyFollowers(this.config.TILE_SIZE, PartyFollowers.COUNT + Object.keys(COMPANIONS).length); // the next two party members, walking behind the player (see partyFollowers.js), and whoever goes with them (story/companions.js)
         this.baseLight = { ...this.player.light }; // the player's own light; a burning torch lifts it every frame (see currentLight / update)
         this.camera = { x: 0, y: 0, prevX: 0, prevY: 0 };
         this.isLocked = false;
@@ -623,7 +625,43 @@ export class OverworldController extends BaseController {
     /* The party members behind the player keep to its trail (PartyFollowers). They are only drawn: nothing in the world knows they are there. */
     syncFollowers(dt) {
         this.followers.sync(this.player, dt, (c0, r0, c1, r1, dir) => this.worldManager.canMove(c0, r0, c1, r1, dir, !!this.player.under));
+        this._syncCompanions(dt);
         this._syncOtherPlayersFollowers(dt);
+    }
+
+    /* Those who go with the party for a while (story/companions.js) walk at the end of its line; at the outpost's gate they stop, and wait there until the player comes back in (`atGate`),
+       when they catch up with the line (JOIN seconds). */
+    _syncCompanions(dt) {
+        const JOIN = 0.6, T = this.config.TILE_SIZE, own = Math.max(0, PartyFollowers.lineup(gameState.party.members, (key) => !this.hasSheet || this.hasSheet(key)).length - 1);
+        const names = companions(), wait = waiting();
+        this.followers.follow(own, names.map((n) => COMPANIONS[n].sprite));
+        this.atGate = this.atGate || new Map();
+        for (const n of Object.keys(COMPANIONS)) {
+            const k = names.indexOf(n), e = k < 0 ? null : this.followers.entities[own + k];
+            let w = this.atGate.get(n);
+            if (e) {
+                if (w && w.joined === undefined) w.joined = 0;
+                if (w && (w.joined += dt) < JOIN && !gameState.world.isInterior) {
+                    const u = w.joined / JOIN, dx = e.x - w.x, dy = e.y - w.y;
+                    if (Math.hypot(dx, dy) > 1) Object.assign(e, { x: w.x + dx * u, y: w.y + dy * u, animState: 'run', animPhase: (w.joined * 2.4) % 1, direction: Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP') });
+                } else if (w) this.atGate.delete(n);
+                this.walked = this.walked || {}; this.walked[n] = { x: e.x, y: e.y };
+            } else if (wait.includes(n)) {
+                if (!w || w.joined !== undefined) {
+                    const gate = outpostGateAt(), last = this.walked && this.walked[n], i = Object.keys(COMPANIONS).indexOf(n), near = last && gate && Math.hypot(last.x / T - gate[0], last.y / T - gate[1]) < 8;
+                    const at = near ? last : gate && { x: (gate[0] + i) * T, y: (gate[1] - 2) * T };
+                    if (!at) continue;
+                    w = { id: `waits_${n}`, remote: true, spriteKey: COMPANIONS[n].sprite, hitbox: { y: 0.5, h: 0.5 }, x: Math.round(at.x / T) * T, y: Math.round(at.y / T) * T, direction: 'DOWN', animState: 'idle', animPhase: 0, idleTimer: 0 };
+                    this.atGate.set(n, w);
+                }
+                w.idleTimer += dt;
+            } else this.atGate.delete(n);
+        }
+    }
+    /** where those who go with the party are, for a scene on the map: [{ name, sprite, col, row, dir }] */
+    companionsHere() {
+        const T = this.config.TILE_SIZE, names = companions();
+        return this.followers.entities.filter((e) => e.remote && e.spriteKey).slice(0, names.length).map((e, i) => ({ name: names[i], sprite: e.spriteKey, col: Math.round(e.x / T), row: Math.round(e.y / T), dir: e.direction }));
     }
 
     /* Which icon sheet an item's icon is on (toasts and the hotbar). */
@@ -1506,7 +1544,7 @@ export class OverworldController extends BaseController {
 
         return {
             // every player walks with their own party behind them (a party of players moves freely: engine/multiplayerSocial.js)
-            entities: [this.player, ...this.followers.entities, ...this._otherPlayers()],   // the player, then the two party members who follow (MapRenderer draws the ones that are on their feet)
+            entities: [this.player, ...this.followers.entities, ...(gameState.world.isInterior || !this.atGate ? [] : [...this.atGate.values()].filter((w) => w.joined === undefined)), ...this._otherPlayers()],   // the player, then the two party members who follow (MapRenderer draws the ones that are on their feet)
             camera: this.camera,
             worldManager: this.worldManager, // the minimap reads the terrain around the player from it
             questTargets: this.getQuestTargets(),   // where the quests lead (world/questMarkers.js)

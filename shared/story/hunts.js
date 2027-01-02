@@ -26,9 +26,9 @@ let fortRect = null;
 export function noteDesertFortRect(rect) { fortRect = Array.isArray(rect) ? [...rect] : null; }
 export const desertFortRect = () => fortRect;
 
-const questOn = (id) => {
+const questOn = (ids) => {
     const q = gameState.quests || {};
-    return !!(q.active && q.active[id]) && !QuestModel.checkCompletion(gameState, id);
+    return [ids].flat().some((id) => !!(q.active && q.active[id]) && !QuestModel.checkCompletion(gameState, id));
 };
 const inRect = (rect, c, r) => !!rect && c >= rect[0] && c <= rect[2] && r >= rect[1] && r <= rect[3];
 const grown = (rect, n) => rect && [rect[0] - n, rect[1] - n, rect[2] + n, rect[3] + n];
@@ -37,7 +37,7 @@ const onOverworld = () => !(gameState.world && gameState.world.isInterior);
 export const HUNTS = {
     // (a legionary walks a round of 6 cells about his home: one may be met just outside the walls, through the gate)
     desert_fort: { quest: 'stranger_fort', down: 'patrol_down', holdGround: true, on: (ctx) => isPatrol(ctx.objectId) && onOverworld() && inRect(grown(fortRect, 6), ctx.col, ctx.row) },
-    outpost: { quest: 'storm_outpost', down: 'outpost_garrison_down', on: (ctx) => siegeGarrisonAt(ctx) },
+    outpost: { quest: ['storm_outpost', 'road_outpost'], down: 'outpost_garrison_down', on: (ctx) => siegeGarrisonAt(ctx) },
 };
 
 /** The hunt the patrol of this encounter context ({ col, row, objectId }) is part of now: { id, quest, down }, or null. */

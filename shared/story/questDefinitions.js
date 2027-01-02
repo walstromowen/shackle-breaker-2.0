@@ -205,7 +205,7 @@ export const QuestDefinitions = {
         rewards: { exp: 1150, currency: 500, items: [{ id: "healing_tonic", amount: 3 }, { id: "invigorating_tonic", amount: 2 }], quests: ["frozen_towns"] }
     },
     // He was dragged off alive, through three towns of Panzeria, whose people went mad laughing at their work and never went in out of the cold (world/frozenTowns.js; story/encounters/story/frozenTowns.js).
-    // He left a sign in each. The main story stops here for now.
+    // He left a sign in each.
     "frozen_towns": {
         id: "frozen_towns",
         name: "Nobody Goes Inside",
@@ -216,7 +216,49 @@ export const QuestDefinitions = {
             { id: "obj_frozen_aschfeld", type: "milestone", targetId: "frozen_sign_2", amount: 1, description: "Search Aschfeld for a sign of Nikolai" },
             { id: "obj_frozen_hohenfest", type: "milestone", targetId: "frozen_sign_3", amount: 1, description: "Search Hohenfest for a sign of Nikolai" }
         ],
-        rewards: { exp: 1500, currency: 600, items: [{ id: "healing_tonic", amount: 3 }, { id: "invigorating_tonic", amount: 3 }] }
+        rewards: { exp: 1500, currency: 600, items: [{ id: "healing_tonic", amount: 3 }, { id: "invigorating_tonic", amount: 3 }], quests: ["road_outpost"] }
+    },
+    // The one trip (story/encounters/story/roadNorth.js). Mentoras has his tent and his fire up by the Panzerian outpost the road ends at (world.mentorasCamp, WorldManager.noticeMentorasCamp) and goes in with
+    // the player (story/companions.js): its gate (north_gate), its garrison cut down to the last (encounters/outpostGarrison.js: no running from those fights), its war beast, and on its collar the key to the hatch.
+    "road_outpost": {
+        id: "road_outpost",
+        name: "Where the Road Ends",
+        autoComplete: true,
+        description: "The men who took Nikolai Ironson brought him to a Panzerian outpost, built over halls far older than it is. Mentoras is waiting below its gate, and has put up a tent and lit a fire in the rocks beside it. Rest there first, if you need to. Then go in together, and leave nobody standing inside the walls. There will be no running from those fights.",
+        objectives: [
+            { id: "obj_road_gate", type: "milestone", targetId: "outpost_breached", amount: 1, description: "Meet Mentoras before the outpost's gate, and get through it" },
+            { id: "obj_road_garrison", type: "milestone", targetId: "outpost_garrison_cut", amount: 1, description: "Eliminate all hostiles in the outpost" },
+            { id: "obj_road_taken", type: "milestone", targetId: "hatch_open", amount: 1, description: "Open the iron hatch in the outpost's yard" }
+        ],
+        rewards: { exp: 1800, currency: 600, items: [{ id: "healing_tonic", amount: 3 }], quests: ["road_halls"] }
+    },
+    // In the halls (generators/hallsGenerator.js): the lever of the ward's gate is in the barracks, and so is Nikolai, in a cage (north_cage). He knows what the Maulwurf wants, so its fire and its water can be
+    // taken on the way to the three valves, in the same quarters (maulwurf.js great_forge, halls_cistern; world/hallsPuzzle.js).
+    "road_halls": {
+        id: "road_halls",
+        name: "The City Under the Ice",
+        autoComplete: true,
+        description: "Under the outpost is a city, built over a sea of fire, and somewhere in it is Nikolai Ironson. Mentoras thinks that prisoners would be kept near the soldiers: the barracks, to the west. What else there is down here, and what it is good for, Nikolai will know.",
+        objectives: [
+            { id: "obj_road_nikolai", type: "milestone", targetId: "nikolai_freed", amount: 1, description: "Find Nikolai in the barracks of the halls (west)" },
+            { id: "obj_road_fire", type: "milestone", targetId: "maulwurf_fire", amount: 1, description: "Take living fire from the great forge in the foundry (west)" },
+            { id: "obj_road_water", type: "milestone", targetId: "maulwurf_water", amount: 1, description: "Fetch water from the old cistern in the clan halls (south-east)" },
+            { id: "obj_road_valves", type: "milestone", targetId: "halls_gate_open", amount: 1, description: "Open the three valves of the great gate" }
+        ],
+        rewards: { exp: 2400, currency: 700, items: [{ id: "healing_tonic", amount: 3 }, { id: "invigorating_tonic", amount: 3 }], quests: ["road_maulwurf"] }
+    },
+    // Jaeger on the Great Bridge, with two Arc Knights and the Maulwurf's heart in his coat (north_bridge), and the machine behind him. The main story stops there for now: next is the dig.
+    "road_maulwurf": {
+        id: "road_maulwurf",
+        name: "The Mole Wakes",
+        autoComplete: true,
+        description: "The Maulwurf is the machine the Panzerians built to dig under the walls of Altus, and it stands in the hangar at the north end of the city, over the Great Bridge. It has its fire and its water. The last thing it needs is its heart, and Nikolai is sure that his brother has it.",
+        objectives: [
+            { id: "obj_road_bridge", type: "milestone", targetId: "maulwurf_heart", amount: 1, description: "Cross the Great Bridge" },
+            { id: "obj_road_find", type: "milestone", targetId: "maulwurf_found", amount: 1, description: "Find the Maulwurf in the hangar" },
+            { id: "obj_road_wake", type: "milestone", targetId: "maulwurf_awake", amount: 1, description: "Wake the Maulwurf" }
+        ],
+        rewards: { exp: 3000, currency: 900, items: [{ id: "steel_ingot", amount: 3 }, { id: "healing_tonic", amount: 3 }] }
     },
     // THE OLD ROAD (heroes.js oldRoad), from here to the_dig: only for a save that was on it before Mentoras parted ways with the player.
     // Darius is dead, the King's letter about Gwen Mentoras has been read over his body (actTwo.js, gwenLetter.js), and the hooded man has gone ahead to the
@@ -971,7 +1013,7 @@ export const QuestDefinitions = {
 /* The story's quests. In a party of players, one of these started by any player is started for the whole party too (MultiplayerSocial), so
    the party goes through the story together; each player still hands in their own and gets their own rewards (story/worldStory.js). */
 export const STORY_QUESTS = new Set([
-    'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'nikolai_camp', 'frozen_towns', 'shackled_sands', 'mentoras_camp',
+    'shackled1', 'shopkeepers_brother', 'shackled_return', 'shackled3', 'shackled7', 'shackled_knight', 'shackled_altar', 'paludis_survivors', 'shackled8', 'paludis_cellar', 'nikolai_camp', 'frozen_towns', 'road_outpost', 'road_halls', 'road_maulwurf', 'shackled_sands', 'mentoras_camp',
     'stranger_fort', 'codey_cape', 'codey1', 'codey3', 'the_pursuer', 'heroes_council', 'storm_outpost', 'halls_below', 'the_maulwurf',
     'waking_the_maulwurf', 'the_dig',
     'panzerian_war_beast', 'amputators_trial', 'kagerou_stalkers', 'kagerou_castle', 'headhunters_trial'

@@ -34,6 +34,7 @@ import { altarFollowers, altarFollowersWon } from './encounters/story/altarFollo
 import { hoodedStranger, strangerForge, strangerForgeWon } from './encounters/story/hoodedStranger.js';
 import { nikolaiCamp, nikolaiCampWon, nikolaiHunters } from './encounters/story/nikolaiCamp.js';
 import { FROZEN_TOWN_SCENES } from './encounters/story/frozenTowns.js';
+import { ROAD_NORTH_SCENES } from './encounters/story/roadNorth.js';
 import { nikoli, nikoliAfterBattle, nikoliBrothersWon } from './encounters/story/nikoli.js';
 import { mirageVortex, dryKrakenAmbush, codeyFreed } from './encounters/story/codey.js';
 import { jaeger } from './encounters/story/jaeger.js';
@@ -159,6 +160,7 @@ export const encounterDefinitions = {
     [nikoliBrothersWon.id]: nikoliBrothersWon,   // Jaeger, posing as his brother Nikolai, in the hoard of the first catacombs (story/encounters/story/jaeger.js)
     ...Object.fromEntries([headhunter, nightmareKill, poachersNightmareLair, poachersNightmareWon].map((e) => [e.id, e])),   // Ignacio Cuervo of the Headhunters, and the hunt he sets (story/encounters/story/headhunter.js)
     ...Object.fromEntries(FROZEN_TOWN_SCENES.map((e) => [e.id, e])),   // the three towns of Panzeria he was dragged through
+    ...Object.fromEntries(ROAD_NORTH_SCENES.map((e) => [e.id, e])),   // and the outpost and the halls at the end of that road, with Mentoras
     ...Object.fromEntries([nikolaiCamp, nikolaiCampWon, nikolaiHunters].map((e) => [e.id, e])),   // the camp Nikolai left, and the order his brother's men died with
     [quicksand.id]: quicksand,   // the desert's hazards (encounters/desertHazards.js): quicksand any time, a cyclone only in a sandstorm
     [cyclone.id]: cyclone,

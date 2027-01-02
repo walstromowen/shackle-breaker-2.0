@@ -935,6 +935,9 @@ export const MAP_OBJECTS_DEFINITIONS = {
     HALLS_CISTERN: { sheet: 'objHallsCistern', spriteX: 0, spriteY: 0, width: 4, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 4, h: 2 },
         interaction: { type: 'ENCOUNTER', id: 'halls_cistern', isRepeatable: true } },
     // the brothers in the hangar (story/heroes.js hallsPeople)
+    // the cage by the barracks' lever on the new road (story/encounters/story/roadNorth.js north_cage; tools/art/hallsCage.py): Nikolai in it, and left open behind him
+    NIKOLAI_CAGE: { sheet: 'objHallsCageNikolai', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
+    HALLS_CAGE_OPEN: { sheet: 'objHallsCageOpen', spriteX: 0, spriteY: 0, width: 3, height: 3, isSolid: true, isGround: false, isAnchor: true, hitbox: { xOffset: 0, yOffset: -1, w: 3, h: 2 } },
     JAEGER_HALLS: { ...npcBody('JAEGER'), interaction: { type: 'ENCOUNTER', id: 'jaeger_halls', isRepeatable: true } },
     NIKOLI_HALLS: { ...npcBody('NIKOLI'), interaction: { type: 'ENCOUNTER', id: 'nikoli_halls', isRepeatable: true } },
     // a slab at the foot of the Glass Glacier with the shadows of many hands on it, burnt from within: in its hollows (landPlan.js GLACIER.HOLDS)

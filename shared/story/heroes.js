@@ -29,6 +29,11 @@ export const has = (id) => ActSystem.hasMilestone(id);
  *  Act I is the same on both: Nikolai by his fire in the snow (told or not, he stays there until Darius is dead), Jaeger posing as him in the first catacombs. On the new road neither is where he was
  *  once Darius is dead: Nikolai has been taken (his camp: nikolaiCamp.js), and Jaeger has gone. What was said to them comes back in Mentoras's mouth (actTwo.js, known_m1 to told_him_m1). */
 export const oldRoad = () => !has('mentoras_parted') && has('darius_slain');
+/** THE NEW ROAD, act II: Nikolai's camp, the three frozen towns, and, where the road ends, one trip for all of it: the outpost stormed with Mentoras, Nikolai freed from a cage in the halls
+ *  under it, his brother met on the Great Bridge, and the Maulwurf woken (story/encounters/story/roadNorth.js). Who walks with the party meanwhile: story/companions.js. */
+export const newRoad = () => has('mentoras_parted');
+/** ... the last of the towns behind them: Mentoras has his tent up by the outpost (world.mentorasCamp), and the way into it is open. */
+export const roadNorth = () => newRoad() && has('frozen_sign_3');
 
 /** Codey is back with Mentoras (the reunion handed in, by anyone in this world): from now on they are in his camp. */
 export const movedNorth = () => has('kraken_slain') && has('codey_back');
@@ -53,6 +58,7 @@ export function campSettled() {
 /** Who stands in the tent of Mentoras's camp (map object ids, in the order they are placed), or [] when it is not theirs yet. Nikolai is there
  *  in every outcome; in "pursuer" (never told) only once Mentoras is freed: he followed his brother's trail there. */
 export function snowHouseResidents() {
+    if (newRoad()) return roadNorth() && !has('outpost_breached') ? ['HOODED_STRANGER_NPC'] : [];   // (from the gate on he is with the player)
     if (!movedNorth() || has('maulwurf_awake')) return [];   // (act III: the outpost given up, they are all in the halls: hallsPeople)
     if (has('nikoli_down')) return ['HOODED_STRANGER_NPC', 'CODEY_NPC'];
     const o = heroesOutcome();
@@ -64,6 +70,7 @@ export function snowHouseResidents() {
 /** In the hangar of the Panzerian halls (story/encounters/story/maulwurf.js; generators/hallsGenerator.js `spots`): { spot: map object id }.
  *  Jaeger, beaten on the bridge, waits by the machine, and, spared, holds the gateway; Nikolai comes down to it; Mentoras and Codey once it wakes. */
 export function hallsPeople() {
+    if (newRoad()) return { ...(has('jaeger_spared') ? { GATEWAY: 'JAEGER_HALLS' } : {}), ...(has('maulwurf_awake') ? { NIKOLI: 'NIKOLI_HALLS', MENTORAS: 'HOODED_STRANGER_NPC' } : {}) };
     const out = {}, gone = has('namuh_reached');   // (through the rift, in the Maulwurf: aboard it, in Namuh)
     if (has('jaeger_spared')) out.GATEWAY = 'JAEGER_HALLS';
     else if (has('jaeger_halls_won') && !has('jaeger_dead')) out.JAEGER = 'JAEGER_HALLS';

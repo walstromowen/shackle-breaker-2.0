@@ -83,7 +83,20 @@ test('walking the main questline, the journal always holds a step of it', () => 
     assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'nikolai_camp', started: ['frozen_towns'] }], 'the order read: done by itself, and on to the three towns');
     onMain('on the road through the frozen towns');
     for (const id of ['holzheim', 'aschfeld', 'hohenfest']) run(encounterDefinitions[id], { holzheim: 'tracks', aschfeld: 'soup', hohenfest: 'ahead' }[id]);
-    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'frozen_towns', started: [] }], 'the three signs read: done by itself (the story stops here for now)');
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'frozen_towns', started: ['road_outpost'] }], 'the three signs read: done by itself, and on to the outpost');
+    // the one trip, with Mentoras: the outpost, Nikolai freed in the halls, his brother on the bridge, the Maulwurf awake
+    onMain('before the outpost');
+    run(encounterDefinitions.north_breach, 'breach_m1'); run(encounterDefinitions.north_beast, 'quiet'); run(encounterDefinitions.north_taken, 'collar_m1'); run(encounterDefinitions.halls_hatch, 'north_key_m1');
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'road_outpost', started: ['road_halls'] }]);
+    onMain('in the halls');
+    run(encounterDefinitions.north_landing, 'street_m2'); run(encounterDefinitions.north_cage_won, 'heart_n2');
+    run(encounterDefinitions.great_forge_won, 'coal'); run(encounterDefinitions.halls_cistern_won, 'folds');
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [], 'the valves are still to open');
+    quiet(() => EncounterLogic.resolveResults([{ type: 'GRANT_MILESTONE', payload: { id: 'halls_gate_open' } }], model, null));
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'road_halls', started: ['road_maulwurf'] }]);
+    onMain('before the bridge');
+    run(encounterDefinitions.north_bridge_won, 'stands'); run(encounterDefinitions.maulwurf, 'north_found_n1'); run(encounterDefinitions.maulwurf, 'north_awake_m2');
+    assert.deepEqual(quiet(() => settleQuests(gameState)), [{ questId: 'road_maulwurf', started: [] }], 'the machine awake (the story stops here for now)');
     // the old road: a save that had gone on to the desert before Mentoras parted ways with the player
     milestones(['arc_knight_slain', 'stranger_to_altar', 'gwen_letter', 'darius_slain']);
     gameState.quests = { active: {}, completed: gameState.quests.completed.filter((id) => id !== 'nikolai_camp' && id !== 'frozen_towns'), trackedIds: [] };

@@ -25,7 +25,7 @@
 
    Kept back, on purpose: whose voice it is, what the king has become, what is at the bottom of the steps, and what it was in the magic that did this
    to everyone. Of Jacob, Mentoras says one true sentence. Stage ids ending _m1 are Mentoras's, _n1 Nikolai's, _j1 Jaeger's (voiceLines.js). */
-import { has } from '../../heroes.js';
+import { has, newRoad } from '../../heroes.js';
 import { gameState } from '../../../core/gameState.js';
 import { QuestModel } from '../../questModel.js';
 import { poseImage } from '../../encounterPoses.js';
@@ -119,7 +119,7 @@ export const outpostReturn = story("outpost_return", "The Outpost", "nightbladeH
 const hangar = say(NIKOLI_IMG, "The Hangar");
 const GOOD = { type: "MODIFY_CORRUPTION", payload: { amount: -5, target: "active_character" } };
 export const nikoliHalls = story("nikoli_halls", "Nikolai", "warlordHeroPortrait",
-    () => (has("maulwurf_heart") && beastDone() ? "beast_n1" : has("dig_done") ? "camp_n1" : has("maulwurf_awake") ? "awake_n1" : !has("maulwurf_heart") ? "face"
+    () => (has("maulwurf_heart") && beastDone() ? "beast_n1" : has("dig_done") ? "camp_n1" : has("maulwurf_awake") ? (newRoad() ? "north_n1" : "awake_n1") : !has("maulwurf_heart") ? "face"
         : has("maulwurf_fire") && has("maulwurf_water") ? "ready_n1" : has("maulwurf_fire") ? "water_n1" : has("maulwurf_water") ? "fire_n1" : "both_n1"), {
     face: hangar("Nikolai stands in front of his brother. Neither of them has said anything yet. You have never seen Nikolai be quiet for so long.", next("face_n1"), { bgm: "none", scene: { hold: 3, auto: true }, play: [[0.2, "camera", "on", "all"], [0.4, "nikoli", "look", "jaeger"], [0.6, "jaeger", "look", "nikoli"], [1.4, "nikoli", "mark", "..."]] }),
     face_n1: nikoliSays("\"You look terrible.\"", next("face_j1")),
@@ -159,6 +159,7 @@ export const nikoliHalls = story("nikoli_halls", "Nikolai", "warlordHeroPortrait
     water_n1: nikoliSays("\"Good fire. Angry. Now water, or it eat its own boiler. Old cistern, in clan halls, east side.\"", end()),
     ready_n1: nikoliSays("\"Fire. Water. Heart. Come, to machine! Nikolai want witness.\"", end(), { play: [[0, "nikoli", "hop"]] }),
     awake_n1: nikoliSays("\"She is awake and she is bored, and that is very bad in a drill. We go when you say. Climb in.\"", end()),
+    north_n1: nikoliSays("\"She eat like Nikolai after cage. Give her few days. Then we go and knock on capital, from underneath.\"", end(), { play: [[0, "nikoli", "hop"]] }),
     camp_n1: nikoliSays("\"One bent drill, one tired Nikolai. Give him time, he fix one of them.\"", end())
 }, {
         nikoli: { met: true, find: ["NIKOLI_HALLS"], sprite: "warlordHeroSprite", at: [2, 0] },
@@ -180,7 +181,7 @@ export const jaegerHalls = story("jaeger_halls", "Jaeger", "warlordHeroPortrait"
 const FORGE_IMG = { sheet: "objHallsForge", col: 0, row: 0 }, CISTERN_IMG = { sheet: "objHallsCistern", col: 0, row: 0 };
 const SLAG_IMG = { sheet: "slagFiendPortrait", col: 0, row: 0, size: 192 }, ENGINE_IMG = { sheet: "warConstructPortrait", col: 0, row: 0 };
 const forge = say(FORGE_IMG, "The Great Forge"), cistern = say(CISTERN_IMG, "The Old Cistern");
-const wanted = (id) => has("maulwurf_heart") && !has(id);
+const wanted = (id) => (has("maulwurf_heart") || has("nikolai_freed")) && !has(id);   // (on the new road Nikolai says what the machine wants before its heart is found: roadNorth.js)
 export const greatForge = story("great_forge", "The Great Forge", "objHallsForge", () => (wanted("maulwurf_fire") ? "reach" : "burning"), {
     burning: forge("The great forge of the halls. Nobody has fed it in years, and it has never gone out. Somewhere in the back of it, something breathes.", end(), { scene: { hold: 1.8, auto: true }, play: [[0.2, "forge", "glow", "255, 130, 50"], [0.6, "forge", "sfx", "fireCrackle", 0.7]] }),
     reach: forge("You reach in for a living coal, and the forge moves. What you took for slag heaped at its mouth has shoulders, and a hammer, and a beard.", next("master"), { bgm: "none", effect: "shake", scene: { hold: 2.6, auto: true }, play: [[0, "hero", "walk", "forge"], [0.8, "forge", "glow", "255, 130, 50"], [1, "slag", "show"], [1.1, "slag", "shake", 1], [1.1, "camera", "jolt"], [1.3, "hero", "mark", "!"], [1.5, "hero", "back", [0, 0]]] }),
@@ -216,18 +217,32 @@ export const hallsCisternWon = story("halls_cistern_won", "The Old Cistern", "ob
 /* ---- the Maulwurf ---- */
 const machine = say(MAULWURF_IMG, "The Maulwurf");
 export const maulwurf = story("maulwurf", "The Maulwurf", "objMaulwurf",
-    () => (!has("maulwurf_found") ? "found" : has("maulwurf_awake") ? "board" : !has("nikoli_down") ? "again"
-        : has("maulwurf_heart") && has("maulwurf_fire") && has("maulwurf_water") ? "wake" : "plates"), {
+    () => { if (newRoad()) return !has("maulwurf_found") ? "north_found" : has("maulwurf_awake") ? "north_eats" : has("maulwurf_fire") && has("maulwurf_water") ? "wake" : "north_short_n1";
+        return (!has("maulwurf_found") ? "found" : has("maulwurf_awake") ? "board" : !has("nikoli_down") ? "again"
+        : has("maulwurf_heart") && has("maulwurf_fire") && has("maulwurf_water") ? "wake" : "plates"); }, {
     found: machine("In the middle of the hangar, under a skin of soot, it waits: a great iron mole on its treads, its nose one long spiral drill, brass stacks rising from its back. The Maulwurf.", next("found_2"), { scene: { hold: 2.8, auto: true }, play: [[0.2, "camera", "on", "machine"], [1.2, "hero", "mark", "!"]] }),
     found_2: machine("Its boiler is cold and its gauges are dead. On its flank the Panzerian tiger is cast in the iron, and under it, scratched deep by some hand long gone, one word: Altus.",
         end("Go back up for Nikolai.", [grant("maulwurf_found")]), { scene: { hold: 1.4 }, play: [[0, "hero", "walk", "machine"], [1.2, "hero", "sfx", "stoneGrind", 0.3]] }),
+    // on the new road (roadNorth.js) Nikolai and Mentoras walk in beside the player: found, and woken, in one visit
+    north_found: machine("In the middle of the hangar, under a skin of soot, it waits: a great iron mole on its treads, its nose one long spiral drill, brass stacks rising from its back. The Maulwurf.", next("north_found_m1"), { scene: { hold: 2.8, auto: true }, play: [[0.2, "camera", "on", "machine"], [1.2, "hero", "mark", "!"], [1.6, "mentoras", "mark", "!"]] }),
+    north_found_m1: mentoras("\"It is real.\"", next("north_found_n1"), { play: [[0, "camera", "on", "all"], [0, "mentoras", "walk", "machine"]] }),
+    north_found_n1: nikoliSays("\"Of course is real! Grandmother build half of her. Other half she hit with hammer until it work.\" [pause] \"Look. Somebody scratch word on her side. Altus. That is where she was to go.\"", [
+        act("\"Then wake her.\"", [grant("maulwurf_found"), go("wake")], [on("maulwurf_fire"), on("maulwurf_water")]),
+        act("Continue.", [grant("maulwurf_found"), go("north_short_n1")], [off("maulwurf_fire")]),
+        act("Continue.", [grant("maulwurf_found"), go("north_short_n1")], [on("maulwurf_fire"), off("maulwurf_water")])
+    ], { play: [[0, "nikoli", "hop"], ["+0.2", "nikoli", "walk", "machine"]] }),
+    north_short_n1: nikoliSays("\"Heart we have. But she want living fire, from great forge in foundry, west, and water, from old cistern in clan halls, south-east.\" [pause] \"Both. One without other, and she go up, not down.\"", end("\"Fire and water.\""), { play: [[0, "nikoli", "look", "hero"]] }),
+    north_awake_m1: mentoras("\"Can it reach the capital?\"", next("north_awake_n1"), { play: [[0, "mentoras", "walk", "nikoli"], [0.4, "nikoli", "look", "mentoras"]] }),
+    north_awake_n1: nikoliSays("\"She can reach other side of world, if somebody feed her. But she sleep since war. First she must eat coal, three days, maybe four, or she stop halfway, with us in her.\"", next("north_awake_m2")),
+    north_awake_m2: mentoras("\"Someone has been waiting a good deal longer than four days.\" [pause] \"Where do they keep the shovels?\"", end("\"I'll find another one.\"", [grant("maulwurf_awake")]), { play: [[0, "mentoras", "look", "away"], ["+0.3", "mentoras", "look", "nikoli"]] }),
+    north_eats: machine("The Maulwurf stands shuddering on its treads, its firebox open. Nikolai feeds it one shovel of coal after another, and talks to it the whole time. It will be days before it can dig.", end(), { scene: { hold: 1.6, auto: true }, play: [[0, "machine", "shake", 2], [0, "machine", "glow", "255, 190, 110"], [0.4, "machine", "sfx", "smokeSfx", 0.4]] }),
     again: machine("The Maulwurf sleeps on its treads, cold. It will take Nikolai's hands to wake it.", end(), { scene: { hold: 1.6, auto: true }, play: [[0.2, "hero", "sfx", "rockThud", 0.4], [0.6, "hero", "mark", "..."]] }),
     plates: machine("Nikolai has half the plates off already, and has laid them out on the floor in an order that only makes sense to Nikolai.", end(), { scene: { hold: 2.4, auto: true }, play: [[0.2, "nikoli", "look", "machine"], [0.6, "nikoli", "hop"], [0.8, "nikoli", "sfx", "lockClick", 0.6], [1.4, "nikoli", "mark", "note"]] }),
     // woken
     wake: machine("Nikolai is inside the machine to the waist. He pours the water in, sets the coal beneath it, and holds out a hand behind him for the heart.", next("wake_n1"), { bgm: "none", scene: { hold: 3, auto: true }, play: [[0, "nikoli", "walk", "machine"], [1, "nikoli", "sfx", "smokeSfx", 0.5], [1.6, "machine", "glow", "255, 130, 50", 2], [1.6, "nikoli", "sfx", "burnSfx", 0.5], [2.4, "nikoli", "look", "hero"], [2.4, "nikoli", "mark", "!"]] }),
     wake_n1: nikoliSays("\"Now somebody say nice thing to it. Quick. Before gauge go in red.\"", [act("\"Good mole.\"", [go("beat")]), act("Kick it.", [go("beat")])]),
     beat: machine("", next("beat_n1"), { effect: "shake", sfx: "cinematicBoom", sfxVolume: 0.6, scene: { hold: 3.4, auto: true }, play: [[0.6, "machine", "sfx", "heartbeat", 1], [1.4, "machine", "sfx", "heartbeat", 1], [2, "machine", "glow", "255, 190, 110"], [2, "machine", "shake", 2], [2, "camera", "jolt"], [2.4, "nikoli", "hop"]] }),
-    beat_n1: nikoliSays("\"HA! Is alive! Grandmother, you see?\"", next("come")),
+    beat_n1: nikoliSays("\"HA! Is alive! Grandmother, you see?\"", [act("Continue.", [go("north_awake_m1")], [on("mentoras_parted")]), act("Continue.", [go("come")], [off("mentoras_parted")])]),
     come: machine("", next("come_m1"), { scene: { hold: 2.8, auto: true }, play: [[0, "camera", "on", "hero"], [0.2, "mentoras", "come", [-7, -1], "hero"], [0.4, "codey", "come", [-8, 1], [-1, 1]], [1, "hero", "look", "mentoras"], [1.8, "mentoras", "mark", "!"]] }),
     come_m1: mentoras("\"The outpost is gone. They came down out of the hills at first light. More than I could count.\" [pause] \"All of them in step.\"", [
         act("Continue.", [go("spared_m1")], [on("jaeger_spared")]), act("Continue.", [go("dead_m1")], [off("jaeger_spared")])
@@ -244,8 +259,8 @@ export const maulwurf = story("maulwurf", "The Maulwurf", "objMaulwurf",
         fight("Hold the breach.", { enemies: [{ id: "BEAST_HANDLER", levelOffset: -3 }, { id: "TIGER", levelOffset: -3 }], allies: [{ id: "HOODED_STRANGER_ALLY" }], afterVictory: { encounterId: "dig_kennels" } }), { effect: "shake", image: { sheet: "tigerPortrait", col: 0, row: 0, size: 192 }, scene: { hold: 2.4, auto: true }, play: [[0, "camera", "jolt"], [0.2, "hero", "sfx", "clawSfx", 0.9], [0.4, "tiger", "show"], [0.5, "handler", "show"], [0.6, "tiger", "sfx", "tigerCry", 0.9], [0.9, "handler", "sfx", "beastHandlerCry", 0.8], [1, "hero", "mark", "!"], [1.4, "tiger", "run", "hero"]] })
 }, {
         machine: { met: true },
-        nikoli: { find: ["NIKOLI_HALLS"] },
-        mentoras: { sprite: "hoodedStrangerSprite", at: [-1, -1], out: true },
+        nikoli: { find: ["NIKOLI_HALLS"], walks: true },   // (`walks`: on the new road he is with the party: story/companions.js)
+        mentoras: { sprite: "hoodedStrangerSprite", at: [-1, -1], out: true, walks: true },
         codey: { sprite: "nightbladeHeroSprite", at: [-1, 1], out: true },
         tiger: { picture: { sheet: "sceneTiger", col: 0, row: 0, size: 96 }, at: [3, 1], out: true },
         handler: { picture: { sheet: "sceneHandler", col: 0, row: 0, size: 64 }, at: [3, -1], out: true }

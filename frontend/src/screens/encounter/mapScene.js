@@ -34,8 +34,11 @@ export class MapScene {
         this.object = there;
         this.company = patrolEncounterIds().has(definition.id) ? patrolCompany(context) : [];   // whoever comes to a patrol's help (world/patrols.js)
         const more = this.company.map((id, i) => [`more${i + 1}`, { sprite: ENTITY_DEFINITIONS[id].spriteOverworld, at: [-4, i ? 4 : -4], out: true, fades: true }]);
+        // those who go with the party (story/companions.js) are in every scene, where they were walking: one the scene has a part for (`walks`) begins it from there, too
+        const along = host.shared ? [] : host.companions || [], cast = { ...(definition.cast || {}) };
+        for (const c of along) if (!cast[c.name] || cast[c.name].walks) cast[c.name] = { ...(cast[c.name] || {}), sprite: c.sprite, stands: { col: c.col, row: c.row, dir: c.dir }, out: false };
         this.staging = new Staging({
-            cast: definition.cast && Object.fromEntries([...Object.entries(definition.cast), ...more].filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a), bare: (c, r) => !world.getObject(c, r), ...(world.terrain && world.terrain.waysOf ? world.terrain.waysOf(at.col, at.row) : {}) },
+            cast: definition.cast && Object.fromEntries([...Object.entries(cast), ...more].filter(([, c]) => !c.group || here(c.group))), world: { canMove: (...a) => world.canMove(...a), bare: (c, r) => !world.getObject(c, r), ...(world.terrain && world.terrain.waysOf ? world.terrain.waysOf(at.col, at.row) : {}) },
             hero: at, heading: definition.heading, from: context.from || null,
             trail: host.shared ? [] : host.followers.map((f) => ({ col: Math.round(f.x / T), row: Math.round(f.y / T), dir: f.direction })),
             // (what walks about is not on the same tile on every player's screen: in a shared encounter it stands where it was on the leader's)
@@ -82,11 +85,11 @@ export class MapScene {
     close() { for (const o of this.taken || []) o._staged = o._away = false; for (const o of this.veiled || []) o._veil = 1; }
 
     /* It is over, and the map goes on where it was: no dark in between. For PART seconds what was only in the scene fades, what the map takes back comes up in its place, the
-       trees that stood aside close again, and the camera goes home to the party. `people`: the party as the map draws it now, the hero first. */
-    leave(people) {
+       trees that stood aside close again, and the camera goes home to the party. `people`: the party as the map draws it now, the hero first; `along`: those who go with it, by name. */
+    leave(people, along = {}) {
         const world = this.host.world; this.close(); this.parting = 0; this.eye = { ...this.cam }; this.home = { ...this.cam }; this.back = [];
         for (const a of this.staging.actors.values()) {
-            const p = a.hero ? people[0] : a.party ? people[a.party] : null, o = a.met ? this.object : a.found;
+            const p = a.hero ? people[0] : a.party ? people[a.party] : along[a.name] || null, o = a.met ? this.object : a.found;
             a.stays = !!p && Math.hypot(p.x / T - a.x, p.y / T - a.y) < 0.05;                       // (they stand where they stood: the map draws them)
             if (!o) continue;
             const there = world.getObject && world.getObject(o.col, o.row) === o;

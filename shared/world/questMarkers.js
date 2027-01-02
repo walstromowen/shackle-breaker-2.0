@@ -148,6 +148,9 @@ const PLACES = {
     paludis_cellar: cellar,
     nikolai_camp: campArea,   // (a wide ring, until it has been found)
     frozen_towns: townArea,   // (a ring round the town whose sign is still to be found)
+    road_outpost: (wm) => (has('outpost_garrison_cut') ? hatch() : null) || (wm.campOutpostGate ? wm.campOutpostGate() : null),
+    road_halls: hatch,
+    road_maulwurf: hatch,
     shackled_sands: fort,
     stranger_fort: fort,
     codey_cape: fort,
@@ -176,6 +179,25 @@ const SIDE = {
 };
 export const SIDE_LINE = Object.keys(SIDE);
 
+/* In the halls, on the new road: [quest, { col, row }, the objective it is for]: the cage; then the lever beside it, the fire, the water and the nearest valve still shut; then the bridge and the machine */
+function hallsTargets(wm, active) {
+    const T = wm.terrain, out = [], halls = T && T.halls;
+    if (!halls) return out;
+    const add = (questId, at, objective) => at && out.push([questId, { col: at.c, row: at.r }, objective]), shut = (o, id) => !!o && !!wm.getObject(o.c, o.r) && wm.getObject(o.c, o.r).id === id;
+    if (active.road_halls && !has('nikolai_freed')) add('road_halls', T.cage && { c: T.cage.c + 1, r: T.cage.r }, 'obj_road_nikolai');
+    else if (active.road_halls) {
+        const lever = halls.levers.find((l) => l.gate === 'ward');
+        if (halls.gates.ward && wm.getObject(halls.gates.ward.c, halls.gates.ward.r)?.id === 'CATACOMB_GATE') add('road_halls', lever, 'obj_road_valves');
+        else {
+            if (!has('maulwurf_fire')) add('road_halls', T.forge && { c: T.forge.c + 1, r: T.forge.r }, 'obj_road_fire');
+            if (!has('maulwurf_water')) add('road_halls', T.cistern && { c: T.cistern.c + 1, r: T.cistern.r }, 'obj_road_water');
+            const far = (v) => Math.hypot(v.c - me()[0], v.r - me()[1]);
+            add('road_halls', halls.valves.filter((v) => shut(v, 'HALLS_VALVE')).sort((a, b) => far(a) - far(b))[0], 'obj_road_valves');
+        }
+    }
+    if (active.road_maulwurf) add('road_maulwurf', has('maulwurf_heart') ? { c: T.maulwurf.c + 2, r: T.maulwurf.r } : { c: 0, r: -52 });
+    return out;
+}
 /* Inside a house: whoever in it a quest under way is about ("Our Neighbors": the neighbour who lives there; the shopkeeper, when his brother has been found) */
 function indoorTargets(wm, active) {
     const who = [], out = [], at = (id) => { for (const o of (wm.objects && wm.objects.values()) || []) if (o && o.id === id) return o; return null; };
@@ -190,8 +212,9 @@ function indoorTargets(wm, active) {
     // (in the cellar beneath the square, its far steps, from wherever one stands in it: generators/cellarGenerator.js)
     const steps = active.shackled8 && wm.terrain && wm.terrain.type === 'PALUDIS_CELLAR_TUNNEL' ? wm.terrain.layoutState.stairs : null;
     if (steps) who.push(['shackled8', steps]);
-    for (const [questId, id] of who) {
-        const o = typeof id === 'string' ? at(id) : id, def = QuestDefinitions[questId], next = nextObjective(def, active[questId].progress);
+    who.push(...hallsTargets(wm, active));
+    for (const [questId, id, only] of who) {
+        const o = typeof id === 'string' ? at(id) : id, def = QuestDefinitions[questId], next = def.objectives.find((x) => x.id === only) || nextObjective(def, active[questId].progress);
         if (o) out.push({ questId, name: def.name, label: next ? objectiveText(next) : returnText(def), col: o.col, row: o.row });
     }
     return out;
